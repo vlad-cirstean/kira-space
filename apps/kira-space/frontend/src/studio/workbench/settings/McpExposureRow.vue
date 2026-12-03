@@ -6,8 +6,8 @@ import { t } from '@theme/i18n';
 import { rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
 
-// One Studio MCP settings row: what an agent may see (name, status line, Exposed/Off badge) and the
-// switch that flips it. Testids derive from `testid`: `-row-`, `-` and `-toggle-` plus the id.
+// One Studio MCP settings row: what an agent may see (name, status, Exposed/Off badge) and the
+// switch. Testids derive from `testid`.
 defineProps<{
   id: string;
   name: string;

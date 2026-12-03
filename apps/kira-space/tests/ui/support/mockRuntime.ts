@@ -17,19 +17,10 @@ import type { ControlSnapshot } from './types';
 
 export type { ControlLogEntry, ControlMockHandle } from '@workbench/testing/ui/mockRuntime';
 
-// The real Wails runtime, served under /wails/ — Kira Studio's own tests/ui/support/mockRuntime.ts,
-// ported and trimmed to this app's own bound surface (bridge/index.ts's `control` object,
-// apps/kira-space/main.go's 13 services). See @workbench/testing/ui/mockRuntime's own header for
-// why this is the real runtime.js bundle, not a hand-rolled stand-in, and why `go list` resolves
-// its path rather than a hand-written GOPATH-shaped one.
 const WAILS_RUNTIME_JS = resolveWailsRuntimeJsPath(resolve(__dirname, '../../../'));
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 
-// One line per request/response channel — the FQN half of each pair, read off the generated
-// bindings themselves (`grep -rhoE '\$Call\.ByName\("[^"]+"'
-// apps/kira-space/frontend/bindings/…/bridge/*.js`),
-// not retyped from memory — the same discipline Kira Studio's own copy of this table follows.
 const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   gitHostOpenChangeRequestUrl: 'GitHostService.OpenChangeRequestURL',
   gitHostProviders: 'GitHostService.Providers',
@@ -119,7 +110,6 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   terminalAdopt: 'TerminalService.Adopt',
   terminalRelease: 'TerminalService.Release',
 
-  // P116 G5/G6: the two new bound methods window-chrome parity adds.
   windowsOpenNew: 'WindowsService.OpenNew',
   repoConfigList: 'RepoConfigService.List',
   repoConfigFile: 'RepoConfigService.File',
@@ -194,25 +184,19 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   agentNotifySendTest: 'AgentNotifyService.SendTest',
   agentUsageGet: 'AgentUsageService.Get',
 
-  // P128 §2.2/§2.6: this app now persists a per-window module mode too, via the same shared
-  // internal/windowsvc.Service Kira Studio's own WindowsService embeds.
   windowsEnsure: 'WindowsService.Ensure',
   windowsSetMode: 'WindowsService.SetMode',
 
-  // P132 Part 2: the operations dock's own two bound calls.
   opsRecent: 'OpsService.Recent',
   opsCancel: 'OpsService.Cancel',
 
-  // P119: the in-app update dialog's three bound calls.
   updateStatus: 'UpdateService.Status',
   updateCheck: 'UpdateService.Check',
   updateInstall: 'UpdateService.InstallUpdate',
   updateCancelInstall: 'UpdateService.CancelInstall',
 
-  // Boot: the ade module's agent-session hydration.
   terminalAgentSessions: 'TerminalService.AgentSessions',
 
-  // P145: the ade v2 board surface (AdeTaskService, bridge/index.ts `adeTask*`).
   adeTaskBoard: 'AdeTaskService.Board',
   adeTaskChangeRequests: 'AdeTaskService.ChangeRequests',
   adeTaskRefresh: 'AdeTaskService.Refresh',
@@ -338,7 +322,6 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskRemoveTaskRepo: 'AdeTaskService.RemoveTaskRepo',
   adeTaskHostProviders: 'AdeTaskService.HostProviders',
 
-  // Databases module (formerly Kira Studio's own table).
   appInfo: 'AppService.Info',
   filesChooseSave: 'FilesService.ChooseSave',
   filesChooseOpen: 'FilesService.ChooseOpen',
@@ -373,7 +356,6 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   filtersList: 'FiltersService.List',
   filtersReplace: 'FiltersService.Replace',
   httpSend: 'HttpService.Send',
-  // The cookie jar's clear call.
   httpClearCookies: 'HttpService.ClearCookies',
   queriesList: 'QueriesService.List',
   queriesSave: 'QueriesService.Save',
@@ -528,19 +510,6 @@ const EMPTY_OBJECT_META = {
   comment: null,
 };
 
-// A call this mock never expects a fixture to cover, answered the same way regardless of a
-// spec's own args — pre-serialised JSON, keyed by channel; used only when a channel has *no*
-// fixture-supplied snapshot at all (a spec that provides its own still wins). Every member here is
-// one of main.ts's own unconditional-every-boot Promise.all calls (bootstrap()'s own doc comment)
-// no committed fixture will ever snapshot, or a fire-and-forget call no spec asserts on the echo
-// of — the same reasoning Kira Studio's own WILDCARD_DEFAULTS carries per entry, trimmed to this
-// app's own boot sequence. `windowsEnsure` joins this table with a static `'git'`
-// answer, unlike Kira Studio's own copy — this app has no existing spec whose boot mode needs
-// inferring from an already-provided fixture (Studio's own inferredBootMode helper exists only
-// because some of its specs restore an Api-mode tab as active); every Space spec boots into `git`
-// today, and a spec that wants `terminal`/`ade` instead (modules.spec.ts) provides its own
-// `windowsEnsure` snapshot, which always wins over this default.
-// P554: no shared repository; specs that exercise config sync provide their own status.
 const IDLE_CONFIG_SYNC = {
   configured: false,
   url: '',
@@ -559,15 +528,12 @@ const IDLE_CONFIG_SYNC = {
 };
 
 const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
-  // Boot resets the window's git connection (repo/git/boundGit.ts).
   [IPC.gitResetWindow]: 'null',
   [IPC.tabsSave]: 'null',
-  // Boot reads the window list, drag-out support and the move inbox (workbench/tabWindowMove.ts).
   [IPC.tabsCapabilities]: JSON.stringify({ dragOut: false }),
   [IPC.tabsTargets]: '[]',
   [IPC.tabsInbound]: '[]',
   [IPC.tabsCloseEmptyWindow]: 'false',
-  // Boot drains Finder-opened files; none by default.
   [IPC.openedFilesIsFilesWindow]: 'false',
   [IPC.configSyncIsReviewWindow]: 'false',
   [IPC.configSyncStatus]: JSON.stringify(IDLE_CONFIG_SYNC),
@@ -576,7 +542,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.openedFilesTerminalOpen]: 'null',
   [IPC.windowsEnsure]: JSON.stringify({ mode: 'git' }),
   [IPC.windowsSetMode]: 'null',
-  // P701: nothing was cut by a restart unless a spec offers it.
   [IPC.sessionRestoreState]: JSON.stringify({
     open: false,
     scripts: [],
@@ -585,26 +550,20 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   }),
   [IPC.sessionRestoreClaim]: 'false',
   [IPC.sessionRestoreClose]: 'null',
-  // P520: nothing pending unless a spec pushes the queue (pushApprovals).
   [IPC.approvalsList]: '[]',
-  // P246: the prompt router's calls; a spec drives the list through IPC.promptsChanged pushes.
   [IPC.promptsList]: '[]',
   [IPC.promptsClaim]: 'null',
   [IPC.promptsRaise]: 'null',
   [IPC.promptsDismiss]: 'null',
   [IPC.promptsSendTest]: 'null',
-  // The active agent provider's names: the claude provider, as the Go flow test writes it.
   [IPC.agentInfo]: JSON.stringify(contract('agent', 'AgentService.Info')),
   [IPC.agentInfoFor]: JSON.stringify(contract('agent', 'AgentService.Info')),
-  // Only claude is installed unless a spec says otherwise.
   [IPC.agentList]: JSON.stringify(contract('agent', 'AgentService.List#no-opencode')),
-  // The prompt editor's calls; a spec answers List/Save from tests/contract/llm-prompts.json.
   [IPC.llmPromptsList]: '{"prompts":[],"storeError":"","revision":0}',
   [IPC.llmPromptsSave]: '{"prompts":[],"storeError":"","revision":0}',
   [IPC.llmPromptsPreview]: '{"errors":[],"parts":[]}',
   [IPC.layoutSet]: JSON.stringify(defaultLayout),
   [IPC.settingsSet]: JSON.stringify(defaultSettings),
-  // P132 Part 2: main.ts's bootstrap() hydrates the op log on every boot.
   [IPC.opsRecent]: '[]',
   [IPC.mobileStatusGet]: JSON.stringify({
     enabled: false,
@@ -632,18 +591,8 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.codeWorkspaceCloseWorkspace]: 'null',
   [IPC.adeTaskFilesCancelSearch]: 'null',
   [IPC.adeTaskFilesClose]: 'null',
-  // main.ts's bootstrap() joins keepAwakeStore.initKeepAwake() into the optional
-  // Promise.allSettled group, same reasoning as the rest of this table's every-boot calls. The
-  // plan (docs/HISTORY.md) names `supported: false` here, but this
-  // deliberately follows Kira Studio's own WILDCARD_DEFAULTS value instead (`supported: true`) —
-  // Studio's own comment explains why: the UI suite runs against a static server, not a real Go
-  // build, and a spec that never cares about keep-awake should still see the titlebar button it
-  // will ship with. A spec that DOES care (window-chrome.spec.ts's own keep-awake cases) still wins
-  // with its own snapshot.
-  // Every window reports its focus at boot.
   [IPC.agentNotifyReportFocus]: 'null',
   [IPC.agentNotifySendTest]: 'null',
-  // P239: nothing reported yet.
   [IPC.agentUsageGet]: JSON.stringify({
     state: 'waiting',
     source: '',
@@ -652,8 +601,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     updatedAt: 0,
   }),
   [IPC.keepAwakeStatus]: JSON.stringify({ manual: false, supported: true, error: '' }),
-  // P119: no update available by default — same shape as Kira Studio's own WILDCARD_DEFAULTS
-  // entry, so every other existing Space spec keeps booting unchanged.
   [IPC.updateStatus]: JSON.stringify({
     updateAvailable: false,
     currentVersion: '0.0.0-dev',
@@ -668,10 +615,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     newestVersion: '',
     installLogPath: '',
   }),
-  // Every boot calls TerminalService.AgentSessions (createAgentSessionsStore's own initAgentSessions);
-  // no committed fixture will ever snapshot it.
   [IPC.terminalAgentSessions]: JSON.stringify({ sessions: [] }),
-  // main.ts asks every window whether it is a review window; none of the specs' windows is one.
   [IPC.captureWindowItem]: 'null',
   [IPC.captureStatus]: JSON.stringify({ state: 'active', accelerator: 'CmdOrCtrl+Shift+K' }),
   [IPC.adeTaskReviewWindowTarget]: 'null',
@@ -685,7 +629,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   }),
   [IPC.adeTaskReviewWorkingComments]: JSON.stringify({ comments: [] }),
   [IPC.adeTaskReviewWorkingStamp]: JSON.stringify({ stamp: '' }),
-  // P581: a current branch and a remote base render no sync buttons.
   [IPC.adeTaskReviewSync]: JSON.stringify({
     remote: 'origin',
     lastFetchAt: null,
@@ -711,7 +654,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     },
   }),
   [IPC.adeTaskReviewFetch]: JSON.stringify({ error: null }),
-  // P286: the review window asks for its branch's review step; none by default.
   [IPC.adeTaskReviewStep]: JSON.stringify({
     run: null,
     stepName: '',
@@ -722,9 +664,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     candidates: [],
     round: null,
   }),
-  // Databases module (formerly Kira Studio's own table).
   [IPC.filtersList]: JSON.stringify({ hiddenKinds: [], hiddenPaths: [] }),
-  // The connection files' status: no file has a problem unless a spec says so.
   [IPC.connectionConfigView]: JSON.stringify({
     dir: '',
     files: [],
@@ -742,16 +682,9 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     editable: true,
     secrets: [],
   }),
-  // The connection file dialog applies its draft text through the form call; an empty file has no
-  // model and no problem unless a spec says so.
   [IPC.connectionConfigForm]: JSON.stringify({ text: '', value: null, problem: null }),
-  // Every SQL console loads its connection's own DDL document on mount
-  // (state/schemas.ts's ensureDdl) — a spec with no Schema (DDL)… of its own gets the same
-  // "absent until the user writes one" empty document a fresh connection gets, not a fixture
-  // miss. connectionId is echoed as '' here since the frontend only reads `.ddl` off this call.
   [IPC.schemaGet]: JSON.stringify({ connectionId: '', ddl: '', updatedAt: '' }),
   [IPC.linkOpenExternal]: 'null',
-  // P420: the proof window's calls, answered from tests/contract/proof.json.
   [IPC.proofSession]: JSON.stringify(contract('proof', 'ProofService.Session')),
   [IPC.proofStep]: JSON.stringify(contract('proof', 'ProofService.Step#table')),
   [IPC.proofViewState]: '[]',
@@ -776,55 +709,26 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.proofAddShotClip]: 'null',
   [IPC.proofCommitShotClip]: '{"count":0}',
   [IPC.proofCloseShotClip]: 'null',
-  // Boot queries of the code-repo stores, issued in every mode.
   [IPC.adeTaskRepos]: '{"repos":[],"folders":[]}',
   [IPC.adeTaskSessions]: '{"sessions":[]}',
   [IPC.repoConfigList]: '{"dir":"","files":[]}',
   [IPC.queriesHistoryRecord]: 'null',
   [IPC.treeInvalidate]: 'null',
   [IPC.treeDescribe]: JSON.stringify({ meta: EMPTY_OBJECT_META, source: 'server' }),
-  // SlickGridHost.vue's own onMounted loads a tab's connection's mask rules
-  // unconditionally (so folding is ready the instant the preview is toggled on) — a spec with no
-  // maskRulesList snapshot of its own gets "no rules configured", the correct default for every
-  // connection this chapter's own fixtures predate, not a fixture miss.
   [IPC.maskRulesList]: '[]',
   [IPC.maskRulesCounts]: '{}',
   [IPC.maskReviewColumns]: '{"applicable":false,"columns":[],"checkedAt":0}',
   [IPC.maskReviewPending]: '{"count":0}',
   [IPC.maskRulesCorrelationKey]: '""',
-  // Every SQL console/data-tab fetches its container's cached columns on
-  // mount/activation (state/schemaColumns.ts's ensureSchemaColumns) — a spec with no
-  // treeSchemaColumns snapshot of its own gets "nothing cached for this container yet", the same
-  // reasoning treeDescribe's own wildcard above already carries, not a fixture miss.
   [IPC.treeSchemaColumns]: JSON.stringify({ relations: [], source: 'server' }),
-  // BrowseView.vue's own ensureKeyTypes fires on every VirtualList visible-range tick for a
-  // redis browse tab — `paths` is whatever happens to be on screen at whatever moment a headless
-  // run's own scroll/render timing lands on, so unlike treeChildren there is no fixed args shape
-  // any fixture could capture even in principle. ensureKeyTypes itself already treats a failed
-  // batch as silent (a decorative badge must never raise the error strip a failed *listing*
-  // owns) — this answers "nothing yet" instead of a network-level miss for the same call.
   [IPC.treeKeyTypes]: '[]',
-  // Http's left panel fetches its whole tree on mount, and the call is NOT wrapped in a
-  // try/catch — a fixture miss would leave the panel permanently empty rather than degrade. Every
-  // spec that switches to Http mode without seeding a collections fixture (mode-switch.spec.ts
-  // boots with none and asserts the panel still says "Collections") gets "no collections yet",
-  // the same reasoning `queriesList: '[]'` already carries.
   [IPC.collectionsList]: JSON.stringify({ collections: [], items: [] }),
-  // P5 F9: the environment switcher and the variables dialog both fetch on mount, uncaught, the
-  // same trap collectionsList already needed a wildcard for — mode-switch.spec.ts,
-  // http-request.spec.ts and http-request-body.spec.ts all boot with no variables fixture at all.
   [IPC.variablesListEnvironments]: '[]',
   [IPC.variablesList]: '[]',
   [IPC.queriesList]: '[]',
   [IPC.queriesListConsole]: '[]',
   [IPC.queriesHistoryList]: '[]',
-  // mode-switch.spec.ts and both existing http-request*.spec.ts specs boot with no history fixture
-  // at all — ResponsePane.vue's History segment fetches on mount, so "no history yet for a request
-  // never seen before" is the right default rather than a fixture miss.
   [IPC.historyList]: '[]',
-  // M1 §6.2: hydrateDbMcp() joins the same unconditional-every-boot Promise.all, same
-  // reasoning — nothing in tests/ui/ seeds a dbmcp fixture, so
-  // "off, nothing running" is the honest default for a dev-server run under Playwright.
   [IPC.dbMcpStatus]: JSON.stringify({
     running: false,
     command: '',
@@ -833,27 +737,18 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     expiresAt: '',
     error: '',
   }),
-  // P678: the Studio MCP variables pane lists on mount; nothing kept is the honest default.
   [IPC.keptList]: '{"entries":[],"retentionMinutes":60}',
-  // P85: main.ts's bootstrap() joins hydrateCustomScripts() to the same unconditional-every-boot
-  // Promise.all as updateStatus above, same reasoning — a spec that never configures a
-  // script gets "no scripts yet", not a fixture miss.
   [IPC.customScriptsList]:
     '{"dir":"/home/test/runs","collections":[],"scripts":[],"problems":[],"secretStorage":{"available":true,"backend":"keychain","insecureFallback":false,"reason":null}}',
 });
 
-// `windowKey`/`tabId` are excluded outright — a per-window or per-tab id this app generates at
-// runtime, never reproducible from a fixture.
-// `refresh` defaults to `false` at every call site, so a live call always carries it explicitly
-// while an older captured fixture may omit it; dropping an explicit `false` makes them compare equal.
 const CANONICAL_OPTIONS = {
   excludeKeys: ['windowKey', 'tabId', 'terminalId'],
   dropKey: (key: string, value: unknown) => key === 'refresh' && value === false,
 };
 
-// The mode a fresh boot answers windowsEnsure with when a spec gives no snapshot for it: the
-// active tab of its (single, args-less) tabsList snapshot decides, so a spec restoring a Studio
-// tab as active boots displaying it. Anything else falls to the wildcard default.
+// The mode a fresh boot answers windowsEnsure with: the active tab of the single tabsList snapshot
+// decides.
 function inferredBootMode(byChannel: ReadonlyMap<string, MockSnapshot[]>): string | undefined {
   const tabsSnaps = byChannel.get(IPC.tabsList);
   const tabs = (tabsSnaps?.length === 1 ? tabsSnaps[0].response : undefined) as
@@ -866,12 +761,6 @@ function inferredBootMode(byChannel: ReadonlyMap<string, MockSnapshot[]>): strin
     : undefined;
 }
 
-/**
- * Replaces the control channel's answers at the network layer — `page.route` intercepts every
- * request under `/wails/`: the real runtime bundle itself and the one RPC endpoint bound calls
- * POST to. The mocked HTTP response is exactly what `unwrap`/`trust` in `bridge/rpc.ts` are written
- * to consume, so a frontend spec still exercises that code for real.
- */
 export async function installControlMocks(
   page: Page,
   snapshots: readonly ControlSnapshot[],
@@ -881,16 +770,12 @@ export async function installControlMocks(
     wildcardDefaults: WILDCARD_DEFAULTS,
     runtimeJsPath: WAILS_RUNTIME_JS,
     canonicalOptions: CANONICAL_OPTIONS,
-    // `refresh:true` never appears in a captured fixture (capture always reads `refresh:false`
-    // first); a static fixture world answers both the same way.
     resolveSnapshotFallback: (_channel, args, findSnap) => {
       if (args && typeof args === 'object' && (args as { refresh?: unknown }).refresh === true) {
         return findSnap({ ...args, refresh: false });
       }
       return undefined;
     },
-    // opsCancel (never snapshotted) releases the stream replies held by `untilCancel`
-    // snapshots; a spec asserts the cancelled op id from `control.log()`.
     resolveMissingBody: (channel, byChannel) => {
       if (channel === IPC.opsCancel) {
         void page
@@ -913,9 +798,6 @@ export async function installControlMocks(
   return handle;
 }
 
-// Every ade write emits its `kira:adetask:*` push and the renderer refetches off that push alone,
-// so the mock repeats the push after every successful write (the refetch answers the same static
-// snapshot the spec supplied). Move is left out: its optimistic order is the final state.
 const ADE_TASK_PUSHES: Readonly<Record<string, readonly string[]>> = {
   [IPC.adeTaskSetPlan]: [IPC.adeTaskBoardChanged],
   [IPC.adeTaskShelveTask]: [IPC.adeTaskBoardChanged],

@@ -5,16 +5,14 @@ import (
 	"errors"
 )
 
-// Pinger is the optional liveness check: one cheap round trip on the connection Execute uses.
-// Like StatementClassifier it is not a method on Adapter. It never resolves secrets and never
-// dials beyond what the adapter's own pool already does.
+// Pinger is the optional liveness check (one cheap round trip), not an Adapter method; it never
+// resolves secrets or dials beyond the pool.
 type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
-// PingFailure is the Error a failed Ping returns: err as the adapter's own mapError produced it,
-// except a generic query-class failure becomes CodeEngineDown, since an answer-less ping means the
-// connection is down, not that a statement was bad.
+// PingFailure maps a failed Ping to an Error; a generic query failure becomes CodeEngineDown (no
+// answer means down).
 func PingFailure(err error) error {
 	var ae *Error
 	if errors.As(err, &ae) && ae.Code == CodeQuery {

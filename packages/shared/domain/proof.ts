@@ -1,8 +1,7 @@
 import { z } from 'zod';
 
-// P420: the validation-proof window's domain. Mirrors internal/proof's wire types and the payload
-// shapes internal/proof/validate.go stores; Go validates first, the window parses again before
-// building a page from a payload.
+// The validation-proof window's domain: mirrors internal/proof's wire types; Go validates first,
+// the window parses again.
 
 export const proofViewSchema = /*#__PURE__*/ z.enum([
   'table',
@@ -43,15 +42,13 @@ export const proofKeyValuePayloadSchema = /*#__PURE__*/ z.object({
 });
 export type ProofKeyValuePayload = z.infer<typeof proofKeyValuePayloadSchema>;
 
-// P794: GFM text; ```mermaid fences carry diagrams and basic charts. Go refuses HTML, links, images.
+// GFM text; ```mermaid fences carry diagrams and basic charts. Go refuses HTML, links, images.
 export const proofMarkdownPayloadSchema = /*#__PURE__*/ z.object({ text: z.string() });
 export type ProofMarkdownPayload = z.infer<typeof proofMarkdownPayloadSchema>;
 
 export const proofImageFormatSchema = /*#__PURE__*/ z.enum(['png', 'jpeg', 'webp', 'svg']);
 export type ProofImageFormat = z.infer<typeof proofImageFormatSchema>;
 
-// A proof image file: its format, dimensions, size and name beside proof.md, and its bytes as
-// standard base64.
 export const proofImagePayloadSchema = /*#__PURE__*/ z.object({
   format: proofImageFormatSchema,
   width: z.number().int().positive(),
@@ -76,8 +73,6 @@ export const proofSelectionSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('column'), cols: z.array(z.number().int()) }),
 ]);
 
-// Where a tab was scrolled and what was highlighted: restored on every mount, matched by the
-// screenshot, saved per step.
 export const proofViewStateSchema = /*#__PURE__*/ z.object({
   queryScrollTop: z.number(),
   resultScrollTop: z.number(),
@@ -173,7 +168,7 @@ export type ProofWindowTarget = z.infer<typeof proofWindowTargetSchema>;
 export const proofChangedSchema = /*#__PURE__*/ z.object({ sessionId: z.string() });
 export type ProofChanged = z.infer<typeof proofChangedSchema>;
 
-// P520: payload of a proof.review approval item (internal/proof putReview).
+// Payload of a proof.review approval item (internal/proof putReview).
 export const proofReviewPayloadSchema = /*#__PURE__*/ z.object({
   sessionId: z.string(),
   taskId: z.string(),

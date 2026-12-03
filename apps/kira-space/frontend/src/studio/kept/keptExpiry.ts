@@ -3,8 +3,10 @@ import { t } from '@theme/i18n';
 import { useCountdown } from '@workbench/approvals/useCountdown';
 import { computed } from 'vue';
 
-/** "47m left" for a temporary variable's lifetime, "Expired" once over. Display only: the backend
- *  decides expiry. Lifetimes run minutes to hours, hence `formatCompactDuration`. */
+/**
+ * "47m left" for a temporary variable lifetime, "Expired" once over. Display only; backend decides
+ * expiry. Minutes to hours, hence `formatCompactDuration`.
+ */
 export function useKeptExpiry(expiresAt: () => string) {
   const left = useCountdown(() => new Date(expiresAt()).getTime());
   return computed(() =>

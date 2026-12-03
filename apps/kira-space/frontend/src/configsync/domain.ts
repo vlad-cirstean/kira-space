@@ -1,4 +1,4 @@
-// P554: wire shapes of internal/configsync (type only; the bridge trusts them like its siblings).
+// Wire shapes of internal/configsync (type only; the bridge trusts them like its siblings).
 import type { MessageKey } from '@theme/i18n';
 
 type ConfigSyncModule = {
@@ -47,7 +47,7 @@ export type ConfigSyncRow = {
   runsCommands: boolean;
   problem: string;
   unsetSecrets: string[];
-  // A repos unit: the local file it merges into, the repository path and the normalized origin.
+  // The local file it merges into, the repository path and the normalized origin.
   target?: string;
   repo?: string;
   origin?: string;

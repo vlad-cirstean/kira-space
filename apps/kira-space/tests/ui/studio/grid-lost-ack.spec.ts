@@ -15,12 +15,7 @@ import {
 import { findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// Decision 2, UI half of dbflow TestGridLostAck (contract studio-grid-lost-ack). The connection
-// dropped between COMMIT and its acknowledgement: the error carries details.outcomeUnknown, the grid
-// shows the contract's text and reloads the table, then settles its staged set against it. A staged
-// edit the table already holds is cleared; one it does not hold stays staged. Rows the reload cannot
-// match (a keyless insert, which a blind resend would duplicate) are put to the user, and Commit
-// never resends before that is settled.
+// Rows the reload cannot match go to the user; Commit never resends before that is settled.
 
 const CONNECTION_ID = 'conn-grid-lost-ack';
 const LOST = contract<{ Code: string; Message: string; Details: string }>(
@@ -91,7 +86,6 @@ const conflictOn = (ops: unknown[]): PortSnapshot => ({
   payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, ops },
   error: { code: CONFLICT.Code, message: CONFLICT.Message, details: CONFLICT.Details },
 });
-// The second read of the table: what the server holds after the lost acknowledgement.
 const reloaded = (rows: string[][]): PortSnapshot => ({
   op: DATA_OP.read,
   payload: {
@@ -116,7 +110,6 @@ const reloaded = (rows: string[][]): PortSnapshot => ({
   },
 });
 
-// The read after a good invalidate fails: the grid still shows the page from before the commit.
 const readFails = (): PortSnapshot => ({
   ...reloaded(ORIGINAL),
   response: undefined,
@@ -254,7 +247,6 @@ test('Commit after a failed reload settles first and never resends the insert', 
   await expect(error).toContainText('couldn’t be reloaded');
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
 
-  // This Commit only settles the earlier one: it asks, keeps the insert and sends nothing.
   await page.click(COMMIT);
   await expect(page.locator(DIALOG)).toBeVisible();
   await page.click('[data-testid="confirm-dialog-close"]');
@@ -263,9 +255,6 @@ test('Commit after a failed reload settles first and never resends the insert', 
 });
 
 test('a reload whose read fails never settles against the old page', async ({ relaunch }) => {
-  // An edit still at its loaded values plus an insert the page cannot match: settled against the
-  // page from before the commit the edit reads as "not applied" and the insert would be kept
-  // silently, then resent as a duplicate.
   const { window: page, stream } = await relaunch({
     control: CONTROL,
     stream: [
@@ -290,7 +279,6 @@ test('a reload whose read fails never settles against the old page', async ({ re
   const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
   expect(await reads()).toBe(2);
 
-  // The next Commit reloads first and sends nothing.
   await page.click(COMMIT);
   await expect.poll(reads).toBe(3);
   await expect(page.locator(DIALOG)).toHaveCount(0);
@@ -344,8 +332,6 @@ test('a row another client changed during the lost acknowledgement still asks be
   await expectUnknownOutcomeShown(page);
   await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
 
-  // The staged guard still names the value loaded before the change, so the server refuses and
-  // the grid asks (decision 3).
   await page.click(COMMIT);
   await expect(page.locator(DIALOG)).toContainText(CONFLICT.Message);
   await page.click('[data-testid="confirm-dialog-close"]');

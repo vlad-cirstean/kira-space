@@ -5,18 +5,8 @@ import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { computed, type MaybeRefOrGetter, reactive, toValue, watch } from 'vue';
 import { refreshApiQuery } from './apiQueries';
 
-// The per-protocol response-history server state — the list per scope and one snapshot per entry —
-// as TanStack Query, plus the small per-tab UI state (the entry being viewed, the last action
-// error) the two Pinia stores wrap. Deliberately does not reuse views/shared/viewOp.ts's
-// createRuntimeStore: that file lives under views/**, which api/** may not import.
-//
-// Keys mirror Go's scope key (repos/history.go): `[domain, itemId, scratchTabId]`, the tab id only
-// for a scratch tab, so two tabs on one saved request share one list.
-//
-// `enabled`: the list observer is enabled only while the History pane shows. A disabled
-// observer still reads the cached list (the segment count) but is not `active`, so invalidating
-// after a send only marks it stale; showing the pane refetches once. A prefetch on pane mount and
-// on an itemId change (Save as adopts the scratch history) is the "one initial fetch".
+// Response-history server state as TanStack Query plus per-tab UI state. Keys mirror Go's scope
+// key. The list observer runs only while History shows.
 
 interface HistoryTab {
   id: string;
@@ -60,7 +50,7 @@ export function createHistoryQueries<
     return {
       queryKey: listKey(itemId, tabId),
       queryFn: () => opts.list(itemId, tabId),
-      // Tab-scope lists go at tab close below, item-scope lists with their item (reconcileTree).
+      // Tab-scope lists go at tab close, item-scope lists with their item (reconcileTree).
       gcTime: KEEP_WHILE_OPEN,
     };
   }
@@ -80,7 +70,7 @@ export function createHistoryQueries<
   }
 
   function ensure(tabId: string): Ui {
-    // Always hand back ui[tabId], never the fresh literal: the reactive proxy tracks writes.
+    // Hand back ui[tabId], never the fresh literal: the reactive proxy tracks writes.
     if (!ui[tabId]) {
       ui[tabId] = {
         viewingId: null,
@@ -99,7 +89,7 @@ export function createHistoryQueries<
     if (viewingId) queryClient.removeQueries({ queryKey: snapshotKey(viewingId), exact: true });
   });
 
-  /** The tab's history list; enabled only while the History pane shows (P8 D11). */
+  /** The tab's history list; enabled only while the History pane shows. */
   function useHistoryList(tab: MaybeRefOrGetter<HistoryTab>) {
     const query = useQuery(() => {
       const t = toValue(tab);
@@ -148,8 +138,10 @@ export function createHistoryQueries<
     if (state) state.viewingId = null;
   }
 
-  /** D3: a send/call always asks for *this* response, so it also clears any stored entry being
-   *  viewed. Refetches the list only while the pane shows; otherwise the list just turns stale. */
+  /**
+   * A send/call asks for *this* response, so it clears any stored entry being viewed. Refetches the
+   * list only while the pane shows.
+   */
   function noteRecorded(tabId: string): void {
     const key = listKeyFor(tabId);
     if (!key) return;
@@ -173,7 +165,7 @@ export function createHistoryQueries<
     await refreshApiQuery(key);
   }
 
-  /** The destructive, unrecoverable action — the caller gates this behind confirm(). */
+  /** The destructive, unrecoverable action: the caller gates it behind confirm(). */
   async function clearAll(tabId: string): Promise<void> {
     const tab = opts.findTab(tabId);
     if (!tab) return;

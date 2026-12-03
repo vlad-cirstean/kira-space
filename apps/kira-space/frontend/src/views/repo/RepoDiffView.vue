@@ -15,19 +15,8 @@ import { useHostLineComment } from '../../ade/v2/review/useHostLineComment';
 import { useReviewWorkingDiff } from '../../ade/v2/review/useReviewWorking';
 import { useAdeReviewWindowStore } from '../../ade/v2/state/adeReviewWindow';
 import { gitRepoIdFor } from '../../repo/git/hostHandlers';
-// The diff editor mount, modelled on RepoFileView.vue line for line — same lazy Monaco
-// bootstrap, same read-only posture, same navigation registration. The one real difference is the
-// editor itself: a diff editor over two models (HEAD, worktree) instead of one.
-//
-// Extends this same tab kind for a *commit* diff (openRepoCommitDiffTab)
-// rather than forking a second one — repoDiffTabStateSchema's revision pair is null on both
-// sides for the original HEAD-vs-worktree comparison (unchanged below) and non-null for a commit
-// diff.
-//
-// The content-resolution + editor-construction body now lives in useDiffEditor.ts,
-// shared with RepoMultiDiffView.vue's own per-file sections — this view keeps only what stays
-// single-active-view scoped: repoId resolution, the view.find/repo.goToFileFromDiff command
-// registrations, and review-decorations wiring.
+// Diff editor mount, modelled on RepoFileView.vue, over two models; serves commit diffs too.
+// Content and editor construction live in useDiffEditor.ts.
 import { useReviewNavigationStore } from '../../state/reviewNavigation';
 import type { RepoDiffTabRecord } from '../../state/tabDomain';
 import { noRepositoryMessage, repoIdOfTab } from '../../state/workspace';
@@ -61,23 +50,23 @@ const container = ref<HTMLElement | null>(null);
 let unregisterFind: (() => void) | null = null;
 let unregisterGoToFile: (() => void) | null = null;
 let reviewDecorations: ReviewDecorationsHandle | null = null;
-// True once the review layer (glyphs, context-menu actions, first load) is attached and loaded.
+// True once the review layer is attached and loaded.
 const reviewReady = ref(false);
-// A deleted file shows as its old text in one editor: no diff, so no review layer or change cursor.
+// A deleted file shows old text in one editor: no review layer or change cursor.
 const deleted = ref(false);
 
 const navigation = useReviewNavigationStore();
 const diffNavigation = shallowRef<DiffNavigation | null>(null);
-// Bumped when the editor's change cursor moves; the navigator itself is reactive.
+// Bumped when the change cursor moves; the navigator itself is reactive.
 const navTick = ref(0);
 const isReview = props.tab.state.review !== null;
 const workingBranchId = props.tab.state.working?.branchId;
-// Only a review window can mark and comment on uncommitted lines; elsewhere the tab stays a plain diff.
+// Only a review window can mark and comment on uncommitted lines.
 const windowTarget = useAdeReviewWindowStore().target;
 const workingTarget =
   workingBranchId !== undefined && windowTarget?.branchId === workingBranchId ? windowTarget : null;
 const repoIdForNav = repoIdOfTab(props.tab);
-// A committed tab of the window's own branch can post a line comment to the branch's change request.
+// A committed tab of the window's own branch can post a line comment.
 const tabReview = props.tab.state.review;
 const hostComment =
   windowTarget !== null &&
@@ -91,7 +80,7 @@ function hasAdjacentFile(dir: 'next' | 'previous'): boolean {
   if (!isReview || !repoIdForNav) return false;
   return navigation.navigatorFor(repoIdForNav)?.adjacentFile(props.tab.path, dir) != null;
 }
-// Off until the diff is computed: an empty change list would send the move straight to the next file.
+// Off until the diff is computed: an empty change list would jump to the next file.
 const canNext = computed(() => {
   navTick.value;
   const nav = diffNavigation.value;
@@ -105,7 +94,7 @@ const canPrevious = computed(() => {
   return (nav?.canPrevious.value ?? false) || hasAdjacentFile('previous');
 });
 
-// Past the last (first) change of this file, open the next (previous) file in the review list.
+// Past the last (first) change, open the next (previous) file in the review list.
 function crossFile(dir: 'next' | 'previous'): void {
   if (!repoIdForNav) return;
   const navigator = navigation.navigatorFor(repoIdForNav);
@@ -135,7 +124,7 @@ function onGoToFile(): void {
 
 let diffEditor: ReturnType<typeof useDiffEditor> | null = null;
 
-// A mark the server refused: the file changed on disk, and the view reloaded to show it.
+// A mark the server refused: the file changed on disk, and the view reloaded.
 const markRefused = ref(false);
 const hideRefused = useTimeoutFn(() => (markRefused.value = false), TIMING.postedStatus, {
   immediate: false,
@@ -189,22 +178,18 @@ async function mount(): Promise<void> {
   if (diffEditor !== handle) return;
   const gitRepoId = left === null ? undefined : gitRepoIdFor(repoId);
 
-  // The modified (worktree) pane, never the HEAD pane — the same reasoning
-  // useDiffEditor's own goToFile follows for which side is navigable. view.find is a global
-  // command, so it must reach through to one editor pane rather than the diff editor as a whole
-  // (IStandaloneDiffEditor itself has no getAction).
+  // The modified pane: view.find is global, so it must reach one editor pane.
   const modifiedEditor = editor.getModifiedEditor();
   unregisterFind = registerCommand('view.find', () => {
     modifiedEditor.focus();
     void modifiedEditor.getAction('actions.find')?.run();
   });
 
-  // P74 §7.4 item 1 / P92 item 7: the diff editor's own "go to file" — both the palette command
-  // and the visible header button (template) run useDiffEditor's own goToFile().
+  // The palette command and the header button both run useDiffEditor's goToFile().
   unregisterGoToFile = registerCommand('repo.goToFileFromDiff', () => diffEditor?.goToFile());
 
-  // C11 §7.4/S11: the comment-thread/mark-reviewed layer, only for a review diff tab. `left` is
-  // never null here — openRepoReviewDiffTab (S8) always supplies both revisions alongside `review`.
+  // Review diff tabs only; `left` is never null since openRepoReviewDiffTab supplies both
+  // revisions.
   if (review !== null && gitRepoId !== undefined && left !== null) {
     reviewDecorations = attachReviewDecorations(
       mod,
@@ -247,8 +232,8 @@ async function mount(): Promise<void> {
   }
 }
 
-// An uncommitted file follows the disk: a refreshed read rewrites both models in place.
-// Plain values, no getters: a setup closure in the query key would pin this whole view after close.
+// An uncommitted file follows the disk: a read rewrites both models. Plain values: a setup closure
+// in the query key would pin this view.
 const workingDiff = workingBranchId ? useReviewWorkingDiff(workingBranchId, props.tab.path) : null;
 watch(
   () => workingDiff?.data.value,
@@ -276,7 +261,7 @@ watch(
     if (models.modified.getValue() !== diff.worktree.text) {
       models.modified.setValue(diff.worktree.text);
     }
-    // The hash travels with the text it was read with, never ahead of what the editor shows.
+    // The hash travels with the text it was read with.
     diffEditor.contentHash.value = diff.contentHash;
     reviewDecorations?.reload();
   },
@@ -284,8 +269,7 @@ watch(
 
 onMounted(() => void mount());
 
-// A mere tab switch away — the widget disposes, the models survive in editors.ts until an actual
-// close calls TAB_KINDS['repo-diff'].dropResources.
+// A tab switch: the widget disposes, models survive until a real close calls dropResources.
 function teardown(): void {
   unregisterFind?.();
   unregisterFind = null;
@@ -306,8 +290,6 @@ onUnmounted(teardown);
 
 <template>
   <div class="h-full flex flex-col">
-    <!-- P92 item 7: the same action the repo.goToFileFromDiff palette command runs — P74 built the
-         behaviour and gave it no other affordance. -->
     <ViewToolbar v-if="state === 'found' || (isReview && state !== 'loading')">
       <Button
         variant="toolbar"

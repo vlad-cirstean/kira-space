@@ -1,8 +1,5 @@
-// Pure, DOM-free URL helpers — no URLSearchParams. URLSearchParams.toString() encodes a
-// space as '+', so any round trip through the Params table would silently rewrite a user's %20;
-// these hand-written functions never do. The rule this file exists to make testable: typing in
-// the URL field updates the Params table and never rewrites the URL; editing the table rewrites
-// the URL (HttpRequestView.vue owns that direction — this module only splits/builds strings).
+// URLSearchParams.toString() encodes a space as '+', so a round trip through the Params table would
+// rewrite a user's %20; these functions never do.
 
 import { t } from '@theme/i18n';
 import { splitTemplateSpans } from './substitute';
@@ -29,29 +26,14 @@ export function splitUrl(text: string): SplitUrl {
 export interface QueryPair {
   name: string;
   value: string;
-  /** true when the pair's own text had no `=` at all (a bare
-   *  `?flag`, not `?flag=`). buildQuery uses this to rebuild a bare flag as `flag` rather than
-   *  always appending `=` — without it, any *other* row changing in the same table rewrote the
-   *  whole query string (HttpRequestView.vue does this on every edit) and silently turned a
-   *  valueless flag the user never touched into `flag=`, a different request for any server that
-   *  distinguishes "no value" from "empty value". Optional: a freshly added row (blankParam()) has
-   *  no occasion to be bare, and undefined behaves exactly like false. Once `value` becomes
-   *  non-empty (the user typed one), the pair is no longer bare regardless of this flag — see
-   *  buildQuery below. */
+  /**
+   * True when the pair had no `=` (a bare `?flag`), so buildQuery keeps it `flag` instead of
+   * `flag=`, a different request for some servers.
+   */
   bare?: boolean;
 }
 
-// `+` used to be asymmetric — left untouched here on decode
-// (deliberately, per this file's own header: a space must round-trip as %20, never silently become
-// `+`), but encoded to `%2B` by encodeQueryComponent below (plain encodeURIComponent's own
-// behaviour). Any *other* row changing in the same Params table rewrites the whole query string
-// (HttpRequestView.vue does this on every edit), so a literal `+` a user typed — `q=hello+world`,
-// the overwhelming majority of form-encoded readers' own space encoding — silently became
-// `q=hello%2Bworld` the moment an unrelated param changed, a different request for any server that
-// treats `+` as a space. Resolved by leaving `+` untouched on *both* sides (this decoder already
-// did; encodeQueryComponent now un-encodes the one sequence encodeURIComponent can produce for it)
-// rather than adopting `+`-means-space, which is exactly what this file's header comment already
-// rejected for the more common %20 case.
+// Adopting `+`-means-space is rejected for the same reason the header rejects it for `%20`.
 function decodeComponent(s: string): string {
   try {
     return decodeURIComponent(s);
@@ -75,13 +57,10 @@ export function parseQuery(query: string): QueryPair[] {
     });
 }
 
-/** encodeURIComponent each half — never URLSearchParams.toString(), which encodes a space as
- *  '+' instead of '%20' and would silently rewrite what the user typed. A `{{name}}`
- *  reference living inside a name or value is left untouched rather than being encoded into
- *  `%7B%7Bname%7D%7D`, a form neither substitution engine (this package's own `resolve`, nor
- *  internal/apivars/resolve.go) recognises any more. `%2B` is un-encoded back to a literal `+`
- *  afterward — the only percent sequence encodeURIComponent can produce for it, so this is exact
- *  and never touches a `+` produced by encoding some other original byte. */
+/**
+ * encodeURIComponent each half, never URLSearchParams (it writes '+' for space). A `{{name}}`
+ * reference stays unencoded: neither substitution engine recognises its encoded form.
+ */
 function encodeQueryComponent(s: string): string {
   return splitTemplateSpans(s)
     .map((span) =>
@@ -93,10 +72,6 @@ function encodeQueryComponent(s: string): string {
 export function buildQuery(pairs: readonly QueryPair[]): string {
   return pairs
     .map((p) =>
-      // A bare `?flag` (no `=` at all) must rebuild bare — always appending
-      // `=` turned a valueless flag into `flag=` the moment any other row's edit rewrote the query
-      // string, a different request for a server that distinguishes the two. Once the user has
-      // typed a value, the pair is no longer bare regardless of how it started.
       p.bare && p.value === ''
         ? encodeQueryComponent(p.name)
         : `${encodeQueryComponent(p.name)}=${encodeQueryComponent(p.value)}`,
@@ -104,12 +79,10 @@ export function buildQuery(pairs: readonly QueryPair[]): string {
     .join('&');
 }
 
-/** Rebuilds the query params' own description side-car map fresh from the rows just
- *  written, rather than patching one key in place — a rename moves the description with the row
- *  it belongs to (same row object, new name) and a deleted/renamed-away param's old key is never
- *  carried forward, pruning the orphan for free. A duplicate name (`?a=1&a=2`) shares one
- *  description, by construction: whichever row for that name appears last in `rows` wins (the
- *  side-car cannot tell two same-named rows apart — a real, documented limitation, not a bug). */
+/**
+ * Rebuilds the description side-car from the written rows: a rename moves its description, a
+ * deleted key is pruned, a duplicate name's last row wins.
+ */
 export function reconcileParamDescriptions(
   rows: readonly { name: string; description?: string }[],
 ): Record<string, string> {
@@ -124,10 +97,10 @@ function withScheme(base: string): string {
   return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(base) ? base : `https://${base}`;
 }
 
-/** The URL's path, else its host, else the raw text, else 'New request' — TabKindDef.title
- *  and the view header both call this. A saved request's own name wins over all of it, so
- *  "Create order" stops rendering as /v2/orders — one line here keeps the function pure and keeps
- *  both consumers unchanged, rather than teaching either about collections. */
+/**
+ * The URL's path, else host, else raw text, else 'New request'; a saved request's name wins, so
+ * "Create order" never renders as /v2/orders.
+ */
 export function httpRequestTitle(state: { url: string; name?: string }): string {
   if (state.name) return state.name;
   const url = state.url.trim();

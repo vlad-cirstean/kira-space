@@ -7,8 +7,7 @@ import (
 	"golang.org/x/time/rate"
 )
 
-// limiterSet is a bounded map of token-bucket limiters keyed by remote IP or device id. Idle
-// entries are swept; a full map denies new keys rather than growing without bound.
+// limiterSet bounds limiters keyed by remote IP or device id; a full map denies new keys.
 type limiterSet struct {
 	limit   rate.Limit
 	burst   int

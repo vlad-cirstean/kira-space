@@ -17,9 +17,6 @@ func byRefname(rows []porcelain.RefRow, refname string) *porcelain.RefRow {
 	return nil
 }
 
-// TestParseRefRows_Heads proves the NUL-framed eleven-field record (D18): all three
-// %(upstream:track) shapes, the trailing-empty-field case (a branch's own %(taggerdate:unix) is
-// empty and last), isHead, and checkedOutIn for a branch checked out in a linked worktree.
 func TestParseRefRows_Heads(t *testing.T) {
 	t.Parallel()
 	rows, err := porcelain.ParseRefRows(readDiffFixture(t, "refs/heads.bin"), false)
@@ -40,9 +37,6 @@ func TestParseRefRows_Heads(t *testing.T) {
 	if !main.IsHead {
 		t.Fatal("main should be HEAD")
 	}
-	// %(worktreepath) is populated for the branch checked out in ANY worktree, including this
-	// session's own (probe P2) — the "elsewhere" subtraction is gitsession's own job
-	// (subtractOwnWorktree, D10), not this parser's, so the raw path is expected here.
 	if main.CheckedOutIn == nil || *main.CheckedOutIn == "" {
 		t.Fatal("main.CheckedOutIn should be populated (checked out in the main worktree)")
 	}
@@ -75,8 +69,8 @@ func TestParseRefRows_Heads(t *testing.T) {
 	if !strings.HasSuffix(*feature2.CheckedOutIn, "wt") {
 		t.Fatalf("feature2.CheckedOutIn = %q, want it to end in the worktree dir", *feature2.CheckedOutIn)
 	}
-	// Every branch/remote-branch row's own trailing field (taggerdate:unix) is empty and last —
-	// parseRefRow must still see all 11 NUL-delimited fields rather than silently dropping it.
+	// Every branch row's trailing taggerdate:unix field is empty; parseRefRow must still see all 11
+	// fields.
 	if feature2.Annotation != nil {
 		t.Fatalf("feature2.Annotation = %+v, want nil (not a tag at all)", feature2.Annotation)
 	}
@@ -90,9 +84,6 @@ func TestParseRefRows_Heads(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_Tags proves the NUL-framed thirteen-field record (D18/probe P1/P3): a
-// lightweight tag's borrowed commit subject must be discarded, and an annotated tag's multi-line
-// body must round-trip through the %00+\n framing intact.
 func TestParseRefRows_Tags(t *testing.T) {
 	t.Parallel()
 	rows, err := porcelain.ParseRefRows(readDiffFixture(t, "refs/tags.bin"), true)
@@ -154,8 +145,8 @@ func TestParseRefRows_EmptyInput(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_NULFramingMalformed proves the %00+\n framing invariant is actually checked —
-// a stream whose final split does not leave exactly "\n" is a malformed stream, not a silent skip.
+// TestParseRefRows_NULFramingMalformed: a stream whose final split is not exactly "\n" is
+// malformed.
 func TestParseRefRows_NULFramingMalformed(t *testing.T) {
 	t.Parallel()
 	raw := []byte("refs/tags/x\x00sha\x00commit\x00\x00\x000\x00 \x00\x00\x00\x00\x00subj\x00body\x00")
@@ -164,14 +155,11 @@ func TestParseRefRows_NULFramingMalformed(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_WorktreePathComposesToNFC is the tier-1 positive: %(worktreepath) is
-// an absolute worktree directory, so a decomposed spelling in git's own output must come back
-// composed. A hand-built NUL-framed record (RefsFormat's own eleven \x00-delimited fields), not a
-// testdata fixture (adding a new one is forbidden: there is no real macOS output to record).
+// TestParseRefRows_WorktreePathComposesToNFC: a decomposed %(worktreepath) comes back composed.
 func TestParseRefRows_WorktreePathComposesToNFC(t *testing.T) {
 	t.Parallel()
-	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
-	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
+	decomposedE := string([]byte{0x65, 0xcc, 0x81})
+	composedE := string([]byte{0xc3, 0xa9})
 
 	record := "refs/heads/main\x00" + strings.Repeat("a", 40) + "\x00commit\x00\x00\x000\x00*\x00\x00" +
 		"/repo/caf" + decomposedE + "\x00\x00\x00\n"
@@ -189,10 +177,6 @@ func TestParseRefRows_WorktreePathComposesToNFC(t *testing.T) {
 	}
 }
 
-// setupRepoWithRemoteHead builds a repo with a real bare remote and runs `git remote set-head`
-// against it — the exact condition every `git clone`d repo is already in, and the one that
-// produces the symbolic refs/remotes/<remote>/HEAD pointer TestHeadsRefsArgs_
-// ExcludesRemoteHeadPointer and TestLogSessionArgs_ExcludesRemoteHeadDecoration are about.
 func setupRepoWithRemoteHead(t *testing.T) *repoBuilder {
 	t.Helper()
 	b := newRepoBuilder(t)
@@ -233,7 +217,7 @@ func TestLogSessionArgs_ExcludesRemoteHeadDecoration(t *testing.T) {
 	}
 }
 
-// A worktree path may contain a raw newline: records are framed by field count, not by line.
+// A worktree path may contain a raw newline: records are framed by field count.
 func TestParseRefRows_WorktreePathWithNewline(t *testing.T) {
 	t.Parallel()
 	record := "refs/heads/wt\x00" + strings.Repeat("a", 40) + "\x00commit\x00\x00\x000\x00\x00\x00/tmp/w\nx\x00\x00\x00\n" +

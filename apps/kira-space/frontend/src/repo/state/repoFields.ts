@@ -1,7 +1,7 @@
 import type { FieldSpec } from '@workbench/config/configForm';
 
 // Every leaf the repo form writes. A script write unsets its exclusive run partner in the same
-// edit; keys not listed (graph, stash, review, ...) are never sent, so they stay in the file.
+// edit; unlisted keys are never sent.
 export const REPO_FIELDS: readonly FieldSpec[] = [
   { path: ['nickname'], unsetWhenEmpty: true },
   {

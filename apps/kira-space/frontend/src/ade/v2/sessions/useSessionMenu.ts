@@ -17,7 +17,7 @@ export interface SessionMenuOptions {
 }
 
 /** Menu of a session tab or dropdown row: Take over / Resume (stopped), Restart and Close
- *  (running), the caller's `extra` items, Copy session ID. */
+ * (running), caller `extra`, Copy session ID. */
 export function useSessionMenu(): {
   open: (ev: MouseEvent, view: SessionView, opts?: SessionMenuOptions) => void;
   openFor: (el: Element, view: SessionView, opts?: SessionMenuOptions) => void;

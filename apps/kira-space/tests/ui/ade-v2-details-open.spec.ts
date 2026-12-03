@@ -5,8 +5,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { linkSnapshots, openCard, row } from './support/links';
 
-// Details links open in the system browser: a button per link card and per timeline artifact, through
-// LinkService.OpenExternal. Contract ade-details-open; backend half: flows/adeflow TestDetailsOpenExternal.
+// Details links open in the system browser via LinkService.OpenExternal. Contract ade-details-open;
+// backend half adeflow TestDetailsOpenExternal.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const S = 'ade-details-open';

@@ -3,9 +3,7 @@ import { adeBoard, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// An agent names one of several branches of one repository by its worktree (P762): the board holds two
-// rows before and one after. Contract ade-agent-multi-worktree; backend half: flows/adeflow
-// TestAgentMultiWorktree.
+// Contract ade-agent-multi-worktree; backend half: flows/adeflow TestAgentMultiWorktree.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -15,7 +13,7 @@ interface RowFx {
   setup: Record<string, unknown> | null;
 }
 
-// The task's api rows from one contract board; the unnamed row is the web repo's, not under test.
+// The task's api rows from one contract board; the unnamed row is the web repo's.
 function apiRows(key: string): RowFx[] {
   return contract<RowFx[]>('ade-agent-multi-worktree', key).filter((r) => r.name !== '');
 }

@@ -1,15 +1,8 @@
 import { type MessageKey, t } from '@theme/i18n';
 
-// A short human-readable description for a column/field data type. Covers every type the app
-// can show: the numeric family, the char/varchar/text/blob families, the temporal family, boolean,
-// serial/identity, arrays, plus MariaDB's own spellings and the BSON type names $jsonSchema uses
-// for Mongo's Validation section — the earlier "obvious types need no gloss" rationale didn't
-// survive contact with catalog spellings like int2/int8/float8/bpchar/timestamptz, which are not
-// obvious at all. Genuinely self-explanatory container/primitive names (string, array, object,
-// null) are still left uncovered on purpose — the definition view's Columns section only shows an
-// info icon when there is something to explain.
+// Catalog spellings (int2, float8, bpchar, timestamptz) are not obvious; self-explanatory names
+// stay uncovered since the info icon shows only with something to explain.
 const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
-  // --- temporal family -------------------------------------------------------------------
   {
     test: /^tsrange$/,
     key: 'studio.typeGlossary.tsrange.description',
@@ -24,8 +17,7 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
     key: 'studio.typeGlossary.timetz.description',
   },
   {
-    // "timestamp" alone means without-time-zone in both Postgres and MariaDB's own DATETIME-like
-    // reading here — distinguished from timestamptz below, per the ask's own explicit callout.
+    // Bare "timestamp" is without time zone in Postgres and MariaDB.
     test: /^(timestamp(\s+without\s+time\s+zone)?|datetime)$/,
     key: 'studio.typeGlossary.timestamp.description',
   },
@@ -35,7 +27,6 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
   { test: /^year$/, key: 'studio.typeGlossary.year.description' },
 
-  // --- numeric family ----------------------------------------------------------------------
   { test: /^int4range$/, key: 'studio.typeGlossary.int4range.description' },
   { test: /^int8range$/, key: 'studio.typeGlossary.int8range.description' },
   { test: /^numrange$/, key: 'studio.typeGlossary.numrange.description' },
@@ -56,8 +47,7 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
     key: 'studio.typeGlossary.integer.description',
   },
   {
-    // "long" is BSON's own name for a 64-bit integer ($jsonSchema's bsonType) — grouped with
-    // bigint/int8 rather than with int/integer above, unlike its similar spelling.
+    // BSON "long" is a 64-bit integer: grouped with bigint/int8.
     test: /^(bigint|int8|long)(\s+unsigned)?(\s+zerofill)?$/,
     key: 'studio.typeGlossary.bigint.description',
   },
@@ -75,7 +65,6 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
   { test: /^money$/, key: 'studio.typeGlossary.money.description' },
 
-  // --- serial / identity ---------------------------------------------------------------------
   {
     test: /^(smallserial|serial2)$/,
     key: 'studio.typeGlossary.smallserial.description',
@@ -89,10 +78,8 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
     key: 'studio.typeGlossary.bigserial.description',
   },
 
-  // --- boolean -------------------------------------------------------------------------------
   { test: /^bool(ean)?$/, key: 'studio.typeGlossary.bool.description' },
 
-  // --- char/varchar/text/blob families ---------------------------------------------------------
   {
     test: /^(character|char|bpchar)$/,
     key: 'studio.typeGlossary.char.description',
@@ -113,16 +100,13 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
   { test: /^tinyblob$/, key: 'studio.typeGlossary.tinyblob.description' },
   {
-    // P35 D31: "blob" alone is no longer a MariaDB-only spelling — it's also SQLite's own native
-    // blob type (F21), which has no such size cap, so a single hard number would be wrong for one
-    // of the two engines this entry now has to describe.
+    // "blob" is also SQLite's native type with no size cap, so one hard number would be wrong.
     test: /^blob$/,
     key: 'studio.typeGlossary.blob.description',
   },
   { test: /^mediumblob$/, key: 'studio.typeGlossary.mediumblob.description' },
   { test: /^longblob$/, key: 'studio.typeGlossary.longblob.description' },
 
-  // --- identifiers, structured/exotic types ---------------------------------------------------
   { test: /^uuid$/, key: 'studio.typeGlossary.uuid.description' },
   {
     test: /^jsonb?$/,
@@ -148,24 +132,17 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
   { test: /^enum$/, key: 'studio.typeGlossary.enum.description' },
   {
-    // Was `/^set\(/` before D28 introduced normalize()'s qualifier-stripping below — the
-    // "('a','b')" list is a qualifier like any other now, so this matches the same way
-    // varchar/numeric's own qualifiers do rather than relying on the paren surviving.
+    // normalize() strips qualifiers, so the "('a','b')" list needs no paren.
     test: /^set$/,
     key: 'studio.typeGlossary.set.description',
   },
   { test: /^geometry|geography/, key: 'studio.typeGlossary.spatial.description' },
   {
-    // P35 D21/D31: SQLite's own STRICT-table type — the one declared type with no affinity rule
-    // at all (F21), so a value here can genuinely be any SQLite storage class.
+    // SQLite STRICT-table type without affinity: any storage class.
     test: /^any$/,
     key: 'studio.typeGlossary.any.description',
   },
 
-  // --- Mongo BSON type names (a $jsonSchema validator's own "bsonType" spellings) -------------
-  // Genuinely self-explanatory ones (string, array, object, null) are left uncovered, same
-  // reasoning as the SQL side. "int"/"long"/"bool"/"decimal" reuse the SQL entries above — the
-  // meaning (32-bit int, 64-bit int, true/false, exact arbitrary-precision) is identical.
   { test: /^objectid$/, key: 'studio.typeGlossary.objectid.description' },
   { test: /^bindata$/, key: 'studio.typeGlossary.bytea.description' },
   {
@@ -183,13 +160,8 @@ const DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
 ];
 
-// --- ClickHouse's own type family -------------------------------------------------------------
-// Matched case-sensitively against the *un-normalized* text, before normalize()'s
-// lowercasing — ClickHouse's own catalog always spells these in exact PascalCase, which is
-// what lets "Int8" (an 8-bit signed integer here) resolve to its own entry instead of colliding
-// with the generic DESCRIPTIONS list's lowercase "int8" (Postgres/MariaDB's own shorthand for a
-// 64-bit bigint, a completely different width) — the two vocabularies use the same six characters
-// for unrelated meanings, and only case tells them apart.
+// Matched case-sensitively against un-normalized text: ClickHouse "Int8" (8-bit) must not collide
+// with lowercase "int8" (bigint).
 const CLICKHOUSE_DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   { test: /^UInt8$/, key: 'studio.typeGlossary.uint8.description' },
   { test: /^UInt16$/, key: 'studio.typeGlossary.uint16.description' },
@@ -247,11 +219,8 @@ const CLICKHOUSE_DESCRIPTIONS: readonly { test: RegExp; key: MessageKey }[] = [
   },
 ];
 
-// Strips Nullable(...) and LowCardinality(...) wrappers, recursively, in either nesting
-// order — the same two wrappers read.ts's own unwrapType strips server-side. Without this,
-// normalize()'s single, non-nested paren-stripping regex mangles "Nullable(LowCardinality(String))"
-// into "nullable)" (it stops at the *first* closing paren, the inner one) instead of reaching the
-// wrapped type at all.
+// Strips Nullable(...) and LowCardinality(...) in either order,;
+// normalize()'s paren regex would mangle them.
 function unwrapClickHouseWrappers(dataType: string): string {
   let inner = dataType.trim();
   for (;;) {
@@ -270,8 +239,6 @@ function unwrapClickHouseWrappers(dataType: string): string {
   return inner;
 }
 
-// Strips a length/precision qualifier — "varchar(64)" -> "varchar", "numeric(10,2)" -> "numeric"
-// — so the lookup above matches on the base type name alone (D28).
 function normalize(dataType: string): string {
   return dataType
     .toLowerCase()
@@ -287,8 +254,7 @@ export function typeDescription(dataType: string): string | null {
   if (chMatch) return t(chMatch);
 
   const type = normalize(unwrapped);
-  // Arrays (Postgres's "integer[]", "text[]", …): describe by the element type rather than
-  // listing every possible array shape as its own entry.
+  // Arrays ("integer[]"): describe by element type.
   const arrayMatch = type.match(/^(.+?)((?:\[\])+)$/);
   if (arrayMatch?.[1]) {
     const elementDescription = typeDescription(arrayMatch[1]);

@@ -35,7 +35,6 @@
         "reason": "the report needs every row",
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "select * from notes /* big */"
       },
       "reason": "exemption",
@@ -75,7 +74,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": true,
-        "script": null,
         "statement": "select id, body from notes order by id"
       },
       "reason": "permission",
@@ -115,7 +113,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "insert into notes (body) values ('three')"
       },
       "reason": "permission",
@@ -149,13 +146,13 @@
         "alreadyRan": true,
         "bytes": 95,
         "connectionId": "<id:2>",
+        "filtered": false,
         "host": "",
         "isError": false,
         "mode": "write",
         "path": "/data/mcp.db",
         "rawBytes": 0,
         "requested": true,
-        "scripted": false,
         "statement": "insert into notes (body) values ('three')"
       },
       "reason": "preview",
@@ -189,13 +186,13 @@
         "alreadyRan": false,
         "bytes": 145,
         "connectionId": "<id:1>",
+        "filtered": false,
         "host": "",
         "isError": false,
         "mode": "read",
         "path": "/data/mcp.db",
         "rawBytes": 0,
         "requested": false,
-        "scripted": false,
         "statement": "select id, body from notes order by id"
       },
       "reason": "preview",

@@ -1,7 +1,7 @@
 package model
 
-// MobileDevice is mobile_devices' public projection, the Mobile access pane's list row. Like
-// GitClient it has no token_hash/token_salt fields at all.
+// MobileDevice is mobile_devices' public projection, the Mobile access list row; like GitClient it
+// has no token_hash/token_salt.
 type MobileDevice struct {
 	ID         string `json:"id"`
 	Label      string `json:"label"`
@@ -12,7 +12,7 @@ type MobileDevice struct {
 	RevokedAt  *int64 `json:"revokedAt"`
 	// ExpiresAt is epoch ms; the phone must pair again after it.
 	ExpiresAt int64 `json:"expiresAt"`
-	// CanWrite and CanAgentInput are the two desktop-granted permissions (P212 Part 2).
+	// CanWrite and CanAgentInput are the two desktop-granted permissions.
 	CanWrite      bool `json:"canWrite"`
 	CanAgentInput bool `json:"canAgentInput"`
 }

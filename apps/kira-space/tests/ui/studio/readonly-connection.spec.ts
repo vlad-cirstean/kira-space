@@ -1,5 +1,5 @@
-// J-CONN-006 UI half: the console shows the refusal a read-only connection answers a write with
-// (contract studio-readonly, written by dbflow TestReadOnlySQLiteRefusesWrites), verbatim.
+// J-CONN-006 UI half: the console shows a read-only connection's write refusal verbatim (contract
+// studio-readonly).
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';

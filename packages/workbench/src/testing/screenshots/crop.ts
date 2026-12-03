@@ -1,17 +1,18 @@
 import { expect, type Page } from '@playwright/test';
 import { prepareCapture, SCALE, saveShot } from './capture';
 
-// P550: cropped presentation shots of one element. Not a test helper: nothing here asserts app behaviour.
+// Cropped presentation shots of one element; not a test helper, nothing here asserts app behaviour.
 
 export interface CropOptions {
   readonly id: string;
-  /** `floating`: element composited onto a transparent canvas with a shadow. `region`: viewport
-   *  clip around the element, real neighbouring UI at the edges. */
+  /** `floating`: element on a transparent canvas with a shadow. `region`: viewport clip around the
+   * element, real neighbours at the edges. */
   readonly kind: 'floating' | 'region';
   readonly selector: string;
   /** CSS px around the element. Default 24 (`floating`) or 12 (`region`). */
   readonly padding?: number;
-  /** `region` only: trim the vertical range to the first `top` match's top and the last `bottom` match's bottom. */
+  /** `region` only: trim the vertical range to the first `top` match's top and last `bottom`
+   * match's bottom. */
   readonly top?: string;
   readonly bottom?: string;
   /** The `consoleErrors` fixture of the run. */
@@ -33,7 +34,8 @@ async function floating(page: Page, selector: string, padding: number): Promise<
     width: Math.ceil(box.width) + padding * 2,
     height: Math.ceil(box.height) + padding * 2,
   };
-  // A page made by browser.newPage owns its context, so compositing needs a fresh one at the same scale.
+  // A page from browser.newPage owns its context, so compositing needs a fresh one at the same
+  // scale.
   const context = await browser.newContext({ viewport, deviceScaleFactor: SCALE });
   const shot = await context.newPage();
   try {
@@ -78,7 +80,8 @@ async function region(
   return page.screenshot({ ...CAPTURE, clip: { x, y, width: right - x, height: bottom - y } });
 }
 
-/** Writes `screenshots/crop/<id>.webp`. Call once the element shows its key content: the caller asserts that first. */
+/** Writes `screenshots/crop/<id>.webp`. Call once the element shows its key content; the
+ * caller asserts that. */
 export async function captureCrop(page: Page, options: CropOptions): Promise<void> {
   const { id, kind, selector, consoleErrors } = options;
   const target = page.locator(selector).first();

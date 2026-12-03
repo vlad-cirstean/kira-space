@@ -1,16 +1,5 @@
-//  - A cell is untrusted database content, but CSV/TSV copy handed it straight to a spreadsheet
-//    — a value starting with `=`/`+`/`-`/`@` is evaluated as a formula on paste (CWE-1236).
-//  - The TSV branch of parseDelimited kept the trailing empty row the CSV branch
-//    already dropped, silently blanking or inserting an extra row on paste.
-//  - rowsToTsv/columnsToTsv emitted tab/newline verbatim, so a cell containing
-//    either corrupted the row layout on a copy→paste round trip.
-//
-// The formula-injection guard moved off TSV entirely.
-// TSV is Plain Copy's own format, not an explicit spreadsheet-bound export — applying it there
-// meant a plain range/row/column copy of `-5` wrote `'-5` to the clipboard, and pasting it back
-// into this app's own grid staged the literal `'-5`, corrupting a same-app round trip to guard
-// against a spreadsheet paste that was never happening. csvField (Copy as CSV, an explicit
-// spreadsheet-bound format) and rowsToInsert (a literal handed to a SQL client) keep the guard.
+// Cell content is untrusted: CSV copy must not hand `=`/`+`/`-`/`@`-leading values to a spreadsheet
+// as formulas (CWE-1236). TSV, Plain Copy's format, stays unguarded.
 import { describe, expect, test } from 'bun:test';
 import {
   columnsToTsv,
@@ -43,8 +32,8 @@ describe('formula-injection guard (finding 10)', () => {
     expect(line).toBe('"\'=A,B"');
   });
 
-  // F5 (P108 Part 10): TSV (Plain Copy) no longer guards — a same-app copy→paste round trip of
-  // `-5`/`=1+1` must reproduce the exact value it copied, not silently mutate it into text.
+  // TSV (Plain Copy) does not guard: a same-app copy and paste of `-5`/`=1+1` must round-trip
+  // exactly.
   test('rowsToTsv does NOT prefix a formula-shaped value — TSV is Plain Copy, not a spreadsheet export', () => {
     const line = rowsToTsv([{ columns: ['a', 'b'], values: { a: '=1+1', b: 'ok' } }]);
     expect(line).toBe('=1+1\tok');
@@ -97,16 +86,14 @@ describe('TSV trailing empty row (finding 6)', () => {
   });
 
   test('a genuinely blank trailing row (two newlines) still round-trips as an empty row when it is not just the delimiter tail', () => {
-    // Two consecutive newlines mean one real blank line in the middle, which must survive — only
-    // the *very last* all-empty row (the delimiter's own trailing newline) is dropped.
+    // Two consecutive newlines mean one real blank line, which survives; only the very last empty
+    // row is dropped.
     expect(parseDelimited('a\tb\n\nc\td\n')).toEqual([['a', 'b'], [''], ['c', 'd']]);
   });
 });
 
-// A single-cell copy used to be raw text while every other
-// copy kind went through the (then formula-guarded) TSV quoting — same value, two different
-// clipboard texts. And any clipboard text with no tab fell through to CSV regardless of its real
-// source, so a single cell copied from this app itself split on commas/newlines on paste.
+// Clipboard text with no tab fell through to CSV regardless of source, so a single cell split on
+// commas.
 describe('single-cell copy/paste round trip (F5)', () => {
   test('text with no tab and no newline parses as one single value, never CSV-split', () => {
     expect(parseDelimited('Main St, Apt 4')).toEqual([['Main St, Apt 4']]);
@@ -125,9 +112,6 @@ describe('single-cell copy/paste round trip (F5)', () => {
   });
 });
 
-// P108 Part 11 F7: console results routinely repeat a column name (self-joins, `SELECT 1 AS x, 2
-// AS x`) — RowSnapshot keys `values` by name, so the later occurrence silently overwrote the
-// earlier one's entry unless names are disambiguated first.
 describe('disambiguateNames (F7)', () => {
   test('leaves a set of already-unique names untouched', () => {
     expect(disambiguateNames(['id', 'name', 'email'])).toEqual(['id', 'name', 'email']);
@@ -142,8 +126,6 @@ describe('disambiguateNames (F7)', () => {
   });
 
   test('skips a generated suffix that collides with a genuinely different real column', () => {
-    // Two `id` columns plus a real `id_2` column: the second `id` can't become `id_2` (taken), so
-    // it bumps past it.
     expect(disambiguateNames(['id', 'id', 'id_2'])).toEqual(['id', 'id_2', 'id_2_2']);
   });
 
@@ -156,9 +138,6 @@ describe('disambiguateNames (F7)', () => {
   });
 });
 
-// P168 Part 11 F14: a mid-field quote opened a quoted section and swallowed the rest of the
-// clipboard into one cell; multi-line non-tabular text went through the CSV branch and spilled
-// onto neighbouring rows.
 describe('mid-field quotes and non-tabular text (F14)', () => {
   test('a quote inside an unquoted TSV field is literal', () => {
     expect(parseDelimited('12" ruler\tfoo\nbar\tbaz\n')).toEqual([

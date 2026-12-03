@@ -7,21 +7,6 @@ import {
   orderItemsFixture as sharedOrderItemsFixture,
 } from './engineFixture';
 
-// Real captures against a real MariaDB container, seeded with
-// packages/db-fixtures/fixtures/0002_mariadb_seed.sql
-// — via `node out/scripts/capture-tree.cjs mariadb --recipe-file ...` (scripts/capture-tree.ts, the
-// Postgres-only scripts/capture-postgres-tree.ts generalized to any
-// packages/db-fixtures/support/<adapter>.ts
-// fixture), not hand-written. Confirmed here: unlike Postgres (CLAUDE.md's
-// Docker section, its own forListeningPorts() wait strategy hangs under `bun run` in this sandbox),
-// MariaDB's container (Wait.forHealthCheck() only, no forListeningPorts()) starts and this whole
-// capture completes fine under plain `bun run` — no esbuild/vendored-Node workaround needed for
-// this adapter specifically, though the capture was still run once each way to be sure.
-//
-// `database:kira_test/table:order_items` is MariaDB's own tree shape — no schema level between
-// database and table the way Postgres's `app` schema has one (mirrors tests/ipc/mariadb's own real
-// capture, which this reuses the exact tree/column shapes of).
-
 export const DB_PATH = 'database:kira_test';
 export const ORDER_ITEMS_PATH = `${DB_PATH}/table:order_items`;
 
@@ -62,8 +47,7 @@ export const ROOT_CHILDREN = [
   },
 ];
 
-// The real capture's full app.kira_test child list — kept whole (not trimmed to order_items
-// alone) so a spec needing a different sibling node still gets a correct real listing.
+// The real capture's full app.kira_test child list, kept whole so any sibling node lists correctly.
 export const DB_CHILDREN = [
   {
     kind: 'table',
@@ -316,7 +300,6 @@ function orderItemsRows(filtered: boolean) {
       ];
 }
 
-/** The connect + expand-to-`kira_test` boilerplate every fixture below shares. */
 export function connectAndExpandControl(connectionId: string): ControlSnapshot[] {
   return sharedConnectAndExpandControl(connectionId, SERVER_VERSION, CAPS, [
     { path: '', children: ROOT_CHILDREN },
@@ -324,9 +307,10 @@ export function connectAndExpandControl(connectionId: string): ControlSnapshot[]
   ]);
 }
 
-/** Connect, expand to `kira_test`, open `order_items` (describe + unfiltered read) and — the one
- *  thing this port actually needs beyond definition.spec.ts's/mutations.spec.ts's own postgres
- *  shape — a real captured `quantity > 1` filtered read for the WHERE-autocomplete scenario. */
+/**
+ * Opens `order_items` (describe, unfiltered read) plus a captured `quantity > 1` read for WHERE
+ * autocomplete.
+ */
 export function orderItemsFixture(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];

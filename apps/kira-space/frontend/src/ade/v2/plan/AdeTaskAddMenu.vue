@@ -17,7 +17,6 @@ import { useAddTaskRepo } from '../queries';
 import { useAdeAddUiStore } from '../state/adeAddUi';
 import type { CardModel } from './usePlanModel';
 
-// The card's add button: a repository (its branch is named when work starts) or a new branch.
 // No Tooltip around the trigger: it would steal the popover anchor.
 const props = defineProps<{ card: CardModel }>();
 

@@ -15,15 +15,15 @@ import (
 
 var _ adapters.TableReferencer = (*Adapter)(nil)
 
-// chTableFunctions are the only table functions an allow list lets through; the rest read other servers,
-// files or tables by name.
+// chTableFunctions are the only table functions an allow list passes; others read servers, files or
+// named tables.
 var chTableFunctions = map[string]bool{
 	"numbers": true, "numbers_mt": true, "zeros": true, "zeros_mt": true, "generaterandom": true,
 	"values": true, "null": true, "generate_series": true,
 }
 
-// chEngines are the engines whose tables hold their own data. Merge, Distributed, Buffer, Dictionary, MySQL, URL
-// and the like read other tables or servers.
+// chEngineAllowed admits only engines holding their own data; Merge, Distributed, Buffer, URL and
+// similar read elsewhere.
 func chEngineAllowed(name string) bool {
 	switch strings.ToLower(name) {
 	case "memory", "log", "tinylog", "stripelog", "null", "set":
@@ -95,7 +95,7 @@ func (w *chWalker) addTable(t *chparser.TableIdentifier, scope map[string]bool) 
 
 func parseTablesClickHouse(sql, database string) (out adapters.TableParse) {
 	defer func() {
-		// The parser is third-party; a panic on odd input must refuse, never crash the app.
+		// Third-party parser: a panic on odd input must refuse, not crash.
 		if r := recover(); r != nil {
 			out = adapters.TableParse{Refusal: fmt.Sprintf("parse error: %v", r)}
 		}
@@ -200,11 +200,11 @@ func (w *chWalker) walk(n chparser.Expr, scope map[string]bool) {
 	})
 }
 
-// chInFuncs matches the function forms of IN (in, notIn, nullIn, globalNotNullIn and the *IgnoreSet variants,
-// lowercased); a bare name as the second argument is a table.
+// chInFuncs matches IN's function forms (lowercased, with *IgnoreSet variants); a bare name as
+// second argument is a table.
 var chInFuncs = regexp.MustCompile(`^(global)?(not)?(null)?in(ignoreset)?$`)
 
-// isNameExpr reports a bare (possibly parenthesised) identifier, which ClickHouse reads as a table after IN.
+// isNameExpr reports a bare, possibly parenthesised identifier: a table after IN.
 func isNameExpr(e chparser.Expr) bool {
 	for {
 		switch t := e.(type) {
@@ -228,8 +228,8 @@ func isNameExpr(e chparser.Expr) bool {
 	}
 }
 
-// withScope walks q with its WITH clause taken off, so each CTE body and the rest see the right names.
-// A "name AS (subquery)" entry is a table-like CTE; "expr AS alias" is a scalar and names no table.
+// withScope walks q without its WITH clause: "name AS (subquery)" is a table-like CTE, "expr AS
+// alias" names no table.
 func (w *chWalker) withScope(q *chparser.SelectQuery, scope map[string]bool) {
 	with := q.With
 	q.With = nil
@@ -243,7 +243,7 @@ func (w *chWalker) withScope(q *chparser.SelectQuery, scope map[string]bool) {
 			all[id.Name] = true
 		}
 	}
-	// Each body sees the CTEs before it (a ClickHouse CTE cannot reference a later one).
+	// Each body sees only earlier CTEs (a ClickHouse CTE cannot reference a later one).
 	seen := map[string]bool{}
 	for k := range scope {
 		seen[k] = true

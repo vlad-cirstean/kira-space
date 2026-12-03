@@ -12,9 +12,8 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// The frontend half of flows/gitflow/bound_test.go: the repo view reads through the bound
-// GitService with this page's window key, and the Go-pushed kira:git:repo.changed event reaches
-// only the repo this page opened. Answers come from the flow test's contract file.
+// Frontend half of flows/gitflow/bound_test.go: bound GitService reads carry this page's window
+// key.
 
 const REFS = contract('git-bound', 'git:refs.list#bound');
 

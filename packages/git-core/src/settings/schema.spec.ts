@@ -30,9 +30,6 @@ describe('coerceSettings', () => {
     expect(result.settings['kiraSpace.review.baseCandidates']).toEqual(['trunk', 'develop']);
   });
 
-  // G18 D10/D15: kiraSpace.git.path is no longer a SETTINGS key at all (it moved to kira.db's
-  // existing server-owned `settings` table) — a raw client that still sends it is treated exactly
-  // like any other stranger, not specially.
   test('kiraSpace.git.path is an unknown key, not a settable string (G18 D15)', () => {
     const result = coerceSettings({ 'kiraSpace.git.path': '/usr/bin/git' });
     expect(result.problems).toEqual([{ key: 'kiraSpace.git.path', reason: 'unknownKey' }]);

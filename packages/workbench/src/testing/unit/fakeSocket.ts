@@ -1,30 +1,5 @@
-/**
- * A controllable stand-in for the socket `Stream("engine")` returns
- * (`@wailsio/runtime`'s `stream.js`), used directly here by `bridge-port.spec.ts` and reused
- * (P57 §5.4: "shared, not duplicated") by `tests/ui/support/mockStream.ts`'s
- * `window._wails.streamFactory` injection. Deliberately dependency-free — no imports beyond
- * built-ins — so it can be inlined into a Playwright `addInitScript` body exactly as
- * `tests/ipc/support/mockPort.ts`'s `page.evaluate` closures already have to be.
- *
- * A real `EventTarget`, not a plain object with bare `on*` fields: here in `tests/unit/`, port.ts
- * never reaches the real `Stream` at all (`wailsRuntime.ts` mocks the whole module), so a bare
- * object would be enough — but `tests/ui/support/mockStream.ts` hands this same factory's socket
- * to the *real* `@wailsio/runtime`'s `Stream`, whose non-`WailsSocket` branch immediately does
- * `native.addEventListener.bind(native)` and later redefines `onmessage` itself via
- * `Object.defineProperty` (stream.js's own `Stream` — the "native WebSocket" path, taken for
- * anything that isn't `instanceof WailsSocket`). A plain `{onopen: null, ...}` object throws there
- * (`addEventListener is not a function`) the moment `Stream` wraps it — this class exists so
- * one fake satisfies both call sites, mirroring the real `WailsSocket`'s own
- * `defineHandlerProperty` pattern (a getter/setter that also threads through `addEventListener`)
- * for `onopen`/`onmessage`/`onclose`/`onerror`.
- *
- * Mirrors the real socket's three states relevant to `port.ts`: CONNECTING at construction (no
- * `send` yet observed by the caller — this fake simply queues nothing and lets the test decide
- * when to fire `open`), OPEN once `__open()` is called, CLOSED once `__close()` is called. It does
- * not model the real socket's throw-on-CONNECTING / drop-after-CLOSED `send()` behaviour (P57
- * §1.2) because `port.ts` itself is what guards against ever calling `send` in those states —
- * this fake exists to drive `port.ts`'s state machine, not to re-verify the runtime's.
- */
+/** Stand-in for the `Stream("engine")` socket; a real `EventTarget` because `Stream` binds
+ * `addEventListener`. Dependency-free, so Playwright `addInitScript` can inline it. */
 export interface FakeSocket extends EventTarget {
   readyState: number;
   binaryType: string;
@@ -34,10 +9,8 @@ export interface FakeSocket extends EventTarget {
   onerror: (() => void) | null;
   send(value: unknown): void;
   close(): void;
-  /** Every value passed to `send`, in order — what the test asserts requests against. Requests
-   *  stay JSON text, and port.ts itself calls `JSON.stringify` before `send` now (it used to rely
-   *  on the JSON-wrapping stream helper doing that), so this is always the already-stringified
-   *  JSON frame, real `Stream` or this fake alike. */
+  /** Every value passed to `send`, in order. Always the already-stringified JSON frame
+   *  (`port.ts` calls `JSON.stringify` before `send`), real `Stream` or this fake alike. */
   sent: unknown[];
   /** Test control: moves to OPEN and fires `onopen`. */
   __open(): void;
@@ -51,10 +24,8 @@ const CONNECTING = 0;
 const OPEN = 1;
 const CLOSED = 3;
 
-// Mirrors stream.js's own `defineHandlerProperty`: an `on<type>` accessor that registers through
-// `addEventListener` rather than holding a bare field, so a listener attached either way (direct
-// assignment, as port.ts does; `addEventListener`, as the real `Stream`'s wrapping does) is
-// visible through both.
+// Mirrors stream.js's `defineHandlerProperty`: an `on<type>` accessor via `addEventListener`, so
+// assignment and `addEventListener` listeners both fire.
 function defineHandlerProperty(target: EventTarget, type: string): void {
   let current: EventListener | null = null;
   Object.defineProperty(target, `on${type}`, {

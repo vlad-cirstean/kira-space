@@ -3,8 +3,6 @@ import { defaultSettings } from '../../../../frontend/src/state/settingsDomain';
 import { IPC } from '../../support/ipcChannels';
 import { openSettings } from './settings';
 
-// Shared by the exec approval and settings specs.
-
 export const execBase = { ...defaultSettings.dbMcp, execTool: true };
 
 export const settingsWith = (dbMcp: object) => ({

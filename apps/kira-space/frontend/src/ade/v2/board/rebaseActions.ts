@@ -3,8 +3,8 @@ import type { BaseChoice, Branch, Run } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { branchParts } from './catalogParts';
 
-// The one rule behind every rebase control: tag action, fix menu, panel header, task menu and card
-// button. `rebaseActs` says which acts a branch has; `adeDialogs.act` runs one.
+// The one rule behind every rebase control; `rebaseActs` lists a branch's acts, `adeDialogs.act`
+// runs one.
 
 interface ActBase {
   id: string;
@@ -26,7 +26,6 @@ export interface RebaseActInput {
   graph: BranchGraph;
   /** `TimelineView.after`: earlier-merging branch this one shares files with. */
   after: ReadonlyMap<string, { id: string; file: string }>;
-  /** Runs of the branch's task. */
   runs: readonly Run[];
   /** Short name of the repo's main branch, `''` when unresolved. */
   mainName: string;

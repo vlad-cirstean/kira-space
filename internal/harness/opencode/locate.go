@@ -12,8 +12,8 @@ import (
 
 var systemPaths = append([]string(nil), systemCandidates...)
 
-// SetSystemPaths replaces the system-wide candidates and returns the restore func. A flow test
-// passes none so the host's own install cannot change its outcome.
+// SetSystemPaths replaces the system-wide candidates and returns the restore func; flow tests pass
+// none so the host's install cannot change outcomes.
 func SetSystemPaths(paths ...string) (restore func()) {
 	prev := systemPaths
 	systemPaths = paths
@@ -35,7 +35,7 @@ func spec() harness.CLISpec {
 	return harness.CLISpec{Name: "opencode", Candidates: Candidates(), Product: "OpenCode"}
 }
 
-// Locate resolves the opencode CLI the way a launch does. An absolute bin is the only path tried.
+// Locate resolves the opencode CLI the way a launch does; an absolute bin is the only path tried.
 func (*Provider) Locate(ctx context.Context, bin string) (string, error) {
 	return harness.RequireCLI(ctx, spec(), harness.CLIDeps{Bin: bin})
 }

@@ -1,7 +1,7 @@
 import type { StatusTone } from '@theme/lib/statusTone';
 import type { Tone } from './board/actions';
 
-// Class maps over the tokens in tones.css (built on theme tokens). Tailwind emits only literals, so each is spelled in full.
+// Class maps over tones.css tokens, spelled in full since Tailwind emits only literals.
 export const TONE_TEXT_CLASS: Record<Tone, string> = {
   amber: 'text-tone-amber',
   red: 'text-tone-red',
@@ -11,7 +11,6 @@ export const TONE_TEXT_CLASS: Record<Tone, string> = {
   grey: 'text-tone-grey',
 };
 
-/** Tag pill (tint background, tone text). */
 export const TONE_TAG_CLASS: Record<Tone, string> = {
   amber: 'bg-tone-amber-tint text-tone-amber',
   red: 'bg-tone-red-tint text-tone-red',
@@ -21,7 +20,7 @@ export const TONE_TAG_CLASS: Record<Tone, string> = {
   grey: 'bg-tone-grey-tint text-tone-grey',
 };
 
-/** Solid indicator fill (never a button; fixed ink: a themed ink loses contrast under another theme). */
+/** Fixed ink: a themed ink loses contrast under another theme. */
 export const SOLID_CLASS: Record<Tone, string> = {
   amber: 'bg-tone-amber-solid text-tone-ink border-transparent',
   red: 'bg-tone-red-solid text-tone-ink border-transparent',
@@ -31,7 +30,7 @@ export const SOLID_CLASS: Record<Tone, string> = {
   grey: 'bg-tone-grey-solid text-tone-ink border-transparent',
 };
 
-// Off-board render of a board tone (D1). Purple is merged on the board.
+// Off-board render of a board tone. Purple is merged on the board.
 export const THEME_TONE: Record<Tone, StatusTone> = {
   amber: 'warn',
   red: 'error',

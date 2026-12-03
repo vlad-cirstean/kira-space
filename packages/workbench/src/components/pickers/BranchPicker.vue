@@ -3,8 +3,8 @@ import { t } from '@theme/i18n';
 import type { PickerGroup, PickerOption } from '../../lib/pickerOptions';
 import PickerPopover from './PickerPopover.vue';
 
-// The one branch picker. Options come from the caller's own data source. `create` offers a
-// "Create branch" item for a new name; `custom` offers "Use {value}" for any ref or sha.
+// The one branch picker; options come from the caller. `create` offers "Create branch"; `custom`
+// offers "Use {value}" for any ref or sha.
 const props = withDefaults(
   defineProps<{
     branches: readonly PickerOption[];

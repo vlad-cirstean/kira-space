@@ -12,8 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitwire"
 )
 
-// readUint32ColumnLE reads a `[ubyte]` wire column back as a []uint32, asserting it decodes
-// little-endian — this is what actually proves F12/D12 rather than merely trusting the encoder.
+// readUint32ColumnLE reads a `[ubyte]` wire column as []uint32, asserting it is little-endian.
 func readUint32ColumnLE(t *testing.T, raw []byte) []uint32 {
 	t.Helper()
 	if len(raw)%4 != 0 {

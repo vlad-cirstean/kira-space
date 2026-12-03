@@ -5,10 +5,8 @@ import type { CompiledQuery, SearchQuery } from './query.ts';
 import { compileQuery } from './query.ts';
 
 /**
- * The semantics table, driven as data rather than prose, over the one matcher every half of
- * search shares (`compileQuery` + `matchCommitFields` + `matchRef`). Table numbers below (row 1,
- * row 2, …) are the table's own numbering, so a failure here points straight back at the row it
- * broke.
+ * Table numbers below (row 1, row 2, ...) are the table's own, so a failure points back at the row
+ * it broke.
  */
 
 function query(partial: Partial<SearchQuery>): SearchQuery {
@@ -41,9 +39,6 @@ function fields(partial: Partial<CommitFields> & { readonly sha: string }): Comm
   };
 }
 
-// Rows 1-7's shared fixture: one subject each, chosen so case, whole-word and regex each have a
-// real discriminating case rather than a contrived one (mirrors `searchable()`'s own choices,
-// `tests/fixtures/generateRepo.ts`, W15).
 const WIDGET_CACHE = fields({ sha: 'a'.repeat(40), subject: 'Fix the widget cache' });
 const ADD_WIDGETS = fields({ sha: 'b'.repeat(40), subject: 'add WIDGETS to the list' });
 const SUBWIDGETARY = fields({ sha: 'c'.repeat(40), subject: 'subwidgetary refactor noted' });
@@ -196,7 +191,7 @@ describe('matchRef — semantics table, rows 14-15', () => {
         body: 'Ships the new widgetorium assembly line.',
       },
     });
-    // A lightweight tag has no annotation at all (probe 7) — never a borrowed commit subject.
+    // A lightweight tag has no annotation at all — never a borrowed commit subject.
     const lightweight = ref({ shortName: 'v1.0.0-lw' });
     expect(matchRef(annotated, compiled)).toEqual(['tagAnnotation']);
     expect(matchRef(lightweight, compiled)).toEqual([]);
@@ -268,8 +263,8 @@ describe('matchRef — the pr seam, activated (G24 D11)', () => {
 describe('rows 16-17: scope is which function the caller invokes, not a matcher parameter', () => {
   test("row 16: 'commits' scope means matchRef is simply never called — refs cannot appear", () => {
     const compiled = compileOk({ text: 'widget' });
-    // Scope filtering lives in the caller (ui/state/search.ts, W10); at the matcher level,
-    // "commits" scope is just: only matchCommitFields runs. Nothing here can produce a ref hit.
+    // Scope filtering lives in the caller (ui/state/search.ts); here "commits" scope just means
+    // only matchCommitFields runs. No ref hit is possible.
     const hits = [WIDGET_CACHE, ADD_WIDGETS, SUBWIDGETARY, UNRELATED]
       .map((commit) => ({ commit, fields: matchCommitFields(commit, compiled) }))
       .filter((r) => r.fields.length > 0);
@@ -279,11 +274,6 @@ describe('rows 16-17: scope is which function the caller invokes, not a matcher 
   });
 
   test("row 17: 'both' scope's refs-first ordering is the grouping fold's contract, not the matcher's — see searchResultsModel.spec.ts", () => {
-    // `matchCommitFields`/`matchRef` return unordered hit lists per row; grouping ("refs group
-    // first, then commits") is `searchResultsModel.ts`'s own pure fold, asserted there. This test
-    // only pins down the half that *is* the matcher's job: both a ref and a commit can match the
-    // same query text independently, which is what gives the grouping fold two non-empty groups
-    // to order in the first place.
     const compiled = compileOk({ text: 'widget' });
     const branchHit = matchRef(ref({ shortName: 'widget-fix' }), compiled);
     const commitHit = matchCommitFields(WIDGET_CACHE, compiled);

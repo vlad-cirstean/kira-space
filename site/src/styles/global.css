@@ -1,19 +1,6 @@
+/* Kept CSS: Tailwind config only (@theme, @utility, @keyframes the default theme lacks). */
 @import "tailwindcss";
 @import "./theme.css";
-
-html {
-  scroll-padding-top: 4rem;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
-
-[data-app="space"] {
-  --tint: var(--brand-sky);
-}
 
 @theme {
   --shadow-cta:
@@ -39,8 +26,10 @@ html {
   }
 }
 
-/* Glass surface: translucent gradient fill, a 1px top light and a 1px tinted border. --glass sets the tint.
-   No box-shadow, mask or filter: each repaints a large blurred layer while scrolling in WebKit. */
+/*
+ * Glass surface: translucent gradient, 1px top light, tinted border; --glass sets the tint. No
+ * box-shadow, mask or filter: they repaint blurred layers in WebKit.
+ */
 @utility glass {
   position: relative;
   border: 1px solid color-mix(in srgb, var(--glass, #fff) 22%, rgb(255 255 255 / 0.1));

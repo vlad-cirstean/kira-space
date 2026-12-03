@@ -12,9 +12,7 @@ import { IPC } from './support/ipcChannels';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
 
-// Orchestrator tasks: kind choice, card and children group, parent links, the Run next pass dialog,
-// child rows in the chain and the task.create approval body. Contract ade-orchestrator; backend
-// half: flows/adeflow TestOrchestrator (orchestrator_test.go).
+// Contract ade-orchestrator; backend half: flows/adeflow TestOrchestrator (orchestrator_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const ORCH = 'T_orch';
@@ -29,7 +27,7 @@ interface BoardFx {
   [key: string]: unknown;
 }
 
-/** The contract board with real ids: both tasks on the fixture day, no branches. `edit` adjusts them. */
+/** The contract board with real ids: both tasks on the fixture day, no branches. */
 function orchestratorBoard(edit: (orch: Json, child: Json) => void = () => {}) {
   const fx = contract<BoardFx>('ade-orchestrator', 'AdeTaskService.Board#orchestrator');
   const base = adeFixture<BoardFx>('board');

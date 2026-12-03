@@ -4,10 +4,8 @@ export type SortDirection = 'asc' | 'desc';
 export const sortDirectionSchema = /*#__PURE__*/ z.enum(['asc', 'desc']);
 
 /**
- * The two sort editors, one state. Clicking a grid header produces the structured
- * form and mirrors its equivalent string into the `ORDER BY` box; typing in the box switches
- * to the text form and clears the header indicators. Only the structured form is machine
- * readable enough to drive keyset pagination — a `text` sort is always `offset`.
+ * The two sort editors, one state. Only the structured form drives keyset pagination; a `text` sort
+ * is `offset`.
  */
 export const sortSpecSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
   /*#__PURE__*/ z.object({
@@ -29,7 +27,7 @@ export const filterBodySchema = /*#__PURE__*/ z.object({
 });
 export type FilterBody = z.infer<typeof filterBodySchema>;
 
-// §8.14: "Console contents are saved to saved_queries" — just the script text, no result state.
+// "Console contents are saved to saved_queries" — just the script text, no result state.
 export const consoleBodySchema = /*#__PURE__*/ z.object({
   text: z.string(),
 });

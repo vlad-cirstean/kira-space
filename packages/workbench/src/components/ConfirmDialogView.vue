@@ -10,9 +10,8 @@ import {
   DialogTitle,
 } from '@theme/components/ui/dialog';
 
-// The one confirm look. A danger confirm opens with focus on the header X (Enter closes); a
-// primary one opens on the confirm button. `touch` gives the phone's 44px buttons. Used by the store host
-// (`ConfirmDialog.vue`), the ADE dialogs and the mobile screens; `testids` keeps each host's ids.
+// One confirm look: danger focuses the header X (Enter closes), primary the confirm button. `touch`
+// gives 44px buttons.
 const props = withDefaults(
   defineProps<{
     open: boolean;

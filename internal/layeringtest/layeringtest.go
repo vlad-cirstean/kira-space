@@ -1,6 +1,5 @@
-// Package layeringtest is the shared "go list -deps" module-boundary check Kira Studio's and Kira
-// Space's own internal/layering_test.go both run (P107 I2-28): every internal/* package under a
-// module, except an exempt set, must not depend on internal/bridge, the IPC transport layer.
+// Package layeringtest asserts no internal/* package of a module, except an exempt set, depends on
+// internal/bridge, the IPC transport layer.
 package layeringtest
 
 import (
@@ -10,21 +9,16 @@ import (
 	"testing"
 )
 
-// Run enumerates every internal/* package under modulePrefix straight from `go list` and asserts
-// none but exempt depends on internal/bridge. modulePrefix is the fully-qualified pattern's own
-// prefix (e.g. "github.com/kirathecat/kira-studio/apps/kira-space/") — callers pass the
-// fully-qualified form, not a relative "./internal/...", since `go test` runs from inside
-// internal/ itself, where a relative pattern would resolve to a nonexistent internal/internal/.
-// exempt holds the packages that sit at or above internal/bridge in the intended layering, keyed
-// by their internal/-relative name (e.g. "internal/bridge").
+// Run asserts no internal/* package under modulePrefix, except exempt ones, depends on
+// internal/bridge. modulePrefix is fully qualified, never "./internal/..." (`go test` runs inside
+// internal/).
 func Run(t *testing.T, modulePrefix string, exempt map[string]bool) {
 	t.Helper()
 	RunAllowing(t, modulePrefix, exempt, nil)
 }
 
-// RunAllowing is Run with a set of bridge subpackages (matched as a suffix of the dependency path,
-// e.g. "/internal/bridge/adewire") domain packages may import anyway: pure wire-type leaves that
-// import nothing from the transport layer.
+// RunAllowing is Run plus bridge subpackages (a dependency-path suffix such as
+// "/internal/bridge/adewire") domain packages may import: wire-type leaves.
 func RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allowedDeps []string) {
 	t.Helper()
 	listOut, err := exec.Command("go", "list", modulePrefix+"internal/...").CombinedOutput()

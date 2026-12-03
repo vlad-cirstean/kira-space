@@ -99,7 +99,6 @@ filesTest('contract: edit and save with the shortcut and the button', async ({ r
     writeSnap(`${base.text}x`, base.hash, saved),
     writeSnap(`${base.text}xy`, saved.hash, { hash: 'd'.repeat(64) }),
   ]);
-  // Read only by default: typing changes nothing.
   await page.locator('[data-testid="repo-file-editor"] .view-lines').click();
   await page.keyboard.type('z');
   await expect(lines(page)).not.toContainText('z');

@@ -2,13 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
 import { pickBestChangeRequest } from './refBadges.ts';
 
-/**
- * `pickBestChangeRequest` is the one piece of D9's own graph-indicator logic with no DOM in it at all —
- * `buildChangeRequestBadge`/`buildRefBadges` (like `buildBadgeElement` before them) touch `document`, and per
- * this module's own doc comment there is no jsdom/happy-dom wired into `bun:test` in this repo, so
- * those stay exercised only by the Playwright tier. This file covers exactly the pure precedence
- * rule D9/§10.8 specify: `open > draft > merged > closed`, ties broken by most recently updated.
- */
+/** `pickBestChangeRequest` is the pure part (builders touch `document`, Playwright-only): `open >
+ * draft > merged > closed`, ties by most recent update. */
 function pr(
   partial: Partial<ChangeRequestRecord> & { readonly number: number },
 ): ChangeRequestRecord {

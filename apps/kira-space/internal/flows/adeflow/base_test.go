@@ -30,7 +30,7 @@ func newBaseFx(t *testing.T) *baseFx {
 	return &baseFx{app: app, repo: repo, bare: bare, repoID: rec.ID}
 }
 
-// pushBranch creates name from main with one commit and pushes it; the local copy stays.
+// pushBranch creates name from main with one commit and pushes it, keeping the local copy.
 func (f *baseFx) pushBranch(t *testing.T, name string) string {
 	t.Helper()
 	f.repo.Git("checkout", "-q", "-b", name, "main")

@@ -10,21 +10,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitwire"
 )
 
-// EncodeChunkFrame builds one gitwire.Frame wrapping chunk as its PackedCommitChunk payload,
-// finished with the "KIG1" file identifier — the git data plane's own wire bytes for one
-// graph.stream chunk.
-//
-// Every uint32 column crosses little-endian, converted in exactly this one place
-// (createUint32VectorLE, below) — the TypeScript receiver reconstructs native typed arrays
-// (`new Uint32Array(...)`), so the byte order is the encoder's responsibility. No host-endianness
-// fast path (unlike internal/page/encode.go's, which exists because it encodes multi-megabyte
-// result pages): a 500-row commit chunk is a few thousand uint32s, where the fast path would buy
-// microseconds against a host-endianness branch this package would otherwise never need.
+// EncodeChunkFrame wraps chunk as a PackedCommitChunk gitwire.Frame ("KIG1"); uint32 columns are
+// little-endian for TypeScript typed arrays.
 func EncodeChunkFrame(chunk PackedChunk) []byte {
 	b := flatbuffers.NewBuilder(estimateChunkSize(chunk))
 
-	// Nested tables leaf-first: each row's DecorationRefs, then its RowDecorations, before the
-	// chunk-level decorations vector that references them all.
+	// Nested tables leaf-first: row DecorationRefs, RowDecorations, then chunk decorations.
 	rowOffsets := make([]flatbuffers.UOffsetT, len(chunk.Decorations))
 	for i, rd := range chunk.Decorations {
 		refOffsets := make([]flatbuffers.UOffsetT, len(rd.Refs))
@@ -58,9 +49,8 @@ func EncodeChunkFrame(chunk PackedChunk) []byte {
 	}
 	dictVec := b.EndVector(len(dictOffsets))
 
-	// Every column vector is created unconditionally, even at zero length (a root commit's empty
-	// ParentShas, a chunk with no dictionary delta) — an omitted `(required)` field would decode
-	// as an error on the TypeScript side, not a zero-length vector.
+	// Every column vector is created even at zero length: TypeScript decodes an omitted
+	// `(required)` field as an error.
 	shasVec := b.CreateByteVector(chunk.Shas)
 	parentOffsetsVec := createUint32VectorLE(b, chunk.ParentOffsets)
 	parentShasVec := b.CreateByteVector(chunk.ParentShas)
@@ -94,9 +84,7 @@ func EncodeChunkFrame(chunk PackedChunk) []byte {
 	return b.FinishedBytes()
 }
 
-// estimateChunkSize gives flatbuffers.NewBuilder a starting size close to the final one, so it
-// rarely has to grow-and-copy its backing buffer — the same reasoning adapterhost/frame.go's own
-// estimateFrameSize applies, sized off the raw byte columns that dominate a chunk's weight.
+// estimateChunkSize sizes the builder near its final size from the raw byte columns.
 func estimateChunkSize(chunk PackedChunk) int {
 	raw := len(chunk.Shas) + len(chunk.ParentShas) + len(chunk.SubjectBytes) +
 		len(chunk.ParentOffsets)*4 + len(chunk.IdentityIDs)*4 + len(chunk.Times)*4 + len(chunk.SubjectOffsets)*4
@@ -114,11 +102,9 @@ func encodeDecorationRef(b *flatbuffers.Builder, ref porcelain.DecorationRef) fl
 	case porcelain.DecorationRemoteBranch, porcelain.DecorationTag:
 		nameOffset = b.CreateString(ref.Name)
 	case porcelain.DecorationHead:
-		// no name slot.
 	case porcelain.DecorationStash:
-		// D1/upstream's own convention: the schema has no numeric slot for a stash decoration, so
-		// the index travels in the otherwise-unused "name" string slot as its decimal form
-		// (graphChunkCodec.ts's toWire carries the identical convention on the TS encode side).
+		// The schema has no numeric slot for a stash decoration; the index travels as decimal in
+		// the "name" slot.
 		nameOffset = b.CreateString(strconv.Itoa(ref.Index))
 	}
 
@@ -131,7 +117,7 @@ func encodeDecorationRef(b *flatbuffers.Builder, ref porcelain.DecorationRef) fl
 	return gitwire.DecorationRefEnd(b)
 }
 
-// createUint32VectorLE writes v as a `[ubyte]` wire column of little-endian uint32 elements.
+// createUint32VectorLE writes v as a little-endian uint32 `[ubyte]` column.
 func createUint32VectorLE(b *flatbuffers.Builder, v []uint32) flatbuffers.UOffsetT {
 	raw := make([]byte, len(v)*4)
 	for i, x := range v {

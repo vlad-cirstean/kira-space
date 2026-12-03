@@ -10,8 +10,7 @@
     "skipLibCheck": true,
     "lib": ["ESNext"],
     "types": ["bun-types"],
-    // P107 I2-27: rpc.spec.ts's own testing-only import of @workbench/testing/unit/async
-    // (deferred/sleep) — the same alias every frontend app's own tsconfig already gives it.
+    // Rpc.spec.ts imports @workbench/testing/unit/async (deferred/sleep) through this alias.
     "paths": {
       "@workbench/*": ["../workbench/src/*"]
     }

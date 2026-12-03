@@ -8,9 +8,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// buildCommentFixture builds a one-commit repo (main, a.txt = "line1\nline2\nline3\n") over a
-// fresh RepoEntry whose review.db lives under t.TempDir() — D18's own fixture discipline
-// (incFixtureEnv, never git config --global/--system).
 func buildCommentFixture(t *testing.T) (dir, sha1 string, entry *RepoEntry) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -34,9 +31,8 @@ func addTestComment(t *testing.T, ctx context.Context, entry *RepoEntry, at stri
 	return added
 }
 
-// TestAnchorOne_ExactAfterUnrelatedCommits is D7 tier 0's own scenario: a.txt never moves, only an
-// unrelated file changes — blob-oid equality answers "exact" with the stored range unchanged, no
-// diff spawn.
+// Tier 0: a.txt never moves, an unrelated file changes; blob-oid equality answers "exact", no diff
+// spawn.
 func TestAnchorOne_ExactAfterUnrelatedCommits(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -66,9 +62,6 @@ func TestAnchorOne_ExactAfterUnrelatedCommits(t *testing.T) {
 	}
 }
 
-// TestAnchorOne_ProjectedWhenLinesShiftAbove is D7 tier 1's non-empty case: five lines inserted
-// above the comment shift its projected range by exactly five, through gitreview.ProjectRanges
-// unchanged (D7/D18 — no new arithmetic).
 func TestAnchorOne_ProjectedWhenLinesShiftAbove(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -92,9 +85,6 @@ func TestAnchorOne_ProjectedWhenLinesShiftAbove(t *testing.T) {
 	}
 }
 
-// TestAnchorOne_RemovedWhenCommentedLinesDeleted is D7 tier 1's empty case: the commented line is
-// deleted outright — ProjectRanges' own nil result (probe P2) is the removed signal, with the
-// stored (pre-deletion) range reported rather than a fabricated new one.
 func TestAnchorOne_RemovedWhenCommentedLinesDeleted(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -118,9 +108,6 @@ func TestAnchorOne_RemovedWhenCommentedLinesDeleted(t *testing.T) {
 	}
 }
 
-// TestAnchorOne_StaleAfterAmend is D7 tier 2's exit-1 case (G11 probe P2's "present but
-// unreachable"): amending the commit — with a.txt itself changing, so tier 0 cannot short-circuit
-// — leaves the old anchor sha present but unreachable from the new tip.
 func TestAnchorOne_StaleAfterAmend(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -147,9 +134,6 @@ func TestAnchorOne_StaleAfterAmend(t *testing.T) {
 	}
 }
 
-// TestAnchorOne_StaleAfterPrune is D7 tier 2's exit-128 case: the anchor commit is genuinely
-// pruned (not merely unreachable) — reflog expiry plus gc leaves merge-base --is-ancestor unable
-// to resolve it at all, and the result is the same honest "stale" as the amend case.
 func TestAnchorOne_StaleAfterPrune(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -172,9 +156,6 @@ func TestAnchorOne_StaleAfterPrune(t *testing.T) {
 	}
 }
 
-// TestAnchorOne_ExactAtExplicitOlderRevision is D11's coordinate contract: listing at an explicit
-// (older) `at` reports exact against THAT revision, not the tip — even while the tip has since
-// changed the very lines the comment is about.
 func TestAnchorOne_ExactAtExplicitOlderRevision(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

@@ -5,49 +5,37 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is caps.ts's s3Caps, literally (P58d D18). Reuses the keyvalue shape — a single object's
-// metadata+body is exactly a flat field/value listing, same as a redis hash.
+// caps reuses the keyvalue shape: an object is a flat field/value listing, like a redis hash.
 var caps = adapters.Caps{
 	Tabular:    false,
 	Documents:  false,
 	KeyValue:   true,
 	Stream:     false,
-	KeyBrowser: true, // a bucket's prefix/object space is unbounded — browsed in a Browse tab
-	// An S3 object has no per-item "type" the way a redis key's TYPE command reports one — every
-	// object in the list is just "a file". P63 §4.1's own out-of-scope note: object size in the
-	// list would be free (ListObjectsV2 already returns it) but SPEC scopes the type-badge work to
-	// Redis.
+	KeyBrowser: true, // unbounded prefix/object space: browse in a tab
+	// S3 objects are files with no per-item type; type badges are Redis-only.
 	KeyTypes:        false,
 	DefaultPageKind: page.PageKindKeyValue,
 	SQL:             false,
-	// Stays false for now, as a named follow-up rather than a permanent no — an *object* already
-	// shows its full metadata in the keyvalue view it opens into, so only a *bucket* has anything
-	// new, and a bucket's properties are five separate SDK calls each of which a single-bucket IAM
-	// policy routinely denies.
+	// Stays false: objects show full metadata in keyvalue, and bucket properties need five SDK
+	// calls single-bucket IAM policies often deny.
 	Definition: false,
-	// Describe throws E_UNSUPPORTED (adapter.go). Definition is already false above, so this is a
-	// coincidence of two unrelated flags, not something Describe:false relies on.
+	// Describe throws E_UNSUPPORTED (adapter.go); that does not rely on Definition being false.
 	Describe:      false,
 	SchemaColumns: false,
 	Projection:    false,
 	ServerFilter:  false,
-	// countObject (read.go) answers a single object's own field count via HeadObject, which is
-	// always exact — the same per-item-exact resolution redis/caps.go makes for its own per-key
-	// counts, not the bucket-wide "how many keys total" question ListObjectsV2 would need to
-	// answer approximately.
+	// countObject (read.go) counts one object's fields via HeadObject, always exact.
 	ExactCount:  true,
 	Pagination:  adapters.PaginationToken, // ListObjectsV2's own ContinuationToken
 	ForeignKeys: false,
-	// An object's body is replaced wholesale via PutObject (CanUpdate), a new object is created
-	// via a local-file upload (CanInsert), and DeleteObject removes one (CanDelete) — see
-	// mutate.go. No per-object update in place; PutObject is always a full overwrite.
+	// Bodies replace via PutObject (CanUpdate), create by upload (CanInsert), remove via
+	// DeleteObject (CanDelete).
 	CanInsert:    true,
 	CanUpdate:    true,
 	CanDelete:    true,
 	Writable:     true,
 	Transactions: false,
-	Cancel:       true, // the op's own ctx aborting the in-flight SDK call is fully effective (P58d D3)
-	// Gates Download outright and Upload together with CanInsert — the only engine whose items are
-	// files with an OS dialog to move them through.
+	Cancel:       true, // op ctx aborts the SDK call fully
+	// Gates Download, and Upload with CanInsert: the only engine whose items are files.
 	FileTransfer: true,
 }

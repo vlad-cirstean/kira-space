@@ -1,18 +1,5 @@
-// Package appupdate is the whole update-availability check plus the detached self-update
-// installer (install.go), used by Kira Space — a repo-root package,
-// so it imports nothing under either app's own internal/ (Go's internal/ visibility rule enforces
-// this at compile time). The check itself is one plain net/http GET of the release index asset on
-// the latest GitHub release (not the rate-limited REST API), stepped one minor at a time by
-// internal/releaseline, self-contained and dependency-free (no githost/github, no httpclient,
-// no Wails import — drivable from a plain httptest server, matching the same self-contained shape
-// internal/httpclient states as its own contract).
-//
-// internal/githost/github is deliberately not reused: every call of
-// apps/kira-space/internal/githost/github is gated on a working,
-// authenticated `gh` CLI (githost/github/discovery.go), and an update check that only runs for
-// users who have installed and logged into the GitHub CLI is not an update check.
-// internal/httpclient is not reused either — it is the user-facing request builder (redirect
-// recording, wire capture, truncation reporting) for a question this package is not asking.
+// Package appupdate checks for and installs releases without githost/github, httpclient or Wails,
+// so an httptest server drives it.
 package appupdate
 
 import (
@@ -36,25 +23,24 @@ const (
 	repoOwner = "vlad-cirstean"
 	repoName  = "kira-space"
 
-	// RepoURL is the one source of the GitHub repository URL for the app.
 	RepoURL = "https://github.com/" + repoOwner + "/" + repoName
 
-	// indexURL is metadata, never a binary: the index asset of the latest release (a web redirect,
-	// no API rate limit). S10 in scripts/verify-packaging.sh allows exactly this download URL.
+	// indexURL is metadata, never a binary: the latest release's index asset (web redirect, no API
+	// rate limit); S10 in scripts/verify-packaging.sh allows exactly this URL.
 	indexURL = RepoURL + "/releases/latest/download/" + releaseIndexAsset
 
 	requestTimeout = 10 * time.Second // githost/github's own apiTimeout, same reasoning
 )
 
-// okInterval/failureInterval mirror apps/kira-space/internal/cliprobe/cache.go's OKTTL/NotOKTTL split: a good
-// answer is worth holding for a long time, a failure is worth retrying sooner.
+// okInterval and failureInterval mirror cliprobe/cache.go's OKTTL split: hold a good answer long,
+// retry a failure sooner.
 const (
 	okInterval      = 6 * time.Hour
 	failureInterval = 30 * time.Minute
 )
 
-// Result is the whole answer Status returns. Versions carry no v prefix. TargetVersion is the
-// offered step, NewestVersion the highest published release.
+// Result is Status's answer; versions carry no v prefix, TargetVersion is the offered step,
+// NewestVersion the highest published.
 type Result struct {
 	UpdateAvailable bool
 	CurrentVersion  string
@@ -62,7 +48,7 @@ type Result struct {
 	NewestVersion   string
 }
 
-// Checker owns one cached answer per app process. Safe for concurrent use.
+// Checker owns one cached answer per app process and is safe for concurrent use.
 type Checker struct {
 	running   string
 	userAgent string
@@ -78,23 +64,19 @@ type Checker struct {
 	result    Result
 }
 
-// CheckerOptions overrides the production wiring; a zero field takes the production value.
-// Tests point IndexURL at an httptest server.
+// CheckerOptions overrides production wiring; a zero field takes the production value.
 type CheckerOptions struct {
 	AppName, Version string
 	IndexURL         string
 	Asset            string
 }
 
-// NewChecker builds a Checker over the real network fetch, parameterized only by appName (the
-// calling app's own display name — App.Name, app.go) and runningVersion (that app's own
-// buildinfo.Version, passed in rather than imported: a repo-root package cannot import either
-// app's own internal/buildinfo, Go's internal/ rule).
+// NewChecker builds a Checker over the real fetch; runningVersion is passed in because a repo-root
+// package cannot import an app's internal/buildinfo.
 func NewChecker(appName, runningVersion string) *Checker {
 	return NewCheckerFrom(CheckerOptions{AppName: appName, Version: runningVersion})
 }
 
-// NewCheckerFrom is NewChecker with overridable index URL and asset name.
 func NewCheckerFrom(o CheckerOptions) *Checker {
 	if o.IndexURL == "" {
 		o.IndexURL = indexURL
@@ -113,8 +95,8 @@ func NewCheckerFrom(o CheckerOptions) *Checker {
 	}
 }
 
-// Status returns the current cached answer, refreshing it first if it is due. It never returns an
-// error: a failed check is silence, logged at debug level and nothing more (§3.3).
+// Status returns the cached answer, refreshing when due; it never errors, a failed check is a debug
+// log.
 func (c *Checker) Status(ctx context.Context) Result {
 	if !isReleaseBuild(c.running) {
 		return Result{CurrentVersion: c.running}
@@ -133,8 +115,8 @@ func (c *Checker) Status(ctx context.Context) Result {
 // ErrNotReleaseBuild: a dev build never checks.
 var ErrNotReleaseBuild = errors.New("appupdate: not a release build")
 
-// Check fetches now, whatever the cache holds, and returns the fetch error Status hides. It shares
-// Status's single-flight, so a poll already in flight is joined, not doubled.
+// Check fetches now, whatever the cache holds, returning the error Status hides; it shares Status's
+// single-flight.
 func (c *Checker) Check(ctx context.Context) (Result, error) {
 	if !isReleaseBuild(c.running) {
 		return Result{CurrentVersion: c.running}, ErrNotReleaseBuild
@@ -178,8 +160,7 @@ func (c *Checker) fetchLatest(ctx context.Context) (Result, error) {
 	return f.result, f.err
 }
 
-// dueForCheck reports whether the cached answer is stale enough to warrant a real network call —
-// okInterval after a successful check, failureInterval after a failed one.
+// dueForCheck: okInterval after a success, failureInterval after a failure.
 func (c *Checker) dueForCheck() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -193,9 +174,7 @@ func (c *Checker) dueForCheck() bool {
 	return c.now().Sub(c.checkedAt) >= interval
 }
 
-// refresh performs the real fetch and updates the cache. On error the previous result is left in
-// place — only checkedAt and lastOK move — so a transient failure never blanks out a result a
-// prior successful check already produced.
+// refresh performs the real fetch and updates the cache.
 func (c *Checker) refresh(ctx context.Context) (Result, error) {
 	rels, err := c.fetch(ctx, c.userAgent)
 
@@ -223,20 +202,15 @@ func buildResult(running, asset string, rels []releaseline.Release) Result {
 	}
 }
 
-// httpClient is a package-level *http.Client over one *http.Transport, mirroring
-// internal/httpclient's own sharedClient precedent (connection reuse, and a proxy-aware transport
-// so a user behind a corporate proxy is not silently broken). TLS config left nil, so verification
-// is on with no opt-out.
+// TLS config left nil, so verification is on with no opt-out.
 var httpClient = &http.Client{
 	Transport: &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
 	},
 }
 
-// fetchIndex is one GET of the release index. Any status other than 200 is an error; 429, or 403
-// with an empty rate-limit budget, is errRateLimited. A malformed index fails the whole check: a
-// partial list must never drive a decision. Only the decoded subset of releaseline.Release is read,
-// never a download URL.
+// fetchIndex is one GET of the release index; only the decoded subset of releaseline.Release is
+// read, never a download URL.
 func fetchIndex(ctx context.Context, url, userAgent string) ([]releaseline.Release, error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()

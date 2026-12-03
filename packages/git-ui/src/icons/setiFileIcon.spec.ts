@@ -1,18 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { setiIconFor } from './setiFileIcon.ts';
 
-// `seti-icons`' own bundled data has no `files`/`extensions`/`partials` entry for
-// `go.mod`/`go.sum`/`go.work`(`.sum`) at all — every one of `getDetails`' own lookup stages misses
-// (see setiFileIcon.ts's own doc comment for exactly why), so before this fix they fell all the
-// way through to the generic default icon despite being at least as common in a real Go diff as
-// `.go` source itself. This proves each of them now resolves to the SAME icon+color a real `.go`
-// file gets, not the default.
+// `seti-icons` data has no entry for `go.mod`/`go.sum`/`go.work`, so they fell to the default icon;
+// each now resolves like a `.go` file.
 describe('setiIconFor — Go tooling filenames route to the .go icon', () => {
   const goIcon = setiIconFor('main.go');
 
   test('a plain .go file resolves to a real (non-default) icon', () => {
-    // The default/unknown icon's own colour is `var(--kira-fg-muted)` (setiFileIcon.ts's own
-    // module doc comment) — a real language icon never resolves to that.
+    // The default icon's colour is `var(--kira-fg-muted)`; a real language icon never resolves to
+    // it.
     expect(goIcon.color).not.toBe('var(--kira-fg-muted)');
   });
 
@@ -31,17 +27,15 @@ describe('setiIconFor — Go tooling filenames route to the .go icon', () => {
   });
 
   test('an unrelated file ending in "sum" is not swept up by the go.sum override', () => {
-    // Guards the exact-basename match in GO_TOOLING_FILENAMES against a too-broad implementation
-    // (e.g. a suffix/substring check) that would also catch something like "checksum".
+    // Guards the exact-basename match in GO_TOOLING_FILENAMES against a suffix/substring check
+    // catching "checksum".
     const icon = setiIconFor('checksum');
     expect(icon.maskUrl).not.toBe(goIcon.maskUrl);
   });
 });
 
-// P7 (item 3): `seti-icons@0.0.4`'s own bundled definitions.json is stale for the TypeScript/TSX
-// test-file pair (still yellow) — VS Code's own real vs-seti-icon-theme.json renders every test/spec
-// file orange (#e37933), same glyph as the language's plain file. Confirmed against the real theme
-// JSON during P7's own research pass (docs/HISTORY.md (v1.4 P7)).
+// `seti-icons@0.0.4` is stale for the TypeScript/TSX test-file pair (still yellow); VS Code renders
+// test/spec files orange (#e37933) with the plain glyph.
 describe('setiIconFor — test/spec files render orange, matching VS Code exactly', () => {
   const ORANGE = '#e37933';
 
@@ -70,8 +64,8 @@ describe('setiIconFor — test/spec files render orange, matching VS Code exactl
   });
 
   test('the glyph itself is unchanged by the color override — same icon as the plain file', () => {
-    // The whole point of VS Code's own _typescript_1 icon def: identical fontCharacter to
-    // _typescript, only fontColor differs. This repo's CSS-mask equivalent is maskUrl.
+    // VS Code's _typescript_1 icon def: same fontCharacter as _typescript, only fontColor differs;
+    // here `maskUrl`.
     expect(setiIconFor('foo.spec.ts').maskUrl).toBe(setiIconFor('foo.ts').maskUrl);
   });
 

@@ -12,8 +12,8 @@ import (
 const reviewSendStep = "  - id: review\n    name: review\n    kind: review\n    runs_on: each repo\n    timeout: 1m\n    max_returns: 2\n" +
 	"    review:\n      send_to: implementer\n    results:\n      - id: approved\n        ok: true\n      - id: rework\n        ok: false\n        next: implement\n"
 
-// SendReview gathers before the task lock and rechecks under it: a change between the phases never
-// queues a round on a run that moved on.
+// SendReview gathers before the task lock and rechecks under it, so a change between phases never
+// queues a round on a moved-on run.
 func TestSendReview_changeBetweenPhases(t *testing.T) {
 	e := newEngine(t, map[string][]string{"*": {"done"}})
 	e.repo("api")

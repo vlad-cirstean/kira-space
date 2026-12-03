@@ -1,13 +1,8 @@
 import type { OfferedColor } from '@shared/domain/color';
 import { t } from './i18n/index.ts';
 
-// The one colour module. Two palettes, each edited in its own block of tokens.css:
-//   identity (`--kira-hue-*`): task slots, repos, connections, environments, scripts, terminals;
-//   status (`--kira-task-status-*`): task statuses only.
-// Neither holds hex here: class maps are literal (Tailwind emits only scanned literals) and band
-// grounds travel as `var()` references. Mirrored by /internal/palette/palette.go.
-
-// --- Identity palette ---
+// The one colour module: identity (`--kira-hue-*`) and status (`--kira-task-status-*`) palettes;
+// class maps stay literal for Tailwind's scan. Mirrors /internal/palette/palette.go.
 
 /** Task slot order, farthest-first on the rest band. */
 export const TASK_HUES = [
@@ -30,7 +25,7 @@ export function hueOfSlot(slot: number): Hue {
   return TASK_HUES[((slot % TASK_HUES.length) + TASK_HUES.length) % TASK_HUES.length] as Hue;
 }
 
-// 'none' is a real stored value (the default), so a mark is painted only when this returns a hue.
+// 'none' is a stored default: paint a mark only when this returns a hue.
 export function hueOfName(name: string | null | undefined): Hue | null {
   if (!name) return null;
   const legacy = LEGACY[name];
@@ -89,7 +84,7 @@ export const HUE_TEXT: Record<Hue, string> = {
   grey: 'text-hue-grey',
 };
 
-/** Picker swatch: the colour, kept when checked (RadioGroupItem would turn it primary). */
+/** Picker swatch: keeps its colour when checked (RadioGroupItem would turn it primary). */
 export const HUE_SWATCH: Record<Hue, string> = {
   red: 'bg-hue-red data-[state=checked]:bg-hue-red',
   teal: 'bg-hue-teal data-[state=checked]:bg-hue-teal',
@@ -112,8 +107,8 @@ export function swatchClass(color: string): string {
   return hue ? HUE_SWATCH[hue] : color === 'none' ? SWATCH_NONE : '';
 }
 
-/** Picker swatch mark: the colour as a dot, an empty ring for no colour. Every other identity
- *  surface paints the owner's band (`bandStyle`, the `banded` variants, `ColourChip`). */
+/** Picker swatch mark: a colour dot, an empty ring for none; other surfaces paint the owner's band
+ * (`bandStyle`). */
 export type ColorMark = 'swatch';
 
 const MARK_SHAPE: Record<ColorMark, string> = {
@@ -127,15 +122,11 @@ export function colorMarkClass(mark: ColorMark, color: string | null | undefined
     : `${MARK_SHAPE[mark]} bg-none border border-border`;
 }
 
-/** Connection icon colour; no colour reads muted. */
 export function inkTextClass(color: string | null | undefined): string {
   const hue = hueOfName(color);
   return hue ? HUE_TEXT[hue] : 'text-muted-foreground';
 }
 
-// --- Status palette (task statuses only) ---
-
-/** Display and picker order; also the "first unused" order for a new status. */
 export const STATUS_COLORS = [
   'grey',
   'red',
@@ -187,7 +178,6 @@ export const STATUS_DOT_CLASS: Record<StatusColour, string> = {
   pink: 'bg-task-status-pink',
 };
 
-/** Picker swatch: the dot, kept in its colour when checked. */
 export const STATUS_SWATCH_CLASS: Record<StatusColour, string> = {
   grey: 'bg-task-status-grey data-[state=checked]:bg-task-status-grey',
   red: 'bg-task-status-red data-[state=checked]:bg-task-status-red',
@@ -200,7 +190,6 @@ export const STATUS_SWATCH_CLASS: Record<StatusColour, string> = {
   pink: 'bg-task-status-pink data-[state=checked]:bg-task-status-pink',
 };
 
-/** The picker's name for a colour ('Blue'); `none` reads as "No colour". */
 export function colourLabel(color: OfferedColor | StatusColour): string {
   return color === 'none' ? t('common.field.noColour.label') : t(`common.colour.${color}.label`);
 }

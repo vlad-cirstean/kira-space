@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// Comment is one review_comment row. Ranges are in AnchorSHA's own coordinates (D6's invariant)
-// and are never rewritten — projection happens on read, in gitsession.
+// Comment is one review_comment row; ranges are in AnchorSHA's coordinates and never rewritten:
+// projection happens on read, in gitsession.
 type Comment struct {
 	ID            string
 	Path          string
@@ -29,11 +29,9 @@ type Comment struct {
 	RepliedAt     *time.Time
 	SentAt        *time.Time
 	Origin        string // OriginCommit | OriginWorking; "" reads as commit
-	// AnchorContent is the worktree content a working comment was written against (raw, text only).
 	AnchorContent []byte
 }
 
-// Comment kinds and states (P286).
 const (
 	CommentKindChange     = "change"
 	CommentKindQuestion   = "question"
@@ -41,14 +39,9 @@ const (
 	CommentStateAddressed = "addressed"
 )
 
-// MaxCommentBytes bounds one comment body or reply, after \r\n normalisation.
 const MaxCommentBytes = 8 << 10
 
-// AddComment inserts one comment, creating (repoID, branch)'s review_session row if this is the
-// first thing ever recorded for it and bumping last_used_at either way. Returns the row with
-// its assigned id — a UUIDv7 is never reused, which makes it safe for a client to hold across a
-// remove.
-// NewCommentID mints a comment id; flow tests swap it for a counter their fake agent can name.
+// NewCommentID mints a UUIDv7 comment id, never reused, so a client may hold one across a remove.
 var NewCommentID = ids.NewID
 
 func (s *Store) AddComment(ctx context.Context, repoID, branch string, c Comment) (Comment, error) {
@@ -99,10 +92,8 @@ func (s *Store) AddComment(ctx context.Context, repoID, branch string, c Comment
 	return c, nil
 }
 
-// Comments returns every comment for (repoID, branch) in stored-coordinate order (path, start,
-// end, created_at, id) — a stable starting point only: the authoritative order is applied by
-// SortAnchored after projection, since projection can reorder two comments inside one file. nil
-// (never an error) when no session exists for (repoID, branch).
+// Comments returns every comment for (repoID, branch) in stored-coordinate order; SortAnchored
+// applies the authoritative order after projection. nil when no session exists.
 func (s *Store) Comments(ctx context.Context, repoID, branch string) ([]Comment, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -119,7 +110,6 @@ func (s *Store) Comments(ctx context.Context, repoID, branch string) ([]Comment,
 	return queryComments(ctx, db, id, false)
 }
 
-// OpenComments is Comments filtered to state open, in the same stored order.
 func (s *Store) OpenComments(ctx context.Context, repoID, branch string) ([]Comment, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -182,19 +172,17 @@ func queryComments(ctx context.Context, db *sql.DB, sessionID int64, openOnly bo
 	return out, nil
 }
 
-// SetCommentState reopens or addresses one comment. false when the id matches nothing in this
+// SetCommentState reopens or addresses one comment; false when the id matches nothing in this
 // session.
 func (s *Store) SetCommentState(ctx context.Context, repoID, branch string, id, state string) (bool, error) {
 	return s.updateComment(ctx, repoID, branch, `state = ?`, []any{state}, id)
 }
 
-// EditComment replaces body and kind. Range, anchor, state and reply stay; sent_at clears, since the
-// edited text was never sent.
+// EditComment replaces body and kind; range, anchor, state and reply stay, and sent_at clears.
 func (s *Store) EditComment(ctx context.Context, repoID, branch string, id, body, kind string) (bool, error) {
 	return s.updateComment(ctx, repoID, branch, `body = ?, kind = ?, sent_at = NULL`, []any{body, kind}, id)
 }
 
-// ReplyComment stores an agent reply; resolved moves the comment to addressed, otherwise it stays open.
 func (s *Store) ReplyComment(ctx context.Context, repoID, branch string, id, reply string, resolved bool, at time.Time) (bool, error) {
 	state := CommentStateOpen
 	if resolved {
@@ -204,7 +192,6 @@ func (s *Store) ReplyComment(ctx context.Context, repoID, branch string, id, rep
 		[]any{reply, at.UnixMilli(), state}, id)
 }
 
-// MarkSent stamps sent_at on the given comments of this session with one update and one notify.
 func (s *Store) MarkSent(ctx context.Context, repoID, branch string, ids []string, at time.Time) error {
 	if len(ids) == 0 {
 		return nil
@@ -241,9 +228,8 @@ func (s *Store) updateComments(ctx context.Context, repoID, branch, set string, 
 	return n > 0, nil
 }
 
-// RemoveComment deletes one comment, scoped to (repoID, branch)'s own session so an id belonging
-// to another session matches nothing. false (not an error) when the row is already gone (D11) —
-// two windows sharing one session is the designed state, not a client mistake.
+// RemoveComment deletes one comment scoped to the session, so another session's id matches nothing;
+// false when already gone.
 func (s *Store) RemoveComment(ctx context.Context, repoID, branch string, id string) (bool, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -264,8 +250,8 @@ func (s *Store) RemoveComment(ctx context.Context, repoID, branch string, id str
 	return n > 0, nil
 }
 
-// RemoveComments deletes the given comments of this session with one statement. Returns how many
-// it removed.
+// RemoveComments deletes the given comments of this session with one statement and returns the
+// count.
 func (s *Store) RemoveComments(ctx context.Context, repoID, branch string, ids []string) (int, error) {
 	if len(ids) == 0 {
 		return 0, nil
@@ -293,9 +279,8 @@ func (s *Store) RemoveComments(ctx context.Context, repoID, branch string, ids [
 	return int(n), nil
 }
 
-// ClearComments removes every comment for one session and nothing else — never a review_file, a
-// review_range, or the session row itself (D14). Runs no incremental_vacuum (the sweep's and
-// Purge's own job, D14). Returns how many were removed.
+// ClearComments removes every comment for one session and nothing else, running no
+// incremental_vacuum; returns the count.
 func (s *Store) ClearComments(ctx context.Context, repoID, branch string) (int, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -316,8 +301,8 @@ func (s *Store) ClearComments(ctx context.Context, repoID, branch string) (int, 
 	return int(n), nil
 }
 
-// decompressAnchor inflates a stored anchor_content BLOB. Its length is bounded by MaxSnapshotBytes
-// at write time; the decoder is capped one byte past it.
+// decompressAnchor inflates a stored anchor_content BLOB; the decoder is capped one byte past
+// MaxSnapshotBytes.
 func decompressAnchor(compressed []byte) ([]byte, error) {
 	r := flate.NewReader(bytes.NewReader(compressed))
 	defer r.Close()

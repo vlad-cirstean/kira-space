@@ -15,8 +15,8 @@ type Plan struct {
 	Prompt bool `json:"prompt,omitempty"`
 	// Outside: not classified; the card shows Raw.
 	Outside bool   `json:"outside,omitempty"`
-	Raw     string `json:"raw,omitempty"` // the agent's text, verbatim: the approval, rules and audit use it
-	// View is Raw as the card draws it: the command's argv, formatted and highlighted. Display only.
+	Raw     string `json:"raw,omitempty"` // verbatim: approval, rules, audit use it
+	// View is Raw as the card draws it: formatted, highlighted argv. Display only.
 	View *View `json:"view,omitempty"`
 	// Notes are consequence notes found lexically on an outside command's registered binaries.
 	Notes []Note `json:"notes,omitempty"`
@@ -82,7 +82,7 @@ func renderCmd(c Cmd, rc RenderCtx) (Result, error) {
 	return res, nil
 }
 
-// Outside builds the plan for a command no table covers: always prompts, hued destructive, raw text shown.
+// Outside plans a command no table covers: always prompts, destructive hue, raw text.
 func Outside(s Script, raw string) (Plan, error) {
 	var notes []Note
 	var view *View
@@ -107,8 +107,7 @@ func Outside(s Script, raw string) (Plan, error) {
 	return Plan{Effect: Destructive, Prompt: true, Outside: true, Raw: raw, View: view, Notes: notes}, nil
 }
 
-// CheckDeclared refuses a declared effect lower than the classified one. A higher declaration is
-// allowed; the card shows the classified effect.
+// CheckDeclared refuses a declared effect below the classified one; a higher one is allowed.
 func CheckDeclared(p Plan, declared Effect) error {
 	if !declared.Valid() {
 		return &Refusal{Code: "effect_invalid", Msg: fmt.Sprintf("exec refused: effect must be read, write or destructive, got %q", declared)}

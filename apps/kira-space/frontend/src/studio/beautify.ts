@@ -4,8 +4,10 @@ import { createScanner, type FormattingOptions, format, visit } from 'jsonc-pars
 
 export type BeautifyMode = 'indented' | 'compact';
 
-/** A failure message as catalog key plus params: text is resolved on the main thread, so a
- *  worker never loads the catalog runtime. */
+/**
+ * A failure message as catalog key plus params: text resolves on the main thread so a worker never
+ * loads the catalog runtime.
+ */
 export interface CatalogReason {
   key: MessageKey;
   params?: Record<string, string | number>;
@@ -15,16 +17,12 @@ export interface BeautifyResult {
   /** The reformatted text, or the input unchanged when `ok` is false. */
   text: string;
   ok: boolean;
-  /** Present only when `ok` is false ('Invalid JSON at offset 4021.'). Shown on the status line. */
+  /** Present only when `ok` is false ('Invalid JSON at offset 4021.'); shown on the status line. */
   reason?: CatalogReason;
 }
 
-// ---------------------------------------------------------------------------------------------
-// JSON — lossless through jsonc-parser: `format` edits only whitespace between tokens and compact
-// copies each token's source slice, so a number stays byte-identical (numeric(20,6) survives).
-// Never JSON.parse/JSON.stringify (U181). `format` accepts any text, so validation runs first; the
-// library's own `applyEdits` is quadratic, so edits are applied in one pass.
-// ---------------------------------------------------------------------------------------------
+// JSON, lossless through jsonc-parser: `format` edits only whitespace and compact copies token
+// source slices, so numbers stay byte-identical. Never JSON.parse/stringify.
 
 const STRICT = { disallowComments: true, allowTrailingComma: false, allowEmptyContent: false };
 const INDENTED: FormattingOptions = {
@@ -84,7 +82,7 @@ function compact(text: string): string {
 
 const NESTED_TOO_DEEP: CatalogReason = { key: 'studio.beautify.nestedTooDeep.error' };
 
-/** Used by detect.ts's `json` gate (§5b) — the one definition of "is this JSON" in the app. */
+/** Used by detect.ts's `json` gate: the app's one definition of "is this JSON". */
 export function scanJson(text: string): { ok: boolean; offset?: number } {
   const err = firstError(text);
   if (err === null) return { ok: true };
@@ -109,7 +107,7 @@ export function beautifyJson(text: string, mode: BeautifyMode): BeautifyResult {
   }
 }
 
-/** JSON text re-indented with its values byte-identical, or null when it is not JSON. */
+/** JSON re-indented with values byte-identical, or null when it is not JSON. */
 export function indentJson(text: string): string | null {
   const r = beautifyJson(text, 'indented');
   return r.ok ? r.text : null;
@@ -120,12 +118,8 @@ export function prettyJson(text: string): string {
   return indentJson(text) ?? text;
 }
 
-// ---------------------------------------------------------------------------------------------
-// XML / HTML — htmlparser2 (xmlMode) finds the constructs; every node keeps its exact source
-// slice, so output is lossless. The parser never fails and its event indices are not always the
-// construct's end (close tag, PI, DOCTYPE subset), so the walk tracks `done` itself and refuses
-// input the parser skipped or passed on as text.
-// ---------------------------------------------------------------------------------------------
+// XML/HTML via htmlparser2 (xmlMode): nodes keep exact source slices, so output is lossless. The
+// walk tracks `done` itself.
 
 const VOID_ELEMENTS = new Set([
   'area',
@@ -142,7 +136,7 @@ const VOID_ELEMENTS = new Set([
   'track',
   'wbr',
 ]);
-/** Deeper than any real document; caps htmlparser2's own O(depth) stack work. */
+/** Deeper than any real document; caps htmlparser2's O(depth) stack work. */
 const MAX_XML_DEPTH = 1000;
 
 interface XmlElement {
@@ -295,7 +289,7 @@ function tryParseXml(
   }
 }
 
-/** Used by detect.ts's `xml` gate (§5b): true only when every tag balances. */
+/** Used by detect.ts's `xml` gate: true only when every tag balances. */
 export function scanXml(text: string): { ok: boolean } {
   return { ok: tryParseXml(text).ok };
 }

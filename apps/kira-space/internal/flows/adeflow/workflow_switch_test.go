@@ -18,7 +18,7 @@ const authoredFlow = "id: authored\nname: Authored\nsteps:\n" +
 	"  - id: lint\n    name: lint\n    kind: script\n    runs_on: each repo\n    timeout: 1m\n    command: 'echo lint-ran > lint.out'\n" +
 	"  - id: verify\n    name: verify\n    kind: manual\n    status: in-review\n    session: true\n"
 
-// J-WF-010, J-WF-001. What a workflow author chose is what runs: prompts and script.
+// J-WF-010, J-WF-001: what a workflow author chose is what runs, prompts and script.
 func TestWorkflowAuthoredChoicesReachRuns(t *testing.T) {
 	app := flowharness.New(t)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}, {Name: "done"}}})
@@ -52,8 +52,7 @@ func TestWorkflowAuthoredChoicesReachRuns(t *testing.T) {
 	}
 }
 
-// J-WF-010. Agreed part of the switch: same id is a no-op that keeps runs, a live run refuses the
-// switch, and a switch never touches another task's runs.
+// J-WF-010: same id is a no-op, a live run refuses the switch, other tasks' runs stay.
 func TestWorkflowSwitchKeepsOtherTasksRuns(t *testing.T) {
 	app := flowharness.New(t)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
@@ -95,7 +94,7 @@ func TestWorkflowSwitchKeepsOtherTasksRuns(t *testing.T) {
 		t.Fatalf("confirm text %q does not name %d logs", err, logs)
 	}
 	app.Contract(t, "ade-workflow-switch", "error:AdeTaskService.SetTaskWorkflow#loses-work", err.Error())
-	// A confirmation covers the counts it named, not what the task holds by the time it arrives.
+	// A confirmation covers the counts it named, not what the task holds later.
 	_, stale := app.W.AdeTask.SetTaskWorkflow(ctx, adewire.SetTaskWorkflowArgs{TaskID: mine.ID, WorkflowID: "two", Confirmed: true, ConfirmedRuns: 0, ConfirmedLogs: logs})
 	if errCode(stale) != "E_CONFLICT" || taskOf(t, board(t, app), mine.ID).WorkflowID != "one" {
 		t.Fatalf("switch confirmed for fewer runs than exist = %v, want it refused and the task untouched", stale)
@@ -124,9 +123,7 @@ func workflowFile(t *testing.T, app *flowharness.App, name string) string {
 	return string(raw)
 }
 
-// J-WF-011, J-WF-001. The YAML editor writes the user's text even when broken (documented), but the
-// last valid workflow keeps serving and starting tasks; the structured save refuses a bad route and
-// leaves the file's bytes.
+// J-WF-011, J-WF-001: a broken YAML save is written, the last valid workflow keeps serving.
 func TestWorkflowSaveRefusalsKeepLastValid(t *testing.T) {
 	app := flowharness.New(t)
 	good := flowYAML("wf", agentStep("a", "")+agentStep("b", ""))
@@ -152,7 +149,7 @@ func TestWorkflowSaveRefusalsKeepLastValid(t *testing.T) {
 			t.Errorf("%s: task from the last valid workflow: %v", name, err)
 		}
 	}
-	// Restore a valid file, then try the structured save with a route to a missing step.
+	// Restore a valid file, then save a route to a missing step.
 	saveWorkflow(t, app, "wf", good)
 	entry, _ := workflowEntry(t, app, "wf.yaml")
 	wf := *entry.Workflow
@@ -166,8 +163,7 @@ func TestWorkflowSaveRefusalsKeepLastValid(t *testing.T) {
 	}
 }
 
-// J-WF-011 step 1-2. A save built on an older file hash is refused and leaves the newer file; a save
-// that names the fresh hash (the confirmed overwrite) lands whole.
+// J-WF-011 step 1-2: a save on an older file hash is refused; the fresh hash lands whole.
 func TestWorkflowSaveOnStaleBaseRefused(t *testing.T) {
 	app := flowharness.New(t)
 	saveWorkflow(t, app, "wf", flowYAML("wf", agentStep("a", "")))
@@ -175,7 +171,6 @@ func TestWorkflowSaveOnStaleBaseRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Window two (or an external editor) saves first.
 	second := flowYAML("wf", agentStep("a", "")+agentStep("b", ""))
 	if e, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "wf.yaml", Yaml: second, BaseHash: opened.Hash}); err != nil || e.Error != nil {
 		t.Fatalf("first save: %+v, %v", e, err)
@@ -201,8 +196,8 @@ func TestWorkflowSaveOnStaleBaseRefused(t *testing.T) {
 	}
 }
 
-// J-WF-002. A task keeps the workflow it began with: the running step's snapshot survives an edit, a
-// task started afterwards sees the new version.
+// J-WF-002: a task keeps the workflow it began with, its running step's snapshot surviving an
+// edit.
 func TestWorkflowEditWhileTaskRuns(t *testing.T) {
 	app := flowharness.New(t)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})

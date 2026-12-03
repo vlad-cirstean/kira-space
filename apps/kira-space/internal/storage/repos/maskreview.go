@@ -9,13 +9,13 @@ import (
 )
 
 // MaskReviewRepo reads connection_mask_reviewed, the projection of each connection file's
-// mask_review.columns (P534).
+// mask_review.columns.
 type MaskReviewRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 }
 
-// ListForConnection returns the reviewed column entries of connectionID ordered by entry, never nil.
+// ListForConnection returns connectionID's reviewed column entries ordered by entry, never nil.
 func (r *MaskReviewRepo) ListForConnection(connectionID string) ([]string, error) {
 	c := kiraschema.ConnectionMaskReviewed
 	sb := r.Dialect.Select(c.ColumnRef).From(c.Table)

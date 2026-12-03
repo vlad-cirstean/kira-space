@@ -13,11 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TestAcquire_SingleFlightPerDatabase is white-box (package mysqlfamily) coverage for NewConnSet's
-// own wiring onto adapters.ConnSet: the LRU/single-flight behaviour itself is covered
-// once, generically, by internal/adapters's own connset_test.go — this confirms Acquire (via
-// the real key-normalization/Dial closure NewConnSet builds) still serializes concurrent dials for
-// the same database with no real MySQL server needed.
+// White-box wiring onto adapters.ConnSet: Acquire via the real key-normalization/Dial closure
+// serializes concurrent dials per database, no server.
 func TestAcquire_SingleFlightPerDatabase(t *testing.T) {
 	old := mysqlNewConnector
 	t.Cleanup(func() { mysqlNewConnector = old })

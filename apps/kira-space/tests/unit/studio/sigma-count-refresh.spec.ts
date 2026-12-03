@@ -1,9 +1,3 @@
-// views/grid/state.ts's runCount passes `refresh: rt.count?.stale === true` to data.count
-// (a Σ click on an already-fresh count stays an L3 hit, only a stale one bypasses it),
-// but the copy-pasted runCount in views/documents, views/keyvalue and views/stream never carried
-// that line over: every call always sent refresh as undefined/false, so once their cached count
-// went stale, clicking Σ could never force a real recount — it kept re-reading the same stale L3
-// entry until it fell out of cache entirely. This file pins the fix across all three.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -18,16 +12,6 @@ setActivePinia(pinia);
 const { data } = await import('../../../frontend/src/studio/bridge/data');
 restoreAfterEach(data);
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — a real (never-settling in this harness) control.tabsSave triggered
-// incidentally by opening a tab below would otherwise wedge every later spec's own tabsSave
-// assertions for the rest of the process. This spec doesn't test persistence, so give it a
-// benign default -- set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed
-// via stream-count-honors-filter.spec.ts's identical hazard: only reproduces with ~90+ other
-// spec files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the
-// chain back onto the hanging default and wedges it permanently for every later spec in the
-// process.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();

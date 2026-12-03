@@ -12,24 +12,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// RunningQuery is query.ts's RunningQuery, keyed on the query_id (D8) rather than a thread id or
-// backend pid — this adapter's Cancel targets query_id, not a connection-level handle.
+// RunningQuery is keyed on query_id: Cancel targets it, not a connection-level handle.
 type RunningQuery struct {
 	QueryID string
 }
 
-// TrackQuery is query.ts's TrackQuery — the tracker shape, reused verbatim: registers the
-// query about to run and hands back its own release, identity-checked by the caller (adapter.go's
-// trackerFor) so a later statement in the same multi-statement op is never unregistered by an
-// earlier one settling after it.
+// TrackQuery registers the query about to run and returns a release that trackerFor
+// identity-checks.
 type TrackQuery func(RunningQuery) (release func())
 
-// nullSentinel is the *Strings JSON formats' own literal for a Nullable NULL — chosen by
-// ClickHouse itself specifically so it can't collide with an empty string. Verified empirically
-// against clickhouse-server:26.3: a Nullable(String) NULL and an empty string come back as
-// "ᴺᵁᴸᴸ" and "" respectively, never JSON null. It can still collide with a real string of
-// the same text: decodeRow reads it as NULL only in a Nullable column, and the table read path
-// resolves a Nullable column exactly with an isNull flag (read.go).
+// nullSentinel is *Strings' JSON literal for a Nullable NULL (verified on 26.3).
 const nullSentinel = "ᴺᵁᴸᴸ"
 
 // nullableColumns reports, per header type, whether a column can hold NULL.
@@ -41,7 +33,7 @@ func nullableColumns(types []string) []bool {
 	return out
 }
 
-// decodeRow maps the sentinel to NULL for a Nullable column (or one past the header's types).
+// decodeRow maps the sentinel to NULL for Nullable columns, or those past the header.
 func decodeRow(values []string, nullable []bool) []*string {
 	out := make([]*string, len(values))
 	for i, v := range values {
@@ -54,10 +46,7 @@ func decodeRow(values []string, nullable []bool) []*string {
 	return out
 }
 
-// buildURL is client.ts's own per-request URL construction (no persistent client-level session,
-// so every setting travels as a query parameter on every request). extraParams are
-// catalog bound values, sent as ClickHouse's own `param_<name>` convention — never
-// interpolated into the SQL text.
+// buildURL: with no session every setting is a query parameter; extraParams bind as `param_<name>`.
 func buildURL(h *Handle, queryID string, settings, extraParams map[string]string, readOnly bool) string {
 	q := url.Values{}
 	q.Set("default_format", defaultFormat)
@@ -69,9 +58,7 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 		for k, v := range fixedSettings {
 			q.Set(k, v)
 		}
-		// D7: sent per request, never baked into the client — every data/console/mutation request
-		// gets it; Cancel's own KILL QUERY never does (readOnly is always false there). A
-		// readonly=1/2 profile already refuses writes, so it is skipped there.
+		// Sent per request, not baked into the client: KILL QUERY never gets it.
 		if readOnly && h.sendReadonly() {
 			q.Set("readonly", "2")
 		}
@@ -93,18 +80,8 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 	return h.URL + "/?" + q.Encode()
 }
 
-// escapeParamValue doubles a raw backslash before it goes into a `param_<name>` value. The
-// server-side value of one of these query parameters is run through ClickHouse's own
-// string-literal escape-sequence parser, not taken verbatim — url.Values.Set already handles the
-// HTTP transport encoding, but that happens after this: an un-escaped backslash server-side either
-// combines with the next character into an unintended escape (e.g. "a\bc" silently becomes
-// "a<backspace>c", since \b is a real recognized escape) or, dangling at the end of the value,
-// fails outright with CANNOT_PARSE_ESCAPE_SEQUENCE — both observed against a real table named
-// with a trailing backslash.
-//
-// A raw tab, newline or carriage return stops the same parser early ("only 1 of 3 bytes was
-// parsed"), so those are escaped too — a database or table name containing one otherwise fails
-// every catalog lookup.
+// escapeParamValue doubles backslashes (server unescapes after decoding) and escapes tab, newline,
+// CR.
 func escapeParamValue(v string) string {
 	return paramEscaper.Replace(v)
 }
@@ -129,19 +106,14 @@ func doRequest(ctx context.Context, h *Handle, sql, queryID string, settings, ex
 	return resp, nil
 }
 
-// maxCellBytes bounds a single cell's own text (the app-wide limit every adapter's read path
-// respects); scanBufferBytes is the scanner's own line buffer, sized well past the default 64 KiB
-// since a single row can carry many such cells.
+// scanBufferBytes exceeds 64 KiB because a row holds many cells of up to maxCellBytes.
 const (
 	maxCellBytes    = 64 * 1024
 	scanBufferBytes = 8 * 1024 * 1024
 )
 
-// streamRows is query.ts's streamQuery, the reading half — the wire format: line 1 is column
-// names, line 2 is column types, everything after is one JSON array of strings (or the sentinel)
-// per row. Three terminal conditions (the third extraction site being the one
-// @clickhouse/client hid): a non-2xx status, a clean end of body, or a line that fails to parse as
-// a JSON array — which means the `__exception__` trailer has begun.
+// streamRows reads names, types, then one JSON array per row, ending at the `__exception__`
+// trailer.
 func streamRows(resp *http.Response, onHeader func(names, types []string), onRow func(values []*string) bool) error {
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -185,9 +157,7 @@ func streamRows(resp *http.Response, onHeader func(names, types []string), onRow
 	return nil
 }
 
-// StreamQuery is query.ts's streamQuery — registers with track but never calls op.SetCommand():
-// console.go's execute() calls it once for the whole batch (P5 D9's precedent) and read.go calls
-// it itself before this runs.
+// StreamQuery tracks but never calls op.SetCommand: console.go and read.go set it earlier.
 func StreamQuery(ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, settings, params map[string]string, onHeader func(names, types []string), onRow func(values []*string) bool) error {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return err
@@ -203,9 +173,8 @@ func StreamQuery(ctx context.Context, h *Handle, queryID string, sql string, op 
 	return err
 }
 
-// RunCommand is query.ts's runCommand — a non-row-returning statement (INSERT, DDL) via a plain
-// POST, never a FORMAT clause: an INSERT's own FORMAT names the *input* data's format, not an
-// output format, so appending one would be a different statement entirely.
+// RunCommand runs non-row statements by plain POST with no FORMAT, since FORMAT on an INSERT names
+// its input.
 func RunCommand(ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, settings, params map[string]string) (int64, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return 0, err
@@ -221,7 +190,7 @@ func RunCommand(ctx context.Context, h *Handle, queryID string, sql string, op *
 			body, _ := io.ReadAll(resp.Body)
 			return 0, mapHTTPError(resp.Header.Get("X-ClickHouse-Exception-Code"), string(body))
 		}
-		// A command's own result body is never shown; drain it unbuffered (a misrouted SELECT can be huge).
+		// Drain unbuffered and never show it: a misrouted SELECT can be huge.
 		_, _ = io.Copy(io.Discard, resp.Body)
 		return writtenRowsFromSummary(resp.Header.Get("X-ClickHouse-Summary")), nil
 	})
@@ -247,13 +216,8 @@ func writtenRowsFromSummary(header string) int64 {
 	return n
 }
 
-// RunCatalogQuery is query.ts's runCatalogQuery — the catalog/read path's own entry point: calls
-// op.SetCommand() (Adapter rule 3), binds params as real ClickHouse query parameters
-// (`{name:Type}` placeholders — never interpolated), and parses the response as `FORMAT JSON`
-// (appended to the adapter-composed SQL text here, never to a user's own console statement) —
-// catalog rows are small metadata, not data the page builder needs to see as pre-stringified text.
-// Row fields are string/*string by convention: 64-bit integers arrive as bare numbers (no
-// output_format_json_quote_64bit_integers), so the catalog SQL casts them with toString.
+// RunCatalogQuery is the catalog/read entry: calls op.SetCommand, binds `{name:Type}` params,
+// appends FORMAT JSON to adapter SQL only.
 func RunCatalogQuery[T any](ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, params map[string]string) ([]T, error) {
 	op.SetCommand(sql)
 	if err := adapters.CheckNotStarted(ctx); err != nil {

@@ -7,10 +7,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// ---------------------------------------------------------------------------------------
-// ClassifyStashBranch
-// ---------------------------------------------------------------------------------------
-
 var cleanCheckout = gitpreflight.CheckoutPreflight{
 	Target:   gitpreflight.CheckoutTarget{Kind: "branch", Name: "topic"},
 	Detaches: false, CreatesTracking: nil, Carried: []string{}, Blockers: []gitpreflight.CheckoutBlocker{},
@@ -36,8 +32,8 @@ func TestClassifyStashBranch_ValidNonExistingCleanCheckout(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_InvalidName — reserved "@{" shorthand — invalidName, checkout passed
-// through untouched.
+// TestClassifyStashBranch_InvalidName: the reserved "@{" shorthand gives invalidName, checkout
+// untouched.
 func TestClassifyStashBranch_InvalidName(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
@@ -54,8 +50,7 @@ func TestClassifyStashBranch_InvalidName(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_AlreadyExisting — invalidName with its own error, distinct from a
-// malformed name.
+// TestClassifyStashBranch_AlreadyExisting: an existing branch gives invalidName with its own error.
 func TestClassifyStashBranch_AlreadyExisting(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
@@ -69,9 +64,6 @@ func TestClassifyStashBranch_AlreadyExisting(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_ValidNameBlockedCheckout — a valid, non-existing name but a blocked
-// nested checkout preflight ⇒ blocked (non-atomic on failure per OQ6 — no rollback here, that is
-// ops.go's job, not the classifier's).
 func TestClassifyStashBranch_ValidNameBlockedCheckout(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
@@ -85,14 +77,11 @@ func TestClassifyStashBranch_ValidNameBlockedCheckout(t *testing.T) {
 	}
 }
 
-// TestClassifyStashBranch_NoPredictionField — StashBranchPreflight carries no prediction
-// field at all. In Go this is structural (the type has no Prediction field), so the test
-// confirms the struct compiles and the classifier never sets one — a compile-time guarantee TS
-// needed a runtime `'prediction' in result` check for.
+// TestClassifyStashBranch_NoPredictionField guards that StashBranchPreflight has no prediction.
 func TestClassifyStashBranch_NoPredictionField(t *testing.T) {
 	t.Parallel()
 	got := gitpreflight.ClassifyStashBranch(gitpreflight.ClassifyStashBranchInput{
 		Name: "recovered", ExistingBranchNames: map[string]bool{}, Checkout: cleanCheckout,
 	})
-	_ = got // StashBranchPreflight has no Prediction field — this line alone is the assertion.
+	_ = got
 }

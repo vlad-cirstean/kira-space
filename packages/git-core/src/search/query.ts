@@ -1,16 +1,9 @@
-/**
- * The search box, compiled once: three toggles and a scope, folded into a single `RegExp`
- * that `matcher.ts` runs against every field the loaded store and the streamed tail can offer.
- * There is exactly one compilation site: git never sees this pattern (`--grep`/`--author`/
- * `--committer` are ANDed across categories, not ORed), so there is nothing for a second engine
- * to agree or disagree with.
- */
-
 export type SearchScope = 'commits' | 'refs' | 'both';
 
-/** The three toggles and the scope, as the box holds them. `text` is raw user input — never
- *  pre-escaped, never pre-lowercased: escaping is `compileQuery`'s job and case folding is the
- *  `i` flag's. */
+/**
+ * The toggles and scope as the box holds them; `text` is raw input, escaped by `compileQuery` and
+ * case-folded by the `i` flag.
+ */
 export interface SearchQuery {
   readonly text: string;
   readonly caseSensitive: boolean;
@@ -19,31 +12,30 @@ export interface SearchQuery {
   readonly scope: SearchScope;
 }
 
-/** git's own floor for `rev-parse --disambiguate` (probe 3), adopted as ours: below it a hex
- *  query matches a large fraction of any repository and buries the real hits. */
+/**
+ * git's own floor for `rev-parse --disambiguate`: below it a hex query matches much of any
+ * repository and buries real hits.
+ */
 export const MIN_SHA_PREFIX = 4;
 const MAX_SHA_PREFIX = 40;
 
 export type CompiledQuery =
   | { readonly kind: 'empty' }
   /** `message` is the runtime's own text with its constant `Invalid regular expression: `
-   *  prefix stripped — shown inline under the box (§7.8), never thrown (probe 4). */
+   *  prefix stripped — shown inline under the box, never thrown. */
   | { readonly kind: 'invalid'; readonly message: string }
   | {
       readonly kind: 'ok';
-      /** The one RegExp every match in this phase goes through. Never carries `g`/`y` — a
-       *  stateful `lastIndex` shared across ~100k `test()` calls is a correctness bug, not an
-       *  optimisation. */
+      /**
+       * The one RegExp every match uses. Never carries `g` or `y`: a stateful `lastIndex` shared
+       * across ~100k `test()` calls is a correctness bug.
+       */
       readonly pattern: RegExp;
-      /** Set iff `text` is 4-40 hex digits, in any mode: the sha-prefix arm of §7.8's Commits
-       *  scope. Lower-cased. */
       readonly shaPrefix: string | null;
     };
 
 const REGEX_METACHARACTERS = /[.*+?^${}()|[\]\\]/g;
 
-/** Escapes `.*+?^${}()|[]\` — and, deliberately, not `/` or `-`, which are literal outside a
- *  character class. */
 export function escapeRegExp(text: string): string {
   return text.replace(REGEX_METACHARACTERS, '\\$&');
 }
@@ -53,15 +45,8 @@ const INVALID_PREFIX = 'Invalid regular expression: ';
 const WORD_EDGE = /\w/;
 
 /**
- * Never throws: `new RegExp` is the only fallible call here and it is inside a `try`.
- *
- * Whole-word wraps the pattern in `\b…\b` only when the edge character is a word character;
- * otherwise it uses a lookaround (`(?<!\w)`/`(?!\w)`), since `\b` asserts a boundary that is not
- * there when the edge is not `\w` — searching `#123` with whole-word on would otherwise match
- * nothing. The lookaround form is correct in strictly more cases than `\b`, so it is
- * the fallback rather than the exception; in `regex` mode the edge test is skipped and the
- * lookaround form is always used, since the pattern's own first/last character is not
- * necessarily the *matched* text's edge (`(foo|bar)`).
+ * Never throws: the only fallible call, `new RegExp`, sits in a `try`; the lookaround form is right
+ * in more cases than `\b`.
  */
 export function compileQuery(query: SearchQuery): CompiledQuery {
   const text = query.text;
@@ -72,7 +57,6 @@ export function compileQuery(query: SearchQuery): CompiledQuery {
     const last = text[text.length - 1] as string;
     const lead = !query.regex && WORD_EDGE.test(first) ? '\\b' : '(?<!\\w)';
     const trail = !query.regex && WORD_EDGE.test(last) ? '\\b' : '(?!\\w)';
-    // The `(?:…)` wrapper is required: without it, `\bfoo|bar\b` binds the alternation wrong.
     source = `${lead}(?:${source})${trail}`;
   }
   try {

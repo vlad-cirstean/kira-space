@@ -6,11 +6,8 @@ import (
 	"syscall"
 )
 
-// TryLock takes an exclusive non-blocking flock on path. syscall.Flock covers darwin (the shipped
-// platform) and linux (tests), so golang.org/x/sys is not needed for one call.
-//
-// ok=false with a nil error means another holder has the lock: a supported state, not a failure.
-// Keep the returned file open while the lock is needed; closing it releases the lock.
+// TryLock takes an exclusive non-blocking flock on path. ok=false with nil error means another
+// holder has it: supported, not a failure.
 func TryLock(path string) (f *os.File, ok bool, err error) {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {

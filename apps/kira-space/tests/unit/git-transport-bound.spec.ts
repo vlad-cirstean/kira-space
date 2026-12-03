@@ -1,8 +1,5 @@
-// transport.ts routes every git method through bound calls (after the one-per-page-load window
-// reset) and sends graph.stream on the gitgraph data plane. What needs a test is the cancellation
-// and release arithmetic: an aborted call cancels its binding promise, a disposed transport cancels
-// what is in flight and releases every repo it holds, and the reset is awaited once and retried
-// after a failure.
+// transport.ts routes every git method through bound calls and sends graph streams over the stream
+// channel.
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -127,7 +124,6 @@ describe('git transport bound routing', () => {
     calls.find((c) => c.name === 'StatusGet')?.resolve({});
     await status;
 
-    // graph.refresh is a bound call like every other request.
     void transport.request('graph.refresh', { repoId: 'r1' }).catch(() => undefined);
     await tick();
     expect(names()).toEqual(['RepoOpen', 'StatusGet', 'GraphRefresh']);

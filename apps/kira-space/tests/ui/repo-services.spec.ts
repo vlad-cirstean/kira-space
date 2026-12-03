@@ -8,7 +8,7 @@ import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
 // The repo form lists the Run scripts that must run before work starts. Backend half: repoflow
-// TestRepoServicesFile writes the repo-services contract.
+// TestRepoServicesFile.
 
 interface FormFx {
   text: string;
@@ -58,8 +58,8 @@ const one: ControlSnapshot = {
   },
 };
 
-// The second pick can land before the first answer does, so this scenario answers with an
-// unchanged text: the next edit then always carries the contract's own args.
+// The second pick can land before the first answer does, so this scenario answers with an unchanged
+// text.
 const oneSteady: ControlSnapshot = {
   ...one,
   response: { ...(one.response as object), text: BASE.text },

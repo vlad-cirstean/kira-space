@@ -1,6 +1,5 @@
-// Package opencode is the OpenCode provider: the only package that knows the opencode CLI's flags,
-// output formats, config documents and tool names. Every fact not yet confirmed on the real binary
-// lives in facts.go, marked with its probe id (P449).
+// Package opencode is the only package that knows the opencode CLI's flags, formats, config and
+// tool names; facts.go holds unconfirmed facts.
 package opencode
 
 import (
@@ -10,14 +9,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/opencode/hooks"
 )
 
-// ID is the agent.provider value of this provider.
 const ID = "opencode"
 
-// defaultModel omits -m, so the user's own OpenCode model applies. Model ids are provider/model
-// and depend on the user's logins, which a static catalog cannot list.
+// defaultModel omits -m so the user's OpenCode model applies; ids depend on the user's logins,
+// which a static catalog cannot list.
 const defaultModel = "default"
 
-// Catalog is the single "default" alias.
 var Catalog = harness.Catalog{Aliases: []string{defaultModel}, Default: defaultModel}
 
 var (
@@ -28,7 +25,6 @@ var (
 	_ harness.CostCapper     = (*Provider)(nil)
 )
 
-// Provider implements harness.Provider for OpenCode.
 type Provider struct {
 	// lookPath and stat are test seams for the CLI lookup; nil means exec.LookPath and os.Stat.
 	lookPath func(string) (string, error)
@@ -37,7 +33,6 @@ type Provider struct {
 	mcpList listCache
 }
 
-// New returns the OpenCode provider.
 func New() *Provider { return &Provider{} }
 
 func (*Provider) ID() string { return ID }

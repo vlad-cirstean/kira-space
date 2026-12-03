@@ -13,7 +13,10 @@ export interface ExpandedWorktreeRow {
   readonly ready: () => Promise<unknown>;
 }
 
-/** Keeps a key per expanded row; `worktrees.ts` removes it on collapse and invalidates it on `refsChanged`. */
+/**
+ * Keeps a key per expanded row; `worktrees.ts` removes it on collapse, invalidates it on
+ * `refsChanged`.
+ */
 export const worktreesQueryKey = (gitRepoId: string) =>
   ['git', 'worktree.list', gitRepoId] as const;
 

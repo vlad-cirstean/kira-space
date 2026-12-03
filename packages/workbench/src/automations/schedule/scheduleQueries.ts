@@ -5,7 +5,7 @@ import { useAutomationsModule } from '../module';
 
 // Server state for the schedule editor and rows. Keys are flat [domain, ...ids] tuples.
 
-/** Upcoming fire instants (unix ms) of a cron; an invalid cron or zone is the query's error. */
+/** Upcoming fire instants (unix ms) of a cron; a bad cron or zone is the query error. */
 export function useNextFires(
   cron: MaybeRefOrGetter<string>,
   timezone: MaybeRefOrGetter<string>,

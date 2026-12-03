@@ -2,11 +2,8 @@ import type { BridgeClient } from '../bridge/client.ts';
 import { copyToClipboard } from '../state/clipboardActions.ts';
 import type { DetailActions } from '../state/detailActions.ts';
 
-/**
- * The review Files pane's action bundle: the same bridge calls `createDetailActions` makes. The
- * pane disables "Open in editor" and "Go to file" for its own diff view (a branch-review delta has
- * no single commit sha), so FileTree's copy-path button is what this bundle really serves.
- */
+/** Open in editor and Go to file are disabled (a branch-review delta has no single sha); FileTree's
+ * copy-path is what this serves. */
 export function createReviewFilesActions(
   bridge: BridgeClient,
   repoId: () => string | undefined,

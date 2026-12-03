@@ -1,6 +1,5 @@
-// Package preconnect is the Go analogue of src/main/preconnect.ts (P11): it owns every child
-// process the app spawns on the user's behalf, running a pre-connect shell command before an
-// adapter connects and, once armed, watching a long-lived sidecar for an unexpected exit.
+// Package preconnect owns every child process spawned for the user: a pre-connect command, then a
+// watched sidecar once armed.
 package preconnect
 
 import (
@@ -21,14 +20,14 @@ import (
 	"github.com/kirathecat/kira-studio/internal/procroots"
 )
 
-// Kind values match preconnect.ts's PreconnectStart discriminant.
+// Kind values are the Start discriminant.
 const (
 	KindOneShot = "oneshot"
 	KindSidecar = "sidecar"
 )
 
-// ReadyCheck makes Start wait for a real readiness signal instead of guessing with settleWindow:
-// Check returns nil once Addr accepts connections. Addr only names the target in the timeout error.
+// ReadyCheck makes Start wait for real readiness, not settleWindow: Check returns nil once Addr
+// accepts connections.
 type ReadyCheck struct {
 	Addr  string
 	Check func(context.Context) error
@@ -51,7 +50,7 @@ type Start struct {
 	Kind string
 }
 
-// Exit mirrors preconnect.ts's PreconnectExit.
+// Exit is what OnExit delivers.
 type Exit struct {
 	ConnectionID string
 	Code         *int   // nil when the process was killed by a signal (or its exit status is unknown)
@@ -59,27 +58,21 @@ type Exit struct {
 	LastStderr   *string
 }
 
-// settleWindow and killGrace are package vars, not consts (P55 §2 D9, following P54 D10's
-// precedent for maxDataFrameBytes): supervisor_internal_test.go lowers them so the sidecar and
-// kill-escalation tests don't each cost 2s of wall clock. Production keeps preconnect.ts's own
-// 2s/2s.
+// settleWindow and killGrace are vars so tests lower them instead of each costing 2s.
 var (
 	settleWindow = 2 * time.Second
 	killGrace    = 2 * time.Second
-	// stderrDrain bounds how long Start waits for buffered stderr after the leader exits; a
-	// group member still holding the pipe would otherwise stall the read forever.
+	// stderrDrain bounds the wait for stderr after the leader exits; a group member holding the
+	// pipe would stall it.
 	stderrDrain = 200 * time.Millisecond
-	// groupPoll is how often a reaped leader's process group is probed for surviving members.
+	// groupPoll is how often a reaped leader's group is probed for surviving members.
 	groupPoll = 50 * time.Millisecond
 	// readyTimeout bounds the wait for a ReadyCheck; probeInterval spaces its attempts.
 	readyTimeout  = 60 * time.Second
 	probeInterval = 100 * time.Millisecond
 )
 
-// killSignal is syscall.Kill, indirected through a var (postgres/client.go's pgxConnect-as-a-var
-// is this codebase's own precedent for the pattern) so a test can observe — without needing to
-// reach a recycled pid, which isn't reproducible on demand — whether killEntry attempted
-// to signal an entry it should have recognised as already dead.
+// killSignal is syscall.Kill behind a var so a test can see killEntry signal an already-dead entry.
 var killSignal = syscall.Kill
 
 // outcome is the classified result of cmd.Wait().
@@ -88,15 +81,12 @@ type outcome struct {
 	signal string
 }
 
-// entry tracks one spawned process. It is only ever placed in Supervisor.entries once it has
-// settled as a sidecar (§4.4) — an entry that exits within the settle window is never tracked at
-// all, exactly as preconnect.ts's entries map only ever gains an entry from its settleTimer
-// callback.
+// entry tracks one spawned process; it enters Supervisor.entries only once settled as a sidecar.
 type entry struct {
 	pid    int
 	exited chan struct{} // closed exactly once, after the exit is fully classified
-	// groupGone closes once the leader has exited and no member of its process group remains.
-	// A pgid cannot be recycled while a member lives, so signalling -pid is safe until then.
+	// groupGone closes once the leader exited and no member remains; a pgid cannot be recycled
+	// while a member lives.
 	groupGone chan struct{}
 
 	stderrR    *os.File
@@ -111,7 +101,6 @@ type entry struct {
 	dead    *Exit // set if the process exited before Arm consumed it
 }
 
-// stderrWriter feeds the stderr pipe's bytes into an entry's tail tracker.
 type stderrWriter struct{ e *entry }
 
 func (w stderrWriter) Write(p []byte) (int, error) {
@@ -135,7 +124,7 @@ func (e *entry) lastStderr() *string {
 	return &v
 }
 
-// Supervisor is the Go analogue of preconnect.ts's PreconnectSupervisor.
+// Supervisor tracks and kills spawned pre-connect processes.
 type Supervisor struct {
 	mu      sync.Mutex
 	entries map[string]*entry
@@ -146,27 +135,17 @@ func New() *Supervisor {
 	return &Supervisor{entries: make(map[string]*entry)}
 }
 
-// OnExit registers fn for every exit fired after arming (or discovered dead-on-arm). It returns
-// an unsubscribe func.
+// OnExit registers fn for every exit after arming (or found dead-on-arm); returns an unsubscribe
+// func.
 func (s *Supervisor) OnExit(fn func(Exit)) (unsubscribe func()) {
 	return s.exits.Subscribe(fn)
 }
 
-// Start kills anything already tracked for connectionID, spawns command, and returns once the
-// script is judged ready. It returns an error if the script exits non-zero, dies on a signal,
-// fails to spawn before the settle window elapses, or ctx is cancelled first — the message names
-// the exit code/signal and the last stderr line, exactly as preconnect.ts:182 composes it.
-//
-// F4 (P108 Part 3): ctx lets a caller racing this call (connections.Service.Disconnect/Remove
-// against an in-flight Connect) abort a script still inside the settle window, when it is not yet
-// tracked in s.entries at all — an external Stop(connectionID) call arriving in that window would
-// otherwise find nothing to do and silently leave the script running.
-//
-// ready, when non-nil, replaces the settle window: the script counts as a sidecar once ready.Check
-// succeeds while it is alive, and fails after readyTimeout. A nil ready keeps the settle-window rule.
-//
-// delay is a floor: Start returns no earlier than delay after spawn, even for a script that exits 0
-// or is ready sooner. A failing script or ctx cancel still ends it at once.
+// Start kills anything tracked for connectionID, spawns command and returns once ready. It errors
+// on a non-zero exit, signal death, spawn failure in the settle window or ctx cancel, naming the
+// code or signal and last stderr line. ctx lets a racing Disconnect/Remove abort a script not yet
+// in s.entries. ready, if non-nil, replaces the settle window: sidecar once Check succeeds while
+// alive, failure after readyTimeout.
 func (s *Supervisor) Start(ctx context.Context, connectionID, command string, ready *ReadyCheck, delay time.Duration) (Start, error) {
 	s.mu.Lock()
 	existing := s.entries[connectionID]
@@ -211,8 +190,6 @@ func (s *Supervisor) Start(ctx context.Context, connectionID, command string, re
 		go s.awaitExit(connectionID, e, outcomeCh)
 		return Start{Kind: KindSidecar}, nil
 	}
-	// readyNow runs once the script counts as ready and the delay is over. A script that exited just
-	// as readiness hit is classified by its exit, not as a sidecar.
 	readyNow := func() (Start, error) {
 		select {
 		case out := <-outcomeCh:
@@ -226,9 +203,7 @@ func (s *Supervisor) Start(ctx context.Context, connectionID, command string, re
 	for {
 		select {
 		case <-ctx.Done():
-			// Not yet tracked in s.entries (only the sidecar branches add it) — killEntry operates on
-			// e directly regardless, and F1's own bound on it means this returns promptly rather than
-			// blocking for however long the script would otherwise have run.
+			// Not yet in s.entries: killEntry works on e directly, bounding promptly.
 			s.killEntry(connectionID, e)
 			return Start{}, fmt.Errorf("Pre-connect script cancelled: %w", ctx.Err())
 
@@ -236,8 +211,8 @@ func (s *Supervisor) Start(ctx context.Context, connectionID, command string, re
 			if w.delayDone || out.signal != "" || out.code == nil || *out.code != 0 {
 				return s.finishExit(connectionID, e, out)
 			}
-			// Exit 0 inside the delay: the script may have backgrounded a tunnel still starting, so
-			// wait the delay out, then classify it.
+			// Exit 0 inside the delay: a backgrounded tunnel may still be starting, so wait out the
+			// delay, then classify.
 			w.held = &out
 			outC = nil
 
@@ -275,8 +250,8 @@ func (s *Supervisor) Start(ctx context.Context, connectionID, command string, re
 	}
 }
 
-// startWait is Start's wait state: which of the delay floor, settle window and readiness probe
-// have fired, plus an exit-0 outcome held until the delay ends.
+// startWait is Start's wait state: which of delay, settle window and readiness probe fired, plus a
+// held exit-0 outcome.
 type startWait struct {
 	delayDone, settled, probed bool
 	held                       *outcome
@@ -284,10 +259,10 @@ type startWait struct {
 	timeoutTimer               *time.Timer
 }
 
-// armTimeout starts the readiness timeout; it counts from delay end so a long delay never trips it.
+// armTimeout starts the readiness timeout from delay end, so a long delay never trips it.
 func (w *startWait) armTimeout() { w.timeoutTimer = time.NewTimer(readyTimeout) }
 
-// timeoutC is nil (blocks forever in a select) until armTimeout runs.
+// timeoutC is nil (blocks in select) until armTimeout runs.
 func (w *startWait) timeoutC() <-chan time.Time {
 	if w.timeoutTimer == nil {
 		return nil
@@ -303,8 +278,7 @@ func (w *startWait) stop() {
 	}
 }
 
-// spawn starts command in its own process group and returns its entry plus the channel that
-// delivers its exit outcome.
+// spawn starts command in its own process group; returns its entry and the exit-outcome channel.
 func spawn(connectionID, command string) (*entry, chan outcome, error) {
 	dir, err := os.UserHomeDir()
 	if err != nil {
@@ -313,9 +287,8 @@ func spawn(connectionID, command string) (*entry, chan outcome, error) {
 
 	e := &entry{exited: make(chan struct{}), groupGone: make(chan struct{}), readerDone: make(chan struct{})}
 
-	// Own pipe, not an io.Writer on cmd.Stderr: with an *os.File the stdlib spawns no copy
-	// goroutine, so cmd.Wait() returns when the shell itself exits (real exit code, no wait on a
-	// background child that inherited the pipe).
+	// Own pipe, not io.Writer on cmd.Stderr: an *os.File spawns no copy goroutine, so Wait returns
+	// at shell exit.
 	stderrR, stderrW, err := os.Pipe()
 	if err != nil {
 		return nil, nil, fmt.Errorf("Pre-connect script could not start: %w", err)
@@ -323,7 +296,7 @@ func spawn(connectionID, command string) (*entry, chan outcome, error) {
 
 	cmd := exec.Command("/bin/sh", "-c", command)
 	cmd.Dir = dir
-	cmd.Stdout = nil // D8: /dev/null, not a pipe nobody reads — deliberately stricter than the TS original.
+	cmd.Stdout = nil // /dev/null, not a pipe nobody reads; stricter than the TS original
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Env = withAugmentedPath(os.Environ())
 	cmd.Stderr = stderrW
@@ -360,12 +333,12 @@ func spawn(connectionID, command string) (*entry, chan outcome, error) {
 	return e, outcomeCh, nil
 }
 
-// finishExit classifies a script that exited before it was judged ready.
+// finishExit classifies a script that exited before it was ready.
 func (s *Supervisor) finishExit(connectionID string, e *entry, out outcome) (Start, error) {
 	if out.signal == "" && out.code != nil && *out.code == 0 {
 		slog.Info("preconnect one-shot exited 0", "scope", "preconnect", "connectionId", connectionID)
-		// A background child left in the group (`kubectl port-forward ... & sleep 1`) stays
-		// tracked so Stop/StopAll still reach it.
+		// A background child left in the group (`kubectl port-forward ... & sleep 1`) stays tracked
+		// for Stop.
 		if !e.groupDead() {
 			s.mu.Lock()
 			s.entries[connectionID] = e
@@ -400,9 +373,8 @@ func stderrSuffix(tail *string) string {
 	return ": " + *tail
 }
 
-// awaitExit runs for the lifetime of a settled sidecar entry: it blocks for the process's real
-// exit and then routes it via the same three-way killing/armed/dead test preconnect.ts:186-203
-// uses.
+// awaitExit blocks for a settled sidecar's real exit and routes it through the killing/armed/dead
+// test.
 func (s *Supervisor) awaitExit(connectionID string, e *entry, outcomeCh chan outcome) {
 	out := <-outcomeCh
 	e.drainStderr()
@@ -412,8 +384,8 @@ func (s *Supervisor) awaitExit(connectionID string, e *entry, outcomeCh chan out
 	armed := e.armed
 	e.mu.Unlock()
 
-	// A kill this supervisor itself initiated (Stop/Start superseding a previous entry) must stay
-	// silent — killEntry owns removing it.
+	// A kill this supervisor initiated (Stop/Start superseding an entry) stays silent: killEntry
+	// removes it.
 	if wasKilling {
 		return
 	}
@@ -422,19 +394,19 @@ func (s *Supervisor) awaitExit(connectionID string, e *entry, outcomeCh chan out
 
 	if armed {
 		s.exits.Emit(exit)
-		// The leader is gone, so the connection is down; reap any group member it left behind.
+		// The leader is gone, so the connection is down; reap any group member left behind.
 		s.killEntry(connectionID, e)
 		return
 	}
 
-	// Died between Start resolving and Arm being called — Arm reports it.
+	// Died between Start resolving and Arm: Arm reports it.
 	e.mu.Lock()
 	e.dead = &exit
 	e.mu.Unlock()
 }
 
-// Arm marks connectionID's sidecar as armed: from here on, any exit fires OnExit. If the process
-// already died between Start resolving and this call, it fires OnExit synchronously.
+// Arm marks connectionID's sidecar armed: any exit now fires OnExit, synchronously if it already
+// died.
 func (s *Supervisor) Arm(connectionID string) {
 	s.mu.Lock()
 	e, ok := s.entries[connectionID]
@@ -462,8 +434,8 @@ func (s *Supervisor) Arm(connectionID string) {
 	go s.killEntry(connectionID, e)
 }
 
-// Stop kills the process tracked for connectionID, if any. Idempotent; self-inflicted kills
-// never fire OnExit.
+// Stop kills the process tracked for connectionID, if any; idempotent, self-inflicted kills never
+// fire OnExit.
 func (s *Supervisor) Stop(connectionID string) {
 	s.mu.Lock()
 	e, ok := s.entries[connectionID]
@@ -474,7 +446,7 @@ func (s *Supervisor) Stop(connectionID string) {
 	s.killEntry(connectionID, e)
 }
 
-// StopAll kills every tracked process concurrently and waits for them all to exit.
+// StopAll kills every tracked process concurrently and waits for all to exit.
 func (s *Supervisor) StopAll() {
 	s.mu.Lock()
 	entries := make(map[string]*entry, len(s.entries))
@@ -494,19 +466,10 @@ func (s *Supervisor) StopAll() {
 	wg.Wait()
 }
 
-// killEntry sends SIGTERM to the process group, escalates to SIGKILL after killGrace, waits for
-// the group to empty (bounded), and removes the entry. Marking killing=true first keeps
-// awaitExit's own exit routing silent for this kill.
-//
-// Once the leader is reaped its pid can be recycled as an unrelated group's
-// leader, so signalling -e.pid is only safe while a group member still lives. groupGone closes
-// the moment none does (checked right after the reap, then polled), and a closed groupGone skips
-// every signal. A surviving member of a reaped leader's group (a one-shot script's background
-// child) is still signalled, since its pgid stays reserved.
-//
-// -e.pid never reaches a descendant that left the group (setsid, daemon(3)), so
-// give up killGrace after the SIGKILL escalation fires and log rather than block Disconnect,
-// Remove or quit forever. The entry is removed either way.
+// killEntry sends SIGTERM to the group, SIGKILL after killGrace, waits (bounded) for it to empty,
+// removes the entry. Signalling -pid is safe only while a member lives (a reaped leader's pid can
+// be recycled): groupGone closes then and skips every signal. A descendant that left the group
+// (setsid) is unreachable: give up after killGrace and log rather than block.
 func (s *Supervisor) killEntry(connectionID string, e *entry) {
 	e.mu.Lock()
 	e.killing = true
@@ -539,8 +502,8 @@ func (s *Supervisor) killEntry(connectionID string, e *entry) {
 	s.mu.Unlock()
 }
 
-// drainStderr picks up stderr already buffered once the leader has exited, bounded in case a
-// surviving group member keeps the pipe's write end open.
+// drainStderr picks up stderr buffered after the leader exits, bounded in case a surviving member
+// holds the pipe open.
 func (e *entry) drainStderr() {
 	_ = e.stderrR.SetReadDeadline(time.Now().Add(stderrDrain))
 	<-e.readerDone
@@ -555,7 +518,7 @@ func (e *entry) groupDead() bool {
 	}
 }
 
-// watchGroup closes groupGone once the reaped leader's process group has no members left.
+// watchGroup closes groupGone once the reaped leader's group has no members.
 func (e *entry) watchGroup() {
 	for syscall.Kill(-e.pid, 0) != syscall.ESRCH {
 		time.Sleep(groupPoll)
@@ -563,9 +526,8 @@ func (e *entry) watchGroup() {
 	close(e.groupGone)
 }
 
-// classifyExit turns cmd.Wait()'s error into an outcome: nil code+signal means the process is
-// unavailable to classify further (mirrors Node's code:null, signal:null edge case), a non-nil
-// code means a normal exit, and a signal name means it was killed.
+// classifyExit turns cmd.Wait()'s error into an outcome: nil code and signal is unclassifiable,
+// else exit or kill.
 func classifyExit(err error) outcome {
 	if err == nil {
 		zero := 0
@@ -583,12 +545,11 @@ func classifyExit(err error) outcome {
 		code := exitErr.ExitCode()
 		return outcome{code: &code}
 	}
-	// cmd.Wait() returning a non-ExitError (e.g. the process was never started) has no exit code
-	// or signal to report.
+	// cmd.Wait() returning a non-ExitError (never started) has no exit code or signal.
 	return outcome{}
 }
 
-// exitDetail formats preconnect.ts:178-181's `${detail}${tail}` pair.
+// exitDetail formats the exit detail plus stderr tail.
 func exitDetail(out outcome, tail *string) string {
 	var detail string
 	switch {
@@ -605,18 +566,16 @@ func exitDetail(out outcome, tail *string) string {
 	return detail
 }
 
-// withAugmentedPath replaces the PATH= entry in env — never appending a second one — with
-// itself plus preconnect.ts:119's exact fallback locations.
+// withAugmentedPath replaces the PATH= entry (never adding a second) with itself plus fallback
+// locations.
 func withAugmentedPath(env []string) []string {
 	const fallback = "/usr/local/bin:/opt/homebrew/bin"
 	out := make([]string, 0, len(env)+1)
 	found := false
 	for _, kv := range env {
 		if strings.HasPrefix(kv, "PATH=") {
-			// A leading empty PATH element is `.` to /bin/sh — never emit one, whether the
-			// existing PATH= value is empty or missing entirely: cmd.Dir is the user's home
-			// directory, so a leading `.` there would run an arbitrary file dropped in ~ (named
-			// e.g. kubectl, aws, psql) in preference to nothing.
+			// A leading empty PATH element is `.` to /bin/sh, so never emit one: a file dropped in
+			// the home cmd.Dir would run first.
 			if existing := strings.TrimPrefix(kv, "PATH="); existing != "" {
 				out = append(out, kv+":"+fallback)
 			} else {

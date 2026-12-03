@@ -14,10 +14,8 @@ var ConditionOperators = map[string]string{
 	model.CondGt: ">", model.CondGte: ">=", model.CondLike: "LIKE",
 }
 
-// BuildConditionsSQL renders the structured conditions as `(c1) AND (c2) …`, every value bound as a
-// parameter and never spelled into the text (P535). placeholder gets the column so ClickHouse can type
-// it; a "?"-style or "$N"-style dialect ignores it. A binary column's value arrives as "0x<hex>" display
-// text and binds as bytes. Numbers bind as their exact text, a bool as a bool.
+// BuildConditionsSQL renders `(c1) AND (c2) ...` with bound values; placeholder gets the column so
+// ClickHouse can type it.
 func BuildConditionsSQL(conds []model.Condition, columns map[string]model.ColumnMeta, quote func(string) string,
 	placeholder func(idx int, col model.ColumnMeta) string, addParam func(any) int, isBinary func(string) bool) (string, error) {
 	parts := make([]string, 0, len(conds))
@@ -88,7 +86,7 @@ func conditionValue(v any, column string, binary bool) (any, error) {
 	return decoded, nil
 }
 
-// AppendWhere ANDs extra (an already-parenthesised predicate list) onto a WHERE clause, or starts one.
+// AppendWhere ANDs extra (a parenthesised predicate list) onto a WHERE clause, or starts one.
 func AppendWhere(whereSQL, extra string) string {
 	switch {
 	case extra == "":
@@ -100,8 +98,8 @@ func AppendWhere(whereSQL, extra string) string {
 	}
 }
 
-// ApplyConditions ANDs the structured conditions onto whereSQL for a relational page. Binary detection
-// covers every catalog column, not just the projected ones: a condition may filter a column the page omits.
+// ApplyConditions ANDs structured conditions onto whereSQL; binary detection covers every catalog
+// column, as a condition may filter an omitted one.
 func ApplyConditions(whereSQL string, conds []model.Condition, columns []model.ColumnMeta, quote func(string) string,
 	placeholder func(int) string, addParam func(any) int, typeClassFor func(string) page.TypeClass) (string, error) {
 	if len(conds) == 0 {
@@ -119,7 +117,8 @@ func ApplyConditions(whereSQL string, conds []model.Condition, columns []model.C
 	return AppendWhere(whereSQL, extra), nil
 }
 
-// RejectConditions refuses structured conditions on an engine without them; dbmcp never sends them there.
+// RejectConditions refuses structured conditions on engines without them; dbmcp never sends them
+// there.
 func RejectConditions(kind string, conds []model.Condition) error {
 	if len(conds) > 0 {
 		return Unsupported(kind, "structured conditions")

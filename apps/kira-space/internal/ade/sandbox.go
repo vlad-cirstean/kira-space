@@ -23,10 +23,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// sandbox.go confines headless agents (P287): it resolves each run's policy, applies the prepared
-// sandbox to the process spec, records the denials and serves the sandbox git tools.
+// Confines headless agents: resolves each run's policy, applies the sandbox to the process spec,
+// records denials, serves sandbox git tools.
 
-// sandboxRun is the live sandbox of one run.
 type sandboxRun struct {
 	access  agentsandbox.Access
 	prep    agentsandbox.Prepared
@@ -39,13 +38,12 @@ type sandboxRun struct {
 	release func()
 }
 
-// sandboxTarget is what the sandbox git tools act on: the run's own repo, branch and worktree.
 type sandboxTarget struct {
 	codeRepoID, branch, worktree string
 }
 
-// sandboxGrantFor is the tool grant of a run: nil when no sandbox git tool applies (rebase runs keep
-// their `git` tool, access off runs are unconfined).
+// sandboxGrantFor is a run's tool grant: nil when no sandbox git tool applies (rebase runs keep
+// `git`; access off is unconfined).
 func sandboxGrantFor(rebase bool, access agentsandbox.Access) *agentmcp.SandboxGrant {
 	if rebase || access == agentsandbox.AccessOff {
 		return nil
@@ -53,7 +51,6 @@ func sandboxGrantFor(rebase bool, access agentsandbox.Access) *agentmcp.SandboxG
 	return &agentmcp.SandboxGrant{Push: access == agentsandbox.AccessWrite}
 }
 
-// sandboxInput builds the policy input of a launch.
 func (b *TaskBoard) sandboxInput(run model.AdeRun, l agentLaunch, sd adewire.StepSandbox) (agentsandbox.Input, error) {
 	in := agentsandbox.Input{
 		RunID: run.ID, Access: agentsandbox.Access(sd.Access), Read: sd.Read, Allow: sd.Allow, Network: sd.Network,
@@ -113,9 +110,8 @@ func (b *TaskBoard) sandboxInput(run model.AdeRun, l agentLaunch, sd adewire.Ste
 	return in, nil
 }
 
-// requestedWorktreeDirs are the per-repo folders new worktrees land in, for every branch of the
-// task. A run that starts at a repo root creates its branches later with git through exec and must
-// reach the worktrees it gets; the folders are created so the policy can resolve them.
+// requestedWorktreeDirs are the folders new worktrees land in, so a run starting at a repo root can
+// reach branches it creates later.
 func (b *TaskBoard) requestedWorktreeDirs(taskID string) ([]string, error) {
 	rows, err := b.deps.Tasks.BranchesOfTask(taskID)
 	if err != nil {
@@ -144,8 +140,8 @@ func (b *TaskBoard) requestedWorktreeDirs(taskID string) ([]string, error) {
 	return dirs, nil
 }
 
-// prepareSandbox resolves and prepares the run's sandbox and stores its row. It returns nil when the
-// board has no enforcer. Access off stores a row and applies nothing.
+// prepareSandbox prepares the run's sandbox and stores its row; nil without an enforcer, and access
+// off applies nothing.
 func (b *TaskBoard) prepareSandbox(ctx context.Context, run model.AdeRun, l agentLaunch) (*sandboxRun, error) {
 	if b.deps.Sandbox == nil {
 		return nil, nil
@@ -193,8 +189,8 @@ func (b *TaskBoard) prepareSandbox(ctx context.Context, run model.AdeRun, l agen
 	return sr, nil
 }
 
-// prepareScriptSandbox resolves and prepares the sandbox of a script step run in path. It returns nil
-// when the board has no enforcer or the step's access is off: an unconfined script keeps no row.
+// prepareScriptSandbox prepares a script step's sandbox; nil without an enforcer or when access is
+// off.
 func (b *TaskBoard) prepareScriptSandbox(ctx context.Context, run model.AdeRun, def stepDef, branch, path string) (*sandboxRun, error) {
 	sd := def.Sandbox.Normalized()
 	if b.deps.Sandbox == nil || agentsandbox.Access(sd.Access) == agentsandbox.AccessOff {
@@ -258,17 +254,15 @@ func (sr *sandboxRun) cleanup() {
 	}
 }
 
-// endSandbox releases a run's sandbox: its tool target and scratch directory.
 func (b *TaskBoard) endSandbox(runID string, sr *sandboxRun) {
 	b.sandboxTargets.Delete(runID)
 	sr.cleanup()
 }
 
-// on reports whether the run is confined.
 func (sr *sandboxRun) on() bool { return sr != nil && sr.access != agentsandbox.AccessOff }
 
-// apply adds the sandbox to the process spec: launch wrap, environment, permission flags, the tool
-// names and the prompt note.
+// applySandbox adds the sandbox to the process spec: launch wrap, environment, flags, tool names,
+// prompt note.
 func (b *TaskBoard) applySandbox(spec harness.HeadlessSpec, sr *sandboxRun, l agentLaunch) harness.HeadlessSpec {
 	if !sr.on() {
 		return spec
@@ -293,11 +287,9 @@ func (b *TaskBoard) applySandbox(spec harness.HeadlessSpec, sr *sandboxRun, l ag
 	return spec
 }
 
-// denialFlushEvery bounds how often repeated denials write the run row.
 const denialFlushEvery = time.Second
 
-// watchSandbox starts the denial watch for pid and returns the stop function. A new denial is also
-// a run log line.
+// watchSandbox starts the denial watch for pid and returns the stop function.
 func (b *TaskBoard) watchSandbox(run model.AdeRun, sr *sandboxRun, sink *logSink, pid int) func() {
 	return b.watchDenials(run.ID, sr, pid,
 		func(n int, listJSON string) { b.countDenials(run.ID, n, listJSON) },
@@ -311,10 +303,6 @@ func (b *TaskBoard) watchSandbox(run model.AdeRun, sr *sandboxRun, sink *logSink
 		})
 }
 
-// watchDenials watches the process tree of pid for denials of sandbox id. A repeated denial only
-// counts in memory; the count reaches the store at most once per denialFlushEvery, via a trailing
-// timer, and at stop. count stores a delta (and the kept list when listJSON is set), onNew sees each
-// first-of-its-kind denial and changed runs after the store took it.
 func (b *TaskBoard) watchDenials(id string, sr *sandboxRun, pid int, count func(n int, listJSON string), onNew func(agentsandbox.Denial), changed func()) func() {
 	var (
 		mu      sync.Mutex
@@ -375,7 +363,6 @@ func (b *TaskBoard) countDenials(runID string, delta int, listJSON string) {
 	}
 }
 
-// sandboxOutcome maps a failed run to its first sandbox denial.
 func (sr *sandboxRun) sandboxOutcome(out outcome) outcome {
 	if !sr.on() || out.state != model.AdeRunFailed {
 		return out
@@ -385,8 +372,6 @@ func (sr *sandboxRun) sandboxOutcome(out outcome) outcome {
 	return out
 }
 
-// --- sandbox git tools ------------------------------------------------------------------------------
-
 func (b *TaskBoard) sandboxTargetOf(runID string) (sandboxTarget, error) {
 	v, ok := b.sandboxTargets.Load(runID)
 	if !ok {
@@ -395,7 +380,7 @@ func (b *TaskBoard) sandboxTargetOf(runID string) (sandboxTarget, error) {
 	return v.(sandboxTarget), nil
 }
 
-// FetchRemote implements agentmcp.SandboxGit: it fetches one remote of the run's repo in the app.
+// FetchRemote implements agentmcp.SandboxGit: it fetches one remote of the run's repo.
 func (b *TaskBoard) FetchRemote(ctx context.Context, runID, remote string) (agentmcp.RemoteResult, error) {
 	t, err := b.sandboxTargetOf(runID)
 	if err != nil {
@@ -405,8 +390,7 @@ func (b *TaskBoard) FetchRemote(ctx context.Context, runID, remote string) (agen
 	if err != nil {
 		return agentmcp.RemoteResult{}, err
 	}
-	// The network step runs outside repoMutex (it takes no repo state the lock guards) but queues
-	// behind other ADE remote ops on the repo.
+	// The network step runs outside repoMutex but queues behind other ADE remote ops on the repo.
 	res, err := b.runRemote(ctx, t.codeRepoID, entry, gitsession.RemoteOpParams{Kind: "fetch", Remote: remote})
 	if err != nil {
 		return agentmcp.RemoteResult{}, err
@@ -414,7 +398,6 @@ func (b *TaskBoard) FetchRemote(ctx context.Context, runID, remote string) (agen
 	return remoteResult(remote, t.branch, res)
 }
 
-// fetchTarget opens the repo and checks the remote name under the repo lock.
 func (b *TaskBoard) fetchTarget(ctx context.Context, t sandboxTarget, remote string) (*gitsession.RepoEntry, error) {
 	mu := b.repoMutex(t.codeRepoID)
 	mu.Lock()
@@ -433,7 +416,6 @@ func (b *TaskBoard) fetchTarget(ctx context.Context, t sandboxTarget, remote str
 	return entry, nil
 }
 
-// PushBranch implements agentmcp.SandboxGit: it pushes the run's own task branch.
 func (b *TaskBoard) PushBranch(ctx context.Context, runID string, force bool) (agentmcp.RemoteResult, error) {
 	t, err := b.sandboxTargetOf(runID)
 	if err != nil {
@@ -452,8 +434,8 @@ func (b *TaskBoard) PushBranch(ctx context.Context, runID string, force bool) (a
 	return out, err
 }
 
-// pushTarget checks the worktree and preflights the push under the repo lock; the push itself runs
-// after the caller drops it.
+// pushTarget checks the worktree and preflights the push under the repo lock; the push runs after
+// it drops.
 func (b *TaskBoard) pushTarget(ctx context.Context, t sandboxTarget, force bool) (*gitsession.RepoEntry, string, gitsession.RemoteOpParams, error) {
 	mu := b.repoMutex(t.codeRepoID)
 	mu.Lock()
@@ -487,7 +469,6 @@ func (b *TaskBoard) pushTarget(ctx context.Context, t sandboxTarget, force bool)
 	return entry, remote, params, nil
 }
 
-// remoteResult turns a remote op result into the tool result; a failed op is an error with its message.
 func remoteResult(remote, branch string, res gitsession.RemoteOpResult) (agentmcp.RemoteResult, error) {
 	if res.Error != nil {
 		return agentmcp.RemoteResult{}, agentmcp.ToolError(res.Error.Message)
@@ -516,7 +497,6 @@ func short(sha string) string {
 	return sha
 }
 
-// noticeSandbox writes the sandbox's first log lines: the not-enforced notice and skipped paths.
 func (b *TaskBoard) noticeSandbox(sink *logSink, sr *sandboxRun) {
 	if !sr.on() {
 		return
@@ -533,9 +513,7 @@ func (b *TaskBoard) noticeSandbox(sink *logSink, sr *sandboxRun) {
 	}
 }
 
-// --- wire ---------------------------------------------------------------------------------------------
-
-// sandboxSupport is whether this OS enforces step sandboxes; Reason is the editor notice when not.
+// sandboxSupport is whether this OS enforces step sandboxes; Reason is the notice when not.
 func (b *TaskBoard) sandboxSupport() adewire.SandboxSupport {
 	if b.deps.Sandbox != nil {
 		if sup := b.deps.Sandbox.Support(); sup.Enforced {
@@ -561,7 +539,6 @@ func badgeFrom(access string, enforced bool, denialCount int, denialsJSON string
 	return badge
 }
 
-// badgeTasks sets the sandbox badge of every headless run in tasks with one query.
 func (b *TaskBoard) badgeTasks(tasks []adewire.Task) {
 	if b.deps.RunSandbox == nil {
 		return
@@ -586,8 +563,7 @@ func (b *TaskBoard) badgeTasks(tasks []adewire.Task) {
 	}
 }
 
-// runProvider is the provider a stored run ran under, from its session row; the active one when the
-// run has no session.
+// runProvider is the provider a stored run ran under; the active one when it has no session.
 func (b *TaskBoard) runProvider(runID string) harness.Provider {
 	if run, err := b.deps.Tasks.GetRun(runID); err == nil && run.SessionID != "" {
 		if rec, err := b.deps.Sessions.Get(run.SessionID); err == nil && rec != nil {
@@ -599,7 +575,6 @@ func (b *TaskBoard) runProvider(runID string) harness.Provider {
 	return b.deps.Agent.Active()
 }
 
-// notEnforcedText is the not-enforced notice of a stored run: a run without a session is a script.
 func (b *TaskBoard) notEnforcedText(runID string) string {
 	if run, err := b.deps.Tasks.GetRun(runID); err == nil && run.SessionID == "" {
 		return agentsandbox.NotEnforcedScriptText()
@@ -607,7 +582,6 @@ func (b *TaskBoard) notEnforcedText(runID string) string {
 	return agentsandbox.NotEnforcedText(b.runProvider(runID))
 }
 
-// RunSandbox returns the stored sandbox of a run: its policy, profile and denials.
 func (b *TaskBoard) RunSandbox(_ context.Context, runID string) (adewire.RunSandboxDetail, error) {
 	if b.deps.RunSandbox == nil {
 		return adewire.RunSandboxDetail{}, invalid("run %s has no sandbox", runID)
@@ -626,7 +600,6 @@ func (b *TaskBoard) RunSandbox(_ context.Context, runID string) (adewire.RunSand
 	return sandboxDetail(row.Access, row.Enforced, reason, row.Profile, row.PolicyJSON, row.DenialsJSON, row.DenialCount), nil
 }
 
-// sandboxDetail builds the popover and profile dialog data from a stored sandbox row.
 func sandboxDetail(access string, enforced bool, reason, profile, policyJSON, denialsJSON string, denialCount int) adewire.RunSandboxDetail {
 	out := adewire.RunSandboxDetail{
 		Access: access, Enforced: enforced, Reason: reason, Profile: profile, DenialCount: denialCount,

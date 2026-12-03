@@ -15,8 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/connection-throttle.spec.ts: the throttle is one serial, paced gate per
-// connection, shared by the user's console and the MCP read lane.
+// Backend half of tests/ui/connection-throttle.spec.ts: one serial, paced gate per connection,
+// shared by console and MCP read lane.
 
 // About a second of SQLite work; the cancel test uses the unbounded-ish longQuery instead.
 var slowQuery = fmt.Sprintf(`WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c) SELECT count(*) FROM (SELECT x FROM c LIMIT %d)`, slowRows)
@@ -65,8 +65,8 @@ func (f *fixture) recordOps() (get func() []opMark, stop func()) {
 		}
 }
 
-// indexOf finds the first mark of topic by source ("mcp" execute ops only: the read lane's own
-// connect op is exempt from the throttle by design), or by op id.
+// indexOf finds topic's first mark by source ("mcp" execute ops only; the read lane's connect op is
+// exempt) or op id.
 func indexOf(marks []opMark, topic, who string) int {
 	for i, m := range marks {
 		if m.topic == topic && ((m.source == who && m.kind == "execute") || m.opID == who) {
@@ -76,8 +76,8 @@ func indexOf(marks []opMark, topic, who string) int {
 	return -1
 }
 
-// connectThrottled swaps the fixture to a twin connection whose config carries the throttle, so
-// every later connect installs it (a manual SetThrottle would be reset by the next connect).
+// connectThrottled swaps the fixture to a twin connection whose config carries the throttle, since
+// a manual SetThrottle resets on the next connect.
 func (f *fixture) connectThrottled(t *testing.T, perSec float64) {
 	t.Helper()
 	conn, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
@@ -125,8 +125,8 @@ func TestThrottleSerialAcrossUserAndMcp(t *testing.T) {
 			if err := <-userDone; err != nil {
 				t.Fatal(err)
 			}
-			// Events reach the recorder asynchronously, after run_query and the user op have returned:
-			// wait for both marks the assertions read, not just the user's op:end.
+			// Events reach the recorder asynchronously: wait for both marks the assertions read,
+			// not just the user's op:end.
 			testx.WaitUntil(t, 10*time.Second, func() bool {
 				got := marks()
 				return indexOf(got, oplog.DbEventOpEnd, userOp) >= 0 && indexOf(got, oplog.DbEventOpStart, "mcp") >= 0
@@ -140,9 +140,6 @@ func TestThrottleSerialAcrossUserAndMcp(t *testing.T) {
 			if tc.overlap && mcpStart > userEnd {
 				t.Errorf("throttle off: mcp op started after the user op ended, want them side by side: %+v", got)
 			}
-			// The gate frees the slot before op:end is emitted, so event order can't prove serialization:
-			// compare the user op's own start + duration with the mcp op's start instead (3ms covers the
-			// three ms truncations).
 			userStart := got[indexOf(got, oplog.DbEventOpStart, userOp)].startedAt
 			userRanUntil := userStart.Add(time.Duration(got[userEnd].durationMs) * time.Millisecond)
 			if !tc.overlap && got[mcpStart].startedAt.Add(3*time.Millisecond).Before(userRanUntil) {

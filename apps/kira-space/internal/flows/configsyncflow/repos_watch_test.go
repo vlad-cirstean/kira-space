@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// A repo imported by the watch-folder rescan must reach the repos module without a manual fetch (P585).
+// A repo imported by the watch-folder rescan must reach the repos module without a manual fetch.
 func TestConfigSyncReposWatchFolderRescan(t *testing.T) {
 	app := flowharness.New(t)
 	svc := app.W.ConfigSyncSvc

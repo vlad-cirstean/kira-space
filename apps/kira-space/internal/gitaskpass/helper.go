@@ -11,26 +11,17 @@ import (
 	"time"
 )
 
-// helperFallbackTimeout is used only when KIRA_ASKPASS_TIMEOUT_MS is missing or unparseable — a
-// broker that set it correctly always wins; this is a fail-closed floor, not the normal path.
+// helperFallbackTimeout applies only when KIRA_ASKPASS_TIMEOUT_MS is missing or unparseable: a
+// fail-closed floor.
 const helperFallbackTimeout = DefaultTimeout
 
-// RunHelper is the askpass helper's whole client half — main.go's askpass subcommand
-// dispatches straight to this before anything Wails-related runs. Fail closed throughout: any
-// missing env, any malformed response, any deadline exceeded is exit 1 and prints nothing —
-// the finding is that git treats a non-zero askpass exit as immediately fatal, with no
-// retry, which is what turns every one of this function's failure paths into "the op fails
-// promptly" rather than a hang. Never writes the prompt or the answer anywhere but stdout, and
-// only the answer, only on success.
+// RunHelper is the askpass client; any failure exits 1 silently, success prints only the answer.
 func RunHelper(args []string, env []string, stdout io.Writer) int {
-	// OpenSSH sets SSH_ASKPASS_PROMPT for two variants this helper otherwise mishandled by
-	// treating both as an ordinary masked text prompt, leaving a stale, meaningless prompt on
-	// screen — "none" for a FIDO/security-key touch notification (no text answer is ever
-	// expected; OpenSSH kills the helper itself once the touch happens or times out) and
-	// "confirm" for a yes/no question (e.g. "Allow user@host to reset the passphrase?").
+	// OpenSSH sets SSH_ASKPASS_PROMPT=none (security-key touch notice) or =confirm (yes/no);
+	// neither is an ordinary text prompt.
 	switch lookupEnvOr(env, "SSH_ASKPASS_PROMPT", "") {
 	case "none":
-		// Nothing to prompt for at all — exit 0 without contacting the broker.
+		// Nothing to prompt for: exit 0 without contacting the broker.
 		return 0
 	case "confirm":
 		if len(args) < 1 {
@@ -40,8 +31,8 @@ func RunHelper(args []string, env []string, stdout io.Writer) int {
 		if !ok || !resp.OK {
 			return 1
 		}
-		// A confirm prompt's own answer text is never printed — SSH_ASKPASS's own contract for
-		// this variant is exit code only (0 = confirmed, 1 = declined/not answered).
+		// A confirm answer is never printed: SSH_ASKPASS's contract is exit code only (0 confirmed,
+		// 1 declined or unanswered).
 		return 0
 	}
 
@@ -58,11 +49,8 @@ func RunHelper(args []string, env []string, stdout io.Writer) int {
 	return 0
 }
 
-// exchange is RunHelper's whole client half of the one-round-trip protocol: dial the broker's
-// private socket, send prompt (Confirm as given), and read back its answer. ok is false for
-// ANY transport-level failure (missing env, dial/write/read error, malformed JSON) —
-// indistinguishable from a declined prompt to the caller, which is exactly RunHelper's own
-// fail-closed contract.
+// exchange sends prompt over the broker's private socket and reads the answer; ok is false on any
+// transport failure, like a declined prompt.
 func exchange(env []string, prompt string, confirm bool) (resp socketResponse, ok bool) {
 	sockPath, has := lookupEnv(env, "KIRA_ASKPASS_SOCK")
 	if !has || sockPath == "" {
@@ -114,8 +102,7 @@ func exchange(env []string, prompt string, confirm bool) (resp socketResponse, o
 	return resp, true
 }
 
-// lookupEnv reads key out of an env slice shaped like os.Environ() — the last match wins, mirroring
-// how a real process environment shadows an earlier entry with a later one.
+// lookupEnv reads key from an env slice; the last match wins, like a real environment.
 func lookupEnv(env []string, key string) (string, bool) {
 	prefix := key + "="
 	value, found := "", false
@@ -127,9 +114,8 @@ func lookupEnv(env []string, key string) (string, bool) {
 	return value, found
 }
 
-// lookupEnvOr is lookupEnv with a default for the not-present case — SSH_ASKPASS_PROMPT is legitimately
-// absent for the ordinary (non-FIDO, non-confirm) prompt case, which is not a failure the way a
-// missing KIRA_ASKPASS_* variable is.
+// lookupEnvOr is lookupEnv with a default: SSH_ASKPASS_PROMPT is legitimately absent for ordinary
+// prompts.
 func lookupEnvOr(env []string, key, fallback string) string {
 	if v, ok := lookupEnv(env, key); ok {
 		return v

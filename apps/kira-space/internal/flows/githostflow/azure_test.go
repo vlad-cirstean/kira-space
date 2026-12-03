@@ -27,7 +27,7 @@ const (
 
 var azKey = fakeaz.Key("acme", "Web App", "api")
 
-// azClock is the discovery cache's time; a test moves it to expire a probe.
+// azClock is the discovery cache's time; tests move it to expire a probe.
 type azClock struct {
 	mu  sync.Mutex
 	now time.Time
@@ -50,10 +50,7 @@ type azRig struct {
 	tip    string
 }
 
-// newAzRig boots an app whose only reachable hosts are the fake az, with a clone of acme/Web App/api
-// imported into the ADE workspace. PR 12 is active on feature/login with a required reviewer who
-// approved and a running Build; PR 9 is completed on release; PR 15 is a fork's PR on the same
-// branch name as PR 12.
+// newAzRig boots an app with only the fake az reachable and acme/Web App/api cloned.
 func newAzRig(t *testing.T) *azRig {
 	t.Helper()
 	az := fakeaz.New()
@@ -81,7 +78,6 @@ func newAzRig(t *testing.T) *azRig {
 	bare.PushFrom(seed)
 	bare.Clone(dir)
 	git(t, dir, "remote", "set-url", "origin", azOrigin)
-	// A merged pull request lists only while its branch exists.
 	git(t, dir, "branch", "feature/login")
 	git(t, dir, "branch", "release")
 	tip := git(t, dir, "rev-parse", "feature/login")
@@ -125,7 +121,6 @@ func (r *azRig) row(number int) gitrpc.ChangeRequestRecord {
 	return gitrpc.ChangeRequestRecord{}
 }
 
-// indexed reports whether the index holds change request number.
 func (r *azRig) indexed(number int) bool {
 	for _, b := range r.index().Branches {
 		if b.ChangeRequest.Number == number {
@@ -147,12 +142,12 @@ func (r *azRig) review(event, body string) gitrpc.ChangeRequestPostResult {
 		gitrpc.ChangeRequestSubmitReviewParams{RepoID: r.gitID, Number: 12, Event: event, Body: body, HeadSha: r.tip})
 }
 
-// Azure Repos registers next to GitHub, drives lookups, the index, reviews and links through the
-// fake az, and reports every failure it can meet. Backend half of tests/ui/git-host-azure.spec.ts.
+// Azure Repos drives lookups, index, reviews and links through the fake az and reports every
+// failure it can meet.
 func TestAzureRepos(t *testing.T) {
 	r := newAzRig(t)
 
-	// 1. The origin resolves to Azure Repos with its own words.
+	// 1) The origin resolves to Azure Repos.
 	list := call[githost.Providers](t, r.gs, "gitHost.providers", struct{}{})
 	if len(list.Providers) != 2 || list.Providers[0].ID != "github" || list.Providers[1].ID != "azure" {
 		t.Fatalf("gitHost.providers = %+v, want github, azure", list)
@@ -164,7 +159,7 @@ func TestAzureRepos(t *testing.T) {
 	}
 	r.app.Contract(t, azScenario, "git:gitHost.info", info)
 
-	// 2. The first branch lookup (index incomplete) asks az once and drops the fork's pull request.
+	// 2) The first branch lookup (index incomplete) asks az once and drops the fork's pull request.
 	got := r.lookup("feature/login")
 	if got.Kind != "ok" || len(got.ChangeRequests) != 1 || got.ChangeRequests[0].Number != 12 ||
 		got.ChangeRequests[0].URL != azPR12 || got.ChangeRequests[0].State != "open" {
@@ -172,13 +167,12 @@ func TestAzureRepos(t *testing.T) {
 	}
 	r.app.Contract(t, azScenario, "git:branch.resolveChangeRequest", got)
 
-	// 3. The index: a backfill, then deltas and the checks sweep.
 	r.sync()
 	ix := r.index()
 	if !ix.Complete || len(ix.Branches) != 2 {
 		t.Fatalf("index after backfill = %+v, want PR 12 and PR 9 (the fork's PR is not this repo's branch)", ix)
 	}
-	// The listing marks open rows EXPECTED; the pending pass of the same run reads their policies.
+	// The listing marks open rows EXPECTED; the pending pass reads their policies.
 	if p := r.row(12); p.ReviewDecision != "APPROVED" || p.ChecksState != "PENDING" || p.State != "open" || p.URL != azPR12 {
 		t.Fatalf("PR 12 row = %+v, want APPROVED and PENDING", p)
 	}
@@ -186,7 +180,7 @@ func TestAzureRepos(t *testing.T) {
 		t.Fatalf("PR 9 row = %+v, want merged", p)
 	}
 
-	// The next run asks only whether anything changed (same newest id), then re-reads the pending row.
+	// The next run asks only whether anything changed, then re-reads the pending row.
 	probes := r.az.Count("pr-probe:")
 	r.sync()
 	if r.az.Count("pr-probe:") != probes+1 || r.az.Count("pr-list:"+azKey+":all") != 1 {
@@ -194,14 +188,14 @@ func TestAzureRepos(t *testing.T) {
 	}
 	r.app.Contract(t, azScenario, "git:branch.changeRequestIndex#pending", r.index(), flowharness.Mask("syncedAt"))
 
-	// An open row whose checks are pending is re-read each run; one that left active is read by id.
+	// A pending open row is re-read each run; one that left active is read by id.
 	r.az.SetPR(azKey, 12, func(p *fakeaz.PR) { p.Status = "abandoned" })
 	r.sync()
 	if p := r.row(12); p.State != "closed" || p.ChecksState != "" {
 		t.Fatalf("PR 12 row = %+v after abandon, want closed", p)
 	}
 
-	// A new pull request lands through the delta, and its build finishing is picked up as pending.
+	// A new pull request lands through the delta; its finished build is picked up as pending.
 	git(t, r.app.Work+"/api", "branch", "feature/new")
 	r.az.AddPR(azKey, fakeaz.PR{
 		ID: 16, Title: "New work", Status: "active", Src: "feature/new", Dst: "main", Head: strings.Repeat("e", 40),
@@ -219,7 +213,6 @@ func TestAzureRepos(t *testing.T) {
 	}
 	r.app.Contract(t, azScenario, "git:branch.changeRequestIndex#success", r.index(), flowharness.Mask("syncedAt"))
 
-	// 4. Reviews: the body is a new thread, the vote follows it.
 	state := r.reviewState()
 	if state.Kind != "ok" || state.ChangeRequestReview == nil {
 		t.Fatalf("changeRequest.reviewState = %+v", state)
@@ -258,7 +251,7 @@ func TestAzureRepos(t *testing.T) {
 	}
 	r.app.Contract(t, azScenario, "git:changeRequest.comment", commented)
 
-	// A line comment is a thread anchored to the file's right side; the head it names must be the host's.
+	// A line comment is a thread on the file's right side; its named head must be the host's.
 	r.az.SetPR(azKey, 12, func(p *fakeaz.PR) { p.Head = r.tip })
 	lined := call[gitrpc.ChangeRequestLineCommentResult](t, r.gs, "changeRequest.lineComment", gitrpc.ChangeRequestLineCommentParams{
 		RepoID: r.gitID, Number: 12, Path: "base.txt", Range: gitreview.LineRange{Start: 1, End: 1}, HeadSha: r.tip, Body: "rename?",
@@ -268,7 +261,7 @@ func TestAzureRepos(t *testing.T) {
 		t.Fatalf("lineComment = %+v, contexts %+v, threads %v", lined, r.az.ThreadContexts(12), r.az.Threads(12))
 	}
 
-	// 5. The composed URL opens; the API form and a look-alike host are refused.
+	// 5) The composed URL opens; the API form and look-alike hosts are refused.
 	open := func(u string) error {
 		return r.app.W.GitHost.OpenChangeRequestURL(bridge.OpenChangeRequestURLArgs{URL: u})
 	}
@@ -289,7 +282,7 @@ func TestAzureRepos(t *testing.T) {
 		}
 	}
 
-	// 6. ADE host links: a pull request link targets the task repo and branch; a work item names none.
+	// 6) A pull request link targets the task repo and branch; a work item names none.
 	target, err := r.app.W.AdeTask.ResolveHostLink(ctx, adewire.HostLinkArgs{URL: azPR12 + "?_a=files"})
 	if err != nil || target.CodeRepoID != r.repoID || target.Branch != "feature/login" || target.Fork ||
 		target.ChangeRequest == nil || target.ChangeRequest.Number != 12 {
@@ -309,8 +302,8 @@ func TestAzureRepos(t *testing.T) {
 	}
 }
 
-// Every way az can be unusable reads as an unavailable lookup with the step that fixes it, and a
-// throttled call arms the breaker so no further spawn happens.
+// Every way az can be unusable reads as an unavailable lookup with its fix, and a throttled call
+// arms the breaker.
 func TestAzureReposFailures(t *testing.T) {
 	r := newAzRig(t)
 	expire := func() { r.clock.Advance(6 * time.Minute) }

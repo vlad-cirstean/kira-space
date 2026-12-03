@@ -10,12 +10,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// systemDatabases mirrors catalog.ts's SYSTEM_DATABASES — databases mongod itself owns and that no
-// user connection meaningfully browses, the same exclusion mysql-family/catalog.go applies for
-// information_schema et al.
+// systemDatabases are the databases mongod owns.
 var systemDatabases = map[string]bool{"admin": true, "local": true, "config": true}
 
-// listDatabases ports catalog.ts's listDatabases.
+// listDatabases lists the user-visible databases.
 func listDatabases(ctx context.Context, client *mongodriver.Client) ([]model.TreeNode, error) {
 	result, err := client.ListDatabases(ctx, bson.D{}, options.ListDatabases().SetNameOnly(true))
 	if err != nil {
@@ -36,8 +34,7 @@ func listDatabases(ctx context.Context, client *mongodriver.Client) ([]model.Tre
 	return nodes, nil
 }
 
-// listCollections ports catalog.ts's listCollections. §5.1: database -> collections; no
-// routine/sequence-equivalent kind for Mongo.
+// listCollections lists a database's collections; Mongo has no routine or sequence kind.
 func listCollections(ctx context.Context, db *mongodriver.Database) ([]model.TreeNode, error) {
 	specs, err := db.ListCollectionSpecifications(ctx, bson.D{}, options.ListCollections().SetNameOnly(true))
 	if err != nil {
@@ -57,8 +54,6 @@ func listCollections(ctx context.Context, db *mongodriver.Database) ([]model.Tre
 				{Kind: "database", Name: db.Name()},
 				{Kind: "collection", Name: c.Name},
 			}),
-			// P19 D5's own SQL-relation precedent: a collection's indexes moved into the
-			// definition view, so a collection is a leaf like a table — no tree expand arrow.
 			HasChildren: false,
 			Detail:      detail,
 		}
@@ -75,9 +70,8 @@ func sortTreeNodesByName(nodes []model.TreeNode) {
 	}
 }
 
-// collectionOptions is the definition view's own lookup (P19 D12) — never called from the tree's
-// listCollections, which keeps NameOnly true so a database expand costs nothing extra per
-// collection. Returns nil (not an error) when the collection has no recorded options document.
+// collectionOptions serves the definition view only; the tree's listCollections keeps NameOnly
+// true.
 func collectionOptions(ctx context.Context, db *mongodriver.Database, collection string) (bson.D, error) {
 	specs, err := db.ListCollectionSpecifications(ctx, bson.D{{Key: "name", Value: collection}})
 	if err != nil {
@@ -93,14 +87,14 @@ func collectionOptions(ctx context.Context, db *mongodriver.Database, collection
 	return optsDoc, nil
 }
 
-// IndexInfo mirrors catalog.ts's MongoIndexInfo.
+// IndexInfo describes one collection index.
 type IndexInfo struct {
 	Name    string
 	Columns []string
 	Unique  bool
 }
 
-// describeIndexes ports catalog.ts's describeIndexes.
+// describeIndexes lists a collection's indexes.
 func describeIndexes(ctx context.Context, db *mongodriver.Database, collection string) ([]IndexInfo, error) {
 	specs, err := db.Collection(collection).Indexes().ListSpecifications(ctx)
 	if err != nil {

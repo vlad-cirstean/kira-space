@@ -2,18 +2,12 @@ import { newUuid } from '@shared/ids';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// "with history": mirrors views/shared/FilterHistoryMenu.vue's *shape* (a recency-ordered list,
-// pinned entries exempt from the cap) but deliberately not its storage — the SQL grid's filter
-// history is a real SQLite table (main/storage/repos/filter-history.ts), and adding a matching
-// one here would mean touching this app's own SQLite schema, which is out of scope for this pass.
-// Kafka's three positioning filters are a browse convenience, not something that warrants a new
-// table for — so this stays session-only, in-memory, gone on reload/restart, same discipline as
-// grid/search.ts's own per-tab `searchState`.
+// Mirrors FilterHistoryMenu.vue's shape (recency order, pinned exempt from the cap) but
+// session-only and in-memory, since Kafka filters are a browse convenience.
 export interface StreamFilterHistoryEntry {
   id: string;
   offset: string | null;
-  /** Task #61 widened this from a single optional partition to a multiselect — empty means
-   *  "every partition", mirroring KafkaStreamFilter's own `partitions` field. */
+  /** Partitions multiselect; empty means every partition, as KafkaStreamFilter's `partitions`. */
   partitions: number[];
   timestamp: string | null;
   pinned: boolean;
@@ -31,8 +25,7 @@ type StreamFilterEntryLike = Pick<StreamFilterHistoryEntry, 'offset' | 'partitio
 const HISTORY_LIMIT = 20;
 
 export const useStreamFilterHistoryStore = defineStore('streamFilterHistory', () => {
-  // Keyed by connectionId+path (not tabId): two tabs open on the same topic/queue share one
-  // history, mirroring the SQL grid's own filter_history table (keyed the same way).
+  // Keyed by connectionId+path, not tabId: tabs on one topic or queue share a history.
   const store = reactive(new Map<string, StreamFilterHistoryEntry[]>());
 
   function storeKey(connectionId: string, path: string): string {
@@ -58,8 +51,7 @@ export const useStreamFilterHistoryStore = defineStore('streamFilterHistory', ()
     );
   }
 
-  /** "I cleared the filter" is not history — mirrors main/storage/repos/filter-history.ts's own
-   *  early return for a fully-null (where, orderBy). */
+  /** A cleared filter is not history; mirrors the SQL history's all-null early return. */
   function recordStreamFilterUse(
     connectionId: string,
     path: string,
@@ -68,11 +60,10 @@ export const useStreamFilterHistoryStore = defineStore('streamFilterHistory', ()
     if (isEmpty(filter)) return;
     const key = storeKey(connectionId, path);
     const existing = store.get(key) ?? [];
-    // Re-applying the same filter moves it to the top rather than duplicating it (same rule as the
-    // SQL grid's recordFilterUse).
+    // Re-applying a filter moves it to the top instead of duplicating it.
     const prior = existing.find((e) => sameFilter(filter, e));
     const deduped = existing.filter((e) => !sameFilter(filter, e));
-    // Keeps the pin: re-applying a pinned filter must not let it age out of the cap.
+    // Keeps the pin: re-applying a pinned filter must not let it age out.
     deduped.unshift({
       id: newUuid(),
       ...filter,

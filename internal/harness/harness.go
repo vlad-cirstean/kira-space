@@ -1,7 +1,5 @@
-// Package harness is the provider-neutral surface of the coding agent Kira drives. A Provider
-// implements role interfaces (structured calls, headless runs, interactive launches, MCP wiring,
-// sandbox needs); callers depend on the narrowest role and never name an agent. Adding a provider
-// means implementing Provider and registering it in internal/harness/providers.
+// A Provider implements role interfaces; callers depend on the narrowest role and never name an
+// agent.
 package harness
 
 import (
@@ -17,11 +15,10 @@ import (
 // DefaultProvider is the provider used when none is configured or the configured one is unknown.
 const DefaultProvider = "claude"
 
-// Provider is one agent harness. ID is the agent.provider setting value. Headless is an optional
-// role: reach it through HeadlessOf.
+// Provider is one agent harness: ID is the agent.provider setting value; Headless is an optional
+// role reached through HeadlessOf.
 type Provider interface {
 	ID() string
-	// Label is the display name in Go-rendered text ("Claude").
 	Label() string
 	// Command is the agent CLI's name as a user types it ("claude").
 	Command() string
@@ -29,9 +26,7 @@ type Provider interface {
 	ProductLabel() string
 	// HeadlessLabel is the command line of a background run as a user reads it ("claude -p").
 	HeadlessLabel() string
-	// ModelLabel is a model alias as the UI shows it.
 	ModelLabel(alias string) string
-	// Models is the provider's model aliases.
 	Models() Catalog
 	// StageSettings are the per-stage settings the provider takes; empty means none.
 	StageSettings() []StageSetting
@@ -41,12 +36,10 @@ type Provider interface {
 	MCPHost
 }
 
-// Locator finds the provider's CLI.
 type Locator interface {
-	// Locate resolves the agent CLI the way a launch does (PATH, install paths, login shell). An
-	// absolute bin is the only path tried (a test seam). A miss is the Kira not-found ipcerr.
+	// Locate resolves the agent CLI as a launch does; an absolute bin is tried alone (test seam); a
+	// miss is the not-found ipcerr.
 	Locate(ctx context.Context, bin string) (string, error)
-	// Available is the quick probe without the login-shell fallback.
 	Available() error
 }
 
@@ -56,16 +49,14 @@ type Catalog struct {
 	Default string
 }
 
-// Valid reports whether m is one of the aliases.
 func (c Catalog) Valid(m string) bool { return slices.Contains(c.Aliases, m) }
 
-// Registry holds the registered providers in registration order.
 type Registry struct {
 	byID map[string]Provider
 	ids  []string
 }
 
-// NewRegistry registers ps in order. A duplicate ID panics: it is a programming error.
+// NewRegistry registers ps in order; a duplicate ID panics, a programming error.
 func NewRegistry(ps ...Provider) *Registry {
 	r := &Registry{byID: map[string]Provider{}}
 	for _, p := range ps {
@@ -79,17 +70,15 @@ func NewRegistry(ps ...Provider) *Registry {
 	return r
 }
 
-// Get returns the provider registered under id.
 func (r *Registry) Get(id string) (Provider, bool) {
 	p, ok := r.byID[id]
 	return p, ok
 }
 
-// IDs lists the registered provider ids in registration order.
 func (r *Registry) IDs() []string { return slices.Clone(r.ids) }
 
-// Models is the union of every registered catalog in registration order, deduplicated, with the
-// default provider's default (the first provider's when it is not registered).
+// Models is every registered catalog in registration order, deduplicated, with the default
+// provider's default (else the first provider's).
 func (r *Registry) Models() Catalog {
 	var out Catalog
 	for _, id := range r.ids {
@@ -139,8 +128,8 @@ func (s Selector) Active() Provider {
 // ErrProviderGone: the provider a stored conversation ran under is not registered any more.
 var ErrProviderGone = errors.New("harness: provider gone")
 
-// For resolves the provider a stored conversation ran under. "" means DefaultProvider, the id rows
-// written before providers existed carry.
+// For resolves the provider a stored conversation ran under; "" means DefaultProvider, the id rows
+// from before providers carry.
 func (s Selector) For(id string) (Provider, error) {
 	if id == "" {
 		id = DefaultProvider
@@ -153,8 +142,7 @@ func (s Selector) For(id string) (Provider, error) {
 
 // Failure kinds a provider reports; match with errors.Is.
 var (
-	ErrNotFound = errors.New("harness: not found")
-	// ErrUnsupported: the provider does not implement an optional role.
+	ErrNotFound    = errors.New("harness: not found")
 	ErrUnsupported = errors.New("harness: unsupported")
 )
 
@@ -165,16 +153,14 @@ func (e *MissingRole) Error() string {
 	return i18n.T("backend.core.agent.missingRole.body", map[string]string{"agent": e.Agent, "role": e.Role})
 }
 
-// Is matches ErrUnsupported.
 func (e *MissingRole) Is(target error) bool { return target == ErrUnsupported }
 
-// HeadlessOf is p's Headless role, if it has one.
 func HeadlessOf(p Provider) (Headless, bool) {
 	h, ok := p.(Headless)
 	return h, ok
 }
 
-// CostCapper is a provider that may lack a cost cap. A provider without it caps cost.
+// CostCapper is a provider that may lack a cost cap; one without it caps cost.
 type CostCapper interface {
 	CapsCost() bool
 }
@@ -193,5 +179,4 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Msg }
 
-// Unwrap lets errors.Is match Kind.
 func (e *Error) Unwrap() error { return e.Kind }

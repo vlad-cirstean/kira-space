@@ -13,7 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tableref"
 )
 
-// statementTabler is the optional QueryRunner half that names a statement's tables (*adapterhost.Router).
+// statementTabler is the optional QueryRunner half that names a statement's tables
+// (*adapterhost.Router).
 type statementTabler interface {
 	StatementTables(ctx context.Context, connectionID, path, statement string) (adapterhost.TablesResult, error)
 }
@@ -23,8 +24,7 @@ const (
 	tablesViewMax    = 200
 )
 
-// allowListOf parses summary.McpTables. A nil set means all tables. A stored entry that fails to parse
-// returns an error: callers refuse, never fall back to all.
+// allowListOf parses summary.McpTables: nil means all; a bad entry errors, so callers refuse.
 func allowListOf(summary model.ConnectionSummary) (*tableref.Set, error) {
 	if summary.McpTables == nil {
 		return nil, nil
@@ -40,9 +40,8 @@ func limitedPrefix(summary model.ConnectionSummary) string {
 	return fmt.Sprintf("connection %q limits MCP to listed tables", summary.Name)
 }
 
-// checkStatementTables refuses a statement under a non-all list when it touches an unlisted table, cannot be
-// parsed, or uses a construct the list cannot check. A nil res and err means pass. The list is not a P528
-// limit: no exemption applies.
+// checkStatementTables refuses statements touching unlisted tables or uncheckable under a non-all
+// list; nil, nil passes.
 func (s *Server) checkStatementTables(ctx context.Context, summary model.ConnectionSummary, path, sql string) (*mcp.CallToolResult, any, error) {
 	set, err := allowListOf(summary)
 	if err != nil {
@@ -101,8 +100,8 @@ func tablesRefusal(summary model.ConnectionSummary, refusal string) string {
 	return fmt.Sprintf("%s; refused: %s (it can reach tables the list cannot check). Use plain statements on listed tables.", limitedPrefix(summary), refusal)
 }
 
-// allowedPath reports whether a tree path may be read under set. A path at or below a relation needs that
-// relation listed; requireRelation also refuses a path that names no relation. Empty means allowed.
+// allowedPath reports whether a tree path may be read under set; at or below a relation needs it
+// listed.
 func allowedPath(summary model.ConnectionSummary, set *tableref.Set, path string, requireRelation bool) string {
 	if set == nil {
 		return ""
@@ -124,8 +123,7 @@ func allowedPath(summary model.ConnectionSummary, set *tableref.Set, path string
 	return ""
 }
 
-// filterNodes drops relation nodes the list does not allow. A relation node whose path maps to no relation is
-// dropped too.
+// filterNodes drops disallowed relation nodes, and nodes whose path maps to no relation.
 func filterNodes(summary model.ConnectionSummary, set *tableref.Set, nodes []model.TreeNode) []model.TreeNode {
 	if set == nil {
 		return nodes
@@ -147,8 +145,7 @@ func filterNodes(summary model.ConnectionSummary, set *tableref.Set, nodes []mod
 	return out
 }
 
-// filterRelations drops relations of the container at path that the list does not allow. A container path of
-// the wrong shape drops all.
+// filterRelations drops disallowed relations under path; a wrong-shaped path drops all.
 func filterRelations(summary model.ConnectionSummary, set *tableref.Set, path string, rels []model.RelationColumns) []model.RelationColumns {
 	if set == nil {
 		return rels
@@ -203,8 +200,7 @@ func tablesView(summary model.ConnectionSummary) *allowedTablesView {
 	return v
 }
 
-// filterMaskRules keeps the rules that do not name an unlisted table: a rule's table name is itself a table
-// name list would otherwise show.
+// filterMaskRules drops rules naming an unlisted table, whose name the list would otherwise show.
 func filterMaskRules(set *tableref.Set, rules []model.MaskRule) []model.MaskRule {
 	if set == nil {
 		return rules

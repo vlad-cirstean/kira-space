@@ -1,8 +1,6 @@
 package llmprompts
 
-// The one file with prompt text. Every LLM prompt and LLM-facing instruction either app sends is an
-// entry here; callers read the effective text through the handles below. Text is a Go
-// text/template: an entry without variables and fragments is literal and never parsed.
+// Text is a Go text/template: an entry without variables and fragments is literal and never parsed.
 
 var (
 	spaceApp  = []App{Space}
@@ -12,31 +10,27 @@ var (
 
 // Variables. Fields tagged prompt:"required" must appear in an edited template.
 
-// CountVars fills a text with a count.
 type CountVars struct {
 	Count int `json:"count"`
 }
 
-// MaxVars fills an argument description with an upper bound.
 type MaxVars struct {
 	Max int `json:"max"`
 }
 
-// LimitVars fills an argument description with a default and an upper bound.
 type LimitVars struct {
 	Default int `json:"default"`
 	Max     int `json:"max"`
 }
 
-// ExecVars fills the exec command argument with the grammar generated from the renderer tables.
 type ExecVars struct {
 	Grammar string `json:"grammar" prompt:"required"`
 	// Caps is the time cap of each CLI, from the registry.
 	Caps string `json:"caps" prompt:"required"`
 }
 
-// SandboxNoteVars fills the sandbox note appended to a sandboxed run's prompt. Tools is true when
-// the run has the Kira git tools in place of the shell git commands the sandbox blocks.
+// SandboxNoteVars fills the sandbox note; Tools is true when the Kira git tools replace blocked
+// shell git.
 type SandboxNoteVars struct {
 	Access   string   `json:"access"`
 	Worktree string   `json:"worktree"`
@@ -46,29 +40,24 @@ type SandboxNoteVars struct {
 	Tools    bool     `json:"tools"`
 }
 
-// ResultVar is one declared result of a step.
 type ResultVar struct {
 	ID          string `json:"id"`
 	Description string `json:"description"`
 	OK          bool   `json:"ok"`
 }
 
-// FinishVars fills the finish instruction. Implicit is true when the step declares no results
-// beyond the implicit done and failed pair.
+// FinishVars fills the finish instruction; Implicit is true with no results beyond done and failed.
 type FinishVars struct {
 	Implicit bool `json:"implicit"`
-	// Plain names the finish_step tool: a run without a Space grant, such as a review round, has no
-	// state step.finish.
+	// Plain names the finish_step tool: a run without a Space grant has no state step.finish.
 	Plain   bool        `json:"plain"`
 	Results []ResultVar `json:"results"`
 }
 
-// StatusVars fills the finish_step status argument description.
 type StatusVars struct {
 	Results []ResultVar `json:"results" prompt:"required"`
 }
 
-// RebaseStackVar is one branch of a rebase run, root first.
 type RebaseStackVar struct {
 	Name         string `json:"name"`
 	Worktree     string `json:"worktree"`
@@ -77,7 +66,7 @@ type RebaseStackVar struct {
 	ParentBefore string `json:"parentBefore"`
 }
 
-// RebaseVars fills the rebase prompt. The caller sends no prompt for an empty stack.
+// RebaseVars fills the rebase prompt; the caller sends none for an empty stack.
 type RebaseVars struct {
 	Repo      string           `json:"repo"`
 	Onto      string           `json:"onto" prompt:"required"`
@@ -88,7 +77,7 @@ type RebaseVars struct {
 	Stack     []RebaseStackVar `json:"stack" prompt:"required"`
 }
 
-// RepoLineVars is one repository of a launch message. ReadOnlyRoot, when set, makes it read-only.
+// RepoLineVars is one repository of a launch message; ReadOnlyRoot makes it read-only.
 type RepoLineVars struct {
 	Repo         string `json:"repo"`
 	Branch       string `json:"branch"`
@@ -99,36 +88,33 @@ type RepoLineVars struct {
 	ChangeRequestURL string `json:"changeRequestURL"`
 }
 
-// HandoverBlockVars fills the handover block fragment.
 type HandoverBlockVars struct {
 	Handover     string `json:"handover"`
 	HandoverFrom string `json:"handoverFrom"`
 }
 
-// PassHandoverVars fills the handover that starts an orchestrator pass: the user's optional message and the
-// previous pass's final handover.
+// PassHandoverVars fills an orchestrator pass handover: the user's message and the previous final
+// handover.
 type PassHandoverVars struct {
 	Message      string `json:"message"`
 	Previous     string `json:"previous"`
 	PreviousFrom string `json:"previousFrom"`
 }
 
-// JiraLineVars fills the Jira line.
 type JiraLineVars struct {
 	JiraKey string `json:"jiraKey"`
 	JiraURL string `json:"jiraURL"`
 }
 
-// StepVars fills the step prompt. Message and StepPrompt arrive with placeholders substituted and
-// trailing newlines trimmed. A non-empty Message replaces the composed header.
+// StepVars fills the step prompt; Message and StepPrompt arrive substituted, and a non-empty
+// Message replaces the header.
 type StepVars struct {
-	Title    string `json:"title"`
-	JiraKey  string `json:"jiraKey"`
-	JiraURL  string `json:"jiraURL"`
-	Repo     string `json:"repo"`
-	Branch   string `json:"branch"`
-	Worktree string `json:"worktree"`
-	// Outside says the step runs outside the repos, in the task folder (Worktree).
+	Title      string     `json:"title"`
+	JiraKey    string     `json:"jiraKey"`
+	JiraURL    string     `json:"jiraURL"`
+	Repo       string     `json:"repo"`
+	Branch     string     `json:"branch"`
+	Worktree   string     `json:"worktree"`
 	Outside    bool       `json:"outside"`
 	StepNumber int        `json:"stepNumber"`
 	StepCount  int        `json:"stepCount"`
@@ -138,26 +124,25 @@ type StepVars struct {
 	Extra      string     `json:"extra"`
 	Context    []string   `json:"context"`
 	Finish     FinishVars `json:"finish"`
-	// Notes are the task notes; Handover is what the previous stage left, HandoverFrom its stage name.
-	// All arrive capped and outside Message, so a Run dialog edit keeps them.
+	// Notes, Handover and HandoverFrom arrive capped and outside Message, so a Run dialog edit
+	// keeps them.
 	Notes        string    `json:"notes"`
 	Handover     string    `json:"handover"`
 	HandoverFrom string    `json:"handoverFrom"`
 	Files        FilesVars `json:"files"`
 }
 
-// FilesVars fills the task-files fragment: the task folder, the step's draft file and the provider's tool-loading sentence.
-// A zero value drops the fragment (a board with no files root).
+// FilesVars fills the task-files fragment; a zero value drops it (a board with no files root).
 type FilesVars struct {
 	Folder string `json:"folder"`
 	// Draft is the step's handover draft path, set only while the step's route continues.
 	Draft string `json:"draft"`
 	Load  string `json:"load"`
-	// Proofs are the task's proofs, one index line each ("slug "Name": id (view), ..."), at most 5.
+	// Proofs are the task's proofs, one index line each, at most 5.
 	Proofs []string `json:"proofs"`
 }
 
-// ManualVars fills the manual step message. StepPrompt arrives substituted; Notes arrive capped.
+// ManualVars fills the manual step message; StepPrompt arrives substituted, Notes capped.
 type ManualVars struct {
 	StepName string         `json:"stepName"`
 	Title    string         `json:"title"`
@@ -166,8 +151,7 @@ type ManualVars struct {
 	Notes    string         `json:"notes"`
 	Repos    []RepoLineVars `json:"repos"`
 	// Folder is the task folder, shown while the task has no repo.
-	Folder string `json:"folder"`
-	// Outside says the step runs outside the repos, in Folder.
+	Folder     string `json:"folder"`
 	Outside    bool   `json:"outside"`
 	StepPrompt string `json:"stepPrompt"`
 	// Handover is what the previous stage left, HandoverFrom its stage name; both capped.
@@ -176,37 +160,33 @@ type ManualVars struct {
 	Files        FilesVars `json:"files"`
 }
 
-// ReviewVars fills the review message. Notes arrive capped.
 type ReviewVars struct {
-	Title   string         `json:"title"`
-	JiraKey string         `json:"jiraKey"`
-	JiraURL string         `json:"jiraURL"`
-	Notes   string         `json:"notes"`
-	Repos   []RepoLineVars `json:"repos"`
-	// Handover is what the previous stage left, HandoverFrom its stage name; both capped.
-	Handover     string    `json:"handover"`
-	HandoverFrom string    `json:"handoverFrom"`
-	Files        FilesVars `json:"files"`
+	Title        string         `json:"title"`
+	JiraKey      string         `json:"jiraKey"`
+	JiraURL      string         `json:"jiraURL"`
+	Notes        string         `json:"notes"`
+	Repos        []RepoLineVars `json:"repos"`
+	Handover     string         `json:"handover"`
+	HandoverFrom string         `json:"handoverFrom"`
+	Files        FilesVars      `json:"files"`
 }
 
 // StartVars fills the Start message; StepName is empty when the workflow has no open step.
 type StartVars struct {
-	Title        string   `json:"title"`
-	JiraKey      string   `json:"jiraKey"`
-	JiraURL      string   `json:"jiraURL"`
-	Repo         string   `json:"repo"`
-	Branch       string   `json:"branch"`
-	Worktree     string   `json:"worktree"`
-	ReadOnlyRoot string   `json:"readOnlyRoot"`
-	StepName     string   `json:"stepName"`
-	Context      []string `json:"context"`
-	// Handover is what the previous stage left, HandoverFrom its stage name; both capped.
+	Title        string    `json:"title"`
+	JiraKey      string    `json:"jiraKey"`
+	JiraURL      string    `json:"jiraURL"`
+	Repo         string    `json:"repo"`
+	Branch       string    `json:"branch"`
+	Worktree     string    `json:"worktree"`
+	ReadOnlyRoot string    `json:"readOnlyRoot"`
+	StepName     string    `json:"stepName"`
+	Context      []string  `json:"context"`
 	Handover     string    `json:"handover"`
 	HandoverFrom string    `json:"handoverFrom"`
 	Files        FilesVars `json:"files"`
 }
 
-// RebaseContextVars fills the line about a branch whose last rebase did not finish.
 type RebaseContextVars struct {
 	Branch  string `json:"branch"`
 	Outcome string `json:"outcome"`
@@ -214,7 +194,6 @@ type RebaseContextVars struct {
 	RunID   string `json:"runID" prompt:"required"`
 }
 
-// ReviewCommentVar is one review comment sent to an agent.
 type ReviewCommentVar struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
@@ -225,7 +204,6 @@ type ReviewCommentVar struct {
 	Uncommitted bool `json:"uncommitted"`
 }
 
-// ReviewRoundVars fills the review round messages and the comment list fragment.
 type ReviewRoundVars struct {
 	Title    string             `json:"title"`
 	JiraKey  string             `json:"jiraKey"`
@@ -240,23 +218,19 @@ type ReviewRoundVars struct {
 	ChangeRequestURL string `json:"changeRequestURL"`
 }
 
-// PanelForwardItemVar is one panel change: a label and its diff text.
 type PanelForwardItemVar struct {
 	Label string `json:"label"`
 	Diff  string `json:"diff"`
 }
 
-// PanelForwardVars fills the forwarded panel changes message.
 type PanelForwardVars struct {
 	Items []PanelForwardItemVar `json:"items"`
 }
 
-// ResumeVars fills the resume-after-restart message.
 type ResumeVars struct {
 	App string `json:"app" prompt:"required"`
 }
 
-// SendBackVars fills the send-back message.
 type SendBackVars struct {
 	From   string `json:"from"`
 	Branch string `json:"branch"`
@@ -270,9 +244,6 @@ func arg[V any](parent ID, field string, apps []App, applies Applies, text strin
 	}, example)
 }
 
-// Headless agent runs.
-
-// HeadlessFinishStepSuffix ends every agent step prompt.
 var HeadlessFinishStepSuffix = define(Entry{
 	ID: "headless.finishStep.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessFinishStepSuffix.title",
@@ -281,7 +252,6 @@ var HeadlessFinishStepSuffix = define(Entry{
 	Default:    `{{if .Implicit}}When this step is done, call {{if .Plain}}finish_step with status "done"{{else}}state with action step.finish and args status "done"{{end}}. If it failed, use status "failed", what failed and the reason. If you need a decision from me, use status "needs_input" and your question.{{else}}When this step ends, call {{if .Plain}}finish_step once with status one of: {{else}}state with action step.finish once, args status one of: {{end}}{{range $i, $r := .Results}}{{if $i}}, {{end}}{{$r.ID}} ({{if $r.OK}}ok{{else}}not ok{{end}}{{if $r.Description}}: {{$r.Description}}{{end}}){{end}}. For a not-ok status add the reason. If you need a decision from me, use status "needs_input" with your question.{{end}}{{if not .Plain}} Write a proof for any checkable result before finishing.{{end}}`,
 }, FinishVars{Implicit: true, Results: []ResultVar{{ID: "done", OK: true}, {ID: "failed"}}})
 
-// HeadlessSpaceSuffix goes before the finish instruction when the Kira Space tools are on.
 var HeadlessSpaceSuffix = define(Entry{
 	ID: "headless.space.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessSpaceSuffix.title",
@@ -290,7 +260,6 @@ var HeadlessSpaceSuffix = define(Entry{
 	Default:    `Kira tool: state. Your working directory may be a repo root: read it, change nothing there. Use git through the exec tool for branches, worktrees and tags. New worktree: git worktree add PATH -b NAME BASE, with PATH the repos[].nextWorktree of state.yaml. Remove one with state worktree.remove. Never rewrite history. Work in your worktrees.`,
 }, NoVars{})
 
-// HeadlessSpaceFiles names the task folder, the step's draft file when its route continues and how to load the tools.
 var HeadlessSpaceFiles = define(Entry{
 	ID: "headless.space.files", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessSpaceFiles.title",
@@ -300,7 +269,6 @@ var HeadlessSpaceFiles = define(Entry{
 {{if eq $i 0}}Proofs: {{else}}  {{end}}{{$p}}{{end}}{{if .Load}} {{.Load}}{{end}}`,
 }, FilesVars{Folder: "/home/me/.kira-space/tasks/t1", Draft: "handovers/draft-implement.md", Load: `Load the tools first: ToolSearch with query "select:mcp__kira-space__state".`})
 
-// HeadlessSandboxNote tells a sandboxed agent what it may write and what to do on a denial.
 var HeadlessSandboxNote = define(Entry{
 	ID: "headless.sandbox.note", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessSandboxNote.title",
@@ -315,7 +283,6 @@ No git stash, fetch or push in Bash. Use state: remote.fetch, branch.push.{{end}
 	Access: "write", Worktree: "/work/kira-space/feat-login", Read: []string{"/work/specs"}, Network: false, Enforced: true, Tools: true,
 })
 
-// HeadlessRebaseReportSuffix ends every rebase run's prompt.
 var HeadlessRebaseReportSuffix = define(Entry{
 	ID: "headless.rebase.reportSuffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessRebaseReportSuffix.title",
@@ -324,7 +291,6 @@ var HeadlessRebaseReportSuffix = define(Entry{
 	Default:    `Run git only with the git tool: pass the worktree path from the list above and the words after git as args. No shell. When finished, call finish_step. status "done" only when every branch above is rebased and no rebase is in progress. status "failed" with reason, conflictedFiles, lastGitError and tried when you could not finish; leave a rebase in progress only when you could not resolve it, and say so. status "needs_input" with your question when you need a decision. Kira Space checks the result in git.`,
 }, NoVars{})
 
-// HeadlessScriptReportSuffix ends every smart script prompt.
 var HeadlessScriptReportSuffix = define(Entry{
 	ID: "headless.script.reportSuffix", Kind: KindSuffix, Apps: bothApps, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessScriptReportSuffix.title",
@@ -333,7 +299,6 @@ var HeadlessScriptReportSuffix = define(Entry{
 	Default:    `When finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status "done" and a one-line reason. If you could not finish, use status "failed" and the reason. If you need a decision, use status "needs_input" and your question.`,
 }, NoVars{})
 
-// HeadlessSpaceInstructions is what the Kira Space tools server tells a client when it connects.
 var HeadlessSpaceInstructions = define(Entry{
 	ID: "headless.space.instructions", Kind: KindInstructions, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessSpaceInstructions.title",
@@ -342,7 +307,6 @@ var HeadlessSpaceInstructions = define(Entry{
 	Default:    `Use the state tool for every task state change. Task state is in state.yaml in the task folder. Use git through the exec tool for branches, worktrees and tags; remove a worktree with state worktree.remove. A call that waits returns within 10 minutes; if it is not done, check the state.yaml fields it names. Kira applies task file edits on save; read state.yaml fileErrors after each edit; end the step with state step.finish.`,
 }, NoVars{})
 
-// HeadlessToolFinishStep describes the finish_step tool.
 var HeadlessToolFinishStep = define(Entry{
 	ID: "headless.tool.finish_step", Kind: KindTool, Apps: bothApps, Applies: NextCall, Name: "finish_step",
 	Default: `Report how this pipeline step ended. Call it exactly once, as the last action.`,
@@ -358,7 +322,6 @@ var (
 	_ = arg(HeadlessToolFinishStep.id, "tried", bothApps, NextCall, `What you tried before giving up.`, NoVars{})
 )
 
-// HeadlessFinishStepAck is the reply to a finish_step call.
 var HeadlessFinishStepAck = define(Entry{
 	ID: "headless.finishStep.ack", Kind: KindToolResult, Apps: bothApps, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessFinishStepAck.title",
@@ -367,8 +330,8 @@ var HeadlessFinishStepAck = define(Entry{
 	Default:    `Recorded. Stop now.`,
 }, NoVars{})
 
-// HeadlessToolState describes the state tool: the header of its description. Each granted action adds
-// its own line (HeadlessStateAction*).
+// HeadlessToolState describes the state tool; each granted action adds its own HeadlessStateAction*
+// line.
 var HeadlessToolState = define(Entry{
 	ID: "headless.tool.state", Kind: KindTool, Apps: spaceApp, Applies: NextCall, Name: "state",
 	Default: `Every task state change goes through this tool. Pick action; put the action's fields in args. A call that waits returns within 10 minutes. Reply: a summary line, then one item per change with status done, pending, waiting, denied, failed or invalid; invalid has fix.`,
@@ -386,7 +349,7 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 	}, NoVars{})
 }
 
-// The state action lines: one entry per action, named in the state description of a grant that holds it.
+// The state action lines: one entry per action, named in a grant's state description.
 var (
 	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: args {repos}: repos the work touches.`)
 	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: args {repo, branch} or {worktree}: remove your branch's worktree; the branch stays in git. Refused while it has uncommitted changes or anything works in it.`)
@@ -397,7 +360,6 @@ var (
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: args {status, reason?, conflictedFiles?, lastGitError?, tried?}: end the step; applies your latest task file edits first. Status values: see the step prompt.`)
 )
 
-// HeadlessArtifactsHeader opens the artifact list a finishing call returns.
 var HeadlessArtifactsHeader = define(Entry{
 	ID: "headless.artifacts.header", Kind: KindToolResult, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessArtifactsHeader.title",
@@ -406,7 +368,6 @@ var HeadlessArtifactsHeader = define(Entry{
 	Default:    `Every artifact of this task. Name them in your final message to the user.`,
 }, NoVars{})
 
-// HeadlessArtifactsMore ends a list cut short.
 var HeadlessArtifactsMore = define(Entry{
 	ID: "headless.artifacts.more", Kind: KindToolResult, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessArtifactsMore.title",
@@ -415,7 +376,6 @@ var HeadlessArtifactsMore = define(Entry{
 	Default:    `{{.Count}} more artifacts not shown.`,
 }, CountVars{Count: 1})
 
-// HeadlessArtifactsUnavailable replaces the artifact list when it could not be read.
 var HeadlessArtifactsUnavailable = define(Entry{
 	ID: "headless.artifacts.unavailable", Kind: KindToolResult, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessArtifactsUnavailable.title",
@@ -424,7 +384,6 @@ var HeadlessArtifactsUnavailable = define(Entry{
 	Default:    `Artifacts could not be listed.`,
 }, NoVars{})
 
-// HeadlessToolGit describes the git tool.
 var HeadlessToolGit = define(Entry{
 	ID: "headless.tool.git", Kind: KindTool, Apps: spaceApp, Applies: NextCall, Name: "git",
 	Default: `Run git in a worktree named in the prompt. Allowed: status, diff, log, show, rev-parse, merge-base, ls-files, fetch <remote>, rebase (not interactive), add, rm, checkout --ours|--theirs -- <path>, and push --force-with-lease when the prompt asks for it. Options outside those shapes are refused. Put paths after a "--" entry.`,
@@ -435,7 +394,6 @@ var (
 	_ = arg(HeadlessToolGit.id, "args", spaceApp, NextCall, `Words after git, one per entry, such as ["rebase","--continue"]. Paths go after a "--" entry.`, NoVars{})
 )
 
-// HeadlessToolCreateTask describes the create_task tool.
 var HeadlessToolCreateTask = define(Entry{
 	ID: "headless.tool.create_task", Kind: KindTool, Apps: spaceApp, Applies: NextCall, Name: "create_task",
 	Default: `Ask the user to approve a new child task; waits for the answer. The brief is the child's first handover. Child tasks cannot create tasks. Every call waits for the user, so ask for what you need in one call. Outcome: created, denied, timeout or failed. Read children in state.yaml (chain) and their folders; you are not woken when a child finishes.`,
@@ -450,9 +408,6 @@ var (
 	_ = arg(HeadlessToolCreateTask.id, "brief", spaceApp, NextCall, `What the child must do, what it needs to know and what to hand back. Markdown, at most {{.Max}} bytes.`, MaxVars{Max: 16384})
 )
 
-// ADE.
-
-// AdeRebasePrompt is the rebase prompt the preview shows and the run sends.
 var AdeRebasePrompt = define(Entry{
 	ID: "ade.rebase.prompt", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeRebasePrompt.title",
@@ -472,7 +427,6 @@ var AdeRebasePrompt = define(Entry{
 	},
 })
 
-// AdeStepPrompt is the default prompt of an agent step, ending with the finish instruction.
 var AdeStepPrompt = define(Entry{
 	ID: "ade.step.prompt", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:          "llmPrompts.entry.adeStepPrompt.title",
@@ -506,7 +460,6 @@ Step {{.StepNumber}}/{{.StepCount}}: {{.StepName}}{{if .StepPrompt}}
 	Notes: "Check the error states.", Handover: "Form wired; validation still missing.", HandoverFrom: "Design",
 })
 
-// AdeManualMessage is the first message of a manual step session.
 var AdeManualMessage = define(Entry{
 	ID: "ade.manual.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeManualMessage.title",
@@ -533,7 +486,6 @@ var AdeManualMessage = define(Entry{
 	},
 })
 
-// AdeManualSandboxNote tells the agent of a sandboxed manual step session what it may write.
 var AdeManualSandboxNote = define(Entry{
 	ID: "ade.manual.sandboxNote", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeManualSandboxNote.title",
@@ -548,7 +500,6 @@ No git push or fetch here; the user pushes from Kira Space.
 	Access: "write", Worktree: "/work/kira-space/feat-login", Read: []string{"/work/specs"}, Network: false, Enforced: true,
 })
 
-// AdeReviewMessage is the first message of a task's review agent.
 var AdeReviewMessage = define(Entry{
 	ID: "ade.review.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeReviewMessage.title",
@@ -583,7 +534,6 @@ var reviewRoundExample = ReviewRoundVars{
 	},
 }
 
-// AdeReviewComments lists the comments sent to a review round and says how to answer each.
 var AdeReviewComments = define(Entry{
 	ID: "ade.review.comments", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeReviewComments.title",
@@ -597,7 +547,6 @@ question: answer in the reply, change no file for it, resolved true.
 Cannot do it: reply why, resolved false.`,
 }, reviewRoundExample)
 
-// AdeReviewRoundMessage is the first message of a dedicated review step agent.
 var AdeReviewRoundMessage = define(Entry{
 	ID: "ade.review.round.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:          "llmPrompts.entry.adeReviewRoundMessage.title",
@@ -612,7 +561,6 @@ Read the branch diff against the base first. The reviewer left these comments:
 {{template "ade.review.comments" .}}`,
 }, reviewRoundExample)
 
-// AdeReviewFollowupMessage goes to a resumed session that takes review comments.
 var AdeReviewFollowupMessage = define(Entry{
 	ID: "ade.review.followup.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:          "llmPrompts.entry.adeReviewFollowupMessage.title",
@@ -623,7 +571,6 @@ var AdeReviewFollowupMessage = define(Entry{
 {{template "ade.review.comments" .}}`,
 }, reviewRoundExample)
 
-// AdeReviewForwardMessage carries the user's open review comments into the interactive review agent.
 var AdeReviewForwardMessage = define(Entry{
 	ID: "ade.review.forward.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeReviewForwardMessage.title",
@@ -635,7 +582,6 @@ var AdeReviewForwardMessage = define(Entry{
 {{end}}Answer each question. Make the change a change comment asks for.`,
 }, reviewRoundExample)
 
-// AdePanelForwardMessage carries the user's task panel edits, as diffs, into the agents running in the step.
 var AdePanelForwardMessage = define(Entry{
 	ID: "ade.panel.forward.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adePanelForwardMessage.title",
@@ -650,7 +596,6 @@ var AdePanelForwardMessage = define(Entry{
 	{Label: "task title", Diff: "- Add login\n+ Add login form"},
 }})
 
-// AdeStartMessage is the first message of a branch-level Start session.
 var AdeStartMessage = define(Entry{
 	ID: "ade.start.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeStartMessage.title",
@@ -671,7 +616,6 @@ Step: {{.StepName}}{{end}}{{range .Context}}
 	Context: []string{}, Handover: "Form wired; validation still missing.", HandoverFrom: "Design",
 })
 
-// AdeHandoverBlock is what the previous stage left for the next one.
 var AdeHandoverBlock = define(Entry{
 	ID: "ade.handoverBlock", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeHandoverBlock.title",
@@ -681,7 +625,6 @@ var AdeHandoverBlock = define(Entry{
 {{.Handover}}`,
 }, HandoverBlockVars{HandoverFrom: "Design", Handover: "Form wired; validation still missing."})
 
-// AdePassHandover is the handover an orchestrator carries into a new pass.
 var AdePassHandover = define(Entry{
 	ID: "ade.pass.handover", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adePassHandover.title",
@@ -694,7 +637,6 @@ var AdePassHandover = define(Entry{
 {{.Previous}}{{end}}`,
 }, PassHandoverVars{Message: "Start with the API tasks.", Previous: "Spawned 3 tasks; 2 finished.", PreviousFrom: "Review"})
 
-// AdeHandoverLine tells an interactive session to leave notes for the next stage.
 var AdeHandoverLine = define(Entry{
 	ID: "ade.handoverLine", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeHandoverLine.title",
@@ -703,7 +645,6 @@ var AdeHandoverLine = define(Entry{
 	Default:    `When this stage is done, write your handover to its draft file in the task folder. Then call state with action step.finish and args status "done".`,
 }, NoVars{})
 
-// AdeRepoLine is one repository line of a launch message.
 var AdeRepoLine = define(Entry{
 	ID: "ade.repoLine", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeRepoLine.title",
@@ -712,7 +653,6 @@ var AdeRepoLine = define(Entry{
 	Default:    `{{if .ReadOnlyRoot}}- Repo: {{.Repo}} (read only, in {{.ReadOnlyRoot}}){{else}}- Repo: {{.Repo}} · Branch: {{.Branch}} · Worktree: {{.Worktree}}{{end}}`,
 }, RepoLineVars{Repo: "kira-space", Branch: "feat/login", Worktree: "/work/kira-space/feat-login"})
 
-// AdeJiraLine is the Jira line of a launch message.
 var AdeJiraLine = define(Entry{
 	ID: "ade.jiraLine", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeJiraLine.title",
@@ -721,7 +661,6 @@ var AdeJiraLine = define(Entry{
 	Default:    `- Jira: {{.JiraKey}} {{.JiraURL}}`,
 }, JiraLineVars{JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42"})
 
-// AdeRebaseContextLine is the line about a branch whose last rebase did not finish.
 var AdeRebaseContextLine = define(Entry{
 	ID: "ade.rebase.contextLine", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeRebaseContextLine.title",
@@ -730,7 +669,6 @@ var AdeRebaseContextLine = define(Entry{
 	Default:    `- Last rebase of {{.Branch}} {{.Outcome}}: {{.Reason}} (run {{.RunID}}; see runs in state.yaml)`,
 }, RebaseContextVars{Branch: "feat/login", Outcome: "failed", Reason: "conflicts in a.go", RunID: "run-7"})
 
-// AdeSendBackLine tells a step's agent that a later step failed on its work.
 var AdeSendBackLine = define(Entry{
 	ID: "ade.sendBack.line", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeSendBackLine.title",
@@ -739,7 +677,6 @@ var AdeSendBackLine = define(Entry{
 	Default:    `{{.From}} failed on {{.Branch}}: {{.Reason}}. Fix the implementation.`,
 }, SendBackVars{From: "Verify", Branch: "feat/login", Reason: "tests red"})
 
-// RunResumeLine tells a resumed Claude session that Kira quit mid-turn.
 var RunResumeLine = define(Entry{
 	ID: "run.resume.line", Kind: KindMessage, Apps: bothApps, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.runResumeLine.title",
@@ -748,7 +685,6 @@ var RunResumeLine = define(Entry{
 	Default:    `Kira {{.App}} closed while you worked; your last turn was cut off. A tool call marked interrupted has an unknown outcome: it may have run in part. Check that action's current state (files, git, running processes) before you redo or skip it. Then continue the task.`,
 }, ResumeVars{App: "Space"})
 
-// RestoreContinueLine is sent at a resumed session's input when the user picked Continue after a restart.
 var RestoreContinueLine = define(Entry{
 	ID: "restore.continue.line", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.restoreContinueLine.title",
@@ -757,27 +693,14 @@ var RestoreContinueLine = define(Entry{
 	Default:    `Kira restarted: continue where you left off.`,
 }, NoVars{})
 
-// Database MCP (Kira Space).
-
-// DbmcpInstructions is what the database MCP server tells a client when it connects.
 var DbmcpInstructions = define(Entry{
 	ID: "dbmcp.instructions", Kind: KindInstructions, Apps: studioApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.dbmcpInstructions.title",
 	PurposeKey: "llmPrompts.entry.dbmcpInstructions.description",
 	UsedByKey:  "llmPrompts.entry.dbmcpInstructions.usedBy.body",
-	Default:    "Kira Studio. Start with `list`. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `exec`, or `params` in `run_query`.",
+	Default:    "Kira Studio. Start with `list`. A call may wait up to 10 minutes for approval. The user may hold a result for review; a withheld result is an error that says what already ran: never repeat that call. Temporary variables carry values between calls without passing through you: a later call uses {{plain.name}} or {{secret.name}} in `exec`, or `params` in `run_query`. `run_query` and `exec` take the same jq `select` and `keep`; SQL cells are text, use `tonumber`.",
 }, NoVars{})
 
-// DbmcpInstructionsScripts follows the instructions while agent scripts are on.
-var DbmcpInstructionsScripts = define(Entry{
-	ID: "dbmcp.instructions.scripts", Kind: KindSuffix, Apps: studioApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.dbmcpInstructionsScripts.title",
-	PurposeKey: "llmPrompts.entry.dbmcpInstructionsScripts.description",
-	UsedByKey:  "llmPrompts.entry.dbmcpInstructionsScripts.usedBy.body",
-	Default:    "A script writes `plain.name = value` (the user can preview it) or `secret.name = value` (never readable, never shown to you); `delete plain.name` removes one; a later script reads `plain.name`. Values are set once the result is final (`tempSet`, `tempDeleted`). Scripts: a JavaScript function body ending in `return`; sandbox with no network, files, timers or `console`; UTC; 2 s, 256 MiB; the user sees it. Names are literal; never declare your own `plain` or `secret`; at most 16 writes per run, 1 MiB each. A script error does not undo a write: never rerun it.",
-}, NoVars{})
-
-// DbmcpToolList describes the list tool.
 var DbmcpToolList = define(Entry{
 	ID: "dbmcp.tool.list", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "list",
 	Default: "Lists what the user exposed and what each allows: connections (databases), environments (HTTP variables), scripts, temp variables.",
@@ -785,7 +708,6 @@ var DbmcpToolList = define(Entry{
 
 var _ = arg(DbmcpToolList.id, "what", studioApp, NextCall, `Sections to return. Omit for all.`, NoVars{})
 
-// DbmcpToolDescribe describes the describe tool.
 var DbmcpToolDescribe = define(Entry{
 	ID: "dbmcp.tool.describe", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "describe",
 	Default: "Structure of a connection. No path: top level. A container path: its children, or with columns every table's columns in one call. A table path: columns, keys, indexes, row estimate.",
@@ -798,7 +720,6 @@ var (
 	_ = arg(DbmcpToolDescribe.id, "refresh", studioApp, NextCall, `Re-read instead of the cache.`, NoVars{})
 )
 
-// DbmcpToolBrowseTable describes the browse_table tool.
 var DbmcpToolBrowseTable = define(Entry{
 	ID: "dbmcp.tool.browse_table", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "browse_table",
 	Default: "Read one table or view without SQL: rows, a row count, or pages. Use it for every plain read.",
@@ -825,7 +746,6 @@ var (
 	_ = arg(DbmcpToolBrowseTable.id, "exemption.reason", studioApp, NextCall, `One sentence for the user.`, NoVars{})
 )
 
-// DbmcpToolRunQuery describes the run_query tool.
 var DbmcpToolRunQuery = define(Entry{
 	ID: "dbmcp.tool.run_query", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "run_query",
 	Default: "One statement for joins, grouped aggregates or expressions; plain reads go to browse_table. Declare the least mode that fits; a stronger statement is refused with the mode to use. Rows stop at maxRows; truncated says so.",
@@ -840,14 +760,14 @@ var (
 	_ = arg(DbmcpToolRunQuery.id, "explain", studioApp, NextCall, `Plan only, mode read.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "includeRaw", studioApp, NextCall, `With explain: the raw plan text too.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "params", studioApp, NextCall, `Temporary variable names in placeholder order, never values. Syntax: the connection's paramSyntax in list.`, NoVars{})
-	_ = arg(DbmcpToolRunQuery.id, "script", studioApp, NextCall, `Runs on the result before you get it; it can set values for params. Global result {columns, rows of text cells or null, rowCount, truncated}. You get output (its return value) and input {rowCount, truncated}. SQL numbers are text: use Number() or BigInt().`, NoVars{})
+	_ = arg(DbmcpToolRunQuery.id, "select", studioApp, NextCall, `jq filter on the result JSON {columns, rows, rowCount, truncated}, after masking. Cells are text or null; use tonumber. Returns at most 64 KiB.`, NoVars{})
+	_ = arg(DbmcpToolRunQuery.id, "keep", studioApp, NextCall, `Names to jq filters on the same JSON. Each result is stored as a temporary plain variable for later params; you never see it. At most 8; only when the query succeeds.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "exemption", studioApp, NextCall, `Only after a limit refusal; the refusal says how.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "exemption.id", studioApp, NextCall, `From the refusal.`, NoVars{})
 	_ = arg(DbmcpToolRunQuery.id, "exemption.reason", studioApp, NextCall, `One sentence for the user.`, NoVars{})
 )
 
-// DbmcpToolOperations describes the operations tool.
 var DbmcpToolOperations = define(Entry{
 	ID: "dbmcp.tool.operations", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "operations",
 	Default: "List running work, exec too. cancel stops one; a cancelled write rolls back.",
@@ -855,7 +775,6 @@ var DbmcpToolOperations = define(Entry{
 
 var _ = arg(DbmcpToolOperations.id, "cancel", studioApp, NextCall, `Operation id. Omit to list.`, NoVars{})
 
-// DbmcpToolRunScript describes the run_script tool.
 var DbmcpToolRunScript = define(Entry{
 	ID: "dbmcp.tool.run_script", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "run_script",
 	Default: "Start a user script from list with scriptId, or read a run with runId: state, exit code, output tail. A short script waits up to waitSeconds; a long one returns at once and keeps running.",
@@ -872,7 +791,6 @@ var (
 	_ = arg(DbmcpToolRunScript.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 )
 
-// DbmcpToolExec describes the exec tool; its command argument carries the generated grammar.
 var DbmcpToolExec = define(Entry{
 	ID: "dbmcp.tool.exec", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "exec",
 	Default: "Run one CLI command written in the grammar of its command argument, like a query: listed verbs and flags only. A read may run without asking.",

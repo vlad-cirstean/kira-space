@@ -1,5 +1,5 @@
-// Command testimages prints pinned test images, one per line: every image with no arguments,
-// else the image of each kind named (testimages [kind...]). Unknown kind exits 2.
+// Command testimages prints pinned test images, one per line: all with no arguments, else each
+// named kind's (testimages [kind...]); unknown kind exits 2.
 package main
 
 import (

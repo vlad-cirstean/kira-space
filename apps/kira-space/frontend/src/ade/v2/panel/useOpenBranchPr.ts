@@ -3,7 +3,6 @@ import { control } from '../../../bridge/control';
 import { useMarkTrackedSeen } from '../updates/queries';
 import { useTaskUpdates } from '../updates/useTaskUpdates';
 
-// Opens a branch's change request in the browser and marks its pending update seen.
 export function useOpenBranchPr() {
   const { pending } = useTaskUpdates();
   const markSeen = useMarkTrackedSeen();

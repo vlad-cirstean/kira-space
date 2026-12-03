@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// The step library methods of AdeTaskService: standalone steps that workflows reference.
+// Step library methods of AdeTaskService.
 
 func (s *AdeTaskService) StepYaml(ctx context.Context, args adewire.FileNameArgs) (adewire.StepYaml, error) {
 	ctx = adeUserCtx(ctx)

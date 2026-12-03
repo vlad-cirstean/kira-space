@@ -29,10 +29,6 @@ import {
 } from './support/redisFixture';
 import { connectionRow, expandRow, openRowMenu } from './support/tree';
 
-// P13 §6.1: no scenario here runs a statement, so no execute() port snapshot is needed at all —
-// Format is pure renderer work, and the boot/connect control snapshots each fixture already
-// exports are the whole setup.
-
 async function connectAndExpandPostgres(page: Page, name: string, _color: string): Promise<void> {
   await createConnection(page, 'postgres', name);
 
@@ -48,10 +44,6 @@ async function connectAndExpandPostgres(page: Page, name: string, _color: string
   await expandRow(page, APP_PATH);
 }
 
-/** `editorText()`, not `.innerText()` — Monaco virtualises `.view-lines` (only the currently
- *  rendered subset of a large document is ever a real DOM child), so reading the model's own
- *  value through `MonacoHost.vue`'s debug-hook attribute is the only way to get
- *  the *whole* document back, not just whatever happens to be on screen. */
 async function consoleText(view: Locator): Promise<string> {
   return editorText(view);
 }
@@ -81,11 +73,8 @@ test('Query console — Format reformats a Postgres statement in place', async (
 
   const before = Date.now();
   await page.click('[data-testid="console-format"]');
-  // The emitted chunk's own cost (the ~180ms cold import + first format) lands here, on
-  // the first press of the whole test run — a coarse in-process measurement, logged rather than
-  // asserted on (docs/PERF.md's own rule for this timing tier). Matches the reformatted shape
-  // specifically (a lone "SELECT" first line) — the *unformatted* source also starts with the
-  // substring "SELECT", so a bare prefix match would pass before Format's own async work lands.
+  // Match the reformatted shape: the unformatted source also starts with "SELECT", so a prefix
+  // match passes early.
   await expect.poll(() => consoleText(view)).toMatch(/^SELECT\n/);
   console.log(`P13 §6.2 first Format press (cold import + format), ms: ${Date.now() - before}`);
 
@@ -126,23 +115,15 @@ test('Query console — Format on unparseable SQL leaves the text untouched', as
 
   const strip = view.locator('[data-testid="console-format-error"]');
   await expect(strip).toBeVisible();
-  // F5's own guard: the library's raw parse dump (a multi-thousand-character nearley
-  // expectation list) must never reach the UI — only its first line is fit to show.
   const stripText = (await strip.innerText()).trim();
   expect(stripText.split('\n')).toHaveLength(1);
   expect(await consoleText(view)).toBe(broken);
 
-  // D9: the strip clears on the very next edit, so it never outlives the text that caused it.
-  // Clicking the Format button (a real DOM button, unlike CodeMirror's own focus behaviour) moves
-  // focus off the editor — re-click before typing so the keystroke actually lands in the document.
   await view.locator('.view-lines').click();
   await page.keyboard.type('x');
   await expect(strip).toHaveCount(0);
 });
 
-// P19 T12/D13 (reopening P13 §3): one statement the grammar rejects no longer takes the whole
-// press down with it — it's emitted verbatim, in place, and a warn strip (not err — the press
-// still did something useful) names which one.
 test('Query console — one unparseable statement no longer blocks the rest (P19 D13)', async ({
   relaunch,
 }) => {
@@ -178,12 +159,9 @@ test('Query console — one unparseable statement no longer blocks the rest (P19
   const text = await consoleText(view);
   expect(text).toContain('\\dt'); // the broken statement, verbatim
   const lines = text.split('\n');
-  expect(lines[0]).toBe('select'); // the first statement still reformatted (keywordCase: preserve)
+  expect(lines[0]).toBe('select');
 });
 
-// P19 T12/D13/F19: keywordCase: 'preserve' (P13 D4) means Format only ever changes whitespace —
-// pressing it on an already-indented document changes nothing, and without this nothing
-// distinguished "already formatted" from "the button is dead".
 test('Query console — pressing Format twice shows "Already formatted" the second time (P19 D13)', async ({
   relaunch,
 }) => {
@@ -209,25 +187,19 @@ test('Query console — pressing Format twice shows "Already formatted" the seco
 
   await typeInto(view, page, 'select a,b from t');
   await page.click('[data-testid="console-format"]');
-  // Format applies off the main thread; a second press before it lands re-formats the unformatted
-  // text and never reports "Already formatted".
+  // Format applies off the main thread; a second press before it lands must not report "Already
+  // formatted".
   await expect.poll(() => consoleText(view)).toMatch(/^select\n/);
   await expect(view.locator('[data-testid="console-format-note"]')).toHaveCount(0);
 
   await page.click('[data-testid="console-format"]');
   const note = view.locator('[data-testid="console-format-note"]');
   await expect(note).toBeVisible();
-  // P22b D13: reworded to name the reason (indentation-only, ClickHouse's own identifier
-  // hazard) rather than assert a bare null result.
   await expect(note).toContainText(
     'Already formatted. Format only changes indentation; keywords keep the case you typed',
   );
 });
 
-// splitSqlStatements' pushIfNonEmpty slices up to, not through, a statement's own ';'
-// — a plain join(';\n\n') used to delete the document's LAST semicolon on every Format press.
-// The reported symptom: a user writes `select * from t;`, presses Format, and watches
-// their semicolon disappear.
 test("Query console — Format keeps the document's last semicolon (P22b D12)", async ({
   relaunch,
 }) => {
@@ -310,17 +282,10 @@ test('Query console — Redis has no Format button (D6)', async ({ relaunch }) =
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
 
-  // A Redis statement is a flat token list with nothing to reformat — the toolbar mounts
-  // (Run is there) and the button is deliberately absent, not the whole view missing. This is
-  // the assertion most likely to be quietly "fixed" later by someone who assumes the missing
-  // button is an oversight rather than a deliberate decision.
   await expect(view.locator('[data-testid="console-run-statement"]')).toBeVisible();
   await expect(view.locator('[data-testid="console-format"]')).toHaveCount(0);
 });
 
-// P19 T11/D12: closes v1.1 P13's own OQ-2 — the caret used to jump to offset 0 on every format,
-// which also silently re-pointed *Run statement* at the first statement regardless of where the
-// user was actually working.
 test('Query console — Format leaves the caret in the statement it was in, so Run statement still targets it (P19 D12)', async ({
   relaunch,
 }) => {
@@ -347,23 +312,14 @@ test('Query console — Format leaves the caret in the statement it was in, so R
   await typeInto(view, page, 'select 1 as a;\nselect 2 as b;\nselect 3 as c;');
   await expect(view.locator('.view-line')).toHaveCount(3);
 
-  // Put the caret in the SECOND statement — typing left it at the very end (line 3); one Up
-  // arrow from there lands in line 2, deterministically (a mouse click's target coordinate can
-  // land ambiguously between two adjacent lines under font-metric rounding). Escape first closes
-  // any completion popup still open from typing, which would otherwise steal the Up arrow to
-  // navigate its own suggestion list instead of moving the real caret.
+  // Escape first closes any completion popup, which would steal ArrowUp.
   await page.keyboard.press('Escape');
   await page.keyboard.press('ArrowUp');
-  // ArrowUp alone preserves the goal column, which (typing left the caret at the very end of
-  // line 3, the same column as line 2's own last character) lands exactly on the boundary
-  // between statement 2 and statement 3 rather than inside statement 2 — Home moves it
-  // unambiguously into the middle of line 2's own text instead.
+  // ArrowUp alone preserves the goal column; Home moves into the middle of line 2.
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
 
   await page.click('[data-testid="console-format"]');
-  // Formatting rewrote every offset in the document — this is only proof the press itself
-  // completed, not that the caret landed anywhere in particular.
   await expect.poll(() => consoleText(view)).toContain('as c');
 
   await page.click('[data-testid="console-run-statement"]');
@@ -375,13 +331,6 @@ test('Query console — Format leaves the caret in the statement it was in, so R
   expect(statements?.[0]).not.toContain('as c');
 });
 
-// CodeMirrorHost's old external-sync dispatch (used
-// by Format's own setText(), and by loading a saved query) had no undo-boundary annotation, so it
-// could merge into whatever undo group was still open — the ordinary case of typing a query then
-// immediately clicking Format, right next to it. One Cmd+Z then wiped the WHOLE query back to
-// empty instead of undoing just the reformat. MonacoHost.vue's own external-sync watcher now
-// brackets every such write with a `pushStackElement()` pair for exactly this reason. No
-// artificial delay anywhere in this test — that immediacy is exactly what triggered the bug.
 test('Query console — Format immediately after typing, then undo, restores the typed text (not empty)', async ({
   relaunch,
 }) => {
@@ -408,8 +357,6 @@ test('Query console — Format immediately after typing, then undo, restores the
   const original = 'SELECT a,b FROM t WHERE a=1 AND b IN (SELECT x FROM y)';
   await typeInto(view, page, original);
   await page.click('[data-testid="console-format"]');
-  // Matches the reformatted shape (a lone "SELECT" first line), not merely the "SELECT" prefix
-  // the unformatted source already has — the same reason the first test in this file does.
   await expect.poll(() => consoleText(view)).toMatch(/^SELECT\n/);
 
   await view.locator('.view-lines').click();
@@ -417,12 +364,8 @@ test('Query console — Format immediately after typing, then undo, restores the
   await expect.poll(() => consoleText(view)).toBe(original);
 });
 
-// `localDoc` is a shallowRef, and Vue skips a dep trigger when an assigned value equals
-// the ref's current one — so an external write (here, Format's own result) equal to the last
-// value written to `localDoc` never reached Monaco, leaving the editor showing stale text while
-// the store believed it had already advanced. Format-undo-format is the deterministic repro: the
-// second Format's result is byte-identical to the first (which `localDoc` still holds), so it's
-// exactly the write the old code silently dropped.
+// Format-undo-format is the deterministic repro: the second result equals the first, which
+// `localDoc` still holds.
 test('Query console — Format after an undo reaches the editor even when the result repeats a prior format (P89)', async ({
   relaunch,
 }) => {
@@ -459,8 +402,7 @@ test('Query console — Format after an undo reaches the editor even when the re
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => consoleText(view)).toBe(original);
 
-  // The bug: this used to leave the editor showing `original` (one line), since the reformatted
-  // text is byte-identical to what `localDoc` already held from the first Format.
+  // Regression: the editor kept showing `original` because the result matched what `localDoc` held.
   await page.click('[data-testid="console-format"]');
   await expect.poll(() => consoleText(view)).toMatch(/^SELECT\n/);
   await expect(view.locator('[data-testid="console-format-note"]')).toHaveCount(0);

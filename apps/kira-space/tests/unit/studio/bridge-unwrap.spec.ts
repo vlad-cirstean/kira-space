@@ -53,27 +53,8 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
       }),
     );
 
-    // Event subscriptions (on*) and appFlushed/windowFlushed (void, fire-and-forget) call no bound
-    // method and return no promise — everything else in `control` is a request/response call
-    // unwrap must guard. Four placeholder arguments cover every method's arity; none of
-    // control.ts's own wrapper bodies inspect argument shape before handing them to the binding.
-    //
-    // This list is every control method some other spec file in tests/unit directly overrides
-    // with its own stub (`grep -rhoE "control\.[a-zA-Z]+ = |control as unknown as \{
-    // [a-zA-Z]+:" apps/kira-space/tests/unit`), not a hand-picked guess — `control` is one
-    // shared singleton across the whole bun test process (restoreAfterEach.ts's own comment
-    // documents the hazard class), and bun's test loader evaluates every spec file's top-level
-    // `await import(...)` chain concurrently, not strictly in file order. A snapshot taken from
-    // inside any one spec file can be a few other files' worth of leaked overrides deep by the
-    // time it runs, independent of alphabetical or registration order (confirmed by bisection:
-    // the specific method that leaks in here varies between runs — tabsSave one run,
-    // collectionsList another — and only reproduces once ~90+ other spec files are loaded,
-    // never in isolation or a small subset), so this sweep can't reliably tell "some other
-    // file's still-live stub" apart from "the real binding" for any method on this list. Every
-    // one of them is mechanically identical to a sibling method this sweep still covers
-    // (apiControl.ts/coreControl.ts: `(...args) => unwrap(Service.Method(...))`, the same
-    // shape every untouched method also uses), so excluding them loses no real coverage of
-    // unwrap() itself — re-run the grep above and extend this list if a new override shows up.
+    // Event subscriptions (on*) and appFlushed/windowFlushed call no bound method; everything else
+    // in `control` is a call unwrap must guard.
     const leakProne = new Set([
       'tabsSave',
       'collectionsList',
@@ -96,7 +77,6 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
       // createOpenExternal swallows failures by design (announces, never throws).
       if (name === 'openExternal') continue;
       if (leakProne.has(name)) continue;
-      // Studio's control layers over the hub's; only its own and overriding methods are in scope.
       if (hubControl[name as keyof typeof hubControl] === member) continue;
       // Third arg is an array: apiConfigForm maps it before unwrap runs.
       const result = (member as (...args: unknown[]) => unknown)('a', 'b', [], 'd');
@@ -104,8 +84,8 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
       checked += 1;
       await expect(result).rejects.toMatchObject({ code: 'E_QUERY' });
     }
-    // A regression that stops wrapping every method (or a Object.entries change that stops
-    // reaching them) should fail loudly here rather than silently checking zero methods.
+    // A regression that stops wrapping every method should fail loudly, not silently check zero
+    // methods.
     expect(checked).toBeGreaterThan(30);
   });
 });

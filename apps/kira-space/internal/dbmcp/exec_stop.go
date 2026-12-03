@@ -12,8 +12,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// callStop marks that the owner stopped the call's command from the Operations panel. That cancels only
-// the run's context, not the request's, so the audit hook cannot see it on ctx.
+// callStop marks that the owner stopped the command from the Operations panel; only the run's ctx
+// cancels, so the audit hook cannot see it.
 type callStop struct{ stopped atomic.Bool }
 
 type callStopKey struct{}
@@ -37,8 +37,8 @@ func roundElapsed(d time.Duration) time.Duration {
 	return d.Round(time.Millisecond)
 }
 
-// execStopText is the agent's sentence for a run the user stopped or a time cap ended; kind is the
-// execOutput.Stopped value. ok is false for any other error.
+// execStopText is the agent's sentence for a user-stopped or time-capped run; kind is
+// execOutput.Stopped; ok is false otherwise.
 func execStopText(err error, elapsed time.Duration, limit execcmd.Cap) (text, kind string, ok bool) {
 	switch {
 	case errors.Is(err, execcmd.ErrStopped):
@@ -49,8 +49,8 @@ func execStopText(err error, elapsed time.Duration, limit execcmd.Cap) (text, ki
 	return "", "", false
 }
 
-// stoppedResult is the isError result of a stopped run: the sentence, then the output captured so far.
-// A user stop marks the audit row cancelled.
+// stoppedResult is the isError result of a stopped run: the sentence, then output so far; a user
+// stop marks the audit row cancelled.
 func (r execRun) stoppedResult(err error, elapsed time.Duration, limit execcmd.Cap, out execOutput) (*mcp.CallToolResult, bool) {
 	text, kind, ok := execStopText(err, elapsed, limit)
 	if !ok {

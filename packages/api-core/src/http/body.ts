@@ -9,16 +9,11 @@ import {
 import { t } from '@theme/i18n';
 import type { TextRef } from '../lib/textRef';
 
-// A UI-level body-mode selection — HTTP_BODY_MODES itself is unchanged (still six values,
-// no 'json'); this is only what the segmented control in RequestBodyPane.vue renders and reads,
-// layered over the same `bodyMode`/`codeLanguage` storage. See RequestBodyPane.vue's own
-// `selection` computed for the mapping.
+// See RequestBodyPane.vue's own `selection` computed for the mapping.
 export type HttpBodySelection = HttpBodyMode | 'json';
 
-// The body-mode segments, in the builder's own order; the visible label and tooltip live in
-// the catalog (`studio.http.bodyMode.<value>`). `json` is a presentation-only segment
-// between raw and code — selecting it patches `{bodyMode: 'code', codeLanguage: 'json'}`, so it
-// needs no schema/wire value of its own.
+// `json` is a presentation-only segment between raw and code: selecting it patches `{bodyMode:
+// 'code', codeLanguage: 'json'}`, needing no wire value.
 export const BODY_MODE_OPTIONS: readonly {
   value: HttpBodySelection;
   testid: string;
@@ -32,18 +27,12 @@ export const BODY_MODE_OPTIONS: readonly {
   { value: 'file', testid: 'http-body-mode-file' },
 ];
 
-// The `code` mode's sub-selector, in the same order raw's own sub-selector used to list them
-// (minus Text, which is what plain `raw` now means, and minus JSON, which is its own top-level
-// segment now — P15 D6).
 export const CODE_LANGUAGE_OPTIONS: readonly { value: HttpCodeLanguage; label: TextRef }[] = [
   { value: 'javascript', label: { key: 'workbench.apiImport.codeLanguage.javascript.label' } },
   { value: 'html', label: { key: 'workbench.apiImport.codeLanguage.html.label' } },
   { value: 'xml', label: { key: 'workbench.apiImport.codeLanguage.xml.label' } },
 ];
 
-// Which CodeMirror grammar a code sub-language renders with — only json/xml have a real grammar
-// in this app (languages.ts); javascript/html render unhighlighted, exactly as they did as raw
-// sub-languages before the split (no requirement beyond colour for either).
 const CODE_LANGUAGE_TO_EDITOR: Readonly<Record<HttpCodeLanguage, EditorLanguageId>> = {
   javascript: 'plain',
   json: 'json',
@@ -65,9 +54,10 @@ export function userContentTypeHeader(headers: readonly HttpHeaderState[]): stri
   return value;
 }
 
-/** D7: the Content-Type Go's own default would apply for this mode — "" when the mode sends none
- *  at all (none, binary). Mirrors internal/httpclient/client.go's own Send precedence, read-only:
- *  this never talks to Go, it only states what D7 documents Go will do. */
+/**
+ * The Content-Type Go's default applies per mode, "" when it sends none; mirrors
+ * internal/httpclient/client.go's Send precedence, read-only.
+ */
 export function defaultContentTypeFor(mode: HttpBodyMode, codeLanguage: HttpCodeLanguage): string {
   switch (mode) {
     case 'none':
@@ -87,9 +77,10 @@ export function defaultContentTypeFor(mode: HttpBodyMode, codeLanguage: HttpCode
 // Protocol token, passed as a param so the catalog text carries no header name.
 const CONTENT_TYPE = 'Content-Type';
 
-/** D9's caption: exactly what Content-Type the send will actually carry — a hand-set header wins
- *  (D7's precedence), binary gets the explicit "no Content-Type" sentence (F3: Postman sets none
- *  either), and 'none' has nothing to caption. */
+/**
+ * The caption: the Content-Type the send carries. A hand-set header wins (as in Go); binary says
+ * "no Content-Type"; 'none' has no caption.
+ */
 export function contentTypeCaption(
   mode: HttpBodyMode,
   codeLanguage: HttpCodeLanguage,
@@ -110,7 +101,7 @@ export function contentTypeCaption(
   });
 }
 
-/** P15 D8: what counts as "this request has a body", per mode — the tab-strip badge's predicate
+/** What counts as "this request has a body", per mode — the tab-strip badge's predicate
  *  (state/tabKinds.ts's `badge()`). */
 export function hasRequestBody(state: HttpRequestTabState): boolean {
   switch (state.bodyMode) {

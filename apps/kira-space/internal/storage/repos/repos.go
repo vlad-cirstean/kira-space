@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Repos is every storage repo this app needs that takes no cipher, constructed once at startup.
-// Variables and MaskKeys need one, so they come from NewVariables and NewMaskKeys once the
-// cipher is wired.
+// Variables and MaskKeys need one, so they come from NewVariables and NewMaskKeys once the cipher
+// is wired.
 type Repos struct {
 	Settings              *SettingsRepo
 	Windows               *WindowsRepo
@@ -53,9 +52,7 @@ type Repos struct {
 	stmts []*sql.Stmt // every prepared statement below, for Close.
 }
 
-// New prepares the settings and layout reads (this app's own hot boot-path reads, the same
-// "prepare it once" treatment Kira Studio's own repos.New gives its settings/layout/tabs reads)
-// and constructs every repo.
+// New prepares the settings and layout reads once (the hot boot path) and constructs every repo.
 func New(db *sql.DB) (*Repos, error) {
 	settingsSelectAll, err := db.Prepare(settingsSelectAllSQL)
 	if err != nil {

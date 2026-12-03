@@ -8,7 +8,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/claude/mcpinstall"
 )
 
-// MCPToolName is the name claude lists in --allowedTools for an MCP tool.
 func (*Provider) MCPToolName(t harness.MCPTool) string {
 	return "mcp__" + t.Server + "__" + t.Tool
 }
@@ -45,8 +44,8 @@ func setTimeout(doc map[string]any, s harness.MCPServer) {
 	}
 }
 
-// ToolArgs returns the --tools list (the ticked built-ins) and the exact --allowedTools list: the
-// built-ins with Bash narrowed to its patterns, the ticked MCP tools, then extra, deduplicated.
+// ToolArgs returns the --tools list (ticked built-ins) and the exact --allowedTools list: built-ins
+// with Bash narrowed to patterns, ticked MCP tools, then extra, deduplicated.
 func (p *Provider) ToolArgs(pol harness.ToolPolicy) (tools, allowed []string) {
 	tools = append([]string{}, pol.Builtins...)
 	seen := map[string]bool{}
@@ -83,12 +82,12 @@ func (p *Provider) ToolArgs(pol harness.ToolPolicy) (tools, allowed []string) {
 	return tools, allowed
 }
 
-// MCPInstaller registers servers through `claude mcp add-json`.
 func (p *Provider) MCPInstaller() harness.MCPInstaller {
 	return mcpinstall.New(mcpinstall.Deps{LookPath: p.lookPath, Stat: p.stat, Candidates: Candidates})
 }
 
-// LoadHint tells claude to load the named tools with ToolSearch; its MCP tools are deferred until then.
+// LoadHint tells claude to load the named tools with ToolSearch; its MCP tools are deferred until
+// then.
 func (p *Provider) LoadHint(ts ...harness.MCPTool) string {
 	if len(ts) == 0 {
 		return ""

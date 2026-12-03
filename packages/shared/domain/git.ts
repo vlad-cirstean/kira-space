@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// P178: one credential prompt the ADE board or git stream raised, relayed to every
-// Kira Space window. `source` is the asking caller's label; `repoLabel` the repository folder name.
+// One credential prompt the ADE board or git stream raised, relayed to every window. `source` is
+// the caller's label.
 export const gitCredentialPromptSchema = /*#__PURE__*/ z.object({
   requestId: z.string(),
   source: z.string(),

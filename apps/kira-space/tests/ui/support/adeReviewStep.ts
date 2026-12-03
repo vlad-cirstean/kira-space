@@ -5,8 +5,8 @@ import { contract } from './contract';
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
-// Shared by the review step UI and visual specs: the backend's ReviewStep answers (contract
-// ade-review-step) mapped onto the fixture board, and the review window boot.
+// Shared by review step UI and visual specs: the backend's ReviewStep answers (contract
+// ade-review-step) on the fixture board.
 
 export const t = (id: string) => `[data-testid="${id}"]`;
 export const target = adeFixture<{ gitRepoId: string }>('review-target');

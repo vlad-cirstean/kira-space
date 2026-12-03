@@ -7,7 +7,9 @@ import { writeDisabledReason } from '../shared/writeGate';
 import { documentRow, getPage, pageVersion } from './page';
 import { useDocumentViewStore } from './state';
 
-/** Capability, read-only, projection, truncation and stale-connection gates for one document tab. */
+/**
+ * Capability, read-only, projection, truncation and stale-connection gates for one document tab.
+ */
 export function useDocumentGate(tab: () => DocumentTabRecord) {
   const connectionsStore = useConnectionsStore();
   const documentViewStore = useDocumentViewStore();
@@ -45,13 +47,8 @@ export function useDocumentGate(tab: () => DocumentTabRecord) {
       : writeDisabledReason(caps.value?.canDelete, stale.value),
   );
 
-  // Task: mutate.ts's update op is a whole-document replaceOne({_id}, body) — when a projection is
-  // active the fetched (and therefore edited) body holds only the projected fields, so committing
-  // it would silently drop every field the projection hid. Editing is refused outright rather than
-  // attempting a partial merge, since "which fields the user meant to keep" isn't recoverable from
-  // a projected body alone; the fix is clearing the projection first.
-  // A truncated body is a prefix of the document: a hand-closed buffer would replace the whole
-  // document with it, so truncated rows are never editable.
+  // Under a projection a whole-document replace would drop hidden fields, so edit is refused until
+  // cleared. A truncated body is a prefix: never editable.
   function editGateFor(row: number): { editable: boolean; label: string } {
     if (stale.value) {
       return { editable: false, label: t('studio.common.connectionLost.tooltip') };

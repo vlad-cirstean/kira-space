@@ -7,15 +7,11 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 
-// P28 D18: the panel button is gone — the DataGrip import is a menu-bar command now
-// (App → Import DataGrip Connections…), so these specs drive the channel the menu item emits.
+// The DataGrip import is a menu-bar command, so these specs drive the channel the menu item emits.
 async function importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promise<void> {
   await emitWailsEvent(page, CHANNEL.importDataGrip, undefined);
 }
 
-// §4.4.1: one importable Postgres source, one unsupported-engine Oracle source, one
-// password-not-saved source, and one row that matches an already-existing connection
-// (EXISTING below, by name+host+port+database).
 const EXISTING: ConnectionSummary = {
   file: 'fixture.yaml',
   id: 'conn-existing',
@@ -136,29 +132,23 @@ test('datagrip import — the preview lists every row, greys the unsupported one
     page.locator('[data-testid="datagrip-preview-rows"] > div[data-testid^="datagrip-row-"]'),
   ).toHaveCount(4);
 
-  // The unsupported-engine row is greyed, has no checkbox, and names the driver.
   const oracleRow = page.locator('[data-testid="datagrip-row-uuid-oracle"]');
   await expect(oracleRow).toHaveAttribute('data-importable', 'false');
-  // P104: reka's CheckboxRoot renders `<button role="checkbox">`, not a native
-  // `<input type="checkbox">` -- matched by its own data-slot instead (tree.spec.ts precedent).
   await expect(oracleRow.locator('[data-slot="checkbox"]')).toHaveCount(0);
   await expect(oracleRow.locator('[data-testid="datagrip-row-skip-reason"]')).toContainText(
     'oracle',
   );
 
-  // The password-not-saved row is still importable and checked by default, with its outlook shown.
   const notSavedRow = page.locator('[data-testid="datagrip-row-uuid-not-saved"]');
   await expect(notSavedRow.locator('[data-slot="checkbox"]')).toBeChecked();
   await expect(notSavedRow.locator('[data-testid="datagrip-row-outlook"]')).toContainText(
     'didn’t save',
   );
 
-  // The row matching an existing connection is badged and starts unchecked (D10).
   const dupRow = page.locator('[data-testid="datagrip-row-uuid-dup"]');
   await expect(dupRow.locator('[data-testid="datagrip-row-duplicate"]')).toBeVisible();
   await expect(dupRow.locator('[data-slot="checkbox"]')).not.toBeChecked();
 
-  // Confirm's label counts only checked rows: pg-main + ci-db, not the dup or the oracle row.
   await expect(page.locator('[data-testid="datagrip-import-confirm"]')).toHaveText(
     'Import 2 connections',
   );
@@ -171,8 +161,6 @@ test('datagrip import — the preview lists every row, greys the unsupported one
   expect(args.path).toBe(PROJECT_DIR);
   expect([...args.selectedUuids].sort()).toEqual(['uuid-not-saved', 'uuid-pg']);
 
-  // Review finding: the dialog must show the report, not auto-close — every row's outcome from
-  // the Import call is rendered right here rather than discarded.
   await expect(dialog).toBeVisible();
   await expect(page.locator('[data-testid="datagrip-import-confirm"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="datagrip-report-row-uuid-pg"]')).toContainText(
@@ -213,7 +201,6 @@ test('datagrip import — the report renders every row outcome, including a fail
   const dialog = page.locator('[data-testid="datagrip-import-dialog"]');
   await expect(dialog).toBeVisible();
 
-  // The summary counts both the success and the failure.
   await expect(page.locator('[data-testid="datagrip-report-summary"]')).toContainText('1 of 2');
   await expect(page.locator('[data-testid="datagrip-report-summary"]')).toContainText(
     '1 connection failed.',
@@ -232,8 +219,7 @@ test('datagrip import — the report renders every row outcome, including a fail
     'name must be 1-120 characters',
   );
 
-  // Escape/click-outside is still a valid way to dismiss it — only the auto-close on confirm is
-  // gone — but the dialog must never disappear on its own.
+  // Escape and click-outside still dismiss it; the dialog must never vanish on its own.
   await expect(dialog).toBeVisible();
   await page.click('[data-testid="datagrip-import-dialog-close"]');
   await expect(dialog).toHaveCount(0);
@@ -284,7 +270,6 @@ test('datagrip import — shows the secret-storage-unavailable banner and still 
   await expect(banner).toBeVisible();
   await expect(banner).toContainText('No system keychain');
 
-  // The rows underneath are unaffected — this dialog only ever shows what Scan itself found.
   await expect(
     page.locator('[data-testid="datagrip-preview-rows"] > div[data-testid^="datagrip-row-"]'),
   ).toHaveCount(4);

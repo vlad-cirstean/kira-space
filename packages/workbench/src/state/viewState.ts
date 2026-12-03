@@ -10,7 +10,7 @@ export interface KeptScroll {
   left: number;
 }
 
-/** What a kept-state composable needs; the store satisfies it. Provided to a git-ui mount (P660). */
+/** What a kept-state composable needs; the store satisfies it. Provided to a git-ui mount. */
 export interface KeptViewState {
   read<T>(key: string, fallback: T): T;
   write(key: string, value: unknown): void;
@@ -24,7 +24,7 @@ export function tabViewKey(tabId: string, surface: string): string {
   return `tab:${tabId}:${surface}`;
 }
 
-// View state of unmounted surfaces (P660): survives a module or tab switch, never a restart.
+// View state of unmounted surfaces: survives a module or tab switch, never a restart.
 export const useViewStateStore = defineStore('viewState', () => {
   const values = reactive<Record<string, unknown>>({});
   // Non-reactive: nothing renders from scroll, a scroll event writes two numbers.

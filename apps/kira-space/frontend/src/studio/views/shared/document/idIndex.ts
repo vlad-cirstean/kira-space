@@ -1,9 +1,9 @@
 import { cellText, type DocumentPage } from '@shared/protocol/page';
 
-// Keyed by the page object: a reload makes a new page and drops the old index with it.
+// Keyed by page object: a reload makes a new page and drops the old index.
 const indexes = new WeakMap<DocumentPage, ReadonlyMap<string, number>>();
 
-/** Document `_id` text to row, decoded once per page rather than per height recompute. */
+/** Document `_id` text to row, decoded once per page. */
 function documentIdRows(page: DocumentPage): ReadonlyMap<string, number> {
   let index = indexes.get(page);
   if (!index) {
@@ -19,7 +19,7 @@ function documentIdRows(page: DocumentPage): ReadonlyMap<string, number> {
   return index;
 }
 
-/** Rows of `page` whose `_id` is in `ids`; ids not on the page are skipped. */
+/** Rows of `page` whose `_id` is in `ids`; others skipped. */
 export function rowsOfIds(page: DocumentPage | null, ids: readonly string[]): Set<number> {
   const index = page && ids.length > 0 ? documentIdRows(page) : null;
   return new Set(ids.flatMap((id) => index?.get(id) ?? []));

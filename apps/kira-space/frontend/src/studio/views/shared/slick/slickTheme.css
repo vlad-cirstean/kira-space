@@ -1,108 +1,59 @@
 @reference "@theme/base.css";
 
-/* P22 spike, §6 D7 — a near-verbatim port of GridRow.vue's own <style> block (grid-row -> slick-row,
-   grid-cell -> slick-cell, gutter-cell -> kira-gutter), overriding slick.grid.css's own dozen
-   hardcoded colours with --kira-* tokens. Unscoped (imported once by SlickGridHost.vue, not a
-   scoped SFC block) because SlickGrid builds its DOM outside Vue's template entirely — a `<style
-   scoped>` block can never reach it. No colour/spacing/radius literal below is not a --kira-*
-   token; neither of slickgrid's own theme stylesheets (slick-default-theme.css,
-   slick-alpine-theme.css) is imported (F9 — those are ~26KB of visual opinions this app doesn't
-   share; only the structural slick.grid.css is).
-   Structural note: this app's own scroll/font vars line up with slick.grid.css's own `.slick-cell`
-   sizing (padding, line-height) so the two never fight over box geometry — only colour. */
+/*
+ * Retokenises slick.grid.css with --kira-* tokens. Unscoped: SlickGrid builds its DOM outside Vue's
+ * template. Only the structural slick.grid.css is imported, not slickgrid's themes.
+ */
 
-/* P16 D3 — overscroll disabled on all four edges, replacing the P22-era `contain`. Restated
-   findings, still true: no code anywhere in this app (frontend or the Wails-level
-   `MacWebviewPreferences`/window options) sets `overscroll-behavior`, intercepts
-   `wheel`/`touchmove`, or enables any gesture recognizer; real-Mac trackpad physics (whether an
-   edge bounces at all) are unobservable in this sandbox, same limit P22's postscript §14.2 already
-   named for the fling-lag question.
-
-   What's new this round, and why it settles the question `contain` left open: SlickGridHost.vue
-   sets `frozenColumn: 0` (a frozen row-number gutter) with `hasFrozenRows` false, and SlickGrid's
-   own `updateViewportOverflow` then writes DIFFERENT overflow for the two panes at that exact
-   combination — the frozen gutter pane is `overflow-x: scroll` (a horizontal scrollport whose
-   canvas can never actually scroll — it's exactly as wide as the pane) and `overflow-y: hidden`,
-   while the data pane is `overflow-x: scroll; overflow-y: auto`. Those are two different scrollers
-   with two different scrollabilities living at what a user perceives as one grid edge — a genuine
-   in-DOM inconsistency `contain` does nothing about, since `contain` only decides whether an
-   exhausted gesture leaks to an ancestor, not whether the two panes agree with each other.
-
-   `overscroll-behavior` has exactly three values and all three are subtractive (`auto` chains,
-   `contain` stops the chain, `none` additionally suppresses the local overscroll affordance) — no
-   CSS property and no JS API *adds* an elastic bounce to an edge where the engine declines one. So
-   of "enabled everywhere" vs "disabled everywhere" from the SPEC's own either/or, only the second
-   is a change this repo can actually make: `none` produces "the four edges agree" by construction,
-   on every pane, with no dependency on trackpad physics this environment cannot observe. This
-   deliberately re-opens the earlier, reverted "disable overscroll entirely" instruction that
-   P22 §14.2 stated `contain` was chosen partly to avoid — done on purpose, scoped to
-   `.slick-viewport` only (not `html`/`body`, already `overflow: hidden` in base.css; not
-   CodeMirror, the trees, or any panel — the earlier instruction was global). If real hardware
-   still shows the asymmetry and the bounce is missed, the revert is one word: `none` -> `contain`.
-   Applied to every real SlickGrid viewport (`hasFrozenRows` is false here so only the two `-top-`
-   ones exist, but the selector covers all four for free). P182: the gutter canvas now sits in the
-   data viewport, so the left viewport is empty and hidden and only one scroller is user-visible. */
+/*
+ * Overscroll `none` on `.slick-viewport` only (`html`/`body` are `overflow: hidden`). If a real-Mac
+ * trackpad edge bounce is missed, revert to `contain`.
+ */
 .slick-grid-host .slick-viewport {
   @apply overscroll-none;
 }
 
-/* slick.grid.css's own header/row/cell borders and backgrounds, retokenised. */
 .slick-grid-host .slick-header,
 .slick-grid-host .slick-headerrow {
   background: var(--kira-bg-elevated);
   border-bottom: var(--kira-border-width) solid var(--kira-border);
 }
 
-/* Real-interaction fix (a later coordinator round, "a white bar/strip renders above the
-   headers") — stock's own `.slick-header.ui-state-default` rule (slick.grid.css) carries a
-   hardcoded `border-top: 1px solid #d3d3d3`, confirmed via a real computed-style dump
-   (`rgb(211, 211, 211)`, exactly stock's own literal) sitting right at the very top of the grid —
-   a light-grey hairline against this app's own dark `--kira-bg-elevated`, which reads on screen
-   as a stray bright strip. `.header-cell`'s own incumbent rule has no such border at all
-   (`DataGrid.vue`'s `.header-row`) — `none` here is the equivalent, not a new allowance.
-   A dedicated rule, not folded into the `.slick-header, .slick-headerrow` one above: the same
-   cascade-order tie the header-column fix's own comment explains (slick.grid.css loads *after*
-   this file, SlickGridHost.vue's own import order, so a same-specificity override loses silently)
-   applies here too — `.slick-header.ui-state-default` needs the matching `.ui-state-default`
-   suffix to actually outrank stock's rule, which `.slick-header, .slick-headerrow` (bare, two
-   classes each) does not carry. Confirmed via the rendered DOM that every `.slick-header` node
-   carries `ui-state-default` (the same class list `onHeaderCellRendered`'s own siblings do). */
-.slick-grid-host .slick-header.ui-state-default {
+/*
+ * Stock `.slick-header.slick-state-default` has a hardcoded light `border-top`, a bright strip on
+ * the dark header. slick.grid.css loads later, so the `.slick-state-default` suffix outranks it.
+ */
+.slick-grid-host .slick-header.slick-state-default {
   border-top: none;
 }
 
-/* P22 residual header-scroll flicker (postscript §14.2, "better but there is still some"),
-   root-caused with a real Chromium CDP `Tracing.start` capture (`disabled-by-default-devtools.
-   timeline`) across a 40-tick `page.mouse.wheel` horizontal fling — the "headers aren't
-   virtualized" guess turned out to be a proxy for the real, narrower mechanism: `scrollToX`
-   (slick.grid.ts) repositions `.slick-header-columns` purely via its *scroll parent*'s native
-   `scrollLeft` (`_headerScrollContainer.scrollLeft = x`), never a `transform`, and the browser
-   does not composite an `overflow: hidden` element's own scrolled content by default the way it
-   does a user-scrollable `overflow: auto` one — each tick synchronously repainted the WHOLE
-   61-column strip (measured: 511 header-node `Paint` events over 40 ticks, i.e. every column
-   individually plus the strip itself, ~12.8/tick) even though nothing about the header's own
-   content ever changes on a horizontal scroll, only its position (`onHeaderCellRendered` only
-   ever rebuilds this DOM on a `setColumns` call, confirmed unchanged by this fix). `will-change:
-   transform` hints the compositor to promote this element's scrolled content to its own layer, the
-   standard fix for exactly this "synchronize a secondly-scrolled strip with the primary scroll,
-   cheaply" case — re-measured after: 48 header-node paints over the same 40-tick trace (91% fewer),
-   with `.slick-header-columns` itself no longer individually repainted at all. Real-Mac WebKit
-   confirmation (docs/PERF.md §2.1c) is still the final word on the user-visible flicker, same
-   caveat as every other item in that postscript section — this is the concrete, measured mechanism
-   this sandbox's compositor can actually show, not a guess. P182: the header is no longer
-   `scrollLeft`-positioned (it scrolls natively with the viewport); the rule stays per P162 D2 and
-   the tooltips containing-block dependency. */
+/*
+ * `will-change: transform` promotes the header strip to a compositor layer (91% fewer paints over a
+ * 40-tick fling) and is the tooltips' containing block.
+ */
 .slick-grid-host .slick-header-columns {
   @apply will-change-transform;
 }
 
-/* P182 — the scrolling header lives inside the scroll viewport (KiraSlickGrid.setScroller). */
-.slick-grid-host .slick-header.ui-state-default.kira-sticky-header {
+/*
+ * The header lives in the viewport (KiraSlickGrid.setScroller) and scrolls natively; `scrollToX`
+ * also writes `translate3d(-x)`, which would shift it twice, so neutralize it.
+ */
+.slick-grid-host .slick-header.slick-state-default.kira-sticky-header {
   @apply sticky top-0;
   z-index: 2; /* above the canvas stacking context (contain: paint) */
-  overflow: clip; /* not hidden: a scroll container here would be scrolled again by scrollToX */
+  overflow: clip; /* not hidden: a scroll container would capture the sticky gutter corner */
   width: var(--sg-scroll-canvas-w);
   @apply min-w-full;
+}
+.slick-grid-host .kira-sticky-header .slick-header-columns {
+  /* biome-ignore lint/complexity/noImportantStyles: SlickGrid writes the transform inline on every horizontal scroll */
+  transform: none !important;
+  overflow: clip; /* stock `hidden` is a scroll container: the sticky gutter corner would stick to it */
+}
+/* Gutter header corner: stays at the viewport's left edge above sibling header cells. */
+.slick-grid-host .kira-sticky-gutter .slick-header-column.kira-gutter-header {
+  @apply sticky left-0 z-3;
 }
 .slick-grid-host .kira-scroll-pane {
   /* biome-ignore lint/complexity/noImportantStyles: SlickGrid writes inline top/height on every resizeCanvas */
@@ -115,26 +66,11 @@
   height: 100% !important;
 }
 
-/* P22 Pass B, visual-parity fix — GridRow.vue's own header cell (`.header-cell`, DataGrid.vue) is a
-   flex row so a long column name can ellipsis on its own (`.header-label`'s own overflow/
-   text-overflow) while `PK`/`FK` (`.header-key`'s own `flex-shrink: 0`) always stays fully
-   visible. `.slick-header-column` never got the matching `display: flex` — with no flex context,
-   `flex-shrink: 0` on `.header-key`/`.slick-sort-indicator*` was inert, and slick.grid.css's own
-   `overflow: hidden` on the cell fell back to clipping whatever didn't fit at the cell's raw pixel
-   edge, mid-glyph — a `narrow column + PK/FK badge` cut a "P"/"F" down to what read on screen as a
-   stray dot. `color`/`font-size` also now match `.header-cell`'s own base (`--kira-fg-muted`/
-   `--kira-t-sm`) rather than the body cell's; `.slick-column-name` below carries the incumbent's
-   `.header-label`'s own full-`--kira-fg` override, its own ellipsis, and the `min-width: 0` a flex
-   item needs before `overflow: hidden` can shrink it below its content's natural width at all.
-   The extra `.ui-state-default` on the selector isn't decorative: stock slick.grid.css's own
-   `.slick-header-column.ui-state-default{display:inline-block;...}` is the same two-class
-   specificity as a bare `.slick-grid-host .slick-header-column` would be, and — cascade order,
-   not specificity, breaking the tie — slick.grid.css is `@import`ed *after* this file
-   (SlickGridHost.vue's own import order), so a same-specificity override here loses silently.
-   Every element below actually carries `ui-state-default` (`onHeaderCellRendered`'s own class
-   list, confirmed by reading the rendered DOM), so this is a real, always-present selector, not a
-   speculative escape hatch. */
-.slick-grid-host .slick-header-column.ui-state-default {
+/*
+ * Flex row so a long name ellipsizes while `PK`/`FK` (`.header-key`) stays visible. The extra
+ * `.slick-state-default` is load-bearing: stock has equal specificity and loads later.
+ */
+.slick-grid-host .slick-header-column.slick-state-default {
   @apply flex items-center;
   gap: var(--kira-s-2);
   padding: 0 var(--kira-s-4);
@@ -142,112 +78,40 @@
   @apply text-muted-foreground;
   border-right: var(--kira-border-width) solid var(--kira-border);
   font-size: var(--kira-t-sm);
-  /* Real-interaction fix, not in the original port: stock's own `.slick-header-column.ui-state-
-     default` carries `overflow: hidden` (its own pre-flex answer to a long column name, superseded
-     the moment `.slick-column-name` below got its own `overflow: hidden` + ellipsis) — with it
-     still in force, `.slick-resizable-handle`'s own `right: -2px` (F9's own note: intentionally
-     wider than the column's own edge, for an easier grab target) placed most of the handle's
-     hit-target *outside* this cell's own clipped overflow box. A clipped-away element paints
-     nothing there and receives no pointer events there either, so every resize drag silently
-     landed on the cell underneath instead of the handle — confirmed via a real mousedown at the
-     handle's own reported center, elementFromPoint there resolved to the cell, not the handle,
-     before this fix. `.header-cell`'s own incumbent rule never had this property at all
-     (`DataGrid.vue:2017-2031`) — `visible` here is the equivalent, not a new allowance. */
+  /*
+   * Stock `overflow: hidden` clipped `.slick-resizable-handle` (`right: -2px`), so resize drags hit
+   * the cell underneath.
+   */
   @apply overflow-visible;
-  /* Real-interaction fix, not in the original port: stock's own `.slick-header-column.ui-state-
-     default` also carries a fixed `height: 16px; line-height: 16px`, never retokenised — the
-     incumbent's own `.header-cell` height instead tracks `rowHeight` (`DataGrid.vue`'s own
-     `:style="{height: rowHeight+'px'}"` on `.header-row`, the same 28px/22px density toggle the
-     body rows use), so its header row is exactly as tall as one data row; SlickGrid's stayed at
-     stock's own fixed, much shorter 16px regardless of density. `--kira-header-row-height` is set
-     from SlickGridHost.vue's own `rowHeight` (mount + the same density watch that already updates
-     the grid's own `rowHeight` option), on the mount element itself — inherited down to every
-     header column through ordinary CSS custom-property inheritance. The `28px` fallback only
-     matters before that first JS write lands (there is no meaningful flash — the property is set
-     before `grid.render()` ever runs). */
+  /*
+   * Tracks `rowHeight` via `--kira-header-row-height`, set by SlickGridHost.vue before
+   * `grid.render()`; `28px` covers only the gap before.
+   */
   height: var(--kira-header-row-height, 28px);
   line-height: var(--kira-header-row-height, 28px);
 }
 
 .slick-grid-host .slick-column-name {
-  /* flex-grow (new — this rule previously had none) is what pushes the sort control to the
-     header cell's true right edge on anything wider than its own text: without it, the row's
-     leftover width just sat as trailing empty space after whichever element happened to be last
-     in DOM order, so the sort control (a DOM sibling SlickGrid places right after this one, before
-     onHeaderCellRendered's own badge/select-zone appends) sat immediately next to the column name
-     instead of at the cell's edge. flex-shrink is unaffected — a narrow column's own "shrink this,
-     not the badge/indicator" behavior (min-width: 0 + overflow/ellipsis below) is exactly as it
-     was. */
+  /* flex-grow pushes the sort control right; a narrow column shrinks this, not the badge. */
   @apply flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-fg;
 }
 
 .slick-grid-host .slick-row {
   background: var(--kira-bg);
-  /* The one declaration this port dropped from GridRow.vue's own `.grid-row` rule (see its
-     comment there) — and the dropped-ness was the P22-iter2 per-cell paint fragmentation bug,
-     proven via WebKit computed-style + Chromium CDP paint tracing (see P22-iter2's own doc, final
-     section). slick.grid.css gives `.slick-cell` a non-auto z-index, so every cell becomes its own
-     stacking context; without `.slick-row` also being one (which `contain: layout` establishes,
-     among other things), each cell's stacking context escapes to the far-away scroller ancestor
-     instead of staying contained within its row, so every mounted cell paints independently
-     (20,054 paints -> 3,399 restoring this line). Two things to remember before touching this:
-     (1) §5 D8, decided (not the open question this comment used to flag): `.slick-cell.editable`'s
-     z-index:11 (slick.grid.css) can never escape this row's own containment to paint above a
-     *following* row's cells — and it does not need to. THE GRID'S EDITOR MUST FIT INSIDE ITS CELL.
-     `KiraCellEditor` (slick/editor.ts) is a single-line `<input>` sized to the cell by `.slick-
-     cell.editable`'s own retokenised rule below, which is exactly that: never taller than the row.
-     A future editor that genuinely needs more room has a sanctioned escape that does not touch
-     this line — the `Editor` interface's own `position()`/`hide()`/`show()` hooks with a
-     `document.body`-level container (`editor.interface.ts:36-42`), not a z-index fight with this
-     containment; (2) this also makes `.slick-row` a containing block for `position: fixed`
-     descendants — a future cell-menu/tooltip must portal outside the row subtree, not rely on
-     `position: fixed` inside it. */
+  /*
+   * Do not remove: without `.slick-row` as a stacking context each cell's z-index escapes and every
+   * cell paints independently (20,054 paints vs 3,399). Editors must fit in the cell and
+   * menus/tooltips must portal out: `.slick-row` is the `position: fixed` containing block.
+   */
   contain: layout;
 }
 
-/* P162: one stacking context and paint boundary for every row. Without it, runway rows that
-   overlap the header strip's `will-change` layer each get a compositing layer in WebKit, rebuilt
-   on every row mount (bisect R2.3: ~30 ms per mutating frame). */
+/*
+ * One stacking context and paint boundary per row: runway rows overlapping the header's
+ * `will-change` layer each got a WebKit compositing layer.
+ */
 .slick-grid-host .grid-canvas {
   contain: layout paint;
-}
-
-/* P182 stage 2 — KiraSlickGrid.setPaneFrozenClasses moves the gutter canvas into the scroll
-   viewport beside the data canvas, as one sticky column; the left pane is left empty and hidden. */
-.kira-sticky-gutter .kira-scroll-body {
-  @apply flex;
-  align-items: flex-start;
-  @apply w-max min-w-full;
-}
-.kira-sticky-gutter .kira-scroll-body > .grid-canvas {
-  @apply flex-none;
-}
-.slick-grid-host .kira-sticky-gutter .grid-canvas-left {
-  @apply sticky left-0;
-  z-index: 1; /* above the right canvas it overlaps when scrolled right */
-}
-.slick-grid-host .kira-sticky-gutter .slick-pane-top.slick-pane-left {
-  /* biome-ignore lint/complexity/noImportantStyles: SlickGrid re-shows it via inline style */
-  display: none !important;
-}
-.slick-grid-host .kira-sticky-gutter .slick-pane-top.slick-pane-right,
-.slick-grid-host .kira-sticky-gutter .slick-viewport-top.slick-viewport-right {
-  /* biome-ignore lint/complexity/noImportantStyles: inline left/width from updateCanvasWidth */
-  left: 0 !important;
-  /* biome-ignore lint/complexity/noImportantStyles: same */
-  width: 100% !important;
-}
-/* With stage 1's in-viewport header: offset it over the right canvas, keep the corner on top. */
-.slick-grid-host .kira-sticky-gutter .kira-sticky-header {
-  margin-left: var(--sg-pin-w);
-}
-.slick-grid-host .kira-sticky-gutter .slick-pane-header.slick-pane-left {
-  @apply z-3;
-}
-
-/* No zebra striping (GridRow.vue's own precedent) — only the hover state below. */
-.slick-grid-host:not(.kira-select-all) .slick-row:hover .slick-cell:not(.kira-cell-selected) {
-  background: var(--kira-bg-input);
 }
 
 .slick-grid-host .slick-cell {
@@ -255,47 +119,28 @@
   border-bottom: var(--kira-border-width) solid var(--kira-border);
   @apply text-fg;
   padding: 0 var(--kira-s-4);
-  /* P22 iter2-pacing D7 item 2: slick.grid.css leaves `.slick-cell` at `display: block`, so cell
-     text sat at the top of the box (line-height: normal, no vertical centring) — unlike the
-     incumbent's `.grid-cell` (`display: flex; align-items: center`), the measured-good baseline
-     this whole spike is compared against. Exact parity with it, chosen over a `line-height` hack
-     because that would have to track the 22/28px density setting; this doesn't. A layout-model
-     change on every mounted cell, its own commit for that reason. */
+  /*
+   * slick.grid.css leaves `.slick-cell` at `display: block`, text at the top. Flex centring, not a
+   * `line-height` hack that must track the 22/28px density.
+   */
   @apply flex items-center;
 }
 
-/* §5 D8 — retokenises slick.grid.css's own `.slick-cell.editable{z-index:11;overflow:visible;
-   background:#fff;border-color:#000;border-style:solid}`. `z-index: 11`/`overflow: visible` stay
-   (the row's own `contain: layout`, above, is why they're both harmless — see that rule's own
-   comment); the background changes to transparent for the same reason as always (KiraCellEditor's
-   `<input>` sits over a cell that already carries its own selection/staged background, and an
-   opaque fill here would blot that out the instant you started typing).
-   `border: none` — real-interaction fix, not in the original port: stock's own `border-style:
-   solid` with no explicit `border-width` resolves to the CSS-initial `medium` (~3px, browser-
-   dependent) the moment ANY border-color is set on this rule, which an earlier version of this
-   file did (`border-color: var(--kira-accent)`) — producing a thick, inset accent box unlike the
-   incumbent's own 1px edge-to-edge one. The incumbent's own `.cell-input-overlay` never had this
-   problem at all: it is a *sibling* overlay positioned from `editingCellRect` in JS, never a child
-   of `.grid-cell`, so its own focus ring (a 1px inset `outline`, `DataGrid.vue:2113-2124`) was
-   always the ONLY box drawn. `KiraCellEditor`'s own `<input>` genuinely is a child of `.slick-cell`
-   (§5 D8's own note: SlickGrid never calls a separate `.position()`/`document.body` mount for the
-   stock text editor), so the equivalent fix here is the same 1px `outline` moved onto the input
-   itself (below) with the cell's own border turned off entirely — never a cell-level border at any
-   width. `padding: 0` similarly turns off the inherited `.slick-cell` padding (`0 var(--kira-s-4)`)
-   for this state only: with it left in, the input's own `width: 100%` filled only the padding box,
-   leaving the focus ring visibly inset from the cell's real edges instead of flush with them. */
+/*
+ * Retokenises `.slick-cell.editable`: transparent background keeps selection colour visible;
+ * `border: none` since stock's width-less solid resolves to ~3px; `padding: 0` lets `width: 100%`
+ * fill.
+ */
 .slick-grid-host .slick-cell.editable {
   background: transparent;
   border: none;
   @apply p-0;
 }
 
-/* §5 D9 — the insert region's own input (`cellFormatter`'s insert branch, SlickGridHost.vue) is
-   never opened through `.slick-cell.editable` (`onBeforeEditCell` vetoes it, `rowColumns` never
-   even offers it an editor), so it needs this rule's own selector, not that class — but wants the
-   identical sizing, and the incumbent's own identical answer on the outline question:
-   `.insert-cell .cell-input { outline: none; }` (`DataGrid.vue:2138-2140`) — the row's own
-   `kira-row-inserted` tint (C10) already reads as "this is new" without every cell in it boxed. */
+/*
+ * The insert region's input never opens via `.slick-cell.editable` (`onBeforeEditCell` vetoes it):
+ * same sizing, no outline; the `kira-row-inserted` tint already reads as new.
+ */
 .slick-grid-host [data-testid="grid-cell-insert"] {
   @apply p-0;
 }
@@ -308,52 +153,57 @@
   @apply text-fg;
   font: inherit;
 }
-/* The inline editor is a one-row textarea (editor.ts): it holds line breaks, shows one line. */
+/* The inline editor is a one-row textarea (editor.ts): holds line breaks, shows one line. */
 .slick-grid-host .slick-cell.editable textarea.cell-input {
   @apply h-auto resize-none overflow-hidden whitespace-pre;
 }
-/* Generated columns are server-computed; their insert input is read-only and muted. */
+/* Generated columns are server-computed: read-only, muted insert input. */
 .slick-grid-host [data-testid="grid-cell-insert"] .cell-input.cell-generated {
   @apply text-muted-foreground cursor-default;
 }
-/* The focus ring itself (P710: neutral --kira-focus, was accent). DataGrid.vue's `.cell-input`
-   base rule (`:2113-2124`) ported: `outline: 1px solid; outline-offset: -1px`. Declared after
-   the shared sizing rule above so its `outline: none` doesn't need `!important` to lose the
-   cascade — same declared-after-for-priority pattern the type-colour/priority-signal rules already
-   use elsewhere in this file. */
+/*
+ * Focus ring (neutral --kira-focus). Declared after the shared sizing rule so its `outline: none`
+ * loses without `!important`.
+ */
 .slick-grid-host .slick-cell.editable .cell-input {
   outline: 1px solid var(--kira-focus);
   outline-offset: -1px;
 }
 
 .slick-grid-host .kira-gutter {
-  /* GridRow.vue's own `.gutter-cell` sets only `padding-right` (flush against the row's own left
-     edge) — `.slick-cell`'s own shared `padding: 0 var(--kira-s-4)` above gives every cell left
-     padding too, gutter included, invisible today only because a 1-2 digit right-aligned number
-     never gets close to that edge. Zeroed here for the same reason every other property in this
-     rule exists: matching the incumbent's box model, not just its paint. */
+  /*
+   * Zero left padding: the shared `.slick-cell` padding would apply, hidden only by right-aligned
+   * 1-2 digit numbers.
+   */
   @apply pl-0;
   background: var(--kira-bg-elevated);
   @apply text-subtle;
   font-size: var(--kira-t-xs);
-  /* P22 iter2-pacing D7 item 1: `text-align: right` is what makes this work under `.slick-cell`'s
-     own `display: block` (as it was until the next rule below landed). D7 item 2's `display: flex`
-     on `.slick-cell` makes `text-align` alone insufficient again — a lone text child becomes an
-     anonymous flex item that hugs its own content and sits at the flex default (flex-start,
-     unaffected by the container's text-align) unless the main axis is told otherwise, so
-     `justify-content: flex-end` is restored here too, keeping both fixes correct together under
-     the layout model D7 item 2 switched to. */
+  /*
+   * A flex `.slick-cell` needs `justify-content: flex-end`: a lone text child is an anonymous flex
+   * item at flex-start.
+   */
   @apply text-right justify-end;
   border-right: var(--kira-border-width) solid var(--kira-border);
 }
+/*
+ * Per-row sticky gutter (`alwaysRenderColumn` keeps it mounted); rows are stacking contexts, so its
+ * z-index stays in the row. Absolute data cells need an explicit `top`.
+ */
+.slick-grid-host .kira-sticky-gutter .slick-cell {
+  top: 0;
+}
+.slick-grid-host .kira-sticky-gutter .slick-cell.kira-gutter {
+  top: auto;
+  @apply sticky left-0 z-2 box-border;
+  right: auto;
+  width: var(--sg-gutter-w);
+}
 
-/* P22 iter2-pacing D6 — the dirty/deleted-row rails dataSource.ts's own pendingRowClasses has
-   emitted since Pass A, but which had no CSS anywhere in this file (a stale comment there claimed
-   otherwise). Harmless while Pass A never stages an edit/delete, but Pass B depends on this.
-   `kira-row-dirty`/`kira-row-deleted` land on `.slick-row` itself (SlickGrid's own
-   appendRowHtml folds getItemMetadata().cssClasses into the row's className, both panes), so the
-   rail is drawn on the frozen gutter cell inside that row — GridRow.vue's own
-   `.gutter-cell.dirty`/`.gutter-cell.deleted::before` rail, ported. */
+/*
+ * Dirty/deleted-row rails for `pendingRowClasses`: classes land on `.slick-row`, the rail draws on
+ * the gutter cell.
+ */
 .slick-grid-host .slick-row.kira-row-dirty .kira-gutter::before {
   content: "";
   @apply absolute left-0 top-0 bottom-0;
@@ -367,10 +217,7 @@
   background: var(--kira-error);
 }
 
-/* C10/§4 item 18 — the third rail `pendingRowClasses`' own comment already promised: a
-   pending-insert row is not "edited" (nothing existing changed), same 2px treatment coloured
-   ok/green instead of warn/yellow so the two staged-change kinds read apart at a glance —
-   GridRow.vue's own `.gutter-cell.inserted::before`, ported. */
+/* Pending-insert rail: dirty's 2px treatment in ok/green, so staged-change kinds read apart. */
 .slick-grid-host .slick-row.kira-row-inserted .kira-gutter::before {
   content: "";
   @apply absolute left-0 top-0 bottom-0;
@@ -378,71 +225,35 @@
   background: var(--kira-ok);
 }
 
-/* C10 — GridRow.vue's own `.grid-row.pending-insert` background tint, ported verbatim; drawn on
-   `.slick-row` itself (the same class this file's own three rails above key off), not per cell. */
+/* Pending-insert tint on `.slick-row` (the class the rails key off), not per cell. */
 .slick-grid-host .slick-row.kira-row-inserted {
   background: color-mix(in srgb, var(--kira-accent) 15%, transparent);
 }
 
-/* C10 — GridRow.vue's own `.grid-row.pending-delete` rule, ported verbatim: the whole-row
-   strike-through, alongside (not instead of) `.kira-row-deleted`'s own gutter rail above — the
-   two are independent mechanisms this pass ports both of (`pendingRowClasses`' own comment). */
+/* Whole-row strike-through, independent of `.kira-row-deleted`'s gutter rail. */
 .slick-grid-host .slick-row.pending-delete {
   @apply line-through opacity-50;
 }
 
-/* §5 D11 — the user's own explicit request (item 3): GridRow.vue's own `.cell-nav-btn`/`.has-nav`
-   pair, ported with `right`/`padding-right` flipped to `left`/`padding-left`. On a right-aligned
-   numeric column the left placement is strictly better — the button no longer sits where the
-   value's last digits are. `.slick-cell` is already `position: absolute` (slick.grid.css), so it
-   is a containing block on its own; no `position: relative` needed here.
-   A later coordinator round (item 12) made the button always visible and dropped the
-   `padding-left` this rule used to reserve, so the button sat directly on top of the cell's text,
-   legible only because of its own opaque `background`. **P28 D6 reverses that half by user
-   request** — reported as "the text and button are stacked on top of each other" — and restores
-   the reservation below. The always-visible, one-real-button-per-cell half of item 12 stays: only
-   the overlay-instead-of-reserve choice is undone. Do not re-drop the padding without a fresh
-   report saying the overlay is wanted back. SlickGridHost.vue's own
-   `placeNavButtonsForRenderedCells` is what actually builds one real button per nav-eligible
-   rendered cell now (superseding D11b's single hover-moved node) — this file only styles it. */
-/* P28 D6: the reservation, restored. 4px of gutter before the button (matching `.cell-nav-btn`'s
-   own `left`) + its 16px box + 4px of breathing room before the value. On a right-aligned numeric
-   column `.kira-align-right`'s `justify-content: flex-end` already pushes the value to the far
-   edge, so this padding only ever widens the gap there — it never pushes a value under the
-   button. */
+/*
+ * The left nav button reserves space (4px + 16px + 4px) instead of covering right-aligned digits;
+ * keep the padding.
+ */
 .slick-grid-host .slick-cell.has-nav {
   padding-left: 24px;
 }
 
-/* Deliberate redesign, not the original port (item 13, a later coordinator round: "drop the
-   distinctive blue text coloring currently applied to [key] column values" — the request named
-   the primary key specifically, but the only blue-text mechanism this codebase has is `.fk`'s own
-   `--kira-info` colour on a genuine foreign-key column's value; a real primary-key-only column
-   (e.g. `id`, no FK of its own) was already confirmed, via a real screenshot, to render in the
-   ordinary text colour, not blue — see the commit message for the full note). Removed outright
-   (not just emptied) here, and from GridRow.vue's own identical `.grid-cell.fk` rule (§0's own
-   "shared, fix once" framing) — `.fk` itself stays as a class (`cellFormatter` still needs it to
-   pick the nav button's icon glyph, `placeNavButtonsForRenderedCells`), it simply carries no
-   colour rule of its own any more. */
-
+/* No colour rule for `.fk`: `cellFormatter` picks the nav button's icon glyph from it. */
 .slick-grid-host .kira-align-right {
-  /* justify-content is the one that actually positions a lone-text-node cell under
-     `.slick-cell`'s own `display: flex` (see `.kira-gutter`'s own comment above for why
-     text-align alone stopped being enough once that landed) — kept alongside text-align so
-     nothing regresses if a future formatter ever returns more than a single text node here. */
+  /* `justify-content` places a lone text node under flex `.slick-cell`, beside `text-align`. */
   @apply text-right justify-end;
   font-variant-numeric: tabular-nums;
 }
 
-/* §6 D6 point 1 — type colour is per-column (a static class, never a per-cell inline style).
-   Source order matters: the priority-signal rules further down (NULL / staged / current-match)
-   are declared AFTER these on purpose, so the cascade — not a JS conditional — is what keeps a
-   data-type colour from ever outranking one of them (equal specificity, later rule wins). Gated on
-   .kira-grid--row-coloring so the P9 rowColoring setting is one class toggle on the host root.
-   Only 3 of the 5 reachable categories carry a real colour (theme/icons.ts's own
-   categoryForTypeClass never returns anything else for the string/other categories) — those two
-   rules are kept anyway for D6's own "nine categories become one-line rules" parity, and because a
-   future TypeClass addition should not have to remember this file. */
+/*
+ * Type colour is per-column (static class), gated on `.kira-grid--row-coloring`. Order matters: the
+ * NULL/staged/current-match rules below must follow so a type colour never outranks them.
+ */
 .kira-grid--row-coloring .tc-numeric {
   @apply text-syntax-number;
 }
@@ -457,10 +268,10 @@
   @apply text-fg;
 }
 
-/* P22 iter2-pacing D5: the NULL/truncated markers are now classes on the cell itself
-   (SlickGrid's own FormatterResultWithText.addClasses), not child nodes the formatter builds —
-   two fewer DOM operations and one fewer retained element per NULL cell, and the truncation
-   tooltip moves from a 6px span to the whole cell (appendCellHtml's own `toolTip` -> `title`). */
+/*
+ * NULL/truncated markers are cell classes (`FormatterResultWithText.addClasses`), not child nodes:
+ * fewer DOM operations; the truncation tooltip is the whole cell (`toolTip` becomes `title`).
+ */
 .slick-grid-host .slick-cell.cell-null {
   @apply text-subtle italic;
 }
@@ -470,35 +281,32 @@
   margin-left: var(--kira-s-1);
 }
 
-/* M5 §6.2: the grid mask preview's own visual affordance — a masked cell (its redaction and any
-   `#TAG` correlation suffix) reads muted, distinct from a real value at a glance. Not italic
-   (cell-null's own signal for "this isn't data at all") — a masked cell still has the shape of
-   real data, only redacted. */
+/*
+ * Mask preview: muted, not italic: italic is cell-null's "not data at all" signal, and a masked
+ * cell has the shape of real data.
+ */
 .slick-grid-host .slick-cell.cell-masked {
   @apply text-muted-foreground;
 }
 
-/* §6 D5/C5 — the setCellCssStyles seam's own CSS layers: SlickGrid's own 'kira-cell-selected'
-   (the whole selection's fill, F2) and the app's own 'kira-staged'/
-   'kira-search' (D5's table). Declared after the type-colour rules above so the cascade enforces
-   D6's own priority rule for free. */
-/* P139: select-all paints through `.kira-select-all` (SlickGridHost.vue), not the per-cell hash;
-   `:where()` keeps specificity equal to the `.kira-cell-selected` rule so later layers still win. */
+/*
+ * `setCellCssStyles` layers (`kira-cell-selected`, `kira-staged`, `kira-search`), declared after
+ * the type-colour rules so the cascade enforces priority. `:where()` keeps specificity equal so
+ * later layers win.
+ */
 .slick-grid-host .kira-cell-selected,
 .slick-grid-host.kira-select-all :where(.slick-cell:not(.kira-gutter)) {
   background: var(--kira-select);
 }
 
-/* C5/§5 D5 — a staged (uncommitted) edit, GridRow.vue's own `.grid-cell.pending-edit` rule. */
 .slick-grid-host .pending-edit {
   @apply text-warn;
 }
 
-/* C12/§5 D5/D12 — the live search highlight, GridRow.vue's own `.grid-cell.search-match`/
-   `.search-match-current` rules, ported verbatim. Two separate `setCellCssStyles` layers
-   (`kira-search`/`kira-search-current`, SlickGridHost.vue) rather than one merged class list, so
-   the current match's own cell — which is always also a match — can carry both without either
-   layer's hash value ever needing more than one class name in it. */
+/*
+ * Live search highlight: two `setCellCssStyles` layers (`kira-search`/`kira-search-current`), so
+ * the current match carries both without a hash value needing more than one class.
+ */
 .slick-grid-host .search-match {
   background: var(--kira-search-match);
 }
@@ -508,102 +316,50 @@
   color: var(--kira-bg);
 }
 
-/* P22 Pass B, C2/§5 D14 — the header parity rules: sort chevron + order badge, resize handle,
-   PK/FK badge and the header select zone. `.slick-header-column-sorted`'s shipped italic is
-   neutralised — this app signals sort with the chevron, not a font style. */
+/* `.slick-header-column-sorted`'s shipped italic is neutralised: sort shows via the chevron. */
 .slick-grid-host .slick-header-column-sorted {
   @apply not-italic;
 }
 
-/* P19 F28 correction: this comment block's own next line used to say the chevron painted "at
-   --kira-accent" — stale even at P19's own base commit (c13b8af). The rule further down
-   (`.slick-sort-indicator-asc`/`-desc`, its own "Neutral, not var(--kira-accent)" comment) already
-   moved this to --kira-fg/--kira-fg-muted, deliberately, for a different reason (the panel-toggle
-   shape-over-colour convention) — P19 D19's accent->--kira-state-on sweep does NOT apply here;
-   doing it anyway would recolour a control that was never actually the reported collision.
-   F8: two divs when sortColNumberInSeparateSpan is on — `.slick-sort-indicator` (the chevron,
-   codicon-arrow-up/-down, CodiconIcon.vue's own glyph reproduced as a
-   font-family + content pseudo-element rather than an <i> node) and `.slick-sort-indicator-
-   numbered` (DataGrid.vue's own `.sort-order` badge).
-   Unlike the incumbent's own `.sort-indicator`/`.sort-order` (`v-if`, so an inactive column's
-   header carries neither at all), SlickGrid always builds both divs, for every column, whether or
-   not it's sorted — only their *content* (an `::before` glyph, a text node) is conditional. Zero
-   width/margin at rest, growing only under the `-asc`/`-desc` modifier or when the numbered badge
-   is non-empty, is what keeps an inactive sort indicator from permanently eating flex-row space a
-   narrow column's header (`.slick-header-column`'s own comment) doesn't have to spare — confirmed
-   the hard way: at rest they otherwise silently starved `.slick-column-name` down to 0 width on
-   `order_items`' own `id` column (64px, PK badge, real capture) before this fix. */
-/* Deliberate redesign, not the original port (item 11, a later coordinator round: "add a
-   dedicated sort-arrow control on the right side of each header cell — sorting only happens by
-   clicking that arrow now"). This div already existed for every column at rest (SlickGrid always
-   builds it, per this rule's own comment above) — reused as the click target itself
-   (onHeaderCellRendered's own listener) rather than adding a second element. Two things this
-   needed that the old "zero width until sorted" fix didn't: (1) a real, always-present hit target
-   — `width: 14px`, even at rest, not `0`; (2) `position: relative` + a `z-index` above
-   `.header-select-zone`'s own (below) — the zone is a LATER DOM sibling appended by
-   onHeaderCellRendered, so without an explicit stack order it would paint on top and silently
-   swallow every click aimed at this arrow, `stopPropagation` inside its own listener
-   notwithstanding (that only stops bubbling for whichever element the click actually *hit* —
-   hit-testing is a paint-order question, not a listener-order one).
-   A later pass made the glyph itself visible at rest too, not just the hit box — the redesign
-   above shipped with an inactive column's arrow invisible ("a real hit target, but you can't see
-   it's there"), which is exactly the discoverability gap the min-column-width fix in
-   `views/shared/page/columns.ts` (MIN_WIDTH, 40px -> 64px, also fixing a stale-stored-width bug
-   that could shrink a column to one character) was the other half of: with every column now at
-   least 64px, the header text and PK/FK badge have real room to spare, so the "space-starved
-   narrow column" risk the earlier zero-width design was guarding against is far less live than it
-   was when this was written.
-   A further pass moved this to the header's true right edge (`order`, below — DOM order has this
-   div BEFORE `.header-key`/`.header-select-zone`, since SlickGrid builds it as part of its own
-   native header template and onHeaderCellRendered only APPENDS its own badge/zone after; `order`
-   reshuffles the visual sequence to name -> badge -> sort control without touching DOM order or
-   the click/z-index wiring above, which cares about paint stacking, not flex order) and gave the
-   at-rest glyph the same two arrows the sorted states use, stacked, rather than a differently-
-   shaped "unfold" icon — reads as "this is the same control, just showing both directions instead
-   of one" rather than two unrelated icons. Neutral muted colour throughout, not accent: this app's
-   convention (established for the title-bar panel toggles) is that state is shown by shape, not by
-   an unrelated brand colour. */
+/*
+ * The indicator is the click target: 12px hit area, `position: relative` with a `z-index` above
+ * `.header-select-zone`, a later sibling that would swallow clicks.
+ */
 .slick-grid-host .slick-sort-indicator {
   @apply shrink-0;
-  /* Pushed after .slick-column-name's own flex-grow (slick-column-name's own rule, above) and
-     after .header-key — order: 2 is higher than both their default (0) and header-key's own
-     explicit 1, so this is always the last visual item in the row regardless of DOM position. */
+  /* order: 2 beats `.slick-column-name`'s 0 and `.header-key`'s 1: always the last visual item. */
   @apply order-2 ml-auto;
-  /* P28 D4: 12px, and a negative right margin that cancels the flex gap between this and the
-     always-present (0px-at-rest) .slick-sort-indicator-numbered after it, so the control sits
-     against the header cell's own padding edge instead of 4px short of it. Right-side chrome
-     falls from 30px (4 gap + 14 + 4 gap + 8 padding) to 20px, of which 12 is the control itself.
-     views/shared/page/columns.ts's HeaderChrome.sortControl carries the matching figure. */
+  /*
+   * 12px; a negative right margin cancels the flex gap before the zero-width badge (matches
+   * `HeaderChrome.sortControl`).
+   */
   width: 12px;
   margin-right: calc(-1 * var(--kira-s-2));
   height: 13px;
-  /* Unchanged from the pre-existing at-rest geometry (0, not --kira-s-2) even though this state
-     now always shows a glyph — a narrow header's own click-target layout (cell-editor.spec.ts's
-     .header-select-zone coverage, the exact thing F8's original zero-width design was guarding)
-     is tuned against this box's existing width and position; widening it at rest, even by a few
-     px of margin, measurably shifted where the indicator's z-index:1 hit area sits and started
-     intercepting clicks meant for the zone underneath on the narrowest columns. The `-asc`/
-     `-desc` states keep their own margin, unchanged — a real sort is rarer and already had this
-     spacing before this pass. */
+  /*
+   * Keep 0: the narrow-header click-target layout is tuned to this box; widening shifted the hit
+   * area and intercepted clicks.
+   */
   @apply mt-0 mb-0;
   border: none;
   background: none;
   font-family: "codicon", monospace;
   font-size: 13px;
   @apply relative z-1 cursor-pointer leading-none text-muted-foreground overflow-hidden;
-  /* The at-rest state stacks both arrows (::before up, ::after down) in a column, each shrunk to
-     fit the existing 14x13px box; a sorted state hides one of the two and grows the other back to
-     the original single-arrow size (below). */
+  /*
+   * At rest both arrows stack (::before up, ::after down) in the 14x13px box; a sorted state hides
+   * one and grows the other.
+   */
   @apply flex flex-col items-center justify-center;
   gap: 1px;
 }
 .slick-grid-host .slick-sort-indicator::before {
-  content: "\eaa1"; /* codicon-arrow-up — the identical glyph the asc state uses */
+  content: "\eaa1"; /* codicon-arrow-up, same glyph as the asc state */
   font-size: 7px;
   @apply leading-none;
 }
 .slick-grid-host .slick-sort-indicator::after {
-  content: "\ea9a"; /* codicon-arrow-down — the identical glyph the desc state uses */
+  content: "\ea9a"; /* codicon-arrow-down, same glyph as the desc state */
   font-size: 7px;
   @apply leading-none;
 }
@@ -612,29 +368,29 @@
 }
 .slick-grid-host .slick-sort-indicator-asc,
 .slick-grid-host .slick-sort-indicator-desc {
-  /* P28 D4: no extra margin-left — the sorted state used to reserve 4px the at-rest state does
-     not, so sorting a column visibly shifted its header text left. */
-  /* Neutral, not var(--kira-accent) — this control signals its state by which single arrow shows,
-     the same way the panel-toggle buttons in the title bar settled on shape/brightness over an
-     unrelated brand colour. */
+  /*
+   * No extra margin-left: reserving 4px the at-rest state lacks shifted the header text on sort.
+   * Neutral colour: the single visible arrow shows state.
+   */
   @apply text-fg;
 }
 .slick-grid-host .slick-sort-indicator-asc::before,
 .slick-grid-host .slick-sort-indicator-desc::before {
-  font-size: 13px; /* back to the single-arrow size once only one of the two is showing */
+  font-size: 13px;
 }
 .slick-grid-host .slick-sort-indicator-asc::after,
 .slick-grid-host .slick-sort-indicator-desc::after {
-  content: none; /* exactly one arrow once a direction is chosen, not the at-rest pair */
+  content: none;
 }
 .slick-grid-host .slick-sort-indicator-desc::before {
   content: "\ea9a";
 }
 .slick-grid-host .slick-sort-indicator-numbered {
   @apply order-3 shrink-0;
-  /* P28 D4: the indicator above pulls itself over this element's preceding flex gap; at rest
-     this is a zero-width no-op, and :not(:empty) below restores its own 2px when a real
-     multi-column sort number is showing. */
+  /*
+   * The indicator above pulls itself over this element's preceding flex gap; at rest this is
+   * zero-width, and :not(:empty) restores 2px for a multi-column sort number.
+   */
   @apply m-0 w-0 min-w-0;
   height: 12px;
   @apply p-0 inline-flex items-center justify-center;
@@ -645,10 +401,10 @@
   font-size: var(--kira-t-xs);
   @apply leading-none;
 }
-/* SlickGrid never removes this div, but does leave it text-empty until a multi-column sort
-   actually assigns it a number (`sortColNumberInSeparateSpan`) — `:empty` is what tells "no badge
-   right now" apart from "badge showing 1", the same distinction the `-asc`/`-desc` classes make
-   for the chevron above. */
+/*
+ * SlickGrid leaves this div text-empty until a multi-column sort assigns a number
+ * (`sortColNumberInSeparateSpan`); `:empty` tells "no badge" from "badge showing 1".
+ */
 .slick-grid-host .slick-sort-indicator-numbered:not(:empty) {
   margin: 0 0 0 2px;
   @apply w-auto;
@@ -656,9 +412,10 @@
   padding: 0 2px;
 }
 
-/* P263 §2.9: the shared resize-handle look. A 10px hit box (right: -5px) around a centred 2px bar
-   that fills grey: --kira-resize-hover on hover, --kira-resize-active while the column drags
-   (SlickGrid marks the dragged header `.slick-header-column-active`). */
+/*
+ * Resize handle: a 10px hit box (right: -5px) around a centred 2px bar; --kira-resize-hover on
+ * hover, --kira-resize-active while dragging.
+ */
 .slick-grid-host .slick-resizable-handle {
   width: 10px;
   right: -5px;
@@ -683,28 +440,20 @@
   background: var(--kira-resize-active);
 }
 
-/* DataGrid.vue's own `.header-select-zone` started as a narrow 10px strip at the header cell's
-   left edge (§5 D4, C4). Deliberate redesign, not the original port (items 9-11, a later
-   coordinator round): now covers the WHOLE header cell (`inset: 0`) — a left-click anywhere on a
-   header's body selects that column instead of sorting it (item 10); sorting moved to the
-   dedicated arrow control above, which stacks above this zone (`z-index: 1` there vs. `0` here)
-   so it stays reachable despite being a DOM sibling this zone would otherwise paint over. Right-
-   click still reaches `onGridHeaderContextMenu` regardless of this zone (that binding is on the
-   grid's own `contextmenu` handler, a different event entirely) — item 9's "right-click also
-   selects the column" was already true (`onHeaderContextMenuHandler` already pushes a column
-   selection before opening the menu), unrelated to this zone's own left-click-only listener. */
-
-/* Raw size: check-theme-classes bans text-kira-xs in chrome. */
 .slick-grid-host .header-key {
   font-size: var(--kira-t-xs);
 }
 
-/* P748: the proof window draws stronger lines so rows and columns read apart. */
+/* The proof window draws stronger lines so rows and columns read apart. */
 .slick-grid-host.kira-grid--lined .slick-cell,
-.slick-grid-host.kira-grid--lined .slick-header-column.ui-state-default {
+.slick-grid-host.kira-grid--lined .slick-header-column.slick-state-default {
   border-color: var(--kira-grid-line);
 }
 .slick-grid-host.kira-grid--lined .slick-header,
 .slick-grid-host.kira-grid--lined .slick-headerrow {
   border-bottom-color: var(--kira-grid-line);
+}
+
+.slick-grid-host:not(.kira-select-all) .slick-row:hover .slick-cell:not(.kira-cell-selected) {
+  background: var(--kira-bg-input);
 }

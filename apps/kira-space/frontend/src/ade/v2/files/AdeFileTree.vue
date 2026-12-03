@@ -31,8 +31,8 @@ const selected = computed({
 const listing = useTaskFilesListing(() => props.branchId);
 const launch = useTaskFileLaunch(() => props.branchId);
 const tree = computed(() => buildTree(listing.data.value?.paths ?? []));
-// The filter field stays instantly responsive; only the filter fold (a full tree walk, 538ms per
-// keystroke at the 200k-file cap) waits for typing to settle.
+// Only the filter fold (a full tree walk, 538ms per keystroke at the 200k cap) waits for typing to
+// settle.
 const debouncedFilter = ref(props.filter);
 const applyFilterDebounced = useDebounceFn((value: string) => {
   debouncedFilter.value = value;
@@ -43,7 +43,7 @@ watch(
     void applyFilterDebounced(value);
   },
 );
-// A branch switch must not show the new tree filtered by a stale timer from the previous one.
+// A branch switch must not show the new tree filtered by the old timer.
 watch(
   () => props.branchId,
   () => {
@@ -82,8 +82,7 @@ function onToggle(row: FileTreeRowVm): void {
   filesUi.toggleDir(props.branchId, row.path);
 }
 
-// A row click opens the file in the viewer; the row emits `open` with its preview flag, which a
-// single viewer has no use for.
+// A row click opens the file in the viewer; `open`'s preview flag is unused by the single viewer.
 function onOpen(row: FileTreeRowVm): void {
   if (row.isDir) return;
   emit('open', row.path);
@@ -108,8 +107,8 @@ function onContextMenu(row: FileTreeRowVm, event: MouseEvent): void {
   });
 }
 
-// Arrows, Home/End, Right/Left expand and parent, Enter (permanent open), Space (select, toggle or
-// preview) and Shift+F10 come from the shared list navigation; the selection is the roving stop.
+// Arrows, Home/End, Right/Left, Enter (permanent open), Space and Shift+F10 come from the shared
+// list navigation; the selection is the roving stop.
 const nav = useListNavigation<FileTreeRowVm>({
   container: scrollEl,
   items: () => rows.value,
@@ -140,8 +139,8 @@ const nav = useListNavigation<FileTreeRowVm>({
   rowSelector: () => '[role="treeitem"][tabindex="0"]',
 });
 
-// P105 §5.1: suppresses the browser context menu over the empty tree background (rows stop
-// propagation on their own contextmenu handler) -- the tree background has no interactive role.
+// Suppresses the browser context menu over the empty background (rows stop propagation themselves);
+// it has no interactive role.
 const treeBodyEl = useTemplateRef<HTMLElement>('treeBodyEl');
 useEventListener(treeBodyEl, 'contextmenu', (e) => e.preventDefault());
 </script>

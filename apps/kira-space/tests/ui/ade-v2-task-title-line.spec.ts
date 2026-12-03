@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
 
-// Panel header title stays inside the task colour band, clear of the tab row, at any title length,
-// width or app font size. Pure layout: no IPC or state change, so no backend half.
+// Panel header title stays inside the task colour band at any title length, width or font size.
+// Pure layout.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const LONG = 'Gypsy hypergraph typography query pyramid '.repeat(8).trim();

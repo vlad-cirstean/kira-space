@@ -56,7 +56,7 @@ const calls = (control: { log(): { channel: string; args?: unknown }[] }, channe
     .filter((e) => e.channel === channel)
     .map((e) => e.args);
 
-// Run collections are names in run files. Backend half: termflow TestRunsLifecycle stores the runs-lifecycle contract.
+// Run collections are names in run files. Backend half: termflow TestRunsLifecycle.
 export function registerLifecycleScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
   const args = (name: string) =>
@@ -130,7 +130,7 @@ export function registerLifecycleScenarios(env: Env, options: Options): void {
       .poll(() => calls(calllog, IPC.customScriptsMove)[1])
       .toEqual({ ...args('Move'), id: 'a1', collection: 'New collection', beforeId: null });
 
-    // The file change comes back as a snapshot; the new collection then shows its name field.
+    // The file change returns as a snapshot; the new collection then shows its name field.
     await emitWailsEvent(page, IPC.customScriptsChanged, {
       ...SNAPSHOT,
       collections: [...SNAPSHOT.collections, collection('New collection', 2)],

@@ -23,10 +23,8 @@ import type {
 import type { PingPayload, PortEvent, PortResponse } from './port';
 import * as wire from './wire';
 
-// The renderer<->engine data plane's TypeScript end: the mirror of Go's internal/page/
-// encode.go and internal/adapterhost/frame.go. Every response, error and event frame this process
-// receives comes through decodeFrame, which checks the "KIF1" file identifier and throws on
-// anything else — there is no JSON fallback (CLAUDE.md forbids a compatibility shim).
+// Every frame comes through decodeFrame, which checks the "KIF1" identifier and throws otherwise;
+// no JSON fallback.
 
 function decodeChunk(c: wire.Chunk): TextColumnChunk {
   const data = c.dataArray();
@@ -42,13 +40,8 @@ function decodeChunk(c: wire.Chunk): TextColumnChunk {
     : { data, offsets, nulls, truncated };
 }
 
-// decodeChunk's four arrays are views over the *whole received frame's* ArrayBuffer
-// (the zero-copy design) — holding one page's chunk therefore pins every byte of the
-// frame it arrived in, siblings included. `.slice()` on a typed array copies into its own,
-// exactly-sized buffer. Used only by the ExecuteResponse branch below, only when a frame carried
-// more than one page — the case where one page surviving console/state.ts's own
-// releaseResult/evictOldestResults keeps every other page's bytes alive too, invisibly to
-// totalRetainedBytes() (which sums page.byteSize, unaffected by sharing).
+// decodeChunk's arrays are zero-copy views over the whole frame's ArrayBuffer, so holding one chunk
+// pins its frame.
 function copyChunk(c: TextColumnChunk): TextColumnChunk {
   return {
     data: c.data.slice(),
@@ -79,10 +72,6 @@ function copyPageBuffers(page: Page): Page {
   }
 }
 
-// decodeDocumentPage/decodeKeyValuePage/decodeStreamPage each null-checked and
-// decodeChunk'd 2-5 fixed semantic columns the same way, differing only in field names. Keys stay
-// literal (K extends string, not string) so the return type is Record<'ids' | 'bodies', ...>, not
-// Record<string, Chunk> — Page's own field types stay exact, nothing widens.
 function decodeColumns<K extends string>(
   keys: readonly K[],
   raw: Record<K, wire.Chunk | null>,
@@ -163,9 +152,6 @@ function decodeStrategy(s: wire.Strategy): PagePosition['strategy'] {
   }
 }
 
-// decodeRedisType maps the wire enum's string_/set_ members (wire.fbs suffixes those two to dodge
-// a reserved-word collision in generated TypeScript) back onto page.ts's plain "string"/"set"
-// literals — the mirror of Go's encode.go encodeRedisType.
 function decodeRedisType(t: wire.RedisType): KeyValuePage['redisType'] {
   switch (t) {
     case wire.RedisType.string_:
@@ -327,8 +313,7 @@ function decodePage(p: wire.Page): Page {
 function decodeExecuteResponse(frame: wire.Frame): ExecuteResponse {
   const r: wire.ExecuteResponse | null = frame.payload(new wire.ExecuteResponse());
   if (!r) throw new Error('frame: ExecuteResponse payload is missing');
-  // C7/F8: only a multi-page frame can pin a sibling page's bytes by sharing its buffer — a
-  // single-page execute (the common case) stays zero-copy, byte-for-byte what P11 shipped.
+  // Only a multi-page frame can pin a sibling page's bytes; a single-page execute stays zero-copy.
   const copyBuffers = r.pagesLength() > 1;
   const pages: Page[] = [];
   for (let i = 0; i < r.pagesLength(); i++) {
@@ -433,12 +418,6 @@ function decodePayload(frame: wire.Frame): unknown {
   }
 }
 
-/**
- * The one entry point port.ts calls on every inbound message: checks the "KIF1" file identifier
- * (throws on anything else — a mismatched identifier means the two ends disagree about the wire
- * format, not a recoverable per-message error) and decodes the frame into the same
- * PortResponse/PortEvent shapes handleMessage already expects.
- */
 export function decodeFrame(bytes: Uint8Array): PortResponse | PortEvent {
   const bb = new flatbuffers.ByteBuffer(bytes);
   if (!wire.Frame.bufferHasIdentifier(bb)) {
@@ -458,14 +437,7 @@ export function decodeFrame(bytes: Uint8Array): PortResponse | PortEvent {
 
   const id = frame.id();
   if (frame.ok()) {
-    // The id above is already extracted — a decodePayload throw here (a data
-    // op's response frame failing to decode) used to propagate straight out of decodeFrame, and
-    // port.ts's onmessage drops any frame it can't decode outright (it has no id to reject a
-    // specific pending call with). But a data op carries no client-side timeout of its own
-    // (port.ts's `request`: `timeoutMs: null` means no timeout, cancellation is the only escape
-    // hatch), so a dropped res frame left that one pending call hanging forever. Since the
-    // id is already known here, resolve/reject it with an explicit {ok:false} error instead of
-    // losing the whole frame.
+    // A data op has no client-side timeout, so a dropped res frame left the call hanging forever.
     try {
       return { kind: 'res', id, ok: true, payload: decodePayload(frame) };
     } catch (err) {

@@ -1,5 +1,4 @@
-// The console tokenizer, unit-level, no container (C12, per docs/HISTORY.md (v1 P58c)
-// §5.5): three interacting rules and one error, and it is the console's entire input path.
+// Console tokenizer tests, no container: three interacting rules and one error.
 package redis
 
 import (
@@ -47,7 +46,7 @@ func TestTokenize_EscapeInsideQuotes(t *testing.T) {
 }
 
 func TestTokenize_EscapeOutsideQuotesNotHonoured(t *testing.T) {
-	// Outside quotes, a backslash is just another non-whitespace character — no escape handling.
+	// Outside quotes a backslash is an ordinary character.
 	tokens, err := tokenize(`SET foo bar\baz`)
 	if err != nil {
 		t.Fatalf("tokenize: %v", err)
@@ -57,11 +56,7 @@ func TestTokenize_EscapeOutsideQuotesNotHonoured(t *testing.T) {
 	}
 }
 
-// TestTokenize_NewlineEscapeInsideDoubleQuotes is the regression: a `\n` inside a
-// double-quoted token must become a real newline byte, matching redis-cli's own sdssplitargs —
-// the previous tokenizer took the escaped rune literally (`\n` became the two-byte text "an"
-// glued to the quote, i.e. "n" itself, not a newline), so `SET k "a\nb"` stored the literal text
-// "anb" instead of a newline.
+// A `\n` in a double-quoted token must become a newline byte, as in sdssplitargs.
 func TestTokenize_NewlineEscapeInsideDoubleQuotes(t *testing.T) {
 	tokens, err := tokenize(`SET k "a\nb"`)
 	if err != nil {
@@ -72,9 +67,7 @@ func TestTokenize_NewlineEscapeInsideDoubleQuotes(t *testing.T) {
 	}
 }
 
-// TestTokenize_HexEscapeInsideDoubleQuotes covers F12's \xHH support (redis-cli's own
-// sdssplitargs), including a byte that isn't valid standalone UTF-8 — exercising the
-// binary-unsafe-key round trip the review's own edge-case list calls out.
+// \xHH support, including a byte that is not valid standalone UTF-8 (binary-unsafe key round trip).
 func TestTokenize_HexEscapeInsideDoubleQuotes(t *testing.T) {
 	tokens, err := tokenize(`SET k "a\xffb"`)
 	if err != nil {
@@ -86,8 +79,7 @@ func TestTokenize_HexEscapeInsideDoubleQuotes(t *testing.T) {
 	}
 }
 
-// TestTokenize_SingleQuoteOnlyEscapesApostrophe: F12's own single-quote rule — only \' is special;
-// every other backslash sequence (including \n) stays completely literal, unlike double quotes.
+// Single quotes: only \' is special; every other backslash sequence (including \n) stays literal.
 func TestTokenize_SingleQuoteOnlyEscapesApostrophe(t *testing.T) {
 	tokens, err := tokenize(`SET k 'a\nb'`)
 	if err != nil {
@@ -106,9 +98,7 @@ func TestTokenize_SingleQuoteOnlyEscapesApostrophe(t *testing.T) {
 	}
 }
 
-// TestTokenize_TrailingContentAfterClosingQuoteIsError: redis-cli itself rejects a closing quote
-// immediately followed by a non-space character (F12) — glued-on trailing content is never silently
-// merged into the token or split into a separate one.
+// A closing quote followed by a non-space is an error, as in redis-cli.
 func TestTokenize_TrailingContentAfterClosingQuoteIsError(t *testing.T) {
 	_, err := tokenize(`SET k "bar"baz`)
 	if err == nil {
@@ -134,7 +124,6 @@ func TestTokenize_UnterminatedQuoteIsError(t *testing.T) {
 	}
 }
 
-// kvEntry reads back page pg's own Field/Value at row i, for the resultToPage tests below.
 func kvEntry(t *testing.T, pg page.KeyValuePage, i int) (field, value string) {
 	t.Helper()
 	f, v := testsupport.KVFieldAt(t, pg, i), testsupport.KVValueAt(t, pg, i)
@@ -144,11 +133,7 @@ func kvEntry(t *testing.T, pg page.KeyValuePage, i int) (field, value string) {
 	return *f, *v
 }
 
-// TestResultToPage_HGETCarriesRealFieldName: resultToPage previously named
-// every scalar reply's Field after the upper-cased command ("HGET"), never the real hash field
-// requested — so a mask rule on that field could never match it through run_query, though
-// list reported the connection as protected. HGET's own field name comes from the
-// command's own argument, not the reply.
+// HGET's Field must be the real hash field, not "HGET", or a mask rule never matches.
 func TestResultToPage_HGETCarriesRealFieldName(t *testing.T) {
 	pg := resultToPage("HGET", []string{"email"}, "person@example.com", page.ResultCap{})
 	if !pg.FieldsAreColumns {
@@ -160,8 +145,7 @@ func TestResultToPage_HGETCarriesRealFieldName(t *testing.T) {
 	}
 }
 
-// TestResultToPage_HMGETCarriesRealFieldNamesPositionally confirms each reply element is paired
-// with the field name at the same position in the request, not a bare index.
+// Each HMGET reply element pairs with the field name at its request position, not a bare index.
 func TestResultToPage_HMGETCarriesRealFieldNamesPositionally(t *testing.T) {
 	pg := resultToPage("HMGET", []string{"email", "plan"}, []any{"person@example.com", "premium"}, page.ResultCap{})
 	if !pg.FieldsAreColumns {
@@ -180,10 +164,7 @@ func TestResultToPage_HMGETCarriesRealFieldNamesPositionally(t *testing.T) {
 	}
 }
 
-// TestResultToPage_HGETALLCarriesRealFieldNames is the finding's own literal repro: run_query
-// "HGETALL user:1" against a connection with an "email" mask rule must produce a page whose Field
-// values are the real hash field names (from the RESP2 flat field/value reply), so
-// renderKeyValuePage's ApplyColumn(field, value) actually has something to match against.
+// `HGETALL user:1` with an "email" mask rule must yield real field names so ApplyColumn can match.
 func TestResultToPage_HGETALLCarriesRealFieldNames(t *testing.T) {
 	pg := resultToPage("HGETALL", nil, []any{"email", "person@example.com", "plan", "premium"}, page.ResultCap{})
 	if !pg.FieldsAreColumns {
@@ -202,10 +183,8 @@ func TestResultToPage_HGETALLCarriesRealFieldNames(t *testing.T) {
 	}
 }
 
-// TestResultToPage_GenericReplyIsNotFieldsAreColumns pins the safe default for every command
-// outside hashReadCommands: GET's reply carries no real field name at all (the command name is a
-// display artifact, not a column), so dbmcp's renderPage must refuse to mask this page rather than
-// silently pass a value through under a Field nothing could ever match.
+// Commands outside hashReadCommands (GET) carry no real field name, so dbmcp must refuse to mask
+// the page.
 func TestResultToPage_GenericReplyIsNotFieldsAreColumns(t *testing.T) {
 	pg := resultToPage("GET", []string{"user:1:email"}, "person@example.com", page.ResultCap{})
 	if pg.FieldsAreColumns {

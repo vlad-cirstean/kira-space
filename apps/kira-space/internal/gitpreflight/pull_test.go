@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// TestResolvePullStrategy_Ladder is D24's own six-rung matrix, one case per rung in order.
+// TestResolvePullStrategy_Ladder guards the six-rung matrix, one case per rung.
 func TestResolvePullStrategy_Ladder(t *testing.T) {
 	t.Parallel()
 	t.Run("1 explicit wins over everything", func(t *testing.T) {
@@ -74,8 +74,8 @@ func TestResolvePullStrategy_Ladder(t *testing.T) {
 	})
 }
 
-// TestResolvePullStrategy_BranchConfigValueMapping pins the value mapping itself: false -> merge,
-// true/interactive/merges -> rebase, anything else -> not a decision this key makes.
+// TestResolvePullStrategy_BranchConfigValueMapping: false is merge, true/interactive/merges is
+// rebase, else no decision.
 func TestResolvePullStrategy_BranchConfigValueMapping(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -93,17 +93,13 @@ func TestResolvePullStrategy_BranchConfigValueMapping(t *testing.T) {
 			t.Fatalf("branch.rebase=%q: got (%q, %q), want (%q, branchConfig)", c.raw, strategy, source, c.want)
 		}
 	}
-	// An unrecognised value makes no decision — falls through to the fallback.
+	// An unrecognised value decides nothing and falls through.
 	strategy, source := gitpreflight.ResolvePullStrategy(nil, "", gitpreflight.PullConfigValues{BranchRebase: strp("bogus")})
 	if strategy != gitpreflight.PullFFOnly || source != gitpreflight.SourceDefault {
 		t.Fatalf("got (%q, %q), want the ff-only fallback", strategy, source)
 	}
 }
 
-// TestMapRebaseValue_GitOwnSynonyms is the regression proof: git's own
-// git_config_bool accepts these synonyms case-insensitively, and "i"/"m" as interactive/merges'
-// own short forms — before this fix, only the four exact strings "true"/"false"/"interactive"/
-// "merges" were recognised, so e.g. pull.rebase=yes silently fell through to the ff-only default.
 func TestMapRebaseValue_GitOwnSynonyms(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -129,9 +125,6 @@ func TestMapRebaseValue_GitOwnSynonyms(t *testing.T) {
 	}
 }
 
-// TestWantsRebaseMerges is F6's own second regression proof: "merges"/"m" must additionally signal
-// --rebase-merges, not just an ordinary PullRebase strategy — matched case-insensitively, same as
-// MapRebaseValue's own synonyms.
 func TestWantsRebaseMerges(t *testing.T) {
 	t.Parallel()
 	for _, raw := range []string{"merges", "Merges", "m", "M"} {
@@ -149,9 +142,6 @@ func TestWantsRebaseMerges(t *testing.T) {
 	}
 }
 
-// TestResolveRebaseMerges is P111's own table test: strategy x source x two config keys is a
-// decision structure with interacting rules, replacing five real-git subtests gitsession's own
-// now-deleted executor-side re-derivation once ran through I/O.
 func TestResolveRebaseMerges(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

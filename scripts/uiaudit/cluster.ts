@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { cn } from '../../packages/theme/src/lib/utils';
 
-/** Thresholds from the P674 plan; the one place they live. */
+/** Thresholds; the one place they live. */
 export const THRESHOLDS = {
   subtreeMinElements: 4,
   templateNearJaccard: 0.7,
@@ -38,8 +38,10 @@ export function stableKey(signature: string): string {
   return createHash('sha1').update(signature).digest('hex').slice(0, 10);
 }
 
-/** All index pairs with Jaccard >= threshold. Prefix filtering over rarest-first tokens, so the
- *  cost stays far below n^2 on thousands of sets. Items must hold deduped tokens. */
+/**
+ * All index pairs with Jaccard >= threshold, by prefix filtering over rarest-first tokens, far
+ * below n^2 on thousands of sets. Items hold deduped tokens.
+ */
 export function nearPairs(
   items: readonly { tokens: readonly string[] }[],
   threshold: number,
@@ -105,8 +107,10 @@ export function components(size: number, pairs: readonly [number, number][]): nu
   return [...groups.values()].filter((g) => g.length > 1);
 }
 
-/** Near clusters of token sets: components of the pair graph at `threshold`, sets below
- *  `minTokens` ignored. Returns indices into `items`. */
+/**
+ * Near clusters of token sets: components of the pair graph at `threshold`, ignoring sets below
+ * `minTokens`; indices into `items`.
+ */
 export function nearClusters(
   items: readonly { tokens: readonly string[] }[],
   threshold: number,

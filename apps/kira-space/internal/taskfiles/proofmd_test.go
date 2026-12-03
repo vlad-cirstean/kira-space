@@ -7,7 +7,8 @@ import (
 
 const hintHead = "---\nname: P\nsummary: s\nsteps:\n"
 
-// One row per YAML fix-hint class: the problem carries the line in the file and a hint that ends in the fix.
+// One row per YAML fix-hint class: the problem carries the line in the file and a hint that ends in
+// the fix.
 func TestProofMDYamlHints(t *testing.T) {
 	cases := []struct {
 		name, body string
@@ -37,8 +38,8 @@ func TestProofMDYamlHints(t *testing.T) {
 
 const stepTable = "  - id: t\n    description: Rows\n    view: table\n    inline: {columns: [{name: a, type: text}], rows: [[x]]}\n"
 
-// The unit is judged whole: a missing, an invalid and an unused side file each fail the unit, and
-// the problem names the file that caused it.
+// The unit is judged whole: a missing, invalid or unused side file each fails it, and the problem
+// names the file.
 func TestProofMDSideFiles(t *testing.T) {
 	good := []byte(`{"columns":[{"name":"a","type":"text"}],"rows":[["x"]]}`)
 	cases := []struct {

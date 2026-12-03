@@ -34,9 +34,8 @@ import { newSchedule } from './schedule/scheduleText';
 import SmartBadge from './smart/SmartBadge.vue';
 import { defaultSmart } from './smart/smartSettings';
 
-// One run file, as a form and as YAML over the same draft text. Form edits become node edits on the
-// server (comments and key order stay), a YAML edit re-decodes into the form. Save sends the hash of
-// the text the draft was edited from; a file changed elsewhere is refused with Reload and Overwrite.
+// One run file as form and YAML over one draft. A changed file is refused with Reload and
+// Overwrite.
 const props = defineProps<{ file: string }>();
 const emit = defineEmits<{ close: [] }>();
 

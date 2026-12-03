@@ -9,7 +9,6 @@ import AdeContextPane from '../context/AdeContextPane.vue';
 import AdeSettingsPane from '../settings/AdeSettingsPane.vue';
 import { type AgentsTab, useAdeAgentsUiStore } from '../state/adeAgentsUi';
 
-// Agent config: the Context and Settings editors as sub-tabs of one page.
 const agentsUi = useAdeAgentsUiStore();
 
 const items = computed(() => [

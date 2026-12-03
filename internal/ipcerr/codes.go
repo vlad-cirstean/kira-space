@@ -1,6 +1,6 @@
 package ipcerr
 
-// Code is a wire error code. The TS twin is packages/shared/domain/errorCodes.ts.
+// Code is a wire error code; the TS twin is packages/shared/domain/errorCodes.ts.
 type Code string
 
 // Generic codes.

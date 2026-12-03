@@ -14,7 +14,6 @@ import (
 
 const statsEmitInterval = time.Second
 
-// StatsSample is one container's latest resource reading.
 type StatsSample struct {
 	ID         string  `json:"id"`
 	CPUPercent float64 `json:"cpuPercent"`
@@ -34,7 +33,8 @@ type StatsEvent struct {
 	Samples []StatsSample `json:"samples"`
 }
 
-// cpuPercent is the docker CLI's Unix formula over the sample's own previous reading; 0 without one.
+// cpuPercent is the docker CLI's Unix formula over the sample's own previous reading; 0 without
+// one.
 func cpuPercent(s container.StatsResponse) float64 {
 	cur, pre := s.CPUStats, s.PreCPUStats
 	if pre.SystemUsage == 0 || cur.CPUUsage.TotalUsage < pre.CPUUsage.TotalUsage || cur.SystemUsage <= pre.SystemUsage {
@@ -133,7 +133,6 @@ func newStatsHub(src statsSource, emit func(string, StatsEvent), interval time.D
 	return &statsHub{src: src, emit: emit, interval: interval, windows: map[string]*windowSubs{}, streams: map[string]*statStream{}}
 }
 
-// subscribe replaces windowKey's container set.
 func (h *statsHub) subscribe(windowKey string, ids []string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()

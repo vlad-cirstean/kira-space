@@ -5,8 +5,8 @@ import { editorText } from './studio/support/editorText';
 import { dbQueryItem } from './support/approvalItems';
 import { contract } from './support/contract';
 
-// Frontend half of adeflow TestOrchestratorSpawn (taskCreateNoBase) and dbmcpflow
-// TestDbMcpExplainApproval: the payloads Go sends render a card, never a blank one.
+// Frontend half of adeflow TestOrchestratorSpawn and dbmcpflow TestDbMcpExplainApproval: Go
+// payloads never render a blank card.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -38,7 +38,6 @@ test('contract: an explain approval is labelled Explain and shows the agent SQL'
   const card = page.locator(t(`approval-item-${it.id}`));
   await expect(card.locator(t('approval-operation'))).toHaveText('Explain');
   await expect(card.locator(t('db-mcp-approval-body'))).toBeVisible();
-  // The card pretty-prints the SQL: compare without whitespace.
   const squash = (x: string) => x.replace(/\s+/g, ' ').trim();
   await expect
     .poll(async () => squash(await editorText(page.locator(t('db-mcp-approval-statement')))))

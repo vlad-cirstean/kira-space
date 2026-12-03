@@ -17,14 +17,8 @@ import { computed, type HTMLAttributes } from 'vue';
 import type { DropZone } from './collectionDrop';
 import { type CollectionRowVm, useCollectionsStore } from './state/collections';
 
-// The same rowIndent indent, roving tabindex and twisty as project/TreeRow.vue,
-// with three differences that are the whole reason this is a separate file rather than a widened
-// shared row: no connection colour rail, no status dot and no EngineIcon (none of which mean
-// anything here); a leading **method chip** for a request row, which is what Postman itself shows
-// and what makes a long request list scannable; and an inline rename input.
-//
-// It is a separate file for a hard reason as well as a soft one: `http/**` may not import
-// `project/**` (biome.json), so reuse was never on the table.
+// Same rowIndent, roving tabindex and twisty as project/TreeRow.vue, but `http/**` may not import
+// `project/**`; adds a method chip and inline rename.
 const props = withDefaults(
   defineProps<{
     row: CollectionRowVm;
@@ -43,7 +37,7 @@ const props = withDefaults(
   { sticky: false, tabbable: false, focused: false, dragging: false, dropZone: null },
 );
 
-// A pinned band row needs an opaque background; selected still wins (rowVariants selected).
+// A pinned band row needs an opaque background; selected still wins.
 const stickyClass = computed(() => (props.sticky && !props.selected ? 'bg-bg' : undefined));
 
 const emit = defineEmits<{
@@ -57,8 +51,8 @@ const emit = defineEmits<{
 
 const collectionsStore = useCollectionsStore();
 
-// A collection is a library; a folder flips with its own expand state, the same way Studio's
-// group row does. A request gets no icon at all — the method chip is its identity.
+// A collection is a library; a folder flips with its expand state. A request gets no icon: the
+// method chip is its identity.
 const icon = computed(() => {
   if (props.row.kind === 'collection') return 'folder-library';
   return props.row.expanded ? 'folder-opened' : 'folder';
@@ -75,8 +69,8 @@ function onTwistyClick(): void {
   emit('toggle', props.row);
 }
 
-// A focused row is the roving stop, so Shift+F10 and arrows act on it. Focus from a mouse press is
-// the click's to handle: selecting here would undo a Ctrl or Shift click before it lands.
+// A focused row is the roving stop, so Shift+F10 and arrows act on it. Mouse-press focus is the
+// click's to handle.
 let pressed = false;
 function onMouseDown(): void {
   pressed = true;
@@ -94,7 +88,7 @@ function onFocus(): void {
   if (!byMouse && !props.sticky && !props.selected) emit('select', props.row);
 }
 
-// The container's useListNavigation claims Enter and the arrows; Space mirrors a single click.
+// useListNavigation claims Enter and arrows; Space mirrors a single click.
 function onKeydown(e: KeyboardEvent): void {
   if (e.key === ' ') {
     e.preventDefault();
@@ -147,9 +141,8 @@ function onKeydown(e: KeyboardEvent): void {
          chevron direction, so no tooltip, but :aria-label stays so it isn't nameless. -->
     <TreeTwisty :expanded="row.expanded" :has-children="row.hasChildren" @toggle="onTwistyClick" />
 
-    <!-- A fixed width so every row's name starts at the same x -- an unaligned ragged edge is
-         exactly what makes a long request list hard to scan, which is the reason the chip exists
-         at all. -->
+    <!-- Fixed width so every row's name starts at the same x; a ragged edge makes a long list -->
+    <!-- hard to scan. -->
     <Badge
       v-if="row.kind === 'request' && row.protocol === 'grpc'"
       class="w-14 shrink-0 overflow-hidden text-center text-ellipsis text-kira-sm"
@@ -172,9 +165,8 @@ function onKeydown(e: KeyboardEvent): void {
     >
     <CodiconIcon v-else :name="icon" :size="13" class="shrink-0 text-muted-foreground" />
 
-    <!-- D13: inline rename doubles as the naming step for all three creation paths, so there is
-         one naming interaction instead of a prompt dialog this app does not have. It is also VS
-         Code's explorer behaviour, which is the tree this panel is modelled on. -->
+    <!-- Inline rename is the naming step for all three creation paths, so no prompt dialog is -->
+    <!-- needed; it models VS Code's explorer. -->
     <InlineEditInput
       v-if="renaming"
       :name="row.name"

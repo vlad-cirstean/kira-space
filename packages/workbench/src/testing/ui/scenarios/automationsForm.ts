@@ -20,8 +20,8 @@ export interface Options {
   modeTab: (page: Page) => ReturnType<Page['locator']>;
 }
 
-// A run file as a form and as YAML over the same draft. Backend half: termflow TestRunsForm
-// writes the runs-form contract.
+// A run file as a form and as YAML over one draft. Backend half: termflow TestRunsForm writes the
+// contract.
 export function registerFormScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
 

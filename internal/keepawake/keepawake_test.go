@@ -6,10 +6,6 @@ import (
 	"testing"
 )
 
-// fakeDriver asserts its own invariant — it fails the test on Acquire while already acquired, or
-// Release while not — so every case below checks double-acquire and premature-release for free.
-// t.Errorf is used rather than Fatalf/FailNow: the concurrent test drives this
-// from goroutines other than the test's own, and only Errorf is safe to call from those.
 type fakeDriver struct {
 	t *testing.T
 
@@ -53,9 +49,6 @@ func (f *fakeDriver) OnLost(cb func(error)) {
 	f.mu.Unlock()
 }
 
-// simulateLoss stands in for caffeinate.go's reaper goroutine (§2.3) calling back into the
-// controller after the underlying process exited on its own — fakeDriver has no real child to
-// reap, so the test drives the same callback directly.
 func (f *fakeDriver) simulateLoss(err error) {
 	f.mu.Lock()
 	f.acquired = false
@@ -95,8 +88,8 @@ func TestControllerManualOnOnOnStaysAtOneAcquire(t *testing.T) {
 	}
 }
 
-// TestControllerPrematureReleaseCase is SPEC's own named case: two reasons hold the assertion, one
-// releases, the other still holds it — the release must not fire early.
+// TestControllerPrematureReleaseCase: two reasons hold the assertion, one releases, the other still
+// holds it, so the release must not fire early.
 func TestControllerPrematureReleaseCase(t *testing.T) {
 	d := newFakeDriver(t)
 	c := New(d)
@@ -159,9 +152,8 @@ func TestControllerRearmWhileIdleIsANoop(t *testing.T) {
 	}
 }
 
-// TestControllerSelfHealsAfterUnexpectedExit covers §1.4: the driver reports an exit it did not
-// expect, and the very next Set (for any reason, not necessarily the one that changed) re-acquires
-// rather than requiring the caller to notice and retry itself.
+// TestControllerSelfHealsAfterUnexpectedExit: after the driver reports an unexpected exit, the next
+// Set (for any reason) re-acquires without the caller noticing and retrying.
 func TestControllerSelfHealsAfterUnexpectedExit(t *testing.T) {
 	d := newFakeDriver(t)
 	c := New(d)
@@ -178,8 +170,8 @@ func TestControllerSelfHealsAfterUnexpectedExit(t *testing.T) {
 		t.Fatal("Err() = nil after simulateLoss, want the reported error")
 	}
 
-	// The reason set itself is unchanged (manual is still "on") — this call's own membership write
-	// is a no-op, and re-acquiring still has to come from recomputing against the now-false held.
+	// The reason set is unchanged (manual is still "on"), so the membership write is a no-op;
+	// re-acquiring comes from recomputing against the now-false held.
 	c.Set(ReasonManual, true)
 	if acq, _ := d.counts(); acq != 2 {
 		t.Fatalf("acquires=%d after self-heal Set, want 2", acq)
@@ -189,9 +181,8 @@ func TestControllerSelfHealsAfterUnexpectedExit(t *testing.T) {
 	}
 }
 
-// TestControllerConcurrentReasonsRace drives both reasons from separate goroutines under -race: the
-// fake's own double-acquire/premature-release invariant never trips (Controller.mu serialises every
-// driver call, §1.3), and the set ends up empty with nothing held.
+// TestControllerConcurrentReasonsRace drives both reasons from goroutines under -race: the fake's
+// double-acquire and premature-release invariant holds and the set ends empty.
 func TestControllerConcurrentReasonsRace(t *testing.T) {
 	d := newFakeDriver(t)
 	c := New(d)
@@ -215,8 +206,8 @@ func TestControllerConcurrentReasonsRace(t *testing.T) {
 	}()
 	wg.Wait()
 
-	// Both goroutines leave their own reason off, but interleaving means the final Set(..., false)
-	// pair may not be the very last driver call in flight — settle explicitly before asserting.
+	// Both goroutines leave their own reason off, but the final Set(..., false) pair may not be the
+	// last driver call in flight: settle first.
 	c.Set(ReasonManual, false)
 	c.Set(ReasonAgent, false)
 

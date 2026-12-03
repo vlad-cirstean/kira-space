@@ -10,7 +10,6 @@ import { computed } from 'vue';
 import type { AgentUsageWindow } from '../bridge/index';
 import { useAgentUsage } from '../state/agentUsage';
 
-// P239: ADE status-bar readout of the agent 5-hour and weekly limits.
 const WARN_AT = 80;
 const ERROR_AT = 95;
 

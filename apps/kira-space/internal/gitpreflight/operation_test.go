@@ -46,7 +46,7 @@ func TestClassifyInProgress_Revert(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_RebaseOffersContinueAndSkip_G26 pins canContinue/canSkip true for a rebase.
+// Pins canContinue/canSkip true for a rebase.
 func TestClassifyInProgress_RebaseOffersContinueAndSkip_G26(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{
@@ -69,9 +69,8 @@ func TestClassifyInProgress_RebaseOffersContinueAndSkip_G26(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_RebaseShadowsSequencerFiles proves the precedence table's own shadowing
-// rule: a rebase stopped on a conflict can ALSO leave sequencer-shaped files behind, but rebase
-// must still win.
+// TestClassifyInProgress_RebaseShadowsSequencerFiles guards rebase winning over sequencer-shaped
+// files.
 func TestClassifyInProgress_RebaseShadowsSequencerFiles(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{
@@ -85,11 +84,8 @@ func TestClassifyInProgress_RebaseShadowsSequencerFiles(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly is the regression proof: a plain
-// `git am` shares rebase-apply/ with an apply-backend rebase, distinguished only by
-// the "applying" marker file. Before the fix this was classified as an ordinary rebase, every
-// Can* flag true — but `rebase --continue`/`--abort`/`--skip` all refuse outright against a real
-// `git am` ("It looks like 'git am' is in progress. Cannot rebase.").
+// TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly: a plain `git am` sharing rebase-apply/,
+// told apart by the "applying" marker, is report-only.
 func TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{
@@ -102,8 +98,8 @@ func TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly(t *testing.T) {
 	if op.CanContinue || op.CanAbort || op.CanSkip {
 		t.Fatalf("op = %+v, want every Can* flag false for a git am in progress", op)
 	}
-	// head-name/onto still read from rebase-apply/ (not only rebase-merge/) so the report-only
-	// case is not also missing its own HeadName/OtherSha.
+	// head-name and onto are still read from rebase-apply/, so report-only keeps HeadName and
+	// OtherSha.
 	if op.HeadName == nil || *op.HeadName != "refs/heads/side" {
 		t.Fatalf("headName = %v, want refs/heads/side even in the report-only case", op.HeadName)
 	}
@@ -112,9 +108,6 @@ func TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_RebaseApplyDirWithoutAmMarker_StillRebase confirms F3's fix is additive:
-// an apply-backend rebase (no "applying" marker) is unaffected, still an ordinary offer-everything
-// rebase, matching G26 D12.
 func TestClassifyInProgress_RebaseApplyDirWithoutAmMarker_StillRebase(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{RebaseApplyDir: true}, nil)
@@ -123,10 +116,6 @@ func TestClassifyInProgress_RebaseApplyDirWithoutAmMarker_StillRebase(t *testing
 	}
 }
 
-// TestClassifyInProgress_SequencerTodoKind_Revert is the regression proof: a
-// paused multi-commit revert whose current commit was finished with a plain `git commit` (instead
-// of `--continue`) clears REVERT_HEAD but leaves sequencer/ (and its todo) behind — git's own
-// state machine is still mid-run, so this must not fall through to unmergedOnly or nil.
 func TestClassifyInProgress_SequencerTodoKind_Revert(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{
@@ -150,9 +139,6 @@ func TestClassifyInProgress_SequencerTodoKind_CherryPick(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_SequencerDirAloneUnrecognisedTodo_FallsThrough confirms F2's fix is
-// additive: sequencerDir alone, with no re-derivable kind (an empty/unreadable todo) and no
-// unmerged paths, still falls all the way through to nil — same as before the fix.
 func TestClassifyInProgress_SequencerDirAloneUnrecognisedTodo_FallsThrough(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{SequencerDir: true}, nil)
@@ -172,8 +158,8 @@ func TestClassifyInProgress_Bisect(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_UnmergedOnlyWithNoStateFile proves the fallback case: unmerged paths with
-// none of the six state files present (a resolved-then-reset state, or `checkout -m`).
+// TestClassifyInProgress_UnmergedOnlyWithNoStateFile guards the fallback: unmerged paths with none
+// of the six state files.
 func TestClassifyInProgress_UnmergedOnlyWithNoStateFile(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{}, []string{"a.txt", "b.txt"})
@@ -188,9 +174,6 @@ func TestClassifyInProgress_UnmergedOnlyWithNoStateFile(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_CanContinueIndependentOfUnmergedCount proves canContinue/canSkip are
-// kind-level facts, never derived from conflictedPaths/unmergedCount — the banner's own enablement
-// rule (canContinue && unmergedCount === 0) depends on the two staying independent.
 func TestClassifyInProgress_CanContinueIndependentOfUnmergedCount(t *testing.T) {
 	t.Parallel()
 	withConflicts := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{MergeHead: strp("m")}, []string{"x.txt"})

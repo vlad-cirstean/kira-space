@@ -10,10 +10,8 @@ import { useAdeTakeOverStore } from '../state/adeTakeOver';
 import AdeSessionsRow from './AdeSessionsRow.vue';
 import type { SessionView } from './sessionView';
 
-// Sessions in scope as a keyboard list (arrows, Home / End, Enter), Running then Finished or
-// stopped. The filter field shows from `FILTER_FROM` rows; filtering is own, since a row's actions
-// and log sit beside its option and the built-in item filter could not hide them. `inline` fills
-// the archived Sessions tab instead of a popover.
+// Keyboard list of sessions in scope, Running then Finished or stopped. `inline` fills the archived
+// tab.
 const FILTER_FROM = 6;
 
 const props = defineProps<{

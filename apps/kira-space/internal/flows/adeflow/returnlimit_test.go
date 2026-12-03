@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P288 return limit. Contract ade-return-limit: tests/ui/ade-v2-return-limit.spec.ts reads these.
+// return limit. Contract ade-return-limit: tests/ui/ade-v2-return-limit.spec.ts reads these.
 
 const rlScenario = "ade-return-limit"
 

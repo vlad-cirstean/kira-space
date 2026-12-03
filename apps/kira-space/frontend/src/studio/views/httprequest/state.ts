@@ -28,10 +28,8 @@ import { useHttpHistoryStore } from './history';
 
 export type { ResolvedRequest } from '@kira/api-core';
 
-// The state's own five-mode fields, translated onto the wire union. Only the fields the active
-// mode's own serializer reads are populated — the rest stay at their zero value, since `Body.Mode`
-// is what Go's buildBody() switches on (every other member is ignored). Only
-// enabled, named rows cross the wire (mirrors the header filter just below in send()).
+// Five-mode fields onto the wire union; only the active mode's fields and enabled, named rows
+// cross.
 function buildBodyWire(state: HttpRequestTabState): HttpBodyWire {
   const empty: HttpBodyWire = {
     mode: 'none',
@@ -76,26 +74,18 @@ function buildBodyWire(state: HttpRequestTabState): HttpBodyWire {
   }
 }
 
-/** Resolves every non-secret {{name}} reference across the URL, enabled headers,
- *  and the active body mode's own substitutable fields — a secret name is left verbatim and
- *  classified 'deferred' (Go finishes it, strictly after op.SetCommand). Pure over its
- *  arguments, called both by send() (to build the wire args) and by HttpRequestView.vue's own
- *  live "unresolved reference" chip (over the same tab state, before a send ever happens).
- *
- *  `dynamic`, when supplied, is send()'s own {{$name}} generator callback — forwarded to
- *  every `resolve()` call this function makes, unchanged. HttpRequestView.vue's live preview never
- *  supplies it (the chip must never generate a value, so it always calls this with three
- *  arguments, never four). */
+/**
+ * Resolves non-secret {{name}} references; secrets stay 'deferred'. `dynamic` generates values for
+ * send() only; the live chip never supplies it.
+ */
 export function resolveTabState(
   state: HttpRequestTabState,
   values: Readonly<Record<string, string>>,
   secretNames: readonly string[],
   dynamic?: (name: string) => string | null,
 ): ResolvedRequest {
-  // The URL is the one field with query-string delimiter syntax to
-  // break — a genuinely-terminal unresolved reference (a typo, an uncatalogued {{$generator}})
-  // must not inject a raw space/&/#/= into it. A 'deferred' secret is unaffected either way:
-  // sanitizeUrlSpan is never applied to it, so Go's own apivars.Resolve still finds it untouched.
+  // URL has query-string delimiters: a terminal unresolved reference must inject no raw space, &, #
+  // or =; 'deferred' secrets stay untouched.
   const { sub, subUrl, refs } = createSubstituter(values, secretNames, dynamic);
 
   const url = subUrl(state.url);
@@ -105,8 +95,7 @@ export function resolveTabState(
   return { url, headers, body, refs };
 }
 
-// D6: the response is runtime-only, never persisted (mirrors consoleTabStateSchema's own results
-// comment) — a restored tab's response pane starts empty, exactly like a fresh one.
+// Runtime-only, never persisted: a restored tab starts with an empty response pane.
 interface HttpRequestViewRuntime extends RequestViewRuntime {
   error: { code: string; message: string } | null;
   response: HttpResponseWire | null;
@@ -121,9 +110,7 @@ function defaultRuntime(): HttpRequestViewRuntime {
   };
 }
 
-// P90 §2.8: drops every null (inherit) leaf, so Go's Options only ever sees what this request
-// actually overrides — the assertion that makes an all-inherit request send `{}`, not a
-// seven-key payload of nulls.
+// Drops null (inherit) leaves so Go sees only overrides; all-inherit sends `{}`.
 function buildSettingsWire(s: HttpRequestSettingsState): HttpRequestSettingsWire {
   const out: HttpRequestSettingsWire = {};
   for (const [k, v] of Object.entries(s)) {
@@ -133,17 +120,15 @@ function buildSettingsWire(s: HttpRequestSettingsState): HttpRequestSettingsWire
 }
 
 export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
-  // Close cancels an in-flight send: it otherwise kept running in Go and recording history for a
-  // tab already gone.
+  // Close cancels an in-flight send, which otherwise records history for a gone tab.
   const { runtime, ensureRuntime } = createRuntimeStore<HttpRequestViewRuntime>(defaultRuntime, {
     onClose: (_tabId, rt) => stopOp(rt),
   });
 
-  /** One Send op, run through HttpService.Send → the existing op scheduler — mirrors
-   *  console/state.ts's own run() (manual status/opId preamble, no beginOp/applyLoadFailure —
-   *  an HTTP failure never touches tabsState.hydrated, since there is no connection to reconnect).
-   *  Stage 1 (this function) resolves every non-secret reference before the wire args are
-   *  built; collectionId/environmentId travel alongside so Go's stage 2 can finish the rest. */
+  /**
+   * One Send op via HttpService.Send, mirroring console run(); no applyLoadFailure, since an HTTP
+   * failure never touches `hydrated`. Stage 1 resolves non-secret references.
+   */
   async function send(tabId: string): Promise<void> {
     const tab = findHttpRequestTab(tabId);
     if (!tab) return;
@@ -153,21 +138,20 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
     const opId = beginRequest(rt);
 
     try {
-      // P112: variablesForSend awaits the tree/environments/variable-row queries (cache-first;
-      // refetches only when a broadcast invalidated them) instead of reading a sync-in-store cache.
+      // variablesForSend awaits cache-first queries; refetches only after a broadcast invalidation.
       const { collectionId, environmentId, values, secretNames } = await variablesForSend(
         tabId,
         tab.state.itemId,
       );
-      // P6 D7: no {{$...}} reference means no await and no dynamic-generators chunk fetch.
+      // No {{$...}} reference means no await and no generators chunk fetch.
       const resolved = await resolveWithDynamic((dynamic) =>
         resolveTabState(tab.state, values, secretNames, dynamic),
       );
-      // Tab closed or Stop pressed during pre-flight: Go never saw this op, so never send it.
+      // Tab closed or Stop pressed in pre-flight: Go never saw this op, so never send it.
       if (!findHttpRequestTab(tabId) || rt.opId !== opId) return;
       rt.preflight = false;
 
-      // OQ-API-2: a name no variable defines blocks the send. Same text Go's HttpService.Send gives.
+      // A name no variable defines blocks the send, with Go's HttpService.Send text.
       const unresolved = unresolvedOf(resolved.refs);
       if (unresolved.length > 0) {
         rt.opId = null;
@@ -191,33 +175,28 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
         body: resolved.body,
         collectionId,
         environmentId,
-        // P8 D2: the tab already knows it (http.ts:208) — '' for a scratch tab, exactly like
-        // collectionId's own "possibly empty" shape above.
+        // The tab already knows it: '' for a scratch tab.
         itemId: tab.state.itemId ?? '',
         incognito: useTabIncognitoStore().isIncognito(tabId),
         options: buildSettingsWire(tab.state.settings),
       });
-      // `rt` is a captured reference to the (possibly already cleaned-up) runtime object
-      // — closing the tab mid-send never touched `rt.opId` itself (cleanup only stops the op and
-      // deletes `runtime[tabId]`), so the opId check alone still passed for a tab that no longer
-      // exists, and noteSendRecorded below ran for it, recreating a history
-      // runtime and seq entry (api/state/history.ts) nothing ever cleans up again.
+      // `rt` is captured; cleanup deletes `runtime[tabId]`, so an opId check alone passed for a
+      // gone tab and recreated uncleaned history state.
       if (!findHttpRequestTab(tabId)) return;
       if (rt.opId !== opId) return; // superseded by a newer send
       rt.status = 'idle';
       rt.opId = null;
       rt.response = response;
-      // P8 D11: refetches the History pane's list when it's the one showing, otherwise just marks
-      // it stale — a user who never opens the pane pays no IPC per send.
+      // Refetch the History list when showing, else mark it stale: no IPC for users who never open
+      // the pane.
       useHttpHistoryStore().noteSendRecorded(tabId);
     } catch (err) {
-      if (!findHttpRequestTab(tabId)) return; // P108 F8: same guard, the failure path's own half
+      if (!findHttpRequestTab(tabId)) return; // same guard, failure path
       if (rt.opId !== opId) return;
       const failure = settleRequestFailure(rt, err);
       if (!failure) return;
-      // D8: httpclient's own error codes never land in viewOp.ts's DISCONNECTED_CODES, so this is
-      // never actually 'disconnected' — but even if it were, applyLoadFailure/unmarkHydrated are
-      // deliberately not called here: a Reconnect gate has nothing to gate on a connectionless tab.
+      // Httpclient error codes never hit DISCONNECTED_CODES; a connectionless tab has no Reconnect
+      // gate, so skip applyLoadFailure/unmarkHydrated.
       rt.response = null;
       rt.error = { code: failure.code, message: failure.message };
     }
@@ -241,16 +220,12 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
   };
 });
 
-// The *Copy as curl* dialog's own frozen resolution — computed once on open, the same shape send()
-// already demonstrates (the short-circuit: only a request that references a dynamic value pays for
-// loadDynamicGenerator()'s chunk). `http/state/curl.ts` cannot import views/**, so this lives here
-// rather than there, and is called once rather than on every render — re-running it on a later
-// render would re-roll every {{$…}} the dialog is already showing.
+// Frozen resolution for the *Copy as curl* dialog, computed once on open: re-running would re-roll
+// every {{$…}}.
 export interface ExportResolution {
   method: HttpMethod;
   resolved: ResolvedRequest;
-  /** Every distinct secret name stage 1 deferred, in first-encountered order — what the dialog's
-   *  reveal loop walks (D10). */
+  /** Every secret name stage 1 deferred, in first-seen order, for the dialog's reveal loop. */
   deferredNames: string[];
 }
 

@@ -2,7 +2,7 @@
 import type { LlmPromptView } from '@shared/domain/llmPrompts';
 import { type MessageKey, t } from '@theme/i18n';
 
-// Tool and argument entries are named by their identifier; the rest by a catalog title.
+// Tool and argument entries are named by identifier; the rest by a catalog title.
 defineProps<{ view: Pick<LlmPromptView, 'kind' | 'name' | 'titleKey'> }>();
 </script>
 

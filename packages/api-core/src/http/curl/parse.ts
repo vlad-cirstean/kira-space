@@ -12,8 +12,7 @@ import { type CurlFlagId, expandShortCluster, type FlagSpec, lookupFlag } from '
 import { type CurlWarning, tokenize } from './tokenize';
 
 export interface ParsedCurl {
-  /** Only the fields a curl command can express — everything else keeps its default (the caller
-   *  patches a freshly opened tab, D12). */
+  /** Only the fields a curl command can express; the caller patches a freshly opened tab. */
   state: Pick<
     HttpRequestTabState,
     | 'method'
@@ -40,12 +39,10 @@ function basename(path: string): string {
   return parts[parts.length - 1] || path;
 }
 
-/** UTF-8-correct, never-throwing base64 encode. `btoa` alone only handles Latin-1 code points: it
- *  throws `InvalidCharacterError` outside that range (breaking `parseCurl`'s "never throws"
- *  contract) and, for the codepoints it does accept, encodes them as Latin-1 bytes rather than the
- *  UTF-8 bytes curl itself sends — wrong credentials, silently. Encoding to UTF-8 bytes first
- *  and feeding `btoa` each byte as its own Latin-1 code unit sidesteps both: every byte is < 256,
- *  so `btoa` never throws. */
+/**
+ * UTF-8 base64 that never throws: `btoa` alone throws outside Latin-1 and encodes codepoints as
+ * Latin-1, not the UTF-8 bytes curl sends.
+ */
 function utf8Base64(s: string): string {
   const bytes = new TextEncoder().encode(s);
   let binary = '';
@@ -53,20 +50,20 @@ function utf8Base64(s: string): string {
   return btoa(binary);
 }
 
-/** D7's "parses as k=v" test: a non-empty name before the first '='. Splitting happens on the raw
- *  (possibly percent-encoded) text — an encoded '=' would already read back as '%3D', never a
- *  literal '=', so the real separator is never ambiguous with an encoded one. */
+/**
+ * Splits the raw, possibly percent-encoded text, so an encoded '=' never collides with the
+ * separator.
+ */
 function parseAsKeyValue(piece: string): { name: string; value: string } | null {
   const eq = piece.indexOf('=');
   if (eq <= 0) return null;
   return { name: piece.slice(0, eq), value: piece.slice(eq + 1) };
 }
 
-/** The inverse of generate.ts's own `goQueryEscape` — decodes a piece's name/value back to plain
- *  text before it lands in a `urlEncoded` row (the round trip requires this: `toCurl` emits the
- *  already-encoded string as `--data-raw`, so reconstructing the row has to undo that or a
- *  re-send would double-encode it). A malformed %-sequence falls back to the literal text rather
- *  than throwing — this is untrusted pasted input. */
+/**
+ * Inverse of generate.ts's `goQueryEscape`, so a re-send does not double-encode; a malformed
+ * %-sequence stays literal (untrusted input).
+ */
 function decodeQueryComponent(s: string): string {
   try {
     return decodeURIComponent(s.replace(/\+/g, ' '));
@@ -75,23 +72,15 @@ function decodeQueryComponent(s: string): string {
   }
 }
 
-/** A `-d`/`--data-raw`/`--data-binary` piece is wire-ready text —
- *  this app's own `toCurl` joins a multi-row urlencoded body into exactly one `--data-raw` with
- *  its rows `&`-joined (generate.ts), and the browser "Copy as cURL" shape every form POST
- *  produces is the same single-flag, `&`-joined piece — so an unescaped `&` there does
- *  separate fields; splitting on it here is `toCurl`'s join, undone. `--data-urlencode`'s value is
- *  different: it is literal text curl itself percent-encodes before sending, so an `&` inside
- *  it is an ordinary character, never a field separator, and must not be split. */
+/**
+ * `-d`/`--data-raw` pieces are wire-ready, so an unescaped `&` separates fields; `--data-urlencode`
+ * values are literal and never split.
+ */
 function toUrlEncodedRows(pieces: readonly RawDataPiece[]): HttpUrlEncodedFieldState[] {
   const rows: HttpUrlEncodedFieldState[] = [];
   for (const piece of pieces) {
-    // A `--data-urlencode` piece's value is literal text *curl
-    // itself* percent-encodes before putting it on the wire (the comment above the `&`-split
-    // already says so) — decodeQueryComponent below used to run on it anyway, so a piece curl
-    // would send byte-for-byte (`q=a+b` -> `q=a%2Bb` on the wire) got decoded into `"a b"` and
-    // re-sent as a *different* value (`q=a%20b`). `--data`/`--data-raw`/`--data-binary` pieces are
-    // the opposite case (already percent-encoded text this app's own toCurl produced) and still
-    // need decoding to avoid double-encoding on re-send (the round trip, described above).
+    // Other data pieces arrive percent-encoded by `toCurl` and still decode, or a re-send
+    // double-encodes.
     const isDataUrlencode = piece.id === 'data-urlencode';
     const subPieces = isDataUrlencode ? [piece.text] : piece.text.split('&');
     for (const sub of subPieces) {
@@ -107,8 +96,6 @@ function toUrlEncodedRows(pieces: readonly RawDataPiece[]): HttpUrlEncodedFieldS
   return rows;
 }
 
-/** F11: which of this app's CODE_LANGUAGES a Content-Type's subtype maps onto, or null when the
- *  type belongs in `raw` instead (D7 step 1). */
 function codeLanguageForContentType(contentType: string): HttpCodeLanguage | null {
   const type = contentType.split(';')[0].trim().toLowerCase();
   if (type === 'application/json' || type.endsWith('+json')) return 'json';
@@ -118,9 +105,10 @@ function codeLanguageForContentType(contentType: string): HttpCodeLanguage | nul
   return null;
 }
 
-/** What curl puts on the query for `-G --data-urlencode content`, `=content` or `name=content`: the
- *  content percent-encoded, the name left as typed. Bytes measured from curl 8.5.0
- *  (test/testdata/curl-g-wire.json): space is `+`, hex is lowercase, and only `A-Za-z0-9-._~` pass. */
+/**
+ * What curl puts on the query for `-G --data-urlencode`, measured from curl 8.5.0: space is `+`,
+ * hex lowercase, only `A-Za-z0-9-._~` pass.
+ */
 function encodeDataUrlencodePiece(text: string): string {
   const eq = text.indexOf('=');
   const content = eq === -1 ? text : text.slice(eq + 1);
@@ -134,7 +122,6 @@ function encodeDataUrlencodePiece(text: string): string {
   return eq > 0 ? `${text.slice(0, eq)}=${encoded}` : encoded;
 }
 
-/** D8: the three file-referencing --data-urlencode spellings — `@path`, `=@path`, `name@path`. */
 function dataUrlencodeIsFile(value: string): boolean {
   if (value.startsWith('@') || value.startsWith('=@')) return true;
   const eq = value.indexOf('=');
@@ -142,10 +129,10 @@ function dataUrlencodeIsFile(value: string): boolean {
   return at !== -1 && (eq === -1 || at < eq);
 }
 
-/** The argv-loop's shared mutable state, named once so `handle` and its two flag
- *  helpers can be lifted out of `parseCurl` as module-level functions over it —
- *  the point is that each helper's own cognitive-complexity score, and its nesting penalty inside
- *  `parseCurl`, both leave the parent rather than moving sideways. */
+/**
+ * The argv loop's shared state, so `handle` and its helpers lift out of `parseCurl` as module
+ * functions.
+ */
 interface CurlAccumulator {
   warnings: CurlWarning[];
   requestFlagValue: string | undefined;
@@ -157,9 +144,6 @@ interface CurlAccumulator {
   nonFlagArgs: string[];
   rawDataPieces: RawDataPiece[];
   formFields: HttpFormDataFieldState[];
-  // D5's "any -d-family or -F flag -> POST" precedence has to see that -F was *used*, even for a
-  // `-F 'k=<f'` piece D8 drops entirely (form-file-content) — formFields.length alone would miss
-  // it once the row is gone.
   sawFormFlag: boolean;
 }
 
@@ -182,7 +166,7 @@ function handleHeaderFlag(acc: CurlAccumulator, raw: string): void {
     }
     return;
   }
-  // F12: curl's documented `Name;` form sends an empty-valued header.
+  // Curl's `Name;` form sends an empty-valued header.
   if (raw.endsWith(';')) {
     pushHeader(acc, raw.slice(0, -1).trim(), '');
     return;
@@ -212,8 +196,7 @@ function handleFormFlag(acc: CurlAccumulator, id: 'form' | 'form-string', raw: s
   const name = raw.slice(0, eq);
   const rest = raw.slice(eq + 1);
 
-  // F10/D16: --form-string never gives '@'/'<'/';type='/';filename=' any special meaning — the
-  // whole remainder is the literal text value, exactly what D15 generates it from.
+  // --form-string gives '@', '<', ';type=' no special meaning: the remainder is the literal value.
   if (id === 'form-string') {
     acc.formFields.push({
       name,
@@ -243,12 +226,8 @@ function handleFormFlag(acc: CurlAccumulator, id: 'form' | 'form-string', raw: s
   }
 
   if (content.startsWith('@')) {
-    // P21 round 2 architecture/security finding 1: the sibling of round 1's Postman fix
-    // (internal/postman/body.go's own WarnUnresolvedFile) — a pasted curl command is
-    // attacker-controlled input exactly like an imported collection, so `path` is left
-    // unresolved/empty rather than carried straight into a live, sendable field. Send's own
-    // "no file chosen for form-data field" refusal then does the rest until the user re-picks
-    // the file themselves through FilesService.ChooseOpen. The name is kept only for display.
+    // Send's "no file chosen" refusal then covers it until the user re-picks the file; the name is
+    // for display.
     const path = content.slice(1);
     acc.warnings.push({
       kind: 'unresolved-file',
@@ -351,10 +330,7 @@ function handle(
       return;
     case 'user':
       if (v.includes('{{')) {
-        // Base64-encoding a value that still carries a {{variable}} reference would encode
-        // the literal braces and destroy the reference — curl never sees {{...}}, so this is
-        // this app's own template syntax pasted into -u's value, meaningful only unencoded. Keep
-        // the header unencoded and warn instead of silently destroying the reference.
+        // Keep the header unencoded and warn instead of destroying the reference.
         pushHeader(acc, 'Authorization', `Basic ${v}`);
         acc.warnings.push({
           kind: 'credential-in-command',
@@ -388,11 +364,8 @@ function handle(
       });
       return;
     case 'json':
-      // curl's --json is --data-binary plus these two headers — including --data-binary's
-      // own `@file` file-reference handling (unlike --data-raw, which never treats a leading `@`
-      // as a file). Pushing it under 'data-binary' routes an `@path` value through the same
-      // unresolved-file/file-mode handling `--data-binary` already gets, instead of importing the
-      // literal text `@body.json` as the body with no warning.
+      // curl's --json is --data-binary plus these headers; --data-raw never treats a leading `@` as
+      // a file.
       pushHeader(acc, 'Content-Type', 'application/json');
       pushHeader(acc, 'Accept', 'application/json');
       acc.rawDataPieces.push({ id: 'data-binary', text: v });
@@ -411,8 +384,7 @@ function handle(
   }
 }
 
-/** A `--flag=value` token split into its bare flag and inline value — `--flag value` (two argv
- *  slots) has no inline value, `undefined` here. */
+/** A `--flag=value` token split into flag and inline value; `--flag value` has none. */
 function splitInlineValue(token: string): { token: string; inlineValue: string | undefined } {
   if (!token.startsWith('--')) return { token, inlineValue: undefined };
   const eq = token.indexOf('=');
@@ -420,9 +392,10 @@ function splitInlineValue(token: string): { token: string; inlineValue: string |
   return { token: token.slice(0, eq), inlineValue: token.slice(eq + 1) };
 }
 
-/** A short-cluster expansion (`-sL` → `-s -L`) or, failing that, D6's unknown-flag warning. Either
- *  way the token consumes exactly one argv slot — never a value, since neither path knows the
- *  flag's arity. Returns the next index. */
+/**
+ * Expands a short cluster (`-sL`) or warns on an unknown flag; always consumes one slot since the
+ * arity is unknown.
+ */
 function handleUnrecognizedToken(
   acc: CurlAccumulator,
   token: string,
@@ -437,8 +410,7 @@ function handleUnrecognizedToken(
     }
     return i + 1;
   }
-  // D6: an unknown flag is assumed to take no value — the alternative (assume it takes one)
-  // eats the URL, F6's exact failure mode.
+  // An unknown flag is assumed valueless: assuming a value would eat the URL.
   acc.warnings.push({
     kind: 'unknown-flag',
     detail: { key: 'workbench.apiImport.unknownFlag.body', params: { raw } },
@@ -446,9 +418,10 @@ function handleUnrecognizedToken(
   return i + 1;
 }
 
-/** One argv slot that is a flag (the non-flag case is handled by the caller). Returns the next
- *  index — 1 or 2 slots consumed, depending on the flag's arity and whether its value was
- *  inline (`--flag=value`) or in the next slot (`--flag value`). */
+/**
+ * One flag slot (caller handles non-flags); returns the next index, 1 or 2 slots by arity and
+ * inline value.
+ */
 function consumeFlagToken(acc: CurlAccumulator, argv: readonly string[], i: number): number {
   const raw = argv[i];
   const { token, inlineValue } = splitInlineValue(raw);
@@ -466,7 +439,6 @@ function consumeFlagToken(acc: CurlAccumulator, argv: readonly string[], i: numb
   return i + 2;
 }
 
-/** The argv loop, over the accumulator `handle` and its helpers mutate. */
 function parseArgv(acc: CurlAccumulator, argv: readonly string[]): void {
   let i = 0;
   while (i < argv.length) {
@@ -480,11 +452,10 @@ function parseArgv(acc: CurlAccumulator, argv: readonly string[]): void {
   }
 }
 
-/** The tail of the old `parseCurl` (P94 pass 3, §4.3): method + URL + body-mode resolution, once
- *  the argv loop has filled the accumulator. Split out of `parseCurl` itself so the loop and this
- *  decision phase each carry only their own cognitive-complexity score. */
-/** D5's method precedence, `-X` > `-I`/`--head` > `-T`/`--upload-file` > `-G`/`--get` > any
- *  data/form flag > the GET default. */
+/**
+ * Method precedence: `-X` > `-I`/`--head` > `-T`/`--upload-file` > `-G`/`--get` > data/form flag >
+ * GET.
+ */
 function resolveMethod(acc: CurlAccumulator): string {
   if (acc.requestFlagValue !== undefined) {
     const upper = acc.requestFlagValue.toUpperCase();
@@ -505,9 +476,10 @@ function resolveMethod(acc: CurlAccumulator): string {
   return 'GET';
 }
 
-/** D5's URL pick (`--url`, else the first non-flag arg), the "extra URL-shaped argument" warning,
- *  and F13's `-G` query-string merge — the merge has to run here because it also empties
- *  `acc.rawDataPieces`, which the body-mode resolution below reads next. */
+/**
+ * URL pick, extra-URL warning and `-G` query merge; the merge empties `acc.rawDataPieces`, so it
+ * runs here first.
+ */
 function resolveUrl(acc: CurlAccumulator): string {
   let url = acc.urlFlagValue ?? acc.nonFlagArgs[0] ?? '';
   const extraCount =
@@ -524,10 +496,7 @@ function resolveUrl(acc: CurlAccumulator): string {
     acc.warnings.push({ kind: 'no-url', detail: { key: 'workbench.apiImport.noUrl.body' } });
   }
 
-  // F13: -G appends the -d-family data verbatim to the query string rather than sending it as a
-  // body — measured: curl never re-encodes it, so neither does this. A `--data-urlencode` piece is
-  // the exception: curl encodes its content before appending it (OQ-API-3). A piece that would read a
-  // local file is dropped with a warning, as everywhere else.
+  // A piece that would read a local file is dropped with a warning.
   if (acc.getFlag && acc.rawDataPieces.length > 0) {
     const queryText = filterLiteralPieces(acc)
       .map((p) => (p.id === 'data-urlencode' ? encodeDataUrlencodePiece(p.text) : p.text))
@@ -558,8 +527,7 @@ function noBody(): BodyResolution {
   };
 }
 
-/** Drops the three "would inline a local file's contents" piece shapes (D8), warning for each —
- *  the pieces that remain are what `decideBodyFromPieces` below actually renders as a body. */
+/** Drops the three file-inlining piece shapes with a warning each. */
 function filterLiteralPieces(acc: CurlAccumulator): RawDataPiece[] {
   const literalPieces: RawDataPiece[] = [];
   for (const piece of acc.rawDataPieces) {
@@ -598,8 +566,6 @@ function filterLiteralPieces(acc: CurlAccumulator): RawDataPiece[] {
   return literalPieces;
 }
 
-/** D7's content-type/all-key-value decision tree, once file-referencing pieces are already
- *  filtered out. */
 function decideBodyFromPieces(acc: CurlAccumulator, literalPieces: RawDataPiece[]): BodyResolution {
   if (literalPieces.length === 0) return noBody();
 
@@ -625,8 +591,8 @@ function decideBodyFromPieces(acc: CurlAccumulator, literalPieces: RawDataPiece[
   if (allKeyValue) {
     return { ...noBody(), bodyMode: 'urlencoded', urlEncodedRows: toUrlEncodedRows(literalPieces) };
   }
-  // F11: no Content-Type header means curl would have sent this as urlencoded regardless — raw's
-  // own default is text/plain (§1.6), so an explicit header is added and named.
+  // No Content-Type means curl sent urlencoded, while raw defaults to text/plain: add the header
+  // and name it.
   pushHeader(acc, 'Content-Type', 'application/x-www-form-urlencoded');
   acc.warnings.push({
     kind: 'implied-content-type',
@@ -638,13 +604,12 @@ function decideBodyFromPieces(acc: CurlAccumulator, literalPieces: RawDataPiece[
   return { ...noBody(), bodyMode: 'raw', bodyRaw: joined() };
 }
 
-/** The body-mode dispatch: formdata wins outright, then a lone `--data-binary @path` is
- *  `file` mode, then any other data piece goes through `decideBodyFromPieces`, then a bare
- *  `-T`/`--upload-file` is `file` mode too. Must run after `resolveUrl`, whose `-G` merge can
- *  empty `acc.rawDataPieces` first. */
+/**
+ * Body-mode dispatch: formdata, lone `--data-binary @path` as `file`, other data, then bare `-T`;
+ * runs after `resolveUrl`.
+ */
 function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
-  // D8: `--data-binary @path` as the *only* data piece is "one local file as the whole body" —
-  // exactly what `file` mode is.
+  // `--data-binary @path` as the only data piece is a whole-body file, i.e. `file` mode.
   const onlyBinaryFile =
     acc.rawDataPieces.length === 1 &&
     acc.formFields.length === 0 &&
@@ -652,15 +617,9 @@ function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
     acc.rawDataPieces[0].text.startsWith('@');
 
   if (acc.formFields.length > 0) {
-    // D7 item 3: formdata wins regardless of any stated Content-Type header — curl mints its own
-    // boundary, so a stated one cannot be honoured (dropped silently, the same way it would be
-    // overridden on the real wire).
     return { ...noBody(), bodyMode: 'formdata' };
   }
   if (onlyBinaryFile) {
-    // P21 round 2 architecture/security finding 1: same fix as the -F @path branch above — the
-    // path is attacker-controlled text from the pasted command, not something this app resolved,
-    // so it is never carried into a live, sendable field.
     const path = acc.rawDataPieces[0].text.slice(1);
     acc.warnings.push({
       kind: 'unresolved-file',
@@ -679,8 +638,7 @@ function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
     return decideBodyFromPieces(acc, filterLiteralPieces(acc));
   }
   if (acc.uploadFilePath !== undefined) {
-    // P21 round 2 architecture/security finding 1: same fix as above — -T/--upload-file's path
-    // comes from the pasted command text, not a file this app resolved itself.
+    // -T/--upload-file's path comes from pasted text, not a file this app resolved.
     acc.warnings.push({
       kind: 'unresolved-file',
       detail: {
@@ -697,9 +655,7 @@ function resolveBodyMode(acc: CurlAccumulator): BodyResolution {
   return noBody();
 }
 
-/** The tail of the old `parseCurl` (P94 pass 3, §4.3): method + URL + body-mode resolution, once
- *  the argv loop has filled the accumulator. Split into `resolveMethod`/`resolveUrl`/
- *  `resolveBodyMode` so each decision phase carries only its own cognitive-complexity score. */
+/** Splits method, URL and body-mode resolution so each carries only its own complexity score. */
 function resolveMethodAndBody(acc: CurlAccumulator): ParsedCurl {
   const method = resolveMethod(acc);
   const url = resolveUrl(acc);
@@ -722,10 +678,6 @@ function resolveMethodAndBody(acc: CurlAccumulator): ParsedCurl {
   };
 }
 
-/**
- * D4-D9: turns pasted curl text into a state patch plus a warning list — never throws; an
- * unparseable command comes back as `{error}` (D3's tokenizer error, verbatim).
- */
 export function parseCurl(text: string): ParsedCurl | { error: string } {
   const tokenized = tokenize(text);
   if (!tokenized.ok) return { error: tokenized.error };

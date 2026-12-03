@@ -8,16 +8,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/keepawake"
 )
 
-// KeepAwakeService composes two keep-awake reasons on one internal/keepawake.Controller: the title
-// bar's manual toggle (Status/SetManual delegate entirely to internal/keepawake.Toggle, the shared
-// manual-reason half both apps' own bound service wraps) and the
-// agent.keepAwakeWithAgents setting applied against the live Claude Code session count. The
-// agent half is the package-level KeepAwakeRecompute, since Wails binds every exported method.
+// KeepAwakeService composes the title-bar toggle and agent setting; the agent half is package-level
+// KeepAwakeRecompute, unbound.
 type KeepAwakeService struct {
 	Emit   appcore.Emitter
 	Toggle *keepawake.Toggle
-	// AgentCount reports the live Claude Code sessions: terminal agent tabs plus running headless
-	// ade sessions. Settings reads the stored setting fresh on every recompute.
+	// AgentCount reports live agent tabs plus running headless ade sessions; Settings reads the
+	// stored setting fresh.
 	AgentCount func() int
 	Settings   func() (model.Settings, error)
 
@@ -25,8 +22,7 @@ type KeepAwakeService struct {
 	agentOn bool
 }
 
-// KeepAwakeStatus is the wire projection every method below returns, and ChannelKeepAwake's
-// payload — Kira Studio's own KeepAwakeStatus (internal/bridge/keepawake.go), byte-identical shape.
+// KeepAwakeStatus is every method's wire projection and ChannelKeepAwake's payload.
 type KeepAwakeStatus struct {
 	Manual    bool   `json:"manual"`
 	Supported bool   `json:"supported"`
@@ -42,30 +38,27 @@ func (s *KeepAwakeService) Status() KeepAwakeStatus {
 	return toKeepAwakeStatus(s.Toggle.State())
 }
 
-// KeepAwakeSetManualArgs is SetManual's own argument shape.
+// KeepAwakeSetManualArgs is SetManual's request.
 type KeepAwakeSetManualArgs struct {
 	Enabled bool `json:"enabled"`
 }
 
-// SetManual flips the titlebar toggle and broadcasts the result to every window — Emit, not
-// EmitTo, since the assertion is app-wide by definition (Kira Studio's own §3.2).
+// SetManual flips the titlebar toggle and broadcasts to every window with Emit, since the assertion
+// is app-wide.
 func (s *KeepAwakeService) SetManual(args KeepAwakeSetManualArgs) KeepAwakeStatus {
 	st := toKeepAwakeStatus(s.Toggle.SetManual(args.Enabled))
 	s.Emit.Emit(ChannelKeepAwake, st)
 	return st
 }
 
-// KeepAwakeSystemDidWake is shell.AttachSystemWake's own trigger — release-then-reacquire while
-// held, a no-op while idle (Controller.Rearm's own guard). Kira Studio's own function of the same
-// name (internal/bridge/keepawake.go).
+// KeepAwakeSystemDidWake is shell.AttachSystemWake's trigger: release then reacquire while held,
+// no-op while idle.
 func KeepAwakeSystemDidWake(s *KeepAwakeService) {
 	s.Toggle.Ctl.Rearm()
 }
 
-// KeepAwakeRecompute applies agent.keepAwakeWithAgents against the live session count and
-// broadcasts the status when the agent reason flips. The setting is read fresh each call: it can
-// change independently of a session starting or ending. A read failure leaves the reason as is.
-// mu spans the reads and Ctl.Set, so interleaved callers cannot apply results out of order.
+// KeepAwakeRecompute applies agent.keepAwakeWithAgents to the live session count; mu keeps reads
+// and Ctl.Set in order.
 func KeepAwakeRecompute(s *KeepAwakeService) {
 	s.mu.Lock()
 	settings, err := s.Settings()

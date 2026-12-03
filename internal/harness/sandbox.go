@@ -1,6 +1,5 @@
 package harness
 
-// Sandboxed describes what a confined run needs from the agent.
 type Sandboxed interface {
 	// SandboxNeeds is what the agent itself needs inside a confined run. bin is the resolved CLI
 	// path, "" when it was not found.
@@ -24,6 +23,5 @@ type SandboxNeeds struct {
 	ProtectFiles []string
 	// ProtectDirs are config dirs never written (hooks run unsandboxed), relative to ConfigDirs[0].
 	ProtectDirs []string
-	// QuietEnv is the environment of a run with the network off.
-	QuietEnv []string
+	QuietEnv    []string
 }

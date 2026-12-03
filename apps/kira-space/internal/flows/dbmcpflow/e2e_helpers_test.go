@@ -22,9 +22,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Shared seams of the e2e scenario tests (plan P686 section 3).
-
-// safeBuf is a bytes.Buffer slog can write to while the test reads it.
+// safeBuf is a bytes.Buffer slog can write while the test reads.
 type safeBuf struct {
 	mu sync.Mutex
 	b  bytes.Buffer
@@ -42,10 +40,10 @@ func (s *safeBuf) String() string {
 	return s.b.String()
 }
 
-// logCapture is the buffer captureLog installed for the running test; noLeak reads it.
+// logCapture is captureLog's buffer for the running test; noLeak reads it.
 var logCapture *safeBuf
 
-// captureLog sends slog's default logger to a Debug JSON handler over a buffer until the test ends.
+// captureLog sends slog's default logger to a Debug JSON handler over a buffer.
 func captureLog(t *testing.T) *safeBuf {
 	t.Helper()
 	buf := &safeBuf{}
@@ -56,8 +54,8 @@ func captureLog(t *testing.T) *safeBuf {
 	return buf
 }
 
-// studioSession opens an MCP client on the per-session Studio server as session id. release ends the
-// session: it clears the session's kept variables and abandons its parked approvals.
+// studioSession opens an MCP client as session id; release clears its kept variables and parked
+// approvals.
 func (f *fixture) studioSession(t *testing.T, id string) (*mcp.ClientSession, func()) {
 	t.Helper()
 	return f.studioSessionAs(t, dbmcp.SessionIdentity{SessionID: id, Cwd: f.app.Work})
@@ -112,7 +110,6 @@ func (f *fixture) externalSession(t *testing.T) *mcp.ClientSession {
 	return sess
 }
 
-// keptID is the id of the live kept variable name in scope.
 func (f *fixture) keptID(t *testing.T, scope, name string) string {
 	t.Helper()
 	for _, m := range f.app.W.Kept.List(scope) {
@@ -124,10 +121,8 @@ func (f *fixture) keptID(t *testing.T, scope, name string) string {
 	return ""
 }
 
-// waitQueue waits for exactly n approval items, oldest first.
 func (f *fixture) waitQueue(t *testing.T, n int) []approvals.Item { return f.items(t, n) }
 
-// opsRecent is the last 500 audit rows, newest first.
 func (f *fixture) opsRecent(t *testing.T) []oplog.Record {
 	t.Helper()
 	recs, err := f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 500})
@@ -137,8 +132,7 @@ func (f *fixture) opsRecent(t *testing.T) []oplog.Record {
 	return recs
 }
 
-// leakForms are the shapes value takes on its way into a request, computed here and not by the code
-// under test.
+// leakForms are the shapes value takes into a request, computed here, not by the code under test.
 func leakForms(t testing.TB, value string) []string {
 	t.Helper()
 	if value == "" {
@@ -166,9 +160,6 @@ func leakForms(t testing.TB, value string) []string {
 	}
 }
 
-// leakHits names every place value shows up in any form: the given agent texts, the audit rows, captured
-// slog, emitted events, the approval queue, prompt entries, the tool list of both servers, kept
-// variables and every file under the space home.
 func (f *fixture) leakHits(t *testing.T, value string, agentTexts ...string) []string {
 	t.Helper()
 	forms := leakForms(t, value)
@@ -221,7 +212,7 @@ func (f *fixture) leakHits(t *testing.T, value string, agentTexts ...string) []s
 	return hits
 }
 
-// noLeak fails when value, in any form, shows up in an agent text or anywhere the app records state.
+// noLeak fails when value, in any form, shows up in agent text or recorded state.
 func (f *fixture) noLeak(t *testing.T, value string, agentTexts ...string) {
 	t.Helper()
 	for _, h := range f.leakHits(t, value, agentTexts...) {

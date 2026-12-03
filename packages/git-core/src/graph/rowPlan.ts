@@ -4,47 +4,23 @@ import { localTopoOrder } from './displayOrder.ts';
 import type { LayoutInput } from './types.ts';
 
 /**
- * The row plan: a pure projection from `CommitStore`'s arrival order (store rows, date order from
- * `git log --date-order`: a commit's parents always have a strictly larger row index than the
- * commit itself) onto a *display* order. P347: display order is date order; only sibling chains
- * forking from one commit that interleave are made contiguous (`displayOrder.ts`).
- *
- * **Group assignment is final on arrival.** `priority(row) = min(tipPriority(sha(row)), min over
- * children c of row: priority(c))`, computed in one forward pass over rows in arrival order
- * (`buildRowPlan` below). Every commit that can reach a row is already loaded when that row
- * arrives, so no later page can lower a row's priority — a plan rebuilt after page 5 agrees with
- * one rebuilt after page 1 about every row page 1 already held (`rowPlan.spec.ts`'s "final on
- * arrival" case). Group assignment feeds collapse labels and keys only; the display order is not
- * final on arrival (see `displayOrder.ts`).
- *
- * `buildRowPlan` reprocesses the whole `[0, store.rowCount)` range on every call rather than
- * keeping `claimed`/`pendingBySha` state across calls: its production call site
- * (`GraphViewState`'s rebuild) always passes the *whole* store on every plan-affecting change
- * anyway, since a page landing already forces a full relayout downstream.
- *
- * No Vue, no DOM — `App.vue`/`GraphOrderState` own the tip list and the expanded-group set;
- * this module only ever reads `CommitStore` and the `RowPlan`/`LayoutInput` shapes.
- *
- * `buildRowPlan` also performs contraction: each maximal run of consecutive display rows of one
- * group (`options.collapseEnabled`, not group 0, not in `options.expandedKeys`, more than
- * `MIN_COLLAPSIBLE` rows) renders as its tip, one placeholder entry contracting every row
- * between, and its oldest row. A group can form several runs; each contracts on its own.
- * `projectLayoutInput` (below) is the display-row projection `lanes.ts` runs against; it folds a
- * contracted placeholder's parent links.
+ * Groups feed collapse labels and keys only; a group can form several runs, each contracting alone.
  */
 
-/** One branch/stash/tag tip the plan groups commits under, in priority order — index 0 is the
- *  checked-out branch (or whatever the caller places first; this module has no branch/stash/tag
- *  vocabulary of its own, see `state/graphOrder.ts` for how `App.vue` assembles this list). */
+/**
+ * One branch, stash or tag tip the plan groups commits under, in priority order: index 0 is the
+ * checked-out branch; `state/graphOrder.ts` builds the list.
+ */
 export interface TipRef {
   readonly sha: string;
-  /** Stable group identity — a ref name or a stash key, never re-derived from `sha` (two tips
-   *  can share a sha, e.g. a branch and a tag on the same commit; the first tip in the array
-   *  wins that commit's own row, but each tip still needs its own key for the expanded-set and
-   *  the collapsed placeholder's label). */
+  /**
+   * Stable group identity, never derived from `sha`: a branch and a tag can share one, yet each
+   * needs its own key.
+   */
   readonly key: string;
-  /** The collapsed placeholder's own branch name, e.g. `"feature/x"` in "47 more commits on
-   *  feature/x". */
+  /**
+   * The collapsed placeholder's branch name, e.g. "feature/x" in "47 more commits on feature/x".
+   */
   readonly label: string;
 }
 
@@ -52,37 +28,43 @@ export type RowPlanEntryKind = 'commit' | 'collapsed';
 
 export interface RowPlanEntry {
   readonly kind: RowPlanEntryKind;
-  /** A `'commit'` entry's own store row; a `'collapsed'` placeholder's *first* contracted store
-   *  row (its group's tip is a separate, earlier `'commit'` entry — this is the first *hidden*
-   *  member). Never used to read commit data for a placeholder — every formatter asks the plan
-   *  first (`entryAt(...).kind`); it exists so `getItem` always has a real row to materialize. */
+  /**
+   * A `'commit'` entry's store row, or a placeholder's first hidden row; ask the plan
+   * (`entryAt(...).kind`) before reading commit data.
+   */
   readonly storeRow: number;
-  /** Index into the tip list this row's group was assigned, or `tips.length` for the synthetic
-   *  `other` group (a row no tip reaches). */
+  /**
+   * Index into the tip list, or `tips.length` for the synthetic `other` group (a row no tip
+   * reaches).
+   */
   readonly groupIndex: number;
-  /** Count of store rows contracted into a `'collapsed'` entry; `0` for a `'commit'` entry. */
+  /** Store rows contracted into a `'collapsed'` entry; `0` for a commit. */
   readonly hiddenCount: number;
 }
 
 export interface RowPlan {
   readonly length: number;
-  /** Stamped by the caller (`GraphOrderState`) at build time — what `CommitGrid.vue`'s own
-   *  `planRevision` watcher diffs against to know a rebuild landed. */
+  /**
+   * Stamped by `GraphOrderState` at build time; `CommitGrid.vue`'s `planRevision` watcher diffs it
+   * to detect a rebuild.
+   */
   readonly revision: number;
-  /** Store rows this plan covers — `CommitStore.rowCount` at the moment this plan was
-   *  built. A caller holding a store row from outside this build (a persisted scroll
-   *  position, a plan rebuild still in flight) checks it against this bound before trusting
-   *  `displayRowOf`/`containingDisplayRow`, since a plan can lag a store that has since grown or
-   *  reset (`GraphViewState.#applyChunk` publishes `loadedRows` before its plan rebuild lands). */
+  /**
+   * Store rows covered (`CommitStore.rowCount` at build); compare a foreign store row against it,
+   * since a plan can lag a grown or reset store.
+   */
   readonly storeLength: number;
   entryAt(displayRow: number): RowPlanEntry;
   storeRowAt(displayRow: number): number;
-  /** `-1` when `storeRow` is hidden inside a collapsed placeholder, OR when `storeRow` is outside
-   *  `[0, storeLength)` — this plan does not cover it (P108 F1: a caller degrades to "not found"
-   *  instead of the assert this used to throw for that second case). */
+  /**
+   * `-1` when `storeRow` is hidden in a placeholder or outside `[0, storeLength)`; callers degrade
+   * to "not found".
+   */
   displayRowOf(storeRow: number): number;
-  /** The display row that shows `storeRow` — its own row if visible, otherwise the placeholder
-   *  hiding it. Always resolves for a loaded row. */
+  /**
+   * The row showing `storeRow`: itself if visible, else the placeholder hiding it; always resolves
+   * for a loaded row.
+   */
   containingDisplayRow(storeRow: number): number;
   groupKeyAt(displayRow: number): string;
 }
@@ -93,12 +75,15 @@ export interface RowPlanOptions {
   readonly revision: number;
 }
 
-/** §4.1: a group of `MIN_COLLAPSIBLE` (3) or fewer members always renders in full; a longer one
- *  becomes its tip plus one placeholder. */
+/**
+ * A group of this many members or fewer renders in full; a longer one becomes its tip plus one
+ * placeholder.
+ */
 const MIN_COLLAPSIBLE = 3;
 
-/** Never a real ref name or stash key (both come from git, which never emits a NUL byte), so this
- *  can never collide with a caller-supplied `TipRef.key`. */
+/**
+ * Never a real ref name or stash key (git emits no NUL), so it cannot collide with a `TipRef.key`.
+ */
 export const OTHER_GROUP_KEY = '\u0000other';
 
 class RowPlanImpl implements RowPlan {
@@ -137,9 +122,6 @@ class RowPlanImpl implements RowPlan {
   }
 
   displayRowOf(storeRow: number): number {
-    // P108 F1: range-tolerant, not an assert — a caller can hold a store row this plan predates
-    // (a persisted scroll position at mount, a stale plan mid-rebuild), and that is "not found",
-    // not a programmer error.
     if (storeRow < 0 || storeRow >= this.#storeRowToDisplayRow.length) return -1;
     return this.#storeRowToDisplayRow[storeRow];
   }
@@ -157,10 +139,10 @@ class RowPlanImpl implements RowPlan {
   }
 }
 
-/** The plan a caller with no tips yet gets (a repo whose `refs.list` has not resolved),
- *  and what "collapse turned off entirely" degenerates to conceptually — one entry per store row,
- *  in store order, no groups, no placeholders. `storeRowAt(d) === d` for every `d`, so every
- *  consumer written against `RowPlan` needs no separate "no plan yet" branch. */
+/**
+ * The plan with no tips yet and for collapse off: one entry per store row, so consumers need no
+ * no-plan branch.
+ */
 export function identityRowPlan(rowCount: number, revision = 0): RowPlan {
   return new IdentityRowPlan(rowCount, revision);
 }
@@ -193,9 +175,6 @@ class IdentityRowPlan implements RowPlan {
   }
 
   displayRowOf(storeRow: number): number {
-    // P108 F1: range-tolerant, matching `RowPlanImpl` above — `identityRowPlan(0)` is what a
-    // fresh mount holds before the first chunk lands, so `storeRow >= length` here is the
-    // ordinary "not loaded yet", not a programmer error.
     if (storeRow < 0 || storeRow >= this.length) return -1;
     return storeRow;
   }
@@ -217,8 +196,7 @@ class IdentityRowPlan implements RowPlan {
   }
 }
 
-// Phase 1 (P94 pass 3 §4.3): first tip wins a shared sha (a branch and a tag on the same commit
-// both name it; the array's own priority order decides which group claims it).
+// First tip wins a shared sha (a branch and a tag on one commit); array priority decides.
 function rankTips(tips: readonly TipRef[]): Map<string, number> {
   const tipRankBySha = new Map<string, number>();
   for (let i = 0; i < tips.length; i++) {
@@ -227,9 +205,8 @@ function rankTips(tips: readonly TipRef[]): Map<string, number> {
   return tipRankBySha;
 }
 
-// One forward pass over store rows computing `priority(row) = min(tipPriority(sha(row)),
-// min over children c of row: priority(c))` (this module's own doc comment). Returns each
-// row's rank; `otherRank` (`tips.length`) is the catch-all "other" group.
+// One forward pass: `priority(row) = min(tipPriority(sha(row)), min over children c of
+// priority(c))`.
 function assignRowRanks(
   store: CommitStore,
   tipRankBySha: ReadonlyMap<string, number>,
@@ -277,12 +254,8 @@ interface CollapsedRuns {
   storeRowToContainingDisplayRow: Int32Array;
 }
 
-// The contraction, per maximal run of consecutive display rows of one group. Group 0 (the
-// checked-out branch — or stash, if the caller placed it there, though `App.vue` never does)
-// never collapses; every other run collapses when enabled, not manually expanded, and long
-// enough that contracting saves a real row count. `order` is display order, so a run is tip-first
-// and oldest-last. A collapsed run shows the tip, then a placeholder holding every other member
-// (the oldest included).
+// `order` is display order: a collapsed run shows the tip, then a placeholder holding every other
+// member.
 function collapseRuns(
   order: Int32Array,
   rank: Int32Array,
@@ -320,7 +293,7 @@ function collapseRuns(
     }
 
     pushCommit(order[start], groupIndex);
-    // `length > MIN_COLLAPSIBLE` (>3) guarantees at least 3 hidden rows here.
+    // `length > MIN_COLLAPSIBLE` guarantees at least 3 hidden rows.
     const placeholderDisplayRow = entries.length;
     entries.push({
       kind: 'collapsed',
@@ -328,8 +301,7 @@ function collapseRuns(
       groupIndex,
       hiddenCount: length - 1,
     });
-    // `storeRowToDisplayRow` stays -1 for a hidden row — it has no display row of its own
-    // (`RowPlan.displayRowOf`'s own doc comment); only `containingDisplayRow` resolves it.
+    // `storeRowToDisplayRow` stays -1 for a hidden row; only `containingDisplayRow` resolves it.
     for (let i = start + 1; i < end; i++) {
       storeRowToContainingDisplayRow[order[i]] = placeholderDisplayRow;
     }
@@ -340,11 +312,7 @@ function collapseRuns(
 }
 
 /**
- * Builds the `RowPlan` for the store's current rows against `tips` (already in priority order —
- * index 0 is the group that never collapses).
- *
- * Phases: rankTips (tip priority by sha), assignRowRanks (the forward `priority(row)` pass),
- * localTopoOrder (display order), collapseRuns (contraction into display rows).
+ * Builds the `RowPlan` against `tips` in priority order; index 0 is the group that never collapses.
  */
 export function buildRowPlan(
   store: CommitStore,
@@ -382,26 +350,11 @@ export function buildRowPlan(
 }
 
 /**
- * Re-expresses `base` (a `CommitStore.layoutInput()` slice, in store-row
- * coordinates) as a `LayoutInput` in `plan`'s *display*-row coordinates, so `lanes.ts` runs
- * against display rows.
- *
- * Every real parent link classifies against the two rows' *containing* display rows (a
- * contracted row's own display row is its placeholder's):
- * - **downward** (`parentDisplayRow > displayRow`): kept, deduplicated per row — a placeholder
- *   folds several hidden commits' parents into one row, and two of them landing on the same
- *   later row must not become two lanes into it.
- * - **internal** (`parentDisplayRow === displayRow`, only possible inside a collapsed
- *   placeholder): dropped — a placeholder's own hidden commits never draw a lane to each other.
- * - **upward** cannot occur: the display order is a topological order of the loaded rows.
- *
- * An unresolved parent (`-1` in `base.parentRows`, no target row to classify at all) always
- * stays downward and is never deduplicated — each is a distinct future edge, not yet reachable
- * to compare against.
- *
- * Returns a *fresh* `LayoutInput` covering `[0, plan.length)` — a full relayout's input,
- * not an incremental append, so `resolvedParentSlots` is always empty here: there is no prior
- * frontier for a "just resolved" slot to patch.
+ * Re-expresses `base` as a `LayoutInput` in display-row coordinates so `lanes.ts` runs on display
+ * rows. Parent links: downward kept and deduplicated per row (a placeholder folds hidden parents
+ * into one row); internal (inside a collapsed placeholder) dropped; upward cannot occur. An
+ * unresolved `-1` stays downward, never deduplicated. Returns a full relayout, so
+ * `resolvedParentSlots` is empty.
  */
 export function projectLayoutInput(plan: RowPlan, base: LayoutInput): LayoutInput {
   const length = plan.length;

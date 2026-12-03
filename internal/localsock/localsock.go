@@ -1,8 +1,5 @@
-// Package localsock is the mkdtemp-then-unix-socket bootstrap the Claude hooks listener and
-// gitaskpass.New each hand-rolled identically: a fresh 0700 temp directory, a unix socket inside it
-// named "s" (macOS caps sun_path at 104 bytes, so the filename has to stay short), chmod 0600, and
-// a random hex token. Both callers still build their own shim/hooks-document/http.Server on top —
-// this package owns only the directory/socket/token, not what serves on it.
+// Package localsock bootstraps a 0700 temp dir holding unix socket "s" (macOS caps sun_path at 104
+// bytes) plus a random hex token; callers build their server on top.
 package localsock
 
 import (
@@ -15,33 +12,29 @@ import (
 	"sync"
 )
 
-// minTokenBytes rejects an empty or guessable token: an empty one would match a missing bearer header.
+// minTokenBytes rejects an empty or guessable token: an empty one would match a missing bearer
+// header.
 const minTokenBytes = 16
 
-// Options configures Listen.
 type Options struct {
-	// DirPrefix is os.MkdirTemp's own pattern prefix (e.g. "kira-agent-", "kira-askpass-") — kept
-	// per caller so a stray temp directory in a bug report is still traceable to which subsystem
-	// made it.
+	// DirPrefix is os.MkdirTemp's pattern prefix, kept per caller so a stray temp dir is traceable
+	// to its subsystem.
 	DirPrefix string
-	// TokenBytes is RandHex's own byte count (the Claude hooks listener and gitaskpass both use 32).
+	// TokenBytes is RandHex's own byte count (the Claude hooks listener and gitaskpass both use
+	// 32).
 	TokenBytes int
 }
 
-// Listener owns a temp directory and the unix socket inside it — Close removes both. It embeds
-// net.Listener so a caller that serves its own protocol on top (the hooks listener's
-// http.Server.Serve)
-// can hand it over directly; Serve below is for a caller that wants a plain accept loop instead
-// (gitaskpass's own shape).
+// Listener owns a temp directory and its unix socket, both removed by Close; it embeds net.Listener
+// for callers serving their own protocol.
 type Listener struct {
 	net.Listener
 	// Dir is the temp directory's own path — callers write a shim script or other files beside the
 	// socket inside it.
-	Dir string
-	// SockPath is the unix socket's own path, inside Dir.
+	Dir      string
 	SockPath string
-	// Token is a fresh random hex string, TokenBytes long — a shared secret callers hand to
-	// whatever they spawn, checked (constant-time) against every request this socket receives.
+	// Token is a fresh random hex string, TokenBytes long: a shared secret, constant-time checked
+	// against every request.
 	Token string
 
 	mu     sync.Mutex // guards closed and wg.Add against Close's wg.Wait
@@ -49,16 +42,12 @@ type Listener struct {
 	wg     sync.WaitGroup
 }
 
-// Listen creates opts.DirPrefix's own 0700 temp directory, a unix socket named "s" inside it
-// (chmod 0600), and a fresh opts.TokenBytes-byte token. A failure at any step cleans up whatever
-// it already created.
+// Listen creates opts.DirPrefix's own 0700 temp directory, a unix socket named "s" inside it (chmod
+// 0600), and a fresh opts.TokenBytes-byte token.
 func Listen(opts Options) (*Listener, error) {
 	if opts.TokenBytes < minTokenBytes {
 		return nil, fmt.Errorf("localsock: TokenBytes %d below minimum %d", opts.TokenBytes, minTokenBytes)
 	}
-	// POSIX mkdtemp(3) creates the directory 0700 already; os.MkdirTemp is documented to use it —
-	// the security boundary both original callers relied on: no other OS user can read the shim,
-	// the token or reach the socket.
 	dir, err := os.MkdirTemp("", opts.DirPrefix)
 	if err != nil {
 		return nil, fmt.Errorf("localsock: mkdtemp: %w", err)
@@ -86,11 +75,7 @@ func Listen(opts Options) (*Listener, error) {
 	return &Listener{Listener: ln, Dir: dir, SockPath: sockPath, Token: token}, nil
 }
 
-// Serve accepts connections until the listener closes, running handle for each in its own
-// goroutine — Close waits for every in-flight handle to return before removing Dir. Accept
-// returning an error ends the loop unconditionally: the only way either original caller ever stops
-// one of these listeners is by closing it themselves, so there is no other error worth
-// distinguishing from "closed".
+// Accept returning an error ends the loop: callers stop a listener only by closing it.
 func (l *Listener) Serve(handle func(net.Conn)) {
 	for {
 		conn, err := l.Accept()
@@ -112,9 +97,8 @@ func (l *Listener) Serve(handle func(net.Conn)) {
 	}
 }
 
-// Close stops accepting, waits for every Serve handler still in flight, and removes Dir — the
-// socket file along with whatever else the caller wrote beside it (a shim script, a generated
-// document).
+// Close stops accepting, waits for in-flight Serve handlers and removes Dir, including whatever the
+// caller wrote beside the socket (shim script, generated document).
 func (l *Listener) Close() error {
 	l.mu.Lock()
 	l.closed = true
@@ -127,7 +111,6 @@ func (l *Listener) Close() error {
 	return err
 }
 
-// RandHex returns n random bytes, hex-encoded.
 func RandHex(n int) (string, error) {
 	buf := make([]byte, n)
 	if _, err := rand.Read(buf); err != nil {

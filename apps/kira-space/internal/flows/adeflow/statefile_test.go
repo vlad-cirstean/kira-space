@@ -12,8 +12,8 @@ func revOf(doc map[string]any) int {
 	return n
 }
 
-// P643 Part 5: state.yaml follows the board. A branch made with git through exec reaches the file
-// with its setup status; a rewrite with no change keeps rev; an agent's edit is restored from Kira's bytes.
+// state.yaml follows the board: a branch made via git exec reaches the file with its setup status;
+// an agent's edit is restored.
 func TestDetailsStateFile(t *testing.T) {
 	f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
 	hasBranch := func(name string) func(map[string]any) bool {

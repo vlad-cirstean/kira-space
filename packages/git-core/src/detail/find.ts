@@ -1,16 +1,17 @@
-/** The subset of `commit.detail`'s result `findChangeInDetail` needs — generic over the file
- *  element type so a caller's own `FileChange` (a `@kira/git-ipc` type; B3 forbids importing it
- *  here) is passed straight through with no cast. */
+/**
+ * The subset of `commit.detail`'s result that `findChangeInDetail` needs, generic so a caller's
+ * `FileChange` passes uncast (B3 forbids importing it).
+ */
 export interface DetailFileLookup<F extends { readonly path: string }> {
   readonly files: readonly F[];
   readonly parents: readonly string[];
   readonly parentIndex: number;
 }
 
-/** Looks `path` up in an already-fetched `commit.detail` result — `undefined` (not a throw) when
- *  `path` is not one of that commit's changed files, so a caller composing `editor.openDiff`'s
- *  `sha`/`fallbackSha` retry can try the fallback next without exception-driven control flow.
- *  Space's `hostHandlers.ts` fetches the detail itself; only this lookup is shared. */
+/**
+ * Looks `path` up in a fetched `commit.detail`: `undefined`, not a throw, when it is unchanged, so
+ * `editor.openDiff`'s `sha`/`fallbackSha` retry needs no exceptions.
+ */
 export function findChangeInDetail<F extends { readonly path: string }>(
   detail: DetailFileLookup<F>,
   path: string,

@@ -28,17 +28,14 @@ import { trackedUpdatesKey } from './v2/updates/queries';
 
 const reviewAgentPrefix = ['adetask', 'reviewAgent'] as const;
 
-/** Called once from `main.ts`, app lifetime, no teardown. The shared read upkeep is
- *  `installAdeReadSignals`; on top, an open-session push selects that session, an agent hook event
- *  feeds the dialog turn watchers, a repos push re-reads the repo settings (the shared code repo
- *  list re-reads in `state/coderepos.ts`), a workflows push re-reads any open YAML and a sessions
- *  push the review agent. */
+/** Called once from `main.ts`, no teardown: wires session, agent-hook, repos, workflows and
+ * sessions pushes beyond the shared read upkeep. */
 export function installAdeSignals(
   queryClient: QueryClient,
   agent: Pick<ReturnType<typeof useAgentSessionsStore>, 'sessions'>,
 ): void {
-  // A launch not yet listed among live terminals is not `ended`; once per window, so a watch in
-  // the review window resolves when its terminal dies too.
+  // A launch not yet listed among live terminals is not `ended`; once per window, so a review
+  // window's watch also resolves.
   watch(
     () => agent.sessions.map((s) => s.terminalId),
     (ids) => adeTurns.onLive(ids),
@@ -72,7 +69,6 @@ export function installAdeSignals(
   control.onAgentSettingsChanged(() => {
     void queryClient.invalidateQueries({ queryKey: agentSettingsKey });
   });
-  // A review step moves with the board, its runs and its own pushes.
   // Review steps are keyed by branch, so a board push cannot narrow them to its task ids.
   const refreshReviewStep = (): void => {
     void queryClient.invalidateQueries({ queryKey: reviewStepPrefix });
@@ -89,7 +85,7 @@ export function installAdeSignals(
   studioControl.onProofChanged(() => {
     void queryClient.invalidateQueries({ queryKey: proofsPrefix });
   });
-  // A burst of Kira Studio calls refetches the trail once.
+  // A burst of Studio calls refetches the trail once.
   const refreshDbAudit = useDebounceFn(() => {
     void queryClient.invalidateQueries({ queryKey: dbAuditPrefix });
   }, TIMING.search);

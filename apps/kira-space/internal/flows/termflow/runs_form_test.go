@@ -23,9 +23,8 @@ collection: Ops
 
 const formSecret = `f0rm"s3cret-71`
 
-// TestRunsForm: the form edits a run file as node edits (comments and key order stay), a
-// YAML-side change re-decodes, a bad draft is a problem with a line, and a secret param's value
-// never enters the file or the contract.
+// TestRunsForm: the form edits a run file as node edits keeping comments and key order; a secret
+// param never enters the file.
 func TestRunsForm(t *testing.T) {
 	app := flowharness.New(t)
 	cs := app.W.CustomScripts

@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// adeMaxMessageBytes bounds a message sent to or launched in a session: generous for a prompt, small
-// enough that the quoted launch command stays under MaxCommandBytes.
+// adeMaxMessageBytes bounds a message sent to or launched in a session: generous for a prompt,
+// under MaxCommandBytes when quoted.
 const adeMaxMessageBytes = 32 * 1024
 
 // adeMaxBranchBytes bounds a branch or item id.
@@ -22,14 +22,13 @@ var (
 )
 
 const (
-	adeMaxNotesBytes = 1 << 20 // 1 MiB
+	adeMaxNotesBytes = 1 << 20
 	adeMaxNameBytes  = 500
 	adeMaxURLBytes   = 2048
 )
 
-// validateAdeBranchName checks a value that must name a real git ref (branch/branchName/
-// startFrom): non-empty, no NUL/space/`:`/leading `-`, <= 255 bytes — real ref validity is git's
-// own (an unresolved branch comes back `exists: false` rather than erroring here).
+// validateAdeBranchName checks a git ref name: non-empty, no NUL, space or `:`, no leading `-`, at
+// most 255 bytes.
 func validateAdeBranchName(value, field string) error {
 	if value == "" {
 		return ipcerr.Required(field)
@@ -43,10 +42,8 @@ func validateAdeBranchName(value, field string) error {
 	return nil
 }
 
-// validateAdeItemID checks a value naming a queue item (a branch, or a new-work id — "nw:<uuid>",
-// which itself carries a `:` — so this is deliberately looser than validateAdeBranchName's own
-// git-ref shape: item and after (the "Items in SetPlan/SetQueuedAfter..." rule) name either
-// kind of item, never only a branch).
+// validateAdeItemID checks a queue item id: a branch, or a new-work id ("nw:<uuid>"), so looser
+// than validateAdeBranchName.
 func validateAdeItemID(value, field string) error {
 	if value == "" {
 		return ipcerr.Required(field)

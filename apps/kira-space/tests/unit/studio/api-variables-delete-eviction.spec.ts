@@ -1,10 +1,3 @@
-// An environment's file is removed (in this window or another) and the list refreshes. A leftover
-// `incognitoEnvByTab` entry holding the removed id would keep an incognito tab substituting its
-// plain values in stage 1 while Go resolved no secrets for the missing environment, and the
-// environment-scope variables query would stay cached forever. This pins both evictions.
-//
-// Eviction is `reconcileEnvironments`/`reconcileTree` (apiQueries.ts), run after a
-// `kira:api:dataChanged` {kind:'environments'|'tree'} refresh, which these tests drive directly.
 import '@workbench/testing/unit/window';
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -19,20 +12,8 @@ import { benignTabsSave } from './support/benignTabsSave.ts';
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// wailsRuntime.ts's mocked transport deliberately never settles an unmocked call — useVariablesStore
-// and useCollectionsStore below each mount a permanent, eager `useQuery` (apiQueries.ts) the moment
-// the store is created, so both need a resolving default in place *before* that first call, or its
-// own initial fetch hangs forever and wedges every later invalidateQueries-triggered refetch behind
-// it. Set before restoreAfterEach's own snapshot, so each test's afterEach restores to this benign
-// default rather than reintroducing the hang.
-//
-// P112: restoreAfterEach's own snapshot is taken *after* these two overrides (deliberately, so the
-// per-test reset keeps the benign default rather than reintroducing the hang) — which means it
-// never restores the *true* originals, and `control` is one process-wide singleton (restoreAfterEach.ts's
-// own documented hazard: a spec's stub that outlives its file leaks into whatever runs next in the
-// same bun test process). Captured here and restored in afterAll, so bridge-unwrap.spec.ts's
-// generic "every control method rejects" check never sees this file's own defaults once this file's
-// own tests are done.
+// The originals are captured here and restored in afterAll, so bridge-unwrap.spec.ts's check never
+// sees this file's stubs.
 const originalVariablesListEnvironments = control.variablesListEnvironments;
 const originalCollectionsList = control.collectionsList;
 const originalTabsSave = control.tabsSave;
@@ -46,8 +27,8 @@ afterAll(() => {
 ).variablesListEnvironments = async () => [];
 (control as unknown as { collectionsList: typeof control.collectionsList }).collectionsList =
   async () => ({ collections: [], items: [] });
-// Closing tabs on delete triggers tabsSave; unmocked it never settles and wedges the shared
-// tabs store's saveChain for every later spec.
+// Closing tabs on delete triggers tabsSave; unmocked it wedges the shared tabs store's saveChain
+// for later specs.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();
@@ -66,8 +47,7 @@ const { useCollectionsStore } = await import('../../../frontend/src/studio/api/s
 
 const variablesStore = useVariablesStore();
 useCollectionsStore();
-// Lets both stores' own eager initial fetch (above) actually settle before any test runs, so
-// `refreshApiQuery`'s own in-flight capture never mistakes it for a test's own mocked fetch.
+// Lets both stores' initial fetch settle before any test runs.
 await new Promise((resolve) => setTimeout(resolve, 0));
 
 function environment(id: string): ApiEnvironment {
@@ -116,9 +96,10 @@ function variable(id: string, ownerId: string): ApiVariable {
   };
 }
 
-/** §3.5's reactivity rule: notifyManager batches with setTimeout(0), so a reactive reader
- *  (the `environments` computed, and the incognito-eviction watch over it) lags a resolved
- *  refetch by one macrotask — this waits that tick out. */
+/**
+ * notifyManager batches with setTimeout(0), so readers lag a refetch by one macrotask; wait that
+ * tick out.
+ */
 function flush(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -127,10 +108,6 @@ describe('a removed environment evicts the incognito override and the cached var
   test('an incognito tab pointing at the removed environment falls back to the app-wide selection', async () => {
     const tabId = 'tab-incognito-1';
     const envId = 'env-to-delete-1';
-    // Seeds the environments list with the id about to be removed — TanStack's default structural
-    // sharing would otherwise reuse the same (empty) array reference across the refresh below,
-    // since an empty-to-empty transition has no content change for it to detect, and the
-    // eviction watch (variables.ts) would then have nothing to react to.
     queryClient.setQueryData(apiEnvironmentsKey, [environment(envId)]);
     await flush();
     useTabIncognitoStore().setIncognito(tabId, true);
@@ -145,8 +122,6 @@ describe('a removed environment evicts the incognito override and the cached var
     reconcileEnvironments();
     await flush();
 
-    // Falls back to the app-wide selection ('' — no environment active) rather than keeping the
-    // removed id.
     expect(variablesStore.environmentIdForTab(tabId)).toBe('');
   });
 
@@ -164,13 +139,12 @@ describe('a removed environment evicts the incognito override and the cached var
     await refreshApiQuery(apiEnvironmentsKey);
     reconcileEnvironments();
 
-    // reconcileEnvironments reads the query cache directly (an imperative reader, §3.5) —
+    // reconcileEnvironments reads the query cache directly (an imperative reader) —
     // no reactivity lag to wait out here.
     expect(queryClient.getQueryData(apiVariablesKey('environment', envId))).toBeUndefined();
     expect(queryClient.getQueryData<ApiEnvironment[]>(apiEnvironmentsKey)).toEqual([]);
 
-    // A later loadVariableRows call for the same (now-evicted) id must re-fetch rather than
-    // silently keep returning nothing forever because some stale cache entry still answers it.
+    // A later loadVariableRows for the evicted id must re-fetch, not return a stale cache entry.
     let calls = 0;
     (control as unknown as { variablesList: typeof control.variablesList }).variablesList =
       async () => {
@@ -202,7 +176,7 @@ describe('a removed collection evicts the collection-scope variables query (reco
     await refreshApiQuery(apiCollectionsTreeKey);
     reconcileTree();
 
-    // reconcileTree reads the query cache directly (an imperative reader, §3.5) — no reactivity
+    // reconcileTree reads the query cache directly (an imperative reader) — no reactivity
     // lag to wait out here.
     expect(queryClient.getQueryData(apiVariablesKey('collection', collectionId))).toBeUndefined();
     expect(

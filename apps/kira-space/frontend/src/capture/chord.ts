@@ -1,6 +1,5 @@
-// Maps a keydown to the Wails accelerator syntax Go's shell.ParseChord accepts: modifiers in the
-// order CmdOrCtrl, Ctrl, Alt, Shift, then the key. A library would not help: nothing records a
-// chord in this exact syntax.
+// Wails accelerator syntax for Go's shell.ParseChord: modifiers in order CmdOrCtrl, Ctrl, Alt,
+// Shift, then the key.
 
 const PUNCTUATION: Record<string, string> = {
   Comma: ',',
@@ -27,10 +26,8 @@ function keyOf(code: string): string | null {
 
 type KeyInput = Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
 
-/**
- * The accelerator for a keydown, or null while it is not a complete global chord (a bare modifier,
- * an unsupported key, or no CmdOrCtrl/Ctrl/Alt). `mac` decides what Cmd and Ctrl mean.
- */
+/** The accelerator, or null until the keydown is a complete global chord; `mac` decides what Cmd
+ * and Ctrl mean. */
 export function chordFromEvent(e: KeyInput, mac: boolean): string | null {
   const key = keyOf(e.code);
   if (!key) return null;

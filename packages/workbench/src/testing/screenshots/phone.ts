@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { FRAME, prepareCapture, SCALE, saveShot } from './capture';
 
-// P734: presentation shot of the phone app. Not a test helper: nothing here asserts app behaviour.
+// Presentation shot of the phone app; asserts no app behaviour.
 
 export interface PhoneOptions {
   readonly id: string;
@@ -37,7 +37,8 @@ async function compose(page: Page, raw: Buffer, width: number, height: number): 
   }
 }
 
-/** Writes `screenshots/phone/<id>.webp`. Call once the screen shows its key content: the caller asserts that first. */
+/** Writes `screenshots/phone/<id>.webp`. Call once the screen shows its key content; the
+ * caller asserts that. */
 export async function capturePhone(page: Page, options: PhoneOptions): Promise<void> {
   const { id, consoleErrors } = options;
   await prepareCapture(page, consoleErrors);

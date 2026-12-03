@@ -10,13 +10,13 @@ import { createRuntimeStore } from '../shared/viewOp';
 
 interface DefinitionViewRuntime {
   status: 'idle' | 'loading' | 'error';
-  error: string | null; // the raw IPC message, '[CODE] text' and all (§0 note 13)
+  error: string | null; // the raw IPC message, '[CODE] text' and all
   source: 'cache' | 'server' | null;
   definition: ObjectDefinition | null;
-  // D8: Structure's columns/indexes come from the same describe() the grid already calls — an
-  // independently-cached second load, not a field ObjectDefinition duplicates.
+  // Structure's columns/indexes come from the grid's describe(), an independently cached second
+  // load.
   meta: ObjectMeta | null;
-  // P375: find-bar state outlives the view's unmount on tab switch; session-only.
+  // Find-bar state outlives the view's unmount on tab switch; session-only.
   searchOpen: boolean;
   structureFilter: string;
 }
@@ -40,9 +40,8 @@ export const useDefinitionViewStore = defineStore('definitionView', () => {
     return useTabsStore().tabs.find((t) => t.id === tabId && t.kind === 'definition') ?? null;
   }
 
-  // Deliberately simpler than the grid's load(): there is no op-id bookkeeping and no supersession
-  // guard. The only two callers are the view's onMounted and the toolbar's Refresh — no pager, no
-  // filter to race against.
+  // Simpler than the grid's load(): no op-id bookkeeping or supersession guard; only onMounted and
+  // Refresh call it.
   async function load(tabId: string, opts?: { refresh?: boolean }): Promise<void> {
     const tab = findTab(tabId);
     if (!tab?.connectionId) return;
@@ -50,18 +49,12 @@ export const useDefinitionViewStore = defineStore('definitionView', () => {
     rt.status = 'loading';
     rt.error = null;
 
-    // caps.describe gates the second load — kafka/sqs/redis/s3 always throw E_UNSUPPORTED from
-    // describe(), so calling it for them only ever produces the error. `meta` stays null exactly
-    // as it did after that failure, so the Structure body renders identically either way (the
-    // `meta: null` state, unchanged).
+    // caps.describe gates the second load: kafka/sqs/redis/s3 always throw E_UNSUPPORTED, so `meta`
+    // stays null.
     const canDescribe = useConnectionsStore().states[tab.connectionId]?.caps?.describe === true;
 
-    // describe() is allowed to fail independently — the definition load's own describe
-    // this view never required for its Structure body's PropertiesSection rows; a failed describe
-    // now leaves `meta` null, same as if the adapter had nothing to say. Promise.allSettled
-    // stays even though only the definition promise can still reject in the common case — a
-    // describe() that is supported can still fail on its own (a denied query, a dropped
-    // connection), and the settled shape is what keeps that from blanking the tab.
+    // describe() may fail independently, leaving `meta` null. Promise.allSettled keeps a supported
+    // describe() failure (denied query, dropped connection) from blanking the tab.
     const [definitionResult, describeResult] = await Promise.allSettled([
       control.treeDefinition(tab.connectionId, tab.path, opts?.refresh, tabId),
       canDescribe
@@ -70,10 +63,8 @@ export const useDefinitionViewStore = defineStore('definitionView', () => {
     ]);
 
     if (definitionResult.status === 'rejected') {
-      // On error this stores the message and nothing else. It does not parse the
-      // [CODE] prefix and does not call unmarkHydrated: the reconnect gate is computed from
-      // connectionsState.states[…].status, which the engine's own connection:state event already
-      // flips when a connection dies, so the disconnected case corrects itself here.
+      // On error store the message only: no [CODE] parse, no unmarkHydrated. The reconnect gate
+      // derives from connectionsState status, which the connection:state event flips.
       const err = definitionResult.reason;
       rt.status = 'error';
       rt.error = errorText(err);
@@ -86,7 +77,7 @@ export const useDefinitionViewStore = defineStore('definitionView', () => {
     rt.status = 'idle';
   }
 
-  /** Shown definition is stale: connection gone, or read under another connection session. */
+  /** Stale: connection gone, or read under another connection session. */
   function isStale(tabId: string): boolean {
     const connectionId = findTab(tabId)?.connectionId;
     return connectionId ? useStaleDataStore().isStale(tabId, tabId, connectionId) : false;

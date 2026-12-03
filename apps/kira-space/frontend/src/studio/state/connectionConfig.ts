@@ -14,7 +14,7 @@ import { control } from '../bridge/control';
 const connectionConfigKey = ['connectionConfig', 'view'] as const;
 const connectionFileKey = (file: string) => ['connectionConfig', 'file', file] as const;
 
-// The connection files' validity and the secret names they reference. Never carries a value.
+// Connection file validity and referenced secret names. Never carries a value.
 export function useConnectionConfig() {
   return useQuery(
     {
@@ -51,7 +51,7 @@ export function useSaveConnectionFile() {
   );
 }
 
-/** Applies form edits to a draft text and decodes it; a stateless call, nothing is written. */
+/** Applies form edits to draft text and decodes it; stateless, writes nothing. */
 export function useConnectionForm(file: MaybeRefOrGetter<string>) {
   const mutation = useMutation(
     {
@@ -63,7 +63,7 @@ export function useConnectionForm(file: MaybeRefOrGetter<string>) {
   return (text: string, edits: FormEdit[]) => mutation.mutateAsync({ text, edits });
 }
 
-/** Removes a file that never held a connection. A connection is deleted through its store. */
+/** Removes a file that never held a connection. Connections delete via their store. */
 export function useDeleteConnectionFile() {
   return useMutation(
     {
@@ -98,7 +98,7 @@ export function useTestConnection() {
 
 let unsubscribeConfigChanged: (() => void) | null = null;
 
-/** Called once in main.ts's bootstrap(): a file edit anywhere refreshes the view and open files. */
+/** Called once in main.ts bootstrap(): a file edit anywhere refreshes view and open files. */
 export function initConnectionConfigSync(): void {
   unsubscribeConfigChanged?.();
   unsubscribeConfigChanged = control.onConnectionConfigChanged(() => {

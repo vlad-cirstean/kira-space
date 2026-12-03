@@ -7,8 +7,8 @@ import ExecNote from './ExecNote.vue';
 import ExecTokenText from './ExecTokenText.vue';
 import { type OutsideNote, rawLines } from './execTokens';
 
-// A command as shell-script lines: the backend marks where a line starts (one flag per line), each line but the
-// last ends in a backslash, and the copy button writes copyText. A note sits in a column right of the lines (one left edge), on the line that holds its flag.
+// Command as shell-script lines: one flag per line, trailing backslash except the last, copy writes
+// copyText. Notes sit right of their flag line.
 const props = withDefaults(
   defineProps<{
     tokens: readonly ExecToken[];

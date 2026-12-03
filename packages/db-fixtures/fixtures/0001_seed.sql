@@ -1,4 +1,4 @@
--- §9.1 dataset for packages/db-fixtures/postgres.spec.ts. Two schemas (so the tree has more than one to
+-- Dataset for packages/db-fixtures/postgres.spec.ts. Two schemas (so the tree has more than one to
 -- list): `app` carries the bulk of the object-kind and catalog-edge-case coverage, `analytics`
 -- exists purely so schema enumeration has something else to find.
 --
@@ -150,10 +150,10 @@ INSERT INTO app.nested_json (id, data) VALUES (
 );
 
 -- ---------------------------------------------------------------------------------------------
--- formats — one row per §8.6 autodetect format, all in a plain `text` column so the detector
--- has to work from the value alone (typeClass 'text' enables every detector, §5a). `kind` names
+-- formats — one row per autodetect format, all in a plain `text` column so the detector
+-- has to work from the value alone (typeClass 'text' enables every detector). `kind` names
 -- the expected detection and is asserted by tests/e2e/cell-editor.spec.ts, which looks rows up
--- by that value rather than by insertion order (P3 D20).
+-- by that value rather than by insertion order.
 -- ---------------------------------------------------------------------------------------------
 CREATE TABLE app.formats (
   id     serial PRIMARY KEY,
@@ -162,7 +162,7 @@ CREATE TABLE app.formats (
 );
 
 INSERT INTO app.formats (kind, sample) VALUES
-  -- A 20-digit integer literal — the lossless-roundtrip proof (P3 D10): it must survive
+  -- A 20-digit integer literal — the lossless-roundtrip proof: it must survive
   -- Indented/Compact byte-for-byte.
   ('json', $${"id": 12345678901234567890, "name": "sample", "tags": ["a", "b"]}$$),
   ('xml', $$<?xml version="1.0"?><root attr="a value"><!-- a comment --><![CDATA[raw data]]></root>$$),
@@ -179,7 +179,7 @@ INSERT INTO app.formats (kind, sample) VALUES
 1,2,3
 4,5,6$$),
   ('text', 'The quick brown fox jumps over the lazy dog, a plain sentence of prose.'),
-  -- Cut mid-string — §5b's 0.35 "looks like JSON, invalid at offset N" case.
+  -- Cut mid-string — the 0.35 "looks like JSON, invalid at offset N" case.
   ('json-invalid', $${"a": "value truncated mid-string$$);
 
 -- ---------------------------------------------------------------------------------------------

@@ -22,7 +22,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P637 phone approvals. Contract mobile-approvals: tests/mobile/approvals.spec.ts and
+// phone approvals. Contract mobile-approvals: tests/mobile/approvals.spec.ts and
 // tests/ui/ade-mobile-approval.spec.ts read these.
 
 const approvalsScenario = "mobile-approvals"
@@ -82,13 +82,11 @@ func apResult(t *testing.T, app *flowharness.App, tool string, n int) map[string
 	var out map[string]any
 	testx.WaitUntil(t, waitFor, func() bool {
 		raw, err := os.ReadFile(filepath.Join(app.FakeDir, name))
-		// The fake agent may still be writing: wait for complete JSON.
 		return err == nil && json.Unmarshal(raw, &out) == nil
 	})
 	return out
 }
 
-// cwdSet reports a "cwd" key that holds a value.
 func cwdSet(v any) bool {
 	switch x := v.(type) {
 	case map[string]any:
@@ -157,9 +155,8 @@ func TestPhoneApprovals(t *testing.T) {
 	}
 	taskItem := apTaskItem(t, app, "API login")
 
-	// Studio items, a db query and a git exec, stay on the desktop; the exec's cwd is an absolute path.
+	// Studio items (db query, git exec) stay on the desktop.
 	const dbID, execID = "db.query:p637", "exec.run:p637"
-	// After the task item: equal milliseconds order by id.
 	putAt := max(time.Now().UnixMilli(), taskItem.CreatedAt+1)
 	app.W.Approvals.Put(approvals.Item{ID: dbID, Kind: approvals.KindDbQuery, CreatedAt: putAt,
 		Origin: approvals.Origin{Cwd: app.Work}, Payload: json.RawMessage(`{"statement":"select 1"}`)})
@@ -169,7 +166,6 @@ func TestPhoneApprovals(t *testing.T) {
 	defer app.W.Approvals.Remove(dbID)
 	defer app.W.Approvals.Remove(execID)
 
-	// The phone lists Space kinds only, with no absolute path.
 	r := p.get("/api/approvals")
 	if r.Status != http.StatusOK {
 		t.Fatalf("GET /api/approvals = %d %s", r.Status, r.Body)
@@ -179,13 +175,13 @@ func TestPhoneApprovals(t *testing.T) {
 	if got, want := apIDs(listed), []string{taskItem.ID}; !slices.Equal(got, want) {
 		t.Fatalf("phone approvals = %v, want %v", got, want)
 	}
-	// origin.cwd stays as an empty string: the shared item schema requires the key.
+	// origin.cwd stays empty: the item schema requires the key.
 	if cwdSet(r.raw(t)) || strings.Contains(string(r.Body), app.Work) {
 		t.Fatalf("phone approvals leak a path: %s", r.Body)
 	}
 	app.Contract(t, approvalsScenario, "http:GET /api/approvals#pending", r.raw(t), apItemMask)
 
-	// Approve from the phone: the agent's call unblocks, the desktop and the phone follow.
+	// Phone Approve unblocks the agent's call; desktop and phone follow.
 	stream := p.events()
 	mark := app.Events.Mark()
 	r, res := apAnswer(t, p, []string{taskItem.ID}, true)
@@ -198,7 +194,7 @@ func TestPhoneApprovals(t *testing.T) {
 		t.Fatalf("result 1 = %v, want created", created)
 	}
 	childID, _ := created["taskId"].(string)
-	// The board is read while the second call waits: the orchestrator's run note is then settled.
+	// The board is read while the second call waits.
 	denied := apTaskItem(t, app, "Denied one")
 	var b adewire.Board
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -237,8 +233,7 @@ func TestPhoneApprovals(t *testing.T) {
 		}
 		return !slices.ContainsFunc(all, func(pr prompts.Routed) bool { return pr.Kind == prompts.KindApproval && pr.Ref == taskItem.ID })
 	})
-	// The desktop's push after the answer: every item it still lists is one the test added or a
-	// later call, so the UI spec replays the answered item as gone.
+	// After the answer, the desktop's push lists only the test's items or later calls.
 	ev := app.Events.WaitAfter(t, mark, "kira:approvals:changed", func(e flowtest.Event) bool {
 		items, _ := e.Data.([]approvals.Item)
 		return !slices.ContainsFunc(items, func(it approvals.Item) bool { return it.ID == taskItem.ID })
@@ -270,7 +265,7 @@ func TestPhoneApprovals(t *testing.T) {
 		t.Fatalf("pushed approvals hold a studio item: %v", apIDs(frame))
 	}
 
-	// Agent input off for the phone: refused, item stays, agent stays blocked.
+	// Agent input off: refused, item stays, agent stays blocked.
 	setAgent(false)
 	r, _ = apAnswer(t, p, []string{denied.ID}, false)
 	if r.Status != http.StatusForbidden || r.code(t) != "E_AGENT_INPUT_OFF/device" {
@@ -306,7 +301,6 @@ func TestPhoneApprovals(t *testing.T) {
 		t.Fatalf("children after a denial = %d, want 1", children)
 	}
 
-	// A studio item is not the phone's to answer.
 	r, res = apAnswer(t, p, []string{dbID}, true)
 	if r.Status != http.StatusOK || len(res) != 1 || res[0].Code != "E_NOT_FOUND" || res[0].Error == "" {
 		t.Fatalf("answer of a studio item = %d %s", r.Status, r.Body)
@@ -316,8 +310,7 @@ func TestPhoneApprovals(t *testing.T) {
 	}
 	app.Contract(t, approvalsScenario, "http:POST /api/approvals/answer#notPhoneKind", r.raw(t))
 
-	// An expired device token is refused, item stays.
-	// Each phone gets one request: the first refusal clears its cookie.
+	// An expired device token is refused; the first refusal clears its cookie.
 	expired := apTaskItem(t, app, "Expired one")
 	q := newPhone(t, st.AppURL)
 	q.pair(app, "Bo's phone")
@@ -340,7 +333,7 @@ func TestPhoneApprovals(t *testing.T) {
 	}
 }
 
-// A phone answers a details.edit request: the agent's note edit is kept on Approve.
+// A phone answers details.edit: Approve keeps the agent's edit.
 func TestPhoneDetailsEdit(t *testing.T) {
 	app := flowharness.New(t)
 	entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "manual.yaml", Yaml: "id: manual\nname: Flow\nsteps:\n  - id: ship\n    name: Ship\n    kind: manual\n"})
@@ -377,7 +370,7 @@ func TestPhoneDetailsEdit(t *testing.T) {
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "Newer note."}); err != nil {
 		t.Fatal(err)
 	}
-	// The newest note is free to edit: the edit that waits for the user is on the older one.
+	// The newest note is free to edit; the older one waits for the user.
 	const changed = "Check the error states and the empty form."
 	if err := os.WriteFile(older, []byte(changed), 0o644); err != nil {
 		t.Fatal(err)

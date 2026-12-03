@@ -16,12 +16,10 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// BackupsArgs names the provider whose export backups to list.
 type BackupsArgs struct {
 	Provider string `json:"provider"`
 }
 
-// Backup is one backup an export took beside a native file.
 type Backup struct {
 	Role   string `json:"role"`
 	Target string `json:"target"` // display path of the file it restores
@@ -33,7 +31,6 @@ type Backup struct {
 	Reason     string `json:"reason"`
 }
 
-// RestoreArgs names one backup of a provider.
 type RestoreArgs struct {
 	Provider string `json:"provider"`
 	File     string `json:"file"`
@@ -49,7 +46,6 @@ type backupEntry struct {
 	n int
 }
 
-// listTarget lists the backups beside one target's real file, newest first.
 func (s *Service) listTarget(t target) ([]backupEntry, error) {
 	real, err := resolveTarget(t.Path)
 	if err != nil {
@@ -98,7 +94,7 @@ func (s *Service) listTarget(t target) ([]backupEntry, error) {
 	return out, nil
 }
 
-// Backups lists the provider's export backups, newest first per file. Contents are never read.
+// Backups lists the provider's export backups, newest first per file, never reading contents.
 func (s *Service) Backups(ctx context.Context, args BackupsArgs) ([]Backup, error) {
 	files, _, ok := s.targets(ctx, args.Provider)
 	if !ok || !s.has(args.Provider) {
@@ -121,8 +117,8 @@ func unknownBackup() error {
 	return ipcerr.BadRequest(i18n.T("backend.core.agentPort.restore.unknown.body", nil))
 }
 
-// Restore writes a backup's bytes over its target file. The current file is backed up first, so a
-// restore is itself undoable. ~/.claude.json is never written.
+// Restore writes a backup's bytes over its target after backing up the current file, so a restore
+// is undoable; ~/.claude.json is never written.
 func (s *Service) Restore(ctx context.Context, args RestoreArgs) (PortResult, error) {
 	files, _, ok := s.targets(ctx, args.Provider)
 	if !ok || !s.has(args.Provider) {

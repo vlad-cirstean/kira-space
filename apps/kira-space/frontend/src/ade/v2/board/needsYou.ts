@@ -5,7 +5,7 @@ import type { Board, Branch, Run, Session } from '../wire';
 import type { StepProgress, TaskProgress } from './progress';
 import { runsOnLabel } from './workflowForm';
 
-// Needs-you list (SPEC2 §11), mockup v2 lines 2490-2520. No CI item: D9 has no CI badge.
+// Needs-you list. No CI item: there is no CI badge.
 
 export type NeedsKind =
   | 'stuck run'
@@ -17,7 +17,7 @@ export type NeedsKind =
   | 'setup failed'
   | 'stale merge';
 
-/** Most urgent first (SPEC2 §11); ties break oldest first. */
+/** Most urgent first; ties break oldest first. */
 export const NEEDS_RANK: readonly NeedsKind[] = [
   'stuck run',
   'failed',
@@ -72,12 +72,10 @@ const ACTION_LABEL = {
   'Re-merge': 'space.ade.needs.action.reMerge.label',
 } as const satisfies Record<NeedsAction, MessageKey>;
 
-/** Shown name of a kind; the kind itself stays the id. */
 export function needsKindLabel(kind: NeedsKind): string {
   return t(KIND_LABEL[kind]);
 }
 
-/** Shown name of an item's action; the action itself stays the id. */
 export function needsActionLabel(action: NeedsItem['action']): string {
   return t(ACTION_LABEL[action]);
 }
@@ -94,7 +92,6 @@ const TONE: Record<NeedsKind, 'red' | 'amber' | 'grey'> = {
 };
 
 export interface NeedsItem {
-  /** Stable key: kind plus the ids it points at. */
   id: string;
   kind: NeedsKind;
   tone: 'red' | 'amber' | 'grey';
@@ -113,14 +110,12 @@ export interface NeedsItem {
   what: string;
   /** Extra fact, e.g. `took 1m 12s`; `''` when none. */
   detail: string;
-  /** Milliseconds since it started needing you; `null` when unknown. */
   ageMs: number | null;
 }
 
 export interface NeedsYou {
   items: NeedsItem[];
   empty: boolean;
-  /** Tab badge: the item count. */
   badge: number;
   backgroundRuns: number;
   interactiveSessions: number;
@@ -209,7 +204,7 @@ function currentStepItems(c: Ctx, task: Board['tasks'][number], step: StepProgre
         branchId: r.branchId,
         stepId: step.id,
         sessionId: r.sessionId,
-        // A script run has no session to take over: it is retried. A restart-stopped one resumes.
+        // A script run has no session to take over: retried; a restart-stopped one resumes.
         action: r.resumable ? 'Resume' : r.sessionId ? 'Take over' : 'Retry',
         runIds: r.runId ? [r.runId] : [],
         scope: c.nick(r.branchId),
@@ -274,7 +269,6 @@ function questionItems(c: Ctx): NeedsItem[] {
     );
 }
 
-/** The latest rebase run of each branch, by branch id. */
 function latestRebases(board: Pick<Board, 'tasks'>): Map<string, Run> {
   const out = new Map<string, Run>();
   for (const t of board.tasks) {

@@ -10,13 +10,8 @@ interface ShortcutOptions {
   capture?: boolean;
 }
 
-/** The one local keydown handler for a `SHORTCUTS` chord. Listens on `target` (an element, a ref,
- *  or `window`), skips IME composition, skips events from a text field when `ignoreTextFields` is
- *  set, and `preventDefault`s on a match before calling `handler`.
- *  `capture` runs before the focused child sees the key, for a chord an embedded editor (Monaco's
- *  Cmd+Enter) would claim and `preventDefault` first.
- *  Global chords stay Go menu accelerators plus `registerCommand`; this is for chords that only
- *  mean something while a surface has focus. */
+/** Local keydown handler for a `SHORTCUTS` chord; skips IME and optionally text fields; `capture`
+ * beats Monaco's Cmd+Enter. */
 export function useShortcut(
   target: Parameters<typeof useEventListener>[0],
   ids: readonly ShortcutId[],
@@ -28,8 +23,8 @@ export function useShortcut(
   });
 }
 
-/** The same matcher as a plain keydown listener, for `@keydown` on one element (a dialog's content)
- *  so a chord reaches only the surface that holds focus, never another mounted copy. */
+/** The same matcher as a plain keydown listener for one element (a dialog's content), so a chord
+ * reaches only the focused surface. */
 export function shortcutKeydown(
   ids: readonly ShortcutId[],
   handler: (id: ShortcutId, event: KeyboardEvent) => void,

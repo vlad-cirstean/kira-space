@@ -18,8 +18,8 @@ const (
 	accessDevice               // requires a paired, unrevoked device
 )
 
-// perm is what a device row additionally needs: nothing, the device's write flag, or the agent
-// input flag plus the global agent input switch.
+// perm is what a device row additionally needs: nothing, the write flag, or the agent input flag
+// plus the global switch.
 type perm int
 
 const (
@@ -28,8 +28,8 @@ const (
 	permAgentInput
 )
 
-// kind says how a row's connection lives: a plain request gets a write deadline, a stream (SSE,
-// the pairing long-poll) sets its own, an upgrade is hijacked into a WebSocket.
+// kind says how a row's connection lives: plain gets a write deadline, a stream sets its own, an
+// upgrade becomes a WebSocket.
 type kind int
 
 const (
@@ -46,7 +46,6 @@ type route struct {
 	access access
 	perm   perm
 	kind   kind
-	// action names the audit line of a write; reads leave it empty.
 	action string
 	handle deviceHandler
 }
@@ -65,10 +64,8 @@ func write(path, action string, p perm, h deviceHandler) route {
 	return route{method: http.MethodPost, path: path, access: accessDevice, perm: p, action: action, handle: h}
 }
 
-// routes is the complete app-port API. The mux registers exactly these, and a test walks them: a
-// new endpoint is a deliberate row here. A row that changes state names its permission and audit
-// action; appMux then adds the CSRF check, the device cookie, the permission gate, the write rate
-// limit, the idempotency protocol and the audit line around it, so a row is only its handler.
+// routes is the complete app-port API; appMux wraps CSRF, auth, rate limit, idempotency and audit
+// around each row.
 func (s *Server) routes() []route {
 	return []route{
 		{method: http.MethodPost, path: "/api/pair", access: accessPublic, kind: kindStream,
@@ -121,8 +118,7 @@ func (s *Server) routes() []route {
 	}
 }
 
-// appMux registers the route table plus the static shell. Everything under /api not in the table
-// is a 404/405 from the mux or the static handler, never a handler.
+// appMux registers the routes plus the static shell; other /api paths are a mux 404/405.
 func (s *Server) appMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	for _, rt := range s.routes() {
@@ -139,8 +135,8 @@ func (s *Server) appMux() *http.ServeMux {
 	return mux
 }
 
-// gated wraps a device row's handler with everything a write needs, outermost first: permission,
-// rate limit, idempotency (POST), audit. Reads pass through untouched.
+// gated wraps a write row's handler, outermost first: permission, rate limit, idempotency (POST),
+// audit; reads pass through.
 func (s *Server) gated(rt route) deviceHandler {
 	h := rt.handle
 	if rt.perm == permNone {
@@ -162,9 +158,8 @@ func noStore(next http.Handler) http.Handler {
 	})
 }
 
-// deadline bounds slow clients per route: the server has no global WriteTimeout because the SSE
-// stream, the pairing long-poll and a hijacked terminal outlive any single value. Those set their
-// own. A write may wait on git work or the desktop window, so it gets a longer bound.
+// deadline bounds slow clients per route; no global WriteTimeout, as SSE, long-poll and terminals
+// outlive any value.
 func deadline(rt route, next http.Handler) http.Handler {
 	if rt.kind != kindPlain {
 		return next
@@ -179,8 +174,8 @@ func deadline(rt route, next http.Handler) http.Handler {
 	})
 }
 
-// readJSON serves one Reader call. Board and Prs each do git work per repo, so concurrent
-// requests share one in-flight call (detached from the first caller's cancellation).
+// readJSON serves one Reader call; Board and Prs do git work per repo, so concurrent requests share
+// one in-flight call.
 func readJSON[T any](s *Server, key string, coalesce bool, fetch func(context.Context) (T, error)) func(http.ResponseWriter, *http.Request, repos.MobileDeviceRow) {
 	return func(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow) {
 		var (
@@ -218,7 +213,6 @@ type repoNamesResult struct {
 	Repos []repoName `json:"repos"`
 }
 
-// repoNames projects the repo list to display names: the phone never sees paths or scripts.
 func (s *Server) repoNames(ctx context.Context) (repoNamesResult, error) {
 	res, err := s.cfg.Reader.Repos(ctx)
 	if err != nil {

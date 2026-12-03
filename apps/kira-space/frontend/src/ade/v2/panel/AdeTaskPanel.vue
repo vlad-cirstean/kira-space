@@ -24,8 +24,7 @@ import AdePanelFrame from './AdePanelFrame.vue';
 import AdeTaskActions from './AdeTaskActions.vue';
 import AdeTaskHeader from './AdeTaskHeader.vue';
 
-// Task mode, live (`card`) or archived (`archived`, read-only; set exactly one). Live: header, then
-// Main, Details and Sessions tabs. Archived: Details and Sessions, with Restore to edit again.
+// `card` is live, `archived` read-only; set exactly one. Restore edits an archived task again.
 const props = defineProps<{ card?: CardModel; archived?: ArchivedTask }>();
 
 const ui = useAdeBoardUiStore();
@@ -43,8 +42,8 @@ const tab = computed({
     tabs.setTaskTab(task.value.id, v);
   },
 });
-// Details mounts on its first visit and then stays mounted (hidden) while the panel shows this task,
-// so a return neither refetches its links nor re-renders the chain. Panel-local: no shared state.
+// Details mounts on first visit and stays mounted (hidden) while the panel shows this task, so a
+// return never refetches.
 const detailsSeenFor = ref<string | null>(null);
 watch(
   [tab, () => task.value.id],
@@ -81,7 +80,6 @@ function showSession(sessionId: string): void {
   tab.value = 'sessions';
 }
 
-// Archived only: Restore, then the live task opens.
 const restore = useRestoreTask();
 const restoring = useMutationAction(restore);
 watch(

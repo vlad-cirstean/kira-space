@@ -7,8 +7,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// The step library: the Workflows page tabs, the Steps tab, and library steps in the workflow editor.
-// The payloads come from the Go flow test (contract ade-step-library).
+// The step library: Workflows page tabs, Steps tab, library steps in the editor. Payloads from
+// contract ade-step-library.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -157,7 +157,6 @@ test('a broken step file shows its problem in Form mode', async ({ relaunch }) =
     },
   ]);
   await openSteps(page);
-  // A broken file opens in YAML mode; switch to Form.
   await expect(page.locator(t('config-file-problem'))).toContainText('Can’t be read');
   await page.locator(t('ade-step-mode-form')).click();
   await expect(page.locator(t('config-file-problem'))).toContainText('Can’t be read');

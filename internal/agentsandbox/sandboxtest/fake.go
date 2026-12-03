@@ -1,5 +1,5 @@
-// Package sandboxtest is a flow-test Enforcer: it renders the real profile and wraps claude in a
-// shim that skips sandbox-exec, so flow tests see the flags, env and wrapper without Seatbelt.
+// Package sandboxtest is a flow-test Enforcer rendering the real profile but wrapping claude in a
+// shim that skips sandbox-exec.
 package sandboxtest
 
 import (
@@ -12,9 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// Fake implements agentsandbox.Enforcer.
 type Fake struct {
-	// Dir holds the shim.
 	Dir string
 	// NotEnforced mimics Linux: Prepare returns flags and env but no wrapper.
 	NotEnforced bool
@@ -96,7 +94,6 @@ func (f *Fake) Inject(runID string, d agentsandbox.Denial) bool {
 	return true
 }
 
-// WatchedRun returns the id of the single watched run, or "".
 func (f *Fake) WatchedRun() string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -106,7 +103,6 @@ func (f *Fake) WatchedRun() string {
 	return ""
 }
 
-// Policies are the policies Prepare saw, in order.
 func (f *Fake) Policies() []agentsandbox.Policy {
 	f.mu.Lock()
 	defer f.mu.Unlock()

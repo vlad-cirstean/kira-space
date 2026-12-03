@@ -126,8 +126,8 @@ func TestLibraryStep_refusals(t *testing.T) {
 	}
 }
 
-// TestReference_roundTrip saves a resolved workflow and checks the file holds only the differences
-// from the library step and loads back to the same workflow.
+// TestReference_roundTrip guards a saved workflow holding only differences from the library step
+// and loading back identically.
 func TestReference_roundTrip(t *testing.T) {
 	r := libReader(t, map[string]string{"implement.yaml": implementLib})
 	if _, err := r.SaveYaml("w.yaml", "", head+"  - step: implement\n    # keep me\n    timeout: 2h\n  - id: fix\n    name: Fix\n    kind: manual\n"); err != nil {
@@ -154,7 +154,6 @@ func TestReference_roundTrip(t *testing.T) {
 	if back := load(t, r, "w.yaml"); !equalJSON(back, wf) {
 		t.Errorf("round trip differs:\n%+v\n%+v", back.Steps[0], wf.Steps[0])
 	}
-	// override replaced by the library value is dropped again
 	wf.Steps[0].Timeout = "30m"
 	wf.Steps[0].Skip = false
 	wf.Steps[0].PromptExtra = ""
@@ -253,14 +252,14 @@ func equalJSON(a, b adewire.Workflow) bool {
 	return bytes.Equal(x, y)
 }
 
-// Get memoises a valid workflow until its file or the step library changes, and never memoises a
-// workflow that fails to parse.
+// TestReaderGet_memoInvalidation guards Get memoising a valid workflow until its file or the
+// library changes, never one that fails to parse.
 func TestReaderGet_memoInvalidation(t *testing.T) {
 	r := libReader(t, map[string]string{"implement.yaml": implementLib})
 	if _, err := r.SaveYaml("w.yaml", "", head+"  - step: implement\n"); err != nil {
 		t.Fatal(err)
 	}
-	touch := func(path string, ago time.Duration) { // distinct mtimes whatever the clock granularity
+	touch := func(path string, ago time.Duration) {
 		t.Helper()
 		at := time.Now().Add(-ago)
 		if err := os.Chtimes(path, at, at); err != nil {
@@ -304,7 +303,7 @@ func TestReaderGet_memoInvalidation(t *testing.T) {
 		t.Fatal("workflow file edit not seen")
 	}
 
-	// A broken workflow answers with its last good version and is not memoised: the fix shows at once.
+	// A broken workflow answers with its last good version and is not memoised.
 	if err := os.WriteFile(wfPath, []byte(head+"  - step: nope\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

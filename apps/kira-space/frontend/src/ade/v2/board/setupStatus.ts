@@ -7,7 +7,6 @@ const TITLE = {
   failed: 'space.ade.board.setup.failed.title',
 } as const satisfies Record<WorktreeSetup['state'], MessageKey>;
 
-/** The `ScriptProgress` props of one branch's setup. */
 export function setupStatus(setup: WorktreeSetup, repo: string, branch: string, timeout: string) {
   return {
     state: setup.state,

@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fswatch"
 )
 
-// Aliases of the fswatch contract (P699), so consumers import only the service.
+// Aliases of the fswatch contract, so consumers import only the service.
 type (
 	Event     = fswatch.Event
 	Op        = fswatch.Op
@@ -24,15 +24,12 @@ const (
 	Unlimited = fswatch.Unlimited
 )
 
-// NewDebouncer is fswatch.NewDebouncer.
 func NewDebouncer(quiet, maxWait time.Duration, fn func()) *Debouncer {
 	return fswatch.NewDebouncer(quiet, maxWait, fn)
 }
 
-// WatchBackend names the event source in use ("fsevents" or "fsnotify").
 func WatchBackend() string { return fswatch.Backend() }
 
-// WatchOptions describe one watch. Names are existing dirs, checked like every name.
 type WatchOptions struct {
 	Names    []string
 	MaxDepth int
@@ -40,8 +37,8 @@ type WatchOptions struct {
 	Latency  time.Duration
 }
 
-// Watch watches the dirs named in o (rule 11). Events carry the absolute spelling of the root the
-// Service reports: a rooted Service's resolved root joined with the name.
+// Watch watches the dirs named in o (rule 11), events carrying the absolute spelling of the
+// Service's root joined with the name.
 func (s *Service) Watch(o WatchOptions) (*Watcher, error) {
 	roots := make([]string, 0, len(o.Names))
 	for _, n := range o.Names {

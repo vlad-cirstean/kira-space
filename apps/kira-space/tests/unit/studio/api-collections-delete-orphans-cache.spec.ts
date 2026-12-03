@@ -1,14 +1,4 @@
-// A folder or a collection leaves the tree (its file was edited or removed, in this window or
-// another) and every descendant request leaves with it. The reconcile after the tree refresh must
-// purge every *descendant* request's cached HttpSavedRequest/GrpcSavedRequest, not just one entry.
-// The orphan rule
-// (HttpRequestView.vue: canSave depends on the apiSavedRequestKey query reading non-null) then
-// silently misbehaved for any tab open on one of those orphaned descendants: the stale cache entry
-// made the tab look saveable when its row no longer existed at all.
-//
-// Asserts against the apiSavedRequestKey query cache directly (queryClient.getQueryData), which is
-// what reconcileTree writes `null` into for the whole orphaned subtree. The refresh is driven the
-// way a `kira:api:dataChanged` {kind:'tree'} broadcast drives it.
+// A folder or collection leaves the tree and every descendant request leaves with it.
 import '@workbench/testing/unit/window';
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -28,19 +18,8 @@ import {
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// wailsRuntime.ts's mocked transport deliberately never settles an unmocked call —
-// useCollectionsStore below mounts a permanent, eager `useQuery` for the tree the moment the store
-// is created, so it needs a resolving default in place *before* that first call, or its own
-// initial fetch hangs forever and wedges every later invalidateQueries-triggered refetch
-// (refreshApiQuery) behind it. Set before restoreAfterEach's own snapshot,
-// so each test's afterEach restores to this benign default rather than reintroducing the hang.
-//
-// restoreAfterEach's own snapshot is taken *after* this override (deliberately, so the
-// per-test reset keeps the benign default) — which never restores the *true* original, and
-// `control` is one process-wide singleton (restoreAfterEach.ts's own documented hazard: a spec's
-// stub that outlives its file leaks into whatever runs next in the same bun test process).
-// Captured here and restored in afterAll, so bridge-unwrap.spec.ts's generic "every control method
-// rejects" check never sees this file's own default once this file's own tests are done.
+// The original is captured here and restored in afterAll, so bridge-unwrap.spec.ts never sees this
+// file's default.
 const originalCollectionsList = control.collectionsList;
 afterAll(() => {
   control.collectionsList = originalCollectionsList;
@@ -51,12 +30,8 @@ restoreAfterEach(control);
 const { useCollectionsStore } = await import('../../../frontend/src/studio/api/state/collections');
 
 const collectionsStore = useCollectionsStore();
-// Lets the store's own eager initial fetch (above) actually settle before any test runs, so
-// `refreshApiQuery`'s own in-flight capture never mistakes it for a test's own mocked fetch.
 await new Promise((resolve) => setTimeout(resolve, 0));
 
-// P112: collections/items are now a computed view over the TanStack Query cache, not a settable
-// field — seed the tree the same way a real List response would land.
 function seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void {
   queryClient.setQueryData(apiCollectionsTreeKey, { collections, items });
 }
@@ -111,8 +86,6 @@ function request(
   };
 }
 
-// Only the fields httpSavedRequestSchema requires without a default matter here;
-// loadSavedRequest's own .parse() fills in the rest from the schema's defaults.
 function savedRequest(name: string): Awaited<ReturnType<typeof control.collectionsGetRequest>> {
   return { method: 'GET', url: `https://api.example.com/${name}` } as Awaited<
     ReturnType<typeof control.collectionsGetRequest>
@@ -121,12 +94,8 @@ function savedRequest(name: string): Awaited<ReturnType<typeof control.collectio
 
 describe('a tree refresh purges the whole removed subtree from the request caches', () => {
   test('a removed folder also drops its nested requests, not just the folder itself', async () => {
-    // col-1
-    //   folder-1 ("Auth")
-    //     req-1 ("Login")           <- direct child
-    //     folder-2 ("Nested")
-    //       req-2 ("Refresh token") <- grandchild, via a nested folder
-    //   req-3 ("Health check")      <- sibling, must survive
+    // Tree: col-1 > folder-1 > req-1 (direct child), folder-2 > req-2 (grandchild); req-3 is a
+    // sibling and must survive.
     seedTree(
       [collection('col-1', 'Orders API')],
       [
@@ -158,10 +127,8 @@ describe('a tree refresh purges the whole removed subtree from the request cache
     await refreshApiQuery(apiCollectionsTreeKey);
     reconcileTree();
 
-    // The direct child and the nested folder's own child must both be purged.
     expect(savedRequestCache('req-1')).toBeNull();
     expect(savedRequestCache('req-2')).toBeNull();
-    // The sibling outside the deleted subtree must survive.
     expect(savedRequestCache('req-3')).not.toBeNull();
   });
 

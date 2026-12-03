@@ -11,8 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0121 turns chart and diagram steps into markdown: a table for a chart (escaped cells, time axis as
-// UTC, at most 1000 points), a mermaid fence for a diagram, a fallback for unreadable JSON.
+// 0121 turns chart and diagram steps into markdown: a table, a mermaid fence, or a fallback.
 func TestMigration0121ProofMarkdownView(t *testing.T) {
 	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
 	if err != nil {

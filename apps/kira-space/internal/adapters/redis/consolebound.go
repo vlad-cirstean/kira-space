@@ -12,23 +12,20 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// go-redis reads one RESP reply whole, so a console command that replies with a whole collection
-// (KEYS *, HGETALL, LRANGE 0 -1) would buffer all of it before the page cap could apply. For the
-// commands below the console runs an equivalent that fetches at most one entry past the cap and
-// shapes the reply back to what the original command returns. Every other command runs as typed.
+// go-redis buffers a RESP reply whole, so whole-collection replies are bounded; others run as
+// typed.
 
 // scanBatch is the COUNT hint sent with every SCAN-family round.
 var scanBatch = strconv.Itoa(scanCount)
 
-// boundPlan is how to run one bounded command: args replaces the command's own arguments (same
-// command), or scan drives a SCAN-family loop. A zero plan means run as typed.
+// boundPlan: args replace the arguments, or scan drives a SCAN loop; zero means as typed.
 type boundPlan struct {
 	args []string
 	scan *scanPlan
 }
 
-// scanPlan: argv per round is head, cursor, extra. unit is the reply's entries-per-element
-// (2 for HSCAN's field/value pairs); emit picks which of a unit's items the original reply holds.
+// scanPlan: round argv is head, cursor, extra; unit is entries per element, emit picks the held
+// items.
 type scanPlan struct {
 	head, extra []string
 	unit        int
@@ -40,8 +37,7 @@ var (
 	limitRangeCommands = map[string]bool{"ZRANGEBYSCORE": true, "ZREVRANGEBYSCORE": true, "ZRANGEBYLEX": true, "ZREVRANGEBYLEX": true}
 )
 
-// planBounded decides how to bound command. want is the most entries to fetch (cap plus one, so
-// the page can tell the result was cut). length answers LLEN/ZCARD for a negative-index range.
+// planBounded decides how to bound a command; want is the cap plus one, to detect a cut.
 func planBounded(command string, args []string, want int, length func(cmd, key string) (int64, error)) (boundPlan, error) {
 	upper := strings.ToUpper(command)
 	switch upper {
@@ -83,8 +79,7 @@ func hasRangeMode(upper string, args []string) bool {
 	return false
 }
 
-// planIndexRange clamps `key start stop ...` so at most want entries come back. Negative indices
-// resolve against the collection length; a range already within want runs as typed.
+// planIndexRange clamps `key start stop ...` to want entries, resolving negative indices by length.
 func planIndexRange(lengthCmd string, args []string, want int, length func(cmd, key string) (int64, error)) (boundPlan, error) {
 	if len(args) < 3 {
 		return boundPlan{}, nil
@@ -114,9 +109,8 @@ func planIndexRange(lengthCmd string, args []string, want int, length func(cmd, 
 	return boundPlan{args: out}, nil
 }
 
-// planLimit bounds a BYSCORE/BYLEX range: add `LIMIT 0 want`, or lower an existing count that is
-// negative (unbounded) or above want. Range arguments start at index 3 only for ZRANGE; the
-// legacy forms have the same key min max prefix.
+// planLimit bounds BYSCORE/BYLEX ranges with `LIMIT 0 want`; arguments start at index 3 only for
+// ZRANGE.
 func planLimit(args []string, want int) boundPlan {
 	if len(args) < 3 {
 		return boundPlan{}
@@ -196,9 +190,7 @@ func runBoundedCommand(ctx context.Context, conn *goredis.Client, c consoleComma
 	}
 }
 
-// runScan walks a SCAN-family cursor until want distinct entries are held or the cursor ends,
-// returning the flat reply the original command would have sent. maxBytes > 0 also stops once
-// emitted items pass it by one entry, so the page builder still sees that more existed.
+// runScan walks SCAN until want entries or the end; maxBytes stops one entry past it.
 func runScan(ctx context.Context, conn *goredis.Client, sp scanPlan, want, maxBytes int, timeout time.Duration) (any, error) {
 	seen := map[string]struct{}{}
 	held, capped := 0, false

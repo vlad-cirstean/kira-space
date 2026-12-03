@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import sharp from 'sharp';
 
-// P280: presentation screenshots. Not a test helper: nothing here asserts app behaviour.
+// Presentation screenshots. Not a test helper: nothing here asserts app behaviour.
 
 const ROOT_DIR = resolve(__dirname, '../../../../..');
 const OUT_DIR = join(ROOT_DIR, 'screenshots');
@@ -12,8 +12,8 @@ const OUT_DIR = join(ROOT_DIR, 'screenshots');
 /** The apps' minimum window (`minWindowWidth`/`minWindowHeight`, internal/shell/window.go). */
 export const WINDOW = { width: 1024, height: 640 } as const;
 export const SCALE = 2;
-/** macOS 26 window frame, CSS px rendered at `SCALE`. Provisional until applied from a macOS 26
- *  reference screenshot (P549 step 7). The button art itself is `assets/traffic-lights.svg`. */
+/** macOS 26 window frame in CSS px at `SCALE`; provisional until applied from a macOS 26
+ * reference screenshot. */
 export const FRAME = {
   radius: 16,
   /** Transparent canvas around the window; holds the baked shadow. */
@@ -33,8 +33,7 @@ async function fontFile(pkg: string, file: string): Promise<string> {
   return (await readFile(join(dir, file))).toString('base64');
 }
 
-/** Pins the UI font to Inter and the data font to JetBrains Mono before any app script runs. The
- *  apps use `-apple-system` and Menlo, which Linux lacks. */
+/** The apps use `-apple-system` and Menlo, which Linux lacks. */
 export async function installCaptureFonts(page: Page): Promise<void> {
   const faces = [
     {
@@ -80,8 +79,8 @@ export async function installCaptureFonts(page: Page): Promise<void> {
   }, faces);
 }
 
-/** Pinned wall clock for every shot: Tue 2026-09-22, the day Kira Space's committed ADE fixtures
- *  are anchored to (`FIXED_NOW` in apps/kira-space/tests/ui/support/adeV2.ts). */
+/** Tue 2026-09-22, the day the committed ADE fixtures are anchored to (`FIXED_NOW` in
+ * apps/kira-space/tests/ui/support/adeV2.ts). */
 export const CAPTURE_NOW = 1_790_070_000_000;
 
 /** The `relaunch()` options every shot shares. */
@@ -109,7 +108,7 @@ async function frame(page: Page, raw: Buffer): Promise<Buffer> {
     width: WINDOW.width + margin.left + margin.right,
     height: WINDOW.height + margin.top + margin.bottom,
   };
-  // A page made by browser.newPage owns its context, so framing needs a fresh one at the same scale.
+  // A page from browser.newPage owns its context, so framing needs a fresh one.
   const context = await browser.newContext({ viewport: canvas, deviceScaleFactor: SCALE });
   const shot = await context.newPage();
   try {
@@ -122,7 +121,7 @@ async function frame(page: Page, raw: Buffer): Promise<Buffer> {
 <img id="lights" style="position:absolute;left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px" src="data:image/svg+xml;base64,${lights.toString('base64')}">
 </div></div></body></html>`);
     await shot.evaluate(() => Promise.all([...document.images].map((img) => img.decode())));
-    // Screenshot the canvas, not #frame: an element shot clips to the box and drops the shadow.
+    // An element shot clips to the box and drops the shadow.
     return await shot
       .locator('#canvas')
       .screenshot({ omitBackground: true, animations: 'disabled' });
@@ -138,11 +137,10 @@ export function encodeWebp(png: Buffer): Promise<Buffer> {
 
 /** Alpha above this share of 255 counts as visible. */
 const TRIM_ALPHA = 0.02;
-/** Device px kept around the visible box so the faint shadow tail never clips. */
 const TRIM_SAFETY = 8;
 
-/** Crops transparent margins to the box where alpha exceeds `TRIM_ALPHA`, plus `TRIM_SAFETY` on
- *  every side. Opaque images pass through untouched. */
+/** Crops transparent margins where alpha exceeds `TRIM_ALPHA`, plus `TRIM_SAFETY` per side;
+ * opaque images pass through. */
 export async function trimTransparent(png: Buffer): Promise<Buffer> {
   const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height, channels } = info;
@@ -175,7 +173,6 @@ export async function trimTransparent(png: Buffer): Promise<Buffer> {
     .toBuffer();
 }
 
-/** Trims transparent margins, encodes and writes `screenshots/<name>.webp`; `name` is a relative path without extension. */
 export async function saveShot(name: string, png: Buffer): Promise<string> {
   if (isAbsolute(name) || name.split('/').includes('..') || /\.[a-z0-9]+$/i.test(name)) {
     throw new Error(`saveShot name must be a relative path without extension: ${name}`);
@@ -186,8 +183,8 @@ export async function saveShot(name: string, png: Buffer): Promise<string> {
   return file;
 }
 
-/** Monaco tokenizes and applies its theme asynchronously: wait until every editor's token classes
- *  stop changing, or a frame may show a half-coloured file. */
+/** Monaco tokenizes asynchronously: wait until token classes stop changing, or a frame may show
+ * a half-coloured file. */
 async function settleMonacoTokens(page: Page): Promise<void> {
   let last = '';
   let steady = 0;
@@ -206,7 +203,7 @@ async function settleMonacoTokens(page: Page): Promise<void> {
 /** Readiness steps every capture needs before the first screenshot. */
 export async function prepareCapture(page: Page, consoleErrors: readonly string[]): Promise<void> {
   await page.mouse.move(0, 0);
-  // Monaco fades its scrollbars on a JS timer, which `animations: 'disabled'` cannot freeze.
+  // Monaco fades scrollbars on a JS timer, which `animations: 'disabled'` cannot freeze.
   await page.addStyleTag({
     content:
       '.monaco-editor .scrollbar, .monaco-scrollable-element > .scrollbar, .minimap-slider, .decorationsOverviewRuler { opacity: 0 !important; }',
@@ -217,7 +214,6 @@ export async function prepareCapture(page: Page, consoleErrors: readonly string[
   expect(consoleErrors).toEqual([]);
 }
 
-/** Writes `screenshots/framed/<id>.webp`; the raw PNG stays in memory. Call once the view shows its key content: the caller asserts that first. */
 export async function captureShot(page: Page, options: ShotOptions): Promise<void> {
   const { id, consoleErrors } = options;
   await prepareCapture(page, consoleErrors);

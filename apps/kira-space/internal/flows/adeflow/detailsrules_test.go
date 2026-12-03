@@ -9,10 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Edit approvals by author: an agent's save asks the user only for another agent's content. Contract
-// ade-details-rules: tests/ui/ade-v2-details-rules.spec.ts reads these and runs the same scenario
-// through the UI. The decision table itself (R1-R15) is covered by taskfiles TestDecide; these flows
-// run the rows that reach the user through the real stores.
+// Edit approvals by author: an agent save asks the user only for another agent's content.
 
 const drScenario = "ade-details-rules"
 

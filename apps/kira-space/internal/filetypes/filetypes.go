@@ -1,16 +1,7 @@
-// Package filetypes is the one extension vocabulary behind Kira Space's role as a viewer for code
-// and data files: the Info.plist document types, the open-path filter and the default-app pane
-// all read this table.
-//
-// Deliberately excluded:
-//   - html, htm: the system browser is the right default; a read-only source view is worse.
-//   - txt, rtf: plain prose, not code or data.
-//   - .env, Dockerfile, Makefile: no extension to associate.
-//   - sqlite, db: binary, Kira Studio's domain; the viewer would show "binary".
-//   - ipynb, parquet, xlsx: no viewer here.
-//
-// The extension ts also names MPEG-2 transport streams on macOS. The darwin registry only accepts a
-// type that conforms to public.text, so a machine that resolves ts as video reports it unavailable.
+// Package filetypes is the one extension vocabulary behind Info.plist document types, the open-path
+// filter and the default-app pane. Excluded: html (system browser), prose, binaries, viewerless
+// formats. ts also names MPEG-2 on macOS; darwin accepts only public.text, so a video-resolving
+// machine reports ts unavailable.
 package filetypes
 
 import (
@@ -113,22 +104,18 @@ var entries = []Entry{
 	sys("log", GroupData, "com.apple.log"),
 }
 
-// GroupInfo names a group and its Finder-facing label.
 type GroupInfo struct {
 	ID       string
 	TypeName string
 }
 
-// Groups lists the groups in display order.
 var Groups = []GroupInfo{
 	{GroupCode, "Source code"},
 	{GroupData, "Data file"},
 }
 
-// All returns the table in declaration order.
 func All() []Entry { return slices.Clone(entries) }
 
-// ByGroup returns one group's entries in declaration order.
 func ByGroup(group string) []Entry {
 	var out []Entry
 	for _, e := range entries {
@@ -150,7 +137,6 @@ func Lookup(ext string) (Entry, bool) {
 	return Entry{}, false
 }
 
-// Supports reports whether path's extension is in the vocabulary.
 func Supports(path string) bool {
 	_, ok := Lookup(filepath.Ext(path))
 	return ok
@@ -175,7 +161,6 @@ type ImportedTypes struct {
 	Extensions  []string
 }
 
-// Imported returns the imported declarations, grouped by UTI in first-seen order.
 func Imported() []ImportedTypes {
 	var out []ImportedTypes
 	for _, e := range entries {

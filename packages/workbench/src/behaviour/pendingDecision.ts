@@ -7,23 +7,13 @@ export interface PendingDecisionSource {
   expiresAtMs: () => number | undefined;
 }
 
-// Keys on the request id, not a `pending !== null` boolean: a boolean source never re-fires when
-// the queue advances from request A straight to request B (no null in between), so Deny focus and
-// the countdown reset silently stayed on A.
-//
-// Owns the "denyButton" template ref itself (useTemplateRef works from inside a composable, same
-// as a plain script-setup call, as long as it runs during the owning component's own setup) rather
-// than returning a ref for the caller to bind — the caller's script would otherwise hold a
-// destructured ref used only from its <template>, which this repo's linter cannot see and flags as
-// unused. Both call sites already have a matching `ref="denyButton"` on their Deny button.
+// Keys on the request id: a `pending !== null` boolean never re-fires when the queue goes A to B.
 export function usePendingDecision(source: PendingDecisionSource) {
   const denyButton = useTemplateRef<ComponentPublicInstance>('denyButton');
   const now = ref(Date.now());
 
-  // Perf: the owning dialog is always-mounted at its app's root (never unmounted per request), so
-  // a plain onMounted interval would tick for the app's entire lifetime even while the dialog
-  // itself renders nothing. useIntervalFn's own pause()/resume() (immediate: false) starts/stops
-  // instead as the request id flips present/absent.
+  // Perf: the dialog is always mounted, so a plain onMounted interval ticks forever;
+  // `useIntervalFn` follows the request id.
   const { pause: pauseTick, resume: resumeTick } = useIntervalFn(
     () => {
       now.value = Date.now();
@@ -38,8 +28,7 @@ export function usePendingDecision(source: PendingDecisionSource) {
       if (id) {
         now.value = Date.now();
         resumeTick();
-        // Deny is the default focus — a trust/approval prompt whose Enter key grants access or
-        // runs a statement is the wrong default.
+        // Deny is the default focus: Enter on an approval prompt must not grant access.
         void nextTick().then(() => denyButton.value?.$el?.focus());
       } else {
         pauseTick();

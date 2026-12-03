@@ -13,7 +13,6 @@ import {
 
 test('four tabs show badges that match the seeded counts', async ({ relaunch }) => {
   const page = await openRefsPopover(relaunch);
-  // Branches, Tags, Stashes, Worktrees.
   await expect(
     page.locator('[data-testid="branch-tabs"] [data-testid="picker-tab-badge"]'),
   ).toHaveText(['2', '1', '1', '1']);
@@ -56,8 +55,8 @@ test('the filter takes focus on open; ArrowDown enters the rows, ArrowUp returns
   await expect(filter).toBeFocused();
 });
 
-// Contract git-stash. Backend half: gitflow TestCheckoutDirtyAutostash. The entry is what an
-// auto-stash on a blocked checkout leaves; the picker lists it under Stashes.
+// Contract git-stash. Backend half: gitflow TestCheckoutDirtyAutostash. The picker lists the
+// auto-stash under Stashes.
 test('contract: the Stashes tab lists the entry an auto-stash leaves', async ({ relaunch }) => {
   const list = contract<{ entries: { message: string; branch: string }[] }>(
     'git-stash',

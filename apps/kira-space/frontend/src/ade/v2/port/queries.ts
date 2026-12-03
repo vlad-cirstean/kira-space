@@ -59,7 +59,7 @@ export function usePortBackups(provider: () => string, enabled: () => boolean) {
   });
 }
 
-// A restore writes a native file and takes a backup of the one it replaces.
+// A restore writes a native file and backs up the one it replaces.
 export function useRestore() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -82,9 +82,8 @@ describe('RepoSettingsState', () => {
     state.dispose();
   });
 
-  // G24 D16's own settings round trip: default true, set false, the server's own resulting
-  // snapshot is adopted — the same "patch, don't replace" shape every other leaf above already
-  // exercises, applied to the eighth key.
+  // Default auto, set off, adopt the server's snapshot (patch, not replace), applied to the eighth
+  // key.
   test('gitHost.provider round-trips: default auto, set off, adopts the result', async () => {
     const transport = new FakeTransport();
     const bridge = new BridgeClient(transport);

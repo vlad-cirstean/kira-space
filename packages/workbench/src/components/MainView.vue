@@ -2,18 +2,15 @@
 import { computed, ref, watch } from 'vue';
 import { useWorkbenchHost } from '../host';
 
-// `views[activeTab.kind]` resolves through the provided WorkbenchHost, so this file needs no
-// app tab-kind union.
-//
-// The "no active tab" fallback (the active module's start component) stays out of the host — it's
-// App-composition content, not a tab-kind concern — and arrives through the `#empty` slot.
+// `views[activeTab.kind]` resolves through the host; the no-tab fallback arrives via `#empty` (app
+// composition).
 const host = useWorkbenchHost();
-// A shell showing something else over this view (full-layout module): kept views stay mounted
-// but inactive, the rest unmount.
+// A shell showing something else over this view (full-layout module): kept views stay mounted but
+// inactive, the rest unmount.
 const props = defineProps<{ suspended?: boolean }>();
 
 // Kinds with `keepMounted` stay mounted (v-show) from first activation until the tab closes or
-// `KEPT_MAX` more recently used ones displace it (an evicted view cold-mounts on next activation).
+// `KEPT_MAX` newer ones displace it (cold-mounts on next activation).
 const KEPT_MAX = 4;
 const activeTab = computed(() => {
   const id = host.tabs.activeIdByWorkspace[host.activeWorkspace.value];

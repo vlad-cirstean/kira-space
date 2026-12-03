@@ -7,8 +7,8 @@ import { computed, ref, watch } from 'vue';
 import RunScriptRefPicker from './RunScriptRefPicker.vue';
 import type { RepoScriptRefValue } from './state/repoFormTypes';
 
-// A repo script leaf: inline command text or a Run script reference. The parent keeps at most one
-// of the pair in the model. Switching the tab alone writes nothing.
+// Repo script leaf: inline command text or a Run script reference. Parent keeps at most one in the
+// model; switching tabs alone writes nothing.
 const props = defineProps<{
   id: string;
   testid: string;

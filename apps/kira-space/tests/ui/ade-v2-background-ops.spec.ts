@@ -5,7 +5,8 @@ import { pick } from './support/branchMenu';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Remove branch and archive run in the background: a chip shows progress; no toast unless it fails. Backend half: adeflow TestTaskReposAndBranches and TestArchiveRisk.
+// Remove branch and archive run in the background: a chip shows progress; failures toast. Backend
+// half: adeflow TestArchiveRisk.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const toast = (page: Page) => page.locator('[data-sonner-toast]');

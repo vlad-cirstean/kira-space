@@ -9,6 +9,6 @@ export function usePendingResponse(requestId: () => string) {
     queryKey: computed(() => ['dbMcpPendingResponse', requestId()] as const),
     queryFn: async () =>
       dbMcpPendingResponseSchema.parse(await control.dbMcpPendingResponse(requestId())),
-    gcTime: 0, // MB-sized text, immutable per request id: drop on close
+    gcTime: 0, // MB-sized, immutable per request id; drop on close
   });
 }

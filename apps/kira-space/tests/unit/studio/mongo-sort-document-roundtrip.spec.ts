@@ -1,9 +1,3 @@
-// sortSpecToText always emitted bare, unquoted keys, while
-// parseSortText's bare-key alternative only matches [A-Za-z0-9_.$]+ — the file's own header
-// comment states the two "must round-trip each other exactly", but a field name outside that set
-// (a hyphen, a space, `@`, non-ASCII) survived parsing only in its quoted form and was then
-// re-emitted unquoted, so the *next* re-parse silently matched a different, shorter bare key and
-// committed a sort by a field no document has.
 import { describe, expect, test } from 'bun:test';
 import type { SortSpec } from '@shared/domain/queries';
 import {
@@ -51,9 +45,8 @@ describe('sortSpecToText / parseSortText round-trip (finding 5)', () => {
     // 2. The box re-renders itself from the committed sort (DocumentView.vue's own watcher).
     const rerendered = sortSpecToText(typed);
 
-    // 3. The user presses Enter again (or edits anything else) — re-parsing the box's own
-    //    rendered text must recover the same field, not silently match a shorter bare key
-    //    (the pre-fix bug: "{ first-name: -1 }" re-parsed as column "name").
+    // 3. Pressing Enter again re-parses the rendered text and must recover the same field (the old
+    // bug: "first-name" re-parsed as "name").
     const reparsed = parseSortText(rerendered);
     expect(reparsed).toEqual(structured('first-name', 'desc'));
   });

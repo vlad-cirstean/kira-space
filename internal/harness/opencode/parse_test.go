@@ -107,7 +107,8 @@ func TestPermissionDoc(t *testing.T) {
 		b, _ := json.Marshal(doc)
 		return string(b)
 	}
-	// Deny wins over allow for the same pattern; Bash patterns keep order, with `prefix:*` as a glob.
+	// Deny wins over allow for the same pattern; Bash patterns keep order, with `prefix:*` as a
+	// glob.
 	got := enc(harness.HeadlessSpec{
 		AllowedTools:    []string{"Read", "Bash(git diff:*)", "Bash(git *)"},
 		DisallowedTools: []string{"Bash(git *)"},

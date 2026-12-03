@@ -16,8 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// repoConfigCache holds RepoConfig.List between writes. Reads are read-only; gen stops a read that a
-// drop overtook from being kept.
+// repoConfigCache holds RepoConfig.List between writes; gen discards a read a drop overtook.
 type repoConfigCache struct {
 	mu   sync.Mutex
 	gen  uint64
@@ -25,7 +24,7 @@ type repoConfigCache struct {
 	ok   bool
 }
 
-// repoConfigs is RepoConfig.List, kept until dropRepoConfigs. The result is shared: never mutate it.
+// repoConfigs is RepoConfig.List until dropRepoConfigs; the shared result is never mutated.
 func (b *TaskBoard) repoConfigs() ([]model.AdeRepoConfig, error) {
 	c := &b.repoCfg
 	c.mu.Lock()
@@ -48,7 +47,7 @@ func (b *TaskBoard) repoConfigs() ([]model.AdeRepoConfig, error) {
 	return list, nil
 }
 
-// dropRepoConfigs forgets the kept list: a repo file, repo row or import source changed.
+// dropRepoConfigs forgets the kept list on a repo file, row or import source change.
 func (b *TaskBoard) dropRepoConfigs() {
 	c := &b.repoCfg
 	c.mu.Lock()
@@ -58,8 +57,7 @@ func (b *TaskBoard) dropRepoConfigs() {
 	b.allReposMoved()
 }
 
-// ReposChanged tells the board a code repo was added, renamed, hidden, reordered or removed outside
-// the engine.
+// ReposChanged tells the board a code repo changed outside the engine.
 func (b *TaskBoard) ReposChanged() {
 	b.dropRepoConfigs()
 	b.invalidateBoard()
@@ -72,7 +70,6 @@ func (b *TaskBoard) notifyRepos() {
 	}
 }
 
-// repoConfig finds one repo's config row.
 func (b *TaskBoard) repoConfig(codeRepoID string) (model.AdeRepoConfig, error) {
 	configs, err := b.deps.RepoConfig.List()
 	if err != nil {
@@ -86,9 +83,8 @@ func (b *TaskBoard) repoConfig(codeRepoID string) (model.AdeRepoConfig, error) {
 	return model.AdeRepoConfig{}, invalid("code repo %s not found", codeRepoID)
 }
 
-// RepoConfigChanged applies a batch of repo file changes: marks and env state of removed targets and
-// environments are dropped, changed environments rerun their scripts, then the repo list and the
-// board refresh once.
+// RepoConfigChanged drops removed targets' marks and env state, reruns changed environments'
+// scripts, refreshes once.
 func (b *TaskBoard) RepoConfigChanged(changes []repocfg.Change) {
 	b.dropRepoConfigs()
 	if b.deps.CodeRepos == nil {
@@ -123,7 +119,7 @@ func (b *TaskBoard) RepoConfigChanged(changes []repocfg.Change) {
 	}
 }
 
-// pruneRemoved drops the marks and env state of integration targets and environments the change removed.
+// pruneRemoved drops marks and env state of removed targets and environments.
 func (b *TaskBoard) pruneRemoved(id string, ch repocfg.Change) error {
 	if b.deps.Facts == nil {
 		return nil
@@ -146,16 +142,14 @@ func (b *TaskBoard) pruneRemoved(id string, ch repocfg.Change) error {
 	return nil
 }
 
-// withoutMain drops the repo's main branch from a configured target list: main is never an
-// integration target, and a file may list it.
+// withoutMain drops main from a target list: it is never an integration target, though a file may
+// list it.
 func withoutMain(targets []string, main string) []string {
 	if main == "" || !slices.Contains(targets, main) {
 		return targets
 	}
 	return slices.DeleteFunc(slices.Clone(targets), func(t string) bool { return t == main })
 }
-
-// --- folders -------------------------------------------------------------------------------------
 
 func wireFolder(f model.AdeFolder) adewire.Folder {
 	return adewire.Folder{Path: f.Path, Watch: f.Watch, Hidden: f.Hidden, RepoCount: f.RepoCount, HiddenCount: f.HiddenCount}
@@ -174,8 +168,8 @@ func (b *TaskBoard) folderByPath(path string) (adewire.Folder, bool, error) {
 	return adewire.Folder{}, false, nil
 }
 
-// AddFolder records path, imports every repo found under it and, when watch is set, keeps looking
-// for new ones.
+// AddFolder records path and imports every repo under it; with watch set, keeps looking for new
+// ones.
 func (b *TaskBoard) AddFolder(ctx context.Context, path string, watch bool) (adewire.FolderImportResult, error) {
 	if !filepath.IsAbs(path) {
 		return adewire.FolderImportResult{}, invalid("path must be absolute")
@@ -204,7 +198,7 @@ func (b *TaskBoard) AddFolder(ctx context.Context, path string, watch bool) (ade
 	return adewire.FolderImportResult{Folder: folder, Imported: imported}, nil
 }
 
-// SetFolderWatch turns the background look for new repos on or off.
+// SetFolderWatch toggles the background look for new repos.
 func (b *TaskBoard) SetFolderWatch(_ context.Context, path string, watch bool) (adewire.Folder, error) {
 	path = filepath.Clean(path)
 	ok, err := b.deps.RepoConfig.SetFolderWatch(path, watch)
@@ -227,8 +221,8 @@ func (b *TaskBoard) SetFolderWatch(_ context.Context, path string, watch bool) (
 	return folder, nil
 }
 
-// SetFolderHidden hides or shows every repo imported from path; later discoveries in the folder
-// import hidden while the flag is set.
+// SetFolderHidden hides or shows every repo imported from path; later discoveries import hidden
+// while set.
 func (b *TaskBoard) SetFolderHidden(_ context.Context, path string, hidden bool) (adewire.Folder, error) {
 	path = filepath.Clean(path)
 	ok, err := b.deps.RepoConfig.SetFolderHidden(path, hidden)
@@ -246,8 +240,7 @@ func (b *TaskBoard) SetFolderHidden(_ context.Context, path string, hidden bool)
 	return folder, nil
 }
 
-// RemoveFolder forgets path. Repos imported from it stay imported (Git-module tabs would close
-// otherwise) and become plain added repos.
+// RemoveFolder forgets path; its repos become plain added repos so Git-module tabs stay open.
 func (b *TaskBoard) RemoveFolder(_ context.Context, path string) error {
 	path = filepath.Clean(path)
 	b.stopFolderWatch(path)
@@ -262,7 +255,7 @@ func (b *TaskBoard) RemoveFolder(_ context.Context, path string) error {
 	return nil
 }
 
-// importFolder scans path and imports every repo not yet known; it returns the new code repo ids.
+// importFolder imports every repo under path not yet known and returns the new ids.
 func (b *TaskBoard) importFolder(ctx context.Context, path string) ([]string, error) {
 	b.importMu.Lock()
 	defer b.importMu.Unlock()
@@ -301,10 +294,8 @@ func (b *TaskBoard) importFolder(ctx context.Context, path string) ([]string, er
 			b.afterImport(rec.ID)
 		}
 	}
-	// SetFolderHidden does not wait for a scan: a flag flipped mid-scan is re-applied to the repos
-	// this scan imported, which the flip's own UPDATE could not have seen. Only repos untouched
-	// since import (same hidden_rev) are written, so a repo the user toggled meanwhile keeps its
-	// state; the flag is read inside the UPDATE, so a later flip is never overwritten.
+	// Flag flipped mid-scan: SetFolderHidden misses these repos, so re-apply it to those with
+	// unchanged hidden_rev, read inside the UPDATE.
 	if now, err := b.deps.RepoConfig.FolderHidden(path); err == nil && now != folderHidden {
 		if err := b.deps.RepoConfig.ApplyFolderHidden(path, revs); err != nil {
 			return nil, err

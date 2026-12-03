@@ -7,9 +7,8 @@ import (
 
 func sp(s string) *string { return &s }
 
-// familyTypeRoundTrip is the complete suite's J-GRID-031 row: the MySQL and MariaDB type matrix reads
-// back as exact text, and editing `note` leaves every other cell (the TIMESTAMP and the 38-digit
-// DECIMAL included) as it was.
+// Complete-suite J-GRID-031: the type matrix reads back as exact text, and editing `note` leaves
+// every other cell unchanged.
 func familyTypeRoundTrip(cfg model.ResolvedConnectionConfig) testsupport.Scenario {
 	db := testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"))
 	return testsupport.TypeRoundTrip(testsupport.TypeRoundTripCase{
@@ -26,7 +25,7 @@ func familyTypeRoundTrip(cfg model.ResolvedConnectionConfig) testsupport.Scenari
 				 '2024-03-10 12:34:56', '2024-03-10 12:34:56', X'DEADBEEF', 'x'),
 				(2, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
 				(3, 0, 0, 0, 0, b'0', 'red', '', '{}', '1970-01-02 00:00:01', '1000-01-01 00:00:00', X'', '')`,
-			// A zero date is storable only with IGNORE under the default strict mode; it must read, not error.
+			// A zero date is storable only with IGNORE under strict mode; it must read, not error.
 			`INSERT IGNORE INTO p629_types (id, dt) VALUES (4, '0000-00-00 00:00:00')`,
 		},
 		Teardown: []string{"DROP TABLE IF EXISTS p629_types"},

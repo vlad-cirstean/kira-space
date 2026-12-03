@@ -7,20 +7,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitops"
 )
 
-// TestPullConfigArgs_EscapesBranchName is the regression proof: an unescaped
-// branch name spliced into the `--get-regexp` pattern either silently matched the wrong key (an
-// ERE metacharacter widens/narrows the match) or made `git config` exit 6 ("invalid key pattern")
-// on an unbalanced one — a legal git refname either way.
 func TestPullConfigArgs_EscapesBranchName(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
 		name, branch string
 	}{
-		// "|" has the lowest ERE binding precedence: unescaped, "branch.feat+x.rebase" (F5's own
-		// probe) turns into "branch.feat, OR x.rebase" -- silently matching unrelated keys.
+		// Unescaped "|" has the lowest ERE precedence: "branch.feat+x.rebase" would match unrelated
+		// keys.
 		{"contains a metacharacter with low ERE precedence", "feat+x"},
-		// An unbalanced "(" makes `git config --get-regexp` itself exit 6 ("invalid key
-		// pattern") when unescaped -- failing the whole PullPreflight, not just misclassifying it.
+		// An unbalanced "(" unescaped makes `git config --get-regexp` exit 6 and fail
+		// PullPreflight.
 		{"contains an unbalanced paren", "a(b"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -34,8 +30,7 @@ func TestPullConfigArgs_EscapesBranchName(t *testing.T) {
 			if err != nil {
 				t.Fatalf("PullConfigArgs(%q) produced an uncompilable pattern %q: %v", tt.branch, pattern, err)
 			}
-			// The escaped branch name must match only ITSELF, literally -- never a
-			// differently-named branch.rebase key, and never anything outside branch.<name>.rebase.
+			// The escaped branch name matches only itself.
 			if !re.MatchString("branch." + tt.branch + ".rebase") {
 				t.Fatalf("pattern %q must match branch.%s.rebase", pattern, tt.branch)
 			}
@@ -49,8 +44,8 @@ func TestPullConfigArgs_EscapesBranchName(t *testing.T) {
 	}
 }
 
-// TestPullConfigArgs_OrdinaryBranchStillMatches confirms the fix is additive: an ordinary branch
-// name (no metacharacters) still matches exactly the same three keys as before.
+// TestPullConfigArgs_OrdinaryBranchStillMatches: an ordinary branch name still matches the same
+// three keys.
 func TestPullConfigArgs_OrdinaryBranchStillMatches(t *testing.T) {
 	t.Parallel()
 	argv := gitops.PullConfigArgs("main")

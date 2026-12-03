@@ -12,7 +12,6 @@ import AdeBranchPanel from './AdeBranchPanel.vue';
 import AdePanelPane from './AdePanelPane.vue';
 import AdeTaskPanel from './AdeTaskPanel.vue';
 
-// Right-hand panel of the Plan: the selected task, or one of its branches.
 const ui = useAdeBoardUiStore();
 const tabs = useAdePanelTabsStore();
 const composer = useAdeNoteComposerStore();
@@ -32,7 +31,7 @@ watch(
 const card = computed(() =>
   ui.selectedTaskId ? (model.value?.cardFor(ui.selectedTaskId) ?? null) : null,
 );
-/** The selected task when it is archived: it left the board and survives in History. */
+/** It left the board and survives in History. */
 const archivedId = computed(() =>
   !card.value && history.value.some((h) => h.taskId === ui.selectedTaskId)
     ? ui.selectedTaskId

@@ -52,16 +52,12 @@ func TestClassifySQL(t *testing.T) {
 		{"embedded semicolon is unknown", "SELECT 1; DROP TABLE t", adapters.ClassUnknown},
 		{"embedded semicolon mid-statement", "DROP TABLE t; SELECT 1", adapters.ClassUnknown},
 
-		// M6 finding #1 (critical): a comment marker hidden inside a string literal must not be
-		// read as a real comment, swallowing the real embedded ";" that follows and letting the
-		// statement misclassify as a plain read.
 		{"block comment marker inside a string is not a real comment", "SELECT '/*' AS a; CREATE TABLE pwned(x int)", adapters.ClassUnknown},
 		{"line comment marker inside a string is not a real comment", "SELECT '--' ; DROP TABLE users", adapters.ClassUnknown},
 		{"dollar-quoted string hides no comment marker either", "SELECT $$/*$$ ; DROP TABLE users", adapters.ClassUnknown},
 
-		// M7 finding #2 (high): MySQL/MariaDB executes the body of a `/*! ... */` (MariaDB's own
-		// `/*M! ... */`) executable comment as real SQL — it must not disappear like an ordinary
-		// comment, or the MCP write gate's own INTO special-case never sees it.
+		// MySQL/MariaDB runs the body of a /*! ... executable comment as SQL; the write gate must
+		// see it.
 		{"mysql executable comment reveals into outfile as a write", "SELECT * FROM users /*! INTO OUTFILE '/tmp/x.csv' */", adapters.ClassWrite},
 		{"mysql version-gated executable comment reveals into outfile", "SELECT * FROM users /*!50000 INTO OUTFILE '/tmp/x.csv' */", adapters.ClassWrite},
 		{"mariadb executable comment reveals into outfile as a write", "SELECT * FROM users /*M! INTO OUTFILE '/tmp/x.csv' */", adapters.ClassWrite},
@@ -93,9 +89,6 @@ func TestClassifySQL(t *testing.T) {
 		{"explain analyze select is a read", "EXPLAIN ANALYZE SELECT * FROM t", adapters.ClassRead},
 		{"explain analyze create is ddl", "EXPLAIN ANALYZE CREATE TABLE t (id int)", adapters.ClassDDL},
 
-		// M6 finding #2 (high): Postgres's parenthesised EXPLAIN option-list form must also be
-		// recognized as running the target statement when ANALYZE is one of the options — the
-		// token right after EXPLAIN there is "(ANALYZE)"/"(ANALYZE,", never bare "ANALYZE".
 		{"explain parenthesized analyze delete is a write", "EXPLAIN (ANALYZE, BUFFERS) DELETE FROM users", adapters.ClassWrite},
 		{"explain parenthesized bare analyze delete is a write", "EXPLAIN (ANALYZE) DELETE FROM users", adapters.ClassWrite},
 		{"explain parenthesized analyze select is a read", "EXPLAIN (ANALYZE) SELECT * FROM t", adapters.ClassRead},
@@ -129,17 +122,12 @@ func TestClassifySQL(t *testing.T) {
 		{"whitespace-only statement is unknown", "   \n\t  ", adapters.ClassUnknown},
 		{"comment-only statement is unknown", "-- just a comment", adapters.ClassUnknown},
 
-		// A Postgres E'...' string's backslash-escaped quote was never
-		// recognized as an escape, so the scanner read the string as closing right after it —
-		// exposing the genuine trailing `-- '` as if it opened a real line comment, which then
-		// swallowed the real `;` and the smuggled DELETE along with it. Pre-fix this classified
-		// ClassRead (confirmed against the pre-fix scanner); the embedded-semicolon guard now runs
-		// against the raw statement, so it classifies ClassUnknown regardless of whether the
-		// E-string scanning fix alone would also have exposed the real `;`.
+		// Regression: a backslash-escaped quote in E'...' ended the string early, exposing a
+		// trailing -- ' as a comment that hid the smuggled DELETE.
 		{"postgres E-string backslash-escaped quote hides a real semicolon and delete", `SELECT E'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 		{"lowercase e-string backslash-escaped quote hides a real semicolon", `SELECT e'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 
-		// P168 Part 3 F3: ANALYSE executes the target, and WITH ... SELECT INTO creates a table.
+		// ANALYSE executes the target, and WITH... SELECT INTO creates a table.
 		{"explain analyse delete is a write", "EXPLAIN ANALYSE DELETE FROM t", adapters.ClassWrite},
 		{"explain parenthesized analyse delete is a write", "EXPLAIN (ANALYSE) DELETE FROM t", adapters.ClassWrite},
 		{"explain parenthesized analyse with options", "EXPLAIN (BUFFERS, ANALYSE) DELETE FROM t", adapters.ClassWrite},

@@ -4,8 +4,6 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 
 // Contract terminal. Backend half: termflow TestClaudeCodeLaunchWithoutClaude.
-// Continue in terminal on a failed smart run opens a Claude Code tab; without the CLI the tab
-// shows the install message in its failed state.
 
 const DIR = {
   path: '/kira/automations/smart-1',

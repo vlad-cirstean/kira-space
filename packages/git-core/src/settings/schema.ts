@@ -1,17 +1,10 @@
 /**
- * One settings schema in `core`, before ~15 settings accrete in two places; a host's own settings
- * surface reads the same schema rather than inventing a second one. `SETTINGS` below is that one
- * place.
- *
- * Each later phase adds its own with its own consumer; the schema's value is being the one place,
- * not being complete on day one.
+ * One settings schema in `core`, so a host's settings surface reads it rather than inventing a
+ * second.
  */
 import { assert } from '../lib/assert.ts';
 import type { TextRef } from '../lib/textRef.ts';
 
-/** `docs/plans/P7.md` W7/D43: `"stringArray"` is the first array-valued setting type — added for
- *  `kiraSpace.review.baseCandidates` (§6.8) exclusively; nothing else in the schema needs it
- *  yet. */
 export type SettingType = 'string' | 'number' | 'boolean' | 'enum' | 'stringArray';
 
 export interface SettingDef<T> {
@@ -24,26 +17,10 @@ export interface SettingDef<T> {
   readonly minimum?: number;
   readonly maximum?: number;
   readonly scope?: 'window' | 'resource';
-  /** G18 D10: `"repo"` is a key stored server-side, per repository, edited from the git-ui
-   *  RepoSettingsDialog. */
   readonly source?: 'repo';
 }
 
 export const SETTINGS = {
-  // kiraSpace.git.path used to live here — it is server-owned (unchanged verdict)
-  // but its wiring was dead (Discovery.Status(ctx, "") hardcoded at
-  // every call site). Its fixed home is kira.db's existing `settings` table, surfaced in Kira
-  // Studio's own "Git" settings section — not this schema, and not the new per-repo dialog either
-  // (it answers "where is the git binary on this machine", not a per-repo fact). Leaving a dead
-  // declaration here after wiring the real one would recreate the exact "a setting that silently
-  // does nothing" anti-pattern this fix exists to close out.
-  //
-  // The keys below all moved from per-window settings into a new per-repo
-  // table (storage/repos.GitRepoSettingsRepo), edited from git-ui's own RepoSettingsDialog —
-  // `source: 'repo'` marks each as server-owned.
-  // Which git host supplies change-request status for this repository: `auto` detects it from the
-  // origin remote, `off` makes no host call, no cache fill and no badge (lookups answer
-  // {kind:'disabled'}), anything else is a provider id from `gitHost.providers`.
   'kiraSpace.gitHost.provider': {
     key: 'kiraSpace.gitHost.provider',
     type: 'string',
@@ -90,9 +67,6 @@ export const SETTINGS = {
     description: { key: 'git.settings.stashIncludeUntracked.description' },
     source: 'repo',
   },
-  // G25 D10: the worktree prepare script and its own path pre-fill — two more `source: 'repo'`
-  // leaves, same table, same dialog. The script is written only by Kira Space (P172);
-  // repoSettings.set refuses it from any client.
   'kiraSpace.worktree.prepareScript': {
     key: 'kiraSpace.worktree.prepareScript',
     type: 'string',
@@ -114,11 +88,8 @@ export const SETTINGS = {
     description: { key: 'git.settings.stashShowInGraph.description' },
     source: 'repo',
   },
-  // The one new leaf this phase adds — read CLIENT-SIDE ONLY (the server never consults it, so a
-  // stale or absent value can only ever produce the old CheckoutDialog, never an unexpected
-  // write). One behaviour, one switch: no separate setting for auto-detach — that route is
-  // announced loudly enough on its own that a preference would be solving a visibility problem
-  // with a switch.
+  // Read client-side only: the server never consults it, so a stale or absent value can only yield
+  // the old CheckoutDialog, never a write.
   'kiraSpace.checkout.autoStash': {
     key: 'kiraSpace.checkout.autoStash',
     type: 'boolean',
@@ -132,8 +103,10 @@ export type SettingKey = keyof typeof SETTINGS;
 
 const SETTING_KEYS = Object.keys(SETTINGS) as readonly SettingKey[];
 
-/** The set of legal values for a def, derived from its `type`/`enum` rather than its `default` —
- *  `default`'s own literal type (e.g. exactly `5000`) is one legal value, not the type. */
+/**
+ * Legal values for a def, derived from `type`/`enum`, not `default`, whose literal type (exactly
+ * `5000`) is one value, not the type.
+ */
 type ValueOfDef<D extends SettingDef<unknown>> = D['type'] extends 'string'
   ? string
   : D['type'] extends 'boolean'
@@ -157,11 +130,6 @@ function isSettingKey(key: string): key is SettingKey {
 /** The canonical default for every key, straight from `SETTINGS` — the single cast below just
  *  restates what `SETTINGS`'s own `satisfies` clause already guarantees element-by-element. */
 export function defaultSettings(): Settings {
-  // `as unknown as Settings`: once a `stringArray` key's value type is a literal array tuple
-  // (`readonly ["main", "master"]`), TypeScript's "sufficient overlap" check on a direct `as
-  // Settings` no longer holds against `Object.fromEntries`'s inferred `{[k: string]: ...}`
-  // shape, even though every member is in fact assignable — the same guarantee `SETTINGS`'s own
-  // `satisfies` clause already establishes element-by-element.
   return Object.fromEntries(
     SETTING_KEYS.map((key) => [key, SETTINGS[key].default]),
   ) as unknown as Settings;
@@ -205,8 +173,8 @@ function coerceOne(def: SettingDef<unknown>, value: unknown): CoerceOne {
       return { ok: true, value };
     }
     case 'stringArray': {
-      // Never-partly-valid, exactly like every other type: one non-string member and the
-      // WHOLE array falls back to the default, rather than silently dropping just that member.
+      // Never partly valid, like every other type: one non-string member makes the whole array fall
+      // back to the default.
       if (!Array.isArray(value) || !value.every((v) => typeof v === 'string')) {
         return { ok: false, reason: 'wrongType' };
       }
@@ -216,10 +184,8 @@ function coerceOne(def: SettingDef<unknown>, value: unknown): CoerceOne {
 }
 
 /**
- * Never throws and never returns a partly-valid object: a wrong type, an out-of-range number
- * or an unknown enum member falls back to that key's default and is reported in
- * `problems`, which the host logs. A user with `"pageSize": "lots"` in their settings.json gets
- * a working panel and a log line, not a dead one.
+ * Never throws or returns a partly-valid object: a bad value falls back to the key's default and
+ * lands in `problems`, which the host logs.
  */
 export function coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceResult {
   const settings = defaultSettings() as Record<string, unknown>;
@@ -241,11 +207,10 @@ export function coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceRe
   return { settings: settings as Settings, problems };
 }
 
-/** The seven keys `source: 'repo'` marks — exactly the settings
- * `RepoSettingsDialog.vue`/`RepoSettingsState` show/carry, and the eight keys the migration
- * covers minus `kiraSpace.git.path` (which never lived in this schema). Schema-driven
- * rather than a hand-maintained list in `git-ui`, the same "one schema, one place" reason this
- * dialog is schema.ts's second consumer at all. */
+/**
+ * The seven keys marked `source: 'repo'`, exactly what `RepoSettingsDialog.vue`/`RepoSettingsState`
+ * carry. Schema-driven, not a hand-kept list in `git-ui`.
+ */
 export function repoSettingKeys(): readonly SettingKey[] {
   return SETTING_KEYS.filter((key) => SETTINGS[key].source === 'repo');
 }

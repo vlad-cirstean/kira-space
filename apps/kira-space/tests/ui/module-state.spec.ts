@@ -8,8 +8,7 @@ import { scrollTo, scrollTop } from './support/scroll';
 import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
 
-// P660: view state of module panels and the Agents full view survives leaving the module and
-// coming back. One round trip per module: set state, switch away, switch back, assert.
+// Module panel and Agents full-view state survives leaving the module and coming back.
 
 const REPO = {
   id: 'repo-state-1',
@@ -105,7 +104,6 @@ test('Agents: plan scroll, All sessions filter and picked file survive page and 
   await scrollTo(plan, 200);
   const scrolled = await scrollTop(plan);
 
-  // Page switch inside Agents: Needs -> All sessions stopped, then back to Plan.
   await page.locator(t('ade-tab-needs')).click();
   await page.locator(t('ade-needs-all')).click();
   await page.locator(t('ade-all-stopped')).click();
@@ -113,7 +111,6 @@ test('Agents: plan scroll, All sessions filter and picked file survive page and 
   await page.locator(t('ade-tab-plan')).click();
   await expect.poll(() => scrollTop(page.locator(t('ade-plan')))).toBe(scrolled);
 
-  // Repositories: pick the second unclaimed file.
   await page.locator(t('ade-tab-repos')).click();
   await page.locator(t('ade-repos-tab-files')).click();
   await page.locator(t('ade-repos-file-second.yaml')).click();
@@ -144,7 +141,6 @@ test('Terminal tab: output scrolled up survives a module round trip', async ({ r
     data: Buffer.from(lines).toString('base64'),
     exited: false,
   });
-  // xterm 6 scrolls its own scrollable element, driven by the wheel, not a DOM scrollTop.
   const topLine = () => page.locator('.xterm-rows > div').first().innerText();
   await expect.poll(topLine).toContain('output line');
   const atBottom = await topLine();

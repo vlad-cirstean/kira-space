@@ -13,7 +13,6 @@ import (
 // NotEnforcedKey is the catalog key shown when the OS cannot enforce a profile.
 const NotEnforcedKey = "backend.space.ade.sandbox.notEnforced.body"
 
-// NotEnforcedText is the not-enforced notice in the user's language.
 func NotEnforcedText(a Namer) string {
 	return i18n.T("backend.space.ade.sandbox.notEnforced.body", map[string]string{"agent": a.Label()})
 }
@@ -21,7 +20,6 @@ func NotEnforcedText(a Namer) string {
 // NotEnforcedScriptKey is the catalog key shown when the OS cannot enforce a script's profile.
 const NotEnforcedScriptKey = "backend.space.ade.sandbox.notEnforcedScript.body"
 
-// NotEnforcedScriptText is the not-enforced notice of a script step in the user's language.
 func NotEnforcedScriptText() string {
 	return i18n.T(NotEnforcedScriptKey, nil)
 }
@@ -31,28 +29,22 @@ type Namer interface {
 	Label() string
 }
 
-// Support says whether profiles are enforced on this OS.
 type Support struct {
 	Enforced bool
-	// Reason is a catalog key, set when not enforced.
-	Reason string
+	Reason   string
 }
 
-// Prepared is a run's sandbox, ready to apply to a harness.HeadlessSpec.
 type Prepared struct {
 	Profile, ProfilePath string
-	// Exec is nil when the OS does not enforce the profile.
-	Exec *harness.SandboxExec
-	// Env are overrides for the child environment, on every OS.
-	Env []string
+	Exec                 *harness.SandboxExec
+	Env                  []string
 	// AddDirs and Disallowed are the agent permission flags (second layer).
 	AddDirs, Disallowed []string
 }
 
-// Enforcer applies a policy to a launch. Production uses System; flow tests use sandboxtest.Fake.
+// Enforcer applies a policy to a launch; production uses System, flow tests sandboxtest.Fake.
 type Enforcer interface {
 	Support() Support
-	// Prepare renders the profile, writes it and, where enforced, checks it compiles.
 	Prepare(p Policy, rt Runtime) (Prepared, error)
 	// Watch reports denials for the process tree rooted at pid until stop is called.
 	Watch(pid int, runID string, on func(Denial)) (stop func())
@@ -61,7 +53,6 @@ type Enforcer interface {
 	Release(runID string)
 }
 
-// System is the real enforcer: Seatbelt on darwin, declared-only elsewhere.
 func System() Enforcer { return newSystem(runtime.GOOS) }
 
 type system struct {
@@ -122,7 +113,6 @@ func (s *system) proxyURL(runID string, agent harness.Sandboxed) (string, error)
 	return s.proxy.p.Load().Register(runID, allow), nil
 }
 
-// hub routes denials to the run that owns them.
 type hub struct {
 	mu   sync.Mutex
 	runs map[string]*runDenials
@@ -149,9 +139,8 @@ func (h *hub) add(runID string, on func(Denial)) func() {
 	}
 }
 
-// emit delivers every denial to its run. Denial.Count is how often (op, target) occurred so far,
-// so the consumer keeps the first of each and still counts all. Once a run has MaxDenials distinct
-// pairs, new ones are not remembered and arrive as repeats.
+// Denial.Count is how often (op, target) occurred so far, so the consumer keeps the first of each
+// and still counts all.
 func (h *hub) emit(runID string, d Denial) bool {
 	h.mu.Lock()
 	r := h.runs[runID]

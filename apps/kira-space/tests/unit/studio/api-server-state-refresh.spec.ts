@@ -1,6 +1,4 @@
-// The history list's lazy-when-hidden refresh is an invalidation rule over TanStack Query
-// observers, plus a race. Observers are mounted with effectScope().run(useQuery) — every composable here passes the
-// shared queryClient explicitly — and results are read through queryClient.getQueryData.
+// The history list's lazy-when-hidden refresh: an invalidation rule over TanStack Query observers.
 import '@workbench/testing/unit/window';
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';

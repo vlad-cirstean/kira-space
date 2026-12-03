@@ -4,8 +4,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 
-// Contract dbmcp-focus. Backend half: dbmcpflow TestDbMcpApprovalFocus, which raises the window
-// for each approval stage until this switch turns it off.
+// Contract dbmcp-focus; backend half dbmcpflow TestDbMcpApprovalFocus raises the window per
+// approval stage until this switch is off.
 test('contract: the focus switch is on by default and sends the settings patch', async ({
   relaunch,
 }) => {

@@ -34,8 +34,9 @@ export async function shoot(
   });
 }
 
-/** Lets the approvals dialog grow to its content, so a crop shows header, card and actions whole.
- *  The app pins the dialog at 640 px and scrolls the card; call on a viewport tall enough. */
+/**
+ * Lets the approvals dialog grow to its content; the app pins it at 640 px. Needs a tall viewport.
+ */
 export async function expandApprovalsDialog(page: Page): Promise<void> {
   await page.addStyleTag({
     content:

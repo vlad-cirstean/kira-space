@@ -23,8 +23,7 @@ import { pageFieldNames, pageVersion } from './page';
 import { parseSortText, sortSpecToText } from './sortDocument';
 import { useDocumentViewStore } from './state';
 
-// The filter and sort row of a document tab: one permanent filter box, a sort box, filter history
-// and Clear. Mirrors FilterToolbar's guards and history recording for Mongo's filter/sort documents.
+// Filter and sort row of a document tab; mirrors FilterToolbar's guards and history recording.
 const props = defineProps<{ tab: DocumentTabRecord }>();
 
 // Mongo syntax samples, not wording.
@@ -34,7 +33,7 @@ const SORT_EXAMPLE = '{ createdAt: -1, name: 1 }';
 const documentViewStore = useDocumentViewStore();
 const mongoFieldSampleStore = useMongoFieldSampleStore();
 
-// Unapplied text lives in the runtime store (P375): tab-next/tab-prev switch tabs without a blur.
+// Unapplied text lives in the runtime store: tab-next/tab-prev switch tabs without a blur.
 const searchText = computed({
   get: () => documentViewStore.runtime[props.tab.id]?.searchDraft ?? props.tab.state.search,
   set: (v: string) => documentViewStore.setFilterDraft(props.tab.id, { search: v }),
@@ -44,8 +43,8 @@ const sortText = computed({
     documentViewStore.runtime[props.tab.id]?.sortDraft ?? sortSpecToText(props.tab.state.sort),
   set: (v: string) => documentViewStore.setFilterDraft(props.tab.id, { sort: v }),
 });
-// patchDocumentTabState mutates tab.state in place: an external write (Clear, history apply)
-// wins over a draft. Not immediate: a remount must keep the draft.
+// patchDocumentTabState mutates in place, so an external write wins over a draft; not immediate, so
+// a remount keeps the draft.
 watch(
   () => props.tab.state.search,
   () => documentViewStore.setFilterDraft(props.tab.id, { search: null }),

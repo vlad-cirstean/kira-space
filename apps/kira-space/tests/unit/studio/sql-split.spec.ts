@@ -1,12 +1,5 @@
-// shared/domain/sqlSplit.ts is a hand-written six-regime lexer that decides what SQL gets sent to
-// the server (views/console/ConsoleView.vue's "Run statement"/"Run all"),
-// and nothing in tests/ calls it directly. The only existing coverage is tests/e2e/console.spec.ts,
-// which is Docker-gated (isDockerAvailable() -> test.skip) and has never run in this sandbox — and
-// even on a box with containers, reproducing a dollar-quoted-body split means typing a multi-line
-// PL/pgSQL function into CodeMirror and reading what the server rejects. Six direct expects over a
-// pure function is the same fact in milliseconds instead of minutes, and the offset invariant
-// (SqlStatement.start/.end index the *original* source, per the type's own doc comment) is not
-// otherwise checked anywhere.
+// sqlSplit.ts is a hand-written six-regime lexer deciding what SQL the server receives; nothing in
+// tests/ calls it directly.
 import { describe, expect, test } from 'bun:test';
 import {
   splitSqlStatements,
@@ -32,10 +25,6 @@ describe('splitSqlStatements — lexical regimes (P44 F43)', () => {
     expect(stmts[0]?.text).toBe(`SELECT '\\'; still one'`);
   });
 
-  // P2 R2 (task #92): standard SQL has no backslash-escaping in a '...' literal — only a doubled
-  // quote escapes. A literal ending in a real backslash immediately before its closing quote
-  // (`'foo\'`) must not have that quote mistaken for an escaped character, or the scanner runs
-  // on past the literal's true end and mis-splits everything after it.
   test('3b. Postgres/SQLite: a backslash is an ordinary character, not an escape', () => {
     const stmts = splitSqlStatements(`SELECT 'foo\\'; SELECT 2`, { backslashEscapes: false });
     expect(stmts.map((s) => s.text)).toEqual([`SELECT 'foo\\'`, 'SELECT 2']);
@@ -47,10 +36,7 @@ describe('splitSqlStatements — lexical regimes (P44 F43)', () => {
     expect(stmts[0]?.text).toBe(`SELECT '\\'; still one'`);
   });
 
-  // A trailing backslash-escape as the very last character of source (with
-  // backslashEscapes: true and no closing quote) steps scanSqlSpan's cursor two past that
-  // backslash — one past source.length — before the loop notices it ran out of source. The
-  // returned span's own end must still never exceed source.length.
+  // The returned span's own end must still never exceed source.length.
   test('3d. an unterminated quote ending in a trailing backslash-escape never reports end past source.length', () => {
     const src = "'\\";
     const stmts = splitSqlStatements(src, { backslashEscapes: true });
@@ -84,10 +70,6 @@ describe('splitSqlStatements — lexical regimes (P44 F43)', () => {
     expect(unterminated[0]?.text).toBe('SELECT $$ never closes; SELECT 2');
   });
 
-  // `$` is a legal (if unusual) MySQL/MariaDB identifier character — an identifier containing two
-  // of them used to read as an unterminated dollar-quote open tag regardless of dialect, swallowing
-  // the rest of the document into one statement ("Run all" silently ran one statement instead of
-  // two).
   test('6b. dollarQuoting: false treats $ as an ordinary character (MySQL identifiers)', () => {
     const stmts = splitSqlStatements('SELECT a$b$c FROM t; SELECT 2', { dollarQuoting: false });
     expect(stmts.map((s) => s.text)).toEqual(['SELECT a$b$c FROM t', 'SELECT 2']);
@@ -137,10 +119,7 @@ describe('statementAtCursor (P44 F43)', () => {
   });
 });
 
-// A caret right after a statement's own `;`, on the blank line between two
-// statements, or in trailing whitespace at the end of the document, must resolve to the *preceding*
-// statement — that is where the caret lands after typing `;` or pressing End. Boundary arithmetic
-// over statementAtCursor's own range logic, not a restated function body.
+// Boundary arithmetic over statementAtCursor's own range logic, not a restated function body.
 describe('statementAtCursor: caret in whitespace belongs to the preceding statement (P108 Part 11 F3)', () => {
   const source = 'SELECT 1;\n\nDELETE FROM t;\n';
   const firstSemicolon = source.indexOf(';');
@@ -163,9 +142,6 @@ describe('statementAtCursor: caret in whitespace belongs to the preceding statem
   });
 });
 
-// P108 Part 11 F4: five dialect lexical forms the splitter used to miss entirely (each opt-in flag
-// off by default so an untouched caller's split never changes) — one boundary case per form, per
-// the finding's own "extend sql-split.spec.ts per form" fix text.
 describe('splitSqlStatements — dialect lexical forms (P108 Part 11 F4)', () => {
   test('11. MySQL/ClickHouse: a `#` line comment hides a `;` until the newline', () => {
     const stmts = splitSqlStatements('SELECT 1; -- a\nSELECT 2 # a; b\nWHERE x; SELECT 3', {
@@ -231,9 +207,6 @@ describe('splitSqlStatements — dialect lexical forms (P108 Part 11 F4)', () =>
   });
 
   test("15c. a trailing 'E' that is part of a longer identifier is not an escape prefix", () => {
-    // `TABLEE'...'` — the `E` is the tail of `TABLEE`, not a standalone escape-string prefix, so
-    // postgresEscapeStrings must make no difference here: same (mis-)split as backslashEscapes:
-    // false alone, not the E'...'-honours-backslashes behaviour case 15 exercises.
     const source = `SELECT TABLEE'x\\'y'; SELECT 2`;
     const withEscape = splitSqlStatements(source, {
       backslashEscapes: false,

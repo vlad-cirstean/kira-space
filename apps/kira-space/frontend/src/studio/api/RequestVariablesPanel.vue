@@ -22,8 +22,8 @@ import { useCollectionsStore } from './state/collections';
 import { useVariablesStore } from './state/variables';
 import { useVariablesMatrixStore } from './state/variablesMatrix';
 
-// The variables this request uses, resolved, each with where its value comes from. A missing one has
-// an input to add it to a file; a plain value edits in place in its own file.
+// The variables this request uses, resolved, with where each comes from. A missing one has an input
+// to add it to a file.
 const props = defineProps<{
   collectionId: string;
   environmentId: string;

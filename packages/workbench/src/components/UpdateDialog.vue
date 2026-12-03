@@ -15,12 +15,8 @@ import { computed } from 'vue';
 import { shortcutKeydown } from '../shortcuts/useShortcut';
 import type { AppUpdateStore } from '../state/createAppUpdateStore';
 
-// The in-app update flow.
-// ConfirmDialog.vue/GitCredentialDialog.vue's own shadcn-vue Dialog
-// structure and classes; the store is a prop (StackDialog.vue's own precedent, packages/git-ui) —
-// App.vue owns the v-if (`v-if="store.dialogOpen"`, mounted beside <ConfirmDialog />, the same
-// mount-order-decides-stacking reason ConfirmDialog.vue's own comment gives), so this component
-// only ever exists while open.
+// In-app update flow. The store is a prop; App.vue owns the `v-if` beside `<ConfirmDialog />`, so
+// mount order decides stacking.
 const props = defineProps<{ store: AppUpdateStore }>();
 
 type DialogState = 'idle' | 'installing' | 'checking' | 'checkFailed' | 'upToDate' | 'error';
@@ -34,8 +30,8 @@ const state = computed<DialogState>(() => {
   return 'idle';
 });
 
-// Esc/overlay click while idle or in error is Later (ConfirmDialog.vue's own @update:open
-// precedent); while installing, both are ignored (below) so `open` never goes false to begin with.
+// Esc and overlay click mean Later when idle or in error; ignored while installing, so `open` never
+// goes false.
 function onOpenChange(open: boolean): void {
   if (!open && state.value !== 'installing') props.store.later();
 }

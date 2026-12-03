@@ -100,8 +100,8 @@ export function useDocumentEdit(
     }
   }
 
-  // A new page (paging, a delete's reload, filter) moves or removes the edited document: re-find it
-  // by id so the editor stays under its own document, and drop the edit when it left the page.
+  // Paging, a delete reload or a filter moves the edited document: re-find it by id, and drop the
+  // edit if it left the page.
   const currentPage = computed(() => {
     void pageVersion.n;
     return getPage(tabId());

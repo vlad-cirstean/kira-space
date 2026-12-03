@@ -7,7 +7,8 @@ import (
 	"path/filepath"
 )
 
-// Remove deletes a file or an empty dir; a missing name is nil. A leaf symlink is removed, not followed.
+// Remove deletes a file or an empty dir, removing a leaf symlink rather than following it; a
+// missing name is nil.
 func (s *Service) Remove(name string) error {
 	t, err := s.resolve(name, false, false)
 	if err != nil {
@@ -23,7 +24,7 @@ func (s *Service) Remove(name string) error {
 	return nil
 }
 
-// RemoveAll deletes name and everything below it; a missing name is nil. It refuses the root itself.
+// RemoveAll deletes name and everything below it, refusing the root itself; a missing name is nil.
 func (s *Service) RemoveAll(name string) error {
 	t, err := s.resolve(name, false, false)
 	if err != nil {
@@ -39,7 +40,6 @@ func (s *Service) RemoveAll(name string) error {
 	return t.fail("removeall", t.fsys.RemoveAll(t.name))
 }
 
-// Rename moves a file or dir within the Service (rule 9).
 func (s *Service) Rename(from, to string, o RenameOptions) error {
 	src, err := s.resolve(from, false, false)
 	if err != nil {

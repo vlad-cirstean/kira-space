@@ -15,23 +15,18 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// Change is one connection a load or a write made stale. Old is nil for a new connection and New is
-// nil for a removed one.
+// Change is one connection made stale; Old is nil if new, New is nil if removed.
 type Change struct {
 	ID       string
 	Old, New *File
 }
 
-// Masks reports whether the mask rules differ between the two sides.
 func (c Change) Masks() bool { return !sameJSON(masksOf(c.Old), masksOf(c.New)) }
 
-// MaskReview reports whether column review (on flag or reviewed list) differs.
 func (c Change) MaskReview() bool { return !sameJSON(reviewOf(c.Old), reviewOf(c.New)) }
 
-// DDL reports whether the schema DDL differs.
 func (c Change) DDL() bool { return ddlOf(c.Old) != ddlOf(c.New) }
 
-// Tree reports whether the left panel visibility differs.
 func (c Change) Tree() bool { return !sameJSON(treeOf(c.Old), treeOf(c.New)) }
 
 func masksOf(f *File) []Mask {
@@ -68,7 +63,7 @@ func sameJSON(a, b any) bool {
 	return bytes.Equal(x, y)
 }
 
-// projection keeps the connections table and the mask rule rows in step with the files.
+// projection keeps the connections table and mask rule rows in step with the files.
 type projection struct{ l *Loader }
 
 func (p *projection) Snapshot() (map[string]string, error) {
@@ -149,7 +144,6 @@ func (p *projection) Forget(file string) error {
 	return nil
 }
 
-// configColumns lists the columns configArgs fills, in the same order.
 var configColumns = func() []string {
 	c := kiraschema.Connections
 	return []string{
@@ -189,8 +183,8 @@ func configArgs(c model.ConnectionFields) ([]any, error) {
 	}, nil
 }
 
-// upsert writes the connection row of stem and its mask rule rows from f. It returns the row id and the
-// file the row held before, nil for a new row.
+// upsert writes stem's connection row and mask rules from f, returning the row id and the row's
+// previous file.
 func (l *Loader) upsert(tx *sql.Tx, stem string, f File, valueJSON string) (string, *File, error) {
 	fields := f.Fields()
 	fields.Name = strings.TrimSpace(fields.Name)
@@ -243,7 +237,7 @@ func (l *Loader) upsert(tx *sql.Tx, stem string, f File, valueJSON string) (stri
 	return id, old, nil
 }
 
-// syncReviewed makes the reviewed column rows of connection id equal want, touching only the difference.
+// syncReviewed makes connection id's reviewed column rows equal want, touching only the difference.
 func syncReviewed(tx *sql.Tx, d sqlb.Dialect, id string, want []string) error {
 	c := kiraschema.ConnectionMaskReviewed
 	sel := d.Select(c.ColumnRef).From(c.Table)
@@ -294,8 +288,8 @@ type maskRow struct {
 	createdAt int64
 }
 
-// syncMasks makes the rule rows of connection id equal the file's masks, keeping the id and creation
-// time of a rule that stays.
+// syncMasks makes connection id's rule rows equal the file's masks, keeping a staying rule's id and
+// creation time.
 func syncMasks(tx *sql.Tx, d sqlb.Dialect, id string, masks []Mask, now int64) error {
 	c := kiraschema.ConnectionMaskRules
 	sel := d.Select(c.ID, "lower("+c.TableName+")", "lower("+c.ColumnName+")", c.CreatedAt).From(c.Table)

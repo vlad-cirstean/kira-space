@@ -10,10 +10,6 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// P767. Frontend half of connfiles_test.go TestConnectionConfigFile (the connection `color` round
-// trip): the stored colour paints the data view head and every row of the connection's tree group
-// with its faint band. The head has no dot or line; the engine icon keeps its ink.
-
 const CONNECTION_ID = 'conn-band';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
 const SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Band DB', 'sky');
@@ -41,7 +37,6 @@ test('a connection colour bands its data view head and tree rows, and leaves the
   await expandRow(page, 'database:kira_test/schema:app');
   const sky = hueBand('sky');
 
-  // Tree: the connection row and a deep row share the rest band, no rail element.
   await page.mouse.move(2, 2);
   const deep = await findRow(page, ORDER_ITEMS_PATH);
   await expect(deep).toHaveAttribute('data-hue', 'sky');
@@ -49,14 +44,12 @@ test('a connection colour bands its data view head and tree rows, and leaves the
   await expect(connRow).toHaveAttribute('data-hue', 'sky');
   await expect(page.locator('[data-testid="tree-rail"]')).toHaveCount(0);
 
-  // Selected: the hover band with a neutral inset ring.
   await deep.click();
   await page.mouse.move(2, 2);
   await expect(deep).toHaveAttribute('aria-selected', 'true');
   await expect(deep).toHaveCSS('background-color', sky.hover);
   expect(await deep.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
 
-  // Head: band ground, no dot, no band line, engine icon still the ink.
   await deep.dblclick();
   const head = page.locator('[data-testid="view-head"]');
   await expect(head).toHaveAttribute('data-hue', 'sky');

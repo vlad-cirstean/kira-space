@@ -1,12 +1,10 @@
 import type { PackedChunkRow } from '@kira/git-core/testing/packedChunk';
 
-// P225: 2000-commit history served as two 1000-row pages. Page 1 needs 2 lanes and carries
-// second-parent shapes that converge (branch-out then merge-in); page 2 needs 5.
+// 2000-commit history served as two 1000-row pages: page 1 needs 2 lanes, page 2 needs 5.
 
 export const PAGING_ROWS = 2000;
 export const PAGE_SIZE = 1000;
 export const CHUNK_ROWS = 500;
-/** Row whose second parent sits on page 2: the edge is unresolved until Load more. */
 export const CROSS_PAGE_FROM = 990;
 export const CROSS_PAGE_TO = 1005;
 
@@ -16,8 +14,8 @@ function parentRows(n: number): number[] {
   if (n === PAGING_ROWS - 1) return [];
   if (n === CROSS_PAGE_FROM) return [n + 1, CROSS_PAGE_TO];
   if (n >= PAGE_SIZE) {
-    // Fan at the block's first row: main line continues at +5, four side commits (+1..+4) each
-    // rejoin the main line further down.
+    // Fan at the block's first row: main continues at +5, four side commits each rejoin it further
+    // down.
     const o = (n - PAGE_SIZE) % 50;
     const r = n - o;
     if (o === 0) return [r + 5, r + 1, r + 2, r + 3, r + 4];

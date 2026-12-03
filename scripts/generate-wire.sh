@@ -1,11 +1,6 @@
 #!/bin/sh
-# generate-wire.sh — regenerates the FlatBuffers data-plane wire code (P11) from
-# packages/shared/protocol/wire.fbs. Fetches a pinned flatc into a gitignored .tools/ cache
-# (verified by SHA-256) rather than assuming one is on PATH, the same reasoning setup.sh applies to
-# wails3: an unpinned compiler is exactly how generated code drifts from what's
-# committed. Run via `bun run generate:wire` whenever wire.fbs changes; the generated output is
-# committed to the repo (P11 D11), so this script's job is to reproduce it byte-for-byte, not to
-# run automatically on every build.
+# generate-wire.sh: regenerates the FlatBuffers data-plane wire code from
+# packages/shared/protocol/wire.fbs.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -70,11 +65,6 @@ else
   curl -fsSL -o "$ARCHIVE" \
     "https://github.com/google/flatbuffers/releases/download/v$FLATC_VERSION/$ASSET"
 
-  # P12 round 2 finding #9: was `sha256sum`, which doesn't exist on macOS — this app's only
-  # supported platform — so every run there without a cached flatc printed a false "SHA-256
-  # mismatch" (empty actual value, `sha256sum: command not found` masked by `set -eu` not
-  # catching a piped command's real exit status) and deleted the archive, never having verified
-  # anything.
   ACTUAL_SHA256="$(sha256_file "$ARCHIVE")"
   if [ "$ACTUAL_SHA256" != "$SHA256" ]; then
     echo "generate-wire: SHA-256 mismatch for $ASSET" >&2
@@ -97,10 +87,6 @@ fi
 
 echo "generate-wire: using $FLATC (version $ACTUAL_VERSION)"
 
-# --gen-onefile and --ts-no-import-ext, as written in the P11 plan's §5.1, don't match this
-# pinned flatc's actual CLI: --gen-onefile is a boolean presence flag (no `=false` form; omitting
-# it already gives one-file-per-type, which is what's wanted here) and --ts-no-import-ext doesn't
-# exist in 25.9.23 at all. Both are simply dropped below; see the C1 commit message.
 "$FLATC" --go -o "$ROOT_DIR/apps/kira-space/internal/page" "$SCHEMA"
 "$FLATC" --ts -o "$ROOT_DIR/packages/shared/protocol" "$SCHEMA"
 

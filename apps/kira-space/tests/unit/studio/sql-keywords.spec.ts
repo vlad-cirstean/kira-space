@@ -1,8 +1,3 @@
-// The membership assertion the correctness requirement itself calls for — a word
-// missing from a dialect's keyword set silently changes how sql-tokens.ts's scanner classifies it
-// (Keyword vs. plain Identifier), which several consumers branch on by name. This is the one test
-// that catches that failure mode; nothing else would (it's invisible at runtime until the exact
-// SQL shape that depends on it appears).
 import { describe, expect, test } from 'bun:test';
 import {
   keywordsFor,

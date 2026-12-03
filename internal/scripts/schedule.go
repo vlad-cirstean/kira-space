@@ -9,13 +9,11 @@ import (
 	"github.com/adhocore/gronx"
 )
 
-// Schedule bounds.
 const (
 	DefaultScheduleTimeout = "30m"
 	MinScheduleTimeout     = time.Minute
 	MaxScheduleTimeout     = 24 * time.Hour
-	// MaxNextFires caps how many upcoming fires NextFires returns.
-	MaxNextFires = 10
+	MaxNextFires           = 10
 )
 
 // Schedule makes a script recurring; nil on a script that is not.
@@ -24,17 +22,14 @@ type Schedule struct {
 	Timezone string `json:"timezone"`
 	Enabled  bool   `json:"enabled"`
 	// Confirm asks before each run.
-	Confirm bool `json:"confirm"`
-	// Timeout bounds a normal script's headless run; "" means DefaultScheduleTimeout.
+	Confirm bool   `json:"confirm"`
 	Timeout string `json:"timeout"`
 	// Params are fixed non-secret values.
-	Params map[string][]string `json:"params"`
-	// TaskID targets a Kira Space ADE task; "" for none.
-	TaskID   string `json:"taskId"`
-	BranchID string `json:"branchId"`
+	Params   map[string][]string `json:"params"`
+	TaskID   string              `json:"taskId"`
+	BranchID string              `json:"branchId"`
 }
 
-// TimeoutDuration parses Timeout; Validate has already bounded it.
 func (s Schedule) TimeoutDuration() time.Duration {
 	d, err := time.ParseDuration(s.Timeout)
 	if err != nil || d <= 0 {
@@ -55,8 +50,8 @@ func ValidCron(expr string) error {
 	return nil
 }
 
-// NextFires returns the next n fire instants after `after` in the zone. A local time that does not
-// exist in the zone is skipped, and a wall time that repeats fires once.
+// NextFires returns the next n instants after `after` in the zone; a nonexistent local time is
+// skipped and a repeated wall time fires once.
 func NextFires(expr, tz string, after time.Time, n int) ([]time.Time, error) {
 	if err := ValidCron(expr); err != nil {
 		return nil, err
@@ -75,7 +70,8 @@ func NextFires(expr, tz string, after time.Time, n int) ([]time.Time, error) {
 			return nil, invalid("/schedule/cron", "backend.core.runs.cronInvalid.body")
 		}
 		t = next.In(loc)
-		// Go shifts a nonexistent wall time forward: the shifted instant no longer matches the cron.
+		// Go shifts a nonexistent wall time forward: the shifted instant no longer matches the
+		// cron.
 		if due, _ := gronx.New().IsDue(expr, t); !due || repeatedWall(t) {
 			continue
 		}
@@ -84,15 +80,14 @@ func NextFires(expr, tz string, after time.Time, n int) ([]time.Time, error) {
 	return out, nil
 }
 
-// repeatedWall reports whether t is the second occurrence of its wall time (a clock set back).
-// time.Date resolves an ambiguous wall time to the first instant.
+// repeatedWall reports whether t is the second occurrence of its wall time (clock set back), as
+// time.Date picks the first.
 func repeatedWall(t time.Time) bool {
 	y, mo, d := t.Date()
 	h, mi, _ := t.Clock()
 	return !time.Date(y, mo, d, h, mi, 0, 0, t.Location()).Equal(t.Truncate(time.Minute))
 }
 
-// validSchedule checks and normalises s against the script it belongs to.
 func validSchedule(s *Schedule, kind string, params []Param) error {
 	s.Cron = strings.TrimSpace(s.Cron)
 	if err := ValidCron(s.Cron); err != nil {

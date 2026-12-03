@@ -18,7 +18,7 @@ import (
 
 const kafkaProduceScenario = "studio-kafka-produce"
 
-// kafkaConsume reads a topic from its start with a second client (no group) until n records arrive.
+// kafkaConsume reads a topic from its start with a second client until n records arrive.
 func kafkaConsume(t *testing.T, fx *testsupport.KafkaFixture, topic string, n int) []*kgo.Record {
 	t.Helper()
 	client, err := kgo.NewClient(
@@ -67,8 +67,8 @@ func produceOp(key *string, body *string, headers string) model.MutationRowOp {
 	return ins(v)
 }
 
-// J-STR-011 (contract studio-kafka-produce): the composed message reaches the broker as written,
-// with headers in order and repeats, a null key, an empty body. Bad input is refused before the broker.
+// J-STR-011 (contract studio-kafka-produce): a composed message reaches the broker as written; bad
+// input is refused before it.
 func TestKafkaProduceKeepsHeadersKeysAndBodies(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartKafka(t)
@@ -138,8 +138,8 @@ func TestKafkaProduceKeepsHeadersKeysAndBodies(t *testing.T) {
 	}
 }
 
-// J-STR-011: a 5-message batch whose 3rd message exceeds the broker limit lands 4 and names position 3;
-// resending only that message (now small enough) leaves exactly 5 records, none twice.
+// J-STR-011: a 5-message batch with an oversize 3rd lands 4 and names position 3; resending leaves
+// exactly 5.
 func TestKafkaProducePartialBatchAndResend(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartKafka(t)

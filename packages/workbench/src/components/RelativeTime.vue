@@ -4,8 +4,8 @@ import { formatDateTime } from '@theme/format';
 import { useRelativeTime } from '@workbench/behaviour/format';
 import { computed } from 'vue';
 
-// A standalone instant: "5m ago" / "in 2d", kept current, with the absolute date-time in a tooltip.
-// A composable cannot be called per v-for row, so every row renders this instead.
+// A standalone instant: "5m ago" / "in 2d", kept current, absolute date-time in a tooltip. A
+// composable cannot be called per v-for row.
 const props = defineProps<{ at: number | string | Date }>();
 const text = useRelativeTime(() => props.at);
 const millis = computed(() => new Date(props.at).getTime());

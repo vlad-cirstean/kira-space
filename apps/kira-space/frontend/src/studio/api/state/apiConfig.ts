@@ -4,12 +4,12 @@ import { queryClient } from '@workbench/state/queryClient';
 import { control } from '../../bridge/control';
 import { apiAgentAccessQueryOptions, apiConfigKey, apiConfigQueryOptions } from './apiQueries';
 
-// The Api config files' validity and the secret names they reference. Never carries a value.
+// Api config file validity and referenced secret names. Never carries a value.
 export function useApiConfig() {
   return useQuery(apiConfigQueryOptions(), queryClient);
 }
 
-// The environments that share variables with agents: names and allowed hosts, never a value.
+// Environments sharing variables with agents: names and allowed hosts, never a value.
 export function useApiAgentAccess() {
   return useQuery(apiAgentAccessQueryOptions(), queryClient);
 }

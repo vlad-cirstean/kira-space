@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// TestDecide guards the three-way table, including the deactivate interplay and a local unit of the
-// same name that was never synced.
+// TestDecide guards the three-way table, including deactivation and a never-synced same-name local
+// unit.
 func TestDecide(t *testing.T) {
 	has := func(v string) side { return side{val: v, ok: true} }
 	none := side{}
@@ -40,8 +40,8 @@ func TestDecide(t *testing.T) {
 	}
 }
 
-// TestPlanEntries guards the entry unit: each entry decides on its own, deactivated and blocked
-// entries leave the local ones alone, and ids with no change are not listed.
+// TestPlanEntries guards the entry unit: each entry decides alone, deactivated and blocked entries
+// leave local ones, unchanged ids are not listed.
 func TestPlanEntries(t *testing.T) {
 	ours := map[string]string{"env/A": `"1"`, "mcp_servers/x": `{"url":"u"}`, "mcp_servers/mine": `{"url":"m"}`}
 	base := map[string]string{"env/A": `"1"`, "mcp_servers/x": `{"url":"u"}`}

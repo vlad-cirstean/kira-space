@@ -4,8 +4,8 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// Same scenario as flows/windowflow TestOpenedFilesWindow: the files window shows only the opened
-// files as tabs, a later open adds to it, and a workbench window never drains them.
+// Same scenario as flows/windowflow TestOpenedFilesWindow: the files window shows only opened files
+// as tabs.
 
 type Target = { path: string; repoId: string; relPath: string; line?: number; col?: number };
 

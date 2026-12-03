@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// The phone and the desktop reorder the same Backlog shelf at once: the result is one of the two
-// serial orders, never a lost or doubled task.
+// Phone and desktop reorder one Backlog shelf at once: the result is one of the two serial orders,
+// no task lost or doubled.
 func TestPhoneAndDesktopWriteRace(t *testing.T) {
 	f := newFixture(t)
 	app := f.app
@@ -95,8 +95,8 @@ func TestPairedDeviceSurvivesRestart(t *testing.T) {
 	}
 }
 
-// J-MOB-012 and J-X-011: the phone and the desktop move the same task to the same stage at once.
-// The task ends on one stage, the database agrees, and both clients are told.
+// J-MOB-012 and J-X-011: phone and desktop move one task to one stage at once; it ends on one
+// stage, the database agrees.
 func TestPhoneAndDesktopMoveSameStage(t *testing.T) {
 	f := newFixture(t)
 	app := f.app

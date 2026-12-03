@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Progress is one decoded progress line — @kira/git-ipc's own RemoteProgress minus repoId (D15).
+// Progress is one decoded progress line: RemoteProgress minus repoId.
 type Progress struct {
 	Phase   string
 	Percent *int
@@ -17,42 +17,28 @@ type Progress struct {
 	Remote  bool
 }
 
-// percentLine matches "<phase>: NN% (n/N)"; doneLine matches "<phase>: N, done.".
 var (
 	percentLine = regexp.MustCompile(`^(.+?):\s+(\d+)% \((\d+)/(\d+)\)`)
 	doneLine    = regexp.MustCompile(`^(.+?):\s+(\d+), done\.$`)
 )
 
-// ProgressParser is a pure incremental decoder over git's own stderr progress stream, ported
-// from upstream's progress.ts. Write may be called with arbitrarily chunked bytes — a chunk
-// boundary can fall mid-percentage — and splits on BOTH '\r' (an update within one
-// phase) and '\n' (a phase's own final line).
+// ProgressParser is a pure incremental decoder of git's stderr progress stream.
 type ProgressParser struct {
 	emit func(Progress)
 	buf  []byte
 }
 
-// NewProgressParser constructs a parser that calls emit for every recognised line. Nothing is
-// buffered across Write calls except a genuinely incomplete trailing line.
+// NewProgressParser builds a parser calling emit per recognised line, buffering only an incomplete
+// trailing line across Writes.
 func NewProgressParser(emit func(Progress)) *ProgressParser {
 	return &ProgressParser{emit: emit}
 }
 
-// maxBufferedLine bounds how many bytes of an incomplete (no '\r'/'\n' seen yet) line Write will
-// hold onto before giving up on it. A real git progress line is well under 200 bytes; nothing
-// legitimate ever approaches this. Without a bound, p.buf grew for as long as bytes kept arriving
-// with no line terminator at all — a malicious or broken remote's side-band progress channel
-// could hold this app's memory growing for the full life of the fetch/clone/push. Once the cap is
-// hit, the buffered bytes are dropped (the same fate an oversized line would meet anyway —
-// processLine's own regexes never match anything remotely this large) and Write resumes scanning
-// fresh for the next terminator, so a well-formed line right after an oversized one is still
-// decoded normally.
+// maxBufferedLine bounds an incomplete line Write holds; at the cap bytes are dropped and scanning
+// restarts, so a later well-formed line decodes.
 const maxBufferedLine = 64 << 10
 
-// Write feeds chunk into the decoder. Every complete '\r'- or '\n'-terminated line is processed
-// immediately; an unmatched line is dropped from progress (it still reaches the caller's own
-// stderr buffer untouched, gitclient.Spec.OnStderr's whole point) — not an error, and not treated
-// as a stall: a transcript with no progress lines at all calls emit zero times.
+// Write feeds chunk into the decoder.
 func (p *ProgressParser) Write(chunk []byte) {
 	p.buf = append(p.buf, chunk...)
 	for {
@@ -81,8 +67,7 @@ func (p *ProgressParser) processLine(line string) {
 		remote = true
 		line = rest
 	}
-	// git pads "remote: " lines out to a fixed column (probe P7/P9) — trimmed unconditionally,
-	// harmless for a line that was never padded.
+	// git pads "remote: " lines to a fixed column; trim always.
 	line = strings.TrimRight(line, " ")
 	if line == "" {
 		return
@@ -100,7 +85,7 @@ func (p *ProgressParser) processLine(line string) {
 		p.emit(Progress{Phase: m[1], Done: done, Remote: remote})
 		return
 	}
-	// Unrecognised — dropped from progress, deliberately.
+	// Unrecognised: dropped from progress on purpose.
 }
 
 func atoiPtr(s string) *int {
@@ -111,14 +96,8 @@ func atoiPtr(s string) *int {
 	return &n
 }
 
-// Throttle wraps emit so a percentage update fires at most once per every, per call site — a real
-// transfer can produce dozens of CR-separated percentage updates a second, and
-// building/encoding/writing every one of them across the wire would be pure waste. The guarantee
-// ("the final state of a phase is always emitted") is met without a trailing-edge timer:
-// a percentage-less update (Percent == nil, e.g. "Enumerating objects: N, done.") and a 100%
-// update (which is always a phase's own last one — the "…, done." lines report 100%
-// the one time they appear) both pass straight through unconditionally; only a percentage strictly
-// below 100 is ever coalesced. now is injected so this is testable without sleeping.
+// Throttle wraps emit to fire a percentage update at most once per every, per call site;
+// percentage-less and 100% updates always pass.
 func Throttle(emit func(Progress), every time.Duration, now func() time.Time) func(Progress) {
 	var mu sync.Mutex
 	var last time.Time

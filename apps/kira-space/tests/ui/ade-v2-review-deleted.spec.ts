@@ -11,10 +11,6 @@ import {
   target,
 } from './support/reviewHunkDiff';
 
-// A deleted file reads as its old text in one pane, not as a diff against an empty side.
-// Backend half: reviewflow TestDeletedFileReads (committed) and adeflow TestReviewWorking
-// (uncommitted), same contracts.
-
 const WORKING = 'ade-review-working';
 const workingFiles = contract<{ files: { path: string }[] }>(
   WORKING,
@@ -94,7 +90,6 @@ async function expectOldTextAlone(page: Page, oldText: string): Promise<Locator>
   await expect(host.locator('.monaco-diff-editor')).toHaveCount(0);
   await expect(host.locator('.editor.modified')).toHaveCount(0);
   await expect(host.locator('.char-delete, .line-insert, .line-delete')).toHaveCount(0);
-  // One tinted line per content line: the trailing newline's empty line is not a removed line.
   const contentLines = oldText.replace(/\n$/, '').split('\n').length;
   await expect(host.locator('.kira-diff-line-removed')).toHaveCount(contentLines);
   await expect(page.locator(t('repo-diff-layout-side-by-side'))).toHaveCount(0);
@@ -137,7 +132,6 @@ reviewTest('a deleted file restored on disk switches to a diff', async ({ relaun
     worktree: { kind: 'found', text: 'gone.txt\nrestored\n', bytes: 17, limitBytes: 8_388_608 },
     contentHash: 'restored',
   });
-  // Two evaluates: the focus watcher sees blur then focus only when a tick separates them.
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   const host = page.locator(t('repo-diff-editor'));

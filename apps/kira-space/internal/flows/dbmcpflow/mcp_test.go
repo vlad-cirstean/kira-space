@@ -44,14 +44,13 @@ func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
-// fixture is an app with the MCP server on and one exposed SQLite connection: reads allowed,
-// writes need approval, DDL denied.
+// fixture is an app with the MCP server and one exposed SQLite connection.
 type fixture struct {
 	app    *flowharness.App
 	url    string
 	connID string
 	dbPath string
-	// base is the API tests' target server URL.
+	// base is the API tests' server URL.
 	base string
 }
 
@@ -113,7 +112,6 @@ func text(res *mcp.CallToolResult) string {
 	return b.String()
 }
 
-// modeOf declares the least powerful mode a test statement needs.
 func modeOf(sqlText string) string {
 	switch first, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(sqlText)), " "); first {
 	case "select", "with":
@@ -248,7 +246,7 @@ func TestDbMcpApprovalFlow(t *testing.T) {
 	}
 }
 
-// noClaude is a real mcpinstall installer that finds nothing and must not spawn anything.
+// noClaude is a mcpinstall installer that finds nothing and spawns nothing.
 func noClaude(t *testing.T) harness.MCPInstaller {
 	return mcpinstall.New(mcpinstall.Deps{
 		Candidates: claude.Candidates,
@@ -261,8 +259,7 @@ func noClaude(t *testing.T) harness.MCPInstaller {
 	})
 }
 
-// P328: an op records who started it. run_query over MCP is "mcp"; a tree call through the
-// bridge is "user".
+// an op records who started it: "mcp" for run_query over MCP, "user" for a bridge tree call.
 func TestDbMcpOpsCarrySource(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))
@@ -389,8 +386,8 @@ func wait(t *testing.T, ch chan callOutcome) *mcp.CallToolResult {
 	}
 }
 
-// With dbMcp.previewResponses on, a run_query result that already ran is held until the user sends
-// or withholds it. Contract dbmcp-preview: tests/ui/dbmcp-preview.spec.ts renders it.
+// With dbMcp.previewResponses on, a result is held for the user; Contract dbmcp-preview:
+// tests/ui/dbmcp-preview.spec.ts renders it.
 func TestDbMcpResponsePreview(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))
@@ -467,9 +464,8 @@ func TestDbMcpResponsePreview(t *testing.T) {
 	}
 }
 
-// A connection's mcpReviewResults overrides dbMcp.previewResponses: review always holds, send never
-// does, inherit follows the app setting. Contract dbmcp-review-connection:
-// tests/ui/dbmcp-review-connection.spec.ts renders it.
+// A connection's mcpReviewResults overrides dbMcp.previewResponses: review holds, send never
+// does, inherit follows.
 func TestDbMcpReviewPerConnection(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))
@@ -492,7 +488,6 @@ func TestDbMcpReviewPerConnection(t *testing.T) {
 		t.Fatal("fixture connection missing")
 		return model.ConnectionSummary{}
 	}
-	// Sets every mode of the per-mode review key.
 	setReview := func(value string) (model.ConnectionSummary, error) {
 		var sets []configfs.NodeSet
 		for _, mode := range []string{"read", "write", "ddl", "masked"} {
@@ -556,8 +551,8 @@ func TestDbMcpReviewPerConnection(t *testing.T) {
 	}
 }
 
-// J-BC-044: the MCP server comes back on the same port after a restart, an agent that reconnects
-// reads and writes as before, and stopping it leaves no listener behind.
+// J-BC-044: after a restart the MCP server keeps its port and agents reconnect; stop leaves no
+// listener.
 func TestDbMcpSurvivesRestart(t *testing.T) {
 	f := newFixture(t)
 	portRe := regexp.MustCompile(`:(\d+)/mcp`)
@@ -578,7 +573,7 @@ func TestDbMcpSurvivesRestart(t *testing.T) {
 	}
 	f.url = m[1]
 
-	// The old session died with the old process; a new one with the same helper token works.
+	// The old session died with the old process; a new one works.
 	if r, err := before.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}}); err == nil && !r.IsError {
 		t.Logf("the pre-restart session still answers; list = %q", text(r))
 	}
@@ -587,7 +582,6 @@ func TestDbMcpSurvivesRestart(t *testing.T) {
 		t.Fatalf("after the restart: %s", text(r))
 	}
 
-	// Stopping frees the port: nothing is left listening.
 	if st, err := f.app.W.DbMcp.SetEnabled(bridge.DbMcpSetEnabledArgs{Enabled: false}); err != nil || st.Running {
 		t.Fatalf("SetEnabled(false) = %+v (%v)", st, err)
 	}

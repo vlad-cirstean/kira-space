@@ -14,13 +14,13 @@ func New(extra ...harness.Provider) *harness.Registry {
 	return harness.NewRegistry(append([]harness.Provider{claude.New(), opencode.New()}, extra...)...)
 }
 
-// StageSet is one provider's stage settings.
 type StageSet struct {
 	ID, Label string
 	Settings  []harness.StageSetting
 }
 
-// StageCatalog lists every registered provider's stage settings in registration order; providers with none are left out.
+// StageCatalog lists every registered provider's stage settings in registration order; providers
+// with none are left out.
 func StageCatalog() []StageSet {
 	var out []StageSet
 	reg := New()
@@ -33,8 +33,8 @@ func StageCatalog() []StageSet {
 	return out
 }
 
-// ConfigDirs are the home config folder names (".claude") of every registered provider. The set is
-// static, so validation that runs without a registry can guard them.
+// ConfigDirs are the home config folder names (".claude") of every registered provider, a static
+// set so registry-free validation can guard them.
 func ConfigDirs() []string {
 	const home = "/~home"
 	var out []string

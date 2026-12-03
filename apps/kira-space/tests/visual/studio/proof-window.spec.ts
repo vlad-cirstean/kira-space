@@ -14,8 +14,8 @@ import {
 } from '../../ui/studio/support/proof';
 import { IPC } from '../../ui/support/ipcChannels';
 
-// P420 Part 2: the proof window follows the review window's chrome; these baselines catch a
-// layout or token drift in the three surfaces a reader sees.
+// The proof window follows the review window's chrome; baselines catch layout or token drift on
+// three surfaces.
 
 const WINDOW = '[data-testid="proof-window"]';
 const ready = (page: import('@playwright/test').Page) =>
@@ -100,7 +100,6 @@ test('proof window, compare mode with a pending edit (P420)', async ({ relaunch,
   await expect(page.locator(WINDOW)).toHaveScreenshot('proof-compare-pending.png');
 });
 
-// P794: one baseline per markdown shape a reader sees; payloads come from the Go-written contract.
 test.describe('proof markdown', () => {
   test.use({ timezoneId: 'UTC' });
 

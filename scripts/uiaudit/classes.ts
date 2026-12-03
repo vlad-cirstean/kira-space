@@ -122,8 +122,10 @@ interface SharedConstant {
   ident: string;
 }
 
-/** Shared class constants: exported strings of theme `lib/*.ts` (frames, rowVariants) and the
- *  `rowVariants` recipe outputs. */
+/**
+ * Shared class constants: exported strings of theme `lib/*.ts` (frames, rowVariants) and
+ * `rowVariants` outputs.
+ */
 function sharedConstants(): SharedConstant[] {
   const out: SharedConstant[] = [];
   const libDir = join(REPO_ROOT, 'packages/theme/src/lib');

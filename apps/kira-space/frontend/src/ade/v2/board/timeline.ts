@@ -19,12 +19,9 @@ import { planSequence, type TimelineEntry } from './taskOrder';
 
 export type { TimelineEntry };
 
-// Pure port of mockup v2 `renderVals()` lines 1527-1572 (task order) and 1864-1985 (first-10 cap,
-// hours, bands) on the wire types. No clock read: `today` and `localDayOf` are inputs.
+// Pure model over the wire types; no clock read: `today` and `localDayOf` are inputs.
 
-/** SPEC2 §4: only the first 10 work items are shown until the user loads the rest. */
 export const ITEM_LIMIT = 10;
-/** P401: day bands shown from today; work dated further out sits in the tail band. */
 export const WINDOW_DAYS = 7;
 
 const bandKey = (e: TimelineEntry): number =>
@@ -41,7 +38,6 @@ export interface TimelineInput {
   today: string;
   /** An epoch ms as its own local `YYYY-MM-DD` (history `archivedAt`). */
   localDayOf: (ms: number) => string;
-  /** Display name of a repo; orders a task's branch rows. */
   repoLabel: (codeRepoId: string) => string;
   showAllItems: boolean;
   showHistory: boolean;
@@ -49,7 +45,6 @@ export interface TimelineInput {
 
 interface TimelineSpan {
   taskId: string;
-  /** 1-based index of this day inside the task's span. */
   dayNumber: number;
   dayCount: number;
   merges: boolean;
@@ -68,7 +63,6 @@ export interface TimelineBand {
   key: number;
   isLater: boolean;
   label: string;
-  /** Planned hours rounded to 0.1, 0 = none. */
   hours: number;
   taskIds: string[];
   spans: TimelineSpan[];
@@ -80,7 +74,6 @@ export interface TimelineBand {
   isMonday: boolean;
   overdueTaskIds: string[];
   overflowTaskIds: string[];
-  /** Hours over the workday cap, 0 when not over. */
   overflowHours: number;
   /** Day the overflow moves to; `LATER` for the Later band. */
   overflowMoveTo: number;
@@ -92,16 +85,13 @@ export interface TimelineView {
   entries: ReadonlyMap<string, TimelineEntry>;
   shownTaskIds: string[];
   hiddenCount: number;
-  /** `showAllItems` is on and there is something to collapse. */
   canCollapse: boolean;
   /** 1-based merge number among planned (non-parked, non-review) tasks, in `seq` order. */
   mergeOrder: ReadonlyMap<string, number>;
-  /** Branch -> earlier-merging branch of another task it shares files with (the `↻` rebase). */
+  /** Earlier-merging branch of another task that each branch shares files with (the `↻` rebase). */
   after: ReadonlyMap<string, { id: string; file: string }>;
-  /** Branch rows of a task in display order: repo, then stacked children indented. */
   branchRows(taskId: string): { id: string; depth: number }[];
   bands: TimelineBand[];
-  /** Every archived task, newest first, with its day offset (`< 0` = before today). */
   history: TimelineHistoryItem[];
   historyCount: number;
   historyTip: string;
@@ -143,7 +133,7 @@ function isLiveMine(b: Branch | undefined): b is Branch {
   return b?.kind === 'mine' && !isDraft(b) && !b.mergedIntoMain;
 }
 
-/** Shares files with mine work (another task, same repo) that merges earlier: must rebase after it. */
+/** Shares files with an earlier-merging task in the same repo: must rebase after it. */
 function computeAfter(
   seq: readonly TimelineEntry[],
   branchRows: (taskId: string) => { id: string }[],
@@ -268,7 +258,6 @@ function buildBand(ctx: BandCtx, dk: number, label: string): TimelineBand {
   };
 }
 
-/** Band label with the month suffix on the first day of a new month, as the mockup renders it. */
 function bandLabels(cal: Calendar, dayKeys: readonly number[]): string[] {
   let prevMonth: number | null = null;
   return dayKeys.map((dk) => {
@@ -324,7 +313,6 @@ export function buildTimeline(input: TimelineInput): TimelineView {
   const branchRows = makeBranchRows(graph, input.repoLabel);
   const after = computeAfter(seq, branchRows, graph);
 
-  // First-10 cap.
   const shownTaskIds = seq
     .filter((_, i) => input.showAllItems || i < ITEM_LIMIT)
     .map((e) => e.taskId);

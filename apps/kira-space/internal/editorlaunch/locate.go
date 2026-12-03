@@ -1,5 +1,5 @@
-// Package editorlaunch finds VS Code and opens paths in it as a detached process. It runs no shell:
-// argv only, never a .cmd on Windows, and it reads no credential.
+// Package editorlaunch finds VS Code and opens paths in it as a detached process: argv only, no
+// shell, never a .cmd, no credential.
 package editorlaunch
 
 import (
@@ -13,8 +13,8 @@ import (
 // ErrNotFound marks a machine with no VS Code install this package can find.
 var ErrNotFound = errors.New("editorlaunch: VS Code not found")
 
-// Locate returns the VS Code executable for goos. PATH comes first, then the usual install paths.
-// getenv reads the Windows install roots; home is the user's home directory.
+// Locate returns the VS Code executable for goos: PATH first, then usual install paths; getenv
+// reads Windows install roots.
 func Locate(goos, home string, getenv func(string) string) (string, error) {
 	return locate(goos, home, getenv, exec.LookPath, isFile)
 }

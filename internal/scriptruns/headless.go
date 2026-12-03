@@ -22,8 +22,7 @@ import (
 // headlessGrace is SIGTERM's grace window before SIGKILL.
 const headlessGrace = 2 * time.Second
 
-// newRun builds the run row of a planned run. existing is the waiting row it fills, if any: the
-// row keeps its id and due time.
+// newRun builds the run row of a planned run; an existing waiting row keeps its id and due time.
 func (s *Service) newRun(p *planned, existing *Run) Run {
 	now := s.now()
 	run := Run{
@@ -48,8 +47,8 @@ func (s *Service) newRun(p *planned, existing *Run) Run {
 	return run
 }
 
-// proposedSessionID is the conversation id a smart run starts with: the resumed one, a fresh one,
-// or "" for an agent that assigns its own (the run learns it through Handler.OnSessionID).
+// proposedSessionID is a smart run's starting conversation id: the resumed one, a fresh one, or ""
+// for an agent that assigns its own.
 func proposedSessionID(p *planned) string {
 	if p.resume != "" {
 		return p.resume
@@ -60,8 +59,8 @@ func proposedSessionID(p *planned) string {
 	return ids.NewID()
 }
 
-// begin stores the run as running: a new row, or the waiting row turned running. A waiting row
-// already answered elsewhere fails the start.
+// begin stores the run as running, as a new row or the waiting row turned running; a waiting row
+// answered elsewhere fails the start.
 func (s *Service) begin(run Run, existing bool) error {
 	if !existing {
 		if err := s.Runs.Insert(run); err != nil {
@@ -82,8 +81,8 @@ func (s *Service) begin(run Run, existing bool) error {
 	return nil
 }
 
-// startHeadless runs a normal script under the login shell with no terminal tab and no stdin;
-// output goes to the run log. existing means run is a waiting row to turn running.
+// startHeadless runs a normal script under the login shell, no tab or stdin, logging output;
+// existing is a waiting row to turn running.
 func (s *Service) startHeadless(p *planned, run Run, existing bool) (Started, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	br := &bgRun{cancel: cancel}
@@ -144,7 +143,6 @@ func (s *Service) startHeadless(p *planned, run Run, existing bool) (Started, er
 	return Started{RunID: run.ID}, nil
 }
 
-// runHeadless runs the command to its end and maps how it ended to an outcome.
 func (s *Service) runHeadless(ctx context.Context, br *bgRun, p *planned, runID string, timeout time.Duration, timeoutText string) (runoutcome.Outcome, *logSink) {
 	runCtx, stopTimer := context.WithTimeout(ctx, timeout)
 	defer stopTimer()

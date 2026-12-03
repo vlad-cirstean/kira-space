@@ -14,13 +14,12 @@ import ExecFields from './ExecFields.vue';
 import ExecRawCommand from './ExecRawCommand.vue';
 import ExecRawLines from './ExecRawLines.vue';
 import { attachNotes, rawLines } from './execTokens';
+import FilterBox from './FilterBox.vue';
 import KeptVariablesPanel from './KeptVariablesPanel.vue';
 import UserInputsPanel from './UserInputsPanel.vue';
 
-// What the agent would run: the command as formatted lines when it is outside the supported subset (copy writes
-// the agent's verbatim text; the notes a lexical match finds sit beneath), otherwise the command as typed fields (a note under the value it explains) with its
-// raw line collapsed beneath and, for curl, the masked request, the fields it adds and the raw line beneath.
-// A command whose view could not be built shows its raw line open.
+// What the agent would run: formatted lines outside the supported subset, else typed fields with
+// the raw line collapsed beneath.
 const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => execPayloadSchema.parse(props.item.payload));
@@ -123,24 +122,7 @@ const pairName = (field: 'header' | 'query' | 'form', index: number): string => 
       <ApprovalBox v-if="payload.request?.inputs.length" testid="exec-approval-box-inputs">
         <UserInputsPanel :item-id="item.id" :inputs="payload.request.inputs" />
       </ApprovalBox>
-      <ApprovalBox v-if="payload.select || payload.keeps?.length" testid="exec-approval-box-select">
-        <ApprovalDetails>
-          <ApprovalDetailItem
-            v-if="payload.keeps?.length"
-            :label="t('studio.dbMcp.approval.exec.keep.label')"
-            testid="exec-approval-keeps"
-          >
-            <span class="font-data">{{ payload.keeps.join(', ') }}</span>
-          </ApprovalDetailItem>
-          <ApprovalDetailItem
-            v-if="payload.select"
-            :label="t('studio.dbMcp.approval.exec.select.label')"
-            testid="exec-approval-select"
-          >
-            <span class="font-data">{{ payload.select }}</span>
-          </ApprovalDetailItem>
-        </ApprovalDetails>
-      </ApprovalBox>
+      <FilterBox :select="payload.select" :keeps="payload.keeps" testid-prefix="exec" />
     </template>
   </div>
 </template>

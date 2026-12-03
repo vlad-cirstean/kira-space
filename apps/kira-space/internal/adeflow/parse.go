@@ -1,6 +1,4 @@
-// Package adeflow reads and writes ADE v2 workflow YAML files in <KiraSpaceHome>/config/workflows. It
-// validates strictly (an unknown key is an error) and reports node line numbers. The Reader lists;
-// writer.go edits files in place, preserving comments and key order.
+// Package adeflow reads and writes ADE v2 workflow YAML in <KiraSpaceHome>/config/workflows.
 package adeflow
 
 import (
@@ -22,7 +20,6 @@ import (
 
 const maxSmartScriptName = 200
 
-// maxStatusID is the longest status id.
 const maxStatusID = 40
 
 const syntaxMessage = "unexpected content here (check the indentation)"
@@ -36,16 +33,14 @@ var (
 	maxStepTimeout   = 24 * time.Hour
 )
 
-// Parse decodes and validates one workflow file. src is the whole file; the file stem is checked
-// separately by the Reader (Parse has no file name).
+// Parse decodes and validates one workflow file; the Reader checks the stem.
 func Parse(src []byte) (adewire.Workflow, *adewire.WorkflowError) { return ParseWith(src, nil) }
 
-// StepLookup resolves a library step id to its validated mapping node. msg is set instead of the node
-// when the step is missing or invalid.
+// StepLookup resolves a library step id to its validated node; msg is set when it is missing or
+// invalid.
 type StepLookup func(id string) (node *yaml.Node, msg string)
 
-// ParseWith is Parse with a step library: a `step:` item resolves through lookup. A nil lookup refuses
-// every reference.
+// ParseWith is Parse with a step library; nil lookup refuses every `step:` reference.
 func ParseWith(src []byte, lookup StepLookup) (adewire.Workflow, *adewire.WorkflowError) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {
@@ -66,11 +61,10 @@ func ParseWith(src []byte, lookup StepLookup) (adewire.Workflow, *adewire.Workfl
 	return wf, nil
 }
 
-// validator keeps the first error; every rule short-circuits on it.
 type validator struct {
 	err     *adewire.WorkflowError
 	lookup  StepLookup
-	library bool // validating a library step file: workflow-only keys are refused
+	library bool // workflow-only keys are refused
 }
 
 func (v *validator) fail(n *yaml.Node, prefix, format string, args ...any) {
@@ -84,8 +78,7 @@ func (v *validator) fail(n *yaml.Node, prefix, format string, args ...any) {
 	v.err = &adewire.WorkflowError{Line: line, Message: prefix + fmt.Sprintf(format, args...)}
 }
 
-// fields maps a mapping node's keys to their value nodes, rejecting duplicates, non-scalar keys and
-// keys outside allowed.
+// fields maps a mapping node's keys to value nodes, rejecting duplicates and keys outside allowed.
 func (v *validator) fields(n *yaml.Node, prefix string, allowed ...string) map[string]*yaml.Node {
 	out := make(map[string]*yaml.Node)
 	if n.Kind != yaml.MappingNode {
@@ -115,7 +108,6 @@ func (v *validator) fields(n *yaml.Node, prefix string, allowed ...string) map[s
 	return out
 }
 
-// str returns a scalar string field; required = fail when missing or empty.
 func (v *validator) str(m map[string]*yaml.Node, prefix, key string, required bool) string {
 	n, ok := m[key]
 	if !ok {
@@ -140,7 +132,6 @@ func (v *validator) str(m map[string]*yaml.Node, prefix, key string, required bo
 	return val
 }
 
-// failMissing reports a missing required key with line 0 (no node to point at).
 func (v *validator) failMissing(prefix, key string) {
 	v.fail(nil, prefix, "%s is required", key)
 }
@@ -181,7 +172,7 @@ func (v *validator) workflow(root *yaml.Node) adewire.Workflow {
 		return wf
 	}
 	earlier := make(map[string]bool)
-	candidates := make(map[string]bool) // earlier steps a review may resume: agent prompt steps only
+	candidates := make(map[string]bool) // agent prompt steps only
 	var nodes []*resultNodes
 	var prefixes []string
 	for i, sn := range list.Content {
@@ -206,7 +197,6 @@ func (v *validator) workflow(root *yaml.Node) adewire.Workflow {
 	return wf
 }
 
-// step reads one step. It returns the step and its declared result nodes (nil when it declares none).
 func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (adewire.WorkflowStep, *resultNodes) {
 	step := adewire.WorkflowStep{Results: []adewire.StepResult{}, AllowedTools: make([]string, 0), Params: map[string][]string{}, Sandbox: adewire.DefaultSandbox(), Settings: map[string]map[string]string{}}
 	sm := v.fields(sn, sp, stepOrder...)
@@ -281,7 +271,6 @@ func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[strin
 	return step, rn
 }
 
-// stepExtras reads the settings block and the db_mcp flag; db_mcp defaults to on where it applies.
 func (v *validator) stepExtras(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string) {
 	if n, has := sm["settings"]; has && v.err == nil {
 		step.Settings = v.settings(n, sp)
@@ -294,7 +283,7 @@ func (v *validator) stepExtras(step *adewire.WorkflowStep, sm map[string]*yaml.N
 	}
 }
 
-// outsideVars rejects {repo} and {branch} in the prompt or command of an outside-repo step: they would expand empty.
+// outsideVars rejects {repo} and {branch} in an outside-repo step: they would expand empty.
 func (v *validator) outsideVars(sm map[string]*yaml.Node, sp string, step *adewire.WorkflowStep) {
 	key, text := "prompt", step.Prompt
 	if step.Kind == adewire.KindScript {
@@ -308,7 +297,6 @@ func (v *validator) outsideVars(sm map[string]*yaml.Node, sp string, step *adewi
 	}
 }
 
-// stepHead reads id, name and kind and rejects keys the kind disallows. It reports whether the step may go on.
 func (v *validator) stepHead(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string, earlier map[string]bool) bool {
 	step.ID = v.str(sm, sp, "id", true)
 	if v.err == nil && !idPattern.MatchString(step.ID) {
@@ -336,7 +324,6 @@ func (v *validator) stepHead(step *adewire.WorkflowStep, sm map[string]*yaml.Nod
 	return true
 }
 
-// manualStep reads the session, prompt and settings of a manual step.
 func (v *validator) manualStep(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string) {
 	step.Session = v.boolean(sm, sp, "session")
 	if v.err != nil {
@@ -383,7 +370,6 @@ func (v *validator) manualStep(step *adewire.WorkflowStep, sm map[string]*yaml.N
 	v.manualDbMcp(step, sm, sp)
 }
 
-// manualDbMcp reads db_mcp of a manual step: on by default with a session, rejected without one.
 func (v *validator) manualDbMcp(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string) {
 	if step.Session {
 		step.DbMcp = true // absent db_mcp means on
@@ -397,7 +383,6 @@ func (v *validator) manualDbMcp(step *adewire.WorkflowStep, sm map[string]*yaml.
 	}
 }
 
-// agent reads a step's agent id; absent, it is "" and the Agent setting applies.
 func (v *validator) agent(sm map[string]*yaml.Node, sp string) string {
 	if _, has := sm["agent"]; !has {
 		return ""
@@ -409,8 +394,8 @@ func (v *validator) agent(sm map[string]*yaml.Node, sp string) string {
 	return id
 }
 
-// status reads a step's task status id; absent, it is "" and the default of the step's kind applies.
-// Membership in the user's set is checked at run time, so a file loads without the DB.
+// status reads a step's task status id; membership is checked at run time, so files load without
+// the DB.
 func (v *validator) status(sm map[string]*yaml.Node, sp string) string {
 	if _, has := sm["status"]; !has {
 		return ""
@@ -422,7 +407,6 @@ func (v *validator) status(sm map[string]*yaml.Node, sp string) string {
 	return val
 }
 
-// scriptResults refuses script results other than done (ok) and failed (not ok).
 func (v *validator) scriptResults(rn *resultNodes, sp string) {
 	if len(rn.list) == 2 {
 		d, f := rn.list[0], rn.list[1]
@@ -433,7 +417,6 @@ func (v *validator) scriptResults(rn *resultNodes, sp string) {
 	v.fail(rn.node, sp, "results of a script step must be done (ok: true) and failed (ok: false), in that order")
 }
 
-// maxReturns reads a step's return limit into step.MaxReturns. Absent, it is the default for the kind.
 func (v *validator) maxReturns(sm map[string]*yaml.Node, sp string, step *adewire.WorkflowStep) {
 	review := step.Kind == adewire.KindReview
 	n, has := sm["max_returns"]
@@ -453,7 +436,6 @@ func (v *validator) maxReturns(sm map[string]*yaml.Node, sp string, step *adewir
 	step.MaxReturns = val
 }
 
-// before reads a step's approval gate; the default is auto.
 func (v *validator) before(sm map[string]*yaml.Node, sp string) string {
 	if _, has := sm["before"]; !has {
 		return beforeValues[0]
@@ -465,7 +447,6 @@ func (v *validator) before(sm map[string]*yaml.Node, sp string) string {
 	return b
 }
 
-// agentBody reads what an agent step runs: a prompt with its allowed tools, or a smart script with its params.
 func (v *validator) agentBody(sm map[string]*yaml.Node, sp string, step *adewire.WorkflowStep) {
 	if _, smart := sm["smart_script"]; !smart {
 		if n, has := sm["params"]; has {
@@ -494,7 +475,6 @@ const (
 	maxSandboxPath  = 4096
 )
 
-// sandbox reads a step's sandbox block. An empty mapping is the default.
 func (v *validator) sandbox(n *yaml.Node, sp string) adewire.StepSandbox {
 	sb := adewire.WriteSandbox()
 	if n.Kind != yaml.MappingNode {
@@ -522,10 +502,8 @@ func (v *validator) sandbox(n *yaml.Node, sp string) adewire.StepSandbox {
 	return sb
 }
 
-// stageCatalog is every registered agent's stage settings. The set is static, so parsing needs no registry.
 var stageCatalog = providers.StageCatalog()
 
-// settings reads a step's settings block: agent id, then setting key, then value. An empty block reads as none.
 func (v *validator) settings(n *yaml.Node, sp string) map[string]map[string]string {
 	out := map[string]map[string]string{}
 	if n.Kind != yaml.MappingNode {
@@ -587,7 +565,6 @@ func (v *validator) settings(n *yaml.Node, sp string) map[string]map[string]stri
 	return out
 }
 
-// unknownKey returns the first plain-word key of mapping n outside allowed, nil when none.
 func unknownKey(n *yaml.Node, allowed []string) *yaml.Node {
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		if k := n.Content[i]; k.Kind == yaml.ScalarNode && !slices.Contains(allowed, k.Value) {
@@ -597,7 +574,6 @@ func unknownKey(n *yaml.Node, allowed []string) *yaml.Node {
 	return nil
 }
 
-// sandboxPaths reads a list of absolute or ~/ paths.
 func (v *validator) sandboxPaths(m map[string]*yaml.Node, sp, key string) []string {
 	out := make([]string, 0)
 	n, has := m[key]
@@ -634,8 +610,8 @@ func (v *validator) sandboxPaths(m map[string]*yaml.Node, sp, key string) []stri
 	return out
 }
 
-// protectedSandboxPath reports whether p is the root, the home folder or an ancestor of it, a
-// folder holding an agent's config or the keychain directory, or inside the keychain directory.
+// protectedSandboxPath reports whether p is the root, home, an ancestor, an agent config or
+// keychain path.
 func protectedSandboxPath(p string) bool {
 	c := path.Clean(p)
 	switch c {
@@ -648,11 +624,10 @@ func protectedSandboxPath(p string) bool {
 	return strings.HasPrefix(c, "..") || strings.HasPrefix(c+"/", "~/Library/Keychains/") || protectedAbsoluteHome(c)
 }
 
-// agentConfigDirs are the home config folders of the registered agents.
 var agentConfigDirs = providers.ConfigDirs()
 
-// protectedAbsoluteHome catches the absolute spelling of the protected paths: /Users or /home, a
-// home folder under it, its Library and agent config folders, and the keychain directory.
+// protectedAbsoluteHome catches absolute spellings of the protected paths: /Users, /home, Library,
+// keychain.
 func protectedAbsoluteHome(c string) bool {
 	seg := strings.Split(strings.TrimPrefix(c, "/"), "/")
 	if !strings.HasPrefix(c, "/") || (seg[0] != "Users" && seg[0] != "home") {
@@ -674,7 +649,6 @@ func truncate(s string, n int) string {
 	return s
 }
 
-// reviewConfig reads a review step's block. An empty mapping takes the defaults.
 func (v *validator) reviewConfig(n *yaml.Node, sp string, candidates map[string]bool) *adewire.ReviewStepConfig {
 	if n.Kind != yaml.MappingNode {
 		v.fail(n, sp, "review must be a mapping")
@@ -702,7 +676,6 @@ func (v *validator) reviewConfig(n *yaml.Node, sp string, candidates map[string]
 	return cfg
 }
 
-// stepParams reads params: a mapping from a param name to one text value or a list of them.
 func (v *validator) stepParams(sm map[string]*yaml.Node, sp string) map[string][]string {
 	out := map[string][]string{}
 	n, has := sm["params"]
@@ -733,7 +706,6 @@ func (v *validator) stepParams(sm map[string]*yaml.Node, sp string) map[string][
 	return out
 }
 
-// scalarValues is a scalar as one value, or a sequence of scalars; ok is false for anything else.
 func scalarValues(n *yaml.Node) ([]string, bool) {
 	isText := func(c *yaml.Node) bool { return c.Kind == yaml.ScalarNode && c.Tag != "!!null" }
 	switch {
@@ -811,15 +783,14 @@ const (
 	maxResultDescription = 200
 )
 
-// resultNodes keeps the YAML nodes of a step's declared results so routes can be checked once every
-// step id of the workflow is known.
+// resultNodes keeps a step's declared result nodes so routes are checked once all step ids are
+// known.
 type resultNodes struct {
 	list []adewire.StepResult
 	next []*yaml.Node
 	node *yaml.Node
 }
 
-// results reads a step's results list; routes are resolved later by resolveRoutes.
 func (v *validator) results(n *yaml.Node, sp string) *resultNodes {
 	rn := &resultNodes{node: n, list: make([]adewire.StepResult, 0)}
 	if n.Kind != yaml.SequenceNode || len(n.Content) == 0 || len(n.Content) > maxResults {
@@ -866,7 +837,8 @@ func (v *validator) results(n *yaml.Node, sp string) *resultNodes {
 	return rn
 }
 
-// resolveRoutes checks every declared result's route against the workflow's step ids and marks returns.
+// resolveRoutes checks every declared result's route against the workflow's step ids and marks
+// returns.
 func (v *validator) resolveRoutes(steps []adewire.WorkflowStep, nodes []*resultNodes, prefixes []string) {
 	if v.err != nil {
 		return
@@ -885,7 +857,6 @@ func (v *validator) resolveRoutes(steps []adewire.WorkflowStep, nodes []*resultN
 	}
 }
 
-// resolveStepRoutes resolves one step's results; false means a violation was recorded.
 func (v *validator) resolveStepRoutes(steps []adewire.WorkflowStep, index map[string]int, si int, rn *resultNodes, sp string) bool {
 	forward := false
 	for ri := range rn.list {

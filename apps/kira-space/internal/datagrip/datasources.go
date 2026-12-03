@@ -11,14 +11,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// maxProjectFileBytes bounds the read of each project XML file — copied from postman.Parse's own
-// reasoning (parse.go's maxCollectionBytes): a user-chosen file read whole into memory should have
-// a ceiling well above anything real, so a pathological file fails loudly instead of by OOM. A
-// DataGrip project file is a few KB in the real world; 8 MiB is generous.
+// maxProjectFileBytes bounds each project XML read, as postman.Parse does, so a pathological file
+// fails loudly, not by OOM.
 const maxProjectFileBytes = 8 << 20
 
-// DataSource is one <data-source> correlated across dataSources.xml (F1, always present) and
-// dataSources.local.xml (F2, optional — .gitignore'd in most real projects).
+// DataSource is one <data-source> correlated across dataSources.xml (always) and
+// dataSources.local.xml (optional, usually gitignored).
 type DataSource struct {
 	UUID            string
 	Name            string
@@ -26,9 +24,8 @@ type DataSource struct {
 	JDBCURL         string
 	ConfiguredByURL bool
 
-	// From dataSources.local.xml, by uuid (F2). HasLocal is false when the local file is absent
-	// or has no entry for this uuid — the zero values below must never be mistaken for "DataGrip
-	// says there is no username"/"DataGrip says do not save the password" in that case.
+	// From the local file by uuid; HasLocal false means absent, so zero values never read as "no
+	// username".
 	HasLocal      bool
 	Username      string
 	SecretStorage string // "master_key" | "memory" | "forget" | "" (absent/unrecognised)
@@ -36,23 +33,16 @@ type DataSource struct {
 	SSHEnabled    bool
 }
 
-// Project is one Scan's worth of parsed input — every data source the shared file names, in
-// document order, correlated with whatever the local file (if any) says about it. CreatedIn is
-// the local file's own <component created-in="…">, used to rank candidate IDE config directories;
-// "" when the local file is absent.
+// Project is one Scan's parsed input: every data source the shared file names, in document order,
+// with the local file's overlay.
 type Project struct {
 	Dir         string
 	DataSources []DataSource
 	CreatedIn   string
 }
 
-// xmlSharedDoc / xmlLocalDoc each match both real root shapes: <project><component
-// name="DataSourceManagerImpl">… and <application><component name="dataSourceStorage">… wrap an
-// identical <component> directly under the document root, so a struct keyed on the root's
-// children (not the root's own element name) parses either one without a second code path. The
-// shared and local files get their own struct trees — encoding/xml refuses two fields on one
-// struct both tagged `xml:"data-source"` ("conflicts with field") — rather than one shared
-// xmlComponent trying to decode both shapes of <data-source> from the same elements.
+// xmlSharedDoc and xmlLocalDoc match both real root shapes (<project> and <application>) by keying
+// on the root's children, not its name.
 type xmlSharedDoc struct {
 	Components []xmlSharedComponent `xml:"component"`
 }
@@ -62,7 +52,6 @@ type xmlSharedComponent struct {
 	DataSources []xmlSharedSource `xml:"data-source"`
 }
 
-// xmlSharedSource is one <data-source> in dataSources.xml (F1).
 type xmlSharedSource struct {
 	Name            string `xml:"name,attr"`
 	UUID            string `xml:"uuid,attr"`
@@ -81,7 +70,6 @@ type xmlLocalComponent struct {
 	DataSources []xmlLocalSource `xml:"data-source"`
 }
 
-// xmlLocalSource is one <data-source> in dataSources.local.xml (F2).
 type xmlLocalSource struct {
 	Name          string `xml:"name,attr"`
 	UUID          string `xml:"uuid,attr"`
@@ -95,9 +83,8 @@ type xmlLocalSource struct {
 	} `xml:"ssh-properties"`
 }
 
-// ParseProject reads and correlates a DataGrip (or other JetBrains IDE) project's two data-source
-// files. dir may be the project folder (containing .idea/dataSources.xml) or the .idea folder
-// itself (D13: both are accepted, since users routinely navigate one level too deep).
+// ParseProject correlates a project's two data-source files; dir may be the project folder or its
+// .idea folder.
 func ParseProject(dir string) (*Project, error) {
 	ideaDir, err := resolveIdeaDir(dir)
 	if err != nil {
@@ -114,18 +101,13 @@ func ParseProject(dir string) (*Project, error) {
 		return nil, err
 	}
 
-	// Dir is always ideaDir's own parent, never the raw dir the caller passed in: resolveIdeaDir
-	// above already normalized a .idea-direct pick down to the real .idea folder, so its parent is
-	// always the actual project root regardless of which of the two the caller/picker handed in.
-	// Getting this wrong would make expandMacros (jdbc.go) resolve $PROJECT_DIR$/$ProjectFileDir$
-	// to the .idea folder itself for a .idea-direct pick — e.g. "<project>/.idea/db.sqlite" instead
-	// of "<project>/db.sqlite" for a relative SQLite path.
+	// Dir is ideaDir's parent, so expandMacros resolves $PROJECT_DIR$ to the project root, not
+	// .idea.
 	project := &Project{Dir: filepath.Dir(ideaDir), CreatedIn: createdIn}
 	project.DataSources = dataSourcesFrom(shared, localByUUID)
 	return project, nil
 }
 
-// readSharedDoc reads and parses dataSources.xml (F1, always required).
 func readSharedDoc(ideaDir string) (xmlSharedDoc, error) {
 	sharedData, err := readBoundedXML(filepath.Join(ideaDir, "dataSources.xml"))
 	if err != nil {
@@ -141,9 +123,8 @@ func readSharedDoc(ideaDir string) (xmlSharedDoc, error) {
 	return shared, nil
 }
 
-// readLocalDoc reads and parses dataSources.local.xml (F2, optional), returning the per-uuid
-// correlation map and the project's own createdIn — both zero-valued (an empty, non-nil map and
-// "") when the file is absent.
+// readLocalDoc reads the optional local file, returning the per-uuid map and createdIn; both zero
+// when absent.
 func readLocalDoc(ideaDir string) (map[string]xmlLocalSource, string, error) {
 	localData, err := readBoundedXML(filepath.Join(ideaDir, "dataSources.local.xml"))
 	if err != nil {
@@ -174,8 +155,7 @@ func readLocalDoc(ideaDir string) (map[string]xmlLocalSource, string, error) {
 	return localByUUID, createdIn, nil
 }
 
-// dataSourcesFrom correlates shared's own <data-source> entries, in document order, against
-// localByUUID (F2's per-uuid overlay).
+// dataSourcesFrom correlates shared entries, in document order, against localByUUID.
 func dataSourcesFrom(shared xmlSharedDoc, localByUUID map[string]xmlLocalSource) []DataSource {
 	var out []DataSource
 	for _, c := range shared.Components {
@@ -200,7 +180,6 @@ func dataSourcesFrom(shared xmlSharedDoc, localByUUID map[string]xmlLocalSource)
 	return out
 }
 
-// resolveIdeaDir implements D13's "accepts either a project folder or its .idea folder directly".
 func resolveIdeaDir(dir string) (string, error) {
 	abs, err := filepath.Abs(dir)
 	if err != nil {
@@ -226,9 +205,8 @@ func resolveIdeaDir(dir string) (string, error) {
 	return ideaDir, nil
 }
 
-// readBoundedXML returns (nil, nil) when path does not exist (F2: dataSources.local.xml is
-// routinely .gitignore'd and legitimately absent) — any other read failure is a real error. The
-// bytes are returned unparsed so the two callers can unmarshal into their own root shape.
+// readBoundedXML returns (nil, nil) for a missing path (the local file is routinely absent); any
+// other read failure is an error.
 func readBoundedXML(path string) ([]byte, error) {
 	f, _, err := fileservice.Host().Open(path)
 	if err != nil {
@@ -250,8 +228,8 @@ func readBoundedXML(path string) ([]byte, error) {
 	return data, nil
 }
 
-// productPrefixFromCreatedIn extracts the build-code prefix DataGrip/IntelliJ writes into
-// created-in (F2), e.g. "DB" from "DB-243.22562.220" — used by D5 to rank config directories.
+// productPrefixFromCreatedIn extracts the build-code prefix ("DB" from "DB-243.22562.220") to rank
+// config directories.
 func productPrefixFromCreatedIn(createdIn string) string {
 	code, _, _ := strings.Cut(createdIn, "-")
 	return code

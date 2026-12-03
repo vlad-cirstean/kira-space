@@ -7,12 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// resolveEnabled looks up connectionID among every connection this app knows and returns it only
-// if McpEnabled is true — deny by default.
-// A connection that exists but is not exposed
-// reports the exact same "no such connection" text an unknown id would: its existence is not an
-// AI client's business (the rule for list, applied here to a client that names
-// one directly instead of discovering it).
+// resolveEnabled returns a connection only if McpEnabled (deny by default); an unexposed one
+// reports the unknown-id text.
 func (s *Server) resolveEnabled(connectionID string) (model.ConnectionSummary, error) {
 	conns, err := s.cfg.Conns.List()
 	if err != nil {
@@ -30,14 +26,8 @@ func (s *Server) resolveEnabled(connectionID string) (model.ConnectionSummary, e
 	return model.ConnectionSummary{}, fmt.Errorf("no connection %q exposed to MCP", connectionID)
 }
 
-// connectForQuery connects connectionID on demand — run_query's own rule. Exposing a
-// connection to MCP (resolveEnabled's own gate) is the human's explicit, per-connection consent;
-// Connect is the same deduplicated path the UI uses, so the connection visibly comes up in the app
-// rather than opening invisibly. Already-connected is left alone: Connect's own semantics tear a
-// live connection down and rebuild it unconditionally, so calling it on every run_query would churn
-// the adapter, drop its cached metadata and re-run the pre-connect script on every already-open
-// connection. A failure is returned as-is, not retried — its own error state text is what the
-// caller sees (connectStateError below).
+// connectForQuery connects on demand and leaves a connected one alone: Connect rebuilds a live
+// connection, churning the adapter and dropping caches.
 func (s *Server) connectForQuery(ctx context.Context, connectionID string) (model.ConnectionState, error) {
 	if state := s.cfg.Conns.StateOf(connectionID); state.Status == "connected" {
 		return state, nil
@@ -45,10 +35,8 @@ func (s *Server) connectForQuery(ctx context.Context, connectionID string) (mode
 	return s.cfg.Conns.ConnectContext(ctx, connectionID)
 }
 
-// connectStateError formats a non-connected ConnectionState as run_query's connect-failure text:
-// doConnect encodes a failed connect as a state with err == nil, so the caller must read
-// the state's own Status/Error rather than falling through to Execute and getting a generic
-// dispatcher error instead of the connection's real failure reason.
+// connectStateError words a non-connected state as the connect failure: doConnect encodes failure
+// as state with err == nil.
 func connectStateError(state model.ConnectionState) string {
 	if state.Error != nil && *state.Error != "" {
 		return fmt.Sprintf("connect failed (%s): %s", state.Status, *state.Error)

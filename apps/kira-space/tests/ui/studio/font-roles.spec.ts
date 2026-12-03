@@ -12,10 +12,6 @@ import {
 } from './support/mariadbFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// The two guarantees — every genuinely-data surface (36 sites) resolves --kira-font-data,
-// every chrome surface (the "no declaration of its own" majority, riding `body`) resolves
-// --kira-font-ui, and the two tokens are not secretly aliased back together.
-
 const CONNECTION_ID = 'conn-font-roles';
 const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'FontRoles', 'amber');
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -88,12 +84,8 @@ function rootFontVar(page: Page, name: string): Promise<string> {
   );
 }
 
-// getComputedStyle(el).fontFamily is a *serialized* CSSOM value (Chromium drops quotes around a
-// multi-word family name like "Segoe WPC" once it resolves the property, since font-family's own
-// grammar allows unquoted multi-token names) — it is not byte-identical to the raw custom-property
-// text rootFontVar() above reads. Comparing an element's computed family against another *real
-// element's* computed family (rather than against the raw --kira-font-* text) keeps both sides of
-// every comparison serialized the same way.
+// Compare an element's computed family against another real element's, so both sides serialise the
+// same way.
 function computedFontFamily(page: Page, selector: string): Promise<string> {
   return page
     .locator(selector)
@@ -107,17 +99,12 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  // Anchors: body carries --kira-font-ui (D2); .slick-cell names --kira-font-data directly
-  // (F6#9). Comparing against these real elements' own computed style, rather than the raw
-  // custom-property text, keeps both sides serialized the same way (see computedFontFamily).
   const uiFont = await computedFontFamily(page, 'body');
   const dataFont = await computedFontFamily(page, '.slick-cell');
   expect(dataFont).not.toBe(uiFont);
 
-  // .view-lines — the SQL console editor. Monaco appends its own built-in fallback list
-  // after the configured family (unlike CodeMirror, which set the family verbatim), so the
-  // computed value is `dataFont` plus extra fallbacks rather than an exact match — the configured
-  // font still wins the actual render since it's first in the list.
+  // .view-lines (SQL console): Monaco appends fallback fonts after the configured family, so match
+  // by prefix.
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const sqlConsole = page.locator('[data-testid="console-view"]');
@@ -129,7 +116,6 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   expect(cmFont.startsWith(dataFont)).toBe(true);
   expect(cmFont).not.toBe(uiFont);
 
-  // Operations panel's font-data command/duration column (F6, "a query, a duration").
   await page.click('[data-testid="toggle-operations-panel"]');
   const opRow = page.locator('[data-testid="op-row"]').first();
   await expect(opRow).toBeVisible();
@@ -150,33 +136,27 @@ test('font-roles — chrome renders in the interface font, and it differs from t
   const dataFont = await computedFontFamily(page, '.slick-cell');
   expect(uiFont).not.toBe(dataFont);
 
-  // The one assertion that would catch --kira-font-ui accidentally aliased back to the data
-  // channel: a stack ending in sans-serif can never contain the data font's own families. Read
-  // straight off the token here (rootFontVar), not off an element — a substring search doesn't
-  // care about quote serialization.
+  // Catches --kira-font-ui aliased to the data channel: a stack ending in sans-serif never contains
+  // the data font.
   const uiFontToken = await rootFontVar(page, '--kira-font-ui');
   expect(uiFontToken.toLowerCase()).not.toContain('menlo');
   expect(uiFontToken.toLowerCase()).not.toContain('monospace');
 
   const readFont = (el: Element) => getComputedStyle(el).fontFamily;
 
-  // A toolbar Button (console's "Run" button, variant="toolbar").
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const runBtn = page.locator('[data-testid="console-run-statement"]');
   await expect(runBtn).toBeVisible();
   expect(await runBtn.evaluate(readFont)).toBe(uiFont);
 
-  // A TreeRow label — F8(a)'s own most visible consequence.
   const row = await findRow(page, ORDER_ITEMS_PATH);
   expect(await row.locator('.label').evaluate(readFont)).toBe(uiFont);
 
-  // A tab title in TabStrip.
   const tabTitle = page.locator('[data-testid="tab"] .tab-title').first();
   await expect(tabTitle).toBeVisible();
   expect(await tabTitle.evaluate(readFont)).toBe(uiFont);
 
-  // A dialog title (Settings).
   await page.click('[data-testid="open-settings"]');
   const dialogTitle = page.locator('[data-testid="settings-dialog"] [data-slot="dialog-title"]');
   await expect(dialogTitle).toBeVisible();

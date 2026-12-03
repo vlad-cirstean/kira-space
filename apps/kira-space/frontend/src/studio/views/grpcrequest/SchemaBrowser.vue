@@ -24,9 +24,8 @@ import { patchGrpcRequestTabState } from '../../api/tabs';
 import { control } from '../../bridge/control';
 import { useGrpcRequestViewStore } from './state';
 
-// D13's Schema pane: the source selector (Reflection / .proto file + import paths + Reload) above
-// a service→method list — inside the tab, not the left panel (D13's own reasoning: a schema is a
-// property of one request's target, not of the workspace).
+// Schema pane: source selector (Reflection or .proto file, import paths, Reload) above a service
+// and method list.
 const props = defineProps<{
   tab: GrpcRequestTabRecord;
   schema: GrpcSchemaWire | null;
@@ -65,9 +64,8 @@ async function chooseProtoFile(): Promise<void> {
   patchGrpcRequestTabState(props.tab.id, { protoPath: chosen.file.path });
 }
 
-// D4: import paths default to the .proto file's own directory (Go's own resolveProto), and the
-// user can add more — FilesService.ChooseOpen has no directory-picking mode (P3 D4's own file-only
-// scope), so an extra path is typed and confirmed with Enter rather than browsed to.
+// Import paths default to the .proto file's directory (Go's resolveProto); FilesService.ChooseOpen
+// cannot pick directories, so extras are typed and confirmed with Enter.
 const newImportPath = ref('');
 function addImportPath(): void {
   const path = newImportPath.value.trim();
@@ -84,9 +82,8 @@ function removeImportPath(i: number): void {
   });
 }
 
-// P16 D15: matches service name or method name — a service whose own name matches shows all its
-// methods; otherwise only the methods that themselves match, and a service with no match at all
-// (name or any method) drops out entirely.
+// Matches service or method name: a matching service shows all methods, else only matching methods;
+// no match drops the service.
 const grpcRequestViewStore = useGrpcRequestViewStore();
 const filterQuery = computed({
   get: () => grpcRequestViewStore.runtime[props.tab.id]?.schemaFilter ?? '',
@@ -175,8 +172,8 @@ function selectMethod(service: string, method: string): void {
       data-testid="grpc-import-paths"
     >
       <SectionHeading :label="t('studio.grpc.schema.importPaths.label')" />
-      <!-- D14: a real cap + scroll, so a large .proto tree's import list can never push the
-           source row and the whole service browser off the pane. -->
+      <!-- Capped height with scroll so a large import list cannot push the source row off the -->
+      <!-- pane. -->
       <div class="flex max-h-32 flex-col overflow-auto">
         <div v-for="(p, i) in tab.state.importPaths" :key="i" :class="rowVariants()">
           <span class="min-w-0 text-kira-sm font-data"><TruncatedText :text="p" /></span>
@@ -225,9 +222,8 @@ function selectMethod(service: string, method: string): void {
       <template v-if="schema && filteredServices.length > 0">
         <div v-for="svc in filteredServices" :key="svc.fullName" class="mb-1.5">
           <SectionHeading data :label="svc.name" data-testid="grpc-service-name" />
-          <!-- The row's own template class list (P110 B29) supplies height/display/align-items/
-               gap/padding/border-radius/color/font-size/cursor and its own hover/selected
-               background; the extra classes here only supply what that list does not. -->
+          <!-- The row's template class list supplies layout, color and hover/selected -->
+          <!-- background; these add only what it lacks. -->
           <button
             v-for="m in svc.methods"
             :key="m.name"

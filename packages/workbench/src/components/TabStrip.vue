@@ -20,17 +20,13 @@ import { useShortcut } from '../shortcuts/useShortcut';
 import { type MenuItem, useContextMenuStore } from '../state/contextMenu';
 import { useTabSelectionStore } from '../state/tabSelection';
 
-// The strip, drag-reorder (vue-draggable-plus), wheel-scroll, keyboard-scroll-into-view and the six
-// generic context-menu items. Extras (the Studio incognito eye glyph, seti file icons) arrive
-// through the host's `iconFor`/`tabIndicator`/`tabBadge` hooks (host.ts) instead of an app import.
-// The trailing "+" new-tab affordance varies by module (the Automations plain-session menu, one
-// repo-root terminal with no menu) — not a lookup a host hook can express cleanly, so it stays a
-// `#new-tab` slot.
-// Read once: a host object is stable for the component's life (the app and ade build it once).
+// Strip, drag-reorder (vue-draggable-plus), wheel-scroll, keyboard scroll-into-view and the generic
+// context-menu items; extras come through the host's `iconFor`/`tabIndicator`/`tabBadge` hooks,
+// never an app import.
 const props = defineProps<{ host?: TabStripHost<string, TabLike> }>();
 const host: TabStripHost<string, TabLike> = props.host ?? useWorkbenchHost();
 const contextMenuStore = useContextMenuStore();
-// Multi-select is on only when the host names a scope (P727).
+// Multi-select is on only when the host names a scope.
 const scope = host.selectionScope;
 const selection = useTabSelectionStore();
 
@@ -50,8 +46,8 @@ function indicatorFor(tab: TabLike): { icon: string; tooltip: string } | null {
   return host.tabIndicator?.(tab) ?? null;
 }
 
-// Primary-modifier click toggles, Shift-click selects a range, a plain click clears and activates. Pinned
-// tabs never join a selection.
+// Primary-modifier click toggles, Shift-click selects a range, a plain click clears and activates;
+// pinned tabs never join a selection.
 function onClick(e: MouseEvent, tab: TabLike, pinned = false): void {
   if (!scope) {
     host.tabs.activateTab(tab.id);
@@ -81,7 +77,7 @@ function groupFor(tab: TabLike): TabLike[] {
   return scrollingTabs.value.map((row) => row.tab).filter((candidate) => isSelected(candidate));
 }
 
-// §6.1: a pinned tab has no middle-click close; nor does a host without `closeTab`.
+// A pinned tab has no middle-click close; nor does a host without `closeTab`.
 function onMiddleClick(tab: TabLike): void {
   if (isPinned(tab)) return;
   host.tabs.closeTab?.(tab.id);
@@ -106,8 +102,8 @@ function closeItems(tab: TabLike): MenuItem[] {
       id: 'close',
       label: t('common.action.close.label'),
       icon: 'close',
-      // P21 D13: `tab.close` always closes the *active* tab, not the clicked one — printed anyway
-      // (VS Code does the same on this exact row) since it's the keyboard route to this command.
+      // `tab.close` always closes the active tab, not the clicked one; printed anyway (VS Code does
+      // the same) as the keyboard route to this command.
       shortcut: 'tab.close',
       run: () => closeTab(tab.id),
     });
@@ -139,9 +135,8 @@ function closeItems(tab: TabLike): MenuItem[] {
   return items;
 }
 
-// §8.10's Tab row: Close · Close others · Close to the right · Close all · — · Duplicate tab ·
-// Copy name · plus whatever the tab's own kind appends (D22).
-// §6.1: a pinned tab's own menu is reduced to just "Copy name".
+// Tab row: Close, Close others, Close to the right, Close all, Duplicate, Copy name, plus the
+// kind's own items; pinned: "Copy name" only.
 function menuItemsFor(tab: TabLike): MenuItem[] {
   if (scope && !isPinned(tab)) {
     if (isSelected(tab)) return multiMenuItems(groupFor(tab));
@@ -187,8 +182,8 @@ function menuItemsFor(tab: TabLike): MenuItem[] {
   return items;
 }
 
-// Move to another window (P722): a new one, or one of the others the host lists. `multi` names the
-// items for a selection (P727): `move-selected-to-*`, with the count in the label.
+// Move to another window: a new one, or one the host lists; `multi` names the items for a
+// selection.
 function moveItems(group: readonly TabLike[], multi: boolean): MenuItem[] {
   const move = host.windowMove;
   const movable = move ? group.filter((tab) => move.canMove(tab)) : [];
@@ -229,7 +224,7 @@ function moveItems(group: readonly TabLike[], multi: boolean): MenuItem[] {
   ];
 }
 
-// The menu of a selection of two or more: close them, move them. Single-tab items stay out.
+// Menu of a selection of two or more: close them, move them; single-tab items stay out.
 function multiMenuItems(group: readonly TabLike[]): MenuItem[] {
   const { closeTabs } = host.tabs;
   const moves = moveItems(group, true);
@@ -255,9 +250,8 @@ function onContextMenu(e: MouseEvent, tab: TabLike): void {
 
 const tabs = computed(() => host.tabs.tabsForWorkspace(host.activeWorkspace.value));
 
-// P72 §7: split out of `tabs` so the template can render the pinned tab in a fixed leading slot,
-// outside the scrolling tab row's own `overflow-x: auto` — it never scrolls away with everything
-// else.
+// Split out of `tabs` so the template renders the pinned tab in a fixed leading slot outside the
+// scrolling row.
 const pinnedTabs = computed(() =>
   tabs.value.filter((tab) => isPinned(tab)).map((tab) => ({ tab, icon: host.iconFor(tab) })),
 );
@@ -267,8 +261,8 @@ const scrollingTabs = computed(() =>
 
 const scrollingIds = computed(() => scrollingTabs.value.map(({ tab }) => tab.id));
 
-// Selecting a tab from anywhere other than this strip itself previously left the strip's own
-// scroll position untouched — the newly active tab could be selected yet scrolled out of view.
+// Selecting a tab from anywhere but this strip left the scroll position untouched, so the active
+// tab could sit out of view.
 const activeTabId = computed(() => host.tabs.activeIdByWorkspace[host.activeWorkspace.value]);
 const stripRef = ref<HTMLElement | null>(null);
 
@@ -284,14 +278,13 @@ watch(
   { immediate: true },
 );
 
-// P31 D7/F9: this strip's own horizontal scrollbar is deliberately thin/subtle — without this, the
-// strip is reachable only by trackpad.
+// Deliberately thin scrollbar: without it the strip is reachable only by trackpad.
 function onWheel(e: WheelEvent): void {
   if (wheelToHorizontal(stripRef.value, e)) e.preventDefault();
 }
 
-// Shift+F10 or the ContextMenu key on a focused tab opens its menu; WebKit fires no `contextmenu`
-// for the key. The menu is how the keyboard moves a tab to another window.
+// Shift+F10 or the ContextMenu key opens a focused tab's menu (WebKit fires no `contextmenu` for
+// the key), the keyboard route to moving a tab.
 useShortcut(stripRef, ['menu.open'], (_id, e) => {
   const chip = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-testid="tab"]');
   const tab = tabs.value.find((candidate) => candidate.id === chip?.dataset.tabId);
@@ -376,17 +369,15 @@ const tearCount = computed(() => {
 </script>
 
 <template>
-  <!-- P91 §8: always one wrapper — the Automations module's own normal initial state is zero tabs,
-       which needs the "+" (below) just as much as a populated strip does. -->
+  <!-- Always one wrapper: the Automations module's normal initial state is zero tabs, which
+       needs the "+" just as much as a populated strip. -->
   <div
     class="relative h-full flex items-center min-w-0"
     :class="{ 'px-1': tabs.length === 0 }"
     :data-testid="tabs.length > 0 ? 'tab-strip-wrapper' : 'tab-strip-empty'"
   >
-    <!-- P72 §7: the pinned tab's own fixed leading slot — a sibling of the scrolling tab row,
-         outside its `overflow-x: auto`, so it never scrolls away. Icon-only: the repo name moves to the
-         tooltip/`aria-label` (`titleFor`), the chrome is one glyph. Never draggable (§6.1) and
-         never has a close button, so neither is wired here at all rather than guarded per-tab. -->
+    <!-- Pinned tab's fixed leading slot, a sibling of the scrolling row. Icon-only: the repo
+         name moves to the tooltip/`aria-label`; never draggable or closable. -->
     <div
       v-if="pinnedTabs.length > 0"
       class="h-full flex items-center gap-0.5 shrink-0 pl-1"
@@ -429,10 +420,8 @@ const tearCount = computed(() => {
       data-testid="tab-strip-row"
       @wheel="onWheel"
     >
-      <!-- A focusable close control nested inside the tab's own <button> is invalid
-           HTML and unreachable by keyboard — the close button is this tab's sibling now, not its
-           child. The whole chip is the drag handle (vue-draggable-plus, on the row);
-           click/dblclick/auxclick/contextmenu live on the tab's own inner button. -->
+      <!-- A focusable close control inside the tab's `<button>` is invalid HTML and
+           keyboard-unreachable, so the close button is a sibling. -->
       <div
         v-for="{ tab, icon } in scrollingTabs"
         :key="tab.id"
@@ -495,7 +484,7 @@ const tearCount = computed(() => {
             /></TextTooltip
           >
         </button>
-        <!-- tab.close closes the active tab, so only the active tab's button prints it. -->
+        <!-- `tab.close` closes the active tab, so only the active tab's button prints it. -->
         <TooltipIconButton
           v-if="host.tabs.closeTab"
           icon="close"
@@ -510,15 +499,11 @@ const tearCount = computed(() => {
         />
       </div>
     </div>
-    <!-- A third fixed child, after the scrolling tab row, mirroring the pinned tab's own
-         leading-edge fix at the other end. The "new tab" affordance — the whole
-         `data-testid="tab-strip-actions"` wrapper is slot content (not a wrapper this component
-         owns), so the app keeps its own `v-if="showNewTab"` gating the element's very presence in
-         the DOM. The wrapper and button are plain Tailwind utility classes inlined in the app's
-         WorkbenchShell.vue; the data-testid is what's shared. -->
+    <!-- A third fixed child after the scrolling row, mirroring the pinned tab's leading-edge
+         fix; the app keeps its own `v-if="showNewTab"`. -->
     <slot name="new-tab" />
-    <!-- Over the strip while a tab dragged out of the window is held outside it; the dragged clone
-         clips at the window edge, so this is the only sign the release moves it elsewhere. -->
+    <!-- Shown while a tab dragged out of the window is held outside it: the clone clips at the
+         window edge. -->
     <div
       v-if="tearing"
       class="absolute left-1/2 top-1 -translate-x-1/2"
@@ -532,12 +517,8 @@ const tearCount = computed(() => {
           : t('workbench.tabStrip.tearOff.hint')
       }}
     </div>
-    <!-- `.tab-chip`'s hover/attention/close-reveal rules moved into `:class` ternaries
-         above -- `group` on each chip replaces `.tab-chip:hover .tab-close`/`.tab-chip.is-active
-         .tab-close` (`group-hover/tab:opacity-100`, plus the active branch's own `opacity-100`).
-         `.tab-chip` was marker-only (no CSS-class test locator); `.is-active`/`.tab-file-icon`/
-         `.tab-title`/`.tab-close` stay real classes (slick-grid.spec.ts, budgets.spec.ts,
-         repo-workspace.spec.ts, font-roles.spec.ts, multiwindow-real.spec.ts,
-         definition.spec.ts). -->
+    <!-- `group` on each chip drives the hover/attention/close-reveal ternaries above;
+         `.tab-chip` is marker-only, while `.is-active`, `.tab-file-icon`, `.tab-title`,
+         `.tab-close` stay real classes specs locate. -->
   </div>
 </template>

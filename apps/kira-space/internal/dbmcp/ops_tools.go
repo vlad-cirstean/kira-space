@@ -21,7 +21,7 @@ type ExecOp struct {
 	ID, Kind, Source, StartedAt string
 }
 
-// ExecOpsControl lists and stops the calling session's exec runs; nil leaves them out of operations.
+// ExecOpsControl lists and stops the session's exec runs; nil omits them from operations.
 type ExecOpsControl interface {
 	// RunningExec lists the running, stoppable exec runs of taskID ("" for an external client).
 	RunningExec(taskID string) []ExecOp
@@ -37,7 +37,7 @@ type LiveRun struct {
 	StartedAt *int64
 }
 
-// ScriptRunControl lists and stops runs of MCP-exposed scripts, which the Operations panel shows as run:<id> rows.
+// ScriptRunControl lists and stops MCP-exposed script runs, shown as run:<id> rows.
 type ScriptRunControl interface {
 	Live() ([]LiveRun, error)
 	Stop(id string) error
@@ -147,7 +147,6 @@ func (s *Server) operations(ctx context.Context, _ *mcp.CallToolRequest, a opera
 	return s.cancelOperation(ctx, a.Cancel)
 }
 
-// runningExec is the calling session's own exec runs.
 func (s *Server) runningExec(ctx context.Context) []ExecOp {
 	if s.cfg.ExecOps == nil {
 		return nil
@@ -204,7 +203,6 @@ func (s *Server) cancelScriptRun(opID, runID string) (*mcp.CallToolResult, any, 
 	return notFoundResult(opID)
 }
 
-// addOpsTools registers operations.
 func (s *Server) addOpsTools(srv *mcp.Server, src llmprompts.Source) {
 	mcp.AddTool(srv, &mcp.Tool{
 		Name:        "operations",

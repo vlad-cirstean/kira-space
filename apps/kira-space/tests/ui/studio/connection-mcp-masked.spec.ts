@@ -7,8 +7,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// Contract dbmcp-browse. Backend half: dbmcpflow TestDbMcpBrowsePrompt and the other TestDbMcpBrowse*
-// flows. The masked-read row of the MCP tab and its approval item.
+// Contract dbmcp-browse; backend half dbmcpflow TestDbMcpBrowsePrompt. The MCP tab's masked-read
+// row and its approval item.
 
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';

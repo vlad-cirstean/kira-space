@@ -27,11 +27,11 @@ const (
 	defaultUpdatesInterval = 5 * time.Minute
 )
 
-// UpdatesConfig tunes the tracked item watcher. Zero durations take the defaults.
+// UpdatesConfig tunes the item watcher; zero durations take defaults.
 type UpdatesConfig struct {
-	// Disabled turns off the board-change and timer triggers; Refresh still observes.
+	// Disabled turns off board-change and timer triggers; Refresh still observes.
 	Disabled bool
-	// MinGap is the least time between two passes the board-change trigger starts.
+	// MinGap is the least time between board-change passes.
 	MinGap time.Duration
 	// Interval is the timer period.
 	Interval time.Duration
@@ -47,8 +47,7 @@ func (c UpdatesConfig) withDefaults() UpdatesConfig {
 	return c
 }
 
-// updateWatcher compares what each tracked item looks like now against what the user last saw,
-// and keeps the two snapshots per item in ade_tracked_items.
+// updateWatcher compares tracked items against last seen, snapshotting both in ade_tracked_items.
 type updateWatcher struct {
 	b   *TaskBoard
 	cfg UpdatesConfig
@@ -66,7 +65,6 @@ func newUpdateWatcher(b *TaskBoard, cfg UpdatesConfig) *updateWatcher {
 	return &updateWatcher{b: b, cfg: cfg.withDefaults()}
 }
 
-// start runs a first pass and arms the timer.
 func (w *updateWatcher) start() {
 	if w.cfg.Disabled || w.b.deps.TrackedItems == nil {
 		return
@@ -97,7 +95,6 @@ func (w *updateWatcher) close() {
 	}
 }
 
-// boardChanged schedules a pass after a board change, at most one per MinGap.
 func (w *updateWatcher) boardChanged() {
 	if w.cfg.Disabled || w.b.deps.TrackedItems == nil {
 		return
@@ -116,7 +113,7 @@ func (w *updateWatcher) boardChanged() {
 	})
 }
 
-// run observes once and logs a failure; concurrent passes of one kind share a result.
+// run observes once; concurrent passes of one kind share a result.
 func (w *updateWatcher) run(ctx context.Context, fresh bool) {
 	if err := w.observe(ctx, fresh); err != nil && ctx.Err() == nil {
 		slog.Warn("ade updates: observe", "scope", "ade", "err", err)
@@ -140,7 +137,6 @@ func (w *updateWatcher) observe(ctx context.Context, fresh bool) error {
 	return err
 }
 
-// observation is one item's current snapshot; the previous row, if any, is prev.
 type observation struct {
 	taskID, key, kind string
 	snap              string
@@ -180,7 +176,7 @@ func (w *updateWatcher) pass(ctx context.Context, fresh bool) error {
 		}
 	}
 
-	// wanted holds every item the watcher should keep; observed the subset it could read this pass.
+	// wanted is every item to keep; observed the subset readable this pass.
 	wanted := map[model.AdeTrackedKey]bool{}
 	for _, br := range created {
 		wanted[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}] = true
@@ -236,8 +232,7 @@ func (b *TaskBoard) notifyUpdates() {
 	}
 }
 
-// branchObservations reads each created branch's facts off the board. A conflict check still
-// running keeps the branch's previous conflict value.
+// branchObservations reads branch facts; a running conflict check keeps the previous value.
 func (w *updateWatcher) branchObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) []observation {
 	if len(created) == 0 {
 		return nil
@@ -277,8 +272,7 @@ func (w *updateWatcher) branchObservations(ctx context.Context, created []model.
 	return out
 }
 
-// crObservations resolves each created branch's change request per repo. A repo whose host lookup
-// is not ok keeps its branches' previous snapshots.
+// crObservations resolves change requests per repo; a host lookup not ok keeps previous snapshots.
 func (w *updateWatcher) crObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) []observation {
 	repoIDs, byRepo := branchesByRepo(created)
 	var mu sync.Mutex
@@ -308,7 +302,7 @@ func (w *updateWatcher) crObservations(ctx context.Context, created []model.AdeT
 	return out
 }
 
-// crObservation resolves one branch's change request; ok is false when the host lookup is not ok.
+// crObservation resolves one branch's change request; ok is false on a host lookup not ok.
 func crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) (observation, bool) {
 	res := entry.ResolveBranchChangeRequest(ctx, br.Name)
 	if res.Kind != "ok" {
@@ -329,7 +323,7 @@ func crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.Ad
 	return observation{taskID: br.TaskID, key: "cr:" + br.ID, kind: updates.KindChangeRequest, snap: snap.Encode()}, true
 }
 
-// keepCRCounts fills counts the per-branch fallback omits from the previous snapshot of the same CR.
+// keepCRCounts fills counts the fallback omits from the same CR's previous snapshot.
 func keepCRCounts(snap *updates.CRSnap, old model.AdeTrackedItem) {
 	var was updates.CRSnap
 	if !updates.DecodeCR(old.CurrentJSON, &was) || !was.Present || was.Number != snap.Number {
@@ -343,8 +337,8 @@ func keepCRCounts(snap *updates.CRSnap, old model.AdeTrackedItem) {
 	}
 }
 
-// TrackedUpdates returns every tracked item whose current snapshot differs from the seen one. The
-// concepts are unfiltered: which count as meaningful is the user's setting, applied by the renderer.
+// TrackedUpdates returns items whose snapshot differs from the seen one; the renderer filters by
+// user setting.
 func (b *TaskBoard) TrackedUpdates(_ context.Context) (adewire.TrackedUpdatesResult, error) {
 	out := adewire.TrackedUpdatesResult{Updates: []adewire.TrackedUpdate{}}
 	if b.deps.TrackedItems == nil {
@@ -394,7 +388,7 @@ func (b *TaskBoard) TrackedUpdates(_ context.Context) (adewire.TrackedUpdatesRes
 	return out, nil
 }
 
-// MarkTrackedSeen marks the given items of a task (none = all of them) as seen.
+// MarkTrackedSeen marks the given items of a task (none = all) as seen.
 func (b *TaskBoard) MarkTrackedSeen(_ context.Context, args adewire.MarkTrackedSeenArgs) error {
 	if b.deps.TrackedItems == nil {
 		return errors.New("ade: tracked items store is not configured")

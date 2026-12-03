@@ -41,9 +41,7 @@ const selection = useCollectionSelectionStore();
 const importCurlStore = useImportCurlStore();
 const variablesStore = useVariablesStore();
 
-// P104 §3.4: TreeHost's own recipe (virtualization + the pinned ancestor band + reveal-scroll),
-// inlined via the shared useTreeVirtualRows composable rather than kept as a wrapper component —
-// the same swap ProjectTree.vue's own call site already made.
+// TreeHost's recipe inlined via useTreeVirtualRows, as ProjectTree.vue, not a wrapper component.
 const { single: rowHeight } = useRowHeight();
 const scrollEl = ref<HTMLElement | null>(null);
 const { virtualItems, totalSize, band, onScroll, revealKey } = useTreeVirtualRows({
@@ -53,7 +51,7 @@ const { virtualItems, totalSize, band, onScroll, revealKey } = useTreeVirtualRow
   keepScroll: 'api:tree',
 });
 
-/** Called by the panel after a mutation adds a row worth scrolling to. */
+/** Called after a mutation adds a row worth scrolling to. */
 async function reveal(key: string): Promise<void> {
   await revealKey(key);
 }
@@ -65,8 +63,8 @@ const selectedRows = computed(() =>
   collectionsStore.visibleRows.filter((r) => selection.isSelected(r.key)),
 );
 
-// A click picks, Ctrl/Cmd toggles, Shift extends a range, both add a range. A select with no event
-// is the keyboard (Space) or focus landing on an unselected row.
+// Click picks, Ctrl/Cmd toggles, Shift extends a range. A select with no event is the keyboard
+// (Space) or focus landing on an unselected row.
 function onSelect(row: CollectionRowVm, event?: MouseEvent): void {
   if (!event) {
     if (!selection.isSelected(row.key) || selection.focusKey !== row.key) {
@@ -79,22 +77,20 @@ function onSelect(row: CollectionRowVm, event?: MouseEvent): void {
   else selection.selectOnly(row.key);
 }
 
-// A row that leaves the visible list (collapse, search, delete, a change from another window)
-// leaves the selection too, so a bulk action never reaches a row the user cannot see. A row just
-// selected but not yet listed stays: only rows seen before and gone now are dropped.
+// A row leaving the visible list leaves the selection too, so a bulk action never reaches an unseen
+// row; a just-selected unlisted row stays.
 watch(visibleKeys, (next, prev) => {
   const now = new Set(next);
   selection.drop(new Set(prev.filter((key) => !now.has(key))));
 });
 
-// The twisty always expands/collapses; unlike Studio's tree there is no adapter call behind it and
-// no synthetic group row to special-case (F15) — the whole tree is already in memory.
+// The twisty always toggles: no adapter call or synthetic group row, the whole tree is in memory.
 function onToggle(row: CollectionRowVm): void {
   collectionsStore.toggleRow(row);
 }
 
-// A collection and a folder toggle on double-click; a request opens into the existing
-// 'http-request' tab kind (D14), reusing an already-open tab bound to the same row.
+// A collection and a folder toggle on double-click; a request opens its 'http-request' tab, reusing
+// an open tab bound to the same row.
 async function onOpen(row: CollectionRowVm): Promise<void> {
   if (row.kind !== 'request') {
     collectionsStore.toggleRow(row);
@@ -103,9 +99,8 @@ async function onOpen(row: CollectionRowVm): Promise<void> {
   await collectionsStore.openRequestRow(row);
 }
 
-// The menu is a description (menu.ts) and this is the one place that knows how to perform any of
-// it — so the actions are injected rather than imported there, which also keeps that module free
-// of both the store's mutation half and the tab-opening path.
+// menu.ts describes the menu; this performs it, so actions are injected and menu.ts stays free of
+// mutation and tab-opening.
 const actions: CollectionMenuActions = {
   open: (row) => void onOpen(row),
   newRequest: (row) =>
@@ -137,7 +132,7 @@ const actions: CollectionMenuActions = {
   dynamicValues: () => dynamicValuesStore.openDynamicValuesDialog(),
 };
 
-/** Creating *into* a collection row means the root; into a folder row means that folder. */
+/** Creating into a collection row means the root; into a folder row, that folder. */
 function folderTarget(row: CollectionRowVm): string | null {
   return row.kind === 'collection' ? null : row.id;
 }
@@ -169,7 +164,7 @@ async function confirmAndDeleteRows(rows: readonly CollectionRowVm[]): Promise<v
   let message: string;
   let title: string;
   if (plan.top.length === 1) {
-    // A folder and a collection take their whole subtree with them, which the prompt says out loud.
+    // A folder and a collection take their whole subtree, which the prompt says.
     const [row] = plan.top;
     const keys = DELETE_CONFIRM[row.kind];
     title = t(keys.title);
@@ -233,11 +228,8 @@ function onRename(row: CollectionRowVm, name: string): void {
   void collectionsStore.renameRow(row, name);
 }
 
-// Arrows, Home/End, Right/Left expand and parent, Enter (the row's primary action, the same one
-// double-click performs), Space and Shift+F10 come from the shared list navigation. The selection
-// is the roving stop. The tree.* chords dispatch through the menu builder a right-click would call,
-// so the printed shortcut and the executed action are the same object.
-// Setting the key a range already focuses is a no-op, or every Shift+arrow would reset its range.
+// Shared list navigation; tree.* chords use the menu builder. Setting a range's focused key is a
+// no-op, or Shift+arrow resets it.
 const activeKey = computed({
   get: () => selection.focusKey,
   set: (key) => {
@@ -269,7 +261,7 @@ const nav = useListNavigation<CollectionRowVm>({
   rowSelector: () => '[role="treeitem"][tabindex="0"]',
 });
 
-// Dispatches through the menu builder, so disabled gating and the printed chord stay in one place.
+// Dispatch through the menu builder so disabled gating and the chord stay in one place.
 function viaMenu(id: ShortcutId): (key: string) => void {
   return (key) => {
     const row = rowByKey.value.get(key);
@@ -287,7 +279,7 @@ const hasVisibleFocus = computed(() =>
   collectionsStore.visibleRows.some((r) => r.key === selection.focusKey),
 );
 
-// Escape collapses a multi-selection to the focused row. A rename input or a drag claims its own
+// Escape collapses a multi-selection to the focused row; a rename input or drag claims its own
 // Escape first.
 useEventListener(scrollEl, 'keydown', (e: KeyboardEvent) => {
   if (e.key !== 'Escape' || e.defaultPrevented || selection.count < 2 || drag.dragging.value)
@@ -297,9 +289,8 @@ useEventListener(scrollEl, 'keydown', (e: KeyboardEvent) => {
   selection.collapseToFocus();
 });
 
-// Pointer drag of the selection onto a row: before/after reorders, into a folder or collection
-// re-parents. The pressed row joins the selection when it is not in it. Collections drag only
-// among themselves and only while no search filters the list.
+// Dragging the selection onto a row: before/after reorders, into a folder or collection re-parents.
+// Collections drag only among themselves, never during a search.
 type RowDrop = { key: string; zone: DropZone } & (
   | { kind: 'items'; placement: Placement }
   | { kind: 'collections'; order: string[] }
@@ -356,8 +347,8 @@ const drag = useTreePointerDrag<RowDrop>({
       : collectionsStore.reorderCollections(drop.order)),
 });
 
-// Header top half drops before its collection; anything else in a collection's block drops after
-// it, drawn at the block's last visible row.
+// Header top half drops before its collection; anything else in its block drops after, drawn at the
+// block's last visible row.
 function resolveCollectionDrop(row: CollectionRowVm, fraction: number): RowDrop | null {
   const edge = row.kind === 'collection' && fraction < 0.5 ? 'before' : 'after';
   const order = collectionOrderFor(
@@ -389,7 +380,7 @@ function rowDropZone(key: string): DropZone | null {
   return drag.drop.value?.key === key ? drag.drop.value.zone : null;
 }
 
-// The tree background has no interactive role of its own: bind its listener via VueUse.
+// Background has no interactive role: bind via VueUse.
 const treeBodyEl = useTemplateRef<HTMLElement>('treeBodyEl');
 useEventListener(treeBodyEl, 'contextmenu', onBackgroundContextMenu);
 </script>

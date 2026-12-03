@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Console Explain and auto-explain: Go composes, runs and parses the EXPLAIN.
-// tests/ui/studio/console-explain.spec.ts replays the same scenario against these contract keys.
+// Console Explain and auto-explain: Go composes, runs and parses the EXPLAIN;
+// tests/ui/studio/console-explain.spec.ts replays this scenario.
 const explainScenario = "studio-console-explain"
 
 func explainArgs(connID string, threshold int, stmts ...string) bridge.ConsoleExplainArgs {

@@ -9,9 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// ProofCache is the SQLite cache of proof folders (P643 Part 4): the proof unit writes it inside the
-// transaction of its files, through the Querier the file index hands out. The proof_* rows are a cache
-// of proofs/<slug>/; the files stay the truth.
+// ProofCache is the SQLite cache of proof folders, written in the proof unit's file transaction.
 type ProofCache struct{ Dialect sqlb.Dialect }
 
 // ProofUnit is a proof session with its task link.
@@ -19,8 +17,7 @@ type ProofUnit struct {
 	Session ProofSessionRow
 	TaskID  string
 	Slug    string
-	// LinkSource and LinkSession say who wrote the proof: source agent or user, and the writing Kira
-	// session key ("" for a user or a proof made before the key was recorded).
+	// LinkSource and LinkSession name the writer: agent or user, plus session key.
 	LinkSource, LinkSession string
 }
 
@@ -107,7 +104,7 @@ func (c ProofCache) NameTakenBy(q sqlb.Querier, taskID, name string) (string, er
 // ProofNew is a new proof: session, link and first revision in one write.
 type ProofNew struct {
 	ID, TaskID, Slug, Name, Summary string
-	// By is the writing Kira session key, "" for a user; Source is agent or user.
+	// By is the writing session key, "" for a user; Source is agent or user.
 	By, Source string
 	Steps      []ProofStepRow
 	Now        int64
@@ -139,13 +136,12 @@ func (c ProofCache) Create(q sqlb.Querier, p ProofNew) error {
 type ProofEdit struct {
 	SessionID, Name, Summary string
 	Steps                    []ProofStepRow
-	// Origin maps a new step's index to the ordinal of the unchanged or changed step it descends from; nil when added.
+	// Origin maps a new step's index to its ancestor step's ordinal; nil when added.
 	Origin map[int]int
 	Now    int64
 }
 
-// Propose stores a pending revision, replacing any earlier pending one. Name and summary ride on the revision
-// until AcceptEdit copies them to the session.
+// Propose stores a pending revision, replacing any earlier one; AcceptEdit copies name and summary.
 func (c ProofCache) Propose(q sqlb.Querier, e ProofEdit) error {
 	if err := c.DropPending(q, e.SessionID, e.Now); err != nil {
 		return err
@@ -258,11 +254,11 @@ func (r *ProofRepo) ByTaskSlug(taskID, slug string) (*ProofUnit, error) {
 	return ProofCache{r.Dialect}.ByTaskSlug(r.DB, taskID, slug)
 }
 
-// LegacyProof is a closed session attached to a task before proofs moved to files: its link has no slug yet.
+// LegacyProof is a closed session attached to a task before proofs moved to files.
 type LegacyProof struct {
 	Session  ProofSessionRow
 	LinkedAt int64
-	// Cur and Pend are the steps, with payload, of the current and the pending revision; Pend is nil without one.
+	// Cur and Pend are the current and pending revision steps; Pend is nil without one.
 	Cur, Pend  []ProofStepRow
 	PendReason string
 }

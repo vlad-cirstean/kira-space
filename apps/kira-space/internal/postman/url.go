@@ -1,9 +1,6 @@
-// url.go is the half of the boundary: this app's model is URL-authoritative (the raw string
-// is canonical), Postman's `url` is a broken-down object. A Go sibling of
-// frontend/src/views/httprequest/url.ts, deliberately NOT net/url.Parse — like the TypeScript
-// half it must handle a half-formed or {{variable}}-bearing URL without throwing, and net/url has
-// its own escaping opinions the round trip must not inherit. The shared rule both files state:
-// split on the first '?' and the first '#'.
+// url.go is the URL half of the boundary: raw string versus Postman's object, parsed without
+// net/url so half-formed and {{variable}} URLs survive.
+
 package postman
 
 import (
@@ -13,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 )
 
-// SplitURL is the exact counterpart of url.ts's splitUrl.
 type SplitURL struct {
 	Base string
 	// Query is without the leading '?'.
@@ -22,14 +18,13 @@ type SplitURL struct {
 	Hash string
 }
 
-// Split mirrors url.ts's splitUrl: two IndexOfs, not a parser, so 'api.exa' still splits cleanly.
+// Split is two IndexOfs, not a parser, so 'api.exa' still splits cleanly.
 func Split(text string) SplitURL {
 	beforeHash, hash, _ := strings.Cut(text, "#")
 	base, query, _ := strings.Cut(beforeHash, "?")
 	return SplitURL{Base: base, Query: query, Hash: hash}
 }
 
-// queryPair is one `?a=b` pair, split on the first '='.
 type queryPair struct{ Key, Value string }
 
 func parseQuery(query string) []queryPair {
@@ -50,16 +45,10 @@ func parseQuery(query string) []queryPair {
 	return out
 }
 
-// hasScheme mirrors url.ts's withScheme test without adding one — this side never invents a
-// protocol the user did not type.
-
-// containsVariable reports whether s carries a {{name}} reference — P5's own syntax, which must
-// survive Build's splitting untouched (D8).
+// containsVariable reports whether s has a {{name}} reference that Build's splitting must leave
+// untouched.
 func containsVariable(s string) bool { return strings.Contains(s, "{{") }
 
-// Build turns a raw URL string into Postman's own broken-down `url` object — what Postman itself
-// writes in v2.1, and the shape with no ambiguity about how it is consumed. Empty members are
-// omitted; `raw` is always present, which is what makes Import(Build(s)) == s by construction.
 func Build(raw string) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{"raw": mustRaw(raw)}
 	parts := Split(raw)
@@ -105,8 +94,7 @@ func Build(raw string) map[string]json.RawMessage {
 	return out
 }
 
-// hostSegments splits a host on '.', except when it carries a {{variable}} — `{{baseUrl}}` is one
-// segment, not three (D8).
+// hostSegments splits a host on '.', except `{{baseUrl}}` stays one segment.
 func hostSegments(host string) []string {
 	if containsVariable(host) {
 		return []string{host}
@@ -123,10 +111,8 @@ func isAllDigits(s string) bool {
 	return len(s) > 0
 }
 
-// ImportParamDescriptions extracts a query param's own description from Postman's
-// url.query array — the one place a per-param description can arrive, since this app has no
-// native params row of its own. raw is the same `url` member ImportURL reads; a bare
-// string (no query array at all) yields an empty, non-nil map.
+// ImportParamDescriptions reads query param descriptions from url.query, the only place they
+// arrive; a string url yields an empty non-nil map.
 func ImportParamDescriptions(raw json.RawMessage) map[string]string {
 	out := map[string]string{}
 	obj := decodeObject(raw)
@@ -149,10 +135,8 @@ func ImportParamDescriptions(raw json.RawMessage) map[string]string {
 	return out
 }
 
-// BuildWithDescriptions is Build plus each query param's own description, attached to
-// the matching `query` entry when one exists — a separate entry point rather than widening
-// Build's own signature, since every existing caller (this package's own tests included) calls
-// Build with exactly the one argument Import(Build(s)) == s already depends on.
+// BuildWithDescriptions is Build plus descriptions on matching `query` entries; separate so
+// Import(Build(s)) == s holds for Build.
 func BuildWithDescriptions(raw string, descriptions map[string]string) map[string]json.RawMessage {
 	out := Build(raw)
 	if len(descriptions) == 0 {
@@ -180,9 +164,7 @@ func BuildWithDescriptions(raw string, descriptions map[string]string) map[strin
 	return out
 }
 
-// ImportURL turns Postman's `url` member — a string or an object (F2) — back into this app's raw
-// URL string. An object's own `raw` wins when it is present and non-empty, which is the common
-// case and which preserves `:pathVariable` segments and `{{baseUrl}}` references exactly as typed.
+// ImportURL turns Postman's `url` (string or object) back into this app's raw URL string.
 func ImportURL(raw json.RawMessage) string {
 	if len(raw) == 0 {
 		return ""
@@ -200,10 +182,8 @@ func ImportURL(raw json.RawMessage) string {
 	return reconstructURL(obj)
 }
 
-// reconstructURL rebuilds the string from protocol/host/port/path/query/hash, with `host` and
-// `path` each handling both their string and array forms. A `query` entry with
-// `disabled: true` is omitted — a disabled param has no representation in a URL-authoritative
-// model — and survives in origin regardless.
+// reconstructURL rebuilds the string from protocol, host, port, path, query and hash; host and path
+// accept string and array forms.
 func reconstructURL(obj map[string]json.RawMessage) string {
 	var b strings.Builder
 	if protocol, ok := decodeString(obj["protocol"]); ok && protocol != "" {
@@ -258,9 +238,8 @@ func reconstructQuery(raw json.RawMessage) string {
 	return strings.Join(parts, "&")
 }
 
-// joinStringOrArray handles F2's `host`/`path` oneOf: a bare string, or an array whose entries are
-// strings or path-variable segment objects ({"type":"string","value":":id"}), which contribute
-// their `value`.
+// joinStringOrArray joins `host`/`path` from a string or an array of strings and path-variable
+// objects, using their `value`.
 func joinStringOrArray(raw json.RawMessage, sep string) string {
 	if len(raw) == 0 {
 		return ""

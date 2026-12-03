@@ -247,8 +247,8 @@ func TestSchedulerCloseWhilePending(t *testing.T) {
 	}
 }
 
-// stallClock models a runtime timer that does not advance during system sleep: wall time jumps with
-// set, but a timer only fires when the test releases it.
+// stallClock models a timer that stops during system sleep: wall time jumps with set, but a timer
+// fires only when the test releases it.
 type stallClock struct {
 	mu      sync.Mutex
 	now     time.Time

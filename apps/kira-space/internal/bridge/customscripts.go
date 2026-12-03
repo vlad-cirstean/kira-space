@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// CustomScriptsService is this app's binding-name shim over internal/scripts.Service.
+// CustomScriptsService is the binding-name shim over scripts.Service.
 type CustomScriptsService struct {
 	Scripts *scripts.Service
 }
@@ -26,7 +26,8 @@ type (
 	CustomScriptsDeleteCollectionArgs   = scripts.DeleteCollectionArgs
 )
 
-// Publish emits the latest snapshot on ChannelCustomScriptsChanged. The loader's Emit hook calls it.
+// Publish emits the latest snapshot on ChannelCustomScriptsChanged. The loader's Emit hook calls
+// it.
 //
 //wails:ignore
 func (s *CustomScriptsService) Publish(emit appevent.Emitter, snap scripts.Snapshot) {

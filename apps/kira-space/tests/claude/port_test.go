@@ -12,10 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentport"
 )
 
-// TestAgentPortClaude: Import and Export against the real CLI's own user config. The real
-// `claude mcp add-json -s user` seeds a server with a literal header; Import stores the literal as a
-// secret; Export registers the server again through the CLI with an env reference, which the real
-// `claude mcp list` then resolves. No model call.
+// TestAgentPortClaude: Import and Export against the real CLI's own user config. No model call.
 func TestAgentPortClaude(t *testing.T) {
 	app := newRealApp(t)
 	b := make([]byte, 6)

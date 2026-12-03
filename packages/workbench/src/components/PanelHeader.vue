@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The panel header bar every workbench panel shares: optional leading content (view tabs), title, then right-aligned actions.
+// Shared panel header: optional leading content (view tabs), title, right-aligned actions.
 </script>
 
 <template>

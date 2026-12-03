@@ -9,8 +9,10 @@ export interface ValueDiffSides {
   language: EditorLanguageId;
 }
 
-/** Texts and language for a before/after value diff. A NULL side is empty. json and xml are
- *  indented only when every non-null side parses, so whitespace never fakes a change. */
+/**
+ * Texts and language for a value diff. A NULL side is empty. json/xml are indented only when every
+ * non-null side parses.
+ */
 export function valueDiffSides(
   before: string | null,
   after: string | null,

@@ -18,14 +18,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P571 orchestrator tasks. Contract ade-orchestrator: tests/ui/ade-v2-orchestrator.spec.ts reads these.
+// orchestrator tasks. Contract ade-orchestrator: tests/ui/ade-v2-orchestrator.spec.ts reads these.
 
 const orScenario = "ade-orchestrator"
 
 var (
 	orBoardMask = flowharness.Mask("id", "taskId", "runId", "branchId", "sessionId", "startedAt", "finishedAt", "exitCode",
 		"createdAt", "updatedAt", "addedAt", "repliedAt", "sentAt", "attempt", "parentId", "branchIds", "fromTaskId", "codeRepoId")
-	// The approvals item keeps its id: the UI spec renders and answers it.
 	orItemMask = flowharness.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId")
 
 	// orchStepYML is the orchestrator's one step: it runs without a repo.
@@ -40,8 +39,8 @@ type orFixture struct {
 	orch adewire.Task
 }
 
-// newORFixture registers api, saves workflows orch and flow (and manual, a one-step manual workflow) and
-// creates an orchestrator task without repos. The fake agent's "tasks" key serves the orchestrator.
+// newORFixture registers api, workflows orch, flow and manual, and an orchestrator task without
+// repos; the fake agent's "tasks" key serves it.
 func newORFixture(t *testing.T, tasks, api []fakeagent.Action, opts ...flowharness.Opt) *orFixture {
 	t.Helper()
 	app := flowharness.New(t, opts...)
@@ -68,7 +67,6 @@ func (f *orFixture) startOrchestrator(t *testing.T) {
 	}
 }
 
-// createTaskCall is a create_task call.
 func createTaskCall(title, workflow, brief string, repos ...map[string]any) fakeagent.MCPCall {
 	args := map[string]any{"title": title, "workflow": workflow, "brief": brief}
 	if len(repos) > 0 {
@@ -95,7 +93,6 @@ func taskItems(app *flowharness.App) []approvals.Item {
 	return out
 }
 
-// waitTaskItem waits for the one open task.create item.
 func waitTaskItem(t *testing.T, app *flowharness.App) approvals.Item {
 	t.Helper()
 	var got approvals.Item
@@ -142,7 +139,6 @@ func itemPayload(t *testing.T, it approvals.Item) taskItemPayload {
 	return pl
 }
 
-// mcpResult waits for the fake agent's n-th result of tool and decodes it.
 func mcpResult(t *testing.T, app *flowharness.App, tool string, n int) map[string]any {
 	t.Helper()
 	name := "mcp-" + tool + "-" + strconv.Itoa(n) + ".json"
@@ -189,7 +185,6 @@ func TestOrchestratorSpawn(t *testing.T) {
 		flowharness.WithTaskRequestWait(3*time.Second))
 	f.startOrchestrator(t)
 
-	// One approvals item per call, naming the child, workflow, repos and brief.
 	it := waitTaskItem(t, f.app)
 	if it.Origin.Task != "Ship login" || it.Target.Name != "API login" || it.Operation.Class != "create" || it.Origin.Source != "run" {
 		t.Fatalf("item = %+v, want the orchestrator's request for API login", it)
@@ -209,7 +204,7 @@ func TestOrchestratorSpawn(t *testing.T) {
 		t.Fatalf("result 1 = %v, want created", res)
 	}
 	childID, _ := res["taskId"].(string)
-	// The board is read while the second call waits: the orchestrator's run note is then settled.
+	// The board is read while the second call waits, so the orchestrator's run note is settled.
 	it = waitTaskItem(t, f.app)
 	b := board(t, f.app)
 	child := taskOf(t, b, childID)
@@ -225,7 +220,6 @@ func TestOrchestratorSpawn(t *testing.T) {
 	}
 	f.app.Contract(t, orScenario, "AdeTaskService.Board#orchestrator", b, orBoardMask)
 
-	// The child's first step prompt carries the brief.
 	br := branchOf(t, b, childID, f.api)
 	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: childID, BranchNames: map[string]string{br.ID: "feat/api-login"}}); err != nil {
 		t.Fatal(err)
@@ -235,13 +229,12 @@ func TestOrchestratorSpawn(t *testing.T) {
 		t.Fatalf("child prompt = %q, want the brief", got)
 	}
 
-	// A repo without a base still carries "base" in the payload: the UI schema requires the key.
+	// A repo without a base still carries "base": the UI schema requires the key.
 	if !strings.Contains(string(it.Payload), `"base":""`) {
 		t.Fatalf("payload = %s, want an empty base key", it.Payload)
 	}
 	f.app.Contract(t, orScenario, "ApprovalsService.List#taskCreateNoBase", []approvals.Item{it}, orItemMask)
 
-	// A denied call creates nothing.
 	answerTask(t, f.app, it, false)
 	if res = mcpResult(t, f.app, "create_task", 2); res["outcome"] != "denied" || res["taskId"] != nil {
 		t.Fatalf("result 2 = %v, want denied", res)
@@ -250,7 +243,6 @@ func TestOrchestratorSpawn(t *testing.T) {
 		t.Fatalf("children after a denial = %d, want 1", n)
 	}
 
-	// An unanswered call times out and withdraws its item.
 	if slow := waitTaskItem(t, f.app); slow.Target.Name != "Slow one" {
 		t.Fatalf("item = %+v, want the slow call", slow)
 	}
@@ -278,7 +270,6 @@ func TestOrchestratorSpawn(t *testing.T) {
 	}
 }
 
-// taskByID reads a live task from the board.
 func taskByID(t *testing.T, app *flowharness.App, id string) adewire.Task {
 	t.Helper()
 	return taskOf(t, board(t, app), id)
@@ -288,7 +279,6 @@ func TestOrchestratorPass(t *testing.T) {
 	f := newORFixture(t, []fakeagent.Action{{Name: "done"}, {Name: "done"}}, nil)
 	f.startOrchestrator(t)
 	waitRun(t, f.app, f.orch.ID, "plan", "done")
-	// The run row turns done before its handover row lands; wait for it.
 	testx.WaitUntil(t, waitFor, func() bool { return len(handovers(t, f.app, f.orch.ID)) > 0 })
 	if hs := handovers(t, f.app, f.orch.ID); len(hs) != 1 || hs[0].ToStepID != "done" || hs[0].Body != "summary-done" {
 		t.Fatalf("pass 1 handovers = %+v, want the final run row", hs)
@@ -322,13 +312,12 @@ func TestOrchestratorPass(t *testing.T) {
 	if pass == nil || pass.State != "handed" || pass.FromStepID != "done" || pass.ToStepID != "plan" || !strings.Contains(pass.Body, msg) || !strings.Contains(pass.Body, "summary-done") {
 		t.Fatalf("handovers = %+v, want a handed pass row done -> plan", hs)
 	}
-	// Pass 1's run stays history behind the watermark; both runs are on the task.
+	// Pass 1's run stays history behind the watermark.
 	task := taskByID(t, f.app, f.orch.ID)
 	if len(task.Runs) != 2 || task.Since["plan/"] != 1 {
 		t.Fatalf("task runs = %d, since = %v, want two runs and pass 1 behind the watermark", len(task.Runs), task.Since)
 	}
 
-	// Refusals: a pass starts only from done, and only on an orchestrator.
 	fresh, err := f.app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Idle", WorkflowID: "orch", Kind: "orchestrator"})
 	if err != nil {
 		t.Fatal(err)
@@ -373,7 +362,6 @@ func TestOrchestratorChildChain(t *testing.T) {
 	if _, err := f.app.W.AdeTask.StepDone(ctx, adewire.StepDoneArgs{TaskID: ids[0], Notes: &notes}); err != nil {
 		t.Fatal(err)
 	}
-	// The second child finishes with no handover text at all.
 	if _, err := f.app.W.AdeTask.StepDone(ctx, adewire.StepDoneArgs{TaskID: ids[1]}); err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +376,6 @@ func TestOrchestratorChildChain(t *testing.T) {
 	if len(mirrors) != 2 {
 		t.Fatalf("parent handovers = %+v, want two child rows", hs)
 	}
-	// Newest first: the second child, then the first.
 	if m := mirrors[0]; m.State != "note" || m.FromTaskID != ids[1] || m.FromTaskTitle != "Without row" || m.Body != "" {
 		t.Fatalf("mirror of the second child = %+v, want an empty note", m)
 	}
@@ -403,7 +390,6 @@ func TestOrchestratorChildChain(t *testing.T) {
 		t.Fatalf("parent = %+v, want child rows out of its handover and notes", got)
 	}
 
-	// The next pass's prompt leaves child rows out.
 	if res, err := f.app.W.AdeTask.NextPass(ctx, adewire.NextPassArgs{TaskID: f.orch.ID}); err != nil || !res.Started {
 		t.Fatalf("NextPass = %+v, %v", res, err)
 	}
@@ -418,7 +404,7 @@ func TestOrchestratorChildChain(t *testing.T) {
 	if prompt := fakeFile(t, f.app, "tasks-2.prompt"); strings.Contains(prompt, notes) {
 		t.Fatalf("pass 2 prompt = %q, want no child notes in it", prompt)
 	}
-	// The pass is granted the folders of the children that exist at its launch, to read their handovers.
+	// The pass is granted the folders of existing children to read their handovers.
 	args := fakeFile(t, f.app, "tasks-2.args")
 	for _, id := range ids {
 		if folder := dfFolder(t, f.app, id); !strings.Contains(args, folder) {
@@ -426,7 +412,7 @@ func TestOrchestratorChildChain(t *testing.T) {
 		}
 	}
 
-	// Archived children stay listed, flagged; a child's own state.yaml names its parent.
+	// Archived children stay listed, flagged; a child's state file names its parent.
 	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: ids[1]}); err != nil {
 		t.Fatal(err)
 	}
@@ -478,7 +464,8 @@ func TestOrchestratorToolGrants(t *testing.T) {
 	}
 }
 
-// A child whose last step is automatic finishes without StepDone; its parent chain still gets one finish row.
+// A child whose last step is automatic finishes without StepDone; its parent chain still gets one
+// finish row.
 func TestOrchestratorChildChainAutomaticFinish(t *testing.T) {
 	f := newORFixture(t,
 		[]fakeagent.Action{{MCP: []fakeagent.MCPCall{
@@ -536,8 +523,8 @@ func TestOrchestratorArchivedChildStepName(t *testing.T) {
 	stateYAML(t, f.app, f.orch.ID, stepOf(true))
 }
 
-// J-RUN-027: a second pass sees the child the first pass made, through state.yaml chain, and adds none unless it asks;
-// the child keeps the repo it was created with.
+// A second pass sees the first pass's child through the state-file chain and adds none unless
+// asked; the child keeps its repo.
 func TestOrchestratorSecondPassSeesFirstPassChild(t *testing.T) {
 	f := newORFixture(t,
 		[]fakeagent.Action{

@@ -11,15 +11,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ClassifyStatement satisfies adapters.StatementClassifier (M2) over the shared SQL classifier.
+// ClassifyStatement satisfies adapters.StatementClassifier over the shared SQL classifier.
 func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error) {
 	return adapters.ClassifySQL(statement, adapters.SQLiteDialect), nil
 }
 
-// columnsFor is console.ts's own — a column's *declared* origin type ('INTEGER', 'TEXT', \"\" for
-// an expression or an untyped column), the same vocabulary pragma_table_xinfo uses. typeClassFor is
-// exactly the read path's function, reused unchanged. execute() never consults the catalog —
-// nullability/PK-ness are unknowable here; console results are always read-only regardless.
+// columnsFor builds descriptors from declared origin types ("" for expressions); execute() never
+// consults the catalog.
 func columnsFor(names, declTypes []string) []page.ColumnDescriptor {
 	columns := make([]page.ColumnDescriptor, len(names))
 	for i, name := range names {
@@ -31,10 +29,8 @@ func columnsFor(names, declTypes []string) []page.ColumnDescriptor {
 	return columns
 }
 
-// runOneStatement is console.ts's own — a non-row-returning statement (INSERT/UPDATE/DELETE/
-// DDL/pragma) is told apart from a SELECT by QueryContext's own zero-column result, the same signal
-// mysqlfamily's console.go uses (confirmed there; verified independently for
-// modernc.org/sqlite too, not assumed from that unrelated driver's behaviour).
+// runOneStatement tells non-row statements from a SELECT by QueryContext's zero-column result, as
+// mysqlfamily does.
 func runOneStatement(ctx context.Context, conn *sql.Conn, sqlText string, args []any, limit page.ResultCap) (page.TabularPage, error) {
 	if err := assertSingleStatement(sqlText); err != nil {
 		return page.TabularPage{}, err
@@ -50,12 +46,7 @@ func runOneStatement(ctx context.Context, conn *sql.Conn, sqlText string, args [
 		return page.TabularPage{}, mapError(err)
 	}
 	if len(types) == 0 {
-		// A non-row-returning statement is read through QueryContext (never ExecContext) so the
-		// zero-column signal above is what tells the two apart — but database/sql's *sql.Rows
-		// exposes no RowsAffected count at all (that lives only on the driver.Result ExecContext
-		// returns), so unlike node:sqlite's own `${result.changes} row(s) affected`, this reports a
-		// generic "OK" — the same capability loss already documented for mysql-family, for the
-		// same reason: this is a database/sql API shape, not a driver-specific gap.
+		// database/sql Rows has no RowsAffected, so non-row statements report a generic "OK".
 		return adapters.SingleStatusPage("OK", "text"), nil
 	}
 
@@ -97,7 +88,7 @@ func runOneStatement(ctx context.Context, conn *sql.Conn, sqlText string, args [
 	return builder.Finish(page.CappedPosition(builder.RowCount(), truncated)), nil
 }
 
-// execute is console.ts's own execute.
+// execute runs the console batch on one connection under the shared result cap.
 func execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements []string, params []model.BindParam, limit page.ResultCap) ([]page.Page, error) {
 	if len(statements) == 0 {
 		return nil, adapters.T(adapters.CodeQuery, "backend.studio.adapter.noStatements.body", nil, nil)
@@ -106,7 +97,7 @@ func execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements
 	if err != nil {
 		return nil, err
 	}
-	// One op-log row for the whole batch (P5 D9's precedent), not one per statement.
+	// One op-log row for the whole batch, not one per statement.
 	op.SetCommand(adapters.CommandWithParams(adapters.JoinConsoleStatements(statements, "--"), params, adapters.ParamQuestion))
 
 	pages := make([]page.Page, len(statements))
@@ -124,10 +115,8 @@ func execute(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, statements
 	return pages, nil
 }
 
-// reportTransaction records the session's transaction state on op. modernc.org/sqlite does not
-// expose sqlite3_get_autocommit, so it probes: BEGIN fails with "cannot start a transaction within
-// a transaction" exactly when one is open, and a BEGIN that succeeds is rolled back at once (a
-// deferred BEGIN takes no lock). The probe has its own deadline, so a cancelled batch still reports.
+// reportTransaction probes state, as modernc lacks sqlite3_get_autocommit: BEGIN fails inside a
+// transaction, success is rolled back.
 func reportTransaction(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx) {
 	probeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
@@ -148,9 +137,7 @@ func (a *Adapter) RedactStatement(statement string) (string, bool) {
 	return adapters.MaskSQLLiterals(statement, adapters.SQLiteDialect)
 }
 
-// boundArgs turns bound values into driver arguments: modernc binds them natively. An integer binds as
-// an integer, any other number and text as text the column affinity converts, a boolean as 0 or 1, and
-// a list as its JSON text for json_each.
+// boundArgs turns bound values into driver arguments: modernc binds them natively.
 func boundArgs(params []model.BindParam) ([]any, error) {
 	if len(params) == 0 {
 		return nil, nil

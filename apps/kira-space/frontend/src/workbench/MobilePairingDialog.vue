@@ -5,7 +5,6 @@ import { computed } from 'vue';
 import { useMobileAccessStore } from '../state/mobileAccess';
 import PairingRequestDialog from './PairingRequestDialog.vue';
 
-// Mounted by PromptHost for the routed `mobile-pairing` entry; shows when the broker's head is it.
 const props = defineProps<{ entry: RoutedPrompt; more: number }>();
 const emit = defineEmits<{ hide: [] }>();
 const mobileStore = useMobileAccessStore();

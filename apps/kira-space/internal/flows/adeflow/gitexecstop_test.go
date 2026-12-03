@@ -13,9 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A git exec call that hangs (a slow pre-commit hook) shows as a running exec row; Stop ends its process
-// group, the repo lock is free again and the row follows git. Backend only: TestExecStop's UI half covers
-// the panel.
+// Backend only: TestExecStop's UI half covers the panel.
 func TestGitExecStop(t *testing.T) {
 	f := newGitFixture(t)
 	wt := f.newWorktree(t)

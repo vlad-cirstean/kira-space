@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HERO, SITE } from '../src/data/content';
 
-// The share image's inputs: the page it renders (headline, font and icon bytes inlined) hashed
-// beside the committed WebP, so a headline or icon change fails `site:build` until rerendered.
+// The share image's inputs, hashed beside the committed WebP so a headline or icon change fails
+// `site:build` until rerendered.
 const SITE_DIR = join(import.meta.dir, '..');
 const ICON = join(SITE_DIR, '..', 'apps', 'kira-space', 'build', 'appicon.png');
 export const OUT = join(SITE_DIR, 'src', 'assets', 'share', 'kira-share.webp');

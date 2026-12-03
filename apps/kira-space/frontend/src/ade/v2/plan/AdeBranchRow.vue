@@ -56,9 +56,8 @@ const props = withDefaults(
     testid?: string;
     /** `panel`: one row on the task panel's grid; `board`: the two-line plan row. */
     layout?: 'board' | 'panel';
-    /** Repos where the task has a branch slot waiting for a name (the board's edit pencil). */
+    /** Repos with a branch slot waiting for a name (the board's edit pencil). */
     draftRepoIds?: readonly string[];
-    /** Show the edit pencil (board layout only). */
     editable?: boolean;
   }>(),
   { testid: 'ade-branch-row', layout: 'board', draftRepoIds: () => [], editable: false },
@@ -121,7 +120,7 @@ const TESTID: Record<BranchAction['kind'], string> = {
   seeError: 'ade-see-error',
   start: 'ade-start',
 };
-// Rebase acts and force push are already in the fix items; the overflow adds the rest.
+// Rebase acts and force push are in the fix items; the overflow adds the rest.
 const MENU_KINDS: readonly BranchAction['kind'][] = ['seeError', 'seeLog', 'takeOver', 'start'];
 
 const tagText = computed(() => tagLabel(props.row.tag, liveNow.value.getTime()));
@@ -260,7 +259,7 @@ const tagProps = computed(() => ({
   tipParts: props.row.tag.tipParts,
   tone: props.row.tag.tone,
 }));
-// The PR glyph already shows a merged change request, so the tag slot stays empty then.
+// The PR glyph already shows a merged change request, so the tag slot stays empty.
 const crs = useChangeRequests();
 const prMerged = computed(() => crs.data.value?.branches[props.row.id]?.state === 'merged');
 const tagRedundant = computed(() => props.row.tag.kind === 'merged' && prMerged.value);

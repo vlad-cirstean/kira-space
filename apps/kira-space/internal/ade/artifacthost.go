@@ -12,23 +12,20 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// artifacthost.go keeps task Artifacts from waiting on the host (P758). The UI call answers from
-// caches and the kept board snapshot; one background job per task then resolves what the call could
-// not know and pushes the task only when the answer would differ.
+// Task Artifacts answer from caches; a background job per task confirms with the host.
 
-// artifactHostRefreshTimeout bounds one confirm job: host lookups may block there, never in the call.
+// artifactHostRefreshTimeout bounds one confirm job; host lookups block there, never in the call.
 const artifactHostRefreshTimeout = 30 * time.Second
 
-// artifactSlowLog is the Artifacts call time above which one Info line reports the per-source times.
+// artifactSlowLog is the call time above which one Info line reports per-source times.
 const artifactSlowLog = 250 * time.Millisecond
 
-// artifactHost is the last host lookup kind of each repo and the tasks with a confirm job running.
-// Memory only: a repo shows no host gap until the first confirm after a start.
+// artifactHost tracks last host lookup kinds per repo and tasks with a confirm job.
 type artifactHost struct {
 	mu      sync.Mutex
-	kind    map[string]string // by code repo id: ok | disabled | unavailable
+	kind    map[string]string // per repo id: ok, disabled, unavailable
 	running map[string]struct{}
-	dirty   map[string]confirmJob // latest call that arrived while the task's job ran
+	dirty   map[string]confirmJob // call that arrived during the job
 }
 
 func (h *artifactHost) lastKind(repoID string) string {
@@ -46,8 +43,7 @@ func (h *artifactHost) setKind(repoID, kind string) {
 	h.kind[repoID] = kind
 }
 
-// confirmJob is one Artifacts call's input to the confirm job: the scope, the repo set, the facts
-// it read and the share it served.
+// confirmJob is one Artifacts call's scope, repos, facts and served share.
 type confirmJob struct {
 	sc         ArtifactScope
 	set        repoShareSet
@@ -56,9 +52,7 @@ type confirmJob struct {
 	servedGaps []adewire.ArtifactGap
 }
 
-// begin claims the task's confirm job. While one runs, it keeps job as the task's latest call
-// instead (dirty) and returns false: end hands it back so the share a later call served is
-// confirmed too.
+// begin claims the job; while one runs, job is kept dirty and false returned.
 func (h *artifactHost) begin(taskID string, job confirmJob) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -73,8 +67,7 @@ func (h *artifactHost) begin(taskID string, job confirmJob) bool {
 	return true
 }
 
-// end releases the task's job, or returns the latest call kept while it ran (the job stays
-// claimed for it).
+// end releases the job or returns the call kept meanwhile; the job stays claimed.
 func (h *artifactHost) end(taskID string) (confirmJob, bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -86,18 +79,13 @@ func (h *artifactHost) end(taskID string) (confirmJob, bool) {
 	return confirmJob{}, false
 }
 
-// repoShareSet is the repo part of one Artifacts answer.
 type repoShareSet struct {
 	repoIDs []string
 	byRepo  map[string][]model.AdeTaskBranch
 	nicks   map[string]string
 }
 
-// confirmArtifacts starts the task's background job: it resolves each repo's change requests with
-// the host, waits for a board newer than the snapshot the call read, rebuilds the repo share and
-// pushes {refs, task} when it differs from what the call served. No difference, no push, so a
-// refetch never loops. A call that arrives while the job runs is not dropped: the job confirms once
-// more against the latest share served when it ends.
+// confirmArtifacts rebuilds the share against the host and pushes {refs, task} if it differs.
 func (b *TaskBoard) confirmArtifacts(sc ArtifactScope, set repoShareSet, facts *artifactFacts, servedArts []adewire.Artifact, servedGaps []adewire.ArtifactGap) {
 	job := confirmJob{sc: sc, set: set, facts: facts, servedArts: servedArts, servedGaps: servedGaps}
 	b.goTracked(func() {
@@ -110,7 +98,6 @@ func (b *TaskBoard) confirmArtifacts(sc ArtifactScope, set repoShareSet, facts *
 	})
 }
 
-// confirmOnce is one confirm pass against the share job's call served.
 func (b *TaskBoard) confirmOnce(job confirmJob) {
 	taskID, facts := job.sc.Task.ID, job.facts
 	ctx, cancel := context.WithTimeout(b.ctx, artifactHostRefreshTimeout)
@@ -130,8 +117,8 @@ func (b *TaskBoard) confirmOnce(job confirmJob) {
 	b.notifyBoardWith(adewire.BoardChangedEvent{Refs: true, TaskIDs: []string{taskID}})
 }
 
-// sameShare compares two repo shares. A deployment's CreatedAt is its last check time, which moves
-// with every facts build and is no content, so it is ignored.
+// sameShare compares repo shares, ignoring a deployment's CreatedAt, which moves with every facts
+// build.
 func sameShare(a, b []adewire.Artifact, ag, bg []adewire.ArtifactGap) bool {
 	if !slices.Equal(ag, bg) {
 		return false

@@ -13,19 +13,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// alwaysGitLocator is a cliprobe.Locator fake that always reports the real "git" on PATH as
-// found — handleSearchRun (like handleGraphLoadMore/handleGraphStream) resolves its own gitPath
-// through Discovery.Status independently of conn.Open's own raw-gitPath bypass (smokeConn's
-// own doc comment), so a search.run end-to-end test needs a Discovery that succeeds,
-// unlike ops that never reach Discovery.
 type alwaysGitLocator struct{}
 
 func (alwaysGitLocator) Locate(_ string) (string, []string, bool) {
 	return "git", []string{"git"}, true
 }
 
-// searchSmokeConn is smokeConn's own shape plus a working Discovery — search.run's handler
-// needs one to resolve the gitPath it hands to c.Walk, where preflight/op.run never do.
+// searchSmokeConn is smokeConn plus a working Discovery for the gitPath search.run hands to c.Walk.
 func searchSmokeConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()
 	return smokeConn(t, gitsession.ConnID("search-rpc-test-conn"), dir, smokeConnOpts{
@@ -40,8 +34,8 @@ func searchSmokeGit(t *testing.T, dir string, args ...string) {
 	smokeGit(t, dir, []string{"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null"}, args...)
 }
 
-// TestSearchRun_ParamValidation exercises handleSearchRun's own param checks through the real
-// JSON-decoding dispatch path (handlers.go's switch, wire.go's SearchRunParams) — no repo needed.
+// TestSearchRun_ParamValidation exercises handleSearchRun's param checks through real JSON
+// dispatch; no repo needed.
 func TestSearchRun_ParamValidation(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
@@ -59,9 +53,6 @@ func TestSearchRun_ParamValidation(t *testing.T) {
 	}
 }
 
-// TestSearchRun_EmptyQueryShortCircuits pins D7's own empty-text short-circuit: no walk needs to
-// be opened, and the answer is the same {ok, hits:[], total:0, scanned:0, complete:true} the
-// client's own compileQuery("empty") branch expects.
 func TestSearchRun_EmptyQueryShortCircuits(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
@@ -88,9 +79,6 @@ func TestSearchRun_EmptyQueryShortCircuits(t *testing.T) {
 	}
 }
 
-// TestSearchRun_EndToEnd is §7.1's own end-to-end socket-dispatch test: a real repo, a real
-// search.run round trip, including a not-yet-loaded (never ReadPage'd) commit's hit and the
-// `total`/`truncated`/`scanned` accounting.
 func TestSearchRun_EndToEnd(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

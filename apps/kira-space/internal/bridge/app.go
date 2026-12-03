@@ -10,11 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/appupdate"
 )
 
-// wailsModulePath is the module debug.ReadBuildInfo reports the pinned Wails runtime dependency
-// under — read from there instead of a hand-copied literal so this can never drift from go.mod's
-// own pin the way the old "v3.0.0-beta.15" string did against beta.16. -trimpath
-// -buildvcs=false (the packaging path's own flags) do not strip module dependency versions from
-// build info, so this works in the packaged binary too.
+// wailsModulePath is the module debug.ReadBuildInfo reports the pinned Wails dependency under, so
+// the version tracks go.mod; -trimpath and -buildvcs=false keep it.
 const wailsModulePath = "github.com/wailsapp/wails/v3"
 
 func wailsVersion() string {
@@ -30,10 +27,7 @@ func wailsVersion() string {
 	return "unknown"
 }
 
-// AppInfo replaces packages/shared/protocol/ipc.ts's AppInfo.electron/.chrome fields with go/wails
-// — there is no Chromium or Electron version to report under Wails, and no Node version
-// either now that there is no vendored runtime to report on. Settings About
-// reads AppVersion and RepoURL through control.appInfo.
+// AppInfo reports go and wails versions; Wails has no Chromium, Electron or Node version.
 type AppInfo struct {
 	AppVersion string `json:"appVersion"`
 	Go         string `json:"go"`
@@ -42,7 +36,7 @@ type AppInfo struct {
 	RepoURL    string `json:"repoUrl"`
 }
 
-// AppService.Info is the direct analogue of today's IPC.appInfo (src/main/ipc/app.ts).
+// AppService reports app and runtime build info.
 type AppService struct {
 	Deps appcore.Deps
 }

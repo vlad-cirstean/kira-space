@@ -11,7 +11,7 @@ export const promptBadges = (page: Page, id: string): Locator =>
 export const promptEditor = (page: Page): Locator =>
   page.locator('[data-testid="llm-prompt-editor"]');
 
-/** Monaco virtualises its lines: the full text is read from the debug attribute on the host. */
+/** Monaco virtualises lines: the full text is read from the host's debug attribute. */
 export async function promptEditorText(host: Locator): Promise<string> {
   const root = host.locator('.monaco-host');
   await expect(root).toHaveAttribute('data-kira-editor-text', /^[\s\S]*$/);

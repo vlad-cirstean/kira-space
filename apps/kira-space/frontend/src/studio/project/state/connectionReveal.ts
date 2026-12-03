@@ -6,10 +6,8 @@ export type ConnectionRevealResult =
   | { outcome: 'revealed'; password: string | null; uri: string | null }
   | { outcome: 'error'; error: string };
 
-// The backend decides the outcome, this renders it. Recurses once for the
-// confirmation-required -> user confirms -> re-ask-with-confirmed:true path. Resolves undefined
-// when the user cancelled or declined, or when isCurrent turned false across an await (the caller
-// moved on; nothing may be written or shown for it).
+// Backend decides, this renders. Recurses once for confirmation-required then re-ask with
+// confirmed:true. Resolves undefined on cancel, or when isCurrent turned false across an await.
 export async function revealConnectionSecret(
   id: string,
   name: string,
@@ -23,7 +21,7 @@ export async function revealConnectionSecret(
     case 'revealed':
       return { outcome: 'revealed', password: result.password, uri: result.uri ?? null };
     case 'cancelled':
-      // D11: the user cancelled the OS prompt on purpose — nothing to show for it.
+      // The user cancelled the OS prompt on purpose — nothing to show for it.
       return undefined;
     case 'confirmation-required': {
       const ok = await useConfirmDialogStore().confirm({

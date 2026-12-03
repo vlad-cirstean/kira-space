@@ -1,14 +1,6 @@
 package claude
 
-// P643 benchmark harness (plan section 14.1). Opt-in, spends real tokens, never in hooks or CI:
-//
-//	KIRA_BENCH=run KIRA_BENCH_OUT=/tmp/bench.md bun run test:claude:details
-//
-// Knobs: KIRA_BENCH_FLOWS (comma list, default F1), KIRA_BENCH_ARMS (default: every registered arm),
-// KIRA_BENCH_REPS (default 3), KIRA_BENCH_BUDGET (USD for the round, default 1.5). KIRA_BENCH_OUT is
-// required: results never go to a default path. Arm T serves the frozen tool list in
-// testdata/details-bench/tools-baseline.json over stub backends. Arm R is the real agentmcp.Server (state, the
-// finish flush) and the files prompt fragment; its oracles are the spike flows' own.
+// Details benchmark harness; KIRA_BENCH_OUT is required, results never go to a default path.
 
 import (
 	"bytes"
@@ -44,10 +36,9 @@ const (
 	benchRunCap   = 0.5
 )
 
-// benchSetup, when set, builds the tool surface of a run in place of the spike's own (see spikeRun.setup).
+// benchSetup, when set, builds a run's tool surface in place of the spike's (see spikeRun.setup).
 var benchSetup func(*testing.T, *spikeRun, spikeFlow) (string, []string, func())
 
-// benchRunCapUSD is execute's per-run budget while the benchmark runs; zero keeps the spike cap.
 var benchRunCapUSD float64
 
 func benchRoleOf(flow string) string {
@@ -60,8 +51,7 @@ func benchRoleOf(flow string) string {
 	return "run"
 }
 
-// benchBaseline is tools-baseline.json: per role, per MCP server, the tools as the client sees them,
-// and today's finish_step acknowledgement.
+// benchBaseline is tools-baseline.json: per role and MCP server, the tools as the client sees them.
 type benchBaseline struct {
 	Roles     map[string]map[string][]*mcp.Tool `json:"roles"`
 	FinishAck string                            `json:"finishAck"`
@@ -76,19 +66,18 @@ func loadBenchBaseline(t *testing.T) benchBaseline {
 	return b
 }
 
-// benchArmSetups are the registered arms. T serves the frozen tools; R serves the real agentmcp.Server
-// (state, the finish flush) over the task folder the files prompt names.
+// benchArmSetups are the registered arms: T serves the frozen tools, R the real agentmcp.Server
+// over the task folder.
 var benchArmSetups = map[string]func(*testing.T, benchBaseline) func(*testing.T, *spikeRun, spikeFlow) (string, []string, func()){
 	"T": benchSetupT,
 	"R": benchSetupR,
 }
 
-// benchDraftPath is the stage's draft, relative to the task folder: the path arm R's prompt names
-// (as Kira does on a continuing route) and the stub's refusal repeats.
+// benchDraftPath is the stage's draft relative to the task folder, as arm R's prompt names it.
 const benchDraftPath = "handovers/draft-implement.md"
 
-// benchSpaceR backs arm R's server: step.finish reads the stage's draft in the task folder as
-// the board does (the ade package is not importable from this module).
+// benchSpaceR backs arm R's server: step.finish reads the stage's draft as the board does (ade is
+// not importable here).
 type benchSpaceR struct {
 	*spikeSpace
 	draft string
@@ -113,8 +102,8 @@ func (s *benchSpaceR) SpawnTask(ctx context.Context, c agentmcp.SpaceCall, a age
 	return res, err
 }
 
-// benchSetupR is the implementation arm: the real tool surface of a Space grant (state, and
-// create_task for an orchestrator) and the task folder with its Kira-written files, granted with --add-dir.
+// benchSetupR is arm R: the real Space grant tool surface and the task folder, granted with
+// --add-dir.
 func benchSetupR(*testing.T, benchBaseline) func(*testing.T, *spikeRun, spikeFlow) (string, []string, func()) {
 	return func(t *testing.T, r *spikeRun, fl spikeFlow) (string, []string, func()) {
 		if fl.id == "F2" || fl.id == "F3" || fl.id == "F3b" {
@@ -173,7 +162,8 @@ func textResult(v any) (*mcp.CallToolResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The frozen tools declare an output schema: the client rejects a reply without structured content.
+	// The frozen tools declare an output schema: the client rejects replies without structured
+	// content.
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(raw)}}, StructuredContent: v}, nil
 }
 
@@ -181,8 +171,8 @@ func errResult(msg string) *mcp.CallToolResult {
 	return &mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: msg}}}
 }
 
-// benchSetupT serves the frozen tools of the flow's role. Each tool the T flows call is answered by
-// the spike stubs; any other tool replies with an error, as a flow that needed it is not in the set.
+// benchSetupT serves the flow role's frozen tools; spike stubs answer the calls T flows make, any
+// other tool errors.
 func benchSetupT(_ *testing.T, base benchBaseline) func(*testing.T, *spikeRun, spikeFlow) (string, []string, func()) {
 	return func(t *testing.T, r *spikeRun, fl spikeFlow) (string, []string, func()) {
 		role := base.Roles[benchRoleOf(fl.id)]
@@ -362,7 +352,7 @@ loop:
 		for _, id := range flows {
 			fl := benchFlow(id)
 			for _, arm := range arms {
-				// The first run may cost the cap; later ones are bounded by the dearest run seen.
+				// The first run may cost the cap; later ones are bounded by the dearest seen.
 				next := benchRunCap
 				if len(recs) > 0 {
 					next = 0
@@ -379,7 +369,7 @@ loop:
 				if benchMultiPass(id) {
 					var passes []spikeRec
 					rec, passes = executePasses(t, home, fl, arm, "sonnet", rep)
-					for i, p := range passes { // per-pass records feed the crossover table; their cost is already in rec
+					for i, p := range passes { // per-pass records feed the crossover table
 						p.Flow = fmt.Sprintf("%s#%d", id, i+1)
 						recs = append(recs, p)
 					}
@@ -401,9 +391,7 @@ loop:
 	t.Logf("benchmark spend %.4f USD over %d runs; results in %s", spent, len(recs), out)
 }
 
-// benchReport is the per-flow table and, where both T and R ran, the gate of plan 14.1: R over T
-// cost and final context within the flow's bounds (benchCostBound, benchCtxBound), pass count not lower,
-// failed edit-path calls plus retries not higher. A metric whose median gap is below the larger run-to-run range is inconclusive.
+// A metric whose median gap is below the larger run-to-run range is inconclusive.
 func benchReport(recs []spikeRec, flows, arms []string, spent float64, planned int, note string) string {
 	var b strings.Builder
 	runs := 0
@@ -439,7 +427,7 @@ func benchReport(recs []spikeRec, flows, arms []string, spent float64, planned i
 			cost, ctx := median(r.cost)/median(t.cost), median(r.cf)/median(t.cf)
 			ok := cost <= benchCostBound(f) && ctx <= benchCtxBound(f) && r.pass >= t.pass && fails(r) <= fails(t)
 			verdict := "pass"
-			if benchMultiPass(f) { // new flows: the existing bounds are shown for information only
+			if benchMultiPass(f) { // new flows: bounds shown for information
 				verdict = "informational, not gated"
 			} else if !ok {
 				verdict = "fail"
@@ -458,10 +446,6 @@ func benchReport(recs []spikeRec, flows, arms []string, spent float64, planned i
 	return b.String()
 }
 
-// benchCostBound is the cost gate: 1.2 on F4 and F5, wider on F1 and F6.
-// P714 recalibration, measured R over T medians on 3 reps: F1 cost 1.29 to 1.31 (limit 1.35), F6 cost 1.36 (limit 1.40).
-// The gap is step ceremony arm T never pays on those flows (README read, draft write, finish through state), not waste:
-// no refused call is left, and F4, F5 stay within 1.2 (0.93, 1.09).
 func benchCostBound(flow string) float64 {
 	switch flow {
 	case "F1":
@@ -472,9 +456,6 @@ func benchCostBound(flow string) float64 {
 	return 1.2
 }
 
-// benchCtxBound is the context gate: 1.05 on F1 to F4, 1.0 on F5, 1.08 on F6.
-// P714 recalibration: F6 context 1.05 measured on 3 reps (1.06 earlier); the same README read and draft write
-// sit in the last call's context while arm T's smaller baseline tool list does not. F5 measured 0.97, F1 0.99.
 func benchCtxBound(flow string) float64 {
 	switch flow {
 	case "F5":
@@ -485,7 +466,6 @@ func benchCtxBound(flow string) float64 {
 	return 1.05
 }
 
-// fails is the mean of failed edit-path calls plus retries per run.
 func fails(g spikeAgg) float64 {
 	fe := make([]float64, len(g.failed))
 	for i := range fe {
@@ -494,7 +474,6 @@ func fails(g spikeAgg) float64 {
 	return mean(fe)
 }
 
-// inconclusive is true when the gap between the medians is smaller than the larger run-to-run range.
 func inconclusive(a, b []float64) bool {
 	rng := func(v []float64) float64 {
 		if len(v) == 0 {
@@ -509,8 +488,8 @@ func inconclusive(a, b []float64) bool {
 	return gap < max(rng(a), rng(b))
 }
 
-// TestDetailsBenchFrozenServes checks, with no claude and no tokens, that arm T serves exactly the
-// frozen tools and answers the calls its flows make.
+// TestDetailsBenchFrozenServes checks, without claude or tokens, that arm T serves exactly the
+// frozen tools.
 func TestDetailsBenchFrozenServes(t *testing.T) {
 	base := loadBenchBaseline(t)
 	benchSetup = benchSetupT(t, base)
@@ -597,7 +576,7 @@ func TestDetailsBenchFrozenServes(t *testing.T) {
 	}
 }
 
-// benchBoardR is the real task board with its finish flushes recorded: the proof oracles need what Kira answered.
+// benchBoardR is the real task board with finish flushes recorded, which the proof oracles need.
 type benchBoardR struct {
 	*ade.TaskBoard
 	mu      sync.Mutex
@@ -612,14 +591,12 @@ func (b *benchBoardR) SubmitForFinish(ctx context.Context, call agentmcp.SpaceCa
 	return out, err
 }
 
-// reset forgets what earlier passes saw, so a pass's oracle reads that pass's own flushes.
 func (b *benchBoardR) reset() {
 	b.mu.Lock()
 	b.replies = nil
 	b.mu.Unlock()
 }
 
-// seen reports whether a flush answered for the proof unit with the wanted line.
 func (b *benchBoardR) seen(want string) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -631,8 +608,8 @@ func (b *benchBoardR) seen(want string) bool {
 	return false
 }
 
-// benchSetupRProof runs F2 and F3 on a real app: a real task folder, the real finish flush with the proof
-// unit, and the board as the grant's tools. F3 starts from an accepted proof.
+// benchSetupRProof runs F2 and F3 on a real app: real task folder and finish flush; F3 starts from
+// an accepted proof.
 func benchSetupRProof(t *testing.T, r *spikeRun, fl spikeFlow) (string, []string, func()) {
 	f := newAdeFixture(t, nil)
 	f.saveWorkflow(t, "flow", manualStepYAML)
@@ -661,7 +638,7 @@ func benchSetupRProof(t *testing.T, r *spikeRun, fl spikeFlow) (string, []string
 		if err != nil || !strings.Contains(out, "accepted, new proof") {
 			t.Fatalf("seed submit: %q %v", out, err)
 		}
-		want = "accepted, change to" // the task's only proof is its latest: the edit applies
+		want = "accepted, change to" // only proof is its latest: edit applies
 	}
 	r.afterPass = board.reset
 	r.realProof = func() (*spikeProof, bool, string) { return storedProof(f, task.ID, board, want) }
@@ -680,8 +657,8 @@ func benchSetupRProof(t *testing.T, r *spikeRun, fl spikeFlow) (string, []string
 	return cfg, []string{folder}, func() { release(); _ = srv.Close() }
 }
 
-// storedProof reads the proof Kira holds for the task: the pending revision when an edit waits, else the
-// current one. seen is whether a flush answered for it with the wanted line.
+// storedProof reads the proof Kira holds: the pending revision when an edit waits, else the current
+// one.
 func storedProof(f *adeFixture, taskID string, board *benchBoardR, want string) (*spikeProof, bool, string) {
 	list, err := f.W.AdeTask.TaskProofs(ctx, adewire.TaskArgs{TaskID: taskID})
 	if err != nil || len(list.Proofs) == 0 {
@@ -726,9 +703,6 @@ func storedProof(f *adeFixture, taskID string, board *benchBoardR, want string) 
 	return p, seen, ""
 }
 
-// seedProofR writes the F3 starting proof in the real proof.md format from the F3 fixtures: the table and
-// document as data files, the diagram inline.
-// rows trims the table to its first rows (0 keeps the fixture's 20).
 func seedProofR(t *testing.T, dir string, rows int) {
 	t.Helper()
 	src := filepath.Join(benchFixtures, "f3", "proof")
@@ -758,8 +732,8 @@ func seedProofR(t *testing.T, dir string, rows int) {
 		"  - id: why\n    description: Why the match holds and what a late edit does\n    view: document\n    data: explain.json\n---\n")
 }
 
-// TestDetailsBenchArmRServes checks, with no claude and no tokens, that arm R serves the uniform Space
-// surface over the task folder and answers the calls its flows make.
+// TestDetailsBenchArmRServes checks, without claude or tokens, that arm R serves the Space surface
+// over the task folder.
 func TestDetailsBenchArmRServes(t *testing.T) {
 	benchSetup = benchSetupR(t, benchBaseline{})
 	defer func() { benchSetup = nil }()
@@ -839,7 +813,6 @@ func TestDetailsBenchArmRServes(t *testing.T) {
 	}
 }
 
-// TestDetailsBenchBounds pins the gate's bounds against the measured P714 ratios (each passes, with its margin).
 func TestDetailsBenchBounds(t *testing.T) {
 	for _, c := range []struct {
 		flow            string

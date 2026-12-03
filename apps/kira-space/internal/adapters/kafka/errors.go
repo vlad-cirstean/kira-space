@@ -10,11 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// mapError is errors.ts's mapError, ported from librdkafka's numeric error codes to *kerr.Error's
-// protocol codes. Dispatch order ports errors.ts's own verbatim: cancellation first,
-// then connect, then timeout, then auth, then the unknown-topic special case, then E_QUERY as the
-// default — the default is load-bearing, because a topic/partition gone at read time (deleted
-// concurrently) is an ordinary query-time condition, not a connection failure.
+// mapError maps *kerr.Error codes in order: cancellation, connect, timeout, auth, unknown topic,
+// then E_QUERY; a topic deleted mid-read is a query-time condition.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil
@@ -25,18 +22,14 @@ func mapError(err error) *adapters.Error {
 	}
 	message := err.Error()
 
-	// KF-2(c): a cancelled context surfaces from kadm wrapped in a *fmt.wrapError ("operation was
-	// canceled"), not always a bare context.Canceled — errors.Is, never a type assertion.
+	// kadm wraps a cancelled context in a *fmt.wrapError, not always bare context.Canceled: use
+	// errors.Is.
 	if errors.Is(err, context.Canceled) {
 		return adapters.New(adapters.CodeCancelled, message, err)
 	}
 
-	// The ERR__-prefixed librdkafka client-local codes (ERR__TRANSPORT, ERR__RESOLVE,
-	// ERR__ALL_BROKERS_DOWN, ERR__STATE, ERR__AUTHENTICATION) have no protocol-level equivalent in
-	// franz-go's *kerr.Error — re-derived from Go's own network error types instead, the same
-	// pattern postgres/errors.go, mysqlfamily/errors.go, redis/errors.go and awscfg/errors.go
-	// already use. Ping against an unreachable host returns a *fmt.wrapError around a
-	// plain *net.OpError, reachable via errors.As, in ~280µs.
+	// librdkafka's ERR__ client-local codes have no *kerr.Error equivalent; derive from Go network
+	// errors like postgres and mysqlfamily.
 	if ne := adapters.ClassifyNetError(err); ne.DNS || ne.OpError != nil {
 		return adapters.New(adapters.CodeConnect, message, err)
 	}

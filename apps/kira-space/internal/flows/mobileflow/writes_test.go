@@ -108,7 +108,7 @@ func TestPhoneWrites(t *testing.T) {
 		t.Fatalf("Backlog after the move = %v, want second", got)
 	}
 
-	// The task sits at its manual step; prev and next walk it through the workflow.
+	// The task sits at its manual step; prev and next walk the workflow.
 	if got := f.taskNow(t).EntryStepID; got != "one" {
 		t.Fatalf("task entry step = %q, want one", got)
 	}
@@ -128,7 +128,7 @@ func TestPhoneWrites(t *testing.T) {
 		}
 	}
 
-	// A launch asks the desktop window to open the terminal and waits for its answer.
+	// A launch asks the desktop window to open the terminal, then waits.
 	mark := app.Events.Mark()
 	launched := make(chan bridge.MobileOpenLaunchEvent, 1)
 	go func() {
@@ -192,9 +192,8 @@ func TestPhoneIdempotencyKeys(t *testing.T) {
 	}
 }
 
-// J-MOB-014: every write route refuses a device without its permission, with the right status and
-// code, and the board and sessions stay byte for byte as they were. Write rows need the device's
-// write flag; agent rows need the global switch first, then the device flag.
+// Write rows need the device's write flag; agent rows need the global switch first, then the device
+// flag.
 func TestPhonePermissionMatrix(t *testing.T) {
 	f := newFixture(t)
 	app := f.app
@@ -264,7 +263,7 @@ func TestPhonePermissionMatrix(t *testing.T) {
 		}
 	}
 
-	// Agent rows: the global switch is checked first, then the device flag. Write permission does not help.
+	// Agent rows: the global switch, then the device flag; write permission does not help.
 	cases := []struct {
 		global, device bool
 		reason         string
@@ -289,7 +288,7 @@ func TestPhonePermissionMatrix(t *testing.T) {
 		}
 	}
 
-	// With the write flag on, a write row runs and lands once, however often it is replayed.
+	// With the write flag on, a write row lands once however often replayed.
 	setPerms(true, false)
 	key := ids.NewID()
 	for range 3 {

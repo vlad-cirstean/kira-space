@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P410 ad hoc session. Contract ade-adhoc: tests/ui/ade-v2-task-launch.spec.ts reads these.
+// ad hoc session; contract ade-adhoc: tests/ui/ade-v2-task-launch.spec.ts reads these.
 func TestAdHocSession(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
@@ -54,7 +54,8 @@ func TestAdHocSession(t *testing.T) {
 	if s.Mode != "tui" || s.TaskID != task.ID || s.BranchID != br.ID || s.StepID != "" {
 		t.Fatalf("session = %+v, want a tui on the task branch with no step", s)
 	}
-	// The task folder is granted in the launch's settings file; a TUI `--add-dir` would stop the real CLI at its trust dialog.
+	// The task folder is granted in the launch's settings file; a TUI `--add-dir` would stop the
+	// real CLI at its trust dialog.
 	var matches []string
 	for deadline := time.Now().Add(5 * time.Second); len(matches) == 0 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		matches, _ = filepath.Glob(filepath.Join(app.FakeDir, "*.args"))

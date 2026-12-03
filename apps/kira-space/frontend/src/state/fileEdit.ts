@@ -13,8 +13,10 @@ export interface FileEditSession {
   conflict: EditConflict | null;
 }
 
-/** Per-tab worktree edit sessions. A session exists only while the tab is in edit mode and is never
- *  persisted, so a restored window opens read only. */
+/**
+ * Per-tab worktree edit sessions: exist only in edit mode, never persisted, so a restored window
+ * opens read only.
+ */
 export const useFileEditStore = defineStore('fileEdit', () => {
   const sessions = reactive<Record<string, FileEditSession>>({});
 

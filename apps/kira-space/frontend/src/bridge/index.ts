@@ -2,41 +2,28 @@ import * as AdeTaskService from '@bindings/adetaskservice.js';
 import * as AgentContextService from '@bindings/agentcontextservice.js';
 import * as AgentNotifyService from '@bindings/agentnotifyservice.js';
 import * as AgentPortService from '@bindings/agentportservice.js';
-import * as AgentService from '@bindings/agentservice.js';
 import * as AgentSettingsService from '@bindings/agentsettingsservice.js';
 import * as AgentUsageService from '@bindings/agentusageservice.js';
-import * as ApprovalsService from '@bindings/approvalsservice.js';
 import * as AppService from '@bindings/appservice.js';
 import * as CaptureService from '@bindings/captureservice.js';
 import * as CodeWorkspaceService from '@bindings/codeworkspaceservice.js';
 import * as ConfigSyncService from '@bindings/configsyncservice.js';
 import * as CustomScriptsService from '@bindings/customscriptsservice.js';
 import * as FileHandlersService from '@bindings/filehandlersservice.js';
-import * as FilesService from '@bindings/filesservice.js';
 import * as GitCredentialService from '@bindings/gitcredentialservice.js';
 import * as GitHostService from '@bindings/githostservice.js';
-import * as KeepAwakeService from '@bindings/keepawakeservice.js';
-import * as LayoutService from '@bindings/layoutservice.js';
-import * as LifecycleService from '@bindings/lifecycleservice.js';
 import * as LinkService from '@bindings/linkservice.js';
-import * as LlmPromptsService from '@bindings/llmpromptsservice.js';
 import * as MobileAccessService from '@bindings/mobileaccessservice.js';
 import * as OpenedFilesService from '@bindings/openedfilesservice.js';
 import * as OpsService from '@bindings/opsservice.js';
-import * as PromptsService from '@bindings/promptsservice.js';
 import * as RepoConfigService from '@bindings/repoconfigservice.js';
 import * as ScriptRunsService from '@bindings/scriptrunsservice.js';
 import * as SessionRestoreService from '@bindings/sessionrestoreservice.js';
-import * as SettingsService from '@bindings/settingsservice.js';
-import * as TabsService from '@bindings/tabsservice.js';
 import * as TerminalService from '@bindings/terminalservice.js';
-import * as UpdateService from '@bindings/updateservice.js';
-import * as WindowsService from '@bindings/windowsservice.js';
 import type { HeadState, ResultOf, ReviewComment } from '@kira/git-ipc';
 import type { AgentEvent, AgentSessionsEvent } from '@shared/domain/agent';
 import type { PaletteColor } from '@shared/domain/color';
 import type { GitCredentialPrompt } from '@shared/domain/git';
-import type { Layout } from '@shared/domain/layout';
 import type {
   MobileDevice,
   MobilePairingActionResult,
@@ -44,7 +31,6 @@ import type {
   MobileStatus,
   MobileTerminalHold,
 } from '@shared/domain/mobile';
-import type { AppMode } from '@shared/domain/mode';
 import type {
   CodeSearchEvent,
   DiffContent,
@@ -131,12 +117,8 @@ import type { RepoFormArgs, RepoFormResult } from '../repo/state/repoFormTypes';
 import type { AppInfo } from '../state/appInfoDomain';
 import type { CliToolsResult } from '../state/cliToolsDomain';
 import type { SpaceOpRecord } from '../state/opsDomain';
-import type { Settings, SettingsPatch } from '../state/settingsDomain';
-import type { TabRecord } from '../state/tabDomain';
 import { coreControl } from './coreControl';
 
-// bridge/index.ts is this app's composition root: the core calls (coreControl.ts) plus the
-// calls defined right here (`spaceControl`), combined into the one `control` object.
 const spaceControl = {
   customScriptsList: (): Promise<ScriptsSnapshot> =>
     unwrap(CustomScriptsService.List()).then((r) => scriptsSnapshotOf(r)),
@@ -295,7 +277,7 @@ const spaceControl = {
     unwrap(GitCredentialService.Provide({ requestId, secret })),
   onGitCredentialChanged: (cb: (prompts: GitCredentialPrompt[]) => void): (() => void) =>
     on(CHANNEL.gitCredential, cb),
-  // P212: the Mobile access pane and the phone pairing prompt.
+  // The Mobile access pane and the phone pairing prompt.
   mobileStatus: (): Promise<MobileStatus> =>
     unwrap(MobileAccessService.Status()).then((r) => trust<MobileStatus>(r)),
   mobileSetEnabled: (enabled: boolean): Promise<MobileStatus> =>
@@ -338,9 +320,8 @@ const spaceControl = {
   onMobilePairingChanged: (cb: (snap: MobilePairingSnapshot) => void): (() => void) =>
     on(CHANNEL.mobilePairing, cb),
 
-  // C5 §3.3: the native code-viewing workspace's bound surface — repo import/rename/reorder/remove plus
-  // the two read primitives (ListFiles/ReadFile). A rejected ImportRepo/RenameRepo/ReorderRepos call carries a
-  // structured ipcerr that unwrap() already turns into a rejected promise.
+  // Native code-viewing workspace; a rejected call carries a structured ipcerr that unwrap() turns
+  // into a rejection.
   codeWorkspaceListRepos: (): Promise<RepoSummary[]> =>
     unwrap(CodeWorkspaceService.ListRepos()).then((r) => trust<RepoSummary[]>(r ?? [])),
   codeWorkspaceRepoHeads: (
@@ -381,7 +362,6 @@ const spaceControl = {
       trust<WriteFileResult>(r),
     ),
 
-  // Shared config (P554): one shared Git repository pulled into the config folders.
   configSyncStatus: (): Promise<ConfigSyncStatus> =>
     unwrap(ConfigSyncService.Status()).then((r) => trust<ConfigSyncStatus>(r)),
   onConfigSyncChanged: (cb: (status: ConfigSyncStatus) => void): (() => void) =>
@@ -426,8 +406,8 @@ const spaceControl = {
   configSyncIsReviewWindow: (args: { windowKey: string }): Promise<boolean> =>
     unwrap(ConfigSyncService.IsReviewWindow(args)).then((r) => trust<boolean>(r)),
 
-  // External opens: whether this window is the files window, the files waiting for it (once per
-  // drain), and a standalone file's content.
+  // External opens: the files window check, its waiting files (once per drain), a standalone file's
+  // content.
   openedFilesIsFilesWindow: (args: { windowKey: string }): Promise<boolean> =>
     unwrap(OpenedFilesService.IsFilesWindow(args)).then((r) => trust<boolean>(r)),
   onOpenedFilesArrived: (cb: () => void): (() => void) => on(CHANNEL_OPENED_FILES_ARRIVED, cb),
@@ -437,7 +417,6 @@ const spaceControl = {
     ),
   openedFilesRead: (path: string): Promise<FileContent> =>
     unwrap(OpenedFilesService.Read({ path })).then((r) => trust<FileContent>(r)),
-  // Terminal file links: which printed paths are openable files, and open one in Kira Space.
   openedFilesTerminalResolve: (args: OpenedFilesTerminalResolveArgs): Promise<(string | null)[]> =>
     unwrap<{ paths: string[] | null }>(OpenedFilesService.TerminalResolve(args)).then((r) =>
       (r.paths ?? []).map((p) => p || null),
@@ -445,8 +424,7 @@ const spaceControl = {
   openedFilesTerminalOpen: (args: OpenedFilesTerminalOpenArgs): Promise<void> =>
     unwrap(OpenedFilesService.TerminalOpen(args)),
 
-  // Default app for code and data files: the live handler of every associated extension, and the
-  // switch that makes Kira Space (or the previous app) the default for some of them.
+  // Default app for code and data files: live handler status, and the switch.
   fileHandlersStatus: (): Promise<FileHandlersStatus> =>
     unwrap(FileHandlersService.Status()).then((r) => trust<FileHandlersStatus>(r)),
   fileHandlersSet: (exts: string[], on: boolean): Promise<FileHandlersSetResult> =>
@@ -454,8 +432,7 @@ const spaceControl = {
       trust<FileHandlersSetResult>({ unrestored: r.unrestored ?? [] }),
     ),
 
-  // C6 §7/§8.5: the index lifecycle (fire-and-forget — a failed start/stop must never block
-  // opening or leaving a workspace) plus the diff read.
+  // Fire-and-forget: a failed index start/stop must never block opening or leaving a workspace.
   codeWorkspaceOpenWorkspace: (id: string): Promise<void> =>
     unwrap(CodeWorkspaceService.OpenWorkspace({ id })),
   codeWorkspaceCloseWorkspace: (id: string): Promise<void> =>
@@ -469,24 +446,22 @@ const spaceControl = {
 
   onCodeSearch: (cb: (event: CodeSearchEvent) => void): (() => void) => on(CHANNEL.codeSearch, cb),
 
-  // Agent-monitor surface: `terminalAgentSessions`/
-  // `onAgentSessions`/`onAgentEvent` satisfy `AgentSessionsControl` structurally (P127's shared
-  // store factory, `ade/state.ts`'s own call), the same "no adapter" shape
-  // `createAgentSessionsStore`'s own doc comment states.
+  // Satisfy `AgentSessionsControl` structurally, no adapter (as `createAgentSessionsStore`
+  // documents).
   terminalAgentSessions: (): Promise<AgentSessionsEvent> =>
     unwrap(TerminalService.AgentSessions()).then((r) => trust<AgentSessionsEvent>(r)),
   onAgentSessions: (cb: (event: AgentSessionsEvent) => void): (() => void) =>
     on(CHANNEL.agentSessions, cb),
   onAgentEvent: (cb: (event: AgentEvent) => void): (() => void) => on(CHANNEL.agentEvent, cb),
 
-  // P132 Part 2: the in-memory git op log's snapshot, cancel and live-update push.
+  // The in-memory git op log's snapshot, cancel and live-update push.
   opsRecent: (limit: number): Promise<SpaceOpRecord[]> =>
     unwrap(OpsService.Recent({ limit })).then((r) => trust<SpaceOpRecord[]>(r ?? [])),
   opsCancel: (opId: string): Promise<void> => unwrap(OpsService.Cancel({ opId })),
   onOpUpdate: (cb: (record: SpaceOpRecord) => void): (() => void) => on(CHANNEL.opUpdate, cb),
   onOpBatch: (cb: (records: SpaceOpRecord[]) => void): (() => void) => on(CHANNEL.opBatch, cb),
 
-  // P144: AdeTaskService (v2 task board). Types from ../ade/v2/wire; payload-free pushes invalidate queries.
+  // Payload-free pushes invalidate queries.
   adeTaskBoard: (): Promise<V2.Board> =>
     unwrap(AdeTaskService.Board()).then((r) => trust<V2.Board>(r)),
   adeTaskChangeRequests: (): Promise<V2.ChangeRequestsResult> =>
@@ -721,8 +696,8 @@ const spaceControl = {
     unwrap(AdeTaskService.FilesWindowTarget(args)).then((r) =>
       trust<V2.TaskFilesWindowTarget | null>(r),
     ),
-  // Task Files window: the read-only file view of a task branch's worktree. The worktree root comes
-  // from the branch row; only a branch id and a relative path cross the boundary.
+  // Read-only file view of a task branch's worktree: only a branch id and a relative path cross the
+  // boundary.
   adeTaskFiles: (args: V2.BranchArgs): Promise<V2.TaskFileListing> =>
     unwrap<Awaited<ReturnType<typeof AdeTaskService.TaskFiles>>>(
       AdeTaskService.TaskFiles(args),
@@ -737,8 +712,8 @@ const spaceControl = {
     ),
   adeTaskFileRead: (branchId: string, path: string, ifStat?: FileStat): Promise<FileRead> =>
     unwrap(AdeTaskService.TaskFileRead({ branchId, path, ifStat })).then((r) => trust<FileRead>(r)),
-  // One 1-based line of a task worktree file (the main worktree for a row without one); the
-  // all-zero sha marks an uncommitted line. Not cancellable: the bound promise has no abort.
+  // One 1-based line; the all-zero sha marks an uncommitted line. Not cancellable: the bound
+  // promise has no abort.
   adeTaskFileBlame: (
     branchId: string,
     path: string,
@@ -747,7 +722,7 @@ const spaceControl = {
     unwrap(AdeTaskService.TaskFileBlame({ branchId, path, line })).then((r) =>
       trust<ResultOf<'blame.line'>>(r),
     ),
-  // Returns as soon as the scan starts; results stream on onCodeSearch, matched by searchId.
+  // Results stream on onCodeSearch, matched by searchId.
   adeTaskFilesSearch: (branchId: string, req: SearchRequest): Promise<{ searchId: string }> =>
     unwrap(AdeTaskService.TaskFilesSearch({ branchId, windowKey, ...req })).then((r) =>
       trust<{ searchId: string }>(r),
@@ -832,8 +807,8 @@ const spaceControl = {
   onAdeTaskOpenSession: (cb: (event: V2.OpenSessionEvent) => void): (() => void) =>
     on(CHANNEL.adeTaskOpenSession, cb),
 
-  // P238: desktop agent notifications. The window reports what it shows; a notification click
-  // pushes the reveal events back to the owning window.
+  // The window reports what it shows; a notification click pushes reveal events back to the owning
+  // window.
   agentNotifyReportFocus: (args: Omit<AgentNotifyFocus, 'windowKey'>): Promise<void> =>
     unwrap(AgentNotifyService.ReportFocus({ windowKey, ...args })),
   agentNotifySendTest: (): Promise<void> => unwrap(AgentNotifyService.SendTest()),
@@ -843,7 +818,7 @@ const spaceControl = {
     on('kira:agent:revealTask', cb),
   onAgentRevealScriptRun: (cb: (event: { runId: string; label: string }) => void): (() => void) =>
     on('kira:agent:revealScriptRun', cb),
-  // P239: Claude Code usage limits for the ADE status bar.
+  // Claude Code usage limits for the ADE status bar.
   agentUsageGet: (): Promise<AgentUsageSnapshot> => unwrap(AgentUsageService.Get()),
   onAgentUsage: (cb: (snapshot: AgentUsageSnapshot) => void): (() => void) =>
     on('kira:agent:usage', cb),
@@ -875,6 +850,4 @@ interface AgentNotifyFocus {
   activeScriptRunId: string;
 }
 
-// The core calls (coreControl.ts) plus Space's own. Studio's Studio-bound methods live in
-// studio/bridge/index.ts, which layers them over this object.
 export const control = { ...coreControl, ...spaceControl };

@@ -6,8 +6,8 @@ import { t } from '@theme/i18n';
 import RepoScriptField from './RepoScriptField.vue';
 import type { RepoFileEnvironment, RepoScriptRefValue } from './state/repoFormTypes';
 
-// One environment of a repo: its name and the script that prints the deployed SHA, as text or a Run
-// script. Writing one drops the other; other keys of the row stay.
+// One repo environment: name and the script printing the deployed SHA, as text or a Run script.
+// Writing one drops the other.
 const props = defineProps<{ index: number }>();
 const env = defineModel<RepoFileEnvironment>({ required: true });
 const emit = defineEmits<{ remove: [] }>();

@@ -5,8 +5,8 @@ import { Badge } from '@theme/components/ui/badge';
 import { ToggleGroup, ToggleGroupItem } from '@theme/components/ui/toggle-group';
 import { cn } from '@theme/lib/utils';
 
-// P262 §2.3: the one secondary-tab / segmented-picker element. Wraps ToggleGroup so call sites
-// drop the `(v) => v && set(v)` guard: an empty value (clicking the active item) is never emitted.
+// The one secondary-tab / segmented-picker over ToggleGroup: an empty value (clicking the active
+// item) is never emitted.
 export interface SecondaryTabItem {
   value: string;
   label: string;
@@ -34,11 +34,13 @@ withDefaults(
   },
 );
 
-// `text`: bare underlined words, no chip (approval content tabs); idle text is muted by the Toggle base.
+// `text`: bare underlined words, no chip (approval content tabs); idle text is muted by the Toggle
+// base.
 const TEXT_ITEM =
   'h-auto min-w-0 px-0 bg-transparent text-kira-sm font-normal text-subtle hover:bg-transparent data-[state=on]:bg-transparent data-[state=on]:text-fg data-[state=on]:underline data-[state=on]:decoration-select-edge data-[state=on]:underline-offset-3';
 
-// `choice`: form single-select. Solid `bg-select` fill; `segmented` selected equals hover (`bg-field`).
+// `choice`: form single-select, solid `bg-select` fill; `segmented` selected equals hover
+// (`bg-field`).
 const CHOICE_ITEM = 'max-w-full data-[state=on]:bg-select aria-pressed:bg-select';
 
 const model = defineModel<string>({ required: true });
@@ -63,8 +65,8 @@ function onUpdate(v: unknown): void {
     @update:model-value="onUpdate"
   >
     <template v-for="item in items" :key="item.value">
-      <!-- A tooltip trigger stamps its own data-state on the element it wraps, which would hide
-           the toggle's on/off state: wrap in a span only when the item has a tooltip. -->
+      <!-- A tooltip trigger stamps its own data-state, hiding the toggle's on/off state:
+           wrap in a span only when the item has a tooltip. -->
       <TextTooltip v-if="item.tooltip" :text="item.tooltip"
         ><span class="inline-flex">
           <ToggleGroupItem

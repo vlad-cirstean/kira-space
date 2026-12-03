@@ -7,9 +7,7 @@ import (
 	"time"
 )
 
-// PR is one GitHub pull request, trimmed to exactly the fields D4 names as read: number, title,
-// html_url, state, draft, merged_at, head.ref, head.sha, base.ref, updated_at — plus
-// head.repo.owner.login (F11, P108 Part 16 review).
+// PR is one GitHub pull request, trimmed to the fields read.
 type PR struct {
 	Number  int    `json:"number"`
 	Title   string `json:"title"`
@@ -17,30 +15,21 @@ type PR struct {
 	State   string `json:"state"` // "open" | "draft" | "merged" | "closed" — derived, see deriveState.
 	HeadRef string `json:"headRef"`
 	HeadSha string `json:"headSha"`
-	// HeadRepoOwner is the owner of the repo HeadRef lives in — the SAME repo as this
-	// PR's own base for an ordinary PR, but a DIFFERENT owner for one opened from a fork:
-	// matching a snapshot entry by HeadRef alone, with no owner check, can badge a fork's PR from
-	// a commonly-named branch ("main", "master", "patch-1") onto an unrelated local branch of the
-	// same name. Empty when GitHub reports head.repo as null (the source repo/fork was deleted) —
-	// callers must then treat it as "cannot confirm same-repo," not as a same-owner match.
-	HeadRepoOwner string `json:"headRepoOwner"`
-	BaseRef       string `json:"baseRef"`
-	UpdatedAt     int64  `json:"updatedAt"` // Unix milliseconds.
-	// NodeID, Draft, ReviewDecision and ChecksState are read by the sync queries only.
-	NodeID         string `json:"nodeId,omitempty"`
-	Draft          bool   `json:"draft,omitempty"`
-	ReviewDecision string `json:"reviewDecision,omitempty"`
-	ChecksState    string `json:"checksState,omitempty"`
-	// CommentCount and Assignees are read by the sync queries only.
-	CommentCount *int     `json:"commentCount,omitempty"`
-	Assignees    []string `json:"assignees,omitempty"`
-	// Mergeable and AutoMerge are read by the sync queries only, for open pull requests.
-	Mergeable string `json:"mergeable,omitempty"`
-	AutoMerge bool   `json:"autoMerge,omitempty"`
+	// HeadRepoOwner owns the repo HeadRef lives in (a fork differs, so a fork's "main" never badges
+	// an unrelated branch); empty when head.repo is null.
+	HeadRepoOwner  string   `json:"headRepoOwner"`
+	BaseRef        string   `json:"baseRef"`
+	UpdatedAt      int64    `json:"updatedAt"` // Unix milliseconds.
+	NodeID         string   `json:"nodeId,omitempty"`
+	Draft          bool     `json:"draft,omitempty"`
+	ReviewDecision string   `json:"reviewDecision,omitempty"`
+	ChecksState    string   `json:"checksState,omitempty"`
+	CommentCount   *int     `json:"commentCount,omitempty"`
+	Assignees      []string `json:"assignees,omitempty"`
+	Mergeable      string   `json:"mergeable,omitempty"`
+	AutoMerge      bool     `json:"autoMerge,omitempty"`
 }
 
-// rawPull is the GitHub REST response shape, decoded exactly as the API sends it — never exported,
-// since PR (above) is this package's only public shape (D4's own "fields read" list, nothing more).
 type rawPull struct {
 	Number int     `json:"number"`
 	Title  string  `json:"title"`
@@ -51,8 +40,7 @@ type rawPull struct {
 	Head   struct {
 		Ref string `json:"ref"`
 		Sha string `json:"sha"`
-		// Repo is a pointer: GitHub reports head.repo as null once the source repo (a fork or
-		// this repo itself) has been deleted (F11) — toPR must not assume it is always present.
+		// Repo is a pointer: head.repo is null once the source repo is deleted.
 		Repo *struct {
 			Owner struct {
 				Login string `json:"login"`
@@ -65,14 +53,8 @@ type rawPull struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
-// deriveState is the derivation, verbatim — GitHub's own `state` field is only ever "open" or
-// "closed"; "merged" and "draft" are never returned as `state` itself and must be derived from
-// merged_at/draft:
-//
-//	merged_at != null            -> "merged"
-//	state == "open" && draft     -> "draft"
-//	state == "open"              -> "open"
-//	otherwise                    -> "closed"
+// deriveState maps GitHub's `state`, merged_at and draft to merged, draft, open or closed;
+// merged_at wins.
 func deriveState(state string, draft bool, mergedAt *string) string {
 	switch {
 	case mergedAt != nil && *mergedAt != "":
@@ -117,15 +99,12 @@ func toPRs(raw []rawPull) []PR {
 	return out
 }
 
-// PullsForCommit is D4(a): `repos/{owner}/{repo}/commits/{sha}/pulls?per_page=10` — the one lookup
-// that can answer "is THIS commit part of a pull request", including one opened from a fork (§9's
-// own noted asymmetry with PullsForBranch, which cannot).
+// PullsForCommit reads `repos/{owner}/{repo}/commits/{sha}/pulls`, the one lookup that finds a PR
+// opened from a fork.
 func (c *Client) PullsForCommit(ctx context.Context, repo Repo, sha string) ([]PR, Status) {
 	var raw []rawPull
-	// sha is client-supplied (only checked non-empty at gitrpc/gh.go) and reached this path
-	// unescaped — `gh api` parses `path` as a URL before requesting it, so a sha containing
-	// "?"/"#"/"../" reshapes the request path/query rather than 404ing. url.PathEscape keeps this
-	// a single path segment regardless of content.
+	// sha is client-supplied and `gh api` parses path as a URL, so "?", "#" or "../" would reshape
+	// the request; PathEscape keeps one segment.
 	path := fmt.Sprintf("repos/%s/commits/%s/pulls?per_page=10", repo.Path(), url.PathEscape(sha))
 	status := c.get(ctx, repo, path, &raw)
 	if !status.OK() {
@@ -134,18 +113,12 @@ func (c *Client) PullsForCommit(ctx context.Context, repo Repo, sha string) ([]P
 	return toPRs(raw), status
 }
 
-// PullsForBranch is D4(b), upstream's own query verbatim:
-// `repos/{owner}/{repo}/pulls?head={owner}:{branch}&state=all&sort=updated&direction=desc&per_page=5`
-// — `state=all` is what lets this report a PR that has since closed, something no open-PR-only
-// query could ever tell the reaper (F1's own "why two lookups" reasoning).
+// PullsForBranch reads `repos/{owner}/{repo}/pulls?head={owner}:{branch}&state=all`; state=all
+// reports a since-closed PR.
 func (c *Client) PullsForBranch(ctx context.Context, repo Repo, branch string) ([]PR, Status) {
 	var raw []rawPull
-	// G30 round-1 architecture/security review, finding #6: branch is a real branch name — "+",
-	// "%", "&", "#" are all legal in a ref — and reached this query value unescaped. An ordinary
-	// branch like "feature/a+b" silently corrupted the query (decoded server-side as "feature/a
-	// b"), so branch.resolveChangeRequest reported "no PR" for a branch that had one. url.QueryEscape both
-	// halves of the "owner:branch" value; the literal ":" GitHub's own head= syntax needs stays
-	// outside either escaped piece.
+	// QueryEscape both halves of owner:branch: "feature/a+b" decoded server-side as "feature/a b"
+	// and reported no PR.
 	path := fmt.Sprintf("repos/%s/pulls?head=%s:%s&state=all&sort=updated&direction=desc&per_page=5",
 		repo.Path(), url.QueryEscape(repo.Owner), url.QueryEscape(branch))
 	status := c.get(ctx, repo, path, &raw)
@@ -155,15 +128,12 @@ func (c *Client) PullsForBranch(ctx context.Context, repo Repo, branch string) (
 	return toPRs(raw), status
 }
 
-// maxSnapshotPages bounds D6's own repo-wide open-PR snapshot at 300 PRs (3 pages of 100) — D7's
-// own rate-limit arithmetic assumes exactly this cap.
+// maxSnapshotPages caps the open-PR snapshot at 3 pages of 100; the rate-limit arithmetic assumes
+// it.
 const maxSnapshotPages = 3
 
-// OpenPulls is the repo-wide open-PR snapshot, 1-3 calls
-// (`repos/{owner}/{repo}/pulls?state=open&sort=updated&direction=desc&per_page=100&page={1..3}`),
-// stopping early the moment a page returns fewer than per_page elements — no `--paginate`
-// (considered and rejected, a version-dependent output shape) and no `--jq` (a second expression
-// language this package would then have to keep in step with the Go-side field list above).
+// OpenPulls is the repo-wide open-PR snapshot (pages 1..3), stopping at the first short page; no
+// `--paginate` (shape varies) and no `--jq`.
 func (c *Client) OpenPulls(ctx context.Context, repo Repo) ([]PR, Status) {
 	const perPage = 100
 	var all []PR
@@ -176,10 +146,8 @@ func (c *Client) OpenPulls(ctx context.Context, repo Repo) ([]PR, Status) {
 			if page == 1 {
 				return nil, status
 			}
-			// A later page failing after at least one page already succeeded is treated as "the
-			// snapshot is what we got" rather than discarding everything already fetched — the
-			// fail-open posture (a GitHub hiccup mid-snapshot never blocks git, and the caller
-			// still gets a usable, if incomplete, snapshot).
+			// A later page failing after one succeeded returns what was fetched: a GitHub hiccup
+			// never blocks git.
 			return all, Status{Kind: KindOK, Host: repo.Host}
 		}
 		all = append(all, toPRs(raw)...)

@@ -19,8 +19,8 @@ import RepoScriptField from './RepoScriptField.vue';
 import RepoServiceRow from './RepoServiceRow.vue';
 import type { RepoFileModel, RepoFileWorktree, RepoScriptRefValue } from './state/repoFormTypes';
 
-// The repo settings file as a form. Edits the file's own keys; the field table (REPO_FIELDS) names
-// every leaf written, so the rest of the file (graph, stash, review, ...) is never sent.
+// The repo settings file as a form. REPO_FIELDS names every leaf written, so the rest of the file
+// (graph, stash, review) is never sent.
 const props = defineProps<{ errorFor: (pointer: string) => string | undefined }>();
 const file = defineModel<RepoFileModel>({ required: true });
 
@@ -55,8 +55,8 @@ const parseTargets = (v: string): string[] =>
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-// Typing "a, " keeps its separator: the text is local and only follows the model when the list
-// changes from elsewhere (a YAML edit).
+// Typing "a, " keeps its separator: the text is local and follows the model only when the list
+// changes elsewhere.
 const targetsText = ref((file.value.integration_branches ?? []).join(', '));
 watch(
   () => (file.value.integration_branches ?? []).join('\n'),
@@ -88,7 +88,7 @@ function addEnv(): void {
 }
 
 // A service row with no script yet is local: the file never holds `script: ""`. Choosing a script
-// moves it into the model; choosing None moves it back out.
+// moves it into the model.
 const blankService = ref(false);
 function setService(i: number, ref: RepoScriptRefValue | undefined): void {
   const list = file.value.services ?? [];

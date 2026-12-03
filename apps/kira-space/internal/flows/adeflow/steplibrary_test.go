@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P526 step library. Contract ade-step-library: tests/ui/ade-v2-workflow-steps.spec.ts reads these.
+// step library. Contract ade-step-library: tests/ui/ade-v2-workflow-steps.spec.ts reads these.
 const slScenario = "ade-step-library"
 
 const slWorkflow = "id: lib-flow\nname: Library flow\nsteps:\n" +
@@ -102,7 +102,7 @@ func TestStepLibrary(t *testing.T) {
 	waitRun(t, app, first.ID, "implement", "done")
 	mustContain(t, "first prompt", fakeFile(t, app, "api-1.prompt"), "Implement the task in api.", "Also update CHANGELOG.md.")
 
-	// A library edit: the started task keeps its snapshot and reads outdated, the idle one follows.
+	// A library edit: the started task keeps its snapshot and reads outdated; the idle one follows.
 	edited := stepEntryOf(t, app, "implement.yaml")
 	step = *edited.Step
 	step.Prompt = "Rewrite the task in {repo}."

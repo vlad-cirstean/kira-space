@@ -12,20 +12,19 @@ const sameIds = (
 ): boolean =>
   a.length === b.length && a.every((x, i) => x.id === b[i]?.id && x.local === b[i]?.local);
 
-// Reaps the terminals this window opened for ade sessions. Nothing else closes them, so a stopped
-// session would keep its terminal entry, drain queue and xterm instance for the window's life.
+// Reaps the terminals this window opened for ade sessions; nothing else closes them, so a stopped
+// session would keep its xterm.
 export const useAdeTerminalsStore = defineStore('adeTerminals', () => {
   const terminalsStore = useTerminalsStore();
   const sessions = useSessions();
   const tracked = reactive(new Set<string>());
 
-  /** Every terminal id this window opens for an ade session. */
   function track(terminalId: string): void {
     tracked.add(terminalId);
   }
 
   // A stopped session reports `terminalId: ''`, so "no running session holds this id" is the reap
-  // signal; a terminal still starting a moment before its first sessions refetch is left alone.
+  // signal; a terminal still starting is left alone.
   watch(
     () => ({
       running: new Set(
@@ -37,7 +36,8 @@ export const useAdeTerminalsStore = defineStore('adeTerminals', () => {
       ids: [...tracked].map((id) => ({ id, local: terminalsStore.terminalSession(id)?.status })),
     }),
     ({ running, ids }, prev) => {
-      // A push that changes neither the running set nor a tracked terminal's status has nothing to reap.
+      // A push changing neither the running set nor a tracked terminal's status has nothing to
+      // reap.
       if (prev && sameSet(running, prev.running) && sameIds(ids, prev.ids)) return;
       for (const { id, local } of ids) {
         if (running.has(id)) continue;

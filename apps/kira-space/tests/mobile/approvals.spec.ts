@@ -2,7 +2,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 
-// P637: the phone's agent requests on Need You. Contract mobile-approvals; backend half:
+// The phone's agent requests on Need You. Contract mobile-approvals; backend half:
 // flows/mobileflow TestPhoneApprovals (approvals_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -30,7 +30,6 @@ const answers = (server: { state: { requests: { method: string; path: string }[]
 const gets = (server: { state: { requests: { method: string; path: string }[] } }) =>
   server.state.requests.filter((r) => r.method === 'GET' && r.path === '/api/approvals').length;
 
-// `app` resets the server on first use, so a test pairs after requesting it, before opening.
 function pair(
   server: { state: { auth: string; permissions: unknown; agentInputGlobal: boolean } },
   agentInput = true,

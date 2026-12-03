@@ -1,4 +1,4 @@
--- §9.1 dataset for packages/db-fixtures/clickhouse.spec.ts — a port of 0008_mysql_seed.sql (P36 D36), not a
+-- Dataset for packages/db-fixtures/clickhouse.spec.ts — a port of 0008_mysql_seed.sql, not a
 -- copy: the same object graph, translated into ClickHouse's own grammar, so the same scenarios
 -- assert the same things wherever the two engines can agree. Every divergence is a documented
 -- engine difference, not an oversight:
@@ -12,14 +12,15 @@
 --   `weird``name` / `Order Items`                         -> unchanged; ClickHouse backtick-quotes
 --     identifiers the same way (F28)
 --
--- Executed by packages/db-fixtures/support/clickhouse.ts one statement at a time (splitSqlStatements) against
--- a client scoped to `database: kira_test` — every unqualified name below resolves against that
--- client-level default, so there is no leading `USE` statement to write (the ClickHouse HTTP
--- interface has no session state to `USE` into in the first place, D13).
+-- Executed by packages/db-fixtures/support/clickhouse.ts one statement at a time
+-- (splitSqlStatements) against a client scoped to `database: kira_test` — every unqualified name
+-- below resolves against that client-level default, so there is no leading `USE` statement to write
+-- (the ClickHouse HTTP interface has no session state to `USE` into in the first place, D13).
 --
 -- Six tables exist only here, each earning its own clickhouse.spec.ts scenario (D36):
 --   dup_keys        (34) — ReplacingMergeTree, two rows sharing one ORDER BY tuple: F16's proof
---   wide_types       (35/36/37) — the type-diversity table, plus the big-integer and NULL/"null"/NaN cases
+--   wide_types       (35/36/37) — the type-diversity table, plus the big-integer and
+--     NULL/"null"/NaN cases
 --   generated_cols  (39) — a DEFAULT, a MATERIALIZED and an ALIAS column
 --   commented       (44) — a table comment and per-column comments
 --   no_sorting_key  (38) — ENGINE = Memory: no sorting key (total_rows is still reported)
@@ -173,8 +174,8 @@ CREATE TABLE order_items (
   order_id   UInt32,
   product_id UInt32,
   quantity   UInt32 DEFAULT 1,
-  -- F18: ClickHouse does have a CHECK catalog (system.constraints), unlike SQLite's own gap
-  -- (P35 D24) — this is the row definition.ts's constraints section round-trips (scenario 40).
+  -- ClickHouse does have a CHECK catalog (system.constraints), unlike SQLite's own gap; this is
+  -- the row the constraints section round-trips (scenario 40).
   CONSTRAINT order_items_quantity_positive CHECK quantity > 0
 ) ENGINE = MergeTree ORDER BY id;
 
@@ -313,7 +314,7 @@ INSERT INTO no_sorting_key (id, value) VALUES (1, 'a'), (2, 'b');
 -- -------------------------------------------------------------------------------------------
 -- big_rows (6/38/45) — the table only; the 1,000,000 rows are inserted right here, as one
 -- statement fed by ClickHouse's own numbers() table function — no client-side chunking, unlike
--- MariaDB's seq_1_to_N or MySQL's six-way digit cross join (P34 D28).
+-- MariaDB's seq_1_to_N or MySQL's six-way digit cross join.
 -- -------------------------------------------------------------------------------------------
 CREATE TABLE big_rows (
   id      UInt32,

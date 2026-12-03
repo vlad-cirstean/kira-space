@@ -32,11 +32,8 @@ export interface ConfigSecretStorage {
   reason?: string | null;
 }
 
-// The credentials a config file references, for any host (API collections, ADE settings). A value
-// goes in once and is never shown: the field clears when the dialog closes, and no call returns it.
-// `testidPrefix` is the singular id (`api-secret`): the section is `<prefix>s`, a row `<prefix>-<name>`.
-// The `title` slot replaces the default SectionHeading and `description` the hint; `description`
-// receives the reference syntax example as `ref`.
+// Credentials a config file references: entered once, never shown, cleared on close. `testidPrefix`
+// is the singular id (section `<prefix>s`, row `<prefix>-<name>`).
 const props = defineProps<{
   secrets: readonly ConfigSecretRow[];
   storage: ConfigSecretStorage | null;

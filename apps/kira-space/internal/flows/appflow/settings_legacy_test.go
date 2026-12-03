@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Guards upgrades from v0.3.18: leaves of the removed memory module stay in the settings table and
-// must neither fail the load, change a default nor be rewritten.
+// Guards upgrades from v0.3.18: leaves of the removed memory module stay in the settings table,
+// failing no load and changing no default.
 func TestSettingsLegacyMemoryKeys(t *testing.T) {
 	app := flowharness.New(t)
 	want, err := app.W.Settings.GetAll()

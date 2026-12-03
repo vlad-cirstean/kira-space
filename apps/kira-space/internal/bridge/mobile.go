@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/pairing"
 )
 
-// Stop reasons the pane shows while the server is enabled but stopped.
+// Stop reasons shown while the server is enabled but stopped.
 const (
 	mobileStopNotTrusted  = "notTrusted"
 	mobileStopAway        = "away"
@@ -34,7 +34,6 @@ type MobileNetwork struct {
 	RouterMAC string `json:"routerMac"`
 }
 
-// MobileStatus is the wire projection of the mobile server state plus its settings.
 type MobileStatus struct {
 	Enabled bool   `json:"enabled"`
 	Running bool   `json:"running"`
@@ -43,17 +42,16 @@ type MobileStatus struct {
 	// AgentInput is the global switch for phones replying to agents and attaching to terminals.
 	AgentInput bool   `json:"agentInput"`
 	Error      string `json:"error"`
-	// StopReason is "" while running or disabled; StopDetail is its user-facing text.
+	// StopReason is "" while running or disabled; StopDetail is its user text.
 	StopReason string `json:"stopReason"`
 	StopDetail string `json:"stopDetail"`
-	// Current is what the default route shows now (nil when undetectable); Trusted is the stored one.
+	// Current is the default route now (nil if undetectable); Trusted is the stored one.
 	Current *MobileNetwork `json:"current"`
 	Trusted *MobileNetwork `json:"trusted"`
 	// TrustedAt is epoch ms, 0 when nothing is trusted.
 	TrustedAt int64 `json:"trustedAt"`
 }
 
-// MobilePairingRequest is the approval prompt's wire projection (absolute deadline in epoch ms).
 type MobilePairingRequest struct {
 	RequestID   string `json:"requestId"`
 	ClientID    string `json:"clientId"`
@@ -95,8 +93,8 @@ func toWireMobileResult(r pairing.ActionResult) MobilePairingActionResult {
 	}
 }
 
-// MobileTerminalBroker is the phone-terminal broker (*mobileterm.Broker): the server-side attach
-// plus the desktop's view of holds and its reclaim.
+// MobileTerminalBroker is the phone-terminal broker (*mobileterm.Broker): server-side attach plus
+// the desktop's holds and reclaim.
 type MobileTerminalBroker interface {
 	mobileweb.TerminalBroker
 	Holds() []mobileterm.Hold
@@ -105,38 +103,35 @@ type MobileTerminalBroker interface {
 	SetRecording(on bool)
 }
 
-// MobileAccessService is the Mobile access pane's surface: enable/disable the phone web server,
-// trust a network, move its port, list and revoke phones, answer the pairing prompt. It owns the server lifecycle.
+// MobileAccessService is the Mobile access pane's surface and owns the phone server lifecycle.
 type MobileAccessService struct {
 	Deps appcore.Deps
-	// Reader is the read-only ADE slice the phone sees; AgentSessions the live session list.
+	// Reader is the read-only ADE slice the phone sees; AgentSessions the live list.
 	Reader        mobileweb.Reader
 	AgentSessions func() any
-	// AgentInfo is the agent provider's display facts for the phone.
+	// AgentInfo is the provider display facts.
 	AgentInfo func() any
-	// ScriptRuns and Computer feed the phone's runs and computer reads.
+	// ScriptRuns and Computer feed the phone's reads.
 	ScriptRuns func(ctx context.Context, limit int) ([]any, error)
 	Computer   func(ctx context.Context) (mobileweb.Computer, error)
-	// Approvals is the app's approvals queue; the phone sees its Space kinds.
+	// Approvals is the app's queue; the phone sees its Space kinds.
 	Approvals mobileweb.Approvals
 	// Assets is the embedded mobile build.
 	Assets fs.FS
 	Hub    *mobileweb.Hub
-	// Broker outlives server restarts; AttachMobilePush runs its expiry loop and shuts it down.
 	Broker *mobileweb.Broker
-	// Writer is the phone's write path and Launches the rendezvous with the desktop window that
-	// opens a phone-started launch's terminal. Terminals owns phone-attached agent terminals.
+	// Writer is the phone's write path, Launches the rendezvous with the desktop window opening a
+	// phone-started terminal, Terminals the phone-attached terminals.
 	Writer    mobileweb.Writer
 	Launches  *MobileLaunches
 	Terminals MobileTerminalBroker
 
-	// Detect, Find and Poll default to lannet and ten seconds.
 	Detect func() (lannet.Network, error)
 	Find   func(lannet.Identity) (lannet.Network, error)
 	Poll   time.Duration
-	// IsLAN is a test seam passed to the server's Config.IsLAN (loopback in the flow harness); nil in production.
+	// IsLAN is a test seam for Config.IsLAN (loopback in the flow harness); nil in production.
 	IsLAN func(netip.Addr) bool
-	// Now is the phone server's clock for pairing, device expiry and rate limits; nil is time.Now.
+	// Now is the phone server's clock; nil is time.Now.
 	Now func() time.Time
 
 	embedded embedded.Service[*mobileweb.Server, MobileStatus]
@@ -202,7 +197,7 @@ func (s *MobileAccessService) setRecording(on bool) {
 	}
 }
 
-// agentInputEnabled reads the global switch on each request, so turning it off takes effect at once.
+// agentInputEnabled reads the switch per request, so turning it off applies at once.
 func (s *MobileAccessService) agentInputEnabled() bool {
 	cfg, err := s.Deps.Repos.Settings.GetAll()
 	return err == nil && cfg.Mobile.AgentInput
@@ -210,11 +205,11 @@ func (s *MobileAccessService) agentInputEnabled() bool {
 
 type MobileLaunchOpenedArgs struct {
 	TerminalID string `json:"terminalId"`
-	// Error is the window's failure text; empty when the terminal opened.
+	// Error is the failure text; empty if opened.
 	Error string `json:"error"`
 }
 
-// LaunchOpened is the desktop window's answer to a phone-started launch (ChannelMobileOpenLaunch).
+// LaunchOpened is the desktop window's answer to a phone-started launch.
 func (s *MobileAccessService) LaunchOpened(args MobileLaunchOpenedArgs) error {
 	if args.TerminalID == "" {
 		return ipcerr.Required("terminalId")
@@ -225,12 +220,12 @@ func (s *MobileAccessService) LaunchOpened(args MobileLaunchOpenedArgs) error {
 	return nil
 }
 
-// Status reports the server state. While the supervisor is off it also reads the current network,
-// so the pane can offer "Trust this network" before the server is enabled.
+// Status reports the server state; with the supervisor off it also reads the network so the pane
+// can offer "Trust this network".
 func (s *MobileAccessService) Status() MobileStatus { return s.withCurrent(s.embedded.Status()) }
 
-// AttachMobilePush forwards the broker and drives its expiry loop. The returned detach runs in teardown:
-// it unsubscribes and aborts every parked request.
+// AttachMobilePush forwards the broker and drives its expiry loop; the returned detach unsubscribes
+// and aborts parked requests.
 func AttachMobilePush(s *MobileAccessService) (detach func()) {
 	unPairing := s.Broker.Subscribe(func(snap pairing.Snapshot[mobileweb.MobileMeta]) {
 		s.Deps.Events.Emit(ChannelMobilePairing, toWireMobileSnapshot(snap))
@@ -266,8 +261,6 @@ type MobileSetEnabledArgs struct {
 	Enabled bool `json:"enabled"`
 }
 
-// SetEnabled persists the toggle, then starts or stops the server. A start failure shows in the
-// returned Error rather than failing the call.
 func (s *MobileAccessService) SetEnabled(args MobileSetEnabledArgs) (MobileStatus, error) {
 	merged, err := s.Deps.Repos.Settings.Set(model.SettingsPatch{Mobile: &model.MobilePatch{Enabled: &args.Enabled}})
 	if err != nil {
@@ -293,9 +286,8 @@ type MobileSetAgentInputArgs struct {
 	Enabled bool `json:"enabled"`
 }
 
-// SetAgentInputEnabled flips the global switch for phones replying to agents and controlling their
-// terminals. A phone also needs its own flag (SetDevicePermissions); the desktop toggles are the
-// explicit confirmation for both.
+// SetAgentInputEnabled flips the global switch; a phone also needs its own flag
+// (SetDevicePermissions).
 func (s *MobileAccessService) SetAgentInputEnabled(args MobileSetAgentInputArgs) (MobileStatus, error) {
 	merged, err := s.Deps.Repos.Settings.Set(model.SettingsPatch{Mobile: &model.MobilePatch{AgentInput: &args.Enabled}})
 	if err != nil {
@@ -334,7 +326,6 @@ func (s *MobileAccessService) SetDevicePermissions(args MobileDevicePermissionsA
 	return nil
 }
 
-// TerminalHolds lists agent terminals a phone controls, for the desktop overlay and pane note.
 func (s *MobileAccessService) TerminalHolds() []mobileterm.Hold {
 	if s.Terminals == nil {
 		return []mobileterm.Hold{}
@@ -348,8 +339,8 @@ type MobileReclaimArgs struct {
 	Rows       int    `json:"rows"`
 }
 
-// ReclaimTerminal takes an agent terminal back from a phone. Cols and rows are the window's size;
-// 0,0 keeps the last size the window reported.
+// ReclaimTerminal takes an agent terminal back from a phone; 0,0 cols and rows keep the last
+// reported size.
 func (s *MobileAccessService) ReclaimTerminal(args MobileReclaimArgs) error {
 	if args.TerminalID == "" {
 		return ipcerr.Required("terminalId")
@@ -364,7 +355,6 @@ type MobileSetPortArgs struct {
 	Port int `json:"port"`
 }
 
-// SetPort persists the port and rebinds the running server onto it.
 func (s *MobileAccessService) SetPort(args MobileSetPortArgs) (MobileStatus, error) {
 	merged, err := s.Deps.Repos.Settings.Set(model.SettingsPatch{Mobile: &model.MobilePatch{Port: &args.Port}})
 	if err != nil {
@@ -374,7 +364,7 @@ func (s *MobileAccessService) SetPort(args MobileSetPortArgs) (MobileStatus, err
 	if s.embedded.Status().Running {
 		s.embedded.Stop()
 	}
-	// Also retries a server a busy port stopped; a no-op while the supervisor is off.
+	// Also retries a server a busy port stopped; no-op while the supervisor is off.
 	s.reconcile()
 	st := s.withCurrent(s.embedded.Status())
 	s.emitStatus(st)
@@ -428,8 +418,8 @@ func (s *MobileAccessService) Deny(args MobileIDArgs) (MobilePairingActionResult
 	return toWireMobileResult(s.Broker.Deny(args.ID)), nil
 }
 
-// StartMobileIfEnabled and StopMobile are main.go's boot and shutdown hooks, package-level so
-// Wails does not bind them.
+// StartMobileIfEnabled and StopMobile are main.go's hooks, package-level so Wails does not bind
+// them.
 func StartMobileIfEnabled(s *MobileAccessService) {
 	cfg, err := s.Deps.Repos.Settings.GetAll()
 	if err != nil {

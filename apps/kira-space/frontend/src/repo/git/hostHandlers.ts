@@ -1,16 +1,8 @@
 /**
- * The handful of methods this host answers itself rather than forwarding over
- * the git stream. `transport.ts` is the thing that decides "local or forward" per request;
- * this file only supplies the local side, keyed by method name and total over nothing — an absent
- * key here means "forward", which is `transport.ts`'s own correct default (a method a later
- * contract version adds is forwarded, never silently dropped).
- *
- * The identity trap, read literally: `CodeRepo.ID` (`code_repos.id`, what every native tab/
- * workspace call speaks) and `gitclient.RepoSummary.RepoID` (what `git-ui`/every `gitrpc` method
- * speaks) are never equal and never interchangeable. `gitRepoIdFor`/`codeRepoIdFor` are the only
- * mapping this app has — both over `codeReposState.records`, both returning `undefined` on a
- * miss rather than guessing, exact rather than heuristic because `RepoSummary.repoId` is already
- * stored from the same `gitclient.Identify` call `repo.open` itself runs.
+ * The few methods this host answers itself instead of forwarding over the git stream; an absent key
+ * means forward, so a method a later contract version adds is never dropped. `CodeRepo.ID`
+ * (`code_repos.id`) and `gitclient.RepoSummary.RepoID` (every `gitrpc` method) are never
+ * interchangeable: `gitRepoIdFor`/`codeRepoIdFor` map them, `undefined` on a miss.
  */
 import {
   findChangeInDetail as lookupChangeInDetail,
@@ -44,19 +36,15 @@ import { useTabsStore } from '../../state/tabs';
 import { useRepoPanelTabStore } from '../state/panelTab';
 import { loadReviewSession, pinnedGraphTabId, saveReviewSession } from './reviewSession';
 
-// review.open's own cold-mount hand-off. The local event bus only
-// reaches a `transport.on('review.target', ...)` subscriber that already exists — a first-ever
-// activation of the Review segment mounts ReviewView.vue AFTER review.open has already fired (the
-// segment switch below triggers a Vue re-render, which runs on the next tick, by which time this
-// synchronous handler has already returned), so the event it emits would otherwise be dropped on
-// the floor. RepoReviewView.vue's own mount consumes this once, as `MountOptions.target`,
-// exactly the role `panelView.ts`'s own bootstrap-island `#pendingUiAction` plays for the graph.
+// `review.open` cold-mount hand-off: the local bus reaches only an existing `review.target`
+// subscriber, but the first Review activation mounts after this handler returns, so the event would
+// drop. RepoReviewView.vue consumes the stash once.
 const pendingReviewTargetByCodeRepoId = new Map<string, { repoId: string; branch: string }>();
 
-/** Consumed once — a later mount of the same segment (switch to Files and back, no new
- *  review.open in between) starts on whatever branch ReviewView.vue was already showing, which is
- *  its own state (`state/review.ts`) to keep, not a second stale target this would otherwise keep
- *  handing back. */
+/**
+ * Consumed once: a later mount of the same segment starts on the branch ReviewView.vue already
+ * shows.
+ */
 export function takePendingReviewTarget(
   codeRepoId: string,
 ): { repoId: string; branch: string } | null {
@@ -65,17 +53,11 @@ export function takePendingReviewTarget(
   return target;
 }
 
-// The blame annotation's own click-through ("Open Blame Commit in Graph") hits the
-// identical race — a repo-file tab can be active before the pinned graph tab has ever mounted, so
-// emitting `ui.action` straight onto the transport would have nothing listening. Mirrors
-// `pendingReviewTargetByCodeRepoId` above exactly: stashed here, consumed once by
-// `RepoGraphView.vue`'s own mount as `MountOptions.pendingUiAction`.
-// The review row's "Open in graph" (`graph.revealCommit`, below) hits the same race and shares
-// this one stash rather than a second copy of it.
+// Same race for "Open Blame Commit in Graph": the graph tab may not be mounted yet, so `ui.action`
+// would have no listener. Consumed once by `RepoGraphView.vue`; the review row's
+// `graph.revealCommit` shares this stash.
 const pendingBlameRevealByCodeRepoId = new Map<string, { repoId: string; sha: string }>();
 
-// P75 §2.3: no longer exported — blameAnnotation.ts's own revealBlameCommit is gone, replaced by
-// one `graph.revealCommit` request this file now answers itself (below), reusing this same stash.
 function stashPendingBlameReveal(
   codeRepoId: string,
   target: { repoId: string; sha: string },
@@ -83,8 +65,7 @@ function stashPendingBlameReveal(
   pendingBlameRevealByCodeRepoId.set(codeRepoId, target);
 }
 
-/** Consumed once — a later remount of the graph tab (switch away and back, no new reveal in
- *  between) starts wherever the graph already was, not replaying a stale target. */
+/** Consumed once: a later graph remount starts where the graph was, not on a stale target. */
 export function takePendingBlameReveal(codeRepoId: string): { repoId: string; sha: string } | null {
   const target = pendingBlameRevealByCodeRepoId.get(codeRepoId) ?? null;
   pendingBlameRevealByCodeRepoId.delete(codeRepoId);
@@ -97,28 +78,25 @@ export function clearPendingTargets(codeRepoId: string): void {
   pendingBlameRevealByCodeRepoId.delete(codeRepoId);
 }
 
-/** git's own well-known empty-tree object id — `<sha>:<path>` against it always resolves to
- *  `file.read`'s existing `{kind: 'missing'}` classification (the path never existed in an empty
- *  tree), which is exactly the rendering a root commit's added file needs on its left side. Used
- *  instead of a `null` "left" revision so `repoDiffTabStateSchema`'s own `left === null` sentinel
- *  stays reserved for the HEAD-vs-worktree comparison alone — a commit diff, root commit
- *  included, always supplies a real (if synthetic) left revision. */
+/**
+ * git's empty-tree object id: `<sha>:<path>` against it resolves to `file.read`'s `{kind:
+ * 'missing'}`, the left side of a root commit's added file. Keeps `left === null` reserved for
+ * HEAD-vs-worktree.
+ */
 const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
-/** `code_repos.id` -> the git `repoId` git-ui and every `gitrpc` method actually speak, or
- *  `undefined` if this app has no record of that repository (never guessed). */
+/** `code_repos.id` to the git `repoId`; `undefined` when unknown, never guessed. */
 export function gitRepoIdFor(codeRepoId: string): string | undefined {
   return useCodeReposStore().codeRepoRecord(codeRepoId)?.repoId;
 }
 
-/** The reverse of `gitRepoIdFor` — a git `repoId` (from an inbound `editor.*` request's own
- *  params) back to the `code_repos.id` every native tab/workspace call needs, or `undefined`. */
+/** Reverse of `gitRepoIdFor`; `undefined` on a miss. */
 function codeRepoIdFor(gitRepoId: string): string | undefined {
   return useCodeReposStore().records.find((r) => r.repoId === gitRepoId)?.id;
 }
 
-// The Go server's real app.init result is only `ServerAppInitResult`'s fields (handlers.go's
-// handleAppInit); the client-visible `Contract['app.init']['result']` drops `serverVersion`.
+// The Go server's real app.init result is only `ServerAppInitResult`'s fields; the client-visible
+// `Contract['app.init']['result']` drops `serverVersion`.
 
 async function findChangeInDetail(
   remoteRequest: Transport['request'],
@@ -137,21 +115,21 @@ async function findChangeInDetail(
 }
 
 export interface HostHandlersDeps {
-  /** The underlying git-stream transport's own `request` — the one seam this file needs to reach
-   *  the Go server for `app.init`'s base fields and `editor.openDiff`'s `commit.detail` lookup.
-   *  Never the split `Transport` `transport.ts` builds around this file (that would be circular);
-   *  `transport.ts` constructs the remote client first and passes its `request` in here. */
+  /**
+   * The git-stream transport's own `request`, for `app.init` base fields and `editor.openDiff`'s
+   * `commit.detail` lookup. Never the split `Transport` (circular): `transport.ts` builds the
+   * remote client first.
+   */
   readonly remoteRequest: Transport['request'];
-  /** This transport's own repo workspace — `code_repos.id`, never the git repoId — so
-   *  `repo.list`'s `activeRepoId` can report which repository this particular mounted graph is
-   *  for (one transport per repo workspace, §8). */
+  /**
+   * This transport's workspace (`code_repos.id`, never the git repoId), so `repo.list`'s
+   * `activeRepoId` reports the mounted graph's repo (one transport per workspace).
+   */
   readonly codeRepoId: string;
-  /** This transport's own local event emitter — `review.open`'s handler is the one host
-   *  handler that pushes an event with no caller needing to know whether anything was listening.
-   *  Typed `boolean`, matching `transport.ts`'s own `local.emit` —
-   *  `graph.revealCommit`'s handler needs that to decide between "delivered live" and "stash for
-   *  the next cold mount", the same distinction the blame-reveal handler this absorbs already
-   *  needed. */
+  /**
+   * Local event emitter, typed `boolean` so `graph.revealCommit` can pick "delivered live" or
+   * "stash for the next cold mount".
+   */
   readonly emitLocal: <K extends EventKey>(method: K, payload: EventPayload<K>) => boolean;
 }
 
@@ -160,8 +138,10 @@ type HostHandler<K extends RequestKey> = (
   signal?: AbortSignal,
 ) => Promise<ResultOf<K>>;
 
-/** Partial, not total (unlike `ServerHandlers`) — an absent key here means "forward", the correct
- *  default for a method this file has simply never heard of, never a silently dropped one. */
+/**
+ * Partial, unlike `ServerHandlers`: an absent key means "forward", the right default for an unknown
+ * method.
+ */
 export type HostHandlers = Partial<{ [K in RequestKey]: HostHandler<K> }>;
 
 export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
@@ -178,23 +158,16 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       };
     },
 
-    // One transport is already bound to exactly one repo workspace
-    // (this file's own class doc comment, "one transport per repo workspace") — there is no
-    // multi-root ambiguity to resolve here. Returning every imported repo made `App.vue`'s
-    // bootstrap() candidates loop
-    // (which tries each in import order and stops at the first that opens, never reading
-    // activeRepoId) open whichever repo was imported first, not this transport's own — the graph
-    // appeared "stuck" on that first repo whenever a different repo's tab mounted for the first
-    // time. Scoping candidates to this transport's own repo makes the loop open the right one
-    // unconditionally, with no change needed to the shared bootstrap logic itself.
+    // One transport is bound to one workspace, so no multi-root ambiguity. Returning every imported
+    // repo made `App.vue`'s bootstrap() open the first-imported one, so the graph looked stuck on
+    // it.
     'repo.list': async () => {
       const own = useCodeReposStore().codeRepoRecord(deps.codeRepoId);
       const candidates = own ? [{ path: own.root, label: own.name }] : [];
       return { candidates, activeRepoId: gitRepoIdFor(deps.codeRepoId) ?? null };
     },
 
-    // §6.1: extends repo-diff (S8's revision pair) rather than forking it. `editor.openAllChanges`
-    // below shares this same composition per file.
+    // Extends repo-diff (revision pair); `editor.openAllChanges` shares this composition per file.
     'editor.openDiff': async (params, signal) => {
       const { repoId: gitRepoId, sha, path, parentIndex, pinned, fallbackSha } = params;
       const codeRepoId = codeRepoIdFor(gitRepoId);
@@ -229,8 +202,7 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       const leftRev = found.baseSha ?? EMPTY_TREE_SHA;
       const leftLabel = found.baseSha ? shortSha(found.baseSha) : 'empty tree';
       const rightLabel = shortSha(effectiveSha);
-      // C5's preview/permanent split (§6.1): pinned:false is C5's own default preview slot;
-      // only an explicit true pins.
+      // `pinned:false` is the default preview slot; only an explicit true pins.
       openRepoCommitDiffTab(
         codeRepoId,
         path,
@@ -242,11 +214,8 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       return {};
     },
 
-    // "N tabs instead" of a single multi-diff editor was the gap — now one
-    // `repo-multi-diff` tab, the multi-file diff view. `mode: 'tabs'`
-    // stays: detailActions.ts's own result shape (`:54`)
-    // still means "opened via tabs, not a native multi-diff editor", which remains
-    // true — one Kira tab, not N.
+    // One `repo-multi-diff` tab rather than N. `mode: 'tabs'` stays: `detailActions.ts` reads it as
+    // "opened via tabs".
     'editor.openAllChanges': async (params, signal) => {
       const { repoId: gitRepoId, sha, parentIndex } = params;
       const codeRepoId = codeRepoIdFor(gitRepoId);
@@ -272,7 +241,6 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       return { opened: detail.files.length, failed: 0, mode: 'tabs' };
     },
 
-    // §6.3: exactly C6's own comparison — no revision fields, no new code path.
     'editor.openWorkingDiff': async (params) => {
       const { repoId: gitRepoId, path } = params;
       const codeRepoId = codeRepoIdFor(gitRepoId);
@@ -288,17 +256,10 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       return {};
     },
 
-    // The review sidebar's own diff request — a two-revision comparison, not one
-    // commit's parent-child pair. `right` is always `branchTip` and `left` is always `leftRev`
-    // (the merge base in range mode, the file's own reviewedAtSha in sinceReview mode) —
-    // neither `status` nor `originalPath` need special-casing here the way the extension's own
-    // handler needs them: `file.read` already answers `{kind: 'missing'}` for a path that does not
-    // exist at a given revision (an added file's left side, a deleted file's right side) rather
-    // than erroring, and RepoDiffView.vue's existing toDiffSide already renders that as empty
-    // content — a deleted file's diff comes out as a pure "left revision, read-only" (all
-    // deletions, nothing added), with no
-    // new branch. (A renamed file's left-side read against the new `path` at the old revision has
-    // the same gap openRepoCommitDiffTab already has — not a regression.)
+    // The review sidebar's diff request: `right` always `branchTip`, `left` `leftRev` (merge base
+    // in range mode, the file's `reviewedAtSha` in sinceReview mode). `file.read` answers `{kind:
+    // 'missing'}` for a path absent at a revision and `toDiffSide` renders it empty. A renamed
+    // file's left read against the new `path` shares `openRepoCommitDiffTab`'s gap.
     'editor.openRangeDiff': async (params) => {
       const { repoId: gitRepoId, branch, branchTip, leftRev, leftLabel, path, pinned } = params;
       const codeRepoId = codeRepoIdFor(gitRepoId);
@@ -317,13 +278,9 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       return {};
     },
 
-    // The panel webview's own entry point — reveal the review tab on this branch.
-    // `repo/state/search.ts` is the existing native precedent for "which segment of the panel is
-    // active" (Files/Search); moved Review out to its own top-level `tab` there
-    // (repoPanelTab/setRepoPanelTab), flat rather than per-repo since GitPanel.vue is one
-    // persistent instance across every workspace. Always ensures the panel itself is visible — a
-    // collapsed panel showing "Review branch changes" doing nothing would be a worse experience
-    // than the affordance not existing.
+    // The panel webview's entry point: reveal the review tab on this branch. Review has its own
+    // flat top-level tab (GitPanel.vue is one instance across workspaces). Always makes the panel
+    // visible: a no-op in a collapsed panel is worse than no affordance.
     'review.open': async ({ repoId: gitRepoId, branch }) => {
       const codeRepoId = codeRepoIdFor(gitRepoId);
       if (codeRepoId === undefined) {
@@ -339,13 +296,9 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       return {};
     },
 
-    // The review row's own "Open in graph" — replaces the old `command:`
-    // URI anchor. Absorbs the blameAnnotation.ts::revealBlameCommit body verbatim (this
-    // file already owns the pending-reveal map that logic stashes into): emit live first, stash
-    // only if nothing was listening (stashing unconditionally left a
-    // pending entry no mount ever consumed, replaying a stale target on the graph tab's next
-    // remount). `revealed: false` for a codeRepoId or graph-tab miss is a real answer, not a stub
-    // — the caller announces it.
+    // The review row's "Open in graph": emit live first, stash only if nothing listened, else an
+    // unconsumed entry replayed a stale target on the next remount. `revealed: false` for a
+    // codeRepoId or graph-tab miss is a real answer.
     'graph.revealCommit': async ({ repoId: gitRepoId, sha }) => {
       const codeRepoId = codeRepoIdFor(gitRepoId);
       if (codeRepoId === undefined) return { revealed: false };
@@ -362,11 +315,9 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       return { revealed: true };
     },
 
-    // Answered entirely inside this host, never reaching Go — the durable half of
-    // "back to branch selection", through the pinned repo-graph tab's own state
-    // (`repo/git/reviewSession.ts`). A codeRepoId miss (repository not open in this window) is a
-    // silent no-op for save (nothing to persist through) and answers `session: null` for load
-    // (nothing to resume), the same posture reviewSession.ts's own functions take.
+    // Answered here, never reaching Go: the durable half of "back to branch selection" via the
+    // pinned repo-graph tab's state. A codeRepoId miss is a silent no-op for save and `session:
+    // null` for load.
     'review.session.save': async ({ repoId: gitRepoId, session }) => {
       const codeRepoId = codeRepoIdFor(gitRepoId);
       if (codeRepoId !== undefined) saveReviewSession(codeRepoId, session);
@@ -378,10 +329,9 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       return { session: session as ReviewSessionSnapshot | null };
     },
 
-    // P74 §3.3: requests changeRequest.browserUrl over the git socket, then hands the URL (when non-null) to
-    // GitHostService.OpenChangeRequestURL — the one Go-side path that ever opens the OS browser. A
-    // null url (host off, or no remote on a known code host) is a silent no-op: the caller already gated
-    // the button on this very lookup resolving in the first place.
+    // Requests `changeRequest.browserUrl` over the git socket, then hands a non-null URL to
+    // `GitHostService.OpenChangeRequestURL`, the one Go path that opens the OS browser. A null url
+    // is a silent no-op: the caller gated the button on this lookup.
     'changeRequest.openExternal': async ({ repoId, number }, signal) => {
       const result = await deps.remoteRequest(
         'changeRequest.browserUrl',
@@ -392,22 +342,16 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       return {};
     },
 
-    // linkify.ts's own message-body URL, opened through LinkService.OpenExternal
-    // — the same "one Go-side path that ever opens the OS browser" shape
-    // changeRequest.openExternal above uses, except this URL is untrusted renderer-visible content
-    // already (the commit message itself), so Go-side validation checks the URL's own shape, never
-    // a known-host allowlist.
-    // Answered entirely here (no repoId, no socket round trip) rather than forwarded — Go's
-    // gitrpc has no case for it at all.
+    // linkify.ts's message-body URL, opened via `LinkService.OpenExternal`. The URL is untrusted
+    // (the commit message), so Go validates its shape, not a host allowlist. Answered here: no
+    // repoId, and gitrpc has no case for it.
     'link.openExternal': async ({ url }) => {
       await control.openExternal(url);
       return {};
     },
 
-    // file.goToTarget (Go-served) already resolves the live-vs-historical decision;
-    // this handler only composes its three outcomes onto the tab helpers this file already
-    // imports. `mapLineAcrossDiff` is `goToFile.ts`'s own algorithm — reused verbatim,
-    // never re-derived.
+    // `file.goToTarget` (Go-served) resolves live vs historical; this composes its three outcomes
+    // onto the tab helpers. `mapLineAcrossDiff` is `goToFile.ts`'s algorithm.
     'editor.goToFile': async (params, signal) => {
       const { repoId: gitRepoId, rev, path, line } = params;
       const codeRepoId = codeRepoIdFor(gitRepoId);

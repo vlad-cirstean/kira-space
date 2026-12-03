@@ -11,8 +11,10 @@ interface ProbeWindow {
   __kiraFreeze: { reset(): void; read(): FreezeReading };
 }
 
-/** Installs a rAF-gap probe on every navigation. WebKit has no `longtask` entries, so the frame
- *  gap is the assertion; long tasks are Chromium-only diagnostics. */
+/**
+ * Installs a rAF-gap probe on every navigation; WebKit has no `longtask` entries, so the frame gap
+ * is the assertion.
+ */
 export async function installFreezeProbe(page: Page): Promise<void> {
   await page.addInitScript(() => {
     let last = performance.now();
@@ -65,7 +67,6 @@ export function readFreezeProbe(page: Page): Promise<FreezeReading> {
   return page.evaluate(() => (globalThis as unknown as ProbeWindow).__kiraFreeze.read());
 }
 
-/** Fails with the probe's numbers when any frame gap since the last reset exceeded `budgetMs`. */
 export async function expectResponsive(page: Page, label: string, budgetMs: number): Promise<void> {
   const r = await readFreezeProbe(page);
   console.log(
@@ -79,7 +80,6 @@ export async function expectResponsive(page: Page, label: string, budgetMs: numb
   }
 }
 
-/** Click, then wait for the next frame in which `changed` holds; returns the elapsed ms. */
 export async function measureClickLatency(
   page: Page,
   target: Locator,

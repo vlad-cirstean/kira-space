@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-settings-exec.spec.ts (contract e2e-settings-exec): a setting changed
-// while an exec card or a held result waits. The review settings are read after the send and the exec
-// switch after the card, so the answer meets the settings as they are then.
+// Review settings are read after the send and the exec switch after the card, so the answer meets
+// the settings as then.
 
 const settingsExecKey = "e2e-settings-exec"
 

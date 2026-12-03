@@ -44,8 +44,8 @@ func TestDeltaStop(t *testing.T) {
 	}
 }
 
-// A walk that hits the page cap before an older item must report unreached, so the run falls back
-// to a resumable backfill from where it stopped.
+// A walk hitting the page cap before an older item reports unreached, so the run backfills from
+// where it stopped.
 func TestWalkDeltaPageCap(t *testing.T) {
 	newer := func(cursor string) (githost.ChangeRequestPage, githost.Status) {
 		n, _ := strconv.Atoi(cursor)
@@ -69,7 +69,7 @@ func TestWalkDeltaPageCap(t *testing.T) {
 	}
 }
 
-// A continuation armed before MinGap elapses is refused by trigger and slips to the full interval.
+// A continuation armed before MinGap is refused by trigger and slips to the full interval.
 func TestContinueWaitHonoursMinGap(t *testing.T) {
 	s := newCRSyncer(nil, nil, CRSyncConfig{ContinueDelay: 5 * time.Second, MinGap: 30 * time.Second}, newCRShared())
 	now := time.Now()
@@ -90,8 +90,7 @@ type pruneRecorder struct {
 
 func (p *pruneRecorder) PruneIdle(int64) error { p.calls.Add(1); return nil }
 
-// Every entry's first run used to prune the others' state while their runs held it in memory.
-// The registry prunes once, at the first Acquire, before any syncer exists.
+// An entry's first run must not prune others' state while their runs hold it in memory.
 func TestRegistryPrunesChangeRequestsOnce(t *testing.T) {
 	store := &pruneRecorder{}
 	reg := newTestRegistry()

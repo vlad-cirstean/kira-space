@@ -1,13 +1,4 @@
-// Ported from packages/db-fixtures/kafka.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. Six cases carry the most weight:
-// scenario 17 (a browse joins no consumer group) and 18 (a browse commits no offsets) are
-// rewritten to check the broker directly rather than trusting the adapter; scenario 21 (a
-// transaction's commit marker still terminates the browse) is the single most important test
-// in the suite, since it pins a regression; scenario 6's Configuration half is inverted,
-// not ported (the capability recovery); scenario 1 gains a cluster-id assertion; and the
-// mid-browse cancellation case (new, alongside 15) is the one to keep correct. This file lands
-// failing — no "kafka" adapter is registered yet — and every test below fails at CreateAdapter
-// with E_UNSUPPORTED "kafka connections are not supported yet", which is the right reason.
+// Kafka conformance; names keep scenario numbers; 17 and 18 check the broker directly.
 package kafka_test
 
 import (
@@ -53,7 +44,7 @@ func connectedAdapter(t *testing.T, f *testsupport.KafkaFixture) adapters.Adapte
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *KafkaFixture (P107 I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *KafkaFixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.KafkaFixture]
 
 func topicPath(f *testsupport.KafkaFixture, topic string) model.NodePath {
@@ -64,7 +55,7 @@ func groupPath(f *testsupport.KafkaFixture, group string) model.NodePath {
 	return nodePath(f, testsupport.Seg("consumerGroup", group))
 }
 
-// offsetRead is testsupport.OffsetRead (P107 I2-28).
+// offsetRead is testsupport.OffsetRead.
 var offsetRead = testsupport.OffsetRead
 
 // rowSeq reads a seeded/produced message's {"seq": N} body back into an int.
@@ -100,8 +91,7 @@ func sameStrings(a, b []string) bool {
 	return true
 }
 
-// 1. connect / disconnect. Extended per P58e E15: ConnectInfo.Details now carries a real cluster
-// id (P32 D13's recovery) alongside the live broker count, not merely a configured-address count.
+// 1. connect / disconnect: ConnectInfo.Details carries a real cluster id and live broker count.
 func TestKafka_ConnectDisconnect(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := newAdapter(t)
@@ -130,8 +120,8 @@ func TestKafka_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// P25 §2.1(4): the missing auth-failure case — a wrong password against a real SASL_PLAINTEXT/
-// PLAIN broker is E_AUTH.
+// the missing auth-failure case — a wrong password against a real SASL_PLAINTEXT/ PLAIN
+// broker is E_AUTH.
 func TestKafka_Connect_AuthFailure(t *testing.T) {
 	sf := testsupport.StartKafkaSasl(t)
 	badCfg := sf.Config
@@ -148,13 +138,8 @@ func TestKafka_Connect_AuthFailure(t *testing.T) {
 	}
 }
 
-// The regression test — a non-empty username with an empty password must still fail as a real,
-// correctly-coded auth failure against a SASL-requiring broker, not report the broker's
-// transport-level refusal as E_QUERY. A half-filled pair deliberately does NOT offer SASL/PLAIN any
-// more (client.go dials anonymously, same as an empty pair, since franz-go's own
-// plain.Auth.AsMechanism() refuses locally on a half-filled pair before ever contacting the broker)
-// — the resulting transport-level refusal is then reclassified as E_AUTH by client.go's own
-// ErrFirstReadEOF heuristic instead.
+// A username without a password must fail as E_AUTH on a SASL broker, not E_QUERY (franz-go refuses
+// locally).
 func TestKafka_Connect_UsernameWithoutPasswordIsAuthError(t *testing.T) {
 	sf := testsupport.StartKafkaSasl(t)
 	cfg := sf.Config
@@ -171,7 +156,7 @@ func TestKafka_Connect_UsernameWithoutPasswordIsAuthError(t *testing.T) {
 	}
 }
 
-// 2. cap honesty. Collapses to a plain caps assertion (§5.3) — no container needed.
+// 2: cap honesty collapses to a plain caps assertion, no container needed.
 func TestKafka_Caps(t *testing.T) {
 	a := newAdapter(t)
 	c := a.Caps()
@@ -213,7 +198,7 @@ func TestKafka_Caps(t *testing.T) {
 	}
 }
 
-// P22c §4.1: the non-SQL kinds report the capability false and the method is not implemented.
+// the non-SQL kinds report the capability false and the method is not implemented.
 func TestKafka_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))
@@ -252,9 +237,7 @@ func TestKafka_Children_RootIsTopicsAndGroups(t *testing.T) {
 	}
 }
 
-// 4. tree enumeration: a topic node has hasChildren:false (P23 D3), children() still works — the
-// tree no longer expands a topic, but StreamView.vue's partition filter is a second, live caller
-// of exactly this call (index.ts:69-77).
+// 4. tree enumeration: a topic has hasChildren:false but children() still works.
 func TestKafka_Children_TopicHasNoChildrenButPartitionsEnumerate(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -318,12 +301,8 @@ func TestKafka_Children_LeavesAreEmpty(t *testing.T) {
 	}
 }
 
-// 6. describe stays unsupported; definition shows a topic and a consumer group. The Configuration
-// half is INVERTED, not ported: kafka.spec.ts 6 asserts an empty Configuration section plus a
-// "DescribeConfigs" note, because the TypeScript client has no DescribeConfigs call at all.
-// kadm.DescribeTopicConfigs recovers that capability (confirmed against a real broker and
-// inventoried: 32 real config rows, cleanup.policy and retention.ms both present and stable), so
-// this test asserts the opposite of its TypeScript ancestor.
+// 6. describe unsupported; definition shows a topic and consumer group, with real configuration
+// rows.
 func TestKafka_DescribeUnsupported_DefinitionConfigurationIsPopulated(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -383,8 +362,8 @@ func TestKafka_DescribeUnsupported_DefinitionConfigurationIsPopulated(t *testing
 		}
 	}
 
-	// The seed consumer group has real committed offsets but no active members — the "empty
-	// section, not an empty tab" case.
+	// The seed consumer group has committed offsets but no members: the "empty section, not empty
+	// tab" case.
 	groupDef, err := a.Definition(ctx, groupPath(f, testsupport.KafkaConsumerGroup), adapters.NewOpCtx("op-6c"))
 	if err != nil {
 		t.Fatalf("Definition(group): %v", err)
@@ -403,9 +382,7 @@ func TestKafka_DescribeUnsupported_DefinitionConfigurationIsPopulated(t *testing
 			offsets = &groupDef.Sections[i]
 		}
 	}
-	// P58e E13: kadm.DescribedGroup has no Type field, so the group definition loses its `type`
-	// row and definition.ts's numeric-enum apparatus (reverseLookup) is deleted, not ported —
-	// State is already a string on this client.
+	// kadm.DescribedGroup has no Type field, so the group definition has no `type` row.
 	if !sameStrings(groupTitles, []string{"Group", "Members", "Committed offsets"}) {
 		t.Errorf("group section titles = %v, want [Group Members Committed offsets]", groupTitles)
 	}
@@ -486,8 +463,7 @@ func TestKafka_Read_BrowsesAcrossPartitions(t *testing.T) {
 		if err := json.Unmarshal([]byte(*attrs), &rawAttrs); err != nil {
 			t.Fatalf("row %d: attrs %q: %v", r, *attrs, err)
 		}
-		// P58e E8: the number/string asymmetry ports verbatim — partition is a JSON number,
-		// offset a JSON string.
+		// Partition is a JSON number, offset a JSON string.
 		var partitionNum float64
 		if err := json.Unmarshal(rawAttrs["partition"], &partitionNum); err != nil {
 			t.Errorf("row %d: attrs.partition is not a JSON number: %v", r, err)
@@ -570,12 +546,7 @@ func TestKafka_Read_BeforeCursorIsUnsupported(t *testing.T) {
 	}
 }
 
-// 11. read: a nonexistent topic is E_QUERY, not E_NOT_FOUND. A missing topic surfaces inside
-// ListedOffsets' own per-partition Err, not as a returned error from
-// ListStartOffsets/ListEndOffsets — a literal try/catch port would silently return an empty
-// window set and a blank page. This was measured at ~4ms against a real broker, nowhere near
-// kafka.spec.ts 11's 20s allowance for kafkajs's own metadata-retry budget, so no extended timeout
-// is needed here.
+// A nonexistent topic is E_QUERY: it surfaces in ListedOffsets' per-partition Err.
 func TestKafka_Read_NonexistentTopicIsQueryError(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -589,7 +560,7 @@ func TestKafka_Read_NonexistentTopicIsQueryError(t *testing.T) {
 	}
 }
 
-// 12. count: high/low watermark subtraction, reported as an estimate (F13).
+// 12. count: high/low watermark subtraction, reported as an estimate.
 func TestKafka_Count_EstimateViaWatermarkSubtraction(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -611,16 +582,8 @@ func TestKafka_Count_EstimateViaWatermarkSubtraction(t *testing.T) {
 	}
 }
 
-// 12b. count: P21 round 2 functional finding 7 — a Count request's own Filter must scope the
-// watermark subtraction exactly the way a Read under the same filter scopes its browse, not sum
-// every partition regardless. Before the fix, Count ignored its Filter entirely (countTopic took
-// no filter argument at all and adapter.go never passed req.Filter through), so a per-partition
-// filtered count here would equal the *unfiltered* total for every partition, and the two
-// partitions' filtered counts would sum to roughly double the real total rather than exactly it.
-// Message keys are distinct per record (testsupport's own seed), so which of the two partitions
-// each message actually landed in is not known ahead of time — this asserts the *structural*
-// property that must hold regardless of that distribution: the two partitions' own filtered counts
-// partition the unfiltered total exactly, and filtering to both explicitly reproduces it.
+// Count's Filter must scope the watermark subtraction like a Read's browse; assert filtered counts
+// partition the total.
 func TestKafka_Count_ScopedToPartitionFilter(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -654,16 +617,13 @@ func TestKafka_Count_ScopedToPartitionFilter(t *testing.T) {
 		t.Errorf("Count(partition 0) + Count(partition 1) = %d + %d = %d, want the unfiltered total %d",
 			part0, part1, part0+part1, total.Value)
 	}
-	// A partition filter naming every partition must reproduce the unfiltered total exactly — the
-	// same "any of these partitions is a union, not an intersection" rule freshWindows itself
-	// documents.
+	// A partition filter naming every partition must equal the unfiltered total (union, not
+	// intersection).
 	if both := countForPartitions(t, "[0,1]"); both != total.Value {
 		t.Errorf("Count(partitions=[0,1]) = %d, want the unfiltered total %d", both, total.Value)
 	}
 
-	// An offset filter set past every real offset in a partition clamps to that partition's own
-	// end (freshWindows' own clamp), so a partition scoped to it alone must count to exactly zero
-	// — proving the offset half of the filter is honoured too, not just partition selection.
+	// An offset filter past the end clamps to the partition end, so the count is zero.
 	pastEndFilter := `{"offset":"999999999","partitions":[0],"timestampMs":null}`
 	pastEnd, err := a.Count(ctx, adapters.CountRequest{Path: path, Filter: &pastEndFilter}, adapters.NewOpCtx("op-12e"))
 	if err != nil {
@@ -674,8 +634,8 @@ func TestKafka_Count_ScopedToPartitionFilter(t *testing.T) {
 	}
 }
 
-// 13. preview/mutate: update/delete/execute stay unsupported (D13, canUpdate/canDelete false).
-// Only insert (produce) is supported — see test 16 for that path working end to end.
+// 13. preview/mutate: update, delete and execute stay unsupported; only insert (produce) works, see
+// test 16.
 func TestKafka_UpdateDeleteExecuteStayUnsupported(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -702,7 +662,7 @@ func TestKafka_UpdateDeleteExecuteStayUnsupported(t *testing.T) {
 	}
 }
 
-// 14. cancel is a permanent no-op (D6/D14).
+// 14. cancel is a permanent no-op.
 func TestKafka_Cancel_PermanentNoOp(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -729,8 +689,8 @@ func TestKafka_Read_AlreadyCancelledContext(t *testing.T) {
 	}
 }
 
-// P174: a key, value and header that are not valid UTF-8 arrive as base64 with the binary row marked,
-// never as replacement characters.
+// Non-UTF-8 key, value and header arrive as base64 with the binary row marked, never replacement
+// characters.
 func TestKafka_Read_BinaryPayloadsAreMarkedBase64(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -763,16 +723,8 @@ func TestKafka_Read_BinaryPayloadsAreMarkedBase64(t *testing.T) {
 	}
 }
 
-// 15b. A mid-browse cancellation — the case scenario 15 alone cannot reach, since an
-// already-cancelled context never reaches PollRecords. kgo.Client.PollRecords returns a
-// Fetches, not an error, and injects a fake fetch carrying ctx.Err() on cancellation — a literal
-// port that inspects only returned errors would keep polling against a dead context.
-//
-// A record count alone is a speed race: a faster broker or runner finishes before the cancel. A
-// broker-side consumer quota on the adapter's client id makes the browse last seconds, so the
-// cancel always lands mid-flight.
-// adapterClientID mirrors kgo.ClientID in client.go; a mismatch stops the quota applying and the
-// cancellation test fails with "want an error".
+// Mid-browse cancel: a fake fetch carrying ctx.Err() ends PollRecords; a consumer quota stretches
+// the browse to seconds.
 const adapterClientID = "kira-studio"
 
 func throttleAdapterFetches(t *testing.T, f *testsupport.KafkaFixture, bytesPerSec float64) {
@@ -858,8 +810,8 @@ func TestKafka_Read_MidBrowseCancellation(t *testing.T) {
 	}
 }
 
-// 16. mutate: producing a message actually appears in a fresh browse (canInsert). P58e E27: its
-// own topic, never empty-topic — orders and empty-topic stay read-only fixtures.
+// A produced message appears in a fresh browse on its own topic; orders and empty-topic stay
+// read-only.
 func TestKafka_Mutate_ProduceThenBrowse(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -905,10 +857,8 @@ func TestKafka_Mutate_ProduceThenBrowse(t *testing.T) {
 	}
 }
 
-// A browse joins no consumer group. A browse never creates group state. Snapshots adm.ListGroups
-// before and after paging the whole of ORDERS_TOPIC at a small page size (several ephemeral
-// consumers under the hood) and asserts the two sets are equal — stronger than "the seeded group is
-// still present", since it also catches a browse that deletes or mutates group state.
+// A browse joins no consumer group and creates no group state: ListGroups before and after paging
+// must be equal.
 func TestKafka_Read_BrowseJoinsNoConsumerGroup(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -945,9 +895,8 @@ func TestKafka_Read_BrowseJoinsNoConsumerGroup(t *testing.T) {
 	}
 }
 
-// 18. a browse commits no offsets (D19/D30). Rewritten (§5.3) to ask the broker directly rather
-// than through the adapter's own definition() — going below the adapter matters, since a bug in
-// buildGroupDefinition that hid rows would still let an adapter-level assertion pass.
+// 18: a browse commits no offsets; asks the broker directly, as adapter-level asserts could miss a
+// bug.
 func TestKafka_Read_BrowseCommitsNoOffsets(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -967,11 +916,7 @@ func TestKafka_Read_BrowseCommitsNoOffsets(t *testing.T) {
 	}
 }
 
-// A timestamp filter still seeks. Learns each seeded message's real timestamp rather
-// than assuming a hand-picked value falls between two of them, and seeks via a hand-built
-// KafkaStreamFilter JSON string (packages/shared/domain/streamFilter.ts's own wire shape:
-// {"offset":null,"partitions":[],"timestampMs":N}) — the same field ReadRequest.Filter already
-// carries for every adapter.
+// A timestamp filter still seeks.
 func TestKafka_Read_TimestampFilterSeeks(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -1031,13 +976,7 @@ func TestKafka_Read_TimestampFilterSeeks(t *testing.T) {
 	}
 }
 
-// 20. an oversized start offset is refused, not truncated.
-// Number.MAX_SAFE_INTEGER+1 is an ordinary int64 in Go (toNativeOffset's guard is deleted, not
-// ported — Go's own int64 removes the hazard it existed for), so this hand-crafts a page token
-// whose window offset exceeds int64's own range (2^63) instead. NOTE: this constructs the
-// adapter's own internal per-partition window JSON by hand (field names "partition"/"next"/"end",
-// matching read.ts's own naming) — read.go is the actual source of truth for this shape and
-// this test may need adjusting once it exists.
+// 20: an oversized start offset (above 2^63) is refused, not truncated.
 func TestKafka_Read_OversizedOffsetTokenIsRefused(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -1068,14 +1007,8 @@ func TestKafka_Read_OversizedOffsetTokenIsRefused(t *testing.T) {
 	}
 }
 
-// 21. read: a partition ending in a transaction's commit marker still terminates. Re-baselined
-// against franz-go: a partition's high watermark counts a transaction's own commit marker as an
-// offset the consumer never receives as a delivered message, so `next` can land one behind `end`
-// forever unless the clamp fires on the provably-drained watermark comparison. This is the single
-// most important test in the suite — the assertion that fails against a naive port is the third
-// one below, not the first. Drives the driver under test's own franz-go client directly
-// (kgo.TransactionalID + BeginTransaction/ProduceSync/EndTransaction), the same way produce.ts
-// drove node-rdkafka's classic Producer, so gap-topic is dedicated and transaction-only.
+// A partition ending in a transaction commit marker must terminate: the high watermark counts a
+// marker consumers never see.
 func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	ctx := context.Background()
@@ -1106,8 +1039,7 @@ func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	a := connectedAdapter(t, f)
 	var lastPage page.StreamPage
 	cursor := model.PageCursor{Mode: "offset", Offset: 0}
-	// Read to exhaustion, mirroring test 8's own paging loop — the transactional message is the
-	// only row this topic will ever produce, so the very first page is already terminal.
+	// Read to exhaustion: the transactional message is the only row, so page one is terminal.
 	for guard := 0; guard < 4; guard++ {
 		req := adapters.ReadRequest{Path: topicPath(f, gapTopic), PageSize: 10, Cursor: cursor}
 		p, err := a.Read(ctx, req, adapters.NewOpCtx(fmt.Sprintf("op-21-%d", guard)))
@@ -1129,9 +1061,7 @@ func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	if got := rowSeq(t, lastPage, 0); got != 0 {
 		t.Errorf("seq = %d, want 0", got)
 	}
-	// The assertion that fails against the pre-fix tree: `hasMore` stayed true and `nextToken`
-	// non-null forever, because `next` (stuck at the commit marker's offset) never caught up to
-	// `end` (the watermark including it) through any number of empty re-browses.
+	// Without the fix `hasMore` stayed true and `nextToken` non-null forever.
 	if lastPage.Position.HasMore {
 		t.Error("HasMore = true, want false (P43 iter2 F19/D26 clamp did not fire)")
 	}
@@ -1140,19 +1070,7 @@ func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	}
 }
 
-// TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates: the preceding test's page size (10) is
-// larger than the topic's one real record, so the very first
-// round already delivers with room to spare (collected < req.PageSize) — advanceWindows' own clamp
-// fires immediately in that same, uncapped round. This test instead sets PageSize to exactly the
-// real record count, so the delivering round is *exactly* capped (collected == req.PageSize) and
-// advanceWindows deliberately skips clamping it (a capped round proves nothing on its own — see
-// advanceWindows' own doc comment). The next page's request must then poll the transaction commit
-// marker's now-unreachable offset with nothing left to deliver, exhausting maxEmptyPolls with no
-// round ever reporting a fresh watermark — exactly the gap advanceWindows' per-round clamp cannot
-// close by itself, which readTopic's own exhaustedByEmptyPolls fallback exists to close.
-// Pre-fix, `next` would advance to the following poll's request only until the two topic offsets
-// were consumed once, and `hasMore`/`nextToken` would latch true forever afterward: every further
-// Next click return a 0-row page after a ~2s stall (maxEmptyPolls rounds at pollTimeout each).
+// Page size 10 exceeds the one real record, so advanceWindows' clamp fires at once.
 func TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	ctx := context.Background()
@@ -1183,9 +1101,7 @@ func TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates(t *testing.T) {
 	a := connectedAdapter(t, f)
 	var lastPage page.StreamPage
 	cursor := model.PageCursor{Mode: "offset", Offset: 0}
-	// PageSize 1 == the topic's one real record, so the first delivering round is exactly capped.
-	// Bounded at 4 rounds (comfortably above the 1-2 actually needed) so a regression that never
-	// terminates fails this test instead of hanging the whole suite.
+	// PageSize 1 equals the one real record, so the round is capped; 4 rounds bound a regression.
 	for guard := 0; guard < 4; guard++ {
 		req := adapters.ReadRequest{Path: topicPath(f, gapTopic), PageSize: 1, Cursor: cursor}
 		p, err := a.Read(ctx, req, adapters.NewOpCtx(fmt.Sprintf("op-cap-gap-%d", guard)))
@@ -1209,8 +1125,8 @@ func TestKafka_Read_ExactlyPageCappedGapEventuallyTerminates(t *testing.T) {
 	}
 }
 
-// F14: when some messages of a batch land and one is refused, the error says which, so a retry
-// does not duplicate the ones that landed.
+// When a batch lands partly, the error says which messages landed, so a retry does not duplicate
+// them.
 func TestKafka_Mutate_PartialBatchFailureNamesWhatLanded(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)

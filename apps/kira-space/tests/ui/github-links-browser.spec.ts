@@ -5,9 +5,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { linkSnapshots, openIn } from './support/links';
 
-// PR, merge request and Jira links open in the browser, whatever tab of the PR they name. Contract
-// github-links-browser; backend half: flows/githostflow TestGitHubLinksOpenInBrowser. The branch row
-// PR glyph has its own spec in ade-v2-row-actions.spec.ts.
+// Contract github-links-browser; backend half: flows/githostflow TestGitHubLinksOpenInBrowser.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const S = 'github-links-browser';

@@ -18,7 +18,6 @@ import (
 
 var lifecycleMethods = map[string]bool{"ServiceStartup": true, "ServiceShutdown": true, "ServiceName": true}
 
-// BoundMethods lists "Type.Method" for every exported method Wails binds on the services.
 func BoundMethods(svcs []application.Service) []string {
 	var out []string
 	for _, s := range svcs {
@@ -34,10 +33,8 @@ func BoundMethods(svcs []application.Service) []string {
 	return out
 }
 
-// CheckCoverage fails the test for every name that no flow test source references and no exempt
-// line covers, and for every stale exempt line. names are "Type.Method" (matched as `.Method(`)
-// or a bare request name (matched as a quoted string). Name match, not call-graph proof.
-// flowsDir is walked for *_test.go, excluding skipDir. exemptFile lines are "name: reason".
+// CheckCoverage fails for each name no flow test references or exempt line covers, and each stale
+// exempt line; a name match, not call-graph proof.
 func CheckCoverage(t *testing.T, label string, names []string, flowsDir, skipDir, exemptFile string) {
 	t.Helper()
 	var src strings.Builder

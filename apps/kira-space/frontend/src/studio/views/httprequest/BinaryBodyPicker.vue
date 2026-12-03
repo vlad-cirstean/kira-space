@@ -10,15 +10,12 @@ import type { HttpRequestTabRecord } from '../../../state/tabDomain';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import { chooseBodyFile } from './files';
 
-// The binary (Postman `file`) body — one whole local file, sent as the entire request
-// body. Choose file / name (size) / Clear over state.binaryFile, the same shape FormDataTable's
-// file row uses and UploadObjectDialog.vue established. The caption in
-// RequestBodyPane.vue already reads "No Content-Type (binary)" for this mode.
+// Binary (Postman `file`) body: one local file sent whole. Choose file / name (size) / Clear over
+// state.binaryFile, as FormDataTable.
 const props = defineProps<{ tab: HttpRequestTabRecord }>();
 
-// P7 F15: an imported `--data-binary @path` has no size to supply (the renderer never reads a
-// file's bytes, P3 D4) — `size: 0` is that "unknown" state, and formatBytes(0) would print a
-// misleading "(0 B)" for it, so the parenthetical is omitted entirely rather than lying about it.
+// An imported `--data-binary @path` has no size: `size: 0` means unknown, so the "(0 B)"
+// parenthetical is omitted.
 const caption = computed(() => {
   const file = props.tab.state.binaryFile;
   if (!file) return '';

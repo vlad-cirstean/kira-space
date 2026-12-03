@@ -6,7 +6,6 @@ import (
 	"fmt"
 )
 
-// LeafTable names a key/value JSON table (ui_layout, settings).
 type LeafTable struct{ Table, Key, Value string }
 
 // Leaf is one key/value pair UpsertLeafList writes; Value is json.Marshal-ed.
@@ -46,7 +45,6 @@ func QueryLeaves(db *sql.DB, d Dialect, selectAll *sql.Stmt, t LeafTable) (map[s
 	return ScanLeafRows(rows, err)
 }
 
-// UpsertLeafList upserts every leaf into t, in order.
 func UpsertLeafList(tx *sql.Tx, d Dialect, t LeafTable, leaves []Leaf) error {
 	for _, l := range leaves {
 		encoded, err := json.Marshal(l.Value)
@@ -90,8 +88,8 @@ func UpdateLeaves(db *sql.DB, d Dialect, selectAll *sql.Stmt, t LeafTable, apply
 	return nil
 }
 
-// ReplaceKeyed runs begin, upsert, delete rows of scope whose id is not in keys, commit. Empty
-// keys deletes every row of the scope.
+// ReplaceKeyed runs begin, upsert, delete rows of scope whose id is not in keys, commit; empty keys
+// deletes every row of the scope.
 func ReplaceKeyed(db *sql.DB, d Dialect, table, scopeCol, idCol, scope string, keys []string, upsert func(tx *sql.Tx) error) error {
 	tx, err := db.Begin()
 	if err != nil {

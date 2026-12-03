@@ -4,8 +4,6 @@ import { stepMoves } from '../board/stepMoves';
 import type { CardModel } from '../plan/usePlanModel';
 import { useAdeStageDialogStore } from '../state/adeStageDialog';
 
-// Step moves of one task: every step of its workflow or Done, either direction. A move opens the
-// stage dialog, where the handover notes go.
 export function useStepMoves(card: MaybeRefOrGetter<CardModel>) {
   const stage = useAdeStageDialogStore();
   const moves = computed(() => {

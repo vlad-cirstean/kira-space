@@ -14,27 +14,21 @@ export const connectionKindSchema = /*#__PURE__*/ z.enum([
   'kafka',
   'sqs',
   's3',
-]); // all v1 kinds; every one has an adapter as of P36 (rabbitmq dropped, see P58 findings)
+]);
 export type ConnectionKind = z.infer<typeof connectionKindSchema>;
 
-// The connection dialog's default port per kind (D27's "kind-driven default port", not a
-// second hardcoded number per adapter). Kinds with no conventional default port are absent.
 export const DEFAULT_PORT: Partial<Record<ConnectionKind, number>> = {
   postgres: 5432,
   mariadb: 3306,
   mysql: 3306,
-  // P36 D10: the HTTP interface, not the native protocol's 9000 — the only port the app's driver
-  // (@clickhouse/client, HTTP-only) can ever speak to.
+  // The HTTP interface, not native 9000: the only port @clickhouse/client (HTTP-only) speaks.
   clickhouse: 8123,
   mongodb: 27017,
   redis: 6379,
   kafka: 9092,
 };
 
-// The minimum server version each adapter's client library (and this app's own catalog SQL)
-// supports — the verified floor of the on-demand compatibility suite, not a marketing claim.
-// SQS/S3 have no server version at all (AWS's APIs are versionless), so they have no entry.
-// Getters, not values: the text resolves through the catalog when read, never at module load.
+// Getters: the text resolves through the catalog when read, never at module load.
 export const MIN_SERVER_VERSION: Partial<Record<ConnectionKind, string>> = {
   get postgres() {
     return t('shared.connection.minVersion.postgres.hint');
@@ -62,51 +56,43 @@ export const MIN_SERVER_VERSION: Partial<Record<ConnectionKind, string>> = {
   },
 };
 
-// P28 §5.3: 0 (unlimited) or 0.01-1000 commands/sec — a token-bucket rate, not a minimum
-// interval, so a user reacting to "keep it under N/s" types the same number the server told them.
+// 0 (unlimited) or 0.01-1000 commands/sec: a token-bucket rate, not a minimum interval.
 export const CONNECTION_THROTTLE_RANGE = { min: 0.01, max: 1000 } as const;
 
-// P593: bounds of an expensive-query row threshold, app-wide and per connection. Mirrors
-// model.ExplainThresholdRowsMin/Max; 0 on a connection means the app default.
+// Row threshold bounds for an expensive query, app-wide and per connection; 0 on a connection = app
+// default.
 export const EXPLAIN_THRESHOLD_ROWS_RANGE = { min: 1_000, max: 1_000_000_000 } as const;
 
-/** The threshold in force: the connection's own when set, else the app default. */
 export function explainThresholdOf(rows: number | undefined, appDefault: number): number {
   return rows !== undefined && rows > 0 ? rows : appDefault;
 }
 
-// P307 Part 2: whole seconds; 0 = off. 300 covers a browser-login tunnel; longer means run it by hand.
+// Whole seconds; 0 = off. 300 covers a browser-login tunnel.
 export const PRECONNECT_DELAY_RANGE = { min: 0, max: 300 } as const;
 
-// Aliases of domain/color.ts: one palette by construction, an environment's colour draws from the same set.
 export const connectionColorSchema = paletteColorSchema;
 export type ConnectionColor = PaletteColor;
 
-/** The offered subset (picker order); `connectionColorSchema` stays whole so retired names keep parsing. */
+/**
+ * The offered subset (picker order); `connectionColorSchema` stays whole so retired names keep
+ * parsing.
+ */
 export const CONNECTION_COLOR_CHOICES = PALETTE_COLOR_CHOICES;
 
 export const connectionModeSchema = /*#__PURE__*/ z.enum(['fields', 'uri']);
 export type ConnectionMode = z.infer<typeof connectionModeSchema>;
 
-// M2: a connection's per-operation MCP permission — deny/allow/prompt, mirroring the Go side's
-// model.ValidMcpPermissionMode.
 export const mcpPermissionModeSchema = /*#__PURE__*/ z.enum(['deny', 'allow', 'prompt']);
 export type McpPermissionMode = z.infer<typeof mcpPermissionModeSchema>;
 
-// mirrors model.ValidMcpMaskedMode (P535)
 export const mcpMaskedModeSchema = /*#__PURE__*/ z.enum(['inherit', 'deny', 'allow', 'prompt']);
 export type McpMaskedMode = z.infer<typeof mcpMaskedModeSchema>;
 
-// mirrors model.ValidMcpReviewResults
 export const mcpReviewResultsSchema = /*#__PURE__*/ z.enum(['inherit', 'review', 'send']);
 export type McpReviewResults = z.infer<typeof mcpReviewResultsSchema>;
 
-// P529: MCP statement timeout bounds; mirrors model.McpStatementTimeoutDefault/Max.
 export const CONNECTION_MCP_STATEMENT_TIMEOUT = { default: 10, max: 3600 } as const;
 
-// The plain object shape, with no refinement — kept separate so both connectionInputSchema
-// (which adds the fields/uri superRefine below) and connectionSummarySchema (which cannot
-// .omit() from a refined schema) can each build off it independently.
 const connectionFieldsSchema = /*#__PURE__*/ z.object({
   name: z.string().trim().min(1).max(120),
   kind: connectionKindSchema,
@@ -117,41 +103,21 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
   port: z.number().int().min(1).max(65535).nullable(),
   database: z.string().nullable(),
   username: z.string().nullable(),
-  password: z.string().nullable(), // present on the way IN only; never on the way OUT (D9)
-  // Input: null = unchanged (URI mode, masked and never revealed), blank is refused, else replaces.
-  // Never carries a value on the way out (P181) — see connectionSummarySchema.
+  password: z.string().nullable(), // input only; never returned
+  // Input: null = unchanged (URI mode, masked, never revealed), blank is refused, else replaces.
   uri: z.string().nullable(),
   options: /*#__PURE__*/ z.record(z.string(), z.unknown()),
-  // P11: optional shell command run before connect (e.g. a port-forward). A first-class column
-  // rather than an options_json key — options round-trips through the connection URI and the
-  // Copy URI menu item, and a shell command must never be settable by pasting a URI.
   preconnect: z.string().trim().min(1).max(2000).nullable().default(null),
-  // Overrides the settle-window auto-detection with an explicit per-connection choice. false
-  // (default) = "run each time it tries to connect" — a fresh instance is spawned on every connect
-  // attempt and its exit is never monitored, whether or not it happens to still be alive at the
-  // settle window. true = "run once, and disconnect the db when it dies" — always arm() once the
-  // adapter connects, regardless of what the settle-window race resolved to (a no-op if the script
-  // already exited, since there's nothing left to monitor).
   preconnectSidecar: z.boolean().default(false),
-  // P307 Part 2: seconds between starting the script and the first connect; 0 = off. `.default(0)`
-  // is load-bearing for an older stored row, like throttlePerSec's.
+  // Seconds between starting the script and the first connect; 0 = off. `.default(0)` is
+  // load-bearing for older rows.
   preconnectDelaySec: z.number().int().min(0).max(PRECONNECT_DELAY_RANGE.max).default(0),
-  // Runs the connection's own EXPLAIN before every SELECT a console run issues on
-  // it, warning (never blocking) when the threshold or a structural issue fires. A first-class
-  // column rather than an options_json key — the same reason preconnect above is one: `options`
-  // round-trips through the connection URI and the Copy URI menu item, and a behaviour that issues
-  // an extra statement per run must not be switchable on by pasting a URI.
+  // Runs the connection's own EXPLAIN before every console SELECT, warning (never blocking) on the
+  // threshold or a structural issue.
   autoExplain: z.boolean().default(false),
-  // P28 §5.3: commands/sec this connection is paced to; 0 = unlimited. `.default(0)` is
-  // load-bearing the same way preconnect's and autoExplain's are — an older stored row has no
-  // such key. The real {0} ∪ [0.01, 1000] bound (a value in (0, 0.01) makes no practical sense
-  // and is rejected) lives in the Go input validator (connections/input.go's Validate) and the
-  // dialog's own field error, matching every other numeric field's split between "this schema
-  // parses a stored row" and "Save enforces the real bound".
   throttlePerSec: z.number().min(0).max(CONNECTION_THROTTLE_RANGE.max).default(0),
-  // P593: estimated rows read at or above which this connection's explain warns and agent queries
-  // are refused; 0 = the app default (advanced.expensiveQueryRows). `.default(0)` is load-bearing
-  // for an older stored row, like throttlePerSec's.
+  // Estimated rows read at or above which explain warns and agent queries are refused; 0 = the app
+  // default.
   explainThresholdRows: z
     .number()
     .int()
@@ -159,64 +125,48 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
     .max(EXPLAIN_THRESHOLD_ROWS_RANGE.max)
     .refine((v) => v === 0 || v >= EXPLAIN_THRESHOLD_ROWS_RANGE.min)
     .default(0),
-  // Whether this connection is exposed to the local DB MCP server. Deny by default.
-  // `.default(false)` is load-bearing the same way autoExplain's/throttlePerSec's are — an older
-  // stored row has no such key. A first-class column, not an options_json key — the migration's
-  // own comment carries the full argument (an access grant must not be settable by pasting a URI).
+  // A first-class column, not an options_json key: an access grant must not be settable by pasting
+  // a URI.
   mcpEnabled: z.boolean().default(false),
-  // Runs this connection's own EXPLAIN before every explainable run_query on the DB MCP path,
-  // and pauses the query for a human decision when the plan crosses the expensive-query row
-  // threshold. `.default(true)` is load-bearing the same way mcpEnabled's is — an older stored row
-  // has no such key. Separate from autoExplain (above), which governs this app's own console — see
-  // the migration's own comment for why one switch cannot mean both.
+  // Separate from autoExplain, which governs this app's own console.
   mcpAutoExplain: z.boolean().default(true),
-  // P536: result review override per mode; inherit follows dbMcp.previewResponses. Default is load-bearing
-  // for older payloads.
+  // Result review override per mode; inherit follows dbMcp.previewResponses.
   mcpReview: z
     .object({
       read: mcpReviewResultsSchema,
       write: mcpReviewResultsSchema,
       ddl: mcpReviewResultsSchema,
-      // P535: browse_table's review.
+      // Browse_table's review.
       masked: mcpReviewResultsSchema.default('inherit'),
     })
     .default({ read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' }),
-  // P529: seconds each agent statement may run, 0 off. Default is load-bearing for older rows.
+  // Seconds each agent statement may run, 0 off.
   mcpStatementTimeoutSec: z
     .number()
     .int()
     .min(0)
     .max(CONNECTION_MCP_STATEMENT_TIMEOUT.max)
     .default(CONNECTION_MCP_STATEMENT_TIMEOUT.default),
-  // P532: tables MCP statements may touch (tableref entries). null = all, including later ones; [] = none.
+  // Tables MCP statements may touch (tableref entries). null = all, including later ones; [] =
+  // none.
   mcpTables: z.array(z.string()).nullable().default(null),
-  // P534: column review for masking is on; the reviewed list lives in the connection file.
   maskReviewOn: z.boolean().default(false),
-  // M2: free-text "what this DB is for", passed to an AI client as connection metadata
-  // (list). Never interpreted by this app.
+  // Free-text "what this DB is for", passed to an AI client; never interpreted here.
   mcpDescription: z.string().max(1000).default(''),
-  // M2: per-operation MCP permission, one of deny/allow/prompt. `.default` is load-bearing the
-  // same way mcpEnabled's is — an older stored row has no such key. Defaults tighten what M1
-  // shipped (an exposed connection could previously be written to): read allow, write prompt, DDL
-  // deny.
   mcpReadMode: mcpPermissionModeSchema.default('allow'),
   mcpWriteMode: mcpPermissionModeSchema.default('prompt'),
   mcpDdlMode: mcpPermissionModeSchema.default('deny'),
-  // P535: browse_table permission; inherit follows mcpReadMode.
+  // Browse_table permission; inherit follows mcpReadMode.
   mcpMaskedMode: mcpMaskedModeSchema.default('inherit'),
 });
 
-// SQS and S3 have no host/port at all (P10's D8, P17's own D8/D9 mirror) — fields mode repurposes
-// `database` for the AWS region and `username` for the named profile instead, per §5.1's "named
-// AWS profile" wording.
 export const AWS_STYLE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqs', 's3']);
 
-// Kinds whose "connection" is a local file path, not a network endpoint (P35 D10/D11). Fields
-// mode repurposes `database` for the absolute path; host/port/username/password are unused.
+// Kinds whose connection is a local file path in `database`; host, port, username and password are
+// unused.
 export const FILE_KINDS: ReadonlySet<ConnectionKind> = new Set(['sqlite']);
 
-// The five kinds that have an EXPLAIN this app can parse. Mirror of internal/queryplan/
-// statements.go Supported; ConnectionMcpTab.vue and the console's Explain gate read it.
+// Kinds with an EXPLAIN this app can parse; mirrors internal/queryplan/statements.go Supported.
 export const EXPLAIN_SUPPORTED_KINDS: ReadonlySet<ConnectionKind> = new Set([
   'postgres',
   'mysql',
@@ -225,8 +175,7 @@ export const EXPLAIN_SUPPORTED_KINDS: ReadonlySet<ConnectionKind> = new Set([
   'clickhouse',
 ]);
 
-// Kinds whose plan carries an estimated rows read: EXPLAIN_SUPPORTED_KINDS minus sqlite, whose
-// EXPLAIN QUERY PLAN has none. Mirror of internal/queryplan/statements.go HasRowEstimate.
+// EXPLAIN_SUPPORTED_KINDS minus sqlite, whose EXPLAIN QUERY PLAN has no row estimate.
 export const ROW_ESTIMATE_KINDS: ReadonlySet<ConnectionKind> = new Set([
   'postgres',
   'mysql',
@@ -279,7 +228,7 @@ export const connectionInputSchema = connectionFieldsSchema.superRefine((input, 
 });
 
 // Query keys whose value is a secret fields mode cannot store; mirrors the Go side's
-// secretOptionKeys (connections/uri.go). Lowercase — compare case-insensitively.
+// secretOptionKeys (connections/uri.go). Lowercase: compare case-insensitively.
 export const SECRET_OPTION_KEYS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'password',
   'sslpassword',
@@ -289,11 +238,9 @@ export const SECRET_OPTION_KEYS: ReadonlySet<string> = /*#__PURE__*/ new Set([
 
 export type ConnectionInput = z.infer<typeof connectionInputSchema>;
 
-// What the renderer gets. Note the absence of `password` — this is D9 enforced by the type.
 export const connectionSummarySchema = connectionFieldsSchema.omit({ password: true }).extend({
-  uri: z.null(), // P181: the stored URI is ciphertext, only the gated reveal returns it
+  uri: z.null(), // only the gated reveal returns the URI
   id: z.string(),
-  /** The connection's config file name in the connections folder. */
   file: z.string(),
   sortOrder: z.number(),
   createdAt: z.string(),
@@ -315,8 +262,8 @@ export const connectionStateSchema = /*#__PURE__*/ z.object({
   serverVersion: z.string().nullable(),
   error: z.string().nullable(),
   since: z.number(), // epoch ms
-  // Non-null only while connected — the toolbar's projection menu (Step 9) reads this to
-  // decide whether server-side projection actually applies.
+  // Non-null only while connected; the toolbar projection menu reads it to know whether projection
+  // applies.
   caps: capsSchema.nullable(),
 });
 export type ConnectionState = z.infer<typeof connectionStateSchema>;

@@ -13,17 +13,14 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Rule is a cross-field or id-reference check run after schema validation. Doc is mandatory and
-// renders into AGENTS.md, so a rule cannot exist without its doc line. A returned Problem without a
-// Line gets the line of its Path.
+// Doc is mandatory and renders into AGENTS.md, so a rule cannot exist without its doc line.
 type Rule[T any] struct {
 	Doc   string
 	Check func(v T, at Locator) *Problem
 }
 
-// YAMLSchema returns the decode function of a YAML kind: parse, reject anchors and merge keys,
-// validate against the JSON Schema (draft 2020-12), decode into T (unknown fields refused), run rules.
-// The DocModel carries the options and rule docs for AGENTS.md. Every Problem points at the file line of the offending field and never echoes the offending value.
+// Every Problem points at the file line of the offending field and never echoes the offending
+// value.
 func YAMLSchema[T any](schemaJSON []byte, rules ...Rule[T]) (DecodeFunc[T], DocModel, error) {
 	dec, model, err := YAMLSchemaSkip[T](schemaJSON, Skip{}, rules...)
 	if err != nil {
@@ -35,9 +32,8 @@ func YAMLSchema[T any](schemaJSON []byte, rules ...Rule[T]) (DecodeFunc[T], DocM
 	}, model, nil
 }
 
-// YAMLSchemaSkip is YAMLSchema with Skip. The returned T still holds the stand-ins at the skipped
-// pointers; the caller drops them. On a whole-file problem T is zero and skipped keeps what was
-// dropped before it.
+// YAMLSchemaSkip is YAMLSchema with Skip; on a whole-file problem T is zero and skipped keeps what
+// was dropped before it.
 func YAMLSchemaSkip[T any](schemaJSON []byte, skip Skip, rules ...Rule[T]) (
 	func(file string, src []byte) (T, []Skipped, *Problem), DocModel, error) {
 	for _, r := range rules {
@@ -119,9 +115,6 @@ func checkValue[T any](sch *jsonschema.Schema, rc *refChecker, rules []Rule[T], 
 	return out, nil
 }
 
-// dropElement swaps the element p falls in for a stand-in and records it. ok is false when the
-// problem must fail the file: no droppable element, Max reached, element already dropped or
-// unresolvable.
 func dropElement(skip Skip, val any, skipped []Skipped, p *Problem) (any, []Skipped, bool) {
 	if skip.Element == nil {
 		return val, skipped, false
@@ -186,7 +179,6 @@ func pointerOf(tokens []string) string {
 	return b.String()
 }
 
-// fieldName renders a JSON pointer as a dotted path for messages.
 func fieldName(pointer string) string {
 	if pointer == "" {
 		return i18n.T("backend.core.config.root.label", nil)

@@ -14,9 +14,6 @@ import (
 
 const savedConflictScenario = "saved-query-two-windows"
 
-// TestSavedQueryTwoWindows is J-CONS-027 and decision 3: two windows hold the same saved query.
-// The second window's write names the value it read; a changed query answers E_CONFLICT with the
-// `changed` detail, and only the resent unguarded write lands.
 // Contract saved-query-two-windows: tests/ui/studio/saved-queries-conflict.spec.ts replays it.
 func TestSavedQueryTwoWindows(t *testing.T) {
 	app := flowharness.New(t)
@@ -41,7 +38,7 @@ func TestSavedQueryTwoWindows(t *testing.T) {
 		return map[string]any{"code": ie.Code, "message": ie.Message, "details": details}
 	}
 
-	// Console query: window A renames, window B (still holding the old name) pins and renames.
+	// Console query: window A renames, window B (holding the old name) pins and renames.
 	saved, err := q.SaveConsole(bridge.QueriesSaveConsoleArgs{ConnectionID: conn.ID, Path: "", Name: "report", Body: model.ConsoleBody{Text: "select 1"}})
 	if err != nil {
 		t.Fatalf("SaveConsole: %v", err)
@@ -67,7 +64,7 @@ func TestSavedQueryTwoWindows(t *testing.T) {
 	}
 	app.Contract(t, savedConflictScenario, "Update#confirmed", got, mask)
 
-	// A pin another window flipped also trips the guard, and a guard that still holds lands.
+	// A pin another window flipped also trips the guard; a guard that still holds lands.
 	pin := true
 	if _, err := q.Update(bridge.QueriesUpdateArgs{ID: saved.ID, Pinned: &pin}); err != nil {
 		t.Fatal(err)

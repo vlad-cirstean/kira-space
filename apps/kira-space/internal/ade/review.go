@@ -14,10 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// review.go: review windows (P150). One ephemeral window per task branch reviews only that branch.
-
-// ReviewWindowOpen is OpenReviewWindow's outcome: Existing means the window already was open and
-// the caller only focuses it; otherwise the caller opens a native window with this record.
+// ReviewWindowOpen is OpenReviewWindow's outcome: Existing means the window was already open, so
+// the caller only focuses it.
 type ReviewWindowOpen struct {
 	Key      string
 	Title    string
@@ -25,7 +23,6 @@ type ReviewWindowOpen struct {
 	Existing bool
 }
 
-// refSpelling is how git names the row: the short name for a local branch, <remote>/<short> else.
 func refSpelling(row porcelain.InventoryRef) string {
 	if row.Remote == "" {
 		return row.Short
@@ -33,17 +30,14 @@ func refSpelling(row porcelain.InventoryRef) string {
 	return row.Remote + "/" + row.Short
 }
 
-// reviewRefs is a review's two refs as resolved against one inventory.
 type reviewRefs struct {
-	inv    []porcelain.InventoryRef
-	remote string // default remote, "" when none
-	branch porcelain.InventoryRef
-	// base is the resolved base; ok is false when it is missing, with baseSpelling the stored name.
+	inv          []porcelain.InventoryRef
+	remote       string // default remote, "" when none
+	branch       porcelain.InventoryRef
 	base         baseRef
 	baseSpelling string
 }
 
-// reviewRefs resolves the branch row and its base for review.* requests.
 func (b *TaskBoard) reviewRefs(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (reviewRefs, error) {
 	inv, err := entry.BranchInventory(ctx)
 	if err != nil {
@@ -73,7 +67,6 @@ func (b *TaskBoard) reviewRefs(ctx context.Context, entry *gitsession.RepoEntry,
 	return reviewRefs{}, invalid("the repo has no main branch to review against")
 }
 
-// reviewSpellings resolves the branch and its base to ref spellings usable by review.* requests.
 func (b *TaskBoard) reviewSpellings(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (branch, base string, err error) {
 	refs, err := b.reviewRefs(ctx, entry, sb)
 	if err != nil {
@@ -102,8 +95,8 @@ func (b *TaskBoard) reviewTarget(ctx context.Context, tc *taskCtx, sb model.AdeT
 	}, nil
 }
 
-// linkedChangeRequest is the change request number the task's link names when that link points at
-// entry's host repo; 0 otherwise. A task holds one branch per repo, so it is this branch's.
+// linkedChangeRequest is the change request number the task's link names when it points at entry's
+// host repo; else 0.
 func (b *TaskBoard) linkedChangeRequest(ctx context.Context, entry *gitsession.RepoEntry, hostURL string) int {
 	if hostURL == "" || b.deps.Registry == nil || b.deps.Registry.Hosts.Registry == nil {
 		return 0
@@ -122,9 +115,8 @@ func (b *TaskBoard) linkedChangeRequest(ctx context.Context, entry *gitsession.R
 	return 0
 }
 
-// changeRequestURL is the web link of the branch's change request: the task link's when it names
-// this repo's, else the host's lookup by branch name. Empty when there is none; a host that is off
-// or down never fails the caller.
+// changeRequestURL is the branch's change request link: the task link's if it names this repo, else
+// the host's lookup.
 func (b *TaskBoard) changeRequestURL(ctx context.Context, sb model.AdeTaskBranch, hostURL string) string {
 	if sb.Name == "" || (sb.Kind != model.AdeBranchKindMine && sb.Kind != model.AdeBranchKindReview) {
 		return ""
@@ -143,7 +135,6 @@ func (b *TaskBoard) changeRequestURL(ctx context.Context, sb model.AdeTaskBranch
 	return ""
 }
 
-// reviewableBranch rejects a branch a review cannot target: archived, not mine or review, or not created.
 func (b *TaskBoard) reviewableBranch(tc *taskCtx, sb model.AdeTaskBranch) error {
 	if sb.ArchivedAt != nil {
 		return invalid("the branch is archived")
@@ -157,7 +148,6 @@ func (b *TaskBoard) reviewableBranch(tc *taskCtx, sb model.AdeTaskBranch) error 
 	return nil
 }
 
-// OpenReviewWindow records the review window of a created branch and pins its review session.
 func (b *TaskBoard) OpenReviewWindow(ctx context.Context, branchID string) (ReviewWindowOpen, error) {
 	if b.deps.ReviewWindows == nil || b.deps.Windows == nil || b.deps.Registry == nil || b.deps.Registry.Review == nil {
 		return ReviewWindowOpen{}, invalid("review windows are not available")
@@ -216,8 +206,8 @@ func (b *TaskBoard) OpenReviewWindow(ctx context.Context, branchID string) (Revi
 	return ReviewWindowOpen{Key: key, Title: title, Order: order}, nil
 }
 
-// ReviewWindowTarget returns what a review window reviews, nil when key is not a review window or
-// its branch is gone.
+// ReviewWindowTarget returns what a review window reviews; nil when key is no review window or its
+// branch is gone.
 func (b *TaskBoard) ReviewWindowTarget(ctx context.Context, key string) (*adewire.ReviewWindowTarget, error) {
 	if b.deps.ReviewWindows == nil {
 		return nil, nil
@@ -244,14 +234,12 @@ func (b *TaskBoard) ReviewWindowTarget(ctx context.Context, key string) (*adewir
 	return &tgt, nil
 }
 
-// reviewWorktree loads a reviewable branch and its worktree; worktree is "" when it has none.
 func (b *TaskBoard) reviewWorktree(ctx context.Context, branchID string) (*gitsession.RepoEntry, model.AdeTaskBranch, string, error) {
 	return b.taskWorktree(ctx, branchID, b.reviewableBranch)
 }
 
-// ReviewWorking lists the staged, unstaged and untracked changes of the branch's worktree with
-// their uncommitted review status, after moving review state onto commits made since. The worktree
-// path comes from the branch row, never from the caller.
+// ReviewWorking lists a worktree's uncommitted changes with review status, after promoting review
+// state onto later commits; the path comes from the branch row.
 func (b *TaskBoard) ReviewWorking(ctx context.Context, branchID string) (adewire.ReviewWorking, error) {
 	entry, _, worktree, err := b.reviewWorktree(ctx, branchID)
 	if err != nil {
@@ -278,7 +266,6 @@ func (b *TaskBoard) ReviewWorking(ctx context.Context, branchID string) (adewire
 	for i, f := range files {
 		paths[i] = f.Path
 	}
-	// One read per file serves both the review states and the hashes a list mark echoes back.
 	read := make(map[string]gitsession.WorkingContent, len(paths))
 	current := func(path string) (gitsession.WorkingContent, error) {
 		if c, ok := read[path]; ok {
@@ -310,7 +297,6 @@ func (b *TaskBoard) ReviewWorking(ctx context.Context, branchID string) (adewire
 	}, nil
 }
 
-// ReviewWorkingDiff reads one uncommitted file: the worktree HEAD side against the file on disk.
 func (b *TaskBoard) ReviewWorkingDiff(ctx context.Context, branchID, path string) (codeworkspace.DiffContent, error) {
 	entry, _, worktree, err := b.reviewWorktree(ctx, branchID)
 	if err != nil {
@@ -342,8 +328,8 @@ func (b *TaskBoard) ReviewWorkingDiff(ctx context.Context, branchID, path string
 	return d, nil
 }
 
-// closeTaskWindows closes the task's review and Files windows and drops their records (Archive).
-// Review sessions stay pinned: archived work keeps its review comments.
+// closeTaskWindows closes the task's review and Files windows and drops their records; review
+// sessions stay pinned.
 func (b *TaskBoard) closeTaskWindows(tc *taskCtx) {
 	taskID := tc.task.ID
 	if key, ok := b.filesWindowKey(taskID); ok {

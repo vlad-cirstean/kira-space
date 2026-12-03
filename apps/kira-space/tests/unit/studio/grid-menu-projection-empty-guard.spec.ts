@@ -1,13 +1,4 @@
-// P21 round 1 functional finding F1: the column projection could be driven to an empty (but
-// non-nil) slice via three separate menu paths — Columns▸None on a PK-less table, repeated
-// Hide-column with no PK guard, and "Add to projection" from an empty starting state —
-// and ResolveProjection treats non-nil-empty as "zero columns", so every SQL adapter then emits
-// `SELECT  FROM ...`. These are the three pure decision functions the fix routes through, tested
-// at their own boundary rather than through setProjection's real load() pipeline.
-//
-// menu.ts transitively reaches bridge/control/bridge/data (via ./pendingChanges/./state), so this
-// has to be a dynamic import(), after @workbench/testing/unit/window's mock.module registration has run — the
-// same pattern row-values-visible-span.spec.ts already uses.
+// The column projection must never reach an empty (but non-nil) slice.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -53,7 +44,7 @@ describe('nextProjectionAfterHidingColumn ("Hide column")', () => {
 
 describe('nextProjectionAfterAddingColumn ("Add to projection")', () => {
   test('starting from "all columns" (null) is a no-op — the column is already shown', () => {
-    // This is the exact inversion bug: the old code turned "everything" into "just this column".
+    // Guards the inversion: "everything" must not become "just this column".
     expect(nextProjectionAfterAddingColumn(null, 'name')).toBeNull();
   });
 

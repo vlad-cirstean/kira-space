@@ -18,8 +18,8 @@ import (
 
 const secretJSON = `{"apiVersion":"v1","kind":"Secret","metadata":{"name":"db","namespace":"default","annotations":{"kubectl.kubernetes.io/last-applied-configuration":"{\"data\":{\"pw\":\"c3VwZXI=\"}}"}},"data":{"pw":"c3VwZXI="},"type":"Opaque"}`
 
-// TestExecKube covers kubectl reached through exec after the cluster module: contexts, per-context rules,
-// Secret redaction, api-resources and the op row of a run.
+// TestExecKube covers kubectl through exec: contexts, per-context rules, Secret redaction,
+// api-resources, the op row.
 func TestExecKube(t *testing.T) {
 	k := newExecFixture(t)
 	k.app.Scenario(fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{
@@ -125,7 +125,7 @@ func TestExecKube(t *testing.T) {
 		k.app.Contract(t, "dbmcp-exec-kube", "secretRedacted", map[string]string{"result": out})
 	})
 
-	// kubectl prints the Secrets it found and exits 1 for the missing name: the values stay redacted.
+	// kubectl prints the Secrets it found and exits 1 for the missing name: values stay redacted.
 	t.Run("secretRedactedOnFailure", func(t *testing.T) {
 		setRules(t, []execrules.Rule{{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf}})
 		res := callTool(t, sess, "exec", execCall("kubectl get secret db gone -n default --context kind-dev -o json", "read", false))
@@ -142,8 +142,8 @@ func TestExecKube(t *testing.T) {
 		}
 	})
 
-	// A raw command is judged by what it reaches: flags that move the target make it unreadable, and a flag the
-	// table does not know may swallow the verb, so a verb-specific deny still applies.
+	// A raw command is judged by what it reaches: target-moving flags make it unreadable, and an
+	// unknown flag may swallow the verb.
 	t.Run("outsideHonorsDenyRules", func(t *testing.T) {
 		setRules(t, []execrules.Rule{
 			{Action: execcmd.Deny, Tool: "kubectl", Verbs: anyOf, Targets: []string{"prod-*"}, Effects: anyOf},
@@ -170,7 +170,7 @@ func TestExecKube(t *testing.T) {
 		}
 	})
 
-	// The file takes the output, so select has nothing to read: refused before the command runs.
+	// The file takes the output, so select has nothing to read: refused before running.
 	t.Run("selectWithRedirectRefused", func(t *testing.T) {
 		inTask, release := k.studioSession(t, "exec-kube-select-redirect")
 		defer release()
@@ -205,7 +205,7 @@ func TestExecKube(t *testing.T) {
 		}
 	})
 
-	// One typed view: the card carries the command, its redirect and the kinds it creates, nothing twice.
+	// One typed view: the card carries the command, its redirect and created kinds, once.
 	t.Run("oneView", func(t *testing.T) {
 		setRules(t, nil)
 		manifest := "kind: Deployment\nmetadata:\n  name: api\n---\nkind: Service\nmetadata:\n  name: api\n"

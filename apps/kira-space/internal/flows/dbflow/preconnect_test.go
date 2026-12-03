@@ -28,7 +28,7 @@ func opUpdates(app *flowharness.App, mark int) []oplog.Record {
 }
 
 // waitOp blocks until an op update of kind and status arrives after mark; the op log consumes
-// op events asynchronously, so they can land after Connect returns.
+// events asynchronously.
 func waitOp(t *testing.T, app *flowharness.App, mark int, kind, status string) {
 	t.Helper()
 	app.Events.WaitAfter(t, mark, bridge.ChannelOpUpdate, func(ev flowharness.Event) bool {
@@ -245,8 +245,8 @@ func TestSQLiteTestPreconnectKilledOnQuit(t *testing.T) {
 	}
 }
 
-// Backend half of the status bar Scripts scenario for a pre-connect script; UI half is
-// window-chrome.spec.ts. A sidecar shows under Scripts, not Agents, and Scripts empties on disconnect.
+// Backend half of the status bar Scripts scenario for a pre-connect script (UI:
+// window-chrome.spec.ts): a sidecar shows under Scripts, not Agents.
 func TestSQLitePreconnectCountsAsScript(t *testing.T) {
 	const timeout = 15 * time.Second // >= 3 metric intervals
 	app := flowharness.New(t)

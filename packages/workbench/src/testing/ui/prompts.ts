@@ -3,7 +3,7 @@ import type { PromptKind, RoutedPrompt } from '@shared/domain/prompts';
 import { CHANNEL } from '@shared/protocol/events';
 import { emitWailsEvent } from './mockRuntime';
 
-/** One routed prompt as the Go router pushes it; the UI suite's window key is `main`. */
+/** One routed prompt as the Go router pushes it; the suite's window key is `main`. */
 export function routed(
   kind: PromptKind,
   ref: string,

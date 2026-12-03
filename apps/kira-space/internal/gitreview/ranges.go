@@ -2,18 +2,15 @@ package gitreview
 
 import "sort"
 
-// LineRange is a 1-based, inclusive line range — the wire's own shape (gitrpc's LineRange mirrors
-// this field for field) and the coordinate system every review_range row and every projected
-// result uses.
+// LineRange is a 1-based, inclusive line range, the wire shape and the coordinates of every
+// review_range row.
 type LineRange struct {
 	Start int `json:"start"`
 	End   int `json:"end"`
 }
 
-// Normalize sorts ranges by Start and merges every overlapping or touching pair into the minimal
-// equivalent set. A range with End < Start is dropped — never produced by this package's own
-// callers, so a silent drop (rather than a panic) is the right answer for one that somehow arrives
-// anyway.
+// Normalize sorts ranges and merges overlapping or touching pairs; a range with End < Start is
+// dropped, as callers never make one.
 func Normalize(ranges []LineRange) []LineRange {
 	clean := make([]LineRange, 0, len(ranges))
 	for _, r := range ranges {
@@ -47,8 +44,7 @@ func Union(a, b []LineRange) []LineRange {
 	return Normalize(combined)
 }
 
-// Subtract returns a's lines with every line in b removed, normalized. b need not be normalized
-// itself — it is normalized internally before the sweep.
+// Subtract returns a's lines minus b's; b is normalized internally.
 func Subtract(a, b []LineRange) []LineRange {
 	bn := Normalize(b)
 	var out []LineRange
@@ -82,10 +78,8 @@ func Intersect(a, b []LineRange) []LineRange {
 	return Subtract(a, Subtract(a, b))
 }
 
-// Expand turns the "full" state into its concrete range — "Expand is the only thing that turns
-// [state=full] into a materialised [1..N]", used solely by an unmark of part of a fully-reviewed
-// file (the one path that needs a concrete range to subtract from). lineCount <= 0 (a non-text
-// record, or a genuinely empty file) expands to nothing.
+// Expand turns the "full" state into [1..N], needed only to unmark part of a fully-reviewed file;
+// lineCount <= 0 expands to nothing.
 func Expand(lineCount int) []LineRange {
 	if lineCount <= 0 {
 		return nil
@@ -93,8 +87,7 @@ func Expand(lineCount int) []LineRange {
 	return []LineRange{{Start: 1, End: lineCount}}
 }
 
-// CountLines sums the (normalized) line count covered by ranges — used only where a caller needs
-// the total rather than the shape (never on the wire, which always carries ranges themselves).
+// CountLines sums the normalized line count of ranges, never on the wire.
 func CountLines(ranges []LineRange) int {
 	total := 0
 	for _, r := range Normalize(ranges) {

@@ -14,8 +14,8 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// Decision 8: closing a tab that holds staged grid edits or an open console transaction asks first.
-// Cancel keeps the tab and its edits; confirming discards the edits, or rolls the transaction back.
+// Decision 8: closing a tab holding staged grid edits or an open console transaction asks first;
+// Cancel keeps both.
 
 const CONNECTION_ID = 'conn-staged-close';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
@@ -35,8 +35,6 @@ const MIGRATION_ERROR = contract<{ code: string; message: string; details: strin
   'pg#migrationError',
 );
 
-// `transaction` is what Postgres reports after the statement (the response carries the engine's
-// own state; the console takes it over reading the statement).
 const executeAt = (statement: string, transaction: 'idle' | 'open'): PortSnapshot => ({
   op: DATA_OP.execute,
   payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, statements: [statement] },
@@ -104,9 +102,6 @@ test('closing a console tab with an open transaction asks, and confirm rolls it 
     .toBe(1);
 });
 
-// UI half of dbflow.TestConsolePostgresTransactionAndCap: the migration stops at its third
-// statement, and the error names it, so the BEGIN before it is known to have run and the
-// transaction it left open (aborted on the server) is rolled back on close.
 test('closing a console tab after a script that failed past its BEGIN asks, and confirm rolls back', async ({
   relaunch,
 }) => {
@@ -146,10 +141,8 @@ test('closing a console tab after a script that failed past its BEGIN asks, and 
     .toBe(1);
 });
 
-// Round-2 M1: the tab closes while its run is still in flight. The close cancels the run, which
-// fails after its BEGIN with the engine reporting the transaction still open; the tab is gone by
-// then, so the rollback goes out without a prompt to answer. The first statements of the script
-// ran before the cancel reached the pg_sleep.
+// The close cancels the run after its BEGIN with the transaction open; the rollback goes out
+// without a prompt.
 test('closing a console tab mid-run still rolls back the transaction the run opened', async ({
   relaunch,
 }) => {
@@ -180,7 +173,6 @@ test('closing a console tab mid-run still rolls back the transaction the run ope
     .poll(async () => (await stream.ops()).filter((o) => o.op === DATA_OP.execute).length)
     .toBe(1);
 
-  // Nothing is known to be open yet, so the tab closes without asking.
   await tabClose(page, 'console').click();
   await expect(tabClose(page, 'console')).toHaveCount(0);
   await expect(page.locator('[data-testid="confirm-dialog"]')).toHaveCount(0);

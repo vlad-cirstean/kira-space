@@ -16,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// rowCountOf reads the rowCount of a run_query result.
 func rowCountOf(t *testing.T, res *mcp.CallToolResult) int {
 	t.Helper()
 	var out struct {
@@ -28,9 +27,6 @@ func rowCountOf(t *testing.T, res *mcp.CallToolResult) int {
 	return out.RowCount
 }
 
-// wantTimeoutRefusal checks a statement_timeout refusal: the measured value reached the 1 s limit
-// (with slack for clock start), it names the exemption field, and the call ended well before the
-// statement's own 5 s.
 func wantTimeoutRefusal(t *testing.T, res *mcp.CallToolResult, took time.Duration) {
 	t.Helper()
 	got := text(res)
@@ -46,9 +42,7 @@ func wantTimeoutRefusal(t *testing.T, res *mcp.CallToolResult, took time.Duratio
 	}
 }
 
-// TestDbMcpEngineTimeout is the real-engine half of TestDbMcpStatementTimeout*: mcp_statement_timeout_sec 1
-// against a 5 s read, write and ddl on every engine, the exemption path, the off switch, browse_table on
-// a slow view and the enforcement list reports.
+// TestDbMcpEngineTimeout is the real-engine half of TestDbMcpStatementTimeout*, on every engine.
 func TestDbMcpEngineTimeout(t *testing.T) {
 	engineTest(t, nil, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, func(c *model.ConnectionFields) { c.McpStatementTimeoutSec = 1 })
@@ -61,7 +55,7 @@ func TestDbMcpEngineTimeout(t *testing.T) {
 		readRes := e.run(t, sess, connID, sub(e.slowRead), "read")
 		wantTimeoutRefusal(t, readRes, time.Since(start))
 
-		// 2. A slow write is refused the same way; engines with a transaction roll the row back.
+		// 2. A slow write is refused the same way; transactional engines roll the row back.
 		start = time.Now()
 		writeRes := e.run(t, sess, connID, sub(e.slowWrite), "write")
 		wantTimeoutRefusal(t, writeRes, time.Since(start))
@@ -89,7 +83,7 @@ func TestDbMcpEngineTimeout(t *testing.T) {
 			}
 		}
 
-		// 4. Exemption: the id of a refused 2 s read, approved, runs past the limit; without it the call is refused again.
+		// 4. Exemption: the id of a refused 2 s read, once approved, runs past the limit.
 		medium := sub(e.medium)
 		id := exemptionID(t, e.run(t, sess, connID, medium, "read"))
 		exempt := e.runAsync(sess, connID, medium, "read", map[string]any{"exemption": map[string]any{"id": id, "reason": "the report needs the full run"}})
@@ -109,7 +103,7 @@ func TestDbMcpEngineTimeout(t *testing.T) {
 			t.Fatalf("same call without exemption = %q, want refused again", text(r))
 		}
 
-		// 5. Off: the same 2 s read runs on a twin connection with the limit at 0.
+		// 5. Off: the same 2 s read runs on a twin connection with limit 0.
 		off := f.engineConn(t, e, func(c *model.ConnectionFields) { c.Name += " no limit"; c.McpStatementTimeoutSec = 0 })
 		if r := e.run(t, sess, off, medium, "read"); r.IsError {
 			t.Fatalf("read with the limit off = %q, want it to run", text(r))
@@ -117,8 +111,8 @@ func TestDbMcpEngineTimeout(t *testing.T) {
 	})
 }
 
-// slowView creates a view whose read takes 5 s on the engines browse_table covers, as admin where the
-// connection's own user cannot create views (ClickHouse). It returns the view's browse path.
+// slowView creates a 5 s view as admin (ClickHouse users cannot create views) and returns its
+// browse path.
 func slowView(t *testing.T, e engine, sess *mcp.ClientSession, connID string) (string, bool) {
 	t.Helper()
 	const name = "p602_timeout_view"
@@ -150,8 +144,8 @@ func slowView(t *testing.T, e engine, sess *mcp.ClientSession, connID string) (s
 	return "", false
 }
 
-// TestDbMcpEngineTimeoutBrowse: browse_table's page read carries the same limit (the adapter Read
-// path, not Execute) on the SQL engines whose enforcement is in the session.
+// TestDbMcpEngineTimeoutBrowse: browse_table's page read carries the same limit on SQL engines
+// enforcing in session.
 func TestDbMcpEngineTimeoutBrowse(t *testing.T) {
 	engineTest(t, []string{"postgres", "mysql", "mariadb", "clickhouse"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, func(c *model.ConnectionFields) { c.McpStatementTimeoutSec = 1 })
@@ -179,8 +173,7 @@ func TestDbMcpEngineTimeoutBrowse(t *testing.T) {
 	})
 }
 
-// TestDbMcpEngineTimeoutEnforcement pins which layer enforces the limit per engine, as
-// the engine split dbmcp.TimeoutEnforcementOf reports.
+// TestDbMcpEngineTimeoutEnforcement pins which layer enforces the limit per engine.
 func TestDbMcpEngineTimeoutEnforcement(t *testing.T) {
 	engineTest(t, nil, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, func(c *model.ConnectionFields) { c.McpStatementTimeoutSec = 1 })

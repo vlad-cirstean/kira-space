@@ -11,14 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent is read.ts's own — ClickHouse quotes identifiers with backticks, the same
-// character its own create_table_query output uses.
-//
-// ClickHouse's lexer reads a backtick-quoted identifier with the same backslash-escape
-// rules as a string literal, not just SQL-style doubled-quote escaping — a raw backslash must be
-// doubled too, or a name ending in one (or containing "\`") lets the following character,
-// including the identifier's own closing backtick, be consumed as an escape sequence instead of
-// terminating the identifier, corrupting the query or letting subsequent text run as SQL.
+// quoteIdent doubles backslashes: ClickHouse applies string-literal escapes to identifiers, or one
+// eats the closing backtick.
 func quoteIdent(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(adapters.Contract("identifier contains a NUL byte", nil))
@@ -34,9 +28,7 @@ var (
 	baseTypeNameRE  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9]*`)
 )
 
-// unwrapType is read.ts's own — D17: unwraps Nullable(...) and LowCardinality(...) recursively, in
-// either nesting order, since LowCardinality(Nullable(String)) and Nullable(LowCardinality(String))
-// are both real, common column types (F24).
+// unwrapType strips Nullable(...) and LowCardinality(...) in either nesting order.
 func unwrapType(declared string) (inner string, nullable bool) {
 	inner = strings.TrimSpace(declared)
 	for {
@@ -71,9 +63,8 @@ var (
 	}
 )
 
-// typeClassFor is read.ts's own — D17: 'String' -> text, never 'binary'; the composite and
-// semi-structured types -> 'json'; 'other' for AggregateFunction/SimpleAggregateFunction/Nothing/
-// Interval/anything unrecognised, never guessed at.
+// typeClassFor: String is text, never binary; composites are json; AggregateFunction, Nothing,
+// Interval and unknown types are other.
 func typeClassFor(declared string) page.TypeClass {
 	inner, _ := unwrapType(declared)
 	name := baseTypeName(inner)
@@ -93,9 +84,7 @@ func typeClassFor(declared string) page.TypeClass {
 	}
 }
 
-// computeOrderBySql is read.ts's own — D21: a requested sort is honoured as given; with none, the
-// table's own sorting key is used verbatim (F31), rather than re-deriving a column list, which
-// would be a different, slower order the engine could no longer read in place.
+// computeOrderBySql uses the requested sort, else the sorting key verbatim so reads stay in place.
 func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) {
 	if sort != nil && sort.Kind == "text" {
 		return sort.Text, nil
@@ -109,9 +98,8 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 		for _, c := range target.Columns {
 			columnByName[c.Name] = c
 		}
-		// F11: reject anything but the exact lowercase "asc"/"desc" — adapters.BuildOrderBy below
-		// uppercases Direction straight into the ORDER BY text with no validation of its own, the
-		// same gap adapters.ValidateRequestedTerms closes for the other three relational adapters.
+		// Reject anything but lowercase "asc"/"desc": adapters.BuildOrderBy uppercases Direction
+		// into ORDER BY unvalidated.
 		if err := adapters.ValidateRequestedTerms(terms, columnByName); err != nil {
 			return "", err
 		}
@@ -120,14 +108,8 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 	if key := strings.TrimSpace(target.SortingKey); key != "" {
 		return key, nil
 	}
-	// SortingKey is "" for an `ORDER BY tuple()` MergeTree
-	// table and for Log/TinyLog/Memory/Merge engines. readPage still pages with LIMIT/OFFSET
-	// regardless, so with no ORDER BY at all two pages of the same request are two independent
-	// unordered scans — with multiple parts and more than one reading thread, rows can repeat
-	// across pages or never appear at all, even though caps.Pagination advertises "offset"
-	// unconditionally. Ordering by every column is deterministic enough for the ordinary case (no
-	// adapter here promises anything stronger for a table with no real key) and needs no virtual
-	// column a non-MergeTree engine wouldn't have (`_part`/`_part_offset` only exist on MergeTree).
+	// With no sorting key (tuple(), Log, Memory, Merge) order by every column: unordered
+	// LIMIT/OFFSET repeats or loses rows.
 	if len(target.Columns) == 0 {
 		return "", nil
 	}
@@ -141,13 +123,10 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 const noKeysetMessage = "keyset pagination is unavailable for ClickHouse: a MergeTree PRIMARY KEY is a sparse index, " +
 	"not a unique key, so there is no total order to build a keyset cursor on — use an offset cursor."
 
-// readReq is adapter.ts's ReadRequest minus Path.
+// readReq is adapters.ReadReq minus Path.
 type readReq = adapters.ReadReq
 
-// readPage is read.ts's own — caps.Pagination is offset, unconditionally; a cursor in
-// after/before mode is refused outright rather than silently falling back to offset, since a
-// silent strategy switch out from under a caller expecting keyset semantics would be its own kind
-// of dishonesty.
+// readPage is offset-only; after/before cursors are refused, not downgraded.
 func readPage(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, target ReadTarget, req readReq, settings map[string]string) (page.TabularPage, error) {
 	if req.Cursor.Mode != "offset" {
 		return page.TabularPage{}, adapters.New(adapters.CodeUnsupported, noKeysetMessage, nil)
@@ -171,8 +150,8 @@ func readPage(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx
 	for i, c := range projectedColumns {
 		selectNames[i] = quoteIdent(c.Name)
 	}
-	// A Nullable column also selects isNull(col) after the projected ones: the *Strings format
-	// renders NULL as a sentinel a real string can equal, the flag settles which it is.
+	// A Nullable column also selects isNull(col): *Strings renders NULL as a sentinel a real string
+	// can equal.
 	selectItems := make([]string, 0, 2*len(selectNames))
 	selectItems = append(selectItems, selectNames...)
 	nullableCols := make([]int, 0, len(projectedColumns))
@@ -244,8 +223,8 @@ func readPage(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx
 	return builder.Finish(position), nil
 }
 
-// conditionsWhere ANDs the structured conditions onto whereSQL. Values travel as `param_pN` query
-// parameters typed after the column, never in the statement text.
+// conditionsWhere ANDs conditions onto whereSQL; values travel as typed `param_pN` parameters,
+// never in the text.
 func conditionsWhere(whereSQL string, conds []model.Condition, columns []model.ColumnMeta) (string, map[string]string, error) {
 	if len(conds) == 0 {
 		return whereSQL, nil, nil
@@ -274,8 +253,8 @@ func conditionsWhere(whereSQL string, conds []model.Condition, columns []model.C
 	return adapters.AppendWhere(whereSQL, extra), params, nil
 }
 
-// paramType is the declared type a bound value parses as: the column's own, wrappers removed. Enum and
-// FixedString take String so a LIKE pattern or a short value still parses.
+// paramType is the column type a bound value parses as; Enum and FixedString take String so LIKE
+// patterns parse.
 func paramType(declared string) string {
 	inner, _ := unwrapType(declared)
 	switch baseTypeName(inner) {
@@ -285,8 +264,7 @@ func paramType(declared string) string {
 	return inner
 }
 
-// countRows is read.ts's own. Conditions or engine settings need StreamQuery (typed params, settings);
-// a plain count keeps the catalog path.
+// countRows uses StreamQuery for typed params (conditions or settings), else the catalog path.
 func countRows(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, target QualifiedName, filter *string, conds []model.Condition, columns []model.ColumnMeta, settings map[string]string) (adapters.CountResult, error) {
 	relationSQL := quoteIdent(target.Database) + "." + quoteIdent(target.Table)
 	whereSQL, params, err := conditionsWhere(adapters.WhereClause(filter), conds, columns)

@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// AdeReviewWindow is one row of `ade_review_windows`: an ephemeral review window and what it reviews.
+// AdeReviewWindow is one `ade_review_windows` row: an ephemeral review window and its target.
 type AdeReviewWindow struct {
 	WindowKey string
 	TaskID    string
@@ -19,8 +19,8 @@ type AdeReviewWindow struct {
 	CreatedAt int64
 }
 
-// AdeReviewWindowsRepo reads and writes `ade_review_windows`. Its window rows live in `windows`,
-// which cascades the delete.
+// AdeReviewWindowsRepo reads and writes `ade_review_windows`; its rows live in `windows`, which
+// cascades deletes.
 type AdeReviewWindowsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect

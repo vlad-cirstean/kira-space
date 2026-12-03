@@ -21,7 +21,6 @@ import AdeRow from './AdeRow.vue';
 import AdeTaskBranchMenu from './AdeTaskBranchMenu.vue';
 import { useOpenBranchPr } from './useOpenBranchPr';
 
-// Main tab branches: the repo and branch adders, then one row per branch.
 const props = defineProps<{ card: CardModel }>();
 const emit = defineEmits<{ error: [message: string] }>();
 

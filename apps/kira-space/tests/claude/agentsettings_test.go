@@ -17,12 +17,11 @@ import (
 )
 
 // agentSettingsProbe is the settings of TestAgentSettingsClaude: a secret reaches a hook, the stdio
-// MCP server and the agent env, each writing it to a file the test reads.
+// MCP server and the agent env.
 type agentSettingsProbe struct {
 	secret, hookOut, mcpOut string
 }
 
-// saveAgentSettings saves the probe settings through the editor's bound service and sets the secret.
 func saveAgentSettings(t *testing.T, f *adeFixture) agentSettingsProbe {
 	t.Helper()
 	b := make([]byte, 6)
@@ -84,9 +83,8 @@ func requireNoRunFiles(t *testing.T, root string) {
 	})
 }
 
-// TestAgentSettingsClaude checks the real claude applies the agent settings: a headless ADE step and a
-// terminal session both run the user hook and the stdio server with the resolved secret, Kira's own
-// hooks keep working beside the user's, and no run file stays behind.
+// TestAgentSettingsClaude checks the real claude applies agent settings: a headless ADE step and a
+// terminal session both run the user hook and stdio server.
 func TestAgentSettingsClaude(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	p := saveAgentSettings(t, f)

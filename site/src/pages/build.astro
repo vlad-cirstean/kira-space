@@ -16,7 +16,7 @@ const sections = await resolveBuild();
 
 <Base title={BUILD.title} description={BUILD.description}>
   <Header />
-  <main data-app="space" class="relative isolate overflow-x-clip pb-20">
+  <main class="[--tint:var(--brand-sky)] relative isolate overflow-x-clip pb-20">
     <HeroBackdrop size="sm" />
     <div class="mx-auto max-w-5xl px-4 pb-10 pt-14 text-center sm:pt-20">
       <h1
@@ -27,7 +27,7 @@ const sections = await resolveBuild();
         >{' '}
         <span class="gradient-text pb-1">with Kira</span>
       </h1>
-      <p style="--d:120ms" class="hero-in mx-auto mt-5 max-w-3xl text-lg text-muted sm:text-xl"
+      <p class="[--d:120ms] hero-in mx-auto mt-5 max-w-3xl text-lg text-muted sm:text-xl"
         >{BUILD.intro}</p
       >
     </div>

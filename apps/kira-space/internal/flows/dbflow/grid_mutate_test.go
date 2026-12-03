@@ -47,8 +47,8 @@ func wantRows(t *testing.T, label string, got, want [][]any) {
 
 var contractMask = flowharness.Mask("opId", "tabId", "connectionId", "path")
 
-// J-GRID-020 (+ J-GRID-022, J-GRID-025, J-BC-051): a staged change set on a table whose name and
-// columns need quoting, committed through the data plane, proved by a second client.
+// J-GRID-020 (+ J-GRID-022, J-GRID-025, J-BC-051): a change set on a quoted table, proved by
+// another client.
 func TestGridMutateChangeSet(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "weird.db")
@@ -90,10 +90,10 @@ func TestGridMutateChangeSet(t *testing.T) {
 	}
 	want := [][]any{{"1", `x'y"z`, nil, "n1"}, {"3", "three", nil, "n3"}, {"4", "ins", "7", multi}}
 	wantRows(t, "second client after plan 1", sqliteRows(t, path, `select id, "select", "ünï", note from "we""ird t" order by id`), want)
-	// Cache invalidated: the next read sees the new values, not the cached page.
+	// Cache invalidated: the next read sees the new values.
 	wantRows(t, "read after mutate", readRows(t, ds, conn.ID, tp), want)
 
-	// Plan 2: the second op violates the primary key; the transaction leaves nothing changed.
+	// Plan 2: the second op violates the primary key; nothing changes.
 	bad := []model.MutationRowOp{
 		upd(vals("id", "1"), vals("note", "changed")),
 		ins(vals("id", "3", "select", "dup")),
@@ -106,7 +106,6 @@ func TestGridMutateChangeSet(t *testing.T) {
 	app.Contract(t, gridMutateScenario, "mutate:error", derr, contractMask, flowharness.Mask("message"))
 	wantRows(t, "second client after failed plan", sqliteRows(t, path, `select id, "select", "ünï", note from "we""ird t" order by id`), want)
 
-	// Composite key: an update keyed by the full key lands on one row.
 	n, err = ds.Mutate(conn.ID, tableNodePath(t, app, conn.ID, "comp"), []model.MutationRowOp{
 		upd(vals("a", "1", "b", "y"), vals("v", "")),
 		del(vals("a", "2", "b", "x")),
@@ -116,7 +115,6 @@ func TestGridMutateChangeSet(t *testing.T) {
 	}
 	wantRows(t, "composite", sqliteRows(t, path, `select a, b, v from comp order by a, b`), [][]any{{"1", "x", "v1"}, {"1", "y", ""}})
 
-	// J-GRID-022: delete every row, then insert into the empty table.
 	n, err = ds.Mutate(conn.ID, tp, []model.MutationRowOp{del(vals("id", "1")), del(vals("id", "3")), del(vals("id", "4"))})
 	if err != nil || n != 3 {
 		t.Fatalf("delete all = %d, %v", n, err)
@@ -129,8 +127,7 @@ func TestGridMutateChangeSet(t *testing.T) {
 	}
 	wantRows(t, "insert on empty", readRows(t, ds, conn.ID, tp), [][]any{{"9", "again", "3", nil}})
 
-	// The plan the grid UI types by hand (an insert cell is a single-line input), guarded the way the
-	// grid sends an update: the UI half replays these ops.
+	// The plan the grid UI types by hand, guarded as the grid sends it; the UI half replays it.
 	typed := []model.MutationRowOp{
 		guarded(upd(vals("id", "9"), vals("select", `x'y"z`, "ünï", nil)), vals("select", "again", "ünï", "3")),
 		ins(vals("id", "5", "select", "ins", "ünï", "7", "note", "typed note")),
@@ -143,9 +140,7 @@ func TestGridMutateChangeSet(t *testing.T) {
 		[][]any{{"5", "ins", "7", "typed note"}, {"9", `x'y"z`, nil, nil}})
 }
 
-// J-GRID-032: SQLite shapes the grid can meet. A rowid table with no primary key refuses a keyed
-// write (the rowid is not a column the grid shows, D23); a generated column is refused by the
-// engine, never dropped; a file locked by a second client returns a busy error and the retry lands once.
+// J-GRID-032: SQLite shapes the grid can meet.
 func TestGridMutateSQLiteRowid(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "shapes.db")
@@ -167,7 +162,7 @@ func TestGridMutateSQLiteRowid(t *testing.T) {
 	}
 	wantRows(t, "logs untouched", sqliteRows(t, path, `select msg, n from logs order by rowid`), [][]any{{"a", "1"}, {"b", "2"}})
 
-	// WITHOUT ROWID: the composite key must be given whole; a partial key is refused, the full key lands.
+	// WITHOUT ROWID: a partial composite key is refused, the full key lands.
 	if _, err := ds.Mutate(conn.ID, kv, []model.MutationRowOp{upd(vals("k1", "a"), vals("v", "x"))}); err == nil {
 		t.Fatal("partial key update was accepted")
 	}
@@ -176,7 +171,7 @@ func TestGridMutateSQLiteRowid(t *testing.T) {
 	}
 	wantRows(t, "kv", sqliteRows(t, path, `select k1, k2, v from kv`), [][]any{{"a", "c", "v2"}})
 
-	// Generated column: edit base lands and the value recomputes; writing the generated one is an error.
+	// Generated column: edit base and the value recomputes; writing the generated one errors.
 	if _, err := ds.Mutate(conn.ID, calc, []model.MutationRowOp{upd(vals("id", "1"), vals("base", "6"))}); err != nil {
 		t.Fatal(err)
 	}

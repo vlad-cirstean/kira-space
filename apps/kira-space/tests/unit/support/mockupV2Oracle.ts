@@ -2,13 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-// Parity oracle for the v2 board logic: the frozen design mockup's own logic
-// (fixtures/ade-v2-mockup-logic.js — the inline <script> of the ADE mockup, markup/CSS stripped
-// since this oracle never reads them), run unmodified, same mechanism as the v1 `mockupOracle.ts`.
-// Evaluated in a `node:vm` context, exposing the mockup's own `renderVals()` output.
-// `renderVals()` never touches the DOM
-// synchronously, so the stubs are inert. The mockup's `TODAY` is a local-time
-// `new Date(2026, 8, 22)`; `TZ=UTC` keeps it equal to the calendar helpers' UTC arithmetic.
+// `renderVals()` never touches the DOM synchronously, so the stubs are inert.
 process.env.TZ = 'UTC';
 
 const MOCKUP_LOGIC_PATH = path.join(import.meta.dir, 'fixtures/ade-v2-mockup-logic.js');

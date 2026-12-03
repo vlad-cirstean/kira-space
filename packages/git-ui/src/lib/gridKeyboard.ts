@@ -1,8 +1,5 @@
-// CommitGrid.vue's handleKeyDown (35) — a dozen key branches, six of them (the nav keys) each
-// re-checking `length === 0` on their own — moved out with everything it needs passed in
-// explicitly, never reaching back into the SFC's own scope. The nav keys' shared `length === 0`
-// guard is hoisted above their own switch, the biggest single contributor to the original
-// score; every other key's own guard is unchanged.
+// CommitGrid.vue's key handler, moved out with inputs passed in. The nav keys' shared `length ===
+// 0` guard sits above their switch.
 import type { RowPlan } from '@kira/git-core';
 import type { Ref } from 'vue';
 
@@ -10,8 +7,8 @@ const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'Page
 
 export interface GridKeyboardDeps {
   plan: () => RowPlan;
-  /** CommitGrid.vue's own `focusedRowIndex` — a plain (non-reactive) module-scope `let`, so this
-   *  must be a getter, read fresh on every call, not a value snapshotted once. */
+  /** CommitGrid.vue's `focusedRowIndex` is a non-reactive module-scope `let`: read it fresh via
+   * this getter. */
   focusedRowIndex: () => number | null;
   selectionRow: Ref<number>;
   moveSelection: (displayRow: number) => void;
@@ -25,8 +22,8 @@ export interface GridKeyboardDeps {
   };
 }
 
-// One of the six nav keys — `undefined` when `event.key` isn't one of them at all (the caller's
-// own signal to fall through to handleActionKey), `false`/`true` otherwise.
+// One of the six nav keys; `undefined` when `event.key` is none of them (falls through to
+// handleActionKey), else `false`/`true`.
 function handleNavKey(
   event: KeyboardEvent,
   deps: GridKeyboardDeps,
@@ -56,11 +53,11 @@ function handleNavKey(
       deps.moveSelection(Math.max(currentDisplayRow, 0) + deps.pageSize());
       return true;
   }
-  return undefined; // unreachable — NAV_KEYS.has(event.key) above already matched one of the six.
+  return undefined;
 }
 
-// Every non-nav key handleGridKeyDown claims: Enter/Space (group toggling), Escape/F5
-// (detail pane and refresh), F10/ContextMenu (the row's own context menu).
+// Non-nav keys claimed: Enter/Space (group toggle), Escape/F5 (detail pane, refresh),
+// F10/ContextMenu (row menu).
 function handleActionKey(
   event: KeyboardEvent,
   deps: GridKeyboardDeps,
@@ -70,9 +67,7 @@ function handleActionKey(
   switch (event.key) {
     case 'Enter':
       event.preventDefault();
-      // P93 §4.2: "click anywhere on the row, or Enter/Space with it focused, expands the group"
-      // — Enter on a focused placeholder expands it instead of toggling the detail pane (there is
-      // no commit to show details for).
+      // Enter on a focused placeholder expands it, since it has no commit to show.
       if (currentDisplayRow >= 0 && deps.plan().entryAt(currentDisplayRow).kind === 'collapsed') {
         deps.toggleGroup(currentDisplayRow);
       } else {
@@ -80,9 +75,7 @@ function handleActionKey(
       }
       return true;
     case ' ':
-      // Space has no meaning on an ordinary row today (SPEC never gave it one) — claimed only for
-      // a focused placeholder, so an ordinary row's Space still falls through to the browser's own
-      // default (e.g. a page-down scroll a plain `<div>` focus target would otherwise get).
+      // Space is claimed only for a focused placeholder; an ordinary row's Space scrolls the page.
       if (currentDisplayRow < 0 || deps.plan().entryAt(currentDisplayRow).kind !== 'collapsed') {
         return false;
       }
@@ -112,19 +105,12 @@ function handleActionKey(
   }
 }
 
-/** §6.6's own keyboard model, moved out of CommitGrid.vue's own scope (P94 pass 3 §4.3) — see
- *  that component's own onKeyDown subscription for why the boolean return matters (`Tab`
- *  specifically). */
 export function handleGridKeyDown(event: KeyboardEvent, deps: GridKeyboardDeps): boolean {
   const length = deps.plan().length;
   const currentStoreRow = deps.selectionRow.value;
   const selectionDisplayRow = currentStoreRow < 0 ? -1 : deps.plan().displayRowOf(currentStoreRow);
-  // P93 §4.2: arrow/Home/End/Page navigation continues from wherever DOM focus actually is, not
-  // from the last *selected* commit — a collapsed placeholder is focusable (`moveSelection`'s own
-  // doc comment) but never selected, so `selection.row` alone would strand navigation one row
-  // short of it forever. `focusedRowIndex` is exactly "the row the user is actually on" (its own
-  // doc comment); falls back to the selection-derived row whenever nothing has focus yet (a fresh
-  // mount, before any `focusin`), unchanged from before this existed.
+  // Navigate from the focused DOM row: a collapsed placeholder is focusable but never selected.
+  // Before any `focusin`, use the selection row.
   const focused = deps.focusedRowIndex();
   const currentDisplayRow = focused !== null && focused < length ? focused : selectionDisplayRow;
 

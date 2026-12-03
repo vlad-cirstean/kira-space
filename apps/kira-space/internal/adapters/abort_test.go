@@ -21,8 +21,7 @@ func TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue(t *testing.T) {
 
 	start := time.Now()
 	_, err := adapters.RunWithAbortRace(ctx, func() { close(releaseCh) }, func(issueCtx context.Context) (int, error) {
-		// issueCtx must be detached from ctx's own cancellation (context.WithoutCancel) — block
-		// past the caller's cancel and confirm issueCtx itself never observes it.
+		// issueCtx must not observe the caller's cancel (context.WithoutCancel).
 		select {
 		case <-issueCtx.Done():
 			issueSawDone <- true

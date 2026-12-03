@@ -5,7 +5,8 @@ import { storyBoard } from '../support/buildStory';
 import { shoot } from '../support/shoot';
 import { storyKeptList } from '../support/storyApi';
 
-// P734: the agent temporary variables in Settings. Run by `bun run screenshots`; output goes to /screenshots/crop.
+// The agent temporary variables in Settings. Run by `bun run screenshots`; output:
+// /screenshots/crop.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 test('agent api: temporary variables', async ({ relaunch, consoleErrors }) => {

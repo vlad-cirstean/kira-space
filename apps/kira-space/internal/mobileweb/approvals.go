@@ -20,15 +20,15 @@ type Approvals interface {
 // maxAnswerIDs bounds one answer call.
 const maxAnswerIDs = 50
 
-// phoneApprovalKinds are the Space agent requests a phone sees and answers. Studio kinds carry
-// statements, result rows, request bodies and commands, so they stay on the desktop.
+// phoneApprovalKinds are the Space agent requests a phone sees and answers; Studio kinds carry
+// statements, rows and commands, so stay on desktop.
 var phoneApprovalKinds = map[string]bool{
 	approvals.KindTaskCreate:  true,
 	approvals.KindDetailsEdit: true,
 }
 
-// phoneApprovals keeps the phone kinds and strips absolute paths: Cwd, Location, payload cwd keys,
-// and payload worktree paths down to their base name.
+// phoneApprovals keeps the phone kinds and strips absolute paths (Cwd, Location, payload cwd keys,
+// worktree paths) to their base name.
 func phoneApprovals(items []approvals.Item) ([]approvals.Item, error) {
 	out := make([]approvals.Item, 0, len(items))
 	for _, it := range items {

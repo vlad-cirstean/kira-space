@@ -6,8 +6,8 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// UI half of configsyncflow TestConfigSync: the Shared config pane, the toast and the review
-// window show what the backend scenario produced. Contract config-sync.
+// UI half of configsyncflow TestConfigSync: the Shared config pane, toast and review window.
+// Contract config-sync.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
@@ -124,8 +124,7 @@ configSyncReviewTest(
   },
 );
 
-// Contract config-sync-agent (configsyncflow TestAgentSettingsReferencesStayText): the row says which
-// ${secret:} reference has no local value.
+// Contract config-sync-agent: the row names the ${secret:} reference with no local value.
 configSyncReviewTest(
   'contract: the review row names the shared secret that has no local value',
   async ({ relaunch }) => {

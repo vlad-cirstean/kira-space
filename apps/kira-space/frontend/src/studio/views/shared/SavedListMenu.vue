@@ -12,13 +12,11 @@ import { useListNavigation } from '@workbench/behaviour/listNavigation';
 import { type ComponentPublicInstance, computed, ref, useTemplateRef } from 'vue';
 
 // Popover shell for FilterHistoryMenu and ConsoleSavedMenu: a "Saved" list (pin, rename, delete,
-// click to apply) with an optional click-to-apply "Recent" list. Callers own what each action does.
-// `Entry` only needs an `id`; a "recent" entry may lack `pinned`, so pin state is duck-typed.
+// apply) and an optional "Recent" list. Callers own the actions.
 const props = defineProps<{
-  /** Label for the saved section, e.g. "Saved" or "Saved queries". */
   title: string;
   saved: readonly Entry[];
-  /** Omit entirely (undefined) to hide the "Recent" section — the console has no history list. */
+  /** Omit (undefined) to hide "Recent": the console has no history list. */
   recent?: readonly Entry[];
   panelTestid: string;
   savedEntryTestid: string;
@@ -35,15 +33,14 @@ const emit = defineEmits<{
   delete: [entry: Entry];
 }>();
 
-// The list navigation claims Enter and the arrows; Space mirrors a click. The pin/delete buttons
-// nested inside a saved row stay their own tab stops.
+// List navigation claims Enter and arrows; Space mirrors a click. Nested pin/delete buttons stay
+// their own tab stops.
 function onRowKeydown(e: KeyboardEvent, entry: Entry): void {
   if (e.key !== ' ' || e.target !== e.currentTarget) return;
   e.preventDefault();
   emit('apply', entry);
 }
 
-// List navigation needs the DOM element behind the PopoverList component.
 const savedList = useTemplateRef<ComponentPublicInstance>('savedList');
 const savedEl = computed<HTMLElement | null>(() => savedList.value?.$el ?? null);
 const savedActive = ref<string | null>(null);
@@ -82,7 +79,7 @@ function isPinned(entry: Entry): boolean {
 defineSlots<{
   entry(props: { entry: Entry }): unknown;
   'entry-actions'?(props: { entry: Entry }): unknown;
-  /** Between the lists and the footer: alerts, and dialogs that must stay inside the popover. */
+  /** Between the lists and the footer: alerts and dialogs that must stay inside the popover. */
   below?(props: Record<string, never>): unknown;
   /** Action row: `toolbar` `kira` Buttons with a leading icon. */
   footer?(props: Record<string, never>): unknown;

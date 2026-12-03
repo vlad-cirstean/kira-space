@@ -4,9 +4,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { execBase, openExecPane } from './support/execPane';
 
-// Contract e2e-settings-exec. Backend half: dbmcpflow TestE2ESettingsExec. The curl read-review switch and
-// the exec switch send the exact patches the flow applies, in the order the flow flips them, and each
-// reads back checked or unchecked.
+// Contract e2e-settings-exec. Backend half: dbmcpflow TestE2ESettingsExec.
 
 const SC = 'e2e-settings-exec';
 const patch = (key: string) => contract<unknown>(SC, `args:SettingsService.Set#${key}`);

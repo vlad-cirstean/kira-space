@@ -6,11 +6,8 @@ import (
 	"sync"
 )
 
-// Service is the settings-gated start-once/stop-and-clear lifecycle of an embedded server: a
-// mutex-guarded instance (the zero value when stopped), a status snapshot built from it, and the
-// boot-time "read the setting, start if it says so, log rather than fail" sequence. Wiring (which
-// setting gates it, how the instance is built and closed, what its wire status looks like) stays
-// in the owner's StartFn/StopFn/StatusFn closures. Owners lock Mu to read Server directly.
+// Service is the settings-gated lifecycle of an embedded server: a mutex-guarded instance, a status
+// snapshot, and a boot that logs rather than fails.
 type Service[S comparable, ST any] struct {
 	Mu     sync.Mutex
 	Server S // the zero value (nil, for every S this package uses — a pointer) means "not running"
@@ -26,15 +23,12 @@ func (e *Service[S, ST]) StatusLocked() ST {
 	return e.StatusFn(e.Server, e.lastErr)
 }
 
-// Status reads the embedded instance's current state — never starts or stops anything.
 func (e *Service[S, ST]) Status() ST {
 	e.Mu.Lock()
 	defer e.Mu.Unlock()
 	return e.StatusLocked()
 }
 
-// startLocked constructs and starts a new embedded instance if one is not already running. Mu must
-// be held by the caller.
 func (e *Service[S, ST]) startLocked(enable bool) error {
 	var zero S
 	if e.Server != zero {
@@ -50,7 +44,6 @@ func (e *Service[S, ST]) startLocked(enable bool) error {
 	return nil
 }
 
-// stopLocked stops and drops the embedded instance, if any. Mu must be held by the caller.
 func (e *Service[S, ST]) stopLocked() {
 	e.lastErr = nil
 	var zero S
@@ -61,9 +54,8 @@ func (e *Service[S, ST]) stopLocked() {
 	e.Server = zero
 }
 
-// StartIfEnabled is main.go's own boot-time call: a failure (curl missing, a bind conflict) is
-// logged, never fatal — the app boots regardless. enabledSetting reads the owning service's own
-// settings leaf (DbMcp.ServerEnabled, the sole Service user post-P127).
+// StartIfEnabled is the boot-time call: a failure (curl missing, a bind conflict) is logged, never
+// fatal. enabledSetting reads the owning service's settings leaf (DbMcp.ServerEnabled).
 func (e *Service[S, ST]) StartIfEnabled(scope string, enabledSetting func() (bool, error)) {
 	ok, err := enabledSetting()
 	if err != nil {
@@ -87,12 +79,8 @@ func (e *Service[S, ST]) Stop() {
 	e.stopLocked()
 }
 
-// SetRunning is SetEnabled's own mutex-guarded lifecycle step, run AFTER the caller has already
-// persisted+emitted the settings patch (the patch shape and emitted event differ per service, so
-// that step stays in each SetEnabled itself): start (enable=true) or stop (enable=false) the
-// embedded instance, returning the resulting status snapshot. A start failure is returned
-// alongside the (now-stopped) status rather than swallowed — SetEnabled's own caller logs it and
-// folds it into the wire Error field.
+// SetRunning starts or stops the instance under the mutex after the caller persists and emits the
+// settings patch (per-service), returning the status snapshot.
 func (e *Service[S, ST]) SetRunning(enable bool) (ST, error) {
 	e.Mu.Lock()
 	defer e.Mu.Unlock()

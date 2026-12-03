@@ -22,8 +22,8 @@ func TestClassify(t *testing.T) {
 	}
 }
 
-// TestDecide pins the author rule for agent writers: who wrote the target, its age, the op and
-// collisions decide whether the user is asked.
+// TestDecide pins the author rule for agent writers: target author, age, op and collisions decide
+// whether the user is asked.
 func TestDecide(t *testing.T) {
 	coll := &Collision{By: "s2", At: time.UnixMilli(5)}
 	cases := []struct {

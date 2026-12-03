@@ -22,12 +22,6 @@ func nodeByName(nodes []model.TreeNode, name string) *model.TreeNode {
 	return nil
 }
 
-// TestFixture_MySQL is the same discipline as TestFixture_MariaDB, against
-// tests/ipc/mysql/mysql.fixture.ts's own committed scenario — connect, tree (with a frozen
-// InnoDB row-count estimate for the million-row table), a filter-by-value read (mysql's own
-// backtick-quoting scenario) and a console/SQL-mode data:execute, in place of mariadb's
-// count-twice and cancel scenarios (mysql.backend.spec.ts covers different load-bearing behaviour
-// than mariadb.backend.spec.ts).
 func TestFixture_MySQL(t *testing.T) {
 	fixture := testsupport.StartMysql(t)
 	app := NewApp(t)
@@ -55,9 +49,6 @@ func TestFixture_MySQL(t *testing.T) {
 	}
 
 	dbChildren := rec.TreeChildren(t, cfg.ID, dbNode.Path, false)
-	// D17/D20 (mysql.backend.spec.ts): information_schema.TABLES.TABLE_ROWS is InnoDB's own
-	// sampled estimate, confirmed to differ between separate, identically-seeded containers for
-	// the million-row table — frozen for the fixture; every other table's estimate is exact.
 	rec.OverrideLastControlResponse(tree.ChildrenResult{
 		Nodes: FreezeNodeDetail(dbChildren.Nodes, "big_rows", "~1M"), Source: dbChildren.Source, Truncated: dbChildren.Truncated,
 	})
@@ -76,12 +67,9 @@ func TestFixture_MySQL(t *testing.T) {
 		t.Fatalf("expected at least one function-kind node under the database, got %+v", dbChildren.Nodes)
 	}
 
-	// D17: a same-value filter narrows to exactly the row it came from — the load-bearing
-	// assertion is the request's own backtick-quoting (mysql's dialect, tested for real by the
-	// adapter's own unit suite; this layer only needs the value round-trip).
 	readFirstIDThenFilterToOne(t, rec, cfg.ID, orderItemsNode.Path)
 
-	// D17's other half: console is really SQL mode.
+	// other half: console is really SQL mode.
 	executeReq := adapterhost.ExecuteRequestWire{
 		OpID: "be-console-select1", ConnectionID: cfg.ID, Path: dbNode.Path, Statements: []string{"SELECT 1"},
 	}

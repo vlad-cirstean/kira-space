@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// TestReviewArgv guards the `-F` file-read hazard: a body starting with @ must travel via `-f`.
+// TestReviewArgv guards the `-F` file-read hazard: a body starting with @ travels via `-f`.
 func TestReviewArgv(t *testing.T) {
 	ctx := context.Background()
 	sha := strings.Repeat("a", 40)
@@ -47,8 +47,8 @@ func TestReviewArgv(t *testing.T) {
 	}
 }
 
-// TestCommentOnLinesArgv guards the line comment fields: line and start_line are typed (`-F`) so GitHub
-// reads JSON integers; every user-supplied field stays behind `-f`.
+// TestCommentOnLinesArgv guards the line comment fields: line and start_line are typed (`-F`); user
+// fields stay behind `-f`.
 func TestCommentOnLinesArgv(t *testing.T) {
 	ctx := context.Background()
 	sha := strings.Repeat("a", 40)

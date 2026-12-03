@@ -1,8 +1,5 @@
-// Package mcpinstall registers MCP servers with Claude Code's own CLI — the one client the apps
-// install for. Every real spawn Install makes is argv-only, never a shell, never writes another
-// program's config file directly. Command is the one exception: it renders shell syntax (`;`,
-// redirection) purely as copy-paste TEXT for the pane's fallback UI, never executed by this
-// package itself.
+// Package mcpinstall registers MCP servers through Claude Code's CLI: argv-only spawns, never a
+// shell, never another program's config file.
 package mcpinstall
 
 import (
@@ -19,29 +16,20 @@ import (
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
-// spawnTimeout is this package's own bound on the one spawn Install makes (`claude mcp add`) — a
-// local, fast operation with no network round trip of its own, so a wedged child is the only
-// failure mode a bound needs to guard against.
 const spawnTimeout = 30 * time.Second
 
-// Deps are the three independent seams this package needs: finding `claude`, checking a candidate
-// exists, and spawning one. Function fields rather than an interface, so a test can inject each
-// independently. A zero-value field falls back to the real OS implementation (New).
+// Function fields rather than an interface, so a test can inject each independently.
 type Deps struct {
-	LookPath func(string) (string, error)
-	Stat     func(string) (os.FileInfo, error)
-	Run      func(ctx context.Context, path string, args []string) error
-	// RunEnv is Run with the environment a spawn gets, used when InstallJSON names one.
-	RunEnv func(ctx context.Context, path string, args, env []string) error
-	// RunOut is Run returning the child's bounded stdout.
-	RunOut func(ctx context.Context, path string, args []string) ([]byte, error)
-	// Candidates are the absolute paths probed after PATH.
+	LookPath   func(string) (string, error)
+	Stat       func(string) (os.FileInfo, error)
+	Run        func(ctx context.Context, path string, args []string) error
+	RunEnv     func(ctx context.Context, path string, args, env []string) error
+	RunOut     func(ctx context.Context, path string, args []string) ([]byte, error)
 	Candidates func() []string
 }
 
-// Installer is this package's whole surface, constructed once (main.go) and shared for the app's
-// life — every call re-resolves `claude` fresh, so an install that happens after Status was last
-// read (installing the CLI after the pane rendered) still works on the next click.
+// Installer is the package's surface, built once; each call re-resolves `claude`, so a CLI
+// installed after Status still works.
 type Installer struct {
 	lookPath func(string) (string, error)
 	stat     func(string) (os.FileInfo, error)
@@ -87,15 +75,11 @@ func (i *Installer) locateClaude() (path string, probed []string, found bool) {
 	return toolexec.Locate(i.lookPath, i.stat, "claude", i.cands())
 }
 
-// Status is the pane's own pre-click read.
 func (i *Installer) Status() harness.InstallStatus {
 	path, probed, _ := i.locateClaude()
 	return harness.InstallStatus{Path: path, Probed: probed}
 }
 
-// serverJSON is `claude mcp add-json`'s own input shape, restricted to the one field combination
-// this package ever sends — Type/URL/HeadersHelper, never a plaintext Headers map (F2's whole
-// point).
 type serverJSON struct {
 	Type          string `json:"type"`
 	URL           string `json:"url"`
@@ -108,17 +92,8 @@ func httpServer(url, helperPath string) serverJSON {
 	return serverJSON{Type: "http", URL: url, HeadersHelper: loginshell.Quote(helperPath), Timeout: harness.MCPCallTimeout.Milliseconds()}
 }
 
-// Command renders the exact two-step argv Install spawns (F3: remove, ignoring "not registered",
-// then add-json) — shown with shell-style quoting for copy-paste rather than passed through a
-// shell. No token anywhere in this string (F2): helperPath names a local script, never a secret
-// itself, so unlike the old `--header "Authorization: Bearer <token>"` form this is safe to display
-// and safe to have landed in a shell history.
-//
-// F10: headersHelper is shell-quoted here, the same way Install below quotes it, so the displayed
-// command matches what Install actually sends — a helperPath containing a space (the app home
-// or $HOME with one, common on macOS for a custom home) would otherwise break into two shell
-// words once Claude Code later runs the stored headersHelper string through a shell of its own,
-// silently sending no Authorization header and failing every call with an unexplained 401.
+// Command returns the manual install line, quoting helperPath: a space would split the stored
+// headersHelper into two words, sending no Authorization header (401).
 func (*Installer) Command(name, url, helperPath string) string {
 	payload, _ := json.Marshal(httpServer(url, helperPath))
 	return "claude mcp remove --scope user " + loginshell.Quote(name) + " 2>/dev/null; claude mcp add-json --scope user " +
@@ -136,9 +111,6 @@ func detailFor(ctx context.Context, err error) string {
 	return err.Error()
 }
 
-// isNotRegisteredError reports whether err is `claude mcp remove`'s own "nothing to remove" outcome
-// (verified against the installed CLI, 2.1.280: exit 1, stderr `No MCP server named "<name>" in
-// user scope`) — the one remove failure Install must treat as success rather than propagate (F3).
 func isNotRegisteredError(err error) bool {
 	var runErr *toolexec.ExecError
 	if !errors.As(err, &runErr) {
@@ -147,10 +119,8 @@ func isNotRegisteredError(err error) bool {
 	return strings.Contains(runErr.Stderr, "No MCP server named")
 }
 
-// Registered reports whether Claude Code has a server called name, through `claude mcp list`: a line
-// starting `<name>: ` answers true. Only the name column is read; `claude mcp get`, which prints stored
-// headers, is never run. A missing CLI is false. Claude health-checks every server, so the spawn can
-// take a while.
+// Only the name column is read, as `claude mcp get`, which prints stored headers, never runs; a
+// missing CLI is false.
 func (i *Installer) Registered(ctx context.Context, name string) (bool, error) {
 	claudePath, _, found := i.locateClaude()
 	if !found {
@@ -171,39 +141,24 @@ func (i *Installer) Registered(ctx context.Context, name string) (bool, error) {
 	return false, nil
 }
 
-// Install re-resolves `claude` fresh and never returns a Go error — every outcome is a named
-// Result value. helperPath is EnsureHeaderHelperScript's own
-// return value — the local script's path, never a token.
-//
-// Removes any existing registration under name first: add-json fails outright on a name
-// collision, and the headersHelper design means a token rotation never needs re-registration at
-// all — but the Install button itself can still be clicked again (a stale registration from an
-// older app version's `--header` form, or re-running it), so this stays idempotent
-// regardless. A "nothing to remove" outcome is not a failure and is never surfaced as one.
+// Install re-resolves `claude` and never returns a Go error; every outcome is a named Result.
+// helperPath is never a token.
 func (i *Installer) Install(ctx context.Context, name, url, helperPath string) harness.InstallResult {
-	// F10: a relative helperPath resolves against Claude Code's own cwd, not Kira's — reachable
-	// when os.UserHomeDir fails and kirapaths.Home falls back to a relative path. Refuse outright
-	// rather than register a headersHelper that silently reads the wrong file (or nothing).
+	// Refuse outright rather than register a headersHelper that silently reads the wrong file (or
+	// nothing).
 	if !filepath.IsAbs(helperPath) {
 		return harness.InstallResult{Outcome: harness.OutcomeInstallFailed, Detail: "internal error: header helper path is not absolute"}
 	}
 
-	// Claude Code runs the stored headersHelper string through a shell of its own at
-	// connection time — an unquoted path containing a space (or any other shell metacharacter)
-	// splits into more than one word there, so no Authorization header is ever sent and every call
-	// gets a 401 with no hint why. Single-quoting here is the fix; EnsureHeaderHelperScript already
-	// quotes the token path the same way for the same reason, one level down.
+	// Single-quoting here is the fix; EnsureHeaderHelperScript already quotes the token path the
+	// same way for the same reason, one level down.
 	return i.register(ctx, name, httpServer(url, helperPath), nil)
 }
 
-// InstallJSON registers a server from its own add-json document, replacing any registration of name.
-// extraEnv is added to the process environment of both spawns (CLAUDE_CONFIG_DIR, so the CLI edits the
-// file a caller backed up). A caller never puts a secret value in server: references only.
 func (i *Installer) InstallJSON(ctx context.Context, name string, server json.RawMessage, extraEnv []string) harness.InstallResult {
 	return i.register(ctx, name, server, extraEnv)
 }
 
-// register is the shared remove-then-add-json path.
 func (i *Installer) register(ctx context.Context, name string, server any, extraEnv []string) harness.InstallResult {
 	claudePath, probed, found := i.locateClaude()
 	if !found {

@@ -35,9 +35,8 @@ func cellStrings(tp page.TabularPage) [][]string {
 	return out
 }
 
-// chAnalyticTypes is J-GRID-033: the analytic column types read back as exact text, and an offset
-// read of a table with no unique key (duplicate sorting-key values) returns every row exactly once
-// across pages (OQ-GRID-4: the order is the sorting key plus the projected columns).
+// chAnalyticTypes: analytic types read back as exact text; offset reads of keyless tables
+// return each row once.
 func chAnalyticTypes(cfg model.ResolvedConnectionConfig) testsupport.Scenario {
 	db := testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"))
 	tbl := func(name string) model.NodePath {
@@ -96,8 +95,8 @@ func chAnalyticTypes(cfg model.ResolvedConnectionConfig) testsupport.Scenario {
 	}
 }
 
-// chConsoleFormat is J-CONS-023: UInt64 above 2^53 and a wide Decimal reach the console exact, and a
-// user FORMAT clause is refused with a message that names it (OQ-CONS-2).
+// chConsoleFormat is J-CONS-023: UInt64 above 2^53 and a wide Decimal reach the console exact, and
+// a user FORMAT clause is refused by name (OQ-CONS-2).
 func chConsoleFormat(cfg model.ResolvedConnectionConfig) testsupport.Scenario {
 	db := testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"))
 	return testsupport.Scenario{

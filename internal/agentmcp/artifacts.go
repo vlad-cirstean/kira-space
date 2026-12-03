@@ -27,7 +27,7 @@ const (
 	artifactsReplyTimeout = 10 * time.Second
 )
 
-// Artifact kinds an agent or the user may report. Detected kinds (branch) are never reported.
+// Artifact kinds an agent or the user may report; detected kinds (branch) are never reported.
 const (
 	ArtifactChangeRequest = "changeRequest"
 	ArtifactIssue         = "issue"
@@ -36,7 +36,6 @@ const (
 	ArtifactLink          = "link"
 )
 
-// ReportableArtifactKind reports whether a kind may be reported.
 func ReportableArtifactKind(kind string) bool {
 	switch kind {
 	case ArtifactChangeRequest, ArtifactIssue, ArtifactDeployment, ArtifactDoc, ArtifactLink:
@@ -45,8 +44,8 @@ func ReportableArtifactKind(kind string) bool {
 	return false
 }
 
-// ArtifactInput is one artifact an agent reports: a url (http or https) or a ref (a file path, a
-// name), plus a title.
+// ArtifactInput is one reported artifact: a url (http or https) or a ref (file path, name), plus a
+// title.
 type ArtifactInput struct {
 	Kind  string `json:"kind"`
 	Title string `json:"title,omitempty"`
@@ -54,7 +53,6 @@ type ArtifactInput struct {
 	Ref   string `json:"ref,omitempty"`
 }
 
-// Artifact is one artifact as an agent reads it.
 type Artifact struct {
 	Kind   string `json:"kind"`
 	Title  string `json:"title"`
@@ -65,13 +63,12 @@ type Artifact struct {
 	Source string `json:"source"`
 }
 
-// ArtifactGap names a source whose artifacts are missing from the list.
 type ArtifactGap struct {
 	Source string `json:"source"`
 	Repo   string `json:"repo,omitempty"`
 }
 
-// TaskArtifacts is every artifact of a task; Gaps lists the sources that failed, so the list is partial.
+// TaskArtifacts is a task's artifacts; Gaps lists failed sources, so the list is partial.
 type TaskArtifacts struct {
 	Artifacts []Artifact    `json:"artifacts"`
 	Gaps      []ArtifactGap `json:"gaps"`
@@ -82,7 +79,6 @@ func CleanArtifact(in ArtifactInput) (ArtifactInput, string) {
 	return CleanArtifactAs(in, ReportableArtifactKind)
 }
 
-// CleanArtifactAs is CleanArtifact with the caller's own set of allowed kinds.
 func CleanArtifactAs(in ArtifactInput, kindOK func(string) bool) (ArtifactInput, string) {
 	in.Kind, in.Title = strings.TrimSpace(in.Kind), strings.TrimSpace(in.Title)
 	in.URL, in.Ref = strings.TrimSpace(in.URL), strings.TrimSpace(in.Ref)
@@ -110,8 +106,8 @@ func CleanArtifactAs(in ArtifactInput, kindOK func(string) bool) (ArtifactInput,
 	return in, ""
 }
 
-// normalizeArtifactURL is the dedupe form of a link: lower-case scheme and host, no fragment, no trailing
-// slash; the query stays, since it can name another page.
+// normalizeArtifactURL is the dedupe form: lower-case scheme and host, no fragment or trailing
+// slash, query kept.
 func normalizeArtifactURL(u *url.URL) string {
 	n := *u
 	n.Scheme, n.Host = strings.ToLower(n.Scheme), strings.ToLower(n.Host)
@@ -121,8 +117,8 @@ func normalizeArtifactURL(u *url.URL) string {
 	return n.String()
 }
 
-// artifactsReply is the text block a finishing call appends: the task's artifacts as compact JSON
-// under a heading. A failure becomes a one-line note; the finish itself is never failed by it.
+// artifactsReply is the compact-JSON artifacts block a finishing call appends; failure becomes a
+// one-line note, never fails the finish.
 func (s *Server) artifactsReply(ctx context.Context, req *mcp.CallToolRequest, taskID string) mcp.Content {
 	ctx, done := s.callCtx(ctx, req)
 	defer done()
@@ -155,7 +151,7 @@ func (s *Server) artifactsReply(ctx context.Context, req *mcp.CallToolRequest, t
 	return &mcp.TextContent{Text: text}
 }
 
-// artifactBlocks is the task's artifacts block when the grant is a Kira Space task and Space tools are wired.
+// artifactBlocks is the task's artifacts block for a Kira Space task grant with Space tools wired.
 func (s *Server) artifactBlocks(ctx context.Context, req *mcp.CallToolRequest, g Grant) []mcp.Content {
 	if g.Space && g.TaskID != "" && s.space != nil {
 		return []mcp.Content{s.artifactsReply(ctx, req, g.TaskID)}
@@ -163,7 +159,6 @@ func (s *Server) artifactBlocks(ctx context.Context, req *mcp.CallToolRequest, g
 	return nil
 }
 
-// finishContent is a finishing call's reply: the ack, then the task's artifacts.
 func (s *Server) finishContent(ctx context.Context, req *mcp.CallToolRequest, ack string, g Grant) []mcp.Content {
 	return append([]mcp.Content{&mcp.TextContent{Text: ack}}, s.artifactBlocks(ctx, req, g)...)
 }

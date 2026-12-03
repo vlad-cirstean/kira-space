@@ -20,8 +20,7 @@ func rowValues(pairs ...any) model.RowValues {
 	return out
 }
 
-// OrderedOps must be stable: two ops of the same kind keep their plan order (A4's own emphasis —
-// sort.SliceStable, not sort.Slice).
+// OrderedOps must be stable: same-kind ops keep their plan order.
 func TestOrderedOps_StableWithinKind(t *testing.T) {
 	ops := []model.MutationRowOp{
 		{Kind: "insert", Values: rowValues("a", "1")},
@@ -37,7 +36,6 @@ func TestOrderedOps_StableWithinKind(t *testing.T) {
 			t.Fatalf("position %d: got kind %q, want %q", i, got[i].Kind, k)
 		}
 	}
-	// The two deletes and two inserts must keep their original relative order.
 	if got[0].Key[0].Value == nil || *got[0].Key[0].Value != "1" {
 		t.Errorf("first delete lost its identity: %+v", got[0])
 	}
@@ -52,7 +50,7 @@ func TestOrderedOps_StableWithinKind(t *testing.T) {
 	}
 }
 
-// RenderRowOp must emit columns in the wire's own key order (A4) — a map would randomise this.
+// RenderRowOp must emit columns in the wire's own key order — a map would randomise this.
 func TestRenderRowOp_PreservesColumnOrder(t *testing.T) {
 	quote := func(s string) string { return `"` + s + `"` }
 	render := NewParamRenderer(func(n int) string { return "$" + strconv.FormatInt(int64(n), 10) }, func(string) bool { return false })
@@ -86,8 +84,8 @@ func TestRenderRowOp_PreservesColumnOrder(t *testing.T) {
 	}
 }
 
-// A binary column's edited value, still spelled in the app's own "0x<hex>" display convention,
-// must decode to raw bytes rather than reach the driver as its own display text (P2 R1).
+// A binary column's edited "0x<hex>" text must decode to raw bytes, not reach the driver as display
+// text.
 func TestNewParamRenderer_DecodesBinaryColumns(t *testing.T) {
 	quote := func(s string) string { return `"` + s + `"` }
 	isBinary := func(name string) bool { return name == "payload" }

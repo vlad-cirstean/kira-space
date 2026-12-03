@@ -2,7 +2,6 @@ import { shortSha } from '@kira/git-core';
 import { t } from '@theme/i18n';
 import type { Run } from '../wire';
 
-/** The plain-text report "Copy for agent" puts on the clipboard. */
 export function outcomeText(run: Run, title: string, state: string): string {
   const outcome = run.outcome;
   const rebase = outcome?.rebase ?? null;

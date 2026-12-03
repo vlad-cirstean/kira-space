@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import type { VariablesSection } from '../variablesForm';
 
-// Which collection or environment file the variables dialog edits, or null when it is closed.
+// Collection or environment file the variables dialog edits; null when closed.
 export const useApiVariablesDialogStore = defineStore('apiVariablesDialog', () => {
   const file = ref<string | null>(null);
   /** The tab the dialog opens on. */

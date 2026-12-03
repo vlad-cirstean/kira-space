@@ -8,17 +8,10 @@ import {
 import { type ComputedRef, computed, shallowRef } from 'vue';
 import { type CodedError, errorText, toCodedError } from '../bridge/codedError';
 
-/**
- * A write's pending and error come from its TanStack mutation, never a hand ref:
- * `useMutationAction(m)` for a mutation from a queries file, `useAsyncAction(fn)` for any other
- * awaited call, `useTaskAction()` for one error surface fed by several writes. `describe` maps or
- * hides the text, `cause` gives the coded error for branching. `useAsyncAction` follows its newest
- * run only (one action repeated: the newest supersedes). `useTaskAction` serves different writes,
- * so it keeps every in-flight run in `pending` and holds a failure until the user resets it or a new
- * run starts while none is in flight. A component never wraps one
- * mutation call in `useAsyncAction` (two observers for one write). Needs a Vue setup (or a
- * `queryClient` option) and the app's `VueQueryPlugin`.
- */
+/** Pending and error come from a TanStack mutation, never a hand ref: `useMutationAction(m)`,
+ * `useAsyncAction(fn)`, or `useTaskAction()` for one error surface over several writes. Never
+ * wrap one mutation call in `useAsyncAction` (two observers for one write). Needs the app's
+ * `VueQueryPlugin`. */
 export interface AsyncAction<Args extends unknown[]> {
   /** `false` after a failure; never throws. */
   run: (...args: Args) => Promise<boolean>;
@@ -52,9 +45,8 @@ export function useAsyncAction<Args extends unknown[]>(
   action: (...args: Args) => Promise<unknown>,
   opts: AsyncActionOptions = {},
 ): AsyncAction<Args> & { fail: (err: unknown) => void } {
-  // The variable is a thunk so typed values (secrets) are not kept as plain mutation `variables`.
-  // `always`: this wrapper runs the thunk at once; the calls inside carry the client's network mode.
-  // Paused here instead, the phone's pending state (set by the inner write) would never show.
+  // A thunk, so secrets are not kept as plain mutation `variables`. `always`: paused here, the
+  // inner write's pending state would never show.
   const m = useMutation<unknown, unknown, () => Promise<unknown>>(
     { mutationFn: (task) => task(), networkMode: 'always', gcTime: 0 },
     opts.queryClient,
@@ -88,8 +80,8 @@ export function useTaskAction(
 ): AsyncAction<[task: () => Promise<unknown>]> & { fail: (err: unknown) => void } {
   const client = opts.queryClient ?? useQueryClient();
   const mutationKey = ['taskAction', taskSurfaces++];
-  // A mutation observer follows one run, so a later write would hide an earlier one's failure and
-  // pending. The unique key lets the cache count every run; failures are held here until seen.
+  // A mutation observer follows one run, so a later write would hide an earlier failure. The unique
+  // key counts every run.
   const m = useMutation<unknown, unknown, () => Promise<unknown>>(
     { mutationKey, mutationFn: (task) => task(), networkMode: 'always', gcTime: 0 },
     client,

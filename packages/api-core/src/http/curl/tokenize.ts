@@ -2,16 +2,7 @@ import { split } from 'shlex';
 import type { TextRef } from '../../lib/textRef';
 import { isCurlCommandName } from './detect';
 
-// The shell-quoting half of curl parsing is `shlex@3.0.0` — this
-// module is the whole of that half. `split()` is called with no options, so ANSI-C (`$'…'`) and
-// locale (`$"…"`) quoting stay on and no environment substitution ever happens:
-// `$TOKEN` and `{{token}}` both survive a paste untouched.
-//
-// The warning vocabulary is a closed union (mirrors internal/postman's own warning kinds) —
-// defined here rather than in parse.ts because tokenize.ts is pinned to "shlex only" as its one
-// dependency, and this module's own TokenizeResult already needs the type. index.ts
-// re-exports CurlWarning/CurlWarningKind for the package's public API (the array itself has no
-// consumer outside this file, only the derived type does).
+// The shell-quoting half of curl parsing is `shlex@3.0.0`; this module is all of that half.
 const CURL_WARNING_KINDS = [
   'shell-operator',
   'unknown-flag',
@@ -37,30 +28,18 @@ export type TokenizeResult =
   | { ok: true; argv: string[]; warnings: CurlWarning[] }
   | { ok: false; error: string };
 
-// Nothing here is ever executed — this app never runs a shell — but a bare `;`, `|`, `&`,
-// `&&`, `||`, `>`, `>>`, `<` or `#` is where a naive walk would start mistaking the rest of the
-// line (an `rm -rf /` after a `;`) for more curl arguments. shlex has no notion of shell syntax
-// above the word level, so these only ever appear as their own token when they were bare in
-// the source — a quoted `;` comes back as part of its own argument, never as this exact string.
+// Bare shell operators would make a naive walk read the rest of the line (`rm -rf /` after `;`) as
+// curl arguments; nothing is executed.
 const SHELL_OPERATORS = new Set(['|', '||', '&', '&&', ';', '>', '>>', '<', '#']);
 
 /**
- * Turns pasted curl text into `argv`.
- *
- * 1. `shlex.split` does the real lexing (quotes, escapes, ANSI-C `$'…'`); an unterminated quote or
- *    a trailing escape throws, caught here and returned as `{ok:false, error}` — a legible parse
- *    error, never an uncaught exception.
- * 2. A leading token equal to `curl` or ending `/curl` is dropped silently — the common case of a
- *    full paste including the command name. Anything else is left exactly where it was: the flag
- *    table (parse.ts) is what decides meaning, so a fragment starting at `-X POST` parses with no
- *    special-casing, and a genuinely unexpected leading word becomes a non-flag argument
- *    for the URL-pick / multiple-urls rule to account for — no separate warning kind exists
- *    for it (the union is closed).
- * 3. The walk stops at the first bare shell operator, keeping every token before it and emitting a
- *    `shell-operator` warning naming what was dropped.
+ * Turns pasted curl text into `argv`: `shlex.split` lexes (an unterminated quote returns
+ * `{ok:false, error}`), a leading `curl` token is dropped, and the walk stops at the first bare
+ * shell operator with a `shell-operator` warning.
  */
 export function tokenize(text: string): TokenizeResult {
-  // shlex reads `\` before `\r` as an escaped `\r` token, so CRLF continuations would leak "\r" argv entries.
+  // shlex reads `\` before `\r` as an escaped `\r` token, so CRLF continuations would leak "\r"
+  // argv entries.
   text = text.replace(/\r\n?/g, '\n');
   // The command word is dropped before shlex: it consumes the backslashes of a Windows path.
   const command = /^\s*(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(text);

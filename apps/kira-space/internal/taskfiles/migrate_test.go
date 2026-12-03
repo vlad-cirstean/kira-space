@@ -65,7 +65,6 @@ func TestMigrator(t *testing.T) {
 		t.Fatal("staging left behind")
 	}
 
-	// Verify failure: nothing moved into the task folder.
 	ex.failExport, ex.failVerify = nil, errors.New("hash mismatch")
 	if err := m.Run(ctx); err == nil {
 		t.Fatal("verify failure not reported")
@@ -74,7 +73,8 @@ func TestMigrator(t *testing.T) {
 		t.Fatal("unverified files moved into place")
 	}
 
-	// A stale staging folder from a crash and a newer file already in place: resume merges only absent files.
+	// A stale staging folder from a crash and a newer file already in place: resume merges only
+	// absent files.
 	ex.failVerify = nil
 	if err := os.MkdirAll(filepath.Join(root, e.taskID+".migrating", "junk"), 0o755); err != nil {
 		t.Fatal(err)

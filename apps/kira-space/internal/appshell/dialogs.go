@@ -5,17 +5,14 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// Dialogs adapts repo-root internal/shell.Dialogs' plain-parameter OpenDirectory to this app's
-// own bound-service bridge.Dialogs interface (trimmed to the one method this app
-// calls) — bridge.OpenDirectoryRequest is a Wails-bound service parameter type, so it stays here,
-// destructured into shell.Dialogs' plain-parameter call, rather than moving into the shared
-// package.
+// Dialogs adapts internal/shell.Dialogs' OpenDirectory to the bound bridge.Dialogs interface;
+// bridge.OpenDirectoryRequest is a Wails-bound type, so it stays here.
 type Dialogs struct {
 	d *shell.Dialogs
 }
 
-// NewDialogs wraps a repo-root internal/shell.Dialogs so it satisfies this app's own
-// bridge.Dialogs — the drop-in replacement for shell.NewDeferredDialogs' old direct return.
+// NewDialogs wraps repo-root internal/shell.Dialogs to satisfy this app's bridge.Dialogs, replacing
+// shell.NewDeferredDialogs' old direct return.
 func NewDialogs(d *shell.Dialogs) *Dialogs {
 	return &Dialogs{d: d}
 }

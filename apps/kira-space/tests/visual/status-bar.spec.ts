@@ -4,8 +4,8 @@ import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { emitWailsEvent } from '../ui/support/mockRuntime';
 
-// P414: the status bar with running agents, a running automation, an update and the metrics
-// readout, one open tooltip and the open agents popover. Contract ade-sessions-running.
+// The status bar with running agents, an automation, an update, metrics, a tooltip and the agents
+// popover. Contract ade-sessions-running.
 const MINUTE = 60_000;
 const PLACES = [
   { id: 'qa01', terminalId: 'term-qa01', taskId: 'T_auth', branchId: 'b_auth' },

@@ -30,7 +30,7 @@ function paramDetail(p: ScriptParam): string {
   return p.default.join(', ') || p.type;
 }
 
-/** Suggestions for the token under the caret: `{name` in a prompt, `$KIRA_…` in a command. */
+/** Suggests for the caret token: `{name` in a prompt, `$KIRA_…` in a command. */
 export function scriptCandidates(
   src: ScriptVarSource,
 ): (ctx: { text: string; from: number; word: string }) => Completion[] {
@@ -114,8 +114,8 @@ function refsIn(text: string, src: ScriptVarSource): VarRef[] {
   return out;
 }
 
-/** Known vars paint as variables; a secret param in a prompt (refused on save) and an unknown
- *  `$KIRA_PARAM_X` (a typo) paint as unknown. Unknown `{word}` in a prompt stays literal text. */
+/** Known vars paint as variables; a secret param in a prompt and an unknown `$KIRA_PARAM_X` paint
+ * as unknown. Unknown `{word}` stays literal. */
 export function scriptHighlights(src: ScriptVarSource): (doc: string) => RangeHighlight[] {
   return (doc) =>
     refsIn(doc, src).map((r) => ({

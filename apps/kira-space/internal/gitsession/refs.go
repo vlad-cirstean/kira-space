@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// RefsResult mirrors @kira/git-ipc's own refs.list result shape.
+// RefsResult mirrors @kira/git-ipc's refs.list result shape.
 type RefsResult struct {
 	Branches       []porcelain.RefRow  `json:"branches"`
 	RemoteBranches []porcelain.RefRow  `json:"remoteBranches"`
@@ -17,16 +17,14 @@ type RefsResult struct {
 	Head           gitclient.HeadState `json:"head"`
 }
 
-// Refs is refs.list's own query (D10): cache-reading, dropped on refsChanged before the fan-out
-// (entry.go's note). One value, not an LRU — a repository has one ref list.
+// Refs is refs.list: cache-reading, dropped on refsChanged before the fan-out; one value, not an
+// LRU.
 func (e *RepoEntry) Refs(ctx context.Context) (RefsResult, error) {
 	if cached, ok := e.refs.get(); ok {
 		return cached, nil
 	}
-	// F10 (P108 Part 16 review): captured before the spawn below — a ref change that lands (and
-	// clears this cache) while refsSnapshot is still in flight must not have its own clear
-	// clobbered by this call's now-stale result once it finally returns. See cacheGeneration's own
-	// doc comment.
+	// Read before the spawn so a mid-flight ref change's clear is not clobbered by this stale
+	// result.
 	gen := e.cacheGeneration()
 	result, err := e.refsSnapshot(ctx)
 	if err != nil {
@@ -38,11 +36,8 @@ func (e *RepoEntry) Refs(ctx context.Context) (RefsResult, error) {
 	return result, nil
 }
 
-// refsSnapshot is refs.list's ALWAYS-FRESH twin: both HeadsRefsArgs and TagRefsArgs,
-// split by kind, %(worktreepath)-subtracted, and never read from the cache — pre-flight and the
-// write executor's own checkout arm call this directly, never Refs, because a decision that
-// precedes a write must see git's own current state, not a value that predates a `git fetch
-// --prune` (or worse, resolve a target that no longer exists at all).
+// refsSnapshot is the uncached refs.list twin: preflight and checkout must not see state predating
+// a `git fetch --prune`.
 func (e *RepoEntry) refsSnapshot(ctx context.Context) (RefsResult, error) {
 	gen := e.cacheGeneration()
 	headsRaw, err := e.runOne(ctx, porcelain.HeadsRefsArgs())
@@ -86,10 +81,8 @@ func (e *RepoEntry) refsSnapshot(ctx context.Context) (RefsResult, error) {
 	branches = subtractOwnWorktree(branches, e.Summary.Root)
 	remoteBranches = subtractOwnWorktree(remoteBranches, e.Summary.Root)
 
-	// %(HEAD) is authoritative for the overwhelmingly common case (on a branch) and free — no
-	// third spawn. A detached or unborn HEAD is invisible to for-each-ref entirely, so those fall
-	// back to Head(ctx), which re-resolves through ResolveHead only if a ref change since marked
-	// it stale — stronger than upstream's own unconditional cache trust.
+	// %(HEAD) is authoritative on a branch and free; a detached or unborn HEAD is invisible to
+	// for-each-ref, so Head(ctx) resolves it.
 	var head gitclient.HeadState
 	if headBranch != nil {
 		head = gitclient.HeadState{Kind: "branch", Name: headBranch.ShortName}
@@ -106,10 +99,8 @@ func (e *RepoEntry) refsSnapshot(ctx context.Context) (RefsResult, error) {
 	return RefsResult{Branches: branches, RemoteBranches: remoteBranches, Tags: tags, Head: head}, nil
 }
 
-// subtractOwnWorktree turns %(worktreepath) — populated for the branch checked out in ANY
-// worktree, including this session's own — into "checked out ELSEWHERE": equal to our
-// own root (both filepath.Clean'd, so a trailing separator can never produce a false positive) ⇒
-// omitted; anything else ⇒ kept.
+// subtractOwnWorktree omits rows whose %(worktreepath) equals ownRoot (both Clean'd), so own
+// worktree does not read as "checked out elsewhere".
 func subtractOwnWorktree(rows []porcelain.RefRow, ownRoot string) []porcelain.RefRow {
 	root := filepath.Clean(ownRoot)
 	out := make([]porcelain.RefRow, len(rows))
@@ -122,20 +113,15 @@ func subtractOwnWorktree(rows []porcelain.RefRow, ownRoot string) []porcelain.Re
 	return out
 }
 
-// resolvedCheckoutTarget is resolveCheckoutTarget's own output — the {kind, name} shape
-// gitpreflight.ClassifyCheckout expects, plus the checkedOutIn it needs to build the fifth
-// blocker.
+// resolvedCheckoutTarget is gitpreflight.ClassifyCheckout's {kind, name} plus checkedOutIn.
 type resolvedCheckoutTarget struct {
 	Kind         string
 	Name         string
 	CheckedOutIn *string
 }
 
-// resolveCheckoutTarget resolves the wire's bare target string against a FRESH ref snapshot
-// (never the cache) into resolvedCheckoutTarget — branches checked before tags before remote
-// branches, so a local branch always wins a same-named ambiguity. Anything matching none of the
-// three is a raw sha, passed through verbatim: ClassifyCheckout's "sha" kind always detaches, and
-// git itself refuses a target resolving to nothing when the argv runs.
+// resolveCheckoutTarget resolves a bare target against a fresh snapshot: branches, then tags, then
+// remote branches, so a local branch wins.
 func resolveCheckoutTarget(snapshot RefsResult, target string) resolvedCheckoutTarget {
 	for _, r := range snapshot.Branches {
 		if r.ShortName == target {
@@ -155,10 +141,8 @@ func resolveCheckoutTarget(snapshot RefsResult, target string) resolvedCheckoutT
 	return resolvedCheckoutTarget{Kind: "sha", Name: target}
 }
 
-// localNameForRemoteBranch: "origin/topic" -> "topic" — the executor's own choice of the actual
-// branch name switchCreateTrackingArgs will create (the "origin/topic -> topic" heuristic,
-// duplicated from gitpreflight's own stripRemotePrefix rather than imported: that one is a pure
-// label concern, this one picks the argv's real branch name).
+// localNameForRemoteBranch picks the created branch name ("origin/topic" gives "topic"); duplicates
+// gitpreflight's stripRemotePrefix, a label not argv name.
 func localNameForRemoteBranch(remoteBranchName string) string {
 	if i := strings.IndexByte(remoteBranchName, '/'); i >= 0 {
 		return remoteBranchName[i+1:]

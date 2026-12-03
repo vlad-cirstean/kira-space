@@ -6,8 +6,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { openCard, row, section } from './support/links';
 
-// Links found in notes and handovers: the category sections, provenance, promote and dismiss. UI half of
-// contract ade-found-links; backend half: flows/adeflow TestFoundLinks (foundlinks_test.go).
+// UI half of contract ade-found-links; backend half: flows/adeflow TestFoundLinks.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -18,7 +17,6 @@ interface ArtifactFx {
   title: string;
 }
 
-/** Stored rows get distinct ids: the contract masks them. Found links stay detected (no id). */
 function listed(key: string): ArtifactFx[] {
   return contract<{ artifacts: ArtifactFx[] }>('ade-found-links', key).artifacts.map((a, i) => ({
     ...a,
@@ -51,9 +49,7 @@ test('contract: found links draw as related rows in their category sections', as
   for (const [url, category] of where) {
     await expect(row(section(page, category), url)).toHaveAttribute('data-origin', 'found');
   }
-  // The user's Spec doc is stored and not the task's own: related too, but a stored row.
   await expect(row(section(page, 'docs'), 'Spec')).toHaveAttribute('data-origin', 'stored');
-  // A found link has no main card: only slots, detected rows and own change requests do.
   await expect(section(page, 'changeRequest').locator(t('ade-links-main'))).toHaveCount(0);
 });
 
@@ -81,7 +77,6 @@ test('contract: the card lists the sources; adding to links sends AddLink and ma
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ ...sent, taskId: 'T_alerts' });
 
   await expect(found(page)).toHaveCount(2);
-  // Design (the user's) and B (the agent's) are stored rows now, no longer found.
   await expect(row(section(page, 'docs'), 'Design')).toHaveAttribute('data-origin', 'stored');
   await expect(row(section(page, 'other'), 'B')).toHaveAttribute('data-origin', 'stored');
   const b = await openCard(page, 'B');

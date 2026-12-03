@@ -9,9 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// J-SEC-001 mobile half: a stored agent secret is live (store API), yet no phone read of the task,
-// board, sessions or run log carries its plaintext. The store file is obfuscated, so the store API
-// is the truthful liveness check.
+// The store file is obfuscated, so the store API is the truthful liveness check.
 func TestPhoneReadsNeverCarrySecrets(t *testing.T) {
 	const marker = "MARK-mobile-secret-77ac"
 	f := newFixture(t)

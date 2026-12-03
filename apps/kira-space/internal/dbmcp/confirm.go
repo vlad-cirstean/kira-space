@@ -9,8 +9,8 @@ import (
 // maxConfirmRunes caps the agent's confirm sentence.
 const maxConfirmRunes = 300
 
-// confirmText trims s. refusal is non-empty when s is over the cap. An empty text means no confirm.
-// nothing finishes the refusal: what did not happen ("Nothing ran.").
+// confirmText trims s; refusal is non-empty when s is over the cap; empty text means no confirm;
+// nothing finishes the refusal ("Nothing ran.").
 func confirmText(s, nothing string) (text, refusal string) {
 	text = strings.TrimSpace(s)
 	if utf8.RuneCountInString(text) > maxConfirmRunes {
@@ -19,7 +19,7 @@ func confirmText(s, nothing string) (text, refusal string) {
 	return text, ""
 }
 
-// confirmReason is the reason of a card the policy may or may not raise by itself.
+// confirmReason is the reason of a card the policy may or may not raise itself.
 func confirmReason(policyAsks bool) ApprovalReason {
 	if policyAsks {
 		return ApprovalReasonPermission

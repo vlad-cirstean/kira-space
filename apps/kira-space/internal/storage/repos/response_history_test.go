@@ -11,11 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// Seven cases, each guarding a rule genuinely easy to get wrong when three caps and a
-// generated scope column interact (Record is "cache eviction with interacting rules",
-// CLAUDE.md's own named category) — not CRUD round trips. Explicitly not tested here: that List
-// returns what Record inserted, that Delete deletes, that Get decodes a snapshot it just wrote,
-// that a missing tabId is refused — each a CRUD round trip or a one-condition guard.
+// Seven cases on rules easy to get wrong where three caps and a generated scope column interact.
 
 func newResponseHistoryRepo(t *testing.T) (*repos.ResponseHistoryRepo, *sql.DB) {
 	t.Helper()
@@ -57,8 +53,6 @@ func rec(itemID, tabID string, status int, body string) model.ResponseHistoryRec
 	}
 }
 
-// ---- 1. The per-scope count cap: 35 recorded against one item_id leaves the 30 newest (P18 D4) ----
-
 func TestResponseHistoryPerScopeCountCap(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
 	itemID := newItemFor(t, db)
@@ -77,8 +71,6 @@ func TestResponseHistoryPerScopeCountCap(t *testing.T) {
 		t.Fatalf("List returned %d entries, want 30", len(entries))
 	}
 }
-
-// ---- 2. Scope separation: item_id=i1, item_id=i2 and a scratch tab_id are three independent caps ----
 
 func TestResponseHistoryScopeSeparation(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -114,8 +106,6 @@ func TestResponseHistoryScopeSeparation(t *testing.T) {
 		t.Fatalf("List(tab:tab3) = %d entries, err %v, want 2", len(e3), err)
 	}
 }
-
-// ---- 3. The per-entry storage cap: a 1 MiB body is stored at 256 KiB, truncated ----
 
 func TestResponseHistoryPerEntryStorageCap(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -153,8 +143,6 @@ func TestResponseHistoryPerEntryStorageCap(t *testing.T) {
 	}
 }
 
-// ---- 4. A binary body: no bytes stored, bodyBytes intact ----
-
 func TestResponseHistoryBinaryBodyNotStored(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
 	itemID := newItemFor(t, db)
@@ -189,17 +177,11 @@ func TestResponseHistoryBinaryBodyNotStored(t *testing.T) {
 	}
 }
 
-// ---- 5. The global byte budget evicts oldest-first across scopes, not just within one ----
-
 func TestResponseHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
 	item1 := newItemFor(t, db)
 	item2 := newItemFor(t, db)
 
-	// Four rows, two per scope, oldest-to-newest by insertion (rowid) order. old-A/old-B (the two
-	// absolute oldest, one per scope) carry a deliberately padded body so they are unmistakably
-	// the biggest rows in the table — a wide, robust margin rather than one relying on two rows
-	// happening to be nearly the same size. mid-A/mid-B are ordinary small bodies.
 	oldPad := strings.Repeat("z", 1000)
 	if err := r.Record(rec(item1, "tab1", 200, "old-A-"+oldPad)); err != nil {
 		t.Fatalf("Record old-A: %v", err)
@@ -221,19 +203,12 @@ func TestResponseHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 		t.Fatalf("sum mid-*/stored_bytes: %v", err)
 	}
 
-	// Shrink the real budget to "both mid-* rows, plus generous headroom for one more small row"
-	// — comfortably more than the "newest" row inserted below (an ordinary small body, the same
-	// size class as mid-A/mid-B) needs, and comfortably less than either padded old-* row costs on
-	// its own, so the boundary is robust to encoding noise rather than balanced on it.
 	repos.SetHistoryByteBudgetForTest(t, midBytes+600)
 
 	if err := r.Record(rec(item1, "tab1", 200, "newest")); err != nil {
 		t.Fatalf("Record newest: %v", err)
 	}
 
-	// The property a per-scope cap alone cannot give (D6): item2 never had more than two entries
-	// (well under its own 30-row cap), yet it lost one to the *global* sweep because the two
-	// oldest rows in the whole table happened to belong to two different scopes.
 	e1, err := r.List(item1)
 	if err != nil {
 		t.Fatalf("List(item1): %v", err)
@@ -270,15 +245,12 @@ func TestResponseHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 	}
 }
 
-// capBody only bounds 'raw'/'code' bodies — a urlencoded body's field values have
-// no per-field cap at all. A single request carrying enough of them to push the marshaled
-// snapshot past half the byte budget on its own would otherwise break the sweep's own safety
-// invariant ("no single row can exceed the budget") and empty the whole table on insert, the same
-// hazard TestResponseHistoryGlobalByteBudgetEvictsOldestAcrossScopes guards for the response body.
+// capBody only bounds 'raw'/'code' bodies — a urlencoded body's field values have no per-field cap
+// at all.
 func TestResponseHistoryOversizedRequestFieldsDoesNotEmptyTable(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
 	itemID := newItemFor(t, db)
-	repos.SetHistoryByteBudgetForTest(t, 2*1024*1024) // 2 MiB — half of it is the elision threshold
+	repos.SetHistoryByteBudgetForTest(t, 2*1024*1024) // 2 MiB; half is the elision threshold
 
 	record := rec(itemID, "tab1", 200, "ok")
 	record.Body = httpclient.Body{
@@ -308,8 +280,6 @@ func TestResponseHistoryOversizedRequestFieldsDoesNotEmptyTable(t *testing.T) {
 	}
 }
 
-// ---- 6. Cascade and sweep ----
-
 func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
 	itemID := seedApiItem(t, db, "http")
@@ -327,7 +297,7 @@ func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 		t.Fatalf("Record closed tab: %v", err)
 	}
 
-	// F5: deleting the item cascades its history away.
+	// Deleting the item cascades its history away.
 	if _, err := db.Exec(`DELETE FROM api_items WHERE id = ?`, itemID); err != nil {
 		t.Fatalf("Delete item: %v", err)
 	}
@@ -335,7 +305,7 @@ func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 		t.Fatalf("List(item.ID) after delete = %d entries, err %v, want 0", len(entries), err)
 	}
 
-	// F4/D7: SweepOrphans removes the closed tab's history and leaves the live tab's alone.
+	// SweepOrphans removes the closed tab's history and leaves the live tab's alone.
 	if err := r.SweepOrphans(); err != nil {
 		t.Fatalf("SweepOrphans: %v", err)
 	}
@@ -346,8 +316,6 @@ func TestResponseHistoryCascadeAndSweepOrphans(t *testing.T) {
 		t.Fatalf("List(tab:live-tab) after sweep = %d entries, err %v, want 1 (untouched)", len(entries), err)
 	}
 }
-
-// ---- 7. Adopt: a scratch tab's entries move to an item with one UPDATE ----
 
 func TestResponseHistoryAdopt(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)
@@ -378,12 +346,7 @@ func TestResponseHistoryAdopt(t *testing.T) {
 	}
 }
 
-// ---- A rendered exchange never reaches kira.sqlite ----
-//
-// A security assertion, not a CRUD round trip: it is the test that would catch a future refactor
-// reintroducing the field. A non-nil Wire on the Response Record is given comes back nil after a
-// Get, and the raw snapshot_json column contains no "wire" key at all — Wire's own
-// json:"wire,omitempty" tag means a stripped pointer omits the key entirely, not just nulls it.
+// Security: catches a future refactor reintroducing the wire field.
 
 func TestResponseHistoryRecordStripsWireBeforePersisting(t *testing.T) {
 	r, db := newResponseHistoryRepo(t)

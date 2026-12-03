@@ -9,13 +9,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// ID is the agent.provider value of this provider.
 const ID = "claude"
 
 // Catalog lists the model aliases the claude CLI resolves to the current model of that family.
 var Catalog = harness.Catalog{Aliases: []string{"haiku", "sonnet", "opus"}, Default: "sonnet"}
 
-// Provider implements harness.Provider for Claude Code.
 type Provider struct {
 	// lookPath and stat are test seams for the CLI lookup; nil means exec.LookPath and os.Stat.
 	lookPath func(string) (string, error)
@@ -24,16 +22,14 @@ type Provider struct {
 	mcpList listCache
 }
 
-// New returns the Claude Code provider.
 func New() *Provider { return &Provider{} }
 
 func (*Provider) ID() string { return ID }
 
 func (*Provider) Label() string { return "Claude" }
 
-// appendSystemPromptFileFlag is a hidden claude flag (absent from `claude --help`, named in the
-// `--bare` help). A CLI that drops it fails the launch with "unknown option", never silently;
-// tests/claude TestAgentContextHeadless guards it.
+// A CLI that drops it fails the launch with "unknown option", never silently; tests/claude
+// TestAgentContextHeadless guards it.
 const appendSystemPromptFileFlag = "--append-system-prompt-file"
 
 // KeepsContextOnResume: --system-prompt-snapshot is on by default, so a resumed conversation keeps

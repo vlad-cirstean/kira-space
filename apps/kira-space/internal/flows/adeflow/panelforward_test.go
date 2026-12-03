@@ -14,7 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P546 panel edit forward. Contract ade-panel-forward: tests/ui/ade-v2-panel-forward.spec.ts reads these.
+// panel edit forward; contract ade-panel-forward: tests/ui/ade-v2-panel-forward.spec.ts reads
+// these.
 
 const pfScenario = "ade-panel-forward"
 
@@ -64,7 +65,7 @@ func TestPanelForward(t *testing.T) {
 		t.Fatalf("ForwardPanelEdits without an agent = %v, want the noAgent refusal", err)
 	}
 
-	// 2. An interactive session runs in the step: the net change of each item is offered.
+	// 2. An interactive session runs in the step: each item's net change is offered.
 	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: taskID})
 	if err != nil {
 		t.Fatal(err)

@@ -8,9 +8,7 @@ import NumberStepperInput from '@theme/NumberStepperInput.vue';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, useId } from 'vue';
 
-// I2-18: the data font-size field (stepper, range error, reset button) was byte-identical between
-// kira-studio's and kira-space's own AppearancePane.vue — moved here once, around P105 §4.2's own
-// TooltipDisabledTrigger.
+// Font-size field (stepper, range error, reset button) shared by both apps' AppearancePane.vue.
 const props = defineProps<{
   appearance: AppearanceSettings;
   isAtDefault: (section: 'appearance', key: 'fontSize') => boolean;
@@ -35,9 +33,7 @@ const fontSizeError = computed<string | null>(() => {
 });
 props.registerFieldError('appearance.fontSize', fontSizeError);
 
-// F3: see DateFormatField.vue's own comment -- `for` + `id` ties the label to the actual number
-// input, not the stepper buttons (already `tabindex="-1"`/`aria-hidden` decorative) or the Reset
-// button (a sibling, outside the label).
+// `for` + `id` ties the label to the number input, not the stepper or Reset buttons.
 const fieldId = useId();
 </script>
 

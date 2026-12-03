@@ -12,26 +12,18 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// --- fakes shared across this package's tests ---------------------------------------------------
-// Pure Go, no filesystem and no real git: Identify's own rev-parse/symbolic-ref sequence is
-// answered deterministically from spec.Dir (the path Acquire/Open were called with), and the
-// watcher is a bare channel any test can drive by hand.
-
 type fakeProcess struct{ stdout []byte }
 
 func (p *fakeProcess) Stdout() io.ReadCloser { return io.NopCloser(bytes.NewReader(p.stdout)) }
 func (p *fakeProcess) Stdin() io.WriteCloser { return nil }
 
-// Wait returns Stdout directly (F5): the real buffered path (gitclient.bufferedExecProcess)
-// carries Stdout on Wait rather than a separate Stdout() read, and gitclient.Run relies on that
-// same contract for every Process it drives, fake or real.
 func (p *fakeProcess) Wait() (gitclient.Result, error) {
 	return gitclient.Result{Stdout: p.stdout, ExitCode: 0}, nil
 }
 func (p *fakeProcess) Close() error { return nil }
 
-// identifyRunner answers exactly the sequence gitclient.Identify makes, so every "repository" this
-// package's tests open is really just a distinct path with no filesystem behind it at all.
+// identifyRunner answers gitclient.Identify's sequence, so each test repository is a distinct path
+// with no filesystem.
 type identifyRunner struct{}
 
 func (identifyRunner) Start(_ context.Context, _ string, spec gitclient.Spec) (gitclient.Process, error) {
@@ -56,9 +48,7 @@ func (identifyRunner) Start(_ context.Context, _ string, spec gitclient.Spec) (g
 	return &fakeProcess{stdout: []byte(out)}, nil
 }
 
-// fakeWatcher is a hand-drivable watcher: Fire sends a signal, Close closes Signals. Every
-// construction is counted (via the shared counter passed to newFakeWatcherFactory) so a test can
-// assert entry identity across an expire-then-reacquire without a production-only accessor.
+// fakeWatcher is hand-driven: Fire sends a signal, Close closes Signals.
 type fakeWatcher struct {
 	sig       chan gitclient.Signal
 	closeOnce sync.Once
@@ -81,8 +71,8 @@ func (w *fakeWatcher) Close() error {
 
 func (w *fakeWatcher) Fire(sig gitclient.Signal) { w.sig <- sig }
 
-// newFakeWatcherFactory returns a Registry.newWatcher func and a counter of how many watchers it
-// constructed — the identity proof registry_test.go needs without a production Len()/accessor.
+// newFakeWatcherFactory returns a factory and a count of watchers built, proving identity without a
+// production accessor.
 func newFakeWatcherFactory() (func(gitclient.RepoSummary) (Watcher, error), *int32) {
 	var count int32
 	factory := func(gitclient.RepoSummary) (Watcher, error) {
@@ -98,8 +88,6 @@ func newTestRegistry() *Registry {
 	reg.NewWatcher = factory
 	return reg
 }
-
-// --- Acquire/release: refcount, linger, re-acquire ------------------------------------------------
 
 func TestRegistry_TwoAcquiresSameRepoOneEntry(t *testing.T) {
 	t.Parallel()
@@ -134,8 +122,7 @@ func TestRegistry_OneReleaseKeepsEntryAliveWhileSecondHolds(t *testing.T) {
 	}
 	release1()
 
-	// Give a (deliberately short) linger window a chance to expire, and prove it did NOT: the
-	// second holder is still live.
+	// Let the short linger elapse: the second holder is still live.
 	time.Sleep(20 * time.Millisecond)
 
 	reg.mu.Lock()
@@ -150,7 +137,7 @@ func TestRegistry_OneReleaseKeepsEntryAliveWhileSecondHolds(t *testing.T) {
 func TestRegistry_ReleaseToZeroArmsLingerNotImmediateTeardown(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
-	reg.LingerFor = time.Hour // long enough that this test would time out if teardown were immediate.
+	reg.LingerFor = time.Hour
 
 	_, release, err := reg.Acquire(context.Background(), "/usr/bin/git", "/repo")
 	if err != nil {
@@ -251,7 +238,7 @@ func TestRegistry_ReleaseTwiceIsANoOp(t *testing.T) {
 		t.Fatalf("Acquire: %v", err)
 	}
 	release()
-	release() // must not decrement refs a second time, or panic.
+	release()
 
 	reg.mu.Lock()
 	sl := reg.entries["/repo"]
@@ -262,11 +249,6 @@ func TestRegistry_ReleaseTwiceIsANoOp(t *testing.T) {
 	}
 }
 
-// TestRegistry_ReleaseToZeroClosesCatFileButKeepsWatcherAndCaches is the proof: the
-// cat-file pair is pure cost during the linger window (two OS processes for a session nobody is
-// using) and is closed at refcount zero, while the watcher — and everything else the linger window
-// exists to keep valid — stays alive. A re-acquire inside the window reuses the same entry and
-// restarts cat-file lazily, exactly as it already does on first use.
 func TestRegistry_ReleaseToZeroClosesCatFileButKeepsWatcherAndCaches(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
@@ -322,7 +304,7 @@ func TestRegistry_CloseTearsDownEverythingImmediately(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire b: %v", err)
 	}
-	release1() // repo-a: refcount zero, would normally linger for an hour.
+	release1()
 
 	reg.Close()
 

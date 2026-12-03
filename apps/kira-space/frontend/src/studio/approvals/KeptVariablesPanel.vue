@@ -10,9 +10,8 @@ import { keptDetails, keptSiteLabel } from '../kept/keptFormat';
 import { useClearKept } from '../kept/keptQueries';
 import TempVarRow from '../kept/TempVarRow.vue';
 
-// The temporary variables a request reads, listed above its text so the user sees every one before
-// answering, one line each. Generic over `KeptUse`: the DB and kube approval bodies reuse it. `pairName`
-// names the header, query or form entry a site points at. The x deletes the stored value.
+// Temporary variables a request reads, one line each above its text, so the user sees them before
+// answering. Generic over `KeptUse`.
 const props = withDefaults(
   defineProps<{
     uses: readonly KeptUse[];

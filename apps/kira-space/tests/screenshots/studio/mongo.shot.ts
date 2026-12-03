@@ -6,7 +6,7 @@ import { IPC } from '../../ui/support/ipcChannels';
 import { shoot } from '../support/shoot';
 import { acmeMongo, MONGO_DB, MONGO_ID, MONGO_NAME, ORDERS_PATH } from './support/acmeMongo';
 
-// P734: the MongoDB document view. Run by `bun run screenshots`; output goes to /screenshots/framed.
+// The MongoDB document view. Run by `bun run screenshots`; output goes to /screenshots/framed.
 
 test('mongodb documents', async ({ relaunch, consoleErrors }) => {
   const fixture = acmeMongo();

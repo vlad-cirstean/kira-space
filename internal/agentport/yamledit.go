@@ -16,7 +16,7 @@ var settingsOrder = []string{"env", "permissions", "mcp_servers", "hooks"}
 // editor edits settings.yaml as a node tree: untouched nodes keep their comments.
 type editor struct {
 	root   *yaml.Node
-	prefix []byte // the original text of a file with no mapping (comments only)
+	prefix []byte // original text of a comments-only file
 	fresh  bool
 }
 
@@ -38,7 +38,7 @@ func newEditor(text []byte) (*editor, error) {
 	return e, nil
 }
 
-// child returns the value node of key in mapping m, creating an empty mapping or list when absent.
+// child returns key's value node in mapping m, creating an empty mapping or list when absent.
 func child(m *yaml.Node, key string, create *yaml.Node) *yaml.Node {
 	for i := 0; i+1 < len(m.Content); i += 2 {
 		if m.Content[i].Value == key {

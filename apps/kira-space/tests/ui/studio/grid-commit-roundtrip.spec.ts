@@ -14,10 +14,7 @@ import {
 import { findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-GRID-020 and J-BC-051, UI half. Table with a quote-needing column name and a non-ASCII one.
-// The Go half (TestGridMutateChangeSet) commits the same typed plan and proves the rows with a
-// second client; here the grid must send exactly those ops, show the contract's refusal text on a
-// failed commit, and keep the staged change set.
+// J-GRID-020 and J-BC-051, UI half. A quote-needing column name and a non-ASCII one.
 
 const CONNECTION_ID = 'conn-grid-roundtrip';
 const COLUMN_NAMES = ['id', 'select', 'ünï', 'note'];
@@ -152,7 +149,6 @@ test('a typed change set sends the contract ops; a refusal keeps it staged', asy
 
   await page.click('[data-testid="toolbar-commit-changes"]');
   await expect(page.locator('[data-testid="data-action-error"]')).toContainText(REFUSAL.Message);
-  // The refused plan stays staged; committing again sends the same ops.
   await expect(gridCell(page, 0, 'select')).toHaveClass(/pending-edit/);
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
 

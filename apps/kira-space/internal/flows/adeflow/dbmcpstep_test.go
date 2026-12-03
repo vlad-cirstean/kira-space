@@ -25,7 +25,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P548 Kira Studio tools in workflow steps. Contract ade-db-mcp-step: tests/ui/ade-v2-workflow-db-mcp.spec.ts reads it.
+// Studio tools in workflow steps. Contract ade-db-mcp-step: tests/ui/ade-v2-workflow-db-mcp.spec.ts
+// reads it.
 
 const (
 	dbScenario  = "ade-db-mcp-step"
@@ -41,7 +42,6 @@ type sessionEntry struct {
 	Headers map[string]string `json:"headers"`
 }
 
-// mcpEntry reads one server of a --mcp-config file.
 func mcpEntry(t *testing.T, raw, name string) (sessionEntry, bool) {
 	t.Helper()
 	var doc struct {
@@ -69,7 +69,7 @@ func mcpServerNames(t *testing.T, raw string) []string {
 	return out
 }
 
-// postStatus POSTs an MCP initialize to url with the bearer token and returns the HTTP status.
+// postStatus POSTs an MCP initialize with the bearer token and returns the HTTP status.
 func postStatus(t *testing.T, url, token string) int {
 	t.Helper()
 	got, err := tryPost(url, token)
@@ -79,7 +79,6 @@ func postStatus(t *testing.T, url, token string) int {
 	return got
 }
 
-// tryPost is postStatus returning the transport error instead of failing.
 func tryPost(url, token string) (int, error) {
 	body := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"flow","version":"1"}}}`
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(body))
@@ -150,7 +149,7 @@ func TestDbMcpStep(t *testing.T) {
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 
-	// 1. The step option saves, rereads and reaches the YAML; a script step refuses it.
+	// 1. The step option saves and reaches the YAML; a script step refuses it.
 	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("withdb", "    allowed_tools: []\n")+agentStep("plain", "    db_mcp: false\n")))
 	entry, _ := workflowEntry(t, app, "flow.yaml")
 	wf := *entry.Workflow
@@ -172,7 +171,7 @@ func TestDbMcpStep(t *testing.T) {
 		t.Fatalf("script db_mcp = %+v / %v, want a refusal", refused.Workflow, refused.Error)
 	}
 
-	// 2. The Studio MCP switch is off; the step still gets the tools, and the one with db_mcp: false does not.
+	// 2. With the Studio MCP switch off the step still gets the tools, except with db_mcp: false.
 	if app.W.DbMcp.Status().Running {
 		t.Fatal("Studio MCP server runs without the switch")
 	}
@@ -197,8 +196,8 @@ func TestDbMcpStep(t *testing.T) {
 		t.Fatalf("withdb servers = %v, want kira-space and %s", names, dbSrvName)
 	}
 
-	// 3. A step with db_mcp: false gets the session server in git scope (exec for git alone); the
-	// database tools it lacks fail.
+	// 3. A db_mcp: false step gets the session server in git scope (exec for git alone); database
+	// tools fail.
 	waitRun(t, app, task.ID, "plain", "failed")
 	mustContain(t, "plain argv", fakeFile(t, app, "api-2.args"), dbAllowRule)
 	mustLack(t, "plain argv", fakeFile(t, app, "api-2.args"), "mcp__kira-studio\n")
@@ -207,7 +206,7 @@ func TestDbMcpStep(t *testing.T) {
 	}
 	mustContain(t, "plain run log", logText(t, app, "run", latestRunID(t, app, task.ID, "plain")), "mcp:")
 
-	// 4. A manual session step: the token lives in the launch config, works only on the session server.
+	// 4. Manual session step: the launch config token works only on the session server.
 	saveWorkflow(t, app, "tui", flowYAML("tui", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
 	tuiTask := createTask(t, app, "Session task", "tui", rec.ID)
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
@@ -253,7 +252,8 @@ func TestDbMcpStep(t *testing.T) {
 		t.Fatalf("external token on the external server = %d, want 200", got)
 	}
 
-	// 5. A write parks for approval; turning the external server off leaves it, the session's end abandons it.
+	// 5. A write parks for approval; the external server going off leaves it, session end abandons
+	// it.
 	openLaunch(t, app, launch)
 	waitSession(t, app, launch.SessionID, "running")
 	sess := sessionClient(t, e)
@@ -288,7 +288,6 @@ func TestDbMcpStep(t *testing.T) {
 	if items, _ := app.W.ApprovalsSvc.List(); len(items) != 0 {
 		t.Fatalf("queue = %d items after release, want none", len(items))
 	}
-	// The last release closes the server; a still-listening one must refuse the token.
 	if got, err := tryPost(e.URL, token); err == nil && got != http.StatusUnauthorized {
 		t.Fatalf("released session token = %d, want 401 or a closed server", got)
 	}
@@ -296,7 +295,6 @@ func TestDbMcpStep(t *testing.T) {
 
 var cfgFlag = regexp.MustCompile(`'?--mcp-config'?\s+'?([^'\s]+)'?`)
 
-// mcpConfigPath is the --mcp-config file a launch command names.
 func mcpConfigPath(t *testing.T, command string) string {
 	t.Helper()
 	m := cfgFlag.FindStringSubmatch(command)

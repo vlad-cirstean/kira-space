@@ -84,7 +84,7 @@ func TestFolderImportAndFacts(t *testing.T) {
 	}
 }
 
-// Default settings: git.gitPath is empty, so every call must resolve git through Discovery (P230).
+// Default settings: git.gitPath is empty, so every call must resolve git through Discovery.
 func TestRefreshDefaultSettings(t *testing.T) {
 	app := flowharness.New(t)
 
@@ -197,7 +197,7 @@ func TestTaskBranches(t *testing.T) {
 		t.Fatalf("candidates = %v, want local-topic (local) and remote-topic (remote only), no main", remoteOnly)
 	}
 
-	// A local branch nobody has checked out becomes a task branch in its own real worktree.
+	// A local branch nobody has checked out becomes a task branch in its own worktree.
 	added, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: "local-topic"})
 	if err != nil {
 		t.Fatal(err)
@@ -227,7 +227,7 @@ func TestTaskBranches(t *testing.T) {
 		}
 	})
 
-	// A new branch: the not-created branch of a second task gets its worktree on StartRun.
+	// A new branch: a second task's not-created branch gets its worktree on StartRun.
 	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
 	task := createTask(t, app, "Ship it", "flow", rec.ID)

@@ -1,40 +1,28 @@
 #!/usr/bin/env bun
 /**
- * P110 I2-3: catches a same-`twMerge`-group cascade fight between a static `class` token and a
- * conditional literal on the *same* element, plus a self-conflicting static class set — the whole
- * defect shape §2.2 M3/M7 and audit §1g name (a plain-CSS habit surviving the move to Tailwind:
- * "keep the base class, add an override alongside it" — twMerge doesn't dedupe two same-property
- * literals the way an unlayered CSS rule's specificity/source-order used to).
+ * Catches a same-`twMerge`-group cascade fight between a static `class` token and a conditional
+ * literal on one element, plus a self-conflicting static set: a plain-CSS habit twMerge does not
+ * dedupe like CSS specificity.
  *
- * Method (§3.1): parse every `.vue` file's `<template>` with `@vue/compiler-sfc`'s own `parse()` —
- * its `descriptor.template.ast` already carries each `:class` binding's expression as a real
- * (Babel-shaped) AST, the same one Vue's own compiler uses internally. That AST already IS a fully
- * parsed JS/TS expression tree, so there is nothing left for a second, separate TypeScript-compiler
- * parse to do — walking `exp.ast` directly is the same analysis the plan's own "parse with the
- * typescript compiler API" step describes, one parse instead of two, with no behaviour difference
- * (noted here since it's an implementation refinement from the plan's literal wording, not a scope
- * change).
+ * Method: parse each `.vue` `<template>` with `@vue/compiler-sfc`'s `parse()` and walk
+ * `descriptor.template.ast`'s Babel-shaped `:class` expressions. For each element with a static
+ * `class="..."`:
  *
- * For each element with a static `class="..."` attribute:
- *   - Skip entirely when the `:class` binding's root expression is a call to `cn(...)`/
- *     the runtime merge already reconciles it (§3.1).
- *   - Otherwise, check the static tokens and every literal found in the `:class` expression (every
- *     string literal anywhere in the tree, plus every string/identifier object-property key — a
- *     class-toggle map's own class names) against theme's own `cn()`.
- *   - Fail 1 (static-conflict): merging the static tokens against themselves changes the set (a
- *     duplicate/self-conflict already sitting in the static class list).
- *   - Fail 2 (static-vs-conditional): merging the static tokens plus one conditional literal
- *     token drops one of the static tokens (the literal silently wins the cascade over the base).
+ * - skip when the `:class` root is a `cn(...)` call, which the runtime merge reconciles;
  *
- * Registration self-check (§3.1, makes acceptance-2 self-enforcing): every `--text-*`/
- * `--spacing-*`/`--radius-*`/`--shadow-*`/`--animate-*`/`--leading-*` name declared in
- * `PT/tailwind-core.css`'s and git-ui's `theme/git.css`'s `@theme` block must sort into its own
- * twMerge group — asserted directly against the real merge functions, not by
- * reading config.
+ * - else check the static tokens and every `:class` literal (string literals, string or identifier
+ * object keys) against theme's `cn()`;
  *
- * Landed unwired (I2-3): run directly with `bun scripts/check-class-conflicts.ts`. Wired into
- * `bun run lint` at I2-9, once every hit its first run surfaces is fixed.
+ * - fail 1 (static-conflict): merging the static tokens against themselves changes the set;
  *
+ * - fail 2 (static-vs-conditional): merging static tokens plus one conditional literal drops a
+ * static token, so the literal silently wins the cascade.
+ *
+ * Registration self-check: every `--text-*`, `--spacing-*`, `--radius-*`, `--shadow-*`,
+ * `--animate-*` and `--leading-*` name in `PT/tailwind-core.css` and git-ui's `theme/git.css`
+ * `@theme` blocks must sort into its own twMerge group, asserted against the real merge functions.
+ *
+ * Run: `bun scripts/check-class-conflicts.ts`.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -100,8 +88,10 @@ function sameSet(a: string[], b: string[]): boolean {
   return sa.every((v, i) => v === sb[i]);
 }
 
-/** Walks a Babel-shaped AST (compiler-sfc's own `:class` expression parse), not a Vue-template AST
- *  -- generic recursive structural walk, no dedicated visitor package needed for two node kinds. */
+/**
+ * Walks a Babel-shaped AST (compiler-sfc's `:class` parse) with a generic recursive walk; two node
+ * kinds need no visitor package.
+ */
 function collectLiterals(node: unknown, out: string[]): void {
   if (node === null || typeof node !== 'object') return;
   if (Array.isArray(node)) {
@@ -169,7 +159,6 @@ function findClassAttrs(node: ElementNode): {
   return { staticClass, classExpAst, line };
 }
 
-// Fail 1 (§3.1): merging the static tokens against themselves changes the set.
 function checkStaticSelfConflict(
   staticTokens: string[],
   relPath: string,
@@ -187,7 +176,6 @@ function checkStaticSelfConflict(
   }
 }
 
-// Fail 2 (§3.1): merging the static tokens plus one conditional literal drops a static token.
 function checkStaticVsConditional(
   classExpAst: unknown,
   staticTokens: string[],
@@ -219,7 +207,7 @@ function checkStaticVsConditional(
 function checkElement(node: ElementNode, relPath: string, hits: Hit[]): void {
   const { staticClass, classExpAst, line } = findClassAttrs(node);
   if (!staticClass) return;
-  if (classExpAst && isCnRootCall(classExpAst)) return; // merges at runtime, §3.1
+  if (classExpAst && isCnRootCall(classExpAst)) return; // merges at runtime
 
   const staticTokens = tokensOf(staticClass);
   checkStaticSelfConflict(staticTokens, relPath, line, hits);
@@ -228,7 +216,8 @@ function checkElement(node: ElementNode, relPath: string, hits: Hit[]): void {
 
 type WalkNode = RootNode | TemplateChildNode | IfBranchNode;
 
-// `v-if` chains hold their content under `branches[].children`; `v-for` and elements under `children`.
+// `v-if` chains hold their content under `branches[].children`; `v-for` and elements under
+// `children`.
 function walk(node: WalkNode, relPath: string, hits: Hit[]): void {
   switch (node.type) {
     case NodeTypes.ELEMENT:
@@ -263,8 +252,6 @@ function checkFile(absPath: string, hits: Hit[]): void {
   walk(ast, relPath, hits);
 }
 
-// --- Registration self-check ---
-
 function themeTokenNames(cssPath: string, prefix: string): string[] {
   const src = readFileSync(join(REPO_ROOT, cssPath), 'utf8');
   const re = new RegExp(`--${prefix}-([a-z0-9-]+):`, 'g');
@@ -279,14 +266,11 @@ function themeTokenNames(cssPath: string, prefix: string): string[] {
 
 interface RegCase {
   group: string;
-  // A default-scale value in the SAME merge group -- merging it with `own` must collapse to one
-  // class (proves `own` sorts into the real `group` merge group, not "ungrouped, always kept").
+  // A default-scale value in the same group: merging with `own` must collapse to one class, proving
+  // `own` sorts into the real `group`.
   ambiguous: string;
-  // A default-scale value that shares the SAME utility prefix but a DIFFERENT merge group -- only
-  // `text` has this (text-red-500 is a colour, text-xs is a font-size; twMerge splits them into two
-  // groups despite the shared `text-` prefix). Omitted for every other group: `p-`/`rounded-`/
-  // `shadow-`/`animate-`/`leading-` have no same-prefix distinct-group split in Tailwind's own
-  // config, so there is no meaningful "both survive" case to assert there.
+  // A default-scale value sharing the utility prefix but not the merge group: only `text`
+  // (text-red-500 colour vs text-xs font-size; twMerge splits them).
   distinctBaseline?: string;
 }
 
@@ -308,7 +292,6 @@ const UTILITY_PREFIX: Record<string, string> = {
   leading: 'leading',
 };
 
-// Distinct family (e.g. text-red-500 vs text-X): both must survive.
 function checkDistinctFamily(
   own: string,
   distinctBaseline: string,
@@ -327,8 +310,6 @@ function checkDistinctFamily(
   }
 }
 
-// Same family (e.g. text-xs vs text-X): exactly one must survive (the group is registered as a
-// real merge group, so it conflicts with its own family's other members).
 function checkSameFamily(
   own: string,
   group: string,
@@ -366,9 +347,6 @@ function main(): void {
     listVueFiles(join(REPO_ROOT, dir), files);
     for (const f of files) checkFile(f, hits);
   }
-  // P131 Part 1 §3.1 moved every --text-*/--radius-*/--shadow-*/--animate-*/--leading-* name out of
-  // base.css into tailwind-core.css -- this self-check must follow, or it silently checks zero
-  // names (a for-loop over an empty themeTokenNames() list, no error).
   checkRegistration('packages/theme/src/tailwind-core.css', hits);
   checkRegistration('packages/git-ui/src/theme/git.css', hits);
 

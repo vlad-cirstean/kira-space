@@ -21,12 +21,8 @@ import {
   toEditableText,
 } from './timestamp';
 
-// The translate pane for the three timestamp formats — the sibling of the
-// hex/base64 decoded pane (CellEditorView.vue hosts both under the same head/body/staging
-// shape). Bidirectional and live: every keystroke here re-encodes into `doc`, and every change to
-// `doc` (hand-typed in the main editor, Reset, a fresh cell) re-renders this pane — never a
-// one-shot commit. Stages nothing itself; staging is `.editor-body`'s existing focusout/
-// Ctrl+Enter rule, which this pane inherits by living inside it.
+// Translate pane for the timestamp formats, sibling of the hex/base64 pane. Live both ways:
+// keystrokes re-encode into `doc`, `doc` changes re-render. Stages nothing itself.
 const props = defineProps<{ format: CellFormat; readonly?: boolean }>();
 const doc = defineModel<string>('doc', { required: true });
 
@@ -58,12 +54,7 @@ function shapeOrDefault() {
   );
 }
 
-// The editable field's own text — a plain ref, not a computed off `doc`, so a keystroke that
-// doesn't yet parse (mid-typing "2024-01-1") is never clobbered before the user finishes it.
-// Re-synced from `doc`/`zone` whenever either changes from *outside* this field (the encoded pane,
-// Reset, a fresh cell, the zone switch) — and only when the recomputed text differs, so
-// a round-tripped edit (parse this field's own text -> encode -> doc -> reparse -> re-render)
-// never touches the ref, and so never disturbs the caret, when it lands back on the same text.
+// A plain ref, not a computed off `doc`: a keystroke that does not yet parse must not be clobbered.
 const fieldText = ref('');
 function syncFieldFromDoc(): void {
   const p = parsed.value;
@@ -76,7 +67,7 @@ watch(zone, syncFieldFromDoc);
 function onFieldInput(text: string): void {
   fieldText.value = text;
   const date = fromEditableText(text, zone.value);
-  if (!date) return; // incomplete/invalid mid-typing — wait for more input, emit nothing (D15)
+  if (!date) return;
   doc.value = encodeTimestamp(shapeOrDefault(), date);
 }
 
@@ -89,14 +80,8 @@ const calendarAnchorRef = ref<HTMLElement | null>(null);
 const calendarTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 const pickerDate = computed(() => parsed.value?.date ?? new Date());
 
-// The day cell that stages a pick lives inside PopoverContent, which reka teleports to
-// document.body — outside `.editor-body`'s own DOM subtree. Its own onEditorBlur only stages when
-// focus crosses that subtree's boundary (`container.contains(next)`), so once the day cell (never
-// itself inside `.editor-body`) is removed from the DOM on close, the browser drops focus with no
-// element inside `.editor-body` to blur *from* — the next explicit focus (format/status/etc.)
-// fires no focusout at all, and the pick is silently lost (cell-editor.spec.ts's day-pick-then-
-// blur scenario caught it). Returning focus to this trigger on close (the old, non-teleported
-// PopoverPanel's own implicit behavior) restores a real element inside `.editor-body` to blur from.
+// The day cell is teleported out of `.editor-body`, and closing drops focus so the pick is lost;
+// refocusing this trigger fixes it.
 const { focused: triggerFocused } = useFocus(computed(() => calendarTriggerEl.value?.$el));
 watch(calendarOpen, (open) => {
   if (!open) void nextTick().then(() => (triggerFocused.value = true));

@@ -30,9 +30,7 @@ import type { RefsState } from '../state/refs.ts';
 import type { WorktreeCreateSeed } from '../state/worktrees.ts';
 import RowActionsButton from './RowActionsButton.vue';
 
-// The picker's Branches tab: local and remote branch rows with the ref-scoped menu (W14), inline
-// rename, the force-delete prompt and checkout. The picker owns the popover, the filter, the caps
-// and the roving focus; this tab asks it to close or to open a right-click menu.
+// The picker owns popover, filter, caps and roving focus.
 const props = defineProps<{
   refs: RefsState;
   ops: OpsState;
@@ -41,9 +39,7 @@ const props = defineProps<{
   localSection: PickerList<RefRow>;
   remoteSection: PickerList<RefRow>;
   activeRowId: string | undefined;
-  /** Closes the panel after focus moves to the trigger, ahead of a checkout or review. */
   closeForCheckout: () => void;
-  /** Right-click: selects the row, then opens the menu at the pointer (B1). */
   openContextMenu: (event: MouseEvent, items: MenuItem[], rowId: string) => void;
 }>();
 const emit = defineEmits<{
@@ -60,7 +56,6 @@ const knownRemotes = computed(() =>
   remoteNamesFrom(props.refs.remoteBranches.value.map((row) => row.shortName)),
 );
 
-/** The one PR record known for a branch's own short name, or `undefined`. */
 function changeRequestFor(
   shortName: string,
 ): { number: number; url: string; title: string; state: string } | undefined {
@@ -125,7 +120,7 @@ async function onRefMenuSelect(row: RefRow, id: string): Promise<void> {
     return;
   }
   if (id === 'createWorktreeHere') {
-    // A remote-tracking branch's local name may not exist yet, so that arm creates it as a new branch.
+    // A remote-tracking branch's local name may not exist, so that arm creates a new branch.
     emit(
       'createWorktree',
       row.kind === 'remoteBranch'

@@ -15,7 +15,7 @@ import type { SessionView } from '../sessions/sessionView';
 import { useSessionViews } from '../sessions/useSessionViews';
 import AdeAllSessionRow from './AdeAllSessionRow.vue';
 
-// Every session, grouped by task: Running or Stopped, most urgent group first (SPEC2 section 11).
+// Every session, grouped by task: Running or Stopped, most urgent group first.
 const { model, history } = usePlanModel();
 const { sessions, view } = useSessionViews();
 

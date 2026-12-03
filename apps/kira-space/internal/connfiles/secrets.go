@@ -14,12 +14,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// SecretOwner owns every connection secret: one module-wide namespace of names a file's `${secret:name}`
-// refers to, per kind.
+// SecretOwner owns every connection secret: one namespace per kind for a file's `${secret:name}`
+// references.
 const SecretOwner = "connections"
 
-// Secret kinds. The field a reference sits in decides the kind, and the kind decides the sealing scope,
-// so a value sealed before the files existed keeps its authenticated scope.
+// Secret kinds: the reference's field decides the kind, and the kind decides the sealing scope, so
+// values sealed before the files existed keep theirs.
 const (
 	KindPassword = "password"
 	KindURI      = "uri"
@@ -41,11 +41,9 @@ func scopeOf(kind string) (secrets.Scope, error) {
 	return "", fmt.Errorf("connfiles: unknown secret kind %q", kind)
 }
 
-// ErrSecretExists marks a new-name write that found the name in use; the existing value is untouched.
+// ErrSecretExists marks a new-name write that found the name in use; the value is untouched.
 var ErrSecretExists = errors.New("connfiles: the secret name is in use")
 
-// Secrets is the module's sealed values: secret_values rows of scope connection and connection-uri,
-// owner connections.
 type Secrets struct {
 	Store   *secrets.Store
 	DB      *sql.DB
@@ -64,8 +62,8 @@ func (s *Secrets) Put(kind, name, value string) error {
 	return s.Store.Put(s.DB, scope, SecretOwner, name, value)
 }
 
-// PutNew seals value as name only when the name is free, else ErrSecretExists. It never overwrites, so a
-// caller's failure path may delete the name: only this call's insert can be there.
+// PutNew seals value as name only when free, else ErrSecretExists; it never overwrites, so a
+// failure path may delete the name.
 func (s *Secrets) PutNew(kind, name, value string) error {
 	scope, err := scopeOf(kind)
 	if err != nil {
@@ -81,7 +79,6 @@ func (s *Secrets) PutNew(kind, name, value string) error {
 	return nil
 }
 
-// Taken reports whether either kind holds a secret named name.
 func (s *Secrets) Taken(name string) bool {
 	var one int
 	c := kiraschema.SecretValues
@@ -91,7 +88,6 @@ func (s *Secrets) Taken(name string) bool {
 	return sqlb.QueryRow(s.DB, sb).Scan(&one) == nil
 }
 
-// Delete removes name; an absent name is not an error.
 func (s *Secrets) Delete(kind, name string) error {
 	scope, err := scopeOf(kind)
 	if err != nil {
@@ -104,9 +100,8 @@ func (s *Secrets) Delete(kind, name string) error {
 	return err
 }
 
-// Copy duplicates the sealed value of from as to, verbatim: the scope is the authenticated data, so no
-// decrypt is needed. An absent from copies nothing. A taken to is never overwritten: ErrSecretExists.
-// It reports whether it inserted a row.
+// Copy duplicates a sealed value verbatim (no decrypt; the scope is authenticated data); a taken to
+// gives ErrSecretExists.
 func (s *Secrets) Copy(kind, from, to string) (bool, error) {
 	scope, err := scopeOf(kind)
 	if err != nil {
@@ -134,7 +129,6 @@ func (s *Secrets) Copy(kind, from, to string) (bool, error) {
 	return false, nil
 }
 
-// Names lists the saved names of kind, never the values.
 func (s *Secrets) Names(kind string) ([]string, error) {
 	scope, err := scopeOf(kind)
 	if err != nil {
@@ -147,13 +141,13 @@ func (s *Secrets) Names(kind string) ([]string, error) {
 	return m[SecretOwner], nil
 }
 
-// Reveal opens one value. A name that is not set wraps configfs.ErrSecretMissing.
+// Reveal opens one value; an unset name wraps configfs.ErrSecretMissing.
 func (s *Secrets) Reveal(kind, name string) (string, error) {
 	return s.Snapshot().Secret(context.Background(), kind, name)
 }
 
-// Snapshot resolves ${secret:name} for one connect: the first reference of a kind decrypts every
-// secret of that kind once and later references read that copy. The namespace is the kind.
+// Snapshot resolves ${secret:name} for one connect: the first reference of a kind decrypts that
+// kind once and later ones read the copy.
 func (s *Secrets) Snapshot() configfs.SecretSource {
 	type opened struct {
 		vals       map[string]string

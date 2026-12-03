@@ -13,7 +13,7 @@ import AdeRunLog from '../panel/AdeRunLog.vue';
 import { THEME_TONE } from '../tones';
 import { useNeedsAction } from './useNeedsAction';
 
-// One needs-you item (mockup `needs`): kind chip, age, its one action, scope, what, over the task.
+// One needs-you item: kind chip, age, its one action, scope, what, over the task.
 const props = defineProps<{ item: NeedsItem; taskTitle: string; taskHue: Hue }>();
 
 const { perform, busy } = useNeedsAction();

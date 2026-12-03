@@ -15,18 +15,15 @@ import (
 // healthWait caps the wait for a service_healthy dependency before its dependents start.
 var healthWait = 60 * time.Second
 
-// RestoreArgs is RestoreContainers' wire shape.
 type RestoreArgs struct {
 	EngineID string   `json:"engineId"`
 	IDs      []string `json:"ids"`
 }
 
-// RestoreDismissArgs is RestoreDismiss' wire shape.
 type RestoreDismissArgs struct {
 	EngineID string `json:"engineId"`
 }
 
-// RestoreResultItem is one container's outcome.
 type RestoreResultItem struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
@@ -34,7 +31,6 @@ type RestoreResultItem struct {
 	Error string `json:"error"`
 }
 
-// RestoreResult is RestoreContainers' result.
 type RestoreResult struct {
 	Items []RestoreResultItem `json:"items"`
 }
@@ -68,7 +64,6 @@ func (r *restoreTracker) current() RestoreState {
 	return r.cur
 }
 
-// pendingFor checks the call targets the engine that is pending right now.
 func (r *restoreTracker) pendingFor(engineID string) (RestoreSnapshot, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -164,7 +159,8 @@ func (r *restoreTracker) dismiss(ctx context.Context, engineID string) error {
 	return nil
 }
 
-// dependsOn parses the compose depends_on label: "service:condition[:required]" entries, comma separated.
+// dependsOn parses the compose depends_on label: "service:condition[:required]" entries, comma
+// separated.
 func dependsOn(raw string) map[string]string {
 	out := map[string]string{}
 	for _, part := range strings.Split(raw, ",") {
@@ -181,8 +177,8 @@ func dependsOn(raw string) map[string]string {
 	return out
 }
 
-// orderRestore puts standalone containers first by name, then each compose project with its
-// services in depends_on order. A dependency cycle falls back to name order for that project.
+// orderRestore puts standalone containers first by name, then each compose project in depends_on
+// order; a dependency cycle falls back to name order.
 func orderRestore(es []RestoreEntry) []RestoreEntry {
 	var solo []RestoreEntry
 	projects := map[string][]RestoreEntry{}
@@ -248,9 +244,7 @@ func orderProject(es []RestoreEntry) []RestoreEntry {
 	return es
 }
 
-// waitDependencies fails when a dependency of e failed to start in this restore, then blocks until
-// every service_healthy dependency that has a healthcheck is healthy. A dependency outside the
-// selection passes through.
+// A dependency outside the selection passes through.
 func (r *restoreTracker) waitDependencies(ctx context.Context, e RestoreEntry, all []RestoreEntry, failed map[string]bool) error {
 	if e.ComposeProject == "" {
 		return nil

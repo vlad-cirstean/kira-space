@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// Snapshot and item states.
 const (
 	stateTracking = "tracking"
 	statePending  = "pending"
@@ -16,7 +15,6 @@ const (
 	itemGone       = "gone"
 )
 
-// RestoreEntry is one container that was running at the last healthy tick.
 type RestoreEntry struct {
 	ID               string
 	Name             string
@@ -29,7 +27,6 @@ type RestoreEntry struct {
 	StoppedSeenAt    int64  // ms; 0 = running at last tick
 }
 
-// RestoreSnapshot is the last known running set of one engine (keyed by Info.ID).
 type RestoreSnapshot struct {
 	EngineID   string
 	Context    string // display only
@@ -42,15 +39,12 @@ type RestoreSnapshot struct {
 	Entries    []RestoreEntry
 }
 
-// RestoreStore persists one snapshot per engine. Kira Studio's storage repo implements it.
 type RestoreStore interface {
 	LoadRestore(engineID string) (RestoreSnapshot, bool, error)
-	// SaveRestore replaces the engine's row and entries in one transaction.
 	SaveRestore(s RestoreSnapshot) error
 	PruneRestore(updatedBefore int64) error
 }
 
-// RestoreState is the bound result and ChannelRestore payload.
 type RestoreState struct {
 	State      string        `json:"state"` // none | pending
 	EngineID   string        `json:"engineId"`
@@ -60,7 +54,6 @@ type RestoreState struct {
 	Items      []RestoreItem `json:"items"` // empty unless pending
 }
 
-// RestoreItem is one container of a pending restore.
 type RestoreItem struct {
 	ID             string `json:"id"`
 	Name           string `json:"name"`
@@ -71,7 +64,6 @@ type RestoreItem struct {
 	Error          string `json:"error,omitempty"`
 }
 
-// restoreTiming holds the tracker's clocks; flow tests shrink them.
 type restoreTiming struct {
 	tick       time.Duration
 	grace      time.Duration
@@ -80,10 +72,8 @@ type restoreTiming struct {
 
 var defaultRestoreTiming = restoreTiming{tick: 15 * time.Second, grace: 30 * time.Second, policyWait: 60 * time.Second}
 
-// down is the tick while the engine does not answer.
 func (t restoreTiming) down() time.Duration { return 2 * t.tick }
 
-// obsContainer is one engine container as one tick saw it.
 type obsContainer struct {
 	ID, Name, Image string
 	Running         bool
@@ -96,14 +86,12 @@ type obsContainer struct {
 	FinishedAt      int64  // ms; only filled in the no-bridge fallback
 }
 
-// observation is everything one reachable tick learned.
 type observation struct {
 	EngineID, Context, Host string
 	BootID                  string
 	BootAt                  int64
 	Containers              []obsContainer
-	// UnreachableSince is when this session first saw the engine down (ms); 0 = never.
-	UnreachableSince int64
+	UnreachableSince        int64
 }
 
 func (o observation) index() (byID, byName map[string]obsContainer) {
@@ -146,7 +134,6 @@ func sortEntries(es []RestoreEntry) {
 	})
 }
 
-// itemStatuses classifies every entry against the live list.
 func itemStatuses(s RestoreSnapshot, o observation, now int64, t restoreTiming) []RestoreItem {
 	byID, byName := o.index()
 	items := make([]RestoreItem, 0, len(s.Entries))
@@ -198,8 +185,8 @@ func buildState(s *RestoreSnapshot, o observation, now int64, t restoreTiming) R
 	return st
 }
 
-// reconcile folds one observation into the previous snapshot (nil = none yet) and reports whether
-// the result differs from prev and must be saved. Pure: the tracker owns I/O.
+// reconcile folds one observation into the previous snapshot (nil = none) and reports whether it
+// differs and needs saving. Pure: the tracker owns I/O.
 func reconcile(prev *RestoreSnapshot, o observation, now int64, t restoreTiming) (RestoreSnapshot, bool) {
 	if prev == nil {
 		return rebuildTracking(o, now), true
@@ -226,7 +213,8 @@ func reconcile(prev *RestoreSnapshot, o observation, now int64, t restoreTiming)
 	return s, changed
 }
 
-// reconcilePending keeps a pending snapshot frozen: it follows a further restart and clears once nothing is open.
+// reconcilePending keeps a pending snapshot frozen: it follows a further restart and clears once
+// nothing is open.
 func reconcilePending(s RestoreSnapshot, o observation, now int64, t restoreTiming) (RestoreSnapshot, bool) {
 	changed := false
 	if o.BootID != "" && o.BootID != s.BootID {

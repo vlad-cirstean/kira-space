@@ -43,8 +43,7 @@ import {
 import { useCodeReposStore } from '../../../state/coderepos';
 import { useAdeReposUiStore } from '../state/adeReposUi';
 
-// Repositories page: the repo list, scan folders and unclaimed settings files beside the settings
-// of the picked one. Every switch of the picked file goes through the leave guard.
+// Every switch of the picked file goes through the leave guard.
 const reposUi = useAdeReposUiStore();
 const codeRepos = useCodeReposStore();
 const repos = useRepos();
@@ -60,7 +59,7 @@ const selected = computed(
   () =>
     codeRepos.records.find((r) => r.id === reposUi.selectedRepoId) ?? codeRepos.records[0] ?? null,
 );
-// Files that configure no listed repo (the path is unregistered, or an earlier file owns it).
+// Files that configure no listed repo (unregistered path, or an earlier file owns it).
 const otherFiles = computed(() => (repoFiles.data.value?.files ?? []).filter((f) => !f.repo));
 const pickedFile = useKeptState('ade:repos:pickedFile', '');
 const pickedOther = computed(
@@ -165,7 +164,6 @@ const onHideRepo = (id: string, hidden: boolean) =>
 const onRemoveRepo = (id: string, name: string) =>
   run(async () => void (await codeRepos.confirmRemoveCodeRepo(id, name)));
 
-/** Parent directory of the checkout with its trailing separator, the dim half of the head's path. */
 function parentDir(root: string): string {
   const trimmed = root.replace(/[\\/]+$/, '');
   const i = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));

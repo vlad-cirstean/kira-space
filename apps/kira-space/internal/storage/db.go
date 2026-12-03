@@ -1,5 +1,5 @@
-// Package storage owns Kira Space's SQLite database: opening it, migrating it, and the hot-path
-// repo queries, built on repo-root internal/sqlitex's shared open/pragma/migrate mechanics.
+// Package storage owns Kira Space's SQLite database: open, migrate and hot-path repo queries, on
+// internal/sqlitex's shared mechanics.
 package storage
 
 import (
@@ -16,14 +16,13 @@ type DB struct {
 	*sql.DB
 }
 
-// Open creates KIRA_SPACE_HOME if needed, opens (or creates) the database file at 0600, applies
-// the six startup pragmas, and runs every pending migration.
+// Open creates KIRA_SPACE_HOME if needed, opens or creates the 0600 database, applies the six
+// pragmas and runs pending migrations.
 func Open() (*DB, error) {
 	return OpenAt(config.KiraSpaceHome())
 }
 
-// OpenAt is Open against an explicit home dir instead of $KIRA_SPACE_HOME, so a test passes its
-// own t.TempDir() directly rather than t.Setenv.
+// OpenAt is Open against an explicit home dir, so tests pass t.TempDir() instead of t.Setenv.
 func OpenAt(home string) (*DB, error) {
 	if err := config.EnsureLayoutAt(home); err != nil {
 		return nil, fmt.Errorf("storage: ensure layout: %w", err)

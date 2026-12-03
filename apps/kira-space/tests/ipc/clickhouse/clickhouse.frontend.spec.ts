@@ -5,10 +5,7 @@ import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './clickhouse.fixture';
 
-// Clickhouse's frontend half, same shape as mysql's. The
-// engine-picker/Add Connection dialog flow is left to tests/e2e/connections.spec.ts (kept,
-// unchanged, generic connection-dialog UI, full-stack) — this spec starts from an already-listed
-// connection, both wire protocols mocked from the exact fixture the backend half asserts against.
+// Clickhouse's frontend half, same shape as mysql's.
 
 interface TreeNodeLike {
   name: string;
@@ -44,18 +41,13 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await page.click('[data-testid="menu-item-connect"]');
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
-  // P104 §6: the status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, statusDot, /^ClickHouse 2\d\./);
 
-  // --- tree: tables ungrouped, Views/Materialized views folders, no INFORMATION_SCHEMA row ------
   await expandRow(page, '');
   const dbRow = await expandRow(page, DB_PATH);
   await expect(dbRow).toHaveAttribute('data-kind', 'database');
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
   await expect(orderItemsRow).toHaveAttribute('data-kind', 'table');
-  // D15: "Views"/"Materialized views" are frontend-only grouping headings over the real
-  // view/matview-kind nodes the fixture carries — same reasoning as mysql's own "Routines"
-  // finding (D20); there is no backend "folder" node kind at all.
   const viewsFolder = await findRow(page, `${DB_PATH}#view`);
   await expect(viewsFolder).toBeVisible();
   await expect(viewsFolder).toContainText('Views');
@@ -66,14 +58,10 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
     page.locator('[data-testid="tree-row"]').filter({ hasText: 'INFORMATION_SCHEMA' }),
   ).toHaveCount(0);
 
-  // --- Filter by this value: backtick-quoted, and it really narrows the grid (D29) --------------
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="id"]')).toBeVisible();
 
-  // `[data-testid="grid-cell"][data-row="N"]` alone is never valid for SlickGrid's DOM shape
-  // (data-row lives on the ancestor `.slick-row`, never the cell — tests/ui/support/grid.ts's own
-  // doc comment, P22 Pass B) — gridCell() scopes into the row correctly.
   const idCell = gridCell(page, 0, 'id');
   await expect(idCell).toBeVisible();
   const idValue = (await idCell.innerText()).trim();
@@ -84,7 +72,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   const whereInput = page.locator('[data-testid="filter-where-input"]');
   await expect(whereInput).toHaveValue(`\`id\` = '${idValue}'`);
 
-  // D7: the read request the filter actually produced, not only what it rendered.
+  // The read request the filter actually produced, not only what it rendered.
   const ops = await stream.ops();
   const filteredRead = ops.find(
     (o) =>
@@ -95,14 +83,10 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await whereInput.fill('');
   await whereInput.press('Enter');
 
-  // --- + row is enabled; − row is disabled with an engine-specific tooltip; double-clicking a
-  //     cell does not start an inline edit (D31/D26 — canUpdate/canDelete permanently false) -----
   const addRowButton = page.locator('[data-testid="toolbar-add-row"]');
   await expect(addRowButton).toBeEnabled();
   const deleteRowButton = page.locator('[data-testid="toolbar-delete-row"]');
   await expect(deleteRowButton).toBeDisabled();
-  // P104 §6.3: a disabled <button> receives no pointer events in Blink, so the never-disabled
-  // wrapper <span> is the real trigger and hit target.
   await assertTooltipShows(
     page,
     deleteRowButton.locator('xpath=..'),
@@ -112,7 +96,6 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await idCell.dblclick();
   await expect(page.locator('[data-testid="grid-cell-input"]')).toHaveCount(0);
 
-  // --- the definition tab's Table properties section, and no PK badge anywhere (D18/D22) --------
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   const definitionView = page.locator('[data-testid="definition-view"]');
@@ -125,7 +108,6 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await expect(tableSection).toContainText('Sorting key');
   await expect(page.locator('.header-key', { hasText: 'PK' })).toHaveCount(0);
 
-  // --- the console tab is really in SQL mode, and runs a statement (D30) -------------------------
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const consoleView = page.locator('[data-testid="console-view"]');

@@ -15,16 +15,11 @@ import {
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-DOC-010 and decisions 3 and 4, UI half. The Go half (TestDocumentEditKeepsTypesAndGuards) saves a
-// document holding ObjectId, Int64, Decimal128, a pre-1970 date, Binary subtype 4 and nested arrays
-// through the same shell text, and proves the saved BSON with a second client. Here the editor must
-// load that text, send those ops, ask before overwriting a changed document and show the refusal of
-// an edited _id.
+// J-DOC-010, UI half: the editor loads BSON shell text, sends the ops, refuses an edited _id.
 
 const CONNECTION_ID = 'conn-doc-edit';
 const SCENARIO = 'studio-document';
 const COLUMNS = ['_id', '$document'];
-// The contract keeps the ISODate's time without its T so the timestamp mask leaves it alone.
 const unmask = (v: unknown): unknown =>
   JSON.parse(JSON.stringify(v).replaceAll('1960-05-04 03:02:01.000Z', '1960-05-04T03:02:01.000Z'));
 const opsOf = (key: string): unknown[] =>
@@ -131,7 +126,6 @@ async function openEditor(page: import('@playwright/test').Page): Promise<void> 
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
 }
 
-// Monaco re-indents pasted multi-line text, so the edit is made in place: select the word, type over it.
 async function replaceWord(
   page: import('@playwright/test').Page,
   from: string,
@@ -181,7 +175,6 @@ test('editing a rich document sends the contract ops with the loaded body as the
     ],
   });
   await openEditor(page);
-  // The editor opens on the shell text the Go half also saved: the loaded body is the guard.
   expect(await editorText(page.locator('[data-testid="document-body"]'))).toBe(
     bodyOf(SAVE_OPS[0], 'expect'),
   );
@@ -215,7 +208,6 @@ test('a document changed on the server asks before it is overwritten', async ({ 
   const dialog = page.locator('[data-testid="confirm-dialog"]');
   await expect(dialog).toContainText(CONFLICT.Message);
 
-  // Cancel keeps the editor open with the typed text and sends nothing more.
   await page.click('[data-testid="confirm-dialog-close"]');
   await expect(page.locator('[data-testid="document-edit-save"]')).toBeEnabled();
   expect(await editorText(page.locator('[data-testid="document-body"]'))).toBe(mine);
@@ -258,7 +250,6 @@ test('an edited _id is refused with the engine message and the editor stays open
 test('copying a document from a projected read copies only the projected fields', async ({
   relaunch,
 }) => {
-  // OQ-DOC-3: the page holds what the server returned for the projection, and Copy reads the page.
   const { window: page } = await relaunch({
     control: CONTROL,
     stream: [

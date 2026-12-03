@@ -1,20 +1,11 @@
-/**
- * The pure half of `SearchResults.vue` — grouping (local branches / remote branches / tags /
- * commits), per-section caps and the two honesty footers, kept out of the template exactly as
- * `refListModel.ts` keeps `RefsPopover.vue`'s own fold out of *its* template. Nothing here is
- * Vue-reactive: every input is already-unwrapped data.
- */
+/** Inputs are unwrapped data, nothing reactive. */
 import type { SearchField, SearchScope } from '@kira/git-core';
 import type { RefRow } from '@kira/git-ipc';
 import { type HostWordsSource, hostWords, type MessageKey, t } from '@theme/i18n';
 import type { CommitHit, RefHit, SearchRunResult } from '../state/search.ts';
 import { capItems, REF_LIST_SECTION_CAP } from './refListModel.ts';
 
-/** One row in the dropdown, tagged by which half of `SearchState` it came from — the discriminant
- *  `SearchResults.vue`'s click/keyboard-select handler switches on to decide whether a hit is a
- *  `RefHit` or a `CommitHit` without a second lookup. `id` is a stable DOM id: what `:id` renders
- *  on the option and what `aria-activedescendant` (on `SearchBox.vue`'s own input — the element
- *  that holds focus, per the ARIA combobox pattern this dropdown follows) points at. */
+/** `id` is the stable DOM id behind `:id` and `aria-activedescendant`. */
 export type SearchOption =
   | { readonly kind: 'ref'; readonly id: string; readonly hit: RefHit }
   | { readonly kind: 'commit'; readonly id: string; readonly hit: CommitHit };
@@ -34,32 +25,21 @@ interface SearchResultsSection {
 }
 
 export interface SearchResultsModel {
-  /** Refs first (§7.8's own order), grouped and labelled by kind so a tag and a branch of the
-   *  same name are never confused — the empty ones are omitted entirely rather than rendered as a
-   *  section with nothing in it. */
   readonly sections: readonly SearchResultsSection[];
-  /** Every visible option, refs-then-commits, section order preserved — what `SearchBox.vue`'s
-   *  own arrow-key handler walks; a flat list because "next option" crosses section boundaries. */
+  /** A flat list because "next option" crosses section boundaries; `SearchBox.vue`'s
+   * arrow-key handler walks it. */
   readonly flatOptions: readonly SearchOption[];
-  /** "Searched N of M loaded commits" — set only when the client-side time box (hard part 4)
-   *  actually fired; a scan that reached every loaded row has nothing to disclose. */
+  /** Set only when the client-side time box actually fired. */
   readonly loadedFooter: string | undefined;
-  /** "N more matches in history" — set only when the tail's own result cap truncated a
-   *  larger total. There is no wire support for paging past it (`search.run` takes a `limit`, not
-   *  a cursor), so this is disclosure, not an invitation to load more — narrowing the query is
-   *  the only way to see a hit past the cap. */
+  /** `search.run` takes a `limit`, not a cursor: narrowing the query is the only way past
+   * it. */
   readonly tailFooter: string | undefined;
-  /** Set for `tail?.kind === 'invalidPattern'` — regexp2 rejected a pattern V8 accepted — and
-   *  when the tail request itself failed (`tailError`). The loaded-commit half is unaffected and
-   *  still complete; this notice tells a user why the tail (and therefore any body-only match)
-   *  is missing. */
+  /** Set for `invalidPattern` (regexp2 rejected a pattern V8 accepted) and `tailError`: why the
+   * tail is missing. */
   readonly tailNotice: string | undefined;
 }
 
-/** A hit's own field list, rendered as one short label — "matched: body", "matched: sha" — for
- *  a hit that matched somewhere other than the subject/ref-name. `undefined` when `subject`/
- *  `refName` is present, since that is the row's own visible text and needs no label pointing at
- *  it. */
+/** `undefined` when `subject`/`refName` is present: that is the visible text. */
 const FIELD_LABEL_KEYS = {
   subject: 'common.field.subject.label',
   body: 'common.body.label',
@@ -110,13 +90,10 @@ export interface SearchResultsInput {
   readonly scope: SearchScope;
   readonly refHits: readonly RefHit[];
   readonly commitHits: readonly CommitHit[];
-  /** `LoadedScanResult`, read only for `complete`/`scannedRows` — kept as loosely typed as the
-   *  two fields this model actually reads so a caller need not import `@kira/git-core` just
-   *  to satisfy this signature. */
+  /** Loosely typed so a caller need not import `@kira/git-core`. */
   readonly loaded: { readonly complete: boolean; readonly scannedRows: number } | undefined;
   readonly loadedRowCount: number;
   readonly tail: SearchRunResult | undefined;
-  /** `SearchState.tailError`. */
   readonly tailError?: string | undefined;
 }
 

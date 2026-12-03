@@ -3,7 +3,6 @@ import { useAdeTerminalsStore } from '../state/adeTerminals';
 import type { Launch } from '../wire';
 import { type LaunchDeps, openLaunch } from './deliver';
 
-/** The terminal side of a launch: tracks the tab as an ADE terminal and opens it in this window. */
 export function useLaunchOpener(): {
   deps: Pick<LaunchDeps, 'openTerminalSession' | 'terminalSession'>;
   open: (launch: Launch) => Promise<void>;

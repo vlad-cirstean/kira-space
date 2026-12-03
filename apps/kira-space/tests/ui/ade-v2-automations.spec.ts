@@ -9,7 +9,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// P242 Part 3: scripts in ADE on the mocked bridge: menus, run dialog, chip, panel block, step card.
+// Scripts in ADE on the mocked bridge: menus, run dialog, chip, panel, step card.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
@@ -366,9 +366,7 @@ test('the automation submenu shows a disabled hint without scripts', async ({ re
   await expect(page.locator(t('menu-item-ade-automation-none'))).toBeDisabled();
 });
 
-// Contract ade-automation. Backend half: adeflow TestAutomationRun ("variables, tools and folder",
-// "gate both ways"). The task and branch ids are the fixture board's; every other field is the
-// backend's.
+// Contract ade-automation. Task and branch ids are the fixture board's; the rest is backend's.
 const ALERTS = { taskId: 'T_alerts', taskTitle: 'Usage alerts by email', branchId: 'd_alerts_api' };
 
 function contractRun(key: string, extra: Record<string, unknown> = {}) {

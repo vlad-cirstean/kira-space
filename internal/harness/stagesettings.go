@@ -5,12 +5,12 @@ import (
 	"strings"
 )
 
-// StageSettingKind is a stage setting's value type. Only int exists today.
+// StageSettingKind is a stage setting's value type; only int exists today.
 type StageSettingKind string
 
 const StageSettingInt StageSettingKind = "int"
 
-// StageSetting is one setting a provider takes per workflow stage. Key is the YAML and wire key.
+// StageSetting is one setting a provider takes per workflow stage; Key is the YAML and wire key.
 type StageSetting struct {
 	Key      string
 	Kind     StageSettingKind
@@ -19,7 +19,8 @@ type StageSetting struct {
 	LabelKey, HintKey string
 }
 
-// StageValues are one provider's validated values, key to canonical text; nil or empty is provider default.
+// StageValues are one provider's validated values, key to canonical text; nil or empty is provider
+// default.
 type StageValues map[string]string
 
 // Parse returns the canonical value of v, false when v is not valid for s.

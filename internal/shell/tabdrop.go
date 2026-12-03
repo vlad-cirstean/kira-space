@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// WindowGeom is one live window as the tab-drop hit-test sees it.
 type WindowGeom struct {
 	Key       string
 	Order     int
@@ -19,19 +18,15 @@ type WindowGeom struct {
 	FocusSeq uint64
 }
 
-// DropInput is the renderer's pointerup, grab point and viewport size, in CSS px.
 type DropInput struct{ ClientX, ClientY, GrabX, GrabY, InnerWidth, InnerHeight float64 }
 
-// clientOrigin is the non-client inset of the frame: side borders are equal and the bottom border
-// equals a side border, so the title bar is what is left of the height. Frame equal to viewport
-// (macOS full-size content) gives 0, 0.
+// Frame equal to viewport (macOS full-size content) gives 0, 0.
 func clientOrigin(src WindowBounds, innerW, innerH float64) (x, y float64) {
 	x = math.Max(0, (src.Width-innerW)/2)
 	y = math.Max(0, src.Height-innerH-x)
 	return x, y
 }
 
-// DropPoint is the screen point of the drop: source origin plus client inset plus client coords.
 // Never PointerEvent.screenX: WebKit reports 0,0 under synthetic input and Bounds() shares one
 // coordinate space with every target's Bounds().
 func DropPoint(src WindowBounds, in DropInput) (x, y float64) {
@@ -43,9 +38,8 @@ func contains(b WindowBounds, x, y float64) bool {
 	return x >= b.X && x < b.X+b.Width && y >= b.Y && y < b.Y+b.Height
 }
 
-// DropTarget picks the window under the point: inSource when the point lies inside src's own
-// frame (a Windows title-bar drop); else the live, visible, non-ephemeral window other than src
-// containing the point with the highest FocusSeq. ok is false on a miss.
+// DropTarget picks the window under the point: inSource for src's own frame (Windows title-bar
+// drop), else the top-FocusSeq live, visible, non-ephemeral other window.
 func DropTarget(geoms []WindowGeom, src string, x, y float64) (key string, inSource, ok bool) {
 	var best *WindowGeom
 	for i := range geoms {

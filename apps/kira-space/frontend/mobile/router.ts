@@ -28,7 +28,7 @@ export const router = createRouter({
   ],
 });
 
-// Every route but /pair needs a paired device; the first navigation waits for the /api/me check.
+// Every route but /pair needs a paired device; the first navigation waits for `/api/me`.
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
   if (auth.phase === 'checking') await auth.check();

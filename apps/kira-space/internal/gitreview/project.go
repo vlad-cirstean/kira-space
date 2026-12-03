@@ -6,13 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// ProjectRanges maps ranges (in the OLD/snapshot side's line numbers) forward through hunks (a
-// snapshot->current patch, old = snapshot, new = current) into new-side (current/branch-tip) line
-// numbers. Outside every hunk, unchanged regions shift uniformly by the running total of
-// each hunk's (NewLines - OldLines); inside a hunk, only context lines have an image (a `del` line
-// has none and drops out — exactly right: those lines no longer exist to be "reviewed"). The
-// result is normalized and clamped to [1, newLineCount] — a stored range that outlived the file
-// shrinking below it is truncated, never left dangling past EOF.
+// ProjectRanges maps snapshot line ranges through the hunks to current lines, clamped to [1,
+// newLineCount]; a `del` line drops out.
 func ProjectRanges(ranges []LineRange, hunks []porcelain.DiffHunk, newLineCount int) []LineRange {
 	normalized := Normalize(ranges)
 	if len(normalized) == 0 {
@@ -28,18 +23,16 @@ func ProjectRanges(ranges []LineRange, hunks []porcelain.DiffHunk, newLineCount 
 	return clampToLineCount(Normalize(out), newLineCount)
 }
 
-// projectOne projects a single old-side range through hunks (assumed sorted ascending by
-// OldStart, as every real diff's hunk list is) by walking the gaps between hunks — where the
-// mapping is a pure offset shift — and, for the portion inside a hunk, mapping context
-// lines one at a time (bounded by that hunk's own size, never by the range's).
+// projectOne projects one old-side range through ascending hunks: offset shifts in gaps, per-line
+// mapping inside hunks.
 func projectOne(r LineRange, hunks []porcelain.DiffHunk) []LineRange {
 	var out []LineRange
 	offset := 0
-	prevOldEnd := 0 // the last old-side line covered by any hunk seen so far; 0 = "before the file"
+	prevOldEnd := 0 // last old line covered; 0 = none
 
 	for _, h := range hunks {
 		hunkOldStart := h.OldStart
-		hunkOldEnd := h.OldStart + h.OldLines - 1 // < hunkOldStart for a pure insertion (OldLines == 0)
+		hunkOldEnd := h.OldStart + h.OldLines - 1 // below start for pure insertion
 
 		if s, e, ok := intersect(r, prevOldEnd+1, hunkOldStart-1); ok {
 			out = append(out, LineRange{Start: s + offset, End: e + offset})
@@ -60,7 +53,7 @@ func projectOne(r LineRange, hunks []porcelain.DiffHunk) []LineRange {
 	return out
 }
 
-// intersect returns r ∩ [lo, hi], reporting false when the intersection is empty.
+// intersect returns r ∩ [lo, hi], reporting false when empty.
 func intersect(r LineRange, lo, hi int) (start, end int, ok bool) {
 	start = max(r.Start, lo)
 	end = min(r.End, hi)
@@ -70,11 +63,8 @@ func intersect(r LineRange, lo, hi int) (start, end int, ok bool) {
 	return start, end, true
 }
 
-// mapWithinHunk maps every context line inside h whose OldLine falls in [lo, hi] to its NewLine,
-// then folds the resulting (already old-line-ordered, and therefore new-line-ordered) points into
-// ranges — consecutive surviving lines produce one contiguous span even when a deletion sits
-// between their OLD line numbers, since what matters is that nothing was inserted between their
-// NEW ones.
+// mapWithinHunk maps context lines with OldLine in [lo, hi] to NewLine, merging consecutive
+// survivors across a deletion.
 func mapWithinHunk(h porcelain.DiffHunk, lo, hi int) []LineRange {
 	var points []int
 	for _, line := range h.Lines {
@@ -106,9 +96,7 @@ func pointsToRanges(points []int) []LineRange {
 	return append(out, LineRange{Start: start, End: prev})
 }
 
-// clampToLineCount drops ranges entirely past newLineCount and truncates ones that partially
-// exceed it — a stored range projected against a file that has since shrunk must never claim a
-// line number that no longer exists.
+// clampToLineCount drops ranges wholly past newLineCount and truncates partial ones.
 func clampToLineCount(ranges []LineRange, newLineCount int) []LineRange {
 	if newLineCount <= 0 {
 		return nil
@@ -127,9 +115,8 @@ func clampToLineCount(ranges []LineRange, newLineCount int) []LineRange {
 	return Normalize(out)
 }
 
-// DeletedRanges returns the part of ranges (snapshot coordinates) that a snapshot->current patch
-// deletes: every old line a `del` line removes, intersected with ranges. A line rewritten in place
-// (del plus add) counts as deleted.
+// DeletedRanges returns the snapshot-coordinate ranges the patch deletes: every old line a `del`
+// removes, rewrites included.
 func DeletedRanges(ranges []LineRange, hunks []porcelain.DiffHunk) []LineRange {
 	var del []LineRange
 	for _, h := range hunks {

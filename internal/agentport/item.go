@@ -16,19 +16,14 @@ const (
 	StateSkipped  = "skipped"
 )
 
-// Item is one thing an import would bring in. It never carries a credential value: Text and Current
+// Item is one thing an import would bring in, never carrying a credential value: Text and Current
 // show secrets as ${secret:name} references.
 type Item struct {
-	// ID is "mcp/gh", "env/JIRA_TOKEN", "allow/Bash(git status)", "deny/...", "hook/<name>",
-	// "claude.hook/<name>", "claude/model", "claude/permission_mode", "claude/status_line",
-	// "opencode/model", "opencode/plugin/<url>", "context" or "skip/<key>".
-	ID   string `json:"id"`
-	Kind string `json:"kind"`
-	// Source is the display path of the file the item came from.
-	Source string `json:"source"`
-	State  string `json:"state"`
-	Reason string `json:"reason"`
-	// Modes lists the apply modes of a conflicting context item: replace, append.
+	ID      string       `json:"id"`
+	Kind    string       `json:"kind"`
+	Source  string       `json:"source"`
+	State   string       `json:"state"`
+	Reason  string       `json:"reason"`
 	Modes   []string     `json:"modes"`
 	Text    string       `json:"text"`
 	Current string       `json:"current"`
@@ -40,10 +35,8 @@ type Item struct {
 	ctxText string
 }
 
-// SecretSlot is one credential an item seals into the secret store.
 type SecretSlot struct {
-	Name string `json:"name"`
-	// Field is the settings.yaml path holding the reference.
+	Name  string `json:"name"`
 	Field string `json:"field"`
 	// Reuse is true when an equal value is already saved under Name.
 	Reuse bool `json:"reuse"`
@@ -104,7 +97,6 @@ func plain(v any) any {
 
 func equalValue(a, b any) bool { return reflect.DeepEqual(plain(a), plain(b)) }
 
-// toNode encodes v as a YAML node.
 func toNode(v any) *yaml.Node {
 	switch t := v.(type) {
 	case omap:
@@ -157,7 +149,8 @@ func toNode(v any) *yaml.Node {
 
 func strNode(s string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: s} }
 
-// snippet renders value at path as the YAML text it has in settings.yaml; append wraps it in a list.
+// snippet renders value at path as the YAML text it has in settings.yaml; append wraps it in a
+// list.
 func snippet(path []string, value any, asList bool) string {
 	var node *yaml.Node
 	if asList {
@@ -175,7 +168,6 @@ func snippet(path []string, value any, asList bool) string {
 	return strings.TrimRight(string(out), "\n")
 }
 
-// lookup follows path through decoded settings.
 func lookup(doc map[string]any, path []string) (any, bool) {
 	var cur any = doc
 	for _, k := range path {
@@ -190,7 +182,6 @@ func lookup(doc map[string]any, path []string) (any, bool) {
 	return cur, true
 }
 
-// resolveState sets the item's state and conflict text against the current settings.
 func (it *Item) resolveState(cur map[string]any) {
 	if it.State == StateSkipped {
 		return

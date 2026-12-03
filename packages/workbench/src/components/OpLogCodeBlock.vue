@@ -6,8 +6,8 @@ import { loadMonaco } from '../editor/monaco';
 import { monacoLanguageIdFor } from '../editor/monacoLanguages';
 import { paintOverlayHtml } from '../editor/paintSpans';
 
-// A read-only, wrapped, scrollable text block. With a `language` it is syntax-coloured through
-// Monaco's `colorize` (no editor instance); plain text until that resolves.
+// A read-only, wrapped, scrollable text block; with a `language`, syntax-coloured through Monaco's
+// `colorize` once it resolves.
 const props = defineProps<{
   text: string;
   language?: EditorLanguageId | null;

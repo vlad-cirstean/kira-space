@@ -11,8 +11,8 @@ import (
 
 const maxDenials = 50
 
-// ResultOutcome maps a `result` event that ended the run in failure (budget, turn limit, error) to
-// an outcome. ok is false when the event says nothing about the end.
+// ResultOutcome maps a `result` event that ended the run in failure to an outcome; ok is false
+// otherwise.
 func ResultOutcome(agent runoutcome.Agent, res *harness.Result, exit int, budgetUSD float64) (runoutcome.Outcome, bool) {
 	if res == nil {
 		return runoutcome.Outcome{}, false
@@ -52,7 +52,6 @@ func ApplyResult(out runoutcome.Outcome, res *harness.Result) runoutcome.Outcome
 	return out
 }
 
-// FirstNonEmpty returns the first value with visible text.
 func FirstNonEmpty(vals ...string) string {
 	for _, v := range vals {
 		if strings.TrimSpace(v) != "" {

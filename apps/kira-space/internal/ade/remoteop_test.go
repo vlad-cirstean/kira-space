@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A remote op waits for the repo's slot instead of failing with OperationInProgress, and its ctx
-// ends the wait.
+// A remote op waits for the repo's slot instead of failing with OperationInProgress; its ctx ends
+// the wait.
 func TestRunRemote_queuesBehindHolder(t *testing.T) {
 	skipWithoutGitQueue(t)
 	h := newBoardHarness(t)
@@ -23,7 +23,7 @@ func TestRunRemote_queuesBehindHolder(t *testing.T) {
 	params := gitsession.RemoteOpParams{Kind: "fetch", Remote: "origin"}
 
 	slot := h.board.remoteSlot("r")
-	slot <- struct{}{} // another ADE remote op holds the repo
+	slot <- struct{}{}
 	type out struct {
 		res gitsession.RemoteOpResult
 		err error
@@ -56,13 +56,13 @@ func TestRunRemote_queuesBehindHolder(t *testing.T) {
 	}
 }
 
-// A Refresh queued behind a held remote slot waits without repoMutex, so other repo work proceeds.
+// A Refresh queued behind a held remote slot waits without repoMutex.
 func TestRefreshFetch_queuedBehindSlotLeavesRepoMutexFree(t *testing.T) {
 	skipWithoutGitQueue(t)
 	h := newBoardHarness(t)
 	_, dir := initQueueRepo(t)
 	h.addRepoFromPath("r", dir)
-	_, release, err := h.board.holdRemoteSlot(context.Background(), "r") // a blocked sandbox push
+	_, release, err := h.board.holdRemoteSlot(context.Background(), "r")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestRefreshFetch_queuedBehindSlotLeavesRepoMutexFree(t *testing.T) {
 		defer close(done)
 		_, _ = h.board.Refresh(context.Background(), []string{"r"})
 	}()
-	time.Sleep(200 * time.Millisecond) // let Refresh reach the slot wait
+	time.Sleep(200 * time.Millisecond)
 	mu := h.board.repoMutex("r")
 	if !mu.TryLock() {
 		t.Fatal("queued Refresh holds repoMutex")

@@ -14,7 +14,7 @@ const props = defineProps<{
   buffer: EditBuffer;
   testidPrefix: string;
   saving: boolean;
-  /** Set while a save must be refused (e.g. connection lost): disables Save, shown as its tooltip. */
+  /** Set while a save must be refused (e.g. connection lost): disables Save, shown as tooltip. */
   saveDisabledReason?: string;
 }>();
 const emit = defineEmits<{ save: []; cancel: [] }>();

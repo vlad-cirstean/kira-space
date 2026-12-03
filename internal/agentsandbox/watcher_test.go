@@ -70,7 +70,7 @@ func TestLoopResetsFailuresAfterHealthyStream(t *testing.T) {
 	w.start = func(context.Context) (io.ReadCloser, func() error, error) {
 		n := starts.Add(1)
 		body := ""
-		if n%2 == 1 { // every other stream delivers a line before it exits
+		if n%2 == 1 { // others deliver a line before exit
 			body = denyJSON
 		}
 		return io.NopCloser(strings.NewReader(body)), func() error { return nil }, nil

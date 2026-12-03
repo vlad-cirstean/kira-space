@@ -8,11 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// TestBuildArgv_Golden is the golden test: the argv is EXACTLY
-// [shell, "-l", "-c", script] in the login-shell branch, and EXACTLY [shell, "-c", script] in the
-// /bin/sh fallback branch — scriptText is the literal, unmodified last element in both cases,
-// asserted with a script text containing shell metacharacters, quotes, newlines and a NUL-adjacent
-// byte sequence, so any hidden concatenation/escaping would visibly corrupt it.
+// TestBuildArgv_Golden: argv is exactly [shell, "-l", "-c", script], or [shell, "-c", script] for
+// the /bin/sh fallback, with scriptText verbatim under hostile bytes.
 func TestBuildArgv_Golden(t *testing.T) {
 	script := "echo \"hi $HOME\" && npm ci; printf 'a\\nb\\tc' | grep -F 'x`y'"
 
@@ -32,8 +29,8 @@ func TestBuildArgv_Golden(t *testing.T) {
 	}
 }
 
-// TestBuildArgv_EmptyScriptIsStillOneElement: an empty script string is still exactly one argv
-// element (never omitted, never causing a shorter argv) — `sh -c ""` is a well-defined no-op.
+// TestBuildArgv_EmptyScriptIsStillOneElement: an empty script is still one argv element, never
+// omitted; `sh -c ""` is a well-defined no-op.
 func TestBuildArgv_EmptyScriptIsStillOneElement(t *testing.T) {
 	got := loginshell.BuildArgv(loginshell.DefaultShell, false, "")
 	want := []string{"/bin/sh", "-c", ""}
@@ -84,7 +81,6 @@ func TestResolveShell_FallsBackWhenNotExecutable(t *testing.T) {
 	}
 }
 
-// TestQuote_RoundTrip proves Quote survives a real POSIX shell parse.
 func TestQuote_RoundTrip(t *testing.T) {
 	cases := []string{
 		"",

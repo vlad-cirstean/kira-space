@@ -4,9 +4,7 @@ import { computed } from 'vue';
 import AdeNoteBody from '../notes/AdeNoteBody.vue';
 import { taskCreatePayloadSchema } from './payload';
 
-// One orchestrator's request for a child task: the brief it starts from. Title, workflow and
-// repositories sit on line 1 and in the details. Approve creates it; nothing here edits, so the
-// brief renders as static HTML (no lazy editor chunk) and paints in the dialog's first frame.
+// The brief renders as static HTML (no lazy editor chunk), painting in the dialog's first frame.
 const props = defineProps<{ item: ApprovalItem }>();
 const payload = computed(() => taskCreatePayloadSchema.parse(props.item.payload));
 </script>

@@ -3,8 +3,6 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem } from '@workbench/testing/ui/approvals';
 import { contract } from '../../support/contract';
 
-// Approval items for the prompt specs: recorded contract items with the fields a case varies.
-
 const pick = (file: string, key: string): ApprovalItem => {
   const v = contract<ApprovalItem | ApprovalItem[]>(file, key);
   const found = Array.isArray(v) ? v[0] : v;
@@ -40,7 +38,6 @@ export const PLAN_OVER = {
   issuesOmitted: 0,
 };
 
-/** A db.query item on the recorded dbmcp contract. */
 export function dbItem(over: {
   cls: 'read' | 'write' | 'ddl';
   sql: string;
@@ -78,7 +75,6 @@ export function dbItem(over: {
   } as ApprovalItem;
 }
 
-/** A db.exemption item: the agent asks to lift the row limit, with its reason. */
 export function exemptionItem(over: { sql: string; plan?: typeof PLAN_OVER | null }): ApprovalItem {
   const ex = recorded('approvals-exemption');
   return withPayload(
@@ -104,7 +100,6 @@ export function exemptionItem(over: { sql: string; plan?: typeof PLAN_OVER | nul
 
 const DIALOG_BODY = '[data-testid="approvals-dialog"] [data-slot="dialog-body"]';
 
-/** Scrolls the dialog body to its end and returns what the scroll proves. */
 export async function scrollBodyToEnd(page: Page): Promise<{
   scrollable: boolean;
   scrollTop: number;
@@ -116,7 +111,6 @@ export async function scrollBodyToEnd(page: Page): Promise<{
   });
 }
 
-/** How far text pokes past the right edge of each Monaco editor in the dialog: wrapped text is 0. */
 export function editorOverflows(page: Page): Promise<number[]> {
   return page.locator('[data-testid="approvals-dialog"] .monaco-editor').evaluateAll((els) =>
     els.map((el) => {

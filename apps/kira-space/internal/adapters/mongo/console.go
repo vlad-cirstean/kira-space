@@ -14,9 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// §8.14: "for non-SQL engines the console takes that engine's native command form" — Mongo's shell
-// syntax db.<collection>.<method>(<args>). literal.go's parser handles the argument list; this
-// file owns the statement grammar and the per-method dispatch.
+// Console statements take the engine's native form db.<collection>.<method>(<args>); literal.go
+// parses the arguments.
 
 type parsedStatement struct {
 	collection string
@@ -34,10 +33,8 @@ var supportedConsoleMethods = func() map[string]bool {
 	return m
 }()
 
-// writeConsoleMethods is the read-only guard's classification of MongoConsoleMethods — insertOne
-// through deleteMany are unconditionally writes; find/findOne/countDocuments are unconditionally
-// reads. aggregate is neither by default (isAggregateWrite below decides it per statement) since a
-// pipeline can carry a $out/$merge stage that writes despite the method name.
+// writeConsoleMethods lists the methods the read-only guard refuses; aggregate is per statement
+// (isAggregateWrite).
 var writeConsoleMethods = map[string]bool{
 	"insertOne":  true,
 	"insertMany": true,
@@ -47,10 +44,7 @@ var writeConsoleMethods = map[string]bool{
 	"deleteMany": true,
 }
 
-// isAggregateWrite reports whether an aggregate() pipeline's first argument contains a $out or
-// $merge stage — the two aggregation stages that write to a collection despite arriving through
-// find-shaped syntax. A pipeline that fails to parse as the expected bson.A/bson.D shape is not
-// flagged here; runStatement's own asDocArray call reports that error normally.
+// isAggregateWrite reports a $out or $merge stage; an unparseable pipeline is left to runStatement.
 func isAggregateWrite(stmt parsedStatement) bool {
 	if len(stmt.args) == 0 || stmt.args[0] == nil {
 		return false
@@ -73,9 +67,7 @@ func isAggregateWrite(stmt parsedStatement) bool {
 	return false
 }
 
-// isWriteStatement is the read-only guard's per-statement verdict, checked before runStatement
-// dispatches — SPEC.md's read-only contract disables "anything but a read", not console execution
-// outright, so this must classify rather than blanket-refuse.
+// isWriteStatement is the read-only guard's per-statement verdict, checked before dispatch.
 func isWriteStatement(stmt parsedStatement) bool {
 	if stmt.method == "aggregate" {
 		return isAggregateWrite(stmt)
@@ -83,10 +75,7 @@ func isWriteStatement(stmt parsedStatement) bool {
 	return writeConsoleMethods[stmt.method]
 }
 
-// ClassifyStatement satisfies adapters.StatementClassifier over this package's own
-// parseStatement/isWriteStatement — Mongo's grammar admits no schema statement (the model.
-// MongoConsoleMethods is ten find/write/aggregate methods, no DDL), so DDL is unreachable here. A
-// parse error returns ClassUnknown with the error rather than failing the classification silently.
+// ClassifyStatement satisfies adapters.StatementClassifier; Mongo has no schema statements.
 func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error) {
 	stmt, err := parseStatement(statement)
 	if err != nil {
@@ -99,8 +88,7 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 }
 
 // parseTarget reads `db.<coll>.<method>`, `db["<coll>"].<method>` and
-// `db.getCollection("<coll>").<method>` as mongosh does; dotted segments before the method are one
-// collection name (`db.orders.archive.find()`), so the last identifier before `(` is the method.
+// `db.getCollection("<coll>").<method>`.
 func parseTarget(parser *LiteralParser) (collection, method string, err error) {
 	if _, err = parser.ExpectIdent("db"); err != nil {
 		return "", "", err
@@ -185,12 +173,8 @@ func parseStatement(text string) (parsedStatement, error) {
 		if err != nil {
 			return parsedStatement{}, err
 		}
-		// Every argument goes through ResolveEJSONWrappers, exactly like ParseDocumentLiteral's own
-		// doc comment ("the one grammar every Mongo text surface... parses with") — without it, a
-		// {$oid:"…"}/{$date:…}/{$numberLong:…} value copied straight from the grid either fails as
-		// an unknown filter operator, or (in insertOne/updateOne bodies, since MongoDB 5.0+ accepts
-		// $-prefixed nested field names) gets silently stored as a literal wrapper object instead
-		// of the Date/ObjectId it denotes.
+		// Resolve EJSON wrappers so grid-copied {$oid}/{$date}/{$numberLong} is not an unknown
+		// operator.
 		args = append(args, ResolveEJSONWrappers(v))
 		for parser.PeekPunct(",") {
 			_ = parser.ExpectPunct(",")
@@ -261,8 +245,7 @@ func docsToPage(docs []bson.D) (page.DocumentPage, error) {
 	return builder.Finish(page.UnpagedPosition(len(docs))), nil
 }
 
-// statusPage mirrors mysql-family/console.go's singleStatusPage — console results that are an
-// acknowledgement rather than a document set (insert/update/delete/count), one status "document"
+// statusPage renders acknowledgement results (insert/update/delete/count) as one status document
 // per statement.
 func statusPage(status bson.D) (page.DocumentPage, error) {
 	builder := page.NewDocumentPageBuilder(true)
@@ -281,8 +264,7 @@ func argOrEmptyDoc(args []any, i int, label string) (bson.D, error) {
 	return asDoc(args[i], label)
 }
 
-// statementRunner is one console method's own body — runStatement's dispatch table maps a method
-// name straight to its runner, the map miss taking the place of the old switch's default arm.
+// statementRunner is one console method's body; a dispatch-table miss is the unknown-method error.
 type statementRunner func(ctx context.Context, collection *mongodriver.Collection, stmt parsedStatement, op *adapters.OpCtx, track TrackQuery) (page.DocumentPage, error)
 
 var statementRunners = map[string]statementRunner{
@@ -298,9 +280,7 @@ var statementRunners = map[string]statementRunner{
 	"aggregate":      runAggregate,
 }
 
-// runCursorOp folds find/aggregate's own shared shape: run a cursor-returning driver call with
-// RunWithAbortRace, stream documents into the page, and stop at limit — the deferred Close kills
-// the server cursor (P107 I2-12).
+// runCursorOp streams up to limit docs under RunWithAbortRace; deferred Close kills the cursor.
 func runCursorOp(ctx context.Context, track TrackQuery, limit page.ResultCap, open func(qctx context.Context) (*mongodriver.Cursor, error)) (page.DocumentPage, error) {
 	return runTracked(ctx, track, func(qctx context.Context) (page.DocumentPage, error) {
 		cursor, err := open(qctx)
@@ -311,7 +291,8 @@ func runCursorOp(ctx context.Context, track TrackQuery, limit page.ResultCap, op
 		builder := page.NewDocumentPageBuilder(false)
 		truncated := false
 		for cursor.Next(qctx) {
-			// Next just proved another document exists; stopping makes truncated mean "more existed".
+			// Next just proved another document exists; stopping makes truncated mean "more
+			// existed".
 			if limit.Reached(builder.RowCount(), builder.Bytes()) {
 				truncated = true
 				break
@@ -420,9 +401,7 @@ func runInsertMany(ctx context.Context, collection *mongodriver.Collection, stmt
 	return statusPage(bson.D{{Key: "acknowledged", Value: result.Acknowledged}, {Key: "insertedCount", Value: len(result.InsertedIDs)}})
 }
 
-// runFilterUpdateOp folds updateOne/updateMany's own shared shape: parse filter+update doc args,
-// run one driver call, build the result's own status page (P107 I2-12) — status is the caller's
-// own closure because updateOne's own status reports upsertedId and updateMany's doesn't.
+// runFilterUpdateOp is the shared updateOne/updateMany shape; status is the caller's closure.
 func runFilterUpdateOp(ctx context.Context, stmt parsedStatement, methodName string, track TrackQuery,
 	call func(ctx context.Context, filter, update bson.D) (*mongodriver.UpdateResult, error),
 	status func(*mongodriver.UpdateResult) bson.D,
@@ -482,9 +461,8 @@ func runUpdateMany(ctx context.Context, collection *mongodriver.Collection, stmt
 		})
 }
 
-// runFilterOnlyOp folds deleteOne/deleteMany/countDocuments's own shared shape: parse an optional
-// filter arg (defaulting to {} unless explicitFilter), run one driver call, render its result's own one-key status page
-// (P107 I2-12).
+// runFilterOnlyOp is the shared deleteOne/deleteMany/countDocuments shape: optional filter, one
+// call, one-key status page.
 func runFilterOnlyOp[R any](ctx context.Context, stmt parsedStatement, argLabel string, explicitFilter bool, track TrackQuery,
 	call func(ctx context.Context, filter bson.D) (R, error), status func(R) bson.D,
 ) (page.DocumentPage, error) {
@@ -571,13 +549,8 @@ func runStatement(ctx context.Context, db *mongodriver.Database, stmt parsedStat
 	return runner(ctx, db.Collection(stmt.collection), stmt, op, track)
 }
 
-// execute ports console.ts's execute — one op-log row for the whole batch, CheckCancelled
-// between statements, one page per statement.
-//
-// Every statement is parsed, and the read-only guard checked, up front — before any of them
-// runs. The previous shape parsed statement N only after 1..N-1 had already executed, so a typo
-// further down a batch discarded the already-committed earlier writes with no rollback path;
-// re-running after fixing the typo then double-applied them.
+// Parse and read-only-check every statement up front: lazy parsing let a late typo discard
+// committed writes.
 func execute(ctx context.Context, db *mongodriver.Database, readOnly bool, op *adapters.OpCtx, statements []string, track TrackQuery, limit page.ResultCap) ([]page.Page, error) {
 	if len(statements) == 0 {
 		return nil, adapters.T(adapters.CodeQuery, "backend.studio.adapter.noStatements.body", nil, nil)
@@ -612,8 +585,7 @@ func execute(ctx context.Context, db *mongodriver.Database, readOnly bool, op *a
 	return pages, nil
 }
 
-// RedactStatement satisfies adapters.StatementRedactor: arguments are documents (data), so only
-// the `db.<collection>.<method>(…)` shape is kept.
+// RedactStatement keeps only the `db.<collection>.<method>(…)` shape, as arguments are data.
 func (a *Adapter) RedactStatement(statement string) (string, bool) {
 	parser, err := NewLiteralParser(strings.TrimSpace(statement))
 	if err != nil {

@@ -10,8 +10,8 @@
     "skipLibCheck": true,
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["bun-types"],
-    // Only so `bun test` resolves `@theme/*` imports from specs under packages/theme/src; each
-    // consuming app's own tsconfig type-checks this source.
+    // Only so `bun test` resolves `@theme/*` imports from specs under packages/theme/src;
+    // each consuming app's tsconfig type-checks this source.
     "paths": {
       "@shared/*": ["../shared/*"],
       "@theme/*": ["./src/*"]

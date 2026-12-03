@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// P246: one popup the Go prompt router routes to a window (internal/prompts.Routed). Metadata only:
-// the owning store holds the content and the answer. `target` "" means queued until a window opens.
+// One popup the Go prompt router routes to a window; metadata only. `target` "" means queued until
+// a window opens.
 export const promptKindSchema = /*#__PURE__*/ z.enum([
   'schedule',
   'git-credential',
@@ -25,7 +25,7 @@ export const routedPromptSchema = /*#__PURE__*/ z.object({
 });
 export type RoutedPrompt = z.infer<typeof routedPromptSchema>;
 
-// P279: the live work a quit would stop (internal/shell.QuitStatus).
+// The live work a quit would stop (internal/shell.QuitStatus).
 export interface QuitStatus {
   asking: boolean;
   agents: number;

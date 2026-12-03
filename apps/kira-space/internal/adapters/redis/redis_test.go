@@ -1,10 +1,4 @@
-// Ported from packages/db-fixtures/redis.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. docs/HISTORY.md names the cases
-// that carry the most weight: hash/set/zset paging asserting "some rows, more to come" rather
-// than an exact count where overshoot is possible, the offset-cursor-restarts-the-scan contract,
-// a vanished key being E_QUERY not E_NOT_FOUND, truncated only when the round cap cut a scan short,
-// children() of a key leaf marshalling as [] not null, and cancel being a permanent, honest
-// no-op.
+// Redis conformance.
 package redis_test
 
 import (
@@ -64,7 +58,7 @@ func connectedAdapter(t *testing.T, fixture *testsupport.RedisFixture) adapters.
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *RedisFixture (P107 I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *RedisFixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.RedisFixture]
 
 // 1. connect / disconnect
@@ -105,9 +99,8 @@ func TestRedis_Connect_WrongPasswordIsAuthError(t *testing.T) {
 	}
 }
 
-// P25 §1.3/§2.1(3): a least-privilege ACL user (~* +@all -@dangerous — the single most commonly
-// recommended application ACL) must be able to connect at all. Pins INFO's non-fatal handling by
-// asserting the *degraded* "Redis unknown" version string, not merely that Connect succeeds.
+// A least-privilege ACL user (~* +@all -@dangerous, the commonly recommended application ACL) must
+// be able to connect.
 func TestRedis_Connect_LeastPrivilegeAclUser(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	admin := goredis.NewClient(&goredis.Options{
@@ -183,7 +176,7 @@ func TestRedis_Children_RootNamespacesAndKeys(t *testing.T) {
 	}
 }
 
-// children() of a key leaf marshals as "nodes":[] (C16), never null.
+// children() of a key leaf marshals as "nodes":[], never null.
 func TestRedis_Children_KeyIsLeaf(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -206,9 +199,8 @@ func TestRedis_Children_KeyIsLeaf(t *testing.T) {
 	}
 }
 
-// 8/9/10: hash/set/zset paging asserts "some rows, more to come" for the big hash, and the exact
-// set of pairs for the small ones — never an exact row count on the paged case, since HSCAN's
-// COUNT is a hint and readScanFamily can overshoot.
+// 8/9/10: no exact row count on the paged case, as HSCAN's COUNT is a hint that readScanFamily can
+// overshoot.
 func TestRedis_Read_Hash_Small(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -251,8 +243,7 @@ func TestRedis_Read_Hash_Big(t *testing.T) {
 		t.Fatal("NextToken is nil, want a cursor token")
 	}
 
-	// An offset cursor on this cursor-paged key restarts the scan rather than seeking or
-	// erroring (redis 24) — the second read must succeed and simply start over from cursor 0.
+	// An offset cursor on a cursor-paged key restarts the scan, not seeks or errors (redis 24).
 	p2, err := a.Read(context.Background(), adapters.ReadRequest{
 		Path: path, PageSize: 50, Cursor: model.PageCursor{Mode: "offset", Offset: 40},
 	}, adapters.NewOpCtx("op-9b"))
@@ -294,10 +285,7 @@ func TestRedis_Read_Set(t *testing.T) {
 	}
 }
 
-// Regression: a set's per-row display index (its only "field" — a member has no natural
-// key) is a running total carried across pages, not reset to 0 each call. Without the fix, page 2
-// relabels its rows starting at "0" again, duplicating page 1's own labels instead of continuing
-// from where page 1 left off.
+// A set's display index is a running total across pages; page 2 must not relabel from "0".
 func TestRedis_Read_Set_Big_RowNumberingContinuesAcrossPages(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -361,8 +349,7 @@ func TestRedis_Read_ZSet(t *testing.T) {
 	}
 }
 
-// list: offset paging honours the requested page size in full — no LIST_WINDOW clamp (P43 iter2
-// D25/F18).
+// list: offset paging honours the requested page size in full — no LIST_WINDOW clamp.
 func TestRedis_Read_List_NoWindowClamp(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -411,9 +398,8 @@ func TestRedis_Read_Stream(t *testing.T) {
 		t.Errorf("fields[type] = %q, want click", fields["type"])
 	}
 
-	// P2 R1 regression: the seed fixture's own XAdd order is "zLast", "type", "seq" (deliberately
-	// not alphabetical) — a read path that discards that order and falls back to a Go map/JSON
-	// key sort would instead emit "seq", "type", "zLast", failing this position check.
+	// Seed XAdd order is "zLast", "type", "seq", not alphabetical: a Go map or JSON key sort would
+	// fail this check.
 	var positions []int
 	for _, field := range testsupport.RedisStreamFields {
 		pos := strings.Index(*body, `"`+field+`"`)
@@ -455,8 +441,8 @@ func TestRedis_Read_StringWithTTL(t *testing.T) {
 	}
 }
 
-// 15: a vanished key is E_QUERY, not E_NOT_FOUND (P9 D10) — the wrong code gates a tab behind
-// "Reconnect & load" for a key that merely expired.
+// 15: a vanished key is E_QUERY, not E_NOT_FOUND, which would wrongly gate the tab behind
+// "Reconnect & load".
 func TestRedis_Read_VanishedKeyIsQueryError(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -492,8 +478,7 @@ func TestRedis_Count(t *testing.T) {
 	}
 }
 
-// mutate: insert (SET NX) / update (SET) / delete (DEL), against db index 1 (C23 — every mutating
-// test runs against the secondary db, never db0, whose exact root listing scenario 3 asserts).
+// Mutating tests run against db index 1, never db0, whose exact root listing scenario 3 asserts.
 func TestRedis_Mutate_InsertUpdateDelete(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -549,8 +534,7 @@ func TestRedis_Mutate_InsertUpdateDelete(t *testing.T) {
 		t.Errorf("value after update = %v, want updated", v)
 	}
 
-	// P2 R1: editing a value must not silently clear the key's existing TTL — a plain SET
-	// (without KEEPTTL) would reset it to none.
+	// R1: editing a value must not clear the key's TTL; a plain SET without KEEPTTL would.
 	side := goredis.NewClient(&goredis.Options{
 		Addr: fixture.Host + ":" + strconv.Itoa(fixture.Port), Password: testsupport.RedisPassword,
 		DB: testsupport.RedisSecondaryDbIndex, Protocol: 2,
@@ -592,14 +576,13 @@ func TestRedis_Mutate_InsertUpdateDelete(t *testing.T) {
 
 func strp(s string) *string { return &s }
 
-// mutate: editing a non-string-type key is rejected server-side too (§8.12's standard).
+// mutate: editing a non-string-type key is rejected server-side too.
 func TestRedis_Mutate_NonStringTypeUneditable(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
 	path := nodePath(fixture, seg("database", "db1"))
 
-	// A real list key, seeded directly into db1 (C23) — mutate.go itself has no way to create a
-	// non-string-typed key, so the type this test needs to reject has to come from a side client.
+	// A real list key seeded into db1 by a side client, as mutate.go cannot create non-string keys.
 	const listKey = "mutate:list-probe"
 	side := goredis.NewClient(&goredis.Options{
 		Addr: fixture.Host + ":" + strconv.Itoa(fixture.Port), Password: testsupport.RedisPassword,
@@ -627,7 +610,7 @@ func TestRedis_Mutate_NonStringTypeUneditable(t *testing.T) {
 	}
 }
 
-// 21: cancel is a permanent no-op, and honest about it — caps.Cancel is true anyway (C9).
+// 21: cancel is a permanent no-op, and honest about it — caps.Cancel is true anyway.
 func TestRedis_Cancel_PermanentNoOp(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -670,7 +653,7 @@ func TestRedis_Console_Execute(t *testing.T) {
 	}
 }
 
-// P174: collection reads stop at the cap through their bounded forms (SCAN, HSCAN, clamped LRANGE).
+// Collection reads stop at the cap through their bounded forms (SCAN, HSCAN, clamped LRANGE).
 func TestRedis_Console_CollectionReadsStopAtResultCap(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -704,10 +687,8 @@ func TestRedis_Console_CollectionReadsStopAtResultCap(t *testing.T) {
 	}
 }
 
-// Redis is the only adapter whose read-only enforcement is per-command, resolved
-// against the server's own COMMAND table (client.go's isReadOnlyCommand, console.go:132) — a
-// genuinely non-obvious mechanism with no container-backed test at all before this (console_test.go
-// is 70 lines of tokenizer unit tests only).
+// Redis alone enforces read-only per command via the server's COMMAND table (isReadOnlyCommand);
+// this is its container-backed test.
 func TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	ro := fixture.Config
@@ -756,8 +737,8 @@ func TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites(t *testing.T) 
 	}
 }
 
-// P26 §3.6(2): Redis's implicit-creation analogue and the only place its four surfaces (console,
-// tree, read, mutate) are asserted to agree with each other.
+// Redis's implicit-creation analogue: the one place console, tree, read and mutate are asserted to
+// agree.
 func TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -768,9 +749,7 @@ func TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T) {
 		Addr: fixture.Host + ":" + strconv.Itoa(fixture.Port), Password: testsupport.RedisPassword,
 		DB: testsupport.RedisPrimaryDbIndex, Protocol: 2,
 	})
-	// Registered first, so its LIFO position is last: the DEL cleanup below must run against a
-	// still-open connection — a plain `defer side.Close()` would close it before t.Cleanup
-	// callbacks even start (postgres_test.go's own pattern).
+	// Registered first so it runs last (LIFO): DEL cleanup needs an open connection.
 	t.Cleanup(func() { _ = side.Close() })
 	t.Cleanup(func() { _ = side.Del(context.Background(), key).Err() })
 
@@ -837,7 +816,7 @@ func TestRedis_Caps(t *testing.T) {
 	}
 }
 
-// P22c §4.1: the non-SQL kinds report the capability false and the method is not implemented.
+// the non-SQL kinds report the capability false and the method is not implemented.
 func TestRedis_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))
@@ -862,8 +841,8 @@ func calibratedLoopIterations(t *testing.T, root *goredis.Client, target time.Du
 	return int64(float64(calib) * target.Seconds() / elapsed.Seconds())
 }
 
-// F9: a reply slower than the read timeout is reported as E_TIMEOUT and never re-sent (a retried
-// script would INCR twice).
+// A reply slower than the read timeout is E_TIMEOUT and never re-sent (a retried script would INCR
+// twice).
 func TestRedis_Console_SlowCommandTimesOutWithoutResend(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -892,8 +871,8 @@ func TestRedis_Console_SlowCommandTimesOutWithoutResend(t *testing.T) {
 	}
 }
 
-// F9: blocking commands honour their own timeout, an unbounded block is refused, and Stop returns
-// at once instead of waiting out the socket deadline.
+// Blocking commands honour their own timeout, an unbounded block is refused, and Stop returns at
+// once.
 func TestRedis_Console_BlockingCommands(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	a := connectedAdapter(t, fixture)
@@ -921,7 +900,7 @@ func TestRedis_Console_BlockingCommands(t *testing.T) {
 	}
 }
 
-// F10: container commands are classified by their subcommand's own flags.
+// container commands are classified by their subcommand's own flags.
 func TestRedis_ReadOnlyConnection_ContainerSubcommands(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	ro := fixture.Config
@@ -951,7 +930,8 @@ func TestRedis_Connect_CancelledCtxReturns(t *testing.T) {
 	testsupport.ConnectCancelScenario(t, newAdapter(t), proxy.Config(), proxy)
 }
 
-// DB MCP read lane: redis has no read-only session, so the lane relies on Kira's own COMMAND-flag check.
+// DB MCP read lane: redis has no read-only session, so the lane relies on Kira's COMMAND-flag
+// check.
 func TestRedis_ReadLane(t *testing.T) {
 	fixture := testsupport.StartRedis(t)
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture), fixture.Config,

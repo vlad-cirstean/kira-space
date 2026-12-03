@@ -15,14 +15,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tree"
 )
 
-// TestFixture_SQS is against tests/ipc/sqs/sqs.fixture.ts's own
-// committed scenario: connect, a synthetic opsRecent snapshot (the TypeScript harness never issued
-// a real backend call for this channel either — see the file header this ports), a flat queue
-// tree, a poll read (its own randomly-generated MessageIds/timestamps frozen after being validated
-// live), an invalidate, an approximate count against an empty queue (whose own wire payload omits
-// "refresh" entirely — masked away by frozen.go's own refresh:false rule), and the orders queue's
-// definition captured twice (an unrefreshed then an explicitly-refreshed read of the same real
-// result, matching the mocked frontend's own onMounted/onRefresh pair — no second live call).
 func TestFixture_SQS(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	app := NewApp(t)
@@ -44,9 +36,6 @@ func TestFixture_SQS(t *testing.T) {
 		t.Fatalf("serverVersion = %v, want Amazon SQS", state.ServerVersion)
 	}
 
-	// opsRecent: a synthetic control snapshot, not a real backend call — this backend half never
-	// issues an ENGINE_OP.describe-equivalent call for sqs at all (describe:false), so there is no
-	// real op to list; the mocked frontend's own opsRecent is stubbed to `[]` by construction.
 	rec.recordControl(channelOpsRecent, nil, []oplog.Record{})
 
 	// --- tree: a flat queue list, no nested level under any queue -------------------------------
@@ -77,10 +66,6 @@ func TestFixture_SQS(t *testing.T) {
 	if !ok || len(pollStream.Keys) == 0 || pollStream.VisibilityTimeoutSeconds == nil {
 		t.Fatalf("expected a non-empty stream page with a visibility timeout, got %+v", pollLogical)
 	}
-	// Three real, run-to-run-volatile values, all frozen the same way: the key column is SQS's own
-	// randomly-generated MessageId (a fresh UUID every SendMessage call); timestamps is the receive
-	// time; and attrs' own SentTimestamp/ApproximateFirstReceiveTimestamp are wall-clock epoch-ms
-	// embedded inside each row's JSON string (ApproximateReceiveCount is real, stable data — kept).
 	for i := range pollStream.Keys {
 		k := fmt.Sprintf("msg-%d", i)
 		pollStream.Keys[i] = &k
@@ -111,9 +96,6 @@ func TestFixture_SQS(t *testing.T) {
 	// A Poll click on the cell-editor-open scenario invalidates before reloading.
 	rec.DataInvalidate(t, adapterhost.InvalidateRequestWire{ConnectionID: cfg.ID, Path: ordersQueueNode.Path})
 
-	// --- empty queue: approximate count carries a stale-looking "~0 total" ----------------------
-	// stream/state.ts's own runCount never sends a `refresh` field at all — CountRequestWire's own
-	// zero value already matches, and frozen.go's refresh:false masking drops it from both sides.
 	countReq := adapterhost.CountRequestWire{OpID: "be-count-empty", ConnectionID: cfg.ID, Path: emptyQueueNode.Path}
 	rec.DataCount(t, countReq)
 
@@ -129,10 +111,6 @@ func TestFixture_SQS(t *testing.T) {
 		Definition: FreezeQueueTimestamps(FreezeDefinition(definitionResult.Definition)),
 		Source:     definitionResult.Source,
 	}
-	// definition/state.ts's own load() only passes refresh:true on an explicit Refresh click — the
-	// initial onMounted call omits the key entirely, so this first snapshot must too (masked away
-	// by frozen.go's refresh:false rule); the explicit Refresh re-issues the identical request, so
-	// one real call serves both snapshots.
 	rec.recordControl(channelTreeDefinition, bridge.TreeDescribeArgs{ConnectionID: cfg.ID, Path: ordersQueueNode.Path, Refresh: false, TabID: nil}, frozenResult)
 	rec.recordControl(channelTreeDefinition, bridge.TreeDescribeArgs{ConnectionID: cfg.ID, Path: ordersQueueNode.Path, Refresh: true, TabID: nil}, frozenResult)
 

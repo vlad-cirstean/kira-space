@@ -9,8 +9,8 @@ import (
 	"github.com/tailscale/hujson"
 )
 
-// topLevel streams a JSON object and returns the raw values of the wanted keys. Every other value is
-// skipped token by token, never interpreted: others lists its key names only.
+// topLevel streams a JSON object and returns the raw values of wanted keys; others are skipped
+// token by token, never interpreted.
 func topLevel(raw []byte, want ...string) (found map[string]json.RawMessage, others []string, err error) {
 	std, err := hujson.Standardize(bytes.Clone(raw)) // Standardize edits its input in place
 	if err != nil {

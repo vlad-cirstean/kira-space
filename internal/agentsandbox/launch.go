@@ -7,15 +7,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// Flags are the agent permission flags that back the profile on every platform: the CLI refuses
-// early with a clear message, and on Linux they are the only layer. The denials are the provider's.
+// Flags are the permission flags backing the profile everywhere, the only layer on Linux; the CLI
+// refuses early.
 func Flags(p Policy, agent harness.Sandboxed) (addDirs, disallowed []string) {
 	addDirs = appendUnique(addDirs, p.Read...)
 	addDirs = appendUnique(addDirs, p.Allow...)
 	addDirs = appendUnique(addDirs, p.Scratch)
 	if agent != nil {
-		// A read run with an allowed folder (the task folder) must edit there: a blanket tool deny beats the
-		// --add-dir grant, so it denies edits under the read folders instead and the profile bounds the rest.
+		// A read run must edit its allowed task folder, but a blanket tool deny beats --add-dir, so
+		// it denies only the read folders.
 		disallowed = agent.SandboxDenies(p.Access == AccessRead && len(p.Allow) == 0, p.Read, p.Network)
 	}
 	return addDirs, disallowed
@@ -66,8 +66,8 @@ func MergeEnv(environ, overrides []string) []string {
 	return append(out, overrides...)
 }
 
-// ExecArgv is the argv prefix that runs a command under e's profile: the sandbox runner, then its profile.
-// The env and unset half of e is MergeEnv's job.
+// ExecArgv is the argv prefix running a command under e's profile: the sandbox runner, then its
+// profile; the env half is MergeEnv's job.
 func ExecArgv(e *harness.SandboxExec) []string {
 	bin := e.Bin
 	if bin == "" {

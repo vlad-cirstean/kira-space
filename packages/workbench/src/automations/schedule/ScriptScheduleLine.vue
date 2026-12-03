@@ -8,7 +8,7 @@ import { useScriptRuns } from '../runs/runsQueries';
 import { useNextFires } from './scheduleQueries';
 import { clockText } from './scheduleText';
 
-// A recurring script row's second line: the clock, its next fire (or off), the last scheduled run.
+// A recurring script row's second line: clock, next fire (or off), last scheduled run.
 const props = defineProps<{ script: CustomScript }>();
 const schedule = computed(() => props.script.schedule);
 const next = useNextFires(

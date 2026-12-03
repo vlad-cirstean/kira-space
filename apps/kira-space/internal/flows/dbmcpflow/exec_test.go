@@ -165,8 +165,8 @@ func TestExecTool(t *testing.T) {
 		}
 	})
 
-	// cardOrder raises a confirm card for a command whose flags are in an order unlike the card's, checks the
-	// field ids in card order and the groups named in groups ("id=group" pairs), and denies it.
+	// cardOrder raises a confirm card for a command with flags in an unlike order, checks field ids
+	// and "id=group" pairs, then denies it.
 	cardOrder := func(t *testing.T, key, cmd, effect, want string, groups map[string]string, opts ...flowharness.ContractOption) {
 		t.Helper()
 		call := execCall(cmd, effect, false)
@@ -249,7 +249,7 @@ func TestExecTool(t *testing.T) {
 		}
 	})
 
-	// setRules applies one exec rule list; the call is a contract the Exec pane spec replays.
+	// setRules applies one exec rule list; the Exec pane spec replays the call.
 	setRules := func(t *testing.T, key string, rules []execrules.Rule) {
 		t.Helper()
 		args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}

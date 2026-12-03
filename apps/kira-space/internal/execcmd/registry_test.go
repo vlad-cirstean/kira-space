@@ -62,7 +62,8 @@ func TestRegistryComplete(t *testing.T) {
 	}
 }
 
-// A renderer table without a registry entry must fail: every package-level Renderer var is registered.
+// A renderer table without a registry entry must fail: every package-level Renderer var is
+// registered.
 func TestEveryRendererRegistered(t *testing.T) {
 	files, err := filepath.Glob("*.go")
 	if err != nil {
@@ -194,7 +195,7 @@ func TestNeedGroupsAllowed(t *testing.T) {
 	}
 }
 
-// Every field id any table emits has a label and a rank, and every label names an id some table can emit.
+// Every emitted field id has a label and a rank, and every label names an emittable id.
 func TestFieldLabels(t *testing.T) {
 	for _, e := range Entries() {
 		for _, f := range e.Renderer.Flags {
@@ -232,8 +233,8 @@ func TestFieldLabels(t *testing.T) {
 	}
 }
 
-// Pos covers every verb with positional text, verbs of one name share it, and Choice marks only boolean flags
-// that fill a shared field.
+// Pos covers every verb with positional text, same-name verbs share it, and Choice marks only
+// boolean flags filling a shared field.
 func TestVerbPos(t *testing.T) {
 	for _, e := range Entries() {
 		r := e.Renderer
@@ -255,7 +256,7 @@ func TestVerbPos(t *testing.T) {
 	}
 }
 
-// A refusal that knows its verb quotes that verb's grammar part, which stays a piece of the binary's line.
+// A refusal that knows its verb quotes that verb's grammar part, a piece of the binary's line.
 func TestRefusalQuotesVerbForm(t *testing.T) {
 	_, err := classify(t, "kubectl --context dev scale deployment/api", t.TempDir())
 	var r *Refusal
@@ -271,8 +272,8 @@ func TestRefusalQuotesVerbForm(t *testing.T) {
 	}
 }
 
-// grammarBudget caps the generated grammar the agent loads with the exec tool, in runes. Raise it only with
-// a reason in the commit message. P798: notes deduped, 5540 to 5468.
+// grammarBudget caps the generated exec grammar, in runes; raise it only with a reason in the
+// commit message.
 const grammarBudget = 5468
 
 func TestGrammarBudget(t *testing.T) {
@@ -282,7 +283,7 @@ func TestGrammarBudget(t *testing.T) {
 	t.Logf("grammar: %d runes", utf8.RuneCountInString(Grammar()))
 }
 
-// A note rides on the value of the field its flag fills: a flag with no field would drop the note from the card.
+// A note rides the field its flag fills; a flag with no field would drop the note.
 func TestNotesHaveField(t *testing.T) {
 	for _, e := range Entries() {
 		r := e.Renderer

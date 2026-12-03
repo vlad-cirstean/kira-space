@@ -8,10 +8,7 @@ import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-kept-expiry. Backend half: dbmcpflow TestE2EKeptExpiry. A kept variable that expires before
-// the card does is flagged on an exec card and on a DB card; Clear all (the call that ends three waiting
-// cards in the backend) asks first and sends the recorded call; once the list drops the cards, the dialog
-// leaves and the pane is empty.
+// Contract e2e-kept-expiry. Backend half: dbmcpflow TestE2EKeptExpiry.
 
 interface Kept {
   kept: Record<string, unknown>[];
@@ -20,7 +17,6 @@ interface Kept {
 const SC = 'e2e-kept-expiry';
 const items = (key: string) => contract<ApprovalItem[]>(SC, `ApprovalsService.List#${key}`);
 
-/** The recorded item with the kept variable's expiry `leftSeconds` from now, the card's own at 600 s. */
 function withExpiry(it: ApprovalItem, leftSeconds: number, createdAt = Date.now()): ApprovalItem {
   const payload = structuredClone(it.payload) as Kept & { request?: Kept };
   const holder = payload.request?.kept ? payload.request : payload;
@@ -84,7 +80,6 @@ test('contract: three cards wait on one variable, each names it, and the list dr
   const first = cards[0] as ApprovalItem;
   await expect(dialog.locator(`[data-testid="approval-item-${first.id}"]`)).toBeVisible();
   await expect(dialog.locator('[data-testid="exec-approval-kept"]')).toHaveText('Uses: ids');
-  // The backend withdrew all three; the pushed list is empty and no card is left.
   await pushApprovals(page, []);
   await expect(dialog).toHaveCount(0);
 });

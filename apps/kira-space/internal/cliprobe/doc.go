@@ -1,4 +1,2 @@
-// Package cliprobe holds the shared seams of CLI discovery for git, gh and az: locate the binary,
-// run one bounded probe step, cache the verdict with a TTL. Spawning and classification stay with
-// each CLI's package. Nothing here spawns a process or reads an env var, file or token.
+// Package cliprobe holds shared CLI-discovery seams for git, gh and az; it spawns nothing.
 package cliprobe

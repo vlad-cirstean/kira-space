@@ -21,13 +21,13 @@ import (
 
 const execCLIScenario = "dbmcp-exec-cli"
 
-// cliFixture runs exec on docker and gh: fakes for both CLIs, two docker contexts, the exec switch on.
+// cliFixture runs exec on docker and gh: fake CLIs, two docker contexts, exec switch on.
 type cliFixture struct {
 	*fixture
 	sess *mcp.ClientSession
 }
 
-// writeDockerContext adds a context to the isolated HOME's docker config, as `docker context create` would.
+// writeDockerContext adds a context to the isolated HOME's docker config.
 func writeDockerContext(t *testing.T, home, name, host string) {
 	t.Helper()
 	sum := sha256.Sum256([]byte(name))
@@ -117,7 +117,7 @@ func execRule(action, tool string, verbs, targets, effects []string) execrules.R
 	return execrules.Rule{Action: execcmd.Action(action), Tool: tool, Verbs: verbs, Targets: targets, Effects: effects}
 }
 
-// refused runs a call that must end in an error containing want and raise no approval.
+// refused runs a call that must error containing want and raise no approval.
 func (c *cliFixture) refused(t *testing.T, cmd, effect string, outside bool, want string) string {
 	t.Helper()
 	res := callTool(t, c.sess, "exec", execCall(cmd, effect, outside))
@@ -232,7 +232,7 @@ func TestExecCLI(t *testing.T) {
 		}
 	})
 
-	// An approval never overrides a deny rule or the context check: the raw path judges the same target.
+	// An approval never overrides a deny rule or the context check.
 	t.Run("outsideHonorsDenyRules", func(t *testing.T) {
 		const mount = " run -v /var/run/docker.sock:/s alpine true"
 		c.setRules(t, "", execRule("deny", "docker", anyOf, []string{"prod"}, anyOf))
@@ -241,7 +241,7 @@ func TestExecCLI(t *testing.T) {
 		c.refused(t, "docker --context=prod"+mount, "write", true, "denied by the exec rule")
 		c.refused(t, "docker"+mount, "write", true, "the target of this raw command cannot be read")
 		c.refused(t, "docker --context nope"+mount, "write", true, `no docker context "nope"`)
-		// -H names another daemon, so the context says nothing; after the verb -c is --cpu-shares, not a context.
+		// -H names another daemon, so context says nothing; after the verb -c is --cpu-shares.
 		c.refused(t, "docker --context colima -H tcp://prod:2375"+mount, "write", true, "the target of this raw command cannot be read")
 		ch0 := callToolAsync(c.sess, "exec", execCall("docker --context colima run -c 512 alpine true", "write", true))
 		p0 := c.pending(t)
@@ -261,8 +261,7 @@ func TestExecCLI(t *testing.T) {
 		}
 	})
 
-	// An outside note carries the flag as written: -f for --force, so the card puts it on the -f line. (git has the
-	// only outside note with a short letter of its own, but a git session runs no outside command.)
+	// An outside note keeps the flag as written: -f stays -f.
 	t.Run("outsideShortFlag", func(t *testing.T) {
 		before := c.ran("docker")
 		ch := callToolAsync(c.sess, "exec", execCall("docker --context colima rm -f --privileged web", "destructive", true))
@@ -308,8 +307,8 @@ func TestExecCLI(t *testing.T) {
 		}
 	})
 
-	// cardOrder runs a command whose flags are in an order unlike the card's, denies the approval and checks
-	// the field ids in card order. Reads need confirm to raise a card.
+	// cardOrder checks field ids follow card order, not flag order; reads need confirm to raise a
+	// card.
 	cardOrder := func(t *testing.T, key, cmd, effect string, want string) {
 		t.Helper()
 		call := execCall(cmd, effect, false)
@@ -426,7 +425,7 @@ func TestExecCLI(t *testing.T) {
 		wait(t, ch)
 	})
 
-	// The probe reads -R as the table path does: HOST/OWNER/REPO, so a rule on github.com/acme/* denies the raw form too.
+	// The probe reads -R as HOST/OWNER/REPO, so a rule on github.com/acme/* denies the raw form.
 	t.Run("ghOutsideHonorsDenyRules", func(t *testing.T) {
 		c.setRules(t, "", execRule("deny", "gh", anyOf, []string{"github.com/acme/*"}, anyOf))
 		before := c.ran("gh")

@@ -27,7 +27,7 @@ func readFixtureRecords(t *testing.T, relPath string) [][]byte {
 
 func strPtrEq(p *string, want string) bool { return p != nil && *p == want }
 
-// TestParseNumstatRecords_RenameWithEdit proves probe P1's own framing: a rename's own record set
+// TestParseNumstatRecords_RenameWithEdit proves probe framing: a rename's own record set
 // is [counts+empty-path, originalPath, path].
 func TestParseNumstatRecords_RenameWithEdit(t *testing.T) {
 	t.Parallel()
@@ -62,9 +62,6 @@ func TestParseNameStatusRecords_RenameWithEdit(t *testing.T) {
 	}
 }
 
-// TestParseNameStatusRecords_Mixed covers every letter one commit can plausibly carry at once: add,
-// modify, delete, a typechange, and a copy (C) whose source was also modified in the same commit —
-// the only way -C finds a copy without --find-copies-harder, which NameStatusArgs never passes.
 func TestParseNameStatusRecords_Mixed(t *testing.T) {
 	t.Parallel()
 	nameStatus, err := porcelain.ParseNameStatusRecords(readFixtureRecords(t, "diffTree/mixed.nameStatus.bin"))
@@ -120,10 +117,6 @@ func TestParseNameStatusRecords_UnknownLetter(t *testing.T) {
 	}
 }
 
-// TestParseNumstatRecords_PathStaysDecomposed and TestParseNameStatusRecords_PathStaysDecomposed
-// are the tier-2 negatives for diff-tree: Path/OriginalPath are repository-relative
-// (handed straight back to git as a <rev>:<path> operand or a pathspec), so they must
-// stay byte-exact even when git's own tree-sourced bytes are decomposed.
 func TestParseNumstatRecords_PathStaysDecomposed(t *testing.T) {
 	t.Parallel()
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"

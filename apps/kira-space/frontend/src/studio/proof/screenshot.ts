@@ -1,8 +1,9 @@
 import { domToCanvas } from 'modern-screenshot';
 
-/** Every real CSS property, none of the custom ones. The page defines thousands of `--kira-*` and
- *  `--tw-*` properties that every element inherits; copying them into each clone made a capture
- *  take minutes, and the resolved values are already on the real properties. */
+/**
+ * Every real CSS property, none of the custom ones: thousands of inherited `--kira-*` and `--tw-*`
+ * properties made a capture take minutes.
+ */
 function paintedProperties(): string[] {
   const style = getComputedStyle(document.documentElement);
   return Array.from({ length: style.length }, (_, i) => style.item(i)).filter(
@@ -18,8 +19,10 @@ function hasAlpha(color: string): boolean {
   return !m || Number(m[1]) > 0;
 }
 
-/** JPEG has no alpha, so a transparent area would turn black: take the first painted background
- *  from the element up through its ancestors, else the page background token. */
+/**
+ * JPEG has no alpha, so a transparent area would turn black: use the first painted ancestor
+ * background, else the page token.
+ */
 function opaqueBackground(el: HTMLElement): string {
   for (let node: HTMLElement | null = el; node; node = node.parentElement) {
     const color = getComputedStyle(node).backgroundColor;
@@ -30,15 +33,17 @@ function opaqueBackground(el: HTMLElement): string {
   );
 }
 
-/** Renders the element as it is on screen, scrolled lists included: `restoreScrollPosition` shifts
- *  each scrolled container's children by its offset in the clone. */
+/**
+ * Renders the element as on screen, scrolled lists included: `restoreScrollPosition` shifts
+ * scrolled containers' children by their offset.
+ */
 export function captureElement(el: HTMLElement): Promise<HTMLCanvasElement> {
   return domToCanvas(el, {
     scale: window.devicePixelRatio || 1,
     backgroundColor: opaqueBackground(el),
     includeStyleProperties: paintedProperties(),
     features: { restoreScrollPosition: true },
-    // data-shot-skip: controls that act on the window, not on the proof.
+    // data-shot-skip: controls acting on the window, not the proof.
     filter: (node) => !(node instanceof Element && node.hasAttribute('data-shot-skip')),
   });
 }
@@ -53,7 +58,7 @@ export function canvasToJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
   });
 }
 
-/** PNG for the clipboard only: the Async Clipboard API accepts image/png and nothing else. */
+/** PNG for the clipboard only: the Async Clipboard API accepts image/png alone. */
 export function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -83,7 +88,7 @@ function fileSlug(name: string): string {
   );
 }
 
-/** `NN-step-name.jpg` for the tab at 1-based `pos`, zero-padded to the tab count's width. */
+/** `NN-step-name.jpg` for the 1-based tab `pos`, zero-padded to the tab count's width. */
 export function shotFileName(
   pos: number,
   total: number,

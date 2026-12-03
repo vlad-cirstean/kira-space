@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// J-ADE-041, J-ADE-003. Contract ade-archive-safety: tests/ui/ade-v2-archive.spec.ts reads it.
+// J-ADE-041, J-ADE-003; Contract ade-archive-safety: tests/ui/ade-v2-archive.spec.ts reads it.
 func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
@@ -88,7 +88,6 @@ func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "uncommitted changes") {
 		t.Fatalf("ArchiveTask without a discard token = %v, want an uncommitted-changes refusal", err)
 	}
-	// A token for a set that changed since the user saw it refuses too.
 	args.DiscardTokens = map[string]string{trees["feat/dirty"].ID: byTree[dirtyDir].DirtyToken}
 	if err := os.WriteFile(filepath.Join(dirtyDir, "later.txt"), []byte("after the dialog\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -100,7 +99,7 @@ func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dirtyDir, "later.txt")); err != nil {
 		t.Fatalf("later.txt lost by a refused archive: %v", err)
 	}
-	// Archive again with the fresh token: all folders go, branch refs and unmerged commits stay.
+	// Archive again with the fresh token: folders go, branch refs and unmerged commits stay.
 	fresh, err := app.W.AdeTask.ArchiveRisk(ctx, riskArgs)
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +139,7 @@ func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
 	}
 }
 
-// J-ADE-042. Archive with a live headless run: the run ends cancelled and no session stays running.
+// J-ADE-042: archive with a live headless run ends it cancelled, leaving no session running.
 func TestArchiveWhileRunLive(t *testing.T) {
 	f := newBRFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, onceStepYML, false)
 	f.startRun(t)
@@ -175,17 +174,15 @@ func TestArchiveWhileRunLive(t *testing.T) {
 	if !found {
 		t.Fatalf("archived runs = %+v, want %s", got.Task.Runs, run.ID)
 	}
-	// Archiving twice never sets archived_at again.
 	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: args.TaskID}); err == nil {
 		t.Fatal("second ArchiveTask accepted")
 	}
-	// A start after archive is refused.
 	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.task.ID}); err == nil {
 		t.Fatal("StartRun of an archived task accepted")
 	}
 }
 
-// J-ADE-043. Restore while the branch is checked out elsewhere never yields two worktrees on one branch.
+// J-ADE-043: restore never yields two worktrees on one branch checked out elsewhere.
 func TestRestoreBranchCheckedOutElsewhere(t *testing.T) {
 	f := newRunFixtureWith(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""), flowharness.WithTrackerGrace(time.Second))
 	app := f.app
@@ -195,12 +192,11 @@ func TestRestoreBranchCheckedOutElsewhere(t *testing.T) {
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: args.TaskID}); err != nil {
 		t.Fatal(err)
 	}
-	// The repo's main checkout takes the branch while the task sleeps in the archive.
 	gitOut(t, f.repo.Dir, "checkout", "-q", "feat/x")
 	if _, err := app.W.AdeTask.RestoreTask(ctx, args); err != nil {
 		t.Fatalf("RestoreTask with the branch checked out at the repo root: %v", err)
 	}
-	// Starting must not create a second worktree on the branch: it succeeds on the root or refuses.
+	// Starting never adds a second worktree on the branch: it uses the root or refuses.
 	_, startErr := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.taskID})
 	if startErr == nil {
 		waitRun(t, app, f.taskID, "one", "done", "failed")
@@ -216,8 +212,8 @@ func TestRestoreBranchCheckedOutElsewhere(t *testing.T) {
 	}
 }
 
-// J-BC-027. 2,000 archived tasks: the history wire lists each exactly once, newest first, with the
-// title and Jira key the finder matches on. Oldest restores. Restart keeps all.
+// J-BC-027: 2,000 archived tasks list once, newest first, with title and Jira key; oldest
+// restores.
 func TestArchivedHistoryAtScale(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))

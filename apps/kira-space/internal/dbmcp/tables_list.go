@@ -23,8 +23,7 @@ type TablesListing struct {
 // tablesListMax caps the walk so a huge catalog cannot stall the dialog.
 const tablesListMax = 5000
 
-// ListTables walks the tree from the root through database and schema nodes and collects the relations, the
-// same cached metadata calls the left panel makes. A kind the allow list does not apply to lists nothing.
+// ListTables collects relations by walking database and schema nodes via cached metadata calls.
 func ListTables(ctx context.Context, tree MetadataReader, summary model.ConnectionSummary) (TablesListing, error) {
 	out := TablesListing{Tables: []TableEntry{}}
 	if !tableref.Applies(summary.Kind) {

@@ -5,22 +5,22 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { EditBuffer } from './useEditBuffer';
 
-// The one visual form of the three features an edit buffer offers — the `modified` chip, the
-// byte badge, Beautify/Minify and Revert — rendered identically by the cell editor's header and
-// by the document row's edit-action row. `testidPrefix` keeps each mount's testids
-// distinct without either caller inventing its own copy of this row.
+// One visual form of the edit-buffer features (`modified` chip, byte badge, Beautify/Minify,
+// Revert) shared by the cell editor header and the document row.
 const props = withDefaults(
   defineProps<{
     buffer: EditBuffer;
     revertTitle?: string;
     testidPrefix: string;
-    /** Mongo's shell-literal document editor has no real use for a minified constructor-call
-     *  body (`ObjectId(...)`, `ISODate(...)`) the way the cell editor's raw JSON/XML does — the
-     *  Minify action is hidden there rather than offering a control that doesn't serve a purpose. */
+    /**
+     * Hidden for Mongo's shell-literal editor: a minified constructor-call body serves no purpose
+     * there, unlike raw JSON/XML.
+     */
     showCompact?: boolean;
-    /** P42 D31: the cell editor's own status badge already carries a byte figure (among truncation/
-     *  decoded-reading/beautify-failure notes) — this row's badge would be the same number shown
-     *  twice. The document editor has no such badge, so its two mounts keep the default. */
+    /**
+     * The cell editor's status badge already shows a byte figure; the document editor has no such
+     * badge.
+     */
     showBytes?: boolean;
   }>(),
   { revertTitle: undefined, showCompact: true, showBytes: true },

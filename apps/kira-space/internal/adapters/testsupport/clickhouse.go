@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ClickHouseFixture is support/clickhouse.ts's ClickHouseFixture.
+// ClickHouseFixture is the memoized ClickHouse container fixture.
 type ClickHouseFixture struct {
 	Config         model.ResolvedConnectionConfig
 	ReadOnlyConfig model.ResolvedConnectionConfig
@@ -38,14 +38,12 @@ const (
 	clickhouseROPassword = FixturePassword
 )
 
-// StartClickHouse is support/clickhouse.ts's startClickHouse. See fixture.go's own doc comment for
-// why termination is never wired to t.Cleanup (B15).
+// StartClickHouse starts or reuses the fixture; never terminated by t.Cleanup (see fixture.go).
 func StartClickHouse(t *testing.T) *ClickHouseFixture {
 	return clickhouseMemo.start(t, "clickhouse container", startClickHouse)
 }
 
-// StopClickHouse terminates the memoized container, if one was ever started. Call once, from the
-// test binary's own TestMain, after m.Run() returns — never from an individual test.
+// StopClickHouse terminates the memoized container; call once from TestMain after m.Run().
 func StopClickHouse() {
 	clickhouseMemo.stop(func(f *ClickHouseFixture) { _ = f.container.Terminate(context.Background()) })
 }
@@ -53,9 +51,8 @@ func StopClickHouse() {
 func startClickHouse() (*ClickHouseFixture, error) {
 	ctx := context.Background()
 
-	// Without CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1, the official image's own bootstrap grants
-	// kira_admin plain GRANT ALL ON *.* — which excludes ACCESS MANAGEMENT (CREATE USER, GRANT,
-	// ...) — so the CREATE USER statements below would fail with ACCESS_DENIED.
+	// Without CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1, kira_admin lacks ACCESS MANAGEMENT and CREATE
+	// USER fails with ACCESS_DENIED.
 	container, err := tcclickhouse.Run(ctx, ImageFor("clickhouse", clickhouseImage),
 		tcclickhouse.WithDatabase(clickhouseDatabase),
 		tcclickhouse.WithUsername(clickhouseAdminUser),
@@ -106,13 +103,8 @@ func startClickHouse() (*ClickHouseFixture, error) {
 	return &ClickHouseFixture{Config: config, ReadOnlyConfig: readOnlyConfig, BaseURL: baseURL, container: container}, nil
 }
 
-// grantClickHouseUsers is idempotent. Two unprivileged users, created only after the seed lands —
-// the same root-seeds/app-user-connects split support/mysql.go's own comment explains, which is
-// what makes the cancel assertion and the read-only assertion meaningful: neither is a
-// superuser connection.
-// kira's own ALTER carries CREATE TABLE and DROP TABLE too (ClickHouse's ALTER privilege does not
-// itself cover object creation/deletion) — needed for the DDL round-trip scratch table the tests
-// create and drop over this same principal.
+// grantClickHouseUsers is idempotent: two unprivileged users after the seed; kira's ALTER also
+// covers CREATE and DROP TABLE.
 func grantClickHouseUsers(ctx context.Context, baseURL string) error {
 	grants := fmt.Sprintf(`
 		CREATE USER IF NOT EXISTS %[1]s IDENTIFIED WITH plaintext_password BY '%[2]s';
@@ -127,9 +119,8 @@ func grantClickHouseUsers(ctx context.Context, baseURL string) error {
 	return runClickHouseStatements(ctx, baseURL, clickhouseAdminUser, clickhouseAdminPass, clickhouseDatabase, grants)
 }
 
-// ClickHouseRun resets the shared container to its seeded state: the memoized container outlives a
-// test iteration, so a second `-count` run would otherwise see the first run's inserts and scratch tables.
-// Call it first in every top-level test, after StartClickHouse.
+// ClickHouseRun resets the container to its seed so `-count` reruns start clean; call after
+// StartClickHouse.
 func ClickHouseRun(t *testing.T, f *ClickHouseFixture) {
 	t.Helper()
 	ctx := context.Background()
@@ -153,9 +144,7 @@ func clickhouseSeedPath() string {
 	return filepath.Join(repoRoot(), "packages", "db-fixtures", "fixtures", "0010_clickhouse_seed.sql")
 }
 
-// AdminStatements runs sql as ClickHouse's own admin user (kira_admin) — for a matrix case's own
-// runtime role/grant statements, reusing the same statement splitter and HTTP path the fixture's
-// own seed step already goes through.
+// AdminStatements runs sql as kira_admin through the fixture's splitter and HTTP path.
 func AdminStatements(t *testing.T, f *ClickHouseFixture, sql string) {
 	t.Helper()
 	if err := runClickHouseStatements(context.Background(), f.BaseURL, clickhouseAdminUser, clickhouseAdminPass, clickhouseDatabase, sql); err != nil {
@@ -163,12 +152,8 @@ func AdminStatements(t *testing.T, f *ClickHouseFixture, sql string) {
 	}
 }
 
-// firstTopLevelSemicolon mirrors sqlite/query.go's own scanner (comments and quoted literals are
-// skipped over so a semicolon inside a string value never counts) — generalized here to find every
-// boundary rather than just the first, since this fixture's own job (unlike the adapter's guard)
-// is to split a whole seed file into individually-POSTed statements: the ClickHouse HTTP interface
-// has no multi-statement exec at all, unlike mariadb's importFile or node-postgres's own
-// multi-statement query.
+// splitClickHouseStatements splits seed files for separate POSTs: the HTTP interface has no
+// multi-statement exec.
 func splitClickHouseStatements(sql string) []string {
 	const (
 		normal = iota

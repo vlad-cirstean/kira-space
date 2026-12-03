@@ -1,3 +1,3 @@
-// Package githostflow holds real-flow tests at the IPC boundary: a second code host registered next
-// to GitHub. They prove no neutral caller hard-codes one provider's words, URLs or CLI.
+// Package githostflow proves, with a second code host next to GitHub, that no neutral caller
+// hard-codes one provider.
 package githostflow

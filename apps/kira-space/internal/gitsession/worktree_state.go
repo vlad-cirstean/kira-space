@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// worktreeGitDir is a worktree's per-worktree git dir, read from its `.git` entry without a spawn:
-// a directory (the main worktree) is the dir itself, a file holds `gitdir: <path>` (a linked one).
+// worktreeGitDir reads a worktree's git dir from its `.git` entry without a spawn: a directory is
+// itself, a file holds `gitdir: <path>`.
 func worktreeGitDir(path string) string {
 	dot := filepath.Join(path, ".git")
 	info, err := fileservice.Host().Stat(dot)
@@ -39,8 +39,8 @@ func worktreeGitDir(path string) string {
 	return dir
 }
 
-// WorktreeInProgress classifies the operation (rebase, merge, cherry-pick...) left half-done in the
-// worktree at path; status is that worktree's WorktreeStatus. Nil when none.
+// WorktreeInProgress classifies the half-done operation (rebase, merge, cherry-pick...) in the
+// worktree at path; nil when none.
 func (e *RepoEntry) WorktreeInProgress(path string, status []porcelain.StatusEntry) *gitpreflight.InProgressOperation {
 	gitDir := worktreeGitDir(path)
 	if gitDir == "" {
@@ -50,8 +50,7 @@ func (e *RepoEntry) WorktreeInProgress(path string, status []porcelain.StatusEnt
 	return gitpreflight.ClassifyInProgress(files, gitpreflight.UnmergedPaths(porcelain.StatusResult{Entries: status}))
 }
 
-// WorktreeAbort aborts the operation in progress in the worktree at path. It errors when none is
-// in progress or git has no abort for it.
+// WorktreeAbort aborts the operation in progress at path; errors when none or git has no abort.
 func (e *RepoEntry) WorktreeAbort(ctx context.Context, path string) error {
 	status, err := e.WorktreeStatus(ctx, path)
 	if err != nil {
@@ -80,36 +79,34 @@ func (e *RepoEntry) WorktreeAbort(ctx context.Context, path string) error {
 	})
 }
 
-// FastForwardWorktree fast-forwards the branch checked out in the worktree at dir to target
-// (`git merge --ff-only`). git refuses when it is not a fast-forward or local changes would be
-// overwritten; its message is the error.
+// FastForwardWorktree runs `git merge --ff-only` to target in the worktree at dir; git's message is
+// the error.
 func (e *RepoEntry) FastForwardWorktree(ctx context.Context, dir, target string) error {
 	defer e.invalidateAfterWrite()
 	return e.writeIn(ctx, dir, gitops.MergeFFOnlyArgs(target))
 }
 
-// DetachWorktree leaves the branch checked out in the worktree at dir for the same commit
-// (`git switch --detach`); files and local changes stay.
+// DetachWorktree detaches (`git switch --detach`) at the same commit; files and local changes stay.
 func (e *RepoEntry) DetachWorktree(ctx context.Context, dir string) error {
 	defer e.invalidateAfterWrite()
 	return e.writeIn(ctx, dir, gitops.DetachHeadArgs())
 }
 
-// SwitchWorktree checks branch out in the worktree at dir (`git switch --no-guess`). git refuses
-// when the branch is held elsewhere or local changes would be overwritten; its message is the error.
+// SwitchWorktree runs `git switch --no-guess` for branch at dir; git refuses when held elsewhere or
+// changes would be overwritten.
 func (e *RepoEntry) SwitchWorktree(ctx context.Context, dir, branch string) error {
 	defer e.invalidateAfterWrite()
 	return e.writeIn(ctx, dir, gitops.SwitchArgs(branch, false))
 }
 
-// FastForwardRef moves a branch checked out nowhere from oldSha to newSha; it fails when the ref
-// no longer holds oldSha.
+// FastForwardRef moves an unchecked-out branch from oldSha to newSha; fails if the ref no longer
+// holds oldSha.
 func (e *RepoEntry) FastForwardRef(ctx context.Context, ref, newSha, oldSha string) error {
 	defer e.invalidateAfterWrite()
 	return e.writeIn(ctx, repoWorkingDir(e.Summary), gitops.FastForwardRefArgs(ref, newSha, oldSha))
 }
 
-// writeIn runs one write spawn in dir through the repo's write gate.
+// writeIn runs one write spawn in dir through the write gate.
 func (e *RepoEntry) writeIn(ctx context.Context, dir string, args []string) error {
 	return e.Repo.Write(ctx, func(ctx context.Context) error {
 		res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
@@ -126,7 +123,7 @@ func (e *RepoEntry) writeIn(ctx context.Context, dir string, args []string) erro
 	})
 }
 
-// runInDirAllowing runs a read-only spawn in dir, tolerating the given exit codes.
+// runInDirAllowing runs a read-only spawn in dir, tolerating some exit codes.
 func (e *RepoEntry) runInDirAllowing(ctx context.Context, dir string, args []string, ok ...int) (gitclient.Result, error) {
 	var res gitclient.Result
 	err := e.Repo.Read(ctx, func(ctx context.Context) error {
@@ -145,8 +142,7 @@ func (e *RepoEntry) runInDirAllowing(ctx context.Context, dir string, args []str
 	return res, err
 }
 
-// WorktreeHead returns the full ref HEAD of the worktree at path points to ("" when detached) and
-// the commit it resolves to.
+// WorktreeHead returns the full ref HEAD points to ("" when detached) and its commit.
 func (e *RepoEntry) WorktreeHead(ctx context.Context, path string) (ref, tip string, err error) {
 	res, err := e.runInDirAllowing(ctx, path, []string{"symbolic-ref", "-q", "HEAD"}, 0, 1)
 	if err != nil {
@@ -165,8 +161,7 @@ func (e *RepoEntry) WorktreeHead(ctx context.Context, path string) (ref, tip str
 	return ref, tip, nil
 }
 
-// WorktreeUpstreamTip returns the commit the worktree branch's upstream points to, "" when it has
-// none.
+// WorktreeUpstreamTip returns the upstream commit of the worktree branch, "" when none.
 func (e *RepoEntry) WorktreeUpstreamTip(ctx context.Context, path string) (string, error) {
 	res, err := e.runInDirAllowing(ctx, path, []string{"rev-parse", "--verify", "-q", "@{upstream}"}, 0, 1, 128)
 	if err != nil {

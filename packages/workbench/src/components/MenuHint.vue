@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Screen-reader copy of a menu row's hint: the row points `aria-describedby` at `id`. The visible
-// hint is a hover tooltip, which keyboard and screen-reader users never get on a disabled row.
+// Screen-reader copy of a menu row's hint (`aria-describedby` points at `id`); the visible tooltip
+// never reaches keyboard users.
 import { plainText, type TextPart } from '@theme/varText';
 
 defineProps<{ id: string; testId: string; hint: string | readonly TextPart[] }>();

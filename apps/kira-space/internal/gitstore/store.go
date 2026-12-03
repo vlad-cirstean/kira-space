@@ -1,9 +1,5 @@
-// Package gitstore is the packing half of upstream's commitStore.ts: a column-wise commit
-// store built by appending porcelain.CommitRecord values in walk order, and a slice packer that
-// produces the wire's PackedCommitChunk shape. Every mechanism that exists only for the renderer
-// (lane layout, on-screen materialisation, resolving a parent to a row) is dropped — this store
-// only ever appends and packs, so a parent's sha is stored directly and never resolved to a
-// row.
+// Package gitstore is a column-wise commit store: walk-ordered porcelain.CommitRecord rows plus a
+// slice packer for the wire's PackedCommitChunk.
 package gitstore
 
 import (
@@ -12,29 +8,29 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// Store is one walk's column-wise commit data, in append (walk) order.
+// Store is one walk's column-wise commit data, in append order.
 type Store struct {
-	shaWidth int // 20 (sha1) or 32 (sha256), fixed by the first appended record.
+	shaWidth int // sha1 20 or sha256 32
 
 	shas []byte // rowCount * shaWidth
 
-	parentOffsets []uint32 // rowCount+1 entries, CSR row pointers (cumulative parent count)
-	parentShas    []byte   // CSR order, shaWidth bytes each — stored, never resolved to a row (F11)
+	parentOffsets []uint32
+	parentShas    []byte
 
 	authorNameIDs, authorEmailIDs, committerNameIDs, committerEmailIDs []uint32
 	authorTimes, committerTimes                                        []uint32
 
 	subjectBytes   []byte
-	subjectOffsets []uint32 // rowCount+1 entries, cumulative byte offset into subjectBytes
+	subjectOffsets []uint32 // rowCount+1 cumulative byte offsets
 
-	decorations map[int][]porcelain.DecorationRef // absolute row -> refs, only for rows that have any
+	decorations map[int][]porcelain.DecorationRef // absolute row -> refs, rows that have any
 
 	interner *Interner
 
 	rowCount int
 }
 
-// New constructs an empty Store.
+// New returns an empty Store.
 func New() *Store {
 	return &Store{
 		parentOffsets:  []uint32{0},
@@ -44,10 +40,8 @@ func New() *Store {
 	}
 }
 
-// clampTimestamp folds a signed unix-seconds value into the wire's uint32 column — clock-skewed
-// histories are real (a commit dated before 1970, or one with a corrupted/absurd future date),
-// and a Float64Array timestamp column for every repository to accommodate them is not the trade
-// upstream made either (commitStore.ts:17-26, kept exactly).
+// clampTimestamp folds a signed unix-seconds value into the wire's uint32 column; out-of-range
+// dates are not worth a wider column.
 func clampTimestamp(t int64) uint32 {
 	if t < 0 {
 		return 0
@@ -58,8 +52,7 @@ func clampTimestamp(t int64) uint32 {
 	return uint32(t)
 }
 
-// Append adds one commit record as the next row (walk order — callers append in the order a walk
-// delivers records, never out of order).
+// Append adds one commit record as the next row, in walk order.
 func (s *Store) Append(rec porcelain.CommitRecord) {
 	if s.shaWidth == 0 {
 		s.shaWidth = len(rec.SHA) / 2
@@ -89,11 +82,10 @@ func (s *Store) Append(rec porcelain.CommitRecord) {
 	s.rowCount++
 }
 
-// RowCount is how many records have been appended.
+// RowCount is the appended record count.
 func (s *Store) RowCount() int { return s.rowCount }
 
-// Clear resets the store to empty — used when the walk it backs is invalidated (refsChanged,
-// graph.refresh, D13) and must restart from row 0 with a fresh dictionary.
+// Clear empties the store when its walk is invalidated; it restarts from row 0.
 func (s *Store) Clear() {
 	*s = *New()
 }

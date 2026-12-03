@@ -18,8 +18,8 @@ type APIRequester interface {
 	Environments() ([]agentapi.EnvView, error)
 	// Plan checks a request against the policy without sending it.
 	Plan(in agentapi.Input) (agentapi.Planned, error)
-	// Send re-plans and sends the request, refusing when approved (the plan the user saw) no longer
-	// matches; the result is masked and capped.
+	// Send re-plans and sends, refusing when the approved plan no longer matches; the result is
+	// masked and capped.
 	Send(ctx context.Context, in agentapi.Input, approved *agentapi.Planned) (agentapi.Result, error)
 }
 
@@ -29,8 +29,6 @@ type apiPair struct {
 }
 
 func isReadMethod(m string) bool { return m == "GET" || m == "HEAD" || m == "OPTIONS" }
-
-// --- approval item ---
 
 const apiBodyDisplayBytes = 64 << 10
 
@@ -72,7 +70,7 @@ type apiPayload struct {
 	FollowRedirects bool                  `json:"followRedirects"`
 	TimeoutSeconds  int                   `json:"timeoutSeconds"`
 	Kept            []agentapi.KeptUse    `json:"kept,omitempty"`
-	// Inputs are the values the card asks the user to type, or reuses; never a value.
+	// Inputs are the values the card asks the user to type or reuse; never a value.
 	Inputs []apiInputPayload `json:"inputs"`
 	// ReviewOffered shows "review the response"; ReviewResult says the settings already hold it.
 	ReviewOffered bool `json:"reviewOffered"`

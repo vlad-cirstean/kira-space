@@ -5,8 +5,8 @@ import { connectionRow } from './studio/support/tree';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P579: dialogs sit on --kira-bg-dialog (#141416) over a 0.6 scrim; menus keep --kira-bg-elevated.
-// Renderer only: no IPC, no backend half.
+// Dialogs sit on --kira-bg-dialog (#141416) over a 0.6 scrim; menus keep --kira-bg-elevated.
+// Renderer only.
 const DIALOG = 'rgb(20, 20, 22)';
 const ELEVATED = 'rgb(33, 33, 37)';
 

@@ -45,7 +45,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// P267 Stream B: unified primitives and behaviours in the ADE, the Repos panel and the status bar.
+// Unified primitives and behaviours in the ADE, the Repos panel and the status bar.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -303,13 +303,9 @@ test('a review diff that fails to load shows an Alert with Retry, and Retry relo
 });
 
 studioTest.describe('databases module', () => {
-  // P267 Stream A: UI leftover unification. Written, not run in the authoring session.
-
   const MENU = '[data-testid="context-menu"]';
   const CONFIRM = '[data-testid="confirm-dialog"]';
   const NOW = '2026-01-01T00:00:00.000Z';
-
-  // --- dirty guards -----------------------------------------------------------------------------
 
   const GRID_ID = 'conn-ul-grid';
   const GRID_FIXTURE = compositePkConnectAndOpen(GRID_ID);
@@ -374,8 +370,6 @@ studioTest.describe('databases module', () => {
     await expect(page.locator(CONFIRM)).toHaveCount(0);
     await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
   });
-
-  // --- connection dialog ------------------------------------------------------------------------
 
   async function openNewPostgresDialog(page: Page): Promise<void> {
     await page.click('[data-testid="add-connection"]');
@@ -456,8 +450,6 @@ studioTest.describe('databases module', () => {
       await expect(page.locator('[data-testid="new-connection-dialog"]')).toHaveCount(0);
     },
   );
-
-  // --- shortcuts --------------------------------------------------------------------------------
 
   const COLLECTION_TREE = {
     collections: [
@@ -544,8 +536,6 @@ studioTest.describe('databases module', () => {
       .toBe(true);
   });
 
-  // --- redis browse / key-value -----------------------------------------------------------------
-
   const REDIS_USER_NS = `${REDIS_DB0}/namespace:user`;
   const REDIS_USER1_NS = `${REDIS_USER_NS}/namespace:1`;
   const REDIS_BIGHASH = `${REDIS_USER1_NS}/key:user%3A1%3Abighash`;
@@ -604,8 +594,6 @@ studioTest.describe('databases module', () => {
     await expect.poll(() => lastClipboardWrite(page)).toBe('user:1:bighash');
   });
 
-  // --- InlineState, find bar --------------------------------------------------------------------
-
   function httpRequestTab(state: Record<string, unknown>): Record<string, unknown> {
     return {
       id: 'tab-ul-1',
@@ -655,7 +643,6 @@ studioTest.describe('databases module', () => {
   apiTest(
     'pane InlineState: response formatting is hidden at 100 ms and visible within 1 s',
     async ({ relaunch }) => {
-      // Over INLINE_CHARS (65 536), so the format pass runs in the worker and stays pending.
       const big = JSON.stringify({
         rows: Array.from({ length: 200_000 }, (_, i) => ({ id: i, v: 'x' })),
       });
@@ -700,8 +687,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- trees ------------------------------------------------------------------------------------
-
   studioTest('project tree search renders matches as highlighted marks', async ({ relaunch }) => {
     const { window: page } = await relaunch({
       control: [
@@ -734,8 +719,6 @@ studioTest.describe('databases module', () => {
     await expect(collectionRow(page, 'item-health')).toBeVisible();
   });
 
-  // --- layering, cursor -------------------------------------------------------------------------
-
   studioTest('a tooltip layer sits above TextPromptDialog', async ({ relaunch }) => {
     const { window: page } = await relaunch({
       control: [...GRID_CONTROL, { channel: IPC.queriesList, response: [] }],
@@ -749,7 +732,6 @@ studioTest.describe('databases module', () => {
     const prompt = page.locator('[data-testid="text-prompt"]');
     await expect(prompt).toBeVisible();
 
-    // Tooltip content cannot be hovered behind the scrim; probe the layer token it renders with.
     const [promptZ, tooltipZ] = await page.evaluate(() => {
       const scrim = document.querySelector('[data-testid="text-prompt"]') as HTMLElement;
       const probe = document.createElement('div');
@@ -791,8 +773,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- filter history ---------------------------------------------------------------------------
-
   studioTest(
     'filter history: pin toggles the row without reopening the menu',
     async ({ relaunch }) => {
@@ -827,7 +807,6 @@ studioTest.describe('databases module', () => {
       await expect(pin).toHaveClass(/text-subtle/);
 
       await pin.click();
-      // The mocked list stays unpinned after the update, so the toggle shows as the call it makes.
       await expect
         .poll(() => control.log().filter((e) => e.channel === IPC.queriesUpdate))
         .toHaveLength(1);

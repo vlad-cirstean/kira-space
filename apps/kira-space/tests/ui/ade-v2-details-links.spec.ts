@@ -6,8 +6,8 @@ import { IPC } from './support/ipcChannels';
 import { openCard, row, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// Details links: the strip's add popover files typed or pasted text, a row's card edits in place and re-files
-// a stored link's kind. Contract ade-details-links; backend half: flows/adeflow TestDetailsLinks.
+// Details links: the add popover files typed or pasted text; a row's card edits in place. Backend
+// half: adeflow TestDetailsLinks.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -32,7 +32,6 @@ interface EditArgs {
   kind: string;
 }
 
-// The one detected link: a change request the task's repos report. Detected links have no kind picker or editor.
 const DETECTED: ArtifactFx = {
   id: '',
   kind: 'changeRequest',
@@ -153,7 +152,6 @@ const sectionIds = (page: import('@playwright/test').Page) =>
 test('links file under their category sections in draw order', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
   await openDetails(page);
-  // The Jira slot keeps Tickets; the contract adds pull requests, a branch, docs and other links.
   await expect(sectionIds(page)).resolves.toEqual(
     SECTION_ORDER.filter((id) => id === 'issue' || listed().some((a) => a.category === id)),
   );
@@ -178,7 +176,6 @@ test('a section without links is not drawn', async ({ relaunch }) => {
     { channel: IPC.adeTaskArtifacts, response: { artifacts: docsAndOther, gaps: [] } },
   ]);
   await openDetails(page);
-  // The task's own Jira slot keeps Tickets; no other category has a link.
   await expect(sectionIds(page)).resolves.toEqual(['issue', 'docs', 'other']);
   await expect(page.locator(t('ade-links-empty'))).toHaveCount(0);
 });

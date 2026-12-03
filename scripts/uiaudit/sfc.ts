@@ -114,7 +114,6 @@ export function templateExpressions(
 
 export interface ParsedCode {
   sf: ts.SourceFile;
-  /** File line of a node's first character. */
   lineOf: (node: ts.Node) => number;
 }
 
@@ -139,7 +138,7 @@ export function scriptBlocks(file: SourceFile): ParsedCode[] {
   return blocks;
 }
 
-/** A template expression as TS AST; wrapped in parens unless it is a statement list. */
+/** A template expression as TS AST, wrapped in parens unless it is a statement list. */
 export function parseExpression(e: { code: string; line: number; raw: boolean }): ParsedCode {
   const text = e.raw ? e.code : `(${e.code})`;
   const sf = ts.createSourceFile('expr.ts', text, ts.ScriptTarget.Latest, true);

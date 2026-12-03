@@ -8,8 +8,7 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// The commit detail pane's collapsed and expanded states inside Space, over real rendered
-// geometry. Ported from the VS Code webview suite.
+// The commit detail pane's collapsed and expanded states inside Space, over real rendered geometry.
 
 test('collapsed, the pane shows the title, a short SHA and Open all changes, and nothing else', async ({
   relaunch,
@@ -72,7 +71,7 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
   await expect(page.locator('[data-testid="meta-refs"]')).toContainText('main');
   await expect(page.locator('[data-testid="commit-meta-sha"]')).toHaveText('2222222');
 
-  // The meta root grows; the scroll container is the inner body wrapper (f046f9a12).
+  // The meta root grows; the scroll container is the inner body wrapper.
   const expandedHeight = await meta.evaluate((el) => el.clientHeight);
   expect(expandedHeight).toBeGreaterThan(collapsedHeight);
   const scroller = page.locator('[data-testid="meta-body"]').locator('xpath=..');

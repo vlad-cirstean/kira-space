@@ -37,7 +37,8 @@ func TestRouter_Cancel_FindsInProcessOp(t *testing.T) {
 	<-done
 }
 
-// CancelRunning must not remember a miss, must refuse a Cancellable id, and must cancel a listed op.
+// CancelRunning must not remember a miss, must refuse a Cancellable id, and must cancel a listed
+// op.
 func TestRouter_CancelRunning(t *testing.T) {
 	r := NewRouter(adapters.Deps{}, enginecache.NewCache(enginecache.DefaultPageBudgetBytes, nil))
 	ctx := context.Background()
@@ -84,8 +85,7 @@ func TestRouter_CancelRunning(t *testing.T) {
 	}
 }
 
-// childrenNilAdapter returns a nil Nodes slice, the idiomatic-Go shape (`var result
-// []model.TreeNode`, never appended to) that json.Marshal renders as `null`.
+// childrenNilAdapter returns a nil Nodes slice, which json.Marshal renders as `null`.
 type childrenNilAdapter struct {
 	adapters.Adapter
 }
@@ -95,10 +95,8 @@ func (childrenNilAdapter) Children(ctx context.Context, path model.NodePath, op 
 	return adapters.TreeChildren{Nodes: nodes}, nil
 }
 
-// A native adapter's nil Nodes slice must cross the wire as `[]`, never `null` — the same
-// hazard Describe/Definition were already fixed for. Asserting on the
-// marshalled JSON, not len(nodes)==0, is the point: len() is 0 for both nil and empty slices, so a
-// test that only checked length would pass on the very bug this guards against.
+// A native adapter's nil Nodes must cross the wire as `[]`, not `null`; assert on JSON, as len() is
+// 0 either way.
 func TestRouter_Children_NilNodesMarshalAsEmptyArray(t *testing.T) {
 	const connID = "conn-children-nil"
 	adapters.SetLiveAdapter(connID, childrenNilAdapter{})
@@ -122,7 +120,6 @@ func TestRouter_Children_NilNodesMarshalAsEmptyArray(t *testing.T) {
 	}
 }
 
-// describeDefinitionFakeAdapter answers Describe/Definition with minimal fixtures.
 type describeDefinitionFakeAdapter struct {
 	adapters.Adapter
 }
@@ -135,10 +132,8 @@ func (describeDefinitionFakeAdapter) Definition(ctx context.Context, path model.
 	return model.ObjectDefinition{}, nil
 }
 
-// Describe/Definition must thread tabID through to the op:start event the same way every
-// other tab-scoped op does — the frontend's per-tab op log and status bar key off it. router.go
-// used to accept tabID from tree.Backend's own signature and then never put it in the OpSpec it
-// built, so op:start always reported a nil TabID for these two kinds.
+// Describe/Definition must pass tabID into op:start like other tab-scoped ops; the op log and
+// status bar key off it.
 func TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart(t *testing.T) {
 	const connID = "conn-tabid"
 	adapters.SetLiveAdapter(connID, describeDefinitionFakeAdapter{})
@@ -190,9 +185,8 @@ func TestRouter_DescribeAndDefinition_ThreadTabIDIntoOpStart(t *testing.T) {
 	}
 }
 
-// reconnectFakeAdapter is just enough of adapters.Adapter to exercise Connect's own
-// existing-live-adapter branch — Connect/Disconnect/Caps, nothing else (every other method panics
-// via the embedded nil interface if a test accidentally reaches it).
+// reconnectFakeAdapter implements only Connect, Disconnect and Caps; other methods panic via the
+// nil embedded interface.
 type reconnectFakeAdapter struct {
 	adapters.Adapter
 }
@@ -203,11 +197,8 @@ func (reconnectFakeAdapter) Connect(context.Context, model.ResolvedConnectionCon
 func (reconnectFakeAdapter) Disconnect(context.Context) error { return nil }
 func (reconnectFakeAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// Connect's own "a live adapter is already registered" branch is a real reconnect path
-// (reached whenever connectionsConnect races ahead of onPreconnectExit's async Disconnect) —
-// unlike Disconnect, it never called cache.DropConnection, so L2 pages and L3 counts keyed by the
-// old connectionId survived the reconnect and could be served back as stale results against the
-// newly connected adapter.
+// Connect's reconnect branch (racing onPreconnectExit's Disconnect) must call cache.DropConnection,
+// or stale L2 pages and L3 counts serve.
 func TestRouter_Connect_ReconnectDropsStaleCache(t *testing.T) {
 	const kind = "test-reconnect-fake"
 	adapters.Register(kind, func(adapters.Deps) (adapters.Adapter, error) {
@@ -230,8 +221,7 @@ func TestRouter_Connect_ReconnectDropsStaleCache(t *testing.T) {
 		t.Fatal("setup: expected the seeded page to be cached")
 	}
 
-	// Reconnect while the first adapter is still registered live — Connect's own
-	// existing-live-adapter branch, not Disconnect.
+	// Reconnect while the first adapter is still live.
 	if _, err := r.Connect(context.Background(), cfg); err != nil {
 		t.Fatalf("second Connect (reconnect): %v", err)
 	}

@@ -8,7 +8,8 @@ import (
 	"strings"
 )
 
-// procInfo returns pid's command name, /proc state letter and raw stat line; all empty when pid is gone.
+// procInfo returns pid's command name, /proc state letter and raw stat line; all empty when pid is
+// gone.
 func procInfo(pid int) (comm, state, line string) {
 	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
 	if err != nil {

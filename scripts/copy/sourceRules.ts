@@ -1,7 +1,6 @@
 /**
- * P265 F3: source text guard rules U64-U71 and U208 (git show bd0c224688d9:docs/v2.2/plans/P265-text-catalog-i18n.md section 3.2).
- * AST-based: `.vue` through `@vue/compiler-sfc`, expressions and TypeScript through `@babel/parser`.
- * Pure: `scanSource` takes the file text and the catalog's placeholder table, returns hits.
+ * AST-based: `.vue` through `@vue/compiler-sfc`, expressions and TypeScript through
+ * `@babel/parser`.
  */
 import { parse as parseBabel, parseExpression } from '@babel/parser';
 import {
@@ -187,7 +186,6 @@ function isIdentCall(n: unknown, name: string): n is Node {
   return callee.type === 'Identifier' && callee.name === name;
 }
 
-/** Cooked text of each static piece of a string or template literal. */
 function pieces(n: Node): string[] {
   if (n.type === 'StringLiteral') return [String(n.value)];
   if (n.type === 'TemplateLiteral') {
@@ -196,7 +194,6 @@ function pieces(n: Node): string[] {
   return [];
 }
 
-/** String and template literals that an expression can evaluate to directly. */
 function terminalLiterals(n: unknown): Node[] {
   if (!isNode(n)) return [];
   switch (n.type) {
@@ -240,7 +237,6 @@ function tResult(n: unknown): boolean {
   return isIdentCall(e, 't');
 }
 
-/** Whitespace around exactly one direct `t(` call is layout, not composition. */
 function isPadding(tpl: Node): boolean {
   const exprs = tpl.expressions as unknown[];
   return (
@@ -261,7 +257,6 @@ function isComposedTemplate(tpl: Node): boolean {
   return (tpl.expressions as unknown[]).some(composesT) && !isPadding(tpl);
 }
 
-/** An array literal (or a spread of one) with a t() result in it. */
 function arrayHasT(n: unknown): boolean {
   const e = unwrap(n);
   if (!isNode(e)) return false;
@@ -337,7 +332,6 @@ function lineOf(n: Node, offset: number): number {
 
 class Collector {
   readonly hits: Hit[] = [];
-  /** Literals a U67 check examined; U208 leaves them to U67. */
   readonly textOwned = new Set<Node>();
   constructor(
     readonly file: string,
@@ -350,7 +344,8 @@ class Collector {
   }
 }
 
-// Placeholders every message gets from the app root (the active agent's names): a call site omits them.
+// Placeholders every message gets from the app root (the active agent's names): a call site omits
+// them.
 const AMBIENT_PLACEHOLDERS = new Set(['agent', 'product', 'headless', 'command']);
 
 function checkCatalogCall(c: Collector, call: Node, offset: number): void {
@@ -551,7 +546,9 @@ const FUNCTION_WORDS = new Set(
   ),
 );
 
-/** Prose position: property value, return, arrow body, `??`/`||` right side, array element, branch. */
+/**
+ * Prose position: property value, return, arrow body, `??`/`||` right side, array element, branch.
+ */
 function inProseSlot(n: Node, parent: Node | null): boolean {
   if (parent === null) return false;
   switch (parent.type) {
@@ -623,7 +620,6 @@ function assignsStateText(left: Node): boolean {
   return root.type === 'Identifier' && root.name === 'state';
 }
 
-/** `text` mode also applies U66 (interpolation or text-bound attribute). */
 function scanTemplateExpression(
   c: Collector,
   ast: unknown,

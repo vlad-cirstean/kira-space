@@ -24,7 +24,6 @@ var (
 	atImport        = regexp.MustCompile(`(?m)^\s*@\S+`)
 )
 
-// Source is one native file an import read, or tried to.
 type Source struct {
 	Role    string `json:"role"`
 	Path    string `json:"path"`
@@ -32,7 +31,6 @@ type Source struct {
 	Problem string `json:"problem"`
 }
 
-// ImportPreview is everything an import would do, for the user to select from.
 type ImportPreview struct {
 	Token    string   `json:"token"`
 	Provider string   `json:"provider"`
@@ -47,7 +45,6 @@ type importSession struct {
 	contextHash  string
 }
 
-// importer builds the items of one import against the current settings.
 type importer struct {
 	cur        map[string]any
 	curSet     agentcfg.Settings
@@ -113,7 +110,6 @@ func (s *Service) newImporter(refIn func(string) (string, bool)) (*importer, *im
 	return im, &importSession{items: map[string]*Item{}, settingsHash: sv.Hash, contextHash: cv.Hash}, nil
 }
 
-// secretEnvName is the shell variable an exported secret travels as.
 func secretEnvName(name string) string {
 	out := []byte("KIRA_SECRET_")
 	for _, c := range []byte(strings.ToUpper(name)) {
@@ -181,8 +177,8 @@ func (im *importer) assign(base, value string) (name string, reuse bool) {
 	}
 }
 
-// value translates one native string into settings text: references mapped, credentials sealed.
-// reason is "" on success, else the i18n text for why the string cannot be expressed.
+// value translates a native string into settings text, mapping references and sealing credentials;
+// reason is "" or the i18n why it cannot be expressed.
 func (im *importer) value(l loc, name, raw, base, field string) (text string, slots []SecretSlot, pend []pendingSecret, reason string) {
 	txt, ok := im.refIn(raw)
 	if !ok {
@@ -217,7 +213,6 @@ func (im *importer) value(l loc, name, raw, base, field string) (text string, sl
 	return b.String(), slots, pend, ""
 }
 
-// add records an item built from edits and resolves its state.
 func (im *importer) add(id, kind string, ops []op, slots []SecretSlot, pend []pendingSecret) *Item {
 	it := &Item{ID: id, Kind: kind, Source: im.source, Modes: []string{}, Secrets: slots, ops: ops, pending: pend}
 	if it.Secrets == nil {
@@ -233,14 +228,12 @@ func (im *importer) add(id, kind string, ops []op, slots []SecretSlot, pend []pe
 	return it
 }
 
-// skip records an item Kira cannot take, with the reason.
 func (im *importer) skip(id, kind, reason string) {
 	im.items = append(im.items, &Item{ID: id, Kind: kind, Source: im.source, State: StateSkipped, Reason: reason, Modes: []string{}, Secrets: []SecretSlot{}})
 }
 
 func (im *importer) skipKey(key, kind, reason string) { im.skip("skip/"+key, kind, reason) }
 
-// hookName is a new unique hook name for event.
 func (im *importer) hookName(prefix, event string) string {
 	base := sanitizeName(event)
 	for i := 1; ; i++ {
@@ -282,7 +275,6 @@ func (im *importer) sectionHooks(provider string) map[string]hookRow {
 	return sec.Hooks
 }
 
-// sameHook reports whether the current settings hold an equal hook under any name.
 func (im *importer) sameHook(provider, event, matcher, command string) bool {
 	for _, h := range im.curSet.Hooks {
 		if k, ok := agentcfg.HookEventKind(h.Event); ok && string(k) == event && h.Matcher == matcher && h.Command == command {
@@ -297,7 +289,6 @@ func (im *importer) sameHook(provider, event, matcher, command string) bool {
 	return false
 }
 
-// importContext adds the context item for the native context file at t.
 func (im *importer) importContext(t target, display string, src *Source) {
 	data, _, exists, err := readIfExists(t.Path, maxContextFile)
 	src.Exists = exists
@@ -346,7 +337,6 @@ func baseName(path string) string {
 	return path
 }
 
-// finish turns the built items into the preview and the apply session.
 func (s *Service) finishImport(provider string, im *importer, sess *importSession) ImportPreview {
 	for _, it := range im.items {
 		sess.items[it.ID] = it
@@ -365,13 +355,12 @@ func (s *Service) finishImport(provider string, im *importer, sess *importSessio
 	return out
 }
 
-// ImportPreviewArgs names the provider to read.
 type ImportPreviewArgs struct {
 	Provider string `json:"provider"`
 }
 
-// ImportPreview reads the provider's native user files and lists what an import would bring in. It
-// writes nothing.
+// ImportPreview reads the provider's native user files and lists what an import would bring in,
+// writing nothing.
 func (s *Service) ImportPreview(ctx context.Context, args ImportPreviewArgs) (ImportPreview, error) {
 	files, _, ok := s.targets(ctx, args.Provider)
 	if !ok || !s.has(args.Provider) {
@@ -402,8 +391,8 @@ func (s *Service) ImportPreview(ctx context.Context, args ImportPreviewArgs) (Im
 	return s.finishImport(args.Provider, im, sess), nil
 }
 
-// noteUnsetEnv adds a note for each variable the imported values name that the login shell lacks:
-// OpenCode reads it as empty, but Kira fails every agent launch that resolves it.
+// noteUnsetEnv notes each variable imported values name that the login shell lacks: OpenCode reads
+// it as empty, Kira fails every launch resolving it.
 func (s *Service) noteUnsetEnv(ctx context.Context, im *importer) {
 	if len(im.envRefs) == 0 {
 		return
@@ -417,7 +406,6 @@ func (s *Service) noteUnsetEnv(ctx context.Context, im *importer) {
 	}
 }
 
-// has reports whether the provider is registered.
 func (s *Service) has(provider string) bool {
 	if s.o.Providers == nil {
 		return false
@@ -432,13 +420,11 @@ type ImportSelection struct {
 	Mode string `json:"mode"`
 }
 
-// ImportApplyArgs applies a preview's selection.
 type ImportApplyArgs struct {
 	Token string            `json:"token"`
 	Items []ImportSelection `json:"items"`
 }
 
-// PortResult is what an apply wrote.
 type PortResult struct {
 	Written []string       `json:"written"`
 	Backups []string       `json:"backups"`
@@ -447,7 +433,6 @@ type PortResult struct {
 	Notes   []string       `json:"notes"`
 }
 
-// ServerResult is the outcome of one MCP server export.
 type ServerResult struct {
 	Name    string `json:"name"`
 	Outcome string `json:"outcome"`
@@ -462,8 +447,8 @@ func stale() error {
 	return ipcerr.T(ipcerr.CodeConflict, "backend.core.agentPort.stale.body", nil)
 }
 
-// ImportApply writes the selected items: secrets first, then settings.yaml and context.md through
-// their stores. A file changed since the preview is a conflict and nothing is written.
+// ImportApply writes selected items: secrets first, then settings.yaml and context.md; a file
+// changed since the preview is a conflict and nothing is written.
 func (s *Service) ImportApply(_ context.Context, args ImportApplyArgs) (PortResult, error) {
 	sess, ok := s.sessions.take(args.Token)
 	if !ok || sess.imp == nil {
@@ -505,7 +490,8 @@ func (s *Service) ImportApply(_ context.Context, args ImportApplyArgs) (PortResu
 			return PortResult{}, err
 		}
 		if _, err := s.o.Settings.Save(string(text), sv.Hash); err != nil {
-			// Names sealed here are new (putSecrets refuses an existing one), so no other file refers to them.
+			// Names sealed here are new (putSecrets refuses an existing one), so no other file
+			// refers to them.
 			for _, n := range res.Secrets {
 				_ = s.o.Secrets.Delete(n)
 			}
@@ -537,7 +523,6 @@ func contextText(it *Item, mode, cur string) (string, error) {
 	return text, nil
 }
 
-// editSettings applies the chosen items' edits to the settings.yaml text and checks the result.
 func (s *Service) editSettings(text []byte, chosen []*Item) ([]byte, error) {
 	ed, err := newEditor(text)
 	if err != nil {
@@ -560,8 +545,8 @@ func (s *Service) editSettings(text []byte, chosen []*Item) ([]byte, error) {
 	return out, nil
 }
 
-// putSecrets seals the chosen items' new credentials, each name once. A name saved since the preview
-// is a conflict, never overwritten; on any error it removes what it sealed.
+// putSecrets seals the chosen items' credentials once per name; a name saved since the preview
+// conflicts, never overwritten; errors remove what it sealed.
 func (s *Service) putSecrets(chosen []*Item, res *PortResult) (err error) {
 	defer func() {
 		if err != nil {
@@ -590,7 +575,6 @@ func (s *Service) putSecrets(chosen []*Item, res *PortResult) (err error) {
 	return nil
 }
 
-// secretState caches the store read across one putSecrets call.
 type secretState struct {
 	have       map[string]string
 	unreadable map[string]error
@@ -633,10 +617,8 @@ func saveError(err error) error {
 	return ipcerr.InternalErr(err)
 }
 
-// CancelArgs names the preview to drop.
 type CancelArgs struct {
 	Token string `json:"token"`
 }
 
-// Cancel drops a preview.
 func (s *Service) Cancel(args CancelArgs) { s.sessions.drop(args.Token) }

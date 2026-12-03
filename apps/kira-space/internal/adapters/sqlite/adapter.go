@@ -18,21 +18,16 @@ func init() {
 	})
 }
 
-// connState is db/file/readOnly: Connect/Disconnect wrote them with no lock, racing runOnConn's own
-// reads (a.db == nil, a.db.Conn(ctx)) and Mutate's a.readOnly read — a real data race, same class
-// as postgres/mysqlfamily/clickhouse's own adapter.go. Guarded together via adapters.Guarded,
-// separately from runningByOp below (its own mutex, an unrelated concern: op-cancellation
-// bookkeeping, not connection state, and every access to it was already its own atomic
-// lock/unlock, never combined with a connState field in one critical section).
+// connState (db, file, readOnly) is guarded together via adapters.Guarded; runningByOp has its own
+// mutex and never shares a critical section with it.
 type connState struct {
 	db       *sql.DB
 	file     string
 	readOnly bool
 }
 
-// Adapter is index.ts's SqliteAdapter — P35 D17/D18: stands alone, no "family" pattern (that
-// exists in mysqlfamily/ because two engines share one wire protocol and one driver, P34 D7).
-// SQLite shares neither with anything.
+// Adapter stands alone: mysqlfamily exists only because two engines share a wire protocol and
+// driver.
 type Adapter struct {
 	deps adapters.Deps
 
@@ -40,20 +35,17 @@ type Adapter struct {
 
 	mu          sync.Mutex
 	runningByOp map[string]context.CancelFunc
-	// draining is set by Disconnect under mu: runOnConn refuses to start (and so never Adds to
-	// inFlight) once it is set, since sync.WaitGroup forbids an Add racing a Wait at zero.
+	// draining is set by Disconnect under mu, so runOnConn refuses to start: sync.WaitGroup forbids
+	// Add racing a Wait at zero.
 	draining bool
 
-	// inFlight mirrors postgres's and mysqlfamily's own field of the same name: it counts
-	// runOnConn's own background goroutines that are still touching a *sql.Conn after RunWithAbortRace
-	// has already returned to its caller (a local op abort must not itself kill the query — B8's
-	// own point is the opposite direction of B6/B14, but the underlying race is identical: closing
-	// a connection while a goroutine is still using it is a data race regardless of which adapter).
+	// inFlight counts runOnConn goroutines still using a *sql.Conn after RunWithAbortRace returned;
+	// closing a connection under one is a data race.
 	inFlight sync.WaitGroup
 }
 
-// Ping is adapters.Pinger. An open handle survives an unlinked file, so the file check is what
-// makes a vanished database fail.
+// Ping is adapters.Pinger; an open handle survives an unlinked file, so the file check fails a
+// vanished database.
 func (a *Adapter) Ping(ctx context.Context) error {
 	st := a.state.Load()
 	if st.db == nil {
@@ -75,7 +67,7 @@ func (a *Adapter) Ping(ctx context.Context) error {
 func (a *Adapter) Kind() string        { return "sqlite" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// setConnected is Connect's own locked write of db/file/readOnly together (F3).
+// setConnected is Connect's own locked write of db/file/readOnly together.
 func (a *Adapter) setConnected(db *sql.DB, file string, readOnly bool) {
 	a.mu.Lock()
 	a.draining = false
@@ -94,12 +86,12 @@ func (a *Adapter) beginOp() bool {
 	return true
 }
 
-// clearConnected is Disconnect's own locked write (F3). readOnly is deliberately left set.
+// clearConnected is Disconnect's own locked write. readOnly is deliberately left set.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.db = nil; s.file = "" })
 }
 
-// Connect is index.ts's connect.
+// Connect opens the connection and probes it.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	path, err := resolveFilePath(cfg)
 	if err != nil {
@@ -115,8 +107,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}
 	db.SetMaxOpenConns(1)
 
-	// P13 D1: assigned before anything is opened, not after the probe succeeds — the handle must
-	// be reachable by Disconnect from the instant sql.Open's own lazy dial could happen.
+	// Assigned before anything is opened: Disconnect must reach the handle once sql.Open's lazy
+	// dial could happen.
 	a.setConnected(db, path, cfg.ReadOnly)
 
 	conn, err := db.Conn(ctx)
@@ -126,9 +118,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}
 	defer conn.Close()
 
-	// The file-format check is lazy, not eager (opening a garbage file succeeds silently and only
-	// fails on first real statement) — this probe is what makes a bad-format file surface as
-	// E_CONNECT during connect(), not later on the first tree expansion.
+	// The file-format check is lazy (opening garbage succeeds); this probe surfaces a bad file as
+	// E_CONNECT.
 	var version string
 	found := false
 	err = runRows(ctx, conn, "SELECT sqlite_version() AS version", nil, op, false, func(r *sql.Rows) error {
@@ -144,7 +135,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 		return adapters.ConnectInfo{}, adapters.Contract("connect probe returned no rows", nil)
 	}
 
-	// D6: read-only pragma reads for the connection tooltip — never written by this adapter.
+	// read-only pragma reads for the connection tooltip — never written by this adapter.
 	var journalMode string
 	_ = runRows(ctx, conn, "PRAGMA journal_mode", nil, op, false, func(r *sql.Rows) error {
 		return r.Scan(&journalMode)
@@ -161,8 +152,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	return adapters.ConnectInfo{ServerVersion: "SQLite " + version, Details: details}, nil
 }
 
-// connectError reports a cancelled Connect as E_CANCELLED instead of whatever the interrupted
-// driver call surfaced.
+// connectError reports a cancelled Connect as E_CANCELLED, not whatever the interrupted driver call
+// surfaced.
 func connectError(ctx context.Context, err error) error {
 	if cancelErr := adapters.CheckCancelled(ctx); cancelErr != nil {
 		return cancelErr
@@ -170,18 +161,10 @@ func connectError(ctx context.Context, err error) error {
 	return err
 }
 
-// Disconnect is index.ts's disconnect.
+// Disconnect closes the connection.
 func (a *Adapter) Disconnect(ctx context.Context) error {
-	// F4: cancel every still-running statement's own driverCtx first — a real, local
-	// sqlite3_interrupt via ctx cancellation (modernc.org/sqlite's own interruptOnDone), no network
-	// round trip needed here unlike postgres/mysqlfamily/clickhouse's own side-connection kill —
-	// then wait bounded by ctx rather than block this call for as long as the longest still-running
-	// query. Every runOnConn background goroutine still touching a connection must actually stop
-	// before the *sql.DB is closed (see inFlight's own doc comment): db.Close() and the rest of this
-	// cleanup only run once inFlight has actually reached zero, in a goroutine that keeps running
-	// past ctx's own deadline if cancelling every statement hasn't unblocked it by then, so a
-	// connection is never closed out from under a still-running goroutine even when this call
-	// itself already returned.
+	// Cancel every driverCtx first (a local sqlite3_interrupt), then wait bounded by ctx;
+	// db.Close() runs at zero inFlight, past ctx's deadline.
 	a.mu.Lock()
 	a.draining = true
 	cancels := make([]context.CancelFunc, 0, len(a.runningByOp))
@@ -215,15 +198,8 @@ func (a *Adapter) Disconnect(ctx context.Context) error {
 	return nil
 }
 
-// runOnConn is the cancellation design B8/P58 D8 exists for: every statement runs on a context the
-// adapter owns, derived from Background rather than from the op's own ctx. adapterhost.Host.CancelOp
-// cancels the op context first (unblocking the caller immediately) and then calls Cancel(opID) —
-// and only that second step may reach the statement, or "cancelled" would mean "we stopped
-// waiting", not "the server actually stopped". modernc.org/sqlite's own interruptOnDone semantics
-// turn cancelling driverCtx into a real sqlite3_interrupt on this op's own dedicated *sql.Conn, so
-// it can only ever reach the statement it was aimed at (P58 D8's third part: a conn per op, not a
-// shared pinned one — mysqlfamily's and postgres's own dedicated connection is pinned per adapter
-// instance instead, since their cancellation goes through a side connection, not sqlite3_interrupt).
+// runOnConn runs on an adapter-owned ctx from Background: only Cancel(opID) may reach the
+// statement, else "cancelled" would mean "stopped waiting".
 func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(context.Context, *sql.Conn) (T, error)) (T, error) {
 	var zero T
 	db := a.state.Load().db
@@ -233,11 +209,8 @@ func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(cont
 	conn, err := db.Conn(ctx)
 	if err != nil {
 		a.inFlight.Done()
-		// SetMaxOpenConns(1) means a second op can genuinely queue here waiting for the
-		// sole connection — database/sql's own db.conn() returns exactly ctx.Err() when the wait
-		// is cut short by cancellation, and only then, so this can't misfire on a real connect
-		// failure. Without this check that op:end reported E_QUERY instead of E_CANCELLED — a
-		// generic error toast in the renderer instead of the silent stop Cancel is supposed to be.
+		// SetMaxOpenConns(1) can queue a second op; db.conn() returns exactly ctx.Err() on a
+		// cancelled wait, so this cannot misfire on a connect failure.
 		if cancelErr := adapters.CheckCancelled(ctx); cancelErr != nil {
 			return zero, cancelErr
 		}
@@ -261,9 +234,8 @@ func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(cont
 	a.mu.Unlock()
 
 	return adapters.RunWithAbortRace(ctx, func() {
-		// release: called exactly once, whenever fn actually settles — not merely when ctx fires
-		// (RunWithAbortRace's own contract) — so the connection is never closed out from under a
-		// goroutine that is still using it, even when the caller's own ctx won the race.
+		// release runs once, whenever fn settles (RunWithAbortRace's contract), so the connection
+		// never closes under a goroutine.
 		cancel()
 		a.mu.Lock()
 		delete(a.runningByOp, opID)
@@ -275,9 +247,7 @@ func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(cont
 	})
 }
 
-// Cancel is index.ts's cancel — B8's second half. caps.Cancel is true because this actually
-// interrupts a running statement, a change from the TypeScript adapter, whose node:sqlite had no
-// sqlite3_interrupt at all (P58 D8).
+// Cancel interrupts a running statement (sqlite3_interrupt), which is why Caps.Cancel is true.
 func (a *Adapter) Cancel(_ context.Context, opID string) (bool, error) {
 	a.mu.Lock()
 	cancel, ok := a.runningByOp[opID]
@@ -290,7 +260,7 @@ func (a *Adapter) Cancel(_ context.Context, opID string) (bool, error) {
 	return true, nil
 }
 
-// Children is index.ts's children.
+// Children lists one tree level.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	return runOnConn(ctx, a, op.OpID, func(driverCtx context.Context, conn *sql.Conn) (adapters.TreeChildren, error) {
 		segments := path.Segments
@@ -318,8 +288,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 		objectSegment := segments[1]
 		if len(segments) == 2 {
-			// Rule 5 (Adapter doc comment): every relation is a leaf (P19 D5) — its columns live
-			// in the definition view, not the tree.
+			// Rule 5: every relation is a leaf; its columns live in the definition view.
 			return adapters.LeafChildren(objectSegment.Kind, leafObjectKinds)
 		}
 
@@ -329,7 +298,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 var leafObjectKinds = map[string]bool{"table": true, "view": true}
 
-// Describe is index.ts's describe.
+// Describe returns columns, keys and indexes for one object.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.Seg("table", "table", "view"))
 	if err != nil {
@@ -375,8 +344,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	})
 }
 
-// SchemaColumns is P22c D1's schema-wide sibling of Describe: every relation in the database
-// together with its columns, in one round trip.
+// SchemaColumns is Describe's schema-wide sibling: every relation's columns in one round trip.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"))
 	if err != nil {
@@ -389,7 +357,7 @@ func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *ad
 	})
 }
 
-// Definition is index.ts's definition.
+// Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
 	segs, err := adapters.RequirePath(path, "definition", adapters.Seg("database"), adapters.Seg("table", "table", "view"))
 	if err != nil {
@@ -402,7 +370,7 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	})
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
 	segs, err := adapters.RequirePath(req.Path, "read", adapters.Seg("database"), adapters.Seg("table", "table", "view"))
 	if err != nil {
@@ -426,7 +394,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	})
 }
 
-// Count is index.ts's count.
+// Count returns a row count.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	segs, err := adapters.RequirePath(req.Path, "count", adapters.Seg("database"), adapters.Seg("table", "table", "view"))
 	if err != nil {
@@ -448,19 +416,19 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	})
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
 
-// Mutate is index.ts's mutate.
+// Mutate commits the plan.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	return runOnConn(ctx, a, op.OpID, func(driverCtx context.Context, conn *sql.Conn) (model.MutationResult, error) {
 		return mutate(driverCtx, conn, op, a.state.Load().readOnly, plan)
 	})
 }
 
-// Execute is index.ts's execute.
+// Execute runs the console batch.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	return runOnConn(ctx, a, op.OpID, func(driverCtx context.Context, conn *sql.Conn) ([]page.Page, error) {
 		// Reported on failure too: an error does not always roll the transaction back.
@@ -469,14 +437,12 @@ func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *ada
 	})
 }
 
-// DownloadObject is index.ts's downloadObject — caps.FileTransfer is false, so no UI ever offers
-// Download for sqlite; never reached.
+// DownloadObject is never reached: Caps.FileTransfer is false.
 func (a *Adapter) DownloadObject(context.Context, model.ObjectDownloadRequest, *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	return model.ObjectTransferResult{}, adapters.Unsupported("sqlite", "file transfer")
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. A table's rows have no per-item engine-level
-// "type" the way a redis key does.
+// KeyTypes is unreachable: Caps.KeyTypes is false.
 func (a *Adapter) KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported("sqlite", "key types")
 }

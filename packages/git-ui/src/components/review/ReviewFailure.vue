@@ -4,8 +4,8 @@ import EmptyState from '@theme/components/EmptyState.vue';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 
-// Review pane failure: EmptyState plus a toolbar Retry beside it (side-panel EmptyState takes no
-// button, U78). `retryTestid` keeps each call site's own Retry hook.
+// A side-panel EmptyState takes no button, so Retry sits in a toolbar beside it; `retryTestid`
+// keeps each call site's hook.
 defineProps<{ description: string; retryTestid: string }>();
 defineEmits<(e: 'retry') => void>();
 </script>

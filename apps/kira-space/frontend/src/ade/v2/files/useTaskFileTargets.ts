@@ -11,7 +11,6 @@ export interface TaskFileTarget {
   main: boolean;
 }
 
-/** The task's branch rows, in the task's own order; a row without a worktree shows the repo's main one. */
 export function useTaskFileTargets(taskId: () => string) {
   const board = useBoard();
   const repos = useRepos();

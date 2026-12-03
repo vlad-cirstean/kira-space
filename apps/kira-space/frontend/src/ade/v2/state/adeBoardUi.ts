@@ -4,11 +4,7 @@ import { ref } from 'vue';
 import type { OpenSessionEvent } from '../wire';
 import { useAdePanelTabsStore } from './adePanelTabs';
 
-// Board view state: which page is open and what the panel shows. Workflows, Agents, Repositories
-// and the Add popover keep their own state in `adeWorkflowsUi`, `adeAgentsUi`, `adeReposUi` and
-// `adeAddUi`. The three Plan toggles persist
-// per window profile; selection and the last refresh summaries are in memory only. Panel tabs
-// and the picked session live in `adePanelTabs`.
+// Board view state. Plan toggles persist per window profile; the rest stays in memory.
 export type AdeView = 'plan' | 'later' | 'needs' | 'agents' | 'workflows' | 'repos';
 
 export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
@@ -16,23 +12,23 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   const view = ref<AdeView>('plan');
   const selectedTaskId = ref<string | null>(null);
   const selectedBranchId = ref<string | null>(null);
-  /** An explicit open asked the Sessions tab to show this session, even if stopped. */
+  /** Explicit open: Sessions tab shows this session, even if stopped. */
   const revealSessionId = ref<string | null>(null);
-  /** Days of history shown beyond the settings window after a Go to; in memory only. */
+  /** Days of history shown beyond the settings window after a Go to. */
   const historyReach = ref<number | null>(null);
-  /** Inline edit a task row opened (title rename, estimate popover); the task menu sets it too. */
+  /** Inline edit open on a task row; the task menu sets it too. */
   const rowEdit = ref<{ taskId: string; field: 'title' | 'estimate' } | null>(null);
-  /** A See error click asked the open branch panel to scroll to its Worktree setup block. */
+  /** See error: branch panel scrolls to its Worktree setup block. */
   const focusSetup = ref(false);
-  /** A See log click asked the open branch panel to open its Last rebase log. */
+  /** See log: branch panel opens its Last rebase log. */
   const focusRebaseLog = ref(false);
   /** Task whose agent Run dialog is open. */
   const runTaskId = ref<string | null>(null);
-  /** Inputs of a Run start that failed with the dialog no longer showable: offered on the task's next open. */
+  /** Inputs of a failed Run start, offered on the task's next open. */
   const runDrafts = ref<Record<string, { message: string; names: Record<string, string> }>>({});
-  /** Last failed step action per task, shown in the panel header until the next attempt. */
+  /** Last failed step action per task, shown until the next attempt. */
   const actionError = ref<Record<string, string>>({});
-  /** The Needs page's All sessions list is open; the status bar's Show all sessions sets it. */
+  /** Needs page's All sessions list is open. */
   const showAllSessions = ref(false);
   const showAllItems = usePersistedState('kira.ade.showAllItems', false);
   const showHistory = usePersistedState('kira.ade.showHistory', false);
@@ -47,13 +43,12 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     selectedBranchId.value = branchId;
   }
 
-  /** Opens the Plan with `taskId` selected. */
   function openTask(taskId: string): void {
     view.value = 'plan';
     select(taskId);
   }
 
-  /** Selects the task or branch of a session and opens its Sessions tab on it. */
+  /** Selects a session's task or branch and opens its Sessions tab. */
   function openSession(e: OpenSessionEvent): void {
     view.value = 'plan';
     if (e.branchId) selectBranch(e.taskId, e.branchId);
@@ -65,7 +60,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     revealSessionId.value = e.sessionId;
   }
 
-  /** Opens the Plan on the task's Sessions tab. */
   function openSessions(taskId: string): void {
     if (view.value !== 'later') view.value = 'plan';
     select(taskId);

@@ -13,15 +13,15 @@ import AdeSessionTabTip from './AdeSessionTabTip.vue';
 import type { SessionView } from './sessionView';
 import { useSessionMenu } from './useSessionMenu';
 
-// Tab strip of the running sessions in scope (mockup `termTabs`): activity glyph, TUI / headless
-// badge, name; hover for state and age, right-click for Restart, Close and Copy session ID.
+// Tab strip of running sessions in scope: glyph, TUI / headless badge, name; right-click for
+// Restart, Close and Copy session ID.
 const props = defineProps<{ views: SessionView[]; selectedId: string | null }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const phones = useMobileTerminalsStore();
 const menu = useSessionMenu();
 const strip = ref<HTMLElement | null>(null);
 
-// The strip scrolls without a bar, so a pick from the dropdown can land on a hidden tab.
+// The strip scrolls without a bar, so a dropdown pick can land on a hidden tab.
 function revealSelected(): void {
   const tab = strip.value?.querySelector('[data-selected]');
   if (tab) revealElement(tab);

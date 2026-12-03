@@ -3,7 +3,7 @@ import { test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// P441: the Runs restore banner and the shared restore dialog, on the mocked bridge.
+// The Runs restore banner and the shared restore dialog, on the mocked bridge.
 
 registerRestoreScenarios(
   { test, contract, ipc: IPC },

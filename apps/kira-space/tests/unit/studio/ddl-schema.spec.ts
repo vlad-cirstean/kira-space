@@ -1,8 +1,3 @@
-// The DDL extractor (ddl.ts) earns a unit test — a tree walk over four dialects' grammars
-// with interacting rules: qualified vs. unqualified names, quoted vs. bare vs. keyword-shaped
-// column names (the `id`), nested type-argument parens, table constraints that are not
-// columns, `IF NOT EXISTS`, and statements it must skip silently.
-
 import { describe, expect, test } from 'bun:test';
 import type { RelationColumns } from '@shared/domain/tree';
 import {
@@ -48,7 +43,7 @@ describe('parseDdl — one table per dialect', () => {
     if (!table) throw new Error('expected one table');
     expect(table.name).toBe('orders');
     expect(table.columns.map((c) => c.name)).toEqual(['id', 'total']);
-    // F5.2: verbatim type slice, not a reconstruction — proves numeric(20,6)-shaped types survive.
+    // Verbatim type slice, not a reconstruction — proves numeric(20,6)-shaped types survive.
     expect(table.columns[1]?.type).toBe('DECIMAL(10,2)');
     // The table-level `PRIMARY KEY (\`id\`)` constraint must not become a phantom column.
     expect(table.columns.some((c) => c.name.toUpperCase() === 'PRIMARY')).toBe(false);
@@ -75,9 +70,6 @@ describe('parseDdl — one table per dialect', () => {
     if (!table) throw new Error('expected one table');
     expect(table.schema).toBe('default');
     expect(table.columns[1]).toMatchObject({ name: 'tags', type: 'Array(LowCardinality(String))' });
-    // DEFAULT tokenises as a Keyword under this repo's curated ClickHouse set (sql-keywords.ts's
-    // REQUIRED_MINIMUM, needed for TYPE_STOP_WORDS to work at all) — the type slice must still
-    // stop there, not swallow "DateTime64(3) DEFAULT now()".
     expect(table.columns[2]).toMatchObject({ name: 'created', type: 'DateTime64(3)' });
   });
 });
@@ -135,10 +127,6 @@ describe('parseDdl — ALTER TABLE ADD COLUMN and COMMENT ON COLUMN', () => {
   });
 
   test('COMMENT ON COLUMN sets the description used by the hover', () => {
-    // Deliberately no embedded apostrophe: this Lezer grammar tokenises `''` as two adjacent
-    // String literals rather than one escaped quote — a real grammar limitation (the
-    // "tokeniser, not a structural parser"), not something this extractor
-    // can fix, so the description this rule captures is best-effort for that case.
     const schema = parseDdl(
       'postgres',
       "CREATE TABLE users (id integer, email text);\nCOMMENT ON COLUMN public.users.email IS 'the users email';",
@@ -181,11 +169,6 @@ describe('toSqlNamespace — D10: a qualified table is emitted both nested and f
   });
 });
 
-// namespaceFromCached is the metadata-cache analogue of toSqlNamespace above — a
-// shape transform with the same interacting rules (a view and a table must not cross-contaminate
-// each other's columns; an empty relation list or an empty column list must produce a namespace
-// entry sqlSchemaCompletion.ts can still consume; PK-first ordering) feeding the same completion
-// engine, which is why it earns the same unit coverage toSqlNamespace already has.
 describe('namespaceFromCached — P22c D4: RelationColumns[] -> SchemaNamespace', () => {
   function col(overrides: Partial<RelationColumns['columns'][number]> = {}) {
     return {
@@ -249,10 +232,6 @@ describe('namespaceFromCached — P22c D4: RelationColumns[] -> SchemaNamespace'
     expect(byLabel.total).toBe(0);
   });
 
-  // A column needing quotes (a reserved word, here) gets `insert` set to its quoted form
-  // (EditorCompletion's own field, the replacement for lang-sql's `Completion.apply`) — label
-  // stays bare so matching/highlighting still works — the same identNeedsQuoting/quoteIdent rule
-  // views/grid/filterCompletion.ts's own column completions already follow.
   test('a column needing quotes gets a quoted `insert`, mysql backtick vs. postgres double-quote', () => {
     const relations: RelationColumns[] = [
       { name: 'orders', kind: 'table', columns: [col({ name: 'order' }), col({ name: 'total' })] },
@@ -273,14 +252,6 @@ describe('namespaceFromCached — P22c D4: RelationColumns[] -> SchemaNamespace'
     expect(mysqlByLabel.order).toBe('`order`');
   });
 });
-
-// The old block ("dialect identifierQuotes vs. sqlIdent.ts quoteIdent") tested whether
-// lang-sql's own per-dialect `identifierQuotes` spec agreed with this app's own quoteIdent
-// (sqlIdent.ts) — a real risk when a third-party library's quoting and this app's own could drift.
-// The library was removed: `sqlSchemaCompletion.ts`'s completion accept now calls quoteIdent
-// directly (sqlIdent.ts's BACKTICK_DIALECTS), the only quoting authority left, so there is no
-// second opinion left to disagree with. Deleted, not ported — the property it guarded no longer
-// exists to break.
 
 describe('defaultSchemaFor', () => {
   test("postgres: 'public' only when the DDL actually qualifies a table with it", () => {

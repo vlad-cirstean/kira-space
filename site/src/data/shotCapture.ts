@@ -1,5 +1,5 @@
-// How each product shot is captured. Zero imports: the site (Astro) and the shot specs
-// (apps/kira-space/tsconfig.tests.json) both load this file. Site copy lives in shots.ts.
+// How each product shot is captured. Zero imports: the site (Astro) and the shot specs both load
+// this file. Site copy lives in shots.ts.
 
 export type ShotCapture =
   | { readonly kind: 'window' }
@@ -10,7 +10,10 @@ export type ShotCapture =
       readonly kind: 'region';
       readonly selector: string;
       readonly padding?: number;
-      /** Vertical trim: from the top of the first `top` match to the bottom of the last `bottom` match. */
+      /**
+       * Vertical trim: from the top of the first `top` match to the bottom of the last `bottom`
+       * match.
+       */
       readonly top?: string;
       readonly bottom?: string;
     };
@@ -33,7 +36,7 @@ export const SHOT_CAPTURE = {
     bottom: '[data-testid="file-tree-row"]',
     padding: 0,
   },
-  // Build with Kira (P551)
+  // Build with Kira
   'build-start-board': { kind: 'window' },
   'build-start-capture': { kind: 'floating', selector: '[data-testid="ade-add-popover"]' },
   'build-start-workflow': { kind: 'window' },
@@ -87,18 +90,18 @@ export const SHOT_CAPTURE = {
   },
   'build-proof-compare': { kind: 'window' },
   'build-proof-chain': { kind: 'region', selector: '[data-testid="ade-task-chain"]' },
-  // Phone app (P734)
+  // Phone app
   'phone-plan': { kind: 'phone' },
   'phone-needs': { kind: 'phone' },
   'phone-terminal': { kind: 'phone' },
   'phone-activity': { kind: 'phone' },
-  // Temporary variables (P734)
+  // Temporary variables
   'studio-temp-variables': {
     kind: 'region',
     selector: '[data-testid="settings-dialog"]',
     padding: 0,
   },
-  // MongoDB and the Files window (P734)
+  // MongoDB and the Files window
   'studio-api-variables': { kind: 'window' },
   'studio-mongo-documents': { kind: 'window' },
   'space-files-window': { kind: 'window' },
@@ -106,7 +109,9 @@ export const SHOT_CAPTURE = {
 
 export type ShotId = keyof typeof SHOT_CAPTURE;
 
-/** Files under screenshots/ that one shot writes: the single source for site, fill script and cache. */
+/**
+ * Files under screenshots/ that one shot writes: the single source for site, fill script and cache.
+ */
 export function shotFiles(id: ShotId): { main: string } {
   const capture: ShotCapture = SHOT_CAPTURE[id];
   if (capture.kind === 'window') return { main: `framed/${id}.webp` };

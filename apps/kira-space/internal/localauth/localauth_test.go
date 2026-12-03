@@ -16,11 +16,6 @@ type fakeClock struct{ t time.Time }
 func (c *fakeClock) now() time.Time          { return c.t }
 func (c *fakeClock) advance(d time.Duration) { c.t = c.t.Add(d) }
 
-// TestAuthorizeDecisionTable pins the whole reveal gate: a small state machine over (OS
-// availability, the grace deadline, the clock, the renderer's confirmed flag) whose wrong answers
-// are silent and security-relevant — a grace window that never expires, a cancelled prompt that
-// still records a grant, or a confirmed flag honoured while real OS authentication is available
-// would each quietly weaken this gate without ever failing a build.
 func TestAuthorizeDecisionTable(t *testing.T) {
 	t.Run("first call prompts and grants", func(t *testing.T) {
 		clock := &fakeClock{t: time.Unix(0, 0)}
@@ -128,7 +123,7 @@ func TestAuthorizeDecisionTable(t *testing.T) {
 
 		mustAuthorize(t, a, true, localauth.Granted)
 		// No grace recorded: an unconfirmed call right afterward must ask again, not ride the
-		// previous confirm's coattails.
+		// previous confirm.
 		mustAuthorize(t, a, false, localauth.Unavailable)
 	})
 
@@ -158,8 +153,8 @@ func mustAuthorize(t *testing.T, a *localauth.Authorizer, confirmed bool, want l
 	}
 }
 
-// TestConcurrentAuthorizePromptsOnce is P168 Part 2 F5: reveals racing outside the grace window
-// share one OS prompt.
+// TestConcurrentAuthorizePromptsOnce: reveals racing outside the grace window share one OS
+// prompt.
 func TestConcurrentAuthorizePromptsOnce(t *testing.T) {
 	var calls atomic.Int32
 	evaluate := func(string) (localauth.Outcome, error) {

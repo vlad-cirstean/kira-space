@@ -1,18 +1,11 @@
-// Kira Space's own half of the Go/TS tab-kind vocabulary parity check —
-// Kira Studio's own copy (apps/kira-space/tests/unit/go-ts-vocabulary-parity.spec.ts) used to
-// check the one shared 16-member RENDERABLE_TAB_KINDS against Kira Studio's Go list alone,
-// leaving this app's own five-kind vocabulary unchecked against anything. This is the one
-// vocabulary TypeScript's own exhaustiveness checks cannot catch a miss on — a kind missing from
-// either side is dropped on restore with a `warn` nobody reads (repos/tabs.go's own comment).
-
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SPACE_RENDERABLE_TAB_KINDS } from '../../frontend/src/state/tabDomain';
 
-/** Pulls every `"key": true` entry out of a Go `var <name> = map[string]bool{ ... }` literal —
- *  tolerant of comments and multi-entries-per-line, not a full Go parser. Kira Studio's own copy
- *  of this helper, verbatim. */
+/**
+ * Pulls every `"key": true` entry from a Go `map[string]bool{...}` literal; not a full Go parser.
+ */
 function extractGoStringSet(source: string, varName: string): Set<string> {
   const header = new RegExp(`var\\s+${varName}\\s*=\\s*map\\[string\\]bool\\{`);
   const headerMatch = header.exec(source);

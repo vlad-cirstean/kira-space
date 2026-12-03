@@ -1,14 +1,5 @@
-// views/shared/page/scan.ts's runChunkedScan is a two-phase, frame-driven scheduler
-// (the priority window, then an ascending main pass) whose every interesting behaviour is
-// defined *by animation-frame boundary* — three separate findings reason
-// about exactly this scheduling and none of them got a deterministic assertion, because a
-// Playwright test cannot pause between two frames: it can only wait for a settled end state, by
-// which point the priority tick, the chunk boundary and the cancel point have all already happened.
-// The SQLite seed "completes in one frame, so there is no in-flight scan to navigate"; the
-// stale-failure half "has no DOM assertion the suite can make deterministically". A fake
-// requestAnimationFrame that hands frames out one at a time turns every one of these into an
-// ordinary assertion. scan.ts imports nothing, so — unlike every other spec here — no window stub
-// is needed, only the global requestAnimationFrame it calls by name.
+// Playwright cannot pause between two frames; these tests cover the priority tick, chunk boundary
+// and cancel point.
 import { beforeEach, describe, expect, test } from 'bun:test';
 import {
   chunkRowsForColumns,
@@ -40,9 +31,6 @@ function runFrame(): boolean {
   return true;
 }
 
-// Bounded, not a while(true): a queued .then() from a resolved `done` needs one microtask tick to
-// run and (for the priority path) schedule its own next requestAnimationFrame call — awaiting a
-// resolved Promise between frames lets that happen before the next runFrame() check.
 async function drain(maxFrames = 20): Promise<void> {
   for (let i = 0; i < maxFrames; i++) {
     if (!runFrame()) return;
@@ -50,9 +38,6 @@ async function drain(maxFrames = 20): Promise<void> {
   }
 }
 
-// Ignores `pattern` entirely and records every row visited — the row-range facts this file checks
-// (chunk boundaries, priority-window clamping) don't depend on what a real per-row scan body does,
-// only on which rows runChunkedScan itself decided to visit and in what order.
 function scanRow(row: number, _pattern: RegExp, out: RowMatch[]): void {
   out.push({ row });
 }
@@ -74,17 +59,13 @@ describe('runChunkedScan — frame semantics (P44 F45)', () => {
   });
 
   test('2b (P21 round 3 finding 1). chunkRowsForColumns shrinks the per-frame row budget for a wide table', () => {
-    // docs/PERF.md's own wide fixture: 60 columns. 2000 rows/frame × 60 cols is the pre-fix
-    // per-frame cost this exists to cut down; the post-fix budget must land well under it while
-    // never exceeding the original CHUNK_ROWS (a narrow table must not get slower).
+    // docs/PERF.md's wide fixture: 60 columns; the budget must land well under the old per-frame
+    // cost.
     expect(chunkRowsForColumns(60)).toBeLessThan(200);
     expect(chunkRowsForColumns(60)).toBeGreaterThan(0);
-    // A 1-2 column page (keyValueRowScanner's own fixed shape, or a narrow table) sees no
-    // reduction at all — the multiplier only bites once columnCount is large enough to matter.
+    // A 1-2 column page sees no reduction; the multiplier bites only at large column counts.
     expect(chunkRowsForColumns(1)).toBe(2000);
     expect(chunkRowsForColumns(2)).toBe(2000);
-    // Degenerate input (a page reporting 0 columns) falls back to the original flat budget rather
-    // than dividing by zero.
     expect(chunkRowsForColumns(0)).toBe(2000);
   });
 
@@ -99,8 +80,6 @@ describe('runChunkedScan — frame semantics (P44 F45)', () => {
     );
     await drain();
     await handle.done;
-    // 250 rows at 100/frame is three ticks (100, 200, 250), not the default single 2000-row tick
-    // a 250-row page would otherwise finish in.
     expect(rowsScannedTicks).toEqual([100, 200, 250]);
   });
 
@@ -160,7 +139,7 @@ describe('runChunkedScan — frame semantics (P44 F45)', () => {
       },
     );
     runFrame();
-    expect(rowsScannedTicks).toEqual([100]); // a main-pass tick, never rowsScanned === 0
+    expect(rowsScannedTicks).toEqual([100]);
 
     frames.length = 0;
     const invertedTicks: number[] = [];
@@ -201,9 +180,6 @@ describe('runChunkedScan — frame semantics (P44 F45)', () => {
   });
 });
 
-// runChunkedScan's own cap (opts.cap here, MAX_SCAN_MATCHES in production) — a cap interacting
-// with a two-pass scanner whose second pass rebuilds from row 0 and whose contract is that the
-// final array is strictly ascending.
 describe('runChunkedScan — the match cap (P5 C4/F6)', () => {
   test('11. cap reached inside the priority window: the window keeps counting past it, but its own soFar stays capped', () => {
     const ticks: { found: number; soFar: readonly RowMatch[] }[] = [];
@@ -218,22 +194,21 @@ describe('runChunkedScan — the match cap (P5 C4/F6)', () => {
     );
     runFrame(); // the priority frame only
     expect(ticks).toHaveLength(1);
-    expect(ticks[0]?.found).toBe(200); // the window's true count, uncapped
-    expect(ticks[0]?.soFar).toHaveLength(50); // its own returned array, capped
+    expect(ticks[0]?.found).toBe(200);
+    expect(ticks[0]?.soFar).toHaveLength(50);
     expect(ticks[0]?.soFar.map((m) => m.row)).toEqual(Array.from({ length: 50 }, (_, i) => i));
   });
 
   test('12. cap reached mid-main-pass, after a priority window that already found matches under the cap', async () => {
     const handle = runChunkedScan<RowMatch>(5000, scanRow, QUERY, () => {}, {
-      priority: { from: 4000, to: 4200 }, // 200 matches — well under the cap, capped separately
+      priority: { from: 4000, to: 4200 },
       cap: 3000,
     });
     await drain();
     const { matches, found } = await handle.done;
-    // The main pass rebuilds from row 0 regardless of the priority window (F30's contract) and
-    // caps independently of it — reaching 3000 mid-way through its second 2000-row chunk.
+    // The main pass rebuilds from row 0 and caps independently of the priority window.
     expect(matches).toHaveLength(3000);
-    expect(found).toBe(5000); // the main pass's own true count — every row, uncapped
+    expect(found).toBe(5000);
     expect(matches.map((m) => m.row)).toEqual(Array.from({ length: 3000 }, (_, i) => i));
   });
 
@@ -247,8 +222,7 @@ describe('runChunkedScan — the match cap (P5 C4/F6)', () => {
   });
 
   test('14. the ascending-order contract holds across a chunk boundary the cap falls inside', async () => {
-    // cap (2500) falls inside the *first* 2000-row chunk's own follow-up chunk (2000..3999), the
-    // same shape test 12 exercises without a priority window in the mix.
+    // The cap (2500) falls inside the first chunk's follow-up chunk (2000..3999).
     const handle = runChunkedScan<RowMatch>(5000, scanRow, QUERY, () => {}, { cap: 2500 });
     await drain();
     const { matches, found } = await handle.done;
@@ -271,7 +245,7 @@ describe('runChunkedScan — the match cap (P5 C4/F6)', () => {
 describe('eachMatch (P44 F45)', () => {
   test('10. a zero-width pattern terminates instead of looping forever, and resets lastIndex', () => {
     const pattern = /x*/g;
-    pattern.lastIndex = 5; // stale state from a previous scan — eachMatch must reset it
+    pattern.lastIndex = 5;
     const hits: [number, number][] = [];
     eachMatch(pattern, 'abc', (start, end) => hits.push([start, end]));
     expect(hits).toEqual([
@@ -282,8 +256,7 @@ describe('eachMatch (P44 F45)', () => {
     ]);
   });
 
-  // F16 (P108 Part 10): eachMatch's own text-length cap — the partial ReDoS mitigation for a
-  // user-authored regex against untrusted, unbounded cell content.
+  // eachMatch's text-length cap: the partial ReDoS mitigation for user regexes on unbounded cells.
   describe('maxLength (F16, P108 Part 10)', () => {
     test('11. omitted maxLength scans the full text, unchanged behavior', () => {
       const hits: [number, number][] = [];
@@ -321,7 +294,7 @@ describe('eachMatch (P44 F45)', () => {
     });
 
     test('14. a catastrophic-backtracking pattern against text past the cap returns quickly instead of hanging', () => {
-      const longText = `${'a'.repeat(50)}!`; // no trailing 'b' — worst case for (a+)+b
+      const longText = `${'a'.repeat(50)}!`;
       const start = performance.now();
       const hits: [number, number][] = [];
       eachMatch(/(a+)+b/g, longText, (s, e) => hits.push([s, e]), 20);

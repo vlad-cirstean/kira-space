@@ -1,10 +1,8 @@
 import { shortSha } from '../lib/sha.ts';
 
 /**
- * A structural, not imported, copy of `@kira/git-ipc`'s own `WorktreeEntry` shape (core and
- * ipc both depend on nothing, so neither imports the other) narrowed to the fields this label
- * needs. Every real `WorktreeEntry` already satisfies this shape, so both call sites pass their
- * own `WorktreeEntry` straight through with no cast.
+ * A structural copy of `@kira/git-ipc`'s `WorktreeEntry` (core and ipc depend on nothing, so
+ * neither imports the other), narrowed to the fields this label needs.
  */
 export interface WorktreeLabelInput {
   readonly branch: string | null;
@@ -13,8 +11,10 @@ export interface WorktreeLabelInput {
   readonly isBare: boolean;
 }
 
-/** The row identity text `WorktreeList.vue`'s own picker row and Space's worktree switcher both
- *  render — shared so a filter pass matches exactly what the row shows. */
+/**
+ * Row identity text shared by `WorktreeList.vue`'s picker row and Space's worktree switcher, so a
+ * filter matches exactly what the row shows.
+ */
 export function worktreeLabel(entry: WorktreeLabelInput): string {
   if (entry.branch) return entry.branch.replace(/^refs\/heads\//, '');
   if (entry.isDetached && entry.head) return `detached @ ${shortSha(entry.head)}`;

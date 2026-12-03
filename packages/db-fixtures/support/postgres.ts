@@ -22,8 +22,8 @@ export interface PgFixture {
   stop(): Promise<void>;
 }
 
-// One container per test process, started lazily on first call and reused by every later call —
-// starting a fresh container per test would make the suite unusable (§11b).
+// One container per test process, started lazily and reused: a fresh one per test would make the
+// suite unusable.
 let memoized: Promise<PgFixture> | null = null;
 
 export function startPostgres(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
@@ -32,10 +32,6 @@ export function startPostgres(opts?: { seedBigTable?: boolean }): Promise<PgFixt
 }
 
 async function start(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
-  // @testcontainers/postgresql's own wait strategy (Wait.forAll([forHealthCheck(),
-  // forListeningPorts()]), with a pg_isready-based healthcheck it installs automatically) solves
-  // the classic Postgres double-boot-during-init flake by polling the real server rather than
-  // matching a log line twice — no manual Wait.forLogMessage(..., 2) needed here anymore.
   const container = await new PostgreSqlContainer(IMAGE)
     .withDatabase(DATABASE)
     .withUsername('postgres')
@@ -51,9 +47,8 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
   await seedClient.connect();
   try {
     await seedClient.query(readFileSync(SEED_SQL_PATH, 'utf8'));
-    // Gated: P1 only needs to prove the harness can build the table, P2's paging is what
-    // actually consumes 1M rows. Default true so the harness is exercised end to end unless a
-    // caller opts out for a faster run.
+    // Default true so the harness is exercised end to end unless a caller opts out for a faster
+    // run.
     if (opts?.seedBigTable ?? true) {
       await seedClient.query(
         'INSERT INTO app.big_rows SELECT i, md5(i::text) FROM generate_series(1, $1) i',
@@ -81,9 +76,6 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
     config,
     uri,
     async stop() {
-      // Playwright's workers:1 config runs every UI spec file sequentially in the same worker
-      // process, sharing this module's state — without resetting `memoized`, a later spec file's
-      // startPostgres() would return this now-dead container instead of starting a fresh one.
       memoized = null;
       await container.stop();
     },
@@ -93,14 +85,8 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {
 const SCROLL_GRID_COLUMNS = 60;
 const SCROLL_GRID_ROWS = 5_000;
 
-// Neither the standard seed's `big_rows` (many rows, few columns) nor `wide_table` (few
-// rows, many columns) can show the scroll-render gap — this creates the wide-AND-tall shape
-// against whichever container `startPostgres()` handed back (never
-// `packages/db-fixtures/fixtures/0001_seed.sql`, which every other suite's row counts/ordering
-// already depend on staying unchanged). `scripts/capture-postgres-tree.ts`'s own `seedScrollGrid`
-// step kind still needs it to reproduce `tests/ui/budgets.spec.ts`/`perf.spec.ts`'s real
-// `app.scroll_grid` captures.
-/** `app.scroll_grid`: 60 text columns x 5 000 rows, one integer primary key, no foreign keys. */
+// Creates the wide-and-tall scroll-render shape on the `startPostgres()` container, never in
+// `0001_seed.sql`, whose row counts other suites depend on.
 export async function seedScrollFixture(uri: string): Promise<void> {
   const client = new Client({ connectionString: uri });
   await client.connect();

@@ -27,7 +27,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "select id, body from notes order by id"
       },
       "reason": "confirm",
@@ -74,7 +73,6 @@
       "plan": null,
       "reviewOffered": true,
       "reviewResult": false,
-      "script": null,
       "statement": "select id from notes"
     },
     "reason": "permission",

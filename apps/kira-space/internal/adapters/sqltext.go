@@ -16,20 +16,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// This file is the Go analogue of sql-text.ts: the genuinely shared, driver-agnostic glue the SQL
-// adapters' read.go and catalog.go modules call. Everything dialect-shaped (quoting, LIMIT syntax,
-// catalog SQL) stays in each adapter's own package.
-
 // OrderTerm is one column/direction pair.
 type OrderTerm struct {
 	Column    string
 	Direction string // "asc" | "desc"
 }
 
-// QuoteIdentDouble is read.ts's quoteIdent for the double-quote dialects (Postgres, SQLite): NUL
-// is unreachable through any real identifier but panics rather than threading an error return
-// through every call site, matching each adapter's own note (the recover() boundary turns
-// this into a failed op, never a crash).
+// QuoteIdentDouble quotes for double-quote dialects; NUL panics, caught at the recover() boundary.
 func QuoteIdentDouble(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(Contract("identifier contains a NUL byte", nil))
@@ -37,7 +30,7 @@ func QuoteIdentDouble(name string) string {
 	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`
 }
 
-// QuoteIdentBacktick is read.ts's quoteIdent for MySQL/MariaDB's backtick dialect.
+// QuoteIdentBacktick quotes for MySQL/MariaDB's backtick dialect.
 func QuoteIdentBacktick(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(Contract("identifier contains a NUL byte", nil))
@@ -45,24 +38,19 @@ func QuoteIdentBacktick(name string) string {
 	return "`" + strings.ReplaceAll(name, "`", "``") + "`"
 }
 
-// ReadReq is adapter.ts's ReadRequest minus Path — the request shape every relational adapter's
-// readPage actually consumes.
+// ReadReq is ReadRequest minus Path: what every relational readPage consumes.
 type ReadReq struct {
 	Projection []string
 	Filter     *string
 	Sort       *model.SortSpec
 	PageSize   int
 	Cursor     model.PageCursor
-	// Conditions are ANDed after Filter; values bind as parameters (P535).
+	// Conditions are ANDed after Filter; values bind as parameters.
 	Conditions []model.Condition
 }
 
-// BuildKeysetWhereSQL extends whereSQL with the keyset boundary predicate decoded from the cursor
-// token, when the request wants one. addParam appends a value and returns its 1-based
-// placeholder index (a "?"-style placeholder ignores the index; a "$N"-style one needs it).
-// Token values are cell display text; isBinary names the columns whose "0x<hex>" display text must
-// be decoded back to raw bytes before binding, or the predicate compares the column with the ASCII
-// of the display text and pages wrongly.
+// BuildKeysetWhereSQL extends whereSQL with the cursor's keyset predicate; isBinary columns decode
+// "0x<hex>" to bytes before binding.
 func BuildKeysetWhereSQL(req ReadReq, order EffectiveOrder, fingerprint, whereSQL string, quote func(string) string, placeholder func(int) string, addParam func(any) int, isBinary func(string) bool) (string, error) {
 	keyValues, err := DecodePageToken(req.Cursor.Token, fingerprint)
 	if err != nil {
@@ -97,11 +85,9 @@ func BuildKeysetWhereSQL(req ReadReq, order EffectiveOrder, fingerprint, whereSQ
 	return "WHERE " + predicate, nil
 }
 
-// BuildPageSQL assembles the final SELECT text: SELECT/FROM, the (already keyset-extended) WHERE,
-// ORDER BY and LIMIT/OFFSET, in that order. The LIMIT param is bound before the OFFSET one — params
-// must line up with the placeholders left to right for a "?"-style dialect.
+// BuildPageSQL assembles the page SELECT; LIMIT binds before OFFSET so "?" params line up.
 func BuildPageSQL(relationSQL, selectList, whereSQL, orderBySQL string, req ReadReq, placeholder func(int) string, addParam func(any) int) string {
-	// D24: fetch pageSize + 1 to compute hasMore without a count.
+	// fetch pageSize + 1 to compute hasMore without a count.
 	limitIdx := addParam(req.PageSize + 1)
 	offsetSQL := ""
 	if req.Cursor.Mode == "offset" {
@@ -120,10 +106,8 @@ func BuildPageSQL(relationSQL, selectList, whereSQL, orderBySQL string, req Read
 	return strings.Join(sqlParts, "\n")
 }
 
-// NewParamAccumulator returns an addParam closure over its own params slice — the shape
-// BuildKeysetWhereSQL/BuildPageSQL expect. A "?"-style placeholder ignores the returned index, so
-// only append order (left to right, matching the "?"s in the SQL text) matters for it; a "$N"-style
-// one uses the index directly.
+// NewParamAccumulator returns an addParam closure: "?" dialects use append order, "$N" dialects the
+// index.
 func NewParamAccumulator() (addParam func(any) int, params *[]any) {
 	var p []any
 	return func(v any) int {
@@ -132,13 +116,13 @@ func NewParamAccumulator() (addParam func(any) int, params *[]any) {
 	}, &p
 }
 
-// BuildCountSQL is read.ts's countRows SQL assembly: "SELECT count(*) AS n FROM <relation>
-// [WHERE ...]" — every relational adapter's countRows builds this identically.
+// BuildCountSQL builds "SELECT count(*) AS n FROM <relation> [WHERE ...]" for every relational
+// adapter.
 func BuildCountSQL(relationSQL string, filter *string) string {
 	return BuildCountSQLWhere(relationSQL, WhereClause(filter))
 }
 
-// BuildCountSQLWhere is BuildCountSQL for a WHERE clause already assembled (filter plus conditions).
+// BuildCountSQLWhere is BuildCountSQL for an already assembled WHERE clause.
 func BuildCountSQLWhere(relationSQL, where string) string {
 	sqlParts := []string{"SELECT count(*) AS n", "FROM " + relationSQL}
 	if where != "" {
@@ -147,8 +131,8 @@ func BuildCountSQLWhere(relationSQL, where string) string {
 	return strings.Join(sqlParts, "\n")
 }
 
-// SetCommand is query.ts's own setCommand: the op-log command text, with bound params appended as
-// a trailing JSON comment when the caller opts in (LogParams) and there are any to show.
+// SetCommand records the op-log command text, appending bound params as a trailing JSON comment
+// when logParams is set.
 func SetCommand(op *OpCtx, sqlText string, params []any, logParams bool) {
 	if logParams && len(params) > 0 {
 		if b, err := json.Marshal(params); err == nil {
@@ -159,7 +143,7 @@ func SetCommand(op *OpCtx, sqlText string, params []any, logParams bool) {
 	op.SetCommand(sqlText)
 }
 
-// BuildOrderBy ports sql-text.ts's buildOrderBy.
+// BuildOrderBy renders the ORDER BY clause for terms, quoting columns via quote.
 func BuildOrderBy(terms []OrderTerm, quote func(string) string) string {
 	parts := make([]string, len(terms))
 	for i, t := range terms {
@@ -168,11 +152,8 @@ func BuildOrderBy(terms []OrderTerm, quote func(string) string) string {
 	return strings.Join(parts, ", ")
 }
 
-// BuildKeysetPredicate ports sql-text.ts's buildKeysetPredicate: a row-value comparison for a
-// keyset boundary, e.g. (col1, col2) > (p1, p2). columns are already quoted identifiers.
-// direction/mode select the operator: 'after' compares forward in the requested direction;
-// 'before' — having flipped the ORDER BY and reversed the builder — needs the mirror-image
-// comparison for that same flip.
+// BuildKeysetPredicate builds a row-value comparison (c1, c2) > (p1, p2); 'before' needs the
+// mirrored operator.
 func BuildKeysetPredicate(columns []string, direction, mode string, firstParamIndex int, placeholder func(int) string) string {
 	operator := "<"
 	if (mode == "after") == (direction == "asc") {
@@ -191,8 +172,7 @@ type pageTokenPayload struct {
 	F string   `json:"f"`
 }
 
-// EncodePageToken ports sql-text.ts's encodePageToken. base64.RawURLEncoding matches Node's
-// unpadded 'base64url' encoding.
+// EncodePageToken encodes key and fingerprint as an unpadded base64url token.
 func EncodePageToken(key []string, fingerprint string) string {
 	payload := pageTokenPayload{V: 1, K: key, F: fingerprint}
 	raw, err := json.Marshal(payload)
@@ -203,8 +183,7 @@ func EncodePageToken(key []string, fingerprint string) string {
 	return base64.RawURLEncoding.EncodeToString(raw)
 }
 
-// DecodePageToken ports sql-text.ts's decodePageToken. Returns E_QUERY when the token is
-// malformed or its fingerprint no longer matches.
+// DecodePageToken returns E_QUERY when the token is malformed or its fingerprint no longer matches.
 func DecodePageToken(token, expectedFingerprint string) ([]string, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil {
@@ -220,9 +199,8 @@ func DecodePageToken(token, expectedFingerprint string) ([]string, error) {
 	return payload.K, nil
 }
 
-// RequestFingerprint ports sql-text.ts's requestFingerprint: sha1 -> hex -> first 16 chars.
-// Deterministic within a process is all that is required — a token is only ever decoded by the
-// process that minted it.
+// RequestFingerprint is sha1 hex, first 16 chars; process-local suffices since only the minting
+// process decodes tokens.
 func RequestFingerprint(parts any) string {
 	raw, err := json.Marshal(parts)
 	if err != nil {
@@ -232,8 +210,8 @@ func RequestFingerprint(parts any) string {
 	return hex.EncodeToString(sum[:])[:16]
 }
 
-// ResolveProjection ports sql-text.ts's resolveProjection. requested == nil returns the input
-// slice itself (identity, not a copy — callers rely on this).
+// ResolveProjection returns projected columns in ordinal order, deduped; nil requested returns the
+// input slice itself.
 func ResolveProjection(columns []model.ColumnMeta, requested []string) ([]model.ColumnMeta, error) {
 	if requested == nil {
 		return columns, nil
@@ -256,20 +234,15 @@ func ResolveProjection(columns []model.ColumnMeta, requested []string) ([]model.
 		resolved = append(resolved, col)
 	}
 	sort.Slice(resolved, func(i, j int) bool { return resolved[i].Position < resolved[j].Position })
-	// Belt-and-braces. The renderer now maps every "would end up with zero
-	// selected columns" case back to null ("all columns") at its own choke points, but a resolved
-	// projection of zero columns has no honest reading, and every SQL adapter's selectList would
-	// otherwise become an empty string — SELECT  FROM ... — a syntax error rather than a
-	// classified, actionable one.
+	// Belt and braces: zero columns has no honest reading and would build an empty selectList, a
+	// syntax error.
 	if len(resolved) == 0 {
 		return nil, Contract("projection selects zero columns", nil)
 	}
 	return resolved, nil
 }
 
-// SafeInt ports sql-text.ts's safeInt. Go's int is already integral, so only the negative check
-// survives — app-generated integers only (pageSize+1, a port-validated offset), inlined into SQL
-// rather than bound, per each adapter's own note.
+// SafeInt rejects negatives; for app-generated integers inlined into SQL.
 func SafeInt(value int, label string) (int, error) {
 	if value < 0 {
 		return 0, Contract(fmt.Sprintf("invalid %s: %d", label, value), nil)
@@ -277,13 +250,8 @@ func SafeInt(value int, label string) (int, error) {
 	return value, nil
 }
 
-// WhereClause ports sql-text.ts's whereClause: WHERE (<filter>) or "" — always parenthesised so a
-// keyset predicate joined by a bare AND never silently changes the user's own filter's meaning. The
-// closing paren sits on its own line, after a newline: a filter ending in a `--` line
-// comment (`x = 1 -- note`) would otherwise comment out the closing paren itself — and, for a
-// keyset request, everything BuildKeysetWhereSQL appends after it too — breaking every read/count
-// against that filter. A `/* */` block comment has no such gap (it terminates itself), only a
-// trailing line comment does, since nothing before this function's own appended text can close it.
+// WhereClause returns parenthesised WHERE (<filter>) or "", closed on its own line so a trailing --
+// comment cannot swallow it.
 func WhereClause(filter *string) string {
 	if filter == nil || strings.TrimSpace(*filter) == "" {
 		return ""
@@ -291,8 +259,7 @@ func WhereClause(filter *string) string {
 	return "WHERE (" + *filter + "\n)"
 }
 
-// ParseCountValue ports sql-text.ts's parseCountValue. int64 rather than float64: count(*) is a
-// 64-bit integer and JS's Number was the lossy half of this port, not a design choice to keep.
+// ParseCountValue parses a count into int64: count(*) is a 64-bit integer.
 func ParseCountValue(raw any) (int64, error) {
 	switch v := raw.(type) {
 	case int64:
@@ -308,7 +275,7 @@ func ParseCountValue(raw any) (int64, error) {
 	return 0, Contract(fmt.Sprintf("count returned a non-numeric result: %v", raw), nil)
 }
 
-// PrimaryKeyFromIndexes ports sql-text.ts's primaryKeyFromIndexes. nil when there is none.
+// PrimaryKeyFromIndexes returns the primary-key columns of indexes, nil when there is none.
 func PrimaryKeyFromIndexes(indexes []model.IndexMeta) []string {
 	for _, idx := range indexes {
 		if idx.Primary {
@@ -318,9 +285,7 @@ func PrimaryKeyFromIndexes(indexes []model.IndexMeta) []string {
 	return nil
 }
 
-// MarkPrimaryKey stamps IsPrimaryKey on each of cols per pk (P113 G1) — postgres and mysqlfamily's
-// own Describe both built a pkColumns set from a PrimaryKeyFromIndexes result and re-stamped every
-// column against it identically.
+// MarkPrimaryKey stamps IsPrimaryKey on each of cols per pk.
 func MarkPrimaryKey(cols []model.ColumnMeta, pk []string) []model.ColumnMeta {
 	pkColumns := make(map[string]struct{}, len(pk))
 	for _, c := range pk {
@@ -335,14 +300,14 @@ func MarkPrimaryKey(cols []model.ColumnMeta, pk []string) []model.ColumnMeta {
 	return marked
 }
 
-// KeyShape is the Go analogue of resolveKeyShape's return object.
+// KeyShape is a table's columns, primary key and unique keys.
 type KeyShape struct {
 	Columns    []model.ColumnMeta
 	PrimaryKey []string
 	UniqueKeys [][]string
 }
 
-// ResolveKeyShape ports sql-text.ts's resolveKeyShape.
+// ResolveKeyShape derives the KeyShape from raw columns and indexes.
 func ResolveKeyShape(raw []model.ColumnMeta, indexes []model.IndexMeta) KeyShape {
 	primaryKey := PrimaryKeyFromIndexes(indexes)
 	pkColumns := make(map[string]struct{}, len(primaryKey))
@@ -378,7 +343,7 @@ func ResolveKeyShape(raw []model.ColumnMeta, indexes []model.IndexMeta) KeyShape
 
 var trailingSemicolonRE = regexp.MustCompile(`;\s*$`)
 
-// StripOneTrailingSemicolon ports sql-text.ts's stripOneTrailingSemicolon.
+// StripOneTrailingSemicolon removes one trailing semicolon and the whitespace around it.
 func StripOneTrailingSemicolon(text string) string {
 	loc := trailingSemicolonRE.FindStringIndex(text)
 	if loc == nil {
@@ -387,16 +352,8 @@ func StripOneTrailingSemicolon(text string) string {
 	return text[:loc[0]]
 }
 
-// JoinConsoleStatements is every console adapter's own op-log join: statements separated by ";\n",
-// the same separator "Run all" sent — this is what the Operations panel's re-run (P108 Part 11 F5)
-// re-splits with sql-split.ts. A statement whose own last line contains one of lineCommentPrefixes
-// (a trailing "--"/"#"/"//" line comment) swallows the very ";\n" separator that follows it on that
-// same line — the semicolon reads as part of the comment, and re-splitting merges this statement
-// with the next one. Appending an extra "\n" before such a statement's own separator moves the ";"
-// onto its own line, out of the comment's reach. Over-triggering on a false positive (the prefix
-// text appearing inside a string literal on the last line, not actually a comment) only adds a
-// harmless blank line, never changes what re-splits into — so this stays a cheap substring check
-// rather than a real lexical scan.
+// JoinConsoleStatements joins with ";\n" (the Run all separator); a comment-prefix false positive
+// only adds a blank line.
 func JoinConsoleStatements(statements []string, lineCommentPrefixes ...string) string {
 	parts := make([]string, len(statements))
 	for i, stmt := range statements {
@@ -418,17 +375,8 @@ func JoinConsoleStatements(statements []string, lineCommentPrefixes ...string) s
 	return strings.Join(parts, ";\n")
 }
 
-// BeginReadOnlyConsole opens a console batch's BEGIN READ ONLY wrap: postgres and
-// mysqlfamily's own console.go each hand-rolled this identically apart from the BEGIN SQL text and
-// how their own conn type executes a statement and maps its error. exec runs one statement against
-// that connection; waitInFlight is the connection's own RunWithAbortRace drain (every
-// in-flight background goroutine touching conn must finish before COMMIT); mapErr is the adapter's
-// own driver-error mapper.
-//
-// On success, the returned cleanup must be deferred unconditionally — issuing COMMIT against an
-// already-aborted transaction is itself how these engines end one, regardless of the batch's own
-// outcome. cleanup is detached from ctx (context.WithoutCancel) so a cancelled op still ends the
-// transaction, or the pinned connection is left inside it for whatever op runs next.
+// BeginReadOnlyConsole opens a batch's BEGIN READ ONLY wrap; defer cleanup always, it ends the
+// transaction detached from ctx.
 func BeginReadOnlyConsole(ctx context.Context, beginSQL string, exec func(context.Context, string) error, waitInFlight func(), mapErr func(error) error) (cleanup func(), err error) {
 	if execErr := exec(ctx, beginSQL); execErr != nil {
 		return nil, mapErr(execErr)
@@ -441,8 +389,7 @@ func BeginReadOnlyConsole(ctx context.Context, beginSQL string, exec func(contex
 	}, nil
 }
 
-// SingleStatusPage ports sql-text.ts's singleStatusPage: the one-column, one-row "status" page a
-// console statement with no result set returns. dataType varies (ClickHouse spells it "String").
+// SingleStatusPage is the one-column, one-row "status" page for a statement with no result set.
 func SingleStatusPage(text, dataType string) page.TabularPage {
 	columns := []page.ColumnDescriptor{{
 		Name: "status", DataType: dataType, TypeClass: page.TypeClassText,
@@ -453,7 +400,7 @@ func SingleStatusPage(text, dataType string) page.TabularPage {
 	return builder.Finish(page.UnpagedPosition(1))
 }
 
-// AssertKeysetSupported ports sql-text.ts's assertKeysetSupported.
+// AssertKeysetSupported errors when keyset paging was requested but is not eligible.
 func AssertKeysetSupported(wantsKeyset, isTextSort, eligible bool) error {
 	if wantsKeyset && (isTextSort || !eligible) {
 		return Contract("keyset pagination is unavailable for this sort; the client must use an offset cursor", nil)
@@ -461,7 +408,7 @@ func AssertKeysetSupported(wantsKeyset, isTextSort, eligible bool) error {
 	return nil
 }
 
-// EffectiveOrder is the Go analogue of sql-text.ts's EffectiveOrder.
+// EffectiveOrder is the order a read actually uses and whether keyset paging is eligible.
 type EffectiveOrder struct {
 	Terms           []OrderTerm
 	KeysetEligible  bool
@@ -469,15 +416,8 @@ type EffectiveOrder struct {
 	KeysetDirection string
 }
 
-// ValidateRequestedTerms is ComputeEffectiveOrder's own column-existence and direction check, split
-// out to keep that function's own cognitive complexity down (golangci-lint's gocognit), and shared
-// with ClickHouse's own sort validation, which has no keyset pipeline of its own
-// but needs the identical column-exists/direction check. BuildOrderBy uppercases Direction for
-// the ORDER BY text itself (so "ASC"/"Asc" still produce correct SQL there), but the keyset
-// comparison further down the pipeline (BuildKeysetPredicate) compares the lowercase literal "asc"
-// — an upper-case direction would build the ORDER BY correctly while silently mismatching the
-// keyset operator/reversal logic, mispaging. Rejecting anything but the exact lowercase spelling
-// here closes that gap at the source, before EffectiveOrder.KeysetDirection is ever set from it.
+// ValidateRequestedTerms checks column existence and lowercase direction, which
+// BuildKeysetPredicate compares exactly.
 func ValidateRequestedTerms(terms []OrderTerm, columnByName map[string]model.ColumnMeta) error {
 	for _, t := range terms {
 		if _, ok := columnByName[t.Column]; !ok {
@@ -490,7 +430,7 @@ func ValidateRequestedTerms(terms []OrderTerm, columnByName map[string]model.Col
 	return nil
 }
 
-// ComputeEffectiveOrder ports sql-text.ts's computeEffectiveOrder — the D7 keyset-eligibility rule.
+// ComputeEffectiveOrder applies the keyset-eligibility rule to the requested sort.
 func ComputeEffectiveOrder(sort_ *model.SortSpec, columns []model.ColumnMeta, tiebreaker []string) (EffectiveOrder, error) {
 	if sort_ != nil && sort_.Kind == "text" {
 		return EffectiveOrder{KeysetDirection: "asc"}, nil
@@ -531,23 +471,8 @@ func ComputeEffectiveOrder(sort_ *model.SortSpec, columns []model.ColumnMeta, ti
 		return EffectiveOrder{Terms: requestedTerms, KeysetDirection: direction}, nil
 	}
 
-	// P2 R2 (task #89): a NULL value in a requested sort column breaks keyset comparison —
-	// `(col, pk) > (val, pk)` is SQL-UNKNOWN wherever col IS NULL, so NULL rows are silently
-	// excluded from every keyset page forever, or (if a page-boundary row itself has NULL) the
-	// cursor build hard-fails with "keyset tiebreaker column was NULL". D7 only requires the
-	// tiebreaker column to be non-nullable; it never checked the user's own requested sort
-	// columns. Falling back to the same non-keyset-eligible shape the no-tiebreaker branch above
-	// already returns keeps every downstream consumer (AssertKeysetSupported, the offset-strategy
-	// fallback, the renderer's D7 rule) working unchanged — they already handle "not eligible".
-	//
-	// A primary-key column is exempted even when its own Nullable bit is set: SQLite's
-	// `pragma_table_xinfo` reports notnull=0 for a bare `INTEGER PRIMARY KEY` column (the rowid
-	// alias) whenever the DDL doesn't spell out an explicit NOT NULL, even though SQLite itself
-	// guarantees that column can never actually hold NULL — inserting NULL into it is exactly what
-	// assigns a fresh rowid. Postgres/MySQL/MariaDB already report every primary-key column as
-	// NOT NULL, so this exemption is a no-op for them; without it, sorting by the single most
-	// common column in the whole catalog (the primary key) would wrongly lose keyset pagination on
-	// SQLite alone.
+	// A NULL in a requested sort column makes `(col, pk) > (val, pk)` UNKNOWN; primary keys are
+	// exempt (SQLite's xinfo reports notnull=0).
 	for _, t := range requestedTerms {
 		if col, ok := columnByName[t.Column]; ok && col.Nullable && !col.IsPrimaryKey {
 			return EffectiveOrder{Terms: requestedTerms, KeysetDirection: direction}, nil
@@ -575,14 +500,14 @@ func ComputeEffectiveOrder(sort_ *model.SortSpec, columns []model.ColumnMeta, ti
 	}, nil
 }
 
-// FetchColumns is the Go analogue of sql-text.ts's resolveFetchColumns return object.
+// FetchColumns is the columns to fetch and the position of each keyset column.
 type FetchColumns struct {
 	Columns         []model.ColumnMeta
 	KeysetColumnIdx map[string]int
 }
 
-// ResolveFetchColumns ports sql-text.ts's resolveFetchColumns. resolveHidden nil uses the default
-// by-name lookup; sqlite passes its own rowid-aware resolver in P58b.
+// ResolveFetchColumns picks the columns to fetch; nil resolveHidden uses by-name lookup, sqlite
+// passes its rowid-aware resolver.
 func ResolveFetchColumns(projected, all []model.ColumnMeta, order EffectiveOrder, resolveHidden func(string) (model.ColumnMeta, error)) (FetchColumns, error) {
 	projectedNames := make(map[string]struct{}, len(projected))
 	for _, c := range projected {
@@ -629,8 +554,8 @@ func ResolveFetchColumns(projected, all []model.ColumnMeta, order EffectiveOrder
 	return FetchColumns{Columns: fetchColumns, KeysetColumnIdx: keysetColumnIdx}, nil
 }
 
-// BuildScanOrderBy ports sql-text.ts's buildScanOrderBy: a text sort verbatim, else the effective
-// terms with every direction flipped when the fetch runs backwards for a 'before' cursor.
+// BuildScanOrderBy returns a text sort verbatim, else the effective terms, flipped when a 'before'
+// cursor reads backwards.
 func BuildScanOrderBy(sort_ *model.SortSpec, order EffectiveOrder, reverseRows bool, quote func(string) string) string {
 	if sort_ != nil && sort_.Kind == "text" {
 		return sort_.Text
@@ -652,9 +577,8 @@ func BuildScanOrderBy(sort_ *model.SortSpec, order EffectiveOrder, reverseRows b
 	return BuildOrderBy(scanTerms, quote)
 }
 
-// KeysetPositionArgs is the Go analogue of sql-text.ts's buildKeysetPosition argument object.
-// A8: DisplayRowCount + CellAt replaces the TS generic Row type — the same dependency (a fetched
-// row's cell as text), spelled without a type parameter every caller would otherwise have to name.
+// KeysetPositionArgs is BuildKeysetPosition's argument object; DisplayRowCount and CellAt abstract
+// the row.
 type KeysetPositionArgs struct {
 	Cursor          model.PageCursor
 	PageSize        int
@@ -666,8 +590,8 @@ type KeysetPositionArgs struct {
 	CellAt          func(row, col int) *string
 }
 
-// keysetValueAt reads the keyset tiebreaker values for one displayed row, erroring if any
-// tiebreaker column came back NULL — a keyset token cannot be built from a NULL component.
+// keysetValueAt reads one displayed row's tiebreaker values, erroring on a NULL component: no
+// keyset token can hold it.
 func keysetValueAt(args KeysetPositionArgs, row int) ([]string, error) {
 	values := make([]string, len(args.Order.KeysetColumns))
 	for i, name := range args.Order.KeysetColumns {
@@ -684,9 +608,7 @@ func keysetValueAt(args KeysetPositionArgs, row int) ([]string, error) {
 	return values, nil
 }
 
-// nextPrevTokens builds the next/prev keyset tokens for a keyset-eligible, non-empty page,
-// following the same forward/backward availability rule per cursor mode BuildKeysetPosition always
-// used.
+// nextPrevTokens builds next/prev keyset tokens for a non-empty keyset-eligible page.
 func nextPrevTokens(args KeysetPositionArgs, rowCount int) (nextToken, prevToken *string, err error) {
 	hasForward := args.ProbedExtra
 	if args.Cursor.Mode == "before" {
@@ -720,8 +642,7 @@ func nextPrevTokens(args KeysetPositionArgs, rowCount int) (nextToken, prevToken
 	return nextToken, prevToken, nil
 }
 
-// BuildKeysetPosition ports sql-text.ts's buildKeysetPosition — D7's whole forward-and-backward
-// token rule.
+// BuildKeysetPosition builds the whole forward-and-backward token rule.
 func BuildKeysetPosition(args KeysetPositionArgs) (page.PagePosition, error) {
 	rowCount := args.DisplayRowCount
 

@@ -3,9 +3,8 @@ import { createReadStream, createWriteStream, rmSync } from 'node:fs';
 import type { CDPSession } from '@playwright/test';
 import { diff, type JSHeapSnapshotDiff, parse } from 'heap-snapshot-toolkit';
 
-// P480: capture a V8 heap snapshot over CDP, parse it with the DevTools model
-// (heap-snapshot-toolkit) and reduce it to named-root retained sizes and per-constructor
-// aggregates. Report-only; used by memProbe.ts in the attribution pass.
+// V8 heap snapshot over CDP, parsed with heap-snapshot-toolkit into named-root retained sizes and
+// per-constructor aggregates; report-only, used by memProbe.ts.
 
 type Snapshot = Awaited<ReturnType<typeof parse>>;
 
@@ -21,7 +20,8 @@ export interface ConstructorRow {
   selfKb: number;
   /** Largest single instance, retained. */
   maxRetainedKb: number;
-  /** Retained bytes summed over instances whose dominator is another constructor (no nesting double count). */
+  /** Retained bytes over instances whose dominator is another constructor (no nested double
+   * count). */
   retainedKb: number;
 }
 
@@ -164,7 +164,8 @@ export function retainerPath(s: Snapshot, nodeIndex: number, maxHops = 14): stri
   return path;
 }
 
-/** Constructor growth between two kept snapshots, plus the retainer path of the top grower (or the top `focus` match). */
+/** Constructor growth between two kept snapshots, plus the top grower's retainer path (or `focus`
+ * match). */
 export async function diffSnapshotFiles(
   fileA: string,
   fileB: string,

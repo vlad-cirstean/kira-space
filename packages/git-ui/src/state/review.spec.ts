@@ -19,14 +19,8 @@ function emptyResolution(base: string): BaseResolution {
 
 type ResolveBaseParams = { repoId: string; branch: string; base?: string };
 
-/**
- * The scriptable fake `Transport`: every `review.resolveBase` call hangs until the test
- * settles it explicitly, by call order — so a background `#checkForChange()` (triggered via
- * `emit('repo.changed', ...)`, exactly like the real transport's live push) can be left in flight
- * while a real `setBase` call's OWN `review.resolveBase` lands and resolves first.
- * Every resolution here uses `range.kind: 'empty'`, so `#applyResolution` never
- * opens `graph.stream` — no `stream()` scripting needed.
- */
+/** `review.resolveBase` hangs until settled by call order: a background `#checkForChange()` stays
+ * in flight while `setBase` resolves first. */
 class ReviewRaceTransport {
   readonly resolveBaseCalls: Array<{
     params: ResolveBaseParams;
@@ -74,7 +68,6 @@ describe('ReviewSessionState — F8 #checkForChange race', () => {
     const bridge = new BridgeClient(transport);
     const review = new ReviewSessionState(bridge);
 
-    // setTarget's own initial resolve — lands on 'main'.
     const setTargetPromise = review.setTarget(REPO_A, BRANCH);
     await sleep();
     expect(transport.resolveBaseCalls).toHaveLength(1);
@@ -83,14 +76,10 @@ describe('ReviewSessionState — F8 #checkForChange race', () => {
     expect(review.resolution.value?.base).toBe('main');
     const resolutionAfterSetTarget = review.resolution.value;
 
-    // A `refsChanged` event fires — `#checkForChange`'s own `review.resolveBase` request is left
-    // hanging, exactly like a slow server round trip.
     transport.emit('repo.changed', { repoId: REPO_A, kind: 'refsChanged' });
     await sleep();
     expect(transport.resolveBaseCalls).toHaveLength(2);
 
-    // Before that check settles, the user explicitly picks a different base — setBase's own
-    // request resolves immediately, superseding it.
     const setBasePromise = review.setBase('develop');
     await sleep();
     expect(transport.resolveBaseCalls).toHaveLength(3);
@@ -99,9 +88,8 @@ describe('ReviewSessionState — F8 #checkForChange race', () => {
     expect(review.resolution.value?.base).toBe('develop');
     expect(review.resolution.value).not.toBe(resolutionAfterSetTarget);
 
-    // NOW the stale background check finally settles, with an answer that DOES differ from what
-    // it captured ('main') — if applied, this would wrongly flag the stale-review banner, and
-    // clicking it would silently discard the user's deliberate 'develop' choice back to 'release'.
+    // A stale check with a differing answer must not flag the banner, whose click would discard the
+    // user's 'develop' choice.
     transport.resolveBaseCalls[1]?.settle(emptyResolution('release'));
     await sleep();
 

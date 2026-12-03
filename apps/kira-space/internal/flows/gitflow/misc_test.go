@@ -251,7 +251,7 @@ func TestReviewSession(t *testing.T) {
 		t.Fatalf("export = %q", export.Text)
 	}
 
-	// A new connection is a window reopened: the review database holds the comment and the mark.
+	// A new connection is a reopened window: the review database holds the comment and mark.
 	r.gs.Close()
 	again := r.app.OpenGitStream()
 	id = openOn(t, again, repo.Dir).RepoID
@@ -278,7 +278,7 @@ func TestReviewSession(t *testing.T) {
 	}
 }
 
-// Guards review.files listing a copy as added (no -C, as on GitHub) while a rename still reads renamed.
+// Guards review.files listing a copy as added (no -C, as on GitHub) while a rename reads renamed.
 func TestReviewFilesCopyIsAdded(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("proj")
@@ -310,8 +310,8 @@ func TestReviewFilesCopyIsAdded(t *testing.T) {
 	}
 }
 
-// Guards review.markMany's chunked batch (600 paths = three chunks) against a concurrent ranged
-// review.mark on one of them: both finish, no path is lost, the one contended path ends consistent.
+// Guards review.markMany's chunked batch (600 paths) against a concurrent ranged review.mark: both
+// finish consistently.
 func TestReviewMarkManyChunksAndConcurrentMark(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("proj")
@@ -359,7 +359,7 @@ func TestReviewMarkManyChunksAndConcurrentMark(t *testing.T) {
 		t.Fatalf("review.files lists %d files, want %d", len(files.Files), n)
 	}
 	for _, f := range files.Files {
-		// The contended path ends full (mark ran first) or partial (it ran after, leaving lines 2-3).
+		// The contended path ends full (mark ran first) or partial (lines 2-3).
 		if f.Change.Path == contended && f.Review.Kind == "partial" {
 			continue
 		}

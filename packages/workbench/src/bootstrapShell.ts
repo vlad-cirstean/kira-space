@@ -7,23 +7,20 @@ import { logError } from './bridge/log';
 import BootFailure from './components/BootFailure.vue';
 import { useConfirmDialogStore } from './state/confirmDialog';
 
-// kira-space's and kira-studio's own main.ts each wrote this identical catch-and-retry wrapper
-// around their own app-specific mountShell() — mountShell's own hydrates can reject (a DB error,
-// or a busy DB past its lock timeout). Left uncaught, that rejection skips app.mount entirely: a
-// permanently blank window, logged only as an unhandled rejection in the webview console. This
-// mounts BootFailure instead, with a Retry that re-runs the whole sequence.
 // Theme dialogs cannot import the confirm store, so the shell hands them a discard confirm built on
-// it. Also installs `VueQueryPlugin`: `useAsyncAction` is a TanStack mutation, so every app that
-// runs one (git-ui, Monaco view-zone apps included) needs a client. Call on the app before `mount`,
-// after `app.use(pinia)`.
+// it.
 const confirmDiscard: ConfirmDiscard = ({ title, body, confirmLabel }) =>
   useConfirmDialogStore().confirm({ title, message: body, confirmLabel, tone: 'danger' });
 
+// `useAsyncAction` is a TanStack mutation, so every app running one needs a client; call before
+// `mount`, after `app.use(pinia)`.
 export function provideShellServices(app: App, queryClient: QueryClient): void {
   app.use(VueQueryPlugin, { queryClient });
   app.provide(CONFIRM_DISCARD_KEY, confirmDiscard);
 }
 
+// mountShell's hydrates can reject (DB error, lock timeout), skipping app.mount and leaving a blank
+// window: mount BootFailure with a Retry instead.
 export async function bootstrapShell(
   mountShell: () => Promise<void>,
   appName: string,

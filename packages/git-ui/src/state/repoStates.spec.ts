@@ -48,7 +48,7 @@ function settings(autoStash: boolean): RepoSettingsSnapshot {
   return snapshot as unknown as RepoSettingsSnapshot;
 }
 
-// P168 Part 18 F13: App.vue built OpsState without RepoSettingsState, so the opt-out was ignored.
+// App.vue built OpsState without RepoSettingsState, so the opt-out was ignored.
 describe('createRepoStates wiring — kiraSpace.checkout.autoStash', () => {
   async function setUp(autoStash: boolean) {
     const transport = new FakeTransport();

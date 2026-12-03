@@ -9,24 +9,24 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/providers"
 )
 
-// Shared enums: the validator checks against them, the option table and AGENTS.md print them.
+// Shared enums for the validator, option table and AGENTS.md.
 var (
 	kinds        = []string{adewire.KindAgent, adewire.KindScript, adewire.KindReview, adewire.KindManual}
 	beforeValues = []string{"auto", "approval"}
 	accessValues = []string{adewire.SandboxWrite, adewire.SandboxRead, adewire.SandboxOff}
 	sendToValues = []string{adewire.ReviewSendImplementer, adewire.ReviewSendNew}
-	// agentValues are the registered agent ids; the set is static, so parsing needs no registry.
+	// agentValues are the registered agent ids; static, so parsing needs no registry.
 	agentValues = providers.New().IDs()
 )
 
-// option is one workflow key at one nesting level. The table below is the single list of workflow
-// keys: the parser, the writer and the generated AGENTS.md all derive from it.
+// option is one workflow key at one nesting level; the table below is the single list of workflow
+// keys.
 type option struct {
-	Path       string             // dotted; [] for list items, * for any key
-	Type       string             // "text", "boolean", "whole number", "list of text", "mapping", "list", "duration"
+	Path       string // dotted; [] for list items, * for any key
+	Type       string
 	Kinds      []adewire.StepKind // steps[] keys only; nil = every kind
-	Required   bool               // always required where the key may appear
-	RequiredOn []adewire.StepKind // required on these kinds only
+	Required   bool
+	RequiredOn []adewire.StepKind
 	Default    string
 	Enum       []string
 	Range      string
@@ -86,7 +86,7 @@ var options = []option{
 
 var headKeys = []string{"id", "name", "kind", "status", "skip"}
 
-// childKeys lists the keys directly under parent in table order ("" is the top level).
+// childKeys lists keys directly under parent ("" is top level).
 func childKeys(parent string, include func(option) bool) []string {
 	var out []string
 	for _, o := range options {
@@ -102,7 +102,7 @@ func childKeys(parent string, include func(option) bool) []string {
 	return out
 }
 
-// Key sets derived from the table; fields() refuses any key outside them.
+// Key sets derived from the table; fields() refuses others.
 var (
 	topKeys     = childKeys("", nil)
 	topOrder    = topKeys
@@ -111,7 +111,7 @@ var (
 	resultOrder = resultKeys
 	sandboxKeys = childKeys("steps[].sandbox", nil)
 	reviewKeys  = childKeys("steps[].review", nil)
-	// bodyKeys are the step keys beyond the head; each kind allows a subset (stepKeys).
+	// bodyKeys are the step keys beyond the head; kinds allow subsets.
 	bodyKeys = slices.DeleteFunc(slices.Clone(stepOrder), func(k string) bool { return slices.Contains(headKeys, k) })
 	stepKeys = func() map[string][]string {
 		out := map[string][]string{}
@@ -134,7 +134,6 @@ func optionFor(path string) option {
 	panic("adeflow: no option " + path)
 }
 
-// oneOf renders vals as "a, b or c".
 func oneOf(vals []string) string {
 	if len(vals) < 2 {
 		return strings.Join(vals, "")

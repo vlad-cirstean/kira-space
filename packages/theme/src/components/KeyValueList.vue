@@ -3,10 +3,8 @@ import { cn } from '@theme/lib/utils';
 import { cva } from 'class-variance-authority';
 import type { HTMLAttributes } from 'vue';
 
-// A read-only key/value grid. The default slot holds `<dt>`/`<dd>` pairs (optionally wrapped in
-// `div.contents`). Compact is for sidebars and tooltips; `fixed` gives a 72px key column. `approval`
-// is the approval dialog's detail grid: a 6rem key column and content-size values. `annotated` has three columns
-// (key, value sized to its widest line, notes in the rest); its `@max-xl` narrow variant needs an ancestor `@container`.
+// Key/value `<dt>`/`<dd>` grid: `compact` (sidebars, tooltips), `fixed` 72px keys, `approval` 6rem
+// keys, `annotated` notes (needs `@container`).
 const props = withDefaults(
   defineProps<{
     class?: HTMLAttributes['class'];

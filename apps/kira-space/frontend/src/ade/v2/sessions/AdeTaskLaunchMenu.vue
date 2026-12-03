@@ -4,7 +4,6 @@ import { t } from '@theme/i18n';
 import MenuIconButton from '@workbench/components/MenuIconButton.vue';
 import { useTaskLaunch } from './useTaskLaunch';
 
-// The plus on a task's Sessions tab bar: per worktree, a terminal (Git module) or an agent session with no first message.
 const props = defineProps<{ taskId: string; branchId?: string }>();
 
 const { usable, items } = useTaskLaunch(

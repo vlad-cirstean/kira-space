@@ -14,8 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// state.go: the state tool, one tool for every task state change. The agent sends {action, args};
-// Kira checks the call itself, so a bad call is an invalid item with a fix, never a protocol error.
+// The state tool covers every task state change; a bad {action, args} call is an invalid item with
+// a fix, never a protocol error.
 
 // Bounds on state call fields.
 const (
@@ -37,9 +37,8 @@ type stateField struct {
 }
 
 type stateAction struct {
-	name   string
-	fields []stateField
-	// example is the members of a valid args object, for a fix.
+	name    string
+	fields  []stateField
 	example string
 	line    llmprompts.Prompt[llmprompts.NoVars]
 	enabled func(toolSet) bool
@@ -92,7 +91,6 @@ func (a *stateAction) fieldNamed(name string) (stateField, bool) {
 	return stateField{}, false
 }
 
-// exampleCall is a valid call of the action, for a fix.
 func exampleCall(action string) string {
 	for _, a := range stateActions {
 		if a.name == action {
@@ -110,7 +108,6 @@ func actionNames(actions []stateAction) []string {
 	return n
 }
 
-// stateTool is the state tool of a tool set: the action enum and the description of its actions.
 func (s *Server) stateTool(ts toolSet) *mcp.Tool {
 	actions := stateActionsOf(ts)
 	enum := make([]any, len(actions))
@@ -124,13 +121,11 @@ func (s *Server) stateTool(ts toolSet) *mcp.Tool {
 	return &mcp.Tool{Name: "state", Description: llmprompts.HeadlessToolState.Text(s.prompts, llmprompts.NoVars{}) + desc.String(), InputSchema: sch}
 }
 
-// stateArgs is the shape of a state call, for the schema; decodeState reads the raw call.
 type stateArgs struct {
 	Action string         `json:"action"`
 	Args   map[string]any `json:"args,omitempty"`
 }
 
-// stateInvalid is a rejected call: class is action, shape, args-string, missing, stray or value.
 type stateInvalid struct{ class, msg, fix string }
 
 func fixOf(action, why string) string {
@@ -166,8 +161,8 @@ func (d stateCallArgs) list(k string) []string {
 	return v
 }
 
-// decodeState runs the shape step then the field step: the top level is {action, args}, args holds
-// exactly the action's fields with the right types. Values are the action's own check.
+// decodeState runs the shape step ({action, args}, args exactly the action's typed fields), then
+// the field step; values are the action's check.
 func decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *stateInvalid) {
 	var d stateCallArgs
 	top := map[string]json.RawMessage{}
@@ -205,7 +200,6 @@ func decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *st
 	return d, checkFields(act, fields)
 }
 
-// strayKeys lists the keys of m that known rejects, sorted.
 func strayKeys(m map[string]json.RawMessage, known func(string) bool) []string {
 	var stray []string
 	for k := range m {
@@ -260,7 +254,8 @@ func kindOK(kind byte, raw json.RawMessage) bool {
 	}
 }
 
-// stateOutcome is what one action returns: the reply and extra content blocks (the artifacts of a finish).
+// stateOutcome is what one action returns: the reply and extra content blocks (the artifacts of a
+// finish).
 type stateOutcome struct {
 	reply Reply
 	extra []mcp.Content
@@ -270,7 +265,8 @@ func invalidItem(action, msg string) Item {
 	return Item{ID: "call", Status: StatusInvalid, Message: msg, Fix: fixOf(action, "")}
 }
 
-// stateFail turns an action error into an item: a ToolError is the agent's to fix, anything else generic.
+// stateFail turns an action error into an item: a ToolError is the agent's to fix, anything else
+// generic.
 func stateFail(action, id string, err error) Item {
 	var te ToolError
 	if errors.As(err, &te) {
@@ -357,7 +353,6 @@ func (s *Server) stateRepoDeclare(ctx context.Context, call SpaceCall, d stateCa
 	return oneOut(Item{ID: "repos", Status: StatusDone, Message: declaredText(info)}, "Create each branch with git through exec.")
 }
 
-// stateWorktreeRemove is worktree.remove: nothing waits, so the item is done or failed.
 func (s *Server) stateWorktreeRemove(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	repo, branch, wt := d.str("repo"), d.str("branch"), d.str("worktree")
 	if wt == "" && (repo == "" || branch == "") {
@@ -390,7 +385,6 @@ func declaredText(info TaskInfo) string {
 	return "Task repos: " + strings.Join(parts, ", ") + "."
 }
 
-// removedItem is the item of a worktree.remove result.
 func removedItem(id, outcome, next string) Item {
 	switch outcome {
 	case BranchRemoved:
@@ -441,8 +435,8 @@ func (s *Server) reviewState(g Grant, d stateCallArgs) Item {
 	return Item{ID: id, Status: StatusDone, Message: "Saved."}
 }
 
-// finishState is step.finish: the finish of a run (its outcome goes to Kira) or of a session stage
-// (the draft handover is marked finished and the user is asked to move the task on).
+// finishState is step.finish: a run's finish (outcome goes to Kira) or a session stage's (draft
+// handover finished, task move requested).
 func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
 	args := finishArgs{Status: d.str("status"), Reason: d.raw("reason"), ConflictedFiles: d.list("conflictedFiles"), LastGitError: d.raw("lastGitError"), Tried: d.raw("tried")}
 	fail := func(msg string) stateOutcome {

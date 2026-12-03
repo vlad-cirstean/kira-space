@@ -15,7 +15,7 @@ import (
 
 const engineExpensiveThreshold = 100_000
 
-// planRows is the estimatedRowsRead of an explain:true result (the plan's fields sit at the top level).
+// planRows is the estimatedRowsRead of an explain:true result.
 func planRows(t *testing.T, res *mcp.CallToolResult) (float64, bool) {
 	t.Helper()
 	var out struct {
@@ -30,9 +30,8 @@ func planRows(t *testing.T, res *mcp.CallToolResult) (float64, bool) {
 	return *out.EstimatedRowsRead, true
 }
 
-// TestDbMcpEngineExpensive is the real-engine half of TestDbMcpExpensiveQueryPostgres: the seeded
-// 1M-row big_rows against a 100000-row threshold on MySQL, MariaDB and ClickHouse (Postgres owns its own
-// contract test). Each engine's EXPLAIN is composed, run on the lane and parsed for real.
+// TestDbMcpEngineExpensive is the real-engine half of TestDbMcpExpensiveQueryPostgres, on MySQL,
+// MariaDB and ClickHouse.
 func TestDbMcpEngineExpensive(t *testing.T) {
 	engineTest(t, []string{"mysql", "mariadb", "clickhouse"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		f.setExpensiveThreshold(t, engineExpensiveThreshold)
@@ -83,7 +82,7 @@ func TestDbMcpEngineExpensive(t *testing.T) {
 			t.Fatalf("approved exempt call = %q, want rows capped at maxRows", text(res))
 		}
 
-		// 4. The connection's own threshold replaces the app default for this connection.
+		// 4. The connection's own threshold replaces the app default.
 		if p := f.setExplainThreshold(t, connID, 2_000_000); p.Message != "" {
 			t.Fatalf("set explain_threshold_rows: %+v", p)
 		}
@@ -103,8 +102,8 @@ func TestDbMcpEngineExpensive(t *testing.T) {
 			t.Fatalf("explain of the full read = %q (rows %v), want a plan estimating the whole table", text(ex), rows)
 		}
 
-		// 6. browse_table runs the same check, rows and count. A page ordered by the key reads about one
-		// page of rows through the index, so the row read sorts on an unindexed column; the count filters on one.
+		// 6. browse_table checks rows and count; a key-ordered page is cheap via the index, so the
+		// row read sorts an unindexed column.
 		scan := []map[string]any{{"column": "payload", "op": "like", "value": "a%"}}
 		if r := browse(t, sess, connID, map[string]any{"path": e.bigPath, "order": []map[string]any{{"column": "payload", "direction": "asc"}}}); !r.IsError || !strings.Contains(text(r), "expensive_query") {
 			t.Fatalf("browse_table of big_rows = %q, want an expensive_query refusal", text(r))
@@ -113,7 +112,7 @@ func TestDbMcpEngineExpensive(t *testing.T) {
 			t.Fatalf("browse_table count of big_rows = %q, want an expensive_query refusal", text(r))
 		}
 
-		// 7. Check off for the connection: no EXPLAIN op, the statement runs.
+		// 7. Check off for the connection: no EXPLAIN op.
 		f.setAutoExplain(t, connID, false)
 		before = len(cmds())
 		if r := e.run(t, sess, connID, full, "read"); r.IsError {
@@ -134,8 +133,8 @@ func mergeArgs(base, extra map[string]any) map[string]any {
 	return base
 }
 
-// TestDbMcpEngineNoExplain: MongoDB and Redis have no EXPLAIN this app can parse. explain:true is
-// refused, list reports no check, and a read is never refused as expensive.
+// TestDbMcpEngineNoExplain: MongoDB and Redis have no parseable EXPLAIN; explain:true is refused,
+// no read is expensive.
 func TestDbMcpEngineNoExplain(t *testing.T) {
 	engineTest(t, []string{"mongodb", "redis"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		f.setExpensiveThreshold(t, 1000)

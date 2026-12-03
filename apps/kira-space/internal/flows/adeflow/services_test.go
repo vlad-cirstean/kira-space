@@ -34,8 +34,8 @@ func serviceOf(t *testing.T, got adewire.RequiredServices, script, branchID stri
 	return adewire.RequiredService{}
 }
 
-// startInTerminal starts a normal script run and opens its terminal, the way the Run dialog does. The
-// run row appears when the terminal opens.
+// startInTerminal starts a normal script run and opens its terminal, like the Run dialog; the run
+// row appears when the terminal opens.
 func startInTerminal(t *testing.T, f *autoFixture, rec scripts.CustomScript, args scriptruns.RunArgs, win, term string) scriptruns.Run {
 	t.Helper()
 	started := f.start(t, args)

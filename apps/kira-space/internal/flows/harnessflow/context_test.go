@@ -23,7 +23,6 @@ import (
 
 const contextFlag = "--append-system-prompt-file"
 
-// recorder reads the calls the fake agents recorded, each once.
 type recorder struct {
 	t    *testing.T
 	app  *flowharness.App
@@ -34,7 +33,7 @@ func newRecorder(t *testing.T, app *flowharness.App) *recorder {
 	return &recorder{t: t, app: app, seen: map[string]bool{}}
 }
 
-// next waits for a call not seen yet and returns its argv and the context file bytes it recorded.
+// next waits for an unseen call and returns its argv and recorded context file bytes.
 func (r *recorder) next() (args, context string) {
 	r.t.Helper()
 	stem := r.nextStem()
@@ -43,7 +42,7 @@ func (r *recorder) next() (args, context string) {
 	return string(a), string(c)
 }
 
-// nextStem waits for a call not seen yet and returns the path prefix of the files it recorded.
+// nextStem waits for an unseen call and returns the path prefix of its recorded files.
 func (r *recorder) nextStem() string {
 	r.t.Helper()
 	var stem string
@@ -108,9 +107,8 @@ func openAgent(t *testing.T, app *flowharness.App, l adewire.Launch) {
 	}
 }
 
-// TestAgentContextReachesEveryLaunch: the agent context saved through the editor's bound service
-// reaches every kind of launch of both providers: interactive, Take over, Continue in terminal,
-// headless ADE steps and smart scripts. Frontend half: ade-agent-context.spec.ts.
+// TestAgentContextReachesEveryLaunch: saved agent context reaches every launch kind of both
+// providers; frontend half ade-agent-context.spec.ts.
 func TestAgentContextReachesEveryLaunch(t *testing.T) {
 	const marker1, marker2 = "CONTEXT-MARKER-ONE\n", "CONTEXT-MARKER-TWO\n"
 	fake := fakeprovider.New()
@@ -121,7 +119,6 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{WaitFile: hold, Name: "done"}, {Name: "done"}}}})
 	rec := newRecorder(t, app)
 
-	// An empty context adds no flag.
 	if v, err := app.W.AgentContextSvc.Get(); err != nil || v.Exists || v.MaxBytes != agentctx.MaxBytes || len(v.KeepsOnResume) != 1 || v.KeepsOnResume[0] != "Claude Code" {
 		t.Fatalf("Get = %+v, %v, want no file, the cap and Claude keeping context on resume", v, err)
 	}
@@ -145,7 +142,6 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 		t.Fatal("Save on a stale hash succeeded")
 	}
 
-	// Claude interactive: ad hoc session on a task branch.
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
@@ -172,7 +168,7 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 		t.Fatalf("claude interactive got %q, %q, want the marker", args, ctx)
 	}
 
-	// An edit reaches the next launch (Take over); the running session keeps its own.
+	// An edit reaches the next launch; the running session keeps its own.
 	saveContext(t, app, marker2)
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -263,7 +259,6 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 		}
 	}
 
-	// A blank file means no context again.
 	if err := os.WriteFile(cfgPath, []byte(" \n\t\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

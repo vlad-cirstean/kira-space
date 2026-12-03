@@ -1,8 +1,5 @@
-// Package fakeprovider is a second agent provider for flow tests: it proves a provider registered
-// next to claude drives every consumer with no caller change. Its headless role runs
-// in the test process; its interactive sessions run the fakeagent.Persona binary. The roles it does
-// not play (MCP host, sandbox rules, env scrub) are the Claude provider's, embedded. It is neither
-// a harness.HookHost nor a harness.UsageReporter.
+// Roles it does not play (MCP host, sandbox rules, env scrub) come from the embedded Claude
+// provider; it is not a HookHost or UsageReporter.
 package fakeprovider
 
 import (
@@ -22,16 +19,14 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// ID is the provider's registry id.
 const ID = "fake"
 
-// HeadlessCall is one recorded headless run.
 type HeadlessCall struct {
 	Model, Prompt, SessionID, Resume string
 	Stage                            harness.StageValues
-	// Context is the bytes of the agent context file the run was given; nil when none.
-	Context []byte
-	// App is the bytes of the app settings file the run was given and AppEnv its env; nil when none.
+	Context                          []byte
+	// App is the bytes of the app settings file the run was given and AppEnv its env; nil when
+	// none.
 	App    []byte
 	AppEnv []string
 	// Hermetic is the spec's flag; Isolated its isolation; MCPConfigs the config files it named.
@@ -40,14 +35,13 @@ type HeadlessCall struct {
 	UserMCP            []string
 }
 
-// base is the Claude provider seen through the roles the fake delegates: it hides Claude's hook and
+// base is the Claude provider seen through the roles the fake delegates, hiding Claude's hook and
 // usage roles, which the fake does not play.
 type base interface {
 	harness.Provider
 	ScrubEnv(environ []string) []string
 }
 
-// Provider is the fake.
 type Provider struct {
 	base
 
@@ -56,19 +50,16 @@ type Provider struct {
 	renders  int
 }
 
-// New returns a fake.
 func New() *Provider {
 	return &Provider{base: claude.New()}
 }
 
-// Headless returns the headless runs so far, in order.
 func (p *Provider) Headless() []HeadlessCall {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return append([]HeadlessCall(nil), p.headless...)
 }
 
-// MCPConfigs is how many grant configs this provider rendered.
 func (p *Provider) MCPConfigs() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -107,7 +98,6 @@ func (p *Provider) Available() error {
 	return err
 }
 
-// RunHeadless records the spec, prints one line and ends the step through its MCP grant.
 func (p *Provider) RunHeadless(_ context.Context, s harness.HeadlessSpec, h harness.Handler) (harness.Exit, error) {
 	var ctxBytes []byte
 	if s.ContextFile != "" {
@@ -184,12 +174,10 @@ func sandboxPrefix(sb *harness.SandboxExec) string {
 	return strings.Join(words, " ") + " "
 }
 
-// SettingsSchema: the fake's section holds a model only.
 func (p *Provider) SettingsSchema() []byte {
 	return []byte(`{"type":"object","additionalProperties":false,"properties":{"model":{"type":"string","maxLength":100},"skip_hooks":{"type":"array","items":{"type":"string"}}}}`)
 }
 
-// KiraAdds is one line: the fake adds nothing else.
 func (p *Provider) KiraAdds() []string { return []string{"Kira hooks"} }
 
 // RenderSettings writes the whole AgentSettings as one JSON file, so a test sees exactly what a

@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Bound is the Wails-bound half; each app's bridge.ScriptRunsService embeds it, so binding names
-// stay app-local. It forwards to Service and maps errors to the wire.
+// Bound is the Wails-bound half, embedded by each app's bridge.ScriptRunsService so binding names
+// stay app-local; it forwards to Service and maps errors.
 type Bound struct{ Svc *Service }
 
 type ListArgs struct {
@@ -96,7 +96,6 @@ func (b *Bound) Start(args StartArgs) (Started, error) {
 	return started, nil
 }
 
-// Resume continues a smart run a restart interrupted, as a new run.
 func (b *Bound) Resume(args IDArgs) (Started, error) {
 	if args.ID == "" {
 		return Started{}, ipcerr.Required("id")
@@ -111,12 +110,10 @@ func (b *Bound) Resume(args IDArgs) (Started, error) {
 	return started, nil
 }
 
-// ResumeCommandArgs names the smart run to continue in a terminal.
 type ResumeCommandArgs struct {
 	RunID string `json:"runId"`
 }
 
-// ResumeCommand is the launch that continues a smart run's conversation in the agent's TUI.
 func (b *Bound) ResumeCommand(args ResumeCommandArgs) (ResumeLaunch, error) {
 	if args.RunID == "" {
 		return ResumeLaunch{}, ipcerr.Required("runId")
@@ -149,14 +146,12 @@ func (b *Bound) McpServers() (agentcfg.ServerList, error) {
 	return ipcerr.InternalResult(b.Svc.McpServers(context.Background()))
 }
 
-// NextFiresArgs asks for the next fire instants of a cron expression.
 type NextFiresArgs struct {
 	Cron     string `json:"cron"`
 	Timezone string `json:"timezone"`
 	Count    int    `json:"count"`
 }
 
-// NextFires answers the next Count (default 3) fire instants as unix milliseconds.
 func (b *Bound) NextFires(args NextFiresArgs) ([]int64, error) {
 	count := args.Count
 	if count <= 0 {
@@ -179,7 +174,6 @@ type ScheduleArgs struct {
 	Secrets  map[string][]string `json:"secrets"`
 }
 
-// SchedulePreview resolves the run a script's schedule would start.
 func (b *Bound) SchedulePreview(args ScheduleArgs) (Preview, error) {
 	if args.ScriptID == "" {
 		return Preview{}, ipcerr.Required("scriptId")
@@ -191,7 +185,6 @@ func (b *Bound) SchedulePreview(args ScheduleArgs) (Preview, error) {
 	return pv, nil
 }
 
-// ScheduleStartArgs is ScheduleArgs plus the hash of the preview the user confirmed.
 type ScheduleStartArgs struct {
 	ScheduleArgs
 	Hash string `json:"hash"`
@@ -216,7 +209,6 @@ type ConfirmArgs struct {
 	Secrets map[string][]string `json:"secrets"`
 }
 
-// ConfirmAccept starts a waiting scheduled run.
 func (b *Bound) ConfirmAccept(args ConfirmArgs) (Started, error) {
 	if args.RunID == "" {
 		return Started{}, ipcerr.Required("runId")
@@ -246,7 +238,6 @@ func (b *Bound) RestoreState() (RestoreState, error) {
 	return state, nil
 }
 
-// Restore starts the runs the user confirmed from that offer.
 func (b *Bound) Restore(args RestoreArgs) (RestoreResult, error) {
 	res, err := b.Svc.Restore(args)
 	if err != nil {
@@ -255,7 +246,6 @@ func (b *Bound) Restore(args RestoreArgs) (RestoreResult, error) {
 	return res, nil
 }
 
-// RestoreDismiss forgets the offer.
 func (b *Bound) RestoreDismiss() error {
 	b.Svc.RestoreDismiss()
 	return nil

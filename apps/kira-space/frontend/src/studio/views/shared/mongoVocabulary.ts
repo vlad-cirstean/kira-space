@@ -1,7 +1,5 @@
-// The operator table has a second consumer — the console's own Mongo completion source — rather
-// than a second copy that could drift from this one. find()'s filter document is the only thing
-// either surface reaches — aggregation-stage operators ($group, $lookup, …) have no business in
-// either.
+// Operator table shared with the console Mongo completion source. Only find() filter operators;
+// aggregation stages are out of scope.
 export const MONGO_QUERY_OPERATORS: readonly string[] = [
   '$eq',
   '$ne',
@@ -24,11 +22,8 @@ export const MONGO_QUERY_OPERATORS: readonly string[] = [
   '$size',
 ];
 
-// The six BSON constructors engine/adapters/mongo/literal.ts's CONSTRUCTORS can build,
-// surfaced in the filter bar and the Mongo console alike — the capability already existed
-// (`resolveEjsonWrappers`/`parseDocumentLiteral`) and nothing surfaced it, which reads
-// the same as it not existing. Each inserts a full call with an empty argument, caret positioned
-// inside it (`caretOffsetFromEnd`) rather than after the closing paren.
+// Six BSON constructors adapters/mongo/literal.go can build, offered in filter bar and console.
+// Each inserts a call, caret inside.
 export interface MongoValueConstructor {
   name: string;
   insert: string;

@@ -1,9 +1,7 @@
 package model
 
-// MaskKind mirrors internal/mask's own Kind — kept as a separate string type here rather than
-// imported directly, the same layering internal/mask's own header comment requires (a leaf
-// package, no dependency on storage/model): this package converts between the two by string value
-// at the one seam that needs both (internal/maskrules).
+// MaskKind mirrors internal/mask's Kind as a separate string type, as mask is a leaf;
+// internal/maskrules converts by value.
 type MaskKind string
 
 const (
@@ -15,9 +13,6 @@ const (
 	MaskKindRedact MaskKind = "redact"
 )
 
-// Six kinds, not seven: an `id` kind (identifier columns, tag-only) was in the original plan draft
-// and dropped before implementation — internal ids are not PII, so no rule should apply to them at
-// all; a column meant to stay untouched carries no rule, rather than one whose kind is a no-op.
 var maskKinds = map[MaskKind]bool{
 	MaskKindName: true, MaskKindEmail: true, MaskKindText: true, MaskKindNumber: true,
 	MaskKindDate: true, MaskKindRedact: true,
@@ -31,7 +26,6 @@ func MaskKinds() []string { return sortedKeys(maskKinds) }
 func ValidMaskKind(v string) bool { return maskKinds[MaskKind(v)] }
 
 // MaskRule mirrors packages/shared/domain/mask.ts's maskRuleSchema — one connection_mask_rules row
-// (M5 §3.1/§3.2).
 type MaskRule struct {
 	ID           string   `json:"id"`
 	ConnectionID string   `json:"connectionId"`
@@ -44,8 +38,8 @@ type MaskRule struct {
 	UpdatedAt    string   `json:"updatedAt"`
 }
 
-// MaskRuleFields is what MaskRulesRepo.Upsert accepts — mirrors maskRuleFieldsSchema, the same
-// "Fields struct omits id/timestamps" shape ConnectionFields uses relative to ConnectionSummary.
+// MaskRuleFields is what MaskRulesRepo.Upsert accepts: the Fields shape omitting id and timestamps,
+// as ConnectionFields does.
 type MaskRuleFields struct {
 	TableName  string   `json:"tableName"`
 	ColumnName string   `json:"columnName"`

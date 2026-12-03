@@ -14,7 +14,7 @@ import { runsTarget } from '../state/opTarget';
 import { useRepoGate } from '../state/useRepoGate';
 import { useServicesGate } from '../state/useServicesGate';
 
-/** The one action behind a needs-you item: the Needs you row button and the `!` circle share it. */
+/** The Needs you row button and the `!` circle share it. */
 export function useNeedsAction() {
   const ui = useAdeBoardUiStore();
   const tabs = useAdePanelTabsStore();
@@ -28,7 +28,7 @@ export function useNeedsAction() {
   const { ensureServices } = useServicesGate();
   const { model } = usePlanModel();
 
-  /** The item's task action as an op on `target` (its runs or step): chip on the card, toast on failure, task selected. */
+  /** Chip on the card, toast on failure, task selected. */
   async function op(
     kind: 'retry' | 'resume' | 'approve',
     target: string,
@@ -81,7 +81,7 @@ export function useNeedsAction() {
     }
   }
 
-  /** True while an action is in flight: a repeat click must not run it twice. */
+  /** A repeat click must not run it twice. */
   const guarded = useAsyncAction(run);
   const busy = guarded.pending;
   async function perform(n: NeedsItem): Promise<void> {

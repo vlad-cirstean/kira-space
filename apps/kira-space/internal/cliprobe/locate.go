@@ -10,8 +10,8 @@ import (
 
 // Locator resolves a candidate CLI binary without running it.
 type Locator interface {
-	// Locate returns the first usable candidate and every path considered, in probe order.
-	// configured, when set, is tried first; a CLI without a path setting passes "".
+	// Locate returns the first usable candidate and every path considered, in probe order;
+	// configured goes first.
 	Locate(configured string) (path string, probed []string, found bool)
 }
 
@@ -28,7 +28,8 @@ func NewPathLocator(name string, candidates ...string) PathLocator {
 	return PathLocator{Name: name, Candidates: candidates}
 }
 
-// HomebrewPaths are the Homebrew install locations of name; a Finder-launched app has no Homebrew on PATH.
+// HomebrewPaths are name's Homebrew install locations; a Finder-launched app has no Homebrew on
+// PATH.
 func HomebrewPaths(name string) []string {
 	return []string{filepath.Join("/opt/homebrew/bin", name), filepath.Join("/usr/local/bin", name)}
 }

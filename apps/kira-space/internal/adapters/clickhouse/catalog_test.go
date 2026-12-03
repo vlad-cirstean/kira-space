@@ -2,11 +2,8 @@ package clickhouse
 
 import "testing"
 
-// TestListCheckConstraints is the one thing in this package that clears CLAUDE.md's unit-test bar
-// on its own: a small parenthesis-aware
-// parser over CREATE TABLE text with several interacting lexical rules — backtick-quoted names
-// with doubled backticks, nested parentheses inside the CHECK expression, and 'ASSUME' deliberately
-// excluded (a query-optimizer hint, not a constraint a user would recognise as one).
+// Parenthesis-aware CREATE TABLE parser: doubled backtick names, nested parentheses, 'ASSUME'
+// excluded as an optimizer hint.
 func TestListCheckConstraints(t *testing.T) {
 	cases := []struct {
 		name string

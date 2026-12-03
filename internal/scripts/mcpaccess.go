@@ -19,10 +19,8 @@ const (
 	MCPModeLong  = "long"
 )
 
-// LongMCPTimeout is the run limit of a long script that sets none.
 const LongMCPTimeout = "24h"
 
-// MaxMCPDescriptionRunes caps the description an agent reads.
 const MaxMCPDescriptionRunes = 1000
 
 // MCPAccess opts a normal script into the Database MCP server. nil on a script without the block.
@@ -31,13 +29,14 @@ type MCPAccess struct {
 	Description string `json:"description"`
 	// Run is MCPRunPrompt (ask before each run) or MCPRunAllow.
 	Run string `json:"run"`
-	// Mode is MCPModeShort (the agent waits for the result) or MCPModeLong (the call returns at once).
+	// Mode is MCPModeShort (the agent waits for the result) or MCPModeLong (the call returns at
+	// once).
 	Mode string `json:"mode"`
-	// Timeout bounds an agent's run; "" means DefaultScheduleTimeout, LongMCPTimeout for a long script.
+	// Timeout bounds an agent's run; "" means DefaultScheduleTimeout, LongMCPTimeout for a long
+	// script.
 	Timeout string `json:"timeout"`
 }
 
-// TimeoutText is Timeout, or the default of the script's mode.
 func (m MCPAccess) TimeoutText() string {
 	switch {
 	case m.Timeout != "":
@@ -57,7 +56,6 @@ func (m MCPAccess) TimeoutDuration() time.Duration {
 	return d
 }
 
-// isZero reports whether the block says nothing beyond the defaults.
 func (m MCPAccess) isZero() bool {
 	return !m.Enabled && m.Description == "" && (m.Run == "" || m.Run == MCPRunPrompt) &&
 		(m.Mode == "" || m.Mode == MCPModeShort) && m.Timeout == ""
@@ -69,7 +67,6 @@ func checkTimeoutText(text string) bool {
 	return err == nil && d >= MinScheduleTimeout && d <= MaxScheduleTimeout
 }
 
-// validMCPAccess checks and normalises m against the kind of script it belongs to.
 func validMCPAccess(m *MCPAccess, kind string) error {
 	m.Description = strings.TrimSpace(m.Description)
 	m.Timeout = strings.TrimSpace(m.Timeout)

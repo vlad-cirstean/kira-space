@@ -37,13 +37,13 @@ type Options struct {
 	OnChange func(revision uint64)
 }
 
-// Put is one entry to store. Replacing a name frees the old entry first.
+// Put is one entry to store; replacing a name frees the old entry first.
 type Put struct {
 	Scope, Name string
 	Value       json.RawMessage
 	Secret      bool
 	Source      Source
-	// Origin binds a value to the origin it goes to: a SourceUser value, or a secret.x an exec curl script kept.
+	// Origin binds a value to where it goes: SourceUser, or an exec curl secret.x.
 	Origin string
 	// TTL of zero means Options.Retention; it never exceeds MaxTTL.
 	TTL time.Duration
@@ -58,7 +58,7 @@ type item struct {
 // goneMemory bounds the removal reasons kept for ids that watchers ask about late.
 const goneMemory = 1024
 
-// Store is the in-memory kept variable store. Safe for concurrent use.
+// Store is the in-memory kept variable store, safe for concurrent use.
 type Store struct {
 	opt Options
 
@@ -101,7 +101,6 @@ func newID() string {
 	return "kv_" + hex.EncodeToString(b[:])
 }
 
-// batch collects what a mutation removed, to report once the lock is released.
 type batch struct {
 	fires []fire
 	dirty bool
@@ -112,7 +111,6 @@ type fire struct {
 	r Removal
 }
 
-// removeLocked drops it and queues its watchers.
 func (s *Store) removeLocked(it *item, why Reason, b *batch) {
 	delete(s.byID, it.meta.ID)
 	if scope := s.byScope[it.meta.Scope]; scope != nil {
@@ -144,7 +142,6 @@ func (s *Store) remember(id string, why Reason) {
 	}
 }
 
-// dueLocked removes every entry whose expiry has passed.
 func (s *Store) dueLocked(b *batch) {
 	now := s.now()
 	for len(s.expiry) > 0 && !now.Before(s.expiry[0].meta.ExpiresAt) {
@@ -152,8 +149,7 @@ func (s *Store) dueLocked(b *batch) {
 	}
 }
 
-// finish bumps the revision once for a dirty batch, then runs watchers and OnChange outside the lock.
-// It must be called after Unlock.
+// finish bumps the revision, then runs watchers outside the lock; call after Unlock.
 func (s *Store) finish(b *batch, rev uint64) {
 	for _, f := range b.fires {
 		f.w.fire(f.r)
@@ -185,8 +181,8 @@ func (s *Store) ttlFor(p Put) time.Duration {
 // Retention is how long a value Put now would be kept: the setting, capped at MaxTTL.
 func (s *Store) Retention() time.Duration { return s.ttlFor(Put{}) }
 
-// Put stores a value under a name in a scope, replacing an entry of the same name from the same kind
-// of source. It refuses at a cap; it never evicts.
+// Put stores a value, replacing the same source's entry of that name; refuses at a cap, never
+// evicts.
 func (s *Store) Put(p Put) (Meta, error) {
 	if p.Scope == "" {
 		return Meta{}, errBadScope
@@ -265,8 +261,8 @@ func (it *item) entry() Entry {
 
 func (s *Store) live(it *item) bool { return it != nil && s.now().Before(it.meta.ExpiresAt) }
 
-// Get returns the live entry of a name in a scope. An entry at or past its expiry is absent even before
-// the sweeper removes it.
+// Get returns a scope's live entry by name; an expired entry is absent even before the sweeper
+// runs.
 func (s *Store) Get(scope, name string) (Entry, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -331,7 +327,6 @@ func (s *Store) List(scope string) []Meta {
 	return out
 }
 
-// clearWhere removes every entry matching pick, with one revision for the batch.
 func (s *Store) clearWhere(why Reason, pick func(*item) bool) int {
 	var b batch
 	n := 0
@@ -372,7 +367,7 @@ func (s *Store) ClearAll() int {
 	return s.clearWhere(ReasonCleared, func(*item) bool { return true })
 }
 
-// Close stops the sweeper and removes every entry (reason quit). Later Puts fail. Idempotent.
+// Close stops the sweeper and removes every entry (reason quit); later Puts fail; idempotent.
 func (s *Store) Close() {
 	s.once.Do(func() {
 		close(s.stop)

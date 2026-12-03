@@ -19,9 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// taskcreate.go: an orchestrator asks the user to approve a child task (P571). Each create_task call is
-// one approvals item and blocks, without the task lock, until the user answers, the wait runs out or the
-// caller is gone. Nothing caps the number of open calls: every child needs its own approval.
+// An orchestrator asks the user to approve a child task; each create_task call blocks, lock-free,
+// until answered, timed out or abandoned.
 
 const noteTaskApproval = "waiting for task approval"
 
@@ -34,7 +33,6 @@ const (
 	taskAbandoned
 )
 
-// taskRequest is one open create_task call.
 type taskRequest struct {
 	ref      string
 	parentID string
@@ -42,8 +40,8 @@ type taskRequest struct {
 	result   chan taskVerdict // buffered 1: the one resolver never blocks
 }
 
-// taskRequests holds the open requests. Items open and close under mu, so a fast answer cannot close an
-// item before it opened.
+// taskRequests holds open requests; items open and close under mu so a fast answer cannot precede
+// opening.
 type taskRequests struct {
 	mu   sync.Mutex
 	byID map[string]*taskRequest
@@ -69,7 +67,6 @@ type taskCreatePayload struct {
 	Brief        string             `json:"brief"`
 }
 
-// childPlan is a validated create_task call.
 type childPlan struct {
 	parentTitle string
 	title       string
@@ -83,10 +80,10 @@ type childPlan struct {
 
 func taskCreateItemID(ref string) string { return approvals.KindTaskCreate + ":" + ref }
 
-// taskCreateOwner answers task.create items for the approvals queue.
+// taskCreateOwner answers task.create approvals items.
 type taskCreateOwner struct{ b *TaskBoard }
 
-// Answer approves or denies the call; the item carries no options.
+// Answer approves or denies; the item has no options.
 func (o taskCreateOwner) Answer(ref string, a approvals.Answer) error {
 	v := taskDenied
 	if a.Approve {
@@ -105,8 +102,8 @@ func (b *TaskBoard) taskRequestWait() time.Duration {
 	return prompts.AnswerWait
 }
 
-// resolveTaskRequest withdraws the item and hands the call the verdict; false when it was already
-// resolved. Only the first resolver wins.
+// resolveTaskRequest withdraws the item and hands the call the verdict; first resolver wins, false
+// if already resolved.
 func (b *TaskBoard) resolveTaskRequest(ref string, v taskVerdict) bool {
 	q := &b.taskReqs
 	q.mu.Lock()
@@ -123,7 +120,6 @@ func (b *TaskBoard) resolveTaskRequest(ref string, v taskVerdict) bool {
 	return true
 }
 
-// abandonTaskRequests withdraws every open call of the task.
 func (b *TaskBoard) abandonTaskRequests(taskID string) {
 	q := &b.taskReqs
 	q.mu.Lock()
@@ -152,7 +148,6 @@ func (b *TaskBoard) abandonAllTaskRequests() {
 	}
 }
 
-// openTaskRequest puts the call's item on the approvals queue.
 func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.Time) *taskRequest {
 	ref := ids.NewID()
 	pl := taskCreatePayload{
@@ -190,8 +185,8 @@ func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.T
 	return r
 }
 
-// SpawnTask implements agentmcp.OrchestratorTools. Bad input fails before any prompt. The user's approval
-// creates the child; the call waits for it without holding the task lock.
+// SpawnTask implements agentmcp.OrchestratorTools; bad input fails before any prompt, and the call
+// waits without the task lock.
 func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.CreateTaskArgs) (agentmcp.CreateTaskResult, error) {
 	plan, err := b.planChildTask(ctx, call, args)
 	if err != nil {
@@ -231,13 +226,12 @@ func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args
 	return res, nil
 }
 
-// finishWait withdraws a call whose wait ended; the verdict is the answer that raced in, if any.
+// finishWait withdraws a call whose wait ended; the verdict is the raced-in answer, if any.
 func (b *TaskBoard) finishWait(r *taskRequest, v taskVerdict) taskVerdict {
 	b.resolveTaskRequest(r.ref, v)
 	return <-r.result
 }
 
-// planChildTask validates a call under the parent's task lock.
 func (b *TaskBoard) planChildTask(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.CreateTaskArgs) (childPlan, error) {
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
@@ -284,7 +278,7 @@ func (b *TaskBoard) planChildTask(ctx context.Context, call agentmcp.SpaceCall, 
 	return p, nil
 }
 
-// resolveWorkflowRef finds a workflow by id, then by exact name; it must have a step to start on.
+// resolveWorkflowRef finds a workflow by id, then exact name, with a step to start on.
 func (b *TaskBoard) resolveWorkflowRef(ref string) (adewire.Workflow, error) {
 	if b.deps.Workflows == nil {
 		return adewire.Workflow{}, agentmcp.ToolError("No workflows are configured.")
@@ -312,8 +306,8 @@ func (b *TaskBoard) resolveWorkflowRef(ref string) (adewire.Workflow, error) {
 	return wf, nil
 }
 
-// createChild creates the approved child under the parent's task lock, re-checked since the wait. The child
-// joins the parent's plan day; a backlog parent puts it in the backlog, a parent off the plan puts it today.
+// createChild creates the approved child, re-checked under the parent's lock; it inherits the
+// parent's plan day, today if off plan.
 func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentmcp.CreateTaskResult) (agentmcp.CreateTaskResult, error) {
 	fail := func(text string) (agentmcp.CreateTaskResult, error) {
 		res.Outcome, res.Next = agentmcp.TaskFailed, text
@@ -371,5 +365,5 @@ func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentm
 	return res, nil
 }
 
-// compile-time check that the board serves the orchestrator tools.
+// compile-time check: the board serves the orchestrator tools.
 var _ agentmcp.OrchestratorTools = (*TaskBoard)(nil)

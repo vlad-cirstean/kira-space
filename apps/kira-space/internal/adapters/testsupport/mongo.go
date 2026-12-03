@@ -16,12 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// packages/db-fixtures/support/mongo.ts's own constants, ported verbatim (C21) — this Go seeder re-expresses
-// that TS function rather than reading a shared fixture file, since Mongo has no .sql-file seeding
-// path.
-//
-// MongoImage stays on 7.0: 8.x/9.x exit at startup on kernels 6.19-7.0.13 (SERVER-125742). Do not bump
-// until no runner kernel is in that range.
+// Mongo has no .sql seeding, so Go seeds it; do not bump MongoImage while runner kernels are in
+// that range.
 const (
 	MongoImage             = "mongo:7.0.45"
 	mongoRootUsername      = "root"
@@ -33,31 +29,30 @@ const (
 	mongoPort              = "27017/tcp"
 	mongoStartupTimeout    = 120 * time.Second
 
-	// WidgetCount mirrors 0003_mongo_seed.ts's own WIDGET_COUNT.
+	// WidgetCount is the number of seeded widgets.
 	WidgetCount = 25
 )
 
-// MongoFixture is support/mongo.ts's MongoFixture.
+// MongoFixture is the memoized Mongo container fixture.
 type MongoFixture struct {
 	Config    model.ResolvedConnectionConfig
 	Host      string
 	Port      int
-	RootURI   string // authSource=admin, full cluster access — for test-side assertions only
+	RootURI   string // authSource=admin, full cluster access, for test assertions only
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID (P107 I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID (FixtureNodePath's own constraint).
 func (f MongoFixture) ConnectionID() string { return f.Config.ID }
 
 var mongoMemo = fixture[MongoFixture]{reset: resetMongo}
 
-// StartMongo is support/mongo.ts's startMongo. Skips the test when Docker is unreachable.
+// StartMongo starts or reuses the Mongo fixture; it skips the test when Docker is unreachable.
 func StartMongo(t *testing.T) *MongoFixture {
 	return mongoMemo.start(t, "mongo container", startMongo)
 }
 
-// StopMongo terminates the memoized container, if one was ever started. Call once, from the test
-// binary's own TestMain, after m.Run() returns — never from an individual test.
+// StopMongo terminates the memoized container; call once from TestMain after m.Run().
 func StopMongo() {
 	mongoMemo.stop(func(f *MongoFixture) { _ = f.container.Terminate(context.Background()) })
 }
@@ -72,17 +67,8 @@ func startMongo() (*MongoFixture, error) {
 			"MONGO_INITDB_ROOT_USERNAME": mongoRootUsername,
 			"MONGO_INITDB_ROOT_PASSWORD": mongoRootPassword,
 		},
-		// With MONGO_INITDB_ROOT_USERNAME set, the entrypoint boots a
-		// temporary auth-less instance to create the root user, shuts it down, then starts the
-		// real instance with --auth — waiting for only the first "Waiting for connections" gets a
-		// refused connection a moment later. The module's own default wait strategy resolves on
-		// that throwaway first boot; this is spelled out explicitly instead.
-		//
-		// Case-insensitive on purpose. 4.4+ logs structured JSON with
-		// "msg":"Waiting for connections" (capital W, verified against mongo:7.0.45); 4.2's plain-text
-		// logging spells the identical line lowercase — "waiting for connections on port 27017"
-		// (verified against mongo:4.2) — and the exact-case match above never saw it, timing out at
-		// 0/2 occurrences. A regex match with (?i) covers both without needing two wait strategies.
+		// The entrypoint restarts with --auth, so the first "Waiting for connections" is too early;
+		// match case-insensitively (4.4+ logs JSON).
 		WaitingFor: wait.ForLog("(?i)waiting for connections").AsRegexp().WithOccurrence(2).WithStartupTimeout(mongoStartupTimeout),
 	}
 	container, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
@@ -110,8 +96,7 @@ func startMongo() (*MongoFixture, error) {
 	}
 	defer root.Disconnect(context.Background())
 
-	// Scoped to both test databases so the tree-enumeration test sees two non-system databases
-	// (listDatabases with a non-admin user only returns databases it is authorized on).
+	// Scoped to both test databases: a non-admin user lists only databases it is authorized on.
 	err = root.Database(MongoDatabase).RunCommand(ctx, bson.D{
 		{Key: "createUser", Value: mongoUsername},
 		{Key: "pwd", Value: mongoPassword},
@@ -174,12 +159,10 @@ func resetMongo(f *MongoFixture) error {
 
 func intp(n int) *int { return &n }
 
-// hexID mirrors 0003_mongo_seed.ts's own hexId.
 func hexID(i int) string {
 	return fmt.Sprintf("000000000000000000000%03x", i)
 }
 
-// bigHexID mirrors 0003_mongo_seed.ts's own bigHexId.
 func bigHexID(i int) string {
 	return fmt.Sprintf("0000000000000000000%05x", i)
 }
@@ -225,8 +208,8 @@ func seedMongo(ctx context.Context, db *mongodriver.Database) error {
 		return err
 	}
 
-	// P27 §5/D22: a document well past MaxCellBytes (64 KB) on a multi-row page, so a
-	// real read exercises the tree's raw-text fallback rather than a synthetic string.
+	// A document well past MaxCellBytes (64 KB) on a multi-row page exercises the raw-text
+	// fallback.
 	oversizedID, err := bson.ObjectIDFromHex(hexID(900))
 	if err != nil {
 		return err
@@ -260,8 +243,8 @@ func seedMongo(ctx context.Context, db *mongodriver.Database) error {
 		return err
 	}
 
-	// P19 D17: a validated collection so the definition view's Validation section has both a real
-	// $jsonSchema (rendered as a field table) and validationLevel/validationAction to show.
+	// a validated collection, so the definition view shows a real $jsonSchema and
+	// validationLevel/validationAction.
 	validator := bson.D{{Key: "$jsonSchema", Value: bson.D{
 		{Key: "bsonType", Value: "object"},
 		{Key: "required", Value: bson.A{"name", "price"}},

@@ -1,9 +1,5 @@
-// The fake. namespace is additive and permanent beside Postman's own $name spellings —
-// this is the proof that the alias layer works end to end (every $name still resolves,
-// unchanged) rather than a migration in disguise. ALIAS_TO_FAKE/GENERATORS's own exhaustiveness is
-// already a compiler guarantee — what earns a test here is the dispatch function (generate()) that
-// branches between the two vocabularies, and the specific collapse ($guid and $randomUUID both
-// reaching fake.string.uuid).
+// The fake. namespace is additive beside Postman's `$name` spellings: this proves the alias layer
+// works end to end, not a migration.
 
 import { describe, expect, test } from 'bun:test';
 import { ALIAS_TO_FAKE, DYNAMIC_NAMES, FAKE_NAMES } from '../src/http/dynamic/catalog';
@@ -35,7 +31,7 @@ describe('http/dynamic (P17 D12): the fake. alias layer', () => {
   test('the two clock values are the namespace’s only non-faker entries, still reachable both ways', () => {
     expect(ALIAS_TO_FAKE.$timestamp).toBe('fake.date.timestamp');
     expect(ALIAS_TO_FAKE.$isoTimestamp).toBe('fake.date.iso');
-    // Both read the clock, not the RNG (P6 D9) — a numeric unix-seconds string, and a full ISO
+    // Both read the clock, not the RNG — a numeric unix-seconds string, and a full ISO
     // string, respectively.
     expect(generate('$timestamp')).toMatch(/^\d+$/);
     expect(generate('fake.date.timestamp')).toMatch(/^\d+$/);

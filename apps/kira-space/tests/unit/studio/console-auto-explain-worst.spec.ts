@@ -1,9 +1,3 @@
-// worstIndex used to be plans.findIndex(...) — the *first* flagged
-// statement in a Run-all, not the worst one. On a multi-statement run where an early statement
-// trips a mild warning and a later one is far more expensive, the strip's "Show plan" action
-// pointed at the mild one. This drives run() end to end (same style as
-// console-auto-explain-race.spec.ts) with two flagged postgres statements, the first far cheaper
-// than the second, and asserts worstIndex lands on the expensive one.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -21,16 +15,7 @@ setActivePinia(pinia);
 const { data } = await import('../../../frontend/src/studio/bridge/data');
 restoreAfterEach(data);
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — a real (never-settling in this harness) control.tabsSave triggered
-// incidentally by opening a tab below would otherwise wedge every later spec's own tabsSave
-// assertions for the rest of the process. This spec doesn't test persistence, so give it a
-// benign default -- set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed
-// via stream-count-honors-filter.spec.ts's identical hazard: only reproduces with ~90+ other
-// spec files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the
-// chain back onto the hanging default and wedges it permanently for every later spec in the
-// process.
+// createTabsStore's saveIfChanged serialises every save through one persistent chain.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();
@@ -56,8 +41,7 @@ describe('auto-explain worstIndex points at the worst flagged plan, not the firs
     } as ConnectionSummary);
     const tabId = tabsStore.openConsoleTab(connectionId, 'db');
 
-    // Both clear the default 100,000-row threshold — flagged, but by a wide margin apart, so
-    // worstIndex has a real "which one is actually worse" to get right.
+    // Both clear the default 100,000-row threshold, so worstIndex must pick the worse one.
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real control.consoleExplain
     (control as any).consoleExplain = () =>
       Promise.resolve(

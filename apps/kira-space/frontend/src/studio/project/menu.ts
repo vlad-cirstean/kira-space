@@ -27,12 +27,8 @@ import {
   useTreeStore,
 } from './state/tree';
 
-// relationMenu/collectionMenu/streamNodeMenu/consumerGroupMenu (menus.ts) and
-// keyRowMenu/objectRowMenu (views/browse/menu.ts) each hand-rolled the same open/open-in-new-tab
-// pair, the same caps-gated "Open definition" row, the same copy-name(-qualified) pair and the
-// same "open a tab, then count it" row — differing only in id/label/icon and which tab opener they
-// call. `row` below is the minimal shape every row-like value (a project tree TreeRowVm, or a
-// browse TreeNode plus its own connectionId) already has.
+// Shared by the relation, collection, stream and browse row menus: open pair, "Open definition",
+// copy-name pair, count row. `row` is the minimal row-like shape.
 
 export interface MenuRowLike {
   connectionId: string;
@@ -50,7 +46,7 @@ const QUALIFIED_KINDS = new Set([
   'collection',
 ]);
 
-// Produced locally from the path — never round-trips to the engine for a string join (§9b).
+// Built locally from the path, never an engine round trip.
 function qualifiedNameFor(row: MenuRowLike): string {
   const decoded = decodePath(row.connectionId, row.path);
   return decoded.segments
@@ -59,9 +55,8 @@ function qualifiedNameFor(row: MenuRowLike): string {
     .join('.');
 }
 
-// The Open / Open in new tab pair. Display-only shortcut (P21 D5): Enter fires the tree/panel's
-// own onOpen(row) directly (the same action double-click performs), not this run() via
-// runMenuShortcut.
+// The Open / Open in new tab pair. The shortcut is display-only: Enter fires the tree's onOpen(row)
+// directly.
 export function openItems(
   row: MenuRowLike,
   opts: {
@@ -94,7 +89,7 @@ export function openItems(
   ];
 }
 
-// D5: offered only when the connection's caps say so — never a permanently disabled row.
+// Offered only when the connection's caps say so, never a permanently disabled row.
 function definitionItem(row: MenuRowLike): MenuItem[] {
   if (useConnectionsStore().states[row.connectionId]?.caps?.definition !== true) return [];
   return [
@@ -137,8 +132,8 @@ export function copyNameItems(row: MenuRowLike, qualified = false): MenuItem[] {
   return items;
 }
 
-// Only relationMenu/collectionMenu share this exact refreshObject call — every other menu's own
-// Refresh row reaches a different store method and stays where it is.
+// Only relationMenu/collectionMenu share this refreshObject call; other menus' Refresh rows reach
+// other store methods.
 function refreshItem(row: MenuRowLike): MenuItem {
   return {
     type: 'item',
@@ -149,8 +144,7 @@ function refreshItem(row: MenuRowLike): MenuItem {
   };
 }
 
-// Opens (or reuses) the row's own tab and runs Σ on it — never a bare count with nowhere to show
-// the answer.
+// Opens (or reuses) the row's tab and runs Σ on it, so the answer has somewhere to show.
 function countItem(
   row: MenuRowLike,
   opts: {
@@ -172,8 +166,8 @@ function countItem(
   };
 }
 
-// Wraps every item's run so a rejection (clipboard denied, delete on a busy DB) lands on the row's
-// error popover instead of an unhandled rejection with no trace.
+// Wraps each item's run so a rejection (clipboard denied, busy DB) lands on the row's error
+// popover.
 function reportingErrors(row: TreeRowVm, items: MenuItem[]): MenuItem[] {
   const path = row.kind === 'group' ? groupParentPath(row.path) : row.path;
   const guarded = (run: () => void | Promise<void>) => async (): Promise<void> => {
@@ -230,8 +224,8 @@ function rawMenuForRow(row: TreeRowVm): MenuItem[] {
   }
 }
 
-// D5: offered only when the connection's caps say so, same discipline as "Open definition" — shared by
-// all three menu builders below rather than repeated per-row-kind gating logic.
+// Offered only when the connection's caps say so, as "Open definition"; shared by the three menu
+// builders below.
 function consoleMenuItem(row: TreeRowVm): MenuItem[] {
   if (useConnectionsStore().states[row.connectionId]?.caps?.sql !== true) return [];
   return [
@@ -247,8 +241,8 @@ function consoleMenuItem(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// Network kinds in fields mode only: URI mode keeps its URI encrypted, file and AWS kinds have no
-// username/password pair to paste.
+// Network kinds in fields mode only: URI mode keeps its URI encrypted; file and AWS kinds have no
+// username/password.
 function canUpdateCredentials(record: ConnectionSummary | undefined): boolean {
   return (
     record !== undefined &&
@@ -322,8 +316,8 @@ function connectionMenu(row: TreeRowVm): MenuItem[] {
       label: t('studio.project.menu.copyUri.label'),
       icon: 'link',
       shortcut: 'tree.copyUri',
-      // Fields mode has no stored URI: one is synthesised from the fields, passwordless. A URI-mode
-      // URI is ciphertext and may hold secrets, so copying it is a gated reveal (P7, P181).
+      // Fields mode has no stored URI: one is synthesised, passwordless. A URI-mode URI is
+      // ciphertext, so copying it is a gated reveal.
       run: async () => {
         if (!record) return;
         if (record.mode !== 'uri')
@@ -345,7 +339,7 @@ function connectionMenu(row: TreeRowVm): MenuItem[] {
       icon: ICON.filter,
       run: () => useFiltersDialogStore().openFiltersDialog(row.connectionId, row.path),
     },
-    // P18 (v1.1) D3: a SQL-only surface, same gate the console's own SQL behaviours use.
+    // SQL-only, the same gate as the console's SQL behaviours.
     ...(schemaDialectFor(record?.kind) !== undefined
       ? [
           {
@@ -386,8 +380,7 @@ function connectionMenu(row: TreeRowVm): MenuItem[] {
   return items;
 }
 
-// D9: Postgres-only — MariaDB's console can already switch database with its own `USE db;` as
-// the console's first statement, so there is nothing for this item to do there.
+// Postgres-only: MariaDB's console already switches database with `USE db;`.
 function setAsDefaultMenuItem(row: TreeRowVm): MenuItem[] {
   const record = useConnectionsStore().connectionRecord(row.connectionId);
   if (record?.kind !== 'postgres') return [];
@@ -403,9 +396,8 @@ function setAsDefaultMenuItem(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// P41 D17: first position, ahead of Refresh — a redis `database` / s3 `bucket` row's primary
-// action once its key space is unbounded (caps.keyBrowser). `shortcut: 'tree.open'` is display-only
-// (ProjectTree.vue's onOpen(row) is what Enter actually dispatches, same as relationMenu's own).
+// First, ahead of Refresh: the primary action of a redis `database` / s3 `bucket` row
+// (caps.keyBrowser). `shortcut: 'tree.open'` is display-only.
 function browseMenuItem(row: TreeRowVm): MenuItem[] {
   if (row.kind !== 'database' && row.kind !== 'bucket') return [];
   if (useConnectionsStore().states[row.connectionId]?.caps?.keyBrowser !== true) return [];
@@ -449,10 +441,8 @@ function containerMenu(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// The S3 bucket row: containerMenu (same as a SQL database/schema) plus the Upload — the
-// empty-bucket case (no object row to open one from) needs a tree entry point of its own.
-// uploadMenuItem now lives in state/objectStore.ts, shared with views/browse/menu.ts's own
-// container-row menu.
+// S3 bucket row: containerMenu plus Upload; an empty bucket has no object row to open one from.
+// uploadMenuItem lives in state/objectStore.ts.
 function bucketMenu(row: TreeRowVm): MenuItem[] {
   return [
     ...containerMenu(row),
@@ -460,7 +450,7 @@ function bucketMenu(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// §8.10's own ordering: Open data / Open data in new tab come first, before Refresh.
+// Own ordering: Open data / Open data in new tab come before Refresh.
 function relationMenu(row: TreeRowVm): MenuItem[] {
   return [
     ...openItems(row, {
@@ -489,9 +479,8 @@ function relationMenu(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// The collection row: near-copy of relationMenu, opening a 'document' tab instead of 'data' —
-// gains "Open definition" (Caps.definition === true for mongo). No saved-filters submenu (a saved
-// query body is a SQL WHERE/ORDER BY shape that has no Mongo-filter analog yet).
+// The collection row: relationMenu opening a 'document' tab, plus "Open definition". No
+// saved-filters submenu: saved queries are SQL, with no Mongo-filter analog.
 function collectionMenu(row: TreeRowVm): MenuItem[] {
   return [
     ...openItems(row, {
@@ -514,11 +503,8 @@ function collectionMenu(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// The synthetic folder row: nothing that needs a real node behind it — Refresh reloads the
-// *parent* (the folder is a view over that listing, so this is the only way to refresh what
-// it shows), Collapse all is the same global action every other row's menu omits but the tree
-// background menu offers, included here because a folder is the row most likely to be right-
-// clicked specifically to declutter a crowded schema.
+// The synthetic folder has no real node: Refresh reloads the parent listing; Collapse all is here
+// to declutter.
 function groupMenu(row: TreeRowVm): MenuItem[] {
   return [
     {
@@ -538,16 +524,11 @@ function groupMenu(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// namespaceMenu/prefixMenu (redis 'namespace' / s3 'prefix' — a container row) and
-// keyMenu/objectMenu (redis 'key' / s3 'object' — a leaf row) are gone: neither row exists in the
-// tree any more — both moved to views/browse/menu.ts's containerRowMenu/keyRowMenu/
-// objectRowMenu, addressed by TreeNode instead of by tree row, with `refresh(parent)`'s tree-row
-// refresh replaced by the Browse panel's own local level reload.
+// Redis 'namespace'/'key' and s3 'prefix'/'object' rows are not in the tree; their menus are in
+// views/browse/menu.ts.
 
-// The topic/queue leaf: minimal open/copy-name only, same discipline as keyMenu — no
-// edit/delete rows anywhere, per the read-only scope decision. "Open definition" is gated on
-// caps.definition the same way relationMenu/collectionMenu gate it — a topic's partitions and
-// config, a queue's attributes, live there now that the tree no longer expands either.
+// The topic/queue leaf: open/copy-name only (read-only scope). "Open definition" is gated on
+// caps.definition: partitions, config and queue attributes.
 function streamNodeMenu(row: TreeRowVm): MenuItem[] {
   return [
     ...openItems(row, {
@@ -561,17 +542,14 @@ function streamNodeMenu(row: TreeRowVm): MenuItem[] {
   ];
 }
 
-// Kept separate from the sequence/function case (menuForRow's own `copyNameItems(row,
-// true)`) rather than sharing definitionItem's gating — those rows' caps.definition is
-// true but the adapter still throws E_UNSUPPORTED for those paths, so gating on caps there
-// would offer a row that always errors.
+// Apart from the sequence/function case: their caps.definition is true but the adapter throws
+// E_UNSUPPORTED, so gating on caps would offer an always-erroring row.
 function consumerGroupMenu(row: TreeRowVm): MenuItem[] {
   return [...definitionItem(row), ...copyNameItems(row, true)];
 }
 
-// Reads from the on-demand cache state/tree.ts populates just before the menu opens
-// (ProjectTree.vue's onContextMenu) — building this synchronously is what keeps menuForRow()
-// itself synchronous.
+// Reads the on-demand cache state/tree.ts fills just before the menu opens, keeping menuForRow()
+// synchronous.
 function savedFiltersSubmenu(row: TreeRowVm): MenuItem[] {
   const saved = useTreeStore().savedQueries[rowKey(row.connectionId, row.path)] ?? [];
   if (saved.length === 0) {

@@ -12,8 +12,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useServicesGate } from '../state/useServicesGate';
 
-/** The task plus menu: a terminal in the Git module, or an agent session with no first message,
- *  in a named branch's worktree. `branchId` narrows it to one branch. */
+/** A branch-worktree terminal in the Git module, or an agent session with no first message. */
 export function useTaskLaunch(
   taskId: MaybeRefOrGetter<string>,
   branchId?: MaybeRefOrGetter<string | undefined>,
@@ -105,7 +104,6 @@ export function useTaskLaunch(
     };
   }
 
-  /** Built at open time, so the gates are fresh. */
   function items(): MenuItem[] {
     const rows = targets.value;
     const choose = providers.value.length > 1;

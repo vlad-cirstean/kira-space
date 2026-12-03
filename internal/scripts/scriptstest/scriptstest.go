@@ -12,7 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Bound is the part of an app's CustomScriptsService the helpers use.
 type Bound interface {
 	List() (scripts.Snapshot, error)
 	File(scripts.FileArgs) (scripts.FileView, error)
@@ -21,8 +20,8 @@ type Bound interface {
 	Form(scripts.FormArgs) (configfs.FormResult, error)
 }
 
-// Update replaces the config of run id with fields: it renders the file and saves it. A text that
-// does not validate fails the test.
+// Update replaces the config of run id with fields by rendering and saving the file; a text that
+// fails validation fails the test.
 func Update(t testing.TB, b Bound, id string, fields scripts.CustomScriptFields) scripts.CustomScript {
 	t.Helper()
 	file := scripts.FileName(id)

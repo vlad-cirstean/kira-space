@@ -7,13 +7,13 @@ export interface PageStatsInput {
 }
 
 export interface PageStats {
-  /** Top-level line count per row; -1 when the body has no parseable root (raw fallback). */
+  /** Top-level line count per row; -1 without a parseable root (raw fallback). */
   lineCounts: Int32Array;
   /** Every top-level field name on the page except `_id`, natural order. */
   fieldNames: string[];
 }
 
-/** One decode and one `JSON.parse` per body, for the whole page, off the main thread. */
+/** One decode and one `JSON.parse` per body, whole page, off the main thread. */
 export function documentPageStats({ data, offsets }: PageStatsInput): PageStats {
   const rows = Math.max(0, offsets.length - 1);
   const lineCounts = new Int32Array(rows);

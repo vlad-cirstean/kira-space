@@ -2,7 +2,8 @@ package execcmd
 
 import "testing"
 
-// OutsideProbe feeds the deny rules of a raw command: a wrong read must fail closed, never name another target.
+// OutsideProbe feeds a raw command's deny rules: a wrong read must fail closed, never name another
+// target.
 func TestOutsideProbe(t *testing.T) {
 	cases := []struct {
 		name, verb, target string

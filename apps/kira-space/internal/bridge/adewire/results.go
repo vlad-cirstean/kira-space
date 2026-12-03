@@ -1,6 +1,6 @@
 package adewire
 
-// Result routes: a result's Next is one of these or a step id of the workflow.
+// Result routes: a result's Next is one of these or a workflow step id.
 const (
 	RouteNext = "next"
 	RouteEnd  = "end"
@@ -19,7 +19,7 @@ const (
 	MaxMaxReturns     = 10
 )
 
-// DefaultLimit is the return limit of a step that sets none; 0 is no limit (a review step, a human drives).
+// DefaultLimit is the return limit of a step that sets none; 0 is no limit.
 func DefaultLimit(review bool) int {
 	if review {
 		return 0

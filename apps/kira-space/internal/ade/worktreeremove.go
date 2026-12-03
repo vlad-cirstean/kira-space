@@ -13,11 +13,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// worktreeremove.go: an agent removes one of its task's worktrees (P702). It runs the UI's removeRowBranch
-// path without discard: a worktree with uncommitted work is refused, and only the user can discard it.
+// An agent removes its task's worktree through removeRowBranch without discard: a dirty worktree is
+// refused; only the user discards.
 
-// RemoveWorktree implements agentmcp.SpaceTools. Every refusal is a failed result with text for the
-// agent; the git branch always stays.
+// RemoveWorktree implements agentmcp.SpaceTools; every refusal is a failed result with text for the
+// agent; the branch stays.
 func (b *TaskBoard) RemoveWorktree(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.RemoveWorktreeArgs) (agentmcp.RemoveWorktreeResult, error) {
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
@@ -104,7 +104,7 @@ func (b *TaskBoard) RemoveWorktree(ctx context.Context, call agentmcp.SpaceCall,
 	}, nil
 }
 
-// callerCwd is the working directory of the session or run behind call, "" when unknown.
+// callerCwd is the working directory behind call, "" if unknown.
 func (b *TaskBoard) callerCwd(call agentmcp.SpaceCall) string {
 	if call.SessionID != "" {
 		if s, err := b.deps.Sessions.Get(call.SessionID); err == nil && s != nil {
@@ -127,7 +127,7 @@ func (b *TaskBoard) callerCwd(call agentmcp.SpaceCall) string {
 	return ""
 }
 
-// inside reports whether dir is path or lies under it.
+// inside reports whether dir is path or under it.
 func inside(dir, path string) bool {
 	if dir == "" || path == "" {
 		return false

@@ -3,7 +3,6 @@ import type { TrackedUpdate } from '../wire';
 
 export type TrackingSettings = Record<string, Record<string, boolean>>;
 
-/** The updates left once the tracking settings drop concepts the user turned off. */
 export function meaningfulUpdates(
   updates: readonly TrackedUpdate[],
   tracking: TrackingSettings,

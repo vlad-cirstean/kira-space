@@ -25,7 +25,7 @@ func (s *TreeService) Children(args TreeChildrenArgs) (tree.ChildrenResult, erro
 	return s.Deps.Tree.Children(context.Background(), args.ConnectionID, args.Path, args.Refresh)
 }
 
-// TreeDescribeArgs is shared by Describe and Definition — both take the same four arguments.
+// TreeDescribeArgs is shared by Describe and Definition, which take the same four arguments.
 type TreeDescribeArgs struct {
 	ConnectionID string  `json:"connectionId"`
 	Path         string  `json:"path"`
@@ -47,8 +47,8 @@ func (s *TreeService) Definition(args TreeDescribeArgs) (tree.DefinitionResult, 
 	return s.Deps.Tree.Definition(context.Background(), args.ConnectionID, args.Path, args.Refresh, args.TabID)
 }
 
-// SchemaColumns is P22c D3 — Args reuses TreeDescribeArgs (TabID unused: a schema-wide fetch is
-// not tagged to one tab's op-log row).
+// SchemaColumns: Args reuses TreeDescribeArgs (TabID unused: a schema-wide fetch is not
+// tagged to one tab's op-log row).
 func (s *TreeService) SchemaColumns(args TreeDescribeArgs) (tree.SchemaColumnsResult, error) {
 	if args.ConnectionID == "" {
 		return tree.SchemaColumnsResult{}, ipcerr.Required("connectionId")
@@ -56,9 +56,8 @@ func (s *TreeService) SchemaColumns(args TreeDescribeArgs) (tree.SchemaColumnsRe
 	return s.Deps.Tree.SchemaColumns(context.Background(), args.ConnectionID, args.Path, args.Refresh)
 }
 
-// TreeKeyTypesArgs is P63 §4.3's per-key type batch — Paths is capped client-side at 200
-// (BrowseView.vue's own visible-range window), never enforced here: the adapter pipelines
-// whatever it's given, and the renderer alone owns the batching discipline.
+// TreeKeyTypesArgs is a per-key type batch; Paths is capped client-side at 200 (BrowseView.vue's
+// visible range), not here.
 type TreeKeyTypesArgs struct {
 	ConnectionID string   `json:"connectionId"`
 	Paths        []string `json:"paths"`

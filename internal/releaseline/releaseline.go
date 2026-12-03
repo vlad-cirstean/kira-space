@@ -1,13 +1,5 @@
-// Package releaseline holds the one definition of "which release comes next" shared by the in-app
-// updater (internal/appupdate) and the release retention tool (scripts/releaseretention).
-// Leaf package: stdlib and x/mod/semver only.
-//
-// index.go holds the release index (kira-space-releases.txt): the one published list of eligible
-// releases with size and sha256, read by scripts/install.sh and the app so neither calls the
-// GitHub REST API.
-//
-// A line is a major.minor pair (v0.3). Lines order by semver. Pre-1.0 needs no special case:
-// 0.3.14 is line v0.3, and v0.9 is followed by v1.0.
+// Leaf package: stdlib and x/mod/semver only. The release index in index.go spares install.sh and
+// the app the GitHub REST API.
 package releaseline
 
 import (
@@ -17,7 +9,6 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// Asset is the subset of a GitHub release asset this package reads.
 type Asset struct {
 	ID     int64  `json:"id"`
 	Name   string `json:"name"`
@@ -26,7 +17,6 @@ type Asset struct {
 	Digest string `json:"digest"` // "sha256:<hex>", computed by GitHub
 }
 
-// Release is the subset of a GitHub release object this package reads.
 type Release struct {
 	ID         int64   `json:"id"` // release id, read only by retention (updater ignores it)
 	Tag        string  `json:"tag_name"`
@@ -35,8 +25,8 @@ type Release struct {
 	Assets     []Asset `json:"assets"`
 }
 
-// Version returns the canonical form (vX.Y.Z) of tag, and false when tag is not a plain
-// release version: no v prefix, shorthand, prerelease or build suffix.
+// Version returns tag's canonical form (vX.Y.Z), or false for a non-release tag (no v prefix,
+// shorthand, prerelease or build suffix).
 func Version(tag string) (string, bool) {
 	if !semver.IsValid(tag) || semver.Canonical(tag) != tag {
 		return "", false
@@ -47,7 +37,6 @@ func Version(tag string) (string, bool) {
 	return tag, true
 }
 
-// HasAsset reports whether r carries a fully uploaded, non-empty asset called name.
 func HasAsset(r Release, name string) bool {
 	for _, a := range r.Assets {
 		if a.Name == name && a.State == "uploaded" && a.Size > 0 {
@@ -57,21 +46,18 @@ func HasAsset(r Release, name string) bool {
 	return false
 }
 
-// Eligible reports whether r counts as an update target: published, not a prerelease, and carrying
-// the named asset fully uploaded. Updater and retention both use it, so they never disagree on
-// which releases are line members.
+// Updater and retention both use it, so they never disagree on which releases are line members.
 func Eligible(r Release, asset string) bool {
 	return !r.Draft && !r.Prerelease && HasAsset(r, asset)
 }
 
-// Line is one major.minor line with its versions, ascending.
 type Line struct {
 	Key      string
 	Versions []string
 }
 
-// Lines groups the releases that pass eligible (and have a plain version tag) by line. Lines and
-// versions within them are ascending and deduplicated.
+// Lines groups releases that pass eligible (with a plain version tag) by line, lines and versions
+// ascending and deduplicated.
 func Lines(rels []Release, eligible func(Release) bool) []Line {
 	byKey := map[string][]string{}
 	for _, r := range rels {
@@ -93,16 +79,14 @@ func Lines(rels []Release, eligible func(Release) bool) []Line {
 	return lines
 }
 
-// Step is the answer for one running version. Versions carry no v prefix.
+// Step is the answer for one running version; versions carry no v prefix.
 type Step struct {
 	Target  string // next version to install; "" when none
 	Newest  string // highest eligible release; "" when none
 	Stepped bool   // Target is not Newest
 }
 
-// NextStep picks the update for a running version: the last patch of its own line when that is
-// newer, else the lowest release of the next line. Empty lines are passed over. The target is
-// always strictly newer than current, so a downgrade is never offered.
+// The target is always strictly newer than current, so a downgrade is never offered.
 func NextStep(current string, rels []Release, asset string) Step {
 	cur := "v" + strings.TrimPrefix(current, "v")
 	if !semver.IsValid(cur) {

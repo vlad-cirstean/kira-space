@@ -4,10 +4,8 @@ import (
 	"unicode/utf8"
 )
 
-// columnScratch accumulates one column's rows into growable scratch and only copies into
-// exactly-sized buffers at finish() — page.ts's ColumnScratch, field for field. reverse ordering is
-// honoured entirely inside finish() by choosing which row order to copy in; every row's byte range
-// is already addressable via rowStart, so no extra buffer is needed.
+// columnScratch gathers one column's rows and copies exact-sized buffers at finish(); reverse order
+// is applied there.
 type columnScratch struct {
 	buffer        []byte
 	used          int
@@ -34,28 +32,14 @@ func (s *columnScratch) grow(extra int) {
 	s.buffer = next
 }
 
-// truncateUTF8ToBoundary cuts b at maxBytes on a UTF-8 rune boundary, never mid-sequence — a split
-// rune would make the renderer's decoder emit U+FFFD and the cell look corrupted.
-//
-// F8 (P108 Part 6, wire mirror): this used to back off with utf8.DecodeLastRune, which treats ANY
-// trailing byte invalid in isolation as "back off one more" — for a genuine multi-byte UTF-8
-// sequence split by the cut that is at most 3 bytes (utf8.UTFMax-1), matching page.ts's own
-// truncateUtf8ToBoundary. But a run of bytes that merely *resemble* a UTF-8 lead byte without ever
-// completing one (e.g. Latin-1's own 0xE0-0xFF letter range, à-ÿ, each invalid as a standalone
-// rune) made DecodeLastRune back off one byte at a time with no bound, walking through the whole
-// run and clipping a value far below the intended limit. utf8.RuneStart mirrors page.ts's own
-// check (`(bytes[end] & 0xc0) === 0x80`, "is this a continuation byte") instead of asking whether
-// the trailing byte decodes on its own — the two now agree, and the loop is bounded the same way
-// TS's own back-off effectively is for any real UTF-8 sequence: at most 3 continuation bytes.
+// truncateUTF8ToBoundary cuts b at maxBytes on a rune boundary so no split rune renders U+FFFD;
+// RuneStart backs off at most 3 bytes, unlike DecodeLastRune.
 func truncateUTF8ToBoundary(b []byte, maxBytes int) []byte {
 	if len(b) <= maxBytes {
 		return b
 	}
-	// Mirrors page.ts's own `while (end > 0 && (bytes[end] & 0xc0) === 0x80) end--` exactly: the
-	// byte checked at each step is b[end], the first EXCLUDED byte (b[:end] is what gets kept) —
-	// a continuation byte there means the cut split whatever rune b[end-1] belongs to, so back off
-	// one more and check again. RuneStart(x) is the same "not a continuation byte" test as TS's own
-	// bit mask, spelled the other way round.
+	// b[end] is the first excluded byte; a continuation byte there means the cut split b[end-1]'s
+	// rune.
 	end := maxBytes
 	for i := 0; i < utf8.UTFMax-1 && end > 0 && !utf8.RuneStart(b[end]); i++ {
 		end--
@@ -71,7 +55,7 @@ func (s *columnScratch) markBinary(row int) {
 	s.binaryRows[row] = struct{}{}
 }
 
-// appendValue appends one row's value (nil for NULL) and reports whether it was truncated.
+// appendValue appends one row's value, nil for NULL; reports truncation.
 func (s *columnScratch) appendValue(value *string, row int, maxBytes int) bool {
 	if value == nil {
 		s.isNullRow = append(s.isNullRow, true)
@@ -100,9 +84,8 @@ func (s *columnScratch) finish(rowCount int, reversed bool) Chunk {
 	nulls := make([]byte, bitsetBytes(rowCount))
 	offsets := make([]uint32, rowCount+1)
 	data := make([]byte, s.used)
-	// Explicitly non-nil (make always returns non-nil, even at zero length): the FlatBuffers
-	// `truncated` vector is (required) and must always be written, even at length zero — an
-	// omitted field decodes as `null` on the TypeScript side, not an empty array (P11 schema note).
+	// Explicitly non-nil: the FlatBuffers `truncated` vector is required, and an omitted field
+	// decodes as `null` in TypeScript.
 	truncated := make([]uint32, 0, len(s.truncatedRows))
 	var binary []uint32
 
@@ -130,7 +113,6 @@ func (s *columnScratch) finish(rowCount int, reversed bool) Chunk {
 			binary = append(binary, uint32(newRow))
 		}
 	}
-	// truncatedRows iterates the map above in newRow order already (the loop runs newRow
-	// ascending), so the result is already sorted — no separate sort needed.
+	// truncatedRows is already sorted: the loop runs newRow ascending.
 	return Chunk{Data: data, Offsets: offsets, Nulls: nulls, Truncated: truncated, Binary: binary}
 }

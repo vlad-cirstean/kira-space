@@ -29,8 +29,8 @@ type verdict struct {
 	disk    string
 }
 
-// scope decides which dirs are watched and which events are delivered. Pure over add/remove, which
-// the backend supplies; single-owner (the watcher goroutine), so no lock.
+// scope decides which dirs are watched and which events are delivered; pure over the backend's
+// add/remove, single-owner (the watcher goroutine), so no lock.
 type scope struct {
 	roots    []rootSpec
 	maxDepth int
@@ -69,7 +69,6 @@ func newScope(o Options) (*scope, error) {
 	return s, nil
 }
 
-// topRoots are the disk spellings of roots not nested in another root.
 func (s *scope) topRoots() []string {
 	var out []string
 	for i, r := range s.roots {
@@ -87,7 +86,6 @@ func (s *scope) topRoots() []string {
 	return out
 }
 
-// under reports whether path equals root or sits below it, and the relative remainder.
 func under(path, root string, fold bool) (rel string, ok bool) {
 	if len(path) < len(root) {
 		return "", false
@@ -128,8 +126,8 @@ func (s *scope) isRoot(key string) bool {
 	return false
 }
 
-// watched decides dir once (see Watch) and adds it to the backend on a yes. key and disk spell the
-// same dir; disk is what add receives.
+// watched decides a dir once and adds it to the backend on a yes; add receives disk, the same dir
+// as key.
 func (s *scope) watched(key, disk string) bool {
 	i, rel, ok := s.locate(key, false)
 	if !ok {
@@ -157,7 +155,6 @@ func (s *scope) watched(key, disk string) bool {
 	return yes
 }
 
-// watchTree decides dir and, if watched, every dir below it that qualifies.
 func (s *scope) watchTree(key, disk string) {
 	if !s.watched(key, disk) {
 		return
@@ -177,7 +174,6 @@ func (s *scope) watchTree(key, disk string) {
 	}
 }
 
-// walkAll watches every root and the qualifying tree below it.
 func (s *scope) walkAll() error {
 	for _, r := range s.roots {
 		if err := s.add(r.disk); err != nil {
@@ -188,7 +184,6 @@ func (s *scope) walkAll() error {
 	return nil
 }
 
-// rescan forgets every verdict and walks again; fsnotify re-adds what went missing.
 func (s *scope) rescan() {
 	clear(s.decided)
 	if err := s.walkAll(); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -196,10 +191,8 @@ func (s *scope) rescan() {
 	}
 }
 
-// forget drops the verdict of key and every dir below it, and with unwatch the backend watches that
-// went with them. A Create keeps them: its dir is either fresh (the kernel dropped any old watch with
-// the old inode) or already walked, and removing a live watch would lose events in the window before
-// watchTree adds it again.
+// A Create keeps them: its dir is fresh or already walked, and removing a live watch would lose
+// events before watchTree re-adds it.
 func (s *scope) forget(key string, unwatch bool) {
 	if _, had := s.decided[key]; !had && !s.isRoot(key) {
 		return

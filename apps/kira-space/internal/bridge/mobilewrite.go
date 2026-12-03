@@ -7,9 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileweb"
 )
 
-// MobileWriter is the phone's write path: each method forwards to the AdeTaskService method the
-// desktop calls, so validation, engine rules and error mapping are the same. It is not registered
-// with Wails, so nothing here is bound to a renderer.
+// MobileWriter is the phone's write path, forwarding to the AdeTaskService methods desktop calls so
+// rules and errors match; never bound to Wails.
 type MobileWriter struct {
 	Svc      *AdeTaskService
 	Launches *MobileLaunches

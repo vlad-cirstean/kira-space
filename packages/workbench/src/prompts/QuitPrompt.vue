@@ -8,8 +8,8 @@ import ConfirmDialogView from '../components/ConfirmDialogView.vue';
 import { appUpdateStoreKey } from '../state/createAppUpdateStore';
 import { usePromptsControl } from './promptsQueries';
 
-// The routed `quit` popup: quitting would stop live agent work. Cancel, Escape and the frame's
-// close all cancel; the router entry closes from Go.
+// The routed `quit` popup, shown because quitting stops live agent work; every dismissal cancels,
+// and Go closes the router entry.
 defineProps<{ entry: RoutedPrompt; more: number }>();
 const control = usePromptsControl();
 const app = inject(appUpdateStoreKey);

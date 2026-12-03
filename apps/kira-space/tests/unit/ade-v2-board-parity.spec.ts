@@ -30,16 +30,8 @@ import {
 } from './support/adeV2Fixtures';
 import { type MockupComponent, runMockupV2 } from './support/mockupV2Oracle';
 
-// Parity: the board logic over the P143 fixtures equals the mockup's own `renderVals()` for status,
-// step label and percent, task action, branch tag and actions, base marker, day bands and the
-// Needs-you list. The fixtures describe the mockup's default data, with four input normalizations
-// the mockup derives itself and the wire carries as backend facts:
-//   1. a running headless run whose session waits for input is `stuck` (the mockup reads the session);
-//   2. `pairs` are recomputed from each branch's file list, and a pair conflicts when one side is a
-//      review item (the mockup's file-overlap rule; the backend uses git merge-tree);
-//   3. `now` is 3m 40s after the `preparing` worktree setup started;
-//   4. the fixture's `tk01` session (a take-over the mockup only creates on click) is dropped.
-// Deliberate divergences (asserted in DIVERGENCE, never skipped): CI failing is dropped (D9); the 7-day window folds later day bands into Further out (P401); undated tasks leave the plan for the Later tab (P405).
+// Parity with the mockup's renderVals() after four normalizations: stuck run, recomputed conflict
+// pairs, fixed now, dropped tk01 session. Divergences live in DIVERGENCE.
 
 const NOW = 1790067000000 + 220_000;
 const TODAY = '2026-09-22';
@@ -52,8 +44,8 @@ const SETTINGS = {
   headlessSettingSources: 'all' as const,
 };
 
-// The product words differ from the mockup's only by sentence case (P265): compare lowercased.
-// Ours dropped the mockup's symbol glyphs from labels (colour and codicons carry them).
+// Product words differ from the mockup's only by sentence case and dropped glyphs: compare
+// lowercased.
 const REWORD: [RegExp, string][] = [
   [/^↓(\d+) (.+)$/, '$1 behind $2'],
   [/^↻ (.+)$/, 'after $1'],
@@ -71,18 +63,15 @@ const plain = (v: string): string => {
 const lc = (v: string | undefined) => (v === undefined ? v : plain(v).toLowerCase());
 const lcAll = (v: readonly string[]) => v.map((x) => plain(x).toLowerCase());
 
-/** Branch id -> what the new logic shows instead of the mockup, with the reason. */
 const DIVERGENCE: Record<string, { mockup: string; ours: string; why: string }> = {
   b_deps: { mockup: 'CI failing', ours: 'Clean', why: 'D9: no CI badge' },
 };
 
-/** P469: the mockup's "Done ›" step action reads "Next stage ›"; asserted below, never skipped. */
 const ACTION_DIVERGENCE = { mockup: 'done ›', ours: 'next stage ›' };
 
-/** P401: 7-day window; the mockup's 14-day bands after day 6 fold into its Later band. */
+/** 7-day window; later mockup bands fold into Later. */
 const WINDOW_DIVERGENCE = { windowDays: 7, why: 'P401: 7-day window; later days fold into Later' };
 
-/** P405: the tail band is "Further out" and holds dated work only; undated tasks sit on the Later tab. */
 const TAIL_LABEL = 'Further out';
 
 let board: Board;
@@ -93,7 +82,6 @@ let oracle: MockupComponent;
 let timeline: TimelineView;
 let progress: Map<string, TaskProgress>;
 
-/** The pairs the mockup oracle derives from the captures' shared files (the wire no longer carries files). */
 const ORACLE_PAIRS: Pair[] = [
   {
     a: 'b_bill',
@@ -171,7 +159,6 @@ const estHours = (est: string): number => {
   return m ? Number(m[1]) * (m[2] === 'd' ? SETTINGS.workdayHours : 1) : 0;
 };
 
-/** The oracle bands with every day band past the window folded into Later (see WINDOW_DIVERGENCE). */
 function windowedBands(): MockupComponent[] {
   const dayOf = (b: MockupComponent): number | null => {
     const m = /^aq-day-(\d+)$/.exec(b.domId);
@@ -266,7 +253,6 @@ describe('per task', () => {
     }
   });
 
-  // The mockup groups steps into stages; the flat model counts steps, so only show-bar parity holds.
   test('bar visibility equals the mockup and the label names the current step', () => {
     for (const t of tasks().filter((x) => x.kind === 'task')) {
       const p = progress.get(t.id) as TaskProgress;
@@ -283,7 +269,6 @@ const flat = (parts: readonly (string | { value: string })[]): string =>
 describe('per branch', () => {
   const byBranch = () => new Map(board.branches.map((b) => [b.id, b]));
 
-  /** Mockup row/cell for a branch, matched by display name and repo (draft rows are `new branch`). */
   function oracleRow(taskId: string, b: Branch): { row: MockupComponent; cell: MockupComponent } {
     const box = boxOf(taskId);
     const offset = box.rows[0].isTask ? 1 : 0;
@@ -370,7 +355,6 @@ describe('branch second line', () => {
           );
         const row = box.rows[offset + i];
         const line = branchLine2(b, timeline.graph, prs.branches[b.id]?.title ?? '');
-        // Re-merge is out of scope (P146 R5): the mockup's `Right-click to re-merge.` tip suffix is dropped.
         const pick = (c: { label: string; tip: string }) => [
           c.label,
           c.tip
@@ -382,7 +366,6 @@ describe('branch second line', () => {
             .replace(/^(\S+): deployed sha unknown$/i, 'deployed sha of $1 unknown')
             .toLowerCase(),
         ];
-        // A draft row says `no branch` once, in its name (7bee03c6b): the mockup's sub line is `Forks from`.
         const sub = row.hasSub ? row.sub.replace(/^no branch yet · from /i, 'forks from ') : '';
         expect([b.id, lc(line.context)]).toEqual([b.id, lc(sub)]);
         expect([b.id, line.merged.map(pick)]).toEqual([b.id, row.into.map(pick)]);
@@ -405,8 +388,8 @@ describe('Needs you', () => {
   test('same items (kind, text, action, scope) as the mockup', () => {
     const key = (kind: string, what: string, action: string, scope: string) =>
       [kind, what, action, scope].join('|');
-    // The product words differ from the mockup's by the P265 style rules: curly quotes, a capitalised scope,
-    // and the catalog's "Each repository" for the mockup's "each repo".
+    // Product words differ from the mockup's by style rules: curly quotes, capitalised scope, "Each
+    // repository".
     const curly = (s: string) => s.replace(/"([^"]*)"/g, '“$1”');
     const theirs = oracle.needs.items
       .map((n: MockupComponent) =>
@@ -443,7 +426,6 @@ describe('Needs you', () => {
   });
 });
 
-// The mockup has no rebase-conflict check (D1), so these states have no oracle: fixed expectations.
 describe('rebase-conflict check states', () => {
   const tagFor = (over: Partial<Branch>) => {
     const b = mkBranch({ id: 'b', taskId: 't', setup: null, ...over });

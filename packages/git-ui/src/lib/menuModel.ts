@@ -1,27 +1,17 @@
-/**
- * `MenuItem`/`MenuSection`, the shape every menu-building function (`rowMenuModel.ts`) produces,
- * plus `sectionsToMenuItems`, which hands them to the shared context menu store.
- */
+/** `MenuItem`/`MenuSection` from the menu builders (`rowMenuModel.ts`), plus
+ * `sectionsToMenuItems`. */
 import type { MenuItem as StoreMenuItem } from '@workbench/state/contextMenu';
 
 export interface MenuItem {
   readonly id: string;
   readonly label: string;
   readonly disabled: boolean;
-  /** An accessible description for a disabled item — wired to `aria-describedby`, not only a
-   *  hover-only `title` (kept from `RowContextMenu.vue`'s own precedent). */
+  /** Wired to `aria-describedby`, not only a hover-only `title`. */
   readonly disabledReason: string | undefined;
-  /** A codicon name (e.g. `git-branch`), rendered inside the row's own icon slot
-   *  (`MenuItems.vue`). Optional so every pre-existing `MenuItem` producer keeps typechecking
-   *  unchanged. */
   readonly icon?: string;
-  /** Renders the item in the danger (destructive) visual treatment — matching the toolbar's own
-   *  existing `push-menu-item` danger-colour precedent. Optional, defaults to `false`. */
   readonly danger?: boolean;
-  /** A secondary line under the label — muted, one type step down. `PullStrategyPicker`'s
-   *  own "Merge — from pull.rebase in your repository config" is the only producer today; it is a
-   *  second LINE rather than Kira's right-aligned `.shortcut` slot because the string is a
-   *  sentence, not a key chord, and right-aligning it in a 260px panel would truncate it away. */
+  /** Secondary muted line under the label: a second line, not the right-aligned `.shortcut` slot,
+   * since a sentence would truncate in a 260px panel. */
   readonly detail?: string;
 }
 
@@ -29,12 +19,7 @@ export interface MenuSection {
   readonly items: readonly MenuItem[];
 }
 
-/**
- * The neighbour-skipping step at the heart of `ArrowUp`/`ArrowDown`/`Home`/`End`: from `fromId`
- * (or "no selection yet" when `undefined`), walk `direction` steps at a time, wrapping around the
- * flat item list, until an enabled item is found. Returns `undefined` only when no item in the
- * whole menu is enabled.
- */
+/** `undefined` only when no item is enabled. */
 export function enabledNeighbour(
   items: readonly MenuItem[],
   fromId: string | undefined,
@@ -50,13 +35,12 @@ export function enabledNeighbour(
   return undefined;
 }
 
-/** The first enabled item overall — what a freshly-opened menu focuses. */
 export function firstEnabled(items: readonly MenuItem[]): string | undefined {
   return items.find((item) => !item.disabled)?.id;
 }
 
-/** Sections to the shared context menu's item model: a separator between sections, the disabled
- *  reason as the item's hint, `onSelect` called with the git item id. */
+/** Sections to the shared context menu's item model: separator between sections, disabled reason as
+ * hint. */
 export function sectionsToMenuItems(
   sections: readonly MenuSection[],
   onSelect: (id: string) => void | Promise<void>,

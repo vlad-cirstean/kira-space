@@ -9,12 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// reviewRangeCountSlot is a one-entry per-repo slot: a rev-list --count remembered for
-// exactly one <base>..<branch> pair, computed by ResolveReviewBase and peeked (never blocking) by
-// the ranged graph.* handlers. A miss -- an empty slot, or one for a different range -- is a
-// correct optimisation fallback, never a correctness dependency: logsession runs its own
-// rev-list --count when this misses. One slot, not a map, matching upstream's
-// lastReviewResolution.
+// reviewRangeCountSlot remembers one rev-list --count for a <base>..<branch> pair; ranged graph.*
+// handlers peek, a miss falls back to logsession. One slot, not a map.
 type reviewRangeCountSlot struct {
 	mu           sync.Mutex
 	base, branch string
@@ -28,9 +24,7 @@ func (s *reviewRangeCountSlot) remember(base, branch string, n int) {
 	s.base, s.branch, s.count, s.valid = base, branch, n, true
 }
 
-// take is a non-blocking peek -- it does not consume the slot. (Walk.resetLocked is what consumes
-// its own copy, once, after threading it into logsession.Options -- D9's "cleared after the
-// walk's first open".)
+// take peeks without consuming the slot.
 func (s *reviewRangeCountSlot) take(base, branch string) *int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -47,27 +41,19 @@ func (s *reviewRangeCountSlot) drop() {
 	s.valid = false
 }
 
-// RememberRangeCount records n as the range-count slot's own value for base..branch (D9) — written
-// on a "ready" outcome.
+// RememberRangeCount records n for base..branch on a "ready" outcome.
 func (e *RepoEntry) RememberRangeCount(base, branch string, n int) {
 	e.rangeCount.remember(base, branch, n)
 }
 
-// TakeRangeCount is a non-blocking peek at the range-count slot (D9) — nil on a miss (an empty
-// slot, or one for a different range), which the caller (gitrpc's ranged graph.* handlers) treats
-// as a correct fallback, never an error: logsession runs its own rev-list --count when this
-// misses.
+// TakeRangeCount peeks the slot without blocking: nil on a miss, so gitrpc falls back to
+// logsession's count.
 func (e *RepoEntry) TakeRangeCount(base, branch string) *int {
 	return e.rangeCount.take(base, branch)
 }
 
-// originHead is `symbolic-ref --short refs/remotes/origin/HEAD` (D7c step 2's one spawn) -- exit
-// 128 (no origin, origin/HEAD unset, or dangling -- probe P1, all indistinguishable and all "not
-// detected") folds into "", never an error the UI would have to render. ctx.Err() is checked
-// before that fold, so a genuinely cancelled read is never mistaken for "no default branch
-// detected" (gitclient.Classify's own discipline, restated here because runAllowingExit's ok-code
-// match happens after Classify would have already caught an in-flight cancellation, not a
-// same-instant race against a process that happened to exit 128 on its own).
+// originHead is `symbolic-ref --short refs/remotes/origin/HEAD`: exit 128 folds into ""; ctx.Err()
+// is checked first so a cancelled read is not "no default branch".
 func (e *RepoEntry) originHead(ctx context.Context) (string, error) {
 	return metaGet(e.meta, "originHead", func() (string, error) { return e.readOriginHead(ctx) })
 }
@@ -86,18 +72,14 @@ func (e *RepoEntry) readOriginHead(ctx context.Context) (string, error) {
 	return strings.TrimSpace(string(res.Stdout)), nil
 }
 
-// sharesHistory is `merge-base <base> <branch>`: exit 0 means the two share
-// history, exit 1 means they do not (BaseResolution's "unrelated" outcome) -- anything else is a
-// classified error, never a silent "unrelated". A thin wrapper over the mergeBase (incremental.go)
-// — one helper, two callers, one spawn: mergeBase reads the sha this call used to throw away,
-// and this collapses into mergeBase's own `ok` return.
+// sharesHistory is `merge-base`: exit 0 shares history, exit 1 is "unrelated", anything else is a
+// classified error.
 func (e *RepoEntry) sharesHistory(ctx context.Context, base, branch string) (bool, error) {
 	_, ok, err := e.mergeBase(ctx, base, branch)
 	return ok, err
 }
 
-// countRange is `rev-list --count <base>..<branch>` (D7c step 6) -- a bad base/branch is exit 128
-// and classifies normally through runOne (probe P3).
+// countRange is `rev-list --count <base>..<branch>`; exit 128 classifies via runOne.
 func (e *RepoEntry) countRange(ctx context.Context, base, branch string) (int, error) {
 	out, err := e.runOne(ctx, porcelain.CountRangeArgs(base, branch))
 	if err != nil {
@@ -106,8 +88,7 @@ func (e *RepoEntry) countRange(ctx context.Context, base, branch string) (int, e
 	return porcelain.ParseCount(out)
 }
 
-// findBranchRef resolves branch's short name against the CACHED refs snapshot's branches, then
-// remote branches -- ResolveReviewBase's own first step.
+// findBranchRef resolves a short name against cached branches, then remote branches.
 func findBranchRef(snapshot RefsResult, shortName string) (porcelain.RefRow, bool) {
 	for _, r := range snapshot.Branches {
 		if r.ShortName == shortName {
@@ -122,9 +103,8 @@ func findBranchRef(snapshot RefsResult, shortName string) (porcelain.RefRow, boo
 	return porcelain.RefRow{}, false
 }
 
-// naturalResolution is upstream's own #naturalResolution: a git-free probe with OriginHead: ""
-// first, and only when that falls through (Reason != "upstream") does the real, spawn-bearing
-// resolution run -- "one spawn, only when rule 1 falls through" (D7c).
+// naturalResolution is the git-free probe with OriginHead ""; only if it falls through (Reason !=
+// "upstream") does the one spawn run.
 func (e *RepoEntry) naturalResolution(ctx context.Context, branchRef porcelain.RefRow, snapshot RefsResult, candidates []string) (gitreview.Core, error) {
 	probe := gitreview.ResolveBase(gitreview.Input{
 		Branch: branchRef, Branches: snapshot.Branches, RemoteBranches: snapshot.RemoteBranches,
@@ -143,10 +123,7 @@ func (e *RepoEntry) naturalResolution(ctx context.Context, branchRef porcelain.R
 	}), nil
 }
 
-// ResolveReviewBase is review.resolveBase's own orchestration -- upstream's
-// resolveReviewBase, computed fresh on every call before any row is painted. The candidates are
-// this repo's own stored kiraSpace.review.baseCandidates, falling back to
-// gitreview.DefaultBaseCandidates when none are stored.
+// ResolveReviewBase is review.resolveBase, computed fresh on every call.
 func (e *RepoEntry) ResolveReviewBase(ctx context.Context, branch string, base *string) (gitreview.BaseResolution, error) {
 	candidates := e.RepoSettings().ReviewBaseCandidates
 	if len(candidates) == 0 {
@@ -172,8 +149,8 @@ func (e *RepoEntry) ResolveReviewBase(ctx context.Context, branch string, base *
 		return gitreview.BaseResolution{}, err
 	}
 
-	// candidates always reflects the NATURAL resolution, even on the override path (upstream's own
-	// behaviour) -- so the header picker's shortlist stays stable while the user cycles bases.
+	// candidates always reflects the natural resolution, even on override, so the picker's
+	// shortlist stays stable.
 	resolvedBase, reason := natural.Base, natural.Reason
 	if base != nil {
 		b := *base
@@ -187,8 +164,7 @@ func (e *RepoEntry) ResolveReviewBase(ctx context.Context, branch string, base *
 		}, nil
 	}
 
-	// merge-base runs BEFORE rev-list --count, sequential with short-circuit (D7c): an unrelated
-	// pair never runs the count at all (probe P4).
+	// merge-base runs before rev-list --count: an unrelated pair never counts.
 	shares, err := e.sharesHistory(ctx, *resolvedBase, branch)
 	if err != nil {
 		return gitreview.BaseResolution{}, err

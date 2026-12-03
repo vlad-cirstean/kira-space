@@ -7,7 +7,7 @@ import { t } from '@theme/i18n';
 import SwatchPicker from '@theme/SwatchPicker.vue';
 import { useId } from 'vue';
 
-// The environment file's own keys: name, description and colour. Edits land in the dialog's draft.
+// Environment file own keys: name, description, colour. Edits land in the dialog draft.
 const props = defineProps<{ errorFor: (pointer: string) => string | undefined }>();
 const env = defineModel<ApiEnvironmentFileModel>({ required: true });
 const idBase = useId();

@@ -5,8 +5,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Agents > Settings: Import from and Export to a provider's own user-level config. The fixtures are the
-// Go flow test's own answers (tests/contract/agent-port-import.json and agent-port-export.json).
+// Agents > Settings: Import from and Export to a provider's own user-level config; fixtures are the
+// Go flow test's answers.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -62,14 +62,12 @@ async function openSettings(
   return app;
 }
 
-// The item list is virtual: scroll in steps until the row is rendered.
 async function reveal(dialog: Locator, id: string) {
   const list = dialog.locator(t('ade-port-items'));
   const row = dialog.locator(t(`ade-port-item-${id}`));
   await list.evaluate((el) => {
     el.scrollTop = 0;
   });
-  // The window re-renders a frame after the scroll; a row left from the last window is stale.
   await dialog.page().waitForTimeout(150);
   for (let i = 0; i < 40 && (await row.count()) === 0; i++) {
     await list.evaluate((el) => {
@@ -199,8 +197,6 @@ test('a missing CLI shows the alert and leaves servers out', async ({ relaunch }
   await expect(dialog.locator(t('ade-port-servers-check'))).toBeDisabled();
 });
 
-// J-HAR-002, frontend half: the flow test TestAgentPortClaudeJourney runs the same scenario on the
-// backend and asserts the same results (masked previews, backups, restore) from the same contracts.
 test('journey: import masks secrets, export shows statusline and skips, backups list, restore', async ({
   relaunch,
 }) => {

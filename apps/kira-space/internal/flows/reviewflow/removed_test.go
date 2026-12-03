@@ -14,8 +14,7 @@ import (
 )
 
 // Backend half of the review window's "Removed since review" section: reviewed lines that left the
-// range diff stay listed until dismissed. Frontend half: tests/ui/ade-v2-review-removed.spec.ts
-// reads the git-review-removed contract.
+// range diff stay listed until dismissed.
 func TestReviewRemovedSinceReview(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -101,8 +100,8 @@ func TestReviewRemovedSinceReview(t *testing.T) {
 	}
 }
 
-// A reviewed file rewritten past the patch cap has no parsed hunks; every reviewed line still counts
-// as removed. A range error (unrelated base) keeps the stored blocks listed.
+// A reviewed file rewritten past the patch cap has no hunks, yet every reviewed line counts as
+// removed; a range error keeps stored blocks.
 func TestReviewRemovedUnparsedDelta(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()

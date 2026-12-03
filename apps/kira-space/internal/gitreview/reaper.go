@@ -7,18 +7,15 @@ import (
 	"time"
 )
 
-// IdleTTL is SPEC's own number: a review session nobody has touched in this long is reclaimed
-// (D11) — returning after the window starts clean, by design, not an error case.
+// IdleTTL: a review session untouched this long is reclaimed; returning later starts clean by
+// design.
 const IdleTTL = 14 * 24 * time.Hour
 
-// sweepPeriod is the reaper's own tick: one sweep at open (ensureOpen), then hourly.
+// sweepPeriod is the reaper tick: one sweep at open (ensureOpen), then hourly.
 const sweepPeriod = time.Hour
 
-// sweepDB deletes every session whose last_used_at is older than now-IdleTTL (the file/range rows
-// go with it through the FK cascade) and, when anything was removed, runs an
-// incremental vacuum to make the reclaim real ("_auto_vacuum=INCREMENTAL is what makes the
-// reclaim real"). A free function (not a Store method) so ensureOpen can call it directly against
-// the connection it just opened, without re-entering the store's own locking.
+// sweepDB deletes sessions last used before now-IdleTTL (rows cascade) and vacuums incrementally;
+// free, so ensureOpen can call it on its fresh connection.
 func sweepDB(db *sql.DB, now time.Time) (removed int, err error) {
 	cutoff := now.Add(-IdleTTL).UnixMilli()
 	res, err := db.Exec(`DELETE FROM review_session WHERE last_used_at < ? AND pinned = 0`, cutoff)
@@ -37,8 +34,7 @@ func sweepDB(db *sql.DB, now time.Time) (removed int, err error) {
 	return int(n), nil
 }
 
-// sweep is sweepDB over the store's own (lazily opened) connection — the reaper ticker's own
-// entry point, and store_test.go's.
+// sweep is sweepDB over the store's lazily opened connection.
 func (s *Store) sweep(now time.Time) (int, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -47,10 +43,8 @@ func (s *Store) sweep(now time.Time) (int, error) {
 	return sweepDB(db, now)
 }
 
-// Purge removes every unpinned row for (repoID, branch) immediately, regardless of idle time
-// (a pinned session survives; SetPinned(false) first) — the eager purge on PR closed/merged.
-// The sweep calls this same statement in bulk; the PR-closed handler calls it per (repoID,
-// branch).
+// Purge removes every unpinned row for (repoID, branch) at once, idle or not: the eager purge on PR
+// closed or merged.
 func (s *Store) Purge(ctx context.Context, repoID, branch string) error {
 	db, err := s.conn()
 	if err != nil {
@@ -72,12 +66,8 @@ func (s *Store) Purge(ctx context.Context, repoID, branch string) error {
 	return nil
 }
 
-// Branches is the READ-ONLY seam: every branch with a stored review_session row for repoID —
-// nothing more. This is the one addition permitted here (restating the rule at reaper.go:
-// "a G16 that writes its own delete, or its own lifecycle, has gone wrong")
-// — the eager post-fetch re-resolve pass reads this list to know which branches are even worth
-// re-checking, and then purges through the SAME Purge method above; no new DELETE statement exists
-// anywhere in this file because of this method.
+// Branches is the read-only seam: every branch with a stored review_session row for repoID; the
+// post-fetch re-resolve pass purges through Purge.
 func (s *Store) Branches(ctx context.Context, repoID string) ([]string, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -103,10 +93,8 @@ func (s *Store) Branches(ctx context.Context, repoID string) ([]string, error) {
 	return branches, nil
 }
 
-// startReaperLocked launches the hourly sweep ticker — one goroutine per store, stopped and joined
-// by Close. Not AfterFunc-per-session: there is no per-session object to hang a timer on, and
-// a single ticker over one DELETE is cheaper than N timers regardless. Caller holds openMu (called
-// only from ensureOpen).
+// startReaperLocked launches the hourly sweep ticker, one goroutine per store, joined by Close; the
+// caller holds openMu.
 func (s *Store) startReaperLocked() {
 	stop := make(chan struct{})
 	done := make(chan struct{})
@@ -121,8 +109,7 @@ func (s *Store) startReaperLocked() {
 			case <-stop:
 				return
 			case <-ticker.C:
-				// Best-effort: a failed periodic sweep is not surfaced anywhere (there is no
-				// request in flight to return it to) — the next tick tries again.
+				// Best-effort: a failed sweep has no caller; the next tick retries.
 				_, _ = s.sweep(time.Now())
 			}
 		}

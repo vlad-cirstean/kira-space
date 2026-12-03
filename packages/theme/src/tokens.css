@@ -3,35 +3,35 @@
   /* Surface ladder, darkest to lightest: chrome < dialog < bg < elevated < field. */
   --kira-bg: #1b1b1e;
   --kira-bg-elevated: #212125; /* raised + overlay: cards, table head, active tab, popover, menu */
-  --kira-bg-dialog: #141416; /* dialog, command palette, text prompt: darker than bg so the modal reads black over the scrim (P579) */
+  --kira-bg-dialog: #141416; /* dialog, command palette, text prompt: darker than bg so the modal reads black over the scrim */
   --kira-bg-chrome: #131315; /* frame: sideBar / statusBar / titleBar / ADE plan ground */
   --kira-bg-input: #27272c; /* field + hover + pressed: inputs, inset card, kbd, row hover */
   --kira-fg: #d4d4d8;
   --kira-fg-muted: #a1a1aa;
   /* Tertiary, non-interactive text: separators, captions, row numbers, NULL markers, empty-state
-     copy. 5.29:1 on --kira-bg, 4.94:1 on --kira-bg-elevated, 5.67:1 on --kira-bg-dialog. */
+   * copy. 5.29:1 on --kira-bg, 4.94:1 on --kira-bg-elevated. */
   --kira-fg-subtle: #8e8e97;
   --kira-border: #323237; /* the one line: input edge, secondary button, floating edge, grid cell, resize, menu separator */
-  --kira-focus: #a1a1aa; /* keyboard focus ring only (P710): neutral zinc-400, 7.24:1 on chrome */
-  --kira-accent: #3b6ed1; /* primary action and on-state controls; never selection or focus (P710) */
+  --kira-focus: #a1a1aa; /* keyboard focus ring only: neutral zinc-400, 7.24:1 on chrome */
+  --kira-accent: #3b6ed1; /* primary action and on-state controls; never selection or focus */
   --kira-accent-fg: #ffffff;
   --kira-accent-hover: #355dad;
-  --kira-select: #36363c; /* selected row, cell, list item, chip, card head (P710: neutral grey) */
+  --kira-select: #36363c; /* selected row, cell, list item, chip, card head */
   --kira-select-edge: #71717a; /* selection frame, ring, underline, drop target (zinc-500) */
   --kira-control-edge: var(--kira-select-edge); /* progress track tint */
   --kira-select-text: #45454d; /* selected text: ::selection, Monaco, xterm */
-  --kira-toggle-on: #33333a; /* on fill: switch track, checkbox, radio (P730) */
-  --kira-toggle-on-edge: #c4c4cc; /* on border (P730) */
-  --kira-toggle-mark: #f4f4f5; /* check, dash, radio dot, on knob (P730) */
-  --kira-toggle-off-edge: #3e3e45; /* off border; 1.4:1 on field, user choice (P730) */
-  --kira-toggle-knob: #6b6b73; /* off switch knob (P730) */
-  --kira-progress-fill: #b4b4bc; /* progress indicator (P730) */
-  --kira-grid-line: #4a4a52; /* proof window grids: cell and row lines that read apart (P748) */
+  --kira-toggle-on: #33333a; /* on fill: switch track, checkbox, radio */
+  --kira-toggle-on-edge: #c4c4cc; /* on border */
+  --kira-toggle-mark: #f4f4f5; /* check, dash, radio dot, on knob */
+  --kira-toggle-off-edge: #3e3e45; /* off border; 1.4:1 on field, user choice */
+  --kira-toggle-knob: #6b6b73; /* off switch knob */
+  --kira-progress-fill: #b4b4bc; /* progress indicator */
+  --kira-grid-line: #4a4a52; /* proof window grids: cell and row lines that read apart */
   --kira-scrollbar: var(--kira-border);
   --kira-scrollbar-hover: var(--kira-fg-subtle);
   --kira-scrollbar-active: var(--kira-fg-subtle);
-  /* P663: pane/column resize bar, neutral grey, never blue. Idle line = the one border line;
-     hover and drag each one grey step up. Keyboard focus keeps --kira-focus (the P122 ring). */
+  /* Pane/column resize bar, neutral grey, never blue: idle is the one border line, hover and
+   * drag each one grey step up; focus keeps --kira-focus. */
   --kira-resize: var(--kira-border);
   --kira-resize-hover: #52525b;
   --kira-resize-active: var(--kira-fg-subtle);
@@ -40,49 +40,27 @@
   --kira-warn: #d5b449;
   --kira-ok: #57bc8a;
   --kira-info: #69a1e8;
-  /* P39 D15: the grid/document/keyvalue/stream search toolbars' match tint + solid current-match
-     pair, hoisted out of four scoped stylesheets that had grown the same two declarations
-     independently (P31 D20/D21). Values are the expressions already in use, so no colour changes. */
+  /* Match tint and solid current-match pair for the grid/document/keyvalue/stream search
+   * toolbars. */
   --kira-search-match: color-mix(in srgb, var(--kira-warn) 25%, transparent);
   --kira-search-match-current: var(--kira-warn);
-  /* P678: tint behind a {{plain.name}} reference in an approval card, so one colour marks every kept variable. */
+  /* Tint behind a {{plain.name}} reference in an approval card, so one colour marks every kept
+   * variable. */
   --kira-kept-mark: color-mix(in srgb, var(--kira-info) 20%, transparent);
-  /* P19 D17: "a filter/sort/projection is applied right now". Deliberately NOT --kira-accent:
-     that token means primary action / on-state control everywhere else, and the three filter
-     fields that carry this cue paint their own value through a CodeMirror overlay in
-     --kira-syntax-keyword (#6e9fd8) and --kira-syntax-name (#93c6e8) — within 8 degrees of hue of
-     --kira-accent's own #3b6ed1, so "this filter is on" was indistinguishable from "this is part
-     of the query". P19 D17 picked #4ec9b0 (teal, ~168deg) as the one hue no syntax token and no
-     other state colour occupied.
-     P22 D9 re-picks it as gold/amber at the user's request. #e79f55 (~65deg oklch): 7.76:1 on
-     --kira-bg; 27deg clear of --kira-warn (#d5b449, ~92deg), which is NOT
-     available for this because it is simultaneously --kira-search-match,
-     --kira-search-match-current and the unresolved-{{variable}} colour, and three of this token's
-     own call sites sit inside or beside a search-highlight surface; and clearly above
-     --kira-hue-amber/--kira-hue-orange in chroma, which LAW 07 reserves for connection identity
-     (P19 D17 declined that palette for the same reason). No second token: the row offers the
-     option, but all three consumers mean the same thing ("this view is narrowed/reordered/
-     selected right now"). slickTheme.css's sort chevron stays excluded, per its own comment.
-     P22b D4 (below) is the other half of this swap, not a coincidence: moving this token off
-     #4ec9b0 is what frees that hue back up for --kira-var-resolved. */
+  /* Filter/sort/projection applied. Not --kira-accent (filter text paints near its hue). Gold:
+   * 7.76:1 on --kira-bg, 27deg from --kira-warn (LAW 07). */
   --kira-state-on: #e79f55;
-  /* P22b D4: "this {{reference}} will produce a value". P15b D2 painted it --kira-syntax-name
-     under a no-new-tokens constraint; --kira-syntax-name is byte-identical to
-     --kira-syntax-property (#93c6e8), so in a JSON body — the default body mode — a resolved
-     reference was indistinguishable from the keys around it and only a FAILURE (--kira-warn) had
-     a colour. #64bead (was #4ec9b0) is the hue P19 D17 measured as free of every syntax token and every state
-     colour; it is available again now that P22 D9 (above) has moved --kira-state-on to gold. */
+  /* Teal #64bead for a resolved "{{reference}}": --kira-syntax-name equals -property, so it
+   * matched JSON keys; free of every syntax and state colour. */
   --kira-var-resolved: #64bead;
 
-  /* Layout tokens for the reworked "detached" chrome: rounded, floating panels, thin borders.
-     Radius: sm (4px) for controls and rows, the bare token (6px) for containers and
-     floating surfaces, rounded-full for circles and pills. */
+  /* Detached chrome tokens: radius sm (4px) for controls and rows, bare (6px) for containers and
+   * floating surfaces, full for pills. */
   --kira-radius-sm: 4px;
   --kira-radius: 6px;
   --kira-border-width: 1px;
-  /* Custom title bar (workbench/TitleBar.vue). --kira-titlebar-h is 34px, taller than the standard
-     28px macOS title bar (no toolbar, internal/shell/window.go) so the strip matches
-     --kira-bar-h. The traffic lights stay pinned near the top. Tune on a real Mac. --kira-titlebar-inset-left clears the traffic-light cluster. */
+  /* Custom title bar: 34px matches --kira-bar-h (the macOS bar is 28px); the inset clears the
+   * traffic lights. */
   --kira-bar-h: 34px;
   --kira-titlebar-h: 34px;
   --kira-tabbar-h: var(--kira-bar-h);
@@ -90,35 +68,21 @@
   --kira-titlebar-inset-left: 78px;
   --kira-shadow: 0 4px 16px rgb(0 0 0 / 0.24);
 
-  /* Appearance tokens: defaults here, overwritten at runtime from `settings` (Step 6).
-     --kira-font-family is the *channel* the Appearance "Data font" control writes; the two roles
-     below are what stylesheets reference. (P26) */
+  /* Appearance tokens: defaults here, overwritten at runtime from `settings`; --kira-font-family
+   * is what the Appearance "Data font" control writes. */
   --kira-font-family: Menlo, monospace;
   --kira-font-size: 12px;
   --kira-row-height: 28px; /* comfortable; compact = 22px */
 
-  /* P26: two font roles over the one channel above, restoring the design system's own
-     --font-ui / --font-mono pair (docs/design/kira-design-system/parts/_style.css:29-30) that the
-     port to this file collapsed into one token. LAW 08 decides which a surface gets: data (a
-     value, an identifier, a query, a duration — anything that came out of a database) takes the
-     font-data role; anything the app itself wrote takes the font-ui role.
-     --kira-font-data is user-customizable (it is --kira-font-family); --kira-font-ui is FIXED and
-     has no Settings control by design — see docs/HISTORY.md (v1.2 P26). */
+  /* LAW 08 font roles: data (values, identifiers, queries, anything from a database) takes
+   * font-data, user-customizable; app-written text takes font-ui, fixed. */
   --kira-font-data: var(--kira-font-family);
   --kira-font-ui:
     -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans",
     sans-serif;
 
-  /* P16 design system (docs/design/kira-design-system): one type scale, one space
-     scale, one control-height scale, shared verbatim by every primitive in
-     primitives.css instead of each component inventing its own. --kira-t-md tracks
-     the user's Appearance font-size setting; the other three steps are fixed
-     offsets from it so the scale never falls out of sync with that setting. */
-  /* P22 D1: the three fixed steps become real offsets from --kira-font-size (F2(d) — they were
-     literals, so the comment above was false for them; only --kira-t-md moved with Appearance). At
-     the 12px default every value below is unchanged. --kira-t-xl stays a literal: it sizes
-     empty-state headings, not controls, and deriving it would grow a heading by the same absolute
-     amount as body copy — the wrong ratio for a heading. */
+  /* Type, space and control-height scales: --kira-t-md tracks the Appearance font size, the
+   * others offset it; --kira-t-xl stays literal. */
   --kira-t-xs: calc(var(--kira-font-size) - 2px); /* 10px at the 12px default */
   --kira-t-sm: calc(var(--kira-font-size) - 1px); /* 11px */
   --kira-t-md: var(--kira-font-size);
@@ -137,12 +101,8 @@
   --kira-h-md: 26px;
   --kira-icon-box: 16px;
 
-  /* P22 D1: the *control* half of the role layer --kira-bar-h (above) is the *bar* half of. The
-     --kira-h-* scale is the vocabulary of sizes that exist; these name which size each family of
-     controls uses, so "make every form control one step taller" is one edit here rather than
-     re-picking a step in a dozen rules (this file's own scale comment above already claimed this
-     property; it was true of the steps and not of the roles). Every alias resolves to exactly what
-     its consumers used before this commit — this commit changes no rendered control height. */
+  /* Control half of the role layer: names which --kira-h-* size each control family uses, so one
+   * edit retunes all form controls. */
   --kira-control-h: var(
     --kira-h-sm
   ); /* toolbar density: input, select, segmented, button, icon button, row */
@@ -153,13 +113,13 @@
   --kira-board-row-h: 44px; /* ADE plan card head (two lines) */
   --kira-t-touch: 16px; /* fixed: iOS zooms a focused input under 16px */
   --kira-touch-target: 44px; /* minimum coarse-pointer hit area (h-touch, size-touch, min-h-touch) */
-  /* P266: the one transition duration and easing; Tailwind's defaults read these (tailwind-core.css). */
+  /* The one transition duration and easing; Tailwind's defaults read these (tailwind-core.css). */
   --kira-motion: 150ms;
   --kira-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --kira-control-inline-h: 14px; /* drawn inside a control or a bar: checkbox box, toolbar separator, tab rail */
 
-  /* Categorical hues (engine kinds, charts, timeline); never identity: a palette change never
-     moves them. Muted oklch(0.72 0.075 h), one lightness and chroma for all eleven plus grey. */
+  /* Categorical hues (engine kinds, charts, timeline), never identity: a palette change never
+   * moves them. Muted oklch(0.72 0.075 h) for all eleven plus grey. */
   --kira-cat-red: #d0938d;
   --kira-cat-orange: #ca9877;
   --kira-cat-amber: #baa16e;
@@ -183,11 +143,10 @@
   --kira-lane-6: #baa16e;
   --kira-lane-7: #68b3bb;
 
-  /* P766 identity palette (Pure-B, P764): task slots, repos, connections, environments, scripts,
-     terminals. Ink oklch(0.68 0.13 h), amber L 0.76, teal C 0.115. Band rest oklch(0.235 0.035 h),
-     hover/selected oklch(0.250 0.045 h); all gamut-clamped per hue, hex precomputed (WebKit and
-     Chromium gamut-map oklch differently). Slot order = farthest-first on the rest band. Editing
-     point for every identity colour; unit guard tests/unit/colour-palette.spec.ts. */
+  /* Identity palette: task slots, repos, connections, environments, scripts, terminals. Ink
+   * oklch(0.68 0.13 h), band rest oklch(0.235 0.035 h), hover/selected oklch(0.250 0.045 h); hex
+   * precomputed because WebKit and Chromium gamut-map oklch differently. Editing point for every
+   * identity colour; unit guard tests/unit/colour-palette.spec.ts. */
   --kira-hue-red: #dd7577;
   --kira-hue-red-band: #2d1717;
   --kira-hue-red-band-hover: #341819;
@@ -228,11 +187,9 @@
   --kira-hue-band-l-hover: 0.25;
   --kira-hue-band-c-hover: 0.045;
 
-  /* P766 task status palette: own family, never identity, never a tone. Chips are the ink tinted
-     (16% over the ground) with the ink as text. Recipe oklch(L 0.21 h) clamped to sRGB, per hue:
-     red 0.68 27, orange 0.75 50, amber 0.84 84, green 0.80 148, cyan 0.84 205, blue 0.65 255,
-     purple 0.68 305, pink 0.71 355. Editing point for every status colour; unit guard
-     tests/unit/colour-palette.spec.ts. */
+  /* Task status palette: own family, never identity, never a tone. Chips are the ink tinted 16%
+   * over the ground. Recipe oklch(L 0.21 h) clamped to sRGB. Editing point for every status
+   * colour; guard tests/unit/colour-palette.spec.ts. */
   --kira-task-status-grey: var(--kira-fg-muted);
   --kira-task-status-red: #ff544c;
   --kira-task-status-orange: #ff8a3f;
@@ -243,8 +200,8 @@
   --kira-task-status-purple: #b76efe;
   --kira-task-status-pink: #ff5ca8;
 
-  /* Semantic tone palette (ADE tones, approval op classes, button variants, warn/note text, site);
-     oklch(0.78 0.095 h), at least 6.4:1 on --kira-bg-elevated. Task statuses use --kira-task-status-* (P766). */
+  /* Semantic tone palette (ADE tones, approval op classes, button variants, warn/note text,
+   * site): oklch(0.78 0.095 h), at least 6.4:1 on --kira-bg-elevated. */
   --kira-status-grey: var(--kira-fg-muted);
   --kira-status-red: #eea099;
   --kira-status-orange: #e9a680;
@@ -269,8 +226,8 @@
   --kira-method-options: #68b3bb;
   --kira-method-other: var(--kira-fg-subtle);
 
-  /* Syntax tokens for CodeMirror (§3's editor surfaces: DDL, cell editor, document view,
-     command preview, console). Dark Modern hue roles at lower chroma; each at least 4.5:1 on --kira-bg. */
+  /* Syntax tokens for CodeMirror: Dark Modern hue roles at lower chroma, each at least 4.5:1 on
+   * --kira-bg. */
   --kira-syntax-comment: #7f9a6f;
   --kira-syntax-string: #d29a7e;
   --kira-syntax-number: #b4c79e;
@@ -285,12 +242,8 @@
   --kira-syntax-punctuation: var(--kira-fg);
   --kira-syntax-meta: var(--kira-fg-subtle);
   --kira-syntax-invalid: var(--kira-error);
-  /* P28 D17(c): the floating-surface stacking ladder, as tokens rather than five bare literals
-     spread across PopoverPanel/DialogFrame/ContextMenu/AutocompleteField/AppTooltip. Two orderings
-     changed with the move: a popover now outranks a dialog (one opened from inside a dialog used
-     to paint underneath it), and a context menu outranks the autocomplete popup (the two used to
-     tie at 200, so DOM order decided which won). Rungs are 50 apart so a surface can be inserted
-     between two without renumbering the ladder. */
+  /* Floating-surface stacking ladder: popover above dialog, context menu above autocomplete
+   * (they once tied at 200); rungs 50 apart so one can be inserted. */
   --kira-warn-text: var(--kira-status-yellow);
   --kira-note-text: var(--kira-status-blue);
   --kira-agent: #d97757; /* Claude identity */
@@ -298,10 +251,8 @@
   --kira-z-popover: 200;
   --kira-z-menu: 300;
   --kira-z-autocomplete: 350;
-  /* P110 B30: this same popup's own max-width -- a deliberate single-purpose seam, same reasoning
-     as the z-index rung directly above (AutocompleteField.vue's completion list is the only
-     consumer). Keeps the 90vw narrow-viewport clamp exact instead of dropping it for a nearest
-     Tailwind step or an unlisted arbitrary value. */
+  /* The completion popup's max-width, a single-purpose seam (only `AutocompleteField.vue` reads
+   * it); keeps the 90vw narrow-viewport clamp exact. */
   --kira-completion-max-w: min(480px, 90vw);
   --kira-z-tooltip: 400;
 }

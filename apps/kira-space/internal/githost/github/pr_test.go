@@ -10,8 +10,7 @@ import (
 
 func strPtr(s string) *string { return &s }
 
-// TestDeriveState_FourOutcomes is exit criterion 4: merged/draft/open/closed, in exactly D4's own
-// derivation order (merged_at wins over everything, including a state of "open").
+// TestDeriveState_FourOutcomes guards derivation order: merged_at wins over everything.
 func TestDeriveState_FourOutcomes(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -37,11 +36,6 @@ func TestDeriveState_FourOutcomes(t *testing.T) {
 	}
 }
 
-// --- argv-golden tests: D4's three calls, byte-exact []string, --hostname included -------------
-
-// recordingRunner is the Client's own api-call Runner in every test below — separate from the
-// Discovery's own Runner (okRunner(), from discovery_test.go), exactly matching D1's Client shape
-// (discovery + a second, distinct runner).
 type recordingRunner struct {
 	lastArgs []string
 	result   Result
@@ -113,10 +107,6 @@ func TestPullsForBranch_ArgvGolden(t *testing.T) {
 	}
 }
 
-// Branch reached PullsForBranch's own query value unescaped — "+", "%", "&", "#" are all legal in a
-// real git ref, so an ordinary branch name containing them silently corrupted the query
-// (branch.resolveChangeRequest's own doc comment gives "feature/a+b" as the concrete repro: decoded
-// server-side as "feature/a b"). Proves each is now percent-encoded in the argv gh itself receives.
 func TestPullsForBranch_EscapesSpecialCharsInBranchName(t *testing.T) {
 	runner := &recordingRunner{result: Result{ExitCode: 0, Stdout: []byte(`[]`)}}
 	c := testClient(t, runner)
@@ -135,8 +125,7 @@ func TestPullsForBranch_EscapesSpecialCharsInBranchName(t *testing.T) {
 	}
 }
 
-// Same class of bug, PullsForCommit's own sha: a client-supplied sha containing "?"/"#"/"../"
-// could reshape the request path/query rather than simply 404ing.
+// TestPullsForCommit_EscapesSpecialCharsInSha: "?", "#" or "../" in sha cannot reshape the path.
 func TestPullsForCommit_EscapesSpecialCharsInSha(t *testing.T) {
 	runner := &recordingRunner{result: Result{ExitCode: 0, Stdout: []byte(`[]`)}}
 	c := testClient(t, runner)
@@ -172,20 +161,16 @@ func TestOpenPulls_ArgvGoldenAndEarlyStop(t *testing.T) {
 	if !reflect.DeepEqual(runner.lastArgs, want) {
 		t.Fatalf("argv (last call) = %#v, want %#v", runner.lastArgs, want)
 	}
-	// The fixture returns one element, well under per_page=100 — OpenPulls must stop after page 1
-	// rather than requesting page 2.
+	// One element is under per_page=100, so OpenPulls stops after page 1.
 	if len(prs) != 1 || prs[0].Number != 1 {
 		t.Fatalf("prs = %+v, want exactly the one open PR from page 1", prs)
 	}
 }
 
-// TestOpenPulls_StopsAtMaxSnapshotPages proves the 3-page cap fires even when every page comes
-// back full (100 elements) — a runner that always returns exactly per_page rows would otherwise
-// paginate forever.
+// TestOpenPulls_StopsAtMaxSnapshotPages guards the 3-page cap when every page is full.
 func TestOpenPulls_StopsAtMaxSnapshotPages(t *testing.T) {
 	var full []byte
 	{
-		// A 100-element array — content does not matter, only its length (>= per_page).
 		buf := []byte("[")
 		for i := 0; i < 100; i++ {
 			if i > 0 {

@@ -9,8 +9,7 @@ import { IPC } from './ipcChannels';
 import { emitWailsEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
 
-// The ade v2 fixtures are the P143 captures; `FIXED_NOW` is the day they are anchored to
-// (Tue 2026-09-22), so band labels and relative times match the committed data.
+// Fixtures are captures anchored to `FIXED_NOW` (Tue 2026-09-22).
 export const FIXED_NOW = 1_790_070_000_000;
 
 const FIXTURE_DIR = resolve(__dirname, '../../fixtures/ade-v2');
@@ -19,14 +18,11 @@ export function adeFixture<T = unknown>(name: string): T {
   return JSON.parse(readFileSync(resolve(FIXTURE_DIR, `${name}.json`), 'utf8')) as T;
 }
 
-/** `rgb(r, g, b)` of a `#rrggbb` hex, as `getComputedStyle` prints it. */
 export function rgbOf(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-// Band hex per slot, read from the hue block in tokens.css (slot order = block order, guarded by
-// tests/unit/colour-palette.spec.ts).
 const TOKENS = readFileSync(
   resolve(__dirname, '../../../../../packages/theme/src/tokens.css'),
   'utf8',
@@ -35,13 +31,9 @@ const bandsOf = (suffix: string): string[] =>
   [
     ...TOKENS.matchAll(new RegExp(`--kira-hue-(?!grey)[a-z]+-${suffix}:\\s*(#[0-9a-f]{6});`, 'g')),
   ].map((m) => m[1] as string);
-const TASK_INK = [...TOKENS.matchAll(/--kira-hue-(?!grey)[a-z]+:\s*(#[0-9a-f]{6});/g)].map(
-  (m) => m[1] as string,
-);
 const TASK_BAND = bandsOf('band');
 const TASK_BAND_HOVER = bandsOf('band-hover');
 
-/** Computed rest and hover band of an identity hue (`--kira-hue-<name>-band[-hover]`). */
 export function hueBand(name: string): { rest: string; hover: string } {
   const pick = (suffix: string): string => {
     const m = TOKENS.match(new RegExp(`--kira-hue-${name}-${suffix}:\\s*(#[0-9a-f]{6});`));
@@ -51,14 +43,12 @@ export function hueBand(name: string): { rest: string; hover: string } {
   return { rest: pick('band'), hover: pick('band-hover') };
 }
 
-/** Computed ink of a task status colour (`--kira-task-status-<name>`). */
 export function statusInk(name: string): string {
   const m = TOKENS.match(new RegExp(`--kira-task-status-${name}:\\s*(#[0-9a-f]{6});`));
   if (!m?.[1]) throw new Error(`status colour ${name} missing`);
   return rgbOf(m[1]);
 }
 
-/** Computed header band of a fixture task: rest and hover/selected. */
 export function bandOfTask(taskId: string): { rest: string; hover: string } {
   const slot = adeFixture<{ tasks: { id: string; color: number }[] }>('board').tasks.find(
     (x) => x.id === taskId,
@@ -67,19 +57,9 @@ export function bandOfTask(taskId: string): { rest: string; hover: string } {
   return { rest: rgbOf(TASK_BAND[slot] as string), hover: rgbOf(TASK_BAND_HOVER[slot] as string) };
 }
 
-/** Computed ink of a fixture task's colour slot, the card edge colour. */
-export function inkOfTask(taskId: string): string {
-  const slot = adeFixture<{ tasks: { id: string; color: number }[] }>('board').tasks.find(
-    (x) => x.id === taskId,
-  )?.color;
-  if (slot === undefined) throw new Error(`fixture task ${taskId} missing`);
-  return rgbOf(TASK_INK[slot] as string);
-}
-
 /** Every rest band, as computed colours. */
 export const BAND_RGB = TASK_BAND.map(rgbOf);
 
-/** A task with no pending panel edits: the forward bar stays hidden. */
 const NO_PANEL_FORWARD = {
   stepId: '',
   stepName: '',
@@ -138,8 +118,6 @@ function firstWorkflow(): unknown {
   return adeFixture<{ workflows: unknown[] }>('workflows').workflows[0];
 }
 
-/** `ade-archived` contract answer of `ArchivedTask`, placed on the board's archived task
- *  `taskId`/`codeRepoId` and given real ids and times. */
 export function archivedTaskFx(taskId = 'H_1', codeRepoId = 'repo-api'): ContractJson {
   const fx = contract<ContractJson>('ade-archived', 'AdeTaskService.ArchivedTask');
   fx.task.id = taskId;
@@ -155,20 +133,17 @@ export function archivedTaskFx(taskId = 'H_1', codeRepoId = 'repo-api'): Contrac
   return fx;
 }
 
-/** The committed board with `edit` applied to a copy, for a spec that needs another task state. */
 export function adeBoard(edit: (board: AdeBoardFx) => void): AdeBoardFx {
   const board = adeFixture<AdeBoardFx>('board');
   edit(board);
   return board;
 }
 
-/** The board snapshot of `adeBoard(edit)`, for a spec's `openPlan` extras. */
 export const adeBoardSnapshot = (edit: (board: AdeBoardFx) => void): ControlSnapshot => ({
   channel: IPC.adeTaskBoard,
   response: adeBoard(edit),
 });
 
-/** T_alerts at `step` of the standard workflow with no branch of its own. */
 export function alertsWithoutRepo(step: string, runs: Record<string, unknown>[] = []) {
   return (b: AdeBoardFx): void => {
     const alerts = b.tasks.find((x) => x.id === 'T_alerts');
@@ -181,7 +156,6 @@ export function alertsWithoutRepo(step: string, runs: Record<string, unknown>[] 
   };
 }
 
-/** Fields of `board.json` the specs edit; the rest passes through untyped. */
 export interface AdeBoardFx {
   tasks: ({
     id: string;
@@ -193,13 +167,14 @@ export interface AdeBoardFx {
   [key: string]: unknown;
 }
 
-/** The library step the step-save calls answer with. */
 function libraryStep(): unknown {
   return contract('ade-step-library', 'AdeTaskService.SaveStep#ok');
 }
 
-/** Boots straight into the ade mode with the committed board, PR, workflow and repo fixtures;
- *  `extra` snapshots replace a default of the same channel. */
+/**
+ * Boots into the ade mode with the committed fixtures; `extra` snapshots replace same-channel
+ * defaults.
+ */
 export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
   const defaults: ControlSnapshot[] = [
     { channel: IPC.windowsEnsure, response: { mode: 'ade' } },
@@ -315,7 +290,6 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
   return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
 }
 
-/** Opens the ade Plan on the fixture day; the clock is pinned before the first navigation. */
 export async function openPlan(
   relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
   extra: readonly ControlSnapshot[] = [],
@@ -325,20 +299,12 @@ export async function openPlan(
   return app;
 }
 
-/**
- * Hovers a card head so its action cluster shows (it is hidden until hover or focus), then waits
- * for `testid`, the cluster button the caller needs.
- */
 export async function revealHead(page: Page, taskId: string, testid: string): Promise<void> {
   const card = page.locator(`[data-testid="ade-card"][data-task-id="${taskId}"]`);
   await card.locator('[data-testid="ade-card-head"]').hover();
   await expect(card.locator(`[data-testid="${testid}"]`).first()).toBeVisible();
 }
 
-/**
- * Hovers a branch row (`board`: plan row, `panel`: task panel row) so its action cluster shows,
- * then waits for `testid`, the cluster button the caller needs.
- */
 export async function revealRow(
   page: Page,
   branchId: string,
@@ -354,17 +320,12 @@ export async function revealRow(
   await expect(row.locator(`[data-testid="${testid}"]`).first()).toBeVisible();
 }
 
-/**
- * Clicks the head of task `id` and waits until it is the selected card. The panel is always open
- * (the top task fills it before any click), so "panel visible" no longer proves the switch.
- */
 export async function selectTask(page: Page, id: string): Promise<void> {
   const card = page.locator(`[data-testid="ade-card"][data-task-id="${id}"]`);
   await card.locator('[data-testid="ade-card-head"]').click();
   await expect(card).toHaveAttribute('aria-current', 'true');
 }
 
-/** Opens the Sessions tab of task `taskId`'s panel. */
 export async function openSessions(page: Page, taskId: string): Promise<void> {
   await selectTask(page, taskId);
   await page.locator('[data-testid="ade-panel-tab-sessions"]').click();
@@ -380,7 +341,6 @@ export async function emitRuns(page: Page, runs: Record<string, unknown>[]): Pro
   await emitWailsEvent(page, IPC.adeTaskRunsChanged, { runs });
 }
 
-/** Pushes log `chunks` of one run or setup. */
 export async function emitLog(
   page: Page,
   kind: 'run' | 'setup',
@@ -390,12 +350,10 @@ export async function emitLog(
   await emitWailsEvent(page, IPC.adeTaskLogChanged, { kind, id, chunks });
 }
 
-/** Pushes an `ade:task:sessions` event; the renderer refetches the (static) sessions snapshot. */
 export async function emitSessions(page: Page): Promise<void> {
   await emitWailsEvent(page, IPC.adeTaskSessionsChanged, null);
 }
 
-/** Pushes an `ade:task:open-session` event (the backend asking the window to show a session). */
 export async function emitOpenSession(
   page: Page,
   event: { taskId: string; branchId: string; sessionId: string },
@@ -403,7 +361,6 @@ export async function emitOpenSession(
   await emitWailsEvent(page, IPC.adeTaskOpenSession, event);
 }
 
-/** Pushes one Claude Code hook event for a terminal (`UserPromptSubmit`, `Stop`, `SessionEnd`, ...). */
 export async function emitAgentEvent(
   page: Page,
   terminalId: string,
@@ -428,20 +385,17 @@ export async function emitAgentEvent(
   });
 }
 
-/** Pushes the live agent-session list (one entry per Claude Code terminal). */
 export async function emitAgentSessions(page: Page, terminalIds: readonly string[]): Promise<void> {
   await emitWailsEvent(page, IPC.agentSessions, {
     sessions: terminalIds.map((terminalId) => ({ terminalId, cwd: '' })),
   });
 }
 
-/** Opens the bill task's panel from its card. */
 export async function openBillTask(page: Page): Promise<void> {
   await selectTask(page, 'T_bill');
   await page.locator('[data-testid="ade-panel"]').waitFor();
 }
 
-/** From any mode: opens the ADE Repositories page through the title-bar mode tab. */
 export async function gotoAdeRepos(page: Page): Promise<void> {
   await page.locator('[data-testid="mode-tab"][data-mode="ade"]').click();
   await page.locator('[data-testid="ade-tab-repos"]').click();
@@ -470,7 +424,6 @@ export async function openWorkflows(
   return app;
 }
 
-/** A custom script record as `customScriptsList` returns it. */
 function script(id: string, name: string, kind: 'script' | 'smart', command: string) {
   return {
     id,
@@ -503,7 +456,6 @@ function script(id: string, name: string, kind: 'script' | 'smart', command: str
   };
 }
 
-/** T_alerts moved to a not yet started Plan step of the standard workflow. */
 export function alertsInPlan(b: AdeBoardFx): void {
   const alerts = b.tasks.find((x) => x.id === 'T_alerts');
   if (!alerts) throw new Error('fixture tasks missing');
@@ -526,13 +478,11 @@ export const SCRIPTS: ControlSnapshot = {
   },
 };
 
-/** Selects the card of `id` and waits for its Task tab. */
 export async function openTask(page: Page, id: string): Promise<void> {
   await selectTask(page, id);
   await page.locator('[data-testid="ade-main-tab"]').waitFor();
 }
 
-/** Selects task `id` and opens its Details tab. */
 export async function openDetails(page: Page, id = 'T_alerts'): Promise<void> {
   await openTask(page, id);
   await page.locator('[data-testid="ade-panel-tab-details"]').click();
@@ -545,7 +495,6 @@ export const openAdvanced = async (page: Page): Promise<void> => {
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
 };
 
-/** Clicks Save and returns the args of the nth SaveWorkflow call. */
 export async function saved<T>(
   page: Page,
   control: Parameters<typeof calls>[0],
@@ -556,7 +505,6 @@ export async function saved<T>(
   return calls(control, IPC.adeTaskSaveWorkflow)[n - 1]?.args as T;
 }
 
-/** The task whose single branch has a worktree: the Files window shows no branch picker. */
 export const FILES_TASK = 'T_cart';
 export const FILES_BRANCH = 'b_cart';
 
@@ -564,8 +512,6 @@ interface FileSearchFx {
   [path: string]: number[];
 }
 
-/** Mocks of the task Files window built from the ade-task-files contract (flows/adeflow
- *  TestTaskFiles): listing, the README read, search start, reveal, open and launchers. */
 export function taskFilesControl(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
   const defaults: ControlSnapshot[] = [
     { channel: IPC.adeTaskFiles, response: contract('ade-task-files', 'list') },
@@ -583,7 +529,6 @@ export function taskFilesControl(extra: readonly ControlSnapshot[] = []): Contro
   return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
 }
 
-/** The contract's search hits as one finished `kira:code:search` event. */
 export function taskSearchEvent(searchId = 'search-1') {
   const hits = contract<FileSearchFx>('ade-task-files', 'search');
   const files = Object.entries(hits).map(([path, lines]) => ({
@@ -616,10 +561,6 @@ export function taskSearchEvent(searchId = 'search-1') {
   };
 }
 
-/**
- * Boots a task Files window for task `taskId`: the window's boot query answers the contract's
- * `window` target (flows/adeflow TestTaskFilesWindow) with that task. `control` replaces defaults.
- */
 export async function openFilesWindow(
   relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
   control: readonly ControlSnapshot[] = taskFilesControl(),
@@ -637,7 +578,6 @@ export async function openFilesWindow(
   return app;
 }
 
-/** Clicks the tree row of `path` in the open Files window and waits for the viewer to show it. */
 export async function openTaskFile(page: Page, path: string): Promise<void> {
   await page.locator(`[data-testid="ade-files-row"][data-path="${path}"]`).click();
   await expect(page.locator(`[data-testid="ade-files-viewer"][data-path="${path}"]`)).toBeVisible();

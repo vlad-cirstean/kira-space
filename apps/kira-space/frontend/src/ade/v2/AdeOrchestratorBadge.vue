@@ -4,7 +4,6 @@ import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 
-// Marks an orchestrator task on its card and panel header.
 defineProps<{ iconOnly?: boolean }>();
 </script>
 

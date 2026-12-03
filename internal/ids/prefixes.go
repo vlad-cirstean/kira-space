@@ -2,7 +2,6 @@ package ids
 
 import "regexp"
 
-// Prefix names the feature a nanoid belongs to.
 type Prefix string
 
 // Registered prefixes. This file and packages/shared/ids.ts stay equal (check-conventions N13).

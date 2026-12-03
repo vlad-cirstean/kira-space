@@ -8,9 +8,8 @@ import (
 
 const asset = "app.dmg"
 
-// testdata/next_step.json is the one table of stepping cases. scripts/install.sh carries a JXA twin
-// of NextStep for old apps; scripts/check-install-step.ts replays this same file through it
-// (verify-packaging S16). Add a case here and both implementations are held to it.
+// testdata/next_step.json is the one table of stepping cases. check-install-step.ts replays it
+// through install.sh's JXA twin of NextStep (verify-packaging S16), so a case binds both.
 func TestNextStep(t *testing.T) {
 	data, err := os.ReadFile("testdata/next_step.json")
 	if err != nil {

@@ -12,16 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// This file is the concurrency tier: every test here is designed to fail only for a concurrency
-// reason (ordering, a lost release, a double-close, a race on shared state) and is run at
-// `-race -count=10` by name (every test here begins TestConcurrent, the filter). Each of the first
-// several reproduces one of the findings on the pre-fix tree — the exact pre-fix output is quoted
-// in its own comment so a future reader can tell a regression test from a speculative one.
-
-// TestConcurrent_OpenAfterCloseIsARelease is the deterministic ordering: Close() then Open() for
-// the same connection must release rather than store the ref Open takes, and the caller still gets
-// a correct summary back. On the pre-fix tree this leaves refs=1 forever (the probe: "after
-// Close-then-Open: entry present=true refs=1 heldLen=1").
 func TestConcurrent_OpenAfterCloseIsARelease(t *testing.T) {
 	reg := newTestRegistry()
 	reg.LingerFor = time.Hour
@@ -55,11 +45,8 @@ func TestConcurrent_OpenAfterCloseIsARelease(t *testing.T) {
 	}
 }
 
-// TestConcurrent_OpenRacingCloseNeverLeaksAHold is the probe, promoted to a permanent
-// regression test: 200 iterations of a real Open racing a real Close on the same connection. On
-// the pre-fix tree this reproduced "leaked holds in 200 Open/Close races: 160" — an Open that wins
-// the race against Close's map swap stores its hold into the map Close already replaced, and
-// nothing ever releases it. After the fix every iteration ends at refcount zero.
+// 200 Open/Close races: an Open beating Close's map swap stored its hold in the replaced map; every
+// iteration must end at refcount zero.
 func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 	const n = 200
 	reg := newTestRegistry()
@@ -82,7 +69,6 @@ func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 		}()
 		wg.Wait()
 
-		// Whichever order they ran in, the connection ends up closed and must hold nothing.
 		c.mu.Lock()
 		held := len(c.held)
 		c.mu.Unlock()
@@ -99,7 +85,6 @@ func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 		reg.mu.Unlock()
 		if refs != 0 {
 			leaks++
-			// Clean this iteration's leaked ref so it cannot pollute the next iteration's count.
 			reg.mu.Lock()
 			delete(reg.entries, path)
 			reg.mu.Unlock()
@@ -110,11 +95,7 @@ func TestConcurrent_OpenRacingCloseNeverLeaksAHold(t *testing.T) {
 	}
 }
 
-// TestConcurrent_SubscribeRacingTeardown is the probe: 200 iterations of a real Subscribe
-// racing a real Registry.Close (which tears entries down regardless of refcount) — reachable
-// whenever a repo.open/repo.close is still in flight when the app quits. On the pre-fix tree this
-// panics with "assignment to entry in nil map" the moment Subscribe's own critical section runs
-// after teardown has already nilled e.subs.
+// 200 Subscribe/Registry.Close races: Subscribe once panicked on nil e.subs after teardown.
 func TestConcurrent_SubscribeRacingTeardown(t *testing.T) {
 	const n = 200
 	for i := 0; i < n; i++ {
@@ -139,10 +120,7 @@ func TestConcurrent_SubscribeRacingTeardown(t *testing.T) {
 	}
 }
 
-// TestConcurrent_UnsubscribeAfterTeardown is the probe: a Subscribe that completes BEFORE
-// teardown, whose unsubscribe is then called AFTER teardown already closed every subscriber it
-// found. On the pre-fix tree this panics with "close of closed channel" — teardown's own close and
-// this unsubscribe's close both fire on the same subscriber.
+// Subscribe before teardown, unsubscribe after it closed every subscriber.
 func TestConcurrent_UnsubscribeAfterTeardown(t *testing.T) {
 	const n = 200
 	for i := 0; i < n; i++ {
@@ -152,22 +130,11 @@ func TestConcurrent_UnsubscribeAfterTeardown(t *testing.T) {
 			t.Fatalf("Acquire: %v", err)
 		}
 		unsub := entry.Subscribe(ConnID("c"), func(Event) {})
-		reg.Close() // tears the entry down immediately, closing the subscriber above itself.
-		unsub()     // must be a safe no-op, not a double close.
+		reg.Close() // tears down, closing the subscriber above
+		unsub()     // safe no-op, not a double close
 	}
 }
 
-// TestConcurrent_SubscribeSameConnNeverOrphansTheWinner is the regression proof (probe: 8
-// concurrent Opens x 200 trials, 27/200 ended with zero subscribers).
-// Two (or more) concurrent Subscribe calls for the SAME conn id — conn.Open's own real race, two
-// repo.open requests for one repo dispatched on their own goroutines, each calling
-// entry.Subscribe(c.ID, ...) before either learns which one "wins" c.held — used to collide on
-// subs' old ConnID key: the second call's subscriber silently overwrote the first's (orphaning its
-// goroutine), and whichever call's own unsubscribe fired first then deleted-and-closed whatever
-// currently occupied that slot — the OTHER call's subscriber — leaving the repo/conn pair with
-// zero subscribers registered (no repo.changed delivery) until the next repo.open. On the pre-fix
-// tree this fails intermittently: some trials end with 0 remaining subscribers instead of 1, or
-// the surviving subscriber never receives the signal this test sends afterward.
 func TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T) {
 	const trials = 200
 	const concurrent = 8
@@ -193,9 +160,6 @@ func TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T) {
 		}
 		wg.Wait()
 
-		// conn.Open's own shape: exactly one caller "wins" the c.held race and keeps its
-		// unsubscribe (stored on the connection, called only at conn teardown); every other
-		// caller unsubscribes immediately, right here, on losing.
 		for i := 1; i < concurrent; i++ {
 			unsubs[i]()
 		}
@@ -220,10 +184,6 @@ func TestConcurrent_SubscribeSameConnNeverOrphansTheWinner(t *testing.T) {
 	}
 }
 
-// TestConcurrent_CatFileAfterTeardownIsRefused is the probe: CatFile() after teardown must
-// return nil (never a live, unmemoised session nothing will ever close) so its callers can refuse
-// with ErrRepoTornDown instead of leaking a `cat-file --batch` pair. On the pre-fix tree this
-// returns a fresh, live session every time.
 func TestConcurrent_CatFileAfterTeardownIsRefused(t *testing.T) {
 	reg := newTestRegistry()
 	entry, _, err := reg.Acquire(context.Background(), "/usr/bin/git", "/repo")
@@ -235,17 +195,13 @@ func TestConcurrent_CatFileAfterTeardownIsRefused(t *testing.T) {
 	if s := entry.CatFile(); s != nil {
 		t.Fatal("CatFile() after teardown returned a live session, want nil (F3)")
 	}
-	// A second call must not construct anything either.
 	if s := entry.CatFile(); s != nil {
 		t.Fatal("a second CatFile() after teardown returned a live session, want nil")
 	}
 }
 
-// TestConcurrent_AutoFetchArmsOnOpen is the probe: a repository opened while the auto-fetch
-// interval reads as 0 gets no timer at construction (correct); the off→on direction is what the
-// startAutoFetch-only-from-newRepoEntry wiring never handled — on the pre-fix tree no LATER Open,
-// however many windows, ever arms one. A second Open (already armed) must arm no second timer, and
-// an entry `disabled` by a real fetch failure must never be resurrected by an Open.
+// Interval 0 arms no timer; a later Open arms one, a second does not, a `disabled` entry stays
+// disabled.
 func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 	reg := newTestRegistry()
 	reg.LingerFor = time.Hour
@@ -269,8 +225,7 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("timer armed at construction despite a 0 interval")
 	}
 
-	// The setting flips on; a SECOND connection's Open must arm the timer this repository never
-	// got (F4 — the off->on direction newRepoEntry-only arming never handles).
+	// A second connection's Open must arm the timer the repository never got.
 	minutes = 5
 	c2 := NewConn("c2", "client-2", "label-2", func(string, any) {})
 	if _, err := c2.Open(context.Background(), reg, "/usr/bin/git", "/repo"); err != nil {
@@ -283,7 +238,7 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("no timer armed after Open with a non-zero interval (F4)")
 	}
 
-	// A THIRD Open must not replace the already-armed timer with a second one.
+	// A third Open must not replace the armed timer.
 	c3 := NewConn("c3", "client-3", "label-3", func(string, any) {})
 	if _, err := c3.Open(context.Background(), reg, "/usr/bin/git", "/repo"); err != nil {
 		t.Fatalf("Open (3rd conn): %v", err)
@@ -295,8 +250,6 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 		t.Fatal("a second Open on an already-armed entry armed a NEW timer")
 	}
 
-	// A `disabled` entry (a real fetch failure already killed its timer, G7 D23) must never be
-	// resurrected by a later Open.
 	entry.disableAutoFetch()
 	c4 := NewConn("c4", "client-4", "label-4", func(string, any) {})
 	if _, err := c4.Open(context.Background(), reg, "/usr/bin/git", "/repo"); err != nil {
@@ -310,11 +263,6 @@ func TestConcurrent_AutoFetchArmsOnOpen(t *testing.T) {
 	}
 }
 
-// TestConcurrent_RemoteOpSlotAdmitsExactlyOne is the pin: opSlot.claim is a
-// mutex-guarded CAS, and the existing gitflow coverage already drives it with a
-// genuinely in-flight op — what nothing exercises is N goroutines calling claim at the SAME
-// instant. Already correct today; this locks it in under real concurrency rather than a sequential
-// fake.
 func TestConcurrent_RemoteOpSlotAdmitsExactlyOne(t *testing.T) {
 	var slot opSlot
 	const n = 16
@@ -342,7 +290,6 @@ func TestConcurrent_RemoteOpSlotAdmitsExactlyOne(t *testing.T) {
 		t.Fatalf("winners among %d simultaneous claims = %d, want exactly 1", n, got)
 	}
 
-	// The losers' own view: tryCancel is honest about killable state, never an error.
 	if slot.tryCancel() {
 		t.Fatal("tryCancel succeeded on a non-killable claimed slot")
 	}
@@ -358,10 +305,6 @@ func TestConcurrent_RemoteOpSlotAdmitsExactlyOne(t *testing.T) {
 	slot.release()
 }
 
-// TestConcurrent_WalkPairIsolationUnderLoad is the pin under real concurrency, which its
-// single-threaded coverage cannot give: paging the graph walk and the review walk on the same Conn
-// simultaneously, 100 iterations each, must never let one reset the other's store or run its
-// nextSeq backwards.
 func TestConcurrent_WalkPairIsolationUnderLoad(t *testing.T) {
 	skipWithoutGitWalk(t)
 	repoDir := initWalkRepo(t, 8)

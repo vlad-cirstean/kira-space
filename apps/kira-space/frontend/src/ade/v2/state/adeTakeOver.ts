@@ -14,9 +14,8 @@ export interface TakeOverConfirm {
   text: string;
 }
 
-// Take over: continue a session in an interactive Claude Code terminal. One store so every surface
-// (Sessions tab, step run lines, task action, Needs you, `!`) shares the confirm for a run that is
-// still going and the launch behind it.
+// Take over: continue a session in an interactive Claude Code terminal. One store: every surface
+// shares its confirm and launch.
 export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
   const ui = useAdeBoardUiStore();
   const launchOpener = useLaunchOpener();
@@ -25,7 +24,7 @@ export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
   const { sessions, view } = useSessionViews();
   const { ensureServices } = useServicesGate();
 
-  /** The confirm for a session whose run is still running; `null` when none is open. */
+  /** Confirm for a session whose run is still running; `null` when none is open. */
   const confirm = ref<TakeOverConfirm | null>(null);
   /** Session ids with a take over in flight. */
   const pending = reactive(new Set<string>());
@@ -49,7 +48,7 @@ export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
     setupWait.stop();
   }
 
-  /** Launches the take over. Resolves with an error message, `null` on success or while it waits. */
+  /** Launches the take over; resolves an error message, `null` on success or while waiting. */
   async function launch(sessionId: string): Promise<string | null> {
     if (pending.has(sessionId)) return null;
     const s = sessions.value.find((x) => x.id === sessionId);
@@ -96,7 +95,7 @@ export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
     if (err && taskId) ui.actionError[taskId] = err;
   }
 
-  /** Resume in an archived task: restores the task to Later, then takes the session over. */
+  /** Resume in an archived task: restores the task to Later, then takes over the session. */
   async function resumeArchived(taskId: string, sessionId: string): Promise<void> {
     if (pending.has(sessionId)) return;
     delete ui.actionError[taskId];

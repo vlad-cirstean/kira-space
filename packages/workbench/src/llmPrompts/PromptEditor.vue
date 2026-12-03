@@ -6,8 +6,8 @@ import { onMounted, onUnmounted, ref, watch } from 'vue';
 type Editor = import('monaco-editor').editor.IStandaloneCodeEditor;
 type Model = import('monaco-editor').editor.ITextModel;
 
-// Plain-text Monaco for one prompt. Template errors from the server render as markers; `insert`
-// puts a variable reference at the caret.
+// Plain-text Monaco for one prompt; server template errors render as markers, `insert` puts a
+// variable at the caret.
 const props = defineProps<{ problems?: readonly LlmPromptProblem[]; readonly?: boolean }>();
 const text = defineModel<string>({ required: true });
 
@@ -68,8 +68,8 @@ onMounted(async () => {
     autoSurround: 'never',
     padding: { top: 8, bottom: 8 },
   });
-  // Select All, Undo and Redo fall through to a native textarea command in WebKit and do nothing
-  // (MonacoHost.vue); run them on the model directly.
+  // Select All, Undo and Redo do nothing via WebKit's native textarea command (MonacoHost.vue); run
+  // them on the model.
   const { KeyMod, KeyCode } = loaded;
   const target = model;
   editor.onKeyDown((e) => {

@@ -6,8 +6,7 @@ import { adeFixture } from '../../ui/support/adeV2';
 import { contract } from '../../ui/support/contract';
 import { STORY, STORY_REPOS, storyBoardFx } from './buildStory';
 
-// Phone fixtures of the story: the board, sessions and pull requests the phone backend answers with,
-// cut down to the story task and two quiet neighbours. The ids and shapes are the ADE fixtures'.
+// Phone fixtures of the story, cut to the story task and two neighbours.
 
 type Rec = Record<string, unknown>;
 
@@ -85,7 +84,6 @@ function phoneSessions(): { sessions: Rec[] } {
   };
 }
 
-/** Routes the phone reads the backend mock cannot take from `replies`: pull requests and repositories. */
 export async function routePhoneReads(page: Page): Promise<void> {
   const fixture = adeFixture<{ repos: Rec[]; branches: Record<string, Rec>; branchUrls: Rec }>(
     'change-requests',

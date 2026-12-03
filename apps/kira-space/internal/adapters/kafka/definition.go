@@ -38,10 +38,6 @@ type topicConfigDoc struct {
 	Default bool   `json:"default"`
 }
 
-// buildTopicDefinition is definition.ts's buildTopicDefinition (:35-97). The
-// Configuration section is populated via kadm.DescribeTopicConfigs — the capability the
-// TypeScript adapter's own comment recorded as permanently lost, because "this binding simply
-// does not wrap [DescribeConfigs]" — replacing the permanent "not available" note entirely.
 func buildTopicDefinition(ctx context.Context, adm *kadm.Client, topic string) (model.ObjectDefinition, error) {
 	meta, err := adm.Metadata(ctx, topic)
 	if err != nil {
@@ -70,8 +66,7 @@ func buildTopicDefinition(ctx context.Context, adm *kadm.Client, topic string) (
 	rc, onErr := resourceConfigs.On(topic, nil)
 	switch {
 	case cfgErr != nil, onErr != nil, rc.Err != nil:
-		// A missing section must not fail the whole tab — the same degradation shape the
-		// ACL-denied case already needs, just no longer the permanent state.
+		// A missing section must not fail the whole tab (as the ACL-denied case degrades).
 		notes = append(notes, "Topic configuration could not be read.")
 	default:
 		configs := append([]kadm.Config(nil), rc.Configs...)
@@ -125,13 +120,8 @@ type groupOffsetDoc struct {
 	Value string `json:"value"`
 }
 
-// buildGroupDefinition is definition.ts's buildGroupDefinition (:99-195).
-// kadm.DescribedGroup has no Type field and no PartitionAssignor field — the group definition
-// drops its `type` row entirely (there is nothing in kadm to reverse-lookup a numeric enum from,
-// unlike definition.ts:12-33's whole apparatus) and merges `partitionAssignor` into `protocol`,
-// since kadm's own doc names Protocol "the partition assignor strategy this group is using" — the
-// same value under a second name. State is already a string on this client, so the group section
-// drops from seven rows to five: state, protocolType, protocol, coordinator, members.
+// kadm.DescribedGroup has no Type or PartitionAssignor: drop the `type` row and merge
+// `partitionAssignor` into `protocol` (kadm's Protocol is the assignor strategy).
 func buildGroupDefinition(ctx context.Context, adm *kadm.Client, groupID string) (model.ObjectDefinition, error) {
 	groups, err := adm.DescribeGroups(ctx, groupID)
 	if err != nil {
@@ -168,8 +158,7 @@ func buildGroupDefinition(ctx context.Context, adm *kadm.Client, groupID string)
 		memberDocs[i] = groupMemberDoc{ClientID: m.ClientID, ClientHost: m.ClientHost, MemberID: m.MemberID}
 	}
 
-	// A second, independent call — a group with read access but no offset-fetch permission still
-	// shows its Group/Members sections rather than failing the whole load.
+	// Independent call: a group lacking offset-fetch permission still shows Group/Members.
 	offsetsSection := model.DefinitionSection{Title: i18n.T("backend.definition.section.committedOffsets.title", nil), Rows: []model.DefinitionSectionRow{}}
 	var offsetDocs []groupOffsetDoc
 	var notes []string

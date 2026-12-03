@@ -9,10 +9,6 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { connectionRow } from './support/tree';
 
-// Contract dbmcp-review-mode. Backend half: dbmcpflow TestDbMcpReviewPerMode, TestDbMcpReviewOnRequest,
-// TestDbMcpReviewOnRequestExemption and TestDbMcpReviewOnRequestAlreadyOn. Result review per mode in
-// the MCP tab, and the review checkbox on approval prompts.
-
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';
 const KEY = 'dbmcp-review-mode';

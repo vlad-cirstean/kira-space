@@ -1,8 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 import { SHOT_CAPTURE, type ShotId } from '../src/data/shotCapture';
 
-/** A window shot shows the whole framed image at any width; a cropped shot is never upscaled past
- *  its natural CSS size. */
+/**
+ * A window shot shows the whole framed image at any width; a cropped shot is never upscaled past
+ * its natural CSS size.
+ */
 export async function expectShotImage(page: Page, id: ShotId): Promise<void> {
   const img = page.locator(`img[data-shot="${id}"]`).last();
   await img.scrollIntoViewIfNeeded();

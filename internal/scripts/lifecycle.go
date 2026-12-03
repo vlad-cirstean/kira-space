@@ -13,10 +13,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// Collections are the `collection` name in run files; an order row holds the drag order and is
-// pruned when no run names it. Every action here is a file edit followed by a reload.
+// Collections are run files' `collection` names; an order row is pruned when no run names it.
+// Actions edit a file, then reload.
 
-// setCollection edits the `collection` key of one run file ("" removes it).
 func (l *Loader) setCollection(id, name string) error {
 	file := FileName(id)
 	e, ok := l.folder.Get(file)
@@ -43,7 +42,6 @@ func (l *Loader) setCollection(id, name string) error {
 	return err
 }
 
-// members lists the ids of the runs in a collection, in panel order.
 func (l *Loader) members(collection string) ([]string, error) {
 	list, err := l.o.Repo.List()
 	if err != nil {
@@ -71,10 +69,10 @@ func checkCollectionName(name string) (string, error) {
 
 type MoveArgs struct {
 	ID string `json:"id"`
-	// Collection is the target set, "" for ungrouped. A name no run uses yet creates the collection.
-	Collection string `json:"collection"`
-	// BeforeID places the run before this member of the target set; nil appends.
-	BeforeID *string `json:"beforeId"`
+	// Collection is the target set, "" for ungrouped. A name no run uses yet creates the
+	// collection.
+	Collection string  `json:"collection"`
+	BeforeID   *string `json:"beforeId"`
 }
 
 // Move puts a run into a collection (or out of every one) and places it in that set's order.
@@ -132,8 +130,8 @@ type RenameCollectionArgs struct {
 	NewName string `json:"newName"`
 }
 
-// RenameCollection renames a collection in every member file. The collection keeps its position.
-// Nothing is written when a member file is broken or the new name is taken.
+// RenameCollection renames a collection in every member file, keeping its position; nothing is
+// written if a member is broken or the name is taken.
 func (s *Service) RenameCollection(args RenameCollectionArgs) error {
 	newName, err := checkCollectionName(args.NewName)
 	if err != nil {
@@ -165,7 +163,6 @@ func (s *Service) RenameCollection(args RenameCollectionArgs) error {
 			return ipcerr.BadRequest(id + " has a problem; fix it before renaming the collection")
 		}
 	}
-	// Held so a watcher reload cannot prune the renamed order row before a member names it.
 	l.mu.Lock()
 	err = s.renameLocked(args.Name, newName, ids)
 	l.mu.Unlock()
@@ -198,8 +195,8 @@ type DeleteCollectionArgs struct {
 	Name string `json:"name"`
 }
 
-// DeleteCollection deletes every run in the collection: file, row, saved secrets and automations
-// folder. Broken member files go too.
+// DeleteCollection deletes every run in the collection (file, row, saved secrets, automations
+// folder), broken member files included.
 func (s *Service) DeleteCollection(args DeleteCollectionArgs) error {
 	if args.Name == "" {
 		return ipcerr.Required("name")

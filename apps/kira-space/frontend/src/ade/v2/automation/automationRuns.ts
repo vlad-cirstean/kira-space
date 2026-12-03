@@ -1,7 +1,7 @@
 import type { ScriptRun } from '@shared/domain/scriptRuns';
 
 /** The run a task card's chip shows: the newest running one, else the newest failed or blocked one
- *  the person has not opened yet. */
+ * not yet opened. */
 function chipRun(
   runs: readonly ScriptRun[],
   taskId: string,
@@ -16,7 +16,6 @@ function chipRun(
   );
 }
 
-/** `chipRun` for every task that has one, grouped in one pass over the runs. */
 export function chipRunsByTask(
   runs: readonly ScriptRun[],
   seen: readonly string[],

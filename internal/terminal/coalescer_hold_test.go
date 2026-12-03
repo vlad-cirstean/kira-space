@@ -43,7 +43,7 @@ func decode(t *testing.T, s string) []byte {
 }
 
 // A producer pushes numbered chunks while the test holds and adopts: emitted-before, held and
-// emitted-after bytes concatenate to the pushed stream, and end tracks the running byte count.
+// emitted-after bytes concatenate to the pushed stream.
 func TestCoalescerHold(t *testing.T) {
 	t.Run("stream is exact across hold and adopt", func(t *testing.T) {
 		em := &recEmitter{}

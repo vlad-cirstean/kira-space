@@ -12,26 +12,23 @@ import { useSettingsStore } from '../../../state/settings';
 import type { SettingsPaneProps } from '../../../workbench/settings/types';
 import { useDbMcpStore } from '../../state/dbmcp';
 
-// Studio MCP settings: server switch, response preview, focus, status and token. Bypasses
-// draft/Save: dbMcp.serverEnabled both persists and starts/stops the embedded server in one call.
+// Studio MCP settings. Bypasses draft/Save: dbMcp.serverEnabled persists and starts/stops the
+// embedded server in one call.
 defineProps<SettingsPaneProps>();
 
 const dbMcpStore = useDbMcpStore();
 const settingsStore = useSettingsStore();
 
-// The token's own expiry line: "expired, regenerate" rather than a stale-looking date.
+// Token expiry line: "expired, regenerate" rather than a stale-looking date.
 function tokenExpired(expiresAt: string): boolean {
   return !!expiresAt && new Date(expiresAt).getTime() <= Date.now();
 }
 
-// Instant-action settings (bypassing draft/Save) report a rejected call here, so the switch that
-// snaps back is not the only trace of the failure. One error line serves all actions.
+// Instant-action settings report a rejected call here, so a snapped-back switch is not the only
+// trace. One line serves all.
 const toggle = useAsyncAction((enabled: boolean) => dbMcpStore.setDbMcpEnabled(enabled));
 const preview = useAsyncAction((enabled: boolean) =>
   settingsStore.patchSettings({ dbMcp: { previewResponses: enabled } }),
-);
-const scripts = useAsyncAction((enabled: boolean) =>
-  settingsStore.patchSettings({ dbMcp: { scripts: enabled } }),
 );
 const execTool = useAsyncAction((enabled: boolean) =>
   settingsStore.patchSettings({ dbMcp: { execTool: enabled } }),
@@ -48,7 +45,6 @@ const actionError = computed(
   () =>
     toggle.error.value ??
     preview.error.value ??
-    scripts.error.value ??
     execTool.error.value ??
     focus.error.value ??
     regenerate.error.value ??
@@ -57,7 +53,6 @@ const actionError = computed(
 function clearActionErrors(): void {
   toggle.reset();
   preview.reset();
-  scripts.reset();
   execTool.reset();
   focus.reset();
   regenerate.reset();
@@ -70,10 +65,6 @@ async function onToggleDbMcpEnabled(enabled: boolean): Promise<void> {
 async function onTogglePreviewResponses(enabled: boolean): Promise<void> {
   clearActionErrors();
   await preview.run(enabled);
-}
-async function onToggleScripts(enabled: boolean): Promise<void> {
-  clearActionErrors();
-  await scripts.run(enabled);
 }
 async function onToggleExecTool(enabled: boolean): Promise<void> {
   clearActionErrors();
@@ -109,21 +100,17 @@ const dbMcpInstallMessage = computed(() => {
 
 const dbMcpTokenExpired = computed(() => tokenExpired(dbMcpStore.status.expiresAt));
 
-// P110 I2-26: `for`/`id` preserves the old label-wraps-control implicit association (see
-// FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
+// `for`/`id` keeps the old label-wraps-control association now the wrapper is a plain <Field> div.
 const dbMcpEnabledId = useId();
 const dbMcpPreviewId = useId();
-const dbMcpScriptsId = useId();
 const dbMcpExecId = useId();
 const dbMcpFocusId = useId();
 </script>
 
 <template>
   <div class="contents" v-show="active">
-    <!-- This leaf (dbMcp.serverEnabled) both persists and starts/stops the embedded
-         Studio MCP server in one call, so it belongs on the action side of the draft/Save line,
-         never mixed with it. Toggle, then command, then button, strictly in that DOM order
-         ("enabling is never a silent action"). -->
+    <!-- This leaf persists and starts/stops the server in one call, so it sits on the action -->
+    <!-- side of draft/Save. Enabling is never silent. -->
     <Field orientation="horizontal">
       <Switch
         :id="dbMcpEnabledId"
@@ -141,7 +128,7 @@ const dbMcpFocusId = useId();
       </FieldContent>
     </Field>
 
-    <!-- Meaningful before the server starts, so always visible. Instant like the toggle above. -->
+    <!-- Meaningful before the server starts, so always visible; instant like the toggle. -->
     <Field orientation="horizontal">
       <Switch
         :id="dbMcpPreviewId"
@@ -155,24 +142,6 @@ const dbMcpFocusId = useId();
           t('studio.settings.dbMcp.preview.label')
         }}</FieldLabel>
         <FieldDescription>{{ t('studio.settings.dbMcp.preview.description') }}</FieldDescription>
-      </FieldContent>
-    </Field>
-
-    <Field orientation="horizontal">
-      <Switch
-        :id="dbMcpScriptsId"
-        :model-value="settingsStore.dbMcp.scripts"
-        :disabled="scripts.pending.value"
-        data-testid="settings-db-mcp-scripts"
-        @update:model-value="(v) => onToggleScripts(v === true)"
-      />
-      <FieldContent>
-        <FieldLabel :for="dbMcpScriptsId">{{
-          t('studio.settings.dbMcp.agentScripts.label')
-        }}</FieldLabel>
-        <FieldDescription>{{
-          t('studio.settings.dbMcp.agentScripts.description')
-        }}</FieldDescription>
       </FieldContent>
     </Field>
 
@@ -208,10 +177,8 @@ const dbMcpFocusId = useId();
       <Alert v-if="dbMcpStore.status.error" variant="error" data-testid="db-mcp-error">
         <AlertDescription>{{ dbMcpStore.status.error }}</AlertDescription>
       </Alert>
-      <!-- Regenerate must render whenever the server is running, in both branches below —
-           the expired-token message further down ("regenerate it above") has no remedy otherwise
-           once a command was shown (the common case: the command shows across ordinary
-           restarts now, so this is no longer the rare branch it used to be). -->
+      <!-- Regenerate shows whenever the server runs: the expired-token message has no remedy -->
+      <!-- otherwise once a command was shown. -->
       <template v-else-if="dbMcpStore.status.running">
         <template v-if="dbMcpStore.status.command">
           <CodeBlock class="select-all" data-testid="db-mcp-command">{{

@@ -3,10 +3,6 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { acquireBuildLock } from '@workbench/testing/e2eReal';
 
-// The flow harness's real HTTP, HTTPS and gRPC servers (apps/kira-space/internal/flowharness/cmd/
-// flowservers), built once under the shared build lock and spawned per test, so the browser tier
-// and the Go flow tests share one server implementation.
-
 const ROOT_DIR = resolve(__dirname, '../../../../..');
 const BINARY = resolve(ROOT_DIR, 'apps/kira-space/bin/flowservers');
 

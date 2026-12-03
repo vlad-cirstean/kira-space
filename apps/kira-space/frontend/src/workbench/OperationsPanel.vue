@@ -35,9 +35,8 @@ import { useConsoleViewStore } from '../studio/views/console/state';
 import { lexOptionsFor, sqlDialectFor } from '../studio/views/shared/sqlIdent';
 import { ensureConnectedOnce } from '../studio/views/shared/useConnectionGate';
 
-// The shared OpLogPanel over the one op log: git spawns, agent sessions, in-app MCP calls and every
-// database, API and Docker op. Origin (module badge + source), subject, fields, steps,
-// the module and connection facet, and a database row's Reveal tab / Re-run are this app's own.
+// The shared OpLogPanel over the one op log; origin, subject, fields, steps, facets and a database
+// row's Reveal tab / Re-run are this app's.
 const opsStore = useOpsStore();
 const connectionsStore = useConnectionsStore();
 const tabsStore = useTabsStore();
@@ -125,7 +124,6 @@ function tabFor(record: SpaceOpRecord) {
   return record.tabId ? tabsStore.tabs.find((x) => x.id === record.tabId) : undefined;
 }
 
-// TAB_KINDS[...].title, not the raw path: an HTTP request tab's path is an opaque constant.
 function tabTitleFor(record: SpaceOpRecord): string {
   const tab = tabFor(record);
   return tab ? TAB_KINDS[tab.kind].title(tab) : '—';
@@ -136,7 +134,6 @@ function sourceText(record: SpaceOpRecord): string {
   return record.source === 'mcp' ? t('common.mcp.label') : t('common.user.label');
 }
 
-// Right-click only; a no-op once the tab is closed.
 function revealTab(record: SpaceOpRecord): void {
   const tab = tabFor(record);
   if (!tab) return;
@@ -144,9 +141,8 @@ function revealTab(record: SpaceOpRecord): void {
   tabsStore.activateTab(tab.id);
 }
 
-// Re-run reopens the exact command through a fresh console tab at the recorded path and runs it. A
-// truncated command is only a prefix of what ran, so it is refused. The reconnect step is the one
-// Run itself uses; a failed connect leaves the tab on its own reconnect gate.
+// Re-run reopens the exact command in a fresh console tab; a truncated command is a prefix, so
+// refused. Reconnect matches Run's.
 async function onRerun(record: SpaceOpRecord): Promise<void> {
   if (!record.connectionId || !record.command || record.commandTruncated) return;
   const kind = connectionFor(record)?.kind;
@@ -167,7 +163,6 @@ async function onRerun(record: SpaceOpRecord): Promise<void> {
 }
 
 function codeLanguage(record: Row): EditorLanguageId | null {
-  if (record.kind === 'jsPrepare' || record.kind === 'jsTransform') return 'javascript';
   if (
     isAutomationOp(record) ||
     !isDb(record) ||
@@ -185,7 +180,7 @@ function isExec(record: SpaceOpRecord): boolean {
   return record.category === 'exec';
 }
 
-// An exec run ends for good when stopped, so its action reads Stop; everything else cancels.
+// An exec run ends for good when stopped, so its action reads Stop; the rest cancel.
 function cancelLabel(record: Row): string | undefined {
   return !isAutomationOp(record) && isExec(record) ? t('common.action.stop.label') : undefined;
 }
@@ -203,7 +198,7 @@ function parentTool(record: SpaceOpRecord): string | null {
   return record.parentId ? (byId.value.get(record.parentId)?.kind ?? null) : null;
 }
 
-// Counts the preconnect delay down in the command cell; falls back to the command once it elapses.
+// Counts the preconnect delay down in the command cell, then shows the command.
 function runningNote(record: Row, now: number): string | null {
   if (isAutomationOp(record)) return auto.runningNote(record);
   if (record.kind !== 'preconnect' || !record.delayMs) return null;

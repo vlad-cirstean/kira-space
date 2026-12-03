@@ -29,7 +29,7 @@ func (s *Service) agentArgs(args RunArgs) error {
 	return nil
 }
 
-// PlanMCP resolves the headless run an agent asked for, without starting it. A secret param takes
+// PlanMCP resolves the headless run an agent asked for without starting it; a secret param takes
 // only its saved value.
 func (s *Service) PlanMCP(args RunArgs) (Preview, error) {
 	if err := s.agentArgs(args); err != nil {
@@ -51,8 +51,8 @@ func mcpTimeout(p *planned) {
 	p.timeout, p.timeoutText = m.TimeoutDuration(), m.TimeoutText()
 }
 
-// StartMCP starts the run PlanMCP showed as a headless run with trigger mcp. A script that changed
-// since the preview, or one that already runs, is refused.
+// StartMCP starts the run PlanMCP showed as a headless run with trigger mcp; a script changed since
+// the preview, or already running, is refused.
 func (s *Service) StartMCP(args StartArgs) (Started, error) {
 	if err := s.agentArgs(args.RunArgs); err != nil {
 		return Started{}, err
@@ -76,8 +76,8 @@ func (s *Service) StartMCP(args StartArgs) (Started, error) {
 	return s.startHeadless(p, s.newRun(p, nil), false)
 }
 
-// Wait returns the run once it is no longer running or waiting, or its current row when ctx ends
-// first. An unknown run is an error.
+// Wait returns the run once it is no longer running or waiting, or its current row when ctx ends;
+// an unknown run errors.
 func (s *Service) Wait(ctx context.Context, runID string) (Run, error) {
 	ch := s.watch(runID)
 	defer s.unwatch(runID, ch)
@@ -97,7 +97,8 @@ func (s *Service) Wait(ctx context.Context, runID string) (Run, error) {
 	}
 }
 
-// watch registers a waiter before the caller reads the row, so a finish between the two is not missed.
+// watch registers a waiter before the caller reads the row, so a finish between the two is not
+// missed.
 func (s *Service) watch(runID string) chan struct{} {
 	ch := make(chan struct{}, 1)
 	s.mu.Lock()
@@ -121,7 +122,6 @@ func (s *Service) unwatch(runID string, ch chan struct{}) {
 	}
 }
 
-// wake releases every Wait on a run that just ended.
 func (s *Service) wake(runID string) {
 	s.mu.Lock()
 	chans := slices.Collect(maps.Keys(s.waiters[runID]))

@@ -11,36 +11,30 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// WindowsRepo reads and writes the `windows` table (P8 D1/D4) — one row per workbench that is
-// either open right now or was the last time the app quit, plus this app's own per-window module
-// mode (P128 §2.2's migration 0003_p128_window_mode.sql).
+// WindowsRepo reads and writes the `windows` table: one row per workbench open now or at last quit.
 type WindowsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 }
 
-// shared is this repo's own row against repo-root internal/appstorage.WindowRepo, which owns
-// every method below directly (P107 T2-10, I2-3) — this app's own WindowRecord/WindowBounds are
-// plain aliases of appstorage's own, so nothing here needs its own query or conversion any more.
 func (r *WindowsRepo) shared() *appstorage.WindowRepo {
 	return &appstorage.WindowRepo{DB: r.DB, Dialect: r.Dialect}
 }
 
-// GetMode reads one window's stored mode, normalised against this app's own vocabulary — a thin
-// delegate to appstorage.WindowRepo.GetMode (P128 §2.2). Used by windowsvc.Service's bound Ensure,
-// the one call the renderer already makes before it asks for anything window-scoped.
+// Used by windowsvc.Service's bound Ensure, the one call the renderer already makes before it asks
+// for anything window-scoped.
 func (r *WindowsRepo) GetMode(key string) (string, error) {
 	return r.shared().GetMode(key, model.WindowModes)
 }
 
-// SetMode persists one window's own module mode — a thin delegate to appstorage.WindowRepo.SetMode,
-// written on shutdown/mode-debounce rather than on every mode click.
+// SetMode persists one window's module mode, delegating to appstorage.WindowRepo.SetMode, written
+// on shutdown or mode-debounce.
 func (r *WindowsRepo) SetMode(key string, mode string) error {
 	return r.shared().SetMode(key, mode, model.WindowModes)
 }
 
-// List returns every restorable window record in `order` (review windows are ephemeral and excluded). Not a hot boot path (read once at startup, per
-// window record), so this has no prepared statement.
+// List returns every restorable window record in `order` (review windows excluded); read once at
+// startup, so unprepared.
 func (r *WindowsRepo) List() ([]model.WindowRecord, error) {
 	all, err := r.shared().List()
 	if err != nil {
@@ -76,7 +70,7 @@ func (r *WindowsRepo) Exists(key string) (bool, error) {
 	return r.shared().Exists(key)
 }
 
-// Create inserts a new window record. The caller mints the key (D2: a UUID the shell owns).
+// Create inserts a new window record; the caller mints the key (a UUID the shell owns).
 func (r *WindowsRepo) Create(rec model.WindowRecord) error {
 	if err := rec.Validate(); err != nil {
 		return fmt.Errorf("repos: %w", err)
@@ -84,10 +78,7 @@ func (r *WindowsRepo) Create(rec model.WindowRecord) error {
 	return r.shared().Create(rec)
 }
 
-// EnsureExists creates a `windows` row for key if one doesn't already exist, ordered after every
-// row already present, with no stored bounds — idempotent, and a no-op when the row is already
-// there. Runs inside one transaction so two concurrent Ensure calls for the same brand-new key
-// can't both observe "absent" and then race each other's INSERT.
+// Runs in one transaction so concurrent Ensure calls for a new key cannot both race the INSERT.
 func (r *WindowsRepo) EnsureExists(key string) error {
 	return r.shared().EnsureExists(key)
 }
@@ -97,10 +88,8 @@ func (r *WindowsRepo) SetBounds(key string, b model.WindowBounds) error {
 	return r.shared().SetBounds(key, b)
 }
 
-// Delete removes one window's row. Kira Studio's own Delete relies on the same statement's
-// `tabs.window_key ... ON DELETE CASCADE` to clean up that window's tabs too — a DB-level
-// constraint, so this app's own tabs (0002_p100_tabs_layout.sql) cascade the same way regardless
-// of which Go code issues the DELETE.
+// Delete removes one window's row; ON DELETE CASCADE removes its tabs too, whoever issues the
+// DELETE.
 func (r *WindowsRepo) Delete(key string) error {
 	return r.shared().Delete(key)
 }

@@ -16,8 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// incFixtureEnv isolates every fixture repo's own git config from the machine's (G5 D19's
-// fixtureEnv() convention) — never git config --global/--system.
+// incFixtureEnv isolates fixture repos' git config from the machine's: never --global/--system.
 func incFixtureEnv() []string {
 	return append(os.Environ(),
 		"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com",
@@ -51,9 +50,6 @@ func commitInc(t *testing.T, dir, msg string) string {
 	return trimTrailingNL(runInc(t, dir, "rev-parse", "HEAD"))
 }
 
-// newIncrementalTestEntry opens repoDir over a fresh Registry whose Review store lives under
-// t.TempDir() (never a real app home) and returns the RepoEntry plus that store, so a test can
-// seed a FileRecord directly with Store.Put before driving FileDelta/ReviewFileDiff.
 func newIncrementalTestEntry(t *testing.T, repoDir string) (*RepoEntry, *gitreview.Store) {
 	t.Helper()
 	store := gitreview.NewStore(filepath.Join(t.TempDir(), "review.db"))
@@ -66,8 +62,6 @@ func blobOIDInc(t *testing.T, dir, rev, path string) string {
 	return trimTrailingNL(runInc(t, dir, "rev-parse", rev+":"+path))
 }
 
-// buildFileDeltaFixture builds a one-commit repo (main, a.txt = "line1\nline2\nline3\n") and
-// returns its dir and that first commit's sha, ready for each scenario to mutate from there.
 func buildFileDeltaFixture(t *testing.T) (dir, sha1 string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -81,8 +75,7 @@ func buildFileDeltaFixture(t *testing.T) (dir, sha1 string) {
 	return dir, sha1
 }
 
-// TestFileDelta_UnchangedAfterUnrelatedCommits is D18's tier-0 scenario: a.txt's own content never
-// moves, only an unrelated file changes — blob-oid equality answers "unchanged" with no diff spawn.
+// Tier 0: only an unrelated file changes; blob-oid equality answers "unchanged" with no diff spawn.
 func TestFileDelta_UnchangedAfterUnrelatedCommits(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -119,8 +112,7 @@ func TestFileDelta_UnchangedAfterUnrelatedCommits(t *testing.T) {
 	}
 }
 
-// TestFileDelta_FastAfterANormalEdit is D18's tier-1 scenario: an ordinary commit edits the
-// reviewed file, and the snapshot commit is still an ancestor of the branch.
+// Tier 1: an ordinary commit edits the reviewed file; the snapshot commit is still an ancestor.
 func TestFileDelta_FastAfterANormalEdit(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -160,13 +152,8 @@ func TestFileDelta_FastAfterANormalEdit(t *testing.T) {
 	}
 }
 
-// TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount: when the fast (tier-1)
-// path's own raw patch exceeds MaxPatchBytes, parseAndResolve returns a zero-value ParsedBody
-// (no hunks) — CurrentLineCount used to be computed as `rec.LineCount + sumHunkDelta(nil)`,
-// silently equal to rec.LineCount (the SNAPSHOT's own line count),
-// even though ancestorRes.ExitCode == 0 already proved the file changed.
-// Rewrites a.txt from 3 lines to 9000 DIFFERENT lines (a diff comfortably over the 1 MiB cap) —
-// CurrentLineCount must report 9000, not the stale snapshot's 3.
+// Too-large fast-path patch: ParsedBody has no hunks, CurrentLineCount must still be real; a.txt 3
+// to 9000 lines (over 1 MiB) reports 9000.
 func TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -211,9 +198,6 @@ func TestFileDelta_FastPathTooLargePatch_StillReportsTheRealCurrentLineCount(t *
 	}
 }
 
-// TestFileDelta_SlowAfterAmend is D18's tier-2 scenario, and F4's own headline finding: after
-// `git commit --amend`, the snapshot commit is unreachable but still present (exit 1, not 128) —
-// the overwhelmingly common rewrite case, and this phase's whole reason to exist.
 func TestFileDelta_SlowAfterAmend(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -238,7 +222,6 @@ func TestFileDelta_SlowAfterAmend(t *testing.T) {
 	runInc(t, dir, "add", "a.txt")
 	runInc(t, dir, "-c", "commit.gpgsign=false", "commit", "--amend", "-q", "-m", "amended")
 
-	// sha1 is no longer reachable from main, but git has not pruned it — probe P2's own claim.
 	if out := runInc(t, dir, "cat-file", "-e", sha1); out != "" {
 		t.Fatalf("cat-file -e unexpectedly printed output: %q", out)
 	}
@@ -258,8 +241,7 @@ func TestFileDelta_SlowAfterAmend(t *testing.T) {
 	}
 }
 
-// TestFileDelta_SlowAfterPrune is D18's own "genuinely pruned" scenario: the snapshot commit is
-// not merely unreachable but actually gone (exit 128) — still the slow path, still correct.
+// Slow path with the snapshot commit gone (exit 128): still correct.
 func TestFileDelta_SlowAfterPrune(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -286,8 +268,7 @@ func TestFileDelta_SlowAfterPrune(t *testing.T) {
 	runInc(t, dir, "reflog", "expire", "--expire=now", "--all")
 	runInc(t, dir, "gc", "--prune=now", "-q")
 
-	// sha1 is now genuinely gone — cat-file -e must fail (a non-zero exit, CombinedOutput would
-	// otherwise Fatalf via runInc, so probe this one with exec directly).
+	// sha1 is gone: cat-file -e must fail; probed with exec directly because runInc would Fatalf.
 	cmd := exec.Command("git", "cat-file", "-e", sha1)
 	cmd.Dir = dir
 	if err := cmd.Run(); err == nil {
@@ -306,9 +287,6 @@ func TestFileDelta_SlowAfterPrune(t *testing.T) {
 	}
 }
 
-// TestFileDelta_SnapshotUnavailableForRewrittenBinary is D18's own binary-degradation scenario: a
-// binary file's snapshot stores no content at all (D9), so once its sha is rewritten there is
-// nothing left to diff against — reported honestly, never silently as "unchanged" or an error.
 func TestFileDelta_SnapshotUnavailableForRewrittenBinary(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -355,9 +333,6 @@ func TestFileDelta_SnapshotUnavailableForRewrittenBinary(t *testing.T) {
 	}
 }
 
-// TestReviewFileDiff_NoSnapshotForAFileWithNoRecord is D18's own "noSnapshot for a file with no
-// record" scenario — decided one level up from FileDelta (which always assumes a record exists),
-// in ReviewFileDiff itself: the delta IS the whole range diff.
 func TestReviewFileDiff_NoSnapshotForAFileWithNoRecord(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -395,10 +370,6 @@ func TestReviewFileDiff_NoSnapshotForAFileWithNoRecord(t *testing.T) {
 	}
 }
 
-// TestRangeFiles_MergeBaseIsCachedAcrossRequests is the proof: RangeFiles (review.files' own
-// orchestration) used to spawn `git merge-base` uncached on every single call, even for the
-// identical (base, branch) pair a review session's own review.files/review.fileDiff round trips
-// repeat over and over while the session sits open.
 func TestRangeFiles_MergeBaseIsCachedAcrossRequests(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -452,8 +423,7 @@ func TestRangeFiles_MergeBaseIsCachedAcrossRequests(t *testing.T) {
 		t.Fatalf("MergeBase = %q, want %q (the cached value must match the freshly spawned one)", second.MergeBase, first.MergeBase)
 	}
 
-	// A refsChanged signal (a real commit landing on the branch) must invalidate the cache —
-	// the next RangeFiles call re-spawns rather than serving a now-stale merge-base.
+	// A refsChanged signal must invalidate the cache: the next RangeFiles re-spawns merge-base.
 	writeIncFile(t, dir, "a.txt", "line1\nline2\nline3\n")
 	runInc(t, dir, "add", "a.txt")
 	commitInc(t, dir, "second feature commit")
@@ -467,12 +437,6 @@ func TestRangeFiles_MergeBaseIsCachedAcrossRequests(t *testing.T) {
 	}
 }
 
-// TestMarkFile_StoredBlobOIDMatchesGit is the regression coverage: MarkFile's own currentOID used
-// to come from a SECOND, separately-spawned blobOID(ctx, tip, path) call, after readSnapshotSource
-// had already resolved (and discarded) the identical rev's OID as part of its own Read. MarkFile
-// now takes currentOID straight off readSnapshotSource's own return (readCurrentContent's own doc
-// comment) — this proves that plumbing is correct, not just "compiles": the stored record's
-// BlobOID must still equal what an independent `git rev-parse <tip>:<path>` reports.
 func TestMarkFile_StoredBlobOIDMatchesGit(t *testing.T) {
 	t.Parallel()
 	dir, sha1 := buildFileDeltaFixture(t)
@@ -497,10 +461,6 @@ func TestMarkFile_StoredBlobOIDMatchesGit(t *testing.T) {
 	}
 }
 
-// waitForRefsChangedInc polls entry.refs until it reports invalid (dropped by note() on
-// refsChanged) or the timeout expires — the watcher's own signal is asynchronous (file watch), so a
-// test proving cache invalidation on a real ref move cannot call RangeFiles immediately
-// after the commit above.
 func waitForRefsChangedInc(t *testing.T, entry *RepoEntry) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
@@ -513,7 +473,8 @@ func waitForRefsChangedInc(t *testing.T, entry *RepoEntry) {
 	t.Fatal("timed out waiting for the watcher's own refsChanged signal to invalidate refs")
 }
 
-// A renamed file with identical content keeps its review under the new path; an edited rename does not (P150 Q5).
+// A renamed file with identical content keeps its review under the new path; an edited rename does
+// not.
 func TestRangeFiles_RenamedUnchangedKeepsReview(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -560,8 +521,8 @@ func TestRangeFiles_RenamedUnchangedKeepsReview(t *testing.T) {
 	}
 }
 
-// A file marked while over MaxSnapshotBytes stores LineCount 0; after it shrinks below the cap the
-// delta must measure the real count, not derive one from that zero (it went negative before).
+// A file marked over MaxSnapshotBytes stores LineCount 0; once it shrinks below the cap the delta
+// must measure the real count.
 func TestMarkFile_RangedMarkAfterTooLargeFileShrinks(t *testing.T) {
 	t.Parallel()
 	dir, _ := buildFileDeltaFixture(t)
@@ -603,8 +564,6 @@ func TestMarkFile_RangedMarkAfterTooLargeFileShrinks(t *testing.T) {
 	}
 }
 
-// argSpawnCountingRunner wraps a real Runner, counting spawns whose argv[0] matches one of the
-// given verbs.
 type argSpawnCountingRunner struct {
 	gitclient.Runner
 	verbs  map[string]bool

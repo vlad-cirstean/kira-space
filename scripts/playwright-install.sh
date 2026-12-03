@@ -1,7 +1,5 @@
 #!/bin/sh
-# playwright-install.sh <browser>... — Playwright install with system libraries, safe to retry (P372).
-# A timed-out attempt can leave its apt/dpkg child running under sudo, outside timeout's process
-# group. Wait for it to exit, then repair dpkg; apt reuses the .deb files it already downloaded.
+# playwright-install.sh <browser>... — Playwright install with system libraries, safe to retry.
 set -eu
 
 # A conf file, not -o flags: Playwright's own apt-get calls read it too.

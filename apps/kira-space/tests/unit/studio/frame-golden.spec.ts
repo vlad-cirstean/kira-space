@@ -4,8 +4,8 @@ import type { ReadResponse } from '@shared/protocol/dataOps';
 import { decodeFrame } from '@shared/protocol/frame';
 import { cellText, isNull, type Page, type TextColumnChunk } from '@shared/protocol/page';
 
-// Frames written by the real Go encoder (adapterhost/golden_frames_test.go, regenerated with
-// KIRA_IPC_FIXTURES=write). Pins what Go puts on the wire, not what a TS test encoder agrees with.
+// Frames written by the real Go encoder (adapterhost/golden_frames_test.go,
+// KIRA_IPC_FIXTURES=write). Pins what Go puts on the wire.
 const decoder = new TextDecoder();
 
 function golden(name: string): Page {

@@ -7,20 +7,17 @@ import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
 // Contract ade-sessions-running, backend half: adeflow TestRunningSessionsList. The status bar
-// counts the running ADE agents of every module and lists them in a popover.
+// counts running ADE agents.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const MINUTE = 60_000;
 
-// The contract lists a running interactive session, a running background run and a stopped run;
-// the ids are placed on tasks of the committed board.
 const PLACES = [
   { id: 'qa01', terminalId: 'term-qa01', taskId: 'T_auth', branchId: 'b_auth' },
   { id: 'qa02', terminalId: '', taskId: 'T_search', branchId: 'b_search' },
   { id: 'qa03', terminalId: '', taskId: 'T_cart', branchId: 'b_cart' },
 ];
 
-// The contract's finished run is unseen; most cases below look at it after it was viewed.
 function sessions(running = true, idle = false, unseen = false): unknown {
   const fx = contract<{ sessions: Record<string, unknown>[] }>(
     'ade-sessions-running',

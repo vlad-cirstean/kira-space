@@ -3,17 +3,14 @@ import type { ColumnWidths } from '../state/viewState.ts';
 export const MAX_COLUMN_WIDTH = 600;
 
 export interface ColumnFitInput {
-  /** User preference, persisted; fitting never rewrites it. */
   readonly stored: ColumnWidths;
   readonly available: number;
   /** Narrowest the graph column may render: the lane floor, at least the drag minimum. */
   readonly graphFloor: number;
-  /** Graph column tracks its floor instead of the stored width. */
   readonly graphAuto: boolean;
   readonly minAuthor: number;
   readonly minDate: number;
   readonly minMessage: number;
-  /** Detail pane open: author and date are not rendered. */
   readonly compact: boolean;
 }
 
@@ -28,8 +25,7 @@ export function effectiveGraphWidth(stored: number, floor: number, auto: boolean
   return auto ? floor : Math.max(floor, stored);
 }
 
-/** Effective widths: graph never shrinks; author, then date, give way so the message column keeps
- *  `minMessage`. Only a viewport narrower than graph + both minimums still overflows. */
+/** `graph` never shrinks; `author`, then `date`, give way so the message keeps `minMessage`. */
 export function fitColumns(input: ColumnFitInput): ColumnFit {
   const { stored, available, minAuthor, minDate, minMessage } = input;
   const graph = effectiveGraphWidth(stored.graph, input.graphFloor, input.graphAuto);
@@ -50,7 +46,6 @@ export function fitColumns(input: ColumnFitInput): ColumnFit {
   return { graph, author, date, message: Math.max(0, available - graph - author - date) };
 }
 
-/** Widest `column` may be dragged: the message column keeps `minMessage`. */
 export function maxDragWidth(
   column: keyof ColumnWidths,
   fit: ColumnFit,

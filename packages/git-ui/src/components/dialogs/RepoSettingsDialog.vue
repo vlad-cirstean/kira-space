@@ -1,27 +1,6 @@
 <script setup lang="ts">
-/**
- * "Repository settings" — the dialog `AppToolbar.vue`'s own gear (`⚙`) opens.
- * Each field here is hand-written, not schema-driven (no loop over `repoSettingKeys()`) — a new
- * `source: 'repo'` leaf needs an explicit field/patch-diff line added here, same as every leaf
- * already present. `kiraSpace.worktree.prepareScript`/`.basePath` are the two `'repo'`
- * leaves this dialog deliberately does NOT surface. The prepare script is read-only in git-ui and
- * set in Kira Space; `WorktreeDialog.vue` only reads it. The dialog adds
- * `kiraSpace.checkout.autoStash`, its own new "Checkout" section.
- *
- * Mirrors `StashDialog.vue`'s own "one instance, `open` prop + `close` emit" convention — the
- * whole per-repo settings surface fits in one dialog the same way stash's create/branch
- * two modes do, so this is a second file in that shape, not a fourth mode grafted onto
- * `StashDialog.vue` itself (a settings dialog and a stash workflow share no state).
- *
- * The modal shell is shadcn's `Dialog`/`DialogContent` now. Every
- * `KuiSelect` is `NativeSelect` (git-ui has no fancier dropdown primitive — same choice
- * `StackDialog.vue`'s own parent picker makes), each still driven by an explicit
- * `onXChange`-and-cast handler rather than a plain `v-model`, since `NativeSelect`'s own
- * `modelValue` type (`AcceptableValue`) is wider than any one of these settings' own narrow
- * union. The page-size field is `NumberStepperInput` with a manual `Number(...)` cast on
- * `update:model-value` — a component `v-model` has no `.number` auto-cast (Vue only applies it to
- * a native element).
- */
+/** Hand-written fields: a new `source: 'repo'` leaf needs a field and a patch-diff line;
+ * `prepareScript` (read-only) and `.basePath` are not surfaced. */
 import { SETTINGS } from '@kira/git-core';
 import type { RepoSettingsPatch, RepoSettingsSnapshot } from '@kira/git-ipc';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
@@ -63,20 +42,14 @@ const emit = defineEmits<(e: 'close') => void>();
 
 type SelectOption = { readonly value: string; readonly label: MessageKey };
 
-/** `RepoSettingsSnapshot`'s own leaves are `readonly` (a wire type is never a mutation target) —
- *  this dialog's draft needs a genuinely mutable copy of the same shape for `v-model` to write
- *  into. */
+/** `RepoSettingsSnapshot`'s leaves are `readonly`; the draft needs a mutable copy for `v-model`. */
 type RepoSettingsDraft = { -readonly [K in keyof RepoSettingsSnapshot]: RepoSettingsSnapshot[K] };
 
-/** A local, editable draft — reset from the live snapshot every time the dialog opens (the same
- *  "re-read fresh every time it opens" shape `StashDialog.vue`'s own `includeUntrackedDefault`
- *  prop doc comment already follows), so an edit in progress here never fights a
- *  `repoSettings.changed` event arriving mid-edit from somewhere else (App.vue window resize,
- *  another window's own write) — the live snapshot keeps updating underneath; this draft only
- *  catches up with it at open time, not on every tick. */
+/** Reset on every open, so an edit in progress never fights a `repoSettings.changed` from
+ * elsewhere. */
 const draft = reactive<RepoSettingsDraft>({ ...props.repoSettingsState.settings.value });
-// The snapshot the draft was copied from: `save()` diffs against it, so a field the user did not
-// edit is never written back over a newer value another surface set meanwhile.
+// The snapshot the draft was copied from: `save()` diffs against it, so an unedited field is never
+// written over a newer value.
 let draftBase: RepoSettingsSnapshot = props.repoSettingsState.settings.value;
 const saving = useAsyncAction((patch: Partial<RepoSettingsSnapshot>) =>
   props.repoSettingsState.set(patch),

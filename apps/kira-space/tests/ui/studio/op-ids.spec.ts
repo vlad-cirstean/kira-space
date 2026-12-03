@@ -12,8 +12,8 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 
-// An op id is a UUIDv7 minted by the renderer for a console run, and absent from the requests Go
-// mints for. Backend half: dbmcpflow TestOpIDs and TestOpIDGuard.
+// An op id is a UUIDv7 minted by the renderer for a console run. Backend half: dbmcpflow TestOpIDs
+// and TestOpIDGuard.
 
 const V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const ID = 'conn-op-ids';

@@ -14,10 +14,8 @@ func toConstraintMeta(row constraintRow) model.ConstraintMeta {
 	return model.ConstraintMeta{Name: row.Name, Type: "check", Definition: row.Expression}
 }
 
-// buildTableSection is definition.ts's own — the "Table properties" section, this
-// adapter's first real use of the generic name/value block every other SQL engine's definition()
-// leaves empty, since none of Engine, Sorting key, Partition key or the sparse Primary key
-// expression has anywhere else in ObjectDefinition to live.
+// buildTableSection fills "Table properties" (Engine, Sorting key, Partition key, sparse Primary
+// key), empty on other SQL engines.
 func buildTableSection(target ReadTarget) model.DefinitionSection {
 	sortingKey := target.SortingKey
 	if sortingKey == "" {
@@ -48,9 +46,7 @@ func buildTableSection(target ReadTarget) model.DefinitionSection {
 	return model.DefinitionSection{Title: i18n.T("backend.definition.section.tableProperties.title", nil), Rows: rows}
 }
 
-// formatThousands is toLocaleString()'s own thousands-grouping, the one piece of that call site
-// worth porting rather than dropping: a plain strconv.FormatInt would silently lose the grouping
-// dots/commas the TS's own definition view has always shown.
+// formatThousands keeps toLocaleString()'s thousands grouping in the definition view.
 func formatThousands(n int64) string {
 	s := strconv.FormatInt(n, 10)
 	neg := ""
@@ -67,7 +63,7 @@ func formatThousands(n int64) string {
 	return neg + string(out)
 }
 
-// buildDefinition is definition.ts's own.
+// buildDefinition builds the table's definition view.
 func buildDefinition(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, segments []model.PathSegment, schema string, kind, name string) (model.ObjectDefinition, error) {
 	target, err := getReadTarget(ctx, h, queryID, op, track, schema, name)
 	if err != nil {

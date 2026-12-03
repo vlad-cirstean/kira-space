@@ -14,14 +14,14 @@ type exemptionRecord struct {
 	connectionID, mode, path, sql string
 	// params are the kept names bound to the statement, in order.
 	params []string
-	// script is the hash of the result transform the exemption was issued for, "" without one.
-	script    string
+	// filters hashes the select and keep the exemption was issued for; "" without either.
+	filters   string
 	hits      []LimitHit
 	expiresAt time.Time
 }
 
-// exemptionStore holds the ids minted by limit refusals until the agent presents one. In memory
-// only: a restart drops every id.
+// exemptionStore holds ids minted by limit refusals until the agent presents one; in memory, so a
+// restart drops them.
 type exemptionStore struct {
 	mu   sync.Mutex
 	now  func() time.Time
@@ -32,8 +32,8 @@ func newExemptionStore(now func() time.Time) *exemptionStore {
 	return &exemptionStore{now: now, byID: map[string]exemptionRecord{}}
 }
 
-// mint stores rec under a fresh id valid for ApprovalTimeout. Purges expired records, then evicts the
-// oldest past maxExemptions.
+// mint stores rec under a fresh id valid for ApprovalTimeout; purges expired records, then evicts
+// the oldest past maxExemptions.
 func (s *exemptionStore) mint(rec exemptionRecord) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -58,7 +58,7 @@ func (s *exemptionStore) mint(rec exemptionRecord) string {
 	return id
 }
 
-// claim removes id and returns its record; ok is false when the id is unknown, used or expired.
+// claim removes id and returns its record; ok is false for an unknown, used or expired id.
 func (s *exemptionStore) claim(id string) (exemptionRecord, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -1,20 +1,13 @@
-// @kira/git-ui's `mount` was statically imported by both views/repo/RepoGraphView.vue and
-// repo/RepoReviewView.vue, and both are reachable from workbench/tabViews.ts at app boot — pulling
-// git-ui itself (~426 KB gzip) plus its own git-core/git-ipc dependents and seti-icons'
-// whole inlined icon set into the app's eager launch chunk, even for a session that never opens a
-// repo workspace. Mirrors views/repo/monaco.ts's own memoized dynamic import, for the identical
-// reason: only the first repo graph/review mount ever pays this cost, and every subsequent mount
-// (or a session that never opens either) reuses or never pays it.
+// @kira/git-ui `mount` is a dynamic import: static imports pulled ~426 KB gzip into the launch
+// chunk. Only the first graph or review mount pays.
 export type GitUiModule = typeof import('@kira/git-ui');
 
 let gitUiModule: Promise<GitUiModule> | undefined;
 
-/** Loads `@kira/git-ui`'s chunk exactly once — every subsequent call reuses the same resolved
- *  module. A REJECTED import is never cached (only ever assigned back to `gitUiModule` once it
- *  resolves) — the same bug class already fixed for `baseMemo` (reviewDecorations.ts). Without
- *  this, one failed chunk load (a transient network blip in a web-deployed context, say) would
- *  poison every later graph/review mount for the rest of the session, since a rejected promise
- *  stays rejected forever and every caller would keep awaiting the same dead promise. */
+/**
+ * Loads the git-ui chunk once. A REJECTED import is never cached, else one failed load poisons
+ * every later mount.
+ */
 export function loadGitUi(): Promise<GitUiModule> {
   if (!gitUiModule) {
     gitUiModule = import('@kira/git-ui').catch((err: unknown) => {

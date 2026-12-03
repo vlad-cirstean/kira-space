@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// rawProcessText reports text a user should never see: a Go exec error or a bare exit status.
+// rawProcessText reports text users must never see: a Go exec error or a bare exit status.
 func rawProcessText(s string) bool {
 	return strings.Contains(s, "exec:") || strings.Contains(s, "exit status") || strings.Contains(s, "/bin/git")
 }

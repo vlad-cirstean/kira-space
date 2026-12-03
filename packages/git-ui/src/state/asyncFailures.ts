@@ -1,7 +1,5 @@
 import type { MessageKey } from '@theme/i18n';
 
-/** Fire-and-forget calls whose rejection reaches the live region (`error`, with the backend
- *  detail) and the failure banner (`title`). */
 export interface AsyncFailure {
   readonly title: MessageKey;
   readonly error: MessageKey;

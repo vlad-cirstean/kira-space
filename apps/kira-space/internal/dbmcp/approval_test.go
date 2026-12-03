@@ -105,8 +105,7 @@ func TestApprovalBroker_DoubleApprove_ReportsAlreadyResolved(t *testing.T) {
 	}
 }
 
-// Request selects on the caller's own ctx, so a disconnected MCP client's request resolves as
-// abandoned without disturbing the others.
+// Request selects on the caller's ctx, so a disconnected client's request resolves as abandoned.
 func TestApprovalBroker_CtxCancelLeavesOtherItems(t *testing.T) {
 	t.Parallel()
 	b := NewApprovalBroker(time.Now, nil)
@@ -132,8 +131,7 @@ func TestApprovalBroker_CtxCancelLeavesOtherItems(t *testing.T) {
 	}
 }
 
-// A "now" frozen far in the past makes the minted ExpiresAt already elapsed, so the timer branch
-// fires at once with no real sleep.
+// A far-past "now" makes ExpiresAt already elapsed, so the timer fires with no real sleep.
 func TestApprovalBroker_DeadlineExpiresWithInjectedClock(t *testing.T) {
 	t.Parallel()
 	longAgo := time.Unix(0, 0)
@@ -148,8 +146,7 @@ func TestApprovalBroker_DeadlineExpiresWithInjectedClock(t *testing.T) {
 	}
 }
 
-// An MCP client is a program and can call run_query in a loop, so the broker denies immediately past
-// its cap rather than grow without bound.
+// An MCP client can loop run_query, so the broker denies immediately past its cap.
 func TestApprovalBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	t.Parallel()
 	b := NewApprovalBroker(time.Now, nil)
@@ -175,8 +172,8 @@ func TestApprovalBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	}
 }
 
-// The app quitting or the server toggling off must not leave any run_query call blocked forever, and
-// the broker must still work if the server is toggled back on within the same app run.
+// App quit or server toggle-off must not leave run_query blocked; the broker works after toggling
+// back on.
 func TestApprovalBroker_AbandonAll_ReleasesAndStaysUsable(t *testing.T) {
 	t.Parallel()
 	b := NewApprovalBroker(time.Now, nil)
@@ -218,7 +215,7 @@ func heldBytesOf(b *ApprovalBroker) int {
 	return b.heldBytes
 }
 
-// Held results are capped per result and in total, and every way an entry ends hands its bytes back.
+// Held results are capped per result and in total; every way an entry ends returns its bytes.
 func TestApprovalBroker_HeldCaps(t *testing.T) {
 	t.Parallel()
 	const per, total = 10, 20
@@ -273,8 +270,8 @@ func TestApprovalBroker_HeldCaps(t *testing.T) {
 	})
 }
 
-// A choice rides only an approval of an item that offers it; anything else is a contract error and the
-// item stays pending.
+// A choice rides only an approval whose item offers it; else a contract error and the item stays
+// pending.
 func TestApprovalBroker_ChoiceOnlyWhereOffered(t *testing.T) {
 	t.Parallel()
 	b := NewApprovalBroker(time.Now, nil)

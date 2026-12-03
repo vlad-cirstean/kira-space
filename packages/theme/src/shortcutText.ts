@@ -1,8 +1,7 @@
 import { type Binding, type Chord, SHORTCUTS, type ShortcutId } from '@shared/domain/shortcuts';
 
-// Menus build synchronously and AppInfo (bridge/control.ts's appInfo()) is fetched async, so a UA
-// sniff beats plumbing a platform bridge through for one boolean that never changes for the
-// process's lifetime.
+// Menus build synchronously while AppInfo loads async; a UA sniff beats plumbing a platform bridge
+// for a per-process boolean.
 export const IS_MAC = navigator.userAgent.includes('Mac');
 
 export function resolveChord(id: ShortcutId): Chord {

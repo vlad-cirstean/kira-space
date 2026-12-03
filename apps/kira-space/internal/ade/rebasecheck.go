@@ -14,21 +14,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// rebasecheck.go is "would this branch conflict if rebased onto its latest base". git is the
-// only merge engine: gitsession.RepoEntry.MergeTreeConflicts runs `git merge-tree --write-tree`
-// (git >= 2.38), which never touches the worktree, index, HEAD or refs, so it is safe next to
-// running agents. Results are cached per repo by (baseTip, tip) object ids, so a moved base or tip
-// invalidates itself. Failures are never cached as a clean result. A pair check (retries > 0)
-// that fails is retried with backoff; meanwhile it reads as checking, and after the last attempt it
-// stays failed until Refresh, so a real conflict never hides behind a transient failure.
+// Would this branch conflict if rebased onto its latest base: `git merge-tree --write-tree`
+// decides. Failures retry with backoff, never cached as clean.
 
 const (
 	rebaseCacheCap    = 512
 	rebaseConcurrency = 4
-	// rebaseRetryBase is the first retry delay of a failed pair check; each retry waits 4x longer.
-	rebaseRetryBase = 5 * time.Second
-	// pairCheckRetries is how many times a failed pair check is retried.
-	pairCheckRetries = 3
+	rebaseRetryBase   = 5 * time.Second
+	pairCheckRetries  = 3
 
 	conflictChecking = "checking"
 	conflictDone     = "done"
@@ -44,27 +37,24 @@ func newRebaseCache() *rebaseCache {
 	return c
 }
 
-// rebaseState is one branch's check state as the board wire reports it.
 type rebaseState struct {
 	Check  string // conflictChecking | conflictDone | conflictFailed
 	Paths  []string
 	Reason string // set only when Check == conflictFailed
 }
 
-// rebaseJob is one (repo, baseTip, tip) check. run is the merge-tree call; label fields feed the log.
 type rebaseJob struct {
-	repoID string
-	key    rebaseKey
-	cache  *rebaseCache
-	run    func(ctx context.Context, baseTip, tip string) ([]string, error)
-	branch string
-	base   string
-	// retries is how many times a failed check is retried automatically; 0 reports at once.
+	repoID  string
+	key     rebaseKey
+	cache   *rebaseCache
+	run     func(ctx context.Context, baseTip, tip string) ([]string, error)
+	branch  string
+	base    string
 	retries int
 }
 
-// checkFailure is a recorded failed job. A non-zero retryAt means a retry is pending: the job
-// reads as checking until then and as unknown (so the next request retries) after.
+// checkFailure is a recorded failed job; a non-zero retryAt means a retry is pending: checking
+// until then, unknown after.
 type checkFailure struct {
 	reason   string
 	at       time.Time
@@ -77,18 +67,16 @@ type jobID struct {
 	key    rebaseKey
 }
 
-// rebaseChecker runs checks with one board-wide semaphore and dedupes in-flight work by key.
 type rebaseChecker struct {
 	ctx       context.Context
 	gitStatus func(context.Context) gitclient.GitStatus
 	onDone    func(repoID string)
 	sem       chan struct{}
 
-	mu       sync.Mutex
-	inflight map[jobID]chan struct{}
-	failed   map[jobID]checkFailure
-	closed   bool
-	// retryBase overrides rebaseRetryBase in tests.
+	mu        sync.Mutex
+	inflight  map[jobID]chan struct{}
+	failed    map[jobID]checkFailure
+	closed    bool
 	retryBase time.Duration
 	wg        sync.WaitGroup // running checks; close waits for them
 }
@@ -102,8 +90,8 @@ func newRebaseChecker(ctx context.Context, gitStatus func(context.Context) gitcl
 	}
 }
 
-// peek reports the current state without starting work: ok is false when nothing is cached, running
-// or recorded as failed (the caller then calls request).
+// peek reports the current state without starting work; ok is false when nothing is cached, running
+// or failed.
 func (c *rebaseChecker) peek(repoID string, cache *rebaseCache, key rebaseKey) (rebaseState, bool) {
 	if paths, ok := cache.Get(key); ok {
 		return rebaseState{Check: conflictDone, Paths: paths}, true
@@ -126,7 +114,6 @@ func (c *rebaseChecker) peek(repoID string, cache *rebaseCache, key rebaseKey) (
 	return rebaseState{}, false
 }
 
-// forgetFailures lets the next request retry every failed check of a repo (Refresh calls it).
 func (c *rebaseChecker) forgetFailures(repoID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -137,8 +124,8 @@ func (c *rebaseChecker) forgetFailures(repoID string) {
 	}
 }
 
-// request starts the check unless it is cached or already running. The returned channel closes
-// when the result (or failure) is recorded; it is already closed on a cache hit.
+// request starts the check unless cached or running; the returned channel closes when the result or
+// failure is recorded.
 func (c *rebaseChecker) request(j rebaseJob) <-chan struct{} {
 	start := time.Now()
 	if paths, ok := j.cache.Get(j.key); ok {
@@ -189,8 +176,8 @@ func (c *rebaseChecker) request(j rebaseJob) <-chan struct{} {
 	return done
 }
 
-// recordFailure stores a failed job, schedules its retry when the job allows one, and keeps the
-// map bounded by dropping the oldest entries. The caller holds c.mu.
+// recordFailure stores a failed job, schedules its retry if allowed, and bounds the map by dropping
+// the oldest. Caller holds c.mu.
 func (c *rebaseChecker) recordFailure(id jobID, j rebaseJob, err error, attempts int) {
 	f := checkFailure{reason: err.Error(), at: time.Now(), attempts: attempts}
 	if attempts <= j.retries && !c.closed {
@@ -222,7 +209,6 @@ func (c *rebaseChecker) recordFailure(id jobID, j rebaseJob, err error, attempts
 	}
 }
 
-// close refuses new checks and waits for the running ones; cancel the checker's ctx first.
 func (c *rebaseChecker) close() {
 	c.mu.Lock()
 	c.closed = true
@@ -230,7 +216,6 @@ func (c *rebaseChecker) close() {
 	c.wg.Wait()
 }
 
-// mergeTreeRun binds a job's run func to the repo entry: the one `git merge-tree` caller.
 func mergeTreeRun(entry *gitsession.RepoEntry) func(ctx context.Context, baseTip, tip string) ([]string, error) {
 	return func(ctx context.Context, baseTip, tip string) ([]string, error) {
 		pred, err := entry.MergeTreeConflicts(ctx, baseTip, tip)
@@ -241,7 +226,6 @@ func mergeTreeRun(entry *gitsession.RepoEntry) func(ctx context.Context, baseTip
 	}
 }
 
-// execute gates on the git version, then runs merge-tree under the semaphore.
 func (c *rebaseChecker) execute(j rebaseJob) ([]string, error) {
 	select {
 	case c.sem <- struct{}{}:

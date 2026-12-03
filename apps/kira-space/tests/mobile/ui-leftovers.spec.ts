@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
-// P267 Stream B: touch sizes, shared loading and chip primitives on the phone.
+// Touch sizes, shared loading and chip primitives on the phone.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const MIN_TOUCH = 44;

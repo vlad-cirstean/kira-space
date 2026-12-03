@@ -1,7 +1,6 @@
 /**
- * Direct calls to the bound `GitService` for callers outside `packages/git-ui`: no transport, no
- * lease. The caller holds the repo first (`repoHolds.ts`) and awaits the hold's `ready`; a missing
- * hold surfaces as `E_CONFLICT` from Go, not a hidden auto-open.
+ * Direct bound `GitService` calls for callers outside `packages/git-ui`: no transport, no lease.
+ * Caller holds the repo (`repoHolds.ts`) and awaits `ready`; no hold gives `E_CONFLICT`.
  */
 import type { EventPayload, ParamsOf, ResultOf } from '@kira/git-ipc';
 import { type BoundKey, callBound, onGitEvent } from './boundGit';
@@ -9,8 +8,10 @@ import { afterReviewWrite } from './reviewRepaint';
 
 const inflight = new Set<() => void>();
 
-/** Runs one bound git method. Errors stay `RpcError` (callers branch on `.code`); a review write
- *  that succeeds repaints every open review surface. */
+/**
+ * Runs one git method. Errors stay `RpcError` (branch on `.code`); a successful review write
+ * repaints open review surfaces.
+ */
 export async function gitCall<K extends BoundKey>(
   method: K,
   params: ParamsOf<K>,

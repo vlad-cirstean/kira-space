@@ -37,8 +37,7 @@ func eventually(t *testing.T, what string, ok func() bool) {
 	}
 }
 
-// An idle writer stays while a session runs (it reads state.yaml with no call that touches it) and
-// leaves once the agent stops.
+// An idle writer stays while a session runs and leaves once the agent stops.
 func TestStateWriterIdleKeepsLiveAgent(t *testing.T) {
 	old := stateIdle
 	stateIdle = 60 * time.Millisecond
@@ -62,12 +61,12 @@ func TestStateWriterIdleKeepsLiveAgent(t *testing.T) {
 	eventually(t, "the writer to leave after the session stopped", func() bool { return !hasWriter(b, "t1") })
 }
 
-// An archive waits for a render in flight, so the final file is the archived one and no later render
-// of the dropped writer overwrites it.
+// An archive waits for a render in flight, so the final file is the archived one.
 func TestArchiveWaitsForInFlightRender(t *testing.T) {
 	h, statePath := stateBoard(t)
 	b := h.board
-	// Statuses read from a one-connection database the test holds: the render blocks inside Statuses.List.
+	// Statuses read from a one-connection database the test holds; the render blocks inside
+	// Statuses.List.
 	db2, err := storage.OpenAt(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -104,7 +103,7 @@ func TestArchiveWaitsForInFlightRender(t *testing.T) {
 		t.Fatal("archive finished while a render was in flight")
 	case <-time.After(150 * time.Millisecond):
 	}
-	if err := held.Close(); err != nil { // release the render
+	if err := held.Close(); err != nil {
 		t.Fatal(err)
 	}
 	<-done

@@ -15,8 +15,6 @@ import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 
-// One task on the Later or Backlog shelf. Drag it to reorder or to the other shelf; the menu
-// moves it back to the Plan.
 const props = defineProps<{ card: CardModel }>();
 
 const ui = useAdeBoardUiStore();

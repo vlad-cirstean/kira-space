@@ -1,9 +1,3 @@
-// collectionsStore.search had no debounce, and
-// childrenOf re-filtered+sorted the entire flat `items` array on every single call — called
-// repeatedly per row per level by both visibleRows and subtreeMatches, an O(N²)-ish walk on every
-// keystroke. This pins both fixes at the state level: the search itself stays immediate (so the
-// input never stutters), the debounced query it drives lands ~150ms after typing settles, and a
-// request row's own search never recurses into a childrenOf lookup (it can never have children).
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -20,8 +14,6 @@ const { useCollectionsStore } = await import('../../../frontend/src/studio/api/s
 
 const collectionsStore = useCollectionsStore();
 
-// P112: collections/items are now a computed view over the TanStack Query cache, not a settable
-// field — seed the tree the same way a real List response would land.
 function seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void {
   queryClient.setQueryData(apiCollectionsTreeKey, { collections, items });
 }
@@ -85,14 +77,12 @@ describe('api/state/collections.ts search debounce and indexed childrenOf (findi
     );
     collectionsStore.expanded = ['c:col-1'];
     collectionsStore.search = '';
-    // Let any debounce timer left over from a previous test in this file settle first.
     await sleep(200);
 
     collectionsStore.search = 'Health';
     // Immediate: the state itself already carries what was typed.
     expect(collectionsStore.search).toBe('Health');
-    // Stale: the debounced query has not caught up yet, so nothing has been filtered out — both
-    // the folder and the request are still visible rows.
+    // Stale: the debounced query has not caught up, so nothing is filtered out yet.
     expect(collectionsStore.activeSearchQuery).toBe('');
     expect(collectionsStore.visibleRows.map((r) => r.name)).toContain('Auth');
 
@@ -116,9 +106,6 @@ describe('api/state/collections.ts search debounce and indexed childrenOf (findi
     collectionsStore.search = 'widgets';
     await sleep(200);
 
-    // The request row itself matches (both name and URL contain "widgets") and renders with no
-    // children — proving subtreeMatches' own kind === 'request' short-circuit didn't silently
-    // drop it while skipping the childrenOf lookup.
     const row = collectionsStore.visibleRows.find((r) => r.id === 'req-2');
     expect(row?.matched).toBe(true);
     expect(row?.hasChildren).toBe(false);

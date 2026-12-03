@@ -11,8 +11,7 @@ import { SOLID_CLASS, TONE_TEXT_CLASS } from '../tones';
 import type { StatusColor } from '../wire';
 import type { Glyph } from './glyphs';
 
-// A tag as a glyph: tone or status colour on the icon, a solid disc when urgent. The label and tip
-// show in the tooltip; the label is the accessible name.
+// The label is the accessible name.
 const props = defineProps<{
   glyph: Glyph;
   kind: string;

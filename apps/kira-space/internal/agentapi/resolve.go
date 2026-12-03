@@ -16,7 +16,6 @@ import (
 	"golang.org/x/net/http/httpguts"
 )
 
-// Limits checked before any approval is raised.
 const (
 	maxURLBytes     = 8 << 10
 	maxHeaders      = 50
@@ -32,18 +31,16 @@ const (
 
 var methods = map[string]bool{"GET": true, "HEAD": true, "OPTIONS": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true}
 
-// credential is a secret variable a request references, with the rules it must satisfy.
 type credential struct {
 	name       string
 	secretName string
 	rules      []apiaccess.HostRule
 }
 
-// Plan checks in against the policy without sending it. A problem is returned as an error the
-// agent can act on; it never carries a secret value.
+// Plan checks in against the policy without sending; a problem is an error the agent can act on,
+// never carrying a secret value.
 func (s *Service) Plan(in Input) (Planned, error) { return s.plan(in, false) }
 
-// plan is Plan; withValues also holds the kept values for the send that follows.
 func (s *Service) plan(in Input, withValues bool) (Planned, error) {
 	env, avail, err := s.environmentOf(in.EnvironmentID)
 	if err != nil {
@@ -72,7 +69,6 @@ func (s *Service) plan(in Input, withValues bool) (Planned, error) {
 	return p, checkCredentials(p)
 }
 
-// checkAccess applies the user's host and method rules before any credential or approval step.
 func (s *Service) checkAccess(p *Planned) error {
 	if s.Access == nil {
 		return nil
@@ -110,7 +106,6 @@ func (in Input) clone() Input {
 	return in
 }
 
-// texts calls fn on every string of the request that may carry a {{name}} reference.
 func (in *Input) texts(fn func(*string)) {
 	fn(&in.URL)
 	fn(&in.Body)
@@ -123,7 +118,6 @@ func (in *Input) texts(fn func(*string)) {
 	}
 }
 
-// normalize validates the request shape and limits and fills the defaults.
 func normalize(in Input) (Input, error) {
 	in = in.clone()
 	in.Method = strings.ToUpper(strings.TrimSpace(in.Method))
@@ -209,8 +203,8 @@ func checkHeaders(list []NameValue) error {
 	return nil
 }
 
-// checkNames refuses any reference the agent may not use. A name that does not exist and one that is
-// not opted in read the same, so a probe learns nothing.
+// checkNames refuses any reference the agent may not use; a missing name and an un-opted-in one
+// read the same, so a probe learns nothing.
 func checkNames(in Input, env EnvInfo, avail map[string]available) error {
 	var err error
 	in.texts(func(s *string) {
@@ -236,8 +230,8 @@ func unavailable(name string, env EnvInfo) error {
 	return fmt.Errorf("variable %s is not available to agents in environment %s", name, env.Name)
 }
 
-// resolvePlain substitutes the plain variables and leaves each secret reference as written. It also
-// returns the variable names the original request referenced.
+// resolvePlain substitutes plain variables, leaving secret references as written, and returns the
+// variable names referenced.
 func resolvePlain(in Input, avail map[string]available) (Input, []string) {
 	values := map[string]string{}
 	var secretNames []string
@@ -263,7 +257,6 @@ func resolvePlain(in Input, avail map[string]available) (Input, []string) {
 	return in, used
 }
 
-// buildPlanned parses the target and gathers what the approval and the send need.
 func buildPlanned(env EnvInfo, in Input, avail map[string]available, usedBefore []string) (Planned, error) {
 	display := withQuery(in.URL, in.Query, true)
 	u, err := url.Parse(display)
@@ -307,7 +300,6 @@ func checkTarget(u *url.URL) error {
 
 var refSpan = regexp.MustCompile(`\{\{[^{}]*\}\}`)
 
-// escapeKeepingRefs query-escapes s except for {{name}} spans, so a reference survives into the template.
 func escapeKeepingRefs(s string) string {
 	var b strings.Builder
 	last := 0
@@ -320,8 +312,8 @@ func escapeKeepingRefs(s string) string {
 	return b.String()
 }
 
-// withQuery appends the agent's query entries to base. With keepRefs the entries keep their {{name}}
-// spans for display; otherwise they are escaped whole, for a resolved URL.
+// withQuery appends the agent's query entries to base: with keepRefs they keep {{name}} spans for
+// display, else they are escaped whole.
 func withQuery(base string, q []NameValue, keepRefs bool) string {
 	if len(q) == 0 {
 		return base
@@ -366,7 +358,6 @@ func unescapeOr(s string) string {
 	return s
 }
 
-// referencedCredentials lists the secret variables the resolved request still references.
 func referencedCredentials(in Input, avail map[string]available) []credential {
 	seen := map[string]bool{}
 	var out []credential
@@ -384,7 +375,6 @@ func referencedCredentials(in Input, avail map[string]available) []credential {
 	return out
 }
 
-// variablesUsed lists every variable the request referenced, plain and secret.
 func variablesUsed(before []string, creds []credential, avail map[string]available) []VarUse {
 	seen := map[string]bool{}
 	var out []VarUse
@@ -409,7 +399,6 @@ func variablesUsed(before []string, creds []credential, avail map[string]availab
 	return out
 }
 
-// checkCredentials blocks a secret bound for a host its list does not allow.
 func checkCredentials(p Planned) error {
 	u, err := url.Parse(p.URL)
 	if err != nil {
@@ -444,13 +433,8 @@ func hostList(rules []apiaccess.HostRule) string {
 	return strings.Join(names, ", ")
 }
 
-// redirectGuard blocks a redirect that would carry a credential to a host its list does not allow, or that the
-// access rules refuse. A hop to a host no rule matches is refused unless the policy allows everything or the
-// request was approved by hand and the hop stays on its host. The hop is checked with the request's own method,
-// even when a 303 turns it into a GET.
-//
-// A request that carries a value the user supplied (userOrigin) is bound to that origin: a hop off its scheme, host
-// or port is blocked, whatever the rules say.
+// redirectGuard blocks a redirect carrying a credential to a disallowed host, or one the access
+// rules refuse.
 func redirectGuard(method string, creds []credential, access execrules.HTTPPolicy, origin *url.URL, approved bool, userOrigin string) func(*url.URL) error {
 	if len(creds) == 0 && access.AllowsAll() && userOrigin == "" {
 		return nil

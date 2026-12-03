@@ -16,7 +16,6 @@ import { useUpdateTask } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import AdePanelForwardBar from './AdePanelForwardBar.vue';
 
-// Header of a live task: status, editable title, errors, forward bar and automations.
 const props = defineProps<{ card: CardModel }>();
 
 const ui = useAdeBoardUiStore();

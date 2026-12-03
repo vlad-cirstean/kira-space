@@ -1,13 +1,9 @@
-// Package procroots records the root pid of every live process tree this process launched, by
-// group. Process-wide by nature (pids are); internal/metrics reads it.
-//
-// A root reaped but not yet untracked can have its pid reused for at most one metrics tick; a
-// reused pid outside Kira's tree would count in the group for that tick. Accepted.
+// Process-wide, as pids are. A reaped but untracked root's reused pid can count an outside process
+// for one metrics tick; accepted.
 package procroots
 
 import "sync"
 
-// Set is one group's ref-counted root pids.
 type Set struct {
 	mu    sync.Mutex
 	roots map[int32]int
@@ -18,7 +14,7 @@ var (
 	Scripts = &Set{roots: map[int32]int{}} // user script trees: script runs, pre-connect scripts
 )
 
-// Track registers pid as a root until the returned func runs. Ref-counted per pid; the returned
+// Track registers pid as a root until the returned func runs; ref-counted per pid, and the returned
 // func is idempotent.
 func (s *Set) Track(pid int) (untrack func()) {
 	p := int32(pid)

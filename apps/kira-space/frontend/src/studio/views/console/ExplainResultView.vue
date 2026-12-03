@@ -14,10 +14,8 @@ import { computed, reactive, ref } from 'vue';
 import MonacoHost from '../../editor/MonacoHost.vue';
 import { getPlan } from './explainResults';
 
-// The plan-result sibling of ConsoleResultGrid.vue, mounted instead of it when
-// the active result set's `kind` is 'plan' (ConsoleView.vue). Reads its own data from
-// explainResults.ts by `pageKey` — same "one prop, resolve everything else from a store" shape
-// ConsoleResultGrid.vue's own `pageKey` already uses.
+// Plan-result sibling of ConsoleResultGrid.vue, mounted when the result `kind` is 'plan'; reads
+// explainResults.ts by `pageKey`.
 const props = defineProps<{ pageKey: string }>();
 
 const result = computed(() => getPlan(props.pageKey));
@@ -36,8 +34,8 @@ const nativeCostLabel = computed(() => {
   });
 });
 
-// D14: the threshold is an estimated-rows-read number, never a cost unit (F17) — sqlite reports
-// neither, so the verdict says the threshold doesn't apply here rather than showing a silent zero.
+// The threshold is estimated rows read, not a cost unit; sqlite reports neither, so the verdict
+// says the threshold does not apply.
 const verdict = computed(() => {
   const p = plan.value;
   if (!p) return '';
@@ -54,9 +52,8 @@ const verdict = computed(() => {
     : t('studio.console.plan.estimatedRows.status', { count: p.estimatedRowsRead });
 });
 
-// D17: "tens of nodes" (Postgres's own parallel-worker plans top out in the low hundreds) — not
-// virtualized, and flattened once here rather than rendered by a recursive component, the same
-// "flatten, don't recurse" shape DocumentTree.vue's own visibleLines() already takes.
+// Tens of nodes (Postgres parallel plans reach low hundreds): not virtualized, flattened once
+// rather than recursed.
 interface FlatRow {
   node: PlanNode;
   depth: number;
@@ -90,10 +87,8 @@ function metricsLine(node: PlanNode): string {
 }
 
 const showRaw = ref(false);
-// Postgres/MySQL/MariaDB's raw text is one JSON document; ClickHouse's is a JSON plan plus an
-// appended ESTIMATE block (not valid JSON on its own), and
-// SQLite's is reconstructed tab-separated rows — 'plain' avoids CodeMirror's JSON linter flagging
-// either of the latter two as broken.
+// Postgres/MySQL/MariaDB plans are one JSON document; ClickHouse adds an ESTIMATE block and SQLite
+// is tab-separated: 'plain' avoids JSON lint noise.
 const rawLanguage = computed(() =>
   plan.value?.kind === 'postgres' || plan.value?.kind === 'mysql' || plan.value?.kind === 'mariadb'
     ? 'json'

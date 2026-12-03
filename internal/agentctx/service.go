@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Service is the bound surface of the editor: read the context file and save it. The app's own bridge
-// type embeds it so binding names stay app-local.
+// Service is the editor's bound surface: read and save the context file; the app's bridge type
+// embeds it.
 type Service struct {
 	Store *Store
 }
@@ -19,10 +19,9 @@ type SaveArgs struct {
 	BaseHash string `json:"baseHash"`
 }
 
-// Get returns the file's state.
 func (s *Service) Get() (View, error) { return s.Store.View(), nil }
 
-// Save writes the file. A file changed since BaseHash is a conflict error.
+// Save writes the file; a file changed since BaseHash is a conflict error.
 func (s *Service) Save(args SaveArgs) (View, error) {
 	v, err := s.Store.Save(args.Text, args.BaseHash)
 	switch {

@@ -12,21 +12,17 @@ import type {
 import * as wire from '@shared/protocol/wire';
 import * as flatbuffers from 'flatbuffers';
 
-// The test-support mirror of internal/page/encode.go + internal/adapterhost/frame.go: shared
-// by tests/ui/support/mockStream.ts (which needs a template frame with id 0 and forceDefaults, so
-// mockStreamBrowser.js can patch a real id into it per request) and tests/unit/bridge-port.spec.ts
-// (which knows the real id up front and can encode it directly).
+// Test-support mirror of internal/page/encode.go and internal/adapterhost/frame.go, shared by
+// mockStream.
 
 export interface EncodedFrame {
   bytes: Uint8Array;
-  /** Absolute byte offset of the frame's `id` field within `bytes`. Only meaningful when the frame
-   *  was built with `forceDefaults: true` — otherwise an `id` of 0 has no vtable slot to find. */
+  /**
+   * Byte offset of the frame's `id` field; only meaningful when built with `forceDefaults: true`.
+   */
   idOffset: number;
 }
 
-/** One member per `wire.Payload` value (Payload.NONE excepted — nothing in this app ever sends
- *  it). Mirrors adapterhost/frame.go's `encodePayload` type switch, one level up: a plain literal
- *  instead of a Go `any`/TS `unknown` payload value. */
 export type FramePayload =
   | { type: 'read'; page: WirePage; source: 'cache' | 'server' }
   | {
@@ -98,8 +94,6 @@ function encodeStrategy(s: PagePosition['strategy']): wire.Strategy {
   }
 }
 
-// wire.fbs suffixes string_/set_ to dodge a reserved-word collision in generated TypeScript — the
-// mirror of Go's encode.go encodeRedisType.
 function encodeRedisType(t: KeyValuePage['redisType']): wire.RedisType {
   switch (t) {
     case 'string':
@@ -336,9 +330,6 @@ function finish(b: flatbuffers.Builder, frameOff: flatbuffers.Offset): EncodedFr
   const bytes = b.asUint8Array();
   const bb = new flatbuffers.ByteBuffer(bytes);
   const frame = wire.Frame.getRootAsFrame(bb);
-  // Vtable slot 6 is Frame.id (frame.ts's own `id()`); with forceDefaults this slot exists even
-  // when id is still the placeholder 0, so this is the byte position mockStreamBrowser.js later
-  // patches a real request id into.
   const idOffset = frame.bb_pos + bb.__offset(frame.bb_pos, 6);
   return { bytes, idOffset };
 }

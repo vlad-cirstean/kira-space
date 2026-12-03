@@ -7,16 +7,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-// Sync without an update time. Azure DevOps stamps no "updated" on a pull request, so Page orders
-// by pull request id, which is creation order, and ChangeRequest.UpdatedAt is the creation time:
-// the delta walk stops at the first pull request older than its watermark, so every pull request
-// created since the last run is above it and none is missed. State, head, review and checks
-// changes of an open pull request come from Checks, which crsync runs for every open row on its
-// sweep. A listing carries no policy results (one spawn per pull request), so Page marks an open
-// pull request EXPECTED, which crsync refreshes on its next focused pending pass. A pull request that left active is read by id and its new state stored. An abandoned pull
-// request that is reactivated stays closed in the index until a re-backfill.
+// Azure stamps no "updated" on a pull request: Page orders by id and UpdatedAt is creation time;
+// the delta walk stops at its watermark.
 
-// Page reads pull requests, closed ones included, newest created first. cursor is the skip offset.
+// Page reads pull requests, closed included, newest created first; cursor is a skip offset.
 func (p *Provider) Page(ctx context.Context, r githost.Repo, cursor string, first int) (githost.ChangeRequestPage, githost.Status) {
 	skip := 0
 	if cursor != "" {
@@ -36,7 +30,7 @@ func (p *Provider) Page(ctx context.Context, r githost.Repo, cursor string, firs
 	items := mapPRs(r, raw)
 	for i := range items {
 		if items[i].State == "open" {
-			items[i].ChecksState = "EXPECTED" // policies are read by Checks, which crsync runs for these next
+			items[i].ChecksState = "EXPECTED"
 		}
 	}
 	return githost.ChangeRequestPage{
@@ -44,8 +38,8 @@ func (p *Provider) Page(ctx context.Context, r githost.Repo, cursor string, firs
 	}, st
 }
 
-// Probe reads the newest pull request id; a new id means something was created. Azure reports no
-// rate limit and has no conditional request, so one cheap spawn is the whole probe.
+// Probe reads the newest pull request id; Azure has no rate limit or conditional request, so one
+// spawn is the probe.
 func (p *Provider) Probe(ctx context.Context, r githost.Repo, etag string) (bool, string, githost.Status) {
 	org, project, ok := split(r)
 	if !ok {
@@ -65,7 +59,7 @@ func (p *Provider) Probe(ctx context.Context, r githost.Repo, etag string) (bool
 	return etag == "" || etag != newETag, newETag, st
 }
 
-// Checks returns the current state of the pull requests with nodeIDs (their numbers).
+// Checks returns the current state of pull requests with nodeIDs.
 func (p *Provider) Checks(ctx context.Context, r githost.Repo, nodeIDs []string) ([]githost.ChangeRequest, githost.Status) {
 	ids := make([]int, 0, len(nodeIDs))
 	for _, s := range nodeIDs {

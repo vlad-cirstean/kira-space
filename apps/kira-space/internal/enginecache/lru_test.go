@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// Ported 1:1 from tests/unit/engine-cache.spec.ts's "ByteLru" describe block.
-
 func TestByteLru_EvictsOldestOnceBudgetExceeded(t *testing.T) {
 	lru := NewByteLru[string](100, nil)
 	meta := EntryMeta{ConnectionID: "c", Path: "p"}
@@ -33,7 +31,7 @@ func TestByteLru_GetTouchesEntry(t *testing.T) {
 	lru.Set("a", "a", 40, meta)
 	lru.Set("b", "b", 40, meta)
 	lru.Get("a")                // touch — 'a' is now newer than 'b'
-	lru.Set("c", "c", 40, meta) // 120 > 100 — evicts the now-oldest, 'b', not 'a'
+	lru.Set("c", "c", 40, meta) // 120 > 100: evicts the oldest, 'b', not 'a'
 	if v, ok := lru.Get("a"); !ok || v != "a" {
 		t.Errorf("'a' = %q, %v, want \"a\", true", v, ok)
 	}
@@ -77,16 +75,11 @@ func TestByteLru_DeleteWhere(t *testing.T) {
 	}
 }
 
-// countStore.markTargetStale used to round-trip a stale flip
-// through Set — Set's own "touch" semantics (stamp `at: time.Now()`, move to the newest end) are
-// right for a fetch that genuinely refreshes an entry, but wrong for this purely local field flip,
-// which carries no new recency information at all. Update exists precisely to mutate a value in
-// place without either side effect.
 func TestByteLru_UpdateDoesNotTouchPositionOrTimestamp(t *testing.T) {
 	lru := NewByteLru[string](100, nil)
 	meta := EntryMeta{ConnectionID: "c", Path: "p"}
 	lru.Set("a", "a", 40, meta)
-	time.Sleep(2 * time.Millisecond) // a real, observable clock difference from 'a' to 'b'
+	time.Sleep(2 * time.Millisecond) // a real clock difference from 'a' to 'b'
 	lru.Set("b", "b", 40, meta)
 
 	before := lru.Entries() // oldest first
@@ -110,9 +103,6 @@ func TestByteLru_UpdateDoesNotTouchPositionOrTimestamp(t *testing.T) {
 		t.Errorf("At = %v, want unchanged %v — Update must not stamp a new timestamp", after[0].At, originalAt)
 	}
 
-	// Confirm the position claim behaviorally, not just via Entries(): overflowing the budget
-	// must still evict 'a' first (still the oldest) — Set's own touch semantics would have
-	// promoted 'a' to newest, and 'b' would be evicted instead.
 	lru.Set("c", "c", 40, meta)
 	if _, ok := lru.Get("a"); ok {
 		t.Error("'a' should have been evicted as the oldest entry — Update must not have promoted it")
@@ -137,7 +127,7 @@ func TestByteLru_SetBudgetShrinksImmediately(t *testing.T) {
 	meta := EntryMeta{ConnectionID: "c", Path: "p"}
 	lru.Set("a", "a", 400, meta)
 	lru.Set("b", "b", 400, meta)
-	lru.SetBudget(500) // 800 > 500 — evicts 'a' (oldest) until under budget
+	lru.SetBudget(500) // 800 > 500: evicts 'a' until under budget
 	if lru.Bytes() > 500 {
 		t.Errorf("bytes = %d, want <= 500", lru.Bytes())
 	}

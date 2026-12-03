@@ -4,8 +4,6 @@ import { Badge } from '@theme/components/ui/badge';
 import { computed } from 'vue';
 import { opLoadingText, useAdeOpsStore } from '../state/adeOps';
 
-// The status of an op running for a session, for one of a task's branches when `branchId` is set, or
-// for the task as a whole.
 const props = defineProps<{ taskId?: string; branchId?: string; sessionId?: string }>();
 const store = useAdeOpsStore();
 const op = computed(() => {

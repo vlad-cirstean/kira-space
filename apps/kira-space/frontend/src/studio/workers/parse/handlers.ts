@@ -4,12 +4,15 @@ import { formatConsoleText } from '../../views/console/format';
 import { documentPageStats } from '../../views/shared/document/pageStats';
 import type { JobInput, JobKind, JobOutput, PrettyResult } from './protocol';
 
-/** One parse per body: detects the format and, when asked, returns the pretty text from that same parse. */
+/**
+ * One parse per body: detects the format and, when asked, returns the pretty text from that same
+ * parse.
+ */
 function formatBody(body: string, wantText: boolean): PrettyResult {
   const json = beautifyJson(body, 'indented');
   if (json.ok) return wantText ? { format: 'json', text: json.text } : { format: 'json' };
-  // The `<…>` bracket check mirrors celleditor/detect.ts's own detectXml gate: an XML parse alone
-  // accepts plain text with no tags at all, so without it every plain-text body reports as XML.
+  // The `<…>` bracket check mirrors celleditor/detect.ts: an XML parse alone accepts tagless plain
+  // text, so every plain body would report as XML.
   const t = body.trim();
   if (t.length === 0 || t[0] !== '<' || t[t.length - 1] !== '>') return { format: null };
   const xml = beautifyXml(body, 'indented');

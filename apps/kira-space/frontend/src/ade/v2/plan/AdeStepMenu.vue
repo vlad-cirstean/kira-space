@@ -13,8 +13,7 @@ import { computed } from 'vue';
 import { useStepMoves } from '../panel/useStepMoves';
 import type { CardModel } from './usePlanModel';
 
-// The current step as text on the card; click moves the task to another step (each move opens the
-// stage dialog). No tooltip: a Tooltip between DropdownMenu and its trigger steals the popper anchor.
+// No tooltip: a Tooltip between DropdownMenu and its trigger steals the popper anchor.
 const props = defineProps<{ card: CardModel }>();
 
 const { options, at, prev, next, live, reason, move } = useStepMoves(() => props.card);

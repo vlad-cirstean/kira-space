@@ -18,23 +18,15 @@ import {
 } from './types.ts';
 
 /**
- * The first test in `src/graph` — the worked example ("the canonical `feature` off `main`"):
- * `feature`'s oldest commit (row 3) has parent row 5, the shared merge base; `main`'s row 4 also
- * parents row 5. Row 3's edge was left claiming its own (feature's) lane all the way to row 5,
- * disconnected from the commit it converges into. It is patched to bend into row 5's actual lane.
+ * The canonical `feature` off `main`: feature's oldest commit (row 3) and main's row 4 both parent
+ * row 5, the merge base. Row 3's edge claimed feature's lane to row 5, disconnected from where it
+ * converges, so it is patched to bend into row 5's lane.
  *
- * Six commits, topo order (row 0 newest), every row single-parent except the root:
- *   row 0 --> row 1 --> row 4 --\
- *                                 row 5 (root)
- *   row 2 --> row 3 -------------/
+ * Six commits, topo order (row 0 newest), single-parent except the root.
  *
- * Simulated by hand once as a single pass and once paged in two calls, split between row 3 (the
- * branch's last commit) and row 5 (the merge base) — exactly where the patch has to travel
- * through `LayoutChunk.patches` rather than being resolved in place, the path most likely to be
- * wrong. Row 3's own edge (global index 3) ends up patched *twice* across the page boundary in
- * this scenario — once for `toRow` (a plain parent resolving), once for `toLane` (the
- * convergence itself) — which is exactly the case `PATCH_UNCHANGED`'s per-field sentinel exists
- * to keep independent.
+ * Run once as a single pass and once paged in two calls split between row 3 and row 5, so the patch
+ * travels through `LayoutChunk.patches`. Row 3's edge (global index 3) is patched twice across the
+ * boundary (`toRow`, `toLane`): the case `PATCH_UNCHANGED`'s per-field sentinel keeps independent.
  */
 
 function edgeAt(edges: Uint32Array, localIndex: number) {
@@ -65,18 +57,16 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
     const built = edgeBuffer.build(0, 6);
     expect(built.patches.length).toBe(0); // one pass: every patch lands in place, none cross-chunk
 
-    // Edge index 3 is row 3's own edge (the fourth `append` call: row0, row1, row2, row3).
     const converging = edgeAt(built.edges, 3);
     expect(converging.fromRow).toBe(3);
     expect(converging.toRow).toBe(5);
     expect(converging.fromLane).toBe(1);
-    // The real assertion this phase is about: the edge now bends into lane 0 (where row 5 was
-    // actually claimed), not the lane it started in.
+    // The edge bends into lane 0 (where row 5 was claimed), not the lane it started in.
     expect(converging.toLane).toBe(0);
     expect(converging.runLane).toBe(converging.fromLane);
     expect(converging.runLane).not.toBe(converging.toLane);
 
-    // main's own row 1 -> row 4 edge (index 1) is an ordinary straight run, untouched by D3.
+    // main's row 1 to row 4 edge (index 1) is an ordinary straight run, untouched.
     const straight = edgeAt(built.edges, 1);
     expect(straight.fromRow).toBe(1);
     expect(straight.toRow).toBe(4);
@@ -85,8 +75,8 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
   });
 
   test("paged: split between the branch's last commit and the merge base equals the one-pass run", () => {
-    // Chunk 1 (rows 0-3): row 4/5 have not been appended to the store yet, so row 1's and row
-    // 3's own parent links (both eventually -> row 4 / row 5) are still unresolved.
+    // Chunk 1 (rows 0-3): rows 4 and 5 are not appended yet, so row 1's and row 3's parent links
+    // are unresolved.
     const chunk1Input: LayoutInput = {
       from: 0,
       to: 4,
@@ -97,13 +87,11 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
     const chunk1 = assignLanes(chunk1Input, undefined);
     expect(Array.from(chunk1.laneOf)).toEqual([0, 0, 1, 1]);
     const built1Preliminary = chunk1.edgeBuffer.build(0, 4);
-    // Row 1's and row 3's edges are still dangling at this point — exactly what the second
-    // chunk's patches exist to fix up.
     expect(edgeAt(built1Preliminary.edges, 1).toRow).toBe(0xffffffff);
     expect(edgeAt(built1Preliminary.edges, 3).toRow).toBe(0xffffffff);
 
-    // Chunk 2 (rows 4-5): row 4/5 are now appended, so slots 1 and 3 resolve (both named in
-    // resolvedParentSlots), and row 4's own parent (slot 4, brand new) is resolved directly.
+    // Chunk 2 (rows 4-5): slots 1 and 3 resolve (named in resolvedParentSlots), row 4's own parent
+    // (slot 4) resolves directly.
     const chunk2Input: LayoutInput = {
       from: 4,
       to: 6,
@@ -115,10 +103,6 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
     expect(Array.from(chunk2.laneOf)).toEqual([0, 0]);
 
     const built2 = chunk2.edgeBuffer.build(4, 6);
-    // Three patch records travel through chunk 2's own `patches`, all naming edges that live in
-    // chunk 1 (global indices < 4): slot 1's resolution (edge 1 -> toRow 4), slot 3's resolution
-    // (edge 3 -> toRow 5), and the convergence discovered at row 5 (edge 3 -> toLane 0) — the same
-    // edge patched twice, for two independent fields.
     expect(built2.patches.length).toBe(3 * PATCH_STRIDE);
     const records = [];
     for (let i = 0; i < built2.patches.length; i += PATCH_STRIDE) {
@@ -134,9 +118,6 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
       { edgeIndex: 3, toRow: PATCH_UNCHANGED, toLane: 0 },
     ]);
 
-    // Apply every patch the way `LayoutStore.#applyPatches` does — write into chunk 1's own
-    // edges buffer, in order, skipping whichever field a given record leaves unchanged — and
-    // confirm the paged run then equals the one-pass run exactly, edge for edge.
     const built1 = chunk1.edgeBuffer.build(0, 4);
     const patchedEdges = Uint32Array.from(built1.edges);
     for (const record of records) {
@@ -171,9 +152,7 @@ describe('assignLanes — G21 D3 merge-in convergence', () => {
 });
 
 describe('assignLanes — P225 branch-out edge that converges', () => {
-  // Row 0 merges rows 1 and 3; row 3 is also reached by row 2 down lane 0. Row 0's second-parent
-  // edge branches out into lane 1, then converges into lane 0 at row 3. It must keep running in
-  // lane 1: patching only `toLane` once collapsed the whole run onto lane 0.
+  // Row 0 merges rows 1 and 3; row 2 also reaches row 3 down lane 0.
   const parentOffsets = Uint32Array.from([0, 2, 3, 4, 4]);
   const parentRows = Int32Array.from([1, 3, 2, 3]);
 

@@ -7,8 +7,8 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// Kira Studio audit trail in the Details list. Contract ade-db-audit; backend half: flows/adeflow
-// TestDbAuditTrail. The contract masks ids and times, so the specs fill them in.
+// Studio audit trail in the Details list. Contract ade-db-audit; backend half flows/adeflow
+// TestDbAuditTrail.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const MINUTE = 60_000;
@@ -34,7 +34,6 @@ interface Entry {
   [key: string]: unknown;
 }
 
-// Newest first, as the backend lists them; each row a minute older than the last.
 function entries(mutate: (e: Entry[]) => void = () => undefined): Entry[] {
   const fx = contract<{ entries: Entry[] }>('ade-db-audit', 'AdeTaskService.DbAudit#list');
   const out = fx.entries.map((e, i) => {

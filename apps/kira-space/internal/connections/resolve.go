@@ -18,26 +18,21 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// resolved is resolve's return shape: the engine-bound config plus
-// the two preconnect fields stripped from it, which only doConnect needs.
+// resolved is resolve's result: engine config plus the preconnect fields doConnect needs.
 type resolved struct {
 	config            model.ResolvedConnectionConfig
 	preconnect        *string
 	preconnectSidecar bool
 	preconnectDelay   time.Duration
-	// readyAddr is the loopback host:port the pre-connect script is expected to open ("" when the
-	// target is not a loopback address with an explicit port).
+	// readyAddr is the loopback host:port for the pre-connect script, "" if non-loopback.
 	readyAddr string
-	// P28 §5.5: not a ResolvedConnectionConfig field (that shape carries a password and exists for
-	// adapters; a UI pacing knob doesn't belong in it) — carried alongside it purely so attemptConnect
-	// can hand it to Backend.SetThrottle from the summary it already read.
+	// throttlePerSec is not a ResolvedConnectionConfig field; attemptConnect hands it to
+	// Backend.SetThrottle.
 	throttlePerSec float64
 }
 
-// resolve reads the row and resolves the secret its file names: fields mode the password, URI mode the
-// whole URI, with Options derived from its query on top of the stored ones. Never returned over IPC (the
-// engine channel is the only consumer). An unset or unreadable secret fails the connect and names the
-// reference; an empty password is never substituted.
+// resolve reads the row and its file's secret, never returned over IPC; an unset or unreadable
+// secret fails the connect.
 func resolve(conns *repos.ConnectionsRepo, files *connfiles.Loader, id string) (resolved, error) {
 	summary, err := conns.Get(id)
 	if err != nil {
@@ -83,8 +78,8 @@ func resolve(conns *repos.ConnectionsRepo, files *connfiles.Loader, id string) (
 	}, nil
 }
 
-// openSecret resolves the reference ref of a secret kind; nil when the file names none. A secret that
-// is not set wraps configfs.ErrSecretMissing, one that cannot be decrypted connfiles.ErrSecretUnreadable.
+// openSecret resolves a secret ref, nil if none; unset wraps configfs.ErrSecretMissing,
+// undecryptable connfiles.ErrSecretUnreadable.
 func openSecret(files *connfiles.Loader, kind, ref string) (*string, error) {
 	if ref == "" {
 		return nil, nil
@@ -97,7 +92,6 @@ func openSecret(files *connfiles.Loader, kind, ref string) (*string, error) {
 	return &val, nil
 }
 
-// resolveSecret is openSecret with its failures as IPC errors that name the reference.
 func resolveSecret(files *connfiles.Loader, kind, ref string) (*string, error) {
 	val, err := openSecret(files, kind, ref)
 	switch {
@@ -123,7 +117,6 @@ func mergeOptions(base, over map[string]any) map[string]any {
 	return out
 }
 
-// readyCheck is the TCP-dial readiness probe for addr, or nil (settle-window fallback) when addr is "".
 func readyCheck(addr string) *preconnect.ReadyCheck {
 	if addr == "" {
 		return nil
@@ -131,8 +124,7 @@ func readyCheck(addr string) *preconnect.ReadyCheck {
 	return preconnect.DialReady(addr)
 }
 
-// readyAddr derives the loopback host:port a pre-connect tunnel script is expected to listen on.
-// A non-loopback target says nothing about the script (it is reachable regardless), so it yields "".
+// readyAddr derives the loopback host:port for a pre-connect tunnel; "" otherwise.
 func readyAddr(cfg model.ResolvedConnectionConfig) string {
 	if connfiles.FileKind(cfg.Kind) {
 		return ""

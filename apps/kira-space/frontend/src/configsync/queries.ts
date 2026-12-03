@@ -11,7 +11,7 @@ export const configSyncWindowKey = (windowKey: string) =>
 const setStatus = (qc: QueryClient) => (status: ConfigSyncStatus) =>
   qc.setQueryData(configSyncStatusKey, status);
 
-// The status follows the backend: every change arrives as an event, so the query never polls.
+// Every change arrives as an event, so the query never polls.
 export function useConfigSyncStatus() {
   const qc = useQueryClient();
   const query = useQuery({
@@ -22,7 +22,7 @@ export function useConfigSyncStatus() {
   return query;
 }
 
-// Mutations that return the new status write it straight into the cache.
+// Mutations return the new status and write it into the cache.
 export function useConfigSyncMutations() {
   const qc = useQueryClient();
   const onSuccess = setStatus(qc);
@@ -63,12 +63,11 @@ export function useConfigSyncMutations() {
   };
 }
 
-// The shared repos file of one repository, for the repo settings pane to copy.
 export function useRepoSharedText() {
   return useMutation({ mutationFn: (path: string) => control.configSyncRepoSharedText(path) });
 }
 
-// A preview is single use and time limited, so it never counts as fresh.
+// A preview is single use and time limited, so never fresh.
 export function useConfigSyncPreview(enabled: () => boolean) {
   return useQuery({
     queryKey: configSyncPreviewKey,

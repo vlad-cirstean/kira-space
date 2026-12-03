@@ -5,9 +5,8 @@ import (
 	"syscall"
 )
 
-// signalName maps a syscall.Signal to Node's own NodeJS.Signals name. Go's Signal.String()
-// returns human prose ("terminated"), which would silently change the user-visible exit message
-// preconnect.ts's own wording produces (§4.4).
+// signalName maps a syscall.Signal to Node's NodeJS.Signals name: Go's Signal.String() is prose
+// ("terminated"), which would change the user-visible exit message.
 func signalName(sig syscall.Signal) string {
 	switch sig {
 	case syscall.SIGTERM:

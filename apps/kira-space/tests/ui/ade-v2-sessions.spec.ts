@@ -13,8 +13,6 @@ import { IPC } from './support/ipcChannels';
 import { dragSelect, longLog, longLogText, stubClipboard } from './support/logSpecs';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The Sessions tab of a task and of a branch, Take over and the terminal pane.
-
 const t = (id: string) => `[data-testid="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
@@ -361,7 +359,6 @@ test('a refused Show toasts the error', async ({ relaunch }) => {
   await expect(page.locator(t('ade-tui-missing'))).toHaveCount(0);
 });
 
-// A phone-style launch holds the TUI terminal in this window, so the Sessions tab shows it.
 test('opening the Sessions tab gives the keyboard to the agent terminal; reselecting does not', async ({
   relaunch,
 }) => {
@@ -374,7 +371,6 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   const input = page.locator(`${t('repo-terminal-host')} textarea`);
   await expect(input).toBeFocused();
 
-  // Away and back: the task's Sessions tab opens by click and the terminal takes the keys.
   await openTask(page, 'T_cart');
   await openTask(page, 'T_bill');
   await expect(page.locator(t('repo-terminal-host'))).toHaveCount(0);
@@ -382,7 +378,6 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
   await expect(input).toBeFocused();
 
-  // The tab is remembered now: selecting the task again shows the terminal without taking the keys.
   const head = (id: string) =>
     page.locator(`${t('ade-card')}[data-task-id="${id}"] ${t('ade-card-head')}`);
   await head('T_cart').click();

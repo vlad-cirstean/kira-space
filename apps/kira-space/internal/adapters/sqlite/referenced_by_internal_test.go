@@ -1,8 +1,5 @@
-// referenced_by_internal_test.go: listReferencedBy used to run one
-// `SELECT * FROM pragma_foreign_key_list(?)` per table in the database looking for one that
-// pointed back at the target — describing one table in a 500-table file was ~501 serialised
-// round trips on the single pinned connection. fetchReferencingForeignKeys now joins every table's
-// own pragma_foreign_key_list against sqlite_master in one query.
+// listReferencedBy must not run one pragma_foreign_key_list query per table (~501 round trips for
+// 500 tables); fetchReferencingForeignKeys joins against sqlite_master once.
 package sqlite
 
 import (
@@ -13,8 +10,7 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// countingExecutor wraps a real *sql.Conn as a QueryExecutor, counting how many queries actually
-// ran — the direct measure of the N+1 this finding is about.
+// countingExecutor counts the queries run, the direct measure of the N+1.
 func countingExecutor(conn *sql.Conn) (QueryExecutor, *int) {
 	calls := 0
 	exec := func(query string, params []any, scan func(*sql.Rows) error) error {
@@ -97,9 +93,6 @@ func TestListReferencedBy_OneQueryFindsEveryReferencingTable(t *testing.T) {
 	byName := map[string]bool{}
 	for _, fk := range referencedBy {
 		byName[fk.Name] = true
-		// Columns is the *described* table's own column (orders.id); ReferencedColumns is the
-		// referencing table's column (order_items.order_id / refunds.order_id) — the same
-		// from/to convention listForeignKeys uses in the opposite direction.
 		if len(fk.Columns) != 1 || fk.Columns[0] != "id" {
 			t.Errorf("fk %s: Columns = %v, want [id]", fk.Name, fk.Columns)
 		}

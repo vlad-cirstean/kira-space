@@ -12,9 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 )
 
-// An open proof window learns that its proof changed: every content write raises kira:proof:changed and
-// Detail.Version tells the window whether its copy is stale. Contract proof-stale;
-// tests/ui/studio/proof-stale.spec.ts is the UI half.
+// Contract proof-stale; tests/ui/studio/proof-stale.spec.ts is the UI half.
 
 const (
 	staleScenario = "proof-stale"
@@ -105,7 +103,8 @@ func TestProofStaleUserPaths(t *testing.T) {
 		t.Fatalf("version = %q after the accept, want a new one", after.Version)
 	}
 
-	// Another agent's edit of an older proof waits for review; a second edit replaces it under the same rev.
+	// Another agent's edit of an older proof waits for review; a second edit replaces it under the
+	// same rev.
 	mark = f.app.Events.Mark()
 	f.edit(t, "Login", tableStep("first proposal"))
 	f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(s.ID), staleWait)

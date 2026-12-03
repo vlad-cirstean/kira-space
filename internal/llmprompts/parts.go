@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// Part is one piece of a resolved preview: literal Text, or a substituted variable (Var, Value).
-// Same JSON shape as scripts.Part.
+// Part is one piece of a resolved preview, literal Text or a substituted variable (Var, Value), in
+// the same JSON shape as scripts.Part.
 type Part struct {
 	Text  string `json:"text"`
 	Var   string `json:"var"`
@@ -24,8 +24,7 @@ const (
 var markerStripper = strings.NewReplacer(string(markName), "", string(markValue), "", string(markEnd), "")
 
 // RenderParts renders entry id for v with every resolved string value marked, so a preview can chip
-// the values. If marking changes the plain text (a template that compares or reshapes a string),
-// it returns the plain render as one literal part.
+// the values.
 func RenderParts(src Source, id ID, v any) ([]Part, error) {
 	e := mustEntry(id)
 	checkVars(e, v)
@@ -71,7 +70,8 @@ func plainOf(parts []Part) string {
 	return b.String()
 }
 
-// wrapVars deep-copies v with each non-empty string leaf framed by markers, naming it by field path.
+// wrapVars deep-copies v with each non-empty string leaf framed by markers, naming it by field
+// path.
 func wrapVars(v reflect.Value, path string) reflect.Value {
 	switch v.Kind() {
 	case reflect.String:

@@ -12,13 +12,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-// ProviderID is the setting value and registry key of this provider.
+// ProviderID is this provider's setting value and registry key.
 const ProviderID = "github"
 
-// primaryHost is the host gh signs in to by default.
+// primaryHost is gh's default sign-in host.
 const primaryHost = "github.com"
 
-// Options are the `gh` seams; a nil field takes the real one.
+// Options are the `gh` seams; nil takes the real one.
 type Options struct {
 	Locator cliprobe.Locator
 	Runner  Runner
@@ -38,7 +38,7 @@ var (
 	_ githost.CLISetup                  = (*Provider)(nil)
 )
 
-// New builds the GitHub provider over the `gh` CLI.
+// New builds the GitHub provider over `gh`.
 func New(o Options) *Provider {
 	if o.Locator == nil {
 		o.Locator = cliprobe.NewPathLocator("gh", cliprobe.HomebrewPaths("gh")...)
@@ -66,7 +66,7 @@ func (p *Provider) ParseRemote(remoteURL string) (githost.Repo, bool) {
 	return githost.Repo(r), ok
 }
 
-// Claims is github.com, or a host `gh` has authenticated against (GitHub Enterprise Server).
+// Claims is github.com or a host `gh` authenticated against.
 func (p *Provider) Claims(ctx context.Context, host string) bool {
 	if host == "github.com" {
 		return true
@@ -114,8 +114,8 @@ func (p *Provider) BranchURL(r githost.Repo, branch string) string {
 	return p.RepoURL(r) + "/tree/" + githost.RefPath(branch)
 }
 
-// pullRequestPath matches /{owner}/{repo}/pull/{number}, owner and repo restricted to the characters
-// GitHub allows in a login or repo name.
+// pullRequestPath matches /{owner}/{repo}/pull/{number} with GitHub's login and repo-name
+// characters.
 var pullRequestPath = regexp.MustCompile(`^/[\w.-]+/[\w.-]+/pull/[0-9]+$`)
 
 func (p *Provider) IsChangeRequestURL(ctx context.Context, u *url.URL) bool {
@@ -136,7 +136,7 @@ func (p *Provider) ParseLink(raw string) (githost.Link, bool) {
 	return githost.Link{Provider: ProviderID, Kind: kind, Ref: m[2] + "#" + m[4]}, true
 }
 
-// toStatus arms RateLimited on exactly the statuses the per-repo breaker has always armed on.
+// toStatus arms RateLimited on the statuses the per-repo breaker arms on.
 func toStatus(s Status) githost.Status {
 	return githost.Status{
 		Kind: s.Kind, Path: s.Path, Version: s.Version, Host: s.Host, Account: s.Account,

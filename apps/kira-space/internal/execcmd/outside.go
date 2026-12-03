@@ -5,12 +5,9 @@ import (
 	"strings"
 )
 
-// outside.go: the card's view of a command no table covers. Its argv is literal (Parse refuses every
-// expansion), so the view walks the words the command spawns with, no table scan.
+// outside.go: the card's view of an uncovered command; literal argv, so no table scan.
 
-// OutsideView is the formatted, highlighted view of an outside-subset command: the same token kinds and line
-// breaks as a table command, from the argv alone. A registered binary adds verb words and boolean flags from
-// its table; fields stay empty. Raw is the shell-quoted argv, not the agent's text.
+// OutsideView formats an outside-subset command from argv alone; Raw is the shell-quoted argv.
 func OutsideView(c Cmd) View {
 	argv := c.Argv
 	b := &builder{}
@@ -53,11 +50,11 @@ func OutsideView(c Cmd) View {
 	}
 	v, _ := finishView(b, newFieldBuilder(nil), argv)
 	v = withRedirects(v, c.Redirects)
-	v.Fields = []Field{} // the redirect field is for table commands; this card shows the tokens
+	v.Fields = []Field{} // redirects are table-only; the card shows tokens
 	return v
 }
 
-// outsideBool reports whether the binary's table knows the flag as a boolean: every flag of that spelling.
+// outsideBool reports whether the binary's table knows the flag as a boolean.
 func outsideBool(r Renderer, registered bool, name string) bool {
 	if !registered {
 		return false
@@ -66,31 +63,29 @@ func outsideBool(r Renderer, registered bool, name string) bool {
 	return slices.ContainsFunc(r.Flags, spells) && !slices.ContainsFunc(r.Flags, func(f Flag) bool { return spells(f) && !f.isBool() })
 }
 
-// outsideVerb reports whether word starts a verb of the table.
 func outsideVerb(r Renderer, word string) bool {
 	return slices.ContainsFunc(r.Verbs, func(v Verb) bool { return slices.Contains(v.Names, word) })
 }
 
-// outsideSub reports whether next is a sub word of a verb named verb.
 func outsideSub(r Renderer, verb, next string) bool {
 	return slices.ContainsFunc(r.Verbs, func(v Verb) bool { return slices.Contains(v.Names, verb) && slices.Contains(v.Subs, next) })
 }
 
-// outsideTargetFlags are the flags that name the rule target of a registered CLI, long and short spellings.
+// outsideTargetFlags are a registered CLI's rule-target flags, long and short.
 var outsideTargetFlags = map[string][]string{
 	"kubectl": {"--context"},
 	"docker":  {"--context", "-c"},
 	"gh":      {"--repo", "-R"},
 }
 
-// outsideOverrideFlags change which cluster or daemon a command reaches without being its rule target: a
-// command that carries one has an unreadable target.
+// outsideOverrideFlags redirect a command to another cluster or daemon, making its target
+// unreadable.
 var outsideOverrideFlags = map[string][]string{
 	"kubectl": {"--cluster", "--user", "--server", "-s", "--kubeconfig"},
 	"docker":  {"--host", "-H"},
 }
 
-// outsideShortOverride reports a short override flag with its value attached: kubectl -sURL, docker -Hhost.
+// outsideShortOverride reports an attached-value short override: kubectl -sURL, docker -Hhost.
 func outsideShortOverride(bin, e string) bool {
 	return len(e) > 2 && e[0] == '-' && e[1] != '-' && (bin == "kubectl" && e[1] == 's' || bin == "docker" && e[1] == 'H')
 }
@@ -100,11 +95,8 @@ func outsideKnownFlag(r Renderer, registered bool, name string) bool {
 	return registered && slices.ContainsFunc(r.Flags, func(f Flag) bool { return name == "--"+f.Long || (f.Short != "" && name == "-"+f.Short) })
 }
 
-// OutsideProbe reads what an exec rule needs from a raw command lexically: the first table verb word and the
-// rule target. known is false unless one target flag appears, with one value, and no flag redirects the
-// command elsewhere, so a caller fails closed. verb is empty (every verb) when it cannot be told with
-// certainty: a flag of unknown arity before it may have swallowed the real verb. A gh target is HOST/OWNER/REPO,
-// the form its rules name.
+// OutsideProbe reads the verb and target lexically; known is false when unsure, so callers fail
+// closed.
 func OutsideProbe(argv []string) (verb, target string, known bool) {
 	if len(argv) == 0 {
 		return "", "", false
@@ -138,7 +130,6 @@ func OutsideProbe(argv []string) (verb, target string, known bool) {
 	return p.verb, p.targets[0], true
 }
 
-// probe is OutsideProbe's scan state.
 type probe struct {
 	bin        string
 	r          Renderer
@@ -146,10 +137,10 @@ type probe struct {
 	flags      []string
 	verb       string
 	targets    []string
-	// afterDD: past `--`. wantsValue: the last flag takes the next word; targetValue: that word is a target.
+	// afterDD is past `--`; wantsValue and targetValue track a flag's next word.
 	afterDD, wantsValue, targetValue bool
-	// overridden: a flag moves the command to another cluster or daemon. uncertain: a flag of unknown arity
-	// came before the verb.
+	// overridden: a flag redirects the command; uncertain: a flag of unknown arity preceded the
+	// verb.
 	overridden, uncertain bool
 }
 
@@ -188,10 +179,8 @@ func (p *probe) flag(e string) {
 	}
 }
 
-// --- outside notes ---
-
-// OutsideNotes finds consequence notes on an unclassified command by lexical match: `--long`, `--long=v`,
-// `--long v` and the flag's short letter, for a registered binary. Dedupes by flag.
+// OutsideNotes finds consequence notes on an unclassified command by lexical flag match, deduped by
+// flag.
 func OutsideNotes(argv []string) []Note {
 	if len(argv) == 0 {
 		return nil
@@ -217,8 +206,7 @@ func OutsideNotes(argv []string) []Note {
 	return out
 }
 
-// noteHits reports whether argv spells the note's flag (and, when the note has a value match, a matching value).
-// arg is the spelling that matched, without an attached `=value`.
+// noteHits reports whether argv spells the note's flag, with a matching value if required.
 func noteHits(r Renderer, n FlagNote, argv []string) (arg string, ok bool) {
 	short := n.Short
 	if short == "" {
@@ -250,7 +238,7 @@ func noteHits(r Renderer, n FlagNote, argv []string) (arg string, ok bool) {
 	return "", false
 }
 
-// verbPresent reports whether every word of one of the verb keys occurs in argv (no keys: always).
+// verbPresent reports whether argv has every word of some verb key (no keys: always).
 func verbPresent(keys []string, argv []string) bool {
 	if len(keys) == 0 {
 		return true

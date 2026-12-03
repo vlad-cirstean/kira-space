@@ -19,7 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P287 agent sandbox. Contract ade-sandbox: tests/ui/ade-v2-sandbox.spec.ts reads these.
+// agent sandbox. Contract ade-sandbox: tests/ui/ade-v2-sandbox.spec.ts reads these.
 
 const sbScenario = "ade-sandbox"
 
@@ -42,7 +42,7 @@ func sandboxOf(t *testing.T, f *runFixture, runID string) adewire.RunSandboxDeta
 	return d
 }
 
-// sbStep is an agent step. An empty sandbox is the explicit write block: no block means access off since P588.
+// sbStep is an agent step; an empty sandbox is the write block, none means access off.
 func sbStep(id, sandbox string) string {
 	if sandbox == "" {
 		sandbox = "    sandbox:\n      access: write\n"
@@ -114,7 +114,7 @@ func TestSandboxReadStep(t *testing.T) {
 	mustContain(t, "prompt", fakeFile(t, f.app, "api-1.prompt"), "read only")
 }
 
-// P588 a step without a sandbox block runs with access off.
+// a step without a sandbox block runs with access off.
 func TestSandboxOff(t *testing.T) {
 	fake := &sandboxtest.Fake{}
 	f := newSandboxFx(t, fake, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
@@ -290,7 +290,7 @@ func TestSmartRunSandboxed(t *testing.T) {
 	}
 }
 
-// P510 script steps take a sandbox block; without one they run unconfined. Contract ade-sandbox.
+// script steps take a sandbox block, else run unconfined; Contract ade-sandbox.
 func TestSandboxScriptStep(t *testing.T) {
 	const cmd = "'printenv TMPDIR > \"$PWD/.script-tmpdir\"'"
 	t.Run("read access with the network off", func(t *testing.T) {
@@ -337,7 +337,7 @@ func TestSandboxScriptStep(t *testing.T) {
 	})
 }
 
-// P511 manual session steps take a sandbox. Contract ade-sandbox.
+// manual session steps take a sandbox. Contract ade-sandbox.
 
 var sbSessionMask = flowharness.Mask("id", "taskId", "branchId", "agentSessionId", "terminalId", "startedAt", "lastActiveAt", "at", "profile")
 
@@ -345,7 +345,7 @@ func sessionStep(id, extra string) string {
 	return "  - id: " + id + "\n    name: " + id + "\n    kind: manual\n    session: true\n" + extra
 }
 
-// manualSbFx is a task whose steps include a manual session step, with every interactive call held open.
+// manualSbFx is a task with a manual session step, every interactive call held open.
 type manualSbFx struct {
 	*runFixture
 	fake *sandboxtest.Fake
@@ -549,8 +549,8 @@ func TestSandboxManualSession(t *testing.T) {
 	})
 }
 
-// J-HAR-004. One workflow, one policy per step: each step's access, extra folders and network reach its own
-// launch, and a later step never inherits an earlier step's policy.
+// J-HAR-004: one policy per step: each step's access, folders and network reach its own launch,
+// never inherited.
 func TestSandboxPolicyPerStep(t *testing.T) {
 	extra := t.TempDir()
 	steps := sbStep("write", "") +
@@ -577,7 +577,7 @@ func TestSandboxPolicyPerStep(t *testing.T) {
 	if d := sandboxOf(t, f, runs["read"].ID); !slices.Contains(d.Read, extra) && !slices.Contains(d.Read, realPath(t, extra)) {
 		t.Fatalf("read step folders = %v, want %s", d.Read, extra)
 	}
-	// The unconfined step never reached Prepare; the others did, in step order, each with its own policy.
+	// The unconfined step never reached Prepare; the others did in order with their own policy.
 	pol := fake.Policies()
 	if len(pol) != 3 {
 		t.Fatalf("policies = %d, want 3 (the open step is unconfined)", len(pol))

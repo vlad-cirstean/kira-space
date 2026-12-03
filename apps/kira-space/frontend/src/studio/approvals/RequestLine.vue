@@ -7,8 +7,8 @@ import { computed } from 'vue';
 import { KEPT_MARK_CLASS, type KeptRange, keptParts } from '../kept/keptHighlight';
 import { tokenizeRequestUrl, type UrlToken, type UrlTokenKind } from './requestLine';
 
-// The request line, each part in its own colour. Origin and path on line 1, then one
-// query pair per line; a value cut at the line end shows its full text in a tooltip.
+// Request line, each part coloured: origin and path on line 1, one query pair per line; a cut value
+// shows in a tooltip.
 const props = defineProps<{
   method: string;
   url: string;

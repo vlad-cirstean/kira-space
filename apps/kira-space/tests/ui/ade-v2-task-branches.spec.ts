@@ -4,7 +4,7 @@ import { pick } from './support/branchMenu';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Add, change and remove the repos and branches of a task, row by row. Backend half: adeflow
+// Add, change and remove a task's repos and branches, row by row. Backend half: adeflow
 // TestTaskReposAndBranches.
 
 const t = (id: string) => `[data-testid="${id}"]`;

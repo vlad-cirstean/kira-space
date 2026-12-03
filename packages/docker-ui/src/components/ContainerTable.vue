@@ -56,7 +56,7 @@ const bodyEl = ref<HTMLElement | null>(null);
 const activeKey = ref<string | null>(null);
 const activeIndex = computed(() => rows.value.findIndex((c) => c.id === activeKey.value));
 
-// Other overview sections sit above the table inside the scroller, so the virtualizer needs the offset.
+// Other overview sections sit above the table in the scroller, so the virtualizer needs the offset.
 const scrollMargin = ref(0);
 function updateMargin(): void {
   const scroller = props.scrollEl;

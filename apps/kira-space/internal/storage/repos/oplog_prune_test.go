@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
 
-// Guards the count-prune boundary: go-sqlbuilder drops a bare OFFSET on SQLite, which would
-// delete every row of the scope.
+// Guards the count-prune boundary: go-sqlbuilder drops a bare OFFSET on SQLite, which would delete
+// every row of the scope.
 func TestOpLogRepo_Prune(t *testing.T) {
 	base := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
 	seed := func(t *testing.T, r *repos.OpLogRepo) {

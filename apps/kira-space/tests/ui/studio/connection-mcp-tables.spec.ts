@@ -6,8 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// The table allow list in the connection MCP tab. Backend half: dbmcpflow TestDbMcpTableAllowList, whose
-// dbmcp-tables contract pins the listing below.
+// The table allow list in the connection MCP tab. Backend half: dbmcpflow TestDbMcpTableAllowList.
 
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';

@@ -20,8 +20,7 @@ func echoSource(t *testing.T) (Source, string) {
 	return Source{Mode: SourceProto, ProtoPath: protoPath}, protoPath
 }
 
-// TestUnary_RequestResponseAndMetadata is §6.2 call_test.go case 1: request JSON in, response
-// JSON out, header and trailer metadata both captured (F5, F6).
+// TestUnary_RequestResponseAndMetadata: JSON in and out, header and trailer metadata captured.
 func TestUnary_RequestResponseAndMetadata(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{}, false)
 	src, _ := echoSource(t)
@@ -47,9 +46,7 @@ func TestUnary_RequestResponseAndMetadata(t *testing.T) {
 	}
 }
 
-// TestUnary_NonOKStatusIsAResultNotAnError is §6.2 case 2 — D16's central claim, asserted
-// directly: a non-OK gRPC status is a RESULT, not an error. code, codeName and statusMessage
-// populated and err == nil.
+// TestUnary_NonOKStatusIsAResultNotAnError: a non-OK status is a result, err == nil.
 func TestUnary_NonOKStatusIsAResultNotAnError(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		unaryStatus: status.New(codes.PermissionDenied, "no access to this resource"),
@@ -74,8 +71,8 @@ func TestUnary_NonOKStatusIsAResultNotAnError(t *testing.T) {
 	}
 }
 
-// TestServerStream_MessagesInOrderWithOffsets is §6.2 case 3: N messages arrive in order with
-// monotonically non-decreasing arrival offsets, and the terminal result's count matches.
+// TestServerStream_MessagesInOrderWithOffsets: messages arrive in order, offsets non-decreasing,
+// terminal count right.
 func TestServerStream_MessagesInOrderWithOffsets(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		streamMessages: 5, streamSleep: 5 * time.Millisecond,
@@ -112,18 +109,11 @@ func TestServerStream_MessagesInOrderWithOffsets(t *testing.T) {
 			t.Errorf("message %d: OffsetMs = %d went backwards from %d", i, m.OffsetMs, got[i-1].OffsetMs)
 		}
 	}
-	// Finding 8: CallResult.Messages used to stay nil for a server-streaming call (only Unary set
-	// it), even though the doc comment claimed otherwise and recordGrpcHistory (bridge/grpc.go)
-	// builds a history entry's persisted `messages` from exactly this field.
 	if !reflect.DeepEqual(result.Messages, got) {
 		t.Fatalf("result.Messages = %+v, want it to match what onMessage received: %+v", result.Messages, got)
 	}
 }
 
-// TestServerStream_MessagesElidedAboveCap is finding 8's own cap: CallResult.Messages is bounded
-// at maxStoredMessages regardless of how many messages the stream actually produced — MessageCount
-// stays the true total either way, which is what repos/grpc_history.go's own elision check
-// compares against, not len(Messages).
 func TestServerStream_MessagesElidedAboveCap(t *testing.T) {
 	const total = maxStoredMessages + 37
 	server := startEchoServer(t, echoProtoSource, &echoImpl{streamMessages: total}, false)
@@ -149,8 +139,8 @@ func TestServerStream_MessagesElidedAboveCap(t *testing.T) {
 	}
 }
 
-// TestServerStream_CancelledMidStream is §6.2 case 4: cancellation mid-stream — the messages
-// already delivered are kept and the result is E_CANCELLED with the true partial count (F8).
+// TestServerStream_CancelledMidStream: delivered messages stay; the result is E_CANCELLED with the
+// true count.
 func TestServerStream_CancelledMidStream(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		streamMessages: 1000, streamSleep: 20 * time.Millisecond,
@@ -192,21 +182,13 @@ func TestServerStream_CancelledMidStream(t *testing.T) {
 	if gerr.Partial.MessageCount != delivered {
 		t.Errorf("Partial.MessageCount = %d, want %d (the messages actually delivered to onMessage)", gerr.Partial.MessageCount, delivered)
 	}
-	// Finding 8: the partial path never populated Messages either — a cancellation that received
-	// messages is still a completed call (D11) and recordGrpcHistory persists from this same field.
 	if len(gerr.Partial.Messages) != delivered {
 		t.Errorf("Partial.Messages = %d entries, want %d (the messages actually delivered to onMessage)", len(gerr.Partial.Messages), delivered)
 	}
 }
 
-// TestUnary_RequestJSONStrictness is §6.2 case 5: protojson rejects an unknown request field with
-// its line:col message; DiscardUnknown on the response accepts a field the local schema lacks
-// (F4). The DiscardUnknown half is exercised indirectly here (the response codec always sets it,
-// call.go's marshalResponseJSON) — this test's own assertion is the request half, the one that can
-// actually be driven from outside the package: an authored request is not itself a proto message
-// yet, so "the local schema lacks a field the response carries" is a server-side condition proven
-// by construction (marshalResponseJSON's own DiscardUnknown-equivalent EmitUnpopulated option) and
-// by TestUnary_RequestResponseAndMetadata's own round trip not erroring.
+// TestUnary_RequestJSONStrictness: an unknown request field is rejected with line:col; an unknown
+// response field is accepted.
 func TestUnary_RequestJSONStrictness(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{}, false)
 	src, _ := echoSource(t)
@@ -227,10 +209,6 @@ func TestUnary_RequestJSONStrictness(t *testing.T) {
 	}
 }
 
-// TestUnary_MessageOverCapYieldsResourceExhausted: a message over the 16 MiB cap yields
-// ResourceExhausted — the server replies with a message bigger than
-// grpc.MaxCallRecvMsgSize(16 MiB), which is this app's own client-side receive cap, not the
-// server's send limit (grpc-go's own server default has no send cap at all).
 func TestUnary_MessageOverCapYieldsResourceExhausted(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{unaryHugeReply: maxRecvMsgSize + 1024}, false)
 	src, _ := echoSource(t)
@@ -247,12 +225,6 @@ func TestUnary_MessageOverCapYieldsResourceExhausted(t *testing.T) {
 	}
 }
 
-// TestServerStream_CoalescingUnderRace: a server emitting 500 messages as fast as
-// it can produces every message exactly once with contiguous Seq — run under -race, since
-// onMessage is invoked from the goroutine reading the stream while the caller (bridge/grpc.go's
-// coalescing buffer, exercised for real in the bridge-level test) reads it concurrently in the
-// real app. This package-level test proves the source side is race-free on its own: onMessage is
-// called synchronously and sequentially from the one RecvMsg loop, never concurrently.
 func TestServerStream_CoalescingUnderRace(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{streamMessages: 500}, false)
 	src, _ := echoSource(t)
@@ -287,20 +259,12 @@ func TestServerStream_CoalescingUnderRace(t *testing.T) {
 	}
 }
 
-// TestUnmarshalRequestJSON_SyntaxErrorDropsTheOffendingToken: a request JSON built by
-// stage 2's own {{secret}} substitution can have a secret's raw value break the JSON string
-// literal it landed in (an embedded quote or backslash) — protojson's own syntax-error message
-// quotes that broken token straight from the input, which is then a fragment of the secret too
-// short for bridge/grpc.go's own full-value replacer to mask. unmarshalRequestJSON must keep only
-// the line:col position for a genuine syntax error, never the token, while a semantic error (an
-// unknown field, covered by TestUnary_RequestJSONStrictness above) still names itself in full —
-// field names are never secret material.
 func TestUnmarshalRequestJSON_SyntaxErrorDropsTheOffendingToken(t *testing.T) {
 	_, protoPath := echoSource(t)
 	md := compileService(t, protoPath).Methods().ByName("Unary").Input()
 
-	// The secret's value ("s3cr3t-value) carries a raw, unescaped quote that breaks out of the
-	// "text" field's own string literal — exactly the shape a substituted {{secret}} can produce.
+	// A raw, unescaped quote after the secret breaks out of the "text" literal, as a substituted
+	// {{secret}} can.
 	const secretFragment = "s3cr3t-value"
 	bad := `{"text": "` + secretFragment + `"oops"}`
 
@@ -320,8 +284,7 @@ func TestUnmarshalRequestJSON_SyntaxErrorDropsTheOffendingToken(t *testing.T) {
 	}
 }
 
-// dynamicMsg builds a fresh *dynamicpb.Message for md — a one-line helper so the test above reads
-// as "build a message, then unmarshal into it" without importing dynamicpb itself.
+// dynamicMsg builds a fresh *dynamicpb.Message for md, so tests need not import dynamicpb.
 func dynamicMsg(t *testing.T, md protoreflect.MessageDescriptor) *dynamicpb.Message {
 	t.Helper()
 	return dynamicpb.NewMessage(md)

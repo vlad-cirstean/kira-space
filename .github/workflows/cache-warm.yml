@@ -1,11 +1,8 @@
 name: Cache warm
 run-name: Cache warm ${{ inputs.merge_sha }}
 
-# P330: pr.yml has no push trigger, so nothing else saves caches in main's scope, the one scope every
-# PR run restores. release-on-merge.yml dispatches this once per merge (a merge by github-actions
-# starts no workflow). Each job copies one pr.yml job's setup inputs and cache keys exactly, then
-# installs and compiles: no lint, no tests. `go test -exec true` builds test binaries and runs
-# nothing; -exec is part of Go's test-result cache key, so no false pass reaches a PR run.
+# Saves caches in main's scope, which every PR restores; release-on-merge.yml dispatches it per
+# merge, as a github-actions merge starts no workflow.
 on:
   workflow_dispatch:
     inputs:
@@ -50,7 +47,6 @@ jobs:
             ./apps/kira-space/internal/gitclient \
             ./apps/kira-space/internal/datagrip/...
 
-  # Mirrors pr.yml `checks (Linux)`: its only Go is lint:rules' checkprompts.
   checks-linux:
     name: warm checks (Linux)
     runs-on: ubuntu-24.04
@@ -85,7 +81,6 @@ jobs:
       - run: bun run build
       - run: sh scripts/go-test-split.sh rest -run '^$' -exec true
 
-  # Mirrors pr.yml `go-containers (Linux)`; its images are warmed by `tc-images`.
   go-containers:
     name: warm go-containers (Linux)
     runs-on: ubuntu-24.04
@@ -104,8 +99,8 @@ jobs:
           gtk: "true"
       - run: sh scripts/go-test-split.sh containers -run '^$' -exec true
 
-  # Per-bundle Testcontainers image caches that pr.yml `go-containers (Linux)` restores (it never
-  # saves). Bundles and kinds live in scripts/go-test-split.sh; the key changes only with an image pin.
+  # Per-bundle Testcontainers image caches that pr.yml `go-containers (Linux)` restores but never
+  # saves; the key changes only with an image pin.
   tc-images:
     name: warm Testcontainers images (Linux, ${{ matrix.bundle }})
     runs-on: ubuntu-24.04
@@ -147,7 +142,6 @@ jobs:
           path: ~/tc-images/${{ matrix.bundle }}.tar
           key: tc-images-${{ runner.os }}-${{ matrix.bundle }}-${{ steps.images.outputs.pins }}
 
-  # Mirrors pr.yml `test-matrix (Linux, <group>)`'s image cache: same groups, same key.
   matrix-images:
     name: warm test-matrix images (Linux, ${{ matrix.group }})
     runs-on: ubuntu-24.04
@@ -199,8 +193,8 @@ jobs:
           path: ~/matrix-images.tar
           key: ${{ steps.images.outputs.key }}
 
-  # Mirrors the browser caches of pr.yml `ui`, `visual` (webkit) and `ui-extra` (webkit plus chromium).
-  # System libraries (--with-deps) are apt packages, not in the cached path, so not installed here.
+  # Mirrors the browser caches of pr.yml `ui`, `visual` (webkit) and `ui-extra` (webkit, chromium);
+  # apt system libraries are not cached, so not installed here.
   playwright:
     name: warm Playwright browsers (Linux)
     runs-on: ubuntu-24.04

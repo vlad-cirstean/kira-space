@@ -17,8 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// fakeLive is a test double for Registry.AgentSessions/Write — a terminal is "live" once added,
-// until removed, with no real PTY involved.
+// fakeLive fakes Registry.AgentSessions/Write: live from add until removed.
 type fakeLive struct {
 	mu   sync.Mutex
 	ids  map[string]bool
@@ -56,8 +55,6 @@ func (f *fakeLive) Write(id string, b []byte) error {
 	return nil
 }
 
-// fakeClock is a manually-advanced time source, so grace-window behaviour is observable without a
-// real sleep.
 type fakeClock struct {
 	mu  sync.Mutex
 	now time.Time
@@ -94,9 +91,6 @@ func newTestTracker(t *testing.T) (*Tracker, *repos.AdeSessionsRepo, *fakeLive, 
 
 	live := newFakeLive()
 	clock := newFakeClock()
-	// AgentBin points Prepare's own CLI preflight check at this test binary (always present and
-	// executable) rather than the real "claude" — these tests mock the launch itself via live/
-	// WriteTerminal, so what AgentBin resolves to past the preflight check never runs.
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatalf("os.Executable: %v", err)
@@ -109,8 +103,6 @@ func newTestTracker(t *testing.T) (*Tracker, *repos.AdeSessionsRepo, *fakeLive, 
 	return tr, repositories.AdeSessions, live, clock
 }
 
-// composeAndSpawn drives the full launch flow a real BoundService.Open would (Prepare then
-// Compose, live registered right after), returning Prepare's own result.
 func composeAndSpawn(t *testing.T, tr *Tracker, live *fakeLive, args PrepareArgs) PrepareResult {
 	t.Helper()
 	res, err := tr.Prepare(args)
@@ -147,7 +139,6 @@ func TestTracker_PrepareComposeReconcileLive(t *testing.T) {
 		t.Fatalf("agentSessionId = %q, want %q", sessions[0].AgentSessionID, res.SessionID)
 	}
 
-	// Still live: Reconcile must not stop it, grace or not.
 	tr.Reconcile()
 	sessions, _ = listSessions(tr)
 	if sessions[0].State != model.AdeSessionStateRunning {
@@ -160,8 +151,7 @@ func TestTracker_ReconcileStopsOnExitAfterGrace(t *testing.T) {
 	res := composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo"})
 
 	live.remove(res.TerminalID)
-	// Within the grace window: Reconcile must not stop it yet (Compose runs before the PTY
-	// registers, so a Reconcile racing the spawn must never stop a record that only just started).
+	// Within grace: Reconcile must not stop it (Compose runs before the PTY registers).
 	tr.Reconcile()
 	sessions, _ := listSessions(tr)
 	if sessions[0].State != model.AdeSessionStateRunning {
@@ -199,7 +189,7 @@ func TestTracker_SpawnNeverRegisteredStopsAfterGrace(t *testing.T) {
 	if _, _, err := tr.Compose(res.TerminalID, "", res.Command); err != nil {
 		t.Fatalf("Compose: %v", err)
 	}
-	// Never added to `live` — the spawn itself failed after Compose returned.
+	// Never added to `live`: the spawn failed after Compose returned.
 
 	clock.advance(50 * time.Millisecond)
 	tr.Reconcile()
@@ -213,8 +203,6 @@ func TestTracker_ResumeRejectsRunningRecord(t *testing.T) {
 	tr, _, live, _ := newTestTracker(t)
 	composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo"})
 
-	// The record id, not the returned SessionID (Claude session id) — recover it via List since
-	// Prepare/Compose never hand the record id back directly.
 	sessions, _ := listSessions(tr)
 	recordID := sessions[0].ID
 
@@ -232,8 +220,7 @@ func TestTracker_ResumeUnknownRecordRefused(t *testing.T) {
 
 func TestTracker_ResumeUsesRecordedCwdAndReusesAgentSessionID(t *testing.T) {
 	tr, _, live, clock := newTestTracker(t)
-	// A real, existing directory (unlike the bare "/repo" other cases in this file use): the resume
-	// branch now os.Stat()s the recorded cwd (§0.12), so this needs to be an actual path.
+	// A real directory: resume Stat()s the recorded cwd.
 	original := filepath.Join(t.TempDir(), "original")
 	if err := os.MkdirAll(original, 0o755); err != nil {
 		t.Fatalf("mkdir original: %v", err)
@@ -316,10 +303,6 @@ func TestTracker_SendRefusedWhenNotRunning(t *testing.T) {
 	}
 }
 
-// TestTracker_ConcurrentComposeReconcileHandleEvent is the race guard: three call sources
-// (BoundService.Open's own goroutine via Compose, Registry.OnChange's own goroutine via Reconcile,
-// the hooks listener's request-handler goroutine via HandleEvent) genuinely run concurrently in
-// production. Run with -race.
 func TestTracker_ConcurrentComposeReconcileHandleEvent(t *testing.T) {
 	tr, _, live, _ := newTestTracker(t)
 
@@ -391,7 +374,7 @@ func TestTracker_ResumeAfterAbandonedLaunchAndDoubleComposeGuard(t *testing.T) {
 	if _, _, err := tr.Compose(abandoned.TerminalID, "", abandoned.Command); err != nil {
 		t.Fatalf("superseded intent composed without error path: %v", err)
 	}
-	// The superseded intent is gone, so it took the no-intent hooks-only path and held nothing.
+	// The superseded intent is gone: it took the no-intent hooks-only path and held nothing.
 	if _, _, err := tr.Compose(a.TerminalID, "", a.Command); err != nil {
 		t.Fatalf("Compose retry: %v", err)
 	}
@@ -622,8 +605,8 @@ func TestTracker_StopClearsTurnState(t *testing.T) {
 	}
 }
 
-// locatorAgent is a provider that assigns session ids after launch: it offers one candidate and
-// takes a moment to look, so two parallel lookups overlap.
+// locatorAgent assigns session ids after launch, offering one candidate slowly so two lookups
+// overlap.
 type locatorAgent struct {
 	harness.Provider
 	candidate string
@@ -639,7 +622,7 @@ func (l locatorAgent) FindSession(_ context.Context, q harness.SessionQuery) (st
 	return l.candidate, nil
 }
 
-// Two records of one cwd learn their ids in parallel: the single candidate binds to one record only.
+// Two records of one cwd learn their ids in parallel: the single candidate binds to one only.
 func TestTracker_learnSessionIDOneIdPerRecord(t *testing.T) {
 	tr, store, _, _ := newTestTracker(t)
 	tr.deps.Agent = harness.Selector{Registry: harness.NewRegistry(locatorAgent{Provider: testProvider(t), candidate: "cand-1"})}

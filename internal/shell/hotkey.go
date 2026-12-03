@@ -8,13 +8,11 @@ import (
 	"sync"
 )
 
-// GlobalShortcuts is the slice of Wails' *application.GlobalShortcutManager a HotkeyBinding needs.
 type GlobalShortcuts interface {
 	Register(accelerator string, callback func()) error
 	Unregister(accelerator string) error
 }
 
-// Hotkey states.
 const (
 	HotkeyOff       = "off"
 	HotkeyActive    = "active"
@@ -22,7 +20,6 @@ const (
 	HotkeyFailed    = "failed"
 )
 
-// HotkeyState is the binding as the settings pane shows it.
 type HotkeyState struct {
 	State       string `json:"state"`
 	Accelerator string `json:"accelerator"`
@@ -40,8 +37,8 @@ func IsWayland() bool {
 	return os.Getenv("WAYLAND_DISPLAY") != ""
 }
 
-// HotkeyBinding holds the one active global accelerator. Settings writes, the startup apply and
-// the app ErrorHandler race, so every method takes the mutex.
+// HotkeyBinding holds the one active global accelerator; Settings writes, startup apply and the
+// ErrorHandler race, so every method locks.
 type HotkeyBinding struct {
 	mu      sync.Mutex
 	sc      GlobalShortcuts
@@ -58,8 +55,8 @@ func NewHotkeyBinding(sc GlobalShortcuts, wayland func() bool) *HotkeyBinding {
 	return &HotkeyBinding{sc: sc, wayland: wayland, state: HotkeyState{State: HotkeyOff}}
 }
 
-// Apply makes accel the one registered chord (or none when disabled) and returns the new state.
-// A new chord registers before the old one is released, so a failed change keeps the old chord.
+// Apply makes accel the one registered chord (none when disabled), registering the new chord before
+// releasing the old so failure keeps the old.
 func (b *HotkeyBinding) Apply(enabled bool, accel string, cb func()) HotkeyState {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -100,7 +97,6 @@ func (b *HotkeyBinding) unregister(accel string) {
 	}
 }
 
-// ReportError records an asynchronous registration failure from the app ErrorHandler.
 func (b *HotkeyBinding) ReportError(err error) HotkeyState {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -114,7 +110,6 @@ func (b *HotkeyBinding) ReportError(err error) HotkeyState {
 	return b.state
 }
 
-// State returns the current state.
 func (b *HotkeyBinding) State() HotkeyState {
 	b.mu.Lock()
 	defer b.mu.Unlock()

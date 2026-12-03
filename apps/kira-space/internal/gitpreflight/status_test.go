@@ -8,8 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// A staged rename dirties its source path: checkout rewriting only the source must not read as a
-// clean carry.
+// A staged rename dirties its source path: checkout rewriting only the source is not a clean carry.
 func TestDirtyPaths_StagedRenameIncludesSource(t *testing.T) {
 	t.Parallel()
 	status := porcelain.StatusResult{Entries: []porcelain.StatusEntry{

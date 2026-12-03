@@ -14,52 +14,43 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// ProofConfig wires the proof unit: the cache of proof folders, the blob store holding the bytes of
-// every accepted or proposed file of a unit, and the id source of new proofs.
+// ProofConfig wires the proof folder cache, the blob store of unit file bytes and the id source.
 type ProofConfig struct {
 	Cache repos.ProofCache
 	Blobs *store.Blobs
 	NewID func() string
 }
 
-// ProofEvents is the optional extension of Events for proofs.
 type ProofEvents interface {
 	// ProofReview raises (pending true) or withdraws the review of a proof's pending edit.
 	ProofReview(ctx context.Context, taskID, slug string, pending bool) error
-	// ProofChanged reports a change of a proof's accepted or pending content, or its delete, that raised
-	// or withdrew no review.
+	// ProofChanged reports a proof change or delete that raised or withdrew no review.
 	ProofChanged(ctx context.Context, sessionID string) error
 }
 
-// ProofResult is the structured answer for one proof unit.
 type ProofResult struct {
 	Slug, Name string
-	// Status is accepted, pending or invalid.
-	Status string
-	New    bool
-	Steps  []ProofStepInfo
-	Counts ProofCounts
+	Status     string
+	New        bool
+	Steps      []ProofStepInfo
+	Counts     ProofCounts
 	// Changed lists what a pending or accepted edit changes; nil for a new proof.
-	Changed *ProofChanged
-	// Problems are the full lines of an invalid unit.
+	Changed  *ProofChanged
 	Problems []string
 }
 
-// ProofStepInfo is a step id and its view.
 type ProofStepInfo struct{ ID, View string }
 
-// ProofCounts tallies a unit.
 type ProofCounts struct{ Steps, Images, DataFiles int }
 
-// ProofChanged is the step-level difference of an edit.
 type ProofChanged struct {
 	Added, Changed, Removed []string
 	// Fields names changed proof-level fields: name, summary, order.
 	Fields []string
 }
 
-// proofAuthor is who wrote the proof, from the calling session's view. A proof made before its link
-// carried the session has none, so it counts as another agent's.
+// proofAuthor is the proof's writer; a proof from before the link carried the session counts as
+// another agent's.
 func proofAuthor(u *repos.ProofUnit, caller string) Author {
 	return AuthorOf(u.LinkSource == "agent", u.LinkSession, caller)
 }
@@ -68,12 +59,10 @@ func proofFolder(slug string) string { return "proofs/" + slug + "/" }
 
 func isProofKind(k Kind) bool { return k == KindProof || k == KindProofData || k == KindProofImage }
 
-// handles reports whether a kind has a handler, the proof kinds counting through the unit.
 func (s *Service) handles(k Kind) bool {
 	return s.cfg.Handlers[k] != nil || (isProofKind(k) && s.cfg.Proof != nil)
 }
 
-// unitSlugs lists the proof slugs a call touches, in order.
 func unitSlugs(paths []string) []string {
 	var out []string
 	seen := map[string]bool{}
@@ -186,7 +175,7 @@ func hasFileProblems(probs []problem) bool {
 	return false
 }
 
-// unitUnchanged is true when every file on disk matches an accepted row and no row lacks its file.
+// unitUnchanged: every file on disk matches an accepted row and no row lacks its file.
 func (s *Service) unitUnchanged(rels []string, present map[string]store.Entry, byPath map[string]model.TaskFile, rows []model.TaskFile) bool {
 	if len(rels) != len(rows) {
 		return false
@@ -234,7 +223,6 @@ func (s *Service) unitInvalid(req Request, slug string, rels []string, present m
 		Proof: &ProofResult{Slug: slug, Status: string(StatusInvalid), Problems: lines}}, nil
 }
 
-// stepRows turns validated steps into cache rows.
 func stepRows(doc proofDoc) []repos.ProofStepRow {
 	out := make([]repos.ProofStepRow, len(doc.Steps))
 	for i, st := range doc.Steps {
@@ -276,7 +264,6 @@ func changedOf(changes []Change) *ProofChanged {
 	return out
 }
 
-// cacheHead is the accepted proof's head from the cache.
 func (s *Service) cacheHead(tx Tx, u *repos.ProofUnit) (ProofHead, error) {
 	rev := 0
 	if u.Session.CurrentRev != nil {
@@ -294,7 +281,7 @@ func (s *Service) cacheHead(tx Tx, u *repos.ProofUnit) (ProofHead, error) {
 	return h, nil
 }
 
-// unitApply decides a valid unit: new, unchanged, accepted edit, pending edit or invalid for want of a reason.
+// unitApply decides a valid unit: new, unchanged, accepted edit, pending edit or invalid.
 func (s *Service) unitApply(ctx context.Context, req Request, slug string, doc proofDoc, read []unitFile, rows []model.TaskFile, byPath map[string]model.TaskFile) (FileResult, *PendingItem) {
 	folder := proofFolder(slug)
 	md := folder + ProofFile
@@ -321,7 +308,6 @@ func (s *Service) unitApply(ctx context.Context, req Request, slug string, doc p
 	return a.res, nil
 }
 
-// proofChanged tells the proof windows that a proof's content changed.
 func (s *Service) proofChanged(ctx context.Context, taskID, sessionID string) {
 	pe, ok := s.cfg.Events.(ProofEvents)
 	if !ok {
@@ -332,7 +318,6 @@ func (s *Service) proofChanged(ctx context.Context, taskID, sessionID string) {
 	}
 }
 
-// unitTx is the write of one valid proof unit inside the index transaction.
 type unitTx struct {
 	s      *Service
 	tx     Tx
@@ -345,7 +330,7 @@ type unitTx struct {
 	steps  []ProofStepInfo
 	counts ProofCounts
 	res    FileResult
-	// review is set when the pending-review flag of the proof changed: true raised, false cleared.
+	// review is the changed pending-review flag: true raised, false cleared.
 	review *bool
 	// changed is the session id whose content changed with no review flag change.
 	changed string
@@ -390,7 +375,7 @@ func (a *unitTx) run(tx Tx) error {
 	return a.edit(u, before, changes)
 }
 
-// nameTaken reports that another proof of the task holds the name, and records the invalid result.
+// nameTaken reports another proof of the task holding the name and records the invalid result.
 func (a *unitTx) nameTaken(u *repos.ProofUnit) (bool, error) {
 	pc := a.s.cfg.Proof
 	q := a.tx.Querier()
@@ -424,7 +409,7 @@ func (a *unitTx) create() error {
 	return nil
 }
 
-// unchanged covers a folder whose content equals the accepted proof; a waiting edit it undoes is dropped.
+// unchanged covers a folder equal to the accepted proof; a waiting edit it undoes is dropped.
 func (a *unitTx) unchanged(u *repos.ProofUnit) error {
 	if u.Session.PendingRev != nil {
 		if err := a.s.cfg.Proof.Cache.DropPending(a.tx.Querier(), u.Session.ID, a.s.nowMs()); err != nil {
@@ -464,7 +449,7 @@ func (a *unitTx) edit(u *repos.ProofUnit, before ProofHead, changes []Change) er
 		a.res.Message = pendingMessage(a.md, d.Cause, nil)
 		return nil
 	}
-	// A user's edit: the revision is proposed and accepted at once, so view state of unchanged steps carries over.
+	// User edit: proposed and accepted at once, so view state of unchanged steps carries over.
 	if err := a.propose(u, before); err != nil {
 		return err
 	}
@@ -483,7 +468,6 @@ func (a *unitTx) edit(u *repos.ProofUnit, before ProofHead, changes []Change) er
 	return nil
 }
 
-// diffRows is stepRows with each step's difference to the accepted revision: unchanged, changed or added.
 func diffRows(doc proofDoc, before ProofHead) []repos.ProofStepRow {
 	hash := make(map[string]string, len(before.Steps))
 	for _, st := range before.Steps {
@@ -503,7 +487,6 @@ func diffRows(doc proofDoc, before ProofHead) []repos.ProofStepRow {
 	return rows
 }
 
-// originsOf maps the index of each unchanged or changed step to the ordinal it descends from.
 func originsOf(doc proofDoc, before ProofHead) map[int]int {
 	pos := make(map[string]int, len(before.Steps))
 	hash := make(map[string]string, len(before.Steps))
@@ -520,8 +503,8 @@ func originsOf(doc proofDoc, before ProofHead) map[int]int {
 	return out
 }
 
-// putUnitRows records every file of the unit. accept moves the accepted copy to the new bytes; otherwise
-// the accepted hash stays and the row waits. Rows of vanished files go on accept and wait otherwise.
+// putUnitRows records every unit file; accept moves the accepted copy to the new bytes, else rows
+// wait.
 func (s *Service) putUnitRows(tx Tx, req Request, read []unitFile, old []model.TaskFile, accept bool, by string) error {
 	now := s.nowMs()
 	have := map[string]bool{}
@@ -622,7 +605,6 @@ func (s *Service) unitGone(ctx context.Context, req Request, slug string, rows [
 	return res, item
 }
 
-// deleteProofTx drops the cache and index rows of a proof folder.
 func (s *Service) deleteProofTx(tx Tx, taskID, slug string, u *repos.ProofUnit) error {
 	if u != nil {
 		if err := s.cfg.Proof.Cache.Delete(tx.Querier(), u.Session.ID); err != nil {
@@ -641,8 +623,7 @@ func (s *Service) deleteProofTx(tx Tx, taskID, slug string, u *repos.ProofUnit) 
 	return nil
 }
 
-// DeleteProof finishes an approved delete: the cache and rows of the folder go, and any file the agent
-// wrote back since.
+// DeleteProof finishes an approved delete: folder cache, rows and files the agent wrote back go.
 func (s *Service) DeleteProof(ctx context.Context, taskID, slug string) error {
 	if s.cfg.Proof == nil {
 		return fmt.Errorf("%w: proof", ErrNoHandler)
@@ -663,8 +644,8 @@ func (s *Service) DeleteProof(ctx context.Context, taskID, slug string) error {
 	})
 }
 
-// RestoreProof puts a proof folder back to its accepted state from the blob store: the pending revision
-// is dropped, each accepted file is rewritten byte for byte and each file that was never accepted is removed.
+// RestoreProof rewrites each accepted file from blobs, drops the pending revision and removes
+// never-accepted files.
 func (s *Service) RestoreProof(ctx context.Context, taskID, slug string) error {
 	if s.cfg.Proof == nil {
 		return fmt.Errorf("%w: proof", ErrNoHandler)
@@ -713,8 +694,8 @@ func (s *Service) RestoreProof(ctx context.Context, taskID, slug string) error {
 	return nil
 }
 
-// AcceptProofFiles marks the files of a proof folder accepted at the bytes of their pending version, once
-// the proof's pending revision became current. Files the edit removed lose their rows.
+// AcceptProofFiles accepts files at their pending bytes once the revision is current; removed files
+// lose rows.
 func (s *Service) AcceptProofFiles(taskID, slug, by string) error {
 	return s.cfg.Index.InTx(func(tx Tx) error {
 		rows, err := tx.FilesUnder(taskID, proofFolder(slug))
@@ -737,7 +718,7 @@ func (s *Service) AcceptProofFiles(taskID, slug, by string) error {
 	})
 }
 
-// adoptProof makes the files on disk the accepted proof: the user's consent to the folder as it is.
+// adoptProof accepts the folder as it is on disk.
 func (s *Service) adoptProof(ctx context.Context, taskID, slug, by string) error {
 	st, err := s.cfg.Open(taskID)
 	if err != nil {

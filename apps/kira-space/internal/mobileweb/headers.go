@@ -6,9 +6,8 @@ import (
 	"regexp"
 )
 
-// The policy's connect-src names this request's host with ws: because older WebKit does not
-// match a WebSocket against 'self'. The host already passed guard's allowlist; the pattern only
-// keeps a malformed value out of a header.
+// The policy's connect-src names this host with ws: since older WebKit does not match a WebSocket
+// against 'self'.
 const cspBase = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
 	"img-src 'self' data:; connect-src 'self'%s; " +
 	"frame-ancestors 'none'; base-uri 'none'; form-action 'none'"

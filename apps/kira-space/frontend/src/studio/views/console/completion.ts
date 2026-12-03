@@ -18,27 +18,21 @@ import { sqlDialectFor } from '../shared/sqlIdent';
 import { type DdlSchema, EMPTY_DDL_SCHEMA } from './ddl';
 import { sqlCompletionSources } from './sqlLanguageService';
 
-// Reuses the same {insert, caretOffsetFromEnd} vocabulary the filter bar's plain AutocompleteField
-// consumes — only the caret-positioning mechanism differs. Monaco's own snippet placeholder is `$0`
-// (EditorCompletion.snippet's own doc comment, editor/completion.ts), the successor to CodeMirror's
-// `#{}`.
+// Same {insert, caretOffsetFromEnd} shape as the filter bar; Monaco's snippet caret is `$0`.
 function toSnippetTemplate(c: MongoValueConstructor): string {
   const pos = c.insert.length - c.caretOffsetFromEnd;
   return `${c.insert.slice(0, pos)}$0${c.insert.slice(pos)}`;
 }
 
-// The first path segment is the database node's own key
-// (`database:<name>`, shared/domain/tree.ts's encodePath) — a console opened from a database or
-// collection row always carries it; one opened from the connection root does not, and
-// mongoCollectionNames degrades to an empty list rather than guessing.
+// First path segment is the database node's key; a console opened from the connection root lacks
+// it, so `mongoCollectionNames` degrades to empty.
 function databaseSegment(path: string): string | null {
   const [first] = path.split('/');
   return first?.startsWith('database:') ? first : null;
 }
 
-// F5: reads the tree's own cache — no new round trip, no new cache. Empty (never expanded, or
-// opened from the connection root) is the honest degradation the acceptance checklist names, not
-// an error: the method/operator positions below don't depend on this at all.
+// Reads the tree's cache, no round trip; empty (never expanded, or from the root) degrades
+// honestly.
 function mongoCollectionNames(connectionId: string, path: string): string[] {
   const segment = databaseSegment(path);
   if (!segment) return [];
@@ -50,14 +44,8 @@ const RELATION_CONTAINER_KINDS = new Set(['database', 'schema']);
 
 const RELATION_NODE_KINDS = new Set(['table', 'view', 'matview']);
 
-// mongoCollectionNames' own technique, carried to SQL — reads the tree's own cache, no
-// new round trip, no new cache, an empty list is the honest degradation. Walks the console's own
-// path back to the last database:/schema: segment (a table/view/matview console keeps its parent
-// container in its own path; a console opened on the container itself already ends there) and
-// reads whatever that row's own children already are. project/state/tree.ts's own finding
-// means this can never see 'column' nodes (they moved into the definition view), only relation
-// names. A console opened from the connection root has no such segment — rootRelationNames
-// below is its own branch, not this function degrading to [].
+// Same for SQL: walks the console path back to the last database:/schema: segment, reading relation
+// names only. Root consoles use `rootRelationNames`.
 export function consoleRelationNames(connectionId: string, path: string): string[] {
   let segments: PathSegment[];
   try {
@@ -78,13 +66,10 @@ export function consoleRelationNames(connectionId: string, path: string): string
   return nodes.filter((n) => RELATION_NODE_KINDS.has(n.kind)).map((n) => n.name);
 }
 
-/** The root has no single database:/schema: container to scope relation names to (a
- *  connection can have many) — schemaColumns.ts's rootContainerPathFor picks one for the cached-
- *  columns supply, but this is the wider, zero-I/O fallback: the union of relation names across
- *  EVERY container already loaded for this connection in the tree cache, deduped. Strictly a
- *  superset of what a root console offered before this fix (nothing), and it's what makes a table
- *  the user already expanded in the tree show up in a root console's completion even when
- *  rootContainerPathFor can't pick a single container to cache columns for. */
+/**
+ * Root has no single container: the zero-I/O fallback is the deduped union of relation names across
+ * loaded containers.
+ */
 function rootRelationNames(connectionId: string): string[] {
   const treeStore = useTreeStore();
   const prefix = rowKey(connectionId, '');
@@ -98,11 +83,8 @@ function rootRelationNames(connectionId: string): string[] {
   return [...names];
 }
 
-// The last db.<collection>.<method>( call before the cursor — the field-name position
-// below (a filter/projection literal) is scoped to whatever collection that call addresses, the
-// same "look at the text before" technique every other position in this function already uses.
-// A heuristic, not a parse: good enough for the one-statement-per-console shape this grammar
-// already assumes everywhere else (mongo/console.ts's own db.<collection>.<method>(<args>) rule).
+// The last `db.<collection>.<method>(` call before the cursor scopes field-name completion; one
+// statement per console.
 const DB_METHOD_CALL_RE = /\bdb\.([A-Za-z_$][\w$]*)\.[A-Za-z_$][\w$]*\(/g;
 
 function enclosingCollectionPath(path: string, before: string): string | null {
@@ -115,19 +97,12 @@ function enclosingCollectionPath(path: string, before: string): string | null {
   return `${segment}/collection:${encodeURIComponent(last[1] as string)}`;
 }
 
-// Four contextual positions, each independent of the others — offering a method the engine
-// will reject would be worse than offering nothing, so this stays exactly as narrow as
-// mongo/console.ts's own grammar (db.<collection>.<method>(<args>)). A bare identifier inside a
-// filter/projection literal offers field names sampled from whatever documents that collection's
-// own document tabs have loaded (views/shared/mongoFieldSample.ts) — a sample, not a schema
-// (a Mongo collection has none), merged with the BSON-constructor list this position already
-// offered rather than replacing it.
+// Four contextual positions; offering a rejected method is worse than nothing. A bare filter
+// identifier offers sampled fields plus BSON constructors.
 function mongoCompletionSource(connectionId: string, path: string): EditorCompletionSource {
   return ({ doc, offset }) => {
-    // Deliberately not gated on "word non-empty or explicit" the way a generic word-completion
-    // source would be: the two `before`-anchored positions below (right after `db.` or
-    // `db.<collection>.`) are exactly where the current word is empty — that emptiness is the
-    // trigger, not a reason to bail.
+    // Not gated on "word non-empty": the `before`-anchored positions (after `db.`) have an empty
+    // word.
     const wordMatch = /[$\w]*$/.exec(doc.slice(0, offset));
     const wordText = wordMatch ? wordMatch[0] : '';
     const from = offset - wordText.length;
@@ -150,10 +125,8 @@ function mongoCompletionSource(connectionId: string, path: string): EditorComple
         options: MONGO_QUERY_OPERATORS.map((label) => ({ label, type: 'keyword' as const })),
       };
     }
-    // The six BSON constructors — offered wherever a bare word starts, same as
-    // any other identifier completion — plus, when this word sits inside a recognisable
-    // db.<collection>.<method>(…) call, that collection's own sampled field names ahead of them.
-    // Monaco's own default matching narrows the combined list as more is typed.
+    // Six BSON constructors wherever a bare word starts, plus sampled field names inside a
+    // recognisable call.
     if (/^[A-Za-z]/.test(wordText)) {
       const collectionPath = enclosingCollectionPath(path, before);
       const fields = collectionPath
@@ -180,10 +153,7 @@ interface RedisCommandInfo {
   hint: string;
 }
 
-// The arity hint (`detail`) is the part a user cannot remember — the command list
-// itself is curated, not exhaustive (this app's own convention): common data-access commands
-// across every type this app's KeyValueView renders (string/hash/list/set/zset) plus the handful
-// of housekeeping commands every session needs.
+// The arity hint (`detail`) is what users cannot remember; the command list is curated.
 const REDIS_COMMANDS: readonly RedisCommandInfo[] = [
   { name: 'GET', hint: 'GET key' },
   { name: 'SET', hint: 'SET key value' },
@@ -213,9 +183,7 @@ const REDIS_COMMANDS: readonly RedisCommandInfo[] = [
   { name: 'PING', hint: 'PING' },
 ];
 
-// True only when everything since the start of the statement (or since the last `;`) is
-// whitespace — the tokenizer position is derivable straight from the text before the caret, no
-// parse needed. No key-name completion, no argument completion (D22, F5).
+// True only when everything since the statement start (or last `;`) is whitespace; no parse.
 const REDIS_FIRST_TOKEN_RE = /(^|;)\s*$/;
 
 function redisCompletionSource(): EditorCompletionSource {
@@ -237,13 +205,10 @@ function redisCompletionSource(): EditorCompletionSource {
   };
 }
 
-/** For the five SQL kinds: undefined with no DDL document AND no cached columns for this
- *  connection (the console's `autocomplete` prop is what gates SQL completion generally, and
- *  with neither supply completion falls back to `relations`/`sqlKeywordCompletionSource` alone,
- *  never `undefined` outright unless all three are empty); the schema+keyword pair
- *  (sqlLanguageService.ts) once either exists. `cached` is the metadata cache's own
- *  columns for this console's container — a plain value already in memory (state/schemaColumns.ts,
- *  filled by the view's own lifecycle hook), never fetched from here. */
+/**
+ * SQL kinds: undefined with no DDL document and no cached columns, else the schema+keyword pair.
+ * `cached` is never fetched here.
+ */
 export function consoleCompletionSources(
   kind: ConnectionKind,
   connectionId: string | null,
@@ -255,9 +220,8 @@ export function consoleCompletionSources(
   if (kind === 'redis') return [redisCompletionSource()];
   const dialect = sqlDialectFor(kind);
   if (!dialect) return undefined;
-  // P19 D14: layered now, not all-or-nothing — a DDL document (schema) still wins when one
-  // exists, but a connection with none still gets table-name completion from the tree's own
-  // cache (relations), the same technique mongoCompletionSource already uses for collections.
+  // A DDL document wins, but a connection without one still completes table names from the tree
+  // cache.
   const relations = connectionId ? consoleRelationNames(connectionId, path) : [];
   return sqlCompletionSources(dialect, schema ?? EMPTY_DDL_SCHEMA, relations, cached ?? []);
 }

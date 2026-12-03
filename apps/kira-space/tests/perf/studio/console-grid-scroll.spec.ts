@@ -94,9 +94,7 @@ test('perf: console result grid, momentum flicks', async ({ relaunch }, info) =>
   await expect(grid).toContainText('value 0-1', { timeout: 60_000 });
   console.log(`PERF console run -> rows visible: ${Date.now() - started} ms (${NROWS} x ${NCOLS})`);
 
-  const viewport = view
-    .locator('[data-testid="console-result-grid"] .slick-viewport-right')
-    .first();
+  const viewport = view.locator('[data-testid="console-result-grid"] .slick-viewport').first();
   const box = await viewport.boundingBox();
   if (!box) throw new Error('result grid viewport has no box');
   await page.mouse.move(box.x + 200, box.y + Math.min(80, box.height / 2));

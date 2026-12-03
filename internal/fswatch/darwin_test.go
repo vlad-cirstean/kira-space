@@ -26,7 +26,6 @@ func openFDs(t *testing.T) int {
 	return len(ents)
 }
 
-// startStreams starts n watchers over fresh roots of files files each.
 func startStreams(t *testing.T, n, files int) ([]string, []*Watcher) {
 	t.Helper()
 	roots := make([]string, n)
@@ -46,9 +45,8 @@ func startStreams(t *testing.T, n, files int) ([]string, []*Watcher) {
 	return roots, ws
 }
 
-// 64 streams over trees of 500 files start and deliver. A stream holds a fixed handful of
-// descriptors in the OS framework (about 11), so the bound is the measured cost of a stream over an
-// empty root: descriptors per file would blow past it.
+// A stream holds a fixed handful of OS descriptors (about 11), so the bound is a stream's measured
+// cost over an empty root.
 func TestFSEventsManyStreamsNoFDPerFile(t *testing.T) {
 	const probe, streams, files = 8, 64, 500
 	before := openFDs(t)
@@ -66,7 +64,6 @@ func TestFSEventsManyStreamsNoFDPerFile(t *testing.T) {
 	}
 }
 
-// A root spelled in other case delivers on a case-insensitive volume.
 func TestFSEventsCaseInsensitiveRoot(t *testing.T) {
 	root := t.TempDir()
 	flipped := strings.ToUpper(root)

@@ -18,8 +18,8 @@ import (
 
 const wait = 20 * time.Second
 
-// boot returns a booted app and a client to the real engine; skips (or fails under
-// KIRA_FLOW_DOCKER=require) without one.
+// boot returns a booted app and a client to the real engine; skips, or fails under
+// KIRA_FLOW_DOCKER=require, without one.
 func boot(t *testing.T) (*flowharness.App, *flowharness.Docker) {
 	t.Helper()
 	d := flowharness.RequireDocker(t)
@@ -132,9 +132,6 @@ func sha256Hex(s string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// waitUntil polls cond, bounded, for a daemon-side state change (e.g. a stopped container
-// dropping out of an all:false list) that a shared CI docker daemon under concurrent load from
-// every other adapter test's own containers can lag a beat behind the client call that caused it.
 func waitUntil(t *testing.T, what string, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)

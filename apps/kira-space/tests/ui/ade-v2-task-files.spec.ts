@@ -13,10 +13,6 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The task Files window. Same scenario as flows/adeflow TestTaskFiles; both halves read
-// the ade-task-files contract: this one asserts the UI over the mocked IPC, the Go test the
-// bound calls themselves.
-
 const t = (id: string) => `[data-testid="${id}"]`;
 const rowPaths = (page: Page) =>
   page
@@ -41,7 +37,6 @@ test('contract: the tree lists the worktree files, every folder collapsed', asyn
   await expect(page.locator('[data-testid="ade-files-row"][data-path^="src/"]')).toHaveCount(0);
   expect(calls(control, IPC.adeTaskFiles)[0]?.args).toEqual({ branchId: FILES_BRANCH });
   await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
-  // A user's expansion survives a refetch.
   await src.click();
   const a = page.locator('[data-testid="ade-files-row"][data-path="src/a.go"]');
   await expect(a).toBeVisible();
@@ -67,14 +62,12 @@ test('contract: a file opens in the read-only viewer', async ({ relaunch }) => {
     branchId: FILES_BRANCH,
     path: 'README.md',
   });
-  // A markdown file offers Reading beside Source.
   await expect(page.locator(t('ade-files-view-toggle'))).toBeVisible();
   await page.locator(t('ade-files-view-reading')).click();
   await expect(page.locator(t('ade-files-markdown'))).toContainText('Readme');
 });
 
-// Backend half: adeflow TestTaskFileBlame (contract ade-task-files). The viewer blames the worktree
-// line through AdeTaskService.TaskFileBlame; an uncommitted line answers the all-zero sha.
+// Backend half: adeflow TestTaskFileBlame. An uncommitted line answers the all-zero sha.
 test('contract: the viewer shows inline blame, Uncommitted for an edited line, and the setting hides it', async ({
   relaunch,
 }) => {
@@ -104,7 +97,6 @@ test('contract: the viewer shows inline blame, Uncommitted for an edited line, a
     .poll(() => calls(control, IPC.adeTaskFileBlame).map((c) => c.args))
     .toContainEqual({ branchId: FILES_BRANCH, path: 'README.md', line: 2 });
 
-  // Line 3 was never visited: lines 1 and 2 are cached from the moves above.
   control.respond(IPC.adeTaskFileBlame, uncommitted);
   await page.keyboard.press('ArrowDown');
   await expect(inline).toHaveText(/Uncommitted/);
@@ -168,8 +160,8 @@ test('search results stream out of order and merge by path', async ({ relaunch }
       },
     ],
   });
-  // b.ts first, before the start's reply: enumeration order, not path order, and the event
-  // overtakes the reply that used to drop it.
+  // b.ts arrives first, before the start's reply; the event overtakes the reply and must not be
+  // dropped.
   await emitWailsEvent(page, IPC.codeSearch, {
     searchId: 'search-1',
     seq: 0,

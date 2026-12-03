@@ -1,7 +1,5 @@
-// Mirrors repo/git/gitUiModule.ts's own loadGitUi (and views/repo/monaco.ts's loadMonaco)
-// memoized-import shape exactly, so terminalRenderer.ts's chunk is paid for once per session, not
-// once per mount, and one transient import failure doesn't permanently break every terminal opened
-// afterward.
+// Memoized import like loadGitUi: the renderer chunk loads once per session; one transient failure
+// does not break later terminals.
 let terminalRendererPromise: Promise<typeof import('./terminalRenderer')> | null = null;
 
 export function loadTerminalRenderer(): Promise<typeof import('./terminalRenderer')> {

@@ -149,7 +149,6 @@ test('contract: engine disk usage is measured only on demand and persists its la
   await page.locator('[data-testid="docker-disk-refresh"]').click();
   const error = page.locator('[data-testid="docker-disk-error"]');
   await expect(error).toContainText('df failed');
-  // A failed re-measure keeps the table and says so in an Alert.
   await expect(error).toHaveAttribute('data-slot', 'alert');
   await expect(page.locator('[data-testid="docker-disk-total"]')).toHaveText('6.5 GB');
 });

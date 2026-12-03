@@ -26,8 +26,7 @@ import AdePortResult from './AdePortResult.vue';
 import { useCancelPort, useImportApply, useImportPreview } from './queries';
 import type { ImportPreview, PortItem, PortProvider, PortResult } from './types';
 
-// Reads the provider's own files on open and lists what an import would bring in. Secret values never
-// reach this page: a slot shows its name and the mask.
+// Secret values never reach this page: a slot shows its name and the mask.
 const props = defineProps<{ provider: PortProvider }>();
 const open = defineModel<boolean>('open', { required: true });
 

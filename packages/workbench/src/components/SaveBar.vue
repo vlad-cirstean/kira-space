@@ -5,7 +5,7 @@ import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// Form save bar: outline Discard, primary Save, `#start` for a hint, size or helper action.
+// Form save bar: Discard, Save, `#start` for a hint or helper action.
 const props = withDefaults(
   defineProps<{
     dirty: boolean;

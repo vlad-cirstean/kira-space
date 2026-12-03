@@ -9,16 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// handleRepoCall is the thin-dispatch shape refs.go, stack.go and detail.go's own read handlers
-// each rebuilt per op: decode params, resolve c's held RepoEntry, call one RepoEntry
-// method, return the result. Each op differs in more than param/method/result type — required-
-// field rules vary (a bare repoId check vs. preflight.checkout's target+mode, commit.detail's
-// sha+validRefArg) and so does the error mapper (mapGitError vs. detail.go's own mapDetailError,
-// for the four queries whose closed error vocabulary needs its own BadRequest mapping) — so those
-// two live in the caller's own closures rather than being generic parameters no single shape would
-// fit: resolve both validates and extracts repoId in one step (the two were never separable — a
-// missing repoId IS the validation failure), and call returns its own already wire-mapped error
-// exactly as its non-generic predecessor did.
+// handleRepoCall is the thin dispatch for read handlers: decode, resolve c's RepoEntry, call one
+// method; closures hold validation.
 func handleRepoCall[P, R any](
 	ctx context.Context,
 	c *gitsession.Conn,
@@ -42,10 +34,7 @@ func handleRepoCall[P, R any](
 	return call(ctx, entry, p)
 }
 
-// handleCall is handleRepoCall's own sibling for a handler with no repo to resolve (P107 I2-13) —
-// settings.* (repoSettings.get/set) validate params and call straight
-// through, with no RepoEntry lookup in between. validate may be nil for a handler with no
-// required-field check of its own.
+// handleCall is handleRepoCall for a handler with no repo to resolve; validate may be nil.
 func handleCall[P, R any](
 	op string,
 	params json.RawMessage,
@@ -64,12 +53,8 @@ func handleCall[P, R any](
 	return call(p)
 }
 
-// requireNonEmpty replaces 43 handlers' own hand-rolled "if a == \"\" || b == \"\" { return
-// ipcerr.Contract(...) }" check. namesAndValues
-// alternates a field's wire name and its value ("repoId", p.RepoID, "sha", p.SHA, ...) — every
-// call site here is a fixed literal, so there is no real risk of mispairing. The doc's own stated
-// `fields map[string]string` does not fit: every existing message lists its fields in a fixed,
-// meaningful order ("repoId, sha and branch are required"), and Go map iteration order is random.
+// requireNonEmpty is the shared "field is required" check; namesAndValues alternates wire name and
+// value. A map would lose the fixed field order.
 func requireNonEmpty(op string, namesAndValues ...string) error {
 	var missing []string
 	for i := 0; i+1 < len(namesAndValues); i += 2 {
@@ -87,8 +72,6 @@ func requireNonEmpty(op string, namesAndValues ...string) error {
 	return ipcerr.Contract("gitrpc: %s: %s %s required", op, joinRequired(missing), verb)
 }
 
-// joinRequired renders ["repoId", "sha", "branch"] as "repoId, sha and branch" — the exact join
-// style every hand-rolled message here already used.
 func joinRequired(names []string) string {
 	if len(names) == 1 {
 		return names[0]

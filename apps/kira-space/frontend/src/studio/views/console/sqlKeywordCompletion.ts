@@ -1,8 +1,5 @@
-// The successor to `@codemirror/lang-sql`'s `keywordCompletionSource(dialect, true)` —
-// every dialect's keywords and type names, uppercased (`editor/languages.ts`'s now-removed
-// `upperCaseKeywords: true`, whose own reasoning stays true: house style, and Monaco's own
-// suggest-widget matcher case-folds the same way CodeMirror's `FuzzyMatcher` did, so typing `sel`
-// still matches `SELECT`).
+// Every dialect keywords and type names, uppercased; Monaco suggest case-folds, so `sel` matches
+// `SELECT`.
 import { keywordsFor, typesFor } from '@shared/domain/sqlKeywords';
 import type { EditorCompletion, EditorCompletionSource } from '../../editor/completion';
 import type { SqlDialect } from '../shared/sqlIdent';
@@ -16,10 +13,7 @@ function buildOptions(dialect: SqlDialect): readonly EditorCompletion[] {
   const typeOptions = [...typesFor(dialect)].map(
     (w): EditorCompletion => ({ label: w.toUpperCase(), type: 'keyword' }),
   );
-  // A type name and a keyword can collide (e.g. `array`, `json` are both a keyword and a common
-  // type in more than one dialect) — dedupe by label, keyword wins (both render identically here,
-  // `type: 'keyword'`, so which one survives is immaterial beyond avoiding a literal duplicate
-  // entry in the popup).
+  // Keyword and type names collide (`array`, `json`): dedupe by label, keyword wins.
   const byLabel = new Map<string, EditorCompletion>();
   for (const opt of [...keywordOptions, ...typeOptions]) {
     if (!byLabel.has(opt.label)) byLabel.set(opt.label, opt);
@@ -38,9 +32,7 @@ function optionsFor(dialect: SqlDialect): readonly EditorCompletion[] {
 
 const WORD_RE = /[A-Za-z_][\w$]*$/;
 
-/** Fires at a bare-word position — the same "word.from === word.to && !explicit -> no popup" rule
- *  `@codemirror/autocomplete`'s own `completeFromList` helper (what `keywordCompletionSource` was
- *  built on) followed, so an untyped bare cursor doesn't pop this up on every trigger character. */
+/** Fires at a bare-word position; a bare cursor must not pop this on every trigger character. */
 export function sqlKeywordCompletionSource(dialect: SqlDialect): EditorCompletionSource {
   const options = optionsFor(dialect);
   return ({ doc, offset, explicit }) => {

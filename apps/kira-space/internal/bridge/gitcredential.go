@@ -13,8 +13,8 @@ type GitCredentialRelay interface {
 	Subscribe(fn func(gitcred.Snapshot)) (unsubscribe func())
 }
 
-// GitCredentialService answers the credential prompts git raised for a socket client or the ADE
-// board — operations with no window of their own, so Kira Space shows them (P178 D3).
+// GitCredentialService answers credential prompts git raised for a socket client or the ADE board,
+// which have no window of their own.
 type GitCredentialService struct {
 	Deps  appcore.Deps
 	Relay GitCredentialRelay
@@ -58,8 +58,8 @@ func (s *GitCredentialService) Provide(args GitCredentialProvideArgs) (bool, err
 	return s.Relay.Provide(args.RequestID, args.Secret), nil
 }
 
-// AttachGitCredentialPush broadcasts every relay change on ChannelGitCredential. Call once at startup; the
-// returned unsubscribe runs in teardown.
+// AttachGitCredentialPush broadcasts every relay change on ChannelGitCredential; call once at
+// startup, unsubscribe in teardown.
 func AttachGitCredentialPush(s *GitCredentialService) (unsubscribe func()) {
 	return s.Relay.Subscribe(func(snap gitcred.Snapshot) {
 		s.Deps.Events.Emit(ChannelGitCredential, toWirePrompts(snap))

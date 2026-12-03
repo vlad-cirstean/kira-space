@@ -6,7 +6,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/jsengine"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -39,8 +38,7 @@ func planPayloadOf(p *ApprovalPlan) *planPayload {
 	}
 }
 
-// dbLocation is where a connection lives, split for the card header: the host, then the database or
-// schema path (segments joined with " / ").
+// dbLocation splits a location for the card header: host, then database/schema path.
 type dbLocation struct {
 	Host string `json:"host"`
 	Path string `json:"path"`
@@ -62,23 +60,23 @@ type queryPayload struct {
 	dbLocation
 	ConnectionID string `json:"connectionId"`
 	Statement    string `json:"statement"`
-	// Mode is the declared mode; Detected is what the statement looks like. Enforcement is set on
-	// read items only.
+	// Mode is declared; Detected is inferred; Enforcement is set on read items only.
 	Mode        string       `json:"mode"`
 	Detected    string       `json:"detected"`
 	Enforcement string       `json:"enforcement"`
 	Explain     bool         `json:"explain,omitempty"`
 	Plan        *planPayload `json:"plan"`
-	// ReviewOffered shows "review the result"; ReviewResult says the connection's settings already do.
+	// ReviewOffered shows "review the result"; ReviewResult says settings already do.
 	ReviewOffered bool `json:"reviewOffered"`
 	ReviewResult  bool `json:"reviewResult"`
-	// Params, Placeholders and Kept describe the kept variables bound to the statement. Names and previews
-	// only: a secret has no preview and values never ride.
+	// Params, Placeholders and Kept describe bound kept variables: names and previews only, never
+	// values.
 	Params       []string           `json:"params,omitempty"`
 	Placeholders []string           `json:"placeholders,omitempty"`
 	Kept         []agentapi.KeptUse `json:"kept,omitempty"`
-	// Script is the result transform: its source, hash and the kept names it may write.
-	Script *apiTransformView `json:"script"`
+	// Select and Keeps are the result filters: jq text and kept names.
+	Select string   `json:"select,omitempty"`
+	Keeps  []string `json:"keeps,omitempty"`
 }
 
 type limitHitPayload struct {
@@ -103,7 +101,8 @@ type exemptionPayload struct {
 	Params        []string           `json:"params,omitempty"`
 	Placeholders  []string           `json:"placeholders,omitempty"`
 	Kept          []agentapi.KeptUse `json:"kept,omitempty"`
-	Script        *apiTransformView  `json:"script"`
+	Select        string             `json:"select,omitempty"`
+	Keeps         []string           `json:"keeps,omitempty"`
 }
 
 func exemptionPayloadOf(r ApprovalRequest) exemptionPayload {
@@ -120,20 +119,23 @@ func exemptionPayloadOf(r ApprovalRequest) exemptionPayload {
 		ConnectionID: r.ConnectionID, Statement: r.Statement, Mode: r.Mode, Detected: string(r.Class),
 		Enforcement: r.Enforcement, Reason: ex.Reason, Limits: limits, Plan: planPayloadOf(r.Plan),
 		ReviewOffered: r.OfferReview, ReviewResult: r.ReviewOn,
-		Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept, Script: queryScriptView(r.QueryScript),
+		Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept, Select: r.QueryFilters.selectText(), Keeps: r.QueryFilters.keepNames(),
 	}
 }
 
-// queryScriptView is the transform as the card shows it; nil without one.
-func queryScriptView(sc *apiScripts) *apiTransformView {
-	if !sc.hasTransform() {
+// selectText and keepNames give a card's filters; empty on a nil receiver.
+func (f *queryFilters) selectText() string {
+	if f == nil {
+		return ""
+	}
+	return f.Select
+}
+
+func (f *queryFilters) keepNames() []string {
+	if f == nil {
 		return nil
 	}
-	out := &apiTransformView{Source: sc.Transform, Hash: jsengine.SourceHash(sc.Transform), MayKeep: []keptMayKeep{}}
-	if sc.kept != nil {
-		out.MayKeep = append(out.MayKeep, sc.kept.mayKeep...)
-	}
-	return out
+	return f.Keeps
 }
 
 type responsePayload struct {
@@ -142,14 +144,16 @@ type responsePayload struct {
 	Statement    string `json:"statement"`
 	IsError      bool   `json:"isError"`
 	Bytes        int    `json:"bytes"`
-	// Scripted says a script produced the held text from the raw result; RawBytes sizes that raw result.
-	Scripted   bool `json:"scripted"`
-	RawBytes   int  `json:"rawBytes"`
-	AlreadyRan bool `json:"alreadyRan"`
-	// Mode is the declared mode; Requested says the approver asked for this review rather than a setting.
+	// Filtered says select or keep ran; RawBytes sizes the raw result they read.
+	Filtered   bool     `json:"filtered"`
+	Select     string   `json:"select,omitempty"`
+	Keeps      []string `json:"keeps,omitempty"`
+	RawBytes   int      `json:"rawBytes"`
+	AlreadyRan bool     `json:"alreadyRan"`
+	// Requested says the approver asked for this review, not a setting.
 	Mode      string `json:"mode"`
 	Requested bool   `json:"requested"`
-	// Params, Placeholders and Kept repeat what the prompt bound to the statement, for the review's Request section.
+	// Params, Placeholders and Kept repeat what the prompt bound, for the review's Request section.
 	Params       []string           `json:"params,omitempty"`
 	Placeholders []string           `json:"placeholders,omitempty"`
 	Kept         []agentapi.KeptUse `json:"kept,omitempty"`
@@ -180,8 +184,7 @@ func valuePayloads(in []ApprovalValue) []valuePayload {
 	return out
 }
 
-// itemOf projects a request into its approvals item. The statement text rides in the payload in full:
-// a cap that elided the middle would let a hidden clause sit inside the omitted span.
+// itemOf keeps statement text in full: an elided middle could hide a clause.
 func itemOf(r ApprovalRequest) approvals.Item {
 	it := approvals.Item{
 		ID: r.itemID(), Kind: r.subject(),
@@ -222,7 +225,7 @@ func itemOf(r ApprovalRequest) approvals.Item {
 		it.Payload = mustJSON(responsePayload{
 			dbLocation:   dbLocationOf(r.Target),
 			ConnectionID: r.ConnectionID, Statement: r.Statement,
-			IsError: held.IsError, Bytes: len(held.Text), Scripted: held.Script != nil, RawBytes: len(held.Raw),
+			IsError: held.IsError, Bytes: len(held.Text), Filtered: held.Select != "" || len(held.Keeps) > 0, Select: held.Select, Keeps: held.Keeps, RawBytes: len(held.Raw),
 			AlreadyRan: r.Class != adapters.ClassRead,
 			Mode:       r.Mode, Requested: held.Requested,
 			Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept,
@@ -234,7 +237,7 @@ func itemOf(r ApprovalRequest) approvals.Item {
 			ConnectionID: r.ConnectionID, Statement: r.Statement, Mode: r.Mode, Detected: string(r.Class),
 			Enforcement: r.Enforcement, Explain: r.Explain, Plan: planPayloadOf(r.Plan),
 			ReviewOffered: r.OfferReview, ReviewResult: r.ReviewOn,
-			Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept, Script: queryScriptView(r.QueryScript),
+			Params: r.Params, Placeholders: r.Placeholders, Kept: r.Kept, Select: r.QueryFilters.selectText(), Keeps: r.QueryFilters.keepNames(),
 		})
 	}
 	return it
@@ -256,8 +259,7 @@ func dbTarget(r ApprovalRequest) (approvals.Target, approvals.Operation) {
 		approvals.Operation{Class: operationClass(r), Tone: toneOf(operationClass(r))}
 }
 
-// operationClass is the declared mode, or the detected class for an item that carries no mode. A masked
-// browse is a read: the payload's mode names it, the class does not.
+// operationClass is the declared mode, else the detected class; a masked browse is a read.
 func operationClass(r ApprovalRequest) string {
 	if r.Mode != "" && r.Mode != modeMasked {
 		return r.Mode
@@ -278,7 +280,7 @@ func toneOf(class string) string {
 func mustJSON(v any) json.RawMessage {
 	b, err := json.Marshal(v)
 	if err != nil {
-		// Only plain strings, numbers and nil pointers go in; a failure is a programming error.
+		// Only plain strings, numbers and nil pointers go in; failure is a programming error.
 		panic("dbmcp: approval payload: " + err.Error())
 	}
 	return b

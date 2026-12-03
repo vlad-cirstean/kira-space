@@ -19,7 +19,7 @@ import {
 import { editorText } from './support/editorText';
 
 // Contract dbmcp. Backend half: dbmcpflow TestDbMcpApprovalFlow. A write from an AI client parks in
-// the approvals dialog; Approve answers the item id.
+// the approvals dialog.
 
 test('contract: a pending write shows connection, operation and statement; Approve answers by item id', async ({
   relaunch,
@@ -38,7 +38,6 @@ test('contract: a pending write shows connection, operation and statement; Appro
   const name = card.locator('[data-testid="approval-target-name"]');
   await expect(name).toHaveText(item.target.name);
   await expect(card.locator('[data-testid="approval-target-icon"]')).toBeVisible();
-  // The engine icon names the kind: no engine word beside the location.
   const where = item.payload as { host: string; path: string };
   const parts = card.locator('[data-testid="approval-target-part"]');
   await expect(parts).toHaveCount([where.host, where.path].filter(Boolean).length);
@@ -51,13 +50,11 @@ test('contract: a pending write shows connection, operation and statement; Appro
   await expect(card.locator('[data-testid="approval-operation"]')).toHaveText('Write');
   await expect(card.locator('[data-testid="approval-fact"]')).toHaveCount(0);
   await expect(card.locator('[data-testid="approval-countdown"]')).toContainText('left');
-  // Connection row first, then the badge row, then the statement box.
   const nameBox = await name.boundingBox();
   const lineBox = await card.locator('[data-testid="approval-line"]').boundingBox();
   const statementBox = await statement.boundingBox();
   expect(nameBox?.y).toBeLessThan(lineBox?.y ?? 0);
   expect(lineBox?.y).toBeLessThan(statementBox?.y ?? 0);
-  // Details start closed and hold who asked.
   const origin = page.locator('[data-testid="approval-origin"]');
   await expect(origin).toBeHidden();
   await page.click('[data-testid="approval-details-toggle"]');
@@ -94,7 +91,6 @@ test('contract: the footer buttons are the stock variants, chords shown, no rest
   expect(await background(deny)).toBe('rgba(0, 0, 0, 0)');
   await approve.hover();
   await expect.poll(() => background(approve)).not.toBe('rgba(0, 0, 0, 0)');
-  // Review result sits in the right button group, before Deny.
   const group = page.locator('[data-testid="approval-actions"]');
   await expect(group.locator('[data-testid="db-mcp-approval-review-result"]')).toBeVisible();
   const reviewBox = await group
@@ -114,7 +110,6 @@ test('contract: the target colour fills the dialog header edge to edge', async (
   await expect(header).toHaveCSS('background-color', hueBand('red').rest);
   await expect(header).toHaveAttribute('data-hue', 'red');
   await expect(dialog.locator('[data-testid="approvals-conn-line"]')).toHaveCount(0);
-  // The band reaches both dialog edges (inside the 1px border), also while the body scrolls.
   const spans = async () => {
     const h = await header.boundingBox();
     const d = await dialog.boundingBox();
@@ -129,7 +124,6 @@ test('contract: the target colour fills the dialog header edge to edge', async (
     'true',
   );
   expect(await spans()).toBeLessThanOrEqual(3);
-  // Colour "none" leaves the header plain.
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, color: 'none' })]);
   await expect(header).toHaveAttribute('data-hue', '');
 });
@@ -256,7 +250,6 @@ test('contract: a plan frames the warnings; a clean plan adds nothing', async ({
     dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session', plan: PLAN_OVER }),
   ]);
   await expect(rows).toHaveText('Estimated ~1,240,000 rows, over the 100,000 row limit');
-  // Info issues read neutral, warn issues amber.
   await expect(issues.nth(0)).toHaveClass(/text-warn/);
   await expect(issues.nth(1)).not.toHaveClass(/text-warn/);
 });

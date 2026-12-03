@@ -4,9 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-approvals-sessions. Backend half: dbmcpflow TestE2EApprovalsSessions, the same scenario. Two
-// agent sessions raise two cards each. The dialog groups the cards by session; Deny all answers the shown
-// session's ids and no others.
+// Contract e2e-approvals-sessions. Two agent sessions raise two cards each.
 
 const sessionKeyOf = (it: ApprovalItem) => `session:${it.origin.session}`;
 
@@ -67,7 +65,6 @@ test('contract: answering stays on the picked session and shows its next card', 
   await pushApprovals(page, [a1, a2, b2]);
   await expect(page.getByTestId(`approval-approve-${b2.id}`)).toBeVisible();
   await expect(page.getByTestId(`approval-approve-${a1.id}`)).toHaveCount(0);
-  // Last card of the picked session answered: the other session's next card shows.
   await pushApprovals(page, [a1, a2]);
   await expect(page.getByTestId(`approval-approve-${a1.id}`)).toBeVisible();
 });

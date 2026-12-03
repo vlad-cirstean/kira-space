@@ -1,14 +1,15 @@
 import type { ConstraintMeta, ObjectDefinition } from '@shared/domain/definition';
 import { type ForeignKeyMeta, type ObjectMeta, pathTail } from '@shared/domain/tree';
 
-/** One Constraints-section row, merged from ObjectDefinition.constraints (engine text) and the
- *  ObjectMeta edges the SQL adapters already return (foreignKeys/referencedBy), de-duplicated by
- *  name so a foreign key never renders twice (P19 D11). */
+/**
+ * One Constraints row, merged from ObjectDefinition.constraints and ObjectMeta edges and
+ * de-duplicated by name so a foreign key renders once.
+ */
 export interface ConstraintRow {
   name: string;
   type: ConstraintMeta['type'] | 'referencedBy';
   detail: string;
-  /** Set for 'foreignKey'/'referencedBy' — the encoded path of the other table (P7's own field). */
+  /** Set for 'foreignKey'/'referencedBy': the encoded path of the other table. */
   referencedPath?: string;
 }
 
@@ -34,9 +35,8 @@ export function buildConstraintRows(
     return row;
   });
 
-  // Defensive merge: every outbound FK is expected to already have a matching named constraint
-  // above (both adapters build `constraints` from the same catalog rows that back
-  // ObjectMeta.foreignKeys), but a mismatch must not silently drop the edge from the section.
+  // Defensive merge: every outbound FK should have a named constraint, but a mismatch must not drop
+  // the edge.
   const seen = new Set(rows.map((r) => r.name));
   for (const fk of meta.foreignKeys) {
     if (seen.has(fk.name)) continue;
@@ -49,8 +49,7 @@ export function buildConstraintRows(
     });
   }
 
-  // Inbound references live on the *other* table's own constraint list, never on this table's
-  // `definition.constraints` — always their own rows, never merged against the loop above.
+  // Inbound references live on the other table's constraint list, so they are their own rows.
   for (const fk of meta.referencedBy) {
     rows.push({
       name: fk.name,
@@ -70,9 +69,10 @@ export interface JsonSchemaFieldRow {
   description: string | null;
 }
 
-/** Parses a Mongo `$jsonSchema` sub-document's `properties`/`required` into field rows for the
- *  Validation section's table. Returns null when `validator` doesn't parse as an object with a
- *  `properties` map — the signal to render it as raw JSON instead of a table (P19 D12). */
+/**
+ * Parses a Mongo `$jsonSchema` `properties`/`required` into field rows; null when `validator` has
+ * no `properties` map, so it renders as raw JSON.
+ */
 export function jsonSchemaFields(validator: string): JsonSchemaFieldRow[] | null {
   let parsed: unknown;
   try {

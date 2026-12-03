@@ -17,20 +17,18 @@ export interface TNode {
   line: number;
   tag: string;
   parent: TNode | null;
-  /** Elements in the subtree, itself included. */
   count: number;
-  /** Hash of the full normalised subtree. */
   exact: string;
-  /** Hash of the tag skeleton alone. */
   skeleton: string;
   /** Static class tokens of the whole subtree, prefixed by relative position. */
   tokens: string[];
-  /** Own tag, classes and prop names. */
   own: { classes: string[]; props: string[] };
 }
 
-/** Normalised signature of one element: tag, sorted static class tokens, sorted prop names.
- *  Text, interpolations and bound values are dropped; `data-*` names carry test ids only. */
+/**
+ * Normalised signature of one element: tag, sorted static class tokens, sorted prop names. Text,
+ * interpolations and bound values drop; `data-*` names carry test ids.
+ */
 function elementSignature(el: ElementNode): { classes: string[]; props: string[] } {
   const cls = staticAttr(el, 'class')?.value?.content ?? '';
   const props: string[] = [];

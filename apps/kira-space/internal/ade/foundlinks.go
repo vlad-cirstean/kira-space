@@ -9,10 +9,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// foundlinks.go lists links found in a task's notes and handovers (P731). They derive on read, so an
-// edit or delete of the text takes its links along; they never replace or promote a main link.
+// Links found in a task's notes and handovers; derived on read, never replacing or promoting a main
+// link.
 
-// Limits; over a cap the newest win and the rest drop silently (a gap means a failed source).
+// Limits; over a cap the newest win and the rest drop silently.
 const (
 	maxFoundRows    = 200
 	maxFoundPerRow  = 50
@@ -25,7 +25,7 @@ type notesSource struct{ b *TaskBoard }
 func (notesSource) Name() string { return artifactSrcNotes }
 
 func (s notesSource) Artifacts(_ context.Context, sc ArtifactScope) ([]adewire.Artifact, []adewire.ArtifactGap, error) {
-	rows, err := s.b.deps.Tasks.Handovers(sc.Task.ID) // newest first
+	rows, err := s.b.deps.Tasks.Handovers(sc.Task.ID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -82,8 +82,7 @@ func (s notesSource) Artifacts(_ context.Context, sc ArtifactScope) ([]adewire.A
 	return out, nil, nil
 }
 
-// foundArtifact builds the detected artifact of one normalized URL. No network: kind comes from the
-// pure recognition rules only.
+// foundArtifact builds the detected artifact of one normalized URL from pure recognition rules.
 func (b *TaskBoard) foundArtifact(task model.AdeTask, key string, createdAt int64) *adewire.Artifact {
 	u, _ := httpURL(key)
 	c, ok := b.localLinkKind(task, key, u)
@@ -99,8 +98,8 @@ func (b *TaskBoard) foundArtifact(task model.AdeTask, key string, createdAt int6
 	}
 }
 
-// normalizeLinkURL is the stored-row form of a URL, so keys match AddLink and links.yaml rows. The
-// kind and title are placeholders: only the URL rules matter here.
+// normalizeLinkURL is the stored-row form of a URL, so keys match AddLink and links.yaml; kind and
+// title are placeholders.
 func normalizeLinkURL(raw string) (string, bool) {
 	in, refusal := agentmcp.CleanArtifactAs(agentmcp.ArtifactInput{Kind: model.AdeArtifactLink, Title: "link", URL: raw},
 		func(string) bool { return true })
@@ -115,8 +114,7 @@ func clipTitle(t string) string {
 	return t
 }
 
-// DismissFoundLink hides a found link of a live task. Main links are unaffected: the filter applies to
-// links found in text only.
+// DismissFoundLink hides a found link of a live task; main links are unaffected.
 func (b *TaskBoard) DismissFoundLink(_ context.Context, args adewire.DismissFoundLinkArgs) error {
 	mu := b.taskMu(args.TaskID)
 	mu.Lock()

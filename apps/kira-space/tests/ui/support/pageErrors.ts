@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-/** Collects page errors and console errors from now on; assert the array is empty at the end. */
+/** Collects page and console errors from now on; assert the array is empty at the end. */
 export function trackErrors(page: Page): string[] {
   const errors: string[] = [];
   // Benign browser notice when a layout settles mid-observation; fires nondeterministically.

@@ -23,8 +23,8 @@ func defaultText(id ID) string { return mustEntry(id).Default }
 
 func sourceText(src Source) textFunc { return func(id ID) string { return src.Resolve(id).Text } }
 
-// Render renders entry id for v against src. v must be the entry's vars type. An override that
-// fails to render falls back to the default; a default that fails renders "".
+// Render renders entry id for v against src, v being the entry's vars type; a failing override
+// falls back to the default.
 func Render(src Source, id ID, v any) string {
 	e := mustEntry(id)
 	checkVars(e, v)
@@ -64,7 +64,6 @@ func renderWith(e *entry, text textFunc, v any) (string, error) {
 	return buf.String(), nil
 }
 
-// parseSet parses root and every entry it includes, transitively, into one template set.
 func parseSet(root ID, text textFunc) (*template.Template, error) {
 	t, err := template.New(string(root)).Funcs(funcs).Parse(text(root))
 	if err != nil {
@@ -94,7 +93,6 @@ func parseSet(root ID, text textFunc) (*template.Template, error) {
 	return t, nil
 }
 
-// includes lists the names {{template}} nodes of tr call.
 func includes(tr *parse.Tree) []string {
 	var out []string
 	if tr == nil || tr.Root == nil {
@@ -108,7 +106,6 @@ func includes(tr *parse.Tree) []string {
 	return out
 }
 
-// walk visits every node under n.
 func walk(n parse.Node, visit func(parse.Node)) {
 	if n == nil || reflect.ValueOf(n).IsNil() {
 		return
@@ -209,8 +206,8 @@ func rootFields(tr *parse.Tree) map[string]bool {
 	return used
 }
 
-// RenderExample renders the default text of id with its example variables, fragments included.
-// Tool and argument entries render as their raw default.
+// RenderExample renders id's default text with its example variables, fragments included; tool and
+// argument entries render as raw default.
 func RenderExample(id ID) (string, error) {
 	e := mustEntry(id)
 	if e.literal {

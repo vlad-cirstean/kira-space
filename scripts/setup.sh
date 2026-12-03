@@ -1,13 +1,6 @@
 #!/bin/sh
-# setup.sh — the one entry point for everything a fresh clone (or a dev/package loop) needs before
-# building: the Bun workspace, the Go module, the pinned `wails3` CLI, and — only when the CLI or
-# toolchain identity has actually changed — a bindings regeneration. Wired as `predev`/`prepackage`.
-#
-# Absorbs install-deps.sh + wails-dev-setup.sh (P20 D6): the two were always invoked as a pair
-# (this file's own callers; README.md's script table already described them as one step) and
-# duplicated the ROOT_DIR idiom, a `command -v` preflight and the GOPATH/bin bootstrap between
-# them. P58f: there is no vendored Node runtime or bundled engine to check for any more — every
-# adapter is served in-process by native Go.
+# setup.sh readies a clone for building: Bun workspace, Go module, pinned `wails3` and, when its
+# identity changed, bindings regeneration. Wired as `predev`/`prepackage`.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -23,9 +16,6 @@ echo "setup: bun install (workspace root + every apps/*/frontend)"
 echo "setup: go mod download"
 (cd "$ROOT_DIR" && retry 3 0 go mod download)
 
-# Saved before ensure_gopath_on_path patches $PATH for the rest of this process (below) — the
-# "add this to your shell profile" hint further down needs the *pre-patch* value, or it can never
-# fire (P12 round 2 finding #15): checking the already-patched $PATH always finds GOPATH/bin on it.
 ORIGINAL_PATH="$PATH"
 ensure_gopath_on_path
 
@@ -40,9 +30,7 @@ if [ -z "$GO_DIRECTIVE" ]; then
   exit 1
 fi
 
-# a < b, for dotted numeric versions with no pre-release suffix (exactly what `go.mod`'s own `go`
-# directive and `go version -m`'s toolchain both are). Plain POSIX arithmetic rather than `sort -V`,
-# which BSD/macOS `sort` doesn't support.
+# Plain POSIX arithmetic rather than `sort -V`, which BSD/macOS `sort` doesn't support.
 version_lt() {
   a1=$(echo "$1" | cut -d. -f1); a2=$(echo "$1" | cut -d. -f2); a3=$(echo "$1" | cut -d. -f3)
   b1=$(echo "$2" | cut -d. -f1); b2=$(echo "$2" | cut -d. -f2); b3=$(echo "$2" | cut -d. -f3)
@@ -63,11 +51,6 @@ if command -v wails3 >/dev/null 2>&1; then
   INSTALLED_TOOLCHAIN="${INSTALLED_TOOLCHAIN#go}"
 fi
 
-# Reinstall when the pinned version changed, or when the installed binary's own build toolchain is
-# older than go.mod's directive (P20 F7): `GOTOOLCHAIN=auto go install` resolves the toolchain from
-# the *target module's* own directive, not this repo's, so an unpinned install silently degrades
-# the bindings generator's type-checker (52 spurious "requires newer Go version" warnings,
-# measured) even when the CLI version itself is already correct.
 NEED_INSTALL=0
 if [ "$INSTALLED_VERSION" != "$PINNED_VERSION" ]; then
   NEED_INSTALL=1
@@ -87,9 +70,6 @@ if [ "$NEED_INSTALL" = "1" ]; then
     echo "  sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev pkg-config" >&2
     exit 1
   fi
-  # GOTOOLCHAIN pinned explicitly to go.mod's own directive — never `auto` (picks the target
-  # module's floor, go1.26.8 here) and never `local` (this container's base toolchain, go1.24.7,
-  # is below Wails' own floor and `local` refuses outright).
   retry 3 0 env GOTOOLCHAIN="go$GO_DIRECTIVE" go install "github.com/wailsapp/wails/v3/cmd/wails3@$PINNED_VERSION"
   case ":$ORIGINAL_PATH:" in
     *":$(go env GOPATH)/bin:"*) ;;
@@ -101,21 +81,8 @@ if [ "$NEED_INSTALL" = "1" ]; then
   INSTALLED_TOOLCHAIN="$GO_DIRECTIVE"
 fi
 
-# Bindings regeneration is delegated to the task itself (P3 D11's preferred branch, P20 D8) —
-# `common:generate:bindings` has a correct content checksum (P20 D3) over its own Go/TS sources
-# (confirmed directly: touching a Go source file this task reads flips it from "up to date" to a
-# real ~7s regen; reverting it drops back to a ~0.2s no-op run), so it's called unconditionally
-# below, every setup.sh run. It's the sources it can't see that need a stamp: the wails3 CLI's own
-# identity, and whether its build toolchain matches go.mod's directive (P20 F5/F6/F7). Task's
-# per-task checksum cache survives a CLI reinstall, so on its own a "same sources, new/reinstalled
-# CLI" run reports "up to date" and skips regenerating even though a different generator binary can
-# produce different output for identical input — the stale-toolchain bug P20 F5/F6/F7 names. Wiping
-# Task's cache on an identity change forces the unconditional call below to do a real regen instead
-# of trusting a checksum computed under the old binary.
-#
-# One app dir: the `typecheck:*` scripts are raw `tsgo`/`vue-tsc` invocations that bypass the
-# Taskfile's own `generate:bindings` dep, so a fresh clone's first `bun run typecheck` needs the
-# bindings pre-generated here.
+# Task cannot see the wails3 identity or toolchain match, so a stamp wipes its cache on change to
+# force a real regen.
 for APP_DIR in apps/kira-space; do
   BINDINGS_DIR="$ROOT_DIR/$APP_DIR/frontend/bindings"
   STAMP_FILE="$ROOT_DIR/$APP_DIR/.task/bindings.stamp"

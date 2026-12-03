@@ -13,9 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-review-request.spec.ts (contract e2e-review-request): a held result of
-// a curl call, a database read and a kubectl command carries the request the prompt showed. The UI half
-// opens the Request section of each review and compares it to the card.
+// The UI half opens each review's Request section and compares it to the card.
 
 const reviewRequestKey = "e2e-review-request"
 
@@ -33,7 +31,7 @@ func fields(t *testing.T, it approvals.Item, keys ...string) map[string]any {
 	return out
 }
 
-// nestedFields decodes the named keys of the object at the dotted path inside an item payload.
+// nestedFields decodes the named keys of the object at a dotted path in an item payload.
 func nestedFields(t *testing.T, it approvals.Item, path string, keys ...string) map[string]any {
 	t.Helper()
 	var all map[string]any
@@ -92,9 +90,9 @@ func TestE2EReviewRequestDB(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"read": "prompt", "write": "prompt", "ddl": "deny", "review.read": "review"})
-	opts := scriptChainOpts(f, flowharness.Mask("rawBytes", "bytes"))
+	opts := selectChainOpts(f, flowharness.Mask("rawBytes", "bytes"))
 
-	pending := callToolAsync(sess, "run_query", f.queryScriptArgs(scriptStmt, "read", keepIDsScript))
+	pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", "", keepIDs))
 	card := f.pending(t)
 	if card.Stage != "query" {
 		t.Fatalf("pending = %+v, want the query card first", card)

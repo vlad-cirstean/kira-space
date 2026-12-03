@@ -12,10 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// delimiterScript is the J-CONS-028 script: trigger and function bodies under custom delimiters, a
-// `;` and `$$` inside quotes and a comment. delimiterStatements is what the console's splitter
-// makes of it (the UI half asserts the same list from the typed text): no DELIMITER line, no `$$`
-// or `//` terminator.
 const delimiterScript = `-- P636: trigger and function bodies under custom delimiters
 DROP TABLE IF EXISTS kira_delim;
 DROP FUNCTION IF EXISTS kira_delim_twice;
@@ -50,9 +46,8 @@ var delimiterStatements = []string{
 	"SELECT trigger_name FROM information_schema.triggers WHERE trigger_schema = DATABASE() AND trigger_name = 'kira_delim_bi'",
 }
 
-// dumpScript is the trigger section mysqldump and mariadb-dump emit: executable `/*! */` comments,
-// `DELIMITER ;;`, a `;;` boundary with the body's inner `;` inside comment spans, a leading banner
-// and a closing `-- Dump completed` line. `~` stands for a backtick.
+// dumpScript is the mysqldump/mariadb-dump trigger section: /*! */ comments, DELIMITER ;;, banner
+// and closing line; ~ stands for a backtick.
 var dumpScript = strings.ReplaceAll(`-- Dump of kira_dump
 DROP TABLE IF EXISTS ~kira_dump~;
 CREATE TABLE ~kira_dump~ (id INT PRIMARY KEY AUTO_INCREMENT, body VARCHAR(64));
@@ -73,9 +68,8 @@ var dumpStatements = []string{
 	"/*!50003 SET character_set_client  = @saved_cs_client */",
 }
 
-// rootDB opens a client of its own as root. Binary logging makes CREATE TRIGGER and CREATE FUNCTION
-// need SUPER for the fixture user (server rule), so the script runs as root too; the shared
-// fixture's log_bin_trust_function_creators stays as it is.
+// rootDB opens a client as root: with binary logging CREATE TRIGGER and CREATE FUNCTION need SUPER,
+// so the script runs as root.
 func rootDB(t *testing.T, fx *testsupport.MysqlFixture) *sql.DB {
 	t.Helper()
 	cfg := sqldriver.NewConfig()
@@ -97,10 +91,8 @@ func rootRows(t *testing.T, db *sql.DB, query string) [][]any {
 	return scanRows(t, query, func() (*sql.Rows, error) { return db.Query(query) })
 }
 
-// J-CONS-028 (contract studio-console-script): a script with DELIMITER lines runs as the statement
-// list the console's splitter makes of it, and a second client proves the trigger and function are
-// real. The UI half types the script and asserts the list it sends equals this one. MariaDB runs
-// the same list; its contract keys are MySQL's.
+// J-CONS-028 (contract studio-console-script): a DELIMITER script runs as the splitter's statement
+// list, proved by a second client.
 func TestConsoleMySQLDelimiter(t *testing.T) {
 	flowharness.RequireDocker(t)
 	runConsoleDelimiter(t, testsupport.StartMysql(t), true)

@@ -3,8 +3,8 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 
-// Contract dbmcp-approval-mode. Backend half: dbmcpflow TestDbMcpModeTightenOnly. A SELECT declared
-// write parks for approval as a write and says what it looks like.
+// Contract dbmcp-approval-mode; backend half dbmcpflow TestDbMcpModeTightenOnly. A SELECT declared
+// write parks for approval.
 
 test('contract: a declared write that looks like a read shows the mismatch', async ({
   relaunch,

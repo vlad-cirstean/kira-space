@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// TestAgentContextHeadless checks the real claude receives the agent context through
-// --append-system-prompt-file: a smart run answers with a marker only the context holds.
+// TestAgentContextHeadless checks the real claude receives the agent context via
+// --append-system-prompt-file.
 func TestAgentContextHeadless(t *testing.T) {
 	app := newRealApp(t)
 	b := make([]byte, 6)

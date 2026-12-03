@@ -3,9 +3,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/to
 import { useResizeObserver } from '@vueuse/core';
 import { computed, ref, useTemplateRef } from 'vue';
 
-// A single-line truncating span. The full text shows in a tooltip only while it is actually cut
-// off. `split="path"` keeps the file name visible and truncates the directory instead. Virtual
-// rows keep `AttributeTooltip` instead (DOM-cheap per row).
+// Single-line truncating span; the tooltip shows full text only when cut. `split="path"` keeps the
+// file name.
 const props = defineProps<{ text: string; split?: 'path' }>();
 
 const el = useTemplateRef<HTMLElement>('el');

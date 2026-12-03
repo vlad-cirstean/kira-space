@@ -1,4 +1,3 @@
-// client_test.go is a pure unit test (no server) for resolveTarget's sslmode handling.
 package clickhouse
 
 import (
@@ -7,11 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// `prefer` is a valid, documented value for every other engine
-// (postgres/mysqlfamily/redis/mongo/kafka) — ClickHouse's own switch rejected it,
-// and since Options only ever comes from a connection string's own query parameters (there is no
-// fields-mode sslmode UI), a user carrying one connection-string style across engines hit this
-// immediately.
+// `prefer` is valid for every other engine and options come only from connection-string params, so
+// users hit the rejection at once.
 func TestResolveTarget_Sslmode(t *testing.T) {
 	host := "ch.example.com"
 	cfg := func(sslmode string) model.ResolvedConnectionConfig {

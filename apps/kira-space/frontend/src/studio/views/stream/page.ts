@@ -30,7 +30,7 @@ export function streamRow(tabId: string, row: number): StreamRow | null {
   const page = getPage(tabId);
   if (!page || row < 0 || row >= page.rowCount) return null;
 
-  // P2 R2 (task #99): see grid/page.ts's cell() for why this is wrapped in cachedView.
+  // See grid/page.ts cell() for why this is wrapped in cachedView.
   return store.cachedView(tabId, row, 'row', () => {
     const cached = (subKey: string, chunk: Parameters<typeof cellText>[0]): string =>
       store.cached(tabId, row, subKey, (decoder) => cellText(chunk, row, decoder)) ?? '';

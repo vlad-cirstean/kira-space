@@ -43,8 +43,8 @@ func freePort(t *testing.T) int {
 	return 0
 }
 
-// serve trusts the loopback network and starts the phone server on a free port. Another test
-// process can take the probed port before the listen, so a port-in-use stop retries on a fresh port.
+// serve trusts loopback and starts the phone server on a free port, retrying when another process
+// takes it.
 func serve(t *testing.T, app *flowharness.App) bridge.MobileStatus {
 	t.Helper()
 	if _, err := app.W.Mobile.TrustCurrentNetwork(); err != nil {
@@ -188,7 +188,7 @@ func (p *phone) startPairing(label, code string) <-chan pairResult {
 	return done
 }
 
-// requestPairing starts a parked POST /api/pair and returns the desktop prompt that appears for it.
+// requestPairing starts a parked POST /api/pair and returns the desktop prompt it raises.
 func (p *phone) requestPairing(app *flowharness.App, label, code string) (<-chan pairResult, bridge.MobilePairingRequest) {
 	p.t.Helper()
 	done := p.startPairing(label, code)

@@ -14,10 +14,8 @@ import { loadMonaco, localFileUri } from './monaco';
 import { applyMountReveal, consumeReveal } from './reveal';
 import { useReadonlyFileViewer } from './useReadonlyFileViewer';
 
-// A file opened from outside the app (Finder, a terminal link) that lies in no imported repository:
-// read-only Monaco over the file on disk, through OpenedFilesService.Read. No blame: a file inside an
-// imported repository opens as a repo-file tab instead, which carries it. A pending
-// reveal places the cursor on mount; a live one is applied by requestReveal.
+// File opened from outside the app in no imported repo: read-only Monaco over
+// `OpenedFilesService.Read`, no blame. A pending reveal places the cursor on mount.
 const props = defineProps<{ tab: LocalFileTabRecord }>();
 const tabsStore = useTabsStore();
 
@@ -33,8 +31,7 @@ const viewer = useReadonlyFileViewer({
 const { container, readingPane, isMarkdown, view, viewOptions, renderedHtml, onViewChange } =
   viewer;
 
-// A remount re-reads: the file may have changed on disk since the last mount, and the editor is
-// rebuilt each time anyway, so the cache keeps nothing past unmount.
+// A remount re-reads: the file may have changed on disk, and the editor is rebuilt anyway.
 const query = useQuery({
   queryKey: ['openedFile', props.tab.path],
   queryFn: () => control.openedFilesRead(props.tab.path),
@@ -55,7 +52,7 @@ let disposeCursorSub: (() => void) | null = null;
 async function mountEditor(text: string): Promise<void> {
   viewer.setText(text);
   const mod = await loadMonaco();
-  // Unmounted (tab closed/switched away) while the import was in flight.
+  // Unmounted while the import was in flight.
   if (!container.value || !mounted.value) return;
   const uri = localFileUri(mod, props.tab.path);
   const editor = viewer.createEditor(mod, uri, text);
@@ -101,15 +98,15 @@ onUnmounted(() => {
           @update:model-value="(v) => onViewChange(v as 'source' | 'reading')"
         />
       </ViewToolbar>
-      <!-- v-show, never v-if: the editor widget survives the toggle, so scroll position,
-           selection and find state survive a round trip. -->
+      <!-- v-show, never v-if: the editor widget keeps scroll, selection and find state across -->
+      <!-- the toggle. -->
       <div
         v-show="view === 'source'"
         ref="container"
         class="monaco-host flex-1 min-h-0"
         data-testid="local-file-editor"
       />
-      <!-- markdown-it's html: false escapes literal HTML in the source, so this v-html is safe. -->
+      <!-- markdown-it's `html: false` escapes source HTML, so this v-html is safe. -->
       <div
         v-if="view === 'reading'"
         ref="readingPane"

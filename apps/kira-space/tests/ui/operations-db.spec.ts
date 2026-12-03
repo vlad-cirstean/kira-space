@@ -10,13 +10,6 @@ import { dbOp, unmaskedOps } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The op log (workbench/panels/OperationsPanel.vue) is the fifth of the five search gaps found.
-// Its own always-visible filter (a TextField with icon="filter", opsState.ts's own filterText)
-// already existed — the grep for icon="search"/PanelSearchBox missed it — and already matched
-// command/kind/error. The one real gap is the connection's own name, which the row asks for
-// explicitly ("the op label and its connection name") and which the pre-existing filter
-// did not match.
-
 const NOW = '2026-01-01T00:00:00.000Z';
 
 function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
@@ -66,10 +59,6 @@ test('Operations panel — the filter matches the connection name, not only the 
   await expect(rows).toHaveCount(2);
 });
 
-// commandTruncated disables Re-run but not Copy command — the one product surface the op_log byte
-// cap adds. Both rows share a connected connection (caps.sql: true) and a
-// non-empty command, so a plain rows-not-connected/no-command guard cannot explain the difference
-// — only commandTruncated can.
 test('Operations panel — a truncated command cannot be re-run, but can still be copied', async ({
   relaunch,
 }) => {
@@ -129,10 +118,6 @@ test('Operations panel — a truncated command cannot be re-run, but can still b
   );
 });
 
-// The row's own acceptance for the full-width dock fix — the dock no longer sits in a nested
-// SplitterGroup under just the main panel, so it spans project's left edge to main's right edge,
-// and project's own bottom now moves with main's (no more blank strip below a shorter project
-// panel, no margin hack to produce it).
 test('Operations panel — the dock spans the full shell width, flush under project and main (P132 Part 1)', async ({
   kira,
 }) => {
@@ -151,8 +136,6 @@ test('Operations panel — the dock spans the full shell width, flush under proj
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 
-  // ±0.5px throughout (the row's own tolerance) — Playwright geometry can land on a sub-pixel
-  // boundary even at integer CSS values.
   expect(Math.abs(dockBox.x - projectBox.x)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.x + dockBox.width - (mainBox.x + mainBox.width))).toBeLessThanOrEqual(
     0.5,
@@ -164,8 +147,7 @@ test('Operations panel — the dock spans the full shell width, flush under proj
   expect(marginBottom).toBe('0px');
 });
 
-// P132 Part 1 (§4.1): drag, keyboard step, and clamp — the dock ResizeHandle's three behaviours
-// (§2.4), exercised through the real separator rather than unit-testing its clamp math directly.
+// Drag, keyboard step and clamp through the real separator, not the clamp math.
 test('Operations panel — the dock resize handle drags, steps by keyboard, and clamps (P132 Part 1)', async ({
   kira,
 }) => {
@@ -173,8 +155,6 @@ test('Operations panel — the dock resize handle drags, steps by keyboard, and 
   await window.click('[data-testid="toggle-operations-panel"]');
   const dock = window.locator('[data-testid="operations-panel"]');
   await expect(dock).toBeVisible();
-  // The project panel's own reka SplitterResizeHandle is also role="separator" — this one is
-  // named (its aria-label) to disambiguate.
   const handle = window.getByRole('separator', { name: 'Resize operations panel' });
 
   const initialBox = await dock.boundingBox();
@@ -209,8 +189,6 @@ test('Operations panel — the dock resize handle drags, steps by keyboard, and 
   expect(Math.abs(clampedHeight - 500)).toBeLessThanOrEqual(1);
 });
 
-// P264: the op log is one list on the shared key set — Up/Down/Home/End move, Enter and Space
-// toggle the row's detail, Shift+F10 opens the row menu and Esc returns focus to the row.
 test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shift+F10 menu', async ({
   relaunch,
 }) => {
@@ -237,7 +215,6 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   await expect(rows.nth(2)).toBeFocused();
   await page.keyboard.press('Home');
   await expect(rows.first()).toBeFocused();
-  // Up from the first row returns to the filter field.
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('[data-testid="ops-filter"]')).toBeFocused();
   await rows.first().focus();
@@ -247,7 +224,6 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   await page.keyboard.press('Space');
   await expect(items).toHaveCount(3);
 
-  // Right opens the detail, Left closes it; focus stays on the row.
   await page.keyboard.press('ArrowRight');
   await expect(items).toHaveCount(4);
   await page.keyboard.press('ArrowLeft');
@@ -262,8 +238,6 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   await expect(rows.first()).toBeFocused();
 });
 
-// P307: a pre-connect script is an op of its own. The Go flow test (TestSQLitePreconnectOp) stores
-// its running/ok updates; this spec pushes them and checks the live timer and the Re-run gate.
 test('contract: a pre-connect script row ticks a live timer and cannot be re-run', async ({
   relaunch,
 }) => {
@@ -324,8 +298,7 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
   );
 });
 
-// P307 Part 2: a delayed pre-connect counts the wait down in the command cell. Backend half:
-// TestSQLitePreconnectDelay.
+// A delayed pre-connect counts down in the command cell. Backend half: TestSQLitePreconnectDelay.
 test('contract: a delayed pre-connect row counts down before the connect', async ({ relaunch }) => {
   const CONN = postgresConnectionSummary('conn-pre-2', 'Slow Tunnel DB', 'blue');
   const running = contract<Record<string, unknown>>(
@@ -362,8 +335,7 @@ test('contract: a delayed pre-connect row counts down before the connect', async
   await expect(elapsed).toHaveText('0:01');
 });
 
-// P328: the source column tells MCP tool calls from the user's own ops. Backend half:
-// TestDbMcpOpsCarrySource.
+// Source column separates MCP tool calls from user ops. Backend half: TestDbMcpOpsCarrySource.
 test('contract: an op shows whether the user or MCP ran it', async ({ relaunch }) => {
   const ops = unmaskedOps(contract<Record<string, unknown>[]>('ops-source', 'OpsService.Recent'));
   const { window: page } = await relaunch({
@@ -382,8 +354,7 @@ test('contract: an op shows whether the user or MCP ran it', async ({ relaunch }
   await expect(sources.nth(byKind.children)).toHaveText('User');
 });
 
-// P432: detail is plain code, not an editor. A two-line error shows both lines, the command is
-// highlighted through Monaco's colorizer, and the fields name the tab and path.
+// Detail is plain code, not an editor: Monaco's colorizer highlights the command.
 test('Operations panel — detail shows highlighted command, full error and fields without an editor', async ({
   relaunch,
 }) => {
@@ -419,7 +390,6 @@ test('Operations panel — detail shows highlighted command, full error and fiel
   await expect(detail).toContainText('Warehouse DB');
 });
 
-// P432: the Connection facet narrows the list; a narrow dock keeps the command and drops Source.
 test('Operations panel — Connection facet filters and a narrow dock drops Source, keeps command', async ({
   relaunch,
 }) => {

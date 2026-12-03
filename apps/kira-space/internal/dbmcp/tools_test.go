@@ -10,8 +10,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// fakeConnsList is a minimal ConnectionsReader stub whose List() returns a fixed slice — just
-// enough to drive resolveEnabled/modesOf for the schema-browsing tools below.
+// fakeConnsList is a ConnectionsReader stub whose List returns a fixed slice, driving
+// resolveEnabled and modesOf.
 type fakeConnsList struct {
 	summaries []model.ConnectionSummary
 }
@@ -22,8 +22,7 @@ func (f *fakeConnsList) ConnectContext(context.Context, string) (model.Connectio
 	return model.ConnectionState{}, nil
 }
 
-// fakeTree records whether any of its three methods was ever called — the schema-browsing tools'
-// own gate (M7 finding #8) must refuse before reaching any of them, never after.
+// fakeTree records any call: schema-browsing tools must refuse before reaching it.
 type fakeTree struct {
 	calls int
 }
@@ -67,11 +66,6 @@ func isErrorResult(t *testing.T, res *mcp.CallToolResult) string {
 	return tc.Text
 }
 
-// TestSchemaBrowsingToolsRefuseWhenReadModeDeny: describe (children and table)/
-// describeSchema previously checked only resolveEnabled (mcp_enabled) and never consulted the
-// connection's own read permission mode at all — a connection whose read mode is "deny" still had
-// its full schema browsable by an MCP client. Each must refuse before ever reaching the tree
-// service.
 func TestSchemaBrowsingToolsRefuseWhenReadModeDeny(t *testing.T) {
 	conns := &fakeConnsList{summaries: []model.ConnectionSummary{mcpEnabledSummary("c1", "deny")}}
 	tr := &fakeTree{}
@@ -103,9 +97,6 @@ func TestSchemaBrowsingToolsRefuseWhenReadModeDeny(t *testing.T) {
 	}
 }
 
-// TestSchemaBrowsingToolsAllowWhenReadModeAllow is the non-regression complement: a connection
-// whose read mode is "allow" must still reach the tree service exactly as before this finding's
-// fix — the new gate must not false-refuse the common case.
 func TestSchemaBrowsingToolsAllowWhenReadModeAllow(t *testing.T) {
 	conns := &fakeConnsList{summaries: []model.ConnectionSummary{mcpEnabledSummary("c1", "allow")}}
 	tr := &fakeTree{}

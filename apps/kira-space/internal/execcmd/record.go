@@ -18,8 +18,8 @@ type OpNote struct {
 	Cap Cap
 }
 
-// Recorder runs one command under an Operations panel row. It ends fn's ctx with ErrStopped when the
-// owner presses Stop and with ErrTimeCap when the cap passes; fn reads context.Cause to tell them apart.
+// Recorder runs one command under an Operations row; fn's ctx ends with ErrStopped on Stop or
+// ErrTimeCap past the cap; read context.Cause.
 type Recorder interface {
 	Record(ctx context.Context, note OpNote, fn func(context.Context) error) error
 }

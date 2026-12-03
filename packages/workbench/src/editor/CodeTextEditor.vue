@@ -13,8 +13,8 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 type Editor = import('monaco-editor').editor.IStandaloneCodeEditor;
 type Model = import('monaco-editor').editor.ITextModel;
 
-// Monaco for a config file (YAML, Markdown, plain text). The save and submit chords bind inside
-// the editor because Monaco consumes them before a dialog keydown handler sees them.
+// Monaco for a config file (YAML, Markdown, plain text); save and submit chords bind inside it
+// because Monaco consumes them first.
 const props = defineProps<{
   language: EditorLanguageId;
   ariaLabel: string;
@@ -102,8 +102,8 @@ onMounted(async () => {
   });
   const { KeyMod, KeyCode } = loaded;
   const target = model;
-  // Select All, Undo and Redo fall through to a native textarea command in WebKit and do nothing
-  // (MonacoHost.vue); run them on the model directly.
+  // Select All, Undo and Redo fall through to a native textarea command in WebKit and do nothing;
+  // run them on the model directly.
   editor.onKeyDown((e) => {
     if (e.equals(KeyMod.CtrlCmd | KeyCode.KeyA)) {
       editor?.setSelection(target.getFullModelRange());

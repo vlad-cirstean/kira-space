@@ -3,12 +3,10 @@ import { useTabsStore } from '../../../state/tabs';
 import { createImmediateMutator } from '../shared/immediateMutation';
 import { useStreamViewStore } from './state';
 
-// Mutate immediately, no staging/preview step — documents/mutations.ts's precedent, extended to
-// streams. Each op uses the `$`-prefixed sentinel fields
-// kafka/produce.ts and sqs/mutate.ts's adapters agree on (mirrors mongo/mutate.ts's `$document`).
-// A thunk, not a direct `useTabsStore().findStreamTab` reference — see documents/mutations.ts's
-// own comment (this module evaluates before `app.use(pinia)` too).
+// Mutate immediately, no staging. Ops use the `$`-prefixed sentinel fields that
+// adapters/kafka/produce.go and adapters/sqs/mutate.go agree on.
 const mutate = createImmediateMutator({
+  // Thunk: this module evaluates before app.use(pinia).
   findTab: (tabId: string) => useTabsStore().findStreamTab(tabId),
   reload: (tabId: string) => useStreamViewStore(pinia).reload(tabId),
   isStale: (tabId: string) => useStreamViewStore(pinia).isStale(tabId),
@@ -33,8 +31,7 @@ export async function sendSqsMessage(
   await mutate(tabId, [{ kind: 'insert', values }]);
 }
 
-// `messageId` mirrors sqs/mutate.ts's ID_FIELD — the row's own `key` column, which read.ts
-// already sets to the SQS MessageId (P10's row shape), echoed straight back.
+// `messageId` mirrors adapters/sqs/mutate.go ID_FIELD: the row `key` column (the SQS MessageId).
 export async function deleteSqsMessage(tabId: string, messageId: string): Promise<void> {
   await mutate(tabId, [{ kind: 'delete', key: { messageId } }]);
 }

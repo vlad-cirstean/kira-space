@@ -6,11 +6,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// seedDatabase runs sql (the repo's own packages/db-fixtures/fixtures/0001_seed.sql, unmodified)
-// against uri. Postgres's simple query protocol natively executes a semicolon-separated
-// multi-statement body as one message; pgx's Exec sends the simple protocol when called with no
-// arguments, so the whole seed file runs in one call, exactly as psql or node-postgres's own
-// multi-statement query would.
+// seedDatabase runs 0001_seed.sql against uri; Postgres's simple protocol runs a multi-statement
+// body as one message, as pgx's Exec uses with no arguments.
 func seedDatabase(ctx context.Context, uri, sql string) error {
 	conn, err := pgx.Connect(ctx, uri)
 	if err != nil {
@@ -22,13 +19,11 @@ func seedDatabase(ctx context.Context, uri, sql string) error {
 	return err
 }
 
-// bigRowsCount is postgres.ts's BIG_ROWS.
+// bigRowsCount is the big_rows row count.
 const bigRowsCount = 1_000_000
 
-// seedBigRows is postgres.ts's start()'s own big_rows population step: filling app.big_rows (an
-// empty table by the time seedDatabase returns — its CREATE TABLE is the only statement the seed
-// SQL itself carries for it) with a million rows and ANALYZE-ing it, so reltuples is populated for
-// the tree's own "~N" detail and the table has real data for the paging acceptance cases.
+// seedBigRows fills app.big_rows with a million rows and ANALYZEs it, so reltuples feeds the tree's
+// "~N" and paging has real data.
 func seedBigRows(ctx context.Context, uri string) error {
 	conn, err := pgx.Connect(ctx, uri)
 	if err != nil {

@@ -24,17 +24,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// cacheBudgetBytes matches the plan's own §4.2 illustration (64<<20) — any budget large enough
-// that a fixture scenario never evicts under memory pressure works; the exact number is not itself
-// under test here (internal/enginecache has its own suite for that).
+// cacheBudgetBytes is large enough that no scenario evicts; the number is not under test.
 const cacheBudgetBytes = 64 << 20
 
-// App wires the real app stack a fixture generator needs: storage through the real
-// migrations, a real (Linux-fallback) cipher, connections.Service and tree.Service over a real
-// adapterhost.Router/Dispatcher, and the three bridge services every committed fixture's channels
-// route through. It is the Go analogue of tests/ipc/support/harness.ts, built with strictly higher
-// fidelity: no connectionSummaryOf fabrication and no Map-backed tree stand-in, because the real
-// services already exist to call.
+// App wires the real stack a fixture generator needs: migrated storage, cipher, connections and
+// tree services over a real dispatcher, and bridge services.
 type App struct {
 	Repos       *repos.Repos
 	Files       *connfiles.Loader
@@ -48,14 +42,9 @@ type App struct {
 	TreeSvc        *bridge.TreeService
 	MaskRulesSvc   *bridge.MaskRulesService
 
-	// connectedMu guards connectedIDs — every real adapter this harness connects
-	// (Recorder.ConnectionsConnect), tracked so NewApp's own t.Cleanup can disconnect all of them
-	// automatically. A mutex, not a bare slice, since nothing here assumes a single caller
-	// goroutine for the lifetime of one App.
 	connectedMu  sync.Mutex
 	connectedIDs []string
 
-	// nextID is the row id the loader mints for the next file SeedConnection writes.
 	nextID string
 }
 
@@ -68,17 +57,12 @@ func (a *App) mintID() string {
 	return ids.NewID()
 }
 
-// trackConnected records id as a connection this harness successfully connected — F9's own
-// bookkeeping for NewApp's automatic disconnect cleanup.
 func (a *App) trackConnected(id string) {
 	a.connectedMu.Lock()
 	defer a.connectedMu.Unlock()
 	a.connectedIDs = append(a.connectedIDs, id)
 }
 
-// disconnectTracked disconnects every connection trackConnected has recorded so far — F9's own
-// cleanup half, split out from NewApp's t.Cleanup closure so it is independently testable (a real
-// connect needs Docker; this mechanism does not).
 func (a *App) disconnectTracked() {
 	a.connectedMu.Lock()
 	ids := append([]string(nil), a.connectedIDs...)
@@ -88,13 +72,12 @@ func (a *App) disconnectTracked() {
 	}
 }
 
-// NewApp builds one App per test, in a fresh temp Space home, and registers cleanup in the reverse
-// order main.go's own teardown does.
+// NewApp builds one App per test in a fresh Space home; cleanup runs in reverse of main.go's
+// teardown.
 func NewApp(t *testing.T) *App {
 	t.Helper()
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
-	// Required on Linux (CLAUDE.md's Secrets section) — the real macOS Keychain path is untestable
-	// here, and every fixture scenario needs a working cipher to store a connection's password.
+	// Required on Linux (no Keychain); every scenario needs a cipher to store a password.
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 
 	db, err := storage.Open()
@@ -146,7 +129,7 @@ func NewApp(t *testing.T) *App {
 
 	treeSvc := tree.New(r.Connections, r.Metadata, router, connectionsSvc)
 
-	// M5 §4.6/§9: the correlation key needs a Cipher, constructed separately.
+	// The correlation key needs a Cipher, constructed separately.
 	maskKeysRepo := repos.NewMaskKeys(db.DB, cipher)
 	maskRulesSvc = maskrules.New(r.MaskRules, maskKeysRepo, files)
 
@@ -159,20 +142,14 @@ func NewApp(t *testing.T) *App {
 	app.ConnectionsSvc = &bridge.ConnectionsService{Deps: appDeps}
 	app.TreeSvc = &bridge.TreeService{Deps: appDeps}
 	app.MaskRulesSvc = &bridge.MaskRulesService{Deps: appDeps}
-	// Every *_test.go file using this harness calls Recorder.ConnectionsConnect
-	// and none of them call the matching disconnect — real adapters otherwise accumulate in the
-	// process-global registry (adapters.live) across test runs, well after the test DB and
-	// everything else this func's own t.Cleanup calls above have already gone. Registered last, so
-	// it runs first (t.Cleanup is LIFO): live adapters are disconnected before
-	// connectionsSvc.Shutdown tears down preconnect sidecars, and well before db.Close()/r.Close()
-	// above.
+	// Every test connects through Recorder.ConnectionsConnect and none disconnects: adapters would
+	// pile up in adapters.live after the DB is gone.
 	t.Cleanup(app.disconnectTracked)
 	return app
 }
 
-// SeedConnection writes a connection file through the real loader (bypassing only
-// connections.Service.Create's random uuid, so the fixture's connection id is the fixed literal every
-// committed fixture already carries) and seals its password and URI as secrets the file names.
+// SeedConnection writes a connection file through the real loader with the fixed id committed
+// fixtures carry, and seals its password and URI.
 func (a *App) SeedConnection(t *testing.T, id string, fields model.ConnectionFields, password *string) model.ConnectionSummary {
 	t.Helper()
 	stem := a.Files.FreeStem(connfiles.Slug(fields.Name))
@@ -202,17 +179,12 @@ func (a *App) SeedConnection(t *testing.T, id string, fields model.ConnectionFie
 	return *created
 }
 
-// discardEmitter drops events: a fixture asserts on call results, not pushes.
 type discardEmitter struct{}
 
 func (discardEmitter) Emit(string, any)           {}
 func (discardEmitter) EmitTo(string, string, any) {}
 func (discardEmitter) EmitFocused(string, any)    {}
 
-// Recorder is one scenario's worth of ControlSnapshot/PortSnapshot capture (tests/ipc/support/
-// harness.ts's own openHarness() closures, restated as methods since Go has no closures-over-
-// mutable-slice idiom as light as JS's). Each method both drives the real call and appends its own
-// fixture entry — the same "one call site, one snapshot" discipline every backend.spec.ts follows.
 type Recorder struct {
 	App     *App
 	Control []ControlSnapshot
@@ -229,15 +201,12 @@ func (r *Recorder) recordPort(op string, payload, response any, delayMs *int) {
 	r.Port = append(r.Port, PortSnapshot{Op: op, Payload: rawJSON(payload), Response: rawJSON(response), DelayMs: delayMs})
 }
 
-// OverrideLastControlResponse replaces the most recently recorded ControlSnapshot's Response —
-// for the rare case where a Recorder call's real answer carries a value the committed fixture
-// freezes (e.g. mysql's InnoDB row-count estimate, frozen.go's FreezeNodeDetail) but the test
-// itself still needs the real, unfrozen result to keep driving the scenario.
+// OverrideLastControlResponse replaces the last ControlSnapshot's Response where the real answer
+// holds a value the fixture freezes (e.g. mysql row estimate).
 func (r *Recorder) OverrideLastControlResponse(response any) {
 	r.Control[len(r.Control)-1].Response = rawJSON(response)
 }
 
-// ConnectionsList is IPC.connectionsList: bridge.ConnectionsService.List, frozen per §4.3(d).
 func (r *Recorder) ConnectionsList(t *testing.T) []model.ConnectionSummary {
 	t.Helper()
 	list, err := r.App.ConnectionsSvc.List()
@@ -252,7 +221,6 @@ func (r *Recorder) ConnectionsList(t *testing.T) []model.ConnectionSummary {
 	return list
 }
 
-// ConnectionsStates is IPC.connectionsStates: bridge.ConnectionsService.States.
 func (r *Recorder) ConnectionsStates(t *testing.T) []model.ConnectionState {
 	t.Helper()
 	states, err := r.App.ConnectionsSvc.States()
@@ -266,7 +234,6 @@ func (r *Recorder) ConnectionsStates(t *testing.T) []model.ConnectionState {
 	return states
 }
 
-// ConnectionsConnect is IPC.connectionsConnect: bridge.ConnectionsService.Connect.
 func (r *Recorder) ConnectionsConnect(t *testing.T, id string) model.ConnectionState {
 	t.Helper()
 	state, err := r.App.ConnectionsSvc.Connect(bridge.ConnectionsIDArgs{ID: id})
@@ -280,12 +247,11 @@ func (r *Recorder) ConnectionsConnect(t *testing.T, id string) model.ConnectionS
 		}
 		t.Fatalf("ipcfixture: connect %s: status=%s error=%s", id, state.Status, msg)
 	}
-	r.App.trackConnected(id) // F9: NewApp's own t.Cleanup disconnects this automatically.
+	r.App.trackConnected(id) // NewApp's t.Cleanup disconnects this automatically.
 	r.recordControl(channelConnectionsConnect, bridge.ConnectionsIDArgs{ID: id}, FreezeConnectionState(state))
 	return state
 }
 
-// TreeChildren is IPC.treeChildren: bridge.TreeService.Children.
 func (r *Recorder) TreeChildren(t *testing.T, connectionID, path string, refresh bool) tree.ChildrenResult {
 	t.Helper()
 	args := bridge.TreeChildrenArgs{ConnectionID: connectionID, Path: path, Refresh: refresh}
@@ -300,7 +266,6 @@ func (r *Recorder) TreeChildren(t *testing.T, connectionID, path string, refresh
 	return result
 }
 
-// TreeDescribe is IPC.treeDescribe: bridge.TreeService.Describe.
 func (r *Recorder) TreeDescribe(t *testing.T, connectionID, path string, refresh bool, tabID *string) tree.DescribeResult {
 	t.Helper()
 	args := bridge.TreeDescribeArgs{ConnectionID: connectionID, Path: path, Refresh: refresh, TabID: tabID}
@@ -312,7 +277,6 @@ func (r *Recorder) TreeDescribe(t *testing.T, connectionID, path string, refresh
 	return result
 }
 
-// TreeDefinition is IPC.treeDefinition: bridge.TreeService.Definition.
 func (r *Recorder) TreeDefinition(t *testing.T, connectionID, path string, refresh bool, tabID *string) tree.DefinitionResult {
 	t.Helper()
 	args := bridge.TreeDescribeArgs{ConnectionID: connectionID, Path: path, Refresh: refresh, TabID: tabID}
@@ -324,10 +288,8 @@ func (r *Recorder) TreeDefinition(t *testing.T, connectionID, path string, refre
 	return result
 }
 
-// OpsCancel is IPC.opsCancel: bridge.OpsService.Cancel. Every committed fixture captures this
-// channel with no args and no response (the TypeScript spec pushed `{channel: IPC.opsCancel}`
-// literally, never the real opId or the void result) — matched here rather than "improved", so a
-// regenerated fixture does not gratuitously diff read-mode's own committed file.
+// OpsCancel matches committed fixtures: no args, no response; kept so a regenerated fixture does
+// not diff.
 func (r *Recorder) OpsCancel(t *testing.T, opID string) bool {
 	t.Helper()
 	cancelled, err := r.App.Router.Cancel(context.Background(), WireOpID(opID))
@@ -338,8 +300,6 @@ func (r *Recorder) OpsCancel(t *testing.T, opID string) bool {
 	return cancelled
 }
 
-// DataRead is DATA_OP.read: adapterhost.Dispatcher.Read, decoded to a LogicalPage per §4.3(b) and
-// wrapped the same way every backend.spec.ts wraps it: {kind: 'read', page, source}.
 func (r *Recorder) DataRead(t *testing.T, req adapterhost.ReadRequestWire, delayMs *int) adapterhost.ReadResponse {
 	t.Helper()
 	resp, err := r.App.Dispatcher.Read(context.Background(), WireRead(req))
@@ -359,8 +319,6 @@ func (r *Recorder) DataRead(t *testing.T, req adapterhost.ReadRequestWire, delay
 	return resp
 }
 
-// DataCount is DATA_OP.count: adapterhost.Dispatcher.Count, wrapped {kind: 'count', value, exact,
-// stale, source} the same way every backend.spec.ts wraps it.
 func (r *Recorder) DataCount(t *testing.T, req adapterhost.CountRequestWire) adapterhost.CountResponse {
 	t.Helper()
 	resp, err := r.App.Dispatcher.Count(context.Background(), WireCount(req))
@@ -378,8 +336,6 @@ func (r *Recorder) DataCount(t *testing.T, req adapterhost.CountRequestWire) ada
 	return resp
 }
 
-// DataExecute is DATA_OP.execute: adapterhost.Dispatcher.Execute (console/SQL-mode statements),
-// wrapped {kind: 'execute', pages} the same way every backend.spec.ts wraps it.
 func (r *Recorder) DataExecute(t *testing.T, req adapterhost.ExecuteRequestWire) adapterhost.ExecuteResponse {
 	t.Helper()
 	resp, err := r.App.Dispatcher.Execute(context.Background(), WireExecute(req))
@@ -402,8 +358,6 @@ func (r *Recorder) DataExecute(t *testing.T, req adapterhost.ExecuteRequestWire)
 	return resp
 }
 
-// DataMutate is DATA_OP.mutate: adapterhost.Dispatcher.Mutate, wrapped {kind: 'mutate',
-// affectedRows} the same way every backend.spec.ts wraps it.
 func (r *Recorder) DataMutate(t *testing.T, req adapterhost.MutateRequestWire) adapterhost.MutateResponse {
 	t.Helper()
 	resp, err := r.App.Dispatcher.Mutate(context.Background(), WireMutate(req))
@@ -418,12 +372,6 @@ func (r *Recorder) DataMutate(t *testing.T, req adapterhost.MutateRequestWire) a
 	return resp
 }
 
-// DataInvalidate is DATA_OP.invalidate: adapterhost.Dispatcher.Invalidate, wrapped {kind:
-// 'invalidate'} — the op itself returns nothing, matching data-ops.ts's own void response. The
-// recorded payload omits Scope when empty (every committed fixture's own invalidate payload
-// carries only {connectionId, path} — data-ops.ts's own Scope is optional and Go's
-// InvalidateRequestWire models its "" default, not its absence, so the wire type itself isn't
-// reused for recording here, only for the real call).
 func (r *Recorder) DataInvalidate(t *testing.T, req adapterhost.InvalidateRequestWire) {
 	t.Helper()
 	r.App.Dispatcher.Invalidate(req)

@@ -114,7 +114,6 @@ func varKindRule[T any](vars func(T) []Variable) configfs.Rule[T] {
 	}}
 }
 
-// agentRule checks the agent keys of an environment's variables.
 func agentRule() configfs.Rule[EnvironmentFile] {
 	return configfs.Rule[EnvironmentFile]{Doc: ruleAgent, Check: func(f EnvironmentFile, _ configfs.Locator) *configfs.Problem {
 		for i, v := range f.Variables {
@@ -162,13 +161,11 @@ const maxSkippedItems = 100
 
 var collectionElementRe = regexp.MustCompile(`^(?:/items/\d+)+`)
 
-// collectionElement maps a problem path to the deepest item it falls in.
 func collectionElement(path string) (string, bool) {
 	m := collectionElementRe.FindString(path)
 	return m, m != ""
 }
 
-// collectionStandIn is a valid empty folder whose id no item in doc uses.
 func collectionStandIn(doc any, n int) any {
 	used := map[string]bool{}
 	var walk func(v any)
@@ -195,7 +192,6 @@ func collectionStandIn(doc any, n int) any {
 	return map[string]any{"id": free, "name": "skipped", "items": []any{}}
 }
 
-// Decoders holds the two file decoders and their AGENTS.md models.
 type decoders struct {
 	collection     configfs.DecodeFunc[CollectionFile]
 	collectionLoad configfs.DecodeFunc[CollectionFile]
@@ -247,7 +243,7 @@ func newDecoders() (decoders, error) {
 	return d, nil
 }
 
-// assembleEnvironmentSchema writes the palette into the schema, so the schema and the code cannot drift.
+// assembleEnvironmentSchema writes the palette into the schema, so they cannot drift.
 func assembleEnvironmentSchema() ([]byte, error) {
 	var root map[string]any
 	if err := json.Unmarshal(environmentSchema, &root); err != nil {
@@ -321,7 +317,7 @@ func pruneSkipped(f CollectionFile, skipped []configfs.Skipped) CollectionFile {
 	return f
 }
 
-// itemAt resolves tokens like [n "items" m] (the leading "items" already dropped) in a stand-in-holding tree.
+// itemAt resolves tokens like [n "items" m] (leading "items" dropped) in a stand-in tree.
 func itemAt(items []Item, toks []string) *Item {
 	var cur *Item
 	for i := 0; i < len(toks); i += 2 {
@@ -356,7 +352,6 @@ func removeAt(items []Item, toks []string) []Item {
 	return items
 }
 
-// pointerAfter orders pointers descending, comparing numeric tokens as numbers.
 func pointerAfter(a, b string) bool {
 	ta, tb := strings.Split(a, "/"), strings.Split(b, "/")
 	for i := 0; i < len(ta) && i < len(tb); i++ {
@@ -373,7 +368,6 @@ func pointerAfter(a, b string) bool {
 	return len(ta) > len(tb)
 }
 
-// subtreeIDs lists every string id in an item's subtree, its own first.
 func subtreeIDs(v any) []string {
 	var out []string
 	var walk func(v any)

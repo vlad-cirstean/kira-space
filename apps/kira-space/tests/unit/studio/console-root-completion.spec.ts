@@ -1,10 +1,5 @@
-// A console opened at a connection's ROOT (path === '') has no database:/schema: segment for
-// containerPathFor/consoleRelationNames to walk to — both returned null/[] immediately, so a root
-// console (the ordinary "right-click a connection → Open query console" action) got no
-// schema-aware completion at all, even when the tree already had everything it needed cached.
-// Neither function had any test coverage before this file (the census found zero —
-// tests/unit/autocomplete-tokenizers.spec.ts, despite its name, covers only theme/completion.ts's
-// plain-field tokenizers).
+// A console opened at a connection's ROOT has no database:/schema: segment to walk, so it got no
+// schema-aware completion.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -87,9 +82,6 @@ describe('containerPathFor — root branch (P4)', () => {
   });
 
   test('postgres: ambiguous schema (no public, more than one) resolves to null, not the database alone', () => {
-    // A database-only path is rejected outright by every postgres call this feeds
-    // (SchemaColumns requires database:X/schema:Y exactly) — stopping there would be a
-    // functionally dead container, not a partial win.
     const id = 'conn-pg-ambiguous-schema';
     addConnection(id, 'postgres', 'kira_test');
     treeStore.children[`${id}|`] = [dbNode('kira_test', true)];
@@ -132,8 +124,8 @@ describe('containerPathFor — root branch (P4)', () => {
   test('a non-root path is completely unaffected by the root branch', () => {
     const id = 'conn-non-root';
     addConnection(id, 'postgres', 'kira_test');
-    // Deliberately no tree children at all — if the root branch fired here, it would panic or
-    // return something; the ordinary walk must never even consult it.
+    // No tree children at all: the root branch, if it fired here, would panic; the ordinary walk
+    // must never consult it.
     expect(containerPathFor(id, 'database:x/schema:y/table:z')).toBe('database:x/schema:y');
   });
 });

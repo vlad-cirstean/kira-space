@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// readShowFixture reads a `show -s -z --format=...` fixture: ParseShowBodyAndSignature takes the
-// raw -z-terminated record.
+// readShowFixture reads a `show -s -z --format=...` fixture; ParseShowBodyAndSignature takes the
+// raw record.
 func readShowFixture(t *testing.T, relPath string) []byte {
 	t.Helper()
 	return readDiffFixture(t, relPath)
@@ -35,10 +35,6 @@ func TestParseShowBodyAndSignature_Trailers(t *testing.T) {
 	}
 }
 
-// TestParseShowBodyAndSignature_Signed proves the container's own inability to verify an SSH
-// signature (no allowedSignersFile configured) writes to stderr but never disturbs the parsed
-// record — classification stays by exit code, exactly the same %G?="N" shape an unsigned commit
-// produces, and the record still parses cleanly.
 func TestParseShowBodyAndSignature_Signed(t *testing.T) {
 	t.Parallel()
 	sig, trailers, body, err := porcelain.ParseShowBodyAndSignature(readShowFixture(t, "show/signed.bin"))
@@ -67,9 +63,6 @@ func TestParseShowBodyAndSignature_EmptyBody(t *testing.T) {
 	}
 }
 
-// TestParseShowBodyAndSignature_BodyIsAllTrailers proves SplitTrailerBlock's paragraph rule: a
-// body whose only paragraph is trailer-shaped is removed entirely, leaving an empty body — never a
-// dangling blank line.
 func TestParseShowBodyAndSignature_BodyIsAllTrailers(t *testing.T) {
 	t.Parallel()
 	_, trailers, body, err := porcelain.ParseShowBodyAndSignature(readShowFixture(t, "show/bodyIsAllTrailers.bin"))
@@ -84,8 +77,6 @@ func TestParseShowBodyAndSignature_BodyIsAllTrailers(t *testing.T) {
 	}
 }
 
-// --- SplitTrailerBlock's own paragraph-rule cases (D16), independent of any fixture. ---
-
 func TestSplitTrailerBlock_NoTrailers(t *testing.T) {
 	t.Parallel()
 	body := "Just a body, no trailers, with a colon: not a trailer."
@@ -96,8 +87,7 @@ func TestSplitTrailerBlock_NoTrailers(t *testing.T) {
 
 func TestSplitTrailerBlock_LastParagraphColonButNotATrailer(t *testing.T) {
 	t.Parallel()
-	// git reported no trailers even though the body's last paragraph contains a colon line — the
-	// no-trailers short-circuit must leave it alone rather than second-guessing git.
+	// No trailers reported though the last paragraph has a colon line: the short-circuit leaves it.
 	body := "Body.\n\nNote: this looks like a trailer but git did not parse it as one."
 	if got := porcelain.SplitTrailerBlock(body, nil); got != body {
 		t.Fatalf("got %q, want unchanged", got)

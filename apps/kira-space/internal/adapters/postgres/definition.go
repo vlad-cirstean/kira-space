@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// relationKeyword is definition.ts's RELATION_KEYWORD.
+// relationKeyword maps a relation kind to its CREATE keyword.
 var relationKeyword = map[string]string{
 	"table": "TABLE", "view": "VIEW", "matview": "MATERIALIZED VIEW",
 }
@@ -34,7 +34,7 @@ func columnLine(col columnDDLRow) string {
 	line := "  " + col.col + " " + col.colType
 	switch {
 	case col.generated == "s":
-		// generated STORED wins over identity/default — Postgres rejects a column that declares both.
+		// generated STORED wins over identity/default: Postgres rejects a column declaring both.
 		line += " GENERATED ALWAYS AS (" + derefOr(col.defaultExpr, "") + ") STORED"
 	case col.identity == "a":
 		line += " GENERATED ALWAYS AS IDENTITY"
@@ -65,8 +65,7 @@ type relationMeta struct {
 	viewdef     *string
 }
 
-// fetchRelationMeta is buildDefinition's first query: the relation's kind, qualified name,
-// partition key and (for a view/matview) its definition.
+// fetchRelationMeta is buildDefinition's first query: kind, name, partition key, view definition.
 func fetchRelationMeta(ctx context.Context, exec queryExec, schema, objectName string, oid string) (relationMeta, error) {
 	var m relationMeta
 	found := false
@@ -116,8 +115,8 @@ type constraintRow struct {
 	name, def, contype string
 }
 
-// fetchConstraints is buildDefinition's constraint query, also the source for constraintMetas
-// (D11: same rows, zero extra round trips).
+// fetchConstraints is buildDefinition's constraint query, also the source for constraintMetas (zero
+// extra round trips).
 func fetchConstraints(ctx context.Context, exec queryExec, oid string) ([]constraintRow, error) {
 	var constraints []constraintRow
 	err := exec(ctx, `SELECT format('%I', con.conname) AS name, pg_get_constraintdef(con.oid, true) AS def,
@@ -172,10 +171,8 @@ func fetchIndexes(ctx context.Context, exec queryExec, oid string) ([]indexDDLRo
 
 type serialSeqRow struct{ col, seq string }
 
-// fetchSerialSequences resolves each column's nextval(...) sequence via pg_get_serial_sequence.
-// An identity column is excluded (attidentity): pg_get_serial_sequence returns its internal
-// sequence, which the identity clause recreates itself. The referenced sequence must exist before
-// CREATE TABLE runs, since the column's default resolves its ::regclass cast eagerly.
+// fetchSerialSequences resolves nextval(...) sequences, which must exist before CREATE TABLE (eager
+// ::regclass cast).
 func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname string) ([]serialSeqRow, error) {
 	var serialSequences []serialSeqRow
 	err := exec(ctx, `SELECT format('%I', a.attname) AS col, pg_get_serial_sequence($2::text, a.attname) AS seq
@@ -195,9 +192,8 @@ func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname
 	return serialSequences, err
 }
 
-// buildTableStatements composes the CREATE SEQUENCE/TABLE/ALTER statements for objectKind ==
-// "table" and returns them alongside the constraint metas and a note when the table is itself a
-// partition. Statement append order drives the emitted DDL text (D11) and must stay exactly as-is.
+// buildTableStatements composes CREATE SEQUENCE/TABLE/ALTER plus constraint metas and a partition
+// note; append order is the DDL order.
 func buildTableStatements(ctx context.Context, exec queryExec, oid string, qname string, m relationMeta) ([]string, []model.ConstraintMeta, []string, error) {
 	columns, err := fetchColumns(ctx, exec, oid)
 	if err != nil {
@@ -269,8 +265,8 @@ func buildViewStatements(ctx context.Context, exec queryExec, oid string, qname,
 	return statements, notes, nil
 }
 
-// fetchComments is buildDefinition's two comment queries: the relation's own COMMENT ON statement
-// (at most one) and each commented column's.
+// fetchComments is buildDefinition's two comment queries: the relation's and each commented
+// column's.
 func fetchComments(ctx context.Context, exec queryExec, oid string, qname, keyword string) (relComment *string, columnComments []string, err error) {
 	err = exec(ctx, `SELECT format('COMMENT ON %s %s IS %L', $3::text, $2::text, obj_description($1::oid, 'pg_class')) AS stmt
 	 WHERE obj_description($1::oid, 'pg_class') IS NOT NULL`,
@@ -305,11 +301,7 @@ func fetchComments(ctx context.Context, exec queryExec, oid string, qname, keywo
 	return relComment, columnComments, nil
 }
 
-// buildDefinition is definition.ts's buildDefinition: composes a SourceText from the catalog —
-// there is no pg_get_tabledef. Every identifier and literal inside the emitted statements is
-// quoted by the server (format('%I'/'%L'), pg_get_constraintdef, pg_get_indexdef, pg_get_viewdef);
-// this file authors no quoting of its own. Queries run sequentially against exec — the same
-// single-connection rule describe() and getReadTarget() already document.
+// buildDefinition composes a SourceText from the catalog, as there is no pg_get_tabledef.
 func buildDefinition(ctx context.Context, exec queryExec, segments []model.PathSegment, schema string, objectKind, objectName string) (model.ObjectDefinition, error) {
 	info, err := getRelationInfo(ctx, exec, schema, objectName)
 	if err != nil {

@@ -17,8 +17,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// fakeConnsMutable is a ConnectionsReader whose one connection's modes can change mid-test —
-// exactly what a real user flipping the connection's MCP tab while a prompt sits open would do.
+// fakeConnsMutable is a ConnectionsReader whose modes change mid-test, like a user flipping the MCP
+// tab.
 type fakeConnsMutable struct {
 	mu      sync.Mutex
 	summary model.ConnectionSummary
@@ -50,8 +50,8 @@ func (f *fakeConnsMutable) setReadMode(mode string) {
 	f.summary.McpReadMode = mode
 }
 
-// fakeQueryRunner always classifies as a fixed class and counts executions — the assertion this
-// test cares about is whether Execute ever runs, not what it returns.
+// fakeQueryRunner classifies as a fixed class and counts executions; the test checks whether
+// Execute runs.
 type fakeQueryRunner struct {
 	class    adapters.OpClass
 	executed atomic.Int32
@@ -106,11 +106,8 @@ type fakeMaskRulesNone struct{}
 func (fakeMaskRulesNone) MaskSetFor(string) (mask.Set, error)   { return mask.Set{}, nil }
 func (fakeMaskRulesNone) List(string) ([]model.MaskRule, error) { return nil, nil }
 
-// TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait: summary/verdict
-// are resolved before ApprovalBroker.Request's own up-to-2-minute wait, and were never re-checked
-// after Approve landed. A user reacting to an unexpected write prompt by tightening the
-// connection's write mode to deny, then someone (or the same person) approving the now-stale
-// prompt, must not run the statement anyway.
+// Verdict resolves before Request's wait (up to 2 minutes): tightening write to deny mid-wait must
+// still stop the statement.
 func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T) {
 	conns := &fakeConnsMutable{summary: model.ConnectionSummary{
 		ID: "c1", Name: "conn", Kind: "sqlite", McpEnabled: true,
@@ -142,8 +139,7 @@ func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T)
 		resCh <- outcome{errText: text, isErr: true}
 	}()
 
-	// Wait for the prompt to appear, then react to it exactly like a user would: tighten the mode
-	// before answering.
+	// React to the prompt like a user: tighten the mode before answering.
 	deadline := time.After(2 * time.Second)
 	var requestID string
 	for requestID == "" {
@@ -180,8 +176,8 @@ func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T)
 	}
 }
 
-// The declared mode picks the connection: read runs on the read lane whatever the write permission,
-// write runs on the main connection.
+// The declared mode picks the connection: read uses the read lane whatever the write permission,
+// write the main connection.
 func TestRunQueryModePicksConnection(t *testing.T) {
 	for _, tc := range []struct {
 		mode       string

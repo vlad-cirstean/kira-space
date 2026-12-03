@@ -2,34 +2,15 @@ import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
 import type { PackedCommitChunk } from '@kira/git-ipc';
 import { encodeStreamPayload } from '@kira/git-ipc/codec';
 
-// `gitStreamMock.ts`'s own doc comment flags `graph.stream` as a known gap
-// — its `resultByMethod` dict only ever answers a plain unary `req`/`res`, and `graph.stream`
-// opens as a `t: 'open'` stream, pushing `t: 'chunk'` frames that carry one real binary payload
-// (the packed commit rows, FlatBuffers-encoded by `graphChunkCodec.ts`'s `toWire`, wrapped by
-// `encodeStreamPayload`). That payload has to cross `page.evaluate`'s own JSON-only argument
-// boundary, so this file does the real FlatBuffers encoding here, in Node (reusing the actual
-// codec rather than hand-rolling a second copy of `toWire`'s wire format — CLAUDE.md's own
-// library-over-hand-roll rule) and hands `installGitStreamMock` the JSON-safe scalar fields plus
-// the one binary blob (base64) separately — assembling the actual `0x00 | uint32BE headerLen |
-// headerJSON | blob…` blob frame (`blobFrame.ts`'s own layout, run here in the direction that
-// file never needs: the real client never sends one) happens in `gitStreamMock.ts` itself, since
-// only there does the request's own runtime `id`/`version` exist to fill in the header.
+// `graph.stream` pushes binary chunks that cannot cross `page.evaluate`'s JSON boundary: this file
+// encodes in Node and passes JSON-safe fields plus one base64 blob.
 
 const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
 
-/** A single-commit, zero-parent `PackedCommitChunk` at row 0 — the shared
- *  `@kira/git-core/testing/packedChunk` builds the same shape (P107 I2-27). */
 export function buildOneCommitChunk(sha: string, subject: string): PackedCommitChunk {
   return buildPackedChunk([{ sha, subject }]);
 }
 
-// A multi-branch fixture — `fakeGraphHost.ts`'s own `buildBranchOrderChunk` (the VS
-// Code interaction suite's analogous fixture) builds the same table via the shared
-// `@kira/git-core/testing/packedChunk` builder. Same shape: `main` (HEAD, 3 commits) plus two
-// feature branches forked off it at different depths, one long enough to collapse (n >
-// MIN_COLLAPSIBLE = 3), one not. Store rows arrive in topo order (a parent's row index is always
-// strictly greater than its child's), not display order — see `fakeGraphHost.ts`'s own doc
-// comment for the full row/parent table this mirrors.
 function multiBranchSha(row: number): string {
   return (row + 1).toString(16).padStart(2, '0').repeat(20);
 }
@@ -45,7 +26,7 @@ export const MULTI_BRANCH_SHAS = {
 } as const;
 export const MULTI_BRANCH_FEATURE_NEWER_NAME = 'feature-newer';
 export const MULTI_BRANCH_FEATURE_OLDER_NAME = 'feature-older';
-export const MULTI_BRANCH_FEATURE_NEWER_HIDDEN_COUNT = 4; // F1, F2, F3, F4 — hidden once collapsed
+export const MULTI_BRANCH_FEATURE_NEWER_HIDDEN_COUNT = 4;
 
 const MULTI_BRANCH_SUBJECTS = [
   'feature-newer tip (F0)',
@@ -60,7 +41,6 @@ const MULTI_BRANCH_SUBJECTS = [
   'main root (M2)',
 ] as const;
 
-/** Row `i`'s own parent, by row — `undefined` for the root (`M2`, row 9). */
 const MULTI_BRANCH_PARENT_ROW: readonly (number | undefined)[] = [
   1,
   2,
@@ -74,8 +54,6 @@ const MULTI_BRANCH_PARENT_ROW: readonly (number | undefined)[] = [
   undefined,
 ];
 
-/** The whole multi-branch fixture as one `PackedCommitChunk` — every parent link resolves within
- *  this single chunk, so one `graph.stream` chunk (`buildGraphStreamChunk` below) is enough. */
 export function buildMultiBranchChunk(): PackedCommitChunk {
   const rows = MULTI_BRANCH_SUBJECTS.map((subject, row) => {
     const parentRow = MULTI_BRANCH_PARENT_ROW[row];
@@ -91,11 +69,6 @@ export function buildMultiBranchChunk(): PackedCommitChunk {
 const MULTI_BRANCH_COMMITTER_DATE_NEWER = WIDEST_SAMPLE_TIMESTAMP + 2000;
 const MULTI_BRANCH_COMMITTER_DATE_OLDER = WIDEST_SAMPLE_TIMESTAMP + 1000;
 
-/** `refs.list`'s own result shape (`gitStreamMock.ts`'s `extraResults` — a plain `result` object,
- *  unlike `fakeGraphHost.ts`'s own `wrap()`-ed response), for `installGitStreamMock`'s
- *  `extraResults` option. `main` (HEAD) plus the two feature branches at distinct
- *  `committerDate`s so `App.vue`'s `buildGraphTips` sorts feature-newer ahead of feature-older,
- *  newest tip first. */
 export function buildMultiBranchRefsList(): unknown {
   return {
     branches: [
@@ -145,11 +118,10 @@ export function buildMultiBranchRefsList(): unknown {
   };
 }
 
-/** One `graph.stream` chunk, split for the trip through `page.evaluate`'s JSON-only argument
- *  boundary: `meta` is every scalar chunk field plus `commits.$fb` (JSON-safe, unchanged), `blob`
- *  is the one real `ArrayBuffer` (`commits.d`, base64) — `gitStreamMock.ts` reassembles the two
- *  plus the request's own runtime `id`/`version` (unknowable here, chosen by the client's own
- *  counter) into a real blob frame in-page, `blobFrame.ts`'s own layout run in reverse. */
+/**
+ * One chunk split for `page.evaluate`: scalar `meta` plus base64 `blob`; gitStreamMock.ts rebuilds
+ * the blob frame.
+ */
 export interface GraphStreamChunkFixture {
   readonly meta: {
     readonly repoId: string;
@@ -164,8 +136,7 @@ export interface GraphStreamChunkFixture {
   readonly blob: string;
 }
 
-/** Builds one `graph.stream` chunk fixture, ready for `installGitStreamMock`'s
- *  `graphStreamChunks` option. */
+/** One `graph.stream` chunk fixture for `installGitStreamMock`'s `graphStreamChunks`. */
 export function buildGraphStreamChunk(
   repoId: string,
   seq: number,
@@ -206,9 +177,6 @@ export function buildGraphStreamChunk(
   };
 }
 
-// Fork-interleave fixture: the backend flow test's `TestGraphForkInterleaveDateOrder` history in
-// `git log --date-order` order. `feat` (f1..f3) and `fix` (x1, x2) fork from m1 and interleave;
-// the plan makes `fix` contiguous at that spot. HEAD is `main`.
 export const FORK_INTERLEAVE_SUBJECTS = [
   'f3',
   'm6',

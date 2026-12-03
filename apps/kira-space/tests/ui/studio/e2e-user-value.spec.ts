@@ -7,10 +7,7 @@ import { IPC } from '../support/ipcChannels';
 import { expectNoLeak } from './support/e2eLeak';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-user-value. Backend half: dbmcpflow TestE2EUserValue. A request names an input the
-// user must type: the card asks, Send waits for it, the value rides the approve answer only and shows
-// nowhere afterwards; Don't send never carries it; the pane lists it as supplied by the user and
-// Clear removes it.
+// Contract e2e-user-value. Backend half: dbmcpflow TestE2EUserValue.
 
 const SC = 'e2e-user-value';
 type Answer = {
@@ -39,7 +36,6 @@ test('contract: the card asks for the value, Send needs it, the answer carries i
   const field = page.locator('[data-testid="api-input-apikey"]');
   await expect(field).toHaveAttribute('type', 'password');
   await field.fill(VALUE());
-  // No choice control: every typed value is kept.
   await expect(page.locator('[data-testid="api-input-apikey-once"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="api-approval-inputs-kept-for"]')).toHaveText(
     'Available for 60 min',
@@ -49,7 +45,7 @@ test('contract: the card asks for the value, Send needs it, the answer carries i
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)
     .toEqual(answer);
-  // The typed value clears when the answer settles, which is after the IPC call leaves.
+  // The typed value clears when the answer settles, after the IPC call leaves.
   await expect(field).toHaveValue('');
   await expectNoLeak(page, VALUE(), logs);
 });

@@ -143,7 +143,7 @@ func (c scriptControl) Log(runID string, q dbmcp.ScriptLogQuery) (dbmcp.ScriptLo
 type scriptRunControl struct{ svc *scriptruns.Service }
 
 // NewScriptRunControl adapts the script-run service to dbmcp's operation tools: only runs of
-// MCP-exposed scripts are listed or stopped, the way a hidden connection's operations are.
+// MCP-exposed scripts are listed or stopped.
 func NewScriptRunControl(svc *scriptruns.Service) dbmcp.ScriptRunControl {
 	return scriptRunControl{svc: svc}
 }

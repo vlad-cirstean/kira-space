@@ -12,20 +12,16 @@ import type { SearchHandle } from './scan';
 import type { PageSearchApi } from './search';
 import { type FindInput, usePageSearchFilterStore } from './searchFilter';
 
-// Shared by the grid, document and key-value views (testidPrefix '', 'document-', 'keyvalue-'):
-// a chunked scan over the loaded rows on the workbench `FindBar` shell.
+// Shared by grid, document and key-value views: chunked scan over loaded rows on the `FindBar`
+// shell.
 const props = defineProps<{
   tabId: string;
   testidPrefix: string;
   kind: 'rows' | 'documents';
   api: PageSearchApi<M>;
-  /** Live read of the owner's open flag: at unmount the parent's `v-if` has flipped but this
-   *  component's props are stale, so a boolean prop would still read true. */
+  /** Live read of the owner's open flag: at unmount a boolean prop would still read true. */
   isOpen: () => boolean;
-  /** The grid's own mask preview state — this component is shared with documents/
-   *  keyvalue, neither of which has a masking concept, so this stays `undefined` (falsy) there.
-   *  Search itself is unaffected either way (it always scans stored values, the "not a
-   *  security boundary" framing) — this only controls whether the one-line note below shows. */
+  /** Grid mask preview state, undefined without masking; search always scans stored values. */
   maskPreviewOn?: boolean;
 }>();
 
@@ -33,15 +29,12 @@ const emit = defineEmits<{ goToMatch: [match: M]; close: [] }>();
 
 const pageSearchFilterStore = usePageSearchFilterStore();
 
-// P31 D22/F24: `api.pageVersion.n` is the explicit dependency — the page stores read a plain,
-// non-reactive Map.
+// `api.pageVersion.n` is the explicit dependency: page stores read a non-reactive Map.
 const loadedRowCount = computed(() => {
   void props.api.pageVersion.n;
   return props.api.loadedRowCount(props.tabId);
 });
 
-// P24 D9: the scope label gains a filtered form ("showing N of M loaded …") whenever the toggle
-// is on and a scan has completed.
 const filtering = computed(() => pageSearchFilterStore.isSearchFiltering(props.tabId));
 const filteredRowCount = computed(() => props.api.matchedRows(props.tabId)?.length ?? null);
 
@@ -60,7 +53,7 @@ function toggleFilter(): void {
   pageSearchFilterStore.setSearchFiltering(props.tabId, !filtering.value);
 }
 
-// P375: inputs live in the store so a tab switch (which unmounts this bar) restores them.
+// Inputs live in the store so a tab switch restores them.
 function findField<K extends keyof FindInput>(key: K) {
   return computed<FindInput[K]>({
     get: () => pageSearchFilterStore.findInput(props.tabId)[key],
@@ -79,9 +72,8 @@ let handle: SearchHandle<M> | null = null;
 
 const entry = computed(() => props.api.searchState[props.tabId]);
 
-// autoScroll is false for the page-replaced re-scan (D23): jumping the viewport because a
-// background refresh landed would move the page under the user's hands, unlike a query edit
-// which is the user's own action and should jump to the first hit immediately.
+// autoScroll is false for page-replaced re-scans: a background refresh must not move the viewport;
+// a query edit jumps to the first hit.
 function startSearch(autoScroll = true): void {
   handle?.cancel();
   errorMessage.value = null;
@@ -92,13 +84,8 @@ function startSearch(autoScroll = true): void {
   }
   scanning.value = true;
   foundSoFar.value = 0;
-  // `runChunkedScan`'s own `done` resolves with the partial match list on
-  // cancellation (a useful contract on its own — it's how cancel() can be awaited at all) — but a
-  // superseded scan's `resolve` still lands on a *later* animation frame, after `startSearch` has
-  // already replaced `handle` with a new one. Capturing this call's own handle in `thisHandle` and
-  // testing identity (below, both in onProgress and in `.then`) is what keeps a superseded scan's
-  // tick or resolution from ever touching `searchState`/`scanning` again — including the
-  // close()/onUnmounted() case, where the "newer handle" is `null` (both null it out below).
+  // A cancelled scan resolves a frame later with partial matches; the `thisHandle` identity check
+  // stops stale ticks touching state.
   let thisHandle: SearchHandle<M>;
   try {
     thisHandle = props.api.runSearch(
@@ -109,63 +96,34 @@ function startSearch(autoScroll = true): void {
         wholeWord: wholeWord.value,
         regex: regex.value,
       },
-      // Every tick — the priority window's own pre-scan included — publishes into
-      // searchState itself, not just this toolbar's local counter, so highlighting updates as the
-      // scan runs rather than only once at the end. `pending: true` is what tells
-      // matchedRows() (search.ts) not to filter on an answer the scan hasn't finished yet.
+      // Every tick, priority pre-scan included, publishes to searchState; `pending: true` tells
+      // matchedRows() not to filter yet.
       (found, rowsScanned, _totalRows, soFar) => {
         if (handle !== thisHandle) return;
         foundSoFar.value = found;
-        // P43 iter2 F25/D34, corrected P43 iter3 F40: `rowsScanned === 0` is scan.ts's own
-        // priority-tick marker (:104) — every main-pass tick reports the row it scanned up to,
-        // always > 0 on a non-empty page. The priority window's own `soFar` is a different,
-        // unrelated array (scan.ts:60-61's own comment), so an index into it means nothing once
-        // the main pass starts and replaces `matches` wholesale — the reset below fires
-        // pre-emptively, on the priority tick itself, one animation frame *before* that
-        // replacement actually happens (scan.ts:105 calls runMainPass() synchronously at the end
-        // of the priority frame), not on the first main-pass tick after it. Every main-pass tick
-        // after that is strictly append-only and ascending, so an existing index keeps pointing
-        // at the same match as `soFar` grows underneath it.
+        // `rowsScanned === 0` marks the priority tick, whose `soFar` is a different array: reset
+        // the index there.
         const previousIndex = props.api.searchState[props.tabId]?.index ?? -1;
         const index = rowsScanned === 0 ? -1 : previousIndex;
-        // This used to spread `soFar` into a fresh array
-        // (`[...soFar]`) on every single progress tick — a full copy of the growing, up to
-        // MAX_SCAN_MATCHES-entry match array once per animation frame of the scan, for a value
-        // scan.ts's own runChunkedScan already documents as "the scanner never mutates a
-        // published array in place other than appending" (only ever grows via .push, never
-        // reassigned or spliced mid-scan) and that every consumer here already treats as
-        // read-only (matchedRows/createMatchIndex only ever iterate or index into it). Publishing
-        // `soFar` by reference is therefore exactly as safe as the copy was, at O(1) instead of
-        // O(matches) per tick. `soFar`'s own `readonly M[]` type (scan.ts) is the caller-facing
-        // half of that same read-only contract; this cast is the other half, matching what
-        // searchState's own field type already assumes every writer honors.
+        // Publish `soFar` by reference, not a per-frame copy: scans only append and consumers treat
+        // it read-only.
         props.api.searchState[props.tabId] = { matches: soFar as M[], index, pending: true, found };
       },
     );
   } catch (err) {
-    // An invalid regex is reported inline, never thrown into an unhandled rejection (D28).
+    // Report an invalid regex inline, never as an unhandled rejection.
     errorMessage.value = errorText(err);
     scanning.value = false;
     return;
   }
-  // Seeded now that runSearch has started a scan — ticks are rAF-deferred, so this always lands
-  // before the first one — rather than earlier, which would also clear a still-valid previous
-  // match set out from under the grid on a synchronously thrown regex error above. Without a
-  // priority window (keyvalue's own search passes none), the first main-pass tick's `rowsScanned`
-  // is never 0, so nothing above would otherwise reset `previousIndex` away from whatever the
-  // *previous, completed* query left it at.
+  // Seed after runSearch starts a scan: a synchronous regex error would clear a valid match set.
   props.api.searchState[props.tabId] = { matches: [], index: -1, pending: true, found: 0 };
   handle = thisHandle;
   thisHandle.done.then(({ matches, found, matchedRows }) => {
     if (handle !== thisHandle) return;
     scanning.value = false;
-    // A match the user navigated to mid-scan survives the scan finishing, instead of snapping back
-    // to the first hit and re-scrolling the viewport out from under them. During the main pass
-    // `soFar` *is* `matches` (scan.ts:84/:88 append into and resolve the same array), strictly
-    // ascending, so an index into the partial list still identifies the same match in the final one
-    // — the bounds check below is belt-and-braces for an inherited index, not the mechanism this
-    // relies on. autoScroll only fires when the user never navigated: a user who already moved the
-    // viewport themselves has already answered the question autoScroll exists to ask.
+    // A match navigated to mid-scan survives the scan finishing; autoScroll fires only if the user
+    // never navigated.
     const navigatedIndex = props.api.searchState[props.tabId]?.index ?? -1;
     const navigated = navigatedIndex >= 0 && navigatedIndex < matches.length;
     const index = navigated ? navigatedIndex : matches.length > 0 ? 0 : -1;
@@ -181,25 +139,20 @@ function startSearch(autoScroll = true): void {
   });
 }
 
-// Every keystroke used to restart the whole (potentially many-frame) scan. useFindBar debounces
-// the query run (TIMING.search); the toggles (matchCase/wholeWord/regex) stay immediate, since a
-// checkbox click is a single, deliberate action, not a typing stream. `closed` drops a debounced
-// run that lands after the bar closed.
+// useFindBar debounces the query run; toggles stay immediate. `closed` drops a debounced run
+// landing after close.
 let closed = false;
 function onQuery(): void {
   if (!closed) startSearch();
 }
 watch([matchCase, wholeWord, regex], () => startSearch());
 
-// Paging, Fetch more, a page-size change, Refresh or a WHERE re-run all call
-// setPage and bump pageVersion.n — without this, searchState[tabId].matches keeps pointing at
-// rows from the page that's gone. Restarting the scan is the only way back to a consistent match
-// list; not auto-scrolling matches a fresh scan's own initial state.
+// Paging, page-size change, Refresh and WHERE re-run leave `matches` on a gone page: restart the
+// scan without auto-scroll.
 watch(
   () => {
     const n = props.api.pageVersion.n;
-    // Other tabs' loads and closes bump the shared counter; follow this tab's page identity when
-    // the view supplies it.
+    // Other tabs' loads bump the shared counter; follow this tab's page identity when supplied.
     return props.api.pageOf ? props.api.pageOf(props.tabId) : n;
   },
   () => {
@@ -207,9 +160,7 @@ watch(
   },
 );
 
-// P2 R1: searchState is a shallowReactive record now (search.ts), so a nested `e.index = …`
-// mutation on an already-read entry would no longer be tracked — every writer, this one included,
-// replaces the whole entry, the same way startSearch's own onProgress/done callbacks above do.
+// `searchState` is shallowReactive: nested mutation goes untracked, so replace the whole entry.
 function goNext(): void {
   const e = entry.value;
   if (!e || e.matches.length === 0) return;
@@ -230,7 +181,7 @@ function close(): void {
   handle?.cancel();
   handle = null;
   props.api.clearSearchState(props.tabId);
-  // P24 D7: a closed toolbar must never leave rows hidden with no visible cause.
+  // A closed toolbar must never leave rows hidden without a visible cause.
   pageSearchFilterStore.clearFind(props.tabId);
   emit('close');
 }
@@ -247,14 +198,13 @@ onUnmounted(() => {
   closed = true;
   handle?.cancel();
   handle = null;
-  // Still open: a tab switch, not a close. Keep input, toggle and a finished scan.
+  // Tab switch, not close: keep input, toggles and a finished scan.
   if (props.isOpen()) {
     if (props.api.searchState[props.tabId]?.pending) props.api.clearSearchState(props.tabId);
     return;
   }
   props.api.clearSearchState(props.tabId);
-  // P24 D7: Cmd+F toggling the toolbar off unmounts this component without ever calling close()
-  // above — the toggle must reset here too.
+  // Cmd+F toggling the toolbar off unmounts without close(): reset here too.
   pageSearchFilterStore.clearFind(props.tabId);
 });
 </script>

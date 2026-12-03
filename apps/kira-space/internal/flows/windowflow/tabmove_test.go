@@ -298,7 +298,7 @@ func TestTabMove(t *testing.T) {
 		}
 		saveTabs(t, app, "C")
 		saveTabs(t, app, "B")
-		// Sole real window left: B, C and the torn ones still live, so shrink geometry to one.
+		// Sole real window left: B, C and the torn ones live, so shrink geometry to one.
 		app.WindowMgr.SetGeometry(geom("C", 2, 0, 0, 800, 600, 0))
 		if closed, _ := tabs.CloseEmptyWindow(bridge.TabsListArgs{WindowKey: "C"}); closed {
 			t.Fatal("sole real window must not close")

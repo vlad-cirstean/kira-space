@@ -14,8 +14,7 @@ import { useId } from 'vue';
 import { TRACKED_KINDS, type TrackedKind } from '../../state/trackingConcepts';
 import type { SettingsPaneProps } from './types';
 
-// Which changes to a tracked item count as an update worth flagging, per concept. The draft holds
-// one boolean map per kind; a toggle replaces the map so a reset never aliases the defaults.
+// A toggle replaces the map so a reset never aliases the defaults.
 const props = defineProps<SettingsPaneProps>();
 
 const idBase = useId();

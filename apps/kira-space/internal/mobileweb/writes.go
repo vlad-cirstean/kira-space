@@ -15,14 +15,14 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Permission failure codes on the wire; the phone names the desktop pane that fixes each.
+// Permission failure codes; the phone names the desktop pane that fixes each.
 const (
 	codeWriteOff      = string(ipcerr.CodeWriteOff)
 	codeAgentInputOff = string(ipcerr.CodeAgentInputOff)
 	codeUnavailable   = string(ipcerr.CodeUnavailable)
 	maxWriteBody      = 64 << 10
-	// writeCallLimit bounds one service call. A write detaches from the phone's connection so a
-	// dropped request cannot abort it half way; the idempotency key lets the phone retry.
+	// writeCallLimit bounds one call; writes detach from the phone's connection so a dropped
+	// request cannot abort half way.
 	writeCallLimit = 80 * time.Second
 	// seenCallLimit bounds the best-effort seen mark an attach makes.
 	seenCallLimit = 5 * time.Second
@@ -53,8 +53,8 @@ func (s *Server) handleMe(w http.ResponseWriter, _ *http.Request, d repos.Mobile
 	})
 }
 
-// requirePerm refuses a device that lacks the row's permission. Agent input needs the device flag
-// and the global switch: both are set on the desktop.
+// requirePerm refuses a device lacking the row's permission; agent input also needs the global
+// switch.
 func (s *Server) requirePerm(rt route, next deviceHandler) deviceHandler {
 	return func(w http.ResponseWriter, r *http.Request, dev repos.MobileDeviceRow) {
 		switch rt.perm {
@@ -79,7 +79,6 @@ func (s *Server) requirePerm(rt route, next deviceHandler) deviceHandler {
 	}
 }
 
-// writeLimit rate limits a write per device; an attach has its own, slower bucket.
 func (s *Server) writeLimit(rt route, next deviceHandler) deviceHandler {
 	return func(w http.ResponseWriter, r *http.Request, dev repos.MobileDeviceRow) {
 		limiter := s.writeRate
@@ -96,8 +95,7 @@ func (s *Server) writeLimit(rt route, next deviceHandler) deviceHandler {
 
 type auditKey struct{}
 
-// auditFields collects the ids a handler names for its audit line. Message text and keystrokes
-// are never added.
+// auditFields collects ids for audit; never message text or keystrokes.
 type auditFields struct {
 	mu sync.Mutex
 	kv []any
@@ -111,7 +109,7 @@ func auditAdd(r *http.Request, kv ...any) {
 	}
 }
 
-// markSeen clears a session's unseen marker. A failure only costs a stale dot, so it logs and goes on.
+// markSeen clears the unseen marker; failure only logs.
 func (s *Server) markSeen(ctx context.Context, device, sessionID string) {
 	if s.cfg.Writer == nil {
 		return
@@ -123,7 +121,6 @@ func (s *Server) markSeen(ctx context.Context, device, sessionID string) {
 	}
 }
 
-// logWrite is the one audit line of a phone write, attach, release or reclaim.
 func logWrite(device, action string, kv ...any) {
 	audit := slog.With("scope", "mobileweb", "device", device, "action", action)
 	audit.Info("mobileweb: write", kv...)
@@ -141,7 +138,6 @@ func (s *Server) audited(rt route, next deviceHandler) deviceHandler {
 	}
 }
 
-// decodeBody reads one strict JSON object; false means the 400 is written.
 func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxWriteBody)
 	dec := json.NewDecoder(r.Body)
@@ -153,8 +149,7 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
-// call runs one Writer method for a decoded request on a context detached from the phone's
-// connection.
+// writeRoute runs one Writer method detached from the phone's connection.
 func writeRoute[Req, Res any](s *Server, call func(ctx context.Context, wr Writer, r *http.Request, req Req) (Res, error)) deviceHandler {
 	return func(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow) {
 		if s.cfg.Writer == nil {
@@ -178,8 +173,7 @@ func writeRoute[Req, Res any](s *Server, call func(ctx context.Context, wr Write
 
 type empty struct{}
 
-// taskStepRequest is what a phone sends to act on a task: the step it saw, so the engine can
-// refuse when the task has moved on. An empty value would skip the guard, so it is required.
+// taskStepRequest carries the step the phone saw, so a moved task is refused; required.
 type taskStepRequest struct {
 	TaskID     string `json:"taskId"`
 	FromStepID string `json:"fromStepId"`
@@ -290,7 +284,6 @@ func (s *Server) handleTerminal(w http.ResponseWriter, r *http.Request, d repos.
 		row, found, err := s.cfg.Devices.ByID(d.ID)
 		ok := err == nil && found && row.RevokedAt == nil && row.ExpiresAt > s.cfg.Now().UnixMilli() && row.CanAgentInput && s.agentInputGlobal()
 		if ok {
-			// Attaching is the phone's view of the session; best effort, off the attach path.
 			seen.Do(func() { go s.markSeen(r.Context(), d.ID, id) })
 		}
 		return ok

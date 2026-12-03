@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// The per-step agent key: agent, review and manual-with-session steps take it, the writer keeps it,
-// an unknown provider and a manual step without a session are refused. UI half: agent-provider.spec.ts.
+// The per-step agent key: agent, review and manual-with-session steps take it, an unknown provider
+// or a session-less manual step is refused; UI half: agent-provider.spec.ts.
 func TestStepAgentKey(t *testing.T) {
 	app := flowharness.New(t)
 	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("pinned", "    agent: opencode\n")+agentStep("plain", "")+manualStep+"    agent: opencode\n"))

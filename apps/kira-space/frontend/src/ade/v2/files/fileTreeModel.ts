@@ -3,12 +3,11 @@ import type { StickyRowLike } from '@theme/stickyBand';
 import { compareNatural } from '@workbench/behaviour/match';
 import { markRaw } from 'vue';
 
-// The flat path list -> row model fold. No single-child directory compaction (VS Code's
-// `a/b/c` collapsing) — deliberately declined: it complicates the fold, the expand set and reveal,
-// for a cosmetic gain (so a later phase adds it on purpose rather than by accident).
+// Flat path list to row model fold. No single-child directory compaction (VS Code's `a/b/c`): too
+// costly for a cosmetic gain.
 export interface FileNode {
   name: string;
-  nameLower: string; // C13-6: precomputed once here rather than on every filter-pass visit
+  nameLower: string; // precomputed once, not on every filter-pass visit
   path: string; // repository-relative, '' only for the synthetic root
   isDir: boolean;
   children: FileNode[];
@@ -49,14 +48,12 @@ export function buildTree(paths: readonly string[]): FileNode[] {
   }
 
   sortChildren(root);
-  // The tree is replaced wholesale on every refresh (never field-mutated afterward — the
-  // only per-node state that changes live, `expanded`/`status`, lives separately in the files UI store)
-  // — markRaw so assigning this into `state.tree` (inside a reactive object)
-  // doesn't deep-proxy every node, at every level, of what can be a 200,000-entry tree.
+  // Replaced wholesale on every refresh; markRaw so assigning it into `state.tree` does not
+  // deep-proxy a tree of up to 200,000 entries.
   return markRaw(root.children);
 }
 
-// Directories before files, each collator-sorted case-insensitive (§7.2).
+// Directories before files, each collator-sorted case-insensitive.
 function sortChildren(node: FileNode): void {
   node.children.sort((a, b) => {
     if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
@@ -89,11 +86,11 @@ export function flatten(
 ): void {
   for (const node of nodes) {
     const matched = query !== '' && node.nameLower.includes(query);
-    // C13-6a: subtreeMatches is a full recursive subtree walk — computed once and reused for both
-    // the skip guard and the expand check below, instead of calling it twice per directory node.
+    // subtreeMatches is a full recursive walk: computed once for the skip guard and the expand
+    // check.
     const dirMatches = query !== '' && node.isDir && subtreeMatches(node, query);
     if (query !== '' && !matched && !dirMatches) continue;
-    // §7.2: the search box force-expands matching ancestors.
+    // The search box force-expands matching ancestors.
     const isExpanded = node.isDir && (expanded.has(node.path) || dirMatches);
     out.push({
       key: node.path || '/',

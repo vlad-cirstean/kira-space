@@ -10,13 +10,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// override is one key a workflow item sets on top of its library step.
 type override struct {
 	key  string
 	node *yaml.Node
 }
 
-// referencedSteps resolves the library step of every reference in wf; nil entries are inline steps.
+// referencedSteps resolves the library step of each reference in wf; nil entries are inline.
 func referencedSteps(wf adewire.Workflow, lib *StepLibrary) ([]*adewire.WorkflowStep, error) {
 	out := make([]*adewire.WorkflowStep, len(wf.Steps))
 	for i, st := range wf.Steps {
@@ -35,8 +34,8 @@ func referencedSteps(wf adewire.Workflow, lib *StepLibrary) ([]*adewire.Workflow
 	return out, nil
 }
 
-// applyRef writes a reference item: `step`, a differing id, and only the keys whose value differs from
-// the library step. Keys already equal in the file stay untouched, comments included.
+// applyRef writes a reference item: `step`, a differing id, and only keys differing from the
+// library step; equal keys keep their comments.
 func applyRef(m *yaml.Node, s, lib adewire.WorkflowStep) {
 	setScalar(m, "step", kText, s.Use, true, refOrder)
 	if s.ID != s.Use {
@@ -58,7 +57,6 @@ func applyRef(m *yaml.Node, s, lib adewire.WorkflowStep) {
 	}
 }
 
-// refOverrides lists the keys of s that differ from lib, in file order.
 func refOverrides(s, lib adewire.WorkflowStep) []override {
 	ms, ml := encodedStep(s), encodedStep(lib)
 	var out []override
@@ -91,7 +89,6 @@ func refOverrides(s, lib adewire.WorkflowStep) []override {
 	return sortOverrides(out)
 }
 
-// sortOverrides puts overrides in refOrder.
 func sortOverrides(in []override) []override {
 	out := make([]override, 0, len(in))
 	for _, k := range refOrder {
@@ -110,8 +107,8 @@ func encodedStep(s adewire.WorkflowStep) *yaml.Node {
 	return m
 }
 
-// explicitOff is the node that restores a library value s no longer spells out: a default the writer
-// otherwise omits. nil when the key cannot be unset.
+// explicitOff is the node that restores a library value s no longer spells out (a default the
+// writer omits); nil when unsettable.
 func explicitOff(key string, s adewire.WorkflowStep) *yaml.Node {
 	switch key {
 	case "before":
@@ -132,7 +129,7 @@ func explicitOff(key string, s adewire.WorkflowStep) *yaml.Node {
 	return nil
 }
 
-// reviewOverride is the review block keys that differ from the library step; nil when none.
+// reviewOverride is the review keys differing from the library step; nil when none.
 func reviewOverride(s, lib adewire.WorkflowStep) *yaml.Node {
 	if s.Kind != adewire.KindReview {
 		return nil
@@ -151,7 +148,7 @@ func reviewOverride(s, lib adewire.WorkflowStep) *yaml.Node {
 	return m
 }
 
-// routeOverride is `routes` when only result targets differ from the library step, `results` when more does.
+// routeOverride is `routes` when only result targets differ, `results` when more does.
 func routeOverride(s, lib adewire.WorkflowStep) []override {
 	if s.Kind == adewire.KindManual {
 		return nil
@@ -173,7 +170,7 @@ func resultsOrDefault(r []adewire.StepResult) []adewire.StepResult {
 	return r
 }
 
-// routesOnly maps result id to target when rs equals rl in everything but the targets; nil otherwise.
+// routesOnly maps result id to target when rs equals rl except targets; else nil.
 func routesOnly(rs, rl []adewire.StepResult) *yaml.Node {
 	if len(rs) != len(rl) {
 		return nil
@@ -191,7 +188,7 @@ func routesOnly(rs, rl []adewire.StepResult) *yaml.Node {
 	return m
 }
 
-// sameNode compares two nodes by decoded value; a trailing newline of a text value does not count.
+// sameNode compares nodes by decoded value; a text value's trailing newline does not count.
 func sameNode(a, b *yaml.Node) bool {
 	var x, y any
 	if a.Decode(&x) != nil || b.Decode(&y) != nil {

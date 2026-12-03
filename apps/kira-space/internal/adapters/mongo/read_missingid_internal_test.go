@@ -8,10 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TestBuildReadPage_MissingID is the regression: a document with no _id at all (reachable via
-// a $project: {_id: 0} view, which this app lists and reads elsewhere) used to fail the whole page
-// outright — doc.Lookup("_id") returns an invalid BSON type IDText can't stringify. Reproduced here
-// directly against buildReadPage (no live server needed).
+// Regression: a document with no _id (a $project: {_id: 0} view) failed the page; IDText cannot
+// stringify an invalid BSON type.
 func TestBuildReadPage_MissingID(t *testing.T) {
 	withID, err := bson.Marshal(bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "name", Value: "a"}})
 	if err != nil {
@@ -33,8 +31,8 @@ func TestBuildReadPage_MissingID(t *testing.T) {
 	if pg.RowCount != 2 {
 		t.Fatalf("RowCount = %d, want 2", pg.RowCount)
 	}
-	// F7: no real _id boundary exists across this result set, so the page falls back to plain
-	// offset pagination rather than emitting a keyset token it cannot correctly resume from.
+	// No real _id boundary exists across this result, so the page uses offset pagination, not an
+	// unresumable keyset token.
 	if pg.Position.Strategy != "offset" {
 		t.Errorf("Strategy = %q, want %q (a missing _id disables keyset pagination for this page)", pg.Position.Strategy, "offset")
 	}
@@ -43,8 +41,7 @@ func TestBuildReadPage_MissingID(t *testing.T) {
 	}
 }
 
-// TestBuildReadPage_AllPresentID is the control case: every document does carry an _id, so the
-// normal keyset strategy still applies exactly as before.
+// TestBuildReadPage_AllPresentID is the control: every document has an _id, so keyset applies.
 func TestBuildReadPage_AllPresentID(t *testing.T) {
 	doc1, err := bson.Marshal(bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "name", Value: "a"}})
 	if err != nil {

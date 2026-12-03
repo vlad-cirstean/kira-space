@@ -5,8 +5,8 @@ import { control } from '../bridge/control';
 
 export const useAppMetricsStore = defineStore('appMetrics', () => {
   const state = reactive({
-    // Stays null until the main process's first tick — the status bar readout is hidden until
-    // then, same convention as cacheStats.ts's own stats field.
+    // Null until the main process first tick; the status bar readout stays hidden, as
+    // cacheStats.ts.
     sample: null as AppMetricsSample | null,
   });
 

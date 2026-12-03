@@ -10,7 +10,7 @@ export interface AnsiSegment {
 
 const rgb = (v: string | null | undefined): string | undefined => (v ? `rgb(${v})` : undefined);
 
-/** A log's chunks as plain text, one line each: ANSI escapes and the trailing newline dropped. */
+/** A log's chunks as plain text, one line each: ANSI escapes and trailing newline dropped. */
 export function logPlainText(chunks: readonly { text: string }[]): string {
   return chunks.map((c) => Anser.ansiToText(c.text).replace(/\n$/, '')).join('\n');
 }

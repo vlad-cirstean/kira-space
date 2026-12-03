@@ -8,13 +8,8 @@ import (
 	"runtime/debug"
 )
 
-// joinOp runs fn once per key at a time. A caller that arrives while an identical call runs waits for
-// it and gets its result and error, so a double-click adds no second worktree or run row.
-//
-// fn runs tracked (Close waits for it) with a ctx that keeps the first caller's values but not its
-// cancel, so one window closing never fails the joined callers; the board's own ctx still stops it.
-// A caller's cancel only ends its own wait, and the work may still commit. A panic in fn comes back
-// as an error: singleflight would re-panic it on a goroutine nothing recovers.
+// joinOp runs fn once per key at a time; its ctx keeps the first caller's values, not its cancel; a
+// panic is an error.
 func joinOp[T any](ctx context.Context, b *TaskBoard, key string, fn func(ctx context.Context) (T, error)) (T, error) {
 	ch := b.ops.DoChan(key, func() (any, error) {
 		if !b.track() {
@@ -37,7 +32,7 @@ func joinOp[T any](ctx context.Context, b *TaskBoard, key string, fn func(ctx co
 	}
 }
 
-// runRecovered runs fn and turns a panic into an error carrying the op name.
+// runRecovered runs fn, turning a panic into an error naming the op.
 func runRecovered(op string, fn func() (any, error)) (v any, err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -48,7 +43,7 @@ func runRecovered(op string, fn func() (any, error)) (v any, err error) {
 	return fn()
 }
 
-// opKey names a user operation by kind and every input that changes its outcome: different inputs
+// opKey names a user operation by kind and every input that changes its outcome; different inputs
 // never join.
 func opKey(kind string, in any) string {
 	raw, err := json.Marshal(in)

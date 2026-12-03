@@ -5,8 +5,8 @@ import { openSettings } from './studio/support/settings';
 import { dbOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 
-// P544: one settings dialog and one Operations panel serve the git, database and API
-// modules. Backend half: appflow TestSettingsCarryDatabaseSections and dbmcpflow TestDbMcpCancelOperation.
+// One settings dialog and one Operations panel serve git, database and API modules. Backend half:
+// appflow TestSettingsCarryDatabaseSections.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 

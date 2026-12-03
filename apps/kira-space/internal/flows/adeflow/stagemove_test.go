@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P469 stage move sessions. Contract ade-stage-move: tests/ui/ade-v2-stage-move.spec.ts reads these.
+// stage move sessions. Contract ade-stage-move: tests/ui/ade-v2-stage-move.spec.ts reads these.
 
 const smScenario = "ade-stage-move"
 
@@ -83,7 +83,7 @@ func TestStageMoveSessions(t *testing.T) {
 	}
 	app.Contract(t, smScenario, "AdeTaskService.StepDone#closed", taskOf(t, board(t, app), task.ID), smMask)
 
-	// A branch session is no stage session; a move that leaves a session-less step closes nothing.
+	// A branch session is no stage session; a move leaving a session-less step closes nothing.
 	row := branchOf(t, board(t, app), task.ID, rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-login"})
 	if err != nil {
@@ -110,7 +110,7 @@ func TestStageMoveSessions(t *testing.T) {
 		t.Fatalf("s3 %q, branch %q, want stopped and running", state(s3), state(adhoc.SessionID))
 	}
 
-	// Task with only a draft repo: its step session runs at the repo root and closes the same way.
+	// Task with only a draft repo: its step session runs at the repo root, closing the same way.
 	bare := createTask(t, app, "Plan trip", "flow", rec.ID)
 	sb := launch(bare.ID)
 	if got := stepDone(bare.ID, true); got.EntryStepID != "build" || state(sb) != "stopped" {
@@ -118,14 +118,13 @@ func TestStageMoveSessions(t *testing.T) {
 	}
 }
 
-// J-RUN-031 (agreed part; refusing while a run is live is pending USER Q9, see stream-b follow-ups):
-// a stage move with a TUI session, a session that already ended and a draft handover. Sessions marked
-// closed are closed, no run row stays pending or running, the draft is kept as the handed row.
+// J-RUN-031: a stage move with a TUI session, a session that already ended and a draft handover.
 func TestStageMoveMixedSessions(t *testing.T) {
 	dir := t.TempDir()
 	flag := func(n string) string { return filepath.Join(dir, n) }
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	// Call 1 is run one, 2 the stage session that drafts, 3 a branch session that ends early, 4 one that keeps running.
+	// Call 1 is run one, 2 the drafting stage session, 3 a branch session that ends early, 4 one
+	// that keeps running.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{Name: "done"},
 		{WaitBefore: flag("go"), MCP: []fakeagent.MCPCall{sessionCall(false)}, WaitFile: flag("s1")},
@@ -207,8 +206,8 @@ func TestStageMoveMixedSessions(t *testing.T) {
 	}
 }
 
-// A stage move while a headless run is live is refused and leaves the run, the entry step and the
-// sessions as they were. The run then finishes normally.
+// A stage move during a live headless run is refused, leaving run, entry step and sessions as they
+// were; the run then finishes.
 func TestStageMoveRefusedWhileRunLive(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	app := flowharness.New(t)

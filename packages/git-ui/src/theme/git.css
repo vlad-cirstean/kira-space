@@ -1,6 +1,5 @@
-/* Git module tokens on the app's own Tailwind root. Imported by Kira Space's styles.css only:
-   `@theme` needs that root. Graph scale tracks Settings > Git graph font size, apart from
-   Appearance font size. */
+/* Git module tokens on the app's Tailwind root, imported by styles.css only (`@theme` needs it);
+   graph scale follows Settings > Git graph font size. */
 :root {
   --kira-graph-t-md: var(--kira-graph-font-size, var(--kira-font-size));
   --kira-graph-t-xs: calc(var(--kira-graph-t-md) - 2px);
@@ -16,7 +15,6 @@
   --text-graph-md: var(--kira-graph-t-md);
   --spacing-graph-row-compact: var(--kira-graph-row-h-compact);
   --spacing-graph-h-xs: var(--kira-graph-h-xs);
-  /* Lanes: --kira-lane-* (tokens.css). */
   --color-graph-lane-0: var(--kira-lane-0);
   --color-graph-lane-1: var(--kira-lane-1);
   --color-graph-lane-2: var(--kira-lane-2);
@@ -27,12 +25,10 @@
   --color-graph-lane-7: var(--kira-lane-7);
 }
 
-/* SlickGrid builds these nodes and rewrites their inline styles; no template carries utilities.
-   The Studio grid views import `slick.grid.css` into the same bundle; it is unlayered, so these rules
-   stay unlayered too (a layer would lose its dotted cell borders). Its dynamic CSS writes only
-   height/left/right, so position must come from here. `outline: 0` and `border: 0` stay raw: the
-   utilities lean on `--tw-*` @property rules. */
-.kira-commit-grid .slick-pane {
+/* Kept CSS: SlickGrid generates this DOM; @apply stays for token reuse. */
+/* Unlayered like `slick.grid.css` (a layer loses dotted cell borders); position comes from here
+   since SlickGrid writes only height/left/right. */
+.kira-commit-grid .slick-content-root {
   @apply absolute overflow-hidden w-full;
   outline: 0;
 }
@@ -43,8 +39,8 @@
   outline: 0;
 }
 
-/* SlickGrid rewrites inline `overflow-x: auto` on every resizeCanvas. Columns always fit
-   (columnFit.ts); important hidden stops a sideways wheel scrolling the graph off screen. */
+/* SlickGrid rewrites inline `overflow-x: auto` on every resizeCanvas; important hidden stops a
+   sideways wheel scrolling the graph off screen (columns always fit). */
 .kira-commit-grid .slick-viewport {
   @apply w-full overflow-x-hidden!;
 }
@@ -55,7 +51,7 @@
 }
 
 /* Opaque, not transparent: a repainted row erases the band it owns. */
-.kira-commit-grid .slick-row.ui-widget-content {
+.kira-commit-grid .slick-row.slick-widget-content {
   @apply absolute w-full bg-bg cursor-pointer;
   border: 0;
 }

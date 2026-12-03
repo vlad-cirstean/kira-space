@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// P643 Part 4 proofs as files. Contract proof-files: tests/ui/ade-v2-proof-chain.spec.ts reads these.
+// proofs as files. Contract proof-files: tests/ui/ade-v2-proof-chain.spec.ts reads these.
 
 const filesScenario = "proof-files"
 
@@ -87,7 +87,7 @@ func TestProofFiles(t *testing.T) {
 	jpg := jpegBytes(t, 64, 48)
 	const audit = `{"columns":[{"name":"n","type":"number"}],"rows":[[1],[2]]}`
 
-	// 1. A new proof folder plus submit: accepted, linked, the the reply names it.
+	// 1. A new proof folder plus submit: accepted and linked.
 	f.put(t, "proofs/checkout-fix/proof.md", []byte(filesProofMD))
 	f.put(t, "proofs/checkout-fix/shot.jpg", jpg)
 	f.put(t, "proofs/checkout-fix/audit.json", []byte(audit))
@@ -101,8 +101,7 @@ func TestProofFiles(t *testing.T) {
 	f.app.Contract(t, filesScenario, "AdeTaskService.TaskProofs", f.proofs(t), filesMask)
 	f.app.Contract(t, filesScenario, "reply#new", reply)
 	id := list[0].ProofID
-	// A new proof pops no dialog; it updates proof state and emits proof changed (UI half:
-	// tests/ui/ade-v2-proof-chain.spec.ts "a new proof shows in the chain and no dialog opens").
+	// A new proof pops no dialog; it updates proof state and emits proof changed.
 	if routed, err := f.app.W.PromptsSvc.List(); err != nil || len(routed) != 0 {
 		t.Fatalf("prompts = %+v (%v), want none for a new proof", routed, err)
 	}
@@ -115,7 +114,6 @@ func TestProofFiles(t *testing.T) {
 		f.app.Contract(t, filesScenario, "ProofService.Step#"+key, st, filesMask)
 	}
 
-	// Open and reveal go to the proof's folder inside the task folder.
 	if err := f.app.W.Proof.OpenFolder(bridge.ProofSessionArgs{SessionID: id}); err != nil {
 		t.Fatal(err)
 	}
@@ -131,11 +129,9 @@ func TestProofFiles(t *testing.T) {
 	// 2. Nothing changed: unchanged.
 	mustHave(t, "second submit", f.submit(t), "accepted 0", "invalid 0")
 
-	// 3. README and prompt name the proof; the README holds the example.
 	readme := string(f.read(t, "README.md"))
 	mustHave(t, "README", readme, `Proofs: checkout-fix "Checkout fix"`, "inline:")
 
-	// 4. Over-cap inline data is refused with the fix.
 	big := "---\nname: Big\nsummary: x\nsteps:\n  - id: rows\n    description: Many rows\n    view: table\n    inline:\n      columns:\n        - {name: a, type: text}\n      rows:\n" +
 		strings.Repeat("        - [\""+strings.Repeat("x", 100)+"\"]\n", 700) + "---\n"
 	f.put(t, "proofs/big/proof.md", []byte(big))
@@ -145,8 +141,7 @@ func TestProofFiles(t *testing.T) {
 	_ = os.RemoveAll(filepath.Join(f.folder, "proofs", "big"))
 	f.submit(t)
 
-	// 5. proof.md names a missing image: the whole unit is invalid and no file is touched; the image
-	// written later plus submit accepts the proof as new.
+	// 5. proof.md names a missing image: nothing is touched; writing it later accepts the proof.
 	md := "---\nname: Login page\nsummary: x\nsteps:\n  - id: shot\n    description: The login page\n    view: image\n    data: shot.png\n---\n"
 	f.put(t, "proofs/login-page/proof.md", []byte(md))
 	msg = f.submit(t)
@@ -163,20 +158,18 @@ func TestProofFiles(t *testing.T) {
 	_ = os.Remove(filepath.Join(f.folder, "proofs/login-page/extra.jpg"))
 	f.submit(t)
 
-	// 7. A folder name that breaks the slug rule says the slug to use.
+	// 7. A bad slug names the slug to use.
 	f.put(t, "proofs/Bad Name/proof.md", []byte(md))
 	mustHave(t, "bad folder", f.submit(t), "proofs/Bad Name/", "proofs/bad-name/")
 	_ = os.RemoveAll(filepath.Join(f.folder, "proofs", "Bad Name"))
 	f.submit(t)
 
-	// 8. A second folder with a taken name names the other folder.
 	f.put(t, "proofs/dup/proof.md", []byte(strings.Replace(md, "Login page", "login PAGE", 1)))
 	f.put(t, "proofs/dup/shot.png", pngBytes(t))
 	mustHave(t, "duplicate name", f.submit(t), "proofs/dup/proof.md", "proofs/login-page/", "Pick another name")
 	_ = os.RemoveAll(filepath.Join(f.folder, "proofs", "dup"))
 	f.submit(t)
 
-	// 9. A YAML error answers file:line and the fix.
 	f.put(t, "proofs/tabs/proof.md", []byte("---\nname: Tabs\nsummary: x\nsteps:\n\t- id: a\n---\n"))
 	msg = f.submit(t)
 	mustHave(t, "yaml error", msg, "proofs/tabs/proof.md:5", "tab")
@@ -184,7 +177,7 @@ func TestProofFiles(t *testing.T) {
 	_ = os.RemoveAll(filepath.Join(f.folder, "proofs", "tabs"))
 	f.submit(t)
 
-	// 10. An edit by step id from another agent (session-2) of an older proof waits for review.
+	// 10. Another agent's edit of an older proof waits for review.
 	edited := strings.Replace(filesProofMD, "select id, status from orders", "select id, status from orders where id = 3", 1)
 	f.put(t, "proofs/checkout-fix/proof.md", []byte(edited))
 	if err := f.app.W.Proof.SetViewState(bridge.ProofSetViewStateArgs{SessionID: id, Rev: 1, Ordinal: 3}); err != nil {
@@ -203,13 +196,11 @@ func TestProofFiles(t *testing.T) {
 	}
 	f.app.Contract(t, filesScenario, "reply#pending", reply)
 
-	// 11. A resave of the pending edit replaces its approval item.
 	f.submitAs(t, "session-2")
 	if again := reviewItems(t, f.app); len(again) != 1 {
 		t.Fatalf("review items after resubmit = %+v, want one", again)
 	}
 
-	// 12. Deny restores the files byte for byte, the image included.
 	if res, err := f.app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{"proof.review:" + id}, Approve: false}); err != nil || res[0].Error != "" {
 		t.Fatalf("deny = %+v, %v", res, err)
 	}
@@ -217,7 +208,6 @@ func TestProofFiles(t *testing.T) {
 		t.Fatal("deny did not restore the accepted files")
 	}
 
-	// 13. Approve keeps the view state by step id.
 	f.put(t, "proofs/checkout-fix/proof.md", []byte(edited))
 	f.submitAs(t, "session-2")
 	if res, err := f.app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{"proof.review:" + id}, Approve: true}); err != nil || res[0].Error != "" {
@@ -230,7 +220,6 @@ func TestProofFiles(t *testing.T) {
 	}
 	f.app.Contract(t, filesScenario, "ProofService.Session#edited", det, filesMask)
 
-	// 14. The user deletes the proof: the folder and the rows go.
 	if err := f.app.W.Proof.Delete(bridge.ProofSessionArgs{SessionID: id}); err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +233,6 @@ func TestProofFiles(t *testing.T) {
 	}
 }
 
-// The proof tool and every way in besides the folder are gone.
 func TestProofRemovals(t *testing.T) {
 	f := newFixture(t)
 	for _, sec := range appshell.BuildTemplate("Kira Space", false) {

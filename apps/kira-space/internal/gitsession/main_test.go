@@ -10,8 +10,8 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	// Real-git tests must not read the developer's ~/.gitconfig or /etc/gitconfig (gpgsign,
-	// hooksPath, pull.rebase, rebase.autoStash change results).
+	// Real-git tests must not read ~/.gitconfig or /etc/gitconfig (gpgsign, hooksPath, pull.rebase,
+	// rebase.autoStash change results).
 	dir, err := os.MkdirTemp("", "gitsession-gitcfg-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "gitsession tests:", err)

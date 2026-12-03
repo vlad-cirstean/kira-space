@@ -19,8 +19,8 @@ func reviewRefusal(summary model.ConnectionSummary, reason string) *mcp.CallTool
 	return res
 }
 
-// maskStateFor is the masking a call applies: the connection's rules plus the columns withheld until reviewed
-// (P534). A non-nil result refuses the call because the columns could not be checked; err is an internal fault.
+// maskStateFor is a call's masking: rules plus unreviewed withheld columns; non-nil result refuses,
+// err is an internal fault.
 func (s *Server) maskStateFor(ctx context.Context, summary model.ConnectionSummary) (maskset, *mcp.CallToolResult, error) {
 	rules, err := s.cfg.MaskRules.MaskSetFor(summary.ID)
 	if err != nil {
@@ -33,14 +33,13 @@ func (s *Server) maskStateFor(ctx context.Context, summary model.ConnectionSumma
 	return maskset{Set: rules, withheld: w.Names, known: w.Known}, nil, nil
 }
 
-// stmtTables is the relations a statement reads; parsed is false when they could not be named.
+// stmtTables is a statement's relations; parsed is false when unnamed.
 type stmtTables struct {
 	refs   []tableref.Ref
 	parsed bool
 }
 
-// statementRefs names the statement's relations for settleResult. A statement the engine cannot parse yields
-// parsed=false.
+// statementRefs names a statement's relations for settleResult; unparseable gives parsed=false.
 func (s *Server) statementRefs(ctx context.Context, summary model.ConnectionSummary, path, sql string) *stmtTables {
 	tabler, ok := s.cfg.Query.(statementTabler)
 	if !ok {
@@ -61,11 +60,8 @@ func ranReviewRefusal(rv queryResolution, reason string) *mcp.CallToolResult {
 	return res
 }
 
-// settleResult makes the withheld set cover every column of a result. A result column that is no column of
-// the statement's relations (an alias, a computed column, or a column added since the last check) forces one
-// refresh of those relations' containers; the name is withheld only if that refresh finds it pending, so
-// aliases and computed columns still pass. At most one refresh per call. A non-nil result refuses the call
-// because the refresh could not complete; the statement has already run.
+// settleResult covers every result column in the withheld set; an outside column forces one
+// refresh, and non-nil means it failed.
 func (s *Server) settleResult(ctx context.Context, rv queryResolution, args runQueryArgs, set maskset, columns []page.ColumnDescriptor) (maskset, *mcp.CallToolResult) {
 	if set.known == nil {
 		return set, nil
@@ -89,8 +85,8 @@ func (s *Server) settleResult(ctx context.Context, rv queryResolution, args runQ
 	return set, nil
 }
 
-// checkColumnReview refuses a call on a connection whose columns cannot be checked. It is the last
-// step of resolveVerdict and is not a P528 limit: no exemption applies.
+// checkColumnReview refuses a call on a connection whose columns cannot be checked; last step of
+// resolveVerdict, not a limit.
 func (s *Server) checkColumnReview(ctx context.Context, summary model.ConnectionSummary) (*mcp.CallToolResult, any, error) {
 	if _, refusal, err := s.maskStateFor(ctx, summary); refusal != nil || err != nil {
 		return refusal, nil, err
@@ -98,8 +94,8 @@ func (s *Server) checkColumnReview(ctx context.Context, summary model.Connection
 	return nil, nil, nil
 }
 
-// maskedConnection reports whether driver errors of the connection stay value-free: it has mask rules or
-// withheld columns. A read failure counts as masked. No op: withheld columns come from the cached state.
+// maskedConnection reports whether driver errors stay value-free (rules or withheld columns); a
+// read failure counts as masked.
 func (s *Server) maskedConnection(connectionID string) bool {
 	set, err := s.cfg.MaskRules.MaskSetFor(connectionID)
 	if err != nil || !set.Empty() {

@@ -6,8 +6,7 @@ import (
 
 func TestParsePushPorcelain_EmptyStdoutIsNotAnError(t *testing.T) {
 	t.Parallel()
-	// Probe P8: a `--delete` of a ref that does not exist produces an EMPTY porcelain block —
-	// stderr carries everything instead.
+	// A `--delete` of a missing ref gives an empty porcelain block; stderr carries everything.
 	got, err := ParsePushPorcelain([]byte(""))
 	if err != nil {
 		t.Fatalf("err = %v, want nil", err)
@@ -19,7 +18,7 @@ func TestParsePushPorcelain_EmptyStdoutIsNotAnError(t *testing.T) {
 
 func TestParsePushPorcelain_Success(t *testing.T) {
 	t.Parallel()
-	// Probe P5's own success row.
+	// Probe success row.
 	stdout := "To ../rem.git\n \trefs/heads/main:refs/heads/main\tddba93b..1998b87\nDone\n"
 	got, err := ParsePushPorcelain([]byte(stdout))
 	if err != nil {
@@ -72,7 +71,7 @@ func TestParsePushPorcelain_NewBranchWithSetUpstream(t *testing.T) {
 
 func TestParsePushPorcelain_NonFastForwardRejection(t *testing.T) {
 	t.Parallel()
-	// Probe P5's own non-ff rejection row.
+	// Probe non-ff rejection row.
 	stdout := "To ../rem.git\n!\trefs/heads/main:refs/heads/main\t[rejected] (fetch first)\nDone\n"
 	got, err := ParsePushPorcelain([]byte(stdout))
 	if err != nil {
@@ -89,7 +88,7 @@ func TestParsePushPorcelain_NonFastForwardRejection(t *testing.T) {
 
 func TestParsePushPorcelain_LeaseViolations(t *testing.T) {
 	t.Parallel()
-	// Probe P6's three lease shapes.
+	// Probe three lease shapes.
 	cases := []struct {
 		summary string
 		reason  string
@@ -111,7 +110,6 @@ func TestParsePushPorcelain_LeaseViolations(t *testing.T) {
 
 func TestParsePushPorcelain_HookRejection(t *testing.T) {
 	t.Parallel()
-	// Probe P7.
 	stdout := "To ../rem.git\n!\trefs/heads/main:refs/heads/main\t[remote rejected] (pre-receive hook declined)\nDone\n"
 	got, err := ParsePushPorcelain([]byte(stdout))
 	if err != nil {
@@ -122,10 +120,6 @@ func TestParsePushPorcelain_HookRejection(t *testing.T) {
 	}
 }
 
-// TestParsePushPorcelain_SetUpstreamAsideIsSkipped is probed directly in this container:
-// `--set-upstream` injects its own human-readable, tab-free aside into the same porcelain block
-// ("branch 'x' set up to track 'origin/x'." — sandwiched between the ref line and "Done"), which
-// must be skipped rather than treated as a malformed ref line.
 func TestParsePushPorcelain_SetUpstreamAsideIsSkipped(t *testing.T) {
 	t.Parallel()
 	stdout := "To ../rem.git\n*\trefs/heads/feature:refs/heads/feature\t[new branch]\n" +
@@ -153,7 +147,7 @@ func TestParsePushPorcelain_DeleteSuccess(t *testing.T) {
 
 func TestExtractRemoteMessage_StripsPrefixAndRightTrimsPaddedLines(t *testing.T) {
 	t.Parallel()
-	// Probe P7: git right-pads "remote:" lines.
+	// git right-pads "remote:" lines.
 	stderr := "remote: policy: no pushes on Fridays        \nerror: failed to push some refs\n"
 	got := ExtractRemoteMessage(stderr)
 	if got != "policy: no pushes on Fridays" {

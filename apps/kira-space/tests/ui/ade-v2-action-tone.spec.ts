@@ -4,9 +4,7 @@ import { reviewLast, sessionsOf, stageSession, taskAtStep } from './support/adeS
 import { openPlan, openTask } from './support/adeV2';
 import type { ControlSnapshot } from './support/types';
 
-// Step action tone outline (P692): Start agent, Finish green, in the plan card, the task panel
-// header and the workflow block. Frontend only; no IPC change, so no flow half. Expected colours
-// come from the live tokens, so a second theme needs no edit here.
+// Frontend only; no IPC change, so no flow half.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -67,7 +65,6 @@ for (const c of cases) {
     const want = await token(page, c.tokenName);
     expect(want).not.toBe(await token(page, '--kira-border'));
     const h = hosts(page, c.kind);
-    // The plan card icon is toolbar: tone on the glyph, no border.
     await expect(h.card).toBeVisible();
     await expect.poll(() => look(h.card)).toEqual({ border: 'rgba(0, 0, 0, 0)', text: want });
     for (const host of [h.panel, h.block]) {

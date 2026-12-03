@@ -1,7 +1,7 @@
 package claude
 
-// Types and tool texts of the v0.3.13 tools the benchmark's frozen arm T still serves. agentmcp no longer has
-// them; testdata/details-bench/tools-baseline.json holds their schemas.
+// Types and tool texts of the v0.3.13 tools frozen arm T serves;
+// testdata/details-bench/tools-baseline.json holds their schemas.
 
 type frozenListTasksArgs struct {
 	State string `json:"state,omitempty"`

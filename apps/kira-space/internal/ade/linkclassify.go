@@ -10,14 +10,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// linkclassify.go turns one line of user text into a link kind (Details tab). Recognition rules live
-// here and nowhere else; the frontend only sends the text.
+// Link recognition rules for the Details tab live here only; the frontend sends text.
 
-// Refusal causes parseLinkText and classifyLink report; links.go words them.
+// Refusal causes of parseLinkText and classifyLink; links.go words them.
 const (
 	linkErrOneLink = "oneLink"
 	linkErrNotLink = "notLink"
-	// linkErrAlreadyUsed is EditLink's refusal when another row holds the new URL.
+	// linkErrAlreadyUsed refuses EditLink when another row holds the URL.
 	linkErrAlreadyUsed = "alreadyLinked"
 )
 
@@ -25,8 +24,8 @@ var markdownLinkRe = regexp.MustCompile(`^\[([^\]]*)\]\(([^()\s]+)\)$`)
 
 var jiraKeyInURLRe = regexp.MustCompile(`[A-Z][A-Z0-9]+-\d+`)
 
-// parsedLink is a line split into title and link. URL is empty for a words-only line; then Words
-// holds the whole text.
+// parsedLink is a line split into title and link; URL is empty for a words-only line, then Words
+// holds the text.
 type parsedLink struct {
 	Title, URL, Words string
 }
@@ -39,8 +38,8 @@ func httpURL(raw string) (*url.URL, bool) {
 	return u, true
 }
 
-// parseLinkText reads `[title](url)`, `title url`, `url title` or a bare url. Exactly one http(s)
-// link may appear; errCode is linkErrOneLink for more, "" otherwise.
+// parseLinkText reads `[title](url)`, `title url`, `url title` or a bare url; two links give
+// linkErrOneLink.
 func parseLinkText(text string) (p parsedLink, errCode string) {
 	text = strings.TrimSpace(text)
 	if m := markdownLinkRe.FindStringSubmatch(text); m != nil {
@@ -79,7 +78,7 @@ const (
 	linkCatOther         = "other"
 )
 
-// linkHostRule files a link host under a category: an exact host or a dot-suffix (".slack.com").
+// linkHostRule maps an exact host or dot-suffix (".slack.com") to a category.
 type linkHostRule struct {
 	host, suffix, category string
 }
@@ -98,10 +97,9 @@ var linkHostRules = []linkHostRule{
 	{host: "miro.com", category: linkCatDesign}, {suffix: ".miro.com", category: linkCatDesign},
 }
 
-// docExts name document files.
 var docExts = []string{".md", ".mdx", ".pdf", ".doc", ".docx", ".rst", ".adoc", ".txt"}
 
-// hostCategory is the table category of a lowercased host, "" when no rule matches.
+// hostCategory returns a lowercased host's category, "" when none.
 func hostCategory(host string) string {
 	host = strings.TrimPrefix(strings.ToLower(host), "www.")
 	for _, r := range linkHostRules {
@@ -112,8 +110,7 @@ func hostCategory(host string) string {
 	return ""
 }
 
-// linkCategory files a link of kind under a Details section. Only kind link consults the host table, so
-// an agent- or user-assigned kind is honoured whatever its host.
+// linkCategory files a link under a Details section; only kind link uses the host table.
 func linkCategory(kind, rawURL string) string {
 	switch kind {
 	case model.AdeArtifactChangeRequest:
@@ -135,7 +132,7 @@ func linkCategory(kind, rawURL string) string {
 	return linkCatOther
 }
 
-// isDocURL applies the doc table. codeHost reports whether a code-host provider claims u's host.
+// isDocURL applies the doc table; codeHost reports whether a code-host provider claims u's host.
 func isDocURL(u *url.URL, codeHost bool) bool {
 	host := strings.ToLower(u.Hostname())
 	if hostCategory(host) == linkCatDocs {
@@ -163,24 +160,22 @@ func isDocURL(u *url.URL, codeHost bool) bool {
 	return false
 }
 
-// Where a classified link files.
 const (
 	linkOriginNone = ""
 	linkOriginJira = "jira"
 	linkOriginHost = "host"
 )
 
-// linkClass is the recognised kind of a line.
 type linkClass struct {
 	Kind   string
 	Ref    string
 	Origin string
 	URL    string
-	Title  string // the given title, else "" (the caller names the row)
+	Title  string // given title, else ""
 }
 
-// localLinkKind applies the rules that need no ctx and no network: Jira ref, Jira-host key, code
-// host issue or change request. classifyLink and the notes source share it.
+// localLinkKind applies the rules needing no ctx or network: Jira ref, Jira-host key, code host
+// issue or change request.
 func (b *TaskBoard) localLinkKind(task model.AdeTask, raw string, u *url.URL) (linkClass, bool) {
 	if ref, ok := ParseJiraRef(raw); ok {
 		return linkClass{Kind: model.AdeArtifactIssue, Ref: ref.Key, Origin: linkOriginJira}, true
@@ -198,8 +193,7 @@ func (b *TaskBoard) localLinkKind(task model.AdeTask, raw string, u *url.URL) (l
 	return linkClass{}, false
 }
 
-// classifyLink applies the recognition rules, first match wins. It returns linkErrNotLink for words
-// that are no issue key.
+// classifyLink applies the recognition rules, first match wins; non-key words give linkErrNotLink.
 func (b *TaskBoard) classifyLink(ctx context.Context, task model.AdeTask, p parsedLink) (linkClass, string) {
 	if p.URL == "" {
 		if ref, ok := ParseJiraRef(p.Words); ok {

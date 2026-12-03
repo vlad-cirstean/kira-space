@@ -97,7 +97,7 @@ func TestCommentRemoveScopedAndIdempotent(t *testing.T) {
 	}
 }
 
-// Guards clear: comments only. The reviewed mark and the session survive.
+// Guards clear: comments only; the reviewed mark and the session survive.
 func TestCommentClearKeepsMarks(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -191,8 +191,8 @@ func TestRefsChangedKeepsComments(t *testing.T) {
 	}
 }
 
-// Guards kind, state and the export markers: a question lists as an open question, setState
-// addresses it, a missing id answers false, and Copy for AI marks both.
+// Guards kind, state and export markers: questions list as open, setState addresses them, Copy for
+// AI marks both.
 func TestCommentKindStateExport(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()

@@ -10,10 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// SQLite's own primary result codes (sqlite3.h) — an extended code (e.g. 2067 for
-// SQLITE_CONSTRAINT_UNIQUE) always has the primary code in its low byte, exactly as
-// errors.ts's own mapError already assumed; modernc.org/sqlite's *Error.Code() is re-derived here
-// against the real driver, not assumed to still return the same shape node:sqlite did.
+// SQLite primary result codes (sqlite3.h): an extended code (2067 for SQLITE_CONSTRAINT_UNIQUE) has
+// the primary in its low byte.
 const (
 	cantOpen = 14
 	notADB   = 26
@@ -22,10 +20,8 @@ const (
 	readOnly = 8
 )
 
-// mapError is errors.ts's mapError, the discipline unchanged: classify by the driver's own
-// numeric code, never by sniffing message text. CONSTRAINT (19) and plain ERROR (1) fall through
-// to E_QUERY with SQLite's own message verbatim (Adapter rule 4) — its constraint messages
-// ("UNIQUE constraint failed: t.a") are already better than anything a wrapper would compose.
+// mapError classifies by the driver's numeric code, never message text; CONSTRAINT (19) and ERROR
+// (1) fall to E_QUERY with SQLite's message (Adapter rule 4).
 func mapError(err error) error {
 	if err == nil {
 		return nil
@@ -48,8 +44,7 @@ func mapError(err error) error {
 		return adapters.New(adapters.CodeQuery, se.Error(), err)
 	}
 
-	// database/sql's own "the handle/conn/tx is already gone" sentinels — the Go analogue of
-	// node:sqlite's ERR_INVALID_STATE (a statement used after the database closed).
+	// database/sql's "already gone" sentinels: a statement used after the database closed.
 	if errors.Is(err, sql.ErrConnDone) || errors.Is(err, sql.ErrTxDone) || errors.Is(err, driver.ErrBadConn) {
 		return adapters.New(adapters.CodeConnect, err.Error(), err)
 	}

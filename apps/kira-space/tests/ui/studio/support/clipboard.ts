@@ -1,13 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
-// P107 I2-25: installClipboardSpy/lastClipboardWrite were copied, byte-identically, across 3
-// spec files. One copy here, imported everywhere.
+// One shared copy of installClipboardSpy/lastClipboardWrite.
 
-/**
- * `lazy` also captures `clipboard.write` of ClipboardItems (console "Copy all"). Off by default:
- * Monaco's own copy calls `write` too and fails on the stub. `image` captures `image/png` items
- * as blobs in `window.__clipboardImages` instead (the proof window's screenshot copy).
- */
+/** Off by default: Monaco's own copy calls `write` too and fails on the stub. */
 export async function installClipboardSpy(
   page: Page,
   opts: { lazy?: boolean; image?: boolean } = {},
@@ -45,8 +40,10 @@ export async function lastClipboardWrite(page: Page): Promise<string> {
   );
 }
 
-/** Replaces `navigator.clipboard` with an in-memory stub (WebKit refuses an ungestured
- *  `readText()` even with the permission granted). Install before the page loads. */
+/**
+ * Replaces `navigator.clipboard` with an in-memory stub: WebKit refuses an ungestured `readText()`.
+ * Install before page load.
+ */
 export const CLIPBOARD_SHIM = `(() => {
   let text = '';
   const clip = {
@@ -60,14 +57,11 @@ export async function installClipboardShim(page: Page): Promise<void> {
   await page.addInitScript(CLIPBOARD_SHIM);
   await page.reload();
   await page.waitForSelector('[data-testid="status-bar"]');
-  // The reload boots the merged app into its first module again.
   await page.locator('[data-testid="mode-tab"][data-mode="studio"]').click();
 }
 
-// Real-clipboard coverage (grid-copy-menu.spec.ts). Chromium reads the OS clipboard; WebKit refuses
-// an ungestured `readText()`, so there a pass-through recorder wraps the real `writeText` and logs
-// each write only once its promise settles. A rejection fails the read, keeping WebKit's gesture
-// rule under test.
+// WebKit refuses an ungestured `readText()`, so a pass-through recorder wraps `writeText` and logs
+// each write.
 const SENTINEL = '__kira-clipboard-sentinel__';
 
 type RealClipboardLog = { entries: { ok?: string; err?: string }[]; read: number };
@@ -94,13 +88,11 @@ export async function prepareRealClipboard(page: Page, browserName: string): Pro
   });
 }
 
-/** Chromium only: blank the clipboard so a menu item that writes nothing cannot pass on stale text. */
 export async function clipboardReset(page: Page, browserName: string): Promise<void> {
   if (browserName !== 'chromium') return;
   await page.evaluate((s) => navigator.clipboard.writeText(s), SENTINEL);
 }
 
-/** The next clipboard write, waiting for it to land. Throws on a rejected WebKit write. */
 export async function clipboardRead(page: Page, browserName: string): Promise<string> {
   if (browserName === 'chromium') {
     let text = SENTINEL;

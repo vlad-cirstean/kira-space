@@ -17,8 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// isHexDigit/hexDigitVal back tokenize's own \xHH escape (F12) — redis-cli's sdssplitargs accepts
-// either case.
+// isHexDigit and hexDigitVal back tokenize's \xHH escape; redis-cli's sdssplitargs accepts either
+// case.
 func isHexDigit(r rune) bool {
 	return (r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')
 }
@@ -34,9 +34,8 @@ func hexDigitVal(r rune) int {
 	}
 }
 
-// redisDoubleQuoteEscapes is redis-cli's own sdssplitargs table for a `\X` sequence inside a
-// double-quoted console token (F12) — anything not listed here (including `\"` and `\\`) falls
-// through to the escaped character itself, matching sdssplitargs's own `default: c = *p`.
+// redisDoubleQuoteEscapes is sdssplitargs' table for `\X` in double quotes; unlisted characters map
+// to themselves.
 var redisDoubleQuoteEscapes = map[rune]rune{
 	'n': '\n',
 	'r': '\r',
@@ -45,13 +44,8 @@ var redisDoubleQuoteEscapes = map[rune]rune{
 	'a': '\a',
 }
 
-// scanQuotedToken consumes one quoted token starting at runes[i] (runes[i] is the opening quote),
-// applying F12's own escaping rules, and returns the decoded token text plus the index just past
-// the closing quote. Split out of tokenize to keep gocognit happy — the quoting rules themselves
-// are exactly redis-cli's own sdssplitargs: double quotes recognize \n/\r/\t/\b/\a, \xHH, and any
-// other `\X` as a literal X; single quotes recognize only `\'`, everything else literal (including a
-// bare `\`); and a closing quote must be followed by whitespace or end of input, never trailing
-// content glued onto the same token.
+// scanQuotedToken follows sdssplitargs: double quotes take escapes and `\X` as X, single quotes
+// only `\'`; a closing quote needs whitespace or end.
 func scanQuotedToken(runes []rune, i int) (string, int, error) {
 	n := len(runes)
 	quote := runes[i]
@@ -102,9 +96,8 @@ func scanBareToken(runes []rune, i int) (string, int) {
 	return out.String(), i
 }
 
-// §8.14: "for non-SQL engines the console takes that engine's native command form" — real Redis
-// CLI syntax is flat whitespace-separated tokens with optional single/double quoting, not a JSON
-// DSL like Mongo's shell (P9's D11, C12).
+// Redis console takes native CLI syntax (whitespace-separated tokens, optional quotes), not a JSON
+// DSL.
 func tokenize(line string) ([]string, error) {
 	runes := []rune(line)
 	n := len(runes)
@@ -156,7 +149,7 @@ func formatReplyItem(value any) string {
 	}
 }
 
-// pushReplyItem pushes a reply entry; a non-UTF-8 string goes in as flagged base64, never raw.
+// pushReplyItem pushes a reply entry; a non-UTF-8 string goes in as flagged base64.
 func pushReplyItem(builder *page.KeyValuePageBuilder, field string, item any) {
 	if s, ok := item.(string); ok {
 		if text, binary := page.BytesCell([]byte(s)); binary {
@@ -167,29 +160,20 @@ func pushReplyItem(builder *page.KeyValuePageBuilder, field string, item any) {
 	builder.Push(field, formatReplyItem(item))
 }
 
-// hashReadCommands is resultToPage's own limited command-aware set: these three
-// reads carry a genuine per-value field name — HGET/HMGET's from the command's own arguments (the
-// caller-supplied field names), HGETALL's from the reply itself (server-returned field/value
-// pairs) — so their page is built with FieldsAreColumns=true and a real Field, letting a mask rule
-// on that hash's field name match. Every other command keeps the generic formatting below
-// with FieldsAreColumns=false: an array index or a bare command name is never a genuine field
-// identifier a rule could legitimately match, so dbmcp's renderKeyValuePage refuses to mask such a
-// page rather than silently pass a real value through under a Field nothing could ever match.
+// hashReadCommands (HGET, HMGET, HGETALL) carry field names, so FieldsAreColumns=true; other
+// commands get false, which dbmcp cannot mask.
 var hashReadCommands = map[string]bool{"HGET": true, "HMGET": true, "HGETALL": true}
 
-// resultToPage is console.ts's own: any RESP reply is formatted generically — no
-// per-command result shape, unlike Mongo's console — except for hashReadCommands above. A scalar's
-// field name is the upper-cased command; an array's are the indices. The page stops at limit and
-// reports Truncated when another entry existed.
+// resultToPage formats any RESP reply generically, with no per-command shape except
+// hashReadCommands.
 func resultToPage(command string, args []string, reply any, limit page.ResultCap) page.KeyValuePage {
 	upper := strings.ToUpper(command)
 	if hashReadCommands[upper] {
 		if pg, ok := hashReadPage(upper, args, reply, limit); ok {
 			return pg
 		}
-		// Reply didn't match the shape this command is supposed to return (a protocol surprise, or
-		// a mock in a test) — fall through to the generic, columnless rendering below rather than
-		// guess at a Field that might be wrong.
+		// Unexpected reply shape (protocol surprise or mock): fall through to generic columnless
+		// rendering.
 	}
 	builder := page.NewKeyValuePageBuilder("string", nil, nil, false)
 	builder.SetFieldsAreColumns(false)
@@ -212,7 +196,7 @@ func resultToPage(command string, args []string, reply any, limit page.ResultCap
 	return builder.Finish(page.CappedPosition(pageSize, truncated))
 }
 
-// pushCapped pushes count entries, stopping early at limit; it reports whether an entry was left out.
+// pushCapped pushes count entries up to limit and reports whether one was left out.
 func pushCapped(builder *page.KeyValuePageBuilder, limit page.ResultCap, count int, entry func(i int) (field, value string)) (truncated bool) {
 	for i := 0; i < count; i++ {
 		if limit.Reached(builder.RowCount(), builder.Bytes()) {
@@ -224,8 +208,8 @@ func pushCapped(builder *page.KeyValuePageBuilder, limit page.ResultCap, count i
 	return false
 }
 
-// hashReadPage builds hashReadCommands' own real-field-name page, ok=false when reply isn't the
-// shape that command is documented to return.
+// hashReadPage builds the real-field-name page for hashReadCommands; ok=false when the reply has
+// another shape.
 func hashReadPage(upper string, args []string, reply any, limit page.ResultCap) (page.KeyValuePage, bool) {
 	switch upper {
 	case "HGET":
@@ -265,7 +249,7 @@ func hashReadPage(upper string, args []string, reply any, limit page.ResultCap) 
 			for k := range v {
 				keys = append(keys, k)
 			}
-			sort.Strings(keys) // deterministic order — the wire map has none
+			sort.Strings(keys) // deterministic order: the wire map has none
 			truncated := pushCapped(builder, limit, len(keys), func(i int) (string, string) {
 				return keys[i], formatReplyItem(v[keys[i]])
 			})
@@ -282,10 +266,8 @@ func hashReadPage(upper string, args []string, reply any, limit page.ResultCap) 
 // server.
 func (a *Adapter) ClassifiesRemotely() bool { return true }
 
-// ClassifyStatement satisfies adapters.StatementClassifier over this package's own
-// tokenize/isReadOnlyCommand — Redis has no DDL, and one run_query call is one command (tokenize
-// treats a newline as ordinary whitespace, so extra lines become arguments, never a second
-// command). The COMMAND table is server-wide, so the db index does not matter for classification.
+// ClassifyStatement treats run_query as one command, with no DDL; COMMAND is server-wide, so db
+// index is irrelevant.
 func (a *Adapter) ClassifyStatement(ctx context.Context, statement string) (adapters.OpClass, error) {
 	set, err := a.requireSet()
 	if err != nil {
@@ -309,14 +291,8 @@ func (a *Adapter) ClassifyStatement(ctx context.Context, statement string) (adap
 	return adapters.ClassWrite, nil
 }
 
-// deniedConsoleCommands is the denylist: every command go-redis's pooled *redis.Client cannot
-// safely run through a raw conn.Do — go-redis does not track connection/session state a raw command
-// changes, so any of these, issued on the shared per-db-index pooled connection, would silently
-// corrupt every later grid/tree/mutate/console call sharing it. SELECT repoints the connection at a
-// different db index; MULTI/EXEC/DISCARD/WATCH/UNWATCH leave a transaction half-open or make later
-// commands reply QUEUED; SUBSCRIBE and its siblings leave the connection stuck in push mode;
-// MONITOR never stops streaming; HELLO/AUTH/RESET change the negotiated protocol or effective user;
-// QUIT closes the connection out from under the pool.
+// deniedConsoleCommands would corrupt go-redis's pooled session state: SELECT,
+// MULTI/EXEC/DISCARD/WATCH/UNWATCH, SUBSCRIBE and siblings, MONITOR, HELLO/AUTH/RESET, QUIT.
 var deniedConsoleCommands = map[string]bool{
 	"SELECT":       true,
 	"MULTI":        true,
@@ -337,11 +313,7 @@ var deniedConsoleCommands = map[string]bool{
 	"QUIT":         true,
 }
 
-// rejectConnectionStateCommand is the guard, checked before every console command reaches
-// conn.Do. CLIENT REPLY OFF/SKIP desyncs the reply stream for every later command on this same
-// pooled connection the exact same way the commands in deniedConsoleCommands do — matched as the
-// two-token command CLIENT REPLY specifically, so an ordinary CLIENT subcommand (GETNAME, INFO,
-// LIST, and friends) stays usable.
+// rejectConnectionStateCommand is the guard, checked before every console command reaches conn.Do.
 func rejectConnectionStateCommand(command string, args []string) error {
 	upper := strings.ToUpper(command)
 	if upper == "CLIENT" && len(args) > 0 && strings.EqualFold(args[0], "REPLY") {
@@ -356,8 +328,8 @@ func rejectConnectionStateCommand(command string, args []string) error {
 	return adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisSharedState.body", map[string]string{"command": upper}, nil)
 }
 
-// consoleCommand is one already-parsed, already-validated console line (F11): execute below parses
-// and validates every statement in the batch before running any of them.
+// consoleCommand is one already-parsed and validated console line; execute checks every statement
+// before running any.
 type consoleCommand struct {
 	line        string
 	command     string
@@ -370,12 +342,11 @@ const (
 	blockMargin     = 5 * time.Second
 )
 
-// consoleReadTimeout bounds the wait for any non-blocking console reply; a var so tests can
-// shorten it.
+// consoleReadTimeout bounds a non-blocking console reply wait; a var so tests can shorten it.
 var consoleReadTimeout = 60 * time.Second
 
-// blockingTimeout reports the server-side wait a blocking command asks for. ok is false for every
-// other command; an unparsable argument also reports false and is left to the server to reject.
+// blockingTimeout reports a blocking command's server-side wait; ok is false for others and for
+// unparsable arguments, which the server rejects.
 func blockingTimeout(command string, args []string) (d time.Duration, ok bool) {
 	var raw string
 	unit := time.Second
@@ -419,9 +390,8 @@ func blockingTimeout(command string, args []string) (d time.Duration, ok bool) {
 	return time.Duration(n * float64(unit)), true
 }
 
-// consoleReadTimeoutFor is how long to wait for command's reply. A blocking command waits its own
-// timeout plus a margin; an unbounded or very long block is refused, since nothing but the read
-// deadline would end it once Stop abandons the call.
+// consoleReadTimeoutFor gives a blocking command its timeout plus a margin; an unbounded block is
+// refused, as only the deadline ends it after Stop.
 func consoleReadTimeoutFor(command string, args []string) (time.Duration, error) {
 	d, blocking := blockingTimeout(command, args)
 	if !blocking {
@@ -433,15 +403,15 @@ func consoleReadTimeoutFor(command string, args []string) (time.Duration, error)
 	return d + blockMargin, nil
 }
 
-// runConsoleCommand sends one command on a client that never re-sends it (a retried write would
-// run twice) and reads the reply for at most timeout. It races Stop: the call finishes on its own
-// connection within the read deadline, but the caller returns at once.
+// runConsoleCommand sends one command on a client that never re-sends it (a retried write would run
+// twice), reading the reply for at most timeout.
 func runConsoleCommand(ctx context.Context, conn *goredis.Client, argv []any, timeout time.Duration) (any, error) {
 	cc := conn.WithTimeout(timeout)
 	cc.Options().MaxRetries = 0
 	return adapters.RunWithAbortRace(ctx, func() {}, func(qctx context.Context) (any, error) {
 		reply, err := cc.Do(qctx, argv...).Result()
-		// A nil reply (GET of a missing key, XREAD BLOCK that timed out) is a valid answer, shown as (nil).
+		// A nil reply (GET of a missing key, XREAD BLOCK timeout) is a valid answer, shown as
+		// (nil).
 		if errors.Is(err, goredis.Nil) {
 			return nil, nil
 		}
@@ -452,15 +422,8 @@ func runConsoleCommand(ctx context.Context, conn *goredis.Client, argv []any, ti
 	})
 }
 
-// execute is console.ts's execute — one op-log row for the whole batch.
-// A read-only connection is gated per-command via Redis's own COMMAND table (isReadOnlyCommand),
-// not a blanket refusal — SPEC.md's read-only contract disables "anything but a read", and a flat
-// console-execution ban would take reads away too.
-//
-// Every statement is tokenized, denylist-checked, and read-only-checked up front — before any
-// of them runs against the connection. The previous shape parsed statement N only after 1..N-1 had
-// already executed, so a typo further down a batch discarded the already-committed earlier writes
-// with no rollback path; re-running after fixing the typo then double-applied them.
+// execute writes one op-log row per batch and checks every statement up front, so a late typo
+// cannot discard committed writes.
 func execute(ctx context.Context, set *dbConnectionSet, dbIndex int, readOnly bool, op *adapters.OpCtx, statements []string, limit page.ResultCap) ([]page.Page, error) {
 	var lines []string
 	for _, s := range statements {

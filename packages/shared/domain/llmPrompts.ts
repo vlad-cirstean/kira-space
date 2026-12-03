@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// Wire types of internal/llmprompts.Bound: the editable LLM prompt registry. Go nil slices
-// marshal to null, so every list tolerates it.
+// Wire types of internal/llmprompts.Bound: Go nil slices marshal to null, so every list tolerates
+// it.
 const list = <T extends z.ZodType>(item: T) =>
   z
     .array(item)

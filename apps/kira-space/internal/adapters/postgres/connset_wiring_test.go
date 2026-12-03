@@ -12,12 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// White-box (package postgres) coverage for NewConnSet's own wiring onto adapters.ConnSet — the
-// LRU/single-flight behaviour itself is covered once, generically, by
-// internal/adapters's own connset_test.go; what's left here is postgres-specific: the primaryKey
-// normalization between Acquire's key and dial's own database argument still lines up, and Acquire
-// (through the shared pool) still serializes concurrent dials for the same database with no real
-// network needed.
+// Postgres wiring onto adapters.ConnSet: primaryKey normalization matches dial's database argument,
+// and concurrent dials per database serialize.
 func TestAcquire_SingleFlightPerDatabase(t *testing.T) {
 	old := pgxConnect
 	t.Cleanup(func() { pgxConnect = old })
@@ -57,9 +53,8 @@ func TestAcquire_SingleFlightPerDatabase(t *testing.T) {
 	if atomic.LoadInt32(&totalDials) == 0 {
 		t.Fatal("pgxConnect was never called at all")
 	}
-	// buildConfig falls back to "postgres" for an entirely blank config (P24) — the point here is
-	// only that dial saw the real database argument ("" -> its own fallback), never the internal
-	// primaryKey sentinel string leaking through as a literal database name.
+	// dial must see the real database argument ("" falls back to "postgres"), never the primaryKey
+	// sentinel.
 	if got := gotDatabase.Load(); got != "postgres" {
 		t.Errorf("dial's own database argument = %q, want the unmapped default (\"postgres\"), not the primaryKey sentinel", got)
 	}

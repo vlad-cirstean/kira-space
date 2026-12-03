@@ -34,9 +34,8 @@ import { useRepoGate } from './useRepoGate';
 import { useServicesGate } from './useServicesGate';
 import { useSetupWait } from './useSetupWait';
 
-// The Claude dialog: which one is open, its edits and the work in flight behind it. One concern:
-// the dialog flow. Every opener (action cell, branch header, fix menu, Details, Needs you) goes
-// through here, so the delivery rules live once.
+// The Claude dialog: which is open, its edits and in-flight work; every opener goes through here,
+// so delivery rules live once.
 export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const ui = useAdeBoardUiStore();
   const ops = useAdeOpsStore();
@@ -53,7 +52,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const override = ref(false);
   const autostash = ref(false);
   const error = ref('');
-  /** The branch an Abort rebase confirmation is open for. */
   const abortTarget = ref<{ branchId: string; name: string } | null>(null);
   /** In-flight work: `rebase:<branch>`, `merge:<branch>:<target>`, `archive:<task>`. */
   const pending = reactive(new Set<string>());
@@ -68,7 +66,7 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const riskM = useArchiveRisk();
   const archiveM = useArchiveTask();
 
-  // A launch refused behind a running prepare script retries by itself until the worktree is ready.
+  // A launch refused behind a running prepare script retries until the worktree is ready.
   const setupWait = useSetupWait(() => send());
   const waitingSetup = setupWait.waiting;
 
@@ -102,7 +100,7 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
       rebase: (a) => rebaseM.mutateAsync(a),
       setBranchBase: (a) => baseM.mutateAsync(a),
       recordMerge: (a) => mergeM.mutateAsync(a),
-      // Runs in the background: the dialog is gone at once, the op's chip shows it and a failure toasts.
+      // Background: the dialog closes at once; the op's chip shows progress and a failure toasts.
       archiveTask: (a) => {
         ops.run(
           {
@@ -166,7 +164,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
     await requestArchive(d, taskId);
   }
 
-  /** Runs a rebase act: the rebase kinds open the dialog, Abort rebase asks first. */
   function act(a: RebaseAct): void {
     const c = ctx.value;
     if (a.kind === 'abortRebase') {
@@ -177,7 +174,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
     } else if (c) open(a.kind === 'changeBase' ? changeBaseSpec(c, a) : rebaseSpec(c, a));
   }
 
-  /** The Abort rebase confirmation's yes: an error message keeps it open, `null` closes it. */
   async function confirmAbort(): Promise<string | null> {
     const t = abortTarget.value;
     if (!t) return null;
@@ -189,7 +185,7 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
     }
   }
 
-  /** The base picker's choice in a Change base dialog; the edited prompt no longer fits it. */
+  /** Base picker's choice; the edited prompt no longer fits it. */
   function pickBase(choice: BaseChoice): void {
     if (!spec.value) return;
     spec.value = { ...spec.value, onto: choice };
@@ -201,13 +197,11 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
     if (c) open(mergeSpec(c, branchId, target));
   }
 
-  /** Opens the new session dialog once the task's required services are settled. */
   async function session(taskId: string): Promise<void> {
     const c = ctx.value;
     if (c && (await ensureServices(taskId))) open(sessionSpec(c, taskId));
   }
 
-  /** Opens the branch Start dialog once its task's required services are settled. */
   async function start(branchId: string): Promise<void> {
     const taskId = ctx.value?.graph.byBranch.get(branchId)?.taskId ?? '';
     if (await ensureServices(taskId)) open(startSpec(branchId));

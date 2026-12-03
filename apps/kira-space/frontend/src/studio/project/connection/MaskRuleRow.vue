@@ -16,7 +16,7 @@ import { KEEP_HINT_LABEL, MASK_KIND_OPTIONS, maskExample } from './maskKinds';
 const maskRuleKeepHintId = useId();
 const maskRuleCorrelateId = useId();
 
-// One masking rule: the column name it matches, its kind, its options and what the agent sees.
+// One masking rule: matched column name, kind, options, and what the agent sees.
 const rule = defineModel<ConnectionFileMask>({ required: true });
 const emit = defineEmits<{ remove: [] }>();
 

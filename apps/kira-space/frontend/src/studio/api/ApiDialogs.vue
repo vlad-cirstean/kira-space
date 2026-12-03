@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// The module's own front door for the host — App.vue used to import all seven of
-// these dialogs and their five store bindings individually (eleven import lines); this is that
-// list, once, so App.vue's own knowledge of the module shrinks to one component. Each dialog still
-// guards itself on its own store's `open` flag exactly as before — this is a template-only
-// reduction, not a behaviour change.
+// Module front door: one component holding the seven dialogs, so App.vue sees one component. Each
+// guards itself on its own store `open` flag.
 import ApiVariablesDialog from './ApiVariablesDialog.vue';
 import CopyAsCurlDialog from './CopyAsCurlDialog.vue';
 import DynamicValuesDialog from './DynamicValuesDialog.vue';

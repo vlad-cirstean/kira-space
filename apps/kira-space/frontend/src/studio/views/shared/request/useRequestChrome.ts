@@ -4,9 +4,7 @@ import { useConnectionsStore } from '../../../state/connections';
 import { useRunState } from '../../../state/runState';
 import { useTabIncognitoStore } from '../../../state/tabIncognito';
 
-// P107 I2-16: HttpRequestView.vue's and GrpcRequestView.vue's own "P104 §3: ViewChrome/
-// ViewHeader/RunState inlined at this call site" block, byte-identical apart from `connRecord`
-// reading `tab.connectionId` (both do — HTTP's is on the tab itself, gRPC's the same).
+// ViewChrome/ViewHeader/RunState block shared by HttpRequestView.vue and GrpcRequestView.vue.
 
 export function useRequestChrome(tab: () => { id: string; connectionId: string | null }) {
   const variablesStore = useVariablesStore();

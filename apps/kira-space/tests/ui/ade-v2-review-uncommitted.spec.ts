@@ -7,8 +7,8 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { GIT, reviewControl, t, target } from './support/reviewHunkDiff';
 import type { ControlSnapshot } from './support/types';
 
-// Review code on a branch with only uncommitted changes, and the window that opens.
-// Backend half: adeflow TestReviewUncommittedOnly, same contract.
+// Review code on a branch with only uncommitted changes. Backend half: adeflow
+// TestReviewUncommittedOnly.
 
 const SCENARIO = 'ade-review-uncommitted';
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;

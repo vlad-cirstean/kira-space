@@ -22,12 +22,11 @@ const maxStatusLineBytes = 64 * 1024
 // rateWindow is one Claude Code rate-limit window as its statusline reports it.
 type rateWindow struct {
 	UsedPercentage float64 `json:"used_percentage"`
-	// ResetsAt is Unix epoch seconds.
-	ResetsAt int64 `json:"resets_at"`
+	ResetsAt       int64   `json:"resets_at"`
 }
 
-// rateLimits is the only part of a statusline payload this package decodes; either window may be
-// absent (Claude Code omits a window it has no data for).
+// rateLimits is the only statusline payload part decoded; a window is absent when Claude Code has
+// no data for it.
 type rateLimits struct {
 	FiveHour *rateWindow `json:"five_hour"`
 	SevenDay *rateWindow `json:"seven_day"`
@@ -84,8 +83,8 @@ func (s *Server) handleStatusLine(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// wrapStatusLine is the settings statusLine Kira installs: the usage-feed wrapper around the app's own
-// statusline user, nil for none. The extra env carries the user's command for the wrapper to run.
+// wrapStatusLine is the statusLine Kira installs: a usage-feed wrapper around the user's own, nil
+// for none; the extra env carries the user's command.
 func (s *Server) wrapStatusLine(user *statusLineEntry) (*statusLineEntry, []string) {
 	entry := &statusLineEntry{Type: "command", Command: s.quotedShim + " statusline"}
 	var extra []string
@@ -98,9 +97,6 @@ func (s *Server) wrapStatusLine(user *statusLineEntry) (*statusLineEntry, []stri
 	return entry, extra
 }
 
-// composeTerminalSettings writes this terminal's settings file (hooks, the optional statusline
-// wrapper with no user statusline since that comes only from the app's settings, and the optional
-// additionalDirectories) and returns its single-quoted path.
 func (s *Server) composeTerminalSettings(terminalID string, addDirs []string, statusLine bool) (string, error) {
 	var entry *statusLineEntry
 	if statusLine {

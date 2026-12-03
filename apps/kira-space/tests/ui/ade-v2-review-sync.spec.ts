@@ -4,8 +4,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { GIT, reviewControl, t, target } from './support/reviewHunkDiff';
 
-// Review window sync: Fetch, Update for a local ref behind its remote twin, status for diverged refs
-// and the change request base hint. Backend half: adeflow TestReviewSync, same contract.
+// Review sync: Fetch, Update for a local ref behind its remote, diverged status, change request
+// base hint. Backend half: adeflow TestReviewSync.
 
 const SCENARIO = 'ade-review-sync';
 interface Side {

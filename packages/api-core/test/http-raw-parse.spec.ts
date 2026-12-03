@@ -1,8 +1,5 @@
-// The raw HTTP/1.1 parser is "a parser with several interacting rules" (CLAUDE.md's own
-// bar for a dedicated test) — the request-line/header/body grammar, the Content-Type → mode
-// table, and the two warning cases interact enough to earn a corpus. Not JSON-shaped
-// (http-curl.spec.ts's own reasoning: an HttpRequestTabState is naturally a TS object literal) —
-// TS test cases instead.
+// The raw parser's interacting rules (grammar, Content-Type to mode table, warnings) earn a corpus;
+// TS cases, since a tab state is a TS literal.
 
 import { describe, expect, test } from 'bun:test';
 import {
@@ -20,10 +17,6 @@ function state(overrides: Partial<HttpRequestTabState>): HttpRequestTabState {
 const ORIGIN = 'https://api.example.com/v1/orders?a=1';
 
 describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
-  // ---- 1/2/3: the round trip — generate(state) then parse(...) lands back on the original for
-  // a code body, a raw body, an empty body, and duplicate/mixed-case headers; {{var}} survives in
-  // every position; header case and order (including two same-named rows) are preserved exactly. ----
-
   test('round-trips a code (json) body, headers with duplicate and mixed-case names, and {{var}} in every position', () => {
     const s = state({
       method: 'POST',
@@ -32,9 +25,8 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
         { name: 'X-Trace', value: '{{$guid}}', enabled: true, description: '' },
         { name: 'Authorization', value: 'Bearer {{token}}', enabled: true, description: '' },
         { name: 'x-trace', value: 'second-row', enabled: true, description: '' },
-        // A user-set Content-Type means generateRawRequest's own default-injection never fires
-        // (D7's precedence) — this case is about header case/order preservation, kept separate
-        // from the Content-Type → mode mapping the dedicated cases below cover.
+        // A user-set Content-Type stops generateRawRequest's default injection, so this case covers
+        // header case and order preservation apart from the Content-Type to mode cases below.
         { name: 'Content-Type', value: 'application/json', enabled: true, description: '' },
       ],
       bodyMode: 'code',
@@ -119,8 +111,8 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
     expect(result.state.url).toBe('{{base_url}}/v2/orders');
   });
 
-  // ---- 5: Content-Type → mode, D10's exact table, including x-www-form-urlencoded landing in
-  // raw (never back in `urlencoded` — D10's own "a parsed body always lands in raw or code" rule). ----
+  // ---- 5: Content-Type to mode, the exact table; x-www-form-urlencoded lands in raw, never
+  // `urlencoded`, as a parsed body lands in raw or code. ----
 
   const CONTENT_TYPE_CASES: {
     contentType: string;
@@ -151,8 +143,6 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
     });
   }
 
-  // ---- 6: Content-Length is dropped with a note; Transfer-Encoding: chunked warns. ----
-
   test('a Content-Length header is dropped from the parsed headers, with a warning', () => {
     const text = 'POST /x HTTP/1.1\nContent-Length: 999\nX-Real: yes\n\nbody';
     const result = parseRawRequest(text, ORIGIN);
@@ -175,8 +165,6 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
     expect(result.warnings.map((w) => w.kind)).toEqual(['chunked-transfer-encoding']);
   });
 
-  // ---- 7: an obs-fold continuation line is an error naming its line number, not a silent join. ----
-
   test('an obs-fold continuation line is an error naming its line number', () => {
     const text = 'GET /x HTTP/1.1\nX-A: one\n two\n\n';
     const result = parseRawRequest(text, ORIGIN);
@@ -184,8 +172,6 @@ describe('http/raw/parse.ts — parseRawRequest (P9 D10/D11)', () => {
     if (!('error' in result)) return;
     expect(result.error).toContain('Line 3');
   });
-
-  // ---- 8: errors — an unknown method, a request line with no target, a header line with no colon. ----
 
   test('an unknown method is an error', () => {
     const result = parseRawRequest('FETCH /x HTTP/1.1\n\n', ORIGIN);

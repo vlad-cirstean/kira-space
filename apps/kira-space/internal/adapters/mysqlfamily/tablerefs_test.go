@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// P532 conformance: the live routine probe behind the table allow list, per kind.
+// conformance: the live routine probe behind the table allow list, per kind.
 func TestMariaDB_TableProbe(t *testing.T) {
 	probeRoutines(t, "mariadb", testsupport.StartMariadb(t).Config, testsupport.RootMariaDSN)
 }
@@ -26,7 +26,8 @@ func probeRoutines(t *testing.T, kind string, cfg model.ResolvedConnectionConfig
 		t.Fatalf("side open: %v", err)
 	}
 	defer side.Close()
-	// MySQL refuses CREATE FUNCTION under binary logging unless creators are trusted; MariaDB has no such variable.
+	// MySQL refuses CREATE FUNCTION under binary logging unless creators are trusted; MariaDB has
+	// no such variable.
 	_, _ = side.Exec("SET GLOBAL log_bin_trust_function_creators = 1")
 	create := func(name string) {
 		t.Helper()

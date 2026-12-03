@@ -6,9 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// P670: the file dialog's secrets section is gone; the General tab's password and URI fields carry
-// secret state (set or not) and explain a missing store. Backend half: dbflow TestConnectionSecrets
-// and the connfiles tests; this file only covers the rendering.
+// Backend half: dbflow TestConnectionSecrets and the connfiles tests; this file covers rendering.
 
 // biome-ignore lint/suspicious/noTemplateCurlyInString: a secret reference in file text
 const PASSWORD_REF = '${secret:pg.password}';
@@ -49,7 +47,6 @@ const CONN: ConnectionSummary = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
-// The View answers dbflow TestConnectionSecrets recorded: the secret set, then deleted.
 const VIEW_SET = contract<ConnectionConfigView>(
   'connection-secrets',
   'ConnectionConfigService.View',

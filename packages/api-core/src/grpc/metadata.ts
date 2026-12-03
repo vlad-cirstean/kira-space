@@ -1,8 +1,3 @@
-// A metadata-name vocabulary for GrpcRequestView's Metadata
-// table, in WELL_KNOWN_REQUEST_HEADERS' own shape (http/headers.ts) — a structural
-// HeaderCompletion, no app import, so it slots into MetadataTable.vue's AutocompleteField exactly
-// like the HTTP header list does.
-
 import type { HeaderCompletion } from '../http/headers';
 
 function metadataKey(label: string, detail: string): HeaderCompletion {
@@ -11,14 +6,10 @@ function metadataKey(label: string, detail: string): HeaderCompletion {
   return { label, detail, icon: 'symbol-field' };
 }
 
-/** gRPC request metadata keys a person types — genuinely different from
- *  WELL_KNOWN_REQUEST_HEADERS, not a re-export of it: gRPC metadata keys are lowercase by wire
- *  rule (MetadataTable.vue's own placeholder already says so), and the two vocabularies barely
- *  overlap. Deliberately excludes the HTTP/2 pseudo-headers (`:authority`, `:path`, `:method`,
- *  `:scheme`) and `te`/`content-type`, which the client sets itself and a user must not type, and
- *  `grpc-status`/`grpc-message`, which are trailer-only — the same "this feeds the *request*
- *  table, never a response viewer" rule WELL_KNOWN_REQUEST_HEADERS states for `Set-Cookie` and
- *  friends. */
+/**
+ * gRPC metadata keys a person types, lowercase by wire rule; excludes pseudo-headers, client-set
+ * `te` and `content-type`, and trailer-only `grpc-status`/`grpc-message`.
+ */
 export const WELL_KNOWN_REQUEST_METADATA: readonly HeaderCompletion[] = [
   // auth
   metadataKey('authorization', 'auth'),
@@ -46,9 +37,10 @@ function prefix(label: string): HeaderCompletion {
   return { label, insert: label, icon: 'symbol-value' };
 }
 
-/** The value vocabulary for the two metadata keys that have one, beside `headerValueCompletions`
- *  (gRPC metadata keys are lowercase by wire rule, so the HTTP vocabulary does not apply). A
- *  prefix (`Bearer `) leaves the caret after the space for a `{{variable}}` to take over. */
+/**
+ * Value vocabulary for the two metadata keys that have one; a prefix (`Bearer `) leaves the caret
+ * after the space for a `{{variable}}`.
+ */
 export function metadataValueCompletions(name: string): readonly HeaderCompletion[] {
   switch (name.trim().toLowerCase()) {
     case 'authorization':

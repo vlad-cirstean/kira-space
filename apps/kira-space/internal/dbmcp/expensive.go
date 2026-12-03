@@ -7,14 +7,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// expensiveQueryLimit is the built-in PreLimit LimitExpensiveQuery (P530): the plan's estimated rows read
-// against the connection's threshold. The server runs the one EXPLAIN; this only compares.
+// expensiveQueryLimit is the built-in PreLimit: the plan's estimated rows against the threshold.
 type expensiveQueryLimit struct{}
 
 func (expensiveQueryLimit) Name() string { return LimitExpensiveQuery }
 
-// Check fails closed on c.PlanErr: a limit an agent passes by making EXPLAIN fail is no limit. A call
-// with no plan, or a plan with no estimate, passes; the estimate at or above c.Threshold hits.
+// Check fails closed on c.PlanErr (a limit passed by failing EXPLAIN is no limit); no plan or
+// estimate passes; at or above c.Threshold hits.
 func (expensiveQueryLimit) Check(_ context.Context, c LimitCall) (*LimitHit, error) {
 	if c.PlanErr != nil {
 		return nil, c.PlanErr
@@ -30,8 +29,8 @@ func (expensiveQueryLimit) Check(_ context.Context, c LimitCall) (*LimitHit, err
 	}, nil
 }
 
-// thresholdFor is the expensive-query row threshold in force for c: its own when set, else the app
-// default (advanced.expensiveQueryRows). Both are read per call, never cached.
+// thresholdFor is c's own row threshold, else the app default (advanced.expensiveQueryRows); read
+// per call, never cached.
 func (s *Server) thresholdFor(c model.ConnectionSummary) int {
 	if c.ExplainThresholdRows > 0 {
 		return c.ExplainThresholdRows
@@ -51,7 +50,7 @@ const (
 	expensiveCheckNone = "none"
 )
 
-// ExpensiveCheckOf is the check state of a connection: none (no row estimate), off (switch off) or plan.
+// ExpensiveCheckOf is a connection's check state: none (no estimate), off or plan.
 func ExpensiveCheckOf(c model.ConnectionSummary) string {
 	switch {
 	case !queryplan.HasRowEstimate(c.Kind):

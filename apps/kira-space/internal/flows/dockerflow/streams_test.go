@@ -211,7 +211,7 @@ func TestStatsTwoWindows(t *testing.T) {
 	if err := svc.StatsUnsubscribe(docker.WindowArgs{WindowKey: "A"}); err != nil {
 		t.Fatal(err)
 	}
-	// An emit already in flight may still land; the quiet check starts after B proves a full tick.
+	// An emit in flight may still land; the quiet check starts after B proves a full tick.
 	mark := app.Events.Mark()
 	testx.WaitUntil(t, wait, func() bool { return len(statsFor(app, mark, "B", id)) > 0 })
 	mark = app.Events.Mark()

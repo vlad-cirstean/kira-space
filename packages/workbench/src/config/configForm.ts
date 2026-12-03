@@ -1,15 +1,15 @@
-// Pure helpers of useConfigFormDraft: leaf access by key path and the leaf diff that turns a form
-// model change into file edits.
+// Pure helpers of useConfigFormDraft: leaf access by key path, and the leaf diff turning a model
+// change into file edits.
 
 export interface FieldSpec {
   path: readonly string[];
   /** An empty value removes the key instead of writing it. */
   unsetWhenEmpty?: boolean;
-  /** A value equal to this (the key's default) removes the key instead of writing it. */
+  /** A value equal to the key's default removes the key. */
   unsetWhen?: unknown;
   /** Exclusive partner keys: a non-empty write of this field unsets each of them. */
   clears?: readonly (readonly string[])[];
-  /** A mapping whose children have their own specs: this spec only adds or removes the mapping. */
+  /** A mapping whose children have their own specs: this spec only adds or removes it. */
   presence?: boolean;
 }
 
@@ -59,8 +59,8 @@ function sameValue(a: unknown, b: unknown): boolean {
   );
 }
 
-/** The edits that take `base` to `model` over the field table. Fields the table does not name are
- *  never sent, so keys the form does not know stay in the file untouched. */
+/** Edits taking `base` to `model` over the field table; fields it does not name are never sent, so
+ * unknown keys stay untouched. */
 export function diffLeaves(
   fields: readonly FieldSpec[],
   base: unknown,

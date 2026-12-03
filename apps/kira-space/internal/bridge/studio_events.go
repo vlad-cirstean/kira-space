@@ -4,8 +4,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Studio-side channels. Strings that Space also uses with a different payload carry a "studio:"
-// prefix; the rest are unique to Studio and keep their strings.
+// Studio channels; strings Space reuses with another payload carry a "studio:" prefix.
 const (
 	ChannelNewConnection  = "kira:menu:newConnection"
 	ChannelNewRequest     = "kira:menu:newRequest"
@@ -19,20 +18,21 @@ const (
 	ChannelConnectionState     = "kira:connection:state"
 	ChannelMetadataInvalidated = "kira:connection:metadataInvalidated"
 	ChannelConnectionsChanged  = "kira:connections:changed"
-	// ChannelConnectionConfigChanged is payload-free: a connection file or the problem set changed, or a
-	// secret was set or cleared. The config panels refetch.
+	// ChannelConnectionConfigChanged is payload-free: a connection file, the problem set or a
+	// secret changed.
 	ChannelConnectionConfigChanged = "kira:connectionConfig:changed"
-	// ChannelConnectionFiltersChanged carries {connectionId, visibility}: a file changed one connection's
-	// left panel visibility.
+	// ChannelConnectionFiltersChanged carries {connectionId, visibility} of a file-changed left
+	// panel.
 	ChannelConnectionFiltersChanged = "kira:connection:filtersChanged"
 	ChannelSchemaChanged            = "kira:schema:changed"
-	// ChannelGrpcCall is a server-streaming call's coalesced message batches, delivered with EmitTo
-	// (one window only) by the RunOp closure calling grpcclient.ServerStream.
+	// ChannelGrpcCall is a server-streaming call's coalesced message batches, sent with EmitTo to
+	// one window.
 	ChannelGrpcCall = "kira:grpc:call"
-	// ChannelMaskRulesChanged carries one connection's rule set after an Upsert/Remove/RegenerateKey.
+	// ChannelMaskRulesChanged carries a connection's rule set after Upsert, Remove or
+	// RegenerateKey.
 	ChannelMaskRulesChanged = "kira:maskRules:changed"
-	// ChannelApiDataChanged is emitted by every API-client mutation with the scopes it touched, so
-	// every window's TanStack Query cache invalidates exactly those keys (apidata.go).
+	// ChannelApiDataChanged carries the scopes an API-client mutation touched, so windows
+	// invalidate those query keys.
 	ChannelApiDataChanged = "kira:api:dataChanged"
 	// ChannelSavedQueriesChanged fires after every saved query write.
 	ChannelSavedQueriesChanged = "kira:savedQueries:changed"
@@ -40,11 +40,11 @@ const (
 	ChannelFilterHistoryChanged = "kira:filterHistory:changed"
 )
 
-// ChannelEngineState is declared for completeness and deliberately never emitted.
+// ChannelEngineState is declared but never emitted.
 const ChannelEngineState = "kira:engine:state"
 
-// DbSources are the Studio push producers left as seams. Metrics and approvals are
-// process-wide and attach once through Events.AttachMetrics and AttachApprovals.
+// DbSources are the Studio push producers left as seams; metrics and approvals attach once
+// through Events.
 type DbSources struct {
 	Connections interface {
 		OnStateChange(func(model.ConnectionState)) func()
@@ -53,8 +53,8 @@ type DbSources struct {
 	}
 }
 
-// AttachDb subscribes to every producer in s and returns one detach that unsubscribes all of
-// them. Detach it first in the quit teardown so nothing emits into a half-torn-down app.
+// AttachDb subscribes to every producer in s and returns one detach; detach it first in quit
+// teardown.
 func (ev *Events) AttachDb(s DbSources) (detach func()) {
 	unsubState := s.Connections.OnStateChange(func(st model.ConnectionState) {
 		ev.emit.Emit(ChannelConnectionState, st)

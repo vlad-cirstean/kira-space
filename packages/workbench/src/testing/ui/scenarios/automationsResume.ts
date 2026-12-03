@@ -14,8 +14,8 @@ type Env = ScenarioEnv<
   | 'terminalOpen'
 >;
 
-// P279: a smart run a restart interrupted offers Resume in its run tab. Backend half: termflow
-// TestSmartScriptResume stores the fixtures against the fake claude.
+// An interrupted smart run offers Resume in its tab. Backend half: termflow TestSmartScriptResume
+// (fake claude).
 export function registerResumeScenarios(env: Env): void {
   const { test, contract, ipc: IPC } = env;
 

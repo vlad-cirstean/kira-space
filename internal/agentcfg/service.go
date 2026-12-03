@@ -19,8 +19,8 @@ const maxSecretBytes = 64 << 10
 
 var secretNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
 
-// Service is the bound surface of the settings editor. The app's own bridge type embeds it so
-// binding names stay app-local.
+// Service is the settings editor's bound surface; the app's bridge type embeds it to keep binding
+// names local.
 type Service struct {
 	Store *Store
 }
@@ -31,18 +31,16 @@ type SaveArgs struct {
 	BaseHash string `json:"baseHash"`
 }
 
-// SetSecretArgs saves one credential. The value is write-only: no method returns it.
+// SetSecretArgs saves one credential; the value is write-only, no method returns it.
 type SetSecretArgs struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// DeleteSecretArgs names the credential to remove.
 type DeleteSecretArgs struct {
 	Name string `json:"name"`
 }
 
-// View is everything the Settings page shows.
 type View struct {
 	FileView
 	Storage   secrets.Status `json:"storage"`
@@ -50,14 +48,13 @@ type View struct {
 	Providers []ProviderView `json:"providers"`
 }
 
-// SecretView is one credential name: saved, referenced by the file, or both. Never the value.
+// SecretView is one credential name, saved, referenced by the file, or both, never the value.
 type SecretView struct {
 	Name       string `json:"name"`
 	Set        bool   `json:"set"`
 	Referenced bool   `json:"referenced"`
 }
 
-// ProviderView is the resulting config of one provider, references shown as written.
 type ProviderView struct {
 	ID    string     `json:"id"`
 	Label string     `json:"label"`
@@ -67,22 +64,19 @@ type ProviderView struct {
 	Kira  []string   `json:"kira"`
 }
 
-// FileText is one rendered provider file.
 type FileText struct {
 	Name string `json:"name"`
 	Text string `json:"text"`
 }
 
-// EnvText is one launch variable.
 type EnvText struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// Get returns the page's state.
 func (s *Service) Get() (View, error) { return s.view() }
 
-// Save writes the file. A file changed since BaseHash is a conflict error.
+// Save writes the file; a file changed since BaseHash is a conflict error.
 func (s *Service) Save(args SaveArgs) (View, error) {
 	if s.Store == nil {
 		return s.view()
@@ -99,7 +93,6 @@ func (s *Service) Save(args SaveArgs) (View, error) {
 	return s.view()
 }
 
-// SetSecret seals one credential. A cipher failure keeps its E_SECRET_STORE code.
 func (s *Service) SetSecret(args SetSecretArgs) (View, error) {
 	if !secretNameRe.MatchString(args.Name) {
 		return View{}, ipcerr.BadRequest(i18n.T("backend.core.agentSettings.secretName.body", nil))
@@ -158,7 +151,6 @@ func (s *Service) view() (View, error) {
 	return v, nil
 }
 
-// storage is the credential store's availability.
 func (s *Store) storage() secrets.Status {
 	if s.o.Secrets == nil {
 		r := i18n.T("backend.core.agentSettings.noStore.body", nil)
@@ -251,8 +243,8 @@ func (s *Store) eachHost(f func(id string, p harness.Provider, host harness.Sett
 	}
 }
 
-// providerViews renders each provider's launch config with references left verbatim: no decrypt, no
-// environment read.
+// providerViews renders each provider's launch config with references verbatim: no decrypt, no env
+// read.
 func (s *Store) providerViews(set Settings, secs []SecretView) ([]ProviderView, error) {
 	out := []ProviderView{}
 	var firstErr error

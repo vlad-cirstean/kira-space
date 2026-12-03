@@ -1,7 +1,4 @@
-// P662: a capped, very large result (10,000 documents, or 800 rows of 16 KiB cells plus a page of
-// 64 KiB truncated cells) must never freeze the renderer: every frame gap stays under the budget on
-// arrival, on scroll, and when the Studio module is left and re-entered. The backend half is
-// dbflow/console_large_test.go; sizes mirror the cap it asserts.
+// The backend half is dbflow/console_large_test.go; sizes mirror the cap it asserts.
 import type { Locator, Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { CELL_DISPLAY_CHARS } from '../../../frontend/src/studio/views/shared/page/display';
@@ -46,7 +43,6 @@ import {
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { connectionRow, expandRow, findRow, openBrowseLeaf, openRowMenu } from './support/tree';
 
-// Unfixed baseline is 840-1640 ms; CI runners measured 275-401 ms on the fixed tree, local 60-220 ms.
 const BUDGET_MS = 500;
 const DOC_ROWS = 10_000;
 const DOC_BYTES = 2048;
@@ -69,14 +65,12 @@ async function connectMongoAndExpand(page: Page, name: string): Promise<void> {
   await expandRow(page, MONGO_DB_PATH);
 }
 
-/** `relaunch` navigates before a spec can add init scripts, so reload once with the probe in. */
 async function startProbe(page: Page): Promise<void> {
   await installFreezeProbe(page);
   await page.reload();
   await modeTab(page, 'studio').click();
 }
 
-/** Leave Studio and come back: the console remounts onto its cached result page. */
 async function roundTripModules(page: Page, label: string, rows: string): Promise<void> {
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
@@ -86,8 +80,8 @@ async function roundTripModules(page: Page, label: string, rows: string): Promis
   await expectResponsive(page, `${label} round trip`, BUDGET_MS);
 }
 
-// `away`: stay on the other tab until the reply has landed, so only transport and the page store
-// run (H2). Otherwise return to the console and wait for the rows (H1).
+// `away`: stay on the other tab until the reply lands, so only transport and the page store run
+// (H2).
 for (const away of [false, true]) {
   test(`document console result stays responsive ${away ? 'while the page lands unmounted' : 'on arrival and remount'}`, async ({
     relaunch,
@@ -158,7 +152,6 @@ for (const away of [false, true]) {
   });
 }
 
-// `away` mirrors the document pair above: only transport and the page store run (H2).
 for (const away of [false, true]) {
   test(`tabular console result stays responsive ${away ? 'while the pages land unmounted' : 'on arrival, scroll and remount'}`, async ({
     relaunch,
@@ -194,7 +187,6 @@ for (const away of [false, true]) {
       const firstId = (await firstTab.getAttribute('data-tab-id')) as string;
       await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
       otherTab = firstId;
-      // Run in the second tab, then return to the first so the result view is unmounted.
     }
     const view = page.locator('[data-testid="console-view"]');
     await typeInto(view, page, STATEMENT);
@@ -217,7 +209,6 @@ for (const away of [false, true]) {
     await page.waitForTimeout(500);
     await expectResponsive(page, 'tabular scroll', BUDGET_MS);
 
-    // The DOM holds a bounded prefix; the cell editor still shows the whole value.
     const shown = await page
       .locator(cells)
       .first()
@@ -268,7 +259,6 @@ test('data grid tab stays responsive on a page of huge cells', async ({ relaunch
   await startProbe(page);
   await connectAndExpand(page, 'Large Grid', 'green');
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  // Reset once the tab shell is up, so the window holds the page's arrival, not the tab opening.
   await page.waitForTimeout(DELAY_MS / 2);
   await resetFreezeProbe(page);
   const grid = page.locator('[data-testid="data-grid"]');
@@ -421,7 +411,6 @@ test('a held console run cancels on Stop without a freeze', async ({ relaunch })
   await page.waitForTimeout(1000);
   await page.click('[data-testid="console-stop"]');
   await expect.poll(() => control.log().filter((e) => e.channel === IPC.opsCancel).length).toBe(1);
-  // No result exists to carry a status label: the run ending is the Stop button going idle.
   await expect(page.locator('[data-testid="console-stop"]')).toBeDisabled();
   await expectResponsive(page, 'cancel', BUDGET_MS);
 });
@@ -451,8 +440,7 @@ test('documents tab stays responsive on a 10,000-document page', async ({ relaun
   await startProbe(page);
   await connectMongoAndExpand(page, 'Large DocTab');
   await (await findRow(page, WIDGETS_PATH)).dblclick();
-  // Tab mount costs the same for any page size; let it settle while the reply is held, so the
-  // window holds the page's arrival and the height work after it.
+  // Tab mount costs the same for any page size: settle it while the reply is held.
   await expect(page.locator('[data-testid="document-list"]')).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(500);
   await resetFreezeProbe(page);
@@ -461,7 +449,6 @@ test('documents tab stays responsive on a 10,000-document page', async ({ relaun
   await page.waitForTimeout(1500);
   await expectResponsive(page, 'documents tab arrival', BUDGET_MS);
 
-  // Exact heights: head 26 + one 18 px line per field + 8 px body padding.
   const rowBox = async (index: number) => {
     const box = await rows.nth(index).boundingBox();
     if (!box) throw new Error(`document row ${index} not rendered`);
@@ -489,7 +476,6 @@ test('documents tab stays responsive on a 10,000-document page', async ({ relaun
   await page.waitForTimeout(500);
   await expectResponsive(page, 'documents expand all', BUDGET_MS);
 
-  // Toggling a row moves only the rows below it: the next row starts where this one now ends.
   await resetFreezeProbe(page);
   await rows.first().locator('[data-testid="document-toggle-expand"]').click();
   await page.waitForTimeout(500);

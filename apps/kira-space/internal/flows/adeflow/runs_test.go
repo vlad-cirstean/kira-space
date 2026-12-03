@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// runFixture is an app with one imported clone "api", a saved workflow and one task on it.
+// runFixture is an app with one imported clone "api", a saved workflow and a task on it.
 type runFixture struct {
 	app    *flowharness.App
 	repo   *flowharness.Repo

@@ -1,7 +1,5 @@
 #!/bin/sh
-# P138: `ade` colours are `--kira-*` tokens. Any colour literal under `ade/`, comments included, fails.
-# So does an allowlist entry with no hit left, keeping the list exactly the kept set (empty since P766).
-# Docs: git show bd0c224688d9:docs/v2.0/plans/P138-ade-theme-tokens.md §4.
+# `ade` colours are `--kira-*` tokens.
 set -e
 
 cd "$(dirname "$0")/.."
@@ -11,7 +9,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 export LC_ALL=C
 
-# Both palettes live in tokens.css since P766 (hue and task status blocks), so the allowlist is empty.
+# Both palettes live in tokens.css, so the allowlist is empty.
 : >"$TMP/allow.raw"
 sort -u "$TMP/allow.raw" >"$TMP/allow"
 

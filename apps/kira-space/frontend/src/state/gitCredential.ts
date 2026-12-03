@@ -4,10 +4,8 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { control } from '../bridge/control';
 
-// The Go relay's snapshot of open git credential prompts (native git ops and the ADE board). The
-// prompt router picks the window and the order; GitCredentialDialog renders the entry whose
-// ref is a request id here. Never logged or persisted: the typed secret lives only in the dialog
-// and the argument to `answer`. Answering an id the server already gave up on is a no-op.
+// The Go relay's snapshot of open git credential prompts. Never logged or persisted: the typed
+// secret lives only in the dialog and `answer`.
 export const useGitCredentialStore = defineStore('gitCredential', () => {
   const prompts = ref<GitCredentialPrompt[]>([]);
 

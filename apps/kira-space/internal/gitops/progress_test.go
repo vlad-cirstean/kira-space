@@ -34,9 +34,6 @@ func intPtrEqual(a, b *int) bool {
 	return *a == *b
 }
 
-// TestProgressParser_PushTranscript is probe P9's own push transcript: "Enumerating objects: 1,
-// done." (LF-terminated), then "Counting objects: 100% (1/1)" CR-separated from its own final
-// ", done." line.
 func TestProgressParser_PushTranscript(t *testing.T) {
 	t.Parallel()
 	got := collect(t, []string{
@@ -48,16 +45,9 @@ func TestProgressParser_PushTranscript(t *testing.T) {
 	}
 	assertProgress(t, got[0], Progress{Phase: "Enumerating objects", Done: intPtr(1)})
 	assertProgress(t, got[1], Progress{Phase: "Counting objects", Percent: intPtr(100), Done: intPtr(1), Total: intPtr(1)})
-	// The CR-separated update and the LF-terminated "…, done." line are numerically identical here
-	// (both report 100% (1/1)) — git's own "…, done." suffix is not itself a distinct regex match
-	// (percentLine's prefix match wins on both), which is exactly why Throttle treats Percent>=100
-	// as its own "never coalesce this" signal rather than relying on a separate done-only shape.
 	assertProgress(t, got[2], Progress{Phase: "Counting objects", Percent: intPtr(100), Done: intPtr(1), Total: intPtr(1)})
 }
 
-// TestProgressParser_FetchTranscript is probe P9's own fetch transcript: server phases arrive
-// "remote: "-prefixed and right-padded with spaces, then the "From …"/ref-update block, which is
-// unrecognised and dropped rather than erroring.
 func TestProgressParser_FetchTranscript(t *testing.T) {
 	t.Parallel()
 	got := collect(t, []string{
@@ -74,8 +64,7 @@ func TestProgressParser_FetchTranscript(t *testing.T) {
 	assertProgress(t, got[2], Progress{Phase: "Counting objects", Percent: intPtr(100), Done: intPtr(5), Total: intPtr(5), Remote: true})
 }
 
-// TestProgressParser_ChunkSplitMidPercentage proves the parser survives an os/exec pipe boundary
-// falling in the middle of a percentage line — a real hazard this decoder exists to handle.
+// TestProgressParser_ChunkSplitMidPercentage: a pipe boundary falls mid-percentage-line.
 func TestProgressParser_ChunkSplitMidPercentage(t *testing.T) {
 	t.Parallel()
 	got := collect(t, []string{
@@ -106,14 +95,6 @@ func TestProgressParser_NoProgressAtAllEmitsNothing(t *testing.T) {
 	}
 }
 
-// TestProgressParser_UnterminatedOversizedLineDoesNotGrowBufUnbounded: before maxBufferedLine,
-// p.buf had no upper bound at all — bytes arriving with neither '\r' nor '\n' anywhere in them
-// kept appending forever, for as long as the underlying git operation (and whatever is on the
-// other end of its remote) kept running. Feeding a chunk well past the cap with no terminator must
-// not leave p.buf holding onto
-// it, and the parser must still decode a normal line correctly right afterward — proving this isn't
-// a "stuck forever" state, just a dropped oversized one (exactly what an equally oversized but
-// still-terminated line would suffer anyway, since it would never match either regex).
 func TestProgressParser_UnterminatedOversizedLineDoesNotGrowBufUnbounded(t *testing.T) {
 	t.Parallel()
 	var got []Progress
@@ -141,12 +122,12 @@ func TestThrottle_CoalescesPercentageUpdatesButNeverDoneLines(t *testing.T) {
 	var got []Progress
 	throttled := Throttle(func(p Progress) { got = append(got, p) }, 100*time.Millisecond, func() time.Time { return now })
 
-	throttled(Progress{Phase: "x", Percent: intPtr(10)}) // fires: first call.
-	throttled(Progress{Phase: "x", Percent: intPtr(20)}) // suppressed: same instant.
+	throttled(Progress{Phase: "x", Percent: intPtr(10)})
+	throttled(Progress{Phase: "x", Percent: intPtr(20)})
 	now = now.Add(50 * time.Millisecond)
-	throttled(Progress{Phase: "x", Percent: intPtr(30)})  // still suppressed: under 100ms.
-	throttled(Progress{Phase: "x", Percent: intPtr(100)}) // fires regardless: a phase's own last update.
-	throttled(Progress{Phase: "x", Done: intPtr(1)})      // a percentage-less update always passes through.
+	throttled(Progress{Phase: "x", Percent: intPtr(30)})
+	throttled(Progress{Phase: "x", Percent: intPtr(100)})
+	throttled(Progress{Phase: "x", Done: intPtr(1)})
 
 	if len(got) != 3 {
 		t.Fatalf("got %d events, want 3: %+v", len(got), got)

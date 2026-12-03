@@ -18,12 +18,12 @@ func toolCall(tool string, args map[string]any) fakeagent.MCPCall {
 	return fakeagent.MCPCall{Server: agentmcp.ServerName, Tool: tool, Tolerate: true, Args: args}
 }
 
-// stateCall is one state tool call of the fake agent. Its result file is mcp-<action>-<n>.json.
+// stateCall is one state tool call of the fake agent; its result file is mcp-<action>-<n>.json.
 func stateCall(action string, args map[string]any) fakeagent.MCPCall {
 	return toolCall("state", map[string]any{"action": action, "args": args})
 }
 
-// stateReply reads a recorded state reply: the structured reply, or the text of an MCP error.
+// stateReply reads a recorded state reply: the structured reply, or an MCP error's text.
 func stateReply(t *testing.T, app *flowharness.App, name string) (reply map[string]any, errText string) {
 	t.Helper()
 	var raw []byte
@@ -43,7 +43,6 @@ func stateReply(t *testing.T, app *flowharness.App, name string) (reply map[stri
 	return out, ""
 }
 
-// replyItem is the first item of a state reply.
 func replyItem(t *testing.T, reply map[string]any) map[string]any {
 	t.Helper()
 	items, _ := reply["items"].([]any)
@@ -53,9 +52,7 @@ func replyItem(t *testing.T, reply map[string]any) map[string]any {
 	return items[0].(map[string]any)
 }
 
-// J-RUN-032, J-ADE-056, OQ-ADE-6. One run calls state with valid and invalid input interleaved.
-// Invalid input is an invalid item with a fix and changes nothing; after the accepted step.finish
-// every call, step.finish included, answers "step already finished" and the outcome stays.
+// J-RUN-032, J-ADE-056, OQ-ADE-6: one run calls state with valid and invalid input interleaved.
 func TestStateToolInvalidInputAndAfterFinish(t *testing.T) {
 	calls := []fakeagent.MCPCall{
 		stateCall("repo.declare", map[string]any{"repos": []any{"no-such-repo"}}),      // 1 invalid: unknown repo

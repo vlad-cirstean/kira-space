@@ -8,14 +8,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// MenuDeps is BuildMenu's dependencies. Template replaces a call into each app's own
-// BuildTemplate (menu.go can no longer import an app-specific one) — each app's own main.go builds
-// its own template (via its own internal/appshell.BuildTemplate) and passes it in already built.
-// OnEmit replaces the *bridge.Events field an ItemEmit item used to call Signal on directly — a
-// template with no ItemEmit item (Kira Space's own, today) never calls it, so OnEmit may be nil
-// there. NewWindow is deliberately not routed through OnEmit like the other Window-section
-// items: it is an ItemNewWindow, whose action runs in Go and never travels through the renderer
-// ("renderer opens no window").
+// OnEmit replaces the *bridge.Events field an ItemEmit item signals; it may be nil for a template
+// with no ItemEmit item (Kira Space's).
 type MenuDeps struct {
 	AppName   string
 	IsDev     bool
@@ -23,12 +17,11 @@ type MenuDeps struct {
 	OnEmit    func(channel string)
 	Quit      func() // Quitter.RequestQuit
 	NewWindow func()
-	// Actions maps an ItemAction's Action to the Go function it runs.
-	Actions map[string]func()
+	Actions   map[string]func()
 }
 
 // BuildMenu renders d.Template. It must be called after application.New, because Wails' own role
-// constructors read globalApplication.options.Name (menuitem_roles.go) — §1.4.
+// constructors read globalApplication.options.Name (menuitem_roles.go)
 func BuildMenu(d MenuDeps) *application.Menu {
 	root := application.NewMenu()
 	for _, section := range d.Template {
@@ -61,13 +54,11 @@ func buildItem(sub *application.Menu, item Item, d MenuDeps) {
 		if item.Accelerator != "" {
 			emitItem.SetAccelerator(item.Accelerator)
 		}
-		// Wails runs menu callbacks on their own goroutine (menuitem.go:270-274), so no
-		// dispatch of our own is needed here.
 		emitItem.OnClick(func(*application.Context) { d.OnEmit(channel) })
 		addItem(sub, emitItem)
 
 	case ItemQuit:
-		// No role, so menuItem.action stays handleClick rather than terminate: (§1.3) — the
+		// No role, so menuItem.action stays handleClick rather than terminate: — the
 		// only way this item's own label and click path stay ours.
 		quitItem := application.NewMenuItem(item.Label)
 		if item.Accelerator != "" {
@@ -99,15 +90,12 @@ func buildItem(sub *application.Menu, item Item, d MenuDeps) {
 	}
 }
 
-// addItem appends a pre-built item. *Menu exposes Add(label)/AddRole(role) but no exported
-// "append this one" (menu.go:45-108); the Quit item and the re-accelerated Close item both have
-// to be constructed before they can be added.
+// addItem appends a pre-built item: *Menu has no exported append, and the Quit and re-accelerated
+// Close items must be built first.
 func addItem(m *application.Menu, item *application.MenuItem) {
 	m.Append(application.NewMenuFromItems(item))
 }
 
-// EditMenu is both apps' own identical Edit section (P107 I2-7): undo/redo/cut/copy/paste/
-// select-all, no app ever adds anything to it.
 func EditMenu() []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.Undo},
@@ -121,7 +109,7 @@ func EditMenu() []Item {
 }
 
 // AppMenuHead is the App section's own identical opening, before each app's own items begin
-// (P107 I2-7) — About, Check for Updates…, then a separator.
+// — About, Check for Updates…, then a separator.
 func AppMenuHead() []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.About},
@@ -130,9 +118,6 @@ func AppMenuHead() []Item {
 	}
 }
 
-// AppMenuTail is the App section's own identical closing, after each app's own items (P107 I2-7).
-// Electron's role: 'unhide' maps to ShowAll, never Wails' own dead UnHide role (P56 §1.4). Quit
-// alone needs appName, so it stays this function's one argument rather than a caller-appended item.
 func AppMenuTail(appName string) []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.ServicesMenu},
@@ -145,13 +130,9 @@ func AppMenuTail(appName string) []Item {
 	}
 }
 
-// WindowMenuTail is the Window section's own identical closing, after each app's own tab/New-
-// Window items: Minimise, Zoom, CloseWindow. closeAccelerator re-accelerates
-// CloseWindow — Kira Studio's own Shift+W remap (menu.ts:120-122): role:'close' defaults to
-// CmdOrCtrl+W, which "Close Tab" already claims. Kira Space's own menu grew a "Close Tab"
-// item too, so both apps now pass Shortcuts["window.close"].Accelerator() here — "" (the role
-// default, unaccelerated) stays supported as a parameter for a future app with no "Close Tab" to
-// collide with, rather than hard-coding the remap into this function.
+// WindowMenuTail is the Window menu's trailing items. closeAccelerator is
+// Shortcuts["window.close"].Accelerator() when the app has a "Close Tab" item; "" keeps the
+// unaccelerated role default.
 func WindowMenuTail(closeAccelerator string) []Item {
 	return []Item{
 		{Kind: ItemRole, Role: application.Minimise},

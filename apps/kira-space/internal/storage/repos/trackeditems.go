@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// AdeTrackedItemsRepo reads and writes `ade_tracked_items`. Rows hold no SQL foreign key; the
-// update watcher deletes the rows of a task or item that is gone.
+// AdeTrackedItemsRepo reads and writes `ade_tracked_items`; rows have no SQL foreign key, the
+// update watcher deletes those of gone tasks or items.
 type AdeTrackedItemsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -68,8 +68,8 @@ func (r *AdeTrackedItemsRepo) Apply(upserts []model.AdeTrackedItem, deletes []mo
 	return nil
 }
 
-// MarkSeen copies current to seen on the task's items, or on itemKeys when given, and reports
-// whether any item changed.
+// MarkSeen copies current to seen on the task's items, or on itemKeys, reporting whether any
+// changed.
 func (r *AdeTrackedItemsRepo) MarkSeen(taskID string, itemKeys []string, now int64) (bool, error) {
 	c := kiraschema.AdeTrackedItems
 	ub := r.Dialect.Update(c.Table)

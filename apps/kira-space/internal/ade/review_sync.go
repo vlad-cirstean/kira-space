@@ -11,10 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// review_sync.go: how fresh a review's branch and base are, and the two actions that refresh them
-// (P581). Facts compare local refs only, so they are as current as the last fetch.
+// Review branch and base freshness plus refresh actions; facts compare local refs only.
 
-// reviewFetchTimeout bounds a review fetch, long enough to answer a credential prompt.
+// reviewFetchTimeout bounds a review fetch; long enough for a credential prompt.
 const reviewFetchTimeout = 10 * time.Minute
 
 const (
@@ -22,7 +21,7 @@ const (
 	reviewSideBase   = "base"
 )
 
-// syncSide is one resolved side of a review: its row, the twin when one exists and the counts.
+// syncSide is one resolved review side: row, twin if any, and counts.
 type syncSide struct {
 	row           porcelain.InventoryRef
 	twin          porcelain.InventoryRef
@@ -39,7 +38,7 @@ func (b *TaskBoard) syncSideOf(ctx context.Context, entry *gitsession.RepoEntry,
 	if !refs.base.ok {
 		return syncSide{missing: true, name: refs.baseSpelling}, nil
 	}
-	// The row is empty for main; its full refname is in the inventory.
+	// Empty for main; the inventory holds its full refname.
 	for _, r := range refs.inv {
 		if r.Ref == refs.base.full {
 			return b.syncSideFor(ctx, entry, refs, r, refs.base.ref)
@@ -107,7 +106,7 @@ func (b *TaskBoard) reviewSyncFacts(ctx context.Context, entry *gitsession.RepoE
 	return out, refs, nil
 }
 
-// ReviewSync reports the branch's and base's freshness against their remote twins. Read only.
+// ReviewSync reports branch and base freshness against their remote twins; read only.
 func (b *TaskBoard) ReviewSync(ctx context.Context, branchID string) (adewire.ReviewSync, error) {
 	entry, sb, _, err := b.reviewWorktree(ctx, branchID)
 	if err != nil {
@@ -117,9 +116,7 @@ func (b *TaskBoard) ReviewSync(ctx context.Context, branchID string) (adewire.Re
 	return out, err
 }
 
-// ReviewFetch fetches every remote the review depends on: the default remote plus the remotes of
-// the branch and base twins. Whole remotes with prune, as the repo chip does, so a deleted remote
-// branch disappears. git owns credentials; only the askpass prompt is interposed.
+// ReviewFetch fetches the default and twin remotes whole with prune, as the repo chip does.
 func (b *TaskBoard) ReviewFetch(ctx context.Context, branchID string) (adewire.ReviewFetchResult, error) {
 	entry, sb, _, err := b.reviewWorktree(ctx, branchID)
 	if err != nil {
@@ -129,8 +126,7 @@ func (b *TaskBoard) ReviewFetch(ctx context.Context, branchID string) (adewire.R
 	if err != nil {
 		return adewire.ReviewFetchResult{}, err
 	}
-	// The network step runs outside the repo mutex: an askpass prompt or slow host would otherwise block
-	// adopt, detach, worktree setup and archive on this repo. git's ref locking covers concurrent fetches.
+	// Network step runs outside the repo mutex: askpass would block adopt, detach and archive.
 	ctx, cancel := context.WithTimeout(ctx, reviewFetchTimeout)
 	defer cancel()
 	defer b.notifyBoard()
@@ -146,7 +142,7 @@ func (b *TaskBoard) ReviewFetch(ctx context.Context, branchID string) (adewire.R
 	return adewire.ReviewFetchResult{}, nil
 }
 
-// reviewFetchRemotes lists the remotes a review fetch covers, reading local state under the repo mutex.
+// reviewFetchRemotes lists remotes a fetch covers, read under the repo mutex.
 func (b *TaskBoard) reviewFetchRemotes(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) ([]string, error) {
 	mu := b.repoMutex(sb.CodeRepoID)
 	mu.Lock()
@@ -181,9 +177,7 @@ func (b *TaskBoard) reviewFetchRemotes(ctx context.Context, entry *gitsession.Re
 	return remotes, nil
 }
 
-// ReviewUpdateLocal fast-forwards the local branch or base to its remote twin, never anything else:
-// diverged, ahead and remote spellings are refused, and git refuses a merge that would overwrite
-// local changes.
+// ReviewUpdateLocal fast-forwards the local branch or base to its twin; other cases are refused.
 func (b *TaskBoard) ReviewUpdateLocal(ctx context.Context, branchID, side string) (adewire.ReviewSync, error) {
 	if side != reviewSideBranch && side != reviewSideBase {
 		return adewire.ReviewSync{}, invalid("side must be branch or base")
@@ -222,8 +216,7 @@ func (b *TaskBoard) ReviewUpdateLocal(ctx context.Context, branchID, side string
 	return out, err
 }
 
-// checkFastForward refuses unless s is a local ref strictly behind its twin and, when checked
-// out, its worktree is idle with the ref as HEAD.
+// checkFastForward needs a local ref strictly behind its twin, idle when checked out.
 func (b *TaskBoard) checkFastForward(ctx context.Context, entry *gitsession.RepoEntry, s syncSide) error {
 	switch {
 	case s.missing:
@@ -260,8 +253,7 @@ func (b *TaskBoard) checkFastForward(ctx context.Context, entry *gitsession.Repo
 	return nil
 }
 
-// checkWorktreeIdle refuses while task activity (run, rebase, script, prepare, sandbox, agent session)
-// uses the task worktree s is checked out in: the fast-forward rewrites its files under that work.
+// checkWorktreeIdle refuses while task activity uses s's worktree; fast-forward rewrites its files.
 func (b *TaskBoard) checkWorktreeIdle(ctx context.Context, entry *gitsession.RepoEntry, codeRepoID string, s syncSide) error {
 	if s.row.WorktreePath == "" {
 		return nil

@@ -10,12 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// reviewcomments.go moves a branch row's review comments between the shared review session and the
-// row. Sessions are keyed by repo and branch name, not by task, so a task that archives or drops a
-// row takes its comments with it (a later task on the same name starts fresh) and Restore puts them
-// back.
+// Moves a branch row's review comments between the review session and the row.
 
-// storedComment is one review comment as snapshotted on a row.
+// storedComment is one review comment snapshotted on a row.
 type storedComment struct {
 	Path          string `json:"path"`
 	Start         int    `json:"start"`
@@ -29,13 +26,13 @@ type storedComment struct {
 	CreatedAt     int64  `json:"createdAt"`
 	RepliedAt     *int64 `json:"repliedAt"`
 	SentAt        *int64 `json:"sentAt"`
-	// Origin and AnchorContent keep an uncommitted comment intact; older snapshots lack both and
-	// read as commit-origin.
+	// Origin and AnchorContent keep an uncommitted comment intact; older snapshots read as
+	// commit-origin.
 	Origin        string `json:"origin,omitempty"`
 	AnchorContent []byte `json:"anchorContent,omitempty"`
 }
 
-// reviewSession is the review session key of the row: repo id and the branch spelling reviews use.
+// reviewSession is the row's review session key.
 func (b *TaskBoard) reviewSession(ctx context.Context, sb model.AdeTaskBranch) (repoID, branch string, err error) {
 	entry, err := b.openRepo(ctx, sb.CodeRepoID)
 	if err != nil {
@@ -48,8 +45,7 @@ func (b *TaskBoard) reviewSession(ctx context.Context, sb model.AdeTaskBranch) (
 	return entry.Summary.RepoID, branch, nil
 }
 
-// snapshotReviewComments stores each named row's comments on the row and clears them from the
-// session. Best effort: a row whose snapshot fails keeps its live comments.
+// snapshotReviewComments stores each row's comments on the row and clears the session; best effort.
 func (b *TaskBoard) snapshotReviewComments(ctx context.Context, rows []model.AdeTaskBranch) {
 	store, err := b.reviewStore()
 	if err != nil {
@@ -105,7 +101,7 @@ func (b *TaskBoard) snapshotRowComments(ctx context.Context, store *gitreview.St
 	return err
 }
 
-// storedComments decodes a row's snapshot; ok is false when the row has none.
+// storedComments decodes a row's snapshot; ok is false if none.
 func storedComments(sb model.AdeTaskBranch) (cs []storedComment, ok bool) {
 	if sb.ReviewCommentsJSON == "" {
 		return nil, false
@@ -117,8 +113,8 @@ func storedComments(sb model.AdeTaskBranch) (cs []storedComment, ok bool) {
 	return cs, true
 }
 
-// restoreReviewComments moves the rows' snapshots back into their review sessions and drops the
-// snapshots. A row that fails keeps its snapshot.
+// restoreReviewComments moves row snapshots back into their sessions; a failing row keeps its
+// snapshot.
 func (b *TaskBoard) restoreReviewComments(ctx context.Context, rows []model.AdeTaskBranch) {
 	store, err := b.reviewStore()
 	if err != nil {
@@ -140,7 +136,6 @@ func (b *TaskBoard) restoreRowComments(ctx context.Context, store *gitreview.Sto
 	if err != nil {
 		return err
 	}
-	// Idempotent: a retry after a partial restore starts from an empty session.
 	if _, err := store.ClearComments(ctx, repoID, branch); err != nil {
 		return err
 	}

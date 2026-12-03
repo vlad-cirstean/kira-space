@@ -1,4 +1,4 @@
-// Package migrations embeds review.db's schema steps. 0008 is the v0.3.1 baseline.
+// Package migrations embeds review.db's schema steps. 0008 is the baseline.
 package migrations
 
 import (

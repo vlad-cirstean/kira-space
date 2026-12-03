@@ -97,7 +97,6 @@ func TestEnableTrustPort(t *testing.T) {
 		t.Fatalf("GET / on the new port = %d", r.Status)
 	}
 
-	// A busy port leaves the server stopped with the reason; a free one recovers it.
 	busy, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -222,7 +221,6 @@ func TestPhonePairing(t *testing.T) {
 		t.Fatalf("Devices = %+v, %v", devices, err)
 	}
 
-	// A second phone is denied and gets no cookie.
 	doneB, pendingB := b.requestPairing(app, "Bo's phone", "7310")
 	if res, err := app.W.Mobile.Deny(bridge.MobileIDArgs{ID: pendingB.RequestID}); err != nil || res.Result != "resolved" {
 		t.Fatalf("Deny = %+v, %v", res, err)
@@ -272,8 +270,7 @@ func TestPhoneExpiredDevice(t *testing.T) {
 	app.Contract(t, "mobile-pairing", "http:GET /api/me#expired", r.raw(t))
 }
 
-// J-MOB-011: abuse of pairing and device tokens. Each attempt is refused, changes no state, and the
-// rate limits bite. The phone server runs on a manual clock, so no test waits real minutes.
+// Abuse of pairing and tokens: refused, no state change; manual clock.
 func TestPairingAbuse(t *testing.T) {
 	clock := fakeclock.New(time.Now())
 	app := flowharness.New(t, flowharness.WithMobileClock(clock.Now))
@@ -294,8 +291,7 @@ func TestPairingAbuse(t *testing.T) {
 		}
 	}
 
-	// A code that is not four digits is refused before any prompt; the third refusal drains the
-	// burst and the next request from the address is rate limited, with Retry-After.
+	// A bad code is refused before any prompt; the third refusal rate limits with Retry-After.
 	for i, code := range []string{"", "12345", "abcd", "1234"} {
 		r := b.send(http.MethodPost, "/api/pair", map[string]string{"label": "x", "code": code}, "")
 		if i < 3 && r.Status != http.StatusBadRequest {
@@ -310,8 +306,7 @@ func TestPairingAbuse(t *testing.T) {
 	noPrompt("malformed and rate limited attempts")
 	clock.Advance(time.Minute)
 
-	// A request nobody answers expires on the pairing clock: the phone is told, a late Approve finds
-	// nothing, and no device or cookie exists.
+	// An unanswered request expires: late Approve finds nothing.
 	done, pending := b.requestPairing(app, "Late phone", "1234")
 	clock.Advance(121 * time.Second)
 	out := <-done
@@ -327,8 +322,7 @@ func TestPairingAbuse(t *testing.T) {
 	}
 	clock.Advance(time.Minute)
 
-	// An approved request cannot be approved again: one device row, and a phone that already holds
-	// its cookie gets its own device back instead of a second prompt.
+	// An approved request cannot be approved again; its cookie returns the same device.
 	doneA, pendA := a.requestPairing(app, "Ana", "4821")
 	if res, err := app.W.Mobile.Approve(bridge.MobileIDArgs{ID: pendA.RequestID}); err != nil || res.Result != "resolved" {
 		t.Fatalf("Approve = %+v, %v", res, err)
@@ -346,7 +340,6 @@ func TestPairingAbuse(t *testing.T) {
 		t.Fatalf("after a replay: prompt %+v, %d devices, want none and 1", p.Pending, deviceCount())
 	}
 
-	// The first phone's cookie, carried by a second device after the first was revoked, is refused.
 	devices, _ := app.W.Mobile.Devices()
 	u, _ := url.Parse(a.base)
 	b.client.Jar.SetCookies(u, a.client.Jar.Cookies(u))
@@ -366,14 +359,12 @@ func TestPairingAbuse(t *testing.T) {
 		t.Fatalf("a revoked cookie changed Later: %v", got)
 	}
 
-	// Guessing tokens locks the address out after ten failures, even for a paired phone, until the
-	// limit refills.
+	// Ten bad tokens lock the address out, even for a paired phone.
 	clock.Advance(time.Minute)
 	c := newPhone(t, st.AppURL)
 	c.pair(app, "Cy")
 	forged := newPhone(t, st.AppURL)
 	guess := func() reply {
-		// A rejected credential is cleared from the jar, so each guess brings its own.
 		forged.client.Jar.SetCookies(u, []*http.Cookie{{Name: "kira-space-device", Value: devices[0].ID + ".guess", Path: "/"}})
 		return forged.get("/api/me")
 	}
@@ -394,8 +385,7 @@ func TestPairingAbuse(t *testing.T) {
 	}
 }
 
-// J-MOB-010: a paired phone loses the server (network gone, app relaunched), comes back and is the
-// same device while its 30 days last. After they pass it is refused and told to pair again.
+// A phone returning within 30 days is the same device, then told to re-pair.
 func TestPairedPhoneReconnectsThenExpires(t *testing.T) {
 	clock := fakeclock.New(time.Now())
 	app := flowharness.New(t, flowharness.WithMobileClock(clock.Now))

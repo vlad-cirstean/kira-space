@@ -20,10 +20,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// Header is the comment that opens a file Kira writes.
 const Header = "Kira connection. Options: AGENTS.md in this folder."
 
-// Changes is what a load or a write made stale.
 type Changes struct {
 	Items []Change
 	// Config is set when a file's problem set changed.
@@ -40,7 +38,7 @@ type Options struct {
 	// Dir is the connections folder, <home>/config/connections.
 	Dir     string
 	Secrets *Secrets
-	// OnChange receives what a load or a write made stale. It runs outside the loader's lock.
+	// OnChange receives what a load or write made stale, outside the loader's lock.
 	OnChange func(Changes)
 	// OnForget runs for a connection whose file is gone, before its row is deleted.
 	OnForget func(id string)
@@ -55,7 +53,6 @@ func (o Options) newID() string {
 	return ids.NewID()
 }
 
-// Loader keeps the connections table in step with the files: files to the DB only. It is long-lived.
 type Loader struct {
 	o      Options
 	dec    decoder
@@ -68,7 +65,6 @@ type Loader struct {
 	stop     func()
 }
 
-// New builds the loader; it creates nothing on disk.
 func New(o Options) (*Loader, error) {
 	dec, err := newDecoder()
 	if err != nil {
@@ -82,11 +78,10 @@ func New(o Options) (*Loader, error) {
 // Dir is the connections folder.
 func (l *Loader) Dir() string { return l.o.Dir }
 
-// Folder is the connections module folder name under <home>/config.
 const Folder = "connections"
 
-// Start loads the folder, writes AGENTS.md and watches the folder. A failure of the docs or the
-// watch is logged and never fatal.
+// Start loads the folder, writes AGENTS.md and watches the folder; docs or watch failure is logged,
+// never fatal.
 func (l *Loader) Start() {
 	l.Reload()
 	model, err := DocModel()
@@ -117,7 +112,6 @@ func (l *Loader) Close() {
 	}
 }
 
-// Reload reads the folder into the DB and reports what changed.
 func (l *Loader) Reload() {
 	l.mu.Lock()
 	l.noteProblems(l.folder.List())
@@ -125,7 +119,6 @@ func (l *Loader) Reload() {
 	l.flush()
 }
 
-// flush hands the pending changes to OnChange, outside the lock.
 func (l *Loader) flush() {
 	l.mu.Lock()
 	ch := Changes{Items: l.pend, Config: l.cfg}
@@ -178,13 +171,11 @@ func (l *Loader) noteProblem(file string, p *configfs.Problem) {
 
 // ---- reads ----
 
-// Record is a connection as its file last said it.
 type Record struct {
 	ID, Stem string
 	File     File
 }
 
-// RecordOf returns the last valid file content of connection id.
 func (l *Loader) RecordOf(id string) (Record, bool) {
 	var stem sql.NullString
 	var js string
@@ -202,7 +193,6 @@ func (l *Loader) RecordOf(id string) (Record, bool) {
 	return r, true
 }
 
-// ProblemView is why a file is invalid.
 type ProblemView struct {
 	Line    int    `json:"line"`
 	Message string `json:"message"`
@@ -215,7 +205,6 @@ func problemView(p *configfs.Problem) *ProblemView {
 	return &ProblemView{Line: p.Line, Message: p.Message}
 }
 
-// FileView is one connection file as the list shows it.
 type FileView struct {
 	File     string       `json:"file"`
 	ID       string       `json:"id"`
@@ -224,7 +213,6 @@ type FileView struct {
 	LastGood bool         `json:"lastGood"`
 }
 
-// SecretView is one secret: saved, referenced by a file, or both. Never the value.
 type SecretView struct {
 	Kind       string `json:"kind"`
 	Name       string `json:"name"`
@@ -232,7 +220,6 @@ type SecretView struct {
 	Referenced bool   `json:"referenced"`
 }
 
-// View is everything the connection file panels show.
 type View struct {
 	Dir     string         `json:"dir"`
 	Files   []FileView     `json:"files"`
@@ -260,7 +247,6 @@ func (l *Loader) idsByStem() (map[string]string, error) {
 	return out, rows.Err()
 }
 
-// View loads the folder and answers every file's state and the secret names.
 func (l *Loader) View() (View, error) {
 	l.mu.Lock()
 	entries := l.folder.List()
@@ -290,8 +276,8 @@ func (l *Loader) View() (View, error) {
 	return v, nil
 }
 
-// secretViews lists the saved and the referenced secrets of both kinds. only, when set, limits the
-// list to those (kind, name) pairs.
+// secretViews lists saved and referenced secrets of both kinds; only, when set, limits to those
+// (kind, name) pairs.
 func (l *Loader) secretViews(only map[[2]string]bool) ([]SecretView, error) {
 	referenced, err := l.referenced()
 	if err != nil {
@@ -325,7 +311,6 @@ func (l *Loader) secretViews(only map[[2]string]bool) ([]SecretView, error) {
 	return out, nil
 }
 
-// referenced collects the secret names every projected file names, per kind.
 func (l *Loader) referenced() (map[string]map[string]bool, error) {
 	c := kiraschema.Connections
 	sb := l.o.Dialect.Select(c.ConfigJSON).From(c.Table)
@@ -352,7 +337,6 @@ func (l *Loader) referenced() (map[string]map[string]bool, error) {
 	return out, rows.Err()
 }
 
-// refsOf maps secret kind to the name the file references.
 func refsOf(f File) map[string]string {
 	out := map[string]string{}
 	if n := SecretName(f.Password); n != "" {
@@ -364,10 +348,8 @@ func refsOf(f File) map[string]string {
 	return out
 }
 
-// Refs maps secret kind to the name the file references.
 func (f File) Refs() map[string]string { return refsOf(f) }
 
-// FileDetail is one connection file with its text, for the editor.
 type FileDetail struct {
 	File     string       `json:"file"`
 	ID       string       `json:"id"`
@@ -380,7 +362,6 @@ type FileDetail struct {
 	Secrets  []SecretView `json:"secrets"`
 }
 
-// ErrNotFound marks a file that is not in the folder.
 var ErrNotFound = errors.New("connfiles: not found")
 
 // BrokenError means the file has a problem, so Kira does not edit it.
@@ -400,10 +381,8 @@ func (e *InvalidError) Error() string {
 	return "connfiles: the edit makes the file invalid: " + e.Problem.Message
 }
 
-// ErrExists marks a create over a file that is already there.
 var ErrExists = errors.New("connfiles: the file exists")
 
-// File answers one file's text and state.
 func (l *Loader) File(file string) (FileDetail, error) {
 	l.mu.Lock()
 	e, ok := l.folder.Get(file)
@@ -445,8 +424,8 @@ func (l *Loader) detail(e configfs.Entry[File]) (FileDetail, error) {
 	return d, nil
 }
 
-// SaveFile writes text as the file's content, valid or not; the last good value keeps serving while the
-// file is broken. baseHash must match the file's current text, else configfs.ErrConflict.
+// SaveFile writes text as the content, valid or not (the last good value serves while broken); a
+// stale baseHash gives configfs.ErrConflict.
 func (l *Loader) SaveFile(file, baseHash, text string) (FileDetail, error) {
 	l.mu.Lock()
 	if _, ok := l.folder.Get(file); !ok {
@@ -473,8 +452,8 @@ var (
 	slugMax = 50
 )
 
-// Slug lowercases s into a stem: letters and digits, single dashes. "connection" stands in for a name with
-// no usable character.
+// Slug lowercases s into a stem of letters, digits and single dashes; "connection" if nothing
+// usable.
 func Slug(s string) string {
 	out := trimDash(nonSlug.ReplaceAllString(toLower(s), "-"))
 	if len(out) > slugMax {
@@ -506,7 +485,6 @@ func toLower(s string) string {
 	return string(b)
 }
 
-// stemTaken reports whether a file or a row already uses the stem.
 func (l *Loader) stemTaken(stem string) bool {
 	if _, err := fileservice.Host().Stat(filepath.Join(l.o.Dir, FileName(stem))); err == nil {
 		return true
@@ -518,9 +496,8 @@ func (l *Loader) stemTaken(stem string) bool {
 	return sqlb.QueryRow(l.o.DB, sb).Scan(&one) == nil
 }
 
-// stemClaimed adds the stem-named secrets to stemTaken: a secret name outlives a file rename, so a free
-// file name alone does not make its secret names free. Only stem picking asks; create must not, since
-// its caller has already sealed the stem's secrets.
+// stemClaimed adds stem-named secrets to stemTaken, as a secret name outlives a file rename; create
+// must not ask, having sealed them.
 func (l *Loader) stemClaimed(stem string) bool {
 	if l.stemTaken(stem) {
 		return true
@@ -556,7 +533,7 @@ func (l *Loader) freeStemLocked(base string) string {
 	}
 }
 
-// CreateAt writes a new file for stem and returns the new row id. The stem must be free.
+// CreateAt writes a new file for a free stem and returns the new row id.
 func (l *Loader) CreateAt(stem string, f File) (string, error) {
 	text, err := configfs.RenderYAML(f, Header)
 	if err != nil {
@@ -592,9 +569,8 @@ func (l *Loader) create(stem string, text []byte) (string, error) {
 	return id, nil
 }
 
-// Duplicate copies connection id's file to a free stem next to it, with name as its name. The copy gets
-// its own sealed password and URI under its stem, so changing one connection's credentials never changes
-// the other's.
+// Duplicate copies connection id's file to a free stem with its own sealed password and URI, so
+// credentials never change across both.
 func (l *Loader) Duplicate(id, name string) (string, error) {
 	rec, ok := l.RecordOf(id)
 	if !ok {
@@ -616,7 +592,8 @@ func (l *Loader) Duplicate(id, name string) (string, error) {
 	}
 }
 
-// duplicateAt copies the secrets under stem, then writes the file. It deletes only the copies it inserted.
+// duplicateAt copies the secrets under stem, then writes the file; it deletes only the copies it
+// inserted.
 func (l *Loader) duplicateAt(stem string, src []byte, rec Record, name string) (string, error) {
 	sets := []configfs.NodeSet{{Path: []string{"name"}, Value: name}}
 	var copied []movedSecret
@@ -658,7 +635,6 @@ func (l *Loader) dropCopies(copied []movedSecret) {
 	}
 }
 
-// Delete removes connection id's file; the row and its state go with it.
 func (l *Loader) Delete(id string) error {
 	rec, ok := l.RecordOf(id)
 	if !ok {
@@ -671,8 +647,8 @@ func (l *Loader) Delete(id string) error {
 	return nil
 }
 
-// Patch applies leaf edits to connection id's file, keeping comments and key order. A file with a
-// problem is never edited, and an edit that would make the file invalid is not written.
+// Patch applies leaf edits keeping comments and key order; a file with a problem is never edited,
+// nor one an edit would invalidate.
 func (l *Loader) Patch(id string, sets ...configfs.NodeSet) error {
 	rec, ok := l.RecordOf(id)
 	if !ok {
@@ -726,14 +702,10 @@ func (l *Loader) PutNewSecret(kind, name, value string) error {
 	return l.o.Secrets.PutNew(kind, name, value)
 }
 
-// PutSecret seals value as the secret name of kind.
 func (l *Loader) PutSecret(kind, name, value string) error { return l.o.Secrets.Put(kind, name, value) }
 
-// DeleteSecret removes the secret name of kind; an absent name is not an error.
 func (l *Loader) DeleteSecret(kind, name string) error { return l.o.Secrets.Delete(kind, name) }
 
-// Secrets is the loader's secret store.
 func (l *Loader) Secrets() *Secrets { return l.o.Secrets }
 
-// ValidSecretName reports whether name fits the secret name pattern.
 func ValidSecretName(name string) bool { return SecretName(RefOf(name)) == name }

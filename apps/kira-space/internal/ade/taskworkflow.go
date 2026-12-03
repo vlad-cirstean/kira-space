@@ -8,17 +8,15 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// SwitchLosesWorkError refuses an unconfirmed switch and names what it would delete.
+// SwitchLosesWorkError refuses an unconfirmed switch, naming what it would delete.
 type SwitchLosesWorkError struct{ Runs, Logs int }
 
 func (e *SwitchLosesWorkError) Error() string {
 	return fmt.Sprintf("ade: switching the workflow deletes %d runs and %d logs", e.Runs, e.Logs)
 }
 
-// SetTaskWorkflow switches the task's workflow and restarts it at the first step: the task's runs
-// and run logs go; a task holding any is refused with SwitchLosesWorkError unless Confirmed covers
-// the counts it holds now.
-// The same id is a no-op; "" clears workflow and position.
+// SetTaskWorkflow switches the workflow and restarts at the first step; runs and logs go, so a
+// holding task is refused unless Confirmed covers them.
 func (b *TaskBoard) SetTaskWorkflow(_ context.Context, args adewire.SetTaskWorkflowArgs) (adewire.Task, error) {
 	mu := b.taskMu(args.TaskID)
 	mu.Lock()
@@ -48,8 +46,8 @@ func (b *TaskBoard) SetTaskWorkflow(_ context.Context, args adewire.SetTaskWorkf
 	if running {
 		return adewire.Task{}, invalid("stop its running agents first")
 	}
-	// The counts are read now, under the task lock: a run that finished since the person confirmed
-	// is not covered by that confirmation.
+	// Counts are read now, under the task lock: a run finished since the confirmation is not
+	// covered.
 	runs, logs, err := b.deps.Tasks.RunsAndLogs(args.TaskID)
 	if err != nil {
 		return adewire.Task{}, err

@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/credshape"
 )
 
-// view.go: the approval card's command view. Tokens come from the same tables and scan code the renderer
-// used, so the card never disagrees with what ran.
+// view.go: the approval card's command view, built from the renderer's tables and scan so it never
+// disagrees with what ran.
 
 // ViewBodyMax caps a request body in the view and its raw line.
 const ViewBodyMax = 64 << 10
@@ -35,22 +35,22 @@ const (
 	KindNumber TokenKind = "number" // fields only: an all-digit value or arg
 )
 
-// Token is one display token in argv order. Parts of one argv element (`--x=v`, a mount, a header) set Join on
-// every part after the first.
+// Token is one display token in argv order; later parts of one argv element (`--x=v`, a mount) set
+// Join.
 type Token struct {
 	Text string    `json:"text"`
 	Kind TokenKind `json:"kind"`
 	Join bool      `json:"join,omitempty"`
-	// Wrap: the raw view starts a new line before this token (set on the first token of an element).
+	// Wrap: the raw view starts a new line before this token, set on an element's first token.
 	Wrap bool `json:"wrap,omitempty"`
 }
 
-// View is a command as the card shows it. Raw is one line, shell-quoted, masked like Tokens.
+// View is a command as the card shows it; Raw is one shell-quoted line, masked like Tokens.
 type View struct {
 	Tokens []Token `json:"tokens"`
 	Raw    string  `json:"raw"`
 	Fields []Field `json:"fields"`
-	// flagLine: the last element sits on a flag line, so a redirect starts a new one.
+	// flagLine: last element is on a flag line, so a redirect starts a new one.
 	flagLine bool
 }
 
@@ -59,7 +59,7 @@ type Note struct {
 	Flag string `json:"flag"`
 	Text string `json:"text"`
 	Tone Tone   `json:"tone,omitempty"`
-	// Arg is the flag as written in argv, without an attached `=value`; set on outside notes only.
+	// Arg is the flag as written in argv, without `=value`; set on outside notes only.
 	Arg string `json:"arg,omitempty"`
 }
 
@@ -73,8 +73,7 @@ func ShellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// ViewOf builds the command view of a rendered command: its argv, then its redirects. ok is false when the
-// walk refuses the argv.
+// ViewOf builds the command view from argv then redirects; ok is false when the walk refuses argv.
 func ViewOf(res Result) (View, bool) {
 	argv := res.Argv
 	if len(argv) == 0 {
@@ -96,7 +95,6 @@ func ViewOf(res Result) (View, bool) {
 	return withRedirects(v, res.Redirs), true
 }
 
-// withRedirects adds the tokens and field of each redirect.
 func withRedirects(v View, rds []Redirect) View {
 	for _, rd := range rds {
 		v.Tokens = append(v.Tokens, Token{Text: rd.Op, Kind: KindSep, Wrap: v.flagLine}, Token{Text: ShellQuote(rd.As), Kind: KindPath})
@@ -113,8 +111,8 @@ func withRedirects(v View, rds []Redirect) View {
 	return v
 }
 
-// Title is the command's one-line name: curl `METHOD host`, else the binary, action and head positionals
-// (`kubectl get pods`).
+// Title is the command's one-line name: curl `METHOD host`, else binary, action and head
+// positionals.
 func (r Result) Title() string {
 	if r.Curl != nil {
 		return r.Verb + " " + r.Host
@@ -135,7 +133,7 @@ func (r Result) Title() string {
 	return strings.Join(words, " ")
 }
 
-// partsText is the text of parts: a space before each part that does not Join.
+// partsText joins parts, spacing before each part that does not Join.
 func partsText(parts []Token) string {
 	var b strings.Builder
 	for i, p := range parts {
@@ -146,8 +144,6 @@ func partsText(parts []Token) string {
 	}
 	return b.String()
 }
-
-// --- building blocks ---
 
 // elemRole says what an argv element is, for the raw view's line breaks.
 type elemRole int
@@ -170,9 +166,7 @@ type builder struct {
 	elems []elemRec
 }
 
-// elem adds the tokens of one argv element. masked is the element text; parts are its tokens (Join inside the
-// element already set). An element that needs shell quotes is wrapped in quote tokens, or, as one plain token,
-// carries them in its text.
+// elem adds the tokens of one argv element; masked is its text, parts its tokens.
 func (b *builder) elem(masked string, parts []Token, role elemRole) {
 	b.elems = append(b.elems, elemRec{at: len(b.toks), role: role})
 	if q := ShellQuote(masked); q != masked {
@@ -195,11 +189,9 @@ func (b *builder) elem(masked string, parts []Token, role elemRole) {
 	b.toks = append(b.toks, parts...)
 }
 
-// markWraps sets Token.Wrap by the raw view's rule and reports whether the last element is on a flag line.
-// Argv order never changes. The head line holds the binary, the global flags before the first verb word, the
-// verb words and the positionals right after them (a binary without verb words has the binary alone). After
-// the head each flag element starts a line, its separate value stays on it, and a positional starts a line
-// only when the current one is a flag line.
+// markWraps sets Token.Wrap by the raw view's rule and reports whether the last element is on a
+// flag line. Head line: binary, global flags, verb words, positionals. Then each flag starts a line
+// with its separate value; a positional starts one only after a flag line.
 func (b *builder) markWraps() (flagLine bool) {
 	hasVerb := slices.ContainsFunc(b.elems, func(e elemRec) bool { return e.role == elemVerb })
 	verbSeen := false
@@ -289,7 +281,7 @@ func portParts(v string) []Token {
 	return out
 }
 
-// kindParts splits a kubectl `kind[,kind...]` or `kind/name`: kind words are values, the name an arg.
+// kindParts splits kubectl `kind[,kind...]` or `kind/name`: kind words are values, the name an arg.
 func kindParts(v string) []Token {
 	kinds, name, hasName := strings.Cut(v, "/")
 	var out []Token
@@ -343,8 +335,6 @@ func shapeParts(shape Shape, v string) []Token {
 	return textParts(v, KindValue)
 }
 
-// --- masking ---
-
 var schemeWords = []string{"bearer", "basic", "token", "digest", "negotiate"}
 
 func maskWord(w string, nameCred bool) bool {
@@ -396,16 +386,14 @@ func capBody(s string) string {
 	return s[:cut] + "…"
 }
 
-// --- table walk ---
-
 type flagEv struct {
 	at, valAt int
 	f         Flag
 	val       string
 }
 
-// scan runs the renderer's own scan code over argv and returns every flag it saw, the verb words and where
-// a `--` remote command starts (-1 for none). ok is false when argv is refused.
+// scan runs the renderer's scan code over argv: flags seen, verb words, start of a `--` remote
+// command (-1 none).
 type scanResult struct {
 	evs    []flagEv
 	verb   Verb
@@ -474,7 +462,7 @@ func scanTable(r Renderer, argv []string) (scanResult, bool) {
 	return res, true
 }
 
-// noteFor returns the first note matching flag f with value val under verb key; zero when none.
+// noteFor returns the first note matching flag f, val and verb key; zero when none.
 func noteFor(notes []FlagNote, long, val, key string) FlagNote {
 	for _, n := range notes {
 		if n.Long != long || (len(n.Verbs) > 0 && !slices.Contains(n.Verbs, key)) {
@@ -545,8 +533,8 @@ func positionalKind(v Verb) TokenKind {
 	return KindArg
 }
 
-// maskScan masks credential-shaped and oversized flag values in a copy of argv, and indexes the scan's flag
-// events by the element holding the flag and the elements that are separate values.
+// maskScan masks credential-shaped and oversized flag values in an argv copy, and indexes flag
+// events by flag element and separate-value elements.
 func maskScan(r Renderer, sc *scanResult, argv []string) (masked []string, flagAt map[int][]flagEv, isVal map[int]bool) {
 	masked = slices.Clone(argv)
 	flagAt = map[int][]flagEv{}
@@ -582,7 +570,7 @@ func maskedValue(r Renderer, ev flagEv) string {
 	return ev.val
 }
 
-// emitTableFlags emits the flag held in argv element e, and for a separate value its element.
+// emitTableFlags emits the flag in argv element e, and a separate value's element.
 func emitTableFlags(b *builder, fb *fieldBuilder, r Renderer, sc scanResult, ev flagEv, e string, masked []string) {
 	text := e
 	if ev.valAt == ev.at {
@@ -607,8 +595,6 @@ func finishView(b *builder, fb *fieldBuilder, masked []string) (View, bool) {
 	flagLine := b.markWraps()
 	return View{Tokens: b.toks, Raw: strings.Join(q, " "), Fields: fb.fields(), flagLine: flagLine}, true
 }
-
-// --- git ---
 
 func viewGit(ent Entry, argv []string) (View, bool) {
 	g, err := ParseGit(argv)
@@ -671,7 +657,8 @@ func viewGit(ent Entry, argv []string) (View, bool) {
 	return finishView(b, fb, argv)
 }
 
-// emitGitFlag emits the flag element at argv[i] (and its separate value) and returns the last index used.
+// emitGitFlag emits the flag element at argv[i] and its separate value; returns the last index
+// used.
 func emitGitFlag(b *builder, fb *fieldBuilder, r Renderer, g *GitCmd, key string, argv []string, i int) int {
 	e := argv[i]
 	rec, known := g.flags[e]
@@ -696,7 +683,7 @@ func emitGitFlag(b *builder, fb *fieldBuilder, r Renderer, g *GitCmd, key string
 	return i
 }
 
-// emitGitOne emits one flag element: the flag token, and when valParts are given an attached `=value`.
+// emitGitOne emits one flag element: the flag token and, given valParts, an attached `=value`.
 func emitGitOne(b *builder, text, val string, valParts []Token) {
 	parts := []Token{{Text: text, Kind: KindFlag}}
 	whole := text

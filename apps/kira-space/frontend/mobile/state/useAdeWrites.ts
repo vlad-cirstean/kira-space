@@ -8,19 +8,18 @@ import type { CodedError } from '@workbench/bridge/codedError';
 import { adeWriter } from '../api/adeWriter';
 import { useAuthStore } from './auth';
 
-/** A new key per user intent: a retry of the same intent reuses it, so the server runs it once. */
+/** A retry of the same intent reuses the key, so the server runs it once. */
 export const newIntentKey = (): string => newUuid();
 
 const PERMISSION_CODES = new Set(['E_WRITE_OFF', 'E_AGENT_INPUT_OFF']);
 
-/** The phone's write mutations. Reads stay push-driven; a write only refreshes what it changed. */
 export function useAdeWrites() {
   const queryClient = useQueryClient();
   const auth = useAuthStore();
   const invalidate = (...keys: (readonly string[])[]) => {
     for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey, exact: true });
   };
-  // A lost response is retried with the same key; any other failure is the user's to retry.
+  // A lost response retries with the same key; other failures are the user's to retry.
   const retry = (count: number, err: unknown) =>
     count < 2 && (err as CodedError).code === 'E_NETWORK';
   const onError = (err: unknown) => {

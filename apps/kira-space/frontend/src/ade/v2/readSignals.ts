@@ -13,10 +13,11 @@ import {
 import { createRefetchGate } from './refetchGate';
 import type { Board, LogEvent, LogPage, RunsChangedEvent } from './wire';
 
-/** Where read-side pushes come from: Wails events on the desktop, server-sent events on the
- *  phone. Each `on*` subscribes and returns its unsubscribe. */
+/** Where read-side pushes come from: Wails events on desktop, server-sent events on the phone; each
+ * `on*` subscribes and returns its unsubscribe. */
 export interface AdeSignalSource {
-  /** The payload arrives normalized (`normalizeBoardEvent`): a push without one reads as all changed. */
+  /** The payload arrives normalized (`normalizeBoardEvent`); a push without one reads as all
+   * changed. */
   onBoard(cb: (change: BoardChange) => void): () => void;
   onWorkflows(cb: () => void): () => void;
   onSessions(cb: () => void): () => void;
@@ -24,9 +25,9 @@ export interface AdeSignalSource {
   onLog(cb: (event: LogEvent) => void): () => void;
 }
 
-/** Cache upkeep for the read queries, shared by both apps. Every board push re-reads the board and
- *  PR facts (through a single-flight gate, and the PR facts only when refs changed); sessions and workflows pushes re-read their list; a runs push merges into
- *  the cached board; a log push appends to the cached log. */
+/** Shared cache upkeep for the read queries: a board push re-reads board and PR facts
+ * (single-flight; PR facts only when refs changed); sessions/workflows pushes re-read lists; runs
+ * merge into the board; logs append. */
 export function installAdeReadSignals(queryClient: QueryClient, source: AdeSignalSource): void {
   const boardGate = createRefetchGate(queryClient, boardKey);
   const changeRequestsGate = createRefetchGate(queryClient, changeRequestsKey);

@@ -16,9 +16,8 @@ const useWindowPresence = createSharedComposable(() => ({
   focused: useWindowFocus(),
 }));
 
-/** Marks a finished session viewed. The user views it while `active` (its pane or log is shown) in
- *  a visible, focused window. A pane shown after the finish waits out a short dwell; a pane already
- *  watched when the session finishes is marked at once. */
+/** Marks a finished session viewed while `active` in a visible, focused window; a pane shown after
+ * the finish waits a short dwell. */
 export function useMarkSeenOnView(
   sessionId: MaybeRefOrGetter<string>,
   unseen: MaybeRefOrGetter<boolean>,
@@ -30,8 +29,8 @@ export function useMarkSeenOnView(
     () => toValue(active) && visibility.value === 'visible' && focused.value,
   );
 
-  // A failed mark rolls the cached flag back, which would re-trigger the mark at once: stop retrying
-  // until the user leaves the pane and returns.
+  // A failed mark rolls the cached flag back and would re-trigger at once: stop retrying until the
+  // user leaves the pane and returns.
   const failed = ref(false);
   const send = (): void =>
     mark.mutate(

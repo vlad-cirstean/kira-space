@@ -16,11 +16,6 @@ import (
 	"unicode/utf8"
 )
 
-// buildTestRequest mirrors client.go's Send: the header loop (including the Host special case),
-// the User-Agent default and the Content-Type precedence — the exact construction wire_test.go's
-// own exactness case (below) needs to hold still while it renders and then sends the same
-// *http.Request. Deliberately separate from body_test.go's own sendViaBuildBody, which sends
-// immediately and never needs the Host case or a chance to render first.
 func buildTestRequest(t *testing.T, rawURL, method string, headers []Header, b Body) (*http.Request, string) {
 	t.Helper()
 	userContentType, hasUserCT := headerValue(headers, "Content-Type")
@@ -77,8 +72,7 @@ func buildTestRequest(t *testing.T, rawURL, method string, headers []Header, b B
 	return req, formBoundary
 }
 
-// teeConn tees every byte written to it into buf before writing on — F6/F7's own probe technique,
-// used only inside this test (§0.2: this phase never installs a tee in shipped code).
+// teeConn copies every byte written into buf before writing on; a probe used only in this test.
 type teeConn struct {
 	net.Conn
 	buf *bytes.Buffer
@@ -89,12 +83,8 @@ func (c *teeConn) Write(p []byte) (int, error) {
 	return c.Conn.Write(p)
 }
 
-// A future Go release changing Request.write is exactly what would break this feature silently,
-// so this is a regression test rather than a one-off measurement. One *http.Request is (a)
-// rendered via renderRequest, then (b) sent through a teed dialer to a real httptest server —
-// DumpRequestOut restores req.Body after dumping (net/http/httputil's own contract), so
-// the same request object can be sent for real immediately after. The two captures must be
-// byte-identical.
+// A future Go release changing Request.write would break this feature silently, hence a regression
+// test.
 func TestRenderRequest_ExactnessAgainstTheWire(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -138,8 +128,8 @@ func TestRenderRequest_ExactnessAgainstTheWire(t *testing.T) {
 	if rendered != captured.String() {
 		t.Fatalf("renderRequest did not match the real wire bytes:\nrendered:\n%q\nwire:\n%q", rendered, captured.String())
 	}
-	// F7's own headline claims, checked directly rather than only through the byte-for-byte
-	// equality above — a future refactor that broke the comparison itself would still fail here.
+	// Headline claims, checked directly so a refactor breaking the byte-for-byte comparison itself
+	// still fails.
 	if !strings.Contains(rendered, "Host: internal.example\r\n") {
 		t.Errorf("rendered request did not honour the Host: override (F14):\n%s", rendered)
 	}
@@ -155,10 +145,6 @@ func TestRenderRequest_ExactnessAgainstTheWire(t *testing.T) {
 	}
 }
 
-// A two-text-part, one-file-part formdata body renders the exact boundary and part
-// headers multipartLength counted, the file payload replaced by its marker (never read from disk),
-// and — critically — the head's own Content-Length is always the real dry-run count, even
-// though the rendered body region is shorter than that because the marker stands in for the file.
 func TestRenderRequest_MultipartElision(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "report.csv")
@@ -201,8 +187,7 @@ func TestRenderRequest_MultipartElision(t *testing.T) {
 	}
 }
 
-// §6.2 case 3: a 300 KiB raw body renders 128 KiB plus the marker, and the head still reports the
-// real 300 KiB length — the elision never lies about size (D4).
+// A 300 KiB raw body renders 128 KiB plus a marker, the head still reporting 300 KiB.
 func TestRenderRequest_128KiBCap(t *testing.T) {
 	raw := strings.Repeat("a", 300*1024)
 	body := Body{Mode: string(BodyRaw), Raw: raw}
@@ -228,9 +213,6 @@ func TestRenderRequest_128KiBCap(t *testing.T) {
 	}
 }
 
-// §6.2 case 4: a `file` body renders the head plus one marker and reads no file bytes at all —
-// renderRequestBody's BodyFile case never opens the file, only uses the size Send already resolved
-// (httpReq.ContentLength) and the file's base name.
 func TestRenderRequestBody_FileBodyReadsNoBytes(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "report.pdf")
@@ -252,8 +234,7 @@ func TestRenderRequestBody_FileBodyReadsNoBytes(t *testing.T) {
 	}
 }
 
-// §6.2 case 5: fidelity classification — proto 1.1 + no proxy → exact; proto 2.0 → http2 regardless
-// of proxy; proto 1.1 + a proxy function returning a URL → proxied.
+// Fidelity: proto 1.1 without a proxy is exact, 2.0 is http2, 1.1 with a proxy is proxied.
 func TestClassifyFidelity(t *testing.T) {
 	req, err := http.NewRequest("GET", "http://example.invalid/", nil)
 	if err != nil {
@@ -284,10 +265,8 @@ func TestClassifyFidelity(t *testing.T) {
 	})
 }
 
-// A base64 (binary) response body never leaks into WireExchange.ResponseHead — the
-// "it does not include the body" rule, checked against a real send rather than only asserted. The
-// marker RawExchangePane.vue shows for a binary body is the frontend's own concatenation; Go's
-// only obligation is to never carry the raw bytes here.
+// A base64 (binary) response body never leaks into WireExchange.ResponseHead; checked against a
+// real send.
 func TestSend_WireResponseHeadNeverCarriesTheBinaryBody(t *testing.T) {
 	raw := []byte{0xff, 0xfe, 0x00, 0x01, 'h', 'i', 0x80}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -317,11 +296,6 @@ func TestSend_WireResponseHeadNeverCarriesTheBinaryBody(t *testing.T) {
 	}
 }
 
-// TestCapWireText_MasksBeforeTruncating: a secret straddling the 128 KiB cut used to
-// leak its unmasked prefix, because masking (bridge/http.go's maskSecrets) ran on the already-cut
-// text — the replacer's full registered pattern no longer matched what survived the cut. mask now
-// runs inside capWireText itself, before the cut, so the whole secret is gone before truncation
-// ever sees it.
 func TestCapWireText_MasksBeforeTruncating(t *testing.T) {
 	secret := "s3cr3t-token-value-1234567890"
 	half := len(secret) / 2
@@ -345,9 +319,6 @@ func TestCapWireText_MasksBeforeTruncating(t *testing.T) {
 	}
 }
 
-// TestCapWireText_CutsOnRuneBoundary is F12's other half: a byte cap can split a multi-byte UTF-8
-// rune (e.g. "é", 2 bytes) if the cut point falls inside it, producing invalid UTF-8 in the kept
-// prefix.
 func TestCapWireText_CutsOnRuneBoundary(t *testing.T) {
 	s := strings.Repeat("a", maxWireBodyBytes-1) + "é" + strings.Repeat("b", 10)
 	text, truncated := capWireText(s, nil)

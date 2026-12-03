@@ -13,28 +13,24 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// MaxListedFiles is §7.1's own honest cap on a single IPC payload.
 const MaxListedFiles = 200_000
 
-// MaxReadBytes is §8.1's viewer cap — deliberately larger than C1's 2 MiB parse cap: showing a big
-// file costs one allocation, parsing it costs symbols.
+// MaxReadBytes is the viewer cap, above the 2 MiB parse cap: showing a big file costs one
+// allocation, parsing costs symbols.
 const MaxReadBytes = 8 * 1024 * 1024
 
-// binarySniffBytes mirrors C1 §5.4's own rule: a NUL byte in the first 8 KiB marks a file binary.
 const binarySniffBytes = 8 * 1024
 
-// FileListing is §7.1's own wire shape — Paths as git reported them (repository-relative, never
-// NFC-normalized), Status from one porcelain snapshot taken alongside the listing.
+// FileListing is the wire shape: Paths as git reported them (repo-relative, not NFC-normalized),
+// Status from one porcelain snapshot.
 type FileListing struct {
 	Paths     []string          `json:"paths"`
 	Status    map[string]string `json:"status"`
 	Truncated bool              `json:"truncated"`
 }
 
-// ListFiles lists every tracked-plus-untracked-but-not-ignored file in the session's root
-// (EnumerateAll, enumerate.go) plus one `git status --porcelain=v2` snapshot collapsed to the
-// tree's four-value glyph — one ls-files spawn, one status spawn, run sequentially (this is a
-// side-panel refresh, not a hot path worth the concurrency Read/Write's own gate exists for).
+// ListFiles lists tracked and untracked-not-ignored files (EnumerateAll) plus one `git status
+// --porcelain=v2` snapshot: two sequential spawns, a side-panel refresh.
 func ListFiles(ctx context.Context, s *Session) (FileListing, error) {
 	paths, err := EnumerateAll(ctx, s.Runner, s.GitPath, s.Root)
 	if err != nil {
@@ -55,8 +51,6 @@ func ListFiles(ctx context.Context, s *Session) (FileListing, error) {
 	return FileListing{Paths: paths, Status: status, Truncated: truncated}, nil
 }
 
-// statusOverlay runs one `git status --porcelain=v2 -z` and collapses every entry to the tree's
-// own four-value status glyph, keyed by repository-relative path.
 func statusOverlay(ctx context.Context, s *Session) (map[string]string, error) {
 	args := porcelain.StatusArgs()
 	res, err := gitclient.Run(ctx, s.Runner, s.GitPath, gitclient.Spec{Dir: s.Root, Args: args, ReadOnly: true})
@@ -82,14 +76,11 @@ func statusOverlay(ctx context.Context, s *Session) (map[string]string, error) {
 		case "untracked":
 			out[e.Path] = "?"
 		case "ordinary", "renamed":
-			// XY collapsed to the tree's own four-value set: 'A'/'D' win over a plain 'M' when
-			// either the staged or unstaged code says so, since either one is a real difference
-			// from HEAD worth calling out distinctly from an ordinary edit.
+			// XY collapsed to four values: 'A' and 'D' win over 'M' when staged or unstaged says
+			// so.
 			out[e.Path] = collapseXY(e.Staged, e.Unstaged)
 		case "unmerged":
-			// A conflict has no dedicated glyph in this four-value set (M/A/D/?) — 'M' is the
-			// honest nearest value: real content differs from HEAD, which is what the tree's
-			// coloring communicates either way.
+			// A conflict has no glyph in this set; 'M' is nearest: content differs from HEAD.
 			out[e.Path] = "M"
 		}
 	}
@@ -108,43 +99,32 @@ func collapseXY(staged, unstaged byte) string {
 	return "M"
 }
 
-// FileContent is §8.1's own wire shape, mirroring the git contract's own `file.read` result shape
-// (found/tooLarge) plus `missing` (a path git listed that no longer exists) and `language` (this
-// app's own id, §9.4 — resolved from the extension only, never sniffed).
+// FileContent is the wire shape of the git contract's `file.read` result plus `missing` and
+// `language` (from the extension only).
 type FileContent struct {
-	Kind       string `json:"kind"` // found | binary | tooLarge | missing | unchanged
-	Text       string `json:"text"`
-	Bytes      int    `json:"bytes"`
-	LimitBytes int    `json:"limitBytes"`
-	Language   string `json:"language"`
-	// Stat identifies the bytes read; a caller passes it back as ifStat.
-	Stat *FileStat `json:"stat,omitempty"`
+	Kind       string    `json:"kind"` // found | binary | tooLarge | missing | unchanged
+	Text       string    `json:"text"`
+	Bytes      int       `json:"bytes"`
+	LimitBytes int       `json:"limitBytes"`
+	Language   string    `json:"language"`
+	Stat       *FileStat `json:"stat,omitempty"`
 }
 
-// FileStat is the identity a caller keeps to skip resending an unchanged file: size plus the
-// SHA-256 of the bytes read. Content is the only exact signal; mtime misses a same-size write inside
-// the timestamp granularity and any tool that restores it.
+// FileStat is the identity a caller keeps to skip resending an unchanged file: size plus SHA-256;
+// mtime misses same-size writes.
 type FileStat struct {
 	Size int64  `json:"size"`
 	Hash string `json:"hash"`
 }
 
-// ReadFile reads name through svc and classifies it per §8.1: a NUL byte in the first 8 KiB is binary
-// (C1 §5.4's own rule), a file above MaxReadBytes is tooLarge, a missing file (deleted since
-// ListFiles ran) reports `missing` rather than erroring the whole call. name is a worktree-relative
-// path for a Files(root) Service, an absolute path for fileservice.Host().
-//
-// F12: the type check runs on svc.Stat, before any open: stat never blocks whatever name resolves to,
-// open does (a FIFO with no writer hangs it). A symlink git tracked resolving to a FIFO (never an
-// escape: Contain already rejects anything outside root) would otherwise pin the bound call or a
-// search worker forever. The read itself is capped at MaxReadBytes: a regular file can still grow
-// between the stat and the read, and the cap classifies tooLarge instead of loading it unbounded.
+// ReadFile reads name through svc: binary on a NUL in the first 8 KiB, tooLarge above MaxReadBytes,
+// else `missing`.
 func ReadFile(svc *fileservice.Service, name string) (FileContent, error) {
 	return ReadFileIf(svc, name, nil)
 }
 
-// ReadFileIf is ReadFile that answers kind "unchanged", with no content, when ifStat still matches
-// the file on disk. It still reads and hashes the file: the gate saves the payload, not the read.
+// ReadFileIf answers kind "unchanged", with no content, when ifStat still matches; it still reads
+// and hashes: the gate saves payload only.
 func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileContent, error) {
 	limit := FileContent{LimitBytes: MaxReadBytes, Language: languageFor(name)}
 
@@ -157,8 +137,6 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 		return FileContent{}, fmt.Errorf("codeworkspace: stat %s: %w", name, err)
 	}
 	if info.Dir || !info.Mode.IsRegular() {
-		// A FIFO, device, socket, or anything else ListFiles' own git enumeration would never have
-		// reported as a worktree file — treated the same as "gone", never opened.
 		limit.Kind = "missing"
 		return limit, nil
 	}
@@ -174,8 +152,6 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 		limit.Kind = "missing"
 		return limit, nil
 	case errors.Is(err, fileservice.ErrTooLarge):
-		// Grew past the gate above between the stat and the read — info.Size is the best honest
-		// answer left for Bytes (the exact final size is no longer meaningful).
 		limit.Kind = "tooLarge"
 		limit.Bytes = int(info.Size)
 		return limit, nil
@@ -204,8 +180,7 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 	return limit, nil
 }
 
-// languageByExt maps a lower-case extension to its Monaco language id. vue and svelte color with
-// the HTML grammar (no Monaco grammar exists for either, §9.4).
+// languageByExt maps a lower-case extension to its Monaco language id; vue and svelte use HTML.
 var languageByExt = map[string]string{
 	"ts":       "typescript",
 	"tsx":      "typescript",
@@ -263,11 +238,8 @@ var languageByExt = map[string]string{
 	"lua":      "lua",
 }
 
-// languageFor resolves this app's own language id from relPath's extension only ("never sniffed")
-// — the exact vocabulary registered as a Monarch contribution, plus 'plaintext' for
-// everything else. Independent of views/repo/language.ts (frontend-side, by design — "different
-// sets for different purposes... pretending otherwise would drag one to the other's shape");
-// this is a second, intentionally small copy that exists only to answer this one wire field.
+// languageFor maps relPath's extension (never sniffed) to the app's Monarch language id, else
+// 'plaintext'.
 func languageFor(relPath string) string {
 	if strings.ToLower(filepath.Base(relPath)) == "dockerfile" {
 		return "dockerfile"

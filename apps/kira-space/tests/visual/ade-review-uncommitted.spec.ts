@@ -3,7 +3,7 @@ import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { GIT, reviewControl, t, target } from '../ui/support/reviewHunkDiff';
 
-// P599: the review window's left pane for a branch with no commits and uncommitted files.
+// The review window's left pane for a branch with no commits and uncommitted files.
 
 const SCENARIO = 'ade-review-uncommitted';
 

@@ -21,8 +21,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// J-SEC-001 / J-X-004: five secrets are used by their features, then no file under the app root may
-// hold a marker byte-for-byte, except where the fake agent legitimately receives a declared value.
+// J-SEC-001 / J-X-004: after five secrets are used, no app-root file holds a marker, except the
+// fake agent's.
 func TestSecretsNeverReachDisk(t *testing.T) {
 	const (
 		connPw   = "MARK-conn-pw-5d1f"
@@ -119,12 +119,12 @@ func TestSecretsNeverReachDisk(t *testing.T) {
 		}
 	}
 
-	// The values are live: the store hands them back, so the scan below is not vacuous.
+	// The values are live: the store hands them back, so the scan is not vacuous.
 	if r := app.W.Connections.Reveal(bridge.ConnectionsRevealArgs{ID: conn.ID, Confirmed: true}); r.Password == nil || *r.Password != connPw {
 		t.Fatalf("Reveal = %+v, want the saved password", r)
 	}
-	// The agent store file is obfuscated, so a byte scan proves nothing there: the store API proves the
-	// values are live and the scan below covers every other file, log and export.
+	// The agent store file is obfuscated, so a byte scan proves nothing there; the store API proves
+	// the values are live.
 	if vals, _, err := app.W.AgentSecrets.Store.Open(secrets.ScopeAgentCredential, agentcfg.SecretOwner); err != nil || vals["cfg-ref"] != cfgRef || vals["agent-env"] != agentEnv {
 		t.Fatalf("agent store = %v, %v, want both live values", vals, err)
 	}

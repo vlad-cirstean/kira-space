@@ -5,11 +5,10 @@ import (
 	"testing"
 )
 
-// EnvComplete turns on the complete flow suite.
 const EnvComplete = "KIRA_FLOW_COMPLETE"
 
-// Complete skips a test (or subtest) unless the complete suite is on: the permutation matrix,
-// large histories and slow cases that stay out of the everyday loop.
+// Complete skips a test unless the complete suite is on: permutation matrix, large histories and
+// slow cases.
 func Complete(t testing.TB) {
 	t.Helper()
 	if os.Getenv(EnvComplete) != "1" {

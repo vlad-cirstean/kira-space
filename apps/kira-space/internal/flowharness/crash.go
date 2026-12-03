@@ -9,8 +9,8 @@ import (
 // Snapshot is a byte copy of the app home (database, WAL, shm, config files) at one moment.
 type Snapshot struct{ files map[string][]byte }
 
-// Snapshot copies every file under SpaceHome while the app runs. Taken between two writes it is what a
-// SIGKILL at that point leaves on disk: the main database file, its WAL and shm, no checkpoint.
+// Snapshot copies every file under SpaceHome while the app runs: what a SIGKILL leaves, with no
+// checkpoint.
 func (a *App) Snapshot() *Snapshot {
 	a.t.Helper()
 	s := &Snapshot{files: map[string][]byte{}}
@@ -32,15 +32,8 @@ func (a *App) Snapshot() *Snapshot {
 	return s
 }
 
-// CrashTo stops the app, puts the snapshot's files back (every other file under SpaceHome is removed),
-// and rebuilds on them, as a relaunch after a crash at the snapshot's moment does. A real kill is
-// not used: it would need the whole app out of process, and the snapshot is exact and deterministic.
-//
-// Modeled: writes after the snapshot point are lost, SQLite recovers from main file plus WAL without a
-// checkpoint, and each config file is whole as of that point. Not modeled: a torn write of one file
-// (kill between two bytes of a rename or a partial config write) and a process kill mid-operation
-// (child processes, sockets). Atomic config writes (temp file plus rename) and the configsync journal
-// are tested directly in configsyncflow (TestRecoverFinishesCommittedJournal, TestMidApplyFailureRestoresReplacedFiles).
+// CrashTo restores s as a SIGKILL leaves it: later writes are lost and SQLite recovers from the
+// main file plus WAL.
 func (a *App) CrashTo(s *Snapshot) {
 	a.t.Helper()
 	a.Quit(a.t)

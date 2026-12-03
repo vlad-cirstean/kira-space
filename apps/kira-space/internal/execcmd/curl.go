@@ -98,7 +98,7 @@ func renderCurl(argv []string, _ RenderCtx) (Result, error) {
 	return Result{Binary: "curl", Verb: method, Effect: MethodEffect(method), Argv: argv, Host: host, Curl: req}, nil
 }
 
-// curlPayload reads the body flags and form fields: the body text, the form, and how many body flags came.
+// curlPayload reads the body flags and form fields: body text, form, and the body-flag count.
 func curlPayload(r Renderer, p Parsed) (body string, form []Header, bodies int, err error) {
 	for _, name := range []string{"data-urlencode", "form"} {
 		for _, v := range p.All(name) {
@@ -129,8 +129,7 @@ func curlPayload(r Renderer, p Parsed) (body string, form []Header, bodies int, 
 	return body, form, bodies, nil
 }
 
-// refSlot is a {{variable}} reference. A bare one stands for any JSON value, so the body is checked with
-// each reference read as null; the reference itself is checked when the request plans.
+// refSlot is a {{variable}} reference; a bare one stands for any JSON value, so each reads as null.
 var refSlot = regexp.MustCompile(`\{\{[^{}]*\}\}`)
 
 // jsonBodyRequired: a body must be JSON unless a Content-Type header names another type.

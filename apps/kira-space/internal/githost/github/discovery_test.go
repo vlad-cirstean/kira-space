@@ -14,16 +14,11 @@ type fakeLocator struct {
 
 func (f fakeLocator) Locate(string) (string, []string, bool) { return f.path, f.probed, f.found }
 
-// fakeRunner is keyed by the first arg (--version / auth) so a test can script each step's output
-// independently — never a real `gh` (F13).
+// fakeRunner scripts each step's output by first arg; never a real `gh`.
 type fakeRunner struct {
 	byFirstArg map[string]Result
 	errByArg   map[string]error
 	calls      int
-	// blockOnCtx, when set, blocks Run until it observes ctx.Done() and returns ctx.Err() — the
-	// seam TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable needs to prove a
-	// caller-cancelled ctx (not a versionProbeTimeout/authProbeTimeout sub-timeout) is never
-	// cached as though gh itself failed.
 	blockOnCtx bool
 }
 
@@ -96,8 +91,7 @@ func TestDiscovery_UnparseableVersionIsNotFound(t *testing.T) {
 	}
 }
 
-// TestDiscovery_ProbeOrder_VersionBeforeAuth proves D3's own three-step order: auth status is
-// never even attempted when --version itself fails.
+// TestDiscovery_ProbeOrder_VersionBeforeAuth: auth status is never tried when --version fails.
 func TestDiscovery_ProbeOrder_VersionBeforeAuth(t *testing.T) {
 	runner := &fakeRunner{byFirstArg: map[string]Result{
 		"--version": {ExitCode: 1},
@@ -112,15 +106,6 @@ func TestDiscovery_ProbeOrder_VersionBeforeAuth(t *testing.T) {
 	}
 }
 
-// TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable proves the github-package mirror of
-// gitclient's own discovery.go (apps/kira-space/internal/gitclient/discovery_test.go's own test
-// of the same name): a caller cancelling its own ctx (not probe's internal
-// versionProbeTimeout/authProbeTimeout) while the --version probe is in flight must not poison the
-// 30s cache with a "not found" verdict for every OTHER caller's Status(host). Without the fix,
-// fakeRunner's blockOnCtx path returning ctx.Err()
-// (context.Canceled) landed in the generic `err != nil` branch, got cached under the not-ok TTL, and the
-// fresh, uncancelled caller below would be served that poisoned entry instead of triggering its
-// own probe.
 func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 	runner := &fakeRunner{blockOnCtx: true}
 	d := NewDiscovery(fakeLocator{found: true, path: "/usr/local/bin/gh"}, runner, &fakeClock{})
@@ -128,7 +113,7 @@ func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan Status, 1)
 	go func() { done <- d.Status(ctx, "github.com") }()
-	cancel() // caller cancellation, not a timeout — versionProbeTimeout (5s) never elapses.
+	cancel()
 
 	var status Status
 	select {
@@ -140,8 +125,7 @@ func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 		t.Fatalf("Kind = %q, want notFound (for THIS caller's own aborted request)", status.Kind)
 	}
 
-	// A fresh, healthy caller with its own uncancelled ctx must get a real probe, not the
-	// cancelled caller's cached leftovers.
+	// A fresh caller with its own ctx gets a real probe, not cancelled leftovers.
 	runner.blockOnCtx = false
 	runner.byFirstArg = okRunner().byFirstArg
 	fresh := d.Status(context.Background(), "github.com")

@@ -1,10 +1,10 @@
 import { base64ToBytes as decodeBase64 } from '@shared/domain/base64';
 import { BASE64_STD_RE, BASE64_URL_RE, base64ToStd } from './detect';
 
-/** `null` means "not decodable as text" — an invalid encoding, or bytes that decode fine but
- *  aren't valid UTF-8 (arbitrary binary data). The caller (CellEditorView.vue) shows a note
- *  instead of a second editor in that case, rather than rendering garbled bytes as if they were
- *  meaningful text. */
+/**
+ * `null` means not decodable as text (invalid UTF-8); CellEditorView.vue shows a note instead of
+ * garbled text.
+ */
 export function decodeToText(format: 'hex' | 'base64', text: string): string | null {
   const t = text.trim();
   if (t.length === 0) return '';
@@ -38,10 +38,10 @@ function base64ToBytes(t: string): Uint8Array | null {
   }
 }
 
-/** Re-encodes edited plaintext back into the cell's encoding. `previousEncoded` is consulted only
- *  to preserve a `0x` hex prefix if the value being replaced had one — every other stylistic
- *  choice (case, padding) is the encoding's own canonical form, since there is no "original style"
- *  to preserve for bytes that no longer exist once the plaintext changed underneath them. */
+/**
+ * Re-encodes edited plaintext into the cell encoding. `previousEncoded` only preserves a `0x` hex
+ * prefix; other style is canonical.
+ */
 export function encodeFromText(
   format: 'hex' | 'base64',
   text: string,

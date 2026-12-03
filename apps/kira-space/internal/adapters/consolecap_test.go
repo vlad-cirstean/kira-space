@@ -12,7 +12,7 @@ func TestRemainingCapSharesBudgetAcrossBatch(t *testing.T) {
 	if c.Bytes != 40 || c.Rows != 10 {
 		t.Fatalf("after 60 used: %+v", c)
 	}
-	c = RemainingCap(c, 70) // overshoot must floor at 1, never 0 (= unlimited) or negative
+	c = RemainingCap(c, 70) // floor overshoot at 1: never 0 (unlimited) or negative
 	if c.Bytes != 1 {
 		t.Fatalf("exhausted budget = %d, want 1", c.Bytes)
 	}

@@ -142,7 +142,7 @@ function templateHits(file: SourceFile): Hit[] {
   return out;
 }
 
-/** Comment run directly above a line, or trailing on it: the documented reason, if any. */
+/** The comment run directly above a line, or trailing on it: the documented reason, if any. */
 function commentFor(file: SourceFile, line: number): string | undefined {
   const lines = file.source.split('\n');
   const parts: string[] = [];

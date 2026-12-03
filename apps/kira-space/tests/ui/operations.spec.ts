@@ -5,11 +5,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// P415: the Operations dock — Kira Space's op log (git spawns, agent sessions, MCP calls) — over
-// the shared OpLogPanel. Records are seeded through `opsRecent`, patched through `kira:op:update`
-// and background reads arrive on `kira:op:batch`. Backend halves: appflow TestOpsEveryGitSpawn
-// (space-ops), adeflow TestOpsAde (space-ops-ade) and adeflow TestAgentCancelsTaskOperation
-// (space-ops-agent-cancel).
+// The Operations dock, Kira Space's op log, over the shared OpLogPanel.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
@@ -56,7 +52,6 @@ test('the dock spans the full shell width, flush under project and main', async 
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 
-  // ±0.5px: Playwright geometry can land on a sub-pixel boundary even at integer CSS values.
   expect(Math.abs(dockBox.x - projectBox.x)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.x + dockBox.width - (mainBox.x + mainBox.width))).toBeLessThanOrEqual(
     0.5,

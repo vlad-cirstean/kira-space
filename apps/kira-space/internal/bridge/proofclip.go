@@ -11,29 +11,24 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ProofShotClipboard says whether the system clipboard can hold several images.
 type ProofShotClipboard struct {
 	MultiImage bool `json:"multiImage"`
 }
 
-// ProofShotClipResult is a fresh clipboard batch.
 type ProofShotClipResult struct {
 	ID string `json:"id"`
 }
 
-// ProofAddShotClipArgs adds one PNG to a batch from OpenShotClip.
 type ProofAddShotClipArgs struct {
 	ClipID    string `json:"clipId"`
 	Filename  string `json:"filename"`
 	PngBase64 string `json:"pngBase64"`
 }
 
-// ProofShotClipArgs names a batch from OpenShotClip.
 type ProofShotClipArgs struct {
 	ClipID string `json:"clipId"`
 }
 
-// ProofCommitShotClipResult is the number of images now on the clipboard.
 type ProofCommitShotClipResult struct {
 	Count int `json:"count"`
 }
@@ -50,12 +45,10 @@ func clipGoneErr() error {
 	return ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.proof.shotFolderGone.body", nil)
 }
 
-// ShotClipboard reports whether copy-all is possible on this system.
 func (s *ProofService) ShotClipboard() (ProofShotClipboard, error) {
 	return ProofShotClipboard{MultiImage: s.multiImage()}, nil
 }
 
-// OpenShotClip starts a clipboard batch in a fresh temp directory.
 func (s *ProofService) OpenShotClip() (ProofShotClipResult, error) {
 	if !s.multiImage() {
 		return ProofShotClipResult{}, clipboardUnavailableErr()
@@ -78,8 +71,8 @@ func removeClipDir(path string) {
 	}
 }
 
-// ServiceShutdown removes every batch's files at app quit: they are screenshots and must not outlive it.
-// Wails calls it and leaves it out of the bindings.
+// ServiceShutdown removes every batch's files at quit, since screenshots must not outlive it;
+// Wails calls it, unbound.
 func (s *ProofService) ServiceShutdown() error {
 	for _, path := range s.clips.unclosed() {
 		removeClipDir(path)
@@ -115,8 +108,8 @@ func (s *ProofService) AddShotClip(args ProofAddShotClipArgs) error {
 	return nil
 }
 
-// CommitShotClip puts a batch's PNGs on the clipboard, one item each in file-name order. The previous
-// batch's files go only after the new write succeeds.
+// CommitShotClip puts a batch's PNGs on the clipboard; the previous batch's files go after the
+// write succeeds.
 func (s *ProofService) CommitShotClip(args ProofShotClipArgs) (ProofCommitShotClipResult, error) {
 	clip, ok := s.clips.get(args.ClipID)
 	if !ok || clip.closed {
@@ -138,7 +131,7 @@ func (s *ProofService) CommitShotClip(args ProofShotClipArgs) (ProofCommitShotCl
 	if len(paths) == 0 {
 		return ProofCommitShotClipResult{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.proof.clipEmpty.body", nil)
 	}
-	// One lock spans the write and the swap: two commits cannot each remove the other's live batch.
+	// One lock spans write and swap: commits cannot remove each other's batch.
 	s.clipMu.Lock()
 	defer s.clipMu.Unlock()
 	if err := s.Clipboard.WriteImages(paths); err != nil {
@@ -152,8 +145,7 @@ func (s *ProofService) CommitShotClip(args ProofShotClipArgs) (ProofCommitShotCl
 	return ProofCommitShotClipResult{Count: len(paths)}, nil
 }
 
-// CloseShotClip drops an uncommitted batch and its files. A committed or unknown id is a no-op: the
-// clipboard items point at a committed batch's files.
+// CloseShotClip drops an uncommitted batch; committed or unknown ids are no-ops.
 func (s *ProofService) CloseShotClip(args ProofShotClipArgs) error {
 	clip, ok := s.clips.get(args.ClipID)
 	if !ok || clip.closed {

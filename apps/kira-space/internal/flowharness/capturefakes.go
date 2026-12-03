@@ -44,8 +44,6 @@ func (c *Clipboard) Reads() int {
 	return c.reads
 }
 
-// Shortcuts fakes Wails' global shortcut manager: it records registrations and runs a callback when a
-// test fires its accelerator.
 type Shortcuts struct {
 	mu        sync.Mutex
 	callbacks map[string]func()
@@ -113,8 +111,6 @@ func (s *Shortcuts) Registers() int {
 	return s.registers
 }
 
-// Fire runs accel's callback synchronously, as the OS hotkey press does; the test fails when nothing
-// is registered there.
 func (s *Shortcuts) Fire(t testing.TB, accel string) {
 	t.Helper()
 	s.mu.Lock()

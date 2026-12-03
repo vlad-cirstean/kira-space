@@ -12,14 +12,14 @@ const Host = "dev.azure.com"
 
 const legacySuffix = ".visualstudio.com"
 
-// ParseRemote reads the git remote forms Azure DevOps hands out:
+// ParseRemote reads Azure DevOps remote forms:
 //   - https://[org@]dev.azure.com/{org}/{project}/_git/{repo}
 //   - https://{org}.visualstudio.com/[{collection}/]{project}/_git/{repo}
 //   - {user}@ssh.dev.azure.com:v3/{org}/{project}/{repo}
 //   - {org}@vs-ssh.visualstudio.com:v3/{org}/{project}/{repo}
-//   - ssh://[user@]host[:22]/v3/{org}/{project}/{repo} and the legacy .../{project}/_ssh/{repo}
+//   - ssh://[user@]host[:22]/v3/{org}/{project}/{repo} and legacy .../{project}/_ssh/{repo}
 //
-// A remote without a project segment is rejected rather than guessed at.
+// A remote without a project segment is rejected.
 func ParseRemote(raw string) (githost.Repo, bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" || strings.ContainsAny(raw, " \\") || hasControl(raw) {
@@ -46,7 +46,7 @@ func hasControl(s string) bool {
 	return false
 }
 
-// unescapeSegments splits path on "/" and unescapes each segment. Empty, control-bearing and
+// unescapeSegments splits path on "/" and unescapes each segment; empty, control-bearing and
 // slash-bearing segments fail.
 func unescapeSegments(path string) ([]string, bool) {
 	path = strings.Trim(path, "/")
@@ -111,7 +111,7 @@ func parseHTTPS(raw string) (githost.Repo, bool) {
 	switch {
 	case len(segs) == 3 && segs[1] == "_git":
 		return repoOf(org, segs[0], segs[2])
-	case len(segs) == 4 && segs[2] == "_git": // {collection}/{project}/_git/{repo}
+	case len(segs) == 4 && segs[2] == "_git":
 		return repoOf(org, segs[1], segs[3])
 	}
 	return githost.Repo{}, false
@@ -144,8 +144,7 @@ func sshV3Path(path string) (githost.Repo, bool) {
 	return repoOf(segs[1], segs[2], segs[3])
 }
 
-// parseSSHURL reads [user@]host[:22]/v3/{org}/{project}/{repo} or the legacy
-// [user@]{org}.visualstudio.com[:22]/[{collection}/]{project}/_ssh/{repo}.
+// parseSSHURL reads [user@]host[:22]/v3/{org}/{project}/{repo} or the legacy .../_ssh/{repo}.
 func parseSSHURL(rest string) (githost.Repo, bool) {
 	authority, path, ok := strings.Cut(rest, "/")
 	if !ok {

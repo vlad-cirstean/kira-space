@@ -18,7 +18,7 @@ function commit(n: number, parents: number[]) {
 }
 
 describe('GraphOrderState expansion survives a partial-store rebuild', () => {
-  // P168 Part 18 F7: a restart-at-zero re-walk rebuilds before older branches have streamed in.
+  // A restart-at-zero re-walk rebuilds before older branches have streamed in.
   test('expanded group keeps its key while its rows are not loaded yet', () => {
     const order = new GraphOrderState();
     order.setCollapseEnabled(true);
@@ -39,7 +39,7 @@ describe('GraphOrderState expansion survives a partial-store rebuild', () => {
 });
 
 describe('GraphOrderState tips that run ahead of the store', () => {
-  // P278: refs reload before the graph re-walks, so a tip can name a commit the store lacks.
+  // Refs reload before the graph re-walks: a tip can name a missing commit.
   const main = (n: number) => ({ sha: sha(n), key: 'branch:main', label: 'main' });
   const side = (n: number) => ({ sha: sha(n), key: 'ref:side', label: 'side' });
 

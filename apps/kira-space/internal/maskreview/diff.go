@@ -1,5 +1,5 @@
-// Package maskreview is the column review state of masking (P534): which live columns neither a mask
-// rule covers nor the user reviewed, so the DB MCP server withholds them and the user is told.
+// Package maskreview is masking's column review state: live columns no rule covers and the user has
+// not reviewed.
 package maskreview
 
 import (
@@ -10,8 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tableref"
 )
 
-// Applies reports whether column review exists for kind. Kinds without fixed columns (mongodb, redis,
-// kafka, s3, sqs) are skipped.
+// Applies reports whether column review exists for kind; kinds without fixed columns are skipped.
 func Applies(kind string) bool {
 	switch kind {
 	case "postgres", "mysql", "mariadb", "clickhouse", "sqlite":
@@ -27,9 +26,8 @@ type LiveColumn struct {
 	RelationKind string // table, view, matview
 }
 
-// Covered reports whether col is masked by a rule or reviewed as clear. A rule covers a column when its
-// column name matches ignoring case; the rule's table is ignored, as in masking (dbmcp render matches
-// result columns by name only). reviewed holds tableref.ColumnKey values.
+// Covered reports whether col is masked by a rule (any table, case-insensitive name) or reviewed as
+// clear.
 func Covered(kind string, col tableref.ColumnRef, rules []model.MaskRule, reviewed map[string]bool) bool {
 	for _, r := range rules {
 		if strings.EqualFold(strings.TrimSpace(r.ColumnName), col.Column) {
@@ -39,8 +37,8 @@ func Covered(kind string, col tableref.ColumnRef, rules []model.MaskRule, review
 	return reviewed[tableref.ColumnKey(kind, col)]
 }
 
-// ReviewedKeys parses reviewed entries into the key set Covered reads; an entry that does not parse for
-// kind is dropped (validation already refused it in the file).
+// ReviewedKeys parses reviewed entries into Covered's key set, dropping any that fail to parse for
+// kind.
 func ReviewedKeys(kind string, entries []string) map[string]bool {
 	out := make(map[string]bool, len(entries))
 	for _, e := range entries {
@@ -59,7 +57,7 @@ type Evaluation struct {
 	Names map[string]bool
 }
 
-// Evaluate computes the pending columns among live. tables restricts them to the P532 allow list; nil
+// Evaluate computes the pending columns among live. tables restricts them to the allow list; nil
 // allows every table.
 func Evaluate(kind string, live []LiveColumn, rules []model.MaskRule, reviewed map[string]bool, tables *tableref.Set) Evaluation {
 	out := Evaluation{Pending: []string{}, Names: map[string]bool{}}

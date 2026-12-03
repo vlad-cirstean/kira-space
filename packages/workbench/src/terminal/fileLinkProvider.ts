@@ -1,5 +1,5 @@
-// xterm link provider for file paths: each hovered row's candidates are parsed by `filePaths.ts`,
-// then checked against the live cwd by the backend; only openable files become links.
+// xterm link provider for file paths: `filePaths.ts` parses each hovered row, the backend checks
+// candidates against the live cwd; only openable files link.
 import type { IBufferLine, ILink, ILinkProvider, Terminal } from '@xterm/xterm';
 import { logWarn } from '../bridge/log';
 import { type CellRow, findFilePaths, toCellRange } from './filePaths';

@@ -7,14 +7,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// MaskReviewColumnsArgs asks for the live columns of one connection; Refresh bypasses the metadata cache.
+// MaskReviewColumnsArgs asks for one connection's live columns; Refresh bypasses the metadata
+// cache.
 type MaskReviewColumnsArgs struct {
 	ID      string `json:"id"`
 	Refresh bool   `json:"refresh"`
 }
 
-// ReviewColumns lists the live columns the review covers and refreshes the pending state. It works while MCP is off,
-// so the user can prepare a review. Coverage is computed by the caller against its unsaved draft.
+// ReviewColumns lists the live columns the review covers and refreshes pending state; it works
+// while MCP is off, and the caller computes coverage.
 func (s *MaskRulesService) ReviewColumns(args MaskReviewColumnsArgs) (maskreview.Listing, error) {
 	if args.ID == "" {
 		return maskreview.Listing{}, ipcerr.Required("id")

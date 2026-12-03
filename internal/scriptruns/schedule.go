@@ -15,8 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// scheduleArgs is the run a script's schedule describes. secrets are typed in the confirm popup and
-// fill secret params only; a schedule holds none, plan fills the rest from the saved values.
+// scheduleArgs is the run a script's schedule describes; popup-typed secrets fill secret params
+// only, and plan fills the rest from saved values.
 func scheduleArgs(rec scripts.CustomScript, secrets map[string][]string) RunArgs {
 	params := map[string][]string{}
 	for k, v := range rec.Schedule.Params {
@@ -30,7 +30,6 @@ func scheduleArgs(rec scripts.CustomScript, secrets map[string][]string) RunArgs
 	return RunArgs{ScriptID: rec.ID, Params: params, TaskID: rec.Schedule.TaskID, BranchID: rec.Schedule.BranchID}
 }
 
-// errText is an error's message without the wire envelope.
 func errText(err error) string {
 	var ie *ipcerr.Error
 	if errors.As(err, &ie) {
@@ -39,7 +38,6 @@ func errText(err error) string {
 	return err.Error()
 }
 
-// scheduled loads a script that has a schedule.
 func (s *Service) scheduled(scriptID string) (*scripts.CustomScript, error) {
 	rec, err := s.Scripts.Get(scriptID)
 	if err != nil {
@@ -54,7 +52,6 @@ func (s *Service) scheduled(scriptID string) (*scripts.CustomScript, error) {
 	return rec, nil
 }
 
-// SchedulePreview resolves the run a script's schedule would start, as the confirm popup shows it.
 func (s *Service) SchedulePreview(scriptID string, secrets map[string][]string) (Preview, error) {
 	rec, err := s.scheduled(scriptID)
 	if err != nil {
@@ -67,8 +64,8 @@ func (s *Service) SchedulePreview(scriptID string, secrets map[string][]string) 
 	return p.preview, nil
 }
 
-// startScheduled starts a planned scheduled run. existing is the waiting row the user accepted.
-// A worktree run holds the board's claim until it ends, for either kind.
+// startScheduled starts a planned scheduled run; existing is the waiting row the user accepted; a
+// worktree run holds the board's claim until it ends.
 func (s *Service) startScheduled(p *planned, existing *Run) (Started, error) {
 	p.trigger = TriggerScheduled
 	if p.dir.Mode == scripts.DirModeWorktree {
@@ -111,7 +108,6 @@ func checkStart(p *planned, hash string) error {
 	return nil
 }
 
-// clockText is a moment as the run reasons print it, in the schedule's zone.
 func clockText(ms int64, sch *scripts.Schedule) string {
 	loc := time.UTC
 	if sch != nil {
@@ -134,7 +130,6 @@ func overlapText(rec scripts.CustomScript, active Run) string {
 	return fmt.Sprintf("the previous run is still running (started %s)", clockText(started, rec.Schedule))
 }
 
-// skip records a scheduled run that did not start, due at due.
 func (s *Service) skip(rec scripts.CustomScript, due time.Time, reason string) {
 	o := runoutcome.Skipped(reason, runoutcome.SourceSchedule)
 	now := s.now()
@@ -144,7 +139,6 @@ func (s *Service) skip(rec scripts.CustomScript, due time.Time, reason string) {
 	})
 }
 
-// skipWaiting ends the waiting runs matched by by/value as skipped.
 func (s *Service) skipWaiting(by, value, reason string, src runoutcome.Source) {
 	runs, err := s.Runs.SkipWaiting(by, value, reason, src, s.now())
 	if err != nil {

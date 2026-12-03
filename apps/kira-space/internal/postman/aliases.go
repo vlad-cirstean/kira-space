@@ -6,17 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Postman's own `{{$name}}` dynamic-variable spellings, mapped onto the `fake.`
-// spellings this app now offers exclusively. Mirrors packages/api-core's own ALIAS_TO_FAKE
-// (src/http/dynamic/catalog.ts) entry for entry; go-ts-api-parity.spec.ts reads this literal as
-// plain text and fails if the two ever drift, the same technique that already guards validBodyModes
-// and the code-language content types.
-//
-// The rewrite happens at import so a Postman collection's dynamic values keep working while this
-// app teaches only one vocabulary. A `$name` with no faker equivalent (catalog.ts's own documented
-// exclusions — the image family, the word-fragment families, names faker cannot produce) is absent
-// here and is deliberately left verbatim: resolution still accepts either spelling, so an unmapped
-// alias keeps generating exactly as it did.
+// aliasToFake maps Postman's `{{$name}}` to this app's `fake.` names at import, mirroring
+// api-core's ALIAS_TO_FAKE; names with no equivalent stay verbatim.
 var aliasToFake = map[string]string{
 	"$guid":                 "fake.string.uuid",
 	"$randomUUID":           "fake.string.uuid",
@@ -79,11 +70,6 @@ var aliasToFake = map[string]string{
 }
 
 // rewriteAliases replaces every `{{$name}}` whose name is in aliasToFake with `{{fake.x.y}}`.
-//
-// Deliberately a scan for the exact `{{$` opener rather than a regexp over the whole string: a
-// reference's name is matched whole against the table, so `{{$randomEmailX}}` and `{{ $guid }}`
-// (Postman does not permit inner spaces) are left alone rather than partially rewritten, and a
-// `{{` with no closing `}}` terminates the scan instead of consuming the rest of the buffer.
 func rewriteAliases(s string) string {
 	if !strings.Contains(s, "{{$") {
 		return s
@@ -114,16 +100,8 @@ func rewriteAliases(s string) string {
 	return b.String()
 }
 
-// rewriteRequestAliases applies rewriteAliases to every field of an imported request that can
-// carry a `{{reference}}`. Called from importRequest, which means ShedOrigin's own
-// importRequest-vs-saved comparison sees the identical rewrite on both sides — so an imported
-// request nobody has edited still exports byte-for-byte from its Origin, aliases intact.
-//
-// A header's or field's *name* is rewritten too: `X-{{$guid}}-Trace` is legal in Postman.
-// Descriptions are not — they are prose about the request, not part of what gets sent.
-// A collection-level variable's value is deliberately out of scope: unlike a request, it is
-// re-emitted on export from Variables rather than from Origin (collection.go's own note), so
-// rewriting one would change the exported bytes of an untouched collection.
+// rewriteRequestAliases rewrites every request field carrying a `{{reference}}`, not collection
+// variables, which export re-emits from Variables.
 func rewriteRequestAliases(r *model.SavedRequest) {
 	r.URL = rewriteAliases(r.URL)
 	r.Body = rewriteAliases(r.Body)

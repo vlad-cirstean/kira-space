@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// refOnlyKeys are the keys a workflow item that references a library step takes besides the step keys.
+// refOnlyKeys are keys a library-step reference takes besides the step keys.
 var refOnlyKeys = []string{"step", "routes", "prompt_extra"}
 
 var (
@@ -23,7 +23,7 @@ func hasKey(m *yaml.Node, key string) bool {
 	return i >= 0
 }
 
-// item reads one workflow step: a reference to a library step (`step:` key) or an inline step.
+// item reads one workflow step: a library reference (`step:` key) or an inline step.
 func (v *validator) item(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (adewire.WorkflowStep, *resultNodes) {
 	if sn.Kind == yaml.MappingNode && hasKey(sn, "step") {
 		return v.reference(sn, sp, earlier, candidates)
@@ -31,7 +31,6 @@ func (v *validator) item(sn *yaml.Node, sp string, earlier, candidates map[strin
 	return v.step(sn, sp, earlier, candidates)
 }
 
-// reference merges a library step with the item's overrides into one mapping and validates that.
 func (v *validator) reference(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (adewire.WorkflowStep, *resultNodes) {
 	none := adewire.WorkflowStep{Results: []adewire.StepResult{}}
 	fm := v.fields(sn, sp, refKeys...)
@@ -75,14 +74,13 @@ func (v *validator) reference(sn *yaml.Node, sp string, earlier, candidates map[
 	return step, rn
 }
 
-// markLibrary names the library step in an error whose node came from the library file (line 0).
+// markLibrary names the library step in an error from library content (line 0).
 func (v *validator) markLibrary(sp, libID string) {
 	if v.err.Line == 0 && len(v.err.Message) >= len(sp) && v.err.Message[:len(sp)] == sp {
 		v.err.Message = sp + fmt.Sprintf("library step %q: ", libID) + v.err.Message[len(sp):]
 	}
 }
 
-// overrides applies the item's keys onto the cloned library mapping.
 func (v *validator) overrides(merged, item *yaml.Node, fm map[string]*yaml.Node, sp string) {
 	idNode := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: strings.TrimSpace(fm["step"].Value), Line: fm["step"].Line}
 	if n, has := fm["id"]; has {
@@ -111,8 +109,8 @@ func (v *validator) overrides(merged, item *yaml.Node, fm map[string]*yaml.Node,
 	}
 }
 
-// reconcileBody drops the library keys an override makes invalid: runs_on under outside_repo, and the
-// prompt keys against the smart script keys.
+// reconcileBody drops library keys an override invalidates: runs_on under outside_repo, prompt keys
+// against smart script keys.
 func reconcileBody(merged *yaml.Node, fm map[string]*yaml.Node) {
 	if n, has := fm["outside_repo"]; has && n.Value == "true" && fm["runs_on"] == nil {
 		dropKeys(merged, "runs_on")
@@ -135,7 +133,7 @@ func reconcileBody(merged *yaml.Node, fm map[string]*yaml.Node) {
 	}
 }
 
-// mergeMap merges val into the mapping at key by key, depth levels deep; anything else replaces.
+// mergeMap merges val into the mapping at key, depth levels deep; anything else replaces.
 func mergeMap(m *yaml.Node, key string, val *yaml.Node, depth int) {
 	_, cur := find(m, key)
 	if cur == nil || cur.Kind != yaml.MappingNode || val.Kind != yaml.MappingNode {
@@ -160,7 +158,7 @@ func mergeInto(dst, src *yaml.Node, depth int) {
 	}
 }
 
-// applyRoutes re-points the next of the library step's results. Missing results materialize the defaults.
+// applyRoutes re-points the library step results' next; missing results materialize the defaults.
 func (v *validator) applyRoutes(merged, routes *yaml.Node, sp string) {
 	if routes.Kind != yaml.MappingNode {
 		v.fail(routes, sp, "routes must map result ids to next, end, stop or a step id")
@@ -191,7 +189,6 @@ func (v *validator) applyRoutes(merged, routes *yaml.Node, sp string) {
 	}
 }
 
-// resultsList builds a results sequence node from results.
 func resultsList(results []adewire.StepResult) *yaml.Node {
 	seq := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
 	for _, r := range results {
@@ -202,8 +199,7 @@ func resultsList(results []adewire.StepResult) *yaml.Node {
 	return seq
 }
 
-// cloneNoLines deep-copies n with positions cleared, so errors in library content carry no line of the
-// workflow file.
+// cloneNoLines deep-copies n without positions, so library content errors carry no workflow line.
 func cloneNoLines(n *yaml.Node) *yaml.Node {
 	c := *n
 	c.Line, c.Column = 0, 0
@@ -214,16 +210,13 @@ func cloneNoLines(n *yaml.Node) *yaml.Node {
 	return &c
 }
 
-// --- library mode -------------------------------------------------------------------------------
-
-// libraryKeys refuses the keys that belong to a workflow.
 func (v *validator) libraryKeys(sm map[string]*yaml.Node, sp string) {
 	if n, has := sm["skip"]; has {
 		v.fail(n, sp, "skip is set in a workflow, not in a library step")
 	}
 }
 
-// libraryRoutes refuses a result route to a step id: ids exist only inside a workflow.
+// libraryRoutes refuses a result route to a step id: ids exist only in a workflow.
 func (v *validator) libraryRoutes(rn *resultNodes, sp string) {
 	for i, r := range rn.list {
 		rp := fmt.Sprintf("%sresult %d: ", sp, i+1)
@@ -242,7 +235,7 @@ func (v *validator) libraryRoutes(rn *resultNodes, sp string) {
 	}
 }
 
-// ParseStep decodes and validates one library step file. It returns the step and its mapping node.
+// ParseStep decodes and validates a library step file, returning the step and its mapping node.
 func ParseStep(src []byte) (adewire.WorkflowStep, *yaml.Node, *adewire.WorkflowError) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {

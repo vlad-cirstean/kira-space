@@ -1,7 +1,3 @@
-// fileTreeModel.ts's buildTree sorted with a fresh `localeCompare(..., { sensitivity: 'base' })`
-// call per comparison -- measured 20x slower than one hoisted Intl.Collator at scale (200k files,
-// the MaxListedFiles cap: 3,760ms -> 322ms). This locks in that the visible ordering is unchanged
-// (directories first, case-insensitive collation) after switching to the shared collator.
 import { describe, expect, test } from 'bun:test';
 import {
   buildTree,
@@ -15,7 +11,7 @@ describe('C13-4: tree sort order after the Intl.Collator hoist', () => {
       'Banana.ts',
       'apple.ts',
       'zebra/index.ts',
-      'Zebra/other.ts', // buildTree keys dirs case-sensitively, so this is a distinct sibling node
+      'Zebra/other.ts', // distinct sibling: dirs keyed case-sensitively
       'étude.ts',
       'file10.ts',
       'file2.ts',

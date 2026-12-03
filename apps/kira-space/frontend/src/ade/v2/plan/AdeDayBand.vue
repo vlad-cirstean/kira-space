@@ -12,13 +12,11 @@ import AdeTaskCard from './AdeTaskCard.vue';
 import { TASK_EDGE, TASK_EDGE_SELECTED } from './taskGrid';
 import type { BranchRowModel, CardModel } from './usePlanModel';
 
-// One day of the timeline: left day bar, date heading, history rows, overdue and overflow strips, the day's cards and
-// the continuation rows of multi-day tasks. Plan writes are the parent's: this only emits intent.
+// Plan writes are the parent's: this only emits intent.
 const ui = useAdeBoardUiStore();
 const props = defineProps<{
   band: TimelineBand;
   cards: CardModel[];
-  /** Continuation rows: task title plus the span facts. */
   spans: {
     taskId: string;
     title: string;
@@ -31,7 +29,8 @@ const props = defineProps<{
   overdueNote: string;
   overflowNote: string;
   overflowLabel: string;
-  /** Snap slot: `undefined` none in this band, `null` after the last card, an id before that card. */
+  /** Snap slot: `undefined` none in this band, `null` after the last card, else the id it precedes.
+   */
   dropBefore?: string | null;
 }>();
 const emit = defineEmits<{
@@ -44,12 +43,12 @@ const emit = defineEmits<{
   dragEnd: [];
 }>();
 
-// SortableJS only drags direct children of its list, so each band's drop area is its own list.
-// `sort: false` and no group pull/put mean it never moves Vue-managed DOM; the parent resolves the
-// drop target from card geometry instead (usePlanDrag).
+// SortableJS drags only direct children, so each band is its own list; `sort: false`, no pull/put:
+// it never moves Vue DOM.
 const dropEl = ref<HTMLElement | null>(null);
 const ghostClass = SORTABLE_GHOST_CLASS;
-// Ghost's top-left sits GHOST_GAP right of and below the pointer: rows at and above the pointer, and the slot's left part, stay visible.
+// Ghost's top-left sits GHOST_GAP right of and below the pointer, keeping rows at and above it
+// visible.
 const GHOST_GAP = 16;
 const sortable = useDraggable(dropEl, {
   draggable: '[data-ade-task]',

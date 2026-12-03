@@ -9,8 +9,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The Settings tab: one shared agent settings file, its secrets and what each provider receives.
-// The fixtures are the Go flow test's own answers (tests/contract/agent-settings.json).
+// The Settings tab: one shared agent settings file, its secrets, what each provider receives.
+// Fixtures: tests/contract/agent-settings.json.
 
 const ref = ['$', '{secret:gh-token}'].join('');
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -86,7 +86,6 @@ test('Save sends the text with the loaded hash and a reload shows the saved text
   const saved = view({ text: 'env:\n  A: b\n', hash: 'h2' });
   const { window: page, control } = await openSettings(relaunch, {}, [
     { channel: IPC.agentSettingsSave, response: saved },
-    // The second answer to Get is what the file holds after the save.
     { channel: IPC.agentSettingsGet, response: saved },
   ]);
   await expect(page.locator(t('ade-settings-save'))).toBeDisabled();

@@ -7,8 +7,10 @@ export type ModuleAction = Extract<
   'app.new' | 'app.newAlternate' | 'app.import' | 'api.environments'
 >;
 
-/** Per module, the chords its dispatcher (`MODULE_ACTIONS`) handles. Data only so a package can
- *  name a hint without importing the app. */
+/**
+ * Per module, the chords its dispatcher handles; data only, so a package can name a hint without
+ * importing the app.
+ */
 export const MODULE_SHORTCUTS = {
   studio: ['app.new', 'app.import'],
   api: ['app.new', 'app.newAlternate', 'app.import', 'api.environments'],
@@ -19,8 +21,7 @@ export const MODULE_SHORTCUTS = {
 
 export type MappedModule = keyof typeof MODULE_SHORTCUTS;
 
-/** A control's shortcut hint for a module's chord; an unmapped pair is a type error, so a hint can
- *  never claim a chord its module does not dispatch. */
+/** A control's shortcut hint for a module's chord; an unmapped pair is a type error. */
 export function moduleShortcut<
   M extends MappedModule,
   A extends (typeof MODULE_SHORTCUTS)[M][number],

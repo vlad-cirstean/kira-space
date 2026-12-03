@@ -27,7 +27,6 @@ var gracefulStopDelay = 2 * time.Second
 
 var killGroup = procgroup.Kill
 
-// onStdout feeds one stdout line to the handler's callbacks.
 func onStdout(h harness.Handler, line string, emit func(harness.Line)) {
 	if h.OnRateLimits != nil {
 		if rl, ok := parseRateLimits(line); ok {
@@ -44,7 +43,6 @@ func onStdout(h harness.Handler, line string, emit func(harness.Line)) {
 	}
 }
 
-// settingSources is the --setting-sources value of a scope.
 func settingSources(s harness.HeadlessSpec) string {
 	if s.Isolated {
 		if len(s.UserMCP) > 0 {
@@ -67,9 +65,7 @@ func settingSources(s harness.HeadlessSpec) string {
 	return ""
 }
 
-// userMCPSettings is the --settings value of an isolated run that loads user MCP servers: hooks off
-// and only the granted and ticked servers allowed. Project .mcp.json servers never load, so a repo
-// cannot supply the command behind a ticked name.
+// Project .mcp.json servers never load, so a repo cannot supply the command behind a ticked name.
 func userMCPSettings(s harness.HeadlessSpec) string {
 	type server struct {
 		Name string `json:"serverName"`
@@ -90,7 +86,8 @@ func userMCPSettings(s harness.HeadlessSpec) string {
 	return string(b)
 }
 
-// sandboxWords is the env and sandbox-exec wrapper put in front of the agent; none without a sandbox.
+// sandboxWords is the env and sandbox-exec wrapper put in front of the agent; none without a
+// sandbox.
 func sandboxWords(sb *harness.SandboxExec) []string {
 	if sb == nil {
 		return nil
@@ -109,8 +106,8 @@ func sandboxWords(sb *harness.SandboxExec) []string {
 	return append(words, loginshell.Quote(sbin), "-f", loginshell.Quote(sb.Profile))
 }
 
-// Script is the shell text that execs claude; run under the user's login shell it sees the same
-// PATH as the TUI launch. The bearer token lives in the MCP config file, never on argv.
+// Script is the shell text that execs claude under the login shell, matching the TUI's PATH; the
+// bearer token stays in the MCP config.
 func Script(s harness.HeadlessSpec) string {
 	bin := s.Bin
 	if bin == "" {
@@ -175,7 +172,8 @@ func Script(s harness.HeadlessSpec) string {
 	return strings.Join(words, " ")
 }
 
-// RunHeadless starts claude, feeds the prompt on stdin and streams parsed output to h until it exits.
+// RunHeadless starts claude, feeds the prompt on stdin and streams parsed output to h until it
+// exits.
 func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h harness.Handler) (harness.Exit, error) {
 	if spec.Timeout <= 0 {
 		return harness.Exit{}, errors.New("claude: HeadlessSpec.Timeout must be positive")

@@ -12,8 +12,6 @@ import (
 	"time"
 )
 
-// initServers returns the MCP server names the last system init line of the tee lists, and the
-// text of the last result line.
 func initServers(t *testing.T, tee string) (servers []string, result string) {
 	t.Helper()
 	f, err := os.Open(tee)
@@ -48,8 +46,8 @@ func initServers(t *testing.T, tee string) (servers []string, result string) {
 	return servers, result
 }
 
-// TestHermeticSession: a hermetic ADE agent step sees project config and not the user's, and a
-// control run with hermetic off sees both, so the hermetic case cannot pass vacuously.
+// TestHermeticSession: a hermetic ADE step sees project config and not the user's; a control run
+// with hermetic off sees both.
 func TestHermeticSession(t *testing.T) {
 	const prompt = "Reply with every word in your instructions that starts with USER-MARK or PROJECT-MARK, nothing else."
 	for _, hermetic := range []bool{true, false} {
@@ -77,7 +75,7 @@ func TestHermeticSession(t *testing.T) {
 			cfg["mcpServers"] = map[string]any{"user-probe": map[string]any{"command": "sh", "args": []string{"-c", "sleep 30"}}}
 			out, _ := json.Marshal(cfg)
 			writeFile(t, filepath.Join(f.Home, ".claude.json"), string(out))
-			f.SetHermetic(t, hermetic) // off by default since P588
+			f.SetHermetic(t, hermetic) // hermetic is off by default
 			step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n    prompt: " + prompt + " Then call state with action step.finish and args status done.\n"
 			f.saveWorkflow(t, "flow", step+manualStepYAML)
 			run := f.startRun(t, f.createTask(t, "flow"), "feat/hermetic")

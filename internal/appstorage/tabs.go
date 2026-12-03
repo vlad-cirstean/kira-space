@@ -9,15 +9,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ErrInvalidTab marks a tab record ValidateTab refused; SaveWindowTabs reports it as E_CONTRACT.
 var ErrInvalidTab = errors.New("invalid tab")
 
-// ErrTabOwnedElsewhere means a save named a tab id that another window owns.
 var ErrTabOwnedElsewhere = errors.New("appstorage: tab id belongs to another window")
 
-// IsJSONObject reports whether raw is valid JSON whose top-level value is an object — both apps'
-// own storage/model.TabRecord require their own `state` column to round-trip a Record<...>-shaped
-// value, never a bare array or scalar.
+// IsJSONObject reports whether raw is a JSON object (not a bare array or scalar): both apps'
+// TabRecord `state` column must round-trip a Record shape.
 func IsJSONObject(raw []byte) bool {
 	var v any
 	if err := json.Unmarshal(raw, &v); err != nil {
@@ -27,9 +24,8 @@ func IsJSONObject(raw []byte) bool {
 	return ok
 }
 
-// TabFields is the envelope both apps' own TabRecord types share — ValidateTab checks only this
-// subset; each model keeps its own extra fields (Kira Studio's ConnectionID) and its own kind
-// table around it.
+// TabFields is the envelope both apps' TabRecord types share; ValidateTab checks only it, each
+// model keeps its own extra fields and kind table.
 type TabFields struct {
 	ID          string
 	Path        string
@@ -38,11 +34,8 @@ type TabFields struct {
 	WorkspaceID *string
 }
 
-// ValidateTab asserts the same envelope repos.TabsRepo.List already enforces on read (kind is
-// renderable, state is a JSON object), plus the non-empty identity fields no SQL constraint
-// covers. isRenderable is the caller's own RenderableTabKinds lookup; requireWorkspace reports
-// whether that kind needs a non-empty WorkspaceID — Kira Studio requires it only for "terminal",
-// Kira Space for every kind.
+// ValidateTab asserts List's envelope (renderable kind, JSON-object state) and identity fields SQL
+// cannot constrain; requireWorkspace says whether the kind needs a WorkspaceID.
 func ValidateTab(t TabFields, isRenderable, requireWorkspace func(kind string) bool) error {
 	if err := validateTab(t, isRenderable, requireWorkspace); err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidTab, err)
@@ -72,16 +65,12 @@ func validateTab(t TabFields, isRenderable, requireWorkspace func(kind string) b
 	return nil
 }
 
-// WindowExistsChecker is the one method CheckWindow/SaveWindowTabs need from an app's own
-// *repos.WindowsRepo.
 type WindowExistsChecker interface {
 	Exists(key string) (bool, error)
 }
 
-// CheckWindow is List/Save's shared guard: reject a windowKey that names no `windows` row with a
-// real E_CONTRACT, rather than letting Save surface TabsRepo.Save's own raw FOREIGN KEY constraint
-// failure — List has no such constraint to fall back on, so it runs the same check up front purely
-// for a consistent error.
+// CheckWindow is List and Save's shared guard: an unknown windowKey gets E_CONTRACT, not Save's raw
+// FOREIGN KEY failure (List has no such constraint).
 func CheckWindow(windows WindowExistsChecker, windowKey string) error {
 	ok, err := windows.Exists(windowKey)
 	if err != nil {
@@ -93,19 +82,17 @@ func CheckWindow(windows WindowExistsChecker, windowKey string) error {
 	return nil
 }
 
-// TabsSaver is the one method SaveWindowTabs needs from an app's own *repos.TabsRepo — Save's own
-// signature, generic over each app's own storage/model.TabRecord (a distinct type per app, P103
-// §2.3, so this can't be a plain interface without a type parameter).
+// TabsSaver is the one method SaveWindowTabs needs from an app's *repos.TabsRepo; generic over each
+// app's distinct storage/model.TabRecord, so it cannot be a plain interface.
 type TabsSaver[T any] interface {
 	Save(windowKey string, records []T) error
 }
 
-// TabsLister is the one method ListWindowTabs needs from an app's own *repos.TabsRepo.
 type TabsLister[T any] interface {
 	List(windowKey string) ([]T, error)
 }
 
-// SaveWindowTabs is both apps' own bridge.TabsService.Save (P107 I2-6): CheckWindow's guard, then
+// SaveWindowTabs is both apps' own bridge.TabsService.Save: CheckWindow's guard, then
 // persist.
 func SaveWindowTabs[T any](windows WindowExistsChecker, tabs TabsSaver[T], windowKey string, records []T) error {
 	if err := CheckWindow(windows, windowKey); err != nil {
@@ -128,13 +115,12 @@ func mapTabErr(err error) error {
 	return ipcerr.Internal(err.Error())
 }
 
-// TabMove is one tab of a move. Persist false writes no row for dst (incognito, session kinds).
+// TabMove is one tab of a move; Persist false writes no row for dst (incognito, session kinds).
 type TabMove[T any] struct {
 	Rec     T
 	Persist bool
 }
 
-// TabsMover is the one method MoveWindowTabs needs from an app's own *repos.TabsRepo.
 type TabsMover[T any] interface {
 	Move(src, dst string, moves []TabMove[T]) error
 }
@@ -150,7 +136,7 @@ func MoveWindowTabs[T any](windows WindowExistsChecker, tabs TabsMover[T], src, 
 	return mapTabErr(tabs.Move(src, dst, moves))
 }
 
-// ListWindowTabs is both apps' own bridge.TabsService.List (P113 G4): CheckWindow's guard, then the
+// ListWindowTabs is both apps' own bridge.TabsService.List: CheckWindow's guard, then the
 // list itself.
 func ListWindowTabs[T any](windows WindowExistsChecker, tabs TabsLister[T], windowKey string) ([]T, error) {
 	if err := CheckWindow(windows, windowKey); err != nil {

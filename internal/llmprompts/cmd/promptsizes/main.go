@@ -1,12 +1,5 @@
-// Command promptsizes prints the rendered default size of every registry entry: id, characters and
-// estimated tokens (ceil(runes/3), the repo estimate). Run from the repo root.
-//
-//	go run ./internal/llmprompts/cmd/promptsizes [-prefix headless.] [-snapshot f.json]
-//	[-compare f.json]
-//
-// -snapshot writes {id: {default, chars, tokens}}. -compare prints before/after sizes per id
-// against a snapshot, then checks that no protected token (actions, numbers, quoted spans,
-// identifiers, field names, negations) was lost; exit 1 on an unexplained loss.
+// Command promptsizes prints each registry entry's rendered default size: id, characters and
+// estimated tokens (ceil(runes/3)).
 package main
 
 import (
@@ -148,8 +141,8 @@ func readAllowed(file string) map[string]bool {
 	return out
 }
 
-// fieldsByEntry maps an entry id to the argument names of its tool: the entry's own children for a
-// tool, its siblings for an argument.
+// fieldsByEntry maps an entry id to its tool's argument names: its own children for a tool, its
+// siblings for an argument.
 func fieldsByEntry() map[string][]string {
 	byParent := map[llmprompts.ID][]string{}
 	for _, in := range llmprompts.All() {

@@ -13,28 +13,17 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ClassifyStatement satisfies adapters.StatementClassifier (M2) over the shared SQL classifier,
+// ClassifyStatement satisfies adapters.StatementClassifier over the shared SQL classifier,
 // with one ClickHouse-specific correction — see classifyClickHouseSQL.
 func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapters.OpClass, error) {
 	return classifyClickHouseSQL(statement), nil
 }
 
-// classifyClickHouseSQL corrects ClassifySQL's own default for a bare (non-ANALYZE) EXPLAIN:
-// on Postgres/MySQL/MariaDB/SQLite an EXPLAIN without ANALYZE never executes its
-// target, so ClassifySQL classifies it ClassRead unconditionally — docs/HISTORY.md records that
-// ClickHouse is "the one it does not clear", the reason queryplan.Explainable already
-// refuses to ever compose a ClickHouse EXPLAIN over anything but SELECT/WITH. That restriction only
-// covers explain's own composed statements, not run_query, which accepts raw SQL text a
-// caller could type `EXPLAIN <DELETE ...>` into directly — classified ClassRead by the shared
-// scanner, letting a connection with write:deny run a write through it. Reclassify by the
-// EXPLAIN's own target instead, the same worst-case reasoning ClassifySQL already applies when
-// ANALYZE is present, applied here unconditionally since this dialect's plain form is not cleared
-// either.
+// classifyClickHouseSQL corrects ClassifySQL for bare EXPLAIN, which may execute its target:
+// classify by target with the ANALYZE worst case.
 func classifyClickHouseSQL(statement string) adapters.OpClass {
-	// Embedded-semicolon guard against the RAW statement, same reasoning and same direction as
-	// ClassifySQL's own — checked here too since the EXPLAIN-target recursion below
-	// calls adapters.ClassifySQL on a substring that no longer includes whatever preceded the
-	// EXPLAIN keyword itself.
+	// Embedded-semicolon guard on the raw statement as in ClassifySQL: the EXPLAIN recursion drops
+	// what preceded EXPLAIN.
 	raw := adapters.StripOneTrailingSemicolon(strings.TrimSpace(statement))
 	if strings.Contains(raw, ";") {
 		return adapters.ClassUnknown
@@ -44,13 +33,8 @@ func classifyClickHouseSQL(statement string) adapters.OpClass {
 	fields := strings.Fields(stripped)
 	if len(fields) > 0 && strings.EqualFold(fields[0], "EXPLAIN") {
 		rest := strings.TrimSpace(stripped[len(fields[0]):])
-		// ClickHouse's own EXPLAIN grammar allows an optional kind keyword
-		// (AST/SYNTAX/QUERY TREE/PLAN/PIPELINE/ESTIMATE/TABLE OVERRIDE), and PLAN accepts an
-		// optional `k = v, ...` settings list, both before the actual target statement —
-		// queryplan.StatementsFor composes exactly this shape ("EXPLAIN PLAN json = 1, ... SELECT
-		// ..."). Left unstripped, ExplainAnalyzeTarget/ClassifySQL below see a leading "PLAN"/
-		// "ESTIMATE" token instead of the real target and classify it ClassUnknown, so every
-		// composed explain statement failed to classify.
+		// EXPLAIN takes an optional kind (AST, SYNTAX, PLAN, ...) and, for PLAN, a settings list
+		// before the target.
 		rest = stripClickHouseExplainKindAndSettings(rest)
 		if hasAnalyze, target, ok := adapters.ExplainAnalyzeTarget(rest); ok && !hasAnalyze {
 			return adapters.ClassifySQL(target, adapters.ClickHouseDialect)
@@ -59,20 +43,19 @@ func classifyClickHouseSQL(statement string) adapters.OpClass {
 	return adapters.ClassifySQL(statement, adapters.ClickHouseDialect)
 }
 
-// chExplainKindRE matches ClickHouse's optional EXPLAIN kind keyword. ANALYZE is deliberately not
-// here — ExplainAnalyzeTarget already recognizes it, and stripping it here would defeat that check.
+// chExplainKindRE matches ClickHouse's optional EXPLAIN kind; ANALYZE is excluded, as
+// ExplainAnalyzeTarget recognizes it and stripping it would defeat that check.
 var chExplainKindRE = regexp.MustCompile(`(?i)^(QUERY\s+TREE|TABLE\s+OVERRIDE|AST|SYNTAX|PLAN|PIPELINE|ESTIMATE)\b`)
 
-// chExplainSettingsRE matches PLAN's optional `k = v, k2 = v2, ...` settings list, requiring
-// trailing whitespace before the target statement so it never over-consumes into it.
+// chExplainSettingsRE matches PLAN's optional `k = v, ...` settings list, requiring trailing
+// whitespace so it never over-consumes the target.
 var chExplainSettingsRE = regexp.MustCompile(
 	`(?i)^((?:[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:'[^']*'|[^,\s]+)\s*,\s*)*` +
 		`[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:'[^']*'|[^,\s]+)\s+)`,
 )
 
-// stripClickHouseExplainKindAndSettings strips a leading EXPLAIN kind keyword and its optional
-// settings list (see StatementsFor's own ClickHouse composition), leaving the actual target
-// statement for ExplainAnalyzeTarget/ClassifySQL to classify.
+// stripClickHouseExplainKindAndSettings leaves the target statement for ExplainAnalyzeTarget and
+// ClassifySQL.
 func stripClickHouseExplainKindAndSettings(rest string) string {
 	kind := chExplainKindRE.FindString(rest)
 	if kind == "" {
@@ -85,12 +68,8 @@ func stripClickHouseExplainKindAndSettings(rest string) string {
 	return rest
 }
 
-// leadingCommentRE/rowReturningRE are console.ts's own — the HTTP interface gives no cheap
-// "will this return rows" check before executing (unlike SQLite's own zero-column QueryContext
-// signal or MariaDB's OkPacket-vs-rows shape) — a leading-keyword heuristic decides a streamed
-// query vs a command, skipping past leading comments first. This matters beyond cosmetics:
-// appending FORMAT to a non-SELECT statement would be wrong for an INSERT, whose own FORMAT names
-// the *input* data's format.
+// The HTTP interface cannot say whether rows return, so a leading keyword picks stream vs command;
+// FORMAT on an INSERT names its input.
 var (
 	leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:(?:--|#)[^\n]*\n|/\*.*?\*/\s*)*`)
 	rowReturningRE   = regexp.MustCompile(`(?i)^\s*(?:\(|(?:SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN|EXISTS|FROM)\b)`)
@@ -99,8 +78,8 @@ var (
 // outputFormatRE matches a trailing `FORMAT <name>` clause (optionally followed by `;`).
 var outputFormatRE = regexp.MustCompile(`(?is)\bFORMAT\s+[A-Za-z][A-Za-z0-9_]*\s*;?\s*$`)
 
-// outputFormatClause returns the user's own trailing FORMAT clause ("" when none). The console reads
-// every result in its own format, so a different one would arrive as a payload the reader cannot parse.
+// outputFormatClause returns the user's trailing FORMAT clause ("" when none); a different format
+// would arrive as a payload the reader cannot parse.
 func outputFormatClause(sql string) string {
 	masked, ok := adapters.MaskSQLLiterals(sql, adapters.ClickHouseDialect)
 	if !ok {
@@ -115,9 +94,8 @@ func isRowReturning(sql string) bool {
 	return rowReturningRE.MatchString(stripped)
 }
 
-// cancelOnCloseSettings makes the server cancel a read when the client closes the connection at the
-// cap; allowed alongside readonly=2, dropped for a readonly=1 profile (buildURL). There a hung-up
-// read can keep running (sparse output, late-emitting aggregate), so runRowReturning kills it.
+// cancelOnCloseSettings makes the server cancel a read when the client closes at the cap; allowed
+// alongside readonly=2, dropped for readonly=1 (buildURL).
 var cancelOnCloseSettings = map[string]string{"cancel_http_readonly_queries_on_client_close": "1"}
 
 func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, sql string, limit page.ResultCap, extra, params map[string]string) (page.TabularPage, error) {
@@ -125,8 +103,8 @@ func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapter
 	var builder *page.TabularPageBuilder
 	truncated := false
 	err := StreamQuery(ctx, h, queryID, sql, op, track, mergeSettings(cancelOnCloseSettings, extra), params, func(names, types []string) {
-		// §8.14's console never consults the catalog — nullability/PK-ness are unknowable here;
-		// console results are always read-only regardless (mirrors mysql-family/console.go).
+		// The console never consults the catalog, so nullability and PK-ness are unknowable:
+		// results are read-only.
 		columns = make([]page.ColumnDescriptor, len(names))
 		for i, name := range names {
 			t := "String"
@@ -152,7 +130,7 @@ func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapter
 		return page.TabularPage{}, err
 	}
 	// Cancel-on-close alone leaves a late-emitting query computing: the server notices the closed
-	// socket only when it next writes.
+	// socket only on its next write.
 	if truncated {
 		killQueryBestEffort(h, queryID)
 	}
@@ -162,9 +140,8 @@ func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapter
 	return builder.Finish(page.CappedPosition(builder.RowCount(), truncated)), nil
 }
 
-// killQueryBestEffort stops a query the cap or the app timer abandoned (cancel-on-close
-// is unavailable on readonly=1 and too slow for a late-emitting query). SYNC returns once the server stopped it (5s bound). The result
-// is ignored: the query may already have finished.
+// killQueryBestEffort stops a query the cap or app timer abandoned; cancel-on-close is unavailable
+// on readonly=1 and too slow for late emitters.
 func killQueryBestEffort(h *Handle, queryID string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -204,8 +181,8 @@ func engineTimeoutSettings(h *Handle, timeout time.Duration) map[string]string {
 	return map[string]string{settingMaxExecutionTime: strconv.FormatInt(int64(seconds), 10), settingTimeoutOverflowMode: "throw"}
 }
 
-// settingsRefused reports a server refusal of the timeout settings themselves (a readonly=1
-// profile: code 164 naming the setting, or 452 constraint violation).
+// settingsRefused reports a server refusal of the timeout settings (readonly=1 profile: code 164
+// naming the setting, or 452).
 func settingsRefused(err error) bool {
 	code := codeOf(err)
 	if code != readonlyCode && code != settingViolation {
@@ -216,10 +193,8 @@ func settingsRefused(err error) bool {
 
 var errAppTimer = errors.New("app timer: statement stopped at its limit")
 
-// withStatementTimeout runs one request under the statement timeout. Engine settings go first;
-// a readonly=1 profile refuses them (nothing ran, so one retry is safe) and cannot cancel on client
-// close either, so the app timer is a ctx deadline plus KILL QUERY: RunWithAbortRace leaves the
-// request running, only the kill stops it.
+// withStatementTimeout sends engine settings first; a readonly=1 profile refuses them (safe to
+// retry once), so a ctx deadline plus KILL QUERY times it.
 func withStatementTimeout[T any](ctx context.Context, h *Handle, timeout time.Duration,
 	nextQueryID func() string, log func(level, msg string),
 	run func(ctx context.Context, queryID string, extra map[string]string) (T, error)) (T, error) {
@@ -250,7 +225,7 @@ func withStatementTimeout[T any](ctx context.Context, h *Handle, timeout time.Du
 	return v, err
 }
 
-// execute is console.ts's own execute.
+// execute runs the console batch.
 func execute(ctx context.Context, h *Handle, op *adapters.OpCtx, track TrackQuery, statements []string, params []model.BindParam, nextQueryID func() string, limit page.ResultCap, timeout time.Duration, log func(level, msg string)) (pages []page.Page, err error) {
 	if len(statements) == 0 {
 		return nil, adapters.T(adapters.CodeQuery, "backend.studio.adapter.noStatements.body", nil, nil)
@@ -259,8 +234,8 @@ func execute(ctx context.Context, h *Handle, op *adapters.OpCtx, track TrackQuer
 	if err != nil {
 		return nil, err
 	}
-	// One op-log row for the whole batch (P5 D9's precedent) — StreamQuery/RunCommand deliberately
-	// never call op.SetCommand() themselves so this one call is authoritative.
+	// One op-log row for the whole batch: StreamQuery/RunCommand never call op.SetCommand
+	// themselves.
 	op.SetCommand(adapters.CommandWithParams(adapters.JoinConsoleStatements(statements, "--", "#"), params, adapters.ParamBraces))
 
 	pages = make([]page.Page, len(statements))

@@ -16,10 +16,8 @@ var settingsSchema []byte
 // defaultHookTimeout is the seconds a hook gets when its section names none.
 const defaultHookTimeout = 60
 
-// SettingsSchema is the schema of the claude section of settings.yaml.
 func (*Provider) SettingsSchema() []byte { return settingsSchema }
 
-// section is the claude section of settings.yaml, as its schema allows.
 type section struct {
 	Model          string `json:"model"`
 	PermissionMode string `json:"permission_mode"`
@@ -36,7 +34,6 @@ type section struct {
 	} `json:"hooks"`
 }
 
-// settingsDoc is the document passed to --settings.
 type settingsDoc struct {
 	Model       string                      `json:"model,omitempty"`
 	Permissions *permissionsDoc             `json:"permissions,omitempty"`
@@ -70,11 +67,8 @@ type statusLineDoc struct {
 	RefreshInterval *int   `json:"refreshInterval,omitempty"`
 }
 
-// RenderSettings renders the MCP servers as a --mcp-config file and the rest as a --settings file;
-// each is omitted when empty. A headless run gets neither permission_mode, allow nor status_line: an
-// unattended run must not enter plan mode or widen the tools its step grants, and claude -p never
-// runs a status line; deny still applies. No
-// reference field renders into the settings file, so no secret can reach it.
+// A headless run gets no permission_mode, allow or status_line, as an unattended run must not enter
+// plan mode or widen tools; deny still applies.
 func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error) {
 	var sec section
 	if len(s.Section) > 0 {
@@ -151,7 +145,6 @@ func buildSettings(s harness.AgentSettings, sec section, kind harness.LaunchKind
 	return doc
 }
 
-// KiraAdds lists Kira's own additions to a Claude launch.
 func (p *Provider) KiraAdds() []string {
 	return []string{
 		i18n.T("backend.core.agentSettings.kiraAdds.hooks.body", nil),

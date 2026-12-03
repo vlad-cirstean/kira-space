@@ -24,9 +24,8 @@ export const useLayoutStore = defineStore('layout', () => {
     fireAndForget(control.layoutSet(toSend), 'layout');
   }, TIMING.persist);
 
-  // applyRemote assigns a layout straight into local state with no re-emit back to
-  // control.layoutSet, the same shape settings.ts's applySettings uses. It makes panel layout
-  // app-wide: window A resizing the project panel shows in every other window.
+  // applyRemote assigns a layout into local state without re-emitting `layoutSet`; layout is
+  // app-wide.
   function applyRemote(layout: Layout): void {
     Object.assign(state.panel.project, layout.panel.project);
     Object.assign(state.panel.operations, layout.panel.operations);
@@ -36,11 +35,8 @@ export const useLayoutStore = defineStore('layout', () => {
       Object.assign(entry.project, sizes.project);
       Object.assign(entry.operations, sizes.operations);
     }
-    // Go's `LayoutService.Set` broadcasts `layoutChanged` to every window, sender included.
-    // A pause of TIMING.persist or more mid-resize lets that echo land here while a newer
-    // local edit still sits unflushed in `pendingPatch` -- without reapplying it, the remote
-    // value briefly wins and the panel visibly snaps back until the next flush. Local always
-    // wins over a same-window echo of an older value.
+    // Go echoes `layoutChanged` to the sender; mid-resize the echo can land over a newer
+    // `pendingPatch`, so local wins.
     applyLocal(pendingPatch);
   }
 
@@ -61,7 +57,7 @@ export const useLayoutStore = defineStore('layout', () => {
     return state.modes[mode];
   }
 
-  // Panel sizes are per module; a size read for a mode never saved falls back to defaults.
+  // Panel sizes are per module; a never-saved mode falls back to defaults.
   function sizesFor(mode: string): PanelSizes {
     return state.modes[mode] ?? defaultPanelSizes;
   }
@@ -109,18 +105,16 @@ export const useLayoutStore = defineStore('layout', () => {
     patchLayout({ panel: { project: { visible: !state.panel.project.visible } } });
   }
 
-  // This is the panel's own resize handle (WorkbenchShell.vue's `@resize`) — its only call site —
-  // so a call here is always a real user drag. Sets widthUserSet alongside width so
-  // ensureReviewPanelWidth below never widens a panel the user has already sized for themselves.
+  // Panel resize handle (`@resize`), only call site, so always a real drag; sets widthUserSet so
+  // ensureReviewPanelWidth never widens a user-sized panel.
   function setProjectWidth(mode: string, width: number): void {
     patchLayout({ modes: { [mode]: { project: { width, widthUserSet: true } } } });
   }
 
-  /** The review segment's first-activation widen — only when the user has
-   *  never manually resized the panel (setProjectWidth above is the sole thing that ever sets
-   *  widthUserSet), and only when the current width is already narrower than `minWidth`. Never
-   *  touches widthUserSet itself: this is Kira widening its own default, not the user resizing
-   *  it, so a later genuine drag is still the first one recorded. */
+  /**
+   * First-activation widen when the user never resized and width is below `minWidth`; leaves
+   * widthUserSet alone.
+   */
   function ensureReviewPanelWidth(mode: string, minWidth: number): void {
     const { project } = sizesFor(mode);
     if (project.widthUserSet || project.width >= minWidth) return;

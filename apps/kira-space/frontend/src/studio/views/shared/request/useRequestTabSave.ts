@@ -2,15 +2,15 @@ export interface UseRequestTabSaveOptions<T> {
   tabId: () => string;
   incognito: () => boolean;
   itemId: () => string | null;
-  /** The tab's own currently-saved record, or null when it isn't bound to one (a fresh tab, or
-   *  D14's orphan case — a row deleted in this window or another). Presence alone decides Save vs.
-   *  Save as…, its own content is never read here. */
+  /**
+   * The tab's saved record, or null when unbound (fresh tab, or orphan: row deleted elsewhere).
+   * Presence alone decides Save vs. Save as….
+   */
   saved: () => unknown | null;
-  /** True while a restored tab's saved row is still being fetched — itemId set, no cache
-   *  entry yet, and not yet confirmed orphaned either. `saved()` reads null for this exact same
-   *  reason a genuinely deleted row's does; without this, onSave took the two as the same thing
-   *  and routed Save into Save as…, silently creating a duplicate row and rebinding the tab to it.
-   *  Optional: a caller with nothing async to resolve (there is none today) omits it. */
+  /**
+   * True while a restored tab's saved row is still fetching: `saved()` is null, and Save as...
+   * would duplicate the row.
+   */
   unresolved?: () => boolean;
   name: () => string;
   toSaved: () => T;
@@ -18,15 +18,15 @@ export interface UseRequestTabSaveOptions<T> {
   openSaveDialog: (tabId: string, name: string, body: T) => void;
 }
 
-/** HttpRequestView.vue's and GrpcRequestView.vue's own onSave/onSaveAs pair — byte-identical apart
- *  from which store method/converter each calls. An incognito tab has no route into a persisting
- *  editor — both no-op. */
+/**
+ * onSave/onSaveAs pair of HttpRequestView.vue and GrpcRequestView.vue. An incognito tab has no
+ * route into a persisting editor: both no-op.
+ */
 export function useRequestTabSave<T>(options: UseRequestTabSaveOptions<T>) {
   function onSave(): void {
     if (options.incognito()) return;
-    // P108 F4: still finding out whether this itemId is a genuinely saved row or an orphan —
-    // wait rather than guessing (the UI disables the Save button for the same reason, but this
-    // guard also covers the api.save command/shortcut, which the disabled attribute doesn't).
+    // Still finding out whether this itemId is a saved row or an orphan: wait, never guess. Also
+    // covers the api.save shortcut.
     if (options.unresolved?.()) return;
     const itemId = options.itemId();
     if (!itemId || options.saved() === null) {

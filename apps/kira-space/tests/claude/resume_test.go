@@ -19,8 +19,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// holdScript is a shell script that blocks until flag exists; the agent runs it as one Bash call, so
-// a restart cuts the turn mid tool call.
 func holdScript(t *testing.T, flag string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "hold.sh")
@@ -35,7 +33,6 @@ func holdPrompt(script string) string {
 	return "Run exactly one Bash command: sh " + script + " . It is safe to run again: if an earlier call was cut off, run it again and inspect nothing first. Wait for it to finish, then call state with action step.finish and args status done."
 }
 
-// startHeld starts the ADE run and returns once the agent has issued its Bash call.
 func (f *adeFixture) startHeld(t *testing.T, script string) (adewire.Task, adewire.Run) {
 	t.Helper()
 	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 5m\n" +
@@ -64,7 +61,6 @@ func (f *adeFixture) startHeld(t *testing.T, script string) (adewire.Task, adewi
 	return task, run
 }
 
-// claudeSession returns Claude's session id of an ADE session row.
 func (f *adeFixture) claudeSession(t *testing.T, sessionID string) string {
 	t.Helper()
 	res, err := f.W.AdeTask.Sessions(ctx)
@@ -100,9 +96,8 @@ func (f *adeFixture) stepRun(t *testing.T, taskID string) adewire.Run {
 	return best
 }
 
-// TestAdeResumeRun cuts a real agent off mid Bash call with an app restart, resumes it, releases the
-// call and expects the same Claude session to finish through state step.finish. The CLI's interrupted tool_result
-// line is not in the run log, so the check is the shared Claude session id.
+// TestAdeResumeRun cuts a real agent off mid Bash call with an app restart and expects the same
+// Claude session to finish.
 func TestAdeResumeRun(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	flag := filepath.Join(t.TempDir(), "flag")
@@ -135,7 +130,6 @@ func TestAdeResumeRun(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// removeTranscript deletes Claude's saved conversation for a session id under the test HOME.
 func removeTranscript(t *testing.T, home, sessionID string) {
 	t.Helper()
 	matches, err := filepath.Glob(filepath.Join(home, ".claude", "projects", "*", sessionID+".jsonl"))
@@ -149,8 +143,8 @@ func removeTranscript(t *testing.T, home, sessionID string) {
 	}
 }
 
-// TestAdeResumeLost resumes after the transcript is gone: the CLI refuses without an API call, so the
-// run fails with the could-not-resume reason and no cost.
+// TestAdeResumeLost resumes after the transcript is gone: the run fails with the could-not-resume
+// reason.
 func TestAdeResumeLost(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	flag := filepath.Join(t.TempDir(), "flag")
@@ -180,7 +174,6 @@ func TestAdeResumeLost(t *testing.T) {
 	}
 }
 
-// TestSmartScriptResume does the same for a smart script run.
 func TestSmartScriptResume(t *testing.T) {
 	app := newRealApp(t)
 	flag := filepath.Join(t.TempDir(), "flag")
@@ -240,7 +233,6 @@ func TestSmartScriptResume(t *testing.T) {
 	app.requireCostUnder(t)
 }
 
-// restoreAgent returns the restore offer's agent row with id.
 func (f *adeFixture) restoreAgent(t *testing.T, id string) ade.AgentItem {
 	t.Helper()
 	var got ade.AgentItem
@@ -259,8 +251,8 @@ func (f *adeFixture) restoreAgent(t *testing.T, id string) ade.AgentItem {
 	return got
 }
 
-// TestAdeRestoreRunResumeOnly cuts a headless run off with a restart and restores it with Resume
-// only: the run's conversation reopens in a terminal and nothing is sent to it.
+// TestAdeRestoreRunResumeOnly restores a restarted headless run with Resume only; its conversation
+// reopens in a terminal.
 func TestAdeRestoreRunResumeOnly(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	flag := filepath.Join(t.TempDir(), "flag")
@@ -302,8 +294,8 @@ func TestAdeRestoreRunResumeOnly(t *testing.T) {
 	}
 }
 
-// TestAdeRestoreSessionContinue restores an idle TUI session after a restart with Continue: the
-// terminal resumes the same Claude conversation and submits the continue line as a new turn.
+// TestAdeRestoreSessionContinue restores an idle TUI session with Continue; the terminal resumes
+// the same conversation.
 func TestAdeRestoreSessionContinue(t *testing.T) {
 	f := newAdeFixture(t, allowShell)
 	f.saveWorkflow(t, "flow", manualStepYAML)
@@ -316,7 +308,6 @@ func TestAdeRestoreSessionContinue(t *testing.T) {
 	mark := f.Events.Mark()
 	f.openAgent(t, launch.TerminalID, launch.Cwd, launch.Command)
 	f.waitAgentEvent(t, mark, launch.TerminalID, "SessionStart", 60*time.Second)
-	// SessionStart fires before the input box accepts keys.
 	time.Sleep(2 * time.Second)
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Reply with the single word one."}); err != nil {
 		t.Fatalf("Send: %v", err)
@@ -352,9 +343,6 @@ func TestAdeRestoreSessionContinue(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// recordedEnum returns the enum of property prop of the tool schema the CLI saved in the session's
-// transcript when it first loaded that deferred tool (CLI 2.1.330: an attachment of type
-// deferred_tools_record). --resume replays it and a later ToolSearch does not refresh it.
 func recordedEnum(t *testing.T, home, sessionID, tool, prop string) []string {
 	t.Helper()
 	matches, err := filepath.Glob(filepath.Join(home, ".claude", "projects", "*", sessionID+".jsonl"))

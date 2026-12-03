@@ -17,10 +17,8 @@ import (
 	"github.com/elazarl/goproxy"
 )
 
-// Allowlist says whether a CONNECT target host may be reached.
 type Allowlist func(host string) bool
 
-// HostAllowlist allows the exact hosts and every domain suffix with its subdomains.
 func HostAllowlist(exact, suffixes []string) Allowlist {
 	return func(host string) bool {
 		host = strings.ToLower(host)
@@ -49,7 +47,7 @@ type proxyRun struct {
 	allow Allowlist
 }
 
-// StartProxy listens on a loopback port. Upstream is Kira's own HTTPS_PROXY when set. Each run
+// StartProxy listens on a loopback port, upstream being Kira's own HTTPS_PROXY when set; each run
 // registers its own allowlist.
 func StartProxy(h *hub) (*Proxy, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -93,7 +91,6 @@ func StartProxy(h *hub) (*Proxy, error) {
 	return p, nil
 }
 
-// Port is the proxy's loopback port.
 func (p *Proxy) Port() int {
 	_, port, _ := net.SplitHostPort(p.addr)
 	n := 0

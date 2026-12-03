@@ -1,25 +1,14 @@
 import { type ShallowRef, shallowRef } from 'vue';
 
-/**
- * `ops.ts`'s six confirm-dialog quadruples (Checkout, Reset,
- * ForcePush, StashPop) each hand-rolled this exact shape — a `pending` ref a dialog component
- * watches to render itself, a stashed Promise resolver, an `ask()` that sets `pending` and awaits
- * the user's choice, and a `resolve()` the dialog's own buttons call once they have one.
- */
+/** Shape of `ops.ts`'s confirm-dialog slots: a `pending` ref the dialog watches, a stashed
+ * resolver, `ask()`, `resolve()`. */
 export interface PendingSlot<P, R> {
   readonly pending: ShallowRef<P | undefined>;
-  /** Sets `pending` and returns a Promise that settles once `resolve()` (or `abandon()`) is
-   *  called. A second `ask()` before the first resolves replaces `pending` but leaves the first
-   *  Promise pending forever — same as every original `#confirmX`, none of which guarded against
-   *  that case. */
+  /** A second `ask()` replaces `pending` and leaves the first Promise pending forever. */
   ask(value: P): Promise<R>;
   resolve(result: R): void;
-  /** Clears `pending` and settles whatever `ask()` is in flight with `cancelValue`, exactly
-   *  like `resolve(cancelValue)` — named separately so a caller reads "this dialog no longer
-   *  applies" (a repo switch, disposal) rather than "the user chose this". Nothing else ever
-   *  settles that Promise on its own: without this, a switch mid-dialog leaves it pending
-   *  forever, the stale dialog stays open over the new repo, and `busy` never clears. A no-op
-   *  when nothing is pending. */
+  /** For "no longer applies" (repo switch, disposal): else a mid-dialog switch leaves the Promise
+   * pending, the stale dialog open and `busy` stuck. */
   abandon(cancelValue: R): void;
 }
 

@@ -13,19 +13,13 @@ import { openApiRequestTab, openGrpcRequestTab } from './tabs';
 const collectionsStore = useCollectionsStore();
 const importCurlStore = useImportCurlStore();
 
-// The mode's front door — StudioStart.vue's own first-run shape verbatim (mark, title, one
-// line of copy, one Button variant="dialog-primary" button), the same `api/ -> state/` edge
-// CollectionsPanel.vue's own New request action uses.
-//
-// A secondary action sits beside it: on a first run there is nothing to open, and importing
-// an existing collection is the other thing someone arriving here wants to do. The primary
-// button's `new-request-start` testid is untouched — two existing specs click it.
+// Front door, StudioStart.vue first-run shape (mark, title, one line, one primary button).
+// Secondary action imports a collection. `new-request-start` testid stays: two specs click it.
 function onImport(): void {
   void collectionsStore.importPostman();
 }
 
-// P7 D12: a third front-door button — pasting a curl command is the other common way someone
-// arrives with a request already in hand.
+// Third front-door button: pasting a curl command is the other common way to arrive with a request.
 function onImportCurl(): void {
   importCurlStore.openImportCurlDialog();
 }

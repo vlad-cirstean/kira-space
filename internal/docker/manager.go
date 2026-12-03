@@ -1,6 +1,5 @@
-// Package docker is the Docker engine module's Go side, shared by both apps: endpoint resolution,
-// resource reads, container actions, and per-window event, stats, log and exec streams. Streams
-// are owned per window and torn down on explicit close, window close and app quit.
+// Package docker is the engine module's Go side for both apps: endpoint resolution, reads,
+// container actions, and per-window event, stats, log and exec streams.
 package docker
 
 import (
@@ -24,7 +23,6 @@ const (
 	callTimeout = 15 * time.Second
 )
 
-// Status reasons.
 const (
 	reasonNotInstalled = "not-installed"
 	reasonDaemonDown   = "daemon-down"
@@ -34,7 +32,6 @@ const (
 	reasonError        = "error"
 )
 
-// EngineInfo is the engine facts the overview shows.
 type EngineInfo struct {
 	Version         string `json:"version"`
 	APIVersion      string `json:"apiVersion"`
@@ -51,7 +48,6 @@ type EngineInfo struct {
 	Images          int    `json:"images"`
 }
 
-// Status is the connection state plus the endpoint it describes.
 type Status struct {
 	State    string      `json:"state"` // "ok" | "unavailable"
 	Reason   string      `json:"reason,omitempty"`
@@ -80,14 +76,11 @@ type Manager struct {
 	logs          *logRegistry
 	execs         *execRegistry
 
-	flight singleflight.Group
-	// editing holds the container IDs with an edit in flight.
-	editing sync.Map
-	// restarting holds the container IDs with a restart in flight.
+	flight     singleflight.Group
+	editing    sync.Map
 	restarting sync.Map
 }
 
-// NewManager builds a Manager reading the real process environment.
 func NewManager(emit appevent.Emitter) *Manager {
 	return newManager(emit, osResolveEnv())
 }
@@ -101,8 +94,8 @@ func newManager(emit appevent.Emitter, env resolveEnv) *Manager {
 	return m
 }
 
-// useContext switches the engine for every window ("" = automatic resolution): all streams end,
-// the client is rebuilt, and windows are told to refetch everything.
+// useContext switches the engine for every window ("" = automatic): streams end, the client is
+// rebuilt, and windows refetch everything.
 func (m *Manager) useContext(ctx context.Context, name string) Status {
 	m.mu.Lock()
 	m.selected = name
@@ -117,14 +110,12 @@ func (m *Manager) useContext(ctx context.Context, name string) Status {
 	return st
 }
 
-// stopStreams ends every stream that belongs to the current engine.
 func (m *Manager) stopStreams() {
 	m.stats.reset()
 	m.logs.closeAll()
 	m.execs.closeAll()
 }
 
-// closeWindow ends everything windowKey started.
 func (m *Manager) closeWindow(windowKey string) {
 	m.events.unwatch(windowKey)
 	m.stats.unsubscribe(windowKey)
@@ -132,7 +123,6 @@ func (m *Manager) closeWindow(windowKey string) {
 	m.execs.closeWindow(windowKey)
 }
 
-// shutdown ends every stream and drops the client.
 func (m *Manager) shutdown() {
 	m.restore.stop()
 	m.events.shutdown()
@@ -142,7 +132,6 @@ func (m *Manager) shutdown() {
 	m.mu.Unlock()
 }
 
-// client returns the cached client, building it from the resolved endpoint on first use.
 func (m *Manager) client() (*client.Client, Endpoint, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -161,7 +150,6 @@ func (m *Manager) client() (*client.Client, Endpoint, error) {
 	return cli, ep, nil
 }
 
-// resetLocked drops the cached client; the next client() call rebuilds it.
 func (m *Manager) resetLocked() {
 	if m.cli != nil {
 		_ = m.cli.Close()
@@ -172,8 +160,8 @@ func (m *Manager) resetLocked() {
 	}
 }
 
-// dropFallbackClient drops the cached client when it came from the default or probe fallback, so the
-// next call re-resolves once an engine socket appears. It reports whether it dropped.
+// dropFallbackClient drops a fallback-sourced cached client so the next call re-resolves once a
+// socket appears, reporting whether it did.
 func (m *Manager) dropFallbackClient() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -241,7 +229,6 @@ func (m *Manager) unavailable(ep Endpoint, err error) Status {
 	return Status{State: "unavailable", Reason: m.classify(ep, err), Message: err.Error(), Endpoint: ep}
 }
 
-// classify maps a connection error to one of the status reasons.
 func (m *Manager) classify(ep Endpoint, err error) string {
 	var (
 		certErr  *tls.CertificateVerificationError

@@ -37,7 +37,7 @@ export function registerRecurringScenarios(
 ): void {
   const { test, contract, ipc: IPC } = env;
 
-  // P242 Part 4: recurring scripts on the mocked bridge: the editor's schedule, rows, the confirm popup.
+  // Recurring scripts on the mocked bridge: the editor's schedule, rows, the confirm popup.
 
   const SCHEDULE = {
     cron: '0 9 * * 1-5',
@@ -248,7 +248,7 @@ export function registerRecurringScenarios(
   });
 
   // Contract schedule-confirm and schedule-now. Backend half: termflow TestScheduleConfirm and
-  // TestRunScheduleNow (fake clock) store the same fixtures.
+  // TestRunScheduleNow (fake clock).
   const CONTRACT_TIMES = { createdAt: 2_000, startedAt: 2_000 };
 
   test('contract: a waiting run asks, Run starts it headless and it ends Succeeded', async ({

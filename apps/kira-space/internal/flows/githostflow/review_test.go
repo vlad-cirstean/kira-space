@@ -124,7 +124,8 @@ func TestChangeRequestReviewActions(t *testing.T) {
 	r.app.Contract(t, scenario, "git:changeRequest.lineComment#headMoved", moved)
 }
 
-// reviewAgentPrompt launches the task's review agent and returns its argv, which carries the first message.
+// reviewAgentPrompt launches the task's review agent and returns its argv, carrying the first
+// message.
 func (r *rig) reviewAgentPrompt() string {
 	r.t.Helper()
 	res, err := r.app.W.AdeTask.LaunchReviewAgent(ctx, adewire.TaskArgs{TaskID: r.taskID()})

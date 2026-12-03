@@ -6,8 +6,8 @@ export function revealElement(el: Element, opts: { block?: ScrollLogicalPosition
   el.scrollIntoView({ block: opts.block ?? 'nearest', inline: 'nearest' });
 }
 
-/** Focus `target` (an element or a component instance) as soon as it mounts. `select` also selects
- *  the text of an input. */
+/** Focus `target` (element or component instance) once mounted; `select` also selects an input's
+ * text. */
 export function useFocusOnMount(target: MaybeElementRef, opts: { select?: boolean } = {}): void {
   useFocus(target, { initialValue: true });
   if (!opts.select) return;
@@ -19,8 +19,8 @@ export function useFocusOnMount(target: MaybeElementRef, opts: { select?: boolea
   );
 }
 
-/** Remember the focused element when a surface opens and give focus back when it closes, if that
- *  element is still in the document. `fallback` runs otherwise (a virtual row that scrolled away). */
+/** Remember the focused element on open; restore it on close if still in the document, else run
+ * `fallback`. */
 export function useFocusReturn(): {
   capture: () => void;
   restore: (fallback?: () => void) => void;

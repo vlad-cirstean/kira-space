@@ -55,7 +55,7 @@ import SchemaBrowser from './SchemaBrowser.vue';
 import { useGrpcSchema } from './schemaQuery';
 import { findMethod, useGrpcRequestViewStore } from './state';
 
-// MainView.vue keys this component by tab.id — same discipline as every other *View.vue.
+// MainView.vue keys this by tab.id, as every other view.
 const props = defineProps<{ tab: GrpcRequestTabRecord }>();
 
 const collectionsStore = useCollectionsStore();
@@ -66,8 +66,8 @@ const rt = computed(() => grpcRequestViewStore.runtime[props.tab.id]);
 const running = computed(() => rt.value?.status === 'running');
 const title = computed(() => grpcRequestTitle(props.tab.state));
 
-// Call disables until findMethod resolves the tab's method: before the schema loads, call() would
-// default a streaming method to unary.
+// Call stays disabled until findMethod resolves: before the schema loads, call() would default a
+// streaming method to unary.
 const methodResolved = computed(() => {
   return !!findMethod(schema.value, props.tab.state.service, props.tab.state.method);
 });
@@ -199,7 +199,7 @@ function setRequestPane(pane: 'message' | 'metadata' | 'schema'): void {
   patchGrpcRequestTabState(props.tab.id, { requestPane: pane });
 }
 
-// Metadata filter: per-tab runtime (P375), a lens rather than tab state.
+// Metadata filter: per-tab runtime, a lens rather than tab state.
 const fieldFilterOpen = computed(() => rt.value?.fieldFilterOpen ?? false);
 const fieldFilterQuery = computed({
   get: () => rt.value?.fieldFilterQuery ?? '',
@@ -238,7 +238,7 @@ async function onBeautify(): Promise<void> {
     source.length <= INLINE_CHARS
       ? beautifyJson(source, 'indented')
       : await parse.run('json.beautify', { text: source, mode: 'indented' }).catch(() => null);
-  // Null: the view unmounted mid-run. Otherwise the message may have moved on while the worker ran.
+  // Null: the view unmounted mid-run; else the message may have moved on.
   if (!result || props.tab.state.message !== source) return;
   if (result.ok) {
     patchGrpcRequestTabState(props.tab.id, { message: result.text });

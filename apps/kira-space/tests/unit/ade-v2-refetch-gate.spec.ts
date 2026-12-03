@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { QueryClient, QueryObserver } from '@tanstack/vue-query';
 import { createRefetchGate } from '../../frontend/src/ade/v2/refetchGate';
 
-// Single flight with a dirty flag: a burst of pushes during one slow fetch costs exactly one more fetch.
+// Single flight with a dirty flag: a burst of pushes during one slow fetch costs one more fetch.
 const key = ['adetask', 'board'] as const;
 
 interface Harness {

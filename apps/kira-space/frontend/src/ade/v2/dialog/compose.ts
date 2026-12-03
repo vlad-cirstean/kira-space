@@ -20,10 +20,8 @@ import type {
   Task,
 } from '../wire';
 
-// Pure templates and view model of the Claude dialog (mockup `dlg`).
-// No Vue, no clock; `AdeAgentDialog.vue` wraps `composeDialog` in a computed. The session and start
-// templates mirror the server defaults (`composeManualMessage`, `composeStartMessage`): an unedited
-// message is sent as `''` and the server composes it, so these only show what it will say.
+// Pure view model. An unedited message is sent as `''` and the server composes it from the mirrored
+// defaults.
 
 type DialogKind = 'rebase' | 'queue' | 'changeBase' | 'merge' | 'session' | 'start' | 'archive';
 
@@ -36,15 +34,13 @@ export interface DialogTarget {
 export interface DialogSpec {
   kind: DialogKind;
   title: string;
-  /** rebase / queue / changeBase: the branch being rebased; merge / start: the branch. */
   branchId?: string;
-  /** rebase / changeBase: the picked base, `null` = the current one. */
+  /** `null` = the current base. */
   onto?: BaseChoice | null;
   /** queue: the review branch to rebase onto and queue after. */
   queueWith?: string;
   /** changeBase: the branch is not created yet, so only the stored base changes. */
   draft?: boolean;
-  /** rebase / queue / changeBase: the stack the busy check covers. */
   stack?: string[];
   /** merge: the integration branch. */
   target?: string;
@@ -61,7 +57,7 @@ export interface DialogState {
   push: boolean;
   override: boolean;
   autostash: boolean;
-  /** The rebase kinds' server-composed prompt; `null` while it loads or for a draft. */
+  /** `null` while loading or for a draft. */
   preview: RebasePreview | null;
 }
 
@@ -73,15 +69,12 @@ export interface DialogCtx {
   repoState: (codeRepoId: string) => { mainName: string; remote: string };
   repo: (codeRepoId: string) => { nick: string; name: string; root: string };
   taskTitle: (taskId: string) => string;
-  /** The task's current step when it is automatic and not done, `''` otherwise. */
+  /** `''` unless the current step is automatic and not done. */
   openStep: (taskId: string) => string;
-  /** The task's current step: its name and the first-message prompt of a manual step; `null` without one. */
   currentStep: (taskId: string) => { name: string; prompt: string } | null;
-  /** What the last stage move left for the task's current step; `null` when it went elsewhere. */
+  /** `null` when it went elsewhere. */
   handoverInto: (taskId: string) => { from: string; body: string } | null;
-  /** The Kira Space note (`headless.space.suffix`, rendered in Go) that precedes the tool line. */
   spaceNote: string;
-  /** The tool line (`ade.handoverLine`, rendered in Go) that ends a launch message. */
   handoverLine: string;
 }
 
@@ -103,9 +96,7 @@ export interface DialogView {
   busyTitle: string;
   overrideLabel: string;
   overridden: boolean;
-  /** A running background run on the stack: blocks with no override. */
   headless: string;
-  /** The message box shows: every kind but a draft's Change base. */
   showMessage: boolean;
   /** The rebase prompt's read-only closing instructions. */
   suffix: string;
@@ -113,7 +104,6 @@ export interface DialogView {
   /** A dirty blocker the Autostash switch can clear. */
   canAutostash: boolean;
   autostashOn: boolean;
-  /** The branches already sit on the base: Send only stores it. */
   noOp: boolean;
   canPush: boolean;
   pushOn: boolean;
@@ -130,8 +120,6 @@ export interface DialogView {
   sendLabel: string;
 }
 
-// ---- lookups
-
 function branchOf(ctx: DialogCtx, id: string): Branch | undefined {
   return ctx.graph.byBranch.get(id);
 }
@@ -144,7 +132,7 @@ function lastSegment(name: string): string {
   return name.split('/').at(-1) || name;
 }
 
-/** The server's worktree directory segment: `/` in a repo name becomes `-`. */
+/** `/` in a repo name becomes `-`. */
 function repoSegment(name: string): string {
   return name.replaceAll('/', '-');
 }
@@ -173,9 +161,6 @@ function targetsFor(ctx: DialogCtx, ids: readonly string[]): DialogTarget[] {
   }));
 }
 
-// ---- openers
-
-/** The dialog behind a `rebase` or `queue` act: the server composes its prompt. */
 export function rebaseSpec(
   ctx: DialogCtx,
   act: Extract<RebaseAct, { kind: 'rebase' | 'queue' }>,
@@ -237,7 +222,7 @@ export function startSpec(branchId: string): DialogSpec {
   return { kind: 'start', title: t('space.ade.agentDialog.start.title'), branchId, targets: [] };
 }
 
-/** Work that archiving would lose: uncommitted files or commits no integration branch holds. */
+/** Uncommitted files or commits no integration branch holds. */
 export const atRisk = (r: BranchRisk): boolean => r.dirty.length > 0 || r.unmerged > 0;
 
 export function archiveSpec(ctx: DialogCtx, risk: ArchiveRisk): DialogSpec {
@@ -254,11 +239,8 @@ export function archiveSpec(ctx: DialogCtx, risk: ArchiveRisk): DialogSpec {
   };
 }
 
-// ---- templates
-
 const ASK = 'If anything is unclear, ask me before changing anything.';
 
-/** Worktree of the integration branch `T`, kept apart from the branch's own. */
 function mergeWorktree(ctx: DialogCtx, b: Branch, target: string): string {
   return `${baseDir(ctx)}/${repoSegment(ctx.repo(b.codeRepoId).name)}/_${target}`;
 }
@@ -295,7 +277,7 @@ function archiveMessage(ctx: DialogCtx, spec: DialogSpec): string {
   return lines.join('\n');
 }
 
-/** One pass, so a value holding a placeholder is not expanded again. */
+/** One pass, so a placeholder in a value is not expanded again. */
 function substitute(text: string, vars: Record<string, string>): string {
   return text.replace(/\{(task|jira|repo|branch|worktree)\}/g, (_, k: string) => vars[k] ?? '');
 }
@@ -311,7 +293,6 @@ function repoLine(ctx: DialogCtx, b: Branch): string {
     : `- Repo: ${repo.nick} (read only, in ${repo.root})`;
 }
 
-/** The handover block, Kira Space note and tool line that end a launch message, as `ade.handoverBlock`, `headless.space.suffix` and `ade.handoverLine` render. */
 function handoverLines(ctx: DialogCtx, taskId: string): string[] {
   const h = ctx.handoverInto(taskId);
   return [
@@ -381,17 +362,14 @@ export function templateFor(ctx: DialogCtx, spec: DialogSpec, state: DialogState
   }
 }
 
-// ---- view
-
-/** The delivery target actually used: a stored session choice that is no longer running falls back
- *  to the first running one, else a new session. The display and the delivery share this. */
+/** A stored session choice no longer running falls back to the first running one, else a new
+ * session. */
 export function resolvedChoice(ctx: DialogCtx, tg: DialogTarget): string {
   const running = runningTui(ctx, tg.branchId);
   if (!running.length) return 'new';
   return running.some((s) => s.id === tg.choice) ? tg.choice : (running[0] as Session).id;
 }
 
-/** The kinds that rewrite a branch through a background rebase run. */
 export function isRebaseKind(spec: DialogSpec): boolean {
   return spec.kind === 'rebase' || spec.kind === 'queue' || spec.kind === 'changeBase';
 }

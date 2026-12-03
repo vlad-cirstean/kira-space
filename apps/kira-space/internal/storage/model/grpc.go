@@ -2,11 +2,7 @@ package model
 
 import "fmt"
 
-// SavedGrpcRequest is what a saved gRPC collection request *is* — deliberately
-// field-identical to the request half of packages/shared/domain/grpc.ts's
-// grpcRequestTabStateSchema, mirroring model.SavedRequest's own exact reasoning (collections.go).
-// Not the tab state (the four UI-only fields — itemId, name, requestPane/responsePane/
-// requestPaneHeight — stay out): saving them would make scrolling a pane mark a request dirty.
+// Not the tab state: its UI-only fields stay out, or scrolling a pane would mark a request dirty.
 type SavedGrpcRequest struct {
 	Target         string             `json:"target"`
 	TLSMode        string             `json:"tlsMode"` // 'plaintext' | 'tls'
@@ -21,13 +17,8 @@ type SavedGrpcRequest struct {
 	Metadata       []SavedGrpcMetaRow `json:"metadata"`
 }
 
-// SavedGrpcMetaRow is one metadata row — the same four fields as SavedHeader (name/value/enabled/
-// description) with the same "enabled is builder-state-only" rule (P2 D6), deliberately not the
-// same *type*: gRPC lowercases keys and has its own validity rule, and sharing a type across two
-// protocols to save a few lines is the coupling P12 would then have to unpick (domain/grpc.ts's
-// own comment, mirrored here). Description (P22b D6) is meaningless on this type's other use — a
-// call history record's captured Header/Trailer/Metadata snapshot, which is server data, never a
-// user-authored row — and is simply left empty there.
+// SavedGrpcMetaRow mirrors SavedHeader's fields as a separate type: gRPC lowercases keys and has
+// its own validity rule.
 type SavedGrpcMetaRow struct {
 	Name        string `json:"name"`
 	Value       string `json:"value"`
@@ -50,15 +41,14 @@ func (r SavedGrpcRequest) Validate() error {
 	return nil
 }
 
-// The two streaming-kind values api_grpc_history.streaming holds (D11) — mirrors
+// The two streaming-kind values api_grpc_history.streaming holds — mirrors
 // domain/grpc.ts's GRPC_STREAMING_KINDS.
 const (
 	GrpcStreamingUnary  = "unary"
 	GrpcStreamingServer = "server"
 )
 
-// GrpcCallHistoryEntry is one api_grpc_history row's list projection — no snapshot, ever (D11's
-// List never selects snapshot_json, mirroring ResponseHistoryEntry's own D4).
+// GrpcCallHistoryEntry is one api_grpc_history row's list projection, never with snapshot_json.
 type GrpcCallHistoryEntry struct {
 	ID            string  `json:"id"`
 	ItemID        *string `json:"itemId"`
@@ -77,7 +67,7 @@ type GrpcCallHistoryEntry struct {
 	StoredBytes   int     `json:"storedBytes"`
 }
 
-// GrpcCallSnapshotMessage is one stored message — D11's own per-message truncation flag.
+// GrpcCallSnapshotMessage is one stored message — per-message truncation flag.
 type GrpcCallSnapshotMessage struct {
 	Seq       int    `json:"seq"`
 	JSON      string `json:"json"`
@@ -86,32 +76,27 @@ type GrpcCallSnapshotMessage struct {
 	Truncated bool   `json:"truncated"`
 }
 
-// GrpcCallSnapshot is one entry's full stored shape — Entry rebuilt from the row's own summary
-// columns (mirrors ResponseHistorySnapshot's own D4), the stage-1 request, every message this
-// phase chose to keep, and D11's own storage-cap flags.
+// GrpcCallSnapshot is one entry's full stored shape: Entry plus stage-1 request, kept messages and
+// cap flags.
 type GrpcCallSnapshot struct {
-	Entry     GrpcCallHistoryEntry `json:"entry"`
-	Target    string               `json:"target"`
-	Method    string               `json:"method"`
-	Streaming string               `json:"streaming"`
-	Message   string               `json:"message"` // the stage-1 request JSON the user authored
-	// RequestMessageTruncated (P18 D7): the request message was stored truncated at the 256 KiB
-	// per-entry cap (repos/grpc_history.go's own maxHistoryBodyBytes reuse) — mirrors
-	// ResponseHistorySnapshot's own requestBodyStorageTruncated.
+	Entry                   GrpcCallHistoryEntry      `json:"entry"`
+	Target                  string                    `json:"target"`
+	Method                  string                    `json:"method"`
+	Streaming               string                    `json:"streaming"`
+	Message                 string                    `json:"message"` // the stage-1 request JSON the user authored
 	RequestMessageTruncated bool                      `json:"requestMessageTruncated"`
 	Metadata                []SavedGrpcMetaRow        `json:"metadata"`
 	Messages                []GrpcCallSnapshotMessage `json:"messages"`
 	MessagesElided          bool                      `json:"messagesElided"`
-	// MetadataElided: metadata, header and trailer were dropped to keep the row within the
-	// history budget (repos/grpc_history.go).
+	// MetadataElided: metadata, header and trailer were dropped to keep the row within the history
+	// budget.
 	MetadataElided bool               `json:"metadataElided,omitempty"`
 	Header         []SavedGrpcMetaRow `json:"header"`
 	Trailer        []SavedGrpcMetaRow `json:"trailer"`
 }
 
-// GrpcCallHistoryRecord is Record's one argument — the bridge's own call site builds this from
-// GrpcCallArgs (stage-1, never resolved) and the grpcclient.CallResult/messages the call actually
-// produced.
+// GrpcCallHistoryRecord is Record's one argument, built from GrpcCallArgs (stage-1, never resolved)
+// and the call's results.
 type GrpcCallHistoryRecord struct {
 	ItemID        string
 	TabID         string

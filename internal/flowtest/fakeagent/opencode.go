@@ -14,16 +14,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// OpenCode is the name the fake plays the opencode CLI under.
 const OpenCode = "opencode"
 
-// OpenCodeSessions is the file in the fake dir holding the sessions the fake created, as a JSON
-// array in the shape of `opencode session list --format json`.
+// OpenCodeSessions is the fake dir file of created sessions, a JSON array shaped like `opencode
+// session list --format json`.
 const OpenCodeSessions = "opencode-sessions.json"
 
-// OpenCodeMCPFixture is the file under $XDG_CONFIG_HOME/opencode that the fake's `mcp list` prints
-// from: a JSON object of server name to {"url": ...} or {"command": ...}. The fake plays the CLI, so
-// it may read it; Kira code never does.
 const OpenCodeMCPFixture = "kira-fixture-mcp.json"
 
 type openCodeSession struct {
@@ -35,7 +31,6 @@ type openCodeSession struct {
 	Directory string `json:"directory"`
 }
 
-// runOpenCode plays opencode: `session list`, `mcp list`, `run --format json` and the TUI.
 func runOpenCode(scen Scenario, dir string, args []string) int {
 	if len(args) >= 2 && args[0] == "session" && args[1] == "list" {
 		return openCodeSessionList(dir, args)
@@ -90,8 +85,8 @@ func recordOpenCodeEnv(stem string) {
 	writeFile(stem+".env", []byte(strings.Join(lines, "\n")))
 }
 
-// recordOpenCodeHermetic keeps what a hermetic launch is judged by as <stem>.hermetic: the config
-// home, the entry names in it and the OPENCODE_DISABLE_* variables, one line each.
+// recordOpenCodeHermetic writes what a hermetic launch is judged by to <stem>.hermetic: config
+// home, its entry names, OPENCODE_DISABLE_* variables.
 func recordOpenCodeHermetic(stem string) {
 	var lines []string
 	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
@@ -140,7 +135,6 @@ func readOpenCodeSessions(dir string) []openCodeSession {
 	return out
 }
 
-// addOpenCodeSession records a new session for cwd and returns its id.
 func addOpenCodeSession(dir, cwd string) string {
 	all := readOpenCodeSessions(dir)
 	now := time.Now().UnixMilli()
@@ -168,7 +162,6 @@ func openCodeSessionList(dir string, args []string) int {
 	return 0
 }
 
-// openCodeMCPList prints the fixture's servers in `opencode mcp list` shape.
 func openCodeMCPList(dir string, args []string) int {
 	n := nextCount(dir, "opencode-mcp-list")
 	writeFile(filepath.Join(dir, fmt.Sprintf("opencode-mcp-list-%d.args", n)), []byte(strings.Join(args, "\n")))
@@ -200,8 +193,6 @@ func openCodeMCPList(dir string, args []string) int {
 	return 0
 }
 
-// openCodeGrant is the OpenCode-shaped MCP config of the call, as a Claude-shaped inline document
-// callTool reads.
 func openCodeGrant() string {
 	raw, err := os.ReadFile(os.Getenv("OPENCODE_CONFIG"))
 	if err != nil {
@@ -233,9 +224,8 @@ func openCodeEvent(typ, session string, extra map[string]any) {
 	emitJSON(ev)
 }
 
-// openCodeRun plays `run --format json`: the prompt arrives on stdin and the scripted action
-// (the scenario's OpenCode map, keyed like Claude's) ends the run. "lost" is the resume of an
-// unknown id; "done" and the other finish names call finish_step through the config's grant.
+// openCodeRun plays `run --format json`: the prompt arrives on stdin and the scripted action (the
+// scenario's OpenCode map, keyed like Claude's) ends the run.
 func openCodeRun(scen Scenario, dir, stem, cwd string, args []string) int {
 	prompt, _ := io.ReadAll(os.Stdin)
 	lastPrompt = prompt

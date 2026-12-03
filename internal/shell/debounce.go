@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// debouncer coalesces bursts of trigger calls into a single fn invocation, fired d after the
-// last trigger — window.go's resize/move persistence (§4.4) is its one use.
+// debouncer coalesces trigger bursts into one fn call fired d after the last (window.go resize/move
+// persistence).
 type debouncer struct {
 	mu    sync.Mutex
 	timer *time.Timer
@@ -17,7 +17,7 @@ func newDebouncer(d time.Duration) *debouncer {
 	return &debouncer{d: d}
 }
 
-// trigger (re)starts the window, replacing any pending fn with this call's.
+// trigger restarts the timer, replacing any pending fn.
 func (b *debouncer) trigger(fn func()) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -27,7 +27,7 @@ func (b *debouncer) trigger(fn func()) {
 	b.timer = time.AfterFunc(b.d, fn)
 }
 
-// cancel stops a pending trigger without running it. Safe to call with nothing pending.
+// cancel drops a pending trigger; safe with none pending.
 func (b *debouncer) cancel() {
 	b.mu.Lock()
 	defer b.mu.Unlock()

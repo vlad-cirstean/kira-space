@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import type { RepoCandidate } from '@kira/git-ipc';
-/**
- * The "no repository open" state: "the repo picker, prompted, and nothing else." The main
- * content area itself when there is nothing else to show — renders the candidate list inline.
- * The workspace's own folders are the only source of repositories — when none of them
- * is a Git repository, this panel says so plainly instead of offering a folder-picking dialog.
- * This is now the only repo-switch affordance git-ui ships (the toolbar dropdown, which
- * duplicated this list behind a popup, was removed — redundant with Studio's own left sidebar and
- * the one-repo-per-workspace model).
- */
+/** The workspace's folders are the only repository source; with no Git repository among them, the
+ * panel says so instead of offering a picker. */
 import { TransportError } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
@@ -27,17 +20,14 @@ import type { RepoState } from '../state/repo.ts';
 const props = defineProps<{ repoState: RepoState }>();
 const emit = defineEmits<(event: 'repoOpened', repoId: string) => void>();
 
-// P108 F8: this panel's own refreshList() call (independent of bootstrap()'s own) can fail too —
-// distinct copy so a transport drop here never reads as "none of your folders is a Git
-// repository", which is a different, host-confirmed answer this failure never actually gave.
+// `refreshList()` can fail: distinct copy so a transport drop never reads as "none of your folders
+// is a Git repository".
 const refresh = useAsyncAction(() => props.repoState.refreshList());
 const refreshError = refresh.error;
 
 onMounted(() => void refresh.run());
 
-// P108 F10: this was `@click`-bound directly — Vue's own async-error handling stops the
-// rejection from becoming a true unhandled one, but with no `app.config.errorHandler` set it
-// never reached the user either.
+// Without `app.config.errorHandler`, a rejected `@click` handler never reached the user.
 
 const candidateOptions = computed<PickerOption[]>(() =>
   props.repoState.candidates.value.map((c: RepoCandidate) => ({
@@ -47,8 +37,7 @@ const candidateOptions = computed<PickerOption[]>(() =>
   })),
 );
 
-// `transport-closed` (the host disconnecting mid-request) is hidden outright — this panel
-// is about to be replaced by the boot-error banner (F8) rather than needing its own copy of it.
+// `transport-closed` is hidden outright: the boot-error banner replaces this panel.
 const pick = useAsyncAction(
   async (option: PickerOption) => {
     const result = await props.repoState.open(option.value);

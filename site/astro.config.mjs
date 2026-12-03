@@ -5,7 +5,10 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import { SHOT_CAPTURE, shotFiles } from './src/data/shotCapture.ts';
 
-/** The one site icon: header, favicon, apple-touch icon, docs logo and share image all derive from it. */
+/**
+ * The one site icon: header, favicon, apple-touch icon, docs logo and share image all derive from
+ * it.
+ */
 const APP_ICON = fileURLToPath(new URL('../apps/kira-space/build/appicon.png', import.meta.url));
 const REPO_URL = 'https://github.com/vlad-cirstean/kira-space';
 

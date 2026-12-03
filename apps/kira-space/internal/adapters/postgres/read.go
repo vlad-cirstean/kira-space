@@ -11,20 +11,15 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent is read.ts's quoteIdent. The NUL check is unreachable with any real Postgres
-// identifier — the server stores them as NUL-terminated C strings, so one physically cannot
-// contain a NUL byte — but it stays, matching the TypeScript's own defensive check; panicking
-// (rather than threading an error return through every quoteIdent call site) is fine specifically
-// because this can only ever fire from Host.RunOp's own recover() boundary, which turns
-// it into a failed op rather than a crash — the exact reason that boundary exists.
+// quoteIdent quotes a Postgres identifier; the unreachable NUL check panics, which RunOp recovers
+// as a failed op.
 var quoteIdent = adapters.QuoteIdentDouble
 
 var numericTypePrefix = regexp.MustCompile(`^(int2|int4|int8|smallint|integer|bigint|numeric|decimal|real|double precision|float4|float8|money)\b`)
 var temporalTypePrefix = regexp.MustCompile(`^(date|time|timetz|timestamp|timestamptz|interval)\b`)
 
-// typeClassFor is read.ts's typeClassFor — §5d's Postgres mapping. Array types (`_`-prefixed /
-// `[]`-suffixed format_type() output) are checked first since they would otherwise match a
-// base-type prefix (e.g. "integer[]").
+// typeClassFor maps Postgres types; array types (`_` prefix, `[]` suffix) first, or "integer[]"
+// matches a base prefix.
 func typeClassFor(dataType string) page.TypeClass {
 	base := strings.ToLower(dataType)
 	if strings.HasPrefix(base, "_") || strings.HasSuffix(base, "[]") {
@@ -48,9 +43,7 @@ func typeClassFor(dataType string) page.TypeClass {
 	return page.TypeClassText
 }
 
-// normalizeCellText is read.ts's normalizeCellText: bytea in text mode arrives as `\x…` (the hex
-// bytea_output default since Postgres 9.0) — normalised to the app-wide `0x…` binary convention
-// (D3, mirrored by MariaDB's blob handling). Reused by console.go for query results.
+// bytea arrives as `\x…` (hex bytea_output); normalised to the app-wide `0x…` binary convention.
 func normalizeCellText(value string, typeClass page.TypeClass) string {
 	if typeClass == page.TypeClassBinary && strings.HasPrefix(value, `\x`) {
 		return "0x" + value[2:]
@@ -58,18 +51,11 @@ func normalizeCellText(value string, typeClass page.TypeClass) string {
 	return value
 }
 
-// readReq is adapter.ts's ReadRequest minus Path — the request shape readPage actually consumes.
+// readReq is ReadRequest minus Path: what readPage consumes.
 type readReq = adapters.ReadReq
 
-// assertReadOnlyFilterSortSafe is the guard, called from Read/Count before either
-// touches a connection: a grid filter and a text-sort clause are raw SQL fragments concatenated
-// straight into a WHERE/ORDER BY and run over pgx's simple protocol (query.go's TextMode) with no
-// wrapping read-only transaction and no classification of their own — unlike a console statement,
-// which AssertNoTransactionEscalation already covers. Postgres's simple protocol runs every
-// statement found in a string it is handed, so on a read-only connection either input hiding a
-// second top-level statement is rejected outright rather than let it run. Only gated on readOnly:
-// a non-read-only connection's own MCP write-permission gate is a separate concern this function
-// does not attempt to close.
+// assertReadOnlyFilterSortSafe: raw filter/sort SQL runs unwrapped on pgx's simple protocol;
+// read-only connections reject a second statement.
 func assertReadOnlyFilterSortSafe(readOnly bool, filter *string, sort *model.SortSpec) error {
 	if !readOnly {
 		return nil
@@ -87,15 +73,14 @@ func assertReadOnlyFilterSortSafe(readOnly bool, filter *string, sort *model.Sor
 	return nil
 }
 
-// readPage is read.ts's readPage — the densest function in the package.
+// readPage reads one page of a table, view or matview.
 func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, target ReadTarget, req readReq) (page.TabularPage, error) {
 	plan, err := adapters.PlanRelationalPage(adapters.RelationalPageArgs{
 		Columns: target.Columns, Projection: req.Projection,
 		PrimaryKey: target.PrimaryKey, UniqueKeys: target.UniqueKeys,
 		Sort: req.Sort, CursorMode: req.Cursor.Mode,
 		TypeClassFor: typeClassFor,
-		// P36 D28: not detected here yet (definition.go's own attgenerated is the only place this
-		// adapter currently reads it) — false rather than a guess.
+		// Not detected yet (only definition.go's attgenerated reads it): false rather than a guess.
 		GeneratedFor: func(string) bool { return false },
 		QuoteIdent:   quoteIdent,
 		Fingerprint: adapters.RelationalFingerprint[QualifiedName]{
@@ -135,12 +120,8 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 
 	sql := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, dollarPlaceholder, addParam)
 
-	// Streamed straight into the builder (P2 R1) rather than materialized into a [][]*string and
-	// transposed afterward: BuildKeysetPosition's CellAt is only ever called for the first and last
-	// displayed row (sqltext.go), so those two full-width fetch rows are the only ones worth keeping
-	// around past the row's own AppendRow call. The SQL's own "LIMIT pageSize+1" (D24) guarantees at
-	// most one row ever arrives past req.PageSize, so probing it needs no early cancellation — the
-	// callback just declines to push or track it.
+	// Streamed into the builder: CellAt reads only first and last rows; the LIMIT pageSize+1 probe
+	// row is not pushed.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []*string
@@ -152,10 +133,8 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 		visible := row[:len(projectedColumns)]
 		values := make([]*string, len(visible))
 		for i, v := range visible {
-			// normalizeCellText only ever rewrites a TypeClassBinary cell (the `\x…` -> `0x…`
-			// bytea_output rewrite) — every other type class returns its input string unchanged, so
-			// reusing the already-scanned *string directly avoids a needless extra allocation +
-			// pointer per cell for what is, on any non-binary column, every row of the page.
+			// normalizeCellText rewrites only binary (`\x…` to `0x…`); else it reuses the scanned
+			// *string.
 			if v == nil || columns[i].TypeClass != page.TypeClassBinary {
 				values[i] = v
 				continue
@@ -195,7 +174,7 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 
 func dollarPlaceholder(i int) string { return "$" + strconv.Itoa(i) }
 
-// countRows is read.ts's countRows.
+// countRows counts a relation's rows under the filter and conditions.
 func countRows(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, target QualifiedName, filter *string, conds []model.Condition, columns []model.ColumnMeta) (adapters.CountResult, error) {
 	relationSQL := quoteIdent(target.Schema) + "." + quoteIdent(target.Relation)
 	var params []any

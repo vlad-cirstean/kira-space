@@ -5,17 +5,11 @@ import type { BridgeClient } from '../bridge/client.ts';
 
 export interface ClipboardOutcome {
   readonly ok: boolean;
-  /** Caller's success message, or the shared failure message on a rejection. */
   readonly message: string;
 }
 
-/**
- * The one path to the `Clipboard` port: every copy site calls this rather than
- * `bridge.request("clipboard.write", ...)` directly, so a rejection is never silently swallowed
- * ("silence is the one unacceptable outcome") and every site's wording matches. `message` is the
- * translated success text and doubles as `clipboard.write`'s own `label` param — the host's log
- * line only, never the copied text itself.
- */
+/** `message` is the success text and `clipboard.write`'s `label` (host log only, never the copied
+ * text). */
 export async function copyToClipboard(
   bridge: BridgeClient,
   text: string,

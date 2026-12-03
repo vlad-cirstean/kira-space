@@ -9,9 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// TestRepoServicesFile: the form writes the `services` key, a repeated script is a problem at the
-// later entry, and a shared file may carry the key.
-//
 // Contract repo-services: tests/ui/repo-services.spec.ts reads these.
 func TestRepoServicesFile(t *testing.T) {
 	app := flowharness.New(t)

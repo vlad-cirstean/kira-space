@@ -9,8 +9,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { postgresConnectionSummary } from './support/postgresFixture';
 
-// P264: a danger confirm opens on the X (Enter closes), a primary confirm opens on its confirm
-// button (Enter accepts). No mutation snapshot is mocked for Delete: a stray call fails the mock.
+// A danger confirm opens on the X, a primary confirm on its button; no Delete snapshot is mocked.
 
 const CONN: ConnectionSummary = postgresConnectionSummary('conn-focus', 'Focus DB', 'blue');
 const CONTROL: ControlSnapshot[] = [{ channel: IPC.connectionsList, response: [CONN] }];

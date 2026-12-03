@@ -4,7 +4,7 @@ import { openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// P255: the workflow graph is locked: one direction, one node size, vertical scroll only, no zoom.
+// The workflow graph is locked: one direction, one node size, vertical scroll, no zoom.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// RenameWorkflowID points every task (archived included) of workflow oldID at newID. Snapshots keep their
-// own copy of the workflow and stay as they are.
+// RenameWorkflowID points every task (archived included) of workflow oldID at newID; snapshots keep
+// their own copy.
 func (r *AdeTaskRepo) RenameWorkflowID(oldID, newID string) error {
 	tk := kiraschema.AdeTasks
 	ub := r.Dialect.Update(tk.Table)

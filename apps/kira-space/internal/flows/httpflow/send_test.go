@@ -211,7 +211,8 @@ func mustAtoi(t *testing.T, s string) int {
 	return n
 }
 
-// UI half: tests/ui/studio/http-request.spec.ts "cookie jar is opt-in per request" and "Clear cookie jar asks first and clears".
+// UI half: tests/ui/studio/http-request.spec.ts "cookie jar is opt-in per request" and "Clear
+// cookie jar asks first and clears".
 func TestCookieJar(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
@@ -364,9 +365,7 @@ func TestConcurrentSendsSharedJar(t *testing.T) {
 	}
 }
 
-// J-BC-070: a send in flight at quit leaves no history entry, and the relaunched app sends again. Quit
-// does not cancel HTTP ops (process exit closes the socket), so cancelling the old call's context after
-// Restart stands in for that exit.
+// J-BC-070: a send in flight at quit leaves no history entry, and the relaunched app sends again.
 func TestRestartDropsInFlightSend(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)

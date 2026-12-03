@@ -1,10 +1,7 @@
 import { TIMING } from '@workbench/behaviour/timing';
 
-/**
- * Wraps an op's call to time its last run. `prompt()` is true when that run ended before the slow-op
- * mark: the user is still looking, so a refusal may reopen its dialog. Time spent at a repo prompt is not
- * counted, only the bridge call itself.
- */
+/** Times an op's last bridge call; `prompt()` is true when it ended before the slow-op mark, so a
+ * refusal may reopen its dialog. */
 export function timedCall<T>(call: () => Promise<T>): {
   call: () => Promise<T>;
   prompt: () => boolean;

@@ -4,13 +4,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// Ported from tests/e2e/preconnect.spec.ts. The sidecar lifecycle half spawns a real shell process
-// and has no equivalent in a tier with no real backend process; apps/kira-space/internal/preconnect
-// supervisor_test.go and tail_test.go cover it. The dialog half (field visibility, warning, delay
-// range, null normalisation) went with the connection dialog: `preconnect` and
-// `preconnect_delay_sec` are file fields now, checked by the connfiles schema and
-// dbflow preconnect_test. What stays here is the renderer's part: a failing script aborts the
-// connect and its output reaches the tree row.
+// Ported from tests/e2e/preconnect.spec.ts. `preconnect` and `preconnect_delay_sec` are file
+// fields, checked by connfiles and dbflow.
 
 const FAILING: ConnectionSummary = {
   file: 'preconnect-test.yaml',
@@ -75,7 +70,6 @@ test('preconnect — a failing script aborts the connect before the adapter is c
   await expect(failRow.locator('.status-dot')).toHaveAttribute('data-status', 'error', {
     timeout: 10_000,
   });
-  // The status dot's hint is a real Tooltip, so the dot must be hovered to render it.
   await failRow.locator('.status-dot').hover();
   const statusTooltip = page.locator('[data-slot="tooltip-content"]').first();
   await expect(statusTooltip).toContainText(/exit 3/);

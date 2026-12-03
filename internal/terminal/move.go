@@ -9,7 +9,6 @@ var (
 	ErrNotOwner      = errors.New("terminal belongs to another window")
 )
 
-// AdoptResult is what a window adopting a moved terminal receives.
 type AdoptResult struct {
 	Data      string `json:"data"` // held bytes, base64
 	End       int64  `json:"end"`  // cumulative count including Data
@@ -35,8 +34,7 @@ func (r *Registry) out(id string) *outputCoalescer {
 }
 
 // Reown moves id's session from window from to window to: byWindow, the session's own key and the
-// output pump's target. From then closing from no longer kills it. false when id is not live under
-// from.
+// output pump's target.
 func (r *Registry) Reown(id, from, to string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -66,8 +64,8 @@ func (r *Registry) Reown(id, from, to string) bool {
 	return true
 }
 
-// Hold stops id's output going to its window and buffers it. end is the byte count already
-// emitted. live false: no live session, nothing held.
+// Hold buffers id's output instead of sending it to its window; end is the byte count already
+// emitted; live false: nothing held.
 func (r *Registry) Hold(id string) (end int64, live bool, err error) {
 	c := r.out(id)
 	if c == nil {
@@ -77,7 +75,6 @@ func (r *Registry) Hold(id string) (end int64, live bool, err error) {
 	return end, err == nil, err
 }
 
-// Adopt ends id's hold in window key.
 func (r *Registry) Adopt(id, key string) (AdoptResult, error) {
 	c := r.out(id)
 	if c == nil {
@@ -86,15 +83,15 @@ func (r *Registry) Adopt(id, key string) (AdoptResult, error) {
 	return c.adopt(key)
 }
 
-// Release ends id's hold in its current window, replaying the buffer there. A no-op when not held.
+// Release ends id's hold in its current window, replaying the buffer there; a no-op when not held.
 func (r *Registry) Release(id string) {
 	if c := r.out(id); c != nil {
 		c.release()
 	}
 }
 
-// ForgetMoves drops every hold whose target window is key (it closed before adopting). Their
-// sessions die in CloseWindow; this only frees the buffers and untracks pumps already done.
+// ForgetMoves drops every hold targeting window key (closed before adopting); CloseWindow ends the
+// sessions, this frees buffers and untracks done pumps.
 func (r *Registry) ForgetMoves(key string) {
 	r.mu.Lock()
 	type entry struct {

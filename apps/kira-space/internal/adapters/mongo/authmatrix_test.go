@@ -1,6 +1,4 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for mongo — P25 §2.6. The
-// authSource dimension is what makes this matrix different from every other adapter's, and it is
-// the one that carried §1.2's bug.
+// Complete-suite auth matrix for mongo; the authSource dimension sets it apart.
 package mongo_test
 
 import (
@@ -65,8 +63,8 @@ func TestMongo_AuthMatrix(t *testing.T) {
 				c.Database = nil
 				return c
 			},
-			// authSource defaults to admin, where `kira` does not exist — pins that the coupling
-			// between "database" and "authSource" is real and understood, in both directions.
+			// authSource defaults to admin, where `kira` does not exist: pins the
+			// database/authSource coupling both ways.
 			Expect: testsupport.Outcome{FailWith: adapters.CodeAuth},
 		},
 		{
@@ -76,9 +74,7 @@ func TestMongo_AuthMatrix(t *testing.T) {
 				c.Database = testsupport.Strp(testsupport.MongoDatabase)
 				return c
 			},
-			// The pre-fix bug shape, as a permanent assertion: the URI path is defaultauthdb, so
-			// without an explicit authSource this must still fail — the fix is additive (§1.2),
-			// not a change to this default.
+			// URI path is defaultauthdb: without an explicit authSource this must still fail.
 			Expect: testsupport.Outcome{FailWith: adapters.CodeAuth},
 		},
 		{
@@ -92,10 +88,7 @@ func TestMongo_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": testsupport.MongoDatabase}},
 			Then: []testsupport.Scenario{
 				{
-					// P25 §1.2's fix is asserted only for the handshake there. This carries it one
-					// step further: the fixed fields-mode connection (username/database +
-					// options.authSource=admin) can actually write as the principal it authenticated,
-					// not merely connect as it.
+					// fix is asserted only for the handshake there.
 					Name: "the authSource-fixed connection can actually write",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						path := testsupport.NodePath(cfg.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "mutate_probe"))
@@ -166,19 +159,14 @@ func TestMongo_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// The "read" role must read and filter — nothing proved that before this phase.
+				// The "read" role must read and filter.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "widgets"))),
 				testsupport.FilterNarrowsResult(
 					testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "widgets")),
 					`{ name: "widget-3" }`, 1,
 				),
-				// §1.4's pin for mongo. CommandError code 13 (Unauthorized) shares errors.go:29-31's
-				// branch with 18 (AuthenticationFailed) — a missing role reads as a wrong password
-				// today. Pinned with this comment naming it, exactly as P25's redis matrix pinned its
-				// own NOPERM equivalent (redis/authmatrix_test.go:82-104).
-				// CountMatchesRead is deliberately not attached: mongo/caps.go sets ExactCount: false,
-				// so its own Requires would skip it anyway — noted so a reader does not read the
-				// omission as an oversight.
+				// CountMatchesRead is not attached: ExactCount is false, so its Requires would skip
+				// it.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", testsupport.MongoDatabase), testsupport.Seg("collection", "widgets")),
 					Ops: []model.MutationRowOp{{
@@ -186,7 +174,7 @@ func TestMongo_AuthMatrix(t *testing.T) {
 						Values: model.RowValues{{Name: "$document", Value: testsupport.Strp(`{ name: "matrix-nope" }`)}},
 					}},
 				}, adapters.CodeAuth),
-				// P602: the lane's app-side write refusal holds for the read-only user too.
+				// The lane's app-side write refusal holds for the read-only user too.
 				mongoLaneRefusesWrite(f.Config.ID),
 			},
 		},

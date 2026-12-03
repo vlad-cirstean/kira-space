@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The point-anchored singleton menu, reopened on reka's own DropdownMenuRoot. One shared
-// menu opened imperatively from useContextMenuStore() at an arbitrary (x, y) — a 0x0 fixed
-// DropdownMenuTrigger at that point is the same virtual-anchor shape reka's own ContextMenuTrigger
-// renders internally (MenuAnchor :reference), expressed with public components only.
+// Point-anchored singleton menu on DropdownMenuRoot, opened from useContextMenuStore() at (x, y); a
+// 0x0 fixed trigger is the virtual anchor.
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,8 +15,8 @@ function onUpdateOpen(open: boolean): void {
   if (!open) contextMenuStore.closeContextMenu();
 }
 
-// reka would return focus to the 0x0 trigger; the element that held it before the menu opened gets
-// it instead, unless the chosen item already moved focus into a dialog.
+// reka returns focus to the 0x0 trigger; the element focused before the menu opened gets it, unless
+// the item moved focus into a dialog.
 function onCloseAutoFocus(event: Event): void {
   event.preventDefault();
   if (!document.activeElement?.closest('[data-slot="dialog-content"]'))
@@ -36,8 +34,8 @@ function onCloseAutoFocus(event: Event): void {
         aria-hidden="true"
       />
     </DropdownMenuTrigger>
-    <!-- prioritize-position: flip before shift. With a 0x0 point anchor, shift alone clamps the
-         overflow to zero and flip never reacts, leaving a sliver near the viewport edge. -->
+    <!-- prioritize-position: flip before shift; with a 0x0 point anchor, shift alone clamps
+         overflow to zero and flip never reacts. -->
     <DropdownMenuContent
       align="start"
       :side-offset="0"

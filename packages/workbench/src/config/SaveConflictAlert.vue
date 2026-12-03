@@ -3,10 +3,8 @@ import { Alert, AlertAction, AlertDescription } from '@theme/components/ui/alert
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 
-// A failed save of a config file. On a conflict (the file changed on disk) the alert offers Refresh
-// (`reload`) and Overwrite. `testidPrefix` gives `<prefix>-save-error`, `-reload` and `-overwrite`;
-// the default slot replaces the error text; the `action` slot adds a link on a non-conflict
-// failure; `variant` is `error` unless the host treats it as a warning. Attrs (`strip`, class) reach the Alert.
+// Failed config save; a conflict (file changed on disk) offers Refresh and Overwrite.
+// `testidPrefix` gives the testids.
 withDefaults(
   defineProps<{
     error: string;

@@ -3,7 +3,7 @@ import CodiconIcon from '@theme/CodiconIcon.vue';
 import { Button } from '@theme/components/ui/button';
 import { type MessageKey, t } from '@theme/i18n';
 
-// Keys a soft keyboard lacks. Arrows honour the application cursor mode Claude Code may enable.
+// Arrows honour the application cursor mode Claude Code may enable.
 const props = defineProps<{ appCursor: boolean }>();
 const ctrl = defineModel<boolean>('ctrl', { required: true });
 const emit = defineEmits<{ key: [seq: string] }>();

@@ -6,8 +6,8 @@ import { pick } from './support/branchMenu';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Op kinds show progress as a chip and toast only a failure. One kind per surface. Backend half: the
-// adeflow bridge calls these wrap stay awaitable until done.
+// Op kinds show a progress chip and toast only a failure; one kind per surface. Backend half:
+// adeflow bridge calls stay awaitable.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const toast = (page: Page) => page.locator('[data-sonner-toast]');

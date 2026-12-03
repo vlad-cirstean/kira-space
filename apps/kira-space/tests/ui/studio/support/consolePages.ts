@@ -46,7 +46,6 @@ export function numberPage(column: string, value: string): LogicalPage {
   return intColumnPage(column, [value]);
 }
 
-/** A text-typed tabular page, as a flow contract's page summary describes it. */
 export function textPage(
   columns: readonly string[],
   rows: readonly (string | null)[][],

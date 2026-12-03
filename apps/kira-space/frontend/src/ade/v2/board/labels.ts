@@ -80,11 +80,9 @@ export interface BranchLine2 {
   context: string;
   merged: LabelChip[];
   deployed: LabelChip[];
-  /** Thin divider between merged and deployed, only when both exist. */
   divider: boolean;
 }
 
-/** Quiet second line: context · merged · divider · deployed (SPEC2 §4.1). */
 export function branchLine2(b: Branch, graph: BranchGraph, prTitle: string): BranchLine2 {
   const merged = integrationChips(b);
   const deployed = deploymentChips(b);
@@ -96,7 +94,7 @@ export function branchLine2(b: Branch, graph: BranchGraph, prTitle: string): Bra
   };
 }
 
-/** Task title: its own title, else Jira key, else PR title, else branch name, else `New task`. */
+/** Task title: its own, else Jira key, PR title, branch name, else `New task`. */
 export function taskTitle(task: Task, firstBranch: Branch | undefined, prTitle: string): string {
   return (
     task.title ||

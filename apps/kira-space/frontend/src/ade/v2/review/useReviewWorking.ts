@@ -8,8 +8,8 @@ import { control } from '../../../bridge/control';
 import { useBoard } from '../readQueries';
 import type { Board, ReviewWindowTarget, ReviewWorkingMarkArgs } from '../wire';
 
-// The uncommitted files of a review window's branch worktree, and each file's diff. List and diffs
-// share one key prefix so a single invalidation re-reads them all.
+// Uncommitted files of a review window's branch worktree and each diff; one key prefix, so one
+// invalidation re-reads all.
 const reviewWorkingPrefix = ['adetask', 'reviewWorking'] as const;
 
 const reviewWorkingKey = (branchId: string) => [...reviewWorkingPrefix, branchId] as const;
@@ -46,7 +46,7 @@ export function useReviewWorkingDiff(
   });
 }
 
-/** Marks uncommitted files reviewed or not; the list and every diff re-read afterwards. */
+/** Marks uncommitted files reviewed or not; list and diffs re-read after. */
 export function useReviewWorkingMark() {
   return useMutation({
     mutationFn: (args: ReviewWorkingMarkArgs) => control.adeTaskReviewWorkingMark(args),
@@ -54,12 +54,10 @@ export function useReviewWorkingMark() {
   });
 }
 
-/** Most paths one stamp covers; the server refuses more. */
 const MAX_STAMP_PATHS = 5000;
 
-/** Polls a stat stamp of the listed files; a changed stamp re-reads the uncommitted list, so an edit
- *  no agent hook announced still shows. Outside `reviewWorkingPrefix`: a list invalidation never
- *  refetches it, and a refetched list over the same paths yields the same stamp. */
+/** Polls a stat stamp of listed files; a change re-reads the uncommitted list, catching edits no
+ * hook announced. Kept outside `reviewWorkingPrefix`. */
 export function useReviewWorkingStamp(
   branchId: MaybeRefOrGetter<string>,
   paths: MaybeRefOrGetter<readonly string[]>,
@@ -83,23 +81,21 @@ export function useReviewWorkingStamp(
   );
 }
 
-/** Agent hook events that follow a file write or the end of a turn. */
 const SETTLE_EVENTS = new Set(['PostToolUse', 'Stop']);
 
 function isInside(cwd: string, root: string): boolean {
   return root !== '' && (cwd === root || cwd.startsWith(`${root}/`));
 }
 
-/** Tip and dirty paths of the window's branch: the part of a board push that moves its uncommitted list. */
+/** Tip and dirty paths of the window's branch: what moves its uncommitted list on a board push. */
 function branchSignature(board: Board | undefined, branchId: string | undefined): string | null {
   const branch = board?.branches.find((b) => b.id === branchId);
   if (!branch) return null;
   return `${branch.tip}\n${branch.dirty.map((d) => `${d.code} ${d.path}`).join('\n')}`;
 }
 
-/** Keeps the uncommitted queries fresh: a change to this branch's tip or dirty paths (commit, stage,
- *  checkout), window focus, and agent activity inside the worktree. Other tasks' board pushes are
- *  ignored. Edits no hook announces are caught by `useReviewWorkingStamp`. */
+/** Keeps uncommitted queries fresh on this branch's tip or dirty-path change, window focus and
+ * worktree agent activity; other tasks' pushes are ignored. */
 export function useReviewWorkingSync(target: () => ReviewWindowTarget | null): void {
   const board = useBoard();
   const invalidate = (): void => {

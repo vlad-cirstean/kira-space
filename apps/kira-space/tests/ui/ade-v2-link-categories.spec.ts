@@ -4,8 +4,8 @@ import { openDetails, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { linkSnapshots, row, section } from './support/links';
 
-// Link categories and faces: every link lands in its backend category, shows its host, and the slot rows
-// are the only main ones. UI half of contract ade-link-categories; backend half: flows/adeflow TestLinkCategories.
+// Link categories and faces: every link lands in its backend category and shows its host. Backend
+// half: adeflow TestLinkCategories.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -95,7 +95,6 @@ test('contract: the Jira slot is a main link and related categories are muted', 
   );
 });
 
-// Rows flow through balanced CSS columns (200px minimum): the distinct row lefts count the columns.
 const columnsOf = (page: Page, scope = t('ade-links')) =>
   page
     .locator(`${scope} ${t('ade-links-row')}`)
@@ -174,19 +173,16 @@ test('ten pull requests make two whole boxes and stretch nothing', async ({ rela
     }),
   );
   expect(boxes.length).toBeGreaterThan(2);
-  // One left edge: the header and the card border sit on the box edge; every row (card or related) has
-  // the same indent; every header has the same height and top; no row leaves its box column.
+  // One left edge: header and card border on the box edge, equal row indent, equal header height.
   expect(new Set(boxes.map((b) => b.headLeft))).toEqual(new Set([0]));
   expect(new Set(boxes.map((b) => b.headTop))).toEqual(new Set([0]));
   expect(new Set(boxes.map((b) => b.headHeight)).size).toBe(1);
   expect(new Set(boxes.flatMap((b) => b.rowLefts)).size).toBe(1);
   expect(new Set(boxes.map((b) => b.cardLeft).filter((x) => x !== null))).toEqual(new Set([0]));
   expect(boxes.every((b) => b.rowInColumn)).toBe(true);
-  // A card is whole: it is as tall as its rows plus border and padding, never a clipped fragment.
   for (const b of boxes.filter((x) => x.cardWholeHeight !== null)) {
     expect(b.cardWholeHeight ?? 0, b.category).toBeGreaterThanOrEqual((b.mainRowsHeight ?? 0) + 14);
   }
-  // No box is padded to a neighbour's height.
   const tallest = Math.max(
     ...boxes.filter((b) => b.category === 'changeRequest').map((b) => b.height),
   );

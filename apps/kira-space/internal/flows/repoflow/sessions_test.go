@@ -24,7 +24,7 @@ func TestHeadsAndWorktreeLinks(t *testing.T) {
 	b := app.NewRepo("beta")
 	b.Commit("init", map[string]string{"b.txt": "b\n"})
 
-	// Import a worktree first so the anchor rule (main worktree wins over sort order) is exercised.
+	// Import a worktree first so the anchor rule (main worktree beats sort order) runs.
 	recWt1 := importVia(t, app, wt1.Dir)
 	recA := importVia(t, app, a.Dir)
 	recWt2 := importVia(t, app, wt2.Dir)

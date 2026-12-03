@@ -1,15 +1,10 @@
 import type { PageSize } from '@shared/domain/tabs';
 import { useTabsStore } from '../../../../state/tabs';
 
-// The seam that lets views/shared/keyvalue/ (state.ts, mutations.ts, KeyValuePane.vue)
-// address either a real KeyValue tab or the browse split's preview pane through one shape, instead
-// of reaching into state/tabs.ts's tab-only findKeyValueTab/patchKeyValueTabState directly. A real
-// tab never registers explicitly — resolveTabHost below is keyValueHost's own fallback, so every
-// existing KeyValue tab keeps behaving exactly as it did before this seam existed. Only a
-// non-tab viewKey (BrowseView.vue's own `${tab.id}::preview`) registers one explicitly, backed by
-// its own runtime fields (browse/state.ts).
+// Seam addressing a real KeyValue tab or the browse preview pane (`${tab.id}::preview`) through one
+// shape. Real tabs never register; `resolveTabHost` is the fallback.
 export interface KeyValueHost {
-  /** Tab whose reconnect gate and stale stamp govern this view: itself, or the owning browse tab. */
+  /** Tab whose reconnect gate and stale stamp govern this view: itself or the owning browse tab. */
   gateTabId: string;
   connectionId: string | null;
   path: string;
@@ -28,10 +23,8 @@ export function unregisterKeyValueHost(viewKey: string): void {
   registry.delete(viewKey);
 }
 
-// The tab-backed fallback: any viewKey that resolves to a real KeyValueTabRecord (viewKey === the
-// tab's own id, the common case) is served from that tab's own state, with no explicit
-// registration required — "registered once, centrally" means this function, not a
-// per-tab call into registerKeyValueHost.
+// Tab-backed fallback: a viewKey resolving to a real KeyValueTabRecord uses that tab's state, no
+// registration.
 function resolveTabHost(viewKey: string): KeyValueHost | null {
   const tabsStore = useTabsStore();
   const tab = tabsStore.findKeyValueTab(viewKey);

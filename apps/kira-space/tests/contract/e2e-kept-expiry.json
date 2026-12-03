@@ -236,7 +236,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "insert into notes (body) select 'x' from json_each(?)"
       },
       "reason": "permission",
@@ -484,7 +483,6 @@
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": null,
         "statement": "insert into notes (body) select 'x' from json_each(?)"
       },
       "reason": "permission",
@@ -530,11 +528,18 @@
             "secret": false,
             "sites": [
               {
-                "field": "script",
-                "from": 7,
+                "field": "statement",
+                "from": 64,
                 "index": 0,
-                "part": "transform",
-                "to": 16
+                "part": "",
+                "to": 65
+              },
+              {
+                "field": "param",
+                "from": 0,
+                "index": 0,
+                "part": "",
+                "to": 0
               }
             ],
             "source": {
@@ -548,16 +553,17 @@
           }
         ],
         "mode": "read",
+        "params": [
+          "ids"
+        ],
         "path": "/data/mcp.db",
+        "placeholders": [
+          "? 1"
+        ],
         "plan": null,
         "reviewOffered": true,
         "reviewResult": false,
-        "script": {
-          "hash": "f136eefe25aad6a83be67be8035690ff2c9a1c6d19713f67dbbd7d7181469e12",
-          "mayKeep": [],
-          "source": "return plain.ids.length;"
-        },
-        "statement": "select id, body from notes order by id"
+        "statement": "select body from notes where id in (select value from json_each(?)) order by id"
       },
       "reason": "permission",
       "target": {

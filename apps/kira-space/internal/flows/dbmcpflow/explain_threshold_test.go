@@ -11,9 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/connection-explain-threshold.spec.ts: a connection's own
-// explain_threshold_rows replaces the app default in the summary and in list, live, and
-// an out-of-range value is a problem that leaves the row alone. Contract connection-explain-threshold.
+// Backend half of tests/ui/studio/connection-explain-threshold.spec.ts (contract
+// connection-explain-threshold): a connection's explain_threshold_rows replaces the default live;
+// an out-of-range value is a problem leaving the row alone.
 func TestDbMcpConnectionExplainThreshold(t *testing.T) {
 	f := newFixture(t)
 	f.setExpensiveThreshold(t, expensiveThreshold)
@@ -98,7 +98,7 @@ func TestDbMcpConnectionExplainThreshold(t *testing.T) {
 	}
 	waitListed("Own", expensiveThreshold)
 
-	// Out of range: a problem at the key, the row keeps its last good value.
+	// Out of range: a problem at the key; the row keeps its last good value.
 	if p := f.setExplainThreshold(t, own.ID, 20_000); p.Message != "" {
 		t.Fatal("restore 20000")
 	}

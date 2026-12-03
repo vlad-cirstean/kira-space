@@ -13,8 +13,7 @@ import { useReadonlyFileViewer } from '../../../views/repo/useReadonlyFileViewer
 import { useAdeFilesUiStore } from './state/filesUi';
 import { taskFileTabId, useTaskFileRead } from './useTaskFiles';
 
-// Read-only Monaco over one worktree file. The parent keys it by path, so one instance shows one
-// file; a refetch that changes the text replaces the model's value in place.
+// Keyed by path: one instance shows one file; a refetch replaces the model's value in place.
 const props = defineProps<{ branchId: string; path: string }>();
 const filesUi = useAdeFilesUiStore();
 
@@ -61,9 +60,8 @@ async function mountEditor(text: string): Promise<void> {
     return;
   }
   const mod = await loadMonaco();
-  // Unmounted while the import was in flight.
   if (!container.value || !mounted.value) return;
-  // A newer text landed during the import and the earlier call created the editor: apply it.
+  // Newer text landed during the import after the editor was created: apply it.
   const raced = liveEditor();
   if (raced) {
     raced.getModel()?.setValue(text);
@@ -100,7 +98,7 @@ onUnmounted(() => {
   viewer.dispose();
   inlineBlame.dispose();
   editor = null;
-  // The viewer is keyed by path: the file is gone from view, so its model goes with it.
+  // Keyed by path: the file is gone from view, so its model goes too.
   dropRepoFileTab(tabId);
 });
 </script>
@@ -125,7 +123,7 @@ onUnmounted(() => {
           class="monaco-host flex-1 min-h-0"
           data-testid="ade-files-editor"
         />
-        <!-- markdown-it's html: false escapes literal HTML in the source, so this v-html is safe. -->
+        <!-- markdown-it's html: false escapes literal HTML, so this v-html is safe. -->
         <div
           v-if="view === 'reading'"
           ref="readingPane"

@@ -5,7 +5,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
 // An agent terminal nobody opened keeps its output but renders no DOM; opening its pane shows it.
-// Backend half: terminal output is routed by the pty session, nothing renders there.
+// Backend half: none.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

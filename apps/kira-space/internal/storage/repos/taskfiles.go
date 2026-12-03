@@ -76,8 +76,8 @@ func (r *TaskFilesRepo) Pending(taskID string) ([]model.TaskFile, error) {
 	})
 }
 
-// LiveBlobKeys is every blob key an index row still points at: the accepted copy of each task file
-// (archived tasks included) and the file of every image step of every proof revision.
+// LiveBlobKeys is every blob key an index row still points at, including archived tasks and proof
+// image steps.
 func (r *TaskFilesRepo) LiveBlobKeys() (map[string]struct{}, error) {
 	live := map[string]struct{}{}
 	c := kiraschema.TaskFiles
@@ -154,8 +154,7 @@ func (r *TaskFilesRepo) SetMigration(m model.TaskFilesMigration) error {
 	return nil
 }
 
-// TaskFilesTx is one transaction over the index, with the raw handle for a content cache write that
-// must commit with it.
+// TaskFilesTx is one index transaction, plus the raw handle for a cache write committing with it.
 type TaskFilesTx struct {
 	tx      *sql.Tx
 	dialect sqlb.Dialect
@@ -169,7 +168,8 @@ func (t *TaskFilesTx) File(taskID, relPath string) (*model.TaskFile, error) {
 	return taskFileOne(t.tx, t.dialect.Select(taskFileCols...).From(kiraschema.TaskFiles.Table), taskID, relPath)
 }
 
-// FilesUnder lists the rows whose path starts with prefix, in path order. The prefix must hold no LIKE wildcard.
+// FilesUnder lists rows whose path starts with prefix, in path order; the prefix must hold no LIKE
+// wildcard.
 func (t *TaskFilesTx) FilesUnder(taskID, prefix string) ([]model.TaskFile, error) {
 	c := kiraschema.TaskFiles
 	sb := t.dialect.Select(taskFileCols...).From(c.Table)

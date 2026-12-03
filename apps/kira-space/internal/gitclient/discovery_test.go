@@ -10,8 +10,6 @@ import (
 	"time"
 )
 
-// --- fakes shared by this file -------------------------------------------------------------
-
 type fakeLocator struct {
 	path   string
 	probed []string
@@ -21,12 +19,10 @@ type fakeLocator struct {
 func (f fakeLocator) Locate(string) (string, []string, bool) { return f.path, f.probed, f.found }
 
 type fakeRunner struct {
-	// keyed by the joined Args, so a test can script different output per subcommand if needed.
 	result Result
 	err    error
 	calls  int
-	// startCtx, when set, blocks Start until it observes ctx.Done() — the seam
-	// TestDiscovery_VersionProbeTimesOut needs to prove D5's timeout without a real 5s sleep.
+	// blockOnCtx blocks Start until ctx.Done, proving the timeout without a real sleep.
 	blockOnCtx bool
 }
 
@@ -42,10 +38,7 @@ func (f *fakeRunner) Start(ctx context.Context, gitPath string, spec Spec) (Proc
 	return &fakeProcess{result: f.result}, nil
 }
 
-// fakeProcess is the canned-bytes Process discovery_test.go's fakes construct — Run(ctx, r, ...)
-// drains it exactly like a real execProcess. Wait returns the full result (Stdout included):
-// the real buffered path (bufferedExecProcess) carries Stdout on Wait rather than a separate
-// Stdout() read, and Run relies on that same contract for every Process it drives, fake or real.
+// fakeProcess is the canned-bytes Process the fakes build.
 type fakeProcess struct {
 	result Result
 }
@@ -61,8 +54,6 @@ type fakeClock struct{ now time.Time }
 
 func (f *fakeClock) Now() time.Time          { return f.now }
 func (f *fakeClock) advance(d time.Duration) { f.now = f.now.Add(d) }
-
-// --- Discovery.Status: classification ---------------------------------------------------------
 
 func TestDiscovery_NotFound(t *testing.T) {
 	d := NewDiscovery(fakeLocator{found: false, probed: []string{"a", "b"}}, &fakeRunner{}, &fakeClock{})
@@ -105,10 +96,6 @@ func TestDiscovery_UnusableOnSpawnFailure(t *testing.T) {
 	}
 }
 
-// TestDiscovery_VersionProbeTimesOut proves without a real 5s sleep: probe's own
-// context.WithTimeout(ctx, versionProbeTimeout) inherits the sooner of the two deadlines, so a
-// caller ctx with a short timeout of its own makes the fake's blocked Start observe Done() (and
-// DeadlineExceeded) almost immediately, well under versionProbeTimeout itself.
 func TestDiscovery_VersionProbeTimesOut(t *testing.T) {
 	runner := &fakeRunner{blockOnCtx: true}
 	d := NewDiscovery(fakeLocator{found: true, path: "/usr/bin/git"}, runner, &fakeClock{})
@@ -126,12 +113,7 @@ func TestDiscovery_VersionProbeTimesOut(t *testing.T) {
 	}
 }
 
-// TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable proves a caller cancelling its own
-// ctx (not probe's internal versionProbeTimeout) while the --version probe is in flight must not
-// poison the 30s cache with an "unusable" verdict for every OTHER connection's app.init/repo.open.
-// Without the fix, fakeRunner's blockOnCtx path returning ctx.Err() (context.Canceled) landed in
-// the generic `err != nil` branch, got cached as unusable, and the fresh, uncancelled caller below
-// would be served that poisoned entry instead of triggering its own probe.
+// A caller cancelling mid --version probe must not cache an "unusable" verdict.
 func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 	runner := &fakeRunner{blockOnCtx: true}
 	d := NewDiscovery(fakeLocator{found: true, path: "/usr/bin/git"}, runner, &fakeClock{})
@@ -139,7 +121,7 @@ func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan GitStatus, 1)
 	go func() { done <- d.Status(ctx, "") }()
-	cancel() // caller cancellation, not a timeout — versionProbeTimeout (5s) never elapses.
+	cancel()
 
 	var status GitStatus
 	select {
@@ -151,8 +133,7 @@ func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 		t.Fatalf("Kind = %q, want unusable (for THIS caller's own aborted request)", status.Kind)
 	}
 
-	// A fresh, healthy caller with its own uncancelled ctx must get a real probe, not the
-	// cancelled caller's cached leftovers.
+	// A fresh caller with an uncancelled ctx gets a real probe, not cancelled leftovers.
 	runner.blockOnCtx = false
 	runner.result = Result{ExitCode: 0, Stdout: []byte("git version 2.42.0\n")}
 	fresh := d.Status(context.Background(), "")
@@ -174,8 +155,6 @@ func TestDiscovery_UnusableOnUnparseableVersion(t *testing.T) {
 		t.Fatalf("Kind = %q, want unusable", status.Kind)
 	}
 }
-
-// --- Discovery.Status: TTL caching, via the fake Clock (D2) ------------------------------------
 
 func TestDiscovery_CachesWithinTTL(t *testing.T) {
 	runner := &fakeRunner{result: Result{ExitCode: 0, Stdout: []byte("git version 2.42.0\n")}}
@@ -218,8 +197,6 @@ func TestDiscovery_ConfiguredPathChangeBypassesCache(t *testing.T) {
 	}
 }
 
-// --- darwinLocator: the probe order and the Command Line Tools gate (D3) -----------------------
-
 func fakeStat(files map[string]bool) func(string) (os.FileInfo, error) {
 	return func(path string) (os.FileInfo, error) {
 		if files[path] {
@@ -259,9 +236,8 @@ func TestDarwinLocator_PATHWins(t *testing.T) {
 }
 
 func TestDarwinLocator_PATHResolvingToShimDoesNotShortCircuit(t *testing.T) {
-	// The trap this whole locator exists to avoid: LookPath("git") landing on the Command Line
-	// Tools shim must NOT be accepted at the PATH step — it must fall through to the final,
-	// gated step instead.
+	// The trap: LookPath("git") landing on the Command Line Tools shim must fall through to the
+	// gated step.
 	cltsChecked := false
 	l := &darwinLocator{
 		lookPath: func(string) (string, error) { return "/usr/bin/git", nil },
@@ -281,9 +257,6 @@ func TestDarwinLocator_PATHResolvingToShimDoesNotShortCircuit(t *testing.T) {
 }
 
 func TestDarwinLocator_NeverStatsShimWhenCLToolsMissing(t *testing.T) {
-	// The safety property: when Command Line Tools are not installed, isExecutable must
-	// never even be asked about /usr/bin/git — asking (a stat) is harmless, but this proves the
-	// gate is checked BEFORE any attempt to touch that path at all.
 	statCalls := []string{}
 	l := &darwinLocator{
 		lookPath: func(string) (string, error) { return "", os.ErrNotExist },
@@ -318,7 +291,7 @@ func TestDarwinLocator_HomebrewBeforeUsrLocalBeforeShim(t *testing.T) {
 	if !found || path != "/usr/local/bin/git" {
 		t.Fatalf("Locate = (%q, %v, %v), want /usr/local/bin/git", path, probed, found)
 	}
-	// /opt/homebrew/bin must have been probed (and missed) before /usr/local/bin was accepted.
+	// /opt/homebrew/bin must be probed and missed first.
 	if len(probed) < 2 || probed[len(probed)-2] != "/opt/homebrew/bin/git" {
 		t.Fatalf("probed = %v, want /opt/homebrew/bin/git probed immediately before the match", probed)
 	}
@@ -334,7 +307,6 @@ func TestDarwinLocator_NotFoundListsEveryStepProbed(t *testing.T) {
 	if found {
 		t.Fatal("Locate found something with every candidate stubbed absent")
 	}
-	// configured, PATH, homebrew, usr/local, shim = 5 entries.
 	if len(probed) != 5 {
 		t.Fatalf("probed = %v, want 5 entries (one per probe step)", probed)
 	}

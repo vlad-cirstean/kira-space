@@ -10,9 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ConsoleResultCap asserts the console stops at ConsoleRequest.Cap: a result with one row more
-// than the cap reports Truncated and holds exactly cap rows; a result of exactly cap rows does not.
-// rowsSQL returns a statement yielding n single-column rows in the engine's own dialect.
+// ConsoleResultCap asserts a result one row over ConsoleRequest.Cap reports Truncated with exactly
+// cap rows, exactly cap does not; rowsSQL(n) yields n rows.
 func ConsoleResultCap(path model.NodePath, rowsSQL func(n int) string) Scenario {
 	const capRows = 5
 	return Scenario{
@@ -20,7 +19,8 @@ func ConsoleResultCap(path model.NodePath, rowsSQL func(n int) string) Scenario 
 		Requires: func(c adapters.Caps) bool { return c.SQL },
 		Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 			t.Helper()
-			// Distinct op ids: a capped run leaves its server-side query alive briefly, and ClickHouse rejects a reused query id.
+			// Distinct op ids: a capped run keeps its server query briefly alive, and ClickHouse
+			// rejects a reused query id.
 			run := func(n int) page.TabularPage {
 				t.Helper()
 				pages, err := a.Execute(context.Background(), model.ConsoleRequest{

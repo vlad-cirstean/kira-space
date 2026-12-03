@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 )
 
-// J-BC-009: the values a user copies from a commit are git's own, in full. Contract git-copy-values:
-// tests/ui/repo-commit-detail.spec.ts copies the sha and subject back out of the rendered commit.
+// J-BC-009: values a user copies from a commit are git's own, in full; contract git-copy-values:
+// tests/ui/repo-commit-detail.spec.ts.
 func TestCopyValues(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("proj")
@@ -31,8 +31,8 @@ func TestCopyValues(t *testing.T) {
 	if want := strings.TrimSpace(repo.Git("log", "-1", "--format=%s")); detail.Subject != want {
 		t.Fatalf("subject = %q, want %q", detail.Subject, want)
 	}
-	// Pin: subject, body and the trailer block, each after a blank line, rebuild git's %B without its
-	// final newline. The body field holds no trailers.
+	// Pin: subject, body and trailer block, each after a blank line, rebuild git's %B without its
+	// final newline; the body holds no trailers.
 	rebuilt := detail.Subject
 	if detail.Body != "" {
 		rebuilt += "\n\n" + detail.Body
@@ -51,7 +51,7 @@ func TestCopyValues(t *testing.T) {
 		t.Fatalf("trailers = %+v", detail.Trailers)
 	}
 
-	// Paths come back exactly as git stores them: NFC and NFD stay distinct, a space survives.
+	// Paths come back as git stores them: NFC and NFD stay distinct, a space survives.
 	want := map[string]bool{}
 	for _, p := range strings.Split(strings.TrimRight(repo.Git("show", "-z", "--name-only", "--format=", full), "\x00"), "\x00") {
 		want[p] = true

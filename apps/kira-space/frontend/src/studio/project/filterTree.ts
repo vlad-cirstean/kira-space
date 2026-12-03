@@ -8,8 +8,7 @@ import { isVisible, toSets } from './filter';
 import { isLeafNode, labelForKind } from './grouping';
 import { rowKey, useTreeStore } from './state/tree';
 
-// The dialog's model, derived from the same treeStore.children cache the tree renders from — no
-// IPC, no fetch (§0, F9's "cached nodes").
+// The dialog's model, derived from the treeStore.children cache the tree renders from: no IPC.
 
 export interface FilterKindRow {
   kind: NodeKind;
@@ -18,8 +17,10 @@ export interface FilterKindRow {
   hidden: boolean;
 }
 
-/** One row of the expandable object tree. Flat + `depth`, the same shape the real tree uses
- *  (F1) — so the dialog needs no recursive component and no second indentation convention. */
+/**
+ * One row of the expandable object tree: flat plus `depth`, the real tree's shape, so no recursive
+ * component.
+ */
 export interface FilterNodeRow {
   path: string;
   name: string;
@@ -29,11 +30,15 @@ export interface FilterNodeRow {
   childCount: number;
   /** 'partial' => visible, but something under it is hidden. */
   state: 'on' | 'off' | 'partial';
-  /** True when this node is already hidden by its *kind*: the checkbox is disabled and says so,
-   *  rather than silently disagreeing with the tree (D16). */
+  /**
+   * True when this node is hidden by its *kind*: the checkbox is disabled and says so, not silently
+   * disagreeing with the tree.
+   */
   kindHidden: boolean;
-  /** kindHidden, or an ancestor row is itself hidden — either way ticking this exact row would
-   *  have no visible effect, so the checkbox is disabled. */
+  /**
+   * kindHidden, or an ancestor row is hidden: ticking this row would have no visible effect, so
+   * disable it.
+   */
   disabled: boolean;
   disabledReason: string | null;
 }
@@ -72,9 +77,8 @@ export function nodeRows(
   const hiddenKinds = new Set(v.hiddenKinds);
   const hiddenPaths = new Set(v.hiddenPaths);
   const connectionKind = connectionKindFor(connectionId);
-  // P41 D7: a keyBrowser connection's database/bucket rows are leaves here too — its Objects
-  // section stops at the container, and its Object types section only ever lists kinds still
-  // cached under one (F24), same as the tree itself.
+  // A keyBrowser connection's database/bucket rows are leaves here too: Objects stops at the
+  // container, as the tree does.
   const keyBrowser = useConnectionsStore().states[connectionId]?.caps?.keyBrowser === true;
   const query = nameFilter.trim().toLowerCase();
   const treeStore = useTreeStore();
@@ -83,15 +87,15 @@ export function nodeRows(
   const childrenOf = (node: TreeNode): TreeNode[] | undefined =>
     isLeafNode(node, keyBrowser) ? undefined : treeStore.children[rowKey(connectionId, node.path)];
 
-  // Whether `node` or anything cached beneath it matches the name filter — used only when a
-  // filter is active, to decide which branches survive and are force-expanded (D17).
+  // Whether `node` or anything cached beneath it matches the name filter; decides which branches
+  // survive and force-expand.
   function matches(node: TreeNode): boolean {
     if (matchesQuery(node.name, query)) return true;
     return childrenOf(node)?.some(matches) ?? false;
   }
 
-  // Effective visibility, independent of the dialog's own expand/collapse state — a container's
-  // tri-state depends on its whole cached subtree, not just the rows currently shown.
+  // Effective visibility, independent of the dialog's expand state: a container's tri-state depends
+  // on its whole cached subtree.
   function stateOf(node: TreeNode, ancestorHidden: boolean): 'on' | 'off' | 'partial' {
     const ownHidden = hiddenKinds.has(node.kind) || hiddenPaths.has(node.path);
     if (ownHidden || ancestorHidden) return 'off';
@@ -153,9 +157,10 @@ export function nodeRows(
   return rows;
 }
 
-/** The mockup's live-consequence strip (F9): nodes the tree will show, of nodes cached. Flat over
- *  every cached node under the connection, matching the tree's own per-node isVisible() check —
- *  same shape the old dialog's preview computed. */
+/**
+ * Live-consequence strip: nodes the tree will show, of nodes cached, matching the tree's per-node
+ * isVisible().
+ */
 export function previewCounts(
   connectionId: string,
   v: TreeVisibility,
@@ -181,9 +186,10 @@ export function toggleKind(v: TreeVisibility, kind: NodeKind): TreeVisibility {
   return { hiddenKinds: [...hidden], hiddenPaths: v.hiddenPaths };
 }
 
-/** Ticking/unticking one node, returning the next set — hiding a container drops the
- *  now-redundant entries beneath it, so the persisted set stays minimal (D15); un-hiding one
- *  restores its whole subtree exactly as it was, for the same reason. */
+/**
+ * Ticking one node returns the next set: hiding a container drops redundant entries beneath it;
+ * un-hiding restores its subtree exactly.
+ */
 export function toggleNode(v: TreeVisibility, row: FilterNodeRow): TreeVisibility {
   const paths = new Set(v.hiddenPaths);
   const prefix = `${row.path}/`;

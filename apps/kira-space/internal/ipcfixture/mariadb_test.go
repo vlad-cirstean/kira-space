@@ -47,13 +47,6 @@ func nodeNamed(nodes []model.TreeNode, kind, name string) *model.TreeNode {
 func strp(s string) *string { return &s }
 func intp(i int) *int       { return &i }
 
-// TestFixture_MariaDB is the apparatus plus one pilot adapter, in read mode, proven byte-for-byte
-// against the fixture tests/ipc/mariadb/mariadb.fixture.ts already committed by the TypeScript
-// generator this package replaces. Nothing is written and nothing is deleted — the strongest
-// possible proof of the port. The scenario mirrors tests/ipc/mariadb/mariadb.backend.spec.ts
-// exactly, one call site at a time; where a call is deliberately not part of the committed fixture
-// (the cache-hit probe calls, the in-flight cancel target), it is made directly against the app
-// stack rather than through the Recorder.
 func TestFixture_MariaDB(t *testing.T) {
 	fixture := testsupport.StartMariadb(t)
 	app := NewApp(t)
@@ -89,9 +82,6 @@ func TestFixture_MariaDB(t *testing.T) {
 	if dbChildrenFirst.Source != "server" {
 		t.Fatalf("db children (first) source = %q, want server", dbChildrenFirst.Source)
 	}
-	// The cache-hit transition is not itself part of the committed fixture (packages/db-fixtures/ structurally
-	// cannot reach it either, F2) — probed directly against tree.Service, not through the Recorder
-	// (which would otherwise append a second, uncommitted treeChildren snapshot).
 	dbChildrenSecond, err := app.Tree.Children(context.Background(), cfg.ID, dbNode.Path, false)
 	if err != nil {
 		t.Fatalf("db children (second): %v", err)
@@ -142,8 +132,8 @@ func TestFixture_MariaDB(t *testing.T) {
 		t.Fatalf("filtered read rows = %d, want 2", filteredResp.Page.Rows())
 	}
 
-	// --- the frontend half's stop-button scenario replays this exact read against big_rows, with
-	// an artificial delay standing in for the real SLEEP()-based slow filter (D7) ----------------
+	// --- the frontend stop-button scenario replays this read against big_rows with an artificial
+	// delay, standing in for the SLEEP()-based slow filter ---
 	bigRowsReq := adapterhost.ReadRequestWire{
 		OpID: "fe-read-big-rows", ConnectionID: cfg.ID, Path: bigRowsNode.Path,
 		PageSize: 100, Cursor: model.PageCursor{Mode: "offset", Offset: 0},

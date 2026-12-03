@@ -11,9 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// orchestrator.go: orchestrator tasks (P571). One orchestrator runs many passes over the same workflow; each
-// pass starts from the first step and keeps every earlier run. Its tools list its children and read chains.
-
 const (
 	maxChildTasks     = 100
 	lastHandoverBytes = 500
@@ -25,8 +22,8 @@ func (b *TaskBoard) isOrchestrator(taskID string) bool {
 	return err == nil && t.Kind == model.AdeTaskKindOrchestrator
 }
 
-// NextPass moves a finished orchestrator back to the first step of its workflow and starts it. The pass
-// handover carries the optional message and the previous pass's final handover; every run stays history.
+// NextPass moves a finished orchestrator back to its first step and starts it; the handover carries
+// the optional message and previous final handover.
 func (b *TaskBoard) NextPass(ctx context.Context, args adewire.NextPassArgs) (adewire.NextPassResult, error) {
 	if err := checkNotes(args.Notes); err != nil {
 		return adewire.NextPassResult{}, err
@@ -46,7 +43,8 @@ func (b *TaskBoard) NextPass(ctx context.Context, args adewire.NextPassArgs) (ad
 	return res, nil
 }
 
-// movePass writes the pass move under the task lock; auto is true when the first step starts by itself.
+// movePass writes the pass move under the task lock; auto is true when the first step starts
+// itself.
 func (b *TaskBoard) movePass(args adewire.NextPassArgs) (first string, auto bool, err error) {
 	mu := b.taskMu(args.TaskID)
 	mu.Lock()

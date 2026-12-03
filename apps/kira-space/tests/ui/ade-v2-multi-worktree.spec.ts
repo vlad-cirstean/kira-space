@@ -3,8 +3,8 @@ import { adeBoard, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// A task with several branches in one repository: each renders its own row and the repository stays in
-// the Add repository picker. Contract ade-multi-worktree; backend half: flows/adeflow TestMultiWorktree.
+// A task with several branches in one repository: each renders its own row. Contract
+// ade-multi-worktree; backend half flows/adeflow TestMultiWorktree.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

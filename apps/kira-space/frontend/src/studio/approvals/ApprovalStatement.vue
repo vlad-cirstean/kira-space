@@ -14,8 +14,8 @@ import { useParseWorker } from '../workers/parse/useParseWorker';
 import FlushEditor from './FlushEditor.vue';
 import TabbedContent from './TabbedContent.vue';
 
-// `kept` marks the placeholders that bind kept variables. The marks sit at offsets of the statement as
-// sent, so a statement that uses them opens on that view; the formatted tab stays without marks.
+// `kept` marks placeholders binding kept variables, at offsets of the statement as sent; a
+// statement using them opens on that view.
 const props = defineProps<{ kind: string; statement: string; kept?: readonly KeptUse[] }>();
 
 const parse = useParseWorker();

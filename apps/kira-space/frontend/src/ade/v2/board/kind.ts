@@ -1,18 +1,17 @@
 import { t } from '@theme/i18n';
 import type { Task } from '../wire';
 
-/** A work task: a plain task or an orchestrator. Review and parked tasks are neither. */
+/** A work task: a plain task or an orchestrator; review and parked tasks are neither. */
 export function isWorkKind(kind: Task['kind']): boolean {
   return kind === 'task' || kind === 'orchestrator';
 }
 
 export interface KindToggle {
-  /** The orchestrator switch cannot flip; `why` says why. */
   disabled: boolean;
   why: string;
 }
 
-/** Whether a task can switch to or from orchestrator; the backend refuses the same cases. */
+/** The backend refuses the same cases. */
 export function orchestratorToggle(card: {
   task: Pick<Task, 'kind'>;
   parent: unknown;

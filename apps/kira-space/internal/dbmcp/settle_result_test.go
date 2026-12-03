@@ -126,8 +126,8 @@ func TestSettleResult(t *testing.T) {
 	}
 }
 
-// A column that shows up while a result waits for review changes the withheld set: recheckHeld withholds the
-// result and, for a write, tells the agent not to rerun.
+// A column appearing during review changes the withheld set: recheckHeld withholds, and tells a
+// write's agent not to rerun.
 func TestRecheckHeld(t *testing.T) {
 	known := sqliteKnown(liveOf("customers", "id"))
 	tr := adapterhost.TablesResult{Refs: []tableref.Ref{{Name: "customers"}}}
@@ -151,7 +151,7 @@ func TestRecheckHeld(t *testing.T) {
 	}
 }
 
-// The allow list can shrink while a statement waits for approval: the approved statement is refused.
+// The allow list can shrink while a statement awaits approval: the approved statement is refused.
 func TestRecheckAfterApprovalRefusesUnlistedTable(t *testing.T) {
 	summary := model.ConnectionSummary{ID: "c1", Name: "conn"}
 	summary.Kind, summary.McpEnabled, summary.McpWriteMode, summary.McpTables = "sqlite", true, "prompt", []string{"other"}

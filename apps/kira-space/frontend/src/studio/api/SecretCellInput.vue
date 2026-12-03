@@ -3,9 +3,8 @@ import { useFocusOnMount } from '@workbench/behaviour/focus';
 import SecretInput from '@workbench/components/SecretInput.vue';
 import { computed, ref, useTemplateRef } from 'vue';
 
-// A secret cell's field: a SecretInput with its eye. Enter commits, Esc cancels, and focus leaving
-// the field (not moving to its own eye) commits a typed value. A blank value is a cancel: the
-// saved secret stays.
+// Secret cell field: SecretInput with eye. Enter commits, Esc cancels, leaving the field commits a
+// typed value; blank cancels, the saved secret stays.
 defineProps<{ set: boolean; label: string; placeholder: string }>();
 const emit = defineEmits<{ commit: [value: string]; cancel: [] }>();
 

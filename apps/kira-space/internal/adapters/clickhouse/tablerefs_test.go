@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 )
 
-// P532 conformance: the live function probe behind the table allow list.
+// conformance: the live function probe behind the table allow list.
 func TestClickHouse_TableProbe(t *testing.T) {
 	fixture := testsupport.StartClickHouse(t)
 	a := newAdapter(t)

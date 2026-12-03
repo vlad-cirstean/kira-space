@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0091 removes only the pre-v0.3.1 state: numeric comment ids in a run's spec, http tabs saved with
-// bodyMode 'json', the quarantine table and the fold markers. Well-formed rows survive untouched.
+// 0091 removes only pre-v0.3.1 state: numeric comment ids, bodyMode 'json' http tabs, the
+// quarantine table, fold markers.
 func TestMigration0091DropsOnlyLegacyState(t *testing.T) {
 	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
 	if err != nil {

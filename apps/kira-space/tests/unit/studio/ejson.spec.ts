@@ -1,12 +1,3 @@
-// Regression coverage for a "Mongo objects can't be copied" report: documents/menu.ts's
-// copy-document/copy-id items call toShellText()/parseIdLabel() synchronously, and — before this
-// fix — nothing caught a throw from either (ContextMenu.vue's onItemClick is never awaited by its
-// own @click binding). This module had zero prior test coverage despite detectWrapper() covering
-// every BSON extended-JSON wrapper this app recognises — exactly the "parser with
-// several interacting lexical rules" CLAUDE.md's own bar keeps. Confirmed empirically first
-// (a real Mongo-shaped document through every wrapper below, deeply nested) that none of them
-// throws; this file pins that finding so a future wrapper addition/change can't silently regress
-// it back into a synchronous throw that a caller with no try/catch would swallow.
 import { describe, expect, test } from 'bun:test';
 import {
   parseDocument,
@@ -133,7 +124,7 @@ describe('toShellText — every BSON wrapper detectWrapper() recognises', () => 
       emptyArr: [],
     });
     // Every branch resolves without throwing (the actual regression) and round-trips through
-    // parseDocument — asserting well-formed output, not restating the exact indentation above.
+    // parseDocument.
     expect(() => toShellText(body)).not.toThrow();
     const root = parseDocument(body);
     expect(root).not.toBeNull();
@@ -192,10 +183,6 @@ describe("parseIdLabel — DocumentPage.ids' own EJSON text", () => {
   });
 });
 
-// The third copy format — Relaxed Extended JSON only ever changes number/date
-// representation (spec-defined, not this app's own invention); every other wrapper is byte-
-// identical to canonical. Interacting per-type rules over a recursive walk is exactly
-// CLAUDE.md's "parser with several interacting rules" bar.
 describe('toRelaxedText — canonical -> Relaxed Extended JSON v2', () => {
   test('$numberInt/$numberLong/a finite $numberDouble unwrap to a bare JSON number', () => {
     expect(toRelaxedText('{"a":{"$numberInt":"5"},"b":{"$numberLong":"123"}}')).toBe(
@@ -204,9 +191,6 @@ describe('toRelaxedText — canonical -> Relaxed Extended JSON v2', () => {
     expect(toRelaxedText('{"pi":{"$numberDouble":"3.5"}}')).toBe('{\n  "pi": 3.5\n}');
   });
 
-  // F9 (P108 Part 10): $numberLong used to unwrap on Number.isFinite, which an Int64 above 2^53
-  // still satisfies while no longer being exactly representable as a JS number — the relaxed copy
-  // silently produced a different integer than the one that was copied.
   test('a $numberLong beyond Number.MAX_SAFE_INTEGER stays wrapped, not silently rounded', () => {
     expect(toRelaxedText('{"n":{"$numberLong":"9007199254740993"}}')).toBe(
       '{\n  "n": {\n    "$numberLong": "9007199254740993"\n  }\n}',
@@ -243,12 +227,6 @@ describe('toRelaxedText — canonical -> Relaxed Extended JSON v2', () => {
   });
 });
 
-// The normal/default copy button still produced JSON wrapped in Mongo/BSON type annotations,
-// e.g. `{"$date": …}`/`{"$oid": …}`, not plain JSON: unlike toRelaxedText above (which
-// deliberately keeps $oid and every other non-numeric/date wrapper, per the real Extended JSON v2
-// spec — this file's own "no relaxed variant for ObjectId" case just above), toPlainJson resolves
-// every wrapper down to its plain-JSON equivalent, with no `$`-prefixed key surviving anywhere in
-// the result.
 describe('toPlainJson — every BSON wrapper resolves to a plain JSON value, no $-prefixed keys survive', () => {
   test('$oid becomes a plain string', () => {
     expect(toPlainJson('{"_id":{"$oid":"507f1f77bcf86cd799439011"}}')).toBe(

@@ -14,7 +14,6 @@ import { tagLabel } from '../board/actions';
 import type { BranchRowModel } from './usePlanModel';
 import { usePlanModel } from './usePlanModel';
 
-// One rich tooltip per branch: identity, derived tag in its tone, base, progress, merged/deployed.
 const props = defineProps<{ row: BranchRowModel; hue: Hue | null }>();
 const open = defineModel<boolean>('open');
 const { liveNow } = usePlanModel();

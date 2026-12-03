@@ -28,14 +28,12 @@ func (b *Browser) OpenURL(url string) error {
 	return b.Err
 }
 
-// Opened returns a copy of the recorded URLs.
 func (b *Browser) Opened() []string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return append([]string(nil), b.URLs...)
 }
 
-// FileOpener records the config files opened and revealed.
 type FileOpener struct {
 	mu       sync.Mutex
 	opened   []string
@@ -56,22 +54,20 @@ func (f *FileOpener) RevealFile(path string) error {
 	return nil
 }
 
-// OpenedFiles returns a copy of the recorded OpenFile paths.
 func (f *FileOpener) OpenedFiles() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.opened...)
 }
 
-// RevealedFiles returns a copy of the recorded RevealFile paths.
 func (f *FileOpener) RevealedFiles() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.revealed...)
 }
 
-// EditorLauncher records the paths opened in the code editor. SetMissing makes Open fail the way a
-// machine without VS Code does.
+// EditorLauncher records paths opened in the code editor; SetMissing makes Open fail as without VS
+// Code.
 type EditorLauncher struct {
 	mu      sync.Mutex
 	opened  [][]string
@@ -88,27 +84,24 @@ func (e *EditorLauncher) Open(paths []string) error {
 	return nil
 }
 
-// Opened returns a copy of the recorded Open calls.
 func (e *EditorLauncher) Opened() [][]string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return append([][]string(nil), e.opened...)
 }
 
-// SetMissing flips whether Open reports VS Code as not installed.
 func (e *EditorLauncher) SetMissing(missing bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.missing = missing
 }
 
-// ClipImage is one image the fake clipboard received.
 type ClipImage struct {
 	Name string
 	Data []byte
 }
 
-// ImageClipboard records multi-image writes. Multi is off by default.
+// ImageClipboard records multi-image writes; multi is off by default.
 type ImageClipboard struct {
 	mu     sync.Mutex
 	multi  bool
@@ -123,7 +116,6 @@ func (c *ImageClipboard) SetMulti(v bool) {
 	c.multi = v
 }
 
-// SetFail makes the next writes return err; nil clears it.
 func (c *ImageClipboard) SetFail(err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -136,7 +128,7 @@ func (c *ImageClipboard) MultiImage() bool {
 	return c.multi
 }
 
-// WriteImages reads each file now, as the real clipboard does, and records one batch.
+// WriteImages reads each file now, as the real clipboard does.
 func (c *ImageClipboard) WriteImages(paths []string) error {
 	batch := make([]ClipImage, 0, len(paths))
 	for _, p := range paths {
@@ -155,7 +147,6 @@ func (c *ImageClipboard) WriteImages(paths []string) error {
 	return nil
 }
 
-// Writes returns a copy of the recorded batches.
 func (c *ImageClipboard) Writes() [][]ClipImage {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -176,7 +167,6 @@ type Dialogs struct {
 	saves     []string
 }
 
-// AnswerSave queues the path the next SaveFile returns.
 func (d *Dialogs) AnswerSave(path string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -195,7 +185,6 @@ func (d *Dialogs) SaveFile(req bridge.SaveFileRequest) (string, error) {
 	return p, nil
 }
 
-// AnswerFile queues the path the next OpenFile returns.
 func (d *Dialogs) AnswerFile(path string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -214,14 +203,12 @@ func (d *Dialogs) OpenFile(req bridge.OpenFileRequest) (string, error) {
 	return p, nil
 }
 
-// AnswerDirectory queues the path the next OpenDirectory returns.
 func (d *Dialogs) AnswerDirectory(path string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.directories = append(d.directories, path)
 }
 
-// AnswerFiles queues the paths the next OpenFiles returns.
 func (d *Dialogs) AnswerFiles(paths ...string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -252,28 +239,21 @@ func (d *Dialogs) OpenFiles(req bridge.OpenFilesRequest) ([]string, error) {
 	return p, nil
 }
 
-// WindowManager records the window-manager calls the app makes.
 type WindowManager struct {
-	mu         sync.Mutex
-	Opened     []shell.WindowRecord
-	Closed     []string
-	Focused    []string
-	Titles     map[string]string
-	NewWindows int
-	// OpenedPopups records the keys of capture popups opened.
+	mu           sync.Mutex
+	Opened       []shell.WindowRecord
+	Closed       []string
+	Focused      []string
+	Titles       map[string]string
+	NewWindows   int
 	OpenedPopups []string
-	// OpenedKeyed records the keys of windows opened for an external file open.
-	OpenedKeyed []string
-	// Known is the set of window keys Close and Focus report true for.
-	Known      map[string]bool
-	appFocused bool
-	// Geom is what the tab drop hit-test sees; SetGeometry replaces it.
-	Geom []shell.WindowGeom
-	// OpenedTorn records the windows opened for a moved tab.
-	OpenedTorn []shell.WindowRecord
+	OpenedKeyed  []string
+	Known        map[string]bool
+	appFocused   bool
+	Geom         []shell.WindowGeom
+	OpenedTorn   []shell.WindowRecord
 }
 
-// SetGeometry scripts the live windows tab moves see and marks each key known.
 func (w *WindowManager) SetGeometry(geoms ...shell.WindowGeom) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -289,7 +269,6 @@ func (w *WindowManager) geometry() []shell.WindowGeom {
 	return append([]shell.WindowGeom(nil), w.Geom...)
 }
 
-// openTorn records a window opened for a moved tab, marks it known and adds it to the geometry.
 func (w *WindowManager) openTorn(rec shell.WindowRecord) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -309,7 +288,6 @@ func (w *WindowManager) SetAppFocused(v bool) {
 	w.appFocused = v
 }
 
-// AppFocused reports whether a test marked any app window key.
 func (w *WindowManager) AppFocused() bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -349,7 +327,6 @@ func (w *WindowManager) SetWindowTitle(key, title string) {
 	w.Titles[key] = title
 }
 
-// openKeyed records a keyed window open and marks the key known.
 func (w *WindowManager) openKeyed(key string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -357,7 +334,6 @@ func (w *WindowManager) openKeyed(key string) {
 	w.Known[key] = true
 }
 
-// openPopup records a capture popup open and marks the key known.
 func (w *WindowManager) openPopup(key string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -372,7 +348,6 @@ func (w *WindowManager) openNew() {
 	w.NewWindows++
 }
 
-// KeepAwakeDriver records the power assertion instead of holding one.
 type KeepAwakeDriver struct {
 	mu       sync.Mutex
 	held     bool
@@ -397,15 +372,13 @@ func (k *KeepAwakeDriver) Release() {
 
 func (k *KeepAwakeDriver) Supported() bool { return true }
 
-// Held reports whether an assertion is currently held.
 func (k *KeepAwakeDriver) Held() bool {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	return k.held
 }
 
-// McpInstaller records installs; it never touches the real claude config. Known names the
-// servers Registered reports as already registered.
+// McpInstaller records installs, never touching the real claude config.
 type McpInstaller struct {
 	mu       sync.Mutex
 	Installs []McpInstall
@@ -424,14 +397,12 @@ func (m *McpInstaller) Install(_ context.Context, name, url, token string) harne
 	return harness.InstallResult{Outcome: harness.OutcomeInstalled}
 }
 
-// InstallCalls returns a copy of the recorded Install calls.
 func (m *McpInstaller) InstallCalls() []McpInstall {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return append([]McpInstall(nil), m.Installs...)
 }
 
-// Registered answers the optional registration probe from Known.
 func (m *McpInstaller) Registered(_ context.Context, name string) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -442,17 +413,15 @@ func (m *McpInstaller) Command(name, url, helperPath string) string {
 	return claude.New().MCPInstaller().Command(name, url, helperPath)
 }
 
-// OSAuth scripts the OS authentication prompt. By default it is unavailable, so a reveal needs the
-// in-app confirmation, as on a Mac with neither biometry nor a login password.
+// OSAuth scripts the OS authentication prompt; unavailable by default, so a reveal needs in-app
+// confirmation.
 type OSAuth struct {
 	mu        sync.Mutex
 	available bool
 	outcome   localauth.Outcome
-	// Prompts records the reason of every evaluate call.
-	Prompts []string
+	Prompts   []string
 }
 
-// Script sets whether OS authentication is available and what its prompt answers.
 func (o *OSAuth) Script(available bool, outcome localauth.Outcome) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -496,22 +465,19 @@ func (w *WindowFocus) Focus(key string) bool {
 	return true
 }
 
-// Blur clears every window's focus, like the user switching to another app.
 func (w *WindowFocus) Blur() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.focused = nil
 }
 
-// Keys returns a copy of the raised window keys, oldest first.
 func (w *WindowFocus) Keys() []string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return append([]string(nil), w.keys...)
 }
 
-// ProofShell stands in for the window manager under the proof window: it records opens and
-// raises, and a window it opened stays live until Close.
+// ProofShell stands in for the window manager under the proof window: it records opens and raises.
 type ProofShell struct {
 	mu     sync.Mutex
 	live   map[string]bool
@@ -557,7 +523,6 @@ func (p *ProofShell) Open(rec shell.WindowRecord) {
 	p.Opened = append(p.Opened, rec)
 }
 
-// Close ends a window the way the user closing it does.
 func (p *ProofShell) Close(key string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

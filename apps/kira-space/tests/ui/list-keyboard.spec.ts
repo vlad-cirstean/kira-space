@@ -37,9 +37,6 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// P264: one key set for every list. The Operations dock is the Space list bound through the shared
-// useListNavigation today; its rows are virtual, so Home/End also prove focus follows the scroll.
-
 const NOW = '2026-01-01T00:00:00.000Z';
 
 function opRecord(id: string): Record<string, unknown> {
@@ -95,19 +92,16 @@ test('operations list — roving tab stop, arrows, Home/End, Enter, Shift+F10 an
   await expect(row(2)).toBeFocused();
   await page.keyboard.press('Home');
   await expect(row(0)).toBeFocused();
-  // Up from the first row returns to the filter field.
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('[data-testid="ops-filter"]')).toBeFocused();
   await row(0).focus();
 
-  // Enter opens the row, same as a click: the detail appears under it, and Enter closes it.
   const detail = page.locator('[data-testid="op-detail"]');
   await page.keyboard.press('Enter');
   await expect(detail).toContainText(`git fetch ${ids[0]}`);
   await page.keyboard.press('Enter');
   await expect(detail).toHaveCount(0);
 
-  // Right opens the detail, Left closes it; focus stays on the row.
   await page.keyboard.press('ArrowRight');
   await expect(detail).toHaveCount(1);
   await page.keyboard.press('ArrowLeft');
@@ -181,8 +175,7 @@ taskFilesWindowTest(
       page.locator(`[data-testid="ade-files-row"][data-path="${path}"]`);
     await expect(row('a.ts')).toBeVisible();
 
-    // Rows: dir (collapsed on first load), a.ts (folders first). A click selects the row as the
-    // roving stop and toggles the folder open.
+    // A click selects the row as the roving stop and toggles the folder open.
     await expect(row('dir')).toBeVisible();
     await expect(row('dir/b.ts')).toHaveCount(0);
     await row('dir').click();
@@ -195,15 +188,12 @@ taskFilesWindowTest(
     await page.keyboard.press('Home');
     await expect(row('dir')).toBeFocused();
 
-    // Right on an expanded folder enters its first child, Left on a child goes back to the parent.
     await page.keyboard.press('ArrowRight');
     await expect(row('dir/b.ts')).toBeFocused();
     await page.keyboard.press('ArrowLeft');
     await expect(row('dir')).toBeFocused();
-    // Left on an expanded folder collapses it.
     await page.keyboard.press('ArrowLeft');
     await expect(row('dir/b.ts')).toHaveCount(0);
-    // Right on a collapsed folder expands it.
     await page.keyboard.press('ArrowRight');
     await expect(row('dir/b.ts')).toBeVisible();
     await page.keyboard.press('ArrowLeft');
@@ -215,7 +205,6 @@ taskFilesWindowTest(
     await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
     await expect(row('dir')).toBeFocused();
 
-    // Right-click selects and focuses the row it opens the menu on.
     await row('a.ts').click({ button: 'right' });
     await expect(row('a.ts')).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Escape');
@@ -317,16 +306,13 @@ taskFilesWindowTest(
     await expect(page.locator('[data-testid="ade-files-search-row"]').last()).toBeFocused();
     await page.keyboard.press('Home');
     await expect(fileRows.first()).toBeFocused();
-    // Enter on a file header collapses its matches.
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-testid="ade-files-search-row"]')).toHaveCount(1);
   },
 );
 
 studioTest.describe('databases module', () => {
-  // P264: one key set for every list. The project tree is the Studio list bound through the shared
-  // useListNavigation today (Left/Right and expansion are covered in tree.spec.ts); rows here are
-  // disconnected connections so no tree IPC is needed.
+  // One key set for every list; Left/Right and expansion are covered in tree.spec.ts.
 
   const CONNS = [
     postgresConnectionSummary('conn-k1', 'Alpha DB', 'blue'),
@@ -365,7 +351,6 @@ studioTest.describe('databases module', () => {
       await page.keyboard.press('ArrowUp');
       await expect(row(0)).toBeFocused();
 
-      // Right-click selects the row under the pointer, then the menu opens; Esc returns focus to it.
       await row(2).click({ button: 'right' });
       await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
       await expect(row(2)).toHaveAttribute('aria-selected', 'true');
@@ -382,8 +367,6 @@ studioTest.describe('databases module', () => {
       await expect(row(1)).toBeFocused();
     },
   );
-
-  // --- collections tree -------------------------------------------------------------------------
 
   const NOW = '2026-01-01T00:00:00.000Z';
   const COLLECTION_TREE = {
@@ -492,8 +475,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- request history lists --------------------------------------------------------------------
-
   function httpEntry(id: string, status: number, sentAt: string) {
     return {
       id,
@@ -593,8 +574,6 @@ studioTest.describe('databases module', () => {
     await expect(page.locator('[data-testid="grpc-history-row"][tabindex="0"]')).toHaveCount(1);
   });
 
-  // --- redis Browse and KeyValue ----------------------------------------------------------------
-
   const REDIS_USER_NS = `${REDIS_DB0}/namespace:user`;
   const REDIS_USER1_NS = `${REDIS_USER_NS}/namespace:1`;
   const REDIS_BIGHASH = `${REDIS_USER1_NS}/key:user%3A1%3Abighash`;
@@ -661,7 +640,6 @@ studioTest.describe('databases module', () => {
       await page.keyboard.press('ArrowUp');
       await expect(rows.nth(0)).toBeFocused();
 
-      // 100 rows are virtualized: End jumps past the rendered window and renders the last row.
       await page.keyboard.press('End');
       await expect(rows.last()).toBeFocused();
       await expect(rows.last()).toContainText('100');
@@ -680,8 +658,6 @@ studioTest.describe('databases module', () => {
       await expect(rows.first()).toBeFocused();
     },
   );
-
-  // --- documents ----------------------------------------------------------------------------------
 
   studioTest(
     'documents — arrows, Home/End, Space selects, Enter expands, Shift+F10 menu and focus return',
@@ -743,8 +719,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- stream ---------------------------------------------------------------------------------------
-
   studioTest(
     'stream — arrows, Home/End, Space selects, Shift+F10 menu and focus return',
     async ({ relaunch }) => {
@@ -787,8 +761,6 @@ studioTest.describe('databases module', () => {
       await expect(rows.first()).toBeFocused();
     },
   );
-
-  // --- console result grid ----------------------------------------------------------------------
 
   studioTest(
     'console key-value result — arrows, Home/End, Space selects, Shift+F10 menu and focus return',
@@ -926,8 +898,6 @@ studioTest.describe('databases module', () => {
     },
   );
 
-  // --- saved list menu type-ahead -----------------------------------------------------------------
-
   studioTest(
     'saved queries popover — type-ahead jumps by first letter and prefix, Enter applies',
     async ({ relaunch }) => {
@@ -976,11 +946,9 @@ studioTest.describe('databases module', () => {
       await page.keyboard.press('b');
       await expect(entries.nth(2)).toBeFocused();
       // After the buffer resets, a two-letter prefix picks the matching row.
-      // Behavior under test: the type-ahead buffer resets after a real-time idle window.
       await page.waitForTimeout(600);
       await page.keyboard.type('be');
       await expect(entries.nth(3)).toBeFocused();
-      // Behavior under test: the type-ahead buffer resets after a real-time idle window.
       await page.waitForTimeout(600);
       await page.keyboard.press('a');
       await expect(entries.nth(0)).toBeFocused();

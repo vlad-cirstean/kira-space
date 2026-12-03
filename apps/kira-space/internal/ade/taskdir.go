@@ -8,8 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// taskDir is the folder a run or session works in while its task has no branch. It is created on first
-// use, never at task create.
+// taskDir is where a run or session works while its task has no branch; created on first use.
 func (b *TaskBoard) taskDir(taskID string) (string, error) {
 	if b.deps.TasksDir == "" {
 		return "", fmt.Errorf("the task folder root is not configured")
@@ -21,7 +20,7 @@ func (b *TaskBoard) taskDir(taskID string) (string, error) {
 	return dir, nil
 }
 
-// removeTaskDir drops the task folder; best effort.
+// removeTaskDir drops the task folder, best effort.
 func (b *TaskBoard) removeTaskDir(taskID string) {
 	if b.deps.TasksDir == "" {
 		return

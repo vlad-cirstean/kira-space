@@ -35,7 +35,6 @@ func refuse(msg string) error {
 	return &harness.Error{Kind: harness.ErrUnsupported, Msg: msg}
 }
 
-// scope is which of the user's config layers a run loads.
 type scope struct{ user, project bool }
 
 func scopeOf(s harness.HeadlessSpec) scope {
@@ -45,12 +44,8 @@ func scopeOf(s harness.HeadlessSpec) scope {
 	return scope{user: s.Config != harness.ConfigNone && !s.Hermetic, project: s.Config == harness.ConfigAll}
 }
 
-// Script is the shell text that execs opencode; run under the user's login shell it sees the same
-// PATH as the TUI launch. The prompt goes on stdin: a positional message waits on stdin when it is
-// not a terminal (probe P-2). Tokens live in the config file, never on argv.
 func Script(s harness.HeadlessSpec) string { return script(s, envWords{}) }
 
-// script is Script with extra env words that run after the login profile.
 func script(s harness.HeadlessSpec, ew envWords) string {
 	bin := s.Bin
 	if bin == "" {
@@ -89,8 +84,8 @@ func script(s harness.HeadlessSpec, ew envWords) string {
 	return strings.Join(words, " ")
 }
 
-// mergeMCP writes the mcp entries of every config in paths to dst (0600); a later file wins a name.
-// dst may be one of paths: the write is atomic.
+// mergeMCP writes every config's mcp entries to dst (0600), later files winning a name; dst may be
+// in paths: the write is atomic.
 func mergeMCP(dst string, paths []string) error {
 	merged := map[string]json.RawMessage{}
 	for _, p := range paths {
@@ -113,8 +108,8 @@ func mergeMCP(dst string, paths []string) error {
 	return renameio.WriteFile(dst, out, 0o600)
 }
 
-// mergedMCPPath is where a headless run merges its configs: beside the last one, named
-// `<run>-app.merged.json` so the sandbox read allow and the settings store's Sweep both match it.
+// mergedMCPPath is beside the last config, named `<run>-app.merged.json` so the sandbox read allow
+// and the settings store's Sweep both match it.
 func mergedMCPPath(paths []string) string {
 	last := paths[len(paths)-1]
 	base := filepath.Base(last)
@@ -211,7 +206,6 @@ func removeAll(paths []string) {
 
 // runState folds the stdout events into the run's session id and closing result.
 type runState struct {
-	// mu serialises every handler callback of the run, stdout and stderr alike.
 	mu        *sync.Mutex
 	resume    string
 	gotID     bool
@@ -252,8 +246,8 @@ func (r *runState) stdout(line string) {
 	}
 }
 
-// RunHeadless starts opencode, feeds the prompt on stdin and streams parsed output to h until it
-// exits. Kira's tool grants never use --auto, and nothing in the run may prompt.
+// RunHeadless runs opencode with the prompt on stdin, streaming parsed output to h until exit; tool
+// grants never use --auto, so nothing prompts.
 func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h harness.Handler) (harness.Exit, error) {
 	if spec.Timeout <= 0 {
 		return harness.Exit{}, errors.New("opencode: HeadlessSpec.Timeout must be positive")

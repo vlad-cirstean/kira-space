@@ -25,8 +25,8 @@ type File struct {
 	Environment *Environment
 }
 
-// ParseFile classifies one export by shape and parses it. A collection has an `info` block, an
-// environment a `values` array. A globals export is refused: the app has no globals scope.
+// ParseFile classifies an export by shape (`info` block: collection, `values` array: environment)
+// and refuses globals.
 func ParseFile(r io.Reader) (*File, error) {
 	doc, err := readDocument(r)
 	if err != nil {
@@ -50,10 +50,8 @@ func ParseFile(r io.Reader) (*File, error) {
 	return nil, errors.New("postman: not a Postman collection or environment")
 }
 
-// unwrapAPIDocument unwraps one level of the Postman API envelope: `GET /collections/{id}` answers
-// `{"collection":{info,...}}` and `GET /environments/{id}` `{"environment":{values,...}}`. Only a
-// document with neither `info` nor `values` unwraps, and only when the member's own shape
-// classifies; `collection` wins when both are present.
+// unwrapAPIDocument unwraps one Postman API envelope level, only when the document has neither
+// `info` nor `values` and the member classifies; `collection` wins.
 func unwrapAPIDocument(doc map[string]json.RawMessage) map[string]json.RawMessage {
 	if _, ok := doc["info"]; ok {
 		return doc

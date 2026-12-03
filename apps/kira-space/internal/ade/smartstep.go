@@ -18,20 +18,19 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// smartStep is a workflow step that runs a smart script: the script's prompt, tools, model and budget
-// replace the step prompt, and the run is isolated from the user's Claude settings (D8, D9).
+// smartStep is a workflow step that runs a smart script: its prompt, tools, model and budget
+// replace the step prompt.
 type smartStep struct {
 	script  scripts.CustomScript
 	prompt  string
 	env     []string
 	dir     string
 	timeout time.Duration
-	// secrets are the values of the script's secret params, for the step's log mask.
 	secrets []string
 }
 
-// planSmartStep resolves def's smart script for a run on sb. It has no side effect apart from
-// creating the script's own folder when the script does not run in the worktree.
+// planSmartStep resolves def's smart script for a run on sb; its only side effect is creating the
+// script's own folder.
 func (b *TaskBoard) planSmartStep(tc *taskCtx, sb model.AdeTaskBranch, path string, def stepDef) (*smartStep, error) {
 	fail := func(format string, a ...any) (*smartStep, error) {
 		return nil, invalid("smart script %q: %s", def.SmartScript, fmt.Sprintf(format, a...))
@@ -64,8 +63,8 @@ func (b *TaskBoard) planSmartStep(tc *taskCtx, sb model.AdeTaskBranch, path stri
 	return step, nil
 }
 
-// smartStepOf reports whether the workflow's step stepID runs a smart script. Its runs hand over
-// by the ok finish's reason: the script's tools are its own, often without a write tool.
+// smartStepOf reports whether step stepID runs a smart script; its runs hand over by the ok
+// finish's reason, as its tools are its own.
 func smartStepOf(tc *taskCtx, stepID string) bool {
 	if tc.wf == nil {
 		return false
@@ -78,9 +77,8 @@ func smartStepOf(tc *taskCtx, stepID string) bool {
 	return false
 }
 
-// secretParams is the step's param values with each saved secret param filled from the script's sealed
-// value, as a run does. A workflow file never carries a secret value: a `params` entry for a secret
-// param is refused, since the file is plain text.
+// secretParams is the step's param values with saved secrets filled from the sealed value; a
+// workflow file never carries a secret.
 func (b *TaskBoard) secretParams(script scripts.CustomScript, given map[string][]string, file string) (map[string][]string, error) {
 	out := make(map[string][]string, len(given))
 	maps.Copy(out, given)
@@ -118,7 +116,6 @@ func (b *TaskBoard) secretParams(script scripts.CustomScript, given map[string][
 	return out, nil
 }
 
-// mcpNames are the user MCP servers the script ticked.
 func (s *smartStep) mcpNames() []string {
 	names := make([]string, 0, len(s.script.Smart.MCP))
 	for _, c := range s.script.Smart.MCP {
@@ -127,10 +124,8 @@ func (s *smartStep) mcpNames() []string {
 	return names
 }
 
-// checkMCP fails with harness.ErrServerGone when a ticked server is missing from its source: the
-// app's agent settings when hermetic, else the agent's list for the scripts home (the picker's
-// folder, never a project's `.mcp.json`). A removed server stops the step instead of running it
-// without its tools.
+// checkMCP fails with harness.ErrServerGone when a ticked server is missing from its source (never
+// a project's `.mcp.json`): a removed server stops the step.
 func (s *smartStep) checkMCP(ctx context.Context, src agentcfg.ServerSource, agent harness.Provider, home string) error {
 	names := s.mcpNames()
 	if len(names) == 0 {
@@ -146,7 +141,6 @@ func (s *smartStep) checkMCP(ctx context.Context, src agentcfg.ServerSource, age
 	return nil
 }
 
-// spec is the process spec of a smart step run; the caller adds the MCP config and user servers.
 func (s *smartStep) spec(agent harness.Provider, base harness.HeadlessSpec, space bool) harness.HeadlessSpec {
 	var extra []string
 	if space {
@@ -162,8 +156,8 @@ func (s *smartStep) spec(agent harness.Provider, base harness.HeadlessSpec, spac
 	return base
 }
 
-// smartOutcome is a smart step's outcome: a finish_step call wins, then the result event (budget,
-// turn limit, error), then how the process ended. The cost and denials of the result event are added.
+// smartOutcome is a smart step's outcome: a finish_step call wins, then the result event, then how
+// the process ended.
 func (b *TaskBoard) smartOutcome(an runoutcome.Agent, runID string, exit harness.Exit, runErr error, res *harness.Result, step *smartStep, results []adewire.StepResult, lastErr string, resumeLost bool) outcome {
 	var out outcome
 	if f, finished := b.takeFinish(runID); finished {
@@ -182,8 +176,8 @@ func (b *TaskBoard) smartOutcome(an runoutcome.Agent, runID string, exit harness
 	return out
 }
 
-// workflowSecretParam names the first secret param a smart step of wf carries a value for, or "". A
-// workflow file is plain text, so Save and validation refuse it before a run does.
+// workflowSecretParam names the first secret param a smart step of wf carries a value for, or "";
+// Save and validation refuse it.
 func (b *TaskBoard) workflowSecretParam(wf *adewire.Workflow) (step, param string) {
 	if wf == nil || b.deps.CustomScripts == nil {
 		return "", ""

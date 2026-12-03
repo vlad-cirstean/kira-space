@@ -1,7 +1,4 @@
-// Command gendoctypes renders Kira Space's document types and imported UTIs from
-// internal/filetypes into both Info plists, between the kira:doctypes markers.
-// wails3's build-assets task drops the block; rerun this after it.
-//
+// Command gendoctypes renders internal/filetypes into both Info plists; rerun after build-assets.
 // Usage: go run ./apps/kira-space/tools/gendoctypes [--check]
 package main
 

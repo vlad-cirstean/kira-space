@@ -27,8 +27,7 @@ func TestMatchProtectedBranch(t *testing.T) {
 	}
 }
 
-// TestMatchProtectedBranch_DoubleStarIsLiteral is D17's own "**" handling: not a supported glob,
-// matched literally rather than crossing "/".
+// TestMatchProtectedBranch_DoubleStarIsLiteral guards "**" matching literally, not crossing "/".
 func TestMatchProtectedBranch_DoubleStarIsLiteral(t *testing.T) {
 	t.Parallel()
 	patterns := []string{"release/**"}
@@ -40,9 +39,6 @@ func TestMatchProtectedBranch_DoubleStarIsLiteral(t *testing.T) {
 	}
 }
 
-// TestMatchProtectedBranch_LiteralStarInBranchName proves a branch whose own name contains a
-// literal "*" is compared like any other character, never accidentally treated as a wildcard on
-// the branch side (only the pattern side has wildcard semantics).
 func TestMatchProtectedBranch_LiteralStarInBranchName(t *testing.T) {
 	t.Parallel()
 	if m := gitpreflight.MatchProtectedBranch("weird*name", []string{"weird*name"}); m == nil {

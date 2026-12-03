@@ -12,10 +12,8 @@ import { createPerRepoState } from './perRepo.ts';
 import { useRepoLinksStore } from './repoLinks';
 import { type ExpandedWorktreeRow, worktreesQueryKey } from './worktreeQueries';
 
-// P82 §6: per-repo worktree disclosure state, session-scoped and module-level — same shape and
-// reasoning as the task Files tab's per-branch state. Not persisted (§0/§10): a future
-// phase that wants that needs a new settings key or DB column. The worktree lists themselves are
-// TanStack Query state (`worktreeQueries.ts`).
+// Per-repo worktree disclosure state, session-scoped, module-level, not persisted. The worktree
+// lists are TanStack Query state (`worktreeQueries.ts`).
 interface RepoWorktreeState {
   expanded: boolean;
   switchError: string | null;
@@ -32,8 +30,8 @@ export const useWorktreesStore = defineStore('worktrees', () => {
   const byRepo = perRepo.all;
   const { stateFor } = perRepo;
 
-  // One window-level repo hold plus its repo.changed subscription per expanded row, kept for exactly
-  // as long as the row is expanded.
+  // One window-level repo hold plus repo.changed subscription per expanded row, kept exactly while
+  // expanded.
   const holds = shallowReactive(
     new Map<string, { gitRepoId: string; hold: GitRepoHold; off: () => void }>(),
   );
@@ -79,8 +77,8 @@ export const useWorktreesStore = defineStore('worktrees', () => {
     const record = codeReposStore.codeRepoRecord(codeRepoId);
     if (!record) return;
     const gitRepoId = record.repoId;
-    // §6.4: live refresh while expanded — a worktree created from the graph's own dialog appears
-    // without a collapse/expand round trip.
+    // Live refresh while expanded: a worktree created from the graph's dialog appears without a
+    // collapse/expand.
     const off = onGitRepoEvent('repo.changed', gitRepoId, (event) => {
       if (event.kind !== 'refsChanged') return;
       void queryClient.invalidateQueries({ queryKey: worktreesQueryKey(gitRepoId) });
@@ -93,13 +91,10 @@ export const useWorktreesStore = defineStore('worktrees', () => {
     perRepo.drop(codeRepoId);
   }
 
-  /** §7: "switch to this worktree" — a worktree row's click. Clicking the entry that *is* this row's
-   *  own repository needs no special case: openRepoAtPath's codeRepoRecordForPath finds that row and
-   *  openRepoWorkspace opens-or-activates it, same as onRowClick.
-   *
-   *  P84 §4.5: takes the entry, not the bare path, so it can write the click-time parent hint —
-   *  between the import resolving and the next batched RepoWorktreeLinks answering, this is what
-   *  keeps the freshly-imported row from flashing at the top level. */
+  /**
+   * A worktree row's click. Takes the entry to write the click-time parent hint; otherwise the
+   * fresh row flashes at top level until RepoWorktreeLinks answers.
+   */
   async function switchToWorktree(codeRepoId: string, wt: WorktreeEntry): Promise<void> {
     const state = stateFor(codeRepoId);
     state.switchError = null;
@@ -118,12 +113,10 @@ export const useWorktreesStore = defineStore('worktrees', () => {
     }
   }
 
-  // Eviction, without inverting an import — state/workspace.ts must not import this module
-  // (it already imports the per-repo state modules, and this module imports it), so both closures are
-  // watched here instead, the pattern quickOpen.ts's own equivalent watches established for
-  // exactly this.
+  // Eviction without inverting an import: state/workspace.ts must not import this module, so both
+  // closures are watched here.
 
-  // A closed workspace collapses its row. openRepos is always reassigned wholesale, so a plain watch
+  // A closed workspace collapses its row. `openRepos` is reassigned wholesale, so a plain watch
   // sees the pre-close membership as `previous`.
   watch(
     () => workspaceStore.openRepos,
@@ -133,9 +126,8 @@ export const useWorktreesStore = defineStore('worktrees', () => {
     },
   );
 
-  // removeCodeRepo reassigns `records` wholesale; a removed repository must not keep an entry (or
-  // a hold) here. It also calls closeRepoWorkspace, but only the open case is covered by the
-  // watch above.
+  // removeCodeRepo reassigns `records` wholesale; a removed repository must not keep an entry or
+  // hold here (the watch above covers only the open case).
   watch(
     () => codeReposStore.records,
     (records) => {

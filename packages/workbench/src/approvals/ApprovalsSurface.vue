@@ -15,9 +15,7 @@ import ApprovalsToast from './ApprovalsToast.vue';
 import { useApprovals } from './approvalsQueries';
 import { useApprovalKinds } from './registry';
 
-// One dialog for every agent approval routed to this window. Closing it minimises to a toast and
-// never answers; a prompt (quit, update, credential) on screen turns the dialog into the toast so
-// two modals never stack.
+// One dialog for every agent approval in this window. Closing minimises to a toast, never answers.
 const PREFIX = 'approval:';
 
 const store = useApprovalsStore();
@@ -53,8 +51,8 @@ function show(): void {
   gate.force();
 }
 
-// Statements and bodies of some kinds render in Monaco: load it while the dialog opens, not after.
-// Only for those kinds: Monaco and its worker cost tens of MB for the app's life.
+// Load Monaco while the dialog opens, only for kinds that render bodies in it: it costs tens of MB
+// for the app's life.
 watch(
   () => mine.value.some((i) => kinds[i.kind]?.monaco),
   (needs) => needs && void loadMonaco(),

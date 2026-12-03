@@ -11,14 +11,6 @@ import {
 } from './support/mongoFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// DocumentView.vue used to gate Add/Edit/Delete on Caps alone
-// (a static per-adapter literal, internal/adapters/mongo/caps.go, that never narrows for a
-// connection's own read-only flag) — grid/keyvalue/browse's own write gates already combine the
-// two (KeyValueView.vue's own canUpdate/canDelete/canInsert), but this view didn't, so the
-// buttons stayed fully enabled on a read-only MongoDB connection and only failed server-side with
-// a raw E_UNSUPPORTED. Mirrors tests/ui/mutations.spec.ts's and tooltips.spec.ts's own
-// read-only-connection scenario for the data grid, applied to the document view instead.
-
 const CONNECTION_ID = 'conn-doc-ro';
 const CONNECTION_SUMMARY = {
   ...mongoConnectionSummary(CONNECTION_ID, 'Mongo RO', 'red'),
@@ -54,9 +46,6 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-// reka generates the content id itself (no fixed "app-tooltip" id any more, tooltips.spec.ts's
-// own §6.5 migration note) — `[data-slot="tooltip-content"]` is ui/tooltip's own TooltipContent.vue
-// marker, not tied to any one call site's DOM.
 const tooltip = (page: Page): Locator => page.locator('[data-slot="tooltip-content"]');
 
 async function assertTooltipShows(
@@ -66,8 +55,6 @@ async function assertTooltipShows(
 ): Promise<void> {
   await trigger.hover();
   await expect(tooltip(page)).toBeVisible({ timeout: 3_000 });
-  // toContainText, not toHaveText: reka's TooltipContent renders a visually-hidden a11y mirror
-  // span alongside the visible text, so a bare .textContent read sees the text doubled.
   await expect(tooltip(page)).toContainText(text);
 }
 
@@ -95,11 +82,6 @@ test('a read-only MongoDB connection disables Add/Edit/Delete on the document vi
     timeout: 15_000,
   });
 
-  // Real-interaction fix (reported bug — the pager sits on the right instead of where it made
-  // sense before): mirrors DataToolbar.vue — the pager sits
-  // at the toolbar's reading edge, immediately before the page-size picker it pages through,
-  // rather than alone at the far #toolbar-end. Relative positions, not pixel ones
-  // (data-view.spec.ts's own pattern), so a token or spacing change still cannot break this.
   const pagerBox = await page.locator('[data-testid="document-pager"]').boundingBox();
   const pageSizeBox = await page.locator('[data-testid="document-page-size-picker"]').boundingBox();
   if (!pagerBox || !pageSizeBox) {
@@ -109,8 +91,6 @@ test('a read-only MongoDB connection disables Add/Edit/Delete on the document vi
 
   const addButton = page.locator('[data-testid="document-add"]');
   await expect(addButton).toBeDisabled();
-  // The disabled <button> itself receives no pointer events in Blink, so the never-disabled
-  // wrapper <span> is the real trigger and hit target (tooltips.spec.ts's own pattern).
   await assertTooltipShows(page, addButton.locator('xpath=..'), 'Connection is read-only');
 
   const deleteButton = page.locator('[data-testid="document-delete"]').first();

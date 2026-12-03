@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// P220: the Git panel's Repos/Review choice persists (localStorage `kira.git.panelTab`),
-// defaults to Repos, and is never overwritten by opening a repo or re-mounting the panel.
+// The Git panel's Repos/Review choice persists in `kira.git.panelTab`, defaults to Repos, never
+// resets on mount.
 
 const REPO = {
   id: 'repo-tab-1',
@@ -34,7 +34,7 @@ test('opening a repo from the Repos list leaves the Repos tab selected', async (
   await expect(panelTab(page, 'review')).toHaveAttribute('aria-pressed', 'false');
 });
 
-// The project file view moved into agent tasks, so a stored 'files' choice falls back to Repos.
+// The file view moved into agent tasks, so a stored 'files' choice falls back to Repos.
 test('a stored Files choice falls back to Repos; the panel has no Files tab', async ({
   relaunch,
 }) => {

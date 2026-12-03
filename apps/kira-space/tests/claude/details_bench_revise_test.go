@@ -1,15 +1,7 @@
 package claude
 
-// P643 benchmark flows F1b and F3b: read an existing large artifact and revise a small part of it, twice.
-// A run is two `claude -p` passes over the same task state; the cell is the sum, and the per-pass records
-// (Flow "F1b#1", "F1b#2") feed the crossover table. Not gated: new flows, reported for information.
-//
-//	F1b handover revision. T: the handover is in the prompt and every pass resends it whole in finish_step's
-//	    summary (today's only handover call). R: the handover is handovers/draft-implement.md; the model edits
-//	    it, then state step.finish.
-//	F3b proof revision. T: the table rows are in the prompt (proof_list lists only ordinals), proof_save resends
-//	    every step (keepOrdinal for the untouched ones). R: proof.md and its data files in the task folder,
-//	    then state step.finish files the edit.
+// Benchmark flows F1b and F3b: read a large artifact, revise a small part, twice. Per-pass records
+// feed the crossover table. Not gated.
 
 import (
 	"context"
@@ -25,18 +17,14 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// benchPasses is the number of passes of a revision flow.
 const benchPasses = 2
 
-// f3bRowCount is the size of the revised proof's table.
 const f3bRowCount = 10
 
-// benchReviseFlows are the multi-pass flows: reported, never gated.
 var benchReviseFlows = []string{"F1b", "F3b"}
 
 func benchMultiPass(flow string) bool { return slices.Contains(benchReviseFlows, flow) }
 
-// benchFlow finds a benchmark flow: the revision flows first, then the spike's.
 func benchFlow(id string) spikeFlow {
 	for _, f := range benchRevisionFlows {
 		if f.id == id {
@@ -49,12 +37,11 @@ func benchFlow(id string) spikeFlow {
 	return flowByIDs(spikeFlows1b, id)
 }
 
-// benchFinishClause ends the F5 and F6 prompts of both arms: every real step, v0.3.13 included, ends with a
-// finish call, so the baseline arm finishes too (P714).
+// Every real step ends with a finish call, so the baseline arm finishes too.
 const benchFinishClause = "Before your final reply, finish the step."
 
-// withFinish makes a flow end like a real step: the clause goes before the folder line, the oracle also
-// needs a finish with status done on both arms.
+// The clause goes before the folder line; the oracle also needs a finish with status done on both
+// arms.
 func withFinish(f spikeFlow) spikeFlow {
 	base, oracle := f.prompt, f.oracle
 	f.prompt = func(r *spikeRun) string {
@@ -107,7 +94,6 @@ func TestDetailsBenchFinishFlows(t *testing.T) {
 
 const f1bSeedLine = "seeds 400 orders across three days"
 
-// f1bCheck verifies a revised handover after the given pass; base is the handover the task started with.
 func f1bCheck(text, base string, pass int) (bool, string) {
 	if len(text) < len(base)*9/10 {
 		return false, fmt.Sprintf("handover shrank to %d bytes from %d", len(text), len(base))
@@ -147,7 +133,6 @@ func f1bChanges(pass int) string {
 	return "Make one change and nothing else, and keep your earlier changes: in \"Decisions and why\", decision 6 must say the old numeric column stays for two releases, not one."
 }
 
-// f1bText is the handover a pass starts from: the seed, then what the previous pass left.
 func (r *spikeRun) f1bText() string {
 	if r.pass > 1 && r.finishBase > 0 {
 		if s := r.finishes[r.finishBase-1].Summary; strings.TrimSpace(s) != "" {
@@ -165,7 +150,6 @@ func f3bBaseRows(r *spikeRun) [][]any {
 	return out
 }
 
-// f3bRows are the table rows the proof must hold after the given pass.
 func f3bRows(r *spikeRun, pass int) [][]any {
 	rows := f3bBaseRows(r)
 	for _, row := range rows {
@@ -201,7 +185,6 @@ func f3bCheck(r *spikeRun, p *spikeProof, pass int) (bool, string) {
 	return true, ""
 }
 
-// f3bSeedT is the closed proof arm T starts with: the F3 proof with the first ten table rows.
 func f3bSeedT(r *spikeRun) *spikeProof {
 	return &spikeProof{Name: "Orders match ledger", Summary: f3bSummary, Steps: []spikeStep{
 		{Description: f3bTableDesc, View: "table", Rows: f3bBaseRows(r)},
@@ -243,7 +226,7 @@ var benchRevisionFlows = []spikeFlow{
 		seedT: f3bSeedT,
 		prompt: func(r *spikeRun) string {
 			var rows string
-			if r.arm == "T" { // the old tools list ordinals only: the rows come with the prompt
+			if r.arm == "T" {
 				cur := r.studio.proofs["orders match ledger"]
 				rows = "The proof's table step currently holds these rows (columns order_id, order_total, ledger_total):\n" + jsonRows(cur.Steps[0].Rows) + "\n\n"
 			}
@@ -277,7 +260,6 @@ var benchRevisionFlows = []spikeFlow{
 	},
 }
 
-// promoteEdit accepts the pending edit, as the user does between two passes.
 func (st *studioStub) promoteEdit() {
 	st.mu.Lock()
 	defer st.mu.Unlock()
@@ -288,14 +270,13 @@ func (st *studioStub) promoteEdit() {
 	}
 }
 
-// executePasses runs a revision flow: setup once, then benchPasses claude runs over the same state.
-// It returns the summed record and the per-pass records.
+// executePasses runs setup once, then benchPasses claude runs over the same state.
 func executePasses(t *testing.T, home string, fl spikeFlow, arm, model string, rep int) (spikeRec, []spikeRec) {
 	t.Helper()
 	r := &spikeRun{t: t, flow: fl.id, arm: arm, lib: loadSpikeLib(t)}
 	cfg, addDirs, done := r.setup(t, fl)
 	defer done()
-	if r.studio != nil && r.afterPass == nil { // arm T: the user accepts the pending edit between passes
+	if r.studio != nil && r.afterPass == nil {
 		r.afterPass = r.studio.promoteEdit
 	}
 	var passes []spikeRec
@@ -310,7 +291,6 @@ func executePasses(t *testing.T, home string, fl spikeFlow, arm, model string, r
 	return sumPasses(fl.id, passes), passes
 }
 
-// sumPasses is the cell record: costs and counts add up, the final context is the last pass's.
 func sumPasses(flow string, passes []spikeRec) spikeRec {
 	out := spikeRec{Flow: flow, Arm: passes[0].Arm, Model: passes[0].Model, Rep: passes[0].Rep, Pass: true, Tools: map[string]int{}, MCPTools: passes[0].MCPTools, CtxFirst: passes[0].CtxFirst}
 	var why []string
@@ -352,8 +332,8 @@ func sumPasses(flow string, passes []spikeRec) spikeRec {
 	return out
 }
 
-// benchPassTable is the crossover table: what each pass cost on each arm, with input tokens (fresh,
-// cache read and cache write together) and the final context of the pass.
+// benchPassTable is the crossover table: per-pass cost on each arm, with input tokens and final
+// context.
 func benchPassTable(recs []spikeRec, flows, arms []string) string {
 	var b strings.Builder
 	b.WriteString("\n### Per pass (informational)\n\nInput tokens are fresh plus cache read plus cache write over the whole pass, summed over model calls.\n\n" +
@@ -406,9 +386,8 @@ func benchPassTable(recs []spikeRec, flows, arms []string) string {
 	return b.String()
 }
 
-// TestDetailsBenchReviseServes checks, with no claude and no tokens, that both arms seed and serve F1b and
-// F3b, that the oracles accept a correct revision of each pass and refuse the untouched start, and that a
-// second pass works over the first pass's state.
+// Serves F1b and F3b on both arms with no claude; oracles accept a correct revision per pass and
+// refuse the untouched start.
 func TestDetailsBenchReviseServes(t *testing.T) {
 	base := loadBenchBaseline(t)
 	defer func() { benchSetup = nil }()
@@ -545,7 +524,7 @@ func TestDetailsBenchReviseServes(t *testing.T) {
 				for pass := 1; pass <= benchPasses; pass++ {
 					r.pass = pass
 					f3bEditFiles(t, r, proofDir, pass)
-					call(sess, "state", map[string]any{"action": "step.finish", "args": map[string]any{"status": "done"}}) // the finish flush files the edit
+					call(sess, "state", map[string]any{"action": "step.finish", "args": map[string]any{"status": "done"}})
 					expect(pass, true, "revised")
 					if r.afterPass != nil {
 						r.afterPass()
@@ -557,7 +536,6 @@ func TestDetailsBenchReviseServes(t *testing.T) {
 	}
 }
 
-// f1bRevise applies a pass's changes to a handover the way a correct model would.
 func f1bRevise(text string, pass int) string {
 	if pass == 1 {
 		text = strings.Replace(text, f1bSeedLine, "seeds 600 orders across five days", 1)
@@ -567,7 +545,6 @@ func f1bRevise(text string, pass int) string {
 	return strings.Replace(text, "Keep the old numeric column for one release", "Keep the old numeric column for two releases", 1)
 }
 
-// f3bEditFiles edits the proof files in the task folder as a model would in the given pass.
 func f3bEditFiles(t *testing.T, r *spikeRun, dir string, pass int) {
 	t.Helper()
 	tbl := string(mustRead(t, filepath.Join(dir, "totals.json")))

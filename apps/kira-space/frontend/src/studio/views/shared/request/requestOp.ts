@@ -8,7 +8,7 @@ export interface RequestViewRuntime {
   /** True while variables resolve, before Go knows the op: Stop cancels locally. */
   preflight: boolean;
   error: { code: string; message: string } | null;
-  // P375: filter inputs outlive the view's unmount on tab switch; session-only, never tab state.
+  // Filter inputs outlive the view's unmount on tab switch; session-only, never tab state.
   fieldFilterOpen: boolean;
   fieldFilterQuery: string;
 }
@@ -24,7 +24,6 @@ export function defaultRequestRuntime(): RequestViewRuntime {
   };
 }
 
-/** New op id; status running, preflight on, error cleared. */
 export function beginRequest(rt: RequestViewRuntime): string {
   const opId = newUuid();
   rt.status = 'running';
@@ -34,7 +33,6 @@ export function beginRequest(rt: RequestViewRuntime): string {
   return opId;
 }
 
-/** Local cancel during preflight, else `stopOp`. */
 export function stopRequest(rt: RequestViewRuntime | undefined): void {
   if (rt?.preflight) {
     rt.preflight = false;
@@ -45,8 +43,10 @@ export function stopRequest(rt: RequestViewRuntime | undefined): void {
   stopOp(rt);
 }
 
-/** Clears opId and preflight; cancelled sets status and returns null; otherwise sets status
- *  'error' and returns the failure for the caller's own error fields. */
+/**
+ * Clears opId and preflight; cancelled sets status and returns null; else sets status `error` and
+ * returns the failure.
+ */
 export function settleRequestFailure(rt: RequestViewRuntime, err: unknown): LoadFailure | null {
   rt.opId = null;
   rt.preflight = false;

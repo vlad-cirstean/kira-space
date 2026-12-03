@@ -11,8 +11,7 @@ type Change struct {
 	Concepts []string
 	// Counts holds the size of a countable concept: commentAdded -> new comments.
 	Counts map[string]int
-	// Reset is true when either snapshot is unreadable or of another version: the caller sets seen
-	// to current instead of reporting a change.
+	// Reset is true when either snapshot is unreadable or another version: the caller resets seen.
 	Reset bool
 }
 
@@ -48,7 +47,7 @@ func (c *collector) add(id string, fired bool) {
 	}
 }
 
-// grew reports whether both counts are known and the second is larger; delta is the growth.
+// grew reports whether both counts are known and the second is larger.
 func grew(a, b *int) (delta int, ok bool) {
 	if a == nil || b == nil || *b <= *a {
 		return 0, false

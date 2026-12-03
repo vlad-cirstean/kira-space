@@ -10,7 +10,7 @@ import { useAutomationsModule } from '../module';
 import { keyOf, useScriptTabs } from '../scriptTabs';
 import { mirrorRuns } from './runStates';
 
-// P242: server state for Automations runs. Keys are flat [domain, ...ids] tuples.
+// Server state for Automations runs. Keys are flat [domain, ...ids] tuples.
 const RUNS_KEY = ['scriptRuns', 'list'] as const;
 const LIST_LIMIT = 200;
 
@@ -39,7 +39,7 @@ function useRunsFeed(): void {
   });
 }
 
-/** The run list, kept live by the push channel: each event replaces its run in the cache. */
+/** The run list, live via the push channel: each event replaces its run in the cache. */
 export function useScriptRuns() {
   const { runs } = useAutomationsModule();
   useRunsFeed();
@@ -88,7 +88,8 @@ export function useTaskScriptRuns(taskId: MaybeRefOrGetter<string>) {
 
 const SEEN_LIMIT = 200;
 
-/** Run ids the person has opened; an ended run not in it still wants a look. Per-viewer, so local. */
+/** Run ids the person has opened; an ended run not in it still wants a look. Per-viewer, so local.
+ */
 export function useSeenRuns() {
   const seen = usePersistedState<string[]>('kira.automations.seenRuns', []);
   return {
@@ -139,7 +140,6 @@ export function useResolveDir() {
   return (scriptId: string): Promise<ScriptDir> => runs.resolveDir(scriptId);
 }
 
-/** One run from the live list. */
 export function useScriptRun(id: MaybeRefOrGetter<string>) {
   const query = useScriptRuns();
   return {

@@ -12,17 +12,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// ChannelKeptChanged tells every window the kept variable set changed. Desktop only; the payload is a
-// revision, the renderer refetches.
+// ChannelKeptChanged tells every window the kept set changed (desktop only); the payload is a
+// revision.
 const ChannelKeptChanged = "kira:kept:changed"
 
-// KeptChanged is the ChannelKeptChanged payload.
 type KeptChanged struct {
 	Revision uint64 `json:"revision"`
 }
 
-// KeptRetention is keptvars.Options.Retention's backend, read per Put. A read failure falls back to the
-// default and logs one static warning.
+// KeptRetention reads keptvars.Options.Retention per Put; a read failure falls back to the default
+// with one warning.
 func KeptRetention(settings *repos.SettingsRepo) func() time.Duration {
 	var warn sync.Once
 	return func() time.Duration {
@@ -37,28 +36,27 @@ func KeptRetention(settings *repos.SettingsRepo) func() time.Duration {
 	}
 }
 
-// KeptVarsService is the Kept variables view's surface: list, read, clear. The store is one per app run
-// and memory only.
+// KeptVarsService is the Kept variables view's surface: list, read, clear; the store is memory
+// only.
 type KeptVarsService struct {
 	Store *keptvars.Store
 	// Settings gives the retention shown in the view.
 	Settings *repos.SettingsRepo
-	// TaskTitle names an ADE task for the scope label; "" when unknown.
+	// TaskTitle names an ADE task for the scope label.
 	TaskTitle func(taskID string) string
-	// Auth gates Reveal; the app's one authorizer, so the grace window is shared with connection and
-	// variable reveals.
+	// Auth gates Reveal; shared authorizer, so one grace window.
 	Auth *localauth.Authorizer
 	// Staged reads a secret value a held result will keep.
 	Staged StagedSecrets
 }
 
-// StagedSecrets is the broker's view of the values held results will keep: *dbmcp.ApprovalBroker.
+// StagedSecrets is the broker's view of held values: *dbmcp.ApprovalBroker.
 type StagedSecrets interface {
 	StagedSecret(requestID, name string) (string, bool)
 	DropStaged(requestID, name string) bool
 }
 
-// KeptEntryView is one live kept variable: its metadata and a preview. A secret has no preview.
+// KeptEntryView is one live kept variable; a secret has no preview.
 type KeptEntryView struct {
 	ID               string    `json:"id"`
 	Name             string    `json:"name"`
@@ -72,11 +70,10 @@ type KeptEntryView struct {
 	Preview          string    `json:"preview"`
 	PreviewTruncated bool      `json:"previewTruncated"`
 	ScopeLabel       string    `json:"scopeLabel"`
-	// Origin is the scheme://host[:port] the value goes to: a user-supplied value, or a secret.x an exec curl script kept; "" otherwise.
+	// Origin is the scheme://host[:port] a user value or secret.x exec curl value goes to.
 	Origin string `json:"origin"`
 }
 
-// KeptSrc is where an entry came from.
 type KeptSrc struct {
 	Kind    string `json:"kind"`
 	MCP     string `json:"mcp"`
@@ -86,13 +83,11 @@ type KeptSrc struct {
 	TaskID  string `json:"taskId,omitempty"`
 }
 
-// KeptList is the Kept variables view's data.
 type KeptList struct {
 	Entries          []KeptEntryView `json:"entries"`
 	RetentionMinutes int             `json:"retentionMinutes"`
 }
 
-// List returns every live entry, newest first.
 func (s *KeptVarsService) List() (KeptList, error) {
 	all, err := s.Settings.GetAll()
 	if err != nil {
@@ -131,18 +126,16 @@ func (s *KeptVarsService) scopeLabel(m keptvars.Meta) string {
 	return m.Scope
 }
 
-// KeptValueArgs names one entry.
 type KeptValueArgs struct {
 	ID string `json:"id"`
 }
 
-// KeptValue is a full value as compact JSON text.
 type KeptValue struct {
 	JSON string `json:"json"`
 	Type string `json:"type"`
 }
 
-// Value returns one full value. A secret is refused here: it has its own reveal path.
+// Value returns one full value; a secret is refused, it has its own reveal path.
 func (s *KeptVarsService) Value(args KeptValueArgs) (KeptValue, error) {
 	if args.ID == "" {
 		return KeptValue{}, ipcerr.Required("id")
@@ -157,24 +150,23 @@ func (s *KeptVarsService) Value(args KeptValueArgs) (KeptValue, error) {
 	return KeptValue{JSON: string(e.Value), Type: e.Type}, nil
 }
 
-// keptRevealReason is the OS prompt text (macOS prefixes it with "Kira Studio wants to").
 const keptRevealReason = "show a secret temporary value an agent request set."
 
-// KeptRevealArgs names the entry to reveal. Confirmed is honoured only where the OS cannot authenticate.
+// KeptRevealArgs names the entry; Confirmed counts only where the OS cannot authenticate.
 type KeptRevealArgs struct {
 	ID        string `json:"id"`
 	Confirmed bool   `json:"confirmed"`
 }
 
-// KeptReveal never carries a value except on outcome revealed; the outcomes are apivars.RevealResult's.
+// KeptReveal carries a value only on outcome revealed (apivars.RevealResult's).
 type KeptReveal struct {
 	Value   *string `json:"value"`
 	Error   *string `json:"error"`
 	Outcome string  `json:"outcome"`
 }
 
-// Reveal shows a secret kept value (any source) behind the same gate as connection and variable reveals.
-// The renderer keeps the plaintext in the component showing it and nowhere else.
+// Reveal shows a secret kept value behind the connection-reveal gate; the renderer keeps the
+// plaintext nowhere else.
 func (s *KeptVarsService) Reveal(args KeptRevealArgs) (KeptReveal, error) {
 	if args.ID == "" {
 		return KeptReveal{}, ipcerr.Required("id")
@@ -197,7 +189,7 @@ func (s *KeptVarsService) Reveal(args KeptRevealArgs) (KeptReveal, error) {
 	return res, err
 }
 
-// reveal runs fetch behind the local-auth gate and maps the outcome.
+// reveal runs fetch behind the local-auth gate.
 func (s *KeptVarsService) reveal(confirmed bool, fetch func() (*string, error)) (KeptReveal, error) {
 	outcome, value, err := localauth.Gated(s.Auth.Authorize, keptRevealReason, confirmed, fetch)
 	switch outcome {
@@ -215,16 +207,16 @@ func (s *KeptVarsService) reveal(confirmed bool, fetch func() (*string, error)) 
 	return KeptReveal{Outcome: apivars.OutcomeRevealed, Value: value}, nil
 }
 
-// KeptRevealStagedArgs names a secret value a held result will keep, by the request under review and its
-// name. Confirmed is honoured only where the OS cannot authenticate.
+// KeptRevealStagedArgs names a staged secret by request and name; Confirmed counts only where the
+// OS cannot authenticate.
 type KeptRevealStagedArgs struct {
 	RequestID string `json:"requestId"`
 	Name      string `json:"name"`
 	Confirmed bool   `json:"confirmed"`
 }
 
-// RevealStaged shows a secret value a held result will keep, behind the same gate as Reveal. The value is
-// not stored yet, so it is read from the held result and gone once the result is sent or withheld.
+// RevealStaged shows a held secret behind the Reveal gate; it is unstored, gone once the result is
+// sent or withheld.
 func (s *KeptVarsService) RevealStaged(args KeptRevealStagedArgs) (KeptReveal, error) {
 	if args.RequestID == "" {
 		return KeptReveal{}, ipcerr.Required("requestId")
@@ -241,14 +233,13 @@ func (s *KeptVarsService) RevealStaged(args KeptRevealStagedArgs) (KeptReveal, e
 	})
 }
 
-// KeptDropStagedArgs names a value a held result will keep, by the request under review and its name.
+// KeptDropStagedArgs names a staged value by request and name.
 type KeptDropStagedArgs struct {
 	RequestID string `json:"requestId"`
 	Name      string `json:"name"`
 }
 
-// DropStaged removes a value a held result will keep: it is not stored when the result is sent, and the
-// agent is told the user chose not to keep it.
+// DropStaged removes a held value: it is not stored and the agent is told the user declined.
 func (s *KeptVarsService) DropStaged(args KeptDropStagedArgs) error {
 	if args.RequestID == "" {
 		return ipcerr.Required("requestId")
@@ -262,12 +253,10 @@ func (s *KeptVarsService) DropStaged(args KeptDropStagedArgs) error {
 	return nil
 }
 
-// KeptClearArgs names the entries to clear.
 type KeptClearArgs struct {
 	IDs []string `json:"ids"`
 }
 
-// Clear removes the entries and reports how many it removed.
 func (s *KeptVarsService) Clear(args KeptClearArgs) (int, error) {
 	if len(args.IDs) == 0 {
 		return 0, ipcerr.Required("ids")
@@ -275,5 +264,4 @@ func (s *KeptVarsService) Clear(args KeptClearArgs) (int, error) {
 	return s.Store.Clear(args.IDs...), nil
 }
 
-// ClearAll removes every entry.
 func (s *KeptVarsService) ClearAll() (int, error) { return s.Store.ClearAll(), nil }

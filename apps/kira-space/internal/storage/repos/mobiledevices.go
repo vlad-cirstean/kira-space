@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// MobileDeviceRow is the full row, including the salted hash. Used by internal/mobileweb's token
-// verification; model.MobileDevice is the projection that crosses to the renderer.
+// MobileDeviceRow is the full row, salted hash included; model.MobileDevice is the renderer
+// projection.
 type MobileDeviceRow struct {
 	ID         string
 	Label      string
@@ -25,8 +25,8 @@ type MobileDeviceRow struct {
 	RevokedAt  *int64
 	// ExpiresAt is epoch ms; a device past it must pair again.
 	ExpiresAt int64
-	// CanWrite lets the phone add and shelve tasks and change steps; CanAgentInput lets it reply to agents and
-	// control their terminals. Both are set from the desktop pane only.
+	// CanWrite: phone may add and shelve tasks and change steps; CanAgentInput: reply to agents and
+	// control terminals; desktop-set only.
 	CanWrite      bool
 	CanAgentInput bool
 }
@@ -44,8 +44,7 @@ var mobileDeviceColumns = []string{
 	kiraschema.MobileDevices.CanWrite, kiraschema.MobileDevices.CanAgentInput, kiraschema.MobileDevices.ExpiresAt,
 }
 
-// ByID reads one row. found is false (with a nil error) when no such row exists; the timing
-// discipline around a miss is the caller's job.
+// ByID reads one row; found is false with a nil error when absent, and the caller owns miss timing.
 func (r *MobileDevicesRepo) ByID(id string) (MobileDeviceRow, bool, error) {
 	var rec MobileDeviceRow
 	c := kiraschema.MobileDevices
@@ -64,8 +63,8 @@ func (r *MobileDevicesRepo) ByID(id string) (MobileDeviceRow, bool, error) {
 	return rec, true, nil
 }
 
-// Insert records a newly approved device. Device ids are minted server-side per approval, so a
-// conflict is a bug, never a re-pair.
+// Insert records a newly approved device; ids are minted per approval server-side, so a conflict is
+// a bug.
 func (r *MobileDevicesRepo) Insert(row MobileDeviceRow) error {
 	ib := r.Dialect.InsertInto(kiraschema.MobileDevices.Table).Cols(mobileDeviceColumns...).Values(
 		row.ID, row.Label, row.UserAgent, row.TokenHash, row.TokenSalt,
@@ -114,8 +113,8 @@ func (r *MobileDevicesRepo) SetPermissions(id string, canWrite, canAgentInput bo
 	return sqlitex.RequireOneRow(res, "mobile device "+id)
 }
 
-// List returns every device, revoked included, most recently seen first, projected to
-// model.MobileDevice (never the hash or the salt).
+// List returns every device, revoked included, most recently seen first, as model.MobileDevice
+// (never hash or salt).
 func (r *MobileDevicesRepo) List() ([]model.MobileDevice, error) {
 	c := kiraschema.MobileDevices
 	sb := r.Dialect.Select(c.ID, c.Label, c.UserAgent, c.CreatedAt, c.LastSeenAt, c.LastIP, c.RevokedAt, c.CanWrite, c.CanAgentInput, c.ExpiresAt).

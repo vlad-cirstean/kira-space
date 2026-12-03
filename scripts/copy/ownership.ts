@@ -1,10 +1,12 @@
 /**
- * U182: catalog key ownership. A module's sources read its own namespace plus the shared ones; a key
- * borrowed from another module is shared vocabulary and belongs in `common.*` (or the owner's
- * namespace). Named pairs (exemptions.ts OWNERSHIP_PAIRS) cover a module that hosts another's UI.
+ * Catalog key ownership. Named pairs (exemptions.ts OWNERSHIP_PAIRS) cover a module that hosts
+ * another's UI.
  */
 
-/** File path prefix to the module's own catalog namespace; the first match wins. Files outside this table are not checked. */
+/**
+ * File path prefix to the module's own catalog namespace; the first match wins. Files outside this
+ * table are not checked.
+ */
 export const OWNERSHIP_MODULES: readonly (readonly [prefix: string, namespace: string])[] = [
   ['apps/kira-space/frontend/src/studio/', 'studio'],
   ['apps/kira-space/frontend/src/ade/', 'space'],
@@ -27,9 +29,7 @@ export const OWNERSHIP_MODULES: readonly (readonly [prefix: string, namespace: s
   ['apps/kira-space/frontend/src/main.ts', 'shell'],
 ];
 
-/**
- * The shell is the Space app's frame: it reads `space` and has no namespace of its own.
- */
+/** The shell is the Space app's frame: it reads `space` and has no namespace of its own. */
 const ALSO_OWNS: Readonly<Record<string, readonly string[]>> = {
   shell: ['space'],
 };

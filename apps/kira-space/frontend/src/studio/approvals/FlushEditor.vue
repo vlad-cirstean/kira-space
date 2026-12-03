@@ -7,7 +7,7 @@ import MonacoHost from '../editor/MonacoHost.vue';
 import type { SqlDialect } from '../views/shared/sqlIdent';
 import { useCodeLineHeight } from './codeLine';
 
-// A read-only, wrapped, unboxed editor that is as tall as its text; the dialog body scrolls.
+// Read-only, wrapped, unboxed editor as tall as its text; the dialog body scrolls.
 defineProps<{
   doc: string;
   language: EditorLanguageId;
@@ -17,7 +17,7 @@ defineProps<{
 }>();
 
 const lineHeight = useCodeLineHeight();
-// Null until Monaco lays out: the host's pending preview then shows at its natural height.
+// Null until Monaco lays out; the pending preview then shows at natural height.
 const contentHeight = ref<number | null>(null);
 const height = computed(() =>
   contentHeight.value === null ? undefined : `${Math.max(contentHeight.value, lineHeight.value)}px`,

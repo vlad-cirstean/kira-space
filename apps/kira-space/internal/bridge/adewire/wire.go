@@ -1,7 +1,6 @@
 // Package adewire holds the ADE v2 wire contract: the JSON shapes of AdeTaskService results,
-// arguments and push payloads. The TS mirror is frontend/src/ade/v2/wire.ts.
-// Every field is always present; nullable is a pointer; slices and maps are never nil.
-// Changing a key, type or value set is a contract change.
+// arguments and push payloads. Every field is always present; nullable is a pointer; slices and
+// maps are never nil. Changing a key, type or value set is a contract change.
 package adewire
 
 import (
@@ -23,7 +22,7 @@ const (
 	KindManual StepKind = "manual"
 )
 
-// TaskStatus is a task status id from the user's status set, such as 'in-progress'.
+// TaskStatus is a status id from the user's status set.
 type TaskStatus = string
 
 // RunsOn is 'once' | 'each repo' | `only ${string}`.
@@ -40,7 +39,7 @@ type Jira struct {
 	URL string `json:"url"`
 }
 
-// TaskJira is the task's Jira slot as the board sends it: the input plus how the row reads.
+// TaskJira is the task's Jira slot: the input plus how the row reads.
 type TaskJira struct {
 	Key  string   `json:"key"`
 	URL  string   `json:"url"`
@@ -75,7 +74,7 @@ type Repo struct {
 	PrepareTimeout      string        `json:"prepareTimeout"`
 	WorktreeBasePath    string        `json:"worktreeBasePath"`
 	Environments        []Environment `json:"environments"`
-	// File is the stem of the repo file that applies, "" when the repo has none.
+	// File is the stem of the applying repo file, "" if none.
 	File    string       `json:"file"`
 	Problem *RepoProblem `json:"problem"`
 }
@@ -104,9 +103,7 @@ type FolderImportResult struct {
 	Imported []string `json:"imported"`
 }
 
-// StepResult is one result a step may report through finish_step. Next is RouteNext, RouteEnd,
-// RouteStop or a step id of the workflow; Loop says the route goes back to the step or an earlier one
-// (a return, counted against the step's MaxReturns).
+// StepResult is one result a step may report through finish_step.
 type StepResult struct {
 	ID          string `json:"id"`
 	OK          bool   `json:"ok"`
@@ -115,7 +112,7 @@ type StepResult struct {
 	Loop        bool   `json:"loop"`
 }
 
-// WorkflowStep is one step of a workflow. Fields of another kind than Kind hold their zero value.
+// WorkflowStep is one workflow step; fields of other kinds hold zero values.
 type WorkflowStep struct {
 	ID      string     `json:"id"`
 	Name    string     `json:"name"`
@@ -125,33 +122,32 @@ type WorkflowStep struct {
 	Session bool       `json:"session"` // manual: open a Claude Code session
 	Command string     `json:"command"` // script
 	RunsOn  RunsOn     `json:"runsOn"`  // agent, script, review; '' on an outside-repo step
-	// OutsideRepo runs the step once in the task folder, outside every repo (agent, script, manual session).
+	// OutsideRepo runs the step once in the task folder, outside every repo.
 	OutsideRepo bool         `json:"outsideRepo"`
 	Before      string       `json:"before"` // 'auto' | 'approval'
 	Results     []StepResult `json:"results"`
-	// MaxReturns is how many times a result may send the run back to this step or an earlier one before
-	// the run stops; 0 is no limit (review steps only).
+	// MaxReturns caps returns to this or an earlier step before the run stops; 0 means none (review
+	// steps).
 	MaxReturns   int      `json:"maxReturns"`
 	Timeout      string   `json:"timeout"`
 	Prompt       string   `json:"prompt"` // agent prompt; manual: first session message
 	AllowedTools []string `json:"allowedTools"`
-	// DbMcp gives the step's agent sessions the Kira Studio tools, for that session only (agent, review, manual session).
+	// DbMcp gives the step's agent sessions the Kira Studio tools.
 	DbMcp bool `json:"dbMcp"`
-	// SmartScript runs the named smart script instead of Prompt; Params are its values per param name.
+	// SmartScript runs the named smart script instead of Prompt; Params map names to values.
 	SmartScript string              `json:"smartScript"`
 	Params      map[string][]string `json:"params"`
-	// Review is set on review steps: they wait for the user instead of running an agent.
+	// Review marks steps that wait for the user instead of running an agent.
 	Review *ReviewStepConfig `json:"review"`
-	// Sandbox is what the step's agent or script may do on the machine; always set, the default (off) when absent.
+	// Sandbox is what the step may do on the machine; always set, default off.
 	Sandbox StepSandbox `json:"sandbox"`
-	// Settings are the stage settings per agent provider id, key to value; empty means every provider's defaults.
+	// Settings are stage settings per agent provider id; empty means provider defaults.
 	Settings map[string]map[string]string `json:"settings"`
-	// Agent is the provider id whose agent runs the step's new conversations; "" uses the Agent setting.
+	// Agent is the provider id for the step's new conversations; "" uses the Agent setting.
 	Agent string `json:"agent"`
-	// Use is the id of the library step this step references; "" is an inline step. Every other field
-	// holds the effective value (library step plus the workflow's overrides).
+	// Use is the library step id ("" = inline); other fields hold the effective, overridden value.
 	Use string `json:"use,omitempty"`
-	// PromptExtra is the workflow's text appended to Prompt when the step runs; set on a reference only.
+	// PromptExtra is workflow text appended to Prompt; set on a reference only.
 	PromptExtra string `json:"promptExtra,omitempty"`
 }
 
@@ -174,8 +170,8 @@ const (
 	SandboxOff   = "off"
 )
 
-// StepSandbox is a step's agent policy. Read are extra read-only folders, Allow extra read-write
-// paths; both are absolute or start with "~/".
+// StepSandbox is a step's agent policy; Read and Allow are extra read-only and read-write paths,
+// absolute or ~/.
 type StepSandbox struct {
 	Access  string   `json:"access"`
 	Read    []string `json:"read"`
@@ -183,18 +179,17 @@ type StepSandbox struct {
 	Network bool     `json:"network"`
 }
 
-// DefaultSandbox is the policy of a step without a sandbox block: unconfined (access off), network on.
+// DefaultSandbox is the policy without a sandbox block: unconfined, network on.
 func DefaultSandbox() StepSandbox {
 	return StepSandbox{Access: SandboxOff, Read: []string{}, Allow: []string{}, Network: true}
 }
 
-// WriteSandbox is the confined policy: write the worktree, network on. A sandbox block without
-// access starts from it, and rebase runs always use it.
+// WriteSandbox writes the worktree with network on; blocks without access and rebase runs use it.
 func WriteSandbox() StepSandbox {
 	return StepSandbox{Access: SandboxWrite, Read: []string{}, Allow: []string{}, Network: true}
 }
 
-// Normalized fills the default into a zero value (a snapshot from before the field existed).
+// Normalized fills the default into a zero value.
 func (s StepSandbox) Normalized() StepSandbox {
 	if s.Access == "" {
 		return DefaultSandbox()
@@ -221,8 +216,8 @@ const (
 	ReviewSendNew         = "new"
 )
 
-// ReviewStepConfig is a review step's own block. Implementer names an earlier prompt step of the
-// workflow whose session takes the comments; "" = the nearest earlier one.
+// ReviewStepConfig: Implementer names the earlier prompt step whose session takes comments; "" is
+// the nearest.
 type ReviewStepConfig struct {
 	SendTo      string `json:"sendTo"` // ReviewSendImplementer | ReviewSendNew
 	Implementer string `json:"implementer"`
@@ -254,7 +249,7 @@ type WorkflowsResult struct {
 	Workflows []WorkflowEntry `json:"workflows"`
 	// Sandbox says whether step sandboxes are enforced on this OS.
 	Sandbox SandboxSupport `json:"sandbox"`
-	// StageSettings is every stage setting the registered providers take, in provider then catalog order.
+	// StageSettings is every stage setting the registered providers take, in catalog order.
 	StageSettings []StageSettingSpec `json:"stageSettings"`
 	// Steps is the step library; StepsDir is its folder.
 	Steps    []StepEntry `json:"steps"`
@@ -299,7 +294,7 @@ type Integration struct {
 	Recorded bool   `json:"recorded"`
 }
 
-// ChangeRequest is a pull or merge request; the repo's Info names it in the host's wording.
+// ChangeRequest is a pull or merge request, named in the host's wording by the repo's Info.
 type ChangeRequest struct {
 	Number int    `json:"number"`
 	Title  string `json:"title"`
@@ -338,7 +333,7 @@ type Branch struct {
 	UpstreamBehind      int            `json:"upstreamBehind"`
 	MergedIntoMain      bool           `json:"mergedIntoMain"`
 	MergedAt            *int64         `json:"mergedAt"`
-	Worktree            string         `json:"worktree"` // where the branch is checked out for this row; '' when detached or nowhere
+	Worktree            string         `json:"worktree"` // branch checkout path; '' if detached or none
 	Setup               *WorktreeSetup `json:"setup"`
 	Integration         []Integration  `json:"integration"`
 	Deployments         []Deployment   `json:"deployments"`
@@ -350,12 +345,11 @@ type Branch struct {
 	LastCommitAt        *int64         `json:"lastCommitAt"`
 	AddedAt             int64          `json:"addedAt"`
 	Origin              string         `json:"origin"` // '' user | 'agent'
-	// Detached is set when the row's own worktree folder is left on a detached commit because its
-	// branch is checked out elsewhere, or nowhere, now.
+	// Detached: worktree on a detached commit as its branch is checked out elsewhere.
 	Detached *BranchDetached `json:"detached,omitempty"`
-	// BranchMissing is set when the row's branch and worktree folder were removed outside Kira Space.
+	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space.
 	BranchMissing bool `json:"branchMissing,omitempty"`
-	// Shared lists the other live rows of the same repo and branch name.
+	// Shared lists the other live rows of the repo and branch name.
 	Shared []BranchPeer `json:"shared,omitempty"`
 }
 
@@ -364,9 +358,9 @@ type Pair struct {
 	B         string   `json:"b"`
 	Shared    []string `json:"shared"`
 	Conflicts []string `json:"conflicts"`
-	// Checking is set while the pair's merge-tree check runs: conflicts is empty until it lands.
+	// Checking is set while the merge-tree check runs; conflicts is empty until then.
 	Checking bool `json:"checking,omitempty"`
-	// CheckFailed is set when the check failed after its retries: conflicts is empty but unknown.
+	// CheckFailed is set when the check failed after retries; conflicts is empty, unknown.
 	CheckFailed bool `json:"checkFailed,omitempty"`
 }
 
@@ -385,13 +379,13 @@ type Run struct {
 	StartedAt  *int64   `json:"startedAt"`
 	FinishedAt *int64   `json:"finishedAt"`
 	Purpose    string   `json:"purpose"` // '' step run | 'rebase'
-	// Returns is how many times this branch's step went back up to and including this attempt.
+	// Returns counts how many times this branch's step went back, up to this attempt.
 	Returns int `json:"returns"`
 	// Resumable says a restart stopped the run mid-session; ResumeRun continues it.
 	Resumable bool `json:"resumable"`
 	// Review is set on a review step run only.
 	Review *RunReview `json:"review"`
-	// Sandbox is the badge of a headless run's sandbox; null when the run had none.
+	// Sandbox is the badge of a headless run's sandbox; null if none.
 	Sandbox *RunSandboxBadge `json:"sandbox"`
 
 	Outcome *model.AdeRunOutcome `json:"outcome"`
@@ -406,7 +400,7 @@ type RunSandboxBadge struct {
 	Last string `json:"last"`
 }
 
-// SandboxSupport says whether this OS enforces step sandboxes; Reason is the notice when it does not.
+// SandboxSupport says whether this OS enforces step sandboxes; Reason explains when not.
 type SandboxSupport struct {
 	Enforced bool   `json:"enforced"`
 	Reason   string `json:"reason"`
@@ -420,7 +414,7 @@ type SandboxDenial struct {
 	Process string `json:"process"`
 }
 
-// RunSandboxDetail is everything the sandbox popover and profile dialog show for a run.
+// RunSandboxDetail is what the sandbox popover and profile dialog show for a run.
 type RunSandboxDetail struct {
 	Access   string   `json:"access"`
 	Enforced bool     `json:"enforced"`
@@ -444,7 +438,7 @@ const (
 	ReviewPhaseDone    = "done"
 )
 
-// RunReview is where a review step run stands: waiting, a round pending/working/stuck, or finished.
+// RunReview is where a review run stands: waiting, a pending, working or stuck round, or finished.
 type RunReview struct {
 	Phase string `json:"phase"`
 	Round int    `json:"round"`
@@ -466,11 +460,11 @@ type ReviewRound struct {
 	N        int    `json:"n"`
 	Route    string `json:"route"`
 	Fallback bool   `json:"fallback"`
-	// Commits counts the commits the round added; nil when unknown or not finished.
+	// Commits counts the commits the round added; nil when unknown or unfinished.
 	Commits *int `json:"commits"`
 }
 
-// ReviewStepState is a branch's review step for the review window; Run nil = no review step there.
+// ReviewStepState is a branch's review step; Run nil means none.
 type ReviewStepState struct {
 	Run                *Run              `json:"run"`
 	StepName           string            `json:"stepName"`
@@ -510,39 +504,39 @@ type Task struct {
 	// HostLink names HostURL when a registered provider recognises it.
 	HostLink   *githost.Link `json:"hostLink"`
 	WorkflowID string        `json:"workflowId"`
-	// EntryStepID is the step the task last entered; 'done' when finished, '' without a workflow.
+	// EntryStepID is the task's last entered step; 'done' when finished, '' without a workflow.
 	EntryStepID string `json:"entryStepId"`
-	// Since is the pass watermark: "<stepId>/<branchId>" -> attempt; runs at or below it are history.
+	// Since is the pass watermark, "<stepId>/<branchId>" to attempt; runs at or below are history.
 	Since map[string]int `json:"since"`
-	// Workflow is the version a started task runs; nil until it starts. WorkflowOutdated: the live
-	// file differs from it.
+	// Workflow is the version a started task runs, nil until it starts; WorkflowOutdated: the live
+	// file differs.
 	Workflow         *Workflow `json:"workflow"`
 	WorkflowOutdated bool      `json:"workflowOutdated"`
 	Est              string    `json:"est"`
-	// Notes is derived and read-only: the task's user notes, newest first, joined by a blank line.
+	// Notes is derived: the task's user notes, newest first, joined by a blank line.
 	Notes     string   `json:"notes"`
 	Color     int      `json:"color"`
 	BranchIDs []string `json:"branchIds"`
 	Runs      []Run    `json:"runs"`
 	CreatedAt int64    `json:"createdAt"`
-	// StatusID is the task's status; StatusBy says who set it last: 'auto' (a step change) or 'user'.
+	// StatusID is the task's status; StatusBy is who set it last: 'auto' or 'user'.
 	StatusID string `json:"statusId"`
 	StatusBy string `json:"statusBy"`
-	// StatusStep is the workflow step id whose position set the status; empty before the task starts.
+	// StatusStep is the workflow step whose position set the status; empty before start.
 	StatusStep string `json:"statusStep"`
-	// HandoverIn is the newest handed handover (what the last stage move left); nil before any.
-	// HandoverDrafts are the open drafts sessions wrote, never nil. Full history comes from Handovers.
+	// HandoverIn is the newest handed handover, nil before any; HandoverDrafts are open drafts,
+	// never nil.
 	HandoverIn     *Handover  `json:"handoverIn"`
 	HandoverDrafts []Handover `json:"handoverDrafts"`
-	// ParentID is the orchestrator that spawned the task; ParentTitle and ParentArchived describe it (the
-	// parent may be archived, so the client cannot always find it on the board).
+	// ParentID is the spawning orchestrator; ParentTitle and ParentArchived describe it, even if
+	// archived.
 	ParentID       string `json:"parentId,omitempty"`
 	ParentTitle    string `json:"parentTitle,omitempty"`
 	ParentArchived bool   `json:"parentArchived,omitempty"`
 }
 
-// BranchHolder says where a branch is checked out. Kind 'task': the own worktree of a live task row
-// (TaskID, BranchID); 'main': the repo's main checkout; 'other': any other worktree; 'none': nowhere.
+// BranchHolder names where a branch is checked out: 'task' (TaskID, BranchID), 'main', 'other' or
+// 'none'.
 type BranchHolder struct {
 	Kind     string `json:"kind"`
 	TaskID   string `json:"taskId"`
@@ -550,12 +544,11 @@ type BranchHolder struct {
 	Worktree string `json:"worktree"`
 }
 
-// BranchDetached marks a row whose own worktree folder is left on a detached commit because its branch
-// is checked out elsewhere (or nowhere) now.
+// BranchDetached marks a row on a detached commit as its branch is checked out elsewhere.
 type BranchDetached struct {
 	Worktree string       `json:"worktree"`
 	Holder   BranchHolder `json:"holder"`
-	// Head is the local branch checked out in Worktree now; "" = a detached commit or nothing.
+	// Head is the branch checked out in Worktree; "" is detached or none.
 	Head string `json:"head"`
 }
 
@@ -566,13 +559,7 @@ type BranchPeer struct {
 	Attached bool   `json:"attached"`
 }
 
-// Handover is the text one stage leaves for the next. A draft (State 'draft', ToStepID empty) is open until
-// the task moves; a handed row is one stage move. Step names are snapshots; a step id of 'done' is past
-// the last step. Source is 'agent' (a session's handover call), 'run' (a finished run's summary), 'user',
-// 'orchestrator' (a child's brief: FromStepName is the parent's title), 'pass' (the start of an orchestrator
-// pass) or 'child' (a finished child's handover mirrored into its orchestrator's chain, State 'note',
-// FromTaskID and FromTaskTitle name the child).
-// State 'note' is a user note: Source 'user', FromStep* the stage it was written in, ToStep* empty.
+// Handover is text a stage leaves the next; a 'draft' stays open until the task moves.
 type Handover struct {
 	ID           string `json:"id"`
 	TaskID       string `json:"taskId"`
@@ -589,8 +576,8 @@ type Handover struct {
 	SessionID    string `json:"sessionId"` // the Kira session that wrote it; '' = user or unknown
 	CreatedAt    int64  `json:"createdAt"`
 	UpdatedAt    int64  `json:"updatedAt"`
-	// FromTaskID and FromTaskTitle name the child behind a source 'child' row, and the parent behind a
-	// 'orchestrator' brief; '' otherwise.
+	// FromTaskID and FromTaskTitle name the child ('child' source) or parent ('orchestrator'
+	// brief).
 	FromTaskID    string `json:"fromTaskId,omitempty"`
 	FromTaskTitle string `json:"fromTaskTitle,omitempty"`
 }
@@ -614,8 +601,7 @@ type TaskProofStep struct {
 	Source      string `json:"source"`
 }
 
-// TaskProof is a proof of a task: the proof folder proofs/<Slug>/ and its cache. ProofID names the
-// proof session. Rev is the current revision.
+// TaskProof is a task's proof folder proofs/<Slug>/ and cache; ProofID names the session.
 type TaskProof struct {
 	ProofID   string          `json:"proofId"`
 	Name      string          `json:"name"`
@@ -633,14 +619,14 @@ type TaskProofsResult struct {
 	Proofs []TaskProof `json:"proofs"`
 }
 
-// DbAuditLimit is one limit an exemption request asks to lift, with its configured threshold.
+// DbAuditLimit is a limit an exemption request lifts, with its threshold.
 type DbAuditLimit struct {
 	Name      string `json:"name"`
 	Threshold string `json:"threshold"`
 }
 
-// DbAuditApproval is one approval raised inside a Kira Studio call. Outcome is pending, approved,
-// denied, timedOut, abandoned, queueFull, tooLarge or heldFull.
+// DbAuditApproval is an approval raised in a Kira Studio call; Outcome: pending, approved, denied,
+// timedOut, abandoned, queueFull, tooLarge or heldFull.
 type DbAuditApproval struct {
 	ID              string         `json:"id"`
 	Subject         string         `json:"subject"`
@@ -653,8 +639,8 @@ type DbAuditApproval struct {
 	ExemptionReason string         `json:"exemptionReason"`
 }
 
-// DbAuditEntry is one tool call of an agent session on the Kira Studio session server. Statement is
-// masked (no literals); Status is running, ok, error, refused or cancelled.
+// DbAuditEntry is an agent tool call on the Kira Studio session server; Statement is masked (no
+// literals); Status: running, ok, error, refused or cancelled.
 type DbAuditEntry struct {
 	ID                 string            `json:"id"`
 	SessionID          string            `json:"sessionId"`
@@ -691,7 +677,8 @@ type UpdateHandoverArgs struct {
 	Body string `json:"body"`
 }
 
-// StepDoneArgs ends the current manual step. Notes, when set, replace the stage's draft handover; empty drops it.
+// StepDoneArgs ends the current manual step; non-empty Notes replace the stage's draft handover,
+// empty drops it.
 type StepDoneArgs struct {
 	TaskID string  `json:"taskId"`
 	Notes  *string `json:"notes,omitempty"`
@@ -699,17 +686,14 @@ type StepDoneArgs struct {
 	CloseSessions bool `json:"closeSessions,omitempty"`
 }
 
-// TaskStatusDef is one status of the user's set: a label. Color is one of the 16 status colours.
+// TaskStatusDef is one status of the user's set; Color is one of 16 status colours.
 type TaskStatusDef struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Color string `json:"color"`
 }
 
-// StatusDefaults names the status of each automatic change; an empty field keeps the current status.
-// New is required: it is the status of a new task and of a task back at its first step with nothing run.
-// Step applies when a step starts that sets no status, Review when a review step without one starts,
-// Finished when the workflow finishes.
+// StatusDefaults names the status of each automatic change; empty keeps the current one.
 type StatusDefaults struct {
 	New      string `json:"new"`
 	Step     string `json:"step"`
@@ -738,16 +722,15 @@ type HistoryEntry struct {
 	ArchivedAt  int64    `json:"archivedAt"`
 }
 
-// ArchivedTask is an archived task, read-only: the task and its branch rows. Change requests,
-// branch URLs and links come from the Details artifacts. It carries no worktree path.
+// ArchivedTask is a read-only archived task with its branch rows; links come from Details
+// artifacts.
 type ArchivedTask struct {
 	Task       Task             `json:"task"`
 	ArchivedAt int64            `json:"archivedAt"`
 	Branches   []ArchivedBranch `json:"branches"`
 }
 
-// ArchivedBranch is one branch row of an archived task. Removed marks a row detached before the
-// archive.
+// ArchivedBranch is one archived branch row; Removed marks a row detached before archive.
 type ArchivedBranch struct {
 	ID         string `json:"id"`
 	CodeRepoID string `json:"codeRepoId"`
@@ -761,8 +744,8 @@ type RepoState struct {
 	MainName    string `json:"mainName"`
 	Remote      string `json:"remote"`
 	LastFetchAt *int64 `json:"lastFetchAt"`
-	// Updating is set while the repo's git facts are recomputing past the board deadline: the facts
-	// shown are the last good ones.
+	// Updating is set while git facts recompute past the board deadline; shown facts are the last
+	// good.
 	Updating bool `json:"updating,omitempty"`
 }
 
@@ -789,7 +772,7 @@ type RepoHost struct {
 type ChangeRequestsResult struct {
 	Repos    []RepoHost               `json:"repos"`
 	Branches map[string]ChangeRequest `json:"branches"`
-	// BranchURLs maps a branch id to its web page, for branches whose repo has a host.
+	// BranchURLs maps branch id to web page, for repos with a host.
 	BranchURLs map[string]string `json:"branchUrls"`
 }
 
@@ -860,7 +843,7 @@ const (
 	ServiceInvalid    = "invalid"
 )
 
-// RequiredService is one repo service a task needs, with whether a Kira run of it is live.
+// RequiredService is a repo service a task needs, and whether a Kira run is live.
 type RequiredService struct {
 	CodeRepoID string              `json:"codeRepoId"`
 	BranchID   string              `json:"branchId"` // "" for a service in its own folder
@@ -872,7 +855,7 @@ type RequiredService struct {
 	Problem    string              `json:"problem"`
 }
 
-// RequiredServices is what a task needs running before work starts on it.
+// RequiredServices is what a task needs running before work starts.
 type RequiredServices struct {
 	Items []RequiredService `json:"items"`
 }
@@ -917,9 +900,9 @@ type Session struct {
 	LastActiveAt   int64  `json:"lastActiveAt"`
 	// Background is a running TUI session's live background task count.
 	Background int `json:"background"`
-	// Unseen: the session finished its work and the user has not viewed it since.
+	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
-	// Sandbox is the badge of a manual step session's sandbox; null when it runs without one.
+	// Sandbox is the badge of a manual step session's sandbox; null if none.
 	Sandbox *RunSandboxBadge `json:"sandbox"`
 }
 
@@ -934,7 +917,7 @@ type Launch struct {
 	Cwd        string `json:"cwd"`
 }
 
-// BoardChangedEvent is ChannelBoard's payload. TaskIDs empty means any task may have changed.
+// BoardChangedEvent is ChannelBoard's payload; empty TaskIDs means any task may have changed.
 type BoardChangedEvent struct {
 	Refs    bool     `json:"refs"`    // git refs, branch facts or change requests may have changed
 	TaskIDs []string `json:"taskIds"` // changed tasks; null means unknown, treat as all
@@ -965,9 +948,9 @@ type CreateTaskArgs struct {
 	Notes       string   `json:"notes"` // first note; '' adds none
 	CodeRepoIDs []string `json:"codeRepoIds"`
 	WorkflowID  string   `json:"workflowId"`
-	// Bases maps a code repo id to the base of its branch; a missing repo starts from main.
+	// Bases maps a code repo id to its branch base; a missing repo starts from main.
 	Bases map[string]BaseChoice `json:"bases"`
-	// Day is the plan day (YYYY-MM-DD) the task lands on; nil lands in Later.
+	// Day is the plan day (YYYY-MM-DD); nil lands in Later.
 	Day *string `json:"day"`
 }
 
@@ -983,9 +966,8 @@ type TaskPatch struct {
 	StatusID *string `json:"statusId"`
 }
 
-// SaveStatusesArgs rewrites the status set in order and the defaults. A status with an empty ID is new.
-// Reassign maps every removed status id to the id its tasks move to; a defaults field naming a removed
-// status moves there too.
+// SaveStatusesArgs rewrites the status set in order and the defaults; a status with an empty ID is
+// new.
 type SaveStatusesArgs struct {
 	Statuses []TaskStatusDef   `json:"statuses"`
 	Defaults StatusDefaults    `json:"defaults"`
@@ -1008,25 +990,24 @@ type AddTaskRepoArgs struct {
 	Base       *BaseChoice `json:"base"`
 }
 
-// SetTaskBranchArgs names the branch a task row takes: an existing git branch, or a new name to create.
+// SetTaskBranchArgs names a task row's branch: an existing git branch or a new name.
 type SetTaskBranchArgs struct {
 	BranchID string `json:"branchId"`
 	Name     string `json:"name"`
 	Existing bool   `json:"existing"`
-	// DiscardToken is the Branch.DirtyToken the user saw: it confirms deleting exactly that set of
-	// uncommitted changes in the row's current worktree. "" discards nothing.
+	// DiscardToken is the Branch.DirtyToken the user saw: it confirms deleting exactly that
+	// uncommitted set; "" discards nothing.
 	DiscardToken string `json:"discardToken"`
 }
 
-// RemoveTaskRowArgs detaches a task row; DiscardToken is the Branch.DirtyToken the user saw, confirming
-// deletion of exactly that set of uncommitted changes in its worktree ("" discards nothing).
+// RemoveTaskRowArgs detaches a task row; DiscardToken works as in SetTaskBranchArgs.
 type RemoveTaskRowArgs struct {
 	BranchID     string `json:"branchId"`
 	DiscardToken string `json:"discardToken"`
 }
 
-// ArchiveTaskArgs archives a task. DiscardTokens maps branch id to the BranchRisk.DirtyToken the user
-// confirmed; a worktree with uncommitted changes and no matching token refuses the archive.
+// ArchiveTaskArgs: DiscardTokens maps branch id to the confirmed DirtyToken; a dirty worktree
+// without one refuses.
 type ArchiveTaskArgs struct {
 	TaskID        string            `json:"taskId"`
 	DiscardTokens map[string]string `json:"discardTokens"`
@@ -1079,8 +1060,7 @@ type BranchArgs struct {
 	BranchID string `json:"branchId"`
 }
 
-// StartAdHocArgs opens an agent session on a branch; Provider "" uses the Agent setting, else it is a
-// registered provider id.
+// StartAdHocArgs opens an agent session on a branch; Provider "" uses the Agent setting.
 type StartAdHocArgs struct {
 	BranchID string `json:"branchId"`
 	Provider string `json:"provider"`
@@ -1092,7 +1072,7 @@ const (
 	ShelfBacklog = "backlog"
 )
 
-// ShelveTaskArgs moves a task onto a shelf, right before BeforeID ("" = end of the shelf).
+// ShelveTaskArgs moves a task onto a shelf before BeforeID ("" = end).
 type ShelveTaskArgs struct {
 	TaskID   string `json:"taskId"`
 	Shelf    string `json:"shelf"`
@@ -1102,7 +1082,7 @@ type ShelveTaskArgs struct {
 // CaptureTaskArgs adds a title-only task at the top of Later, or of Day.
 type CaptureTaskArgs struct {
 	Title string `json:"title"`
-	// Day is the plan day (YYYY-MM-DD) the task lands on, at its top; nil lands at the top of Later.
+	// Day is the plan day (YYYY-MM-DD) it lands on, at its top; nil is the top of Later.
 	Day *string `json:"day"`
 }
 
@@ -1160,8 +1140,7 @@ type StartRunArgs struct {
 	TaskID      string            `json:"taskId"`
 	BranchNames map[string]string `json:"branchNames"`
 	Message     string            `json:"message"`
-	// FromStepID, when set, is the step the caller saw; the engine refuses with ErrStale when the
-	// task has moved on. Desktop leaves it empty.
+	// FromStepID, when set, is the caller's seen step; ErrStale if the task moved on.
 	FromStepID string `json:"fromStepId,omitempty"`
 }
 
@@ -1182,12 +1161,12 @@ type WindowKeyArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
-// TaskFilesWindowTarget is the task a Files window shows (P704).
+// TaskFilesWindowTarget is the task a Files window shows.
 type TaskFilesWindowTarget struct {
 	TaskID string `json:"taskId"`
 }
 
-// ReviewWindowTarget is what a review window reviews (P150).
+// ReviewWindowTarget is what a review window reviews.
 type ReviewWindowTarget struct {
 	TaskID     string `json:"taskId"`
 	BranchID   string `json:"branchId"`
@@ -1196,15 +1175,12 @@ type ReviewWindowTarget struct {
 	Branch     string `json:"branch"`
 	Base       string `json:"base"`
 	Worktree   string `json:"worktree"`
-	// ChangeRequest is the branch's change request number when the task's link names it; 0 = find
-	// it by branch.
+	// ChangeRequest is the change request number when the link names it; 0 finds it by branch.
 	ChangeRequest int `json:"changeRequest"`
 }
 
-// ReviewWorking is the uncommitted work of a branch's worktree against its HEAD (P384). Worktree
-// is "" when the branch has none, with no Files. Head is "" for an unborn HEAD. Reviews holds each
-// file's uncommitted review status by path (P418); Promoted lists paths whose uncommitted review
-// moved onto a commit during this call.
+// ReviewWorking diffs a branch's worktree against HEAD; Worktree "" has no Files, Head "" is
+// unborn.
 type ReviewWorking struct {
 	Worktree string                                 `json:"worktree"`
 	Head     string                                 `json:"head"`
@@ -1224,16 +1200,15 @@ type ReviewWorkingFileReview struct {
 	ContentKind    string                 `json:"contentKind"`
 }
 
-// ReviewWorkingMarkArgs marks or unmarks uncommitted files. Ranges (one path only, worktree line
-// numbers) null marks whole files.
+// ReviewWorkingMarkArgs marks or unmarks uncommitted files; Ranges (one path, worktree lines) null
+// marks whole files.
 type ReviewWorkingMarkArgs struct {
 	BranchID string                `json:"branchId"`
 	Paths    []string              `json:"paths"`
 	Reviewed bool                  `json:"reviewed"`
 	Ranges   []gitreview.LineRange `json:"ranges"`
-	// ContentHashes maps a path to the hash of the content the caller saw (ReviewWorkingDiff's
-	// contentHash, or ReviewWorking's); E_CONFLICT, nothing marked, when any listed path changed.
-	// A path with no entry is not checked.
+	// ContentHashes maps path to the caller's seen hash; a changed path is E_CONFLICT, nothing
+	// marked; no entry skips the check.
 	ContentHashes map[string]string `json:"contentHashes,omitempty"`
 }
 
@@ -1248,8 +1223,8 @@ type ReviewWorkingMarkResult struct {
 	Files []ReviewWorkingMarkFile `json:"files"`
 }
 
-// ReviewWorkingCommentsResult is every uncommitted-origin comment of the branch, anchored against
-// the current worktree.
+// ReviewWorkingCommentsResult is every uncommitted-origin comment of the branch, anchored to the
+// current worktree.
 type ReviewWorkingCommentsResult struct {
 	Comments []gitsession.CommentEntry `json:"comments"`
 }
@@ -1261,8 +1236,8 @@ type ReviewWorkingCommentAddArgs struct {
 	Range    gitreview.LineRange `json:"range"`
 	Body     string              `json:"body"`
 	Kind     string              `json:"kind"`
-	// ContentHash, when set, is the ReviewWorkingDiff hash the caller saw; E_CONFLICT when
-	// the file has changed since.
+	// ContentHash, when set, is the ReviewWorkingDiff hash the caller saw; E_CONFLICT if the file
+	// changed.
 	ContentHash string `json:"contentHash,omitempty"`
 }
 
@@ -1278,13 +1253,13 @@ type ReviewWorkingStampArgs struct {
 	Paths    []string `json:"paths"`
 }
 
-// ReviewWorkingStamp digests the size, mtime and mode of the listed worktree files; it changes
-// when any of them is edited, created or removed. "" when the branch has no worktree.
+// ReviewWorkingStamp digests size, mtime and mode of the listed files; "" when the branch has no
+// worktree.
 type ReviewWorkingStamp struct {
 	Stamp string `json:"stamp"`
 }
 
-// RefSync is one ref of a review against its remote twin. Counts are local refs as of the last fetch.
+// RefSync is one ref of a review against its remote twin; Counts are local refs as of last fetch.
 type RefSync struct {
 	Name   string `json:"name"`   // spelling the review uses: feat/x or origin/feat/x
 	Short  string `json:"short"`  // branch name without remote
@@ -1305,7 +1280,7 @@ type ReviewSync struct {
 	Base        RefSync `json:"base"`
 }
 
-// ReviewUpdateLocalArgs fast-forwards the local branch or base of a review to its remote twin.
+// ReviewUpdateLocalArgs fast-forwards a review's local branch or base to its remote twin.
 type ReviewUpdateLocalArgs struct {
 	BranchID string `json:"branchId"`
 	Side     string `json:"side"` // branch | base
@@ -1334,7 +1309,7 @@ type ForwardReviewResult struct {
 	Count int `json:"count"`
 }
 
-// PanelForwardItem is one pending task panel edit. Kind is note, handover, link or field.
+// PanelForwardItem is one pending panel edit: note, handover, link or field.
 type PanelForwardItem struct {
 	Key   string `json:"key"`
 	Kind  string `json:"kind"`
@@ -1348,9 +1323,7 @@ type ForwardTarget struct {
 	Badge     string `json:"badge"`
 }
 
-// PanelForward is the offer to send pending panel edits to the agents running in the task's step.
-// Targets take a message; Unreachable counts running sessions that take none (background runs).
-// Preview is the exact message.
+// PanelForward offers to send pending panel edits to the agents running in the task's step.
 type PanelForward struct {
 	StepID      string             `json:"stepId"`
 	StepName    string             `json:"stepName"`
@@ -1409,8 +1382,7 @@ type SessionSandboxArgs struct {
 type LaunchStepArgs struct {
 	TaskID  string `json:"taskId"`
 	Message string `json:"message"`
-	// FromStepID, when set, is the step the caller saw; the engine refuses with ErrStale when the
-	// task has moved on. Desktop leaves it empty.
+	// FromStepID, when set, is the caller's seen step; ErrStale if the task moved on.
 	FromStepID string `json:"fromStepId,omitempty"`
 }
 
@@ -1422,9 +1394,8 @@ type StartBranchArgs struct {
 type SetTaskWorkflowArgs struct {
 	TaskID     string `json:"taskId"`
 	WorkflowID string `json:"workflowId"`
-	// Confirmed accepts the deletion of the task's runs and run logs, up to ConfirmedRuns and
-	// ConfirmedLogs: the counts the refusal named. Without it, or when the task now holds more (a run
-	// finished since), the switch is refused E_CONFLICT again with the current counts.
+	// Confirmed accepts deleting up to ConfirmedRuns runs and ConfirmedLogs logs, the refused
+	// counts; more is E_CONFLICT with current counts.
 	Confirmed     bool `json:"confirmed,omitempty"`
 	ConfirmedRuns int  `json:"confirmedRuns,omitempty"`
 	ConfirmedLogs int  `json:"confirmedLogs,omitempty"`
@@ -1433,18 +1404,16 @@ type SetTaskWorkflowArgs struct {
 type SetTaskStepArgs struct {
 	TaskID string `json:"taskId"`
 	StepID string `json:"stepId"`
-	// FromStepID, when set, is the step the caller saw; the engine refuses with ErrStale when the
-	// task has moved on. Desktop leaves it empty.
+	// FromStepID, when set, is the caller's seen step; ErrStale if the task moved on.
 	FromStepID string `json:"fromStepId,omitempty"`
-	// Notes, when set, replace the stage's draft handover; empty drops it. Nil keeps the draft.
+	// Notes, when set, replace the stage's draft handover; empty drops it, nil keeps it.
 	Notes *string `json:"notes,omitempty"`
 	// CloseSessions closes the stage sessions of the move first.
 	CloseSessions bool `json:"closeSessions,omitempty"`
 }
 
-// NextPassArgs starts the next pass of a finished orchestrator task: it moves back to its first step and
-// starts it. FromStepID, when set, is the step the caller saw (ErrStale otherwise). Notes is an optional
-// message the pass starts with. CloseSessions closes the finished stage's sessions first.
+// NextPassArgs starts a finished orchestrator task's next pass at its first step; FromStepID, when
+// set, is the caller's seen step.
 type NextPassArgs struct {
 	TaskID        string  `json:"taskId"`
 	FromStepID    string  `json:"fromStepId,omitempty"`
@@ -1452,8 +1421,8 @@ type NextPassArgs struct {
 	CloseSessions bool    `json:"closeSessions,omitempty"`
 }
 
-// NextPassResult names the step the pass entered; Started is false when that step is manual or its run did
-// not start (the task then waits on its normal Run action).
+// NextPassResult names the entered step; Started is false when it is manual or its run did not
+// start.
 type NextPassResult struct {
 	StepID  string `json:"stepId"`
 	Started bool   `json:"started"`
@@ -1469,8 +1438,7 @@ type FocusSessionArgs struct {
 	TaskID    string `json:"taskId"`
 }
 
-// BaseChoice names a base: a planner branch (BranchID), a git ref (Ref) or, with both empty, the
-// repo's main.
+// BaseChoice is a planner branch (BranchID), a git ref (Ref) or, with both empty, the main.
 type BaseChoice struct {
 	Ref      string `json:"ref"`
 	BranchID string `json:"branchId"`
@@ -1481,8 +1449,8 @@ type SetBranchBaseArgs struct {
 	Base     BaseChoice `json:"base"`
 }
 
-// OntoArgs names a rebase: BranchID and the branches stacked on it go onto Onto (nil = their
-// current base), or onto the review branch QueueWith, which then also becomes their queue parent.
+// OntoArgs rebases BranchID and its stacked branches onto Onto (nil = current base) or QueueWith,
+// which becomes their queue parent.
 type OntoArgs struct {
 	BranchID  string      `json:"branchId"`
 	Onto      *BaseChoice `json:"onto"`
@@ -1508,7 +1476,8 @@ type RebaseStackItem struct {
 	OntoRef  string `json:"ontoRef"`
 }
 
-// RebaseBlocker kinds: dirty, running, inProgress, baseMissing, parentDraft, noWorktree, attachedElsewhere, setup.
+// RebaseBlocker kinds: dirty, running, inProgress, baseMissing, parentDraft, noWorktree,
+// attachedElsewhere, setup.
 type RebaseBlocker struct {
 	BranchID string `json:"branchId"`
 	Kind     string `json:"kind"`
@@ -1533,8 +1502,8 @@ type RepoBranchesArgs struct {
 	BranchID   string `json:"branchId"`
 }
 
-// BasePick is one base the picker offers; Excluded is why it cannot be chosen: "" (choosable),
-// "self" (the branch itself) or "stacked" (stacked on it).
+// BasePick is a base the picker offers; Excluded says why it is not choosable: "" (choosable),
+// "self" or "stacked".
 type BasePick struct {
 	Name      string `json:"name"`
 	Local     bool   `json:"local"`
@@ -1552,8 +1521,8 @@ type RepoBranches struct {
 	Branches []BasePick `json:"branches"`
 }
 
-// Artifact is something a task produced or points at: a change request, issue, branch, deployment, doc
-// or link. Detected artifacts (ID "") are derived on read; stored ones carry the row id.
+// Artifact is a task's output or link; detected ones (ID "") are derived on read, stored ones carry
+// the row id.
 type Artifact struct {
 	ID     string `json:"id"`
 	Kind   string `json:"kind"` // changeRequest | issue | branch | deployment | doc | link
@@ -1562,20 +1531,20 @@ type Artifact struct {
 	Ref    string `json:"ref"` // display ref: #12, PROJ-7, worktree path, short sha, file path
 	Status string `json:"status"`
 	Repo   string `json:"repo"`   // repo nickname, '' none
-	Source string `json:"source"` // task | host | git | agent | user | notes, or a tracker id
+	Source string `json:"source"` // task, host, git, agent, user, notes, tracker
 	// SessionID is the Kira session that reported it; '' = user, detected or unknown.
 	SessionID string `json:"sessionId"`
 	CreatedAt int64  `json:"createdAt"`
-	// FoundIn lists where a found link (Source 'notes') appears, newest first; empty for every other source.
+	// FoundIn lists where a found link (Source 'notes') appears, newest first.
 	FoundIn []ArtifactFound `json:"foundIn,omitempty"`
-	// Category is the Details section: changeRequest | issue | branch | deployment | docs | chat | design | other.
+	// Category is the Details section: changeRequest, issue, branch, deployment, docs, chat,
+	// design, other.
 	Category string `json:"category"`
 	// Face is how the row reads (host line, primary text).
 	Face LinkFace `json:"face"`
 }
 
-// LinkFace is how a link row reads: a primary line and a host line, computed beside the classifier so
-// the frontend parses no URL.
+// LinkFace is how a link row reads, a primary and a host line, so the frontend parses no URL.
 type LinkFace struct {
 	Host      string `json:"host"`      // line 2 left; '' none
 	HostKind  string `json:"hostKind"`  // web | code | repo | jira | ''
@@ -1584,8 +1553,7 @@ type LinkFace struct {
 	Secondary string `json:"secondary"` // line 2 right (ref, short sha); '' none
 }
 
-// ArtifactFound is one note or handover that holds a found link. State is note | draft | handed;
-// FromTask names the child behind a mirrored note.
+// ArtifactFound is a note or handover holding a found link; State is note, draft or handed.
 type ArtifactFound struct {
 	HandoverID string `json:"handoverId"`
 	State      string `json:"state"`
@@ -1612,8 +1580,7 @@ type AddLinkArgs struct {
 	Text   string `json:"text"`
 }
 
-// EditLinkArgs edits one link row: Text re-files it from free text, Kind (stored rows only) recategorises
-// it. Exactly one is set. ID names the stored row; it is empty for the jira and host slots.
+// EditLinkArgs sets exactly one of Text (re-file) or Kind (recategorise, stored rows only).
 type EditLinkArgs struct {
 	TaskID string `json:"taskId"`
 	Slot   string `json:"slot"` // "jira" | "host" | "stored"
@@ -1622,8 +1589,8 @@ type EditLinkArgs struct {
 	Kind   string `json:"kind"`
 }
 
-// LinkResult says where a link landed: "jira" or "host" (the task's slot), "stored" (Artifact is the row)
-// or "known" (the task already shows it; nothing was written).
+// LinkResult says where a link landed: "jira" or "host" (task slot), "stored" (Artifact is the row)
+// or "known" (nothing written).
 type LinkResult struct {
 	Filed    string    `json:"filed"`
 	Kind     string    `json:"kind"`
@@ -1635,14 +1602,14 @@ type RemoveArtifactArgs struct {
 	ID     string `json:"id"`
 }
 
-// DismissFoundLinkArgs hides one found link of the task; URL is any form of it.
+// DismissFoundLinkArgs hides one found link; URL is any form of it.
 type DismissFoundLinkArgs struct {
 	TaskID string `json:"taskId"`
 	URL    string `json:"url"`
 }
 
-// TrackedUpdate is one tracked item with changes the user has not seen. Concepts are unfiltered:
-// the renderer applies the user's tracking settings.
+// TrackedUpdate is a tracked item with unseen changes; Concepts are unfiltered, the renderer
+// applies tracking settings.
 type TrackedUpdate struct {
 	TaskID    string         `json:"taskId"`
 	ItemKey   string         `json:"itemKey"`

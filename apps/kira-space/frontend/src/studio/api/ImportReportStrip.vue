@@ -12,19 +12,8 @@ import { useVariablesStore } from './state/variables';
 const collectionsStore = useCollectionsStore();
 const variablesStore = useVariablesStore();
 
-// The import report is part of the feature, not decoration. Every warning kind is a case
-// where the app quietly does something other than what the file said — a script that is kept but
-// never run, an auth block whose values are dropped and never applied, a GraphQL body imported as
-// JSON, a file referenced by a name from another machine — and the alternative to saying so here
-// is letting the user find out from a 401 or an E_BAD_REQUEST minutes later.
-//
-// A pre-import preview dialog was considered and declined: it is a second UI for an operation that
-// is almost never wrong, and the report after the fact carries the same information at a tenth of
-// the cost. Import is not undoable; deleting the collection is the undo, one context-menu
-// item away.
-//
-// Alert with the `warn`/`note` tone variants, dynamic per warning count — the same tone
-// vocabulary RawExchangePane.vue's own dynamic-tone strip uses.
+// Each warning is the app quietly diverging from the file (script not run, auth dropped). No
+// preview dialog; deleting the collection undoes.
 const result = computed(() => collectionsStore.importResult);
 
 const tone = computed(() => {
@@ -34,7 +23,7 @@ const tone = computed(() => {
   return warned ? 'warn' : 'info';
 });
 
-/** Secrets the import created references for but could not give a value: set them in the Variables tab. */
+/** Secrets the import referenced but could not fill: set them in the Variables tab. */
 const unsetSecrets = computed(() =>
   (result.value?.files ?? []).flatMap((f) => (f.collection ?? f.environment)?.secretsUnset ?? []),
 );
@@ -131,7 +120,7 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- P5 D16: the export path's own strip, independent of the import one above (a session can
+  <!-- The export path's own strip, independent of the import one above (a session can
        export without ever having imported). -->
   <Alert v-if="collectionsStore.exportWarning" variant="warn" strip data-testid="export-warning">
     <div class="flex min-w-0 flex-col gap-0.5">{{ collectionsStore.exportWarning }}</div>
@@ -144,9 +133,8 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- P108 F10: every tree mutation (create/rename/delete/duplicate/save/import/export) used to
-       let its own failure throw uncaught from a fire-and-forget `void` call — nothing told the
-       user why a row didn't change. -->
+  <!-- Every tree mutation's failure shows here; a fire-and-forget `void` call otherwise threw -->
+  <!-- uncaught. -->
   <Alert v-if="collectionsStore.error" variant="error" strip data-testid="collections-error">
     <div class="flex min-w-0 flex-col gap-0.5">{{ collectionsStore.error }}</div>
     <AlertAction>
@@ -158,9 +146,7 @@ const lines = computed<FileLine[]>(() =>
       />
     </AlertAction>
   </Alert>
-  <!-- P112 §4.3: a failed tree List used to reject into a void'd promise with nothing shown — this
-       is the read side's own strip, alongside the mutation-failure one above. No dismiss: it
-       clears itself once the query's own retry/next refetch succeeds. -->
+  <!-- Strip for a failed tree List; no dismiss, it clears when a retry or refetch succeeds. -->
   <Alert
     v-if="collectionsStore.treeLoadError"
     variant="error"

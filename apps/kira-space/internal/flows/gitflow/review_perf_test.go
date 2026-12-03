@@ -14,11 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// TestReviewPerf (P739) times the git calls one review window makes on a PR-sized branch: boot
-// (resolveBase, files, comment list), the name-status spawn behind review.files with and without
-// copy detection, marks (one, 100, half the files) and one file open (fileDiff both modes, two
-// file.read). Prints `REVIEWPERF` lines; asserts nothing. KIRA_REVIEW_PERF_FILES sizes the branch
-// (default 3000 changed files).
+// TestReviewPerf times one review window's git calls on a PR-sized branch: boot, review.files with
+// and without copy detection, marks, a file open.
 func TestReviewPerf(t *testing.T) {
 	skipUnlessPerf(t)
 	n := 3000

@@ -1,10 +1,3 @@
-// Ported from packages/db-fixtures/s3.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. The cases that carry the most
-// weight: the four download scenarios (25-28, the only automated coverage of the
-// temp-file-then-rename contract), a new mid-stream cancellation case extending 26, preview()
-// rendering byte-exact text (17), an insert refusing an existing key only on a real 404 (24),
-// update preserving ContentType/Metadata (20), and count excluding the Body row for an over-limit
-// object written relatively (19). Every mutating case runs against MUTABLE_BUCKET.
 package s3_test
 
 import (
@@ -47,28 +40,23 @@ func connectedAdapter(t *testing.T, fixture *testsupport.S3Fixture) adapters.Ada
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *S3Fixture (P107 I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *S3Fixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.S3Fixture]
 
 func bucketPath(fixture *testsupport.S3Fixture, name string) model.NodePath {
 	return nodePath(fixture, testsupport.Seg("bucket", name))
 }
 
-// objectPath mirrors s3.spec.ts's own objectPath: resolveObjectTarget only ever reads the first
-// (bucket) and last (object) segment.
+// objectPath builds a path; only the bucket and object segments are read.
 func objectPath(fixture *testsupport.S3Fixture, bucket, key string) model.NodePath {
 	return nodePath(fixture, testsupport.Seg("bucket", bucket), testsupport.Seg("object", key))
 }
 
-// offsetRead is s3's own fixed-pageSize:10 shape (P107 I2-28) — sqs's and kafka's own
-// offsetRead(path, pageSize) is testsupport.OffsetRead directly; s3's never varies pageSize, so it
-// keeps its own 1-arg wrapper over it rather than passing a literal 10 at every call site.
 func offsetRead(path model.NodePath) adapters.ReadRequest {
 	return testsupport.OffsetRead(path, 10)
 }
 
-// fieldsOf is s3.spec.ts's fieldsOf, via testsupport.KVPairs — a KeyValuePage's field/value pairs
-// as a map, order-independent (the same reader mongo's/redis's own acceptance suites use).
+// fieldsOf returns a KeyValuePage's field/value pairs as an order-independent map.
 func fieldsOf(t *testing.T, p page.KeyValuePage) map[string]string {
 	t.Helper()
 	return testsupport.KVPairs(t, p)
@@ -96,9 +84,7 @@ func TestS3_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// 2. an unparseable URI is rejected at connect time.
-// P25 §1.5c/§2.8 row 3: this is a pre-connect configuration failure, not an ordinary query-time
-// condition — E_CONNECT, not E_QUERY.
+// An unparseable URI is E_CONNECT, not E_QUERY: a pre-connect configuration failure.
 func TestS3_Connect_UnparseableURI(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	badCfg := fixture.Config
@@ -115,12 +101,8 @@ func TestS3_Connect_UnparseableURI(t *testing.T) {
 	}
 }
 
-// A fields-mode connection naming a nonexistent shared-config profile must be
-// E_AUTH, not E_QUERY — the regression test for awscfg.Resolve routing LoadDefaultConfig's error
-// through MapError instead of stringifying it. Needs no container behaviour LocalStack cannot
-// provide: the failure happens before any request reaches it.
 func TestS3_Connect_ProfileNotFoundIsAuthError(t *testing.T) {
-	testsupport.StartS3(t) // Docker gate only — the connect below never reaches the container
+	testsupport.StartS3(t) // Docker gate only; connect never reaches container
 
 	a := newAdapter(t)
 	cfg := model.ResolvedConnectionConfig{
@@ -168,7 +150,7 @@ func TestS3_Caps(t *testing.T) {
 	}
 }
 
-// P22c §4.1: the non-SQL kinds report the capability false and the method is not implemented.
+// the non-SQL kinds report the capability false and the method is not implemented.
 func TestS3_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))
@@ -477,7 +459,7 @@ func TestS3_Read_OversizedObjectNoBodyRow(t *testing.T) {
 	}
 }
 
-// 19. count: the Body row is excluded for an over-limit object (written relatively — P58d D16).
+// 19. count: the Body row is excluded for an over-limit object (written relatively).
 func TestS3_Count_ExcludesBodyRowForOversized(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)
@@ -638,7 +620,7 @@ func TestS3_Mutate_InsertUploadsLocalFile(t *testing.T) {
 	}
 }
 
-// 24. mutate insert refuses an existing key (on a real 404 check, P58d D14) and a missing source file.
+// 24. mutate insert refuses an existing key (on a real 404 check) and a missing source file.
 func TestS3_Mutate_InsertRefusesExistingKeyAndMissingSource(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)
@@ -726,10 +708,6 @@ func TestS3_DownloadObject_AlreadyCancelledLeavesNoFile(t *testing.T) {
 	assertEmptyDir(t, tmpDir)
 }
 
-// A cancelled download mid-stream leaves no file — the case no probe and no static assertion can
-// reach, and the one that extends scenario 26 to cover the actual load-bearing claim: an
-// already-cancelled ctx never reaches io.Copy at all, so 26 alone never exercises the
-// mid-stream cleanup path.
 func TestS3_DownloadObject_CancelledMidStreamLeavesNoFile(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	a := connectedAdapter(t, fixture)
@@ -745,7 +723,7 @@ func TestS3_DownloadObject_CancelledMidStreamLeavesNoFile(t *testing.T) {
 		}, adapters.NewOpCtx("op-26mid"))
 		errCh <- err
 	}()
-	cancel() // races the copy — either wins, both leave no file behind (P58d D3's whole point)
+	cancel() // either wins the copy race; no file left
 
 	err := <-errCh
 	if err == nil {

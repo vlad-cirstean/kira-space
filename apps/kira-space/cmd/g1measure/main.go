@@ -1,13 +1,4 @@
-// g1measure is gate G1's instrument: sums RSS across the app's whole process set —
-// this app's own executables plus, on darwin, only the native-webview helper processes macOS
-// itself attributes to one of them (see internal/metrics.AppProcessSet — a plain substring match
-// over "com.apple.WebKit" also matches every other running app's idle webview helpers, confirmed
-// on a real machine: it inflated a real 215 MB reading to a reported 300 MB) — over 10 samples 1s
-// apart, reporting the min, the same methodology the removed tests/e2e/memory.spec.ts used,
-// so the numbers are directly comparable.
-//
-// Not part of the shipped app — a throwaway measurement tool, invoked manually against a running
-// kira-studio-shell process for the G1 report.
+// g1measure is a gate instrument: min RSS over 10 samples of the app's process set.
 package main
 
 import (
@@ -25,8 +16,8 @@ func main() {
 	var anchorFlag, helperFlag string
 	var samples int
 	var intervalSec int
-	// "Kira Space" is this app's own shipping executable name (apps/kira-space/Taskfile.yml's
-	// APP_NAME); repo-root internal/metrics carries no app-specific anchor default.
+	// "Kira Space" is the app's shipping executable name (Taskfile.yml's APP_NAME);
+	// internal/metrics has no app-specific default.
 	flag.StringVar(&anchorFlag, "anchor", "Kira Space",
 		"comma-separated executable-path substrings identifying this app's own executable (the Go binary)")
 	flag.StringVar(&helperFlag, "helper", strings.Join(metrics.HelperNeedles, ","),

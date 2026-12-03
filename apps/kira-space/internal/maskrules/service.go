@@ -1,7 +1,4 @@
-// Package maskrules is the rule-management service: the layer between storage
-// (repos.MaskRulesRepo/MaskKeysRepo) and this rule set's two consumers — internal/dbmcp's
-// render path (through the MaskSetFor seam it consumer-declares) and internal/bridge's IPC surface
-// for the connection dialog's Privacy tab and the grid's header menu.
+// Package maskrules serves mask rules to dbmcp rendering and the bridge's Privacy tab.
 package maskrules
 
 import (
@@ -17,24 +14,19 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// Service holds the two repos the rules span (the rule table, and the cipher-backed key column) and
-// the connection files that own the rules, plus a small per-connection read cache: MaskSetFor is on
-// dbmcp's own run_query hot path, and re-querying + re-folding the rule set on every call
-// would cost a query per row rendered across a busy connection for no benefit, since a rule set
-// changes only through a connection file, which calls Invalidate.
+// Service holds the rule and key repos, connection files and a per-connection cache that Invalidate
+// clears.
 type Service struct {
 	rules *repos.MaskRulesRepo
 	keys  *repos.MaskKeysRepo
 	files Files
 
 	mu    sync.Mutex
-	cache map[string]mask.Set // connectionID -> resolved Set; cleared for a connection on any write to it
-	// gen counts invalidations per connection: MaskSetFor stores a freshly folded set only if no
-	// invalidation landed since it started reading, so a write racing the read never leaves a stale
-	// set cached.
+	cache map[string]mask.Set // resolved Set per connection; cleared on write
+	// gen counts invalidations: MaskSetFor caches only if none landed during its read.
 	gen map[string]uint64
 
-	afterRead func() // test seam: runs between MaskSetFor's query and its store
+	afterRead func() // test seam: runs between MaskSetFor's query and store
 }
 
 // Files is the connection files: where every rule is written.
@@ -53,12 +45,7 @@ func (s *Service) List(connectionID string) ([]model.MaskRule, error) {
 	return s.rules.ListForConnection(connectionID)
 }
 
-// Upsert validates one rule and writes it into the connection's file: the masks list is the source,
-// the rule rows its projection. A number rule never correlates ("A number never carries a correlation
-// tag" — a bucket is many-to-one, so tagging it would be dishonest; internal/mask.Apply enforces the
-// same rule again, defensively). table_name defaults to "*" (any table) when left blank — the header
-// menu's own common case, marking a column PII without the user needing to know which table it came
-// from. A file with a problem is refused, never edited.
+// Upsert validates a rule and writes it to the connection's file; a bad file is refused.
 func (s *Service) Upsert(connectionID string, f model.MaskRuleFields) (model.MaskRule, error) {
 	if !model.ValidMaskKind(string(f.Kind)) {
 		return model.MaskRule{}, model.Invalid("maskrules: invalid kind %q", f.Kind)
@@ -111,9 +98,7 @@ func sameColumn(a, b model.MaskRuleFields) bool {
 	return strings.EqualFold(a.TableName, b.TableName) && strings.EqualFold(strings.TrimSpace(a.ColumnName), strings.TrimSpace(b.ColumnName))
 }
 
-// Remove deletes one rule by id from its connection's file — idempotent (removing an already-gone
-// rule is not an error, the grid header menu's own "Not PII" action can race a concurrent edit
-// harmlessly).
+// Remove deletes a rule by id from its connection's file; idempotent.
 func (s *Service) Remove(id string) error {
 	existing, err := s.rules.Get(id)
 	if err != nil {
@@ -140,9 +125,8 @@ func (s *Service) Remove(id string) error {
 	return nil
 }
 
-// RegenerateKey mints a brand-new correlation key for connectionID, discarding whatever existed
-// before (plan §2.5's own "manual and explicit... never automatic" rotation). Every masked
-// correlation tag for this connection changes as a result.
+// RegenerateKey mints a new correlation key, changing every masked correlation tag for the
+// connection.
 func (s *Service) RegenerateKey(connectionID string) error {
 	if err := s.keys.Regenerate(connectionID); err != nil {
 		return err
@@ -151,16 +135,12 @@ func (s *Service) RegenerateKey(connectionID string) error {
 	return nil
 }
 
-// Counts returns every connection id with at least one rule, mapped to its rule count — the
-// Settings glance's own backend (§7.5).
+// Counts maps each connection id with rules to its rule count.
 func (s *Service) Counts() (map[string]int, error) {
 	return s.rules.CountByConnection()
 }
 
-// MaskSetFor resolves connectionID's own folded rule set and Masker — what dbmcp's
-// render path consumes through the MaskRules interface it consumer-declares. A connection with no
-// rules returns a Set with an empty Rules map (never nil pointer confusion — dbmcp itself decides
-// whether an empty Set behaves as "no masking configured").
+// MaskSetFor resolves connectionID's folded rule set and Masker for dbmcp's render path.
 func (s *Service) MaskSetFor(connectionID string) (mask.Set, error) {
 	s.mu.Lock()
 	if cached, ok := s.cache[connectionID]; ok {
@@ -183,8 +163,7 @@ func (s *Service) MaskSetFor(connectionID string) (mask.Set, error) {
 		return set, nil
 	}
 
-	// §4.2's conflict fold: two rules matching the same column name (under different table_name
-	// values) collapse to the stricter one, mask.Stricter's own ranking.
+	// Two rules on one column name collapse to the stricter, per mask.Stricter.
 	folded := map[string]mask.Rule{}
 	for _, row := range rows {
 		r := mask.Rule{Kind: mask.Kind(row.Kind), KeepHint: row.KeepHint, Correlate: row.Correlate}
@@ -196,8 +175,7 @@ func (s *Service) MaskSetFor(connectionID string) (mask.Set, error) {
 		}
 	}
 
-	// §2.5's own lazy creation: a key is minted only if some folded rule actually correlates —
-	// a connection with every rule set to redact-only, or only `number` rules, never gets one.
+	// Lazy key: minted only when a folded rule correlates.
 	needsKey := false
 	for _, r := range folded {
 		if r.Correlate {
@@ -219,21 +197,8 @@ func (s *Service) MaskSetFor(connectionID string) (mask.Set, error) {
 	return set, nil
 }
 
-// CorrelationKeyHex returns connectionID's own correlation key, hex-encoded, minting one first
-// (the lazy creation) if the connection has at least one correlating rule and none exists yet.
-// "" means the connection needs no key at all. It is added because the design (the grid preview
-// computing tags locally via Web Crypto, to match MCP's output byte-for-byte) is otherwise
-// impossible: the renderer has no other way to obtain the raw key. The renderer is not the
-// adversary the MCP path defends against — exposing the key to it mirrors how a connection
-// password already reaches the renderer for editing (connections.Reveal) — but this is still the
-// one seam that ever sends the key outside this process, so it must never be reachable from
-// anything but the grid preview's own local tag computation.
-//
-// Folding is deliberately NOT applied before checking "does anything correlate": a raw rule with
-// correlate=true that later loses a fold to a stricter, non-correlating rule on the same
-// column still triggers a mint here. That mints a key that ends up unused for that particular
-// column — harmless (an unused key sitting in the store, never surfaced anywhere) rather than a
-// correctness bug, and far simpler than re-deriving the fold just to decide whether to mint.
+// CorrelationKeyHex hands the renderer the raw key for its Web Crypto preview tags, minting one if
+// needed.
 func (s *Service) CorrelationKeyHex(connectionID string) (string, error) {
 	rows, err := s.rules.ListForConnection(connectionID)
 	if err != nil {

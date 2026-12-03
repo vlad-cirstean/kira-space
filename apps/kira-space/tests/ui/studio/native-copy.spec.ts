@@ -12,9 +12,7 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// J-BC-003: Ctrl/Cmd+C inside a text control (filter editor, cell editor) copies that control's own
-// selected text. The grid's selection copy never takes the keystroke over. Real clipboard, so
-// Chromium only (project `ui-clipboard`).
+// Real clipboard, so Chromium only (project `ui-clipboard`).
 
 const CONNECTION_ID = 'conn-native-copy';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);
@@ -45,13 +43,12 @@ test('copy inside the filter editor and the cell editor copies the control text'
   const copy = await primaryChord(page, 'c');
   const selectAll = await primaryChord(page, 'a');
 
-  // The cell editor: type, select all, copy.
   await gridCell(page, 1, 'hash').click();
   await page.keyboard.press('Enter');
   const editor = page.locator('[data-testid="grid-cell-input"]');
   await expect(editor).toBeVisible();
   await editor.fill('cell editor text');
-  // Ctrl/Cmd+A selects the editor text and keeps the edit open (it once extended the grid range).
+  // Ctrl/Cmd+A selects the editor text and keeps the edit open.
   await page.keyboard.press(selectAll);
   await expect(editor).toBeVisible();
   await clipboardReset(page, browserName);
@@ -59,8 +56,7 @@ test('copy inside the filter editor and the cell editor copies the control text'
   expect(await clipboardRead(page, browserName)).toBe('cell editor text');
   await page.keyboard.press('Escape');
 
-  // Last: leaving the filter editor applies it and refetches a page the mock holds no snapshot for.
-  // A grid row is selected, then the filter editor takes focus and copies its own text.
+  // Last: leaving the filter editor applies it and refetches a page the mock has no snapshot for.
   await gutterCell(page, 0).click();
   const where = page.locator('[data-testid="filter-where-input"]');
   await where.click();

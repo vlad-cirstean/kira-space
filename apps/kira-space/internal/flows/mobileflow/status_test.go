@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P705 phone status. Contract mobile-status: tests/mobile/status.spec.ts replays the same shapes.
+// phone status. Contract mobile-status: tests/mobile/status.spec.ts replays the same shapes.
 const statusScenario = "mobile-status"
 
 var statusMask = flowharness.Mask("id", "taskId", "branchId", "createdAt", "startedAt", "finishedAt")

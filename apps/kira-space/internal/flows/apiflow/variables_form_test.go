@@ -13,9 +13,7 @@ import (
 )
 
 // Contract api-variables-form, read by tests/ui/api-variables-form.spec.ts: the variables dialog
-// edits an environment file as node edits (comments and key order stay), a YAML-side change
-// re-decodes, a bad draft is a problem with a line, a collection file edits `variables` only, and a
-// typed secret saves a reference into the file and the value through the write-only call.
+// edits files as node edits.
 func TestApiVariablesForm(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "api-variables-form"
@@ -66,7 +64,7 @@ func TestApiVariablesForm(t *testing.T) {
 		t.Fatalf("Form of one scalar = %+v", renamed)
 	}
 
-	// A scalar, a list replace and an unset in one call; the typed secret is a reference.
+	// One call: a scalar, a list replace and an unset; the typed secret is a reference.
 	edited := call("edited", envFile, []configfs.Edit{
 		{Path: []string{"description"}, Value: "EU staging"},
 		{Path: []string{"variables"}, Value: []any{
@@ -122,7 +120,7 @@ func TestApiVariablesForm(t *testing.T) {
 		t.Fatalf("Form of a collection = %+v", vars)
 	}
 
-	// Save: a stale hash conflicts; the right one writes, rows follow and the change event fires.
+	// Save: a stale hash conflicts; the right one writes, rows follow, the change event fires.
 	saveArgs := bridge.ApiSaveFileArgs{File: envFile, Text: edited.Text, BaseHash: view.Hash}
 	app.Contract(t, sc, "args:ApiConfigService.SaveFile", saveArgs, mask, paths)
 	if _, err := cfg.SaveFile(bridge.ApiSaveFileArgs{File: envFile, Text: edited.Text, BaseHash: "stale"}); testx.AsIpcErr(t, err).Code != "E_CONFLICT" {

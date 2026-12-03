@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// resolveStepStatus is the status a step applies: its own when the set still holds it, else the
-// default of its kind; "" keeps the current status.
+// resolveStepStatus is the status a step applies: its own if the set holds it, else its kind's
+// default; "" keeps the current.
 func resolveStepStatus(set []model.AdeTaskStatus, defaults model.AdeStatusDefaults, step adewire.WorkflowStep) string {
 	if slices.ContainsFunc(set, func(s model.AdeTaskStatus) bool { return s.ID == step.Status }) {
 		return step.Status
@@ -22,7 +22,7 @@ func resolveStepStatus(set []model.AdeTaskStatus, defaults model.AdeStatusDefaul
 	return defaults.Step
 }
 
-// notStarted says the task sits at its first non-skipped step with nothing run in the pass.
+// notStarted: the task sits at its first non-skipped step, nothing run in the pass.
 func notStarted(tc *taskCtx, plan []stepView) bool {
 	entry := tc.entryIndex(plan)
 	first := slices.IndexFunc(plan, func(v stepView) bool { return !v.Def.Skip })
@@ -32,8 +32,8 @@ func notStarted(tc *taskCtx, plan []stepView) bool {
 	return !slices.ContainsFunc(plan, func(v stepView) bool { return v.started() })
 }
 
-// statusKey names the workflow position whose status the task shows: "done" when finished, "" while
-// not started, else the current step id. ok is false when the position cannot be read.
+// statusKey names the status-showing workflow position: "done" when finished, "" before start, else
+// the step id; ok is false if unreadable.
 func (b *TaskBoard) statusKey(tc *taskCtx) (key string, ok bool) {
 	if tc.entry == entryDone {
 		return entryDone, true
@@ -65,12 +65,10 @@ func (b *TaskBoard) statusKey(tc *taskCtx) (key string, ok bool) {
 	return plan[cur].Def.ID, true
 }
 
-// syncStatus applies the status of the task's workflow position when that position changed since the
-// last sync; the task mutex is held. A manual move leaves the position alone, so it holds until the
-// task moves on. Only work tasks sync.
+// syncStatus applies the status of the task's workflow position when it changed since the last
+// sync; task mutex held; work tasks only.
 func (b *TaskBoard) syncStatus(taskID string) { b.syncStatusWith(taskID, nil) }
 
-// statusConfig is the status set and defaults a status sync reads.
 type statusConfig struct {
 	set      []model.AdeTaskStatus
 	defaults model.AdeStatusDefaults
@@ -88,7 +86,6 @@ func (b *TaskBoard) loadStatusConfig() (statusConfig, error) {
 	return statusConfig{set, defaults}, nil
 }
 
-// syncStatusWith is syncStatus with the status config already loaded; nil loads it when a sync needs it.
 func (b *TaskBoard) syncStatusWith(taskID string, cfg *statusConfig) {
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil || !model.IsWorkKind(tc.task.Kind) {
@@ -138,7 +135,8 @@ func (b *TaskBoard) OnTUIStarted(taskID string) {
 	b.syncStatus(taskID)
 }
 
-// SaveStatuses rewrites the status set and defaults; tasks on a removed status move in the same transaction.
+// SaveStatuses rewrites the status set and defaults; tasks on a removed status move
+// transactionally.
 func (b *TaskBoard) SaveStatuses(_ context.Context, args adewire.SaveStatusesArgs) (adewire.SaveStatusesResult, error) {
 	set := make([]model.AdeTaskStatus, len(args.Statuses))
 	for i, s := range args.Statuses {

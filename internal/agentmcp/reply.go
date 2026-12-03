@@ -19,7 +19,8 @@ const (
 
 var statusOrder = []string{StatusDone, StatusPending, StatusWaiting, StatusDenied, StatusFailed, StatusInvalid}
 
-// Item is one change of a state call and how it stands. Fix, set on an invalid item, is one example call.
+// Item is one change of a state call and how it stands; Fix, set on an invalid item, is one example
+// call.
 type Item struct {
 	ID      string `json:"id"`
 	Status  string `json:"status"`
@@ -27,8 +28,8 @@ type Item struct {
 	Fix     string `json:"fix,omitempty"`
 }
 
-// Reply is the shared reply shape of the state tool: a summary line, one item per change and what to
-// do next.
+// Reply is the shared reply shape of the state tool: a summary line, one item per change and what
+// to do next.
 type Reply struct {
 	Summary string `json:"summary"`
 	Items   []Item `json:"items"`
@@ -50,7 +51,6 @@ func newReply(items []Item, next string) Reply {
 	return Reply{Summary: strings.Join(parts, ", "), Items: items, Next: next}
 }
 
-// text is the summary line, one line per item, then next.
 func (r Reply) text() string {
 	var sb strings.Builder
 	sb.WriteString(r.Summary)

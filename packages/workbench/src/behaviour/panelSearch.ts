@@ -11,7 +11,7 @@ interface PanelFindEntry {
   open: () => void;
 }
 
-// Handler registry for the menu Find event and the palette: plain module state, like commands.ts
+// Handler registry for the menu Find event and palette: plain module state, like commands.ts
 // (git-ui mounts have no Pinia).
 const panelFinds = new Set<PanelFindEntry>();
 
@@ -24,7 +24,6 @@ function sideEntries(): { root: HTMLElement; entry: PanelFindEntry }[] {
   return out;
 }
 
-/** Cmd/Ctrl+F from the menu: open the innermost searchable left panel holding focus. */
 export function openFocusedPanelSearch(): boolean {
   const active = document.activeElement;
   if (!active) return false;
@@ -54,15 +53,8 @@ async function focusField(container: HTMLElement, testid: string, select: boolea
   if (select) input?.select();
 }
 
-// P104 §3 (PanelShell -> inline composition): the reveal/toggle/type-ahead-redirect behaviour
-// PanelShell.vue used to own, factored out so GitPanel.vue/AutomationsPanel.vue/ProjectPanel.vue can
-// each inline their own header markup without tripling this logic. Ported verbatim from
-// PanelShell.vue's own onPanelKeydown/toggleSearch/revealSearch.
-//
-// P105 §5.1: the keydown listener binds here via VueUse's useEventListener against the caller's
-// own root-element ref, instead of each caller wiring `@keydown` on a plain div itself (Biome's
-// noStaticElementInteractions/useKeyWithClickEvents flag a non-interactive element carrying a raw
-// keyboard listener; this delegated scope genuinely isn't an interactive element).
+// Reveal, toggle and type-ahead redirect for panel headers; keydown binds via useEventListener
+// since Biome flags a raw `@keydown` on a static element.
 export function usePanelHeaderSearch(
   rootEl: Ref<HTMLElement | null | undefined>,
   opts: {
@@ -70,16 +62,14 @@ export function usePanelHeaderSearch(
     getSearch: () => string;
     setSearch: (value: string) => void;
     searchTestid?: string;
-    /** View-state key prefix: bar visibility survives an unmount. Null keeps it a local ref (a git-ui mount without kept view state). */
+    /** View-state key prefix: bar visibility survives an unmount. Null: a local ref. */
     stateKey: string | null;
-    /** Runs when Cmd/Ctrl+F reveals the bar, for a panel with its own visibility flag. */
     onReveal?: () => void;
   },
 ) {
   const testid = opts.searchTestid ?? 'tree-search';
   const showSearch =
     opts.stateKey === null ? ref(false) : useKeptState(`${opts.stateKey}:showSearch`, false);
-  // Never a hidden active filter.
   if (opts.getSearch() !== '') showSearch.value = true;
 
   function revealSearch(): void {
@@ -92,8 +82,8 @@ export function usePanelHeaderSearch(
     if (!showSearch.value) opts.setSearch('');
   }
 
-  // VS Code's own file-explorer "type to search" pattern: a printable keystroke landing on the
-  // panel (not already inside a field) redirects into the search box, revealing it first if hidden.
+  // Printable keystroke on the panel (outside a field) redirects into the search box, revealing it
+  // first (VS Code's explorer pattern).
   function onPanelKeydown(e: KeyboardEvent): void {
     if (!opts.searchable()) return;
     if (e.defaultPrevented || e.isComposing) return;
@@ -119,7 +109,7 @@ export function usePanelHeaderSearch(
   const inSidePanel = (): boolean => !!rootEl.value?.closest(SIDE_PANEL);
 
   useEventListener(rootEl, 'keydown', onPanelKeydown);
-  // Bubble phase: the innermost panel root sees the key first, stopPropagation shields outer ones.
+  // Bubble phase: the innermost panel root sees the key first; stopPropagation shields outer ones.
   useShortcut(
     rootEl,
     ['panel.find'],

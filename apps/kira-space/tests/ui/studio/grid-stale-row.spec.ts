@@ -14,11 +14,8 @@ import {
 import { findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-GRID-040 + decision 3, UI half. The Go half (dbflow TestGridStaleRow) shows the engine refuses a
-// guarded update of a row another client changed (E_CONFLICT naming the row) and lands the same plan
-// without the guard. This half replays those exact ops and errors: the grid sends the loaded value
-// with the edit, asks before overwriting, sends the unguarded plan only after Overwrite, and keeps
-// the staged edit on Cancel.
+// J-GRID-040, UI half: the grid sends the loaded value, asks before overwriting, and keeps the edit
+// on Cancel.
 
 const CONNECTION_ID = 'conn-grid-stale';
 const COLUMNS = ['tenant_id', 'entity_id', 'name'];
@@ -119,7 +116,6 @@ test('a row changed on the server asks before it is overwritten', async ({ relau
   });
   await stageAndCommit(page);
   await page.click('[data-testid="confirm-dialog-confirm"]');
-  // The mutate snapshot for the unguarded plan answers only after the confirm.
   await expect(gridCell(page, 0, 'name')).toHaveText('mine', { timeout: 15_000 });
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0, {
     timeout: 15_000,

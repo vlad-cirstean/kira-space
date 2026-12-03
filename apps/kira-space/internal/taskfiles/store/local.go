@@ -15,14 +15,14 @@ const (
 	maxPathBytes    = 512
 )
 
-// Local stores a task's files in a folder of the local filesystem: a thin adapter over a
-// fileservice.Service that refuses every symlink, hard link and special file.
+// Local stores task files in a local folder: a thin fileservice.Service adapter refusing every
+// symlink, hard link and special file.
 type Local struct {
 	svc *fileservice.Service
 }
 
-// NewLocal returns the store of root, creating it. The root's own symlinks are resolved once;
-// nothing below it is ever followed.
+// NewLocal returns the store of root, creating it; the root's own symlinks are resolved once and
+// nothing below it is followed.
 func NewLocal(root string) (*Local, error) {
 	svc, err := fileservice.New(fileservice.Policy{Root: root, Symlinks: fileservice.Refuse, PlainOnly: true})
 	if err != nil {
@@ -34,7 +34,8 @@ func NewLocal(root string) (*Local, error) {
 // Root is the resolved folder, for the UI's open and reveal actions and the agent's add-dir.
 func (l *Local) Root() string { return l.svc.Root() }
 
-// ValidRel reports whether rel is a clean relative slash path with no empty, dot or dot-dot segment.
+// ValidRel reports whether rel is a clean relative slash path with no empty, dot or dot-dot
+// segment.
 func ValidRel(rel string) error {
 	if len(rel) > maxPathBytes || strings.Contains(rel, "\\") || fileservice.ValidName(rel) != nil {
 		return fmt.Errorf("%w: %q", ErrInvalidPath, rel)

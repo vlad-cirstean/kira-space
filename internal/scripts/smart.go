@@ -13,26 +13,22 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// Script kinds.
 const (
 	KindScript = "script"
 	KindSmart  = "smart"
 )
 
-// Param types.
 const (
 	ParamText        = "text"
 	ParamSelect      = "select"
 	ParamMultiselect = "multiselect"
 )
 
-// Smart defaults (D1).
 const (
 	DefaultBudgetUSD = 1.0
 	DefaultTimeout   = "15m"
 )
 
-// Bounds.
 const (
 	MaxPrompt       = 20000
 	MaxParams       = 20
@@ -49,16 +45,13 @@ const (
 	MaxTimeout      = 2 * time.Hour
 )
 
-// BuiltinTools are the Claude built-ins a smart script may tick.
 var BuiltinTools = []string{"Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"}
 
-// DefaultTools are ticked for a new smart script.
 var DefaultTools = []string{"Read", "Grep", "Glob"}
 
 // BuiltinVars are the variables a workflow run has; reserved as param names in both apps.
 var BuiltinVars = []string{"task", "jira", "repo", "branch", "base", "worktree"}
 
-// SecretMask is what a run records in place of a secret value.
 const SecretMask = secrets.Mask
 
 var (
@@ -67,17 +60,14 @@ var (
 	varRE       = regexp.MustCompile(`\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 )
 
-// Param is one input of a script.
 type Param struct {
-	Name string `json:"name"`
-	// Type is text, select or multiselect.
-	Type    string   `json:"type"`
-	Options []string `json:"options"`
-	Default []string `json:"default"`
-	// Required means the run dialog needs a value.
-	Required bool `json:"required"`
-	// Secret (text only) reaches the run through env only: never the prompt, never a stored run.
-	// A saved value lives sealed in secret_values; the record holds names only.
+	Name     string   `json:"name"`
+	Type     string   `json:"type"`
+	Options  []string `json:"options"`
+	Default  []string `json:"default"`
+	Required bool     `json:"required"`
+	// Secret (text only) reaches the run through env only, never the prompt or a stored run; a
+	// saved value lives sealed in secret_values.
 	Secret bool `json:"secret"`
 }
 
@@ -89,12 +79,11 @@ type MCPChoice struct {
 	Tools    []string `json:"tools"`
 }
 
-// Smart is the headless Claude setup of a smart script.
 type Smart struct {
 	Model        string  `json:"model"`
 	MaxBudgetUSD float64 `json:"maxBudgetUsd"`
-	// NoCostCap runs with no cost cap and stores MaxBudgetUSD 0, since a stored 0 otherwise means
-	// the default. A provider that cannot cap cost (OpenCode) runs only such a script.
+	// NoCostCap stores MaxBudgetUSD 0 as no cap (0 otherwise means the default); providers that
+	// cannot cap cost (OpenCode) run only such scripts.
 	NoCostCap    bool        `json:"noCostCap"`
 	Timeout      string      `json:"timeout"`
 	Tools        []string    `json:"tools"`
@@ -111,7 +100,6 @@ func (s Smart) TimeoutDuration() time.Duration {
 	return d
 }
 
-// orList renders "a, b or c".
 func orList(items []string) string {
 	if len(items) < 2 {
 		return strings.Join(items, "")
@@ -188,7 +176,6 @@ func validTextParam(p Param, at string) error {
 	return nil
 }
 
-// validChoiceParam checks a select or multiselect param; it trims p.Options in place.
 func validChoiceParam(p Param, at string) error {
 	if p.Secret {
 		return invalid(at+"/secret", "backend.core.runs.paramChoiceSecret.body")
@@ -338,7 +325,8 @@ func validPatterns(patterns []string, bash bool) ([]string, error) {
 	return out, nil
 }
 
-// studioTools is the tool set of Kira's own MCP servers; studioMoved maps a removed tool to what replaced it.
+// studioTools is the tool set of Kira's own MCP servers; studioMoved maps a removed tool to what
+// replaced it.
 var (
 	studioServers = map[string]bool{"kira-studio": true, "kira-studio-session": true}
 	studioTools   = map[string]bool{
@@ -352,7 +340,8 @@ var (
 	}
 )
 
-// staleStudioTool reports a grant on a Kira server for a tool the server no longer has, and the tool to use.
+// staleStudioTool reports a grant on a Kira server for a tool the server no longer has, and the
+// tool to use.
 func staleStudioTool(server, tool string) (use string, stale bool) {
 	if !studioServers[server] || studioTools[tool] {
 		return "", false
@@ -407,10 +396,10 @@ func validMCP(choices []MCPChoice) ([]MCPChoice, error) {
 	return out, nil
 }
 
-// BuiltinEnv is the environment variable a built-in variable reaches a run through.
 func BuiltinEnv(name string) string { return "KIRA_" + strings.ToUpper(name) }
 
-// VarsUsed returns the built-in variable and param names that text uses in {...}, in first-seen order.
+// VarsUsed returns the built-in variable and param names that text uses in {...}, in first-seen
+// order.
 func VarsUsed(text string, params []Param) []string {
 	known := map[string]bool{}
 	for _, v := range BuiltinVars {
@@ -437,8 +426,8 @@ type Part struct {
 	Value string `json:"value"`
 }
 
-// Compose resolves text in one pass: a {name} with a value in vals becomes a Var part, anything
-// else stays literal, and a value that contains a placeholder is not expanded again.
+// Compose resolves in one pass: a {name} with a value in vals becomes a Var part, else stays
+// literal; values are never re-expanded.
 func Compose(text string, vals map[string]string) []Part {
 	parts := []Part{}
 	last := 0
@@ -461,7 +450,6 @@ func Compose(text string, vals map[string]string) []Part {
 	return parts
 }
 
-// PlainText joins parts back into the text a run sends.
 func PlainText(parts []Part) string {
 	var sb strings.Builder
 	for _, p := range parts {
@@ -474,21 +462,18 @@ func PlainText(parts []Part) string {
 	return sb.String()
 }
 
-// ParamValue is one resolved param.
 type ParamValue struct {
 	Name   string
 	Secret bool
 	// Rendered is the prompt form: text as is, a select's option, a multiselect joined by ", ".
 	Rendered string
-	// Env is the KIRA_PARAM_<NAME> value; a multiselect is newline-joined.
-	Env string
+	Env      string
 }
 
-// EnvName is the variable a param reaches the run through.
 func EnvName(name string) string { return "KIRA_PARAM_" + strings.ToUpper(name) }
 
-// ParamValues resolves the values given in the run dialog: defaults fill blanks, select values must
-// be options, text is bounded. missing lists required params without a value.
+// ParamValues resolves the run dialog's values: defaults fill blanks, select values must be
+// options, text is bounded; missing lists required params without a value.
 func ParamValues(params []Param, given map[string][]string) (vals []ParamValue, missing []string, err error) {
 	for name := range given {
 		known := false

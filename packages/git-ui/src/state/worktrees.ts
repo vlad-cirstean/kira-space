@@ -10,30 +10,21 @@ import type { BridgeClient } from '../bridge/client.ts';
 import { isCancelledTransport } from './isCancelled.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 
-/** P76 §9.1: what a "Create worktree here…" row action pre-fills `WorktreeDialog.vue`'s create
- *  phase with. Every field optional: the toolbar/palette entry point opens with `{}` and keeps
- *  today's defaults. */
+/** Pre-fill for `WorktreeDialog.vue`'s create phase; every field optional. */
 export interface WorktreeCreateSeed {
   readonly mode?: 'existingBranch' | 'newBranch' | 'detach';
   readonly branch?: string;
   readonly startPoint?: string;
 }
 
-/**
- * G25 D1: the worktree list as reactive state, mirroring `StashState`'s/`RefsState`'s own shape —
- * reloaded on the same `repo.changed` signal `RefsState` already listens to (`kind ===
- * "refsChanged"`, D17's own `commonDir/worktrees` fix included), never a bespoke one. Never cached
- * beyond this one reactive value (D1's own doc comment: "never cached" on the SERVER side — this
- * class still holds the latest answer for the UI to read, same as every other `*State` class does,
- * it just never serves a stale answer across a `reload()`).
- */
+/** Worktree list state, reloaded on the same `repo.changed` signal as `RefsState`. */
 export class WorktreeState {
   readonly entries: ShallowRef<readonly WorktreeEntry[]> = shallowRef([]);
 
   readonly #bridge: BridgeClient;
   readonly #repo: RepoScopedReload;
-  /** F5: a `refsChanged` event fired twice in quick succession can reply out of order — only the
-   *  latest issued `reload()` is ever allowed to apply. */
+  /** Only the latest issued `reload()` applies; quick `refsChanged` events can reply out of
+   * order. */
   readonly #reloadRequest = createLatestRequest<ResultOf<'worktree.list'>>(isCancelledTransport);
 
   constructor(bridge: BridgeClient) {
@@ -44,9 +35,7 @@ export class WorktreeState {
     });
   }
 
-  /** Called once per repo open/close, exactly like `RefsState.setRepoId` — loads the new repo's
-   *  worktree list immediately rather than waiting on a `repo.changed` event a freshly opened repo
-   *  has no reason to ever emit. */
+  /** Loads at once; a freshly opened repo emits no `repo.changed`. */
   setRepoId(repoId: string | undefined): void {
     this.#repo.setRepoId(repoId);
     if (repoId === undefined) {
@@ -59,9 +48,7 @@ export class WorktreeState {
   async reload(): Promise<void> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return;
-    // A repo switch (or close) that lands while this request was in flight must not let a stale
-    // reply overwrite the newer repo's own state — the same guard `RefsState.reload` makes — and
-    // F5: two `refsChanged` events in quick succession must not let the older one land last.
+    // A stale reply must not overwrite the newer repo's state.
     const outcome = await this.#reloadRequest.run(
       (signal) => this.#bridge.request('worktree.list', { repoId }, signal),
       () => this.#repo.isCurrent(repoId),
@@ -71,9 +58,7 @@ export class WorktreeState {
     this.entries.value = outcome.value.worktrees;
   }
 
-  /** `WorktreeDialog.vue`'s own live preflight (D4), re-run as the user edits the path/mode/
-   *  branch/start point — a read, like `previewPullStrategy`/`previewRevertMainline`, never gated
-   *  by `busy` and never itself mutating anything. */
+  /** Live preflight for `WorktreeDialog.vue`; a read, never gated by `busy`. */
   async previewAdd(params: {
     readonly path: string;
     readonly mode: 'existingBranch' | 'newBranch' | 'detach';
@@ -85,8 +70,8 @@ export class WorktreeState {
     return this.#bridge.request('preflight.worktreeAdd', { repoId, ...params });
   }
 
-  /** The Remove action's own confirm-step read (D8) — shows the blocker/dirty verdict, and the
-   *  exact confirmation token to type, before the destructive `op.run` call ever fires. */
+  /** Remove's confirm-step read: blocker/dirty verdict and the confirmation token, before
+   * `op.run`. */
   async previewRemove(path: string): Promise<WorktreeRemovePreflight | undefined> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return undefined;

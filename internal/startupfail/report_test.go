@@ -12,9 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/startupfail"
 )
 
-// spawnCall records one invocation of a fake Deps.Run — enough to assert what was spawned, with
-// what argv, and with what stdin, without any real subprocess ever running (this whole file runs
-// on Linux, where /usr/bin/osascript does not exist).
 type spawnCall struct {
 	path  string
 	args  []string
@@ -25,8 +22,8 @@ func notFound(string) (string, error)     { return "", errors.New("not found") }
 func notStat(string) (os.FileInfo, error) { return nil, os.ErrNotExist }
 func fixedNow() time.Time                 { return time.Unix(1_700_000_000, 0) }
 
-// (a) osascript absent (LookPath and Stat both fail): no spawn is attempted, and the stderr write
-// still happens — D2's ordering holds even when the alert cannot be shown at all.
+// (a) osascript absent (LookPath and Stat fail): no spawn, yet the stderr write still happens, even
+// when no alert can show.
 func TestReportOsascriptAbsent(t *testing.T) {
 	var calls []spawnCall
 	var stderrBuf bytes.Buffer
@@ -57,9 +54,8 @@ func TestReportOsascriptAbsent(t *testing.T) {
 	}
 }
 
-// (b) osascript present: exactly one spawn, with osascript's own path and the expected argv —
-// title/body matching what RenderAlert(Classify(...)) independently produces for the same step
-// and error.
+// (b) osascript present: exactly one spawn with its own path and the argv
+// RenderAlert(Classify(...)) produces for the same step and error.
 func TestReportOsascriptPresentSpawnsExpectedArgv(t *testing.T) {
 	var calls []spawnCall
 	r := startupfail.NewReporter(startupfail.Deps{
@@ -108,8 +104,8 @@ func TestReportOsascriptPresentSpawnsExpectedArgv(t *testing.T) {
 	}
 }
 
-// (c) "Copy Details" pressed: a second spawn, of pbcopy, whose stdin is exactly the clipboard
-// payload RenderClipboard would independently produce for the same step and error.
+// (c) "Copy Details" pressed: a second spawn, of pbcopy, whose stdin is exactly RenderClipboard's
+// payload for the same step and error.
 func TestReportCopyDetailsSpawnsPbcopyWithClipboardPayload(t *testing.T) {
 	var calls []spawnCall
 	r := startupfail.NewReporter(startupfail.Deps{
@@ -183,7 +179,6 @@ func TestReportOKPressedNoSecondSpawn(t *testing.T) {
 	}
 }
 
-// (e) osascript exits non-zero: no second spawn, and — the case that matters most — no panic.
 func TestReportOsascriptNonZeroExitNoPanic(t *testing.T) {
 	var calls []spawnCall
 	r := startupfail.NewReporter(startupfail.Deps{
@@ -211,8 +206,6 @@ func TestReportOsascriptNonZeroExitNoPanic(t *testing.T) {
 	}
 }
 
-// (f) KIRA_NO_STARTUP_ALERT set: zero spawns at all, but the stderr write still happens — D9's
-// escape hatch skips only step (3), never steps (1)/(2).
 func TestReportEnvVarDisablesAlert(t *testing.T) {
 	var calls []spawnCall
 	var stderrBuf bytes.Buffer
@@ -244,7 +237,7 @@ func TestReportEnvVarDisablesAlert(t *testing.T) {
 	}
 }
 
-// TestReportAlertOnceAtMostOneSpawnPerReporter proves D7's "at most one alert per process" bound:
+// TestReportAlertOnceAtMostOneSpawnPerReporter proves the "at most one alert per process" bound:
 // two Report calls on the same Reporter only ever spawn osascript once.
 func TestReportAlertOnceAtMostOneSpawnPerReporter(t *testing.T) {
 	var osascriptSpawns int
@@ -276,9 +269,6 @@ func TestReportAlertOnceAtMostOneSpawnPerReporter(t *testing.T) {
 	}
 }
 
-// TestReportLogsBeforeStderr confirms the Log seam is actually invoked with the classified
-// headline and the step — D2's ordering starts here regardless of whether the alert can ever be
-// shown.
 func TestReportLogsHeadlineAndStep(t *testing.T) {
 	var loggedMsg string
 	var loggedArgs []any

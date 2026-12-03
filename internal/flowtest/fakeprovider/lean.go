@@ -15,21 +15,18 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// LeanID is the lean provider's registry id.
 const LeanID = "fake-lean"
 
 // LeanEnv is the env entry every lean launch carries; the persona records it.
 const LeanEnv = fakeagent.EnvPersonaConfig + "=lean-config"
 
-// Lean is a provider with only the roles a minimal agent needs: no headless role, no
-// hooks, no usage. Its launches carry env, and its agent assigns its own session id, which
-// FindSession reads back. MCP wiring and sandbox rules are Claude's.
+// Lean is a minimal-agent provider (no headless, hooks or usage): launches carry env, FindSession
+// reads the agent's session id; the rest is Claude's.
 type Lean struct {
 	harness.MCPHost
 	harness.Sandboxed
 }
 
-// NewLean returns the lean provider.
 func NewLean() *Lean {
 	c := claude.New()
 	return &Lean{MCPHost: c, Sandboxed: c}

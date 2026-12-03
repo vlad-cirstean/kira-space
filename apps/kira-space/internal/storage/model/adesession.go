@@ -15,10 +15,8 @@ const (
 	AdeSessionModeHeadless = "headless"
 )
 
-// AdeSession is one row of `ade_sessions` — a Claude Code session of a task, interactive (tui) or a
-// background run (headless), keyed on ID (never AgentSessionID, which can change across a
-// session's own /clear). TerminalID is "" once the session has stopped — a history row outlives its
-// own live terminal.
+// AdeSession is one `ade_sessions` row: a task's tui or headless Claude Code session, keyed on ID,
+// not AgentSessionID (changes on /clear).
 type AdeSession struct {
 	ID             string `json:"id"`
 	AgentSessionID string `json:"agentSessionId"`
@@ -35,7 +33,7 @@ type AdeSession struct {
 	StepID       string `json:"stepId"`
 	RunID        string `json:"runId"`
 	Resumes      string `json:"resumes"`
-	// Purpose is "" for a step or branch session, "review" for the task's one review agent.
+	// Purpose is "" for a step or branch session, "review" for the task's review agent.
 	Purpose string `json:"purpose"`
 	// UnseenAt is the ms time the session finished unviewed; 0 = seen.
 	UnseenAt int64 `json:"unseenAt"`
@@ -44,9 +42,8 @@ type AdeSession struct {
 // AdeSessionPurposeReview marks the task's review agent row (ade_sessions.purpose).
 const AdeSessionPurposeReview = "review"
 
-// Validate asserts the identity/shape fields no SQL constraint covers by itself (the CHECKs on
-// state and mode still guard the DB directly; this catches the same mistakes earlier, with a
-// message naming the record).
+// Validate checks identity and shape fields no SQL constraint covers, failing earlier with a
+// record-naming message.
 func (s AdeSession) Validate() error {
 	if s.ID == "" {
 		return fmt.Errorf("model: ade session: id is required")

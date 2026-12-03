@@ -1,7 +1,5 @@
-// Package toolexec is the argv-only, bounded-output local-tool runner mcpinstall's `claude mcp
-// add` spawn and the former editor-install spawns both carried verbatim: the
-// SIGTERM-then-SIGKILL process-group cancellation, bounded stderr capture, and the PATH-then-
-// candidates executable probe every discovery package in this codebase repeats.
+// Package toolexec is the argv-only, bounded-output local-tool runner: SIGTERM-then-SIGKILL
+// process-group cancellation, bounded stderr capture and the PATH-then-candidates executable probe.
 package toolexec
 
 import (
@@ -19,22 +17,19 @@ import (
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 )
 
-// GracefulStopDelay bounds Run's own cmd.Cancel SIGTERM-then-SIGKILL escalation and cmd.WaitDelay
-// — a var, not a const (a test seam), so a test can shrink it rather than
-// costing real wall-clock time.
+// GracefulStopDelay bounds Run's SIGTERM-then-SIGKILL escalation and cmd.WaitDelay; a var so tests
+// can shrink it.
 var GracefulStopDelay = 2 * time.Second
 
-// MaxDetailBytes bounds how much of a child's stderr a caller retains for a UI string — one line,
-// not a diagnostic log.
+// MaxDetailBytes bounds the child stderr a caller keeps for a UI string: one line, not a log.
 const MaxDetailBytes = 4096
 
-// ExecError is Run's own failure shape for a spawn that ran and exited non-zero — distinct from a
-// spawn that could not start at all (a plain error), so a caller can tell "the tool refused" from
-// "the tool could not be launched".
+// ExecError is Run's failure for a spawn that exited non-zero, distinct from one that could not
+// start.
 type ExecError struct {
 	ExitCode int
-	// Stderr is bounded to MaxDetailBytes and truncated to its first line — never the whole of a
-	// child's stderr verbatim (it may itself carry a path or something a user typed).
+	// Stderr is bounded to MaxDetailBytes and its first line, never verbatim (it may carry a path
+	// or typed text).
 	Stderr string
 }
 
@@ -45,7 +40,6 @@ func (e *ExecError) Error() string {
 	return "exit " + strconv.Itoa(e.ExitCode) + ": " + e.Stderr
 }
 
-// FirstLineBounded returns s's first line, trimmed and bounded to max bytes.
 func FirstLineBounded(s string, max int) string {
 	if i := strings.IndexByte(s, '\n'); i >= 0 {
 		s = s[:i]
@@ -57,9 +51,8 @@ func FirstLineBounded(s string, max int) string {
 	return s
 }
 
-// IsExecutable reports whether path exists, is a regular file (or a symlink to one), and has at
-// least one executable bit set — the same check exec.LookPath makes internally, exposed here so
-// an absolute-path candidate check (one that never goes through LookPath) can make it too.
+// IsExecutable reports a regular file (or symlink to one) with an executable bit, as exec.LookPath
+// checks.
 func IsExecutable(stat func(string) (os.FileInfo, error), path string) bool {
 	info, err := stat(path)
 	if err != nil || info.IsDir() {
@@ -68,9 +61,8 @@ func IsExecutable(stat func(string) (os.FileInfo, error), path string) bool {
 	return info.Mode()&0o111 != 0
 }
 
-// Locate finds name first via lookPath, then by testing each absolute candidate in order with
-// stat — every path considered is recorded in probed regardless of outcome, so a miss can be
-// explained, not just reported.
+// Locate finds name via lookPath, then each absolute candidate via stat; probed records every path
+// tried so a miss is explainable.
 func Locate(lookPath func(string) (string, error), stat func(string) (os.FileInfo, error), name string, candidates []string) (path string, probed []string, found bool) {
 	if resolved, err := lookPath(name); err == nil {
 		probed = append(probed, resolved)
@@ -87,55 +79,41 @@ func Locate(lookPath func(string) (string, error), stat func(string) (os.FileInf
 	return "", probed, false
 }
 
-// killGroup signals pid's whole process group — ESRCH (already gone) is not an error, every other
-// Kill failure is. A var, not a plain func, so a test can observe whether Run's own SIGKILL
-// escalation was actually invoked.
+// A var so a test can observe Run's SIGKILL escalation.
 var killGroup = procgroup.Kill
 
-// Run is the argv-only spawn every local tool in this codebase makes: os/exec never interprets
-// args, so a path or token containing a space is passed as one argument by construction — no sh,
-// no -c, no string command line, no interpolation. Setpgid (not Setsid) targets a group signal at
-// a stray grandchild without detaching from the caller's own session.
-//
-// cmd.Cancel overrides exec.CommandContext's own default (an immediate, ungraceful
-// Process.Kill() of the direct child only) with a SIGTERM-then-SIGKILL escalation: without it, a
-// spawn that forked something long-lived left the grandchild running after the parent was
-// killed/timed out. The escalation timer is stopped once cmd.Run()
-// returns, whether that was a clean exit or the escalation itself firing — otherwise a group that
-// exits cleanly on SIGTERM left the timer armed regardless, and a SIGKILL fired after the full
-// delay could land on an unrelated group that has since reused the same pid.
+// Run is the argv-only spawn: os/exec never interprets args, so a path or token with a space is one
+// argument (no sh, no -c).
 func Run(ctx context.Context, path string, args []string) error {
 	_, err := spawn(ctx, spec{path: path, args: args, env: os.Environ()})
 	return err
 }
 
-// MaxStdoutBytes bounds RunIO's captured stdout.
 const MaxStdoutBytes = 1 << 20
 
 // ErrOutputTooLarge is RunIO's refusal when a child writes more than MaxStdoutBytes.
 var ErrOutputTooLarge = errors.New("toolexec: child output exceeds limit")
 
-// RunIO is Run with an explicit working directory, environment and stdin, returning the child's
-// bounded stdout (also alongside an *ExecError, so a caller can read a structured failure). An empty dir keeps the caller's own; env is used as given.
+// RunIO is Run with working directory, environment and stdin, returning bounded stdout even
+// alongside an *ExecError; empty dir keeps the caller's.
 func RunIO(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte) ([]byte, error) {
 	return spawn(ctx, spec{path: path, args: args, dir: dir, env: env, stdin: stdin, capture: true})
 }
 
-// RunIOTracked is RunIO that reports the child's pid once started: onStart returns a done func
-// called after the child is reaped. A caller uses it to track a live process for its lifetime.
+// RunIOTracked is RunIO that calls onStart with the pid and gets a done func called after the child
+// is reaped.
 func RunIOTracked(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte, onStart func(pid int) (done func())) ([]byte, error) {
 	return spawn(ctx, spec{path: path, args: args, dir: dir, env: env, stdin: stdin, capture: true, onStart: onStart})
 }
 
-// Tail is RunIOTail's capture: the last bytes of stdout and whether earlier bytes were dropped.
+// Tail is RunIOTail's capture: the last stdout bytes and whether earlier ones were dropped.
 type Tail struct {
 	Stdout    []byte
 	Truncated bool
 }
 
-// RunIOTail is RunIO for output that can be long or endless: it keeps the last tail bytes of stdout
-// instead of failing past a cap, and returns what it captured even when ctx ends the run or the child
-// exits non-zero (alongside the error).
+// RunIOTail is RunIO for endless output: it keeps the last tail bytes, returned even when ctx ends
+// the run or the child fails.
 func RunIOTail(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte, tail int) (Tail, error) {
 	var t Tail
 	sp := spec{path: path, args: args, dir: dir, env: env, stdin: stdin, capture: true, tail: &tailBuffer{max: tail}}
@@ -154,8 +132,8 @@ type spec struct {
 	tail *tailBuffer
 }
 
-// tailBuffer keeps the last max bytes written. It compacts only when twice full, so a long stream copies
-// each byte a bounded number of times.
+// tailBuffer keeps the last max bytes, compacting only when twice full so each byte is copied a
+// bounded number of times.
 type tailBuffer struct {
 	max     int
 	buf     []byte
@@ -203,9 +181,6 @@ func (b *boundedBuffer) Write(p []byte) (int, error) {
 func spawn(ctx context.Context, sp spec) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, sp.path, sp.args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	// Run passes the environment unmodified: a local tool needs the user's own HOME/PATH to find
-	// its own config/install, unlike a spawn this app has already fully resolved and can run
-	// against a scrubbed environment (RunIO's callers).
 	cmd.Env = sp.env
 	cmd.Dir = sp.dir
 	stopEscalate := procgroup.GracefulCancel(cmd, GracefulStopDelay, killGroup)
@@ -230,8 +205,8 @@ func spawn(ctx context.Context, sp spec) ([]byte, error) {
 			done()
 		}
 	}
-	// On timeout/cancel a SIGTERM-ignoring group member can outlive the direct child; stopEscalate
-	// would disarm the SIGKILL that targets it, so kill the group outright first.
+	// On timeout or cancel a SIGTERM-ignoring group member can outlive the child and stopEscalate
+	// would disarm its SIGKILL, so kill the group outright first.
 	if ctx.Err() != nil && cmd.Process != nil {
 		_ = procgroup.Kill(cmd.Process.Pid, syscall.SIGKILL)
 	}

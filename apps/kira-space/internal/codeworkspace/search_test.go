@@ -10,10 +10,6 @@ import (
 	"unicode/utf8"
 )
 
-// scanContent writes content to a fresh temp file and runs scanFile against it — every test below
-// drives the real gates (ValidateRelPath, stat, binary sniff, bufio.Scanner) rather than calling
-// buildPreview/utf16Units in isolation, except where a test is specifically about buildPreview's
-// own boundary arithmetic (TestBuildPreview... below).
 func scanContent(t *testing.T, content []byte, req SearchRequest) (matches []SearchMatch, truncated, skipped bool) {
 	t.Helper()
 	dir := t.TempDir()
@@ -56,10 +52,6 @@ func TestScanFile_LiteralMatchesOnOneLine(t *testing.T) {
 	}
 }
 
-// TestScanFile_ColumnAgreesWithLineIndex is the cross-check: a match's Column must equal
-// exactly what LineIndex.Position gives for the same byte, for a match landing right after a
-// 3-byte rune (€, one UTF-16 unit) and right after a surrogate-pair emoji (😀, two UTF-16 units) —
-// the two genuinely different cases rule 2 distinguishes.
 func TestScanFile_ColumnAgreesWithLineIndex(t *testing.T) {
 	content := "€x\n😀x\n"
 	matches, truncated, skipped := scanContent(t, []byte(content), SearchRequest{Query: "x", CaseSensitive: true})
@@ -75,8 +67,8 @@ func TestScanFile_ColumnAgreesWithLineIndex(t *testing.T) {
 		row, byteCol int
 		got          SearchMatch
 	}{
-		{0, len("€"), matches[0]}, // 'x' right after the 3-byte rune
-		{1, len("😀"), matches[1]}, // 'x' right after the surrogate-pair rune
+		{0, len("€"), matches[0]},
+		{1, len("😀"), matches[1]},
 	}
 	for _, c := range cases {
 		wantLine, wantCol := li.Position(c.row, c.byteCol)
@@ -103,9 +95,6 @@ func TestScanFile_CRLFStripsCarriageReturn(t *testing.T) {
 	}
 }
 
-// TestBuildPreview_CutsOnRuneBoundaries places multi-byte runes so a naive fixed-offset window
-// (start-previewLeadBytes .. +previewMaxBytes) lands mid-rune on *both* sides — buildPreview must
-// snap each side outward to a real boundary, or the returned preview is invalid UTF-8.
 func TestBuildPreview_CutsOnRuneBoundaries(t *testing.T) {
 	prefix := strings.Repeat("a", 301) + "あ" + strings.Repeat("b", 62)
 	match := "TARGET"
@@ -118,8 +107,8 @@ func TestBuildPreview_CutsOnRuneBoundaries(t *testing.T) {
 	start := len(prefix)
 	end := start + len(match)
 
-	// Sanity: confirm this fixture actually exercises the snap in both directions — otherwise the
-	// test below would pass even with the boundary-snapping logic deleted.
+	// Sanity: the fixture exercises the snap both ways, else the test passes without the boundary
+	// logic.
 	naiveStart := start - previewLeadBytes
 	if utf8.RuneStart(line[naiveStart]) {
 		t.Fatalf("fixture doesn't exercise the start snap: byte %d is already a rune start", naiveStart)
@@ -142,18 +131,13 @@ func TestBuildPreview_CutsOnRuneBoundaries(t *testing.T) {
 	}
 }
 
-// TestScanFile_ZeroWidthPatternTerminates is the one genuine trap in the scan loop: a
-// zero-width match (here, "x*" against a line with no 'x' at all) must advance by one byte rather
-// than looping forever at the same position. This test's own failure mode, if the rule regressed,
-// is a hang, not a wrong answer.
 func TestScanFile_ZeroWidthPatternTerminates(t *testing.T) {
 	matches, truncated, skipped := scanContent(t, []byte("abc\n"),
 		SearchRequest{Query: "x*", Regex: true, CaseSensitive: true})
 	if skipped || truncated {
 		t.Fatalf("skipped=%v truncated=%v, want both false", skipped, truncated)
 	}
-	// One zero-width match at each of the 4 positions in "abc" (before a, before b, before c, and
-	// at the end of line).
+	// One zero-width match at each of the 4 positions in "abc".
 	if len(matches) != 4 {
 		t.Fatalf("got %d matches, want 4: %+v", len(matches), matches)
 	}
@@ -190,14 +174,10 @@ func TestScanFile_NULInFirst8KiBIsBinary(t *testing.T) {
 	}
 }
 
-// TestScanFile_NULOnlyOnMatchLineDropsWholeFile: a file whose first 8 KiB is plain ASCII
-// (so the sniff passes it as text) but whose body later contains a NUL on a line that would
-// otherwise be a match must be dropped whole — including a match already collected earlier in the
-// same file.
 func TestScanFile_NULOnlyOnMatchLineDropsWholeFile(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("TARGET early match\n")
-	// Well past the first 8 KiB, all plain ASCII, no match — keeps gate 3's sniff clean.
+	// Past the first 8 KiB, plain ASCII, no match: keeps the binary sniff clean.
 	b.WriteString(strings.Repeat("filler line, no match here\n", 400))
 	b.WriteString("TARGET")
 	b.WriteByte(0x00)
@@ -217,9 +197,6 @@ func TestScanFile_LineOverMaxLengthSkipsWholeFile(t *testing.T) {
 	}
 }
 
-// TestScanFile_RegexAnchorsPerLine is D5: ^ and $ anchor to each line, never to the whole file —
-// a match spanning a line boundary is out of scope by construction, since the scanner hands the
-// matcher one line at a time.
 func TestScanFile_RegexAnchorsPerLine(t *testing.T) {
 	matches, _, skipped := scanContent(t, []byte("abc\nxabcx\nabc\n"),
 		SearchRequest{Query: "^abc$", Regex: true, CaseSensitive: true})
@@ -234,11 +211,8 @@ func TestScanFile_RegexAnchorsPerLine(t *testing.T) {
 	}
 }
 
-// TestScanFile_RegexAnchorsWithinLine: ^ must anchor to the real start of the line even
-// past an earlier match on that same line, not to wherever the previous match happened to end. The
-// old find-and-reslice loop re-sliced the line at each match's end and re-ran the regex against
-// that slice, which made "^" look true again at the slice's own start — wrongly reporting two
-// matches of "^import" against "importimport" instead of one.
+// TestScanFile_RegexAnchorsWithinLine guards ^ anchoring to the real line start past an earlier
+// match.
 func TestScanFile_RegexAnchorsWithinLine(t *testing.T) {
 	matches, _, skipped := scanContent(t, []byte("importimport\n"),
 		SearchRequest{Query: "^import", Regex: true, CaseSensitive: true})
@@ -253,11 +227,6 @@ func TestScanFile_RegexAnchorsWithinLine(t *testing.T) {
 	}
 }
 
-// TestScanFile_WordBoundaryWithinLine: the same re-slicing bug made a `\b`
-// alternative in the pattern falsely match mid-word, since the reslice presented a false "start of
-// line" as a false word boundary too. "bar|\bfoo" against "barfoo foo" must match only the real
-// "bar" at the start and the real, boundary-preceded "foo" at the end — never the "foo" embedded
-// inside "barfoo".
 func TestScanFile_WordBoundaryWithinLine(t *testing.T) {
 	matches, _, skipped := scanContent(t, []byte("barfoo foo\n"),
 		SearchRequest{Query: `bar|\bfoo`, Regex: true, CaseSensitive: true})
@@ -275,10 +244,6 @@ func TestScanFile_WordBoundaryWithinLine(t *testing.T) {
 	}
 }
 
-// TestScanFile_FIFO_SkippedWithoutHanging is the search-side twin of
-// TestReadFile_FIFO_ReturnsMissingWithoutHanging (files_test.go) — gate 2's os.Stat now rejects a
-// non-regular file before scanFile ever calls os.Open, which is the only ordering that avoids
-// the hang (os.Open, not os.Stat, is what blocks opening a FIFO with no writer).
 func TestScanFile_FIFO_SkippedWithoutHanging(t *testing.T) {
 	dir := t.TempDir()
 	fifoPath := filepath.Join(dir, "pipe")

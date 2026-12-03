@@ -12,16 +12,15 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// fileswindow.go: task Files windows (P704). One ephemeral window per task shows its worktree files.
-// The registry is in memory: a files window pins nothing, and a relaunch never restores one.
+// Task Files windows are ephemeral and in memory: a relaunch never restores one.
 
-// FilesWindowKeyPrefix starts the key of every task Files window.
+// FilesWindowKeyPrefix starts every Files window key.
 const FilesWindowKeyPrefix = "adefiles-"
 
-// IsFilesWindowKey reports whether key names a task Files window.
+// IsFilesWindowKey reports whether key names a Files window.
 func IsFilesWindowKey(key string) bool { return strings.HasPrefix(key, FilesWindowKeyPrefix) }
 
-// filesWindows maps window keys to tasks and back; the zero value is ready.
+// filesWindows maps window keys to tasks and back.
 type filesWindows struct {
 	mu     sync.Mutex
 	byKey  map[string]string
@@ -51,7 +50,6 @@ func (f *filesWindows) taskOf(key string) (string, bool) {
 	return taskID, ok
 }
 
-// remove drops key and returns its task.
 func (f *filesWindows) remove(key string) (string, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -63,8 +61,7 @@ func (f *filesWindows) remove(key string) (string, bool) {
 	return taskID, ok
 }
 
-// FilesWindowOpen is OpenFilesWindow's outcome: Existing means the caller only focuses Key;
-// otherwise it opens a native window with Key and Order and sets Title.
+// FilesWindowOpen is OpenFilesWindow's outcome: Existing means only focus Key.
 type FilesWindowOpen struct {
 	Key      string
 	Title    string
@@ -106,7 +103,7 @@ func (b *TaskBoard) OpenFilesWindow(_ context.Context, taskID string) (FilesWind
 	return FilesWindowOpen{Key: key, Title: title, Order: order}, nil
 }
 
-// FilesWindowTarget returns the task a Files window shows, nil when key is not one.
+// FilesWindowTarget returns the task a Files window shows, nil if none.
 func (b *TaskBoard) FilesWindowTarget(key string) *adewire.TaskFilesWindowTarget {
 	taskID, ok := b.filesWin.taskOf(key)
 	if !ok {
@@ -115,8 +112,8 @@ func (b *TaskBoard) FilesWindowTarget(key string) *adewire.TaskFilesWindowTarget
 	return &adewire.TaskFilesWindowTarget{TaskID: taskID}
 }
 
-// ForgetFilesWindow drops key's registration and window row, and releases the file sessions of its
-// task. A native close never runs the window's own unmount, so this is the release. Idempotent.
+// ForgetFilesWindow drops key's registration and releases its task's file sessions; a native close
+// skips unmount.
 func (b *TaskBoard) ForgetFilesWindow(key string) {
 	taskID, ok := b.filesWin.remove(key)
 	if !ok {
@@ -134,5 +131,4 @@ func (b *TaskBoard) ForgetFilesWindow(key string) {
 	}
 }
 
-// filesWindowKey is the open Files window of taskID.
 func (b *TaskBoard) filesWindowKey(taskID string) (string, bool) { return b.filesWin.keyOf(taskID) }

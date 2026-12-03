@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P545 details list. Contract ade-details-list: tests/ui/ade-v2-details-list.spec.ts reads these.
-// The list sorts every source by one time; the contract masks times, the spec injects them.
+// details list; contract ade-details-list: tests/ui/ade-v2-details-list.spec.ts reads these; the
+// list sorts every source by one time, which the contract masks and the spec injects.
 
 const detailsListScenario = "ade-details-list"
 
@@ -94,7 +94,7 @@ func TestDetailsList(t *testing.T) {
 		{"draft updatedAt", draft.UpdatedAt},
 		{"proof closedAt", ps[0].ClosedAt},
 	}
-	// The branch row lands with the task, so it may share the task's millisecond but never precede it.
+	// The branch row lands with the task, so it may share its millisecond but never precede it.
 	for i, x := range times {
 		if x.at == 0 {
 			t.Fatalf("%s is zero", x.name)

@@ -5,8 +5,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Archived work stays viewable with everything it kept, read-only, and Restore brings it back.
-// Contract ade-archived. Backend half: adeflow TestArchivedTaskKeepsData.
+// Archived work stays viewable and read-only; Restore brings it back. Contract ade-archived;
+// backend half adeflow TestArchivedTaskKeepsData.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -54,7 +54,6 @@ test('picking an old archived task reveals its day and opens its panel', async (
   await pickArchived(page, 'H_5');
   await expect(page.locator(`${t('ade-history-row')}[data-task-id="H_5"]`)).toBeVisible();
   await expect(page.locator(t('ade-panel-title'))).toBeVisible();
-  // Scrolled above Today, the history bar shows; Current work scrolls back and it goes.
   await expect(page.locator(t('ade-history-bar'))).toBeVisible();
   await page.locator(t('ade-current-work')).click();
   await expect(page.locator(t('ade-history-bar'))).toHaveCount(0);

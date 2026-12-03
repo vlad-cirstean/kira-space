@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 )
 
-// live.go is the per-run and per-setup cancel registry (R7): one mechanism for StopRun, Take over
-// and Archive. A cancel cause says why; app quit cancels b.ctx and carries no cause.
+// Per-run and per-setup cancel registry for StopRun, Take over and Archive; a cause says why, app
+// quit has none.
 
 var (
 	errStopped     = errors.New("stopped by you")
@@ -23,7 +23,7 @@ type takenOver struct{ product string }
 
 func (e takenOver) Error() string { return "taken over in " + e.product }
 
-// stopWait bounds how long a stop waits for the process to exit; a var so a test can shorten it.
+// stopWait bounds a stop's wait for process exit; a var so tests can shorten it.
 var stopWait = 15 * time.Second
 
 type liveRun struct {
@@ -31,15 +31,14 @@ type liveRun struct {
 	done   chan struct{} // closed once the run's outcome is recorded
 }
 
-// beginLive registers id in m and returns its context and the func that ends it. m is b.live or
-// b.setupLive.
+// beginLive registers id in m (b.live or b.setupLive); returns its context and the func that ends
+// it.
 func (b *TaskBoard) beginLive(m map[string]*liveRun, id string) (context.Context, func()) {
 	b.runMu.Lock()
 	defer b.runMu.Unlock()
 	return b.beginLiveLocked(m, id)
 }
 
-// beginLiveLocked is beginLive with runMu held.
 func (b *TaskBoard) beginLiveLocked(m map[string]*liveRun, id string) (context.Context, func()) {
 	ctx, cancel := context.WithCancelCause(b.ctx)
 	lr := &liveRun{cancel: cancel, done: make(chan struct{})}
@@ -53,8 +52,8 @@ func (b *TaskBoard) beginLiveLocked(m map[string]*liveRun, id string) (context.C
 	}
 }
 
-// cancelLive cancels id with cause and returns the channel that closes when it has ended; nil when
-// id is not live.
+// cancelLive cancels id with cause and returns a channel closed when it ended; nil if id is not
+// live.
 func (b *TaskBoard) cancelLive(m map[string]*liveRun, id string, cause error) <-chan struct{} {
 	b.runMu.Lock()
 	lr := m[id]
@@ -66,8 +65,8 @@ func (b *TaskBoard) cancelLive(m map[string]*liveRun, id string, cause error) <-
 	return lr.done
 }
 
-// awaitEnd waits for a cancelled run to record its outcome. Never call it with a task mutex held:
-// the run's completion takes that mutex.
+// awaitEnd waits for a cancelled run's outcome; never hold a task mutex, which the run's completion
+// takes.
 func (b *TaskBoard) awaitEnd(done <-chan struct{}) error {
 	if done == nil {
 		return nil
@@ -80,7 +79,7 @@ func (b *TaskBoard) awaitEnd(done <-chan struct{}) error {
 	}
 }
 
-// stopOutcome maps a user-driven cancel cause to the run's outcome; ok is false for any other end.
+// stopOutcome maps a user-driven cancel cause to the run's outcome; ok is false for other ends.
 func stopOutcome(ctx context.Context) (outcome, bool) {
 	if ctx.Err() == nil {
 		return outcome{}, false
@@ -105,7 +104,6 @@ func stopOutcome(ctx context.Context) (outcome, bool) {
 	return outcome{}, false
 }
 
-// beginArchive blocks new launches for the task until the returned func runs.
 func (b *TaskBoard) beginArchive(taskID string) func() {
 	b.runMu.Lock()
 	b.archiving[taskID]++
@@ -119,7 +117,6 @@ func (b *TaskBoard) beginArchive(taskID string) func() {
 	}
 }
 
-// checkNotArchiving rejects a launch for a task whose archive is in progress.
 func (b *TaskBoard) checkNotArchiving(taskID string) error {
 	b.runMu.Lock()
 	defer b.runMu.Unlock()

@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// DockerRestoreRepo reads and writes docker_restore_engines / docker_restore_containers (P334).
+// DockerRestoreRepo reads and writes docker_restore_engines / docker_restore_containers.
 type DockerRestoreRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect

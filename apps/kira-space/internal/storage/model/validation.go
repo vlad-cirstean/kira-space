@@ -2,8 +2,8 @@ package model
 
 import "fmt"
 
-// ValidationError marks a caller-input failure (as opposed to a storage failure), so a bridge can
-// answer E_BAD_REQUEST for it and E_INTERNAL for everything else.
+// ValidationError marks a caller-input failure, so a bridge answers E_BAD_REQUEST for it and
+// E_INTERNAL otherwise.
 type ValidationError struct{ Msg string }
 
 func (e *ValidationError) Error() string { return e.Msg }

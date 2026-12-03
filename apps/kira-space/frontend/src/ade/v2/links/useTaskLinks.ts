@@ -41,7 +41,7 @@ export function useTaskLinks(
   const gaps = computed<ArtifactGap[]>(() => query.data.value?.gaps ?? []);
   const surface = useTaskAction();
 
-  /** Saves one link's edit; an empty text removes it. A failure throws, so the editor stays open. */
+  /** Saves one link's edit; empty text removes it. A failure throws, so the editor stays open. */
   async function commit(item: LinkItem, text: string): Promise<void> {
     const taskId = toValue(task).id;
     const value = text.trim();
@@ -82,7 +82,7 @@ export function useTaskLinks(
     );
   }
 
-  /** Files a found link as a main link, the way a paste would: `title url`, else the url. */
+  /** Files a found link as a main link, as a paste would: `title url`, else the url. */
   async function promote(item: LinkItem): Promise<void> {
     const text = item.title && item.title !== item.url ? `${item.title} ${item.url}` : item.url;
     await surface.run(() => addLink.mutateAsync({ taskId: toValue(task).id, text }));
@@ -96,9 +96,7 @@ export function useTaskLinks(
 
   const add = (line: string) => addLink.mutateAsync({ taskId: toValue(task).id, text: line });
 
-  /**
-   * Opens a link in the browser. Returns false when it has no url, so the caller shows the card.
-   */
+  /** Opens a link in the browser; false when it has no url, so the caller shows the card. */
   function openLink(item: LinkItem): boolean {
     if (!item.url) return false;
     fireAndForget(control.openExternal(item.url), 'ade.links');

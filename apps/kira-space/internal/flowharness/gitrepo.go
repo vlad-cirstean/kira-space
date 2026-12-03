@@ -11,18 +11,15 @@ import (
 	"testing"
 )
 
-// baseTime is the first commit's timestamp; each later commit in a Repo is one minute after.
 const baseTime = 1_700_000_000
 
-// Repo is a real git repository. Every method runs the real git binary with fixed dates and
-// identity, so shas are reproducible across runs.
+// Repo is a real git repository: fixed dates and identity make shas reproducible.
 type Repo struct {
 	t   testing.TB
 	Dir string
 	n   int
 }
 
-// gitEnv pins identity and dates; HOME and the system config are the harness's isolated ones.
 func gitEnv(ts int) []string {
 	date := fmt.Sprintf("@%d +0000", ts)
 	return append(os.Environ(),
@@ -49,7 +46,6 @@ func runGit(t testing.TB, dir string, env []string, stdin []byte, args ...string
 	return strings.TrimRight(out.String(), "\n"), nil
 }
 
-// NewRepo creates an empty repository on branch main under dir (created when missing).
 func NewRepo(t testing.TB, dir string) *Repo {
 	t.Helper()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -60,7 +56,6 @@ func NewRepo(t testing.TB, dir string) *Repo {
 	return r
 }
 
-// Git runs git in the repository and returns trimmed stdout, failing the test on error.
 func (r *Repo) Git(args ...string) string {
 	r.t.Helper()
 	out, err := r.GitErr(args...)
@@ -70,13 +65,11 @@ func (r *Repo) Git(args ...string) string {
 	return out
 }
 
-// GitErr is Git returning the error instead of failing.
 func (r *Repo) GitErr(args ...string) (string, error) {
 	r.t.Helper()
 	return runGit(r.t, r.Dir, gitEnv(baseTime+60*r.n), nil, args...)
 }
 
-// Write writes a file relative to the repository root, creating directories.
 func (r *Repo) Write(rel, content string) {
 	r.t.Helper()
 	p := filepath.Join(r.Dir, rel)
@@ -88,7 +81,6 @@ func (r *Repo) Write(rel, content string) {
 	}
 }
 
-// Commit writes files, stages everything and commits, one minute after the previous commit.
 func (r *Repo) Commit(msg string, files map[string]string) string {
 	r.t.Helper()
 	for rel, content := range files {
@@ -100,7 +92,6 @@ func (r *Repo) Commit(msg string, files map[string]string) string {
 	return r.Git("rev-parse", "HEAD")
 }
 
-// Branch creates a branch at from (HEAD when empty) without switching.
 func (r *Repo) Branch(name, from string) {
 	r.t.Helper()
 	if from == "" {
@@ -115,7 +106,6 @@ func (r *Repo) Tag(name string) { r.t.Helper(); r.Git("tag", name) }
 // Checkout switches to ref.
 func (r *Repo) Checkout(ref string) { r.t.Helper(); r.Git("checkout", "-q", ref) }
 
-// Merge merges branch with --no-ff and returns the merge commit sha.
 func (r *Repo) Merge(branch, msg string) string {
 	r.t.Helper()
 	r.n++
@@ -123,7 +113,6 @@ func (r *Repo) Merge(branch, msg string) string {
 	return r.Git("rev-parse", "HEAD")
 }
 
-// Rename moves a tracked file with git mv and commits it.
 func (r *Repo) Rename(oldRel, newRel, msg string) string {
 	r.t.Helper()
 	if err := os.MkdirAll(filepath.Dir(filepath.Join(r.Dir, newRel)), 0o755); err != nil {
@@ -135,7 +124,6 @@ func (r *Repo) Rename(oldRel, newRel, msg string) string {
 	return r.Git("rev-parse", "HEAD")
 }
 
-// WriteBinary writes a file with a NUL byte so git treats it as binary.
 func (r *Repo) WriteBinary(rel string, size int) {
 	r.t.Helper()
 	b := make([]byte, size)
@@ -152,11 +140,9 @@ func (r *Repo) WriteBinary(rel string, size int) {
 	}
 }
 
-// NFDName is "café" with a combining accent (NFD), the spelling macOS file systems produce.
 const NFDName = "café"
 
-// Conflict leaves the working tree mid-merge: branchA and branchB both changed path differently
-// from main's version. It checks out branchA and merges branchB, which stops on the conflict.
+// Conflict leaves the tree mid-merge: branchA and branchB changed path differently.
 func (r *Repo) Conflict(branchA, branchB, path string) {
 	r.t.Helper()
 	base := r.Git("rev-parse", "HEAD")
@@ -170,7 +156,6 @@ func (r *Repo) Conflict(branchA, branchB, path string) {
 	}
 }
 
-// RevList is the oracle: git rev-list with args, one sha per element.
 func (r *Repo) RevList(args ...string) []string {
 	r.t.Helper()
 	out := r.Git(append([]string{"rev-list"}, args...)...)
@@ -183,13 +168,11 @@ func (r *Repo) RevList(args ...string) []string {
 // AddRemote adds origin pointing at url.
 func (r *Repo) AddRemote(url string) { r.t.Helper(); r.Git("remote", "add", "origin", url) }
 
-// BadRemote adds an origin that cannot be reached: a file:// path that does not exist.
 func (r *Repo) BadRemote() {
 	r.t.Helper()
 	r.AddRemote("file://" + filepath.Join(r.Dir, "no-such-remote.git"))
 }
 
-// LinkedWorktree adds a linked worktree on a new branch next to the repository and returns it.
 func (r *Repo) LinkedWorktree(branch string) *Repo {
 	r.t.Helper()
 	dir := filepath.Join(filepath.Dir(r.Dir), filepath.Base(r.Dir)+"-wt-"+strings.ReplaceAll(branch, "/", "-"))
@@ -197,13 +180,11 @@ func (r *Repo) LinkedWorktree(branch string) *Repo {
 	return &Repo{t: r.t, Dir: dir, n: r.n}
 }
 
-// Bare is a bare repository used as a remote.
 type Bare struct {
 	t   testing.TB
 	Dir string
 }
 
-// BareRemote creates an empty bare repository whose HEAD is main.
 func BareRemote(t testing.TB, dir string) *Bare {
 	t.Helper()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -225,7 +206,6 @@ func (b *Bare) Git(args ...string) string {
 	return out
 }
 
-// Clone clones the bare remote into dir; origin is the bare repository.
 func (b *Bare) Clone(dir string) *Repo {
 	b.t.Helper()
 	if _, err := runGit(b.t, filepath.Dir(dir), gitEnv(baseTime), nil, "clone", "-q", b.Dir, dir); err != nil {
@@ -234,7 +214,6 @@ func (b *Bare) Clone(dir string) *Repo {
 	return &Repo{t: b.t, Dir: dir, n: 1000}
 }
 
-// PushFrom pushes every branch of r to origin of the bare repository, adding the remote if needed.
 func (b *Bare) PushFrom(r *Repo) {
 	r.t.Helper()
 	if _, err := r.GitErr("remote", "get-url", "origin"); err != nil {
@@ -246,15 +225,13 @@ func (b *Bare) PushFrom(r *Repo) {
 // HistorySpec describes a generated history.
 type HistorySpec struct {
 	// Commits is the total commit count.
-	Commits int
-	// Branches is how many branches the commits round-robin over; main is branch 0.
-	Branches int
-	// MergeEvery makes every Nth main commit a merge of another branch's tip; 0 means none.
+	Commits    int
+	Branches   int
 	MergeEvery int
 }
 
-// History builds a repository from spec with git fast-import and checks main out. Built once per
-// test binary per spec and copied, so asking for the same history in many tests costs one build.
+// History builds a repository from spec with git fast-import; built once per binary per spec and
+// copied.
 func History(t testing.TB, dir string, spec HistorySpec) *Repo {
 	t.Helper()
 	tmpl := template(t, fmt.Sprintf("history-%d-%d-%d", spec.Commits, spec.Branches, spec.MergeEvery), func(dst string) {
@@ -275,7 +252,7 @@ func buildHistory(t testing.TB, dir string, spec HistorySpec) {
 		return fmt.Sprintf("topic-%d", b)
 	}
 	var script bytes.Buffer
-	last := make([]int, branches) // last mark per branch, 0 = none yet
+	last := make([]int, branches)
 	mergeTurn := 1
 	for i := 1; i <= spec.Commits; i++ {
 		b := i % branches
@@ -319,7 +296,6 @@ var (
 	tmplDone = map[string]string{}
 )
 
-// template builds a directory once per test binary with build and returns its path.
 func template(t testing.TB, key string, build func(dst string)) string {
 	t.Helper()
 	tmplMu.Lock()
@@ -340,7 +316,6 @@ func template(t testing.TB, key string, build func(dst string)) string {
 	return dst
 }
 
-// removeTemplates deletes the per-binary template root; Main calls it after the run.
 func removeTemplates() {
 	tmplMu.Lock()
 	defer tmplMu.Unlock()

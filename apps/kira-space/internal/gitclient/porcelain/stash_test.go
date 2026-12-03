@@ -37,11 +37,8 @@ func TestStashUntrackedLsTreeArgs(t *testing.T) {
 	}
 }
 
-// TestParseStashList_TwoEntry covers a two-entry stack: stash@{0} (pushed last, no -u, one tracked
-// file) and stash@{1} (pushed first, -u, one tracked file plus an untracked parent) — the "zero or
-// more numstat records, first one carrying a leading \n" framing, the three-vs-two
-// parent split (indexSha always present, untrackedSha iff -u), and baseSubject's own batch-resolved
-// join, all against real git 2.43 output.
+// Two-entry stack: stash@{0} (no -u) and stash@{1} (-u plus untracked parent); covers "\n" framing,
+// the parent split and baseSubject join against git 2.43.
 func TestParseStashList_TwoEntry(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/twoEntry.list.bin")
@@ -101,8 +98,7 @@ func TestParseStashList_TwoEntry(t *testing.T) {
 	if bottom.FileCount != 1 {
 		t.Fatalf("bottom.FileCount = %d, want 1 (tracked file count only — probe 12: -u never counts here)", bottom.FileCount)
 	}
-	// Both entries share the same baseSha — both were pushed after the same two commits landed, no
-	// commit in between.
+	// Both entries share one baseSha.
 	if top.BaseSha != bottom.BaseSha {
 		t.Fatalf("top.BaseSha %q != bottom.BaseSha %q", top.BaseSha, bottom.BaseSha)
 	}
@@ -111,9 +107,8 @@ func TestParseStashList_TwoEntry(t *testing.T) {
 	}
 }
 
-// TestParseStashList_StoreRestored covers probe 9: a `stash store`-restored entry's own message
-// carries neither the "WIP on "/"On " prefix — Branch must resolve to nil rather than panicking or
-// guessing.
+// TestParseStashList_StoreRestored: a `stash store` entry's message has neither prefix; Branch is
+// nil.
 func TestParseStashList_StoreRestored(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/storeRestored.bin")
@@ -131,15 +126,13 @@ func TestParseStashList_StoreRestored(t *testing.T) {
 	if entry.Branch != nil {
 		t.Fatalf("Branch = %v, want nil (no WIP on/On prefix at all)", entry.Branch)
 	}
-	// A nil subjects map must not panic — every baseSubject resolves to "".
+	// A nil subjects map must not panic; baseSubject resolves to "".
 	if entry.BaseSubject != "" {
 		t.Fatalf("BaseSubject = %q, want \"\" (subjects map was nil)", entry.BaseSubject)
 	}
 }
 
-// TestParseStashList_Detached covers a stash pushed from a detached HEAD — message
-// "On (no branch): …" (confirmed against real git 2.43) — Branch must resolve to nil, not the
-// literal string "(no branch)".
+// TestParseStashList_Detached: a stash from a detached HEAD must give a nil Branch.
 func TestParseStashList_Detached(t *testing.T) {
 	t.Parallel()
 	raw := readDiffFixture(t, "stash/detached.bin")
@@ -166,10 +159,6 @@ func TestParseStashList_MalformedHeader(t *testing.T) {
 	}
 }
 
-// TestParseStashList_RenamePathNeverMisdetectedAsHeader is the regression guard: a rename's own bare
-// renamed-to path record literally reads "stash@{0}" — isStackStashHeader's own prefix match would
-// otherwise mistake it for the next entry's header, splitting one rename into a phantom extra
-// "entry" and losing the real second entry entirely.
 func TestParseStashList_RenamePathNeverMisdetectedAsHeader(t *testing.T) {
 	t.Parallel()
 	sha1, sha2 := hex('a'), hex('e')

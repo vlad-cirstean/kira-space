@@ -31,8 +31,8 @@ func (p *ParamValues) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// MarshalJSON writes one value as a string, else an array. Mirrors UnmarshalJSON so a decoded file
-// round-trips in its own shape.
+// MarshalJSON writes one value as a string, else an array, mirroring UnmarshalJSON so files
+// round-trip in shape.
 func (p ParamValues) MarshalJSON() ([]byte, error) {
 	if len(p) == 1 {
 		return json.Marshal(p[0])
@@ -40,8 +40,8 @@ func (p ParamValues) MarshalJSON() ([]byte, error) {
 	return json.Marshal([]string(p))
 }
 
-// ScriptRef names a Run-module script a repo file runs in place of inline shell text. It mirrors a
-// workflow step's `smart_script` plus `params`.
+// ScriptRef names a Run-module script a repo file runs instead of inline shell, like a workflow
+// step's `smart_script` plus `params`.
 type ScriptRef struct {
 	Script string                 `json:"script"`
 	Params map[string]ParamValues `json:"params,omitempty"`

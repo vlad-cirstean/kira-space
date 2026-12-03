@@ -57,8 +57,8 @@ describe('SHORTCUTS', () => {
     expect(conflicts('mac')).toEqual([]);
   });
 
-  // The native menu accelerators are Go's own copy (internal/shell/accel.go); a drifted row would
-  // leave the menu and the displayed chord disagreeing.
+  // Native menu accelerators are Go's own copy (internal/shell/accel.go); drift leaves menu and
+  // displayed chord disagreeing.
   test('every accel.go row matches its SHORTCUTS chord, and every global chord has a row', () => {
     const table = SHORTCUTS as Record<string, Binding>;
     const accel = accelRows();
@@ -73,9 +73,8 @@ describe('SHORTCUTS', () => {
     expect(globals.filter((id) => !accel.has(id))).toEqual([]);
   });
 
-  // macOS and WKWebView claim these; a chord on one is swallowed or hijacks a system action.
-  // Literal Control plus a letter is a shell control key in the terminal and an emacs key in
-  // macOS text fields.
+  // macOS and WKWebView claim these chords; literal Control plus a letter is a terminal control key
+  // and an emacs key in text fields.
   test('no global or menu chord takes a reserved macOS chord, and none is Control plus a letter', () => {
     const mod = (key: string, extra: Partial<Chord> = {}): Chord => ({
       key,

@@ -12,8 +12,7 @@ import (
 	tcmysql "github.com/testcontainers/testcontainers-go/modules/mysql"
 )
 
-// MysqlFixture is support/mysql.ts's MysqlFixture — an alias of mysqlFamilyFixture (P107 T2-5),
-// shared with MariaFixture.
+// MysqlFixture aliases mysqlFamilyFixture, shared with MariaFixture.
 type MysqlFixture = mysqlFamilyFixture
 
 var mysqlMemo fixture[MysqlFixture]
@@ -27,14 +26,12 @@ const (
 	mysqlPassword     = FixturePassword
 )
 
-// StartMysql is support/mysql.ts's startMysql. See fixture.go's own doc comment for why
-// termination is never wired to t.Cleanup (B15).
+// StartMysql starts or reuses the fixture; never terminated by t.Cleanup (see fixture.go).
 func StartMysql(t *testing.T) *MysqlFixture {
 	return mysqlMemo.start(t, "mysql container", startMysql)
 }
 
-// StopMysql terminates the memoized container, if one was ever started. Call once, from the test
-// binary's own TestMain, after m.Run() returns — never from an individual test.
+// StopMysql terminates the memoized container; call once from TestMain after m.Run().
 func StopMysql() {
 	mysqlMemo.stop(func(f *MysqlFixture) { _ = f.container.Terminate(context.Background()) })
 }
@@ -60,8 +57,8 @@ func startMysql() (*MysqlFixture, error) {
 		configName:  "Test MySQL",
 		configKind:  "mysql",
 		configColor: "teal",
-		// P34 D5/D26: TLS is available on a stock server (MySQL auto-generates a self-signed
-		// certificate at init) — this exercises the real remedy path, not a worked-around one.
+		// A stock server has TLS (auto-generated self-signed certificate), so this exercises the
+		// real remedy path.
 		options: map[string]any{"sslmode": "require"},
 	})
 }
@@ -78,18 +75,14 @@ func rootMysqlDSN(host string, port int, database string) string {
 	return cfg.FormatDSN()
 }
 
-// RootMysqlDSN is rootMysqlDSN, exported for tests that need DDL rights the connected `kira` user
-// deliberately lacks (P2 R2) — e.g. creating a probe table in kira_analytics, where kira only ever
-// holds the GRANT SELECT seedMysqlExtras gives it above.
+// RootMysqlDSN exports rootMysqlDSN for tests needing DDL rights `kira` lacks, e.g. a probe table
+// in kira_analytics.
 func RootMysqlDSN(host string, port int, database string) string {
 	return rootMysqlDSN(host, port, database)
 }
 
-// seedMysqlExtras is support/mysql.ts's own root-connection block: the second database (mirroring
-// MariaDB's kira_analytics) and the big_rows bulk insert. MySQL has no SEQUENCE
-// storage engine, so the 1,000,000-row insert uses the conventional numbers-table idiom instead —
-// a six-way cross join over a 10-row digits table, chunked into ten 100,000-row statements so any
-// single InnoDB transaction stays bounded.
+// seedMysqlExtras is the root block: the second database (as MariaDB's kira_analytics) and big_rows
+// bulk insert.
 func seedMysqlExtras(ctx context.Context, host string, port int) error {
 	db, err := sql.Open("mysql", rootMysqlDSN(host, port, mysqlDatabase))
 	if err != nil {
@@ -115,8 +108,8 @@ func seedMysqlExtras(ctx context.Context, host string, port int) error {
 		return err
 	}
 
-	// A plain table, not TEMPORARY: MySQL's TEMPORARY tables can't be referenced more than once in
-	// the same query, and the six-way self-join below does exactly that. Dropped once done.
+	// A plain table, not TEMPORARY: MySQL cannot reference a TEMPORARY table twice in one query, as
+	// the self-join below does.
 	if _, err := db.ExecContext(ctx, "CREATE TABLE digits (d INT PRIMARY KEY)"); err != nil {
 		return err
 	}
@@ -124,11 +117,8 @@ func seedMysqlExtras(ctx context.Context, host string, port int) error {
 		return err
 	}
 	for outer := 0; outer < 10; outer++ {
-		// MySQL 9.x removed the native MD5()/SHA1() functions outright (verified
-		// against mysql:9.7 — "FUNCTION kira_test.MD5 does not exist", MySQL error 1305, the same
-		// message a missing stored routine gets). SHA2() has existed since MySQL 5.5.3 and is
-		// unaffected; LEFT(…, 32) keeps big_rows.payload at its existing CHAR(32) width rather than
-		// widening the schema for a value nothing reads back for its hash properties.
+		// MySQL 9.x removed MD5()/SHA1() (error 1305); SHA2() stays. LEFT(..., 32) keeps payload
+		// CHAR(32).
 		if _, err := db.ExecContext(ctx,
 			fmt.Sprintf(`INSERT INTO `+"`%s`"+`.big_rows (id, payload)
 			 SELECT d1.d*100000 + d2.d*10000 + d3.d*1000 + d4.d*100 + d5.d*10 + d6.d + 1 AS id,
@@ -147,9 +137,7 @@ func seedMysqlExtras(ctx context.Context, host string, port int) error {
 
 func quoteMysqlIdent(name string) string { return "`" + strings.ReplaceAll(name, "`", "``") + "`" }
 
-// analyzeMysqlTables (MySQL and MariaDB) computes statistics for every base table up front. InnoDB recalculates them in
-// a background thread, so under load a fixture read could see "~0" for a freshly seeded table,
-// and information_schema caches that estimate.
+// analyzeMysqlTables (MySQL and MariaDB) computes statistics for every base table up front.
 func analyzeMysqlTables(ctx context.Context, db *sql.DB, schemas ...string) error {
 	rows, err := db.QueryContext(ctx, "SELECT table_schema, table_name FROM information_schema.tables "+
 		"WHERE table_type = 'BASE TABLE' AND table_schema IN (?, ?)", schemas[0], schemas[1])

@@ -16,12 +16,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// entrySet is a combined file split into entries: id to canonical JSON (compared) and id to the
-// decoded value (written).
+// entrySet is a combined file split into entries: id to canonical JSON (compared) and decoded value
+// (written).
 type entrySet struct {
 	canon map[string]string
 	raw   map[string]any
-	// order lists environment names in file order (repos only); a new local list follows it.
+	// order is environment names in file order (repos only).
 	order []string
 }
 
@@ -38,8 +38,8 @@ func (e entrySet) put(id string, v any) error {
 
 var errNotMap = errors.New("settings must be a mapping")
 
-// agentSettingsEntries splits settings.yaml: env, MCP servers and hooks by name, permission lists by
-// rule, any other top-level key (a provider section) whole.
+// agentSettingsEntries splits settings.yaml: env, MCP servers and hooks by name, permission lists
+// by rule, other top-level keys whole.
 func agentSettingsEntries(text []byte) (entrySet, error) {
 	set := newEntrySet()
 	if len(bytes.TrimSpace(text)) == 0 {
@@ -64,7 +64,6 @@ func agentSettingsEntries(text []byte) (entrySet, error) {
 	return set, nil
 }
 
-// splitTop adds the entries of one top-level settings key.
 func splitTop(set entrySet, k string, v any) error {
 	sub, isMap := v.(map[string]any)
 	switch {
@@ -114,7 +113,6 @@ func promptEntries(text []byte) (entrySet, error) {
 	return set, nil
 }
 
-// entryDecision is one entry that a pull changes or that conflicts.
 type entryDecision struct {
 	id      string
 	verdict verdict
@@ -122,8 +120,8 @@ type entryDecision struct {
 	theirs  side
 }
 
-// planEntries decides every entry id and lists those with a verdict other than none, sorted by id.
-// Deactivated ids are absent from theirs before the decision.
+// planEntries decides every entry id and lists those with a verdict, sorted by id; deactivated ids
+// are absent from theirs first.
 func planEntries(ours, base, theirs map[string]string, deactivated map[string]bool) []entryDecision {
 	ids := map[string]bool{}
 	for _, m := range []map[string]string{ours, base, theirs} {
@@ -147,8 +145,8 @@ func sideOf(m map[string]string, id string) side {
 	return side{val: v, ok: ok}
 }
 
-// applyAgentEntries returns settings.yaml text with the take ids set to their shared value (or
-// removed when shared lacks them). Local comments and key order outside the edited values stay.
+// applyAgentEntries returns settings.yaml text with take ids set to the shared value (or removed);
+// local comments and key order outside edited values stay.
 func applyAgentEntries(ours []byte, theirs entrySet, take []string) ([]byte, error) {
 	slices.Sort(take)
 	lists := map[string][]string{}
@@ -200,7 +198,7 @@ func applyAgentEntries(ours []byte, theirs entrySet, take []string) ([]byte, err
 	return configfs.EditYAML(ours, sets)
 }
 
-// permissionItems is the local rules of one permission list, in file order.
+// permissionItems is one permission list's local rules, in file order.
 func permissionItems(ours []byte, list string) []string {
 	var doc struct {
 		Permissions map[string][]any `yaml:"permissions"`
@@ -215,7 +213,7 @@ func permissionItems(ours []byte, list string) []string {
 	return out
 }
 
-// renderNew writes a settings document that has no local file yet.
+// renderNew writes a settings document with no local file yet.
 func renderNew(paths [][]string, values []any, unsets []bool) ([]byte, error) {
 	root := map[string]any{}
 	for i, p := range paths {
@@ -242,7 +240,7 @@ func renderNew(paths [][]string, values []any, unsets []bool) ([]byte, error) {
 	return out.Bytes(), enc.Close()
 }
 
-// applyPromptEntries returns the overrides file with the take ids set to their shared text or removed.
+// applyPromptEntries returns the overrides file with take ids set to shared text or removed.
 func applyPromptEntries(ours []byte, oursSet, theirs entrySet, take []string, now time.Time) ([]byte, error) {
 	final := map[string]string{}
 	for id, v := range oursSet.raw {
@@ -258,7 +256,6 @@ func applyPromptEntries(ours []byte, oursSet, theirs entrySet, take []string, no
 	return llmprompts.EncodeOverrides(ours, final, now)
 }
 
-// encodeBaseEntries stores an entry set as the merge base of a combined file.
 func encodeBaseEntries(canon map[string]string) ([]byte, error) {
 	return json.MarshalIndent(canon, "", "  ")
 }

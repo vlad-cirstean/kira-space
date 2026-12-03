@@ -2,7 +2,7 @@ import { t } from '@theme/i18n';
 import { copyText } from '@workbench/behaviour/clipboard';
 import type { MenuItem } from '@workbench/state/contextMenu';
 
-/** One tree or search row's context menu: the worktree is read-only, so nothing here edits. */
+/** The worktree is read-only, so nothing here edits. */
 export function menuForFilePath(opts: {
   path: string;
   /** The worktree root; Copy path joins it with `path`. */
@@ -10,7 +10,6 @@ export function menuForFilePath(opts: {
   isDir: boolean;
   expanded?: boolean;
   onToggle?: () => void;
-  /** Reveal and Open in VS Code entries, from useTaskFileLaunch. */
   launch?: MenuItem[];
 }): MenuItem[] {
   const items: MenuItem[] = [];

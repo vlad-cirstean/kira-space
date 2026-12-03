@@ -1,5 +1,5 @@
-// Package approvals is the one queue of agent approvals an app holds. Owners block their own
-// callers and keep their answer semantics; the queue holds view items and routes answers.
+// Package approvals is the one queue of agent approvals an app holds; owners keep their answer
+// semantics, the queue routes answers.
 package approvals
 
 import (
@@ -26,28 +26,24 @@ const (
 	KindExecResponse = "exec.response"
 )
 
-// Item is one pending approval as the window renders it. Payload is per kind, validated by the client.
+// Item is one pending approval as the window renders it; Payload is per kind, validated by the
+// client.
 type Item struct {
 	// ID is "<kind>:<ref>", stable for the item's life.
-	ID string `json:"id"`
-	// Kind is the subject key the client registry maps to renderers.
-	Kind string `json:"kind"`
-	// CreatedAt and ExpiresAt are ms; ExpiresAt 0 means no expiry.
+	ID        string    `json:"id"`
+	Kind      string    `json:"kind"`
 	CreatedAt int64     `json:"createdAt"`
 	ExpiresAt int64     `json:"expiresAt"`
 	Origin    Origin    `json:"origin"`
 	Target    Target    `json:"target"`
 	Operation Operation `json:"operation"`
-	// Reason is permission, heavy, preview, review, request, exemption or confirm.
-	Reason string `json:"reason"`
+	Reason    string    `json:"reason"`
 	// AgentNote is the agent's own sentence asking for this item; "" for none.
 	AgentNote string          `json:"agentNote,omitempty"`
 	Payload   json.RawMessage `json:"payload"`
-	// Title is the prompt router title; the view never reads it.
-	Title string `json:"-"`
+	Title     string          `json:"-"`
 }
 
-// Origin says who asked. Unset fields are "".
 type Origin struct {
 	Client string `json:"client"`
 	Cwd    string `json:"cwd"`
@@ -59,7 +55,6 @@ type Origin struct {
 	Session string `json:"session,omitempty"`
 }
 
-// Target is what the request acts on.
 type Target struct {
 	Name     string `json:"name"`
 	Kind     string `json:"kind"`
@@ -68,25 +63,23 @@ type Target struct {
 	Location string `json:"location"`
 }
 
-// Operation classifies the request. Class is read, write, ddl, unknown, create, rename, review, run or
-// request; Tone is neutral, caution or danger.
+// Operation classifies the request: Class is read, write, ddl, unknown, create, rename, review, run
+// or request; Tone is neutral, caution or danger.
 type Operation struct {
 	Class string `json:"class"`
 	Tone  string `json:"tone"`
 }
 
-// Answer is one decision. Options is per kind.
 type Answer struct {
 	Approve bool            `json:"approve"`
 	Options json.RawMessage `json:"options,omitempty"`
 }
 
-// Owner answers its own items. It returns an ipcerr NotFound when the item already resolved.
+// Owner answers its own items, returning an ipcerr NotFound when the item already resolved.
 type Owner interface {
 	Answer(ref string, a Answer) error
 }
 
-// Result is the outcome of answering one id.
 type Result struct {
 	ID    string `json:"id"`
 	Code  string `json:"code"`
@@ -103,19 +96,16 @@ type Queue struct {
 	em     notify.OrderedEmitter[[]Item]
 }
 
-// New returns a queue; sink may be nil, which routes no prompts.
 func New(sink prompts.Sink) *Queue {
 	return &Queue{prompts: sink, items: map[string]Item{}, owners: map[string]Owner{}}
 }
 
-// Register sets the owner that answers items of kind.
 func (q *Queue) Register(kind string, o Owner) {
 	q.mu.Lock()
 	q.owners[kind] = o
 	q.mu.Unlock()
 }
 
-// OnChange subscribes to the full item list after every change.
 func (q *Queue) OnChange(fn func([]Item)) (unsubscribe func()) { return q.em.Subscribe(fn) }
 
 func (q *Queue) listLocked() []Item {
@@ -132,14 +122,13 @@ func (q *Queue) listLocked() []Item {
 	return out
 }
 
-// List is every pending item, oldest first.
 func (q *Queue) List() []Item {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	return q.listLocked()
 }
 
-// Put inserts it or replaces the item with the same id. A new id opens its router prompt.
+// Put inserts the item or replaces the one with the same id; a new id opens its router prompt.
 func (q *Queue) Put(it Item) {
 	q.mu.Lock()
 	_, existed := q.items[it.ID]
@@ -176,7 +165,7 @@ func (q *Queue) publishLocked() {
 
 func promptID(id string) string { return prompts.ID(prompts.KindApproval, id) }
 
-// Answer answers each id through its owner. A per-id failure is reported and never aborts the rest.
+// Answer answers each id through its owner, reporting a per-id failure without aborting the rest.
 func (q *Queue) Answer(ids []string, approve bool, options map[string]json.RawMessage) []Result {
 	out := make([]Result, 0, len(ids))
 	for _, id := range ids {

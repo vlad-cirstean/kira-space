@@ -26,15 +26,15 @@ const (
 	checkWorkers = 4
 )
 
-// argv builds one az call. Every call names its organization and passes --detect false: az would
-// otherwise read org and project from the working directory's git remote.
+// argv builds one az call naming its organization with --detect false, so az never reads the
+// working directory's remote.
 func argv(sub []string, org string, extra ...string) []string {
 	args := append([]string{}, sub...)
 	args = append(args, extra...)
 	return append(args, "--org", org, "--detect", "false", "--only-show-errors", "-o", "json")
 }
 
-// Projections keep output small under the 1 MiB toolexec cap.
+// Projections keep output under the 1 MiB toolexec cap.
 const (
 	prBaseFields = `id:pullRequestId,title:title,status:status,draft:isDraft,src:sourceRefName,dst:targetRefName,` +
 		`head:lastMergeSourceCommit.commitId,created:creationDate,closed:closedDate,author:createdBy.uniqueName,` +
@@ -46,20 +46,20 @@ const (
 	policyQuery = `[].{status:status,type:configuration.type.displayName}`
 )
 
-// Client is the az-facing surface of the provider.
+// Client is the provider's az surface.
 type Client struct {
 	discovery *Discovery
 	runner    Runner
 }
 
-// NewClient constructs a Client over discovery and runner.
+// NewClient builds a Client over discovery and runner.
 func NewClient(d *Discovery, r Runner) *Client { return &Client{discovery: d, runner: r} }
 
 func invalidRepo(r githost.Repo) githost.Status {
 	return githost.Status{Kind: githost.KindForbidden, Host: Host, Reason: "not an Azure Repos repository: " + r.Owner + "/" + r.Name}
 }
 
-// call runs one az command for r's organization under the auth gate, and returns stdout on success.
+// call runs one az command for r's organization under the auth gate; returns stdout.
 func (c *Client) call(ctx context.Context, org string, write bool, args []string) ([]byte, githost.Status) {
 	st := c.discovery.Status(ctx, org)
 	if !st.OK() {
@@ -72,7 +72,6 @@ func (c *Client) call(ctx context.Context, org string, write bool, args []string
 	return out, st
 }
 
-// callJSON is call plus decoding stdout into out.
 func (c *Client) callJSON(ctx context.Context, org string, write bool, args []string, out any) githost.Status {
 	b, st := c.call(ctx, org, write, args)
 	if !st.OK() {
@@ -86,7 +85,6 @@ func (c *Client) callJSON(ctx context.Context, org string, write bool, args []st
 	return st
 }
 
-// prList reads one page of `az repos pr list` for r.
 func (c *Client) prList(ctx context.Context, r githost.Repo, extra ...string) ([]rawPR, githost.Status) {
 	org, project, ok := split(r)
 	if !ok {
@@ -107,7 +105,7 @@ func (c *Client) forBranch(ctx context.Context, r githost.Repo, branch string) (
 	crs := mapPRs(r, raw)
 	out := crs[:0]
 	for _, cr := range crs {
-		if cr.HeadOwner == r.Owner { // a fork's pull request is not this repo's branch
+		if cr.HeadOwner == r.Owner { // fork PRs are not this repo's branches
 			out = append(out, cr)
 		}
 	}
@@ -115,7 +113,7 @@ func (c *Client) forBranch(ctx context.Context, r githost.Repo, branch string) (
 	return out, st
 }
 
-// openPRs is the active snapshot, bounded at maxOpenPages pages.
+// openPRs is the active snapshot, at most maxOpenPages pages.
 func (c *Client) openPRs(ctx context.Context, r githost.Repo) ([]rawPR, githost.Status) {
 	var all []rawPR
 	var st githost.Status
@@ -141,8 +139,8 @@ func (c *Client) open(ctx context.Context, r githost.Repo) ([]githost.ChangeRequ
 	return mapPRs(r, raw), st
 }
 
-// forCommit finds pull requests holding sha as a source or merge commit with the pull request
-// query REST resource, which has no az subcommand.
+// forCommit finds pull requests holding sha as source or merge commit via a REST resource, as az
+// has no subcommand.
 func (c *Client) forCommit(ctx context.Context, r githost.Repo, sha string) ([]githost.ChangeRequest, githost.Status) {
 	org, project, ok := split(r)
 	if !ok {
@@ -179,8 +177,8 @@ func (c *Client) forCommit(ctx context.Context, r githost.Repo, sha string) ([]g
 	return out, st
 }
 
-// invoke calls a git-area REST resource with `az devops invoke`. A non-nil body travels in a private
-// temp file removed after the call; query, when set, projects the response (az caps stdout at 1 MiB).
+// invoke calls a git-area REST resource via `az devops invoke`; body goes in a private temp file,
+// query projects the response.
 func (c *Client) invoke(ctx context.Context, org string, write bool, method, resource string, route []string, query string, body, out any) githost.Status {
 	extra := append(append([]string{"--area", "git", "--resource", resource, "--route-parameters"}, route...),
 		"--http-method", method)
@@ -203,7 +201,6 @@ func (c *Client) invoke(ctx context.Context, org string, write bool, method, res
 	return c.callJSON(ctx, org, write, argv([]string{"devops", "invoke"}, org, extra...), out)
 }
 
-// prShow reads one pull request by id.
 func (c *Client) prShow(ctx context.Context, r githost.Repo, number int) (rawPR, githost.Status) {
 	org, _, ok := split(r)
 	if !ok {
@@ -223,7 +220,6 @@ func (c *Client) head(ctx context.Context, r githost.Repo, number int) (githost.
 	return githost.ChangeRequestHead{ChangeRequest: mapPR(r, raw), Author: raw.Author}, st
 }
 
-// policies reads one pull request's policy evaluations.
 func (c *Client) policies(ctx context.Context, org string, number int) ([]rawPolicy, githost.Status) {
 	var raw []rawPolicy
 	st := c.callJSON(ctx, org, false,
@@ -231,8 +227,8 @@ func (c *Client) policies(ctx context.Context, org string, number int) ([]rawPol
 	return raw, st
 }
 
-// checks refreshes the pull requests with ids: active ones carry their policy rollup, one that left
-// active is read by id, and a gone one is left out.
+// checks refreshes pull requests by id: active ones carry the policy rollup, ones that left active
+// are read by id, gone ones dropped.
 func (c *Client) checks(ctx context.Context, r githost.Repo, ids []int) ([]githost.ChangeRequest, githost.Status) {
 	org, _, ok := split(r)
 	if !ok {

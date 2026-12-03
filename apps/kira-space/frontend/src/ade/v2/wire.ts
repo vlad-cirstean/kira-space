@@ -1,5 +1,5 @@
-// Frozen at P143 (ADE v2 wire contract). Mirrors apps/kira-space/internal/bridge/adewire.
-// Changing a key, type or value set is a contract change (docs/HISTORY.md (v2.0 P143) rule 1).
+// ADE v2 wire contract; mirrors apps/kira-space/internal/bridge/adewire. Changing a key, type or
+// value set is a contract change.
 
 import type {
   FileChange,
@@ -14,8 +14,7 @@ import type { FileListing } from '@shared/domain/repo';
 import type { RunOutcome } from '@shared/domain/runOutcome';
 import type { StatusColour } from '@theme/colour';
 
-// ---- shared
-/** A branch's file listing, plus the root it lists; main when that root is the repo's main worktree. */
+/** A branch's file listing and its root; main when that root is the main worktree. */
 export interface TaskFileListing extends FileListing {
   root: string;
   main: boolean;
@@ -24,7 +23,7 @@ export interface Jira {
   key: string;
   url: string;
 }
-/** The task's Jira slot as the backend sends it: the key and url plus how the row reads. */
+/** The task's Jira slot as the backend sends it, with how the row reads. */
 export interface TaskJira extends Jira {
   face: LinkFace;
 }
@@ -38,14 +37,13 @@ export interface RemoteOpError {
   remoteMessage: string | null;
 }
 
-// ---- repos (§6.3, D15)
 interface Environment {
   name: string;
   deployedShaScript: string;
 }
 export interface Repo {
   codeRepoId: string;
-  name: string /* code_repos.name */;
+  name: string;
   nickname: string /* '' = use name */;
   path: string;
   source: string /* 'added' | folder path */;
@@ -78,12 +76,12 @@ export interface FolderImportResult {
   imported: string[] /* codeRepoIds */;
 }
 
-// ---- workflows (§5.1.1, D2, D6, D13)
 export type StepKind = 'agent' | 'script' | 'review' | 'manual';
-/** A status id from the user's set, such as 'in-progress'. */
+/** A status id from the user's set. */
 export type TaskStatus = string;
 export type RunsOn = 'once' | 'each repo' | `only ${string}` /* nickname */;
-/** A result a step may report through finish_step. `next` is 'next' | 'end' | 'stop' or a step id of the workflow; `loop` says the route goes back to the step or an earlier one (a return, counted against the step's `maxReturns`). */
+/** A result a step reports through finish_step; `loop` routes back to the step or an earlier
+ * one, counted against `maxReturns`. */
 export interface StepResult {
   id: string;
   ok: boolean;
@@ -91,7 +89,7 @@ export interface StepResult {
   next: string;
   loop: boolean;
 }
-/** One step of a workflow. Fields of another kind than `kind` hold their zero value. */
+/** One step of a workflow; fields of another `kind` hold their zero value. */
 export interface WorkflowStep {
   id: string;
   name: string;
@@ -100,37 +98,34 @@ export interface WorkflowStep {
   skip: boolean /* no task enters it by moving forward */;
   /** Manual: open a Claude Code session. */
   session: boolean;
-  /** Script. */
   command: string;
   /** Agent, script, review; '' on a manual step and on an outside-repo step. */
   runsOn: RunsOn | '';
-  /** Runs once in the task folder, outside every repo (agent, script, manual session). */
+  /** Runs once in the task folder, outside every repo. */
   outsideRepo: boolean;
   before: 'auto' | 'approval' | '';
   results: StepResult[];
-  /** Returns a result may make to this step or an earlier one before the run stops; 0 = no limit (review steps only). */
+  /** Returns a result may make before the run stops; 0 = no limit (review steps only). */
   maxReturns: number;
   timeout: string;
   /** Agent prompt; manual: the session's first message. */
   prompt: string;
-  allowedTools: string[] /* D6, [] = none added */;
-  /** The step's agent sessions get the Kira Studio tools (agent, review, manual session; not with a smart script). */
+  allowedTools: string[] /* [] = none added */;
+  /** The step's agent sessions get the DB MCP tools (not with a smart script). */
   dbMcp: boolean;
   /** Name of the smart script that replaces `prompt`; '' = a prompt step. */
   smartScript: string;
-  /** The smart script's values per param name. */
+  /** Smart script values per param name. */
   params: Record<string, string[]>;
-  /** Set on a review step: it waits for the user instead of running an agent. */
   review: ReviewStepConfig | null;
-  /** What the step's agent or script may do; the kind's default when the step has no block. */
+  /** What the agent or script may do; the kind's default when no block. */
   sandbox: StepSandbox;
   /** Agent provider id that runs the step's new conversations; '' = the Agent setting. */
   agent: string;
-  /** Per provider id, setting key to value; `{}` = provider defaults. */
+  /** Per provider id, setting key to value; `{}` = defaults. */
   settings: Record<string, Record<string, string>>;
-  /** Library step this step references; absent on an inline step. Other fields hold the effective values. */
+  /** Referenced library step, absent when inline; other fields hold the effective values. */
   use?: string;
-  /** The workflow's text appended to `prompt` when the step runs (references only). */
   promptExtra?: string;
 }
 /** One setting the editor offers, from the provider catalog. */
@@ -145,12 +140,12 @@ export interface StageSettingSpec {
   hint: string;
 }
 export type SandboxAccess = 'write' | 'read' | 'off';
-/** A step's sandbox. Agent, review, script and manual session steps carry one; `off` runs unwrapped. */
+/** A step's sandbox; `off` runs unwrapped. */
 export interface StepSandbox {
   access: SandboxAccess;
-  /** Extra read-only folders: absolute or `~/`. */
+  /** Extra read-only folders, absolute or `~/`. */
   read: string[];
-  /** Extra read-write paths: absolute or `~/`. */
+  /** Extra read-write paths, absolute or `~/`. */
   allow: string[];
   network: boolean;
 }
@@ -181,7 +176,6 @@ export interface WorkflowsResult {
   workflows: WorkflowEntry[];
   sandbox: SandboxSupport;
   stageSettings: StageSettingSpec[];
-  /** The step library. */
   steps: StepEntry[];
   stepsDir: string;
 }
@@ -190,7 +184,7 @@ export interface StepEntry {
   path: string;
   step: WorkflowStep | null /* last valid version; null if never valid */;
   error: WorkflowError | null;
-  /** Ids of the workflows that reference the step. */
+  /** Ids of workflows referencing the step. */
   usedBy: string[];
   hash: string;
 }
@@ -215,7 +209,6 @@ export interface WorkflowValidation {
   error: WorkflowError | null;
 } // exactly one non-null
 
-// ---- branch facts (§2, §6, §6.1, §6.2, D1, D14)
 export interface WorktreeSetup {
   state: 'running' | 'ready' | 'failed';
   startedAt: number;
@@ -237,7 +230,7 @@ export interface Integration {
   target: string;
   status: 'merged' | 'stale' | 'not merged';
   note: string;
-  recorded: boolean /* D14: app's merge dialog recorded it */;
+  recorded: boolean /* app's merge dialog recorded it */;
 }
 export interface ChangeRequest {
   number: number;
@@ -254,21 +247,20 @@ export interface ChangeRequest {
   mergeable?: string;
   autoMerge?: boolean;
 }
-/** Where a branch is checked out: another task's worktree, the main checkout, any other worktree, or nowhere. */
+/** Where a branch is checked out: a task, the main checkout, another worktree or nowhere. */
 interface BranchHolder {
   kind: 'task' | 'main' | 'other' | 'none';
   taskId: string;
   branchId: string;
   worktree: string;
 }
-/** The row's own worktree folder is left on a detached commit; the branch is checked out elsewhere now. */
+/** The row's own worktree is left on a detached commit; its branch is checked out elsewhere. */
 interface BranchDetached {
   worktree: string;
   holder: BranchHolder;
   /** Local branch checked out in the folder now; '' = detached commit or nothing. */
   head: string;
 }
-/** Another live row of the same repo and branch name. */
 interface BranchPeer {
   taskId: string;
   branchId: string;
@@ -293,16 +285,15 @@ export interface Branch {
   mergedIntoMain: boolean;
   mergedAt: number | null;
   worktree: string /* where the branch is checked out for this row; '' none or detached */;
-  /** Set when the row's own worktree is detached because its branch is checked out elsewhere. */
+  /** Set when the row's worktree is detached because its branch is checked out elsewhere. */
   detached?: BranchDetached;
-  /** Set when the row's branch and worktree were removed outside Kira Space. */
+  /** The branch and worktree were removed outside Kira Space. */
   branchMissing?: boolean;
-  /** The other live rows of the same repo and branch name. */
   shared?: BranchPeer[];
   setup: WorktreeSetup | null /* null until a worktree exists */;
   integration: Integration[] /* one per configured target */;
   deployments: Deployment[];
-  conflictsIfRebased: string[] /* D1: paths conflicting if rebased onto latest base */;
+  conflictsIfRebased: string[] /* paths conflicting if rebased onto latest base */;
   conflictCheck: 'checking' | 'done' | 'failed';
   conflictCheckReason: string /* '' unless failed */;
   dirty: DirtyEntry[];
@@ -314,7 +305,7 @@ export interface Branch {
   origin: '' | 'agent';
   /** The stored base no longer resolves (deleted or renamed). */
   baseMissing: boolean;
-  /** Display name of the previous base while a Change base is not completed by a verified rebase; '' otherwise. */
+  /** Previous base's display name while a Change base awaits a verified rebase; '' otherwise. */
   basePendingFrom: string;
   /** A rebase, merge or cherry-pick is left half-done in the worktree. */
   rebaseInProgress: boolean;
@@ -330,13 +321,12 @@ export interface Pair {
   checkFailed?: boolean;
 }
 
-// ---- runs, tasks, plan (§2, §4, §5, §12, D7, D10, D12, D16)
 export type RunState = 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review';
 export interface Run {
   id: string;
   taskId: string;
   stepId: string;
-  branchId: string /* once: first branch, D12 */;
+  branchId: string /* once: first branch */;
   attempt: number;
   state: RunState;
   loops: number /* send-back round */;
@@ -346,17 +336,16 @@ export interface Run {
   exitCode: number | null;
   startedAt: number | null;
   finishedAt: number | null;
-  /** How the run ended; null while it runs and for rows older than P242. */
+  /** How the run ended; null while it runs and for older rows. */
   outcome: AdeRunOutcome | null;
   /** 'rebase' for a rebase run (outside the workflow), '' for a step run. */
   purpose: '' | 'rebase' | 'review';
-  /** Times this branch's step went back, up to and including this attempt. */
   returns: number;
-  /** A restart stopped the run mid-session: Resume continues its Claude conversation. */
+  /** A restart stopped the run mid-session; Resume continues its Claude conversation. */
   resumable: boolean;
-  /** Where a review step run stands; null on every other run. */
+  /** Where a review step run stands; null otherwise. */
   review: RunReview | null;
-  /** The run's sandbox badge; null when it ran without one (script runs, rows before P287). */
+  /** The run's sandbox badge; null when it ran without one (script runs, older rows). */
   sandbox: RunSandboxBadge | null;
 }
 export interface RunSandboxBadge {
@@ -364,7 +353,6 @@ export interface RunSandboxBadge {
   /** False when the OS cannot enforce the profile: declared only. */
   enforced: boolean;
   denials: number;
-  /** The last kept denial as `op target`; '' when none. */
   last: string;
 }
 interface SandboxSupport {
@@ -414,7 +402,7 @@ interface ReviewRound {
   /** Commits the round added; null when unknown or not finished. */
   commits: number | null;
 }
-/** A branch's review step for its review window; `run` null = no review step there. */
+/** A branch's review step in its review window; `run` null = none. */
 export interface ReviewStepState {
   run: Run | null;
   stepName: string;
@@ -463,13 +451,14 @@ interface RebaseFacts {
   branches: BranchShas[];
   pushed: boolean | null;
 }
-/** `route`: where the result sent the step (`next`, `end`, `stop`, a step id, `back:<id>`, `retry`). */
+/** `route`: where the result sent the step (`next`, `end`, `stop`, a step id, `back:<id>`,
+ * `retry`). */
 type AdeRunOutcome = RunOutcome & {
   report?: AgentReport;
   rebase?: RebaseFacts;
   route?: string;
 };
-/** A code host provider's display text, as `GitHostService.Providers` and `/api/ade/hosts` answer. */
+/** A code host provider's display text. */
 export type HostInfo = GitHostInfo;
 export interface HostProviders {
   providers: HostInfo[];
@@ -495,8 +484,8 @@ export interface Task {
   > /* '<stepId>/<branchId>' -> attempt; runs at or below it are history */;
   workflow: Workflow | null /* the version a started task runs; null until it starts */;
   workflowOutdated: boolean /* the live file differs from `workflow` */;
-  est: string /* '' none; extend-only, D16 */;
-  /** Derived, read-only: the task's user notes, newest first, joined by a blank line. */
+  est: string /* '' none; extend-only */;
+  /** Derived: the task's user notes, newest first, joined by a blank line. */
   notes: string;
   color: number;
   branchIds: string[];
@@ -507,16 +496,14 @@ export interface Task {
   statusBy: 'auto' | 'user';
   /** The workflow step whose position set the status; '' before the task starts. */
   statusStep: string;
-  /** The newest handed handover: what the last stage move left for this stage. */
   handoverIn: Handover | null;
-  /** Open drafts sessions wrote; they become handed on the next stage move. */
   handoverDrafts: Handover[];
-  /** The orchestrator that spawned the task; the parent may be archived, so it need not be on the board. */
+  /** The orchestrator that spawned the task; may be archived, so not on the board. */
   parentId?: string;
   parentTitle?: string;
   parentArchived?: boolean;
 }
-/** The text one stage leaves for the next. A draft has `state: 'draft'` and an empty `toStepId`. */
+/** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */
 export interface Handover {
   id: string;
   taskId: string;
@@ -525,12 +512,13 @@ export interface Handover {
   toStepId: string /* 'done' = past the last step */;
   toStepName: string;
   body: string;
-  /** 'orchestrator' = a child's brief, 'pass' = an orchestrator's pass handover, 'child' = a child's finish copied into the parent (state 'note', read-only). */
+  /** 'orchestrator' = a child's brief, 'pass' = an orchestrator's pass handover, 'child' = a
+   * child's finish copied into the parent. */
   source: 'agent' | 'run' | 'user' | 'orchestrator' | 'pass' | 'child';
   /** Set on 'orchestrator' and 'child' rows: the other task. */
   fromTaskId?: string;
   fromTaskTitle?: string;
-  /** 'note' = a user note: source 'user', fromStep* the stage it was written in, toStep* empty. */
+  /** 'note' = a user note: source 'user', empty toStep*. */
   state: 'draft' | 'handed' | 'note';
   finished: boolean;
   dismissed: boolean;
@@ -540,7 +528,7 @@ export interface Handover {
   createdAt: number;
   updatedAt: number;
 }
-/** Something a task produced or points at. Detected rows have an empty `id`; stored rows can be removed. */
+/** Something a task produced or points at; detected rows have an empty `id`. */
 export interface Artifact {
   id: string;
   kind: 'changeRequest' | 'issue' | 'branch' | 'deployment' | 'doc' | 'link';
@@ -553,11 +541,11 @@ export interface Artifact {
   /** The Kira session that reported it; '' = user, detected or unknown. */
   sessionId: string;
   createdAt: number;
-  /** Where a found link (source `notes`) appears, newest first. */
+  /** Where a found link appears, newest first. */
   foundIn?: ArtifactFound[];
   /** The Details section the link files under. */
   category: LinkCategory;
-  /** How the row reads: host line, primary text; computed by the backend. */
+  /** Host line and primary text, computed by the backend. */
   face: LinkFace;
 }
 export type LinkCategory =
@@ -569,7 +557,7 @@ export type LinkCategory =
   | 'chat'
   | 'design'
   | 'other';
-/** How a link row reads. `hostKind` `repo` is a repo nickname, `jira` draws the tracker name. */
+/** How a link row reads; `hostKind` `repo` is a repo nickname, `jira` the tracker name. */
 export interface LinkFace {
   host: string;
   hostKind: 'web' | 'code' | 'repo' | 'jira' | '';
@@ -588,7 +576,6 @@ export interface ArtifactFound {
   fromTask: string;
   createdAt: number;
 }
-/** A source that failed or timed out; the list is partial. */
 export interface ArtifactGap {
   source: string;
   repo: string;
@@ -610,7 +597,7 @@ export interface EditLinkArgs {
   text: string;
   kind: '' | Artifact['kind'];
 }
-/** Where a link landed: a task slot, a stored row, or `known` (already shown; nothing written). */
+/** Where a link landed: a task slot, a stored row, or `known` (already shown). */
 export interface LinkResult {
   filed: 'jira' | 'host' | 'stored' | 'known';
   kind: Artifact['kind'];
@@ -629,11 +616,9 @@ export interface DiskChange {
   path: string;
   kind: string;
   state: 'new' | 'edited' | 'missing';
-  /** Unified text diff; empty for a file that is not text. */
   diff: string;
-  /** Waiting for the user's approval in the approvals surface. */
+  /** Waiting for the user's approval. */
   pending: boolean;
-  /** Why the file cannot be read, empty when it can. */
   problem: string;
 }
 export interface DiskChangesArgs {
@@ -650,7 +635,7 @@ export interface DetailsFolder {
 export interface HandoversResult {
   handovers: Handover[];
 }
-/** One step of an attached proof session; the data stays in the proof window's store. */
+/** One step of an attached proof session; data stays in the proof window's store. */
 interface TaskProofStep {
   ordinal: number;
   id: string;
@@ -658,7 +643,7 @@ interface TaskProofStep {
   view: 'table' | 'document' | 'keyvalue' | 'markdown' | 'image';
   source: string;
 }
-/** A proof of a task: the folder `proofs/<slug>/` and its cache. `sessionId` is the Kira session that wrote it. */
+/** A task's proof: folder `proofs/<slug>/` and its cache; `sessionId` wrote it. */
 export interface TaskProof {
   proofId: string;
   name: string;
@@ -679,10 +664,11 @@ interface DbAuditLimit {
   name: string;
   threshold: string;
 }
-/** An approval raised inside a Kira Studio call. */
+/** An approval raised inside a DB MCP call. */
 export interface DbAuditApproval {
   id: string;
-  /** The approvals kind: db.query, db.response, db.exemption, kube.read, kube.response, script.run, api.request or api.response. */
+  /** The approvals kind: db.query, db.response, db.exemption, kube.read, kube.response,
+   * script.run, api.request or api.response. */
   subject: string;
   reason: string;
   stage: string;
@@ -700,7 +686,8 @@ export interface DbAuditApproval {
   exemptionLimits: DbAuditLimit[];
   exemptionReason: string;
 }
-/** One tool call of an agent session on the Kira Studio session server. The statement has no literals. */
+/** One tool call of an agent session on the DB MCP session server; the statement has no
+ * literals. */
 export interface DbAuditEntry {
   id: string;
   sessionId: string;
@@ -724,7 +711,6 @@ export interface DbAuditEntry {
 export interface DbAuditResult {
   entries: DbAuditEntry[];
 }
-/** Payload of the dbAudit push: the task whose trail changed. */
 export interface DbAuditEvent {
   taskId: string;
 }
@@ -741,18 +727,19 @@ export interface UpdateHandoverArgs {
 export interface StepDoneArgs {
   taskId: string;
   notes?: string | null;
-  /** Closes the stage sessions of the move first. */
+  /** Closes the move's stage sessions first. */
   closeSessions?: boolean;
 }
-/** The 9 task status colours (`--kira-task-status-*`, P766). */
+/** The 9 task status colours. */
 export type StatusColor = StatusColour;
-/** One status of the user's set: a label. Kira reads no meaning into its name, colour or order. */
+/** One status of the user's set; Kira reads no meaning into its name, colour or order. */
 export interface TaskStatusDef {
   id: TaskStatus;
   name: string;
   color: StatusColor;
 }
-/** The status of each automatic change; '' keeps the current status. `new` is required: it is the status of a new task and of a task back at its first step with nothing run. `step` applies when a step with no status of its own starts, `review` when a review step with none starts, `finished` when the workflow finishes. */
+/** Status per automatic change, '' keeps the current; `new` is required (new tasks, and tasks
+ * back at the first step). */
 export interface StatusDefaults {
   new: TaskStatus;
   step: TaskStatus | '';
@@ -771,7 +758,7 @@ export interface HistoryEntry {
   /** The orchestrator that spawned the task; '' for none. */
   parentId?: string;
   title: string;
-  /** The task's issue key; '' for none. The archived finder matches on it. */
+  /** The task's issue key; '' for none. */
   jiraKey?: string;
   codeRepoIds: string[];
   mergedAt: number | null;
@@ -782,7 +769,7 @@ export interface RepoState {
   mainName: string /* '' unresolved */;
   remote: string;
   lastFetchAt: number | null;
-  /** True while the repo's facts are past the deadline and shown from the last good; a push follows. */
+  /** Repo facts shown from the last good, past the deadline; a push follows. */
   updating?: boolean;
 }
 export interface Board {
@@ -793,7 +780,7 @@ export interface Board {
   plan: Plan;
   pairs: Pair[];
   history: HistoryEntry[];
-  repos: RepoState[] /* repos used by tasks only, §3 */;
+  repos: RepoState[] /* repos used by tasks only */;
   worktreeBasePath: string;
   autofetchMinutes: number;
 }
@@ -802,7 +789,6 @@ interface RepoHost {
   kind: 'ok' | 'disabled' | 'unavailable';
   host: HostInfo | null;
 }
-/** An archived task, read-only: the task and its branch rows. Links come from the Details artifacts. */
 export interface ArchivedTask {
   task: Task;
   archivedAt: number;
@@ -822,7 +808,6 @@ export interface ChangeRequestsResult {
   branchUrls: Record<string, string> /* branchId -> web page; absent without a host */;
 }
 
-// ---- add / refresh / archive results
 export interface CandidateBranch {
   codeRepoId: string;
   name: string;
@@ -873,7 +858,6 @@ export interface ArchiveRisk {
   branches: BranchRisk[];
 }
 
-// ---- required services (P697)
 export type RequiredServiceState = 'running' | 'stopped' | 'noWorktree' | 'invalid';
 export interface RequiredService {
   codeRepoId: string;
@@ -891,7 +875,6 @@ export interface RequiredServices {
   items: RequiredService[];
 }
 
-// ---- runs, logs, sessions (§5, §5.1.2, §7, D3)
 export interface StartRunResult {
   runIds: string[];
 }
@@ -947,7 +930,6 @@ export interface Launch {
   cwd: string;
 }
 
-// ---- review (P150)
 export interface WindowKeyArgs {
   windowKey: string;
 }
@@ -1082,12 +1064,11 @@ export interface PanelForwardResult {
   failed: PanelForwardFailure[];
 }
 
-// ---- push payloads
 export interface RunsChangedEvent {
   runs: Run[];
 }
-/** What a board push changed. Optional on the wire: an older backend sends no payload, read as
- *  everything changed (`normalizeBoardEvent`). */
+/** What a board push changed; absent on an older backend reads as everything
+ * (`normalizeBoardEvent`). */
 export interface BoardChangedEvent {
   /** False: no ref, branch fact or change request changed. */
   refs?: boolean;
@@ -1105,7 +1086,8 @@ export interface OpenSessionEvent {
   sessionId: string;
 }
 
-/** A phone started this launch; the window opens its terminal and answers with `mobileLaunchOpened`. */
+/** A phone started this launch; the window opens its terminal and answers with
+ * `mobileLaunchOpened`. */
 export interface MobileOpenLaunchEvent {
   launch: Launch;
   taskId: string;
@@ -1120,7 +1102,6 @@ export interface CreateTaskArgs {
   notes: string;
   codeRepoIds: string[];
   workflowId: string;
-  /** Per repo id; a missing repo starts from its main. */
   bases: Record<string, BaseChoice>;
   /** Plan day (YYYY-MM-DD) the task lands on; null lands in Later. */
   day: string | null;
@@ -1211,7 +1192,8 @@ export interface TaskPatch {
   kind: 'task' | 'parked' | 'orchestrator' | null;
   statusId: TaskStatus | null;
 }
-/** `id` '' = a new status. `reassign` maps every removed id to the id its tasks move to; a `defaults` field naming a removed status moves there too. */
+/** `id` '' = a new status; `reassign` moves each removed id's tasks, and `defaults` naming it,
+ * to the mapped id. */
 export interface SaveStatusesArgs {
   statuses: TaskStatusDef[];
   defaults: StatusDefaults;
@@ -1235,20 +1217,18 @@ export interface SetTaskBranchArgs {
   name: string;
   /** true = attach the git branch `name`; false = create a branch of that name. */
   existing: boolean;
-  /** The `Branch.dirtyToken` the user saw: deletes exactly that set of uncommitted changes in the
-   *  row's current worktree. '' discards nothing. */
+  /** The `Branch.dirtyToken` the user saw; deletes exactly that set. '' discards nothing. */
   discardToken: string;
 }
 export interface RemoveTaskRowArgs {
   branchId: string;
-  /** The `Branch.dirtyToken` the user saw: deletes exactly that set of uncommitted changes in the
-   *  row's worktree. '' discards nothing. */
+  /** The `Branch.dirtyToken` the user saw; deletes exactly that set. '' discards nothing. */
   discardToken: string;
 }
 export interface ArchiveTaskArgs {
   taskId: string;
-  /** Branch id to the `BranchRisk.dirtyToken` the user confirmed; a dirty worktree without a
-   *  matching token refuses the archive. */
+  /** Branch id to the confirmed `BranchRisk.dirtyToken`; a dirty worktree without a matching
+   * token refuses the archive. */
   discardTokens: Record<string, string>;
 }
 export interface UpdateTaskRepoArgs {
@@ -1264,7 +1244,6 @@ export interface HostLinkArgs {
   url: string;
   taskId: string /* '' = new task; ResolveHostLink ignores it */;
 }
-/** The branch a pasted link names, before anything is fetched. */
 export interface HostLinkTarget {
   codeRepoId: string;
   remote: string;
@@ -1290,7 +1269,6 @@ export interface BranchArgs {
   branchId: string;
 }
 
-/** What Reveal and Open in VS Code do in this build. */
 export interface TaskFilesLaunchers {
   reveal: 'finder' | 'explorer' | 'fileManager' | 'none';
   editor: boolean;
@@ -1303,7 +1281,6 @@ export interface ShelveTaskArgs {
 }
 export interface CaptureTaskArgs {
   title: string;
-  /** Plan day (YYYY-MM-DD) the task lands on; null lands in Later. */
   day: string | null;
 }
 export interface FileNameArgs {
@@ -1341,7 +1318,6 @@ export interface SaveStepYamlArgs {
 export interface ValidateStepYamlArgs {
   yaml: string;
 }
-/** `from` set: save that inline step to the library under a new file. */
 export interface NewStepArgs {
   name: string;
   kind: StepKind;
@@ -1394,7 +1370,7 @@ export interface ReadLogArgs {
 }
 export interface TakeOverArgs {
   sessionId: string;
-  stopIfRunning: boolean /* false on a running run = E_BAD_REQUEST, D3 */;
+  stopIfRunning: boolean /* false on a running run = E_BAD_REQUEST */;
 }
 export interface RestartSessionArgs {
   sessionId: string;
@@ -1419,8 +1395,7 @@ export interface StartBranchArgs {
 export interface SetTaskWorkflowArgs {
   taskId: string;
   workflowId: string;
-  /* accepts deleting the task's runs and run logs up to the counts below, the ones the refusal
-   * named; E_CONFLICT again when the task holds more now, or without it */
+  /* Accepts deleting runs and logs up to the refusal's counts; E_CONFLICT again if more. */
   confirmed?: boolean;
   confirmedRuns?: number;
   confirmedLogs?: number;
@@ -1433,7 +1408,8 @@ export interface SetTaskStepArgs {
   /** Closes the stage sessions of the move first. */
   closeSessions?: boolean;
 }
-/** Starts the next pass of a finished orchestrator: back to its first step, with `notes` as the user's message. */
+/** Starts the next pass of a finished orchestrator: back to the first step, `notes` as the
+ * user's message. */
 export interface NextPassArgs {
   taskId: string;
   fromStepId?: string;
@@ -1442,7 +1418,6 @@ export interface NextPassArgs {
 }
 export interface NextPassResult {
   stepId: string;
-  /** False when the first step is manual or its run did not start. */
   started: boolean;
 }
 export interface SendArgs {
@@ -1454,8 +1429,8 @@ export interface FocusSessionArgs {
   taskId: string;
 }
 
-/** A tracked item with changes the user has not seen. Concepts are unfiltered; the renderer applies
- *  the tracking settings. */
+/** A tracked item with changes the user has not seen; concepts are unfiltered, the renderer
+ * applies tracking settings. */
 export interface TrackedUpdate {
   taskId: string;
   /** `cr:<branchId>` or `branch:<branchId>`. */
@@ -1464,7 +1439,7 @@ export interface TrackedUpdate {
   branchId: string;
   label: string;
   concepts: string[];
-  /** commentAdded -> new comments. */
+  /** Count per concept. */
   counts: Record<string, number>;
   changedAt: number;
 }

@@ -10,12 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ConnectionLifecycleScenarios runs the pinned-connection scenarios shared by the engines that keep
-// one connection per database (postgres, mysqlfamily) against a live server reached through a
-// PausableProxy: cancel-then-reuse, cancelling an op queued behind a long one and
-// teardown while an op hangs. newAdapter returns an unconnected adapter; cfg is the fixture's
-// config. Every scenario holds the primary connection with a catalog query whose response the
-// proxy withholds.
+// ConnectionLifecycleScenarios runs the pinned-connection scenarios (cancel-then-reuse, cancel
+// behind a long op, teardown mid-op) behind a PausableProxy.
 func ConnectionLifecycleScenarios(t *testing.T, cfg model.ResolvedConnectionConfig, newAdapter func(t *testing.T) adapters.Adapter) {
 	root := NodePath(cfg.ID)
 	setup := func(t *testing.T) (adapters.Adapter, *PausableProxy) {
@@ -106,9 +102,8 @@ func ConnectionLifecycleScenarios(t *testing.T, cfg model.ResolvedConnectionConf
 	})
 }
 
-// ConnectCancelScenario asserts that Connect honours its ctx: with the server's responses withheld
-// by proxy, a cancelled ctx must end Connect promptly with an error, never block (Part 2's
-// abortInFlight waits on it unbounded). cfg is the config that dials through proxy.
+// ConnectCancelScenario asserts Connect honours its ctx: with responses withheld by proxy, a
+// cancelled ctx ends Connect promptly with an error.
 func ConnectCancelScenario(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig, proxy *PausableProxy) {
 	t.Helper()
 	proxy.Pause()

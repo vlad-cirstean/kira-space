@@ -1,5 +1,5 @@
-// Demo bytes for the phone terminal shot: an agent session on the story task, written for the
-// shot. Not a recording; names no product. Lines stay under 40 columns so no wrap depends on fit.
+// Demo bytes for the phone terminal shot, not a recording; lines stay under 40 columns so no wrap
+// depends on fit.
 
 const BOLD = '\x1b[1m';
 const DIM = '\x1b[2m';

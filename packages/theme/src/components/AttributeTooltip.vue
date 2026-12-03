@@ -8,35 +8,21 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@theme/components/ui/tooltip';
-// The one attribute-driven tooltip residue. SlickGridHost.vue/ConsoleSlickGrid.vue put
-// `data-kira-tip`/`data-kira-tip-parts` into SlickGrid's own `headerCellAttrs` -- a static bag on
-// DOM SlickGrid creates, not Vue, so no `TooltipTrigger` can wrap a header cell. This drives the
-// same reka TooltipRoot context a real trigger would, by hand: a `pointermove` listener scoped to
-// the grid's own header row (never `document`) resolves the hovered `[data-kira-tip]` cell with
-// `closest()`, then calls the imperative `onTriggerEnter()`/`onTriggerLeave()` TooltipAnchorBridge
-// exposes. Delay/rearm timing still comes entirely from TooltipProvider -- only "which element is
-// hovered" is app code, and only because SlickGrid owns that DOM (this bridge is the
-// exception, not a general replacement for the real Tooltip/TooltipTrigger/TooltipContent trio
-// every other call site converts to).
+// Tooltip for SlickGrid header cells (grid-built DOM, no `TooltipTrigger`): a header-row
+// `pointermove` resolves `[data-kira-tip]` and drives TooltipAnchorBridge.
 import { useEventListener } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import TooltipAnchorBridge from './TooltipAnchorBridge.vue';
 
-/** The structured half of a tooltip — carried in a second attribute (`data-kira-tip-
- *  parts`, this file's own `PARTS_ATTR`) so `data-kira-tip` itself stays the exact newline-joined
- *  plain text it always was (the a11y mirror, and every existing Playwright assertion). A plain
- *  string tooltip never sets this at all. */
+/** Structured half of a tooltip in `data-kira-tip-parts`, so `data-kira-tip` stays plain text (a11y
+ * mirror, Playwright). */
 interface TooltipContentShape {
   title: string;
   meta?: string;
-  /** The data-type badge's own colour (columnTypeColor, theme/icons.ts) — the only caller of
-   *  `meta` today is a column-type hint, and the badge is what carries the colour visibly rather
-   *  than the plain a11y text these get joined into, so this never affects it. */
   metaColor?: string;
-  /** Short fact chips, already translated. */
   tags?: string[];
   body?: string;
-  /** A labelled block below a separator, e.g. a DB comment. Label already translated. */
+  /** A labelled block below a separator; label already translated. */
   note?: { label: string; text: string };
 }
 
@@ -44,13 +30,8 @@ const TIP_ATTR = 'data-kira-tip';
 const PARTS_ATTR = 'data-kira-tip-parts';
 
 const props = defineProps<{
-  /** The grid's own header row element(s). Scoping the listener to them (instead of `document`)
-   *  keeps this mountable twice (SlickGridHost.vue and ConsoleSlickGrid.vue each own a grid) with
-   *  no cross-talk, and matches how little of `document`-level hit-testing state/tooltip.ts's
-   *  comment needed in the first place -- SlickGrid's header row is the only DOM this ever hits.
-   *  An array, not a single element: SlickGrid always splits the header row into two sibling DOM
-   *  panes (frozen columns + the rest), with no narrower common ancestor than the whole grid --
-   *  `useEventListener` takes `Arrayable<HTMLElement>` natively, so the caller passes both. */
+  /** Header row element(s), not `document`: no cross-talk between grids; an array, as SlickGrid
+   * splits the header in two panes. */
   container: HTMLElement[] | HTMLElement | null;
 }>();
 
@@ -94,9 +75,8 @@ function onPointerMove(e: PointerEvent): void {
   else leave();
 }
 
-// P131 Part 2 §3.2: a focusable row/checkbox behind a data-kira-tip attribute (git-ui's list
-// rows, FileTree's checkboxes) opens its tip on keyboard focus too, matching reka's real
-// TooltipTrigger (which opens on focus with no hover delay).
+// A focusable row/checkbox behind `data-kira-tip` opens its tip on keyboard focus, like reka's
+// TooltipTrigger.
 function onFocusIn(e: FocusEvent): void {
   const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(`[${TIP_ATTR}]`) ?? null;
   if (!el) return;
@@ -119,10 +99,7 @@ useEventListener(containerRef, 'focusout', onFocusOut);
 <template>
   <TooltipProvider>
     <Tooltip>
-      <!-- reka's raw PopperAnchor (what a `reference` point normally anchors through, per
-           ContextMenu.vue's own precedent) is not a public export -- TooltipTrigger's own
-           `reference` prop is the public seam that reaches the same PopperAnchor internally, so
-           this inert 0x0 span only ever donates its `reference` override; nobody hovers it. -->
+      <!-- PopperAnchor is not public; this inert 0x0 span donates TooltipTrigger's `reference`. -->
       <TooltipTrigger as-child :reference="hoveredEl ?? undefined">
         <span aria-hidden="true" class="pointer-events-none fixed size-0" />
       </TooltipTrigger>

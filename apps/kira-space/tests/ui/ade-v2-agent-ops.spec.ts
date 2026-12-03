@@ -4,9 +4,8 @@ import { openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Agent ops the backend records (worktree remove, approval wait, remote tools) show on the task card
-// as a chip while running; only a failure past 2 s toasts. Backend half: adeflow
-// TestAgentWorktreeRemove and the agentmcp op records.
+// Agent ops the backend records show on the task card as a chip while running; only a failure past
+// 2 s toasts.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (page: Page) => page.locator('[data-testid="ade-card"][data-task-id="T_cart"]');

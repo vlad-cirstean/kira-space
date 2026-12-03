@@ -28,8 +28,8 @@ var tabsSelectAllSQL = func() string {
 	return q
 }()
 
-// TabsRepo reads and writes the `tabs` table: repository tabs carry a workspace, database-module
-// tabs a connection, so both columns are nullable.
+// TabsRepo reads and writes `tabs`: repository tabs carry a workspace, database tabs a connection,
+// so both columns are nullable.
 type TabsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -79,8 +79,8 @@ func (r *TabsRepo) List(windowKey string) ([]model.TabRecord, error) {
 	})
 }
 
-// Save replaces windowKey's own tab set in one transaction: validate up front, upsert-then-prune
-// by id, scoped to windowKey so one window never erases another's tabs.
+// Save replaces windowKey's tab set in one transaction: validate, upsert-then-prune by id, scoped
+// so no window erases another's tabs.
 func (r *TabsRepo) Save(windowKey string, records []model.TabRecord) error {
 	for i, rec := range records {
 		if err := rec.Validate(); err != nil {
@@ -105,7 +105,7 @@ func (r *TabsRepo) Save(windowKey string, records []model.TabRecord) error {
 			if err != nil {
 				return fmt.Errorf("repos/tabs: upsert %s: %w", rec.ID, err)
 			}
-			// 0 rows: the id conflicts with a row of another window, which the WHERE leaves untouched.
+			// 0 rows: the id belongs to another window's row, which the WHERE leaves alone.
 			if n, err := res.RowsAffected(); err != nil {
 				return fmt.Errorf("repos/tabs: upsert %s: %w", rec.ID, err)
 			} else if n == 0 {
@@ -116,9 +116,8 @@ func (r *TabsRepo) Save(windowKey string, records []model.TabRecord) error {
 	})
 }
 
-// Move re-keys tabs from window src to window dst in one transaction: all or none. A move with
-// Persist false deletes src's row and writes none for dst (incognito or session-only kind). Rows
-// land last in dst in list order, inactive: dst activates the focused one on receive and saves.
+// Move transfers tabs between windows; with Persist false it deletes src's row and writes none for
+// dst.
 func (r *TabsRepo) Move(src, dst string, moves []appstorage.TabMove[model.TabRecord]) error {
 	if len(moves) == 0 {
 		return nil

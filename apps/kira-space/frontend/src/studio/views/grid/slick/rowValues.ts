@@ -10,12 +10,6 @@ import { type FkNavContext, foreignKeyNavItems, referencedByItems } from '../men
 import { cell } from '../page';
 import { usePendingChangesStore } from '../pendingChanges';
 
-// The small module DataGrid.vue kept inline, extracted so both the three context menus and the
-// clipboard and the FK/PK nav button can share one copy of it, and so DataGrid.vue can be deleted
-// in one commit later rather than picked apart. No SlickGrid API appears anywhere in this file —
-// every function here is content, the same behaviour DataGrid.vue's own identically-named methods
-// had, taking the page/column order/tabId it used to close over as plain parameters instead.
-
 export interface DisplayCellView {
   text: string;
   isNull: boolean;
@@ -23,8 +17,6 @@ export interface DisplayCellView {
   staged: boolean;
 }
 
-/** Merges a staged edit over the real page value for display — never touches the underlying
- *  page/decode cache, which stays the server's own last-read value until commit/discard. */
 export function displayCell(
   tabId: string,
   page: TabularPage | null,
@@ -44,8 +36,6 @@ export function displayCell(
   return { ...view, staged: false };
 }
 
-/** The row's effective values across the whole display column order — reused by row copy and
- *  Duplicate row. */
 export function rowSnapshot(
   tabId: string,
   page: TabularPage | null,
@@ -61,9 +51,8 @@ export function rowSnapshot(
     if (page && page.columns[colIndex]?.typeClass === 'binary') binarySet.add(name);
     const dc = displayCell(tabId, page, order, row, c);
     values[name] = dc.isNull ? null : dc.text;
-    // F2/P21 round 1: `.text` is only the 64 KiB prefix the engine sent for a truncated cell —
-    // carried here so a format that generates something meant to be *run* (rowsToInsert) can
-    // refuse to treat it as the real value.
+    // `.text` is only the 64 KiB prefix of a truncated cell; carried so `rowsToInsert` can refuse
+    // it.
     if (dc.truncated) truncatedSet.add(name);
   }
   return {
@@ -74,18 +63,12 @@ export function rowSnapshot(
   };
 }
 
-// P107 T2-17: rowsForColumnOps/visibleRowsInSpan moved to ../../shared/slick/rowVisibility.ts —
-// they carry no grid-specific dependency, unlike the rest of this file — re-exported here so
-// every existing `from './slick/rowValues'` site (SlickGridHost.vue) is unchanged.
 export { rowsForColumnOps, visibleRowsInSpan };
 
-/** Paste's own version of the same rule: a paste starting at `startRow`
- *  writes `count` clipboard rows in order, but `startRow + ri` (the old, purely arithmetic target)
- *  can land on a row the active filter is hiding. The ri-th clipboard row instead lands on the
- *  ri-th *visible* page row at or after `startRow` — `displayRows` only ever holds real, loaded
- *  page rows (never a pending-insert index), so once the walk runs past the last of them it
- *  continues contiguously from `Math.max(startRow, rowCount)`, the pending-insert region, which is
- *  never filtered (mirrors `isRowVisible`'s own pending-insert-is-always-visible rule). */
+/**
+ * Paste's rule: clipboard row `ri` lands on the `ri`-th visible page row from `startRow`, skipping
+ * filter-hidden rows; past the last real row, contiguous.
+ */
 export function pasteTargetRows(
   displayRows: readonly number[] | null,
   rowCount: number,
@@ -104,20 +87,10 @@ export function pasteTargetRows(
   return out;
 }
 
-/** Real-interaction fix (reported bug family — right-click Copy on a multi-row selection was a
- *  no-op, Delete did nothing for a column or whole-table selection, and the keyboard shortcut and
- *  the right-click menu could each reach a different answer for the same selection): the single
- *  conversion every "act on whatever rows the current selection covers" call site must go through
- *  — SlickGridHost.vue's own onKeydown (Delete/Duplicate), its onGridContextMenu (right-click,
- *  routes to rowMenu() the same way the gutter path always has), and DataToolbar.vue's own
- *  toolbar Delete button. Before this, each of those three hand-rolled its own row/cell/range
- *  switch, and none of the three ever grew a `column` branch — a `Selection.kind` this file (and
- *  onCopy, which already handles all four kinds) has covered,
- *  never plumbed through to Delete. One switch, covering every `Selection` kind that exists,
- *  is the fix: a kind newly needs coverage here exactly once, not in three call sites that can
- *  silently drift out of sync with each other.
- *  `displayRows`/`rowCount` mirror `visibleRowsInSpan`'s own contract (real page rows only,
- *  honouring an active search filter); ascending order, no duplicates. */
+/**
+ * Every "act on the selection's rows" site converts here; hand-rolled switches missed `column`.
+ * Ascending, deduplicated, honours the search filter.
+ */
 export function rowsForSelection(
   sel: Selection,
   displayRows: readonly number[] | null,
@@ -131,18 +104,12 @@ export function rowsForSelection(
     case 'range':
       return visibleRowsInSpan(displayRows, sel.anchorRow, sel.row);
     case 'column':
-      // A column selection spans every currently-displayed row (the header-select-zone
-      // semantics — clicking a header selects the whole column, not a row range within it), so
-      // "the rows this selection covers" is every visible row, same as rowsForColumnOps' own
-      // column-scoped-op rule already applies to Copy for this exact kind.
       return rowsForColumnOps(displayRows, rowCount);
     default:
       return [];
   }
 }
 
-/** The loaded page's values only for one column (§8.5's own scope boundary) — the header menu's
- *  "Copy column values". */
 export function columnValuesFor(
   tabId: string,
   page: TabularPage | null,
@@ -165,8 +132,7 @@ export interface NavColumns {
   valueNames: string[];
 }
 
-/** P29 D6: the cheap precheck that makes cellNavEntry affordable — the two predicates menu.ts's
- *  own foreignKeyNavItems/referencedByItems already apply, computed once (not per cell/hover). */
+/** Precheck for cellNavEntry: menu.ts predicates computed once, not per cell. */
 export function navColumnsFor(meta: ObjectMeta | null): NavColumns {
   const fk = new Set<string>();
   const pk = new Set<string>();
@@ -188,8 +154,7 @@ export function navColumnsFor(meta: ObjectMeta | null): NavColumns {
   return { fk, pk, valueNames: [...valueNames] };
 }
 
-/** Nav columns the page types as numbers (page `typeClass`): an FK filter writes their values
- *  bare, not as string literals. */
+/** Numeric nav columns: an FK filter writes their values bare, not as string literals. */
 export function numericNavColumns(page: TabularPage | null, navColumns: NavColumns): Set<string> {
   const out = new Set<string>();
   if (!page) return out;
@@ -199,9 +164,6 @@ export function numericNavColumns(page: TabularPage | null, navColumns: NavColum
   return out;
 }
 
-/** rowSnapshot(row) narrowed to navColumns.valueNames, memoised per row for one render/hover via
- *  the optional cache the caller passes — a table with no FK and no inbound reference (the common
- *  case) never builds one at all, since valueNames is then empty. */
 export function navValuesFor(
   tabId: string,
   page: TabularPage | null,
@@ -228,12 +190,10 @@ export interface CellNavEntry {
   items: MenuItem[];
 }
 
-/** The single source of truth for a cell's nav affordance — both the button
- *  and the cell menu's FK/PK items read this, so they can never disagree about what's showing.
- *  'fk' wins over 'pk' when a cell is somehow both; null before meta has loaded or when
- *  there's nothing navigable. Unlike DataGrid.vue's own version, this does not veto on "is this
- *  cell being edited" — that is a SlickGrid-editor concept, and this module carries no
- *  SlickGrid API by design; the placement call site is where that veto belongs. */
+/**
+ * Single source for a cell's nav affordance; 'fk' wins over 'pk'. The placement call site owns the
+ * "being edited" veto.
+ */
 export function cellNavEntry(
   tabId: string,
   page: TabularPage | null,

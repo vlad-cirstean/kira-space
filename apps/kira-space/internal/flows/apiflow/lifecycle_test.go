@@ -11,10 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Contract api-lifecycle, read by tests/ui/api-lifecycle.spec.ts: the tree menu renames, moves and
-// deletes as file edits (comments outside the edited node stay), a move into another collection file
-// makes new rows and answers an id map, history follows a moved request, and an environment is
-// duplicated and deleted as a file.
+// Contract api-lifecycle, read by tests/ui/api-lifecycle.spec.ts: tree menu renames, moves and
+// deletes as file edits.
 func TestApiLifecycle(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
@@ -104,7 +102,8 @@ items:
 		}
 		return strings.Join(ids, ",")
 	}
-	// The list order of items follows random row ids; sorting keeps the fixture and its id numbering stable.
+	// Item list order follows random row ids; sorting keeps the fixture and its id numbering
+	// stable.
 	record := func(key string) {
 		t.Helper()
 		tree, err := cs.List()
@@ -184,7 +183,7 @@ items:
 		t.Errorf("a folder into its own child = %v, want E_BAD_REQUEST", err)
 	}
 
-	// Move across files: ids collide on "list", so the copy is re-slugged; history follows the request.
+	// Move across files: ids collide on "list", so the copy is re-slugged; history follows.
 	bound := get(srv.URL + "/echo?list=1")
 	bound.ItemID, bound.CollectionID = list.ID, orders.ID
 	send(t, app, bound)

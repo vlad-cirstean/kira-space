@@ -6,8 +6,6 @@ import type { NeedsItem } from '../board/needsYou';
 import { useNeedsAction } from '../needs/useNeedsAction';
 import { SOLID_CLASS } from '../tones';
 
-// The `!` circle: something here needs you. Click does the item's action: Take over a stuck run,
-// open the waiting session.
 const props = defineProps<{ tip: string; item?: NeedsItem | null }>();
 const { perform, busy } = useNeedsAction();
 

@@ -25,8 +25,7 @@ import { resultHandleId, type StepNodeData } from '../board/workflowGraph';
 import { useAdeWorkflowDraftStore } from '../state/adeWorkflowDraft';
 import { useStepRemoval } from './useStepRemoval';
 
-// One step on the canvas: number, name, kind, what it runs, and one connector per result. Fixed size;
-// full text lives in the inspector.
+// Fixed size; full text lives in the inspector.
 const props = defineProps<{ data: StepNodeData }>();
 const draft = useAdeWorkflowDraftStore();
 const { confirmRemoveStep } = useStepRemoval();
@@ -94,7 +93,7 @@ const menuItems = computed<MenuItem[]>(() => [
     icon: 'trash',
     danger: true,
     disabled: !props.data.canRemove,
-    // The chord deletes the selected step; printed on this row like tab.close on the tab menu.
+    // The chord deletes the selected step, printed on this row like tab.close.
     shortcut: 'tree.delete',
     run: () => fireAndForget(confirmRemoveStep(step.value.id), 'adeWorkflows'),
   },

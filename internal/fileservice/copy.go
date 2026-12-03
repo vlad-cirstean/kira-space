@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 )
 
-// Hash is the sha256 hex of the file, streamed.
 func (s *Service) Hash(name string) (string, error) {
 	f, _, err := s.Open(name)
 	if err != nil {
@@ -25,7 +24,8 @@ func (s *Service) Hash(name string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// Copy copies the tree at from to dst's to through to+".tmp", verifies it, then renames it (rule 10).
+// Copy copies the tree at from to dst's to through to+".tmp", verifies it, then renames it (rule
+// 10).
 func (s *Service) Copy(from string, dst *Service, to string) error {
 	src, err := s.resolve(from, true, false)
 	if err != nil {

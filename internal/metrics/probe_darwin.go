@@ -14,7 +14,7 @@ package metrics
 // gopsutil's dynamically-loaded call in IOCountersWithContext) passes as a plain pointer to the
 // version struct; the cast below matches that established, working convention. Returns 0 on
 // success, or the raw errno on failure — notably EPERM, a real possibility for this app's own
-// WebKit helpers per the P7 plan's §7.2 item 3, not merely hypothetical — captured immediately
+// WebKit helpers, not merely hypothetical — captured immediately
 // after the syscall so a goroutine reschedule onto a different OS thread can never read a stale
 // value (the reason gopsutil's own equivalent call bothers with runtime.LockOSThread).
 static int kira_probe_rusage(pid_t pid, uint64_t *user_time, uint64_t *system_time,
@@ -65,12 +65,7 @@ import (
 )
 
 // machTimebase is macOS's own tick->nanosecond ratio (mach_timebase_info(3)): 1/1 on x86_64, ~125/3
-// on Apple silicon. Read once, since it is fixed for the life of a process,
-// and applied to ri_user_time/ri_system_time — Apple's own proc_info.h header documents no unit for
-// the equivalent pti_total_user/_system fields, but secondary sources agree they are mach absolute
-// time, which is exactly what this conversion assumes. The real-Mac calibration test (against
-// syscall.Getrusage) is what settles this rather than assumes it — if it turns
-// out these fields are already nanoseconds, this conversion is the one line that changes.
+// on Apple silicon.
 var machTimebase = sync.OnceValues(func() (numer, denom float64) {
 	var n, d C.uint32_t
 	C.kira_mach_timebase(&n, &d)
@@ -85,17 +80,12 @@ func machTicksToSeconds(ticks uint64) float64 {
 	return float64(ticks) * numer / denom / 1e9
 }
 
-// epermLogged tracks which pids have already had their proc_pid_rusage EPERM fallback logged, so a
-// pid stuck on the fallback for its whole lifetime logs once, not once per 5s tick forever.
+// epermLogged tracks pids whose proc_pid_rusage EPERM fallback was logged, so a stuck pid logs
+// once, not every 5s tick.
 var epermLogged sync.Map // map[int32]struct{}
 
-// defaultProbe is darwin's native probe: one proc_pid_rusage(RUSAGE_INFO_V2) syscall returns CPU
-// time, physical-footprint memory and process-start time together — the same fields, from the
-// same API, Activity Monitor's own %CPU/Memory columns are built on. A pid that returns EPERM
-// falls back to taskinfoFallback rather than to a silent zero, so a permission failure degrades
-// to today's RSS-based reading for that pid instead of a lifetime-CPU spike on the tick it
-// recovers. Any other failure (ESRCH — exited between discovery and sampling, most commonly)
-// drops the pid for this tick, same as every other probe failure.
+// A pid returning EPERM falls back to taskinfoFallback, not a silent zero, which would spike
+// lifetime CPU on recovery.
 func defaultProbe(pid int32) (procSample, bool) {
 	var userTime, systemTime, physFootprint, startAbstime C.uint64_t
 	errno := C.kira_probe_rusage(C.pid_t(pid), &userTime, &systemTime, &physFootprint, &startAbstime)
@@ -117,13 +107,6 @@ func defaultProbe(pid int32) (procSample, bool) {
 	}
 }
 
-// taskinfoFallback is defaultProbe's EPERM path. struct proc_taskinfo carries no process-start
-// time of its own, so the identity tag comes from gopsutilCreateTime instead — a separate, cheap
-// sysctl unrelated to the PROC_PIDTASKINFO call above, so it isn't tied to the RSS/CPU reads'
-// success or failure. Its value space (epoch-derived) differs from the primary path's
-// (mach-absolute-time-since-boot), but createTime is only ever compared for equality, never
-// interpreted as a timestamp, so a pid that flips between the two paths across ticks is treated
-// (conservatively, not dangerously) as a new process for that one tick rather than mismatched.
 func taskinfoFallback(pid int32) (procSample, bool) {
 	var userTime, systemTime, residentSize C.uint64_t
 	if C.kira_probe_taskinfo(C.pid_t(pid), &userTime, &systemTime, &residentSize) != 0 {

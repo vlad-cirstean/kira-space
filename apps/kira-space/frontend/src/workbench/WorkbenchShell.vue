@@ -11,32 +11,24 @@ import { MODES } from './modes';
 import OperationsPanel from './OperationsPanel.vue';
 import StatusBar from './StatusBar.vue';
 
-// Kira Studio's own WorkbenchShell.vue, trimmed. The Operations
-// dock is mounted here too, gated only by `panel.operations.visible` (also in full layout, where
-// `ade` writes ops). `GitPanel`/`GitStart`, once this whole app's own
-// left panel, are now one entry (`git`) in this app's own module registry (workbench/modes.ts),
-// alongside `terminal` and `ade` — the per-module "+" branch this file used to hold moved into the
-// module itself (repo/GitNewTab.vue), the same shape Kira Studio's own automations module took.
-// This file keeps only this app's own per-app content: the mode-scoped left-panel
-// lookup.
+// Operations dock: gated only by `panel.operations.visible`. Modes are entries in
+// workbench/modes.ts; this file keeps the mode-scoped left-panel lookup.
 const layoutStore = useLayoutStore();
 const modeStore = useModeStore();
 const sizes = computed(() => layoutStore.sizesFor(modeStore.active));
 
-// P129 Part 3 §0.12/§0.13/§2.1: a `layout: 'full'` module (`ade`) has no panel/start/newTab at all
-// — `def`'s own `layout` discriminant is what every computed below narrows on, so a `FullModeDef`
-// never has its (non-existent) `.panel`/`.start`/`.newTab` accessed.
+// A `layout: 'full'` module (`ade`) has no panel/start/newTab: each computed narrows on `def`'s
+// `layout` so a `FullModeDef` is never accessed for them.
 const def = computed(() => MODES[modeStore.active]);
 const isFull = computed(() => def.value.layout === 'full');
 const hasTabStrip = computed(() => def.value.layout !== 'full' && def.value.tabStrip !== false);
-// P1 D6/C6 (Kira Studio's own pattern): the left panel mounts whichever module is active's own
-// self-contained panel component.
+// The left panel mounts the active module's self-contained panel component.
 const activeModePanel = computed(() => (def.value.layout === 'full' ? undefined : def.value.panel));
-// MainView.vue's own fallback when the active module has no active tab.
+// MainView.vue's fallback when the active module has no active tab.
 const modeStart = computed(() => (def.value.layout === 'full' ? undefined : def.value.start));
-// The tab strip's own "+", when the active module has one.
+// The tab strip's "+", when the module has one.
 const modeNewTab = computed(() => (def.value.layout === 'full' ? undefined : def.value.newTab));
-// Rendered in `#main` instead of the tab-scoped MainView, in place of it, for a full-layout module.
+// Rendered in `#main` in place of the tab-scoped MainView for a full-layout module.
 const fullView = computed(() => (def.value.layout === 'full' ? def.value.view : undefined));
 </script>
 

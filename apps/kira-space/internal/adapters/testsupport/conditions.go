@@ -13,9 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ConditionsCase drives ReadConditions. The scratch table holds ids 1..4: Alice, O'Brien (note NULL),
-// Bob, alina (note NULL); SQL for it is dialect text the caller supplies. Binary is set when the
-// engine types a column as binary and bin of id 2 is 0x0304.
+// ConditionsCase drives ReadConditions.
 type ConditionsCase struct {
 	Name     string
 	Database model.NodePath
@@ -36,11 +34,8 @@ func cond(column, op string, values ...any) model.Condition {
 	return model.Condition{Column: column, Op: op, Values: values}
 }
 
-// ReadConditions asserts structured conditions bind their values as data on a real engine: every
-// comparison op, in, like, null tests, an apostrophe and an injection-shaped value, a binary value, and
-// an order term. Each check also runs Count with the same conditions and expects the row total (P609).
-// It also asserts a read and a count with a statement timeout set succeed; the timeout trip itself and
-// its reset belong to the StatementTimeout scenario, which runs the same session helper.
+// ReadConditions asserts structured conditions bind values as data on a real engine,
+// injection-shaped values included.
 func ReadConditions(c ConditionsCase) Scenario {
 	checks := []conditionCheck{
 		{"eq", []model.Condition{cond("name", model.CondEq, "Alice")}, nil, []string{"1"}},

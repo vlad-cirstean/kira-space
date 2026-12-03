@@ -211,7 +211,6 @@ func toolNames(t *testing.T, s *mcp.ClientSession) map[string]bool {
 	return out
 }
 
-// stateCall calls the state tool and returns its structured reply.
 func stateCall(t *testing.T, s *mcp.ClientSession, action string, args map[string]any, token ...string) (*mcp.CallToolResult, map[string]any) {
 	t.Helper()
 	params := &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": action, "args": args}}
@@ -226,7 +225,6 @@ func stateCall(t *testing.T, s *mcp.ClientSession, action string, args map[strin
 	return res, reply
 }
 
-// firstItem is the first item of a state reply.
 func firstItem(t *testing.T, reply map[string]any) map[string]any {
 	t.Helper()
 	items, _ := reply["items"].([]any)
@@ -327,7 +325,6 @@ func TestGrantScopes(t *testing.T) {
 	}
 }
 
-// A bad state call is an invalid item with a one-line fix, never an MCP error.
 func TestStateInvalidCalls(t *testing.T) {
 	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}})
 	t.Cleanup(func() { _ = srv.Close() })
@@ -417,7 +414,8 @@ func TestRegisterRefusesUselessGrants(t *testing.T) {
 	}
 }
 
-// A run grant's finish_step status enum is its step's result ids plus needs_input; any other id is refused.
+// A run grant's finish_step status enum is its step's result ids plus needs_input; any other id is
+// refused.
 func TestFinishStepStatusEnum(t *testing.T) {
 	var got []string
 	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(_ string, f Finish) { got = append(got, f.Status) }})
@@ -476,7 +474,6 @@ func TestFinishStepStatusEnum(t *testing.T) {
 	}
 }
 
-// A blocked Space call ends when its grant is released, even while the HTTP connection stays open.
 func TestReleaseCancelsBlockedCall(t *testing.T) {
 	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(string, Finish) {}, Space: &fakeSpace{}})
 	t.Cleanup(func() { _ = srv.Close() })
@@ -505,7 +502,6 @@ func TestReleaseCancelsBlockedCall(t *testing.T) {
 	}
 }
 
-// OnToolCall sees every tools/call with its grant's run and task, and the finish verdict.
 func TestOnToolCallReportsEveryCall(t *testing.T) {
 	type seen struct {
 		call  ToolCall
@@ -541,7 +537,8 @@ func TestOnToolCallReportsEveryCall(t *testing.T) {
 	}
 }
 
-// A state call reports progress to a client that sent a progress token, in order, before its result.
+// A state call reports progress to a client that sent a progress token, in order, before its
+// result.
 func TestStateReportsProgress(t *testing.T) {
 	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}})
 	t.Cleanup(func() { _ = srv.Close() })
@@ -577,8 +574,8 @@ func TestStateReportsProgress(t *testing.T) {
 	}
 }
 
-// An ok step.finish the board refuses (no draft) records nothing and is an invalid item with the
-// refusal; an accepted one goes through, carrying the submit reply.
+// An ok step.finish the board refuses (no draft) records nothing and is an invalid item; an
+// accepted one carries the submit reply.
 func TestStepFinishImplicitSubmit(t *testing.T) {
 	var mu sync.Mutex
 	var got []string
@@ -614,7 +611,6 @@ func TestStepFinishImplicitSubmit(t *testing.T) {
 	}
 }
 
-// A proof is a folder the watcher reads: no grant lists a proof tool.
 func TestNoProofTool(t *testing.T) {
 	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}})
 	t.Cleanup(func() { _ = srv.Close() })
@@ -640,8 +636,8 @@ func TestNoProofTool(t *testing.T) {
 	}
 }
 
-// The CLI replays the first state schema a conversation loaded on --resume, so a review round
-// (resuming the implementer's Space conversation) may not list an action its Space state lacks.
+// On --resume the CLI replays the first-loaded state schema, so a review round resuming the
+// implementer's conversation may not list a newer action.
 func TestReviewRoundStateIsSubsetOfSpaceState(t *testing.T) {
 	for _, c := range []struct {
 		name          string

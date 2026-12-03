@@ -1,8 +1,6 @@
 name: PR auto-merge
 
-# P330: a chapter PR squash-merges once every check the main ruleset requires has passed
-# (docs/PACKAGING.md §7). Merging as github-actions starts no further workflow; release-on-merge.yml
-# handles that.
+# Merging as github-actions starts no further workflow; release-on-merge.yml handles that.
 on:
   pull_request:
     types: [opened, reopened, ready_for_review]

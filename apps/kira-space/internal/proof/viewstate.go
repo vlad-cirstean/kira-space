@@ -2,7 +2,7 @@ package proof
 
 import "slices"
 
-// Bounds on saved view state: sized so a hostile caller cannot grow a row without limit.
+// Bounds on saved view state, so a hostile caller cannot grow a row without limit.
 const (
 	maxViewStateBytes = 64 << 10
 	maxScroll         = 1e9
@@ -25,8 +25,8 @@ type Selection struct {
 	Cols      []int  `json:"cols,omitempty"`
 }
 
-// ViewState is where one tab was scrolled and what was highlighted, restored on every mount and
-// matched by the screenshot (packages/shared/domain/proof.ts holds the zod twin).
+// ViewState is where one tab was scrolled and what was highlighted, restored on mount and matched
+// by the screenshot.
 type ViewState struct {
 	QueryScrollTop   float64            `json:"queryScrollTop"`
 	ResultScrollTop  float64            `json:"resultScrollTop"`

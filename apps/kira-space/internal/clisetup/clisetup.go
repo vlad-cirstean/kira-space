@@ -1,5 +1,5 @@
-// Package clisetup is the shape of a provider-owned "install and sign in" how-to for a local CLI.
-// Settings renders it for every code host and issue tracker, so one shape serves both roles.
+// Package clisetup shapes a provider-owned "install and sign in" how-to for a local CLI, rendered
+// by Settings for every code host and issue tracker.
 package clisetup
 
 // Step purposes. The UI labels each from its own i18n key.

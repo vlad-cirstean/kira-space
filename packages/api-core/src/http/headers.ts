@@ -1,11 +1,9 @@
-// P15b D7 (item 7): a header-name vocabulary for the request builder's Headers table — F6's own
-// finding that nothing in the repo enumerates header names today (`userContentTypeHeader`,
-// body.ts, looks for exactly one).
 import type { HttpHeaderState } from '@kira/shared/domain/http';
 
-/** The last `Content-Type` header's own value (headers can repeat; the last one wins, matching
- *  how a real HTTP client resolves a duplicate) — `undefined` when none is set. `curl/parse.ts`
- *  and `raw/parse.ts` each fed this into their own `codeLanguageForContentType`. */
+/**
+ * The last `Content-Type` header's value (the last wins, as in a real HTTP client), `undefined`
+ * when none.
+ */
 export function explicitContentType(headers: readonly HttpHeaderState[]): string | undefined {
   let value: string | undefined;
   for (const h of headers) {
@@ -14,11 +12,10 @@ export function explicitContentType(headers: readonly HttpHeaderState[]): string
   return value;
 }
 
-/** Structurally identical to `editor/fieldCompletion.ts`'s own `Completion` (label, optional
- *  insert/detail/icon/caretOffsetFromEnd) — declared independently rather than imported, since
- *  `packages/api-core` is app-free, DOM-free logic and may not import anything under
- *  `apps/**`. TypeScript's structural typing makes `WELL_KNOWN_REQUEST_HEADERS` directly usable
- *  anywhere a `Completion[]` is expected, with no cast at the call site. */
+/**
+ * Structurally identical to `editor/fieldCompletion.ts`'s `Completion`; declared here because
+ * api-core may not import `apps/**`.
+ */
 export interface HeaderCompletion {
   label: string;
   insert?: string;
@@ -27,19 +24,13 @@ export interface HeaderCompletion {
 }
 
 function header(label: string, detail: string): HeaderCompletion {
-  // icon: 'symbol-field' on every entry, matching the existing filter vocabularies' own use of
-  // theme/icons.ts's symbol set (F6) — a header name is exactly the "field" a column-name
-  // completion already draws this icon for.
   return { label, detail, icon: 'symbol-field' };
 }
 
-/** Request headers a person types into a request builder — RFC 9110's own set plus the
- *  conventional non-standard ones. Response-only headers (`Set-Cookie`, `Location`, `Server`, …)
- *  are deliberately absent: this feeds the *request* headers table, never a response viewer.
- *  `detail` is the one-word category the completion popup right-aligns (the old hand-rolled
- *  autocomplete field's own `sugg-detail`). Canonical Train-Case spelling for `label` — matches
- *  what the header would render as on the wire, and `rankCandidates` already case-folds
- *  (fieldCompletion.ts), so typing `content-t` still matches `Content-Type`. */
+/**
+ * Request headers: RFC 9110's set plus conventional ones; response-only headers are absent on
+ * purpose. Train-Case `label` matches the wire, `rankCandidates` case-folds.
+ */
 export const WELL_KNOWN_REQUEST_HEADERS: readonly HeaderCompletion[] = [
   // content
   header('Content-Type', 'content'),
@@ -122,9 +113,6 @@ function value(label: string): HeaderCompletion {
 }
 
 function prefix(label: string): HeaderCompletion {
-  // `insert` is the label itself (already ends with the trailing space) and caretOffsetFromEnd
-  // defaults to 0, so acceptance lands the caret right after the space — ready for a
-  // {{variable}} completion to take over for the credential itself.
   return { label, insert: label, icon: 'symbol-value' };
 }
 
@@ -142,13 +130,10 @@ const CONTENT_TYPES: readonly HeaderCompletion[] = [
   value('application/pdf'),
 ];
 
-/** The value vocabulary, keyed by the header's own canonical name (lookup case-folds, so
- *  a user's `content-type` matches). Two entry kinds, distinguished by `insert`:
- *   - a complete value (`application/json`) — accepting it replaces the field;
- *   - a prefix (`Bearer `, with caretOffsetFromEnd 0) — accepting it leaves the caret after the
- *     space so the {{variable}} source takes over for the credential itself.
- *  `Completion`-shaped (HeaderCompletion), for the same api-core-may-not-import-apps reason
- *  WELL_KNOWN_REQUEST_HEADERS is. */
+/**
+ * Value vocabulary by canonical header name (case-folded lookup); `insert` is a full value or a
+ * prefix (`Bearer `) leaving the caret after it.
+ */
 export function headerValueCompletions(name: string): readonly HeaderCompletion[] {
   switch (name.trim().toLowerCase()) {
     case 'content-type':

@@ -19,8 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// journey drives one connection kind through the whole connection life: create, test, connect,
-// browse, saved queries, history, filters, masking, duplicate/reorder/update, restart.
+// journey drives one connection kind through its whole life: create to restart.
 type journey struct {
 	t         *testing.T
 	app       *flowharness.App
@@ -78,7 +77,7 @@ func (j *journey) run() {
 	j.manage(conn)
 }
 
-// browse walks the tree to the table, then reads its metadata, definition and schema columns.
+// browse walks the tree to the table, then reads metadata, definition and columns.
 func (j *journey) browse(connID string) string {
 	t, app := j.t, j.app
 	var tablePath string
@@ -183,8 +182,7 @@ func (j *journey) savedQueries(connID, tablePath string) {
 		t.Fatalf("Queries.SaveConsole: %v", err)
 	}
 	j.wantSavedEvent(mark, connID, console.Kind, "SaveConsole")
-	// J-CONS-027: the formatted text saves as its own entry; both bodies list back byte for byte
-	// and the relaunch snapshot below keeps them.
+	// J-CONS-027: the formatted text saves as its own entry; both bodies list back byte for byte.
 	formatted := strings.ReplaceAll(j.readSQL, " from ", "\nfrom ")
 	fmtSaved, err := app.W.Queries.SaveConsole(bridge.QueriesSaveConsoleArgs{
 		ConnectionID: connID, Path: "", Name: "scratch formatted", Body: model.ConsoleBody{Text: formatted},

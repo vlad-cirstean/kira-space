@@ -22,8 +22,6 @@ import {
 } from './support/reviewHunkDiff';
 import type { ControlSnapshot } from './support/types';
 
-// The review window: three panes for one branch, and the review agent.
-
 const agent = adeFixture<{ session: { terminalId: string } }>('review-agent');
 
 async function openReview(
@@ -48,13 +46,11 @@ reviewTest('a review window boots three panes for its branch', async ({ relaunch
   await expect(page.locator(t('ade-review-centre'))).toBeVisible();
   await expect(page.locator(t('ade-review-right'))).toBeVisible();
   await expect(page.locator(t('ade-review-empty'))).toBeVisible();
-  // One title bar: the identity sits inside the drag strip, no second bar.
   const bar = page.locator('.wails-drag');
   await expect(bar.locator(t('ade-review-header'))).toBeVisible();
   await expect(bar.locator(t('ade-review-title'))).toBeVisible();
   await expect(bar.locator(t('ade-review-branch'))).toBeVisible();
   expect((await bar.boundingBox())?.height).toBe(34);
-  // The bar sits on a task band; no colour line under it.
   const band = page.locator(t('ade-task-band'));
   expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
   await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -148,8 +144,8 @@ reviewTest('a review diff opens side by side', async ({ relaunch }) => {
   expect(width).toBeGreaterThan(100);
 });
 
-// Backend half: gitflow TestBlameLineAtRevision, same contract. The modified side of a committed
-// review diff is the review target revision, so blame reads that blob.
+// Backend half: gitflow TestBlameLineAtRevision. The modified side of a committed diff is the
+// target revision.
 reviewTest(
   'contract: a review diff blames the modified side at the branch tip',
   async ({ relaunch }) => {
@@ -217,7 +213,6 @@ reviewTest(
     const changed = await boxOf(renderedLine(modified, 'CHANGED 100'));
     expect(markBox.y).toBeGreaterThan(line99.y);
     expect(markBox.y + markBox.height).toBeLessThanOrEqual(changed.y + 2);
-    // The row is one line tall, and the left pane keeps its line 100 level with CHANGED 100.
     expect(changed.y - line99.y).toBeGreaterThan(line99.height + 8);
     expect((await boxOf(renderedLine(original, 'line 100'))).y).toBe(changed.y);
 
@@ -310,7 +305,6 @@ reviewTest('a folder checkbox marks every file under it', async ({ relaunch }) =
   const folder = tree.locator(t('review-folder-check'));
   const files = tree.locator(`${t('file-tree-row')} button[role="checkbox"]`);
   await expect(folder).toHaveAttribute('aria-checked', 'mixed');
-  // The primitive draws the indeterminate minus glyph; no restyled codicon check anywhere.
   await expect(folder.locator('svg.lucide-minus')).toBeVisible();
   await expect(mixed.locator('[data-slot="checkbox"] .codicon-check')).toHaveCount(0);
 
@@ -327,7 +321,6 @@ reviewTest('a folder checkbox marks every file under it', async ({ relaunch }) =
     reviewed: boolean;
   }[];
   expect(params.map((p) => [p.paths, p.reviewed])).toEqual([
-    // The edited-since-review file is unreviewed, so a folder click marks it again.
     [['src/moved.ts', 'src/pending.ts'], true],
     [['src/done.ts', 'src/moved.ts', 'src/pending.ts'], false],
   ]);
@@ -442,7 +435,6 @@ reviewTest('uncommitted changes sit in their own section', async ({ relaunch }) 
   await expect(page.locator(t('ade-review-uncommitted'))).toHaveText(
     `${working.files.length} uncommitted`,
   );
-  // Each row carries a review checkbox, in the contract's state.
   await expect(section.getByRole('checkbox')).toHaveCount(working.files.length);
   await expect(section.getByRole('checkbox', { checked: true })).toHaveCount(0);
 });
@@ -506,7 +498,6 @@ reviewTest(
     await expect.poll(reads).toBeGreaterThan(before);
     const after = reads();
     await emitAgentEvent(page, agent.session.terminalId, 'PostToolUse', '/tmp/elsewhere');
-    // The matching event is the barrier: exactly one more read proves the elsewhere one caused none.
     await emitAgentEvent(page, agent.session.terminalId, 'PostToolUse', `${target.worktree}/src`);
     await expect.poll(reads).toBeGreaterThan(after);
     expect(reads()).toBe(after + 1);
@@ -526,7 +517,6 @@ reviewTest(
     await expect.poll(reads).toBeGreaterThan(0);
     const before = reads();
     await emitWailsEvent(page, IPC.adeTaskBoardChanged, null);
-    // Absence of a read: this event has no matching one to use as a barrier.
     await page.waitForTimeout(600);
     expect(reads()).toBe(before);
   },
@@ -890,7 +880,6 @@ reviewTest('a ref change of the repo rechecks the head', async ({ relaunch }) =>
   await expect(page.locator(t('ade-review-head'))).toBeVisible();
   const before = await checks();
   await gitStreamEmit(page, 'repo.changed', { repoId: 'other-repo', kind: 'refsChanged' });
-  // The matching event is the barrier: exactly one more check proves the other repo's caused none.
   await gitStreamEmit(page, 'repo.changed', { repoId: target.gitRepoId, kind: 'refsChanged' });
   await expect.poll(checks).toBeGreaterThan(before);
   expect(await checks()).toBe(before + 1);
@@ -1164,7 +1153,6 @@ reviewTest('the review dialog resizes from its edges', async ({ relaunch }) => {
   await expect(handleX).toHaveAttribute('aria-valuenow', String(Math.round(d0.width)));
   await expect(handleX).toHaveAttribute('aria-valuemin', '320');
 
-  // An aborted drag (window blur) drops the live size.
   const hb = await boxOf(handleX);
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
   await page.mouse.down();
@@ -1202,8 +1190,6 @@ reviewTest('the review dialog resizes from its edges', async ({ relaunch }) => {
   await expect.poll(async () => (await boxOf(dialog)).width).toBeCloseTo(d0.width, -1);
 });
 
-// P413: the review thread over the hunk diff. Backend halves: reviewflow TestCommentEdit (edit).
-
 const longComment = (extra: object = {}) => ({
   ...HUNK_COMMENT,
   range: { start: 100, end: 100 },
@@ -1215,7 +1201,6 @@ const ADDED = {
   comment: { ...HUNK_COMMENT, id: '2', range: { start: 100, end: 100 }, body: 'x' },
 };
 
-/** The gutter route: hover the line, click the add mark that replaces its number. */
 async function openComposeFromGutter(page: Page, modified: Locator) {
   await renderedLine(modified, 'CHANGED 100').hover();
   await modified.locator('.kira-review-ln-add').click();
@@ -1374,10 +1359,8 @@ reviewTest(
   async ({ relaunch }) => {
     const { page, modified } = await openHunkDiff(relaunch, { comments: [] });
     await expect(renderedLine(modified, 'CHANGED 100')).toHaveCount(1, { timeout: 15_000 });
-    // The menu item exists only once the review layer attached; wait for that, not for a retry.
     await expect(page.locator(t('repo-diff-editor'))).toHaveAttribute('data-review-ready', 'true');
     await renderedLine(modified, 'CHANGED 100').click({ button: 'right' });
-    // Monaco menus act on the hovered item; a bare click can land before the hover focuses it.
     const addItem = page.getByRole('menuitem', { name: 'Add review comment' });
     await addItem.hover();
     await addItem.click();
@@ -1391,7 +1374,6 @@ reviewTest(
   },
 );
 
-// P739: a PR-sized file list renders a window of rows; stepping reveals a row far past it.
 reviewTest(
   'a 3000-file review list renders a window and steps to a far row',
   async ({ relaunch }) => {

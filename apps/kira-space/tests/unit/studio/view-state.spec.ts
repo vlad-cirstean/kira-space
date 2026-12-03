@@ -1,13 +1,5 @@
-// views/browse/state.ts's load() supersession guard and views/shared/keyvalue/state.ts's
-// cursor-strategy reload fallback are both pinned today only by Docker-gated
-// Playwright steps that cannot deterministically force the race they exist to guard against. The
-// browse guard's own coverage (tests/e2e/s3.spec.ts's "descend then press Up immediately" step)
-// only exercises the guard if the slow load happens to still be in flight when
-// Up lands — on a fast container or a small level, the step passes whether or not the guard
-// exists. Both modules are plain TypeScript over bridge/data/bridge/control, both window.kira
-// wrappers a stub can satisfy — this file resolves the *older* of two in-flight loads *after* the
-// newer one, the exact interleaving no Playwright test can force, by holding both on manually
-// resolved promises.
+// Pins load() supersession and the cursor-strategy reload fallback, whose races Docker-gated
+// Playwright cannot force.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -23,16 +15,6 @@ import { seedConnectionRecord } from './support/connectionRecord.ts';
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — a real (never-settling in this harness) control.tabsSave triggered
-// incidentally by opening a tab below would otherwise wedge every later spec's own tabsSave
-// assertions for the rest of the process. This spec doesn't test persistence, so give it a
-// benign default -- set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed
-// via stream-count-honors-filter.spec.ts's identical hazard: only reproduces with ~90+ other
-// spec files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the
-// chain back onto the hanging default and wedges it permanently for every later spec in the
-// process.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 const { data } = await import('../../../frontend/src/studio/bridge/data');
@@ -71,11 +53,10 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
       return d.promise;
     };
 
-    const older = browseViewStore.load(id); // loadSeq 1
-    const newer = browseViewStore.load(id); // loadSeq 2
+    const older = browseViewStore.load(id);
+    const newer = browseViewStore.load(id);
     expect(calls).toHaveLength(2);
 
-    // The newer call lands first; the older one resolves after it.
     calls[1]?.resolve({ nodes: [{ name: 'newer' }], truncated: false });
     await newer;
     calls[0]?.resolve({ nodes: [{ name: 'older' }], truncated: false });
@@ -94,8 +75,8 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
       return d.promise;
     };
 
-    const older = browseViewStore.load(id); // loadSeq 1 — will fail
-    const newer = browseViewStore.load(id); // loadSeq 2 — will succeed
+    const older = browseViewStore.load(id);
+    const newer = browseViewStore.load(id);
     calls[1]?.resolve({ nodes: [{ name: 'good' }], truncated: false });
     await newer;
     expect(browseViewStore.runtime[id]?.status).toBe('idle');
@@ -115,8 +96,8 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     (control as any).treeChildren = () => first.promise;
 
     const pending = browseViewStore.load(id);
-    if (browseViewStore.runtime[id]) browseViewStore.runtime[id].truncated = true; // simulate a prior truncated level
-    const second = browseViewStore.load(id); // a new load starts — must reset truncated synchronously
+    if (browseViewStore.runtime[id]) browseViewStore.runtime[id].truncated = true;
+    const second = browseViewStore.load(id);
 
     expect(browseViewStore.runtime[id]?.truncated).toBe(false);
 
@@ -124,14 +105,11 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     await Promise.all([pending, second]);
   });
 
-  // P21 round 3 functional finding 14: setLevel used to patch levelPath and call load() without
-  // ever touching `filter`/`selected` — both carried over from whatever level the tab was
-  // previously showing.
   test("4. descending into a level clears the previous level's filter and selection", async () => {
     const { id } = tabsStore.openBrowseTab('conn4', 'bucket:four', { newTab: true });
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real TreeChildrenResult
     (control as any).treeChildren = async () => ({ nodes: [{ name: 'child' }], truncated: false });
-    await browseViewStore.load(id); // establishes the runtime record setFilter/selectRow write through
+    await browseViewStore.load(id);
 
     browseViewStore.setFilter(id, 'invoices');
     browseViewStore.selectRow(id, 'bucket:four/some-other-row');
@@ -144,10 +122,6 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     expect(browseViewStore.runtime[id]?.selected).toBeNull();
   });
 
-  // P21 round 3 functional finding 14: a failed descend used to leave `nodes` holding the
-  // *previous* level's listing while `levelPath` had already advanced — a stale listing rendered
-  // under a breadcrumb that no longer matches it, which a row action (Delete) could act on by
-  // mistake.
   test("5. a failed descend does not leave the previous level's nodes rendered under the new breadcrumb", async () => {
     const { id } = tabsStore.openBrowseTab('conn5', 'bucket:five', { newTab: true });
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real TreeChildrenResult
@@ -168,13 +142,6 @@ describe('views/browse/state.ts — load() supersession guard (P44 F47, P43 D39)
     expect(browseViewStore.runtime[id]?.nodes).toEqual([]);
   });
 
-  // `runtime` (viewOp.ts's createRuntimeStore) is a deep
-  // reactive() — assigning a plain array to `rt.nodes` used to wrap it, and every TreeNode inside
-  // it, in its own reactivity Proxy the moment BrowseView.vue's filteredNodes read them. A Redis/S3
-  // level can hold up to 200 000 nodes (redis/catalog.go's scanCount x maxScanRounds); nothing here
-  // ever mutates a node in place (`nodes` is always replaced wholesale), so the deep wrap bought
-  // nothing — the same shape project/state/tree.ts's own `children` already moved off deep
-  // reactivity for.
   test('6. a loaded node list is markRaw — not wrapped in a reactivity Proxy (finding 8)', async () => {
     const { id } = tabsStore.openBrowseTab('conn6', 'bucket:six', { newTab: true });
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real TreeChildrenResult
@@ -253,10 +220,6 @@ describe('views/shared/keyvalue/state.ts — cursor-strategy reload fallback (P4
   });
 });
 
-// goNext/goPrev/etc. patch pageIndex to the new page *before* the load that
-// fetches it settles — a failed or cancelled load never calls setPage, so the grid keeps
-// rendering the old page's rows while the pager, left un-reverted, claimed a page that was never
-// fetched.
 describe('views/grid/state.ts — pageIndex reverts on a failed or cancelled load (P2 R2, task #93)', () => {
   test('6. goNext reverts pageIndex to the previous page when the load fails', async () => {
     seedConnectionRecord(connectionsStore, 'conn6');
@@ -299,12 +262,6 @@ describe('views/grid/state.ts — pageIndex reverts on a failed or cancelled loa
     expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(3);
   });
 
-  // This test used to lock in the exact bug fixed — a second goNext firing before the first's load
-  // resolved stacked a second optimistic pageIndex advance on top of the first, so a failure could
-  // only ever revert to one or the other guess, never to the page that had last loaded.
-  // goNext/goPrev now no-op while a load is already in flight, so that stacking can no longer
-  // happen at all — rewritten to assert the guard, not the old two-in-flight scenario it made
-  // impossible.
   test('9. a second goNext call while a load is in flight is a no-op, not a second optimistic advance', async () => {
     seedConnectionRecord(connectionsStore, 'conn9');
     const { id } = tabsStore.openDataTab('conn9', 'public.orders', { newTab: true })!;
@@ -316,19 +273,17 @@ describe('views/grid/state.ts — pageIndex reverts on a failed or cancelled loa
       return first.promise;
     };
 
-    const older = gridViewStore.goNext(id); // page 0 -> 1, opId A, still in flight
+    const older = gridViewStore.goNext(id);
     expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(1);
 
-    await gridViewStore.goNext(id); // stray second click while A is in flight
-    expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(1); // never stacked to 2
-    expect(readCalls).toBe(1); // data.read was never issued a second time
+    await gridViewStore.goNext(id);
+    expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(1);
+    expect(readCalls).toBe(1);
 
-    // A itself now fails — reverts to its own previous index (0), same as any single failed load.
     first.reject(Object.assign(new Error('boom'), { code: 'E_QUERY' }));
     await older;
     expect(tabsStore.findDataTab(id)?.state.pageIndex).toBe(0);
 
-    // The guard clears once the in-flight load resolves — goNext works normally again.
     const second = deferred<{ page: unknown; source: string }>();
     // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real ReadResponse
     (data as any).read = () => second.promise;

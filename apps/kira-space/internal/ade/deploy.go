@@ -23,7 +23,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// envScriptTimeout is the fixed cap on one deploy-sha script (P145 F10).
 const envScriptTimeout = 60 * time.Second
 
 var shaLine = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
@@ -35,8 +34,8 @@ func (b *TaskBoard) scriptRunner() gitprepare.Runner {
 	return gitprepare.NewOSRunner()
 }
 
-// runEnvScript runs one environment's script, inline or a referenced Run script, and returns the sha
-// it prints: the first stdout line that looks like one. Inline scripts run in the repo root.
+// runEnvScript runs an environment's inline or referenced script (inline in the repo root) and
+// returns the first sha-like stdout line.
 func (b *TaskBoard) runEnvScript(ctx context.Context, rec *model.CodeRepo, nick string, env model.AdeRepoEnv, all func() ([]scripts.CustomScript, error)) (string, error) {
 	root := rec.Root
 	command, dir, extra := env.DeployedShaScript, root, []string(nil)
@@ -78,12 +77,13 @@ func (b *TaskBoard) runEnvScript(ctx context.Context, rec *model.CodeRepo, nick 
 	return "", errors.New("the script printed no commit sha")
 }
 
-// RunEnvScripts runs every environment script of one repo, sequentially, and stores each result.
+// RunEnvScripts runs every environment script of one repo sequentially and stores each result.
 func (b *TaskBoard) RunEnvScripts(ctx context.Context, codeRepoID string) error {
 	if b.deps.Facts == nil {
 		return nil
 	}
-	// A pass that starts after a config edit reads the new config, so the last pass never stores a stale result.
+	// A pass starting after a config edit reads the new config, so the last pass never stores a
+	// stale result.
 	mu, _ := b.envScriptMus.LoadOrStore(codeRepoID, &sync.Mutex{})
 	mu.(*sync.Mutex).Lock()
 	defer mu.(*sync.Mutex).Unlock()
@@ -131,8 +131,7 @@ func (b *TaskBoard) RunEnvScripts(ctx context.Context, codeRepoID string) error 
 	return nil
 }
 
-// RunAllEnvScripts runs the scripts of every repo a live task uses, four repos at a time, then
-// refreshes the board.
+// RunAllEnvScripts runs every repo a live task uses, four at a time, then refreshes the board.
 func (b *TaskBoard) RunAllEnvScripts(ctx context.Context) {
 	branches, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
@@ -156,7 +155,6 @@ func (b *TaskBoard) RunAllEnvScripts(ctx context.Context) {
 	}
 }
 
-// refreshEnvScripts reruns one repo's scripts after its environment list changed.
 func (b *TaskBoard) refreshEnvScripts(codeRepoID string) {
 	if err := b.RunEnvScripts(b.ctx, codeRepoID); err != nil {
 		slog.Warn("ade env scripts", "scope", "ade", "repo", codeRepoID, "err", err)
@@ -166,8 +164,8 @@ func (b *TaskBoard) refreshEnvScripts(codeRepoID string) {
 	}
 }
 
-// resolveCommit resolves a stored sha in this clone; only found shas are cached (a later fetch may
-// bring a missing one).
+// resolveCommit resolves a stored sha in this clone; only found shas are cached (a fetch may bring
+// a missing one).
 func (sc *boardCtx) resolveCommit(ctx context.Context, sha string) (string, bool, error) {
 	if full, ok := sc.caches.commits.Get(sha); ok {
 		return full, true, nil
@@ -180,7 +178,6 @@ func (sc *boardCtx) resolveCommit(ctx context.Context, sha string) (string, bool
 	return full, true, nil
 }
 
-// deploymentFacts is one `mine` branch's row per environment that has reported a state.
 func (b *TaskBoard) deploymentFacts(ctx context.Context, sc *boardCtx, sb model.AdeTaskBranch, baseTip, tip string) []adewire.Deployment {
 	out := make([]adewire.Deployment, 0, len(sc.envs))
 	for _, env := range sc.envs {
@@ -287,7 +284,6 @@ func (b *TaskBoard) movedBack(ctx context.Context, sc *boardCtx, baseTip, tip, c
 	return sc.entry.IsAncestor(ctx, current, prev)
 }
 
-// missingNote is the stale-deploy note; the verb agrees with the count (mockup: "is missing" for one).
 func missingNote(env, short string, n int) string {
 	verb := "are"
 	if n == 1 {

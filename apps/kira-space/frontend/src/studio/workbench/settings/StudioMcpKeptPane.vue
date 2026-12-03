@@ -32,8 +32,8 @@ import { keptDetails } from '../../kept/keptFormat';
 import { useClearKept, useKeptVars } from '../../kept/keptQueries';
 import TempVarRow from '../../kept/TempVarRow.vue';
 
-// Temporary variables live in the backend's memory: list, read in full, delete. The lifetime applies to
-// values set from now on. The agent never sees a value; this view is where the user does.
+// Temporary variables live in backend memory: list, read in full, delete. Lifetime applies to new
+// values. The agent never sees a value.
 defineProps<{ active: boolean }>();
 
 const settingsStore = useSettingsStore();

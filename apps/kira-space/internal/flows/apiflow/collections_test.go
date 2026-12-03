@@ -152,7 +152,6 @@ func TestVariablePrecedence(t *testing.T) {
 		if err != nil || len(vars) != 1 {
 			t.Fatalf("variables = %+v (%v), want one", vars, err)
 		}
-		// A history row from before secrets moved to the secret store still carries its sealed value.
 		sealed, err := secrets.NewInsecure(true).Encrypt(secrets.ScopeVariableHistory, "legacy-old")
 		if err != nil {
 			t.Fatal(err)
@@ -181,7 +180,6 @@ func TestVariablePrecedence(t *testing.T) {
 	})
 }
 
-// tree flattens a collection into comparable lines: folder path, kind, method, url and body.
 func tree(t *testing.T, app *flowharness.App, collectionID string) []string {
 	t.Helper()
 	all, err := app.W.Collections.List()
@@ -274,7 +272,7 @@ func TestPostmanImportSendExport(t *testing.T) {
 		}
 	}
 
-	// A collection secret arrives unset; the user sets it, and the send then resolves it on the wire.
+	// A collection secret arrives unset; the user sets it and the send resolves it on the wire.
 	view, err := app.W.ApiConfig.View()
 	if err != nil {
 		t.Fatal(err)
@@ -300,8 +298,8 @@ func TestPostmanImportSendExport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The renderer resolves plain collection variables before a send; a name still open at the IPC
-	// boundary blocks it (OQ-API-2), so the test stands in for the renderer.
+	// The renderer resolves plain variables before a send; a name still open at the IPC boundary
+	// blocks it.
 	args := get(strings.ReplaceAll(saved.URL, "{{apiVersion}}", "2"))
 	args.Method, args.CollectionID, args.ItemID = saved.Method, rep.CollectionID, create.ID
 	args.Body.Mode, args.Body.Code, args.Body.CodeLanguage = "code", saved.Code, saved.CodeLanguage
@@ -399,7 +397,6 @@ func TestGrpcItemSaveAndRestart(t *testing.T) {
 		t.Fatalf("created item protocol %q, want grpc", item.Protocol)
 	}
 
-	// SaveGrpcRequest replaces the body and the name; GetGrpcRequest reads it back.
 	req.Message = `{"text":"edited"}`
 	req.Metadata = append(req.Metadata, model.SavedGrpcMetaRow{Name: "x-trace", Value: "t", Enabled: true})
 	if _, err := cs.SaveGrpcRequest(bridge.CollectionsSaveGrpcRequestArgs{ItemID: item.ID, Name: "unary v2", Request: req}); err != nil {
@@ -438,7 +435,6 @@ func TestGrpcItemSaveAndRestart(t *testing.T) {
 	cs = app.W.Collections
 	check("after relaunch")
 
-	// Postman has no gRPC item, so an export skips it; the rest of the collection still exports.
 	dest := filepath.Join(t.TempDir(), "out.json")
 	exp, err := cs.Export(bridge.CollectionsExportArgs{CollectionID: from.ID, Path: dest})
 	if err != nil || exp.SkippedGrpc != 1 {
@@ -548,7 +544,7 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 	for _, e := range envs {
 		envIDs[e.Name] = e.ID
 	}
-	// J-IMP-010: the unnamed entry is kept under a generated name, the empty one stays empty.
+	// The unnamed entry is kept under a generated name, the empty one stays empty.
 	wrappedVars, err := app.W.Variables.List(bridge.VariablesScopeArgs{Scope: model.VariableScopeEnvironment, OwnerID: envIDs["Wrapped"]})
 	if err != nil {
 		t.Fatal(err)
@@ -582,8 +578,8 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 	}
 }
 
-// collectionFileIDs reads every collection file in the api folder as plain YAML and answers each
-// file's item names and ids, so a test checks the files, not the rows projected from them.
+// collectionFileItems reads collection files as plain YAML, so tests check files, not projected
+// rows.
 func collectionFileItems(t *testing.T, app *flowharness.App) map[string][]string {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(app.W.ApiFiles.Dir(), "*.collection.yaml"))
@@ -617,9 +613,7 @@ func collectionFileItems(t *testing.T, app *flowharness.App) map[string][]string
 	return out
 }
 
-// J-COLL-001 / J-COLL-011. A 200-request collection; three selected requests move to another
-// collection, then three more to a brand-new one. Each request ends in exactly one file, the files
-// stay valid YAML and the rows follow.
+// Each request ends in one file, files stay valid YAML and rows follow.
 func TestMoveSelectionAcrossCollectionFiles(t *testing.T) {
 	app := flowharness.New(t)
 	cs := app.W.Collections
@@ -711,8 +705,8 @@ func TestMoveSelectionAcrossCollectionFiles(t *testing.T) {
 	}
 }
 
-// J-COLL-013. Export asks for a path, writes a file that parses back to the same items, and writes
-// nothing when the dialog is cancelled. Revealing the collection's own file reaches the shell.
+// Export asks for a path, writes a file that parses back to the same items, and writes nothing on
+// cancel.
 func TestExportCollectionDialogAndReveal(t *testing.T) {
 	app := flowharness.New(t)
 	col := newCollection(t, app, "Exports")
@@ -725,7 +719,6 @@ func TestExportCollectionDialogAndReveal(t *testing.T) {
 	}
 	dir := t.TempDir()
 
-	// Cancel: no path, nothing written.
 	cancelled, err := app.W.Files.ChooseSave(bridge.FilesChooseSaveArgs{DefaultName: "Exports.postman_collection.json"})
 	if err != nil || cancelled.FilePath != nil {
 		t.Fatalf("ChooseSave with no answer = %+v (%v), want a nil path", cancelled, err)
@@ -754,8 +747,8 @@ func TestExportCollectionDialogAndReveal(t *testing.T) {
 	}
 }
 
-// J-IMP-011. The same Postman file twice makes a second, suffixed collection and never touches the
-// first one's file, local edits included.
+// The same Postman file twice makes a second, suffixed collection and never touches the first's
+// file or local edits.
 func TestReimportKeepsLocalEdits(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
@@ -833,9 +826,6 @@ func TestReimportKeepsLocalEdits(t *testing.T) {
 	}
 }
 
-// J-COLL-012 (contract api-copy-url, replayed by tests/ui/studio/api-copy-url.spec.ts). The row
-// the tree shows, and so what Copy URL puts on the clipboard, is the template text of the file.
-// Neither the plain variable's value nor the secret's ever replaces its placeholder.
 func TestTreeRowURLStaysATemplate(t *testing.T) {
 	app := flowharness.New(t)
 	const secret = "sk-copy-url-5b19"

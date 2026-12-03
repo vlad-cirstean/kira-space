@@ -18,10 +18,9 @@ import { shortcutKeydown } from '@workbench/shortcuts/useShortcut';
 import { type ComponentPublicInstance, computed, ref, useId, useTemplateRef } from 'vue';
 import { useGitCredentialStore } from '../state/gitCredential';
 
-// git's own askpass prompt, mounted by PromptHost for the routed `git-credential` entry whose ref
-// is a relay request id. Shift+Escape and the frame's close hide it in this window
-// (the op keeps waiting); Cancel answers null (the op fails). The typed value lives only in
-// `value`, cleared in the same statement that answers, and is never logged or persisted.
+// git's askpass prompt, routed `git-credential` (ref is a relay request id). Shift+Escape or close
+// hides it (the op waits); Cancel answers null (the op fails). The typed value lives only in
+// `value`, cleared as it answers, never logged or stored.
 const props = defineProps<{ entry: RoutedPrompt; more: number }>();
 const emit = defineEmits<{ hide: [] }>();
 const store = useGitCredentialStore();
@@ -46,8 +45,8 @@ function onCancel(): void {
   if (prompt.value) void store.answer(prompt.value.requestId, null);
 }
 
-// Two-key chords only: Enter in the field types, never submits. Mod+Backspace deletes text in the
-// field, so it cancels only from outside it.
+// Two-key chords only: Enter in the field types, never submits; Mod+Backspace deletes text, so it
+// cancels only from outside it.
 const submitKey = shortcutKeydown(['form.submit'], onSubmit);
 const cancelKey = shortcutKeydown(['prompt.deny'], onCancel, { ignoreTextFields: true });
 function onChord(event: KeyboardEvent): void {
@@ -73,7 +72,7 @@ function onChord(event: KeyboardEvent): void {
       </DialogHeader>
 
       <DialogBody>
-        <!-- git's own text, rendered verbatim — never reformatted, never parsed. -->
+        <!-- git's text, verbatim: never reformatted or parsed. -->
         <p
           :id="promptId"
           class="m-0 font-data whitespace-pre-wrap"

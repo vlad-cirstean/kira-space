@@ -14,14 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// `file.goToTarget`'s `rev` reached
-// `git diff <rev> -- <path>` (WorktreeDiffArgs) as a bare argv token in an option-consuming
-// position, unguarded beyond non-empty — a rev of "--output=<path>" makes `git diff` write
-// (truncate/overwrite) an arbitrary file rather than erroring. `file.read`'s `rev` has the same
-// shape one layer down (`git show <rev>:<path>`), and `commit.detail`/`commit.fileDiff`'s `sha`
-// reaches `diff-tree`'s own revision position the same way. This proves all four are now rejected
-// at the RPC boundary, and that goToTarget's write no longer happens.
-
 func detailSecurityConn(t *testing.T, dir string) (Handlers, string) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -71,7 +63,7 @@ func TestFileGoToTarget_RejectsOptionInjectingRev(t *testing.T) {
 	if _, statErr := os.Stat(canary); statErr == nil {
 		t.Fatalf("file.goToTarget: %s was created — the injected --output= option ran", canary)
 	}
-	// The real target file must be untouched too — the review's own repro truncated it to 0 bytes.
+	// The target file must stay untouched: the bug truncated it to 0 bytes.
 	content, err := os.ReadFile(targetPath)
 	if err != nil {
 		t.Fatalf("read target.txt: %v", err)
@@ -120,9 +112,8 @@ func TestCommitDetailAndFileDiff_RejectOptionInjectingSHA(t *testing.T) {
 	}
 }
 
-// TestBlameLine_DispatchReachesTheHandler proves "blame.line" reaches handleBlameLine through the
-// real method-string dispatch (handlers.go's switch), not E_UNKNOWN_METHOD, end to end against a
-// real repo.
+// TestBlameLine_DispatchReachesTheHandler proves "blame.line" reaches handleBlameLine through real
+// dispatch, end to end against a real repo.
 func TestBlameLine_DispatchReachesTheHandler(t *testing.T) {
 	dir := t.TempDir()
 	smokeGitQ(t, dir, "init", "-q", "-b", "main")
@@ -148,8 +139,8 @@ func TestBlameLine_DispatchReachesTheHandler(t *testing.T) {
 	}
 }
 
-// TestBlameLine_RejectsMissingParams proves the params-validation guard: an empty repoId/path or a
-// non-positive line is E_BAD_REQUEST, never reaching entry.BlameLine at all.
+// TestBlameLine_RejectsMissingParams proves an empty repoId/path or non-positive line is
+// E_BAD_REQUEST without reaching entry.BlameLine.
 func TestBlameLine_RejectsMissingParams(t *testing.T) {
 	dir := t.TempDir()
 	smokeGitQ(t, dir, "init", "-q", "-b", "main")
@@ -169,9 +160,6 @@ func TestBlameLine_RejectsMissingParams(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_DispatchReachesTheHandler proves "working.detail" reaches handleWorkingDetail
-// through the real method-string dispatch (handlers.go's switch), not E_UNKNOWN_METHOD, end to end
-// against a real repo with a real staged change.
 func TestWorkingDetail_DispatchReachesTheHandler(t *testing.T) {
 	dir := t.TempDir()
 	smokeGitQ(t, dir, "init", "-q", "-b", "main")
@@ -201,8 +189,8 @@ func TestWorkingDetail_DispatchReachesTheHandler(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_RejectsMissingParams proves the params-validation guard: an empty repoId is
-// E_BAD_REQUEST, never reaching entry.WorkingDetail at all.
+// TestWorkingDetail_RejectsMissingParams proves an empty repoId is E_BAD_REQUEST without reaching
+// entry.WorkingDetail.
 func TestWorkingDetail_RejectsMissingParams(t *testing.T) {
 	params, _ := json.Marshal(WorkingDetailParams{RepoID: ""})
 	dir := t.TempDir()

@@ -19,7 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// How a background (smart or headless) run was ended from outside, set before its context is cancelled.
+// How a background (smart or headless) run was ended from outside, set before its context is
+// cancelled.
 const (
 	endNone = iota
 	endUser
@@ -47,7 +48,6 @@ func (r *bgRun) endedBy() int {
 	return r.end
 }
 
-// mcpServer returns the loopback report server, started on first use.
 func (s *Service) mcpServer() *agentmcp.Server {
 	if s.server == nil {
 		opts := agentmcp.Options{Dir: filepath.Join(s.Home, "automations-mcp"), OnFinish: s.recordFinish, Prompts: s.llmPrompts()}
@@ -259,14 +259,14 @@ func (s *Service) stopHeadless(id string) {
 	}
 }
 
-// Live counts the smart and headless runs a quit would end.
 func (s *Service) Live() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.smart) + len(s.bg)
 }
 
-// Close ends every smart and headless run as interrupted by the quit and waits until each is recorded.
+// Close ends every smart and headless run as interrupted by the quit and waits until each is
+// recorded.
 func (s *Service) Close() {
 	s.mu.Lock()
 	s.closed = true

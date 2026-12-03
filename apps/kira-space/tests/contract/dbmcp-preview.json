@@ -20,13 +20,13 @@
         "alreadyRan": false,
         "bytes": 159,
         "connectionId": "<id:2>",
+        "filtered": false,
         "host": "",
         "isError": false,
         "mode": "read",
         "path": "/data/mcp.db",
         "rawBytes": 0,
         "requested": false,
-        "scripted": false,
         "statement": "select id, body from notes order by id"
       },
       "reason": "preview",
@@ -44,7 +44,6 @@
     "keep": [],
     "raw": "",
     "requestId": "<id:1>",
-    "script": null,
     "text": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"[redacted]\"],[\"2\",\"[redacted]\"]],\"rowCount\":2}"
   },
   "args:ApprovalsService.Answer": {

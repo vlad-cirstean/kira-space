@@ -1,17 +1,6 @@
 /**
- * Pure interval algebra plus the two coordinate mappings the editor-side marking
- * controller needs (`selectionToRange`, `hunkChangeBlock`). Imports only `./diff.ts` and
- * `./review.ts`, nothing from `@kira/git-ipc` or an editor API, which is what lets this run under
- * plain `bun test`.
- *
- * This algebra is presentation-only: it decides which icon a hunk gets, which of the two
- * toolbar buttons shows, and what a hover says. The server-side union/subtract is what
- * computes the stored state — the client never predicts it and never writes
+ * The server-side union/subtract computes the stored state; the client never predicts it or writes
  * `reviewedRanges` from this module's output.
- *
- * `DiffHunk`/`LineRange` are this
- * package's own model types (structural copies of `@kira/git-ipc`'s wire shapes) rather than an
- * import of the wire package itself.
  */
 import type { DiffHunk } from './diff.ts';
 import type { LineRange } from './review.ts';
@@ -23,8 +12,10 @@ export interface SelectionShape {
   readonly end: { readonly line: number; readonly character: number };
 }
 
-/** Drops invalid ranges (non-integer, `start < 1`, `end < start`), sorts by `start`, and merges
- *  overlapping AND adjacent ranges (`end + 1 === next.start`) into one. */
+/**
+ * Drops invalid ranges (non-integer, `start < 1`, `end < start`), sorts by `start`, and merges
+ * overlapping and adjacent ranges (`end + 1 === next.start`).
+ */
 export function normalizeRanges(ranges: readonly LineRange[]): readonly LineRange[] {
   const valid = ranges.filter(
     (r) => Number.isInteger(r.start) && Number.isInteger(r.end) && r.start >= 1 && r.end >= r.start,
@@ -43,9 +34,10 @@ export function normalizeRanges(ranges: readonly LineRange[]): readonly LineRang
   return merged;
 }
 
-/** Clamps every range into `1..lineCount`, dropping any that fall entirely outside it — a
- *  selection past the last line of a document an editor padded is not a range the server should be
- *  asked to store (D5). */
+/**
+ * Clamps every range into `1..lineCount`, dropping any wholly outside: a selection past an
+ * editor-padded last line is not a range the server should store.
+ */
 export function clampRanges(ranges: readonly LineRange[], lineCount: number): readonly LineRange[] {
   const clamped: LineRange[] = [];
   for (const r of normalizeRanges(ranges)) {
@@ -56,21 +48,10 @@ export function clampRanges(ranges: readonly LineRange[], lineCount: number): re
   return clamped;
 }
 
-/** How much of `target` is covered by `ranges` — the presentation-only question of whether a hunk
- *  or a selection reads as reviewed. Sums overlap length rather than walking line by line.
- *
- *  **`ranges` must already be normalized** (sorted, non-overlapping, non-adjacent — exactly what
- *  `normalizeRanges` produces). Call `normalizeRanges` yourself first if `ranges` might not be.
- *
- *  This used to call `normalizeRanges(ranges)` on
- *  every invocation, but its one real caller (`reviewMarking.ts`, both directly and through
- *  `aggregateCoverage`) always passes `state.reviewedRanges` — wire data whose every server-side
- *  origin (`gitreview.ProjectRanges`, `Union`, `Subtract`) already ends in `Normalize`, so the
- *  work was pure repetition: a fresh filter+spread+sort+merge for an array that was already
- *  sorted and merged. `paint`'s own hunk loop calls this once per hunk against the SAME
- *  `state.reviewedRanges`, and `updateContextKeys` calls it (via `aggregateCoverage`) on every
- *  selection change with no debounce — an arrow key inside a reviewed diff used to re-normalize
- *  the whole reviewed-range list on every keypress for no reason. */
+/**
+ * Presentation-only coverage of `target` by `ranges`, which must be normalized already: this runs
+ * on every selection change with no debounce.
+ */
 export function coverage(
   target: LineRange,
   ranges: readonly LineRange[],
@@ -87,23 +68,19 @@ export function coverage(
   return covered >= targetLength ? 'full' : 'partial';
 }
 
-/** D5's selection -> `LineRange` mapping: the modified pane's own line numbers, taken directly —
- *  the document IS `<branchTip>:<path>` (F6) and `LineRange` is defined in exactly those
- *  coordinates, so there is no projection to do. */
+/**
+ * The modified pane's own line numbers map straight to a `LineRange`: the document is
+ * `<branchTip>:<path>`, so no projection is needed.
+ */
 export function selectionToRange(sel: SelectionShape): LineRange {
   const startLine0 = sel.start.line;
-  // A downward drag that lands at column 0 of the next line does not include that line — the usual
-  // convention for a full-line selection. A single-line selection is never collapsed away by this rule.
+  // A downward drag ending at column 0 of the next line excludes that line, the usual full-line
+  // convention; a single-line selection never collapses.
   const endLine0 =
     sel.end.character === 0 && sel.end.line > sel.start.line ? sel.end.line - 1 : sel.end.line;
   return { start: startLine0 + 1, end: Math.max(endLine0, startLine0) + 1 };
 }
 
-/** The changed-line span of a hunk, not its context. The span runs from the first to the last
- *  line that both changed (not `context`) and has a new-side image — a `del` line's `newLine` is
- *  `undefined` (`contract.ts:110-118`), so a pure-deletion hunk (only `del` lines) yields
- *  `undefined`: there is no branch-tip line left to hang review state on, which is correct rather
- *  than a gap (the projection already drops ranges whose lines were deleted). */
 export function hunkChangeBlock(hunk: DiffHunk): LineRange | undefined {
   let start: number | undefined;
   let end: number | undefined;

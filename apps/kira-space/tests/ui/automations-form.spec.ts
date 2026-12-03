@@ -3,8 +3,7 @@ import { test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// P514: a run file as a form and as YAML over the same draft. Backend half: termflow
-// TestRunsForm stores the runs-form contract.
+// A run file as a form and as YAML over one draft. Backend half: termflow TestRunsForm.
 
 registerFormScenarios(
   { test, contract, ipc: IPC },

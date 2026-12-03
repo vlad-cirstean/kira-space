@@ -1,8 +1,5 @@
-// The sole contact point with `@xterm/xterm`, reached only through a dynamic `import()`
-// (RepoTerminalView.vue's own mount) — never a static import at the top of a module Vite includes
-// in the boot bundle. Static re-exports here would be pointless (nothing outside this module
-// needs the xterm types), but the shape mirrors monacoEntry.ts's own recorded reasoning: everyone
-// this codebase's Terminal instance touches lives in this one file.
+// The sole contact with `@xterm/xterm`, reached only through a dynamic `import()` so it stays out
+// of the boot bundle.
 import { FitAddon } from '@xterm/addon-fit';
 import { SerializeAddon } from '@xterm/addon-serialize';
 import { WebLinksAddon } from '@xterm/addon-web-links';
@@ -30,18 +27,17 @@ interface Attached {
   open: () => void;
 }
 
-// A package cannot import the app's `state/settings.ts`/`state/terminals.ts`, so the two
-// values/methods this module touches are passed in. The app's TerminalView component (which
-// already holds both stores) passes them through. */
+// A package cannot import the app's settings and terminals stores, so the app's TerminalView passes
+// in what this touches.
 export interface TerminalRendererDeps {
-  /** Live-read at call time (both call sites read it fresh, matching the pre-move behaviour of
-   *  reading `settingsStore.appearance` directly). */
+  /** Read fresh at call time. */
   appearance(): { fontFamily: string; fontSize: number };
   onTerminalOutput(tabId: string, cb: (bytes: Uint8Array) => void): () => void;
   writeTerminal(tabId: string, bytes: Uint8Array): void;
   /** Opens an http(s) link from terminal output; never throws. */
   openLink(url: string): void;
-  /** 'modifier': Cmd-click (mac) or Ctrl-click, with a hover hint. 'tap': plain click/tap (phone). */
+  /** 'modifier': Cmd-click (mac) or Ctrl-click, with a hover hint. 'tap': plain click/tap
+   * (phone). */
   linkActivation: 'modifier' | 'tap';
   /** Kira Space desktop only; absent means file paths are not links. */
   fileLinks?: TerminalFileLinks;
@@ -54,8 +50,8 @@ export interface FileLinkTarget {
 }
 
 export interface TerminalFileLinks {
-  /** One answer per path: the absolute path of the openable file it names, else null. Tries
-   *  tabId's live cwd, then its start cwd. */
+  /** One answer per path: the absolute path of the openable file it names, else null; tries
+   * `tabId`'s live cwd, then its start cwd. */
   resolve(tabId: string, paths: string[]): Promise<(string | null)[]>;
   /** Opens one target in Kira Space; never throws (announces a failure). */
   open(tabId: string, target: FileLinkTarget): void;
@@ -107,13 +103,11 @@ function createLinkHint(term: Terminal): LinkHint | null {
   };
 }
 
-// Module-level, not held by the Vue component: a tab switch unmounts
-// RepoTerminalView.vue (MainView.vue keeps only RepoGraphView alive), and the whole point of this
-// map is that the live Terminal survives that — the sink stays attached, output keeps landing,
-// and remounting re-inserts the same DOM node rather than recreating it.
+// Module-level, not in the component: a tab switch unmounts RepoTerminalView, but the live Terminal
+// survives it.
 const byTabId = new Map<string, Attached>();
 
-// RAM probe (P693): per-terminal buffer stats; the drain total comes from the terminals store's hook.
+// RAM probe: per-terminal buffer stats; the drain total comes from the terminals store's hook.
 if (__KIRA_DEBUG_HOOKS__) {
   const w = window as unknown as Record<string, unknown>;
   w.__kiraTerminalStats = () => ({
@@ -129,13 +123,8 @@ if (__KIRA_DEBUG_HOOKS__) {
   });
 }
 
-// The close path never reaches this module (state/tabKinds.ts's dropResources only
-// calls closeTerminalSession, which never imports this file — importing it there would pull
-// @xterm/xterm into the boot bundle, the exact cost this file's own lazy boundary exists to
-// avoid). registerTabRuntimeCleanup is the seam built for exactly this: registered once this
-// module is loaded (i.e. once a terminal was opened), called for every tab that
-// closes for real, a no-op for a tabId with no entry here — tabRuntime.ts's own documented shape
-// ("a view kind whose module was never loaded has nothing registered here").
+// Tab close never imports this module (it would pull @xterm into the boot bundle); cleanup
+// registers via `registerTabRuntimeCleanup` once a terminal opens.
 registerTabRuntimeCleanup((tabId) => {
   const attached = byTabId.get(tabId);
   if (!attached) return;
@@ -148,9 +137,8 @@ function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-// §6.4: the four colours that have a token get one; the sixteen ANSI colours keep xterm's own
-// defaults (the VS Code Dark+ palette this app's own tokens are already derived from) —
-// deliberate, not an oversight (§6.4's own stated reasoning).
+// Only the four colours with a token are themed; the sixteen ANSI colours keep xterm's defaults (VS
+// Code Dark+) on purpose.
 function terminalTheme(): import('@xterm/xterm').ITheme {
   return {
     background: cssVar('--kira-bg-chrome'),
@@ -166,15 +154,13 @@ function terminalTheme(): import('@xterm/xterm').ITheme {
 
 const encoder = new TextEncoder();
 
-// Claude Code keeps its own transcript; a TUI user scrolls back a screen or two. Each line costs
-// cols x 4 bytes, so this saves ~80% of an agent buffer against the 5000 default.
+// Claude Code keeps its own transcript, so a TUI user scrolls back a screen or two; each line costs
+// cols x 4 bytes.
 const AGENT_SCROLLBACK = 1000;
 const DEFAULT_SCROLLBACK = 5000;
 
-/** Returns tabId's own attached Terminal, creating and wiring it on first call. `host` is a
- *  detached `<div>` — the view appends it to its container on mount. The Terminal parses and
- *  buffers from creation, but `term.open(host)` (DOM renderer) waits for `openTerminalIfNeeded`,
- *  so a never-viewed session pays no DOM. `open()` runs once and is never repeated on remount. */
+/** Returns tabId's Terminal, creating it on first call; `host` is a detached `<div>` the view
+ * appends, and `term.open` waits for `openTerminalIfNeeded`. */
 export function getOrCreateTerminal(
   tabId: string,
   deps: TerminalRendererDeps,
@@ -189,7 +175,7 @@ export function getOrCreateTerminal(
 
   const appearance = deps.appearance();
   let hint: LinkHint | null = null;
-  // The link under the pointer; the right-click menu acts on it. xterm has no "link at point" API.
+  // The link under the pointer, for the right-click menu; xterm has no "link at point" API.
   let hovered: HoveredLink | null = null;
   const activate = (event: MouseEvent, uri: string): void => {
     // xterm activates on mouseup of any button; a right-click opens the menu instead.
@@ -256,11 +242,8 @@ export function getOrCreateTerminal(
   }
 
   const off = deps.onTerminalOutput(tabId, (bytes) => term.write(bytes));
-  // onData is real text (typed characters, paste, escape sequences) — UTF-8 encoded before it
-  // crosses the wire. onBinary is xterm's own byte-per-char convention (mouse reports, Alt-meta) —
-  // each JS char code already IS the intended byte value, so it is never UTF-8 encoded, only
-  // reinterpreted 1:1 into a Uint8Array. Getting these two swapped would corrupt typed non-ASCII
-  // text (mis-encoding it) or corrupt binary escape sequences (double-UTF-8-encoding raw bytes).
+  // `onData` is UTF-8 text; `onBinary` is byte-per-char (mouse, Alt-meta) sent 1:1: swapping them
+  // corrupts non-ASCII text or binary escapes.
   term.onData((d) => deps.writeTerminal(tabId, encoder.encode(d)));
   term.onBinary((d) => {
     const bytes = new Uint8Array(d.length);
@@ -299,15 +282,13 @@ export function getOrCreateTerminal(
   return attached;
 }
 
-/** Attaches tabId's renderer to its host on first call; a no-op for an id with no terminal. */
+/** Attaches tabId's renderer to its host on first call; no-op for an id with no terminal. */
 export function openTerminalIfNeeded(tabId: string): void {
   byTabId.get(tabId)?.open();
 }
 
-/** Re-measures tabId's own terminal against its current container size and applies it — the
- *  caller (RepoTerminalView.vue's ResizeObserver) turns the result into a resizeTerminal call. A
- *  no-op, not an error, for an id with no attached terminal (the container observed before
- *  getOrCreateTerminal ever ran, or after this tab's own close). */
+/** Re-measures tabId's terminal against its container and applies it; RepoTerminalView's
+ * ResizeObserver feeds the result to `resizeTerminal`. */
 export function fitTerminal(tabId: string): { cols: number; rows: number } | null {
   const attached = byTabId.get(tabId);
   if (!attached) return null;
@@ -318,8 +299,8 @@ export function fitTerminal(tabId: string): { cols: number; rows: number } | nul
 // Bounds the snapshot that crosses the bridge twice on a tab move.
 const SNAPSHOT_LIMIT_BYTES = 4 * 1024 * 1024;
 
-/** tabId's screen and scrollback as escape sequences, for a tab move; null for an id with no
- *  terminal. Waits for xterm to parse everything already written. */
+/** tabId's screen and scrollback as escape sequences, for a tab move; waits for xterm to parse
+ * everything already written. */
 export async function serializeTerminal(
   tabId: string,
   maxBytes: number = SNAPSHOT_LIMIT_BYTES,
@@ -356,9 +337,7 @@ export function tailTerminal(tabId: string, lines: number): string {
   return out.slice(-lines).join('\n');
 }
 
-/** §6.3: re-applies the live "Data font" setting to an already-open terminal and re-fits it —
- *  the settings watch's own target (RepoTerminalView.vue). A no-op for an id with no attached
- *  terminal. */
+/** Re-applies the live "Data font" setting to an open terminal and re-fits it. */
 export function applyTerminalAppearance(
   tabId: string,
   deps: TerminalRendererDeps,

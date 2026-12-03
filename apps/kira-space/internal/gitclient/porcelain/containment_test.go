@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// A user's color.diff=always outranks color.ui and would colour the patch text, so patch-id sees
-// no patch and squash-merge detection silently finds nothing.
+// A user's color.diff=always would colour the patch text, so patch-id sees no patch and squash
+// detection finds nothing.
 func TestPatchBuilders_IgnoreUserColorDiffAlways(t *testing.T) {
 	b := newRepoBuilder(t)
 	b.commit("a.txt", "one\n", "first")

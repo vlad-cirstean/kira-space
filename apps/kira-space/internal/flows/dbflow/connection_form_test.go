@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Contract connection-form, read by tests/ui/connection-form.spec.ts: the form edits a connection
-// file as node edits (comments and key order stay), a YAML-side change re-decodes, a bad draft is a
-// problem with a line, and a typed password goes through the write-only secret call.
+// Contract connection-form (tests/ui/connection-form.spec.ts): the form edits the file as node
+// edits, keeping comments and key order.
 func TestConnectionForm(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "connection-form"

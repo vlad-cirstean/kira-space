@@ -64,9 +64,6 @@ func TestLoadOrMintTTLMintsOnceThenLoads(t *testing.T) {
 	}
 }
 
-// TestSaveIsAtomicAndLeavesNoTempFile pins Save's temp-file-plus-rename shape (M7 finding): the
-// existing record at path must never be observable as a truncated/partial file, and a successful
-// Save must not leave its own scratch file behind for a later Load to trip over.
 func TestSaveIsAtomicAndLeavesNoTempFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "token.json")
@@ -109,8 +106,7 @@ func TestSaveIsAtomicAndLeavesNoTempFile(t *testing.T) {
 	}
 }
 
-// TestExpiredBoundaryIsInclusive: exactly-at-ExpiresAt must read as expired (M1 §8 — "exactly-at
-// must read as expired"), not one tick shy of it.
+// TestExpiredBoundaryIsInclusive: exactly at ExpiresAt reads as expired.
 func TestExpiredBoundaryIsInclusive(t *testing.T) {
 	now := time.Now()
 	rec := Record{ExpiresAt: now}
@@ -132,10 +128,6 @@ func TestZeroExpiresAtNeverExpires(t *testing.T) {
 	}
 }
 
-// TestLoadOrMintTTLStampsZeroExpiryOnceNotRepeatedly covers the one-shot side effect:
-// a zero-ExpiresAt record gets stamped with now+ttl on its first load, reported as a load rather
-// than a mint, and the stamped ExpiresAt must not move on a later load — otherwise
-// the clock resets on every restart and rotation never bites.
 func TestLoadOrMintTTLStampsZeroExpiryOnceNotRepeatedly(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "token.json")
 	plain, rec, err := MintTTL(0) // ExpiresAt = now+0 = now, but we overwrite it below to simulate a pre-M1 file
@@ -175,9 +167,6 @@ func TestLoadOrMintTTLStampsZeroExpiryOnceNotRepeatedly(t *testing.T) {
 	}
 }
 
-// TestLoadOrMintTTLReMintsOnLapsedRecord: a record that has genuinely lapsed (non-zero, past
-// ExpiresAt) must be reminted on load, not silently reused past its own expiry (M1 §2.3's "mints
-// when the file is missing or the stored record has lapsed").
 func TestLoadOrMintTTLReMintsOnLapsedRecord(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "token.json")
 	oldPlain, oldRec, err := MintTTL(TTL)
@@ -204,9 +193,6 @@ func TestLoadOrMintTTLReMintsOnLapsedRecord(t *testing.T) {
 	}
 }
 
-// TestCheckThreeWayOutcomes: exactly the three cases §2.5/§8 call for, including the one that must
-// not leak — a wrong token against a lapsed record must read as OutcomeInvalid, not
-// OutcomeExpired, so the expiry instant is never disclosed to a caller who doesn't hold the token.
 func TestCheckThreeWayOutcomes(t *testing.T) {
 	now := time.Now()
 	plain, rec, err := MintTTL(TTL)

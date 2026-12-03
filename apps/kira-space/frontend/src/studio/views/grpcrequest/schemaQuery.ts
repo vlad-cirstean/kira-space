@@ -15,12 +15,8 @@ import { control } from '../../bridge/control';
 import { resolveWithDynamic } from '../shared/request/resolve';
 import { resolveGrpcTabState } from './resolve';
 
-// The resolved schema for a request's
-// *source* — never for a tab. Reflection keys carry the raw `target` template (never a resolved
-// value, so no secret enters a cache key) plus the owner ids that give the template its meaning;
-// Go's descriptor cache (grpcclient/descriptors.go cacheKey) hashes the resolved target instead, so
-// a variables change invalidates every reflection key (apiQueries.ts handleApiDataChange). Metadata
-// *values* are read at fetch time, because Go ignores them on a non-reload Describe.
+// Resolved schema for a request source. Keys hold the raw `target` template (no secret), so a
+// variables change invalidates all.
 
 export interface GrpcSchemaSource {
   mode: 'reflection' | 'proto';
@@ -33,8 +29,9 @@ export interface GrpcSchemaSource {
   metadata: GrpcMetadataState[];
   collectionId: string;
   environmentId: string;
-  /** False while a saved tab's collection id is unknown (tree not loaded): fetching then would key
-   *  on '' and refetch the moment the tree lands. */
+  /**
+   * False while a saved tab's collection id is unknown; fetching would key on '' and refetch later.
+   */
   ready: boolean;
 }
 
@@ -81,7 +78,7 @@ function isComplete(source: GrpcSchemaSource): boolean {
   return source.mode === 'reflection' ? source.target !== '' : source.protoPath !== '';
 }
 
-/** Describe has no message field, so only target and metadata are resolved (stage 1, as send()). */
+/** Describe has no message field: only target and metadata resolve. */
 async function describeSchema(
   source: GrpcSchemaSource,
   reload: boolean,
@@ -102,7 +99,7 @@ async function describeSchema(
     target = resolved.target;
     metadata = resolved.metadata;
   }
-  // A listener added after an abort never fires, so bail out before dialling.
+  // A listener added after an abort never fires; bail before dialling.
   signal?.throwIfAborted();
   const opId = newUuid();
   signal?.addEventListener(
@@ -124,9 +121,8 @@ async function describeSchema(
   });
 }
 
-// Schemas are kept while their tab is open (a tab switch or 5 min away refetches nothing). A key
-// belongs to the source, so it goes when its tab leaves that source or closes, unless another
-// observer still reads it.
+// Schemas stay while their tab is open; a key goes when its tab leaves the source or closes, unless
+// another observer reads it.
 const keyByTab = new Map<string, readonly unknown[]>();
 
 function dropSchemaKey(key: readonly unknown[]): void {
@@ -142,8 +138,7 @@ registerTabRuntimeCleanup((tabId) => {
   if (key) dropSchemaKey(key);
 });
 
-/** The tab's schema, fetched once its source is complete; debounced like a fast typist (the
- *  schema watcher this replaces). A source change is a new query — nothing to supersede. */
+/** The tab's schema, fetched once its source is complete and debounced per keystroke. */
 export function useGrpcSchema(tab: MaybeRefOrGetter<GrpcRequestTabRecord>) {
   const source = computed(() => grpcSchemaSourceFor(toValue(tab)));
   const debounced = refDebounced(source, TIMING.search);
@@ -168,8 +163,7 @@ export function useGrpcSchema(tab: MaybeRefOrGetter<GrpcRequestTabRecord>) {
     { immediate: true, flush: 'post' },
   );
 
-  /** Go invalidates its own descriptor cache on `reload`; the reply replaces this key's data. A
-   *  failure lands in the query's own error state. */
+  /** Go invalidates its descriptor cache on `reload`; the reply replaces this key's data. */
   async function reload(): Promise<void> {
     const s = debounced.value;
     await queryClient
@@ -179,7 +173,7 @@ export function useGrpcSchema(tab: MaybeRefOrGetter<GrpcRequestTabRecord>) {
         staleTime: 0,
       })
       .catch(() => {
-        // the failure lands in the query's own error state
+        // Error state is set by the query.
       });
   }
 

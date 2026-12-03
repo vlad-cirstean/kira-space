@@ -8,21 +8,20 @@ import (
 	"github.com/fsnotify/fsevents"
 )
 
-// droppedFlags mean "something changed and we don't know what": coalesced beyond recognition,
-// dropped in the kernel or in our client buffer, or the watched root moved, was deleted or mounted over.
+// droppedFlags mean "something changed, unknown what": events coalesced or dropped, or the watched
+// root moved, was deleted or mounted over.
 const droppedFlags = fsevents.MustScanSubDirs | fsevents.KernelDropped | fsevents.UserDropped |
 	fsevents.RootChanged | fsevents.Mount | fsevents.Unmount
 
 const metaFlags = fsevents.ItemInodeMetaMod | fsevents.ItemChangeOwner | fsevents.ItemXattrMod | fsevents.ItemFinderInfoMod
 
-// fseventsBackend watches whole trees through one stream: no state per directory and no file
-// descriptor per file, unlike kqueue. The scope's add and remove are no-ops here: the verdicts alone
-// filter. Cannot be built outside a macOS toolchain.
+// fseventsBackend watches whole trees through one stream: no state per directory or descriptor per
+// file, unlike kqueue; builds only on a macOS toolchain.
 type fseventsBackend struct {
 	es *fsevents.EventStream
 
-	stopping chan struct{} // closed first: run discards batches (D10 step 1)
-	done     chan struct{} // closed second: run returns (D10 step 3)
+	stopping chan struct{} // stopping chan struct{} // closed first: run discards batches
+	done     chan struct{} // done     chan struct{} // closed second: run returns
 	once     sync.Once
 }
 
@@ -32,13 +31,12 @@ func startFSEvents(o backendOptions) (backend, error) {
 		// FileEvents: without it FSEvents reports only the containing directory. WatchRoot delivers
 		// RootChanged if a root is moved or deleted, mapped to Rescan.
 		Flags: fsevents.FileEvents | fsevents.WatchRoot,
-		// NoDefer and IgnoreSelf stay unset: NoDefer is a kernel-side leading-window debounce that
-		// would stack on the consumers' own; IgnoreSelf would hide this process's own writes.
+		// NoDefer and IgnoreSelf stay unset: NoDefer is a kernel-side debounce that would stack on
+		// consumers' own; IgnoreSelf would hide this process's writes.
 		Latency: o.latency,
 		// Device MUST stay zero: nonzero switches to device-relative paths with no leading slash,
 		// which would match no root, silently, forever.
 		Device: 0,
-		// Resume false: replaying history would fire spurious events at every start.
 		Resume: false,
 	}
 	if err := es.Start(); err != nil {
@@ -50,9 +48,6 @@ func startFSEvents(o backendOptions) (backend, error) {
 func (b *fseventsBackend) add(string) error { return nil }
 func (b *fseventsBackend) remove(string)    {}
 
-// run is the sole reader of es.Events. The C callback blocks on that unbuffered channel, so run
-// keeps receiving until done closes, even while stopping: a callback parked mid-send then always
-// completes, and es.Stop (which waits on the callback's queue) cannot deadlock.
 func (b *fseventsBackend) run(w *Watcher) {
 	for {
 		select {
@@ -84,7 +79,6 @@ func (b *fseventsBackend) run(w *Watcher) {
 	}
 }
 
-// stop runs the exact order: drain, stop the stream, let run return, join.
 func (b *fseventsBackend) stop(done <-chan struct{}) error {
 	b.once.Do(func() {
 		close(b.stopping) // 1: run discards what arrives and keeps unblocking the callback

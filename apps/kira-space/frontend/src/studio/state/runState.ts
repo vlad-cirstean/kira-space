@@ -12,9 +12,8 @@ export interface RunStateVm {
 
 const IDLE: RunStateVm = { status: 'idle', elapsedMs: null };
 
-// One shared ticker for the whole app instead of a per-view setInterval: started only while at
-// least one op is running, stopped otherwise, so RunState.vue's ring/elapsed-time never leaks a
-// timer when a view unmounts mid-run (tests/e2e/leaks.spec.ts).
+// One shared ticker, not a per-view setInterval: it runs only while an op runs, so unmounting
+// mid-run leaks no timer.
 const useRunStateStore = defineStore('runState', () => {
   const now = ref(Date.now());
   const ticker = useIntervalFn(
@@ -37,18 +36,11 @@ const useRunStateStore = defineStore('runState', () => {
     }
   });
 
-  // A ring + elapsed time in the toolbar that started the work — never a bar across the view.
-  // Idle keeps the last op's duration in the same slot instead of blanking it, so the toolbar
-  // never reflows when the next run starts. Driven by the most recent op for this tab (opsStore is
-  // already live-streamed via control.onOpUpdate).
+  // Ring plus elapsed time in the starting toolbar; idle keeps the last duration so it never
+  // reflows.
   function runStateFor(tabId: string): RunStateVm {
-    // opsStore.records is newest-started-first (state/ops.ts), so a plain
-    // `.find` picks whichever of two concurrent ops on the same tab started last — a fast op
-    // (e.g. a page read) finishing first then reads as "idle" while a slower sibling (e.g. Σ) is
-    // still running, and the toolbar's ring goes dark mid-query. Preferring a running record over
-    // any newer finished one answers the question the ring asks: is *anything* for this
-    // tab still waiting on the server. Falls back to the newest record when none is running, so
-    // the idle slot's duration is unchanged from before.
+    // `opsStore.records` is newest-first, so `.find` would read a finished fast op as idle while a
+    // sibling runs. Prefer a running record.
     const record =
       opsStore.records.find((r) => r.tabId === tabId && r.status === 'running') ??
       opsStore.records.find((r) => r.tabId === tabId);
@@ -63,9 +55,8 @@ const useRunStateStore = defineStore('runState', () => {
   return { runStateFor };
 });
 
-// Module-level call below runs at import time, before `app.use(pinia)` — the explicit instance is
-// required here (state/pinia.ts's own header comment) so the ticker's watchEffect starts as soon
-// as this module loads, exactly as it did before this became a store.
+// Runs at import time before `app.use(pinia)`, so the explicit instance is required
+// (state/pinia.ts).
 useRunStateStore(pinia);
 
 export function useRunState(tabId: () => string | null | undefined): ComputedRef<RunStateVm> {

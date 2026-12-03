@@ -23,10 +23,6 @@ import {
   viewState,
 } from './support/proof';
 
-// P420 Part 2. The Go half (internal/flows/proofflow) proves what the backend stores and serves;
-// this half proves the window renders it: step order, literal data, saved view, screenshots, the
-// edit review and the history list. Fixtures are the same tests/contract/proof*.json files.
-
 // A capture clones thousands of styled nodes; headless WebKit takes seconds per tab.
 const CAPTURE_MS = 60_000;
 
@@ -37,7 +33,6 @@ const copiedImageCount = (page: Page) =>
 
 const tabTitles = (page: Page) =>
   page.locator('[data-testid="proof-tabs"] [data-testid="tab"]').allInnerTexts();
-// The first render waits on the bundle load and the bridge round-trip; WebKit is slow on a busy runner.
 const stepsReady = (page: Page) =>
   expect(page.locator('[data-testid="proof-step"][data-ready="true"]').first()).toBeVisible({
     timeout: 20_000,
@@ -197,7 +192,6 @@ test('the header shows the proof folder; open, reveal and delete reach the backe
   await stepsReady(page);
 
   await expect(page.locator('[data-testid="proof-path"]')).toHaveText('proofs/checkout-fix');
-  // One proof per window: no history pane, no session list.
   await expect(page.locator('[data-testid="proof-left"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="proof-history"]')).toHaveCount(0);
 
@@ -236,7 +230,7 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
 }) => {
   const control = () =>
     proofControl([
-      stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(), query: LONG_QUERY }),
+      stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(160, 20), query: LONG_QUERY }),
       stepSnapshot(SESSION_ID, 1, 2, 'document'),
     ]);
   const { window: page, control: log } = await relaunch({ control: control() });
@@ -246,7 +240,8 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
   const viewport = page.locator(RESULT_VIEWPORT);
   await viewport.evaluate((el) => {
     el.scrollTop = 1200;
-    el.scrollLeft = 260;
+    // Small enough that the clicked column_2 stays visible without Playwright scrolling it.
+    el.scrollLeft = 100;
   });
   const rows = page.locator('[data-testid="proof-step-result"] [data-testid="console-result-row"]');
   await expect
@@ -290,13 +285,11 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
     await expect.poll(() => firstQueryLine(win)).toBe(scrolledQueryLine);
   };
 
-  // Another tab and back: the cache carries the state.
   await page.locator('[data-testid="tab"]', { hasText: '#2 Doc hit' }).click();
   await expect(page.locator('[data-testid="console-result-doc-row"]').first()).toBeVisible();
   await page.locator('[data-testid="tab"]', { hasText: '#1 Orders before' }).click();
   await expectRestored(page);
 
-  // A reload: the backend's saved view comes back through ViewState.
   const { window: reloaded } = await relaunch({
     control: [
       ...control(),
@@ -407,7 +400,6 @@ test('save screenshots writes every tab into a new Desktop folder with no picker
     .poll(() => control.log().filter((c) => c.channel === IPC.proofCloseShotFolder).length)
     .toBe(1);
   expect(control.log().filter((c) => c.channel === IPC.proofChooseShotLocation)).toHaveLength(0);
-  // The tab the user was on is active again.
   await expect(
     page.locator('[data-testid="proof-tabs"] [data-testid="tab"][data-active="true"]'),
   ).toContainText('#1');
@@ -543,14 +535,12 @@ test('the cell editor shows a clicked cell read-only', async ({ relaunch, uiServ
     .poll(() => editorText(dock.locator('[data-testid="cell-editor-encoded"]')))
     .toBe('alpha');
 
-  // Another tab and back: the selection is kept per step.
   await page.locator('[data-testid="tab"]', { hasText: '#2 Doc hit' }).click();
   await expect(page.locator('[data-testid="console-result-doc-row"]').first()).toBeVisible();
   await expect(page.locator('[data-testid="cell-editor"]')).toHaveCount(0);
   await page.locator('[data-testid="tab"]', { hasText: '#1 Orders before' }).click();
   await expect(dock).toBeVisible();
 
-  // A key-value row opens it too.
   await page.locator('[data-testid="tab"]', { hasText: '#3 Stats' }).click();
   await page
     .locator('[data-testid="proof-step-result"] [data-testid="console-result-kv-row"]')
@@ -590,9 +580,7 @@ test('a pending edit shows the diff, compares old to new, and accepts', async ({
   await stepsReady(page);
 
   await expect(page.locator('[data-testid="proof-pending"]')).toBeVisible();
-  // P703: an edit carries no reason, so the panel shows no reason line.
   await expect(page.locator('[data-testid="proof-change-reason"]')).toHaveCount(0);
-  // Proposed by default.
   expect((await tabTitles(page)).map((t) => t.trim())).toEqual([
     '#1 keep',
     '#2 replaced',
@@ -616,7 +604,6 @@ test('a pending edit shows the diff, compares old to new, and accepts', async ({
     '#3 drop',
   ]);
 
-  // Compare lists the proposed steps, then the one the edit removes.
   await page.locator('[data-testid="proof-view-compare"]').click();
   expect((await tabTitles(page)).map((t) => t.trim())).toEqual([
     '#1 keep',

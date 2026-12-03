@@ -1,6 +1,6 @@
 // Package sessionrestore joins the three restart offers (script runs, Docker containers, ADE
-// agents) behind one dialog at launch. Each module keeps its own offer and banner; this package
-// reads them together, restores a selection across them and hands out the one auto-open claim.
+// agents) behind one launch dialog; modules keep their offers, this package restores a selection
+// and hands out the auto-open claim.
 package sessionrestore
 
 import (
@@ -16,40 +16,35 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 )
 
-// DefaultOfferWindow is how long after start the dialog may still open itself, so a Docker engine
-// that comes up after Kira (and is then seen restarting) still gets offered.
+// DefaultOfferWindow is how long after start the dialog may still open itself, for a Docker engine
+// that comes up late.
 const DefaultOfferWindow = 2 * time.Minute
 
-// Scripts is the script runs offer.
 type Scripts interface {
 	RestoreState() (scriptruns.RestoreState, error)
 	Restore(scriptruns.RestoreArgs) (scriptruns.RestoreResult, error)
 }
 
-// Docker is the Docker restore tracker. Current never blocks on the engine.
+// Docker is the Docker restore tracker; Current never blocks on the engine.
 type Docker interface {
 	Current() docker.RestoreState
 	Restore(context.Context, docker.RestoreArgs) (docker.RestoreResult, error)
 }
 
-// Agents is the ADE agent offer.
 type Agents interface {
 	AgentRestoreState() []ade.AgentItem
 	RestoreAgent(context.Context, ade.AgentChoice) ade.AgentOutcome
 	CloseAgentOffer()
 }
 
-// Options tunes a Service; the zero value is production's.
 type Options struct {
-	// OfferWindow replaces DefaultOfferWindow.
 	OfferWindow time.Duration
 	// Now replaces time.Now.
 	Now func() time.Time
-	// MapError turns an agent restore failure into the error a person reads; nil keeps ipcerr.Wrap.
+	// MapError turns an agent restore failure into a readable error; nil keeps ipcerr.Wrap.
 	MapError func(error) error
 }
 
-// Service is the aggregator.
 type Service struct {
 	scripts Scripts
 	docker  Docker
@@ -61,7 +56,7 @@ type Service struct {
 	claimed bool
 }
 
-// New starts the offer window now: build it at process start, after the modules recovered.
+// New starts the offer window now: build after the modules recovered.
 func New(scripts Scripts, dock Docker, agents Agents, opts Options) *Service {
 	if opts.OfferWindow == 0 {
 		opts.OfferWindow = DefaultOfferWindow
@@ -75,7 +70,7 @@ func New(scripts Scripts, dock Docker, agents Agents, opts Options) *Service {
 	return &Service{scripts: scripts, docker: dock, agents: agents, opts: opts, started: opts.Now()}
 }
 
-// State is everything the dialog can offer. Open says the dialog may still open itself.
+// State is everything the dialog can offer; Open says it may still open itself.
 type State struct {
 	Open    bool                     `json:"open"`
 	Scripts []scriptruns.RestoreItem `json:"scripts"`
@@ -89,7 +84,7 @@ func (s *Service) open() bool {
 	return !s.claimed && s.opts.Now().Sub(s.started) < s.opts.OfferWindow
 }
 
-// State reads the three offers. Docker comes from the tracker's last tick, never from a live probe.
+// State reads the three offers; Docker comes from the tracker's last tick, never a live probe.
 func (s *Service) State() (State, error) {
 	scripts, err := s.scripts.RestoreState()
 	if err != nil {
@@ -108,8 +103,8 @@ func (s *Service) State() (State, error) {
 	return st, nil
 }
 
-// Claim answers true once per process, and only while the dialog may still open itself: the window
-// that wins shows it, every other window stays quiet.
+// Claim answers true once per process while the dialog may still open itself: the winning window
+// shows it.
 func (s *Service) Claim() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -120,7 +115,7 @@ func (s *Service) Claim() bool {
 	return true
 }
 
-// Close ends the auto-open and drops the agent offer. The script and Docker offers stay for their banners.
+// Close ends the auto-open and drops the agent offer; script and Docker offers stay for banners.
 func (s *Service) Close() {
 	s.mu.Lock()
 	s.claimed = true
@@ -128,20 +123,19 @@ func (s *Service) Close() {
 	s.agents.CloseAgentOffer()
 }
 
-// DockerChoice names the containers of the pending engine to start.
 type DockerChoice struct {
 	EngineID string   `json:"engineId"`
 	IDs      []string `json:"ids"`
 }
 
-// Args is the selection: script runs with their plan hashes, Docker containers, agents with Continue.
+// Args is the selection: script runs with plan hashes, Docker containers, agents with Continue.
 type Args struct {
 	Scripts []scriptruns.RestoreChoice `json:"scripts"`
 	Docker  *DockerChoice              `json:"docker"`
 	Agents  []ade.AgentChoice          `json:"agents"`
 }
 
-// AgentResult is one agent's outcome: a TUI launch to open, or the run queued in the background.
+// AgentResult is one agent's outcome: a TUI launch to open, or a queued background run.
 type AgentResult struct {
 	ID     string          `json:"id"`
 	Launch *adewire.Launch `json:"launch"`
@@ -150,7 +144,6 @@ type AgentResult struct {
 	Error  string          `json:"error"`
 }
 
-// Result mirrors Args: one outcome per chosen item.
 type Result struct {
 	Scripts []scriptruns.RestoreOutcome `json:"scripts"`
 	Docker  *docker.RestoreResult       `json:"docker"`
@@ -165,9 +158,8 @@ func codeOf(err error) (code, message string) {
 	return string(ipcerr.CodeInternal), err.Error()
 }
 
-// Restore starts the selection. Scripts go first and synchronously, so smart runs and headless
-// scripts are running before an agent starts; Docker and agents then run side by side, so an agent
-// never waits on a Compose health check. Each item succeeds or fails alone.
+// Restore runs scripts first, synchronously, then Docker and agents side by side; each item
+// succeeds or fails alone.
 func (s *Service) Restore(ctx context.Context, args Args) (Result, error) {
 	res := Result{Scripts: []scriptruns.RestoreOutcome{}, Agents: []AgentResult{}}
 	if err := s.restoreScripts(args.Scripts, &res); err != nil {
@@ -194,7 +186,7 @@ func (s *Service) restoreScripts(choices []scriptruns.RestoreChoice, res *Result
 	for _, it := range state.Items {
 		offered[it.RunID] = true
 	}
-	// A stale id fails its own item, not the call (scriptruns refuses the whole call for one).
+	// A stale id fails its own item, not the call.
 	var valid []scriptruns.RestoreChoice
 	stale := map[string]scriptruns.RestoreOutcome{}
 	for _, c := range choices {
@@ -269,7 +261,7 @@ func (s *Service) restoreAgents(ctx context.Context, choices []ade.AgentChoice) 
 
 type dockerAdapter struct{ b *docker.BoundService }
 
-// DockerOf adapts the bound Docker service: Current reads the tracker without ticking.
+// DockerOf adapts the bound Docker service; Current reads the tracker without ticking.
 func DockerOf(b *docker.BoundService) Docker { return dockerAdapter{b} }
 
 func (d dockerAdapter) Current() docker.RestoreState { return docker.RestoreCurrentBound(d.b) }

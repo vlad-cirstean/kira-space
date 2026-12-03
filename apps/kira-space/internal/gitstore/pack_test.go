@@ -28,10 +28,10 @@ func TestPackSlice_MidStoreRebasesParentOffsetsToZero(t *testing.T) {
 	s := New()
 	s.Append(rec(sha1, nil, "root"))
 	s.Append(rec(sha2, []string{sha1}, "one parent"))
-	s.Append(rec(sha3, []string{sha2, sha1}, "two parents")) // a merge
+	s.Append(rec(sha3, []string{sha2, sha1}, "two parents"))
 
 	chunk := s.PackSlice(1, 3, s.interner.Size())
-	want := []uint32{0, 1, 3} // row 1 has 1 parent, row 2 has 2 -- rebased to start at 0
+	want := []uint32{0, 1, 3}
 	if !reflect.DeepEqual(chunk.ParentOffsets, want) {
 		t.Fatalf("ParentOffsets = %v, want %v", chunk.ParentOffsets, want)
 	}
@@ -71,16 +71,16 @@ func TestPackSlice_DictionaryDeltaAtCurrentSize(t *testing.T) {
 func TestPackSlice_DictionaryDeltaSeveralChunksBack(t *testing.T) {
 	s := New()
 	s.Append(rec(sha1, nil, "root"))
-	baseAfterFirst := s.interner.Size() // "A","a@x.test","C","c@x.test" all interned = 4
+	baseAfterFirst := s.interner.Size()
 	s.Append(rec(sha2, []string{sha1}, "second"))
 
 	chunk := s.PackSlice(1, 2, baseAfterFirst)
-	// Second commit reuses the same author/committer identities -- nothing new to intern.
+	// The second commit reuses identities: nothing new to intern.
 	if len(chunk.Dictionary) != 0 {
 		t.Fatalf("Dictionary = %v, want empty (identities reused)", chunk.Dictionary)
 	}
 
-	// A base further back picks up the full set from that point forward.
+	// A base further back picks up the full set from there.
 	chunkFromZero := s.PackSlice(1, 2, 0)
 	if len(chunkFromZero.Dictionary) != baseAfterFirst {
 		t.Fatalf("Dictionary from base 0 = %v, want %d entries", chunkFromZero.Dictionary, baseAfterFirst)
@@ -137,7 +137,7 @@ func TestStore_Clear(t *testing.T) {
 	if s.RowCount() != 0 || s.shaWidth != 0 || s.interner.Size() != 0 {
 		t.Fatalf("after Clear: RowCount=%d shaWidth=%d internerSize=%d, want all zero", s.RowCount(), s.shaWidth, s.interner.Size())
 	}
-	// Clear must leave the store usable, not just zeroed.
+	// Clear leaves the store usable, not just zeroed.
 	s.Append(rec(sha4, nil, "fresh"))
 	if s.RowCount() != 1 {
 		t.Fatalf("RowCount after re-append = %d, want 1", s.RowCount())

@@ -6,20 +6,13 @@ import (
 	"time"
 )
 
-// Lowers settleWindow/killGrace (D9) so the sidecar and kill-escalation tests in
-// supervisor_test.go don't each cost 2s of wall clock. This file is internal (package
-// preconnect, not preconnect_test) purely to reach these unexported vars — it registers no
-// tests of its own.
+// Lowers settleWindow/killGrace so supervisor_test.go's sidecar and kill-escalation tests skip 2s
+// of wall clock each.
 func init() {
 	settleWindow = 80 * time.Millisecond
 	killGrace = 120 * time.Millisecond
 }
 
-// TestWithAugmentedPath_NeverLeadsWithAnEmptyElement: a leading empty PATH element is `.` to
-// /bin/sh, and cmd.Dir is the user's own home directory — an arbitrary file dropped there (named
-// kubectl, aws, psql, ...) would be executed in preference to nothing. Covers both ways
-// withAugmentedPath used to produce one: no PATH= entry at all, and a PATH= entry present
-// but empty.
 func TestWithAugmentedPath_NeverLeadsWithAnEmptyElement(t *testing.T) {
 	assertNoLeadingColon := func(t *testing.T, env []string) {
 		t.Helper()

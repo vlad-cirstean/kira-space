@@ -1,14 +1,6 @@
 /**
- * The public entry point: `lanes.ts`'s forward pass plus `edges.ts`'s packing, combined into a
- * `LayoutChunk` and a transfer list. Incremental by construction — each call lays out exactly
- * `input.to - input.from` new rows and returns buffers covering only them, never re-laying out
- * what came before. Worker transfers must be transfers, and a transfer detaches its source;
- * re-laying out from row 0 every page would mean re-copying the whole parent structure
- * into the worker each time, the exact cross-thread duplication that transfers exist to prevent.
- *
- * The correctness obligation this creates: laying a topology out page by page must produce
- * byte-identical buffers to laying it out in one pass, once patches are applied. See
- * the pipeline/layout test suites for that invariant.
+ * Worker transfers detach their source, so re-laying out from row 0 every page would re-copy the
+ * whole parent structure each time.
  */
 import { assignLanes } from './lanes.ts';
 import type { LayoutChunk, LayoutFrontier, LayoutInput } from './types.ts';
@@ -53,14 +45,10 @@ export function layoutAppend(input: LayoutInput, frontier?: LayoutFrontier): Lay
   return { chunk, frontier: newFrontier };
 }
 
-/** Every distinct `ArrayBuffer` backing `chunk`'s typed arrays, exactly once — what
- *  `postMessage(chunk, { transfer })` (or `structuredClone`) is handed. A buffer listed
- *  twice throws at `postMessage`; a buffer omitted is silently cloned, which is the failure
- *  mode that would show up as a memory regression with no obvious cause. Every array
- *  here is always allocated locally as a plain (never shared) `ArrayBuffer` — never wrapping a
- *  `SharedArrayBuffer`, which TypeScript's typed-array generics otherwise leave possible — so
- *  the cast is a narrow, load-bearing fact about how these buffers are constructed, not a way
- *  around the type checker. */
+/**
+ * Each `ArrayBuffer` behind `chunk`'s arrays, once, for `postMessage` transfer: a duplicate throws,
+ * an omission silently clones. Arrays are never shared, so the cast holds.
+ */
 export function layoutTransferList(chunk: LayoutChunk): ArrayBuffer[] {
   const buffers = new Set<ArrayBuffer>([
     chunk.laneOf.buffer as ArrayBuffer,

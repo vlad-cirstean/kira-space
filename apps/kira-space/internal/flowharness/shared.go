@@ -6,7 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 )
 
-// Event, Events, EnvComplete and Complete live in internal/flowtest, shared with Kira Studio's harness.
+// Event, Events, EnvComplete and Complete live in internal/flowtest, shared with Studio's harness.
 type (
 	Event  = flowtest.Event
 	Events = flowtest.Events

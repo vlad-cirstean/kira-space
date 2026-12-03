@@ -21,7 +21,6 @@ import {
 } from './filterCompletion';
 import { useGridViewStore } from './state';
 
-// P48 D10: takes `tab` as a prop like every other view's toolbar — see DataToolbar.vue's own note.
 // SQL syntax samples, not wording.
 const WHERE_EXAMPLE = "status = 'paid'";
 const ORDER_BY_EXAMPLE = 'placed_at DESC';
@@ -32,13 +31,10 @@ const gridViewStore = useGridViewStore();
 
 const rt = computed(() => gridViewStore.runtime[props.tab.id]);
 
-// A query that failed is shown by the WHERE field turning error-red — the failure itself is
-// already reported by DataView.vue's error strip, this just points at the field that caused it.
+// The failure shows in DataView.vue's error strip; this points at the causing field.
 const hasError = computed(() => rt.value?.status === 'error');
 
-// Mirrors PreviewCommandPanel.vue's/ConsoleView.vue's own three-line dialect computed exactly —
-// undefined for every non-SQL connection kind, which filterCompletion.ts's dialect-conditional
-// vocabularies (ILIKE, NULLS FIRST/LAST) already treat as "the non-Postgres list".
+// Same dialect as PreviewCommandPanel.vue; `undefined` for non-SQL kinds, treated as non-Postgres.
 const dialect = computed(() =>
   sqlDialectFor(connectionsStore.connectionRecord(props.tab.connectionId)?.kind),
 );
@@ -58,8 +54,7 @@ function sortToText(sort: SortSpec | null): string {
     .join(', ');
 }
 
-// Typed-but-unapplied text lives in the runtime store (P375): the tab-next/tab-prev shortcuts
-// switch tabs without a blur, which would otherwise drop it.
+// Draft text lives in the runtime store: tab switches without a blur would drop it.
 const whereText = computed({
   get: () => gridViewStore.runtime[props.tab.id]?.whereDraft ?? props.tab.state.filter ?? '',
   set: (v: string) => gridViewStore.setFilterDraft(props.tab.id, { where: v }),
@@ -69,16 +64,8 @@ const orderByText = computed({
   set: (v: string) => gridViewStore.setFilterDraft(props.tab.id, { orderBy: v }),
 });
 
-// Watched as two separate primitive-returning getters, not `watch(tab, ...)` on the whole
-// object: DataView.vue keys this component's ancestor by tab.id (remounted on tab switch, so
-// `immediate: true` alone covers "just opened"/"tab changed"), but within one tab's lifetime
-// `patchDataTabState` mutates `tab.state` in place rather than replacing the tab object — a
-// non-deep watch on `tab` itself never sees that mutation. That silently broke this box after a
-// column-header click (DataGrid.vue's onHeaderClick calls setSort, which does exactly this
-// in-place patch): the ORDER BY field kept showing whatever was there before the click, so
-// blurring it (or pressing Enter) re-applied the stale text and clobbered the header's sort.
-// An external change to the committed value wins over any draft. Not immediate: a remount must
-// keep the draft.
+// Watch two primitive getters: `patchDataTabState` mutates `tab.state` in place, so `watch(tab)`
+// misses it. External change beats a draft.
 watch(
   () => props.tab.state.filter,
   () => gridViewStore.setFilterDraft(props.tab.id, { where: null }),
@@ -90,7 +77,7 @@ watch(
 
 function recordHistory(where: string | null, orderBy: SortSpec | null): void {
   if (!props.tab.connectionId) return;
-  // A no-op filter (both null) is dropped server-side (D19) — nothing to special-case here.
+  // A no-op filter (both null) is dropped server-side.
   fireAndForget(
     control.queriesHistoryRecord(props.tab.connectionId, props.tab.path, where, orderBy),
     'recordFilterHistory',
@@ -99,8 +86,8 @@ function recordHistory(where: string | null, orderBy: SortSpec | null): void {
 
 async function applyWhere(): Promise<void> {
   const value = whereText.value.trim() === '' ? null : whereText.value.trim();
-  // A blur fires on every focus loss, not just an edit — re-applying an unchanged WHERE would
-  // reset paging/count for no reason (and, worse, race an in-flight runCount for this same filter).
+  // Blur fires on every focus loss; re-applying an unchanged WHERE would reset paging and race
+  // `runCount`.
   if (value === (props.tab.state.filter ?? null)) {
     gridViewStore.setFilterDraft(props.tab.id, { where: null });
     return;
@@ -118,9 +105,7 @@ async function applyOrderBy(): Promise<void> {
   recordHistory(props.tab.state.filter, sort);
 }
 
-// README's "the filter row is permanent — Clear, never close": empties both fields and refetches,
-// using the same setFilter/setSort the blur handlers already call — there is no separate "hide
-// the row" affordance to build, since the row never goes away.
+// Permanent filter row: Clear empties both fields and refetches via `setFilter`/`setSort`.
 async function onClear(): Promise<void> {
   gridViewStore.setFilterDraft(props.tab.id, { where: '', orderBy: '' });
   await gridViewStore.setFilter(props.tab.id, null);
@@ -129,10 +114,7 @@ async function onClear(): Promise<void> {
   recordHistory(null, null);
 }
 
-// AutocompleteField's own @escape only ever fires once its suggestion dropdown is already closed
-// (an open one consumes Escape itself, to dismiss just the dropdown) — so by the time this runs,
-// focus is still genuinely on the field itself, and blurring the active element is exactly
-// blurring it.
+// AutocompleteField's `@escape` fires only once its dropdown is closed.
 function onWhereEscape(): void {
   gridViewStore.setFilterDraft(props.tab.id, { where: null });
   (document.activeElement as HTMLElement | null)?.blur();
@@ -143,8 +125,7 @@ function onOrderByEscape(): void {
 }
 
 const historyOpen = ref(false);
-// P104: PopoverAnchor's own `:reference` takes the trigger's real DOM node directly (the
-// established `.$el` idiom, e.g. ConsoleView.vue's savedMenuTriggerEl).
+// PopoverAnchor's `:reference` takes the trigger's DOM node directly.
 const historyTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 
 function applyFromHistory(where: string | null, orderBy: SortSpec | null): void {
@@ -157,8 +138,7 @@ function applyFromHistory(where: string | null, orderBy: SortSpec | null): void 
 </script>
 
 <template>
-  <!-- LAW 02 / README: one row, two prefixed inputs, one verb — permanent, so Clear rather than
-       a close button that would make the grid change height under you. -->
+  <!-- Permanent row, so Clear rather than a close button that would change the grid height. -->
   <div class="relative">
     <TooltipIconButton
       :icon="ICON.history"

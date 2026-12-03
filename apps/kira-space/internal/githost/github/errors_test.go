@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// TestClassify_D5Table asserts every row of D5's mapping table from a recorded body + stderr + exit
-// code, exactly as the plan's own exit criterion 3 asks.
+// TestClassify_D5Table guards every status-mapping row against a recorded body, stderr and exit
+// code.
 func TestClassify_D5Table(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -15,7 +15,7 @@ func TestClassify_D5Table(t *testing.T) {
 		runErr     error
 		ctxErr     error
 		wantKind   string
-		wantReason string // substring, "" to skip the check
+		wantReason string
 	}{
 		{
 			name:     "exit 0 decodes -> ok",

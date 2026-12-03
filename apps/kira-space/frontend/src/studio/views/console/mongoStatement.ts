@@ -1,11 +1,9 @@
-// db.<collection>.<method>(<args>) — engine/adapters/mongo/console.ts's own grammar (F4). Brackets
-// and quotes are checked first and independently of the statement shape: an unterminated string
-// makes the rest of the scan meaningless, so nothing else is reported alongside it.
+// db.<collection>.<method>(<args>) per engine/adapters/mongo/console.ts. Brackets and quotes are
+// checked first: an unterminated string voids the scan.
 export const MONGO_STATEMENT_RE = /^\s*db\.([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\s*\(/;
 
-// P42 D12: finds the matching ')' for the '(' at `openPos` — trusted to exist and to be well
-// nested, since this only ever runs after lintMongoBrackets has already found the statement's
-// brackets balanced (the same short-circuit lintMongoConsole itself observes below).
+// Finds the matching ")" for "(" at `openPos`; trusts nesting, as it runs after lintMongoBrackets
+// balanced them.
 export function findMatchingParen(text: string, openPos: number): number {
   let depth = 0;
   for (let i = openPos; i < text.length; i++) {
@@ -28,8 +26,8 @@ export function findMatchingParen(text: string, openPos: number): number {
   return text.length;
 }
 
-// Splits text[start:end) on commas outside any bracket/quote nesting — one span per top-level
-// argument, each still carrying its own leading/trailing whitespace (the caller trims).
+// Splits `text[start:end)` on commas outside bracket/quote nesting. Spans keep whitespace; caller
+// trims.
 export function splitTopLevelArgs(
   text: string,
   start: number,

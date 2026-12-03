@@ -23,8 +23,8 @@ import { useConnectionsStore } from '../state/connections';
 import ConnectionEnginePicker from './connection/ConnectionEnginePicker.vue';
 import { KIND_LABEL, SUPPORTED_KINDS } from './connection/kinds';
 
-// A new connection: pick the engine, name it, and the file is written with the engine's defaults.
-// Everything else is edited in the file, which opens next.
+// New connection: pick engine, name it; the file is written with engine defaults. Everything else
+// is edited in the file, which opens next.
 const dialogStore = useConnectionDialogStore();
 const connectionsStore = useConnectionsStore();
 

@@ -31,8 +31,7 @@ func fieldStrings(fields []Field) []string {
 	return out
 }
 
-// TestMatchFields_FieldOrder pins D8's own contract: the returned slice's order is subject, body,
-// authorName, authorEmail, committerName, committerEmail, sha -- exactly matcher.ts's own order.
+// TestMatchFields_FieldOrder pins the returned field order.
 func TestMatchFields_FieldOrder(t *testing.T) {
 	t.Parallel()
 	m := mustCompile(t, Query{Text: "x"})
@@ -52,9 +51,6 @@ func TestMatchFields_FieldOrder(t *testing.T) {
 func TestMatchFields_EmptyBodyGuard(t *testing.T) {
 	t.Parallel()
 	m := mustCompile(t, Query{Text: ""})
-	// An empty query text compiles to a matcher that matches nothing -- but the guard under test
-	// here is about a PATTERN that matches the empty string (a regex like "x*"), not an empty
-	// query, so exercise that instead.
 	re := mustCompile(t, Query{Text: "x*", Regex: true})
 	hits := mustFields(t, re, CommitFields{Subject: "no x here", Body: ""})
 	for _, f := range hits {

@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// refs.list, status.get, preflight.checkout and preflight.revert — thin dispatch (D20): decode
-// params, resolve c's held RepoEntry, call one RepoEntry method, marshal. All four are reads, so
-// none of them detach ctx (D8 — that's op.run's own concern, ops.go).
+// refs.list, status.get, preflight.checkout and preflight.revert: thin dispatch (decode, resolve
+// c's RepoEntry, one method, marshal).
 
 func (r *Router) handleRefsList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "refs.list", params,
@@ -55,9 +54,8 @@ func (r *Router) handlePreflightCheckout(ctx context.Context, c *gitsession.Conn
 			if p.RepoID == "" || p.Target == "" || (p.Mode != "switch" && p.Mode != "detach") {
 				return "", ipcerr.Contract("gitrpc: preflight.checkout: repoId, target and a valid mode are required")
 			}
-			// F1 (P108 Part 16 review), defense in depth: gitsession's own validOpArg is the real
-			// guard (target reaches RewrittenPathsArgs as a bare argv token) — reject here too so a
-			// malformed target never leaves this boundary in the first place.
+			// Defense in depth: gitsession's validOpArg is the real guard; reject here too so a
+			// malformed target never leaves this boundary.
 			if err := validRefArg("target", p.Target); err != nil {
 				return "", err
 			}

@@ -15,17 +15,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// CollectionsRepo reads api_collections and api_items. The rows are a projection of the api config
-// files, written only by apifiles.Store; a read never touches request_json or origin_json on the
-// list path.
+// CollectionsRepo reads the api config projection, written by apifiles.Store; lists never touch
+// request_json or origin_json.
 type CollectionsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 }
 
-// The projections that never touch request_json/origin_json. SQLite stores a row's columns in
-// declaration order and spills the tail into overflow pages, so stopping before them is the cheap
-// path for the one query that runs on every panel mount.
+// The projections that never touch request_json/origin_json.
 var (
 	collectionSelectColumns = []string{
 		kiraschema.APICollections.ID, kiraschema.APICollections.Name, kiraschema.APICollections.SortOrder,
@@ -39,7 +36,7 @@ var (
 	}
 )
 
-// mirroring how TreeService.Children returns flat nodes. One call per panel mount; no N+1.
+// List returns every collection and item as flat rows, one call per panel mount, no N+1.
 func (r *CollectionsRepo) List() ([]model.Collection, []model.CollectionItem, error) {
 	collections, err := r.listCollections()
 	if err != nil {
@@ -88,17 +85,13 @@ func scanItem(row rowScanner) (model.CollectionItem, error) {
 	return item, nil
 }
 
-// ErrItemNotFound is a read of an item id that has no row; ErrNotARequest is a read that names a
-// folder or a request of the other protocol. Bridges map them to E_NOT_FOUND and E_BAD_REQUEST.
+// ErrItemNotFound and ErrNotARequest (a folder or other protocol's request) map to E_NOT_FOUND and
+// E_BAD_REQUEST.
 var (
 	ErrItemNotFound = errors.New("repos/collections: item not found")
 	ErrNotARequest  = errors.New("repos/collections: item is not a request of this protocol")
 )
 
-// getRequestBody is GetRequest's and GetGrpcRequest's shared shape: read
-// kind/protocol/request_json by item id, refuse a missing row, a non-request item or a protocol
-// mismatch, then hand the raw body to decode. errLabel keeps the two callers' error text exactly
-// as it was ("get request %s" for HTTP, "get grpc request %s" for gRPC) rather than merging them.
 func getRequestBody[T any](db *sql.DB, d sqlb.Dialect, itemID, wantProtocol, errLabel string, decode func(itemID, body string) (T, error)) (T, error) {
 	var (
 		kind, protocol string
@@ -124,15 +117,12 @@ func getRequestBody[T any](db *sql.DB, d sqlb.Dialect, itemID, wantProtocol, err
 	return decode(itemID, body)
 }
 
-// GetRequest reads one saved request on demand, so the list path never touches request_json. A row
-// whose stored document is unparseable or fails model.SavedRequest.Validate is refused with a
-// legible error rather than handed to the renderer half-formed — the write-side counterpart of
-// repos/saved_queries.go's drop-and-log on read.
+// GetRequest reads one saved request on demand, so the list path never touches request_json.
 func (r *CollectionsRepo) GetRequest(itemID string) (model.SavedRequest, error) {
 	return getRequestBody(r.DB, r.Dialect, itemID, model.ItemProtocolHTTP, "", decodeSavedRequest)
 }
 
-// GetGrpcRequest is GetRequest's own gRPC sibling (D12).
+// GetGrpcRequest is GetRequest's own gRPC sibling.
 func (r *CollectionsRepo) GetGrpcRequest(itemID string) (model.SavedGrpcRequest, error) {
 	return getRequestBody(r.DB, r.Dialect, itemID, model.ItemProtocolGrpc, "grpc ", decodeSavedGrpcRequest)
 }
@@ -160,18 +150,12 @@ func decodeSavedRequest(itemID, body string) (model.SavedRequest, error) {
 		slog.Warn("collection request failed validation", "scope", "storage/collections", "id", itemID, "err", err)
 		return model.SavedRequest{}, fmt.Errorf("repos/collections: item %s: %w", itemID, err)
 	}
-	// ParamDescriptions is brand new — every row saved earlier has no such key
-	// at all, so json.Unmarshal leaves the field nil, which re-marshals as JSON `null` rather than
-	// an absent key (no `omitempty` tag, matching this struct's other map/slice fields). Normalized
-	// here rather than relying on the frontend's own Zod default, which only ever fires for
-	// `undefined`, never `null`.
+	// Normalized here: the frontend's Zod default fires only for `undefined`, never `null`.
 	if req.ParamDescriptions == nil {
 		req.ParamDescriptions = map[string]string{}
 	}
 	return req, nil
 }
-
-// CreateCollection appends an empty collection created in this app — origin_json '{}', so export
 
 // GetItem reads one item row.
 func (r *CollectionsRepo) GetItem(itemID string) (model.CollectionItem, error) {
@@ -218,9 +202,6 @@ func (r *CollectionsRepo) LoadTree(collectionID string) (*postman.Tree, error) {
 
 	tree := &postman.Tree{Name: name, Origin: decodeOrigin(originJSON, collectionID)}
 
-	// D15/D16: the collection's own promoted variables, re-emitted from these rows — a secret
-	// row's `value` is already '' by construction (D4's own CHECK constraint), which is what
-	// makes D16's "a secret exports valueless" true here with no decrypt and no extra branch.
 	vc := kiraschema.APIVariables
 	vsb := r.Dialect.Select(vc.Name, vc.Value, vc.IsSecret).From(vc.Table)
 	vsb.Where(vsb.Equal(vc.CollectionID, collectionID)).OrderBy(vc.SortOrder, vc.Name)
@@ -282,8 +263,7 @@ func (r *CollectionsRepo) LoadTree(collectionID string) (*postman.Tree, error) {
 		return nil, fmt.Errorf("repos/collections: item rows: %w", err)
 	}
 
-	// One pass to claim an index per id, a second to resolve parents — a row's parent can sort
-	// after it (sort_order is dense per parent, not global), so the two cannot be merged.
+	// One pass claims an index per id, another resolves parents: a parent can sort after its child.
 	indexByID := make(map[string]int, len(all))
 	for i, rec := range all {
 		indexByID[rec.id] = i
@@ -299,9 +279,6 @@ func (r *CollectionsRepo) LoadTree(collectionID string) (*postman.Tree, error) {
 				item.Parent = idx
 			}
 		}
-		// F22/D12: a gRPC item's request_json is a model.SavedGrpcRequest, not a SavedRequest —
-		// write.go skips every protocol='grpc' item before it ever reads .Request (postman has no
-		// representation for one), so it is left at its zero value here rather than decoded wrong.
 		if item.Kind == postman.KindRequest && rec.protocol == model.ItemProtocolHTTP {
 			req, err := decodeSavedRequest(rec.id, rec.requestJSON)
 			if err != nil {
@@ -314,8 +291,7 @@ func (r *CollectionsRepo) LoadTree(collectionID string) (*postman.Tree, error) {
 	return tree, nil
 }
 
-// decodeOrigin never fails the load: an origin that no longer parses is treated as absent, so the
-// export builds every member canonically rather than refusing to write the file at all.
+// decodeOrigin never fails the load: an unparseable origin reads as absent.
 func decodeOrigin(originJSON, id string) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{}
 	if originJSON == "" {

@@ -29,18 +29,13 @@ var connectionSelectColumns = []string{
 	kiraschema.Connections.CreatedAt, kiraschema.Connections.UpdatedAt,
 }
 
-// ConnectionsRepo reads the connections table, the projection of the connection files. Only
-// connfiles writes it, except Reorder: order is state, not config.
+// ConnectionsRepo reads the connections table; only connfiles writes it, except Reorder (order is
+// state).
 type ConnectionsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 }
 
-// scanConnectionRow never sets URI: a URI is a secret the file only names, so every summary the repo
-// returns has URI == nil. It scans one row in connectionSelectColumns's
-// order and validates it the same way connections.ts's parseRow does: a hand-mangled row is
-// dropped (nil, nil), not propagated —
-// unlike settings/layout, a bad connection row must not make the whole app unlaunchable.
 func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 	var (
 		c                                                          model.ConnectionSummary
@@ -75,9 +70,6 @@ func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 		slog.Warn("dropping connection row: unrecognised mode", "scope", "storage/connections", "id", c.ID, "mode", c.Mode)
 		return nil, nil
 	}
-	// M2: an unreadable permission word coerces to the strictest value (deny) rather than dropping
-	// the row — dropping would hide the connection from the app entirely; coercing keeps it visible
-	// and keeps it safe.
 	if !model.ValidMcpPermissionMode(c.McpReadMode) {
 		slog.Warn("coercing connection row: unrecognised MCP read mode", "scope", "storage/connections", "id", c.ID, "mode", c.McpReadMode)
 		c.McpReadMode = "deny"
@@ -90,30 +82,30 @@ func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 		slog.Warn("coercing connection row: unrecognised MCP DDL mode", "scope", "storage/connections", "id", c.ID, "mode", c.McpDdlMode)
 		c.McpDdlMode = "deny"
 	}
-	// P535: an unreadable masked word coerces to deny, same as the other permissions.
+	// an unreadable masked word coerces to deny, same as the other permissions.
 	if !model.ValidMcpMaskedMode(c.McpMaskedMode) {
 		slog.Warn("coercing connection row: unrecognised MCP masked mode", "scope", "storage/connections", "id", c.ID, "mode", c.McpMaskedMode)
 		c.McpMaskedMode = "deny"
 	}
-	// P382: same fail-closed coercion; an unreadable value holds results for review.
+	// same fail-closed coercion; an unreadable value holds results for review.
 	for mode, v := range map[string]*string{"read": &c.McpReview.Read, "write": &c.McpReview.Write, "ddl": &c.McpReview.Ddl, "masked": &c.McpReview.Masked} {
 		if !model.ValidMcpReviewResults(*v) {
 			slog.Warn("coercing connection row: unrecognised MCP review setting", "scope", "storage/connections", "id", c.ID, "mode", mode, "value", *v)
 			*v = "review"
 		}
 	}
-	// P529: an unreadable timeout falls back to the default, never to off.
+	// an unreadable timeout falls back to the default, never to off.
 	if !model.ValidMcpStatementTimeout(c.McpStatementTimeoutSec) {
 		slog.Warn("coercing connection row: unrecognised MCP statement timeout", "scope", "storage/connections", "id", c.ID, "value", c.McpStatementTimeoutSec)
 		c.McpStatementTimeoutSec = model.McpStatementTimeoutDefault
 	}
-	// P593: an unreadable threshold falls back to the app default, never to a lower limit.
+	// an unreadable threshold falls back to the app default, never to a lower limit.
 	if !model.ValidExplainThresholdRows(c.ExplainThresholdRows) {
 		slog.Warn("coercing connection row: unrecognised explain threshold", "scope", "storage/connections", "id", c.ID, "value", c.ExplainThresholdRows)
 		c.ExplainThresholdRows = 0
 	}
 
-	// P532: a list that cannot be read must not widen to all; it becomes the empty list.
+	// an unreadable list becomes empty, never all.
 	if mcpTables.Valid {
 		c.McpTables = []string{}
 		if err := json.Unmarshal([]byte(mcpTables.String), &c.McpTables); err != nil || c.McpTables == nil {
@@ -155,9 +147,7 @@ func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 	return &c, nil
 }
 
-// List orders by sort_order ASC, name ASC (the name tiebreak connections.ts's own listConnections
-// applies — two rows sharing a sort_order must not come back in arbitrary order) and never selects
-// password.
+// List orders by sort_order then name, so ties stay stable, and never selects password.
 func (r *ConnectionsRepo) List() ([]model.ConnectionSummary, error) {
 	c := kiraschema.Connections
 	sb := r.Dialect.Select(connectionSelectColumns...).From(c.Table).OrderBy(c.SortOrder+" ASC", c.Name+" ASC")
@@ -183,11 +173,8 @@ func (r *ConnectionsRepo) List() ([]model.ConnectionSummary, error) {
 	return out, nil
 }
 
-// KindOf satisfies adapterhost.KindLookup — the router's per-connection native/Node-served
-// routing decision. A plain DB read for now, not the connections service's own in-memory state
-// map: main.go constructs the router before connections.Service exists (the router is one of
-// that service's own Deps), so there is no earlier in-memory source to prefer yet. Worth
-// revisiting once nativeKinds is non-empty and this is on every data op's hot path.
+// KindOf satisfies adapterhost.KindLookup — the router's per-connection native/Node-served routing
+// decision.
 func (r *ConnectionsRepo) KindOf(connID string) (string, bool) {
 	summary, err := r.Get(connID)
 	if err != nil || summary == nil {

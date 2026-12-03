@@ -1,11 +1,4 @@
 <script setup lang="ts">
-/**
- * The picker's tags section, as its own component ("a real component… not a sibling dropdown").
- * Renders exactly what `RefsPopover.vue` hands it (already filtered/sorted/capped by
- * `refListModel.ts`'s shared fold) plus its own annotated/lightweight distinction and its own
- * ref-scoped context menu — the same menu shape `RefsPopover.vue`'s branch/remote rows use, built
- * here because tag rows live in this file's own template, not that one's.
- */
 import { shortSha } from '@kira/git-core';
 import type { InProgressOperation, RefRow } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -28,9 +21,6 @@ const props = defineProps<{
   ops: OpsState;
   knownRemotes: readonly string[];
   inProgress: InProgressOperation | null;
-  /** P77 §7.3: the roving-tabindex list's own "current" row id (`RefsPopover.vue`'s own
-   *  `activeRowId`) — every row binds `tabindex`/`data-row-id` off it; the actual key handling
-   *  lives in `RefsPopover.vue`, which owns the body every tab's rows render into. */
   focusedRowId?: string;
 }>();
 
@@ -41,10 +31,8 @@ async function checkout(row: RefRow): Promise<void> {
   await props.ops.runCheckout(row.shortName, 'switch');
 }
 
-/** The commit a tag ultimately resolves to — the peeled commit for an annotated tag (whose
- *  own `objectId` is the TAG OBJECT's sha, not a commit's), the ref's own `objectId` for a
- *  lightweight one. Mirrors `core`'s `tagTargetCommit`, adapted to the wire's `RefRow` rather than
- *  a full `RefRecord` (this file has no need for `objectType`). */
+/** The peeled commit of an annotated tag (its `objectId` is the tag object's), else the ref's
+ * `objectId`. */
 function targetCommit(row: RefRow): string {
   return row.peeledObjectId ?? row.objectId;
 }

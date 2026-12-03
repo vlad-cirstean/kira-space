@@ -1,7 +1,5 @@
-// Package ade is Kira Space's ADE engine: the task board, the run engine and the Claude Code
-// session tracker, over the shared internal/terminal and internal/harness packages. No
-// apps/kira-space/internal/bridge import (layering_test.go rule); bridge/adetask.go is the one
-// place that turns it into a Wails-bound surface.
+// Package ade is the ADE engine: task board, run engine and session tracker.
+// It never imports internal/bridge; bridge/adetask.go exposes it.
 package ade
 
 import (
@@ -26,209 +24,173 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// defaultGrace/defaultPendingTTL are TrackerDeps' own zero-value defaults, applied by NewTracker.
+// defaultGrace and defaultPendingTTL are NewTracker's zero-value defaults.
 const (
 	defaultGrace      = 30 * time.Second
 	defaultPendingTTL = 2 * time.Minute
-	// launchGuardWindow bounds how long an uncomposed intent blocks a repeat launch: it covers the
-	// double-click and the terminal mount round trip, not an abandoned launch.
+	// launchGuardWindow covers a double-click and the terminal mount round trip, not an abandoned
+	// launch.
 	launchGuardWindow = 10 * time.Second
 )
 
-// Sentinel errors Prepare/Compose/Send return — bridge/adetask.go maps each to an invalid-input
-// error; anything else is internal.
+// Sentinel errors from Prepare, Compose and Send; the bridge maps each to invalid-input.
 var (
 	ErrSessionNotFound   = errors.New("ade: session not found")
 	ErrSessionWrongTask  = errors.New("ade: session belongs to another task")
 	ErrSessionRunning    = errors.New("ade: session is already running")
 	ErrSessionNotRunning = errors.New("ade: session is not running")
 	ErrCommandMismatch   = errors.New("ade: composed command does not match the prepared command")
-	// ErrResumeCwdNotDir: a resume's recorded cwd exists but is a file, not a directory.
+	// ErrResumeCwdNotDir: the resume's recorded cwd is a file.
 	ErrResumeCwdNotDir = errors.New("ade: resume cwd exists and is not a directory")
 )
 
-// TrackerDeps is everything Tracker needs from the rest of the app — a plain struct of seams, the
-// same "declare small interfaces, pass funcs" discipline this app's bridge packages already
-// use, so a test can fake each one independently (tracker_test.go passes an in-memory LiveAgents/
-// WriteTerminal and a fixed Now).
 type TrackerDeps struct {
 	Store         *repos.AdeSessionsRepo
 	LiveAgents    func() []terminal.AgentSession
 	WriteTerminal func(terminalID string, data []byte) error
 	Now           func() time.Time
-	// OnChange is called whenever a persisted record's own state changes (a new or revived
-	// session, a stop, a agent_session_id update after /clear) — main.go wires it to
-	// bridge.AdeTaskSessionsChanged, never called with the lock held.
+	// OnChange fires when a persisted record's state changes; never under the lock.
 	OnChange func()
-	// OnStopped is called with a record id after Reconcile marked it stopped (its terminal is gone);
-	// the v2 engine releases per-session state here. Never called with the lock held.
+	// OnStopped receives a record id after Reconcile marks it stopped; never under the lock.
 	OnStopped func(recordID string)
-	// OnAgentStarted is called with a record id and the pid of its running shell once the terminal
-	// spawned; the task board starts a sandbox watch here. Never called with the lock held.
+	// OnAgentStarted receives a record id and shell pid once spawned; never under the lock.
 	OnAgentStarted func(recordID string, pid int)
-	// OnStarted is called with the task id after a new task-level session record is inserted. Never
-	// called with the lock held.
+	// OnStarted receives a new task-level record's task id; never under the lock.
 	OnStarted func(taskID string)
-	// Grace/PendingTTL default to defaultGrace/defaultPendingTTL when zero — a test shortens Grace
-	// to make Reconcile's own grace-window behaviour observable in milliseconds, not 30 real
-	// seconds.
+	// Grace and PendingTTL default when zero; tests shorten Grace.
 	Grace      time.Duration
 	PendingTTL time.Duration
-	// Agent resolves the provider of a new launch.
-	Agent harness.Selector
-	// Ops and OpSubject, when set, record session stops; the task board attaches them at construction.
+	Agent      harness.Selector
+	// Ops and OpSubject, when set, record session stops.
 	Ops       *oplog.Log
 	OpSubject func(taskID string) string
-	// AgentBin defaults to the provider's CLI name when empty. Exists only so ade_test.go's
-	// integration test can point it at an absolute path to a fake script — this container's own
-	// login-shell PATH always resolves a bare "claude" to the real installed CLI ahead of anything
-	// a test could prepend (every /etc/profile.d/*.sh script re-prepends its own bin dir), which
-	// would make a hermetic fake-CLI test impossible without this seam. Production never sets it.
+	// AgentBin defaults to the provider's CLI name; a test seam beating the login-shell PATH.
 	AgentBin string
-	// ContextFile returns the path of the agent context for a launch, "" for none; nil = none.
+	// ContextFile returns a launch's agent context path, "" or nil for none.
 	ContextFile func() (string, error)
 }
 
-// pendingIntent is one PrepareLaunch call's own record, keyed by the terminalId Prepare mints —
-// consumed exactly once, by the Compose call the renderer's own openTerminalSession triggers.
+// pendingIntent is one Prepare call's record, keyed by terminalId and consumed once by Compose.
 type pendingIntent struct {
 	RecordID                          string
 	AgentSessionID                    string
 	Cwd                               string
-	Env                               []string // the launch's own env; Compose returns it ahead of the hooks'
-	Command                           string   // the exact base command Prepare returned; Compose refuses a mismatch
+	Env                               []string // launch env; Compose returns it ahead of the hooks'
+	Command                           string   // the base command Prepare returned; Compose refuses a mismatch
 	Message                           string
 	Resume                            bool
 	CreatedAt                         time.Time
 	TaskID, BranchID, StepID, Resumes string
 	Purpose                           string
-	// Provider is the id of the provider that composed Command; its listener hooks the launch.
+	// Provider is the id of the provider that composed Command.
 	Provider string
-	// ConfigFile is the Kira-written provider config file the listener extends in place; "" = none.
+	// ConfigFile is the Kira-written provider config the listener extends in place; "" for none.
 	ConfigFile string
-	// AddDirs are the launch's extra dirs; the hooks listener grants them through its settings.
+	// AddDirs are extra dirs the hooks listener grants through its settings.
 	AddDirs []string
-	// Op is the session op Prepare was given; Compose ends it ok, an expired intent ends it as an error.
+	// Op is Prepare's session op; Compose ends it ok, an expired intent ends it failed.
 	Op *oplog.Op
 }
 
-// PrepareArgs is Prepare's own argument shape. TaskID is required: the row is keyed to the task,
-// branch ("" = task level) and step. Cwd is an absolute existing directory.
+// PrepareArgs is Prepare's argument: TaskID required, BranchID "" means task level, Cwd an existing
+// absolute directory.
 type PrepareArgs struct {
 	Cwd string
-	// Resume is "" for a new session, or an existing ade_sessions.id to resume.
+	// Resume is "" for a new session, else an ade_sessions.id to resume.
 	Resume  string
 	Message string
-	// Provider is the provider the launch runs under (the conversation it continues, or the one its
-	// grant was rendered for); empty means the active one. Ignored when Resume is set.
+	// Provider is the launch's provider; empty means the active one; ignored with Resume.
 	Provider string
-	// Resumes is the agent session id a new record continues. AddDirs, MCPConfig and AllowedTools
-	// extend the base command.
+	// Resumes is the agent session id a new record continues.
 	TaskID, BranchID, StepID, Resumes string
 	AddDirs                           []string
 	MCPConfig                         string
 	AllowedTools                      []string
-	// Purpose is "" or model.AdeSessionPurposeReview for the task's review agent.
+	// Purpose is "" or model.AdeSessionPurposeReview for the review agent.
 	Purpose string
-	// Settings are the step's stage settings per provider id; nil = provider defaults.
+	// Settings are the step's stage settings per provider id; nil means defaults.
 	Settings map[string]map[string]string
-	// Op is the op-log entry for this launch; nil records nothing.
+	// Op is the launch's op-log entry; nil records nothing.
 	Op *oplog.Op
-	// App is the app's agent settings rendered for this launch; nil = none.
+	// App is the app's agent settings for this launch; nil means none.
 	App *harness.AppConfig
-	// Hermetic and IsolationDir are the launch's hermetic mode and the Kira-owned dir a provider's
-	// Isolator prepared for it (harness.PrepareIsolation); "" = none.
+	// Hermetic and IsolationDir: hermetic mode and the Kira-owned dir a provider's Isolator
+	// prepared.
 	Hermetic     bool
 	IsolationDir string
 	// RecordID presets the new record's id when Resume is ""; "" mints one.
 	RecordID string
-	// Sandbox wraps the agent, Env adds to the launch env (an unenforced sandbox's overrides) and
-	// DisallowedTools are denied; zero = an unconfined launch.
+	// Sandbox wraps the agent, Env adds launch env, DisallowedTools are denied; zero means
+	// unconfined.
 	Sandbox         *harness.SandboxExec
 	Env             []string
 	DisallowedTools []string
-	// ContextFile is the agent context path the caller already resolved; "" = look it up.
+	// ContextFile is the caller's resolved agent context path; "" means look it up.
 	ContextFile string
 }
 
-// PrepareResult is Prepare's own return shape. SessionID is the agent session id (stable across
-// Compose but not across a /clear inside the session); Command is the base launch, without hooks
-// or a prompt — Compose adds both. Cwd is the effective cwd: args.Cwd for a new launch,
-// existing.Cwd for a resume — the caller opens the terminal there, so the PTY and the record
-// always agree.
+// PrepareResult is Prepare's return: SessionID is the agent session id, stable across Compose but
+// not /clear.
 type PrepareResult struct {
 	TerminalID string
-	// RecordID is the ade_sessions row id (the handle Send and FocusSession take); SessionID is the
-	// agent session id.
+	// RecordID is the ade_sessions row id (Send, FocusSession); SessionID is the agent session id.
 	RecordID  string
 	SessionID string
 	Command   string
 	Cwd       string
 }
 
-// Tracker is Kira Space's own agent session tracker (§4.4) — one instance, constructed in main.go
-// and shared by BoundService.ComposeAgent (via Compose), Registry.OnChange (via Reconcile),
-// the hooks hub's OnEvent (via HandleEvent) and AdeTaskService (via Send/Get).
+// Tracker tracks agent sessions; one instance is shared by the bound service, registry, hooks hub
+// and task service.
 type Tracker struct {
 	deps TrackerDeps
 
 	mu sync.Mutex
-	// pending: terminalId -> intent, from Prepare, consumed by Compose, pruned after PendingTTL.
+	// pending maps terminalId to the intent Prepare made; Compose consumes it, PendingTTL prunes
+	// it.
 	pending map[string]pendingIntent
-	// live/byRecord: the two directions of the same relationship, kept in sync under mu — live for
-	// Reconcile's own "is this terminal still alive" walk, byRecord for Send's "which terminal does
-	// this record write to" lookup.
-	live     map[string]string // terminalId -> recordId
-	byRecord map[string]string // recordId -> terminalId
-	// spawnedAt is Compose's own grace-window clock (§4.4: Compose runs before the PTY registers,
-	// so a Reconcile racing the spawn must not stop a record that only just started).
+	// live and byRecord are two directions of one relationship, kept in sync under mu.
+	live     map[string]string // terminalId to recordId
+	byRecord map[string]string // recordId to terminalId
+	// spawnedAt is the grace clock: a racing Reconcile must not stop a new record.
 	spawnedAt map[string]time.Time
-	// lastActive is the in-memory activity clock every hook event bumps; flushed to the DB only on
-	// Stop/SessionEnd, on the grace-timeout Reconcile that stops a record, and on Close — not on
-	// every event, which would be one DB write per tool call.
+	// lastActive flushes only on Stop, SessionEnd, grace stop and Close, not per tool call.
 	lastActive map[string]int64
-	// agentSessionID caches each live record's own current agent session id, so HandleEvent can
-	// detect a SessionStart naming a different one (a /clear) without a DB read on every event.
+	// agentSessionID lets HandleEvent spot /clear without a DB read.
 	agentSessionID map[string]string
-	// background is each live record's background task count from its last Stop or SubagentStop;
-	// wake marks a record whose turn armed a self-wake. Both are in memory only: PTYs die with the app.
+	// background is the task count from the last Stop; wake marks an armed self-wake. Memory only.
 	background map[string]int
 	wake       map[string]bool
-	// fresh marks records Compose inserted (not resumed), so Abort deletes rather than stops them.
+	// fresh marks records Compose inserted, so Abort deletes rather than stops them.
 	fresh map[string]bool
-	// turn is each live record's busy/idle state from its hook events, in memory only. A missing
-	// entry is turnUnknown.
+	// turn is each record's busy/idle state from hook events, memory only; missing means
+	// turnUnknown.
 	turn map[string]turnState
-	// tools holds the tool calls started and not yet ended per record: MarkQuit counts an open call
-	// as work in progress.
+	// tools holds started, unended tool calls; MarkQuit counts an open call as work.
 	tools map[string]openTools
 
 	hooks func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
 
-	// graceTimers are Compose's pending Reconcile timers, stopped by Close; graceWG waits for a
-	// callback already running.
+	// graceTimers are pending Reconcile timers, stopped by Close; graceWG waits for a running one.
 	graceTimers map[string]*time.Timer
 	graceWG     sync.WaitGroup
 	closed      bool
-	// learning marks records with a background learnSessionID in flight; learnWG lets Close wait.
+	// learning marks records with a learnSessionID in flight; learnWG lets Close wait.
 	learning map[string]bool
 	learnWG  sync.WaitGroup
-	// learnCwd stripes learnSessionID by a hash of the cwd: one at a time per cwd, with no
-	// per-worktree growth. Two cwds on one stripe only wait for each other.
+	// learnCwd stripes learnSessionID by cwd hash: one per cwd, stripe sharers wait.
 	learnCwd [learnStripes]sync.Mutex
 }
 
 const learnStripes = 64
 
-// learnLock returns the stripe mutex of a cwd.
 func (t *Tracker) learnLock(cwd string) *sync.Mutex {
 	h := fnv.New32a()
 	_, _ = h.Write([]byte(cwd))
 	return &t.learnCwd[h.Sum32()%learnStripes]
 }
 
-// NewTracker applies TrackerDeps' own defaults and constructs a Tracker with empty state.
-// TaskBoard.Recover reconciles rows left by a previous process life.
+// NewTracker applies TrackerDeps defaults.
 func NewTracker(deps TrackerDeps) *Tracker {
 	if deps.Grace <= 0 {
 		deps.Grace = defaultGrace
@@ -257,7 +219,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 	}
 }
 
-// SetStartedHandler installs TrackerDeps.OnStarted after construction, like SetStoppedHandler.
+// SetStartedHandler installs TrackerDeps.OnStarted after construction.
 func (t *Tracker) SetStartedHandler(fn func(taskID string)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -271,8 +233,7 @@ func (t *Tracker) SetAgentStartedHandler(fn func(recordID string, pid int)) {
 	t.deps.OnAgentStarted = fn
 }
 
-// OnAgentStarted is BoundService.AgentStarted's target: it reports the shell pid of a composed
-// launch to the handler, keyed by the record the terminal belongs to.
+// OnAgentStarted reports a composed launch's shell pid to the handler, keyed by record.
 func (t *Tracker) OnAgentStarted(terminalID string, pid int) {
 	t.mu.Lock()
 	recordID, ok := t.live[terminalID]
@@ -283,17 +244,15 @@ func (t *Tracker) OnAgentStarted(terminalID string, pid int) {
 	}
 }
 
-// SetStoppedHandler installs TrackerDeps.OnStopped after construction: the handler's owner (the v2
-// engine) is built after the tracker. Call it before any window exists.
+// SetStoppedHandler installs TrackerDeps.OnStopped; call before any window exists, as the engine is
+// built after the tracker.
 func (t *Tracker) SetStoppedHandler(fn func(recordID string)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.deps.OnStopped = fn
 }
 
-// SetHooks installs the launch-composition callback (harness.Hooks.Compose) — called
-// once in main.go before any window exists, so Compose never races an unset hooks func with a
-// real launch.
+// SetHooks installs the launch-composition callback; call once before any window exists.
 func (t *Tracker) SetHooks(fn func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -306,9 +265,7 @@ func (t *Tracker) hooksFn() func(string, string, string, string, string, []strin
 	return t.hooks
 }
 
-// pruneExpiredPendingLocked drops any pending intent older than PendingTTL — called with mu held,
-// from Prepare, so an abandoned PrepareLaunch (the renderer never mounted the terminal) cannot
-// accumulate forever. It returns the dropped intents' record ids for releaseExpired.
+// pruneExpiredPendingLocked drops intents older than PendingTTL (mu held), returning record ids.
 func (t *Tracker) pruneExpiredPendingLocked(now time.Time) []string {
 	var expired []string
 	for id, intent := range t.pending {
@@ -321,8 +278,7 @@ func (t *Tracker) pruneExpiredPendingLocked(now time.Time) []string {
 	return expired
 }
 
-// releaseExpired tells OnStopped about intents that never composed, so per-session state a launch
-// registered (an agent MCP grant) goes with them. mu must not be held.
+// releaseExpired tells OnStopped about intents that never composed; mu must not be held.
 func (t *Tracker) releaseExpired(recordIDs []string) {
 	if len(recordIDs) == 0 {
 		return
@@ -338,9 +294,7 @@ func (t *Tracker) releaseExpired(recordIDs []string) {
 	}
 }
 
-// Prepare validates a launch request against the store (§4.4's own table), mints a fresh
-// terminalId and records a pending intent for the Compose call the renderer's own
-// openTerminalSession is about to trigger.
+// Prepare validates a launch request, mints a terminalId and records a pending intent for Compose.
 func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 	if args.TaskID == "" {
 		return PrepareResult{}, fmt.Errorf("%w: taskId is required", ErrInvalidInput)
@@ -441,8 +395,7 @@ func (t *Tracker) resumeTarget(args PrepareArgs) (recordID, agentSessionID, cwd 
 	if agent, err = t.deps.Agent.For(existing.Provider); err != nil {
 		return "", "", "", nil, err
 	}
-	// Resume always uses the recorded cwd, never args.Cwd — a session must not appear to resume
-	// somewhere it never ran. A missing directory is an error.
+	// Resume uses the recorded cwd, never args.Cwd: a session must not resume where it never ran.
 	if info, err := fileservice.Host().Stat(existing.Cwd); err != nil {
 		if !os.IsNotExist(err) {
 			return "", "", "", nil, fmt.Errorf("ade: prepare: stat resume cwd: %w", err)
@@ -463,17 +416,13 @@ func (t *Tracker) resumeTarget(args PrepareArgs) (recordID, agentSessionID, cwd 
 	return recordID, agentSessionID, cwd, agent, nil
 }
 
-// errSessionIDUnknown refuses a resume of a session whose agent has not reported its id.
 func errSessionIDUnknown() error {
 	return invalid("%s", i18n.T("backend.space.ade.sessionIdUnknown.body", nil))
 }
 
-// locateTimeout bounds one FindSession call.
 const locateTimeout = 10 * time.Second
 
-// learnSessionID returns the stored agent session id of recordID. When it is empty and the
-// record's provider assigns ids after launch, it asks the provider for the id and stores a valid
-// answer; "" means still unknown.
+// learnSessionID returns recordID's stored agent session id.
 func (t *Tracker) learnSessionID(recordID string) (string, error) {
 	rec, err := t.deps.Store.Get(recordID)
 	if err != nil {
@@ -493,8 +442,7 @@ func (t *Tracker) learnSessionID(recordID string) (string, error) {
 	if !ok {
 		return "", nil
 	}
-	// One learner per cwd at a time: two records of one cwd that read the taken ids before either
-	// stored its own could both pick the same single candidate.
+	// One learner per cwd: two records could both pick the same candidate before either stored.
 	mu := t.learnLock(rec.Cwd)
 	mu.Lock()
 	defer mu.Unlock()
@@ -518,9 +466,7 @@ func (t *Tracker) learnSessionID(recordID string) (string, error) {
 	return id, nil
 }
 
-// learnAsync runs learnSessionID in the background for records that just stopped, best effort. A
-// provider's FindSession can take seconds, so Stop and Reconcile never wait for it. One run per
-// record at a time; none starts once Close began. A newly learned id notifies OnChange.
+// learnAsync runs learnSessionID in the background; FindSession takes seconds, so Stop never waits.
 func (t *Tracker) learnAsync(recordIDs ...string) {
 	for _, id := range recordIDs {
 		t.mu.Lock()
@@ -556,8 +502,7 @@ func (t *Tracker) learnOne(id string) {
 	}
 }
 
-// expirePending releases an intent that never composed within PendingTTL, so an abandoned launch's
-// grant does not wait for the next Prepare to be pruned.
+// expirePending releases a never-composed intent after PendingTTL so its grant is not held.
 func (t *Tracker) expirePending(terminalID string) {
 	t.mu.Lock()
 	intent, ok := t.pending[terminalID]
@@ -574,8 +519,7 @@ func (t *Tracker) expirePending(terminalID string) {
 	}
 }
 
-// hasPending reports whether a launch matching the filter was prepared within launchGuardWindow and
-// still awaits its Compose; an older one is presumed abandoned and lets a retry through.
+// hasPending reports whether a matching launch awaits Compose within launchGuardWindow.
 func (t *Tracker) hasPending(match func(pendingIntent) bool) bool {
 	t.mu.Lock()
 	now := t.deps.Now()
@@ -592,10 +536,8 @@ func (t *Tracker) hasPending(match func(pendingIntent) bool) bool {
 	return found
 }
 
-// Compose is BoundService.ComposeAgent's own target (wired in main.go) — internal/terminal.Open
-// calls it for every agent launch, composed or not. No intent for terminalID (an agent
-// launch not started through Prepare; this app has none today) means hooks-only composition, no
-// record — the explicit fallback.
+// Compose is BoundService.ComposeAgent's target for every agent launch; no intent for terminalID
+// means hooks-only composition, no record.
 func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string, composeErr error) {
 	t.mu.Lock()
 	intent, ok := t.pending[terminalID]
@@ -623,8 +565,8 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 		return "", nil, ErrCommandMismatch
 	}
 
-	// Build the final command first: Open rejects an over-long one after this returns, which would
-	// leave a persisted row for a conversation that never ran.
+	// Build the command first: Open rejects an over-long one afterwards, leaving a row for a run
+	// that never was.
 	composed, env := command, slices.Clone(intent.Env)
 	if hooks := t.hooksFn(); hooks != nil {
 		var hookEnv []string
@@ -635,7 +577,7 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 		env = append(env, hookEnv...)
 	}
 	if intent.Message != "" {
-		// The command can end in a variadic flag (--disallowedTools a b), which would swallow the prompt.
+		// A trailing variadic flag (--disallowedTools a b) would swallow the prompt.
 		agent, err := t.deps.Agent.For(intent.Provider)
 		if err != nil {
 			return "", nil, err
@@ -648,8 +590,7 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 
 	now := t.deps.Now()
 	if intent.Resume {
-		// Reserve before MarkRunning so two concurrent composes cannot both resume one record;
-		// Reconcile ignores it until spawnedAt is set below.
+		// Reserve before MarkRunning so concurrent composes cannot resume one record.
 		t.mu.Lock()
 		if _, held := t.byRecord[intent.RecordID]; held {
 			t.mu.Unlock()
@@ -687,9 +628,7 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 	t.armGraceLocked(intent.RecordID)
 	t.mu.Unlock()
 
-	// The grace window exists because Compose runs before the PTY is registered with Registry: a
-	// Reconcile racing the spawn (Registry.OnChange fires on both open and exit) must not stop a
-	// record that only just started (§4.4).
+	// Compose runs before the PTY registers, so a racing Reconcile must not stop a new record.
 
 	if t.deps.OnChange != nil {
 		t.deps.OnChange()
@@ -706,9 +645,8 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 	return composed, env, nil
 }
 
-// Abort is BoundService.AbortAgent's own target: Open failed after Compose, so the terminal never
-// ran. A fresh record is deleted (its agent session never existed, so a resume would fail); a
-// resumed one goes back to stopped. A terminal Compose tracked nothing for is a no-op.
+// Abort is BoundService.AbortAgent's target after Open failed: a fresh record is deleted, a resumed
+// one returns to stopped.
 func (t *Tracker) Abort(terminalID string) {
 	t.mu.Lock()
 	recordID, ok := t.live[terminalID]
@@ -745,7 +683,7 @@ func (t *Tracker) Abort(terminalID string) {
 	} else if t.deps.OnChange != nil {
 		t.deps.OnChange()
 	}
-	// Release per-session state (Take over binding, MCP config, token) even when the store write fails.
+	// Release per-session state (Take over binding, MCP config, token) even when the write fails.
 	t.mu.Lock()
 	onStopped := t.deps.OnStopped
 	t.mu.Unlock()
@@ -754,7 +692,7 @@ func (t *Tracker) Abort(terminalID string) {
 	}
 }
 
-// armGraceLocked schedules the Reconcile that follows a record's grace window; mu is held.
+// armGraceLocked schedules the Reconcile after a record's grace window; mu is held.
 func (t *Tracker) armGraceLocked(recordID string) {
 	if t.closed {
 		return
@@ -776,14 +714,13 @@ func (t *Tracker) armGraceLocked(recordID string) {
 	})
 }
 
-// clearTurnLocked drops a record's turn state. mu is held.
 func (t *Tracker) clearTurnLocked(recordID string) {
 	delete(t.turn, recordID)
 	delete(t.tools, recordID)
 }
 
-// forgetLocked drops every in-memory trace of a live record and returns its activity clock (now
-// when none was kept); ok is false when no terminal is tracked for it. mu is held.
+// forgetLocked drops a live record's in-memory state and returns its activity clock; ok is false
+// when untracked.
 func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64, ok bool) {
 	terminalID, ok := t.byRecord[recordID]
 	if !ok {
@@ -810,8 +747,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	return lastActive, true
 }
 
-// Stop ends a live record now, skipping Reconcile's grace window: its terminal is about to be
-// closed on purpose (Restart). ErrSessionNotRunning when no live terminal is tracked for it.
+// Stop ends a live record now, skipping grace, for a deliberate terminal close (Restart).
 func (t *Tracker) Stop(recordID string) error {
 	t.mu.Lock()
 	_, tracked := t.byRecord[recordID]
@@ -823,7 +759,7 @@ func (t *Tracker) Stop(recordID string) error {
 	if !kept {
 		lastActive = t.deps.Now().UnixMilli()
 	}
-	// Mark before forgetting: a failed write leaves the live terminal tracked, so a retry works.
+	// Mark before forgetting: a failed write leaves the terminal tracked, so a retry works.
 	if err := t.deps.Store.MarkStopped(recordID, lastActive); err != nil {
 		return fmt.Errorf("ade: stop: mark stopped: %w", err)
 	}
@@ -844,11 +780,7 @@ func (t *Tracker) Stop(recordID string) error {
 	return nil
 }
 
-// Reconcile reads the live agent set and stops every tracked record whose terminal is gone and
-// whose grace window has elapsed — called after every Registry.OnChange (spawn and exit) and once,
-// scheduled, after each Compose's own grace window. Idempotent and safe to call from any
-// goroutine (main.go's Registry.OnChange closure, the AfterFunc timer, and tests all call it
-// directly).
+// Reconcile stops tracked records whose terminal is gone and grace elapsed; idempotent.
 func (t *Tracker) Reconcile() {
 	live := t.deps.LiveAgents()
 	liveSet := make(map[string]bool, len(live))
@@ -903,9 +835,7 @@ func (t *Tracker) Reconcile() {
 	}
 }
 
-// HandleEvent is harness.HookOptions.OnEvent's own target — an event for a terminal this tracker
-// does not know (not live, or already reconciled away) is ignored, never an error: the hooks listener has
-// no notion of ade sessions, and a stray event racing a stop is expected, not a bug.
+// HandleEvent is the hooks listener's OnEvent target; events for unknown terminals are ignored.
 func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	t.mu.Lock()
 	recordID, ok := t.live[ev.TerminalID]
@@ -947,9 +877,8 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 }
 
-// trackStatusLocked updates the background count and wake flag for ev. backgroundChanged reports a
-// count change; markUnseen is a main Stop that ended the work: no background tasks, no wake armed.
-// Subagent events never arm a wake. mu is held.
+// trackStatusLocked updates the background count and wake flag (mu held); subagent events never arm
+// a wake.
 func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (backgroundChanged, markUnseen bool) {
 	switch ev.Event {
 	case harness.EventToolStart:
@@ -1010,17 +939,15 @@ func (t *Tracker) setBackgroundLocked(recordID string, n int) bool {
 	return true
 }
 
-// Background is the live background task count of a running record, 0 when none or unknown.
+// Background is a running record's live background task count, 0 when none or unknown.
 func (t *Tracker) Background(recordID string) int {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.background[recordID]
 }
 
-// Send forwards message to sessionID's own live terminal as a bracketed paste followed by Enter
-// (§4.5) — sessionID is the ade_sessions record id, not the (mutable, across /clear) Claude
-// session id, since the record id is what the UI holds as a stable handle for a session it is
-// looking at.
+// Send pastes message into a record's live terminal plus Enter; the record id is stable across
+// /clear.
 func (t *Tracker) Send(sessionID, message string) error {
 	t.mu.Lock()
 	terminalID, ok := t.byRecord[sessionID]
@@ -1039,18 +966,16 @@ func (t *Tracker) Send(sessionID, message string) error {
 	return nil
 }
 
-// turnState is what the hook events say a live record is doing.
 type turnState int
 
 const (
 	turnUnknown turnState = iota // no event yet, or a session just started
-	turnBusy                     // a prompt or tool event came after the last Stop
-	turnIdle                     // a main Stop with no background work and no wake armed
-	turnInput                    // a permission or question prompt waits for the user
+	turnBusy                     // a prompt or tool event after the last Stop
+	turnIdle                     // a main Stop with no background work or wake
+	turnInput                    // a permission or question prompt waits
 )
 
-// openTools is a record's tool calls without an end event. A call with an id pairs by it, so a
-// dropped end event for one call never hides the end of another; a call without one is only counted.
+// openTools holds tool calls without an end event; id-less calls are only counted.
 type openTools struct {
 	ids  map[string]struct{}
 	anon int
@@ -1097,16 +1022,14 @@ func (t *Tracker) RecordOf(terminalID string) (string, bool) {
 	return id, ok
 }
 
-// Get returns id's own recorded session, nil if none exists — AdeTaskService.FocusSession's own
-// lookup. It reads State/TerminalID only, neither touched by the in-memory lastActive clock.
+// Get returns the recorded session, nil if none; it reads State and TerminalID only, never
+// lastActive.
 func (t *Tracker) Get(id string) (*model.AdeSession, error) {
 	return t.deps.Store.Get(id)
 }
 
-// MarkQuit flags every live TUI record for the restore offer of the next start. Call it before the
-// terminals shut down: the exits then stop the rows, and only this mark says they were open. An agent
-// is working while its turn is busy, background tasks run or a tool call is open. A failure only logs:
-// quitting never waits on it.
+// MarkQuit flags live TUI records for the next start's restore offer; call before terminals shut
+// down.
 func (t *Tracker) MarkQuit() {
 	t.mu.Lock()
 	marks := make(map[string]bool, len(t.byRecord))
@@ -1119,9 +1042,8 @@ func (t *Tracker) MarkQuit() {
 	}
 }
 
-// Close flushes every still-in-memory lastActive value to the store — main.go's own teardown,
-// after TerminalService.Shutdown has already closed every PTY (whose own exit notifications may
-// still be racing Reconcile) but before the database closes.
+// Close flushes lastActive values to the store, after terminals closed and before the database
+// closes.
 func (t *Tracker) Close() error {
 	t.mu.Lock()
 	t.closed = true

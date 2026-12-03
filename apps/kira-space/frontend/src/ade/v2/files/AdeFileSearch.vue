@@ -15,11 +15,8 @@ import { menuForFilePath } from './menu';
 import { type FileSearchRowVm, useAdeFileSearchStore } from './state/fileSearch';
 import { useTaskFileLaunch } from './useTaskFiles';
 
-// C7 §7.3: the query field, the three Monaco-find-widget-vocabulary toggles (D13: the same three
-// codicons the in-file find widget and every other search surface in this app already use), the
-// Search/Stop button, and the streamed results list.
+// Query field, three find-widget toggles, Search/Stop button and streamed results.
 const props = defineProps<{ branchId: string; worktree: string }>();
-// A match opens the file in the viewer at its line and column.
 const emit = defineEmits<{
   open: [path: string, reveal: { line: number; column: number; endColumn?: number }];
 }>();
@@ -39,9 +36,8 @@ const stats = computed(() => searchStore.searchStats(props.branchId));
 const error = computed(() => searchStore.searchError(props.branchId));
 const rows = computed(() => searchStore.searchRows(props.branchId));
 
-// §7.3: "Searching…" while running, "N results in M files" when done, "(stopped at 10,000)"
-// appended when the whole run hit the cap, "K files skipped" appended when non-zero — the skip
-// count is surfaced, never silent (D4).
+// "Searching…" while running, "N results in M files" when done, plus stop-at-cap and skipped-file
+// counts; skips are never silent.
 const statusLine = computed(() => {
   if (running.value) return t('common.searching.loading');
   const s = stats.value;
@@ -68,7 +64,7 @@ function onToggleOption(key: 'regex' | 'caseSensitive' | 'wholeWord'): void {
   searchStore.toggleSearchOption(props.branchId, key);
 }
 
-// D10: a search runs on Enter or the Search button only, never on every keystroke.
+// A search runs on Enter or the Search button only, never on every keystroke.
 function onQueryKeydown(e: KeyboardEvent): void {
   if (e.key === 'Enter') {
     e.preventDefault();
@@ -78,8 +74,7 @@ function onQueryKeydown(e: KeyboardEvent): void {
   }
 }
 
-// P105 §5.1: the toolbar div itself is not interactive -- binds via VueUse instead of a raw
-// template @keydown on it.
+// Binds the non-interactive toolbar div via VueUse instead of a raw template @keydown.
 const toolbar = useTemplateRef<{ $el: HTMLElement }>('toolbar');
 useEventListener(() => toolbar.value?.$el, 'keydown', onQueryKeydown);
 
@@ -103,14 +98,13 @@ function onToggleCollapse(row: FileSearchRowVm): void {
   searchStore.toggleSearchCollapse(props.branchId, row.path);
 }
 
-// A match opens the file in the viewer and moves its cursor, whether the file is freshly opened
-// or already showing.
+// A match opens the file and moves its cursor, freshly opened or already showing.
 function onOpen(row: FileSearchRowVm): void {
   if (row.kind !== 'match' || row.line === undefined || row.column === undefined) return;
   emit('open', row.path, { line: row.line, column: row.column, endColumn: row.endColumn });
 }
 
-// Enter: permanent open for a match, collapse toggle for a file header. Space: the single click.
+// Enter: permanent open for a match, collapse for a file header. Space: single click.
 function onRowOpen(row: FileSearchRowVm): void {
   onSelect(row);
   if (row.kind === 'file') onToggleCollapse(row);
@@ -144,9 +138,6 @@ function onRowSelect(row: FileSearchRowVm): void {
           @update:model-value="(v) => (query = v)"
         />
       </div>
-      <!-- Case/Word/Regex: three independent toggles, not a single-value picker — the same three
-           codicons SearchToolbar.vue's own find widget uses, so the two surfaces read as one
-           vocabulary (D13). -->
       <div class="flex">
         <SearchOptionToggles
           :match-case="options.caseSensitive"

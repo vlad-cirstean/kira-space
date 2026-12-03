@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { scriptRunRestoreItemSchema, scriptRunRestoreResultSchema } from './scriptRuns';
 
-// Mirrors ade.AgentItem: one agent a quit or crash cut, offered again. `id` is `run:<runId>` or `session:<sessionId>`.
+// Mirrors ade.AgentItem: one agent a quit or crash cut. `id` is `run:<runId>` or
+// `session:<sessionId>`.
 export const sessionRestoreAgentSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   kind: z.enum(['run', 'session']),
@@ -51,14 +52,12 @@ export const sessionRestoreStateSchema = /*#__PURE__*/ z.object({
 });
 export type SessionRestoreState = z.infer<typeof sessionRestoreStateSchema>;
 
-// Mirrors sessionrestore.Args: scripts with the plan hash the person saw, Docker ids, agents with Continue.
 export interface SessionRestoreArgs {
   scripts: { runId: string; hash: string }[];
   docker: { engineId: string; ids: string[] } | null;
   agents: { id: string; continue: boolean }[];
 }
 
-// Mirrors sessionrestore.Result: one outcome per chosen item. A TUI agent carries the launch to open.
 export const sessionRestoreResultSchema = /*#__PURE__*/ z.object({
   scripts: scriptRunRestoreResultSchema.shape.items,
   docker: z

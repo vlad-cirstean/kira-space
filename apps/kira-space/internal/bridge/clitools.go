@@ -7,7 +7,6 @@ type ToolsArgs struct {
 	Refresh bool `json:"refresh"`
 }
 
-// Tool kinds.
 const (
 	ToolKindHost = "host"
 )

@@ -22,10 +22,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
 
-// statefile.go: state.yaml and task.yaml, the Kira-written read-only mirrors of a task (P643 Part 5).
-// One writer goroutine per task coalesces triggers, skips a rewrite whose body is unchanged and bumps
-// rev only on a real change. The rendered bytes are cached so a restore of an edited file needs no
-// render inside the taskfiles transaction.
+// state.yaml and task.yaml are Kira-written read-only mirrors of a task.
 
 const (
 	stateCoalesce = 150 * time.Millisecond
@@ -60,7 +57,7 @@ type stateRepo struct {
 	Worktree string                     `yaml:"worktree,omitempty"`
 	Setup    *stateSetup                `yaml:"setup,omitempty"`
 	Mismatch *agentmcp.WorktreeMismatch `yaml:"mismatch,omitempty"`
-	// NextWorktree is a fresh folder for git worktree add when the repo has no worktree yet.
+	// NextWorktree is a fresh folder for git worktree add when the repo has none yet.
 	NextWorktree string `yaml:"nextWorktree,omitempty"`
 }
 
@@ -115,8 +112,8 @@ type statePending struct {
 	Since   string `yaml:"since,omitempty"`
 }
 
-// stateFileError is one open problem of a task file the agent wrote; Kira cleared it from the
-// accepted copy and waits for the fix.
+// stateFileError is an open problem of an agent-written task file; Kira cleared it and waits for a
+// fix.
 type stateFileError struct {
 	Path  string `yaml:"path"`
 	Line  int    `yaml:"line,omitempty"`
@@ -135,37 +132,34 @@ type stateDoc struct {
 	Pending    []statePending    `yaml:"pending"`
 }
 
-// stateWriter is the writer of one task's state.yaml.
 type stateWriter struct {
-	mu    sync.Mutex    // serializes the writes of one task
-	dirty chan struct{} // buffered 1
-	// seen is the last agent-side trigger; allChanged does not move it, so an untouched task goes quiet.
+	mu     sync.Mutex    // serializes the writes of one task
+	dirty  chan struct{} // buffered 1
 	seen   time.Time
 	rev    int
 	loaded bool
 	last   []byte // the last written body, rev line as 0
-	// archived is set under mu by the final archive write: later renders of this writer write nothing.
+	// archived is set under mu by the final archive write; later renders write nothing.
 	archived bool
 }
 
 type stateFiles struct {
 	mu      sync.Mutex
 	writers map[string]*stateWriter
-	// kira holds the last rendered bytes of the Kira-owned files, by task and path: a restore of an
-	// edited one returns them.
+	// kira holds the last rendered bytes of Kira-owned files, by task and path, for a restore.
 	kira map[string]map[string][]byte
-	// attach is the attach cache the writers share until the next board notification: one inventory
-	// read per repo serves every writer that renders for the same change.
+	// attach is the attach cache writers share until the next board notification: one inventory
+	// read per repo.
 	attach *attachCache
 }
 
-// stateIdle is how long a writer with no agent-side touch and no live agent stays; a var so a test lowers it.
+// stateIdle is how long a writer with no agent touch and no live agent stays; a var so tests lower
+// it.
 var stateIdle = 30 * time.Minute
 
 var revLine = regexp.MustCompile(`(?m)^rev: (\d+)$`)
 
-// markStateDirty schedules a rewrite. touch marks agent-side activity, which keeps the writer alive;
-// a board-wide change only reaches writers that are alive.
+// markStateDirty schedules a rewrite; touch marks agent activity, which keeps the writer alive.
 func (b *TaskBoard) markStateDirty(taskID string, touch bool) {
 	if b.files == nil || taskID == "" {
 		return
@@ -204,8 +198,8 @@ func (b *TaskBoard) markStateDirty(taskID string, touch bool) {
 	}
 }
 
-// markStateFor is the board trigger: the named tasks' writers, or every live writer for a change that
-// names none.
+// markStateFor is the board trigger: the named tasks' writers, or every live writer when none
+// named.
 func (b *TaskBoard) markStateFor(ch adewire.BoardChangedEvent) {
 	if len(ch.TaskIDs) == 0 {
 		b.markAllStateDirty()
@@ -216,7 +210,6 @@ func (b *TaskBoard) markStateFor(ch adewire.BoardChangedEvent) {
 	}
 }
 
-// markAllStateDirty is the board-wide trigger: every live writer rewrites.
 func (b *TaskBoard) markAllStateDirty() {
 	s := &b.stateFiles
 	s.mu.Lock()
@@ -230,8 +223,7 @@ func (b *TaskBoard) markAllStateDirty() {
 	}
 }
 
-// agentLive reports whether the task has a running session or run. On a lookup error it answers true:
-// a writer kept too long costs one idle render, a dropped one a stale file.
+// agentLive reports whether the task has a running session or run; true on lookup error.
 func (b *TaskBoard) agentLive(taskID string) bool {
 	if b.deps.Sessions == nil {
 		return false
@@ -271,7 +263,6 @@ func (b *TaskBoard) runStateWriter(taskID string, w *stateWriter) {
 				continue
 			}
 			s.mu.Unlock()
-			// A live session or run reads state.yaml with no call that touches it: keep the writer.
 			if b.agentLive(taskID) {
 				idle.Reset(stateIdle)
 				continue
@@ -291,8 +282,7 @@ func (b *TaskBoard) runStateWriter(taskID string, w *stateWriter) {
 	}
 }
 
-// writeStateNow writes state.yaml before it returns, so the file exists when an agent starts, and keeps
-// the task's writer alive.
+// writeStateNow writes state.yaml before returning, so the file exists when an agent starts.
 func (b *TaskBoard) writeStateNow(taskID string) {
 	if b.files == nil {
 		return
@@ -312,8 +302,7 @@ func (b *TaskBoard) stateWriterOf(taskID string) *stateWriter {
 	return s.writers[taskID]
 }
 
-// writeState renders and writes the file when its body changed. Calls for one task are serialized by
-// the writer's own lock.
+// writeState renders and writes the file when its body changed; one task's calls are serialized.
 func (b *TaskBoard) writeState(taskID string, w *stateWriter) {
 	df := b.files
 	w.mu.Lock()
@@ -358,7 +347,6 @@ func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWr
 	return nil
 }
 
-// writeArchivedState is the one final write at archive: the task is no longer live.
 func (b *TaskBoard) writeArchivedState(taskID string) {
 	if b.files == nil {
 		return
@@ -402,7 +390,6 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 	s.mu.Unlock()
 }
 
-// diskRev is the rev of the file on disk, 0 when there is none; a restart continues the count.
 func (df *detailsFiles) diskRev(ctx context.Context, taskID string) int {
 	st, err := df.open(taskID)
 	if err != nil {
@@ -420,7 +407,6 @@ func (df *detailsFiles) diskRev(ctx context.Context, taskID string) int {
 	return n
 }
 
-// writeKira writes one Kira-owned file through the accepted-hash path and remembers its bytes.
 func (df *detailsFiles) writeKira(ctx context.Context, taskID, rel string, kind taskfiles.Kind, data []byte) error {
 	df.setKira(taskID, rel, data)
 	st, err := df.open(taskID)
@@ -453,7 +439,6 @@ func (df *detailsFiles) setKira(taskID, rel string, data []byte) {
 	s.kira[taskID][rel] = data
 }
 
-// kiraBytes is the last rendered content of a Kira-owned file; nil before the first write.
 func (df *detailsFiles) kiraBytes(taskID, rel string) []byte {
 	s := &df.b.stateFiles
 	s.mu.Lock()
@@ -461,7 +446,6 @@ func (df *detailsFiles) kiraBytes(taskID, rel string) []byte {
 	return s.kira[taskID][rel]
 }
 
-// sharedAttach is the attach cache of the current notification epoch, created on first use.
 func (b *TaskBoard) sharedAttach() *attachCache {
 	s := &b.stateFiles
 	s.mu.Lock()
@@ -472,7 +456,6 @@ func (b *TaskBoard) sharedAttach() *attachCache {
 	return s.attach
 }
 
-// renderState reads the task as state.yaml shows it. It runs outside every taskfiles transaction.
 func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, error) {
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
@@ -550,7 +533,6 @@ func (b *TaskBoard) stateStepOf(tc *taskCtx) stateStep {
 	return stateStep{ID: plan[cur].Def.ID, Name: plan[cur].Def.Name, Position: cur + 1, Of: len(plan)}
 }
 
-// setupOfInfo maps the setup state to the 9.4 words; a branch with no worktree has no setup.
 func setupOfInfo(s agentmcp.SetupInfo) *stateSetup {
 	switch s.State {
 	case model.AdeSetupReady:
@@ -563,7 +545,6 @@ func setupOfInfo(s agentmcp.SetupInfo) *stateSetup {
 	return nil
 }
 
-// runStatus maps a run state: a review run waits for the user, a live or queued one for Kira.
 func runStatus(state string) string {
 	switch state {
 	case model.AdeRunDone, model.AdeRunBack:
@@ -576,7 +557,6 @@ func runStatus(state string) string {
 	return agentmcp.StatusWaiting
 }
 
-// outcomeText is a run outcome as compact JSON, cut at maxRunOutcome bytes.
 func outcomeText(o any) string {
 	if o == nil {
 		return ""
@@ -588,7 +568,6 @@ func outcomeText(o any) string {
 	return capBytes(string(raw), maxRunOutcome)
 }
 
-// stateChain is the task's parent and children; nil for a task with neither.
 func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {
 	chain := &stateChain{Children: []stateChild{}}
 	if tc.task.ParentID != "" {
@@ -653,7 +632,6 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 	return out, nil
 }
 
-// childStep is a child's current step name and whether it is done.
 func (b *TaskBoard) childStep(t model.AdeTask, facts spaceFacts, runs []model.AdeRun) (step string, finished bool) {
 	if t.ArchivedAt != nil {
 		if finished = t.EntryStepID == entryDone; !finished {
@@ -676,7 +654,6 @@ func (b *TaskBoard) childStep(t model.AdeTask, facts spaceFacts, runs []model.Ad
 	return step, finished
 }
 
-// statePending lists everything waiting on the user for the task.
 func (b *TaskBoard) statePending(taskID string) []statePending {
 	out := []statePending{}
 	tq := &b.taskReqs
@@ -713,7 +690,6 @@ func cmpString(a, b string) int {
 	return 0
 }
 
-// taskYAML is task.yaml: the task definition, read-only for the agent.
 func (df *detailsFiles) taskYAML(tc *taskCtx) []byte {
 	type repo struct {
 		Repo   string `yaml:"repo"`

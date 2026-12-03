@@ -13,13 +13,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// documentSentinel is mutate.ts's DOCUMENT_SENTINEL: the reserved key for a whole-document
-// replace, expressed through the existing relational-shaped MutationRowOp rather than widening the
-// shared mutation schema — '$' can never start a real top-level Mongo field name, so it can never
-// collide with genuine data.
+// documentSentinel is MutationRowOp's whole-document replace key; '$' never starts a real field.
 const documentSentinel = "$document"
 
-// parseIdKey ports mutate.ts's parseIdKey.
+// parseIdKey parses the row key's _id text into a BSON value.
 func parseIdKey(key model.RowValues) (any, error) {
 	if len(key) != 1 || key[0].Name != "_id" {
 		return nil, adapters.Contract("a document mutation key must be exactly { _id }", nil)
@@ -28,9 +25,8 @@ func parseIdKey(key model.RowValues) (any, error) {
 	if raw == nil {
 		return nil, nil
 	}
-	// P27 D16: an _id is a value, not a document — this composes the same two primitives
-	// ParseDocumentLiteral does (JSON5-lite parse + wrapper resolution) rather than routing
-	// through ParseDocumentLiteral's own object-only shape, since _id need not be an object.
+	// An _id is a value, not a document: parse and resolve wrappers without ParseDocumentLiteral's
+	// object-only shape.
 	value, err := ParseJSON5Literal(*raw)
 	if err != nil {
 		return nil, adapters.Contract("malformed _id in mutation key", nil)
@@ -57,8 +53,7 @@ func renderOpText(op model.MutationRowOp, collectionName string) (string, error)
 	}
 }
 
-// preview is mutate.ts's preview — synchronous (Adapter rule 3's discipline): no network, no
-// catalog lookup.
+// preview is synchronous: no network, no catalog lookup.
 func preview(plan model.MutationPlan) ([]string, error) {
 	_, objectSegment, err := requireTwoSegmentObjectPath(plan.Path, "mutate")
 	if err != nil {
@@ -76,8 +71,7 @@ func preview(plan model.MutationPlan) ([]string, error) {
 	return out, nil
 }
 
-// applyUpdate is mutateDB's "update" arm: a whole-document replaceOne keyed by _id, driven by the
-// $document sentinel both it and applyInsert share.
+// applyUpdate is a whole-document replaceOne keyed by _id, driven by the $document sentinel.
 func applyUpdate(ctx context.Context, collection *mongodriver.Collection, op *adapters.OpCtx, rowOp model.MutationRowOp, track TrackQuery) (int, error) {
 	id, err := parseIdKey(rowOp.Key)
 	if err != nil {
@@ -91,7 +85,7 @@ func applyUpdate(ctx context.Context, collection *mongodriver.Collection, op *ad
 	if err != nil {
 		return 0, err
 	}
-	// Decision 4: the key addresses the document, so an edited _id would be silently discarded.
+	// The key addresses the document, so an edited _id would be silently discarded.
 	for _, e := range parsed {
 		if e.Key == "_id" && !bsonValueEqual(e.Value, id) {
 			return 0, adapters.T(adapters.CodeContract, "backend.studio.adapter.idEdit.body", nil, nil)
@@ -100,8 +94,8 @@ func applyUpdate(ctx context.Context, collection *mongodriver.Collection, op *ad
 	replacement := setField(parsed, "_id", id)
 	filter := bson.D{{Key: "_id", Value: id}}
 	guarded := false
-	// Decision 3: the loaded body rides along so a document changed since then is refused, not
-	// overwritten. Matching the replace on the whole loaded body keeps the check atomic.
+	// The loaded body rides along: a changed document is refused, and matching it whole keeps this
+	// atomic.
 	if loaded, ok := rowOp.Expect.Get(documentSentinel); ok && loaded != nil {
 		original, err := ParseDocumentLiteral(*loaded)
 		if err != nil {
@@ -152,7 +146,7 @@ func keyText(key model.RowValues) string {
 	return "null"
 }
 
-// applyDelete is mutateDB's "delete" arm.
+// applyDelete deletes the document keyed by _id.
 func applyDelete(ctx context.Context, collection *mongodriver.Collection, op *adapters.OpCtx, rowOp model.MutationRowOp, track TrackQuery) (int, error) {
 	id, err := parseIdKey(rowOp.Key)
 	if err != nil {
@@ -175,9 +169,8 @@ func applyDelete(ctx context.Context, collection *mongodriver.Collection, op *ad
 	return int(deletedCount), nil
 }
 
-// applyInsert is mutateDB's default (insert) arm: the same $document sentinel the update branch
-// uses, holding the new document's full EJSON body rather than a replacement for an existing one —
-// no key to parse, since InsertOne assigns a fresh ObjectID when the body omits _id.
+// applyInsert is the default arm: the $document sentinel holds the EJSON body; InsertOne assigns a
+// missing _id.
 func applyInsert(ctx context.Context, collection *mongodriver.Collection, op *adapters.OpCtx, rowOp model.MutationRowOp, track TrackQuery) (int, error) {
 	bodyText, ok := rowOp.Values.Get(documentSentinel)
 	if !ok || bodyText == nil {
@@ -203,9 +196,9 @@ func applyInsert(ctx context.Context, collection *mongodriver.Collection, op *ad
 	return 1, nil
 }
 
-// mutateDB ports mutate.ts's mutate.
+// mutateDB applies the plan's row ops inside one read-only-checked pass.
 func mutateDB(ctx context.Context, db *mongodriver.Database, op *adapters.OpCtx, readOnly bool, plan model.MutationPlan, track TrackQuery) (model.MutationResult, error) {
-	// §8.12's standard: enforced here, not only greyed out in the UI.
+	// Read-only is enforced here, not only greyed out in the UI.
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
 	}

@@ -9,19 +9,14 @@ import (
 	"strings"
 )
 
-// apiErrorBody is the shape `gh api`'s own JSON error body takes on a non-2xx response — gh prints
-// this to stdout even on failure (it is the REST response body verbatim), with the HTTP status
-// itself only available via stderr's own "gh: <message> (HTTP <code>)" trailer, which
-// classify below parses rather than relying on gh's exit code alone (gh exits 1 for every API
-// error regardless of status).
+// apiErrorBody is `gh api`'s JSON error body on non-2xx; the HTTP status is only in stderr's "gh:
+// <message> (HTTP <code>)" trailer.
 type apiErrorBody struct {
 	Message string            `json:"message"`
 	Errors  []json.RawMessage `json:"errors"`
 }
 
-// httpStatusFromStderr extracts the numeric status gh's own stderr names — "gh: Bad credentials
-// (HTTP 401)" — the one place this package ever needs to know the real status rather than gh's own
-// flat exit code.
+// httpStatusFromStderr extracts the status from gh's stderr trailer.
 func httpStatusFromStderr(stderr string) (int, bool) {
 	idx := strings.LastIndex(stderr, "(HTTP ")
 	if idx < 0 {
@@ -39,20 +34,16 @@ func httpStatusFromStderr(stderr string) (int, bool) {
 	return code, true
 }
 
-// reasonUnreadable is reported when untruncated exit-0 output is not the JSON the caller needs.
+// reasonUnreadable reports exit-0 output that is not the needed JSON.
 const reasonUnreadable = "GitHub returned an unreadable response"
 
-// A func, not a const: the cap is a var a test lowers, and the message must stay true.
+// A func: the cap is a test-lowerable var, so the message must follow it.
 func tooLargeReason() string {
 	return fmt.Sprintf("GitHub's response was over %d MiB, too large to read", maxStdoutBytes>>20)
 }
 
-// classify is the full table, the ONE place an HTTP status or a gh exit code is interpreted
-// anywhere in this package. res/runErr are Client.get's own raw outcome (a successful `gh api`
-// invocation with a non-2xx HTTP status still exits gh 1 with a JSON body on stdout — decoding it
-// is a separate, orthogonal step api.go's own get performs); ctxErr is the request ctx's own Err()
-// (checked first, exactly like gitclient.Classify's own precedent), so a caller cancellation is
-// never misclassified as a GitHub-side failure.
+// classify is the one place an HTTP status or gh exit code is interpreted; ctxErr first, so a
+// cancellation is no GitHub failure.
 func classify(host string, res Result, runErr, ctxErr error) Status {
 	if ctxErr != nil {
 		return Status{Kind: KindNotFound, Host: host, Reason: "cancelled"}
@@ -94,7 +85,6 @@ func classify(host string, res Result, runErr, ctxErr error) Status {
 	case hasStatus && status >= 500:
 		return Status{Kind: KindForbidden, Host: host, Reason: "GitHub did not answer — try again later"}
 	default:
-		// Undecodable / no recognisable HTTP status at all — D5's own catch-all row.
 		return Status{Kind: KindForbidden, Host: host, Reason: reasonOrDefault(message, "GitHub did not answer — try again later")}
 	}
 }
@@ -107,8 +97,8 @@ func apiErrorMessage(stdout []byte) string {
 	return body.Message
 }
 
-// validationMessage is the first entry of a 422 body's errors array (a string, or an object's
-// message), else the body's message.
+// validationMessage is a 422 body's first errors entry (string or object message), else the body's
+// message.
 func validationMessage(stdout []byte) string {
 	var body apiErrorBody
 	if err := json.Unmarshal(stdout, &body); err != nil {
@@ -136,9 +126,7 @@ func reasonOrDefault(message, fallback string) string {
 	return fallback
 }
 
-// isRateLimited reports whether s represents D7's own breaker-arming condition — a rate-limited
-// forbidden — distinguishing it from every other forbidden reason (SAML, scope, 404, 5xx), none of
-// which should suppress the next call the way an exhausted rate-limit budget must.
+// isRateLimited reports a rate-limited forbidden, the only reason that arms the breaker.
 func isRateLimited(s Status) bool {
 	return s.Kind == KindForbidden && strings.Contains(strings.ToLower(s.Reason), "rate limit")
 }

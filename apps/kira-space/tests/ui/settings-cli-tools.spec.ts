@@ -56,7 +56,6 @@ test('contract: Check again asks for a fresh probe', async ({ relaunch }) => {
   expect(calls(handle, IPC.cliTools).at(-1)?.args).toEqual({ refresh: true });
 });
 
-// Contract space-cli-tools, Azure card; backend half: appflow TestCliTools.
 const azure = (key: string) => tools(key) as { tools: { provider: string }[] };
 
 test('contract: the Azure card walks the az setup and reads each state', async ({ relaunch }) => {

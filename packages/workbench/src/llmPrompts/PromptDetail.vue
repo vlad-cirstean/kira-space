@@ -21,8 +21,8 @@ import PromptEditor from './PromptEditor.vue';
 import PromptTitle from './PromptTitle.vue';
 import { llmPromptKindKey, llmPromptVarKey, useLlmPromptPreview } from './queries';
 
-// One entry: copy, editor with its variables, diff against the default, and the resolved preview.
-// A tool entry also lists its arguments, each edited on its own.
+// One entry: copy, editor with variables, diff against default, resolved preview; tool entries add
+// per-argument editing.
 const props = defineProps<{ view: LlmPromptView; args: readonly LlmPromptView[] }>();
 
 const drafts = useLlmPromptDraftsStore();
@@ -39,7 +39,7 @@ const preview = useLlmPromptPreview(() => ({
   text: drafts.draftFor(props.view.id),
 }));
 const problems = computed(() => preview.data.value?.errors ?? []);
-// Only a drafted entry blocks Save: a stored override that went invalid falls back to the default.
+// Only a drafted entry blocks Save: a stored override gone invalid falls back to the default.
 watch(
   problems,
   (list) =>

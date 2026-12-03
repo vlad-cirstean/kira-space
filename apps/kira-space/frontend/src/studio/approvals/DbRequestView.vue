@@ -3,8 +3,8 @@ import type { KeptUse } from '@shared/domain/kept';
 import ApprovalStatement from './ApprovalStatement.vue';
 import DbParamsList from './DbParamsList.vue';
 
-// The statement as the agent sent it, with the kept variables bound to its placeholders: read-only, shared by
-// the prompt and the review's Request section.
+// Statement as the agent sent it, kept variables bound to placeholders: read-only, shared by prompt
+// and review Request section.
 withDefaults(
   defineProps<{
     kind: string;

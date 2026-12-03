@@ -9,11 +9,6 @@ import (
 )
 
 // J-GRID-015 (contract studio-copy-insert): Copy as INSERT must rebuild every cell on the far end.
-// The test reads a typed source table through the grid read path, writes the INSERT the grid copy
-// emits for those rows (quoted text per value, bare NULL, a dialect binary literal for binary
-// columns), executes those exact bytes into an empty clone and compares source and clone through
-// a second client. The UI half (grid-copy-insert.spec.ts) replays the contract columns and rows
-// and asserts Copy as INSERT writes the same text.
 
 type insertColumn struct {
 	Name         string `json:"name"`
@@ -94,7 +89,7 @@ func TestGridCopyInsertReplayPostgres(t *testing.T) {
 			t.Fatalf("column %d bin typeClass = %q, want binary", i, c.TypeClass)
 		}
 	}
-	// The UI names the table app.composite_pk (its mock tree); the clone replaces only that name.
+	// The UI names the table app.composite_pk (its mock tree); the clone replaces that name only.
 	insert := insertText("postgres", "app.composite_pk", page.Columns, page.Rows)
 	app.Contract(t, "studio-copy-insert", "columns", insertColumns(page.Columns))
 	app.Contract(t, "studio-copy-insert", "rows", page.Rows, contractMask)

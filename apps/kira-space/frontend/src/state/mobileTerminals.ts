@@ -5,7 +5,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { control } from '../bridge/control';
 
-// P212 Part 2: which phone controls which agent terminal. Desktop-only; the phone never sees it.
+// Which phone controls which agent terminal. Desktop-only; the phone never sees it.
 export const useMobileTerminalsStore = defineStore('mobileTerminals', () => {
   const holds = ref<MobileTerminalHold[]>([]);
   const byTerminal = computed(() => new Map(holds.value.map((h) => [h.terminalId, h])));
@@ -30,8 +30,7 @@ export const useMobileTerminalsStore = defineStore('mobileTerminals', () => {
     return holds.value.filter((h) => h.deviceId === deviceId).length;
   }
 
-  // The window's own size goes along so the PTY returns to what this xterm shows; 0,0 keeps the
-  // size the window last reported.
+  // Sends the window size so the PTY matches this xterm; 0,0 keeps the last reported size.
   async function reclaim(terminalId: string): Promise<void> {
     const dims = await loadTerminalRenderer()
       .then((r) => r.fitTerminal(terminalId))

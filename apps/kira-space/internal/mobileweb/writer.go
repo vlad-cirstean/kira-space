@@ -8,15 +8,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// LaunchResult is what a phone learns from a launch or take over: the ADE session id. The
-// terminal id never crosses to the phone; it addresses sessions, not terminals.
+// LaunchResult is what a phone learns from a launch or take over: the ADE session id, never the
+// terminal id.
 type LaunchResult struct {
 	SessionID string `json:"sessionId"`
 }
 
-// Writer is the write slice of the ADE task service the phone reaches. *bridge.MobileWriter
-// forwards each method to the AdeTaskService method desktop calls, so validation, engine rules and
-// error mapping are the same. Each method is one row in routes().
+// Writer is the phone's write slice of the ADE task service; *bridge.MobileWriter forwards each
+// method to the desktop's, so rules and errors match.
 type Writer interface {
 	CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error)
 	ShelveTask(ctx context.Context, args adewire.ShelveTaskArgs) error
@@ -25,12 +24,13 @@ type Writer interface {
 	LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (LaunchResult, error)
 	Send(ctx context.Context, args adewire.SendArgs) error
 	TakeOver(ctx context.Context, args adewire.TakeOverArgs) (LaunchResult, error)
-	// MarkSessionSeen clears the finished-not-viewed marker; attaching a terminal is the phone's view.
+	// MarkSessionSeen clears the finished-not-viewed marker; attaching a terminal is the phone's
+	// view.
 	MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error)
 }
 
-// TerminalBroker owns phone-attached agent terminals (internal/mobileterm). Serve upgrades the
-// request to a WebSocket after resolving the ADE session id itself; the other two end holds.
+// TerminalBroker owns phone-attached agent terminals (internal/mobileterm); Serve upgrades to a
+// WebSocket after resolving the ADE session id.
 type TerminalBroker interface {
 	Serve(w http.ResponseWriter, r *http.Request, dev repos.MobileDeviceRow, sessionID string, authorized func() bool)
 	ReleaseDevice(deviceID string)

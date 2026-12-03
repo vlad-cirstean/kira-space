@@ -52,7 +52,8 @@ func TestSmartScriptSpace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Contract smart: tests/ui/automations-smart.spec.ts "contract: a smart script ..." reads the same fixture.
+	// Contract smart: tests/ui/automations-smart.spec.ts "contract: a smart script ..." reads this
+	// fixture.
 	app.Contract(t, "smart", "CustomScriptsService.Create", rec)
 	app.Contract(t, "smart", "ScriptRunsService.Preview", pv, flowharness.Mask("hash"))
 	app.Contract(t, "smart", "args:ScriptRunsService.Start", scriptruns.StartArgs{RunArgs: args, Hash: pv.Hash}, flowharness.Mask("hash"))
@@ -91,7 +92,7 @@ func TestSmartScriptSpace(t *testing.T) {
 
 func TestSmartScriptFailedSpace(t *testing.T) {
 	app := flowharness.New(t)
-	app.SetHermetic(t, true) // the resume command carries the hermetic flags; off by default since P588
+	app.SetHermetic(t, true) // the resume command carries the hermetic flags; hermetic is off by default
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{Name: "failed"}}}})
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "ask", Kind: scripts.KindSmart, Command: "Say hi", Color: "blue",

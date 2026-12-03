@@ -4,10 +4,8 @@ import { computed, toValue } from 'vue';
 import { useAdeReader } from './reader';
 import type { Board, LogKind } from './wire';
 
-// The board, change request, workflow and session queries are `shallow`: each fetch replaces the whole
-// value, so deep reactive tracking of thousands of read-only fields buys nothing.
-// Read side of the ADE queries, transport-agnostic (`useAdeReader`). Push-driven: the client's default
-// staleTime is Infinity and the signals installed per app (`installAdeReadSignals`) invalidate.
+// Push-driven read side of the ADE queries: staleTime is Infinity and `installAdeReadSignals`
+// invalidates; `shallow` queries replace the whole value per fetch.
 
 export const boardKey = ['adetask', 'board'] as const;
 export const changeRequestsKey = ['adetask', 'changeRequests'] as const;
@@ -32,8 +30,8 @@ export function useBoard() {
 
 const NO_HISTORY: Board['history'] = [];
 
-/** The archived tasks of the board; the one reader of `board.history`, so history can move to a
- *  query of its own without touching callers. */
+/** Archived tasks of the board; the one reader of `board.history`, so history can move to its own
+ * query. */
 export function useBoardHistory() {
   const board = useBoard();
   return computed(() => board.data.value?.history ?? NO_HISTORY);
@@ -66,7 +64,7 @@ export function useSessions() {
   });
 }
 
-/** Every registered code host provider; static for the life of the app, so never invalidated. */
+/** Every registered code host provider; static for the app's life, never invalidated. */
 export function useGitHostProviders() {
   const reader = useAdeReader();
   return useQuery({
@@ -96,8 +94,8 @@ export function useLog(kind: MaybeRefOrGetter<LogKind>, id: MaybeRefOrGetter<str
 
 const ARCHIVED_STALE_MS = 60_000;
 
-/** An archived task and its branch rows (no host calls). It cannot change while archived, so board
- *  pushes leave it alone. Restore drops it. */
+/** An archived task and its branch rows (no host calls); immutable while archived, so board pushes
+ * skip it. Restore drops it. */
 export function useArchivedTask(taskId: MaybeRefOrGetter<string | null>) {
   const reader = useAdeReader();
   return useQuery(() => {

@@ -9,42 +9,33 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// steps.go is the pure half of the step machine: which branches a step runs on, a step's aggregate
-// state and the next action. It mirrors frontend ade/v2/board/progress.ts, which fixes the rules.
+// Pure half of the step machine: step branches, aggregate state, next action. Mirrors frontend
+// ade/v2/board/progress.ts.
 
-// stepDef is one step of the workflow. A script step's Prompt is its command; a manual step's is its
-// session's first message.
+// stepDef is one workflow step; a script step's Prompt is its command, a manual step's its first
+// message.
 type stepDef struct {
 	ID, Name, Kind, RunsOn, Before, Timeout, Prompt string
 	Skip, Session                                   bool
-	// OutsideRepo runs the step once in the task folder, on no branch.
-	OutsideRepo bool
-	// Results are the step's declared (or default) results with their routes.
-	Results []adewire.StepResult
-	// ReturnLimit is how many returns the step may make before the run stops; 0 is no limit.
-	ReturnLimit  int
-	AllowedTools []string
-	// DbMcp gives the step's agent sessions the Kira Studio tools.
-	DbMcp bool
-	// DisallowedTools become --disallowedTools; only the rebase step sets them.
+	OutsideRepo                                     bool
+	Results                                         []adewire.StepResult
+	// ReturnLimit is how many returns a step may make before the run stops; 0 is no limit.
+	ReturnLimit     int
+	AllowedTools    []string
+	DbMcp           bool
 	DisallowedTools []string
-	// SmartScript names the smart script that replaces Prompt; Params are its values.
-	SmartScript string
-	Params      map[string][]string
+	SmartScript     string
+	Params          map[string][]string
 	// Review makes the step a review step: no process, the run waits for the user.
-	Review *adewire.ReviewStepConfig
-	// Sandbox is what the step's agent may do on the machine.
-	Sandbox adewire.StepSandbox
-	// Settings are the stage settings per provider id.
+	Review   *adewire.ReviewStepConfig
+	Sandbox  adewire.StepSandbox
 	Settings map[string]map[string]string
-	// Agent is the provider id for the step's new conversations; "" uses the Agent setting.
+	// Agent is the provider id for new conversations; "" uses the Agent setting.
 	Agent string
 }
 
-// manual says the step is the user's own work: no runs, no branch targets.
 func (d stepDef) manual() bool { return d.Kind == adewire.KindManual }
 
-// workflowSteps lists a workflow's steps in order.
 func workflowSteps(wf adewire.Workflow) []stepDef {
 	out := make([]stepDef, len(wf.Steps))
 	for i, s := range wf.Steps {
@@ -76,10 +67,8 @@ func workflowSteps(wf adewire.Workflow) []stepDef {
 	return out
 }
 
-// firstStep is the index of the first step a task enters: the first one not skipped.
 func firstStep(wf adewire.Workflow) (int, bool) { return nextStep(wf, -1) }
 
-// nextStep is the index of the first non-skipped step after index from.
 func nextStep(wf adewire.Workflow, from int) (int, bool) {
 	for i := from + 1; i < len(wf.Steps); i++ {
 		if !wf.Steps[i].Skip {
@@ -89,18 +78,14 @@ func nextStep(wf adewire.Workflow, from int) (int, bool) {
 	return -1, false
 }
 
-// mineBranch is a task's mine branch with its repo's display name (nickname, else name).
 type mineBranch struct{ ID, Nick string }
 
-// taskTarget is the target of an outside-repo step, or of a step on an orchestrator task with no
-// branch: a run with no branch, working in the task folder.
+// taskTarget is the target of an outside-repo step or a branchless orchestrator step: a run in the
+// task folder.
 const taskTarget = ""
 
-// stepTargets resolves a step's branches in task order: once = the first, each repo = all, only
-// <nick> = those in that repo. A task with no branch at all refuses a step with ErrTaskNoRepo; a task
-// whose branches are all non-mine (hasBranch) has a repo, so its step gets a plain refusal instead. A
-// review step and an `only` step have their own errors. folderOK (orchestrator task) runs a step on
-// taskTarget instead.
+// stepTargets resolves a step's branches in task order: once = first, each = all, only <nick> =
+// that repo's. folderOK runs on taskTarget.
 func stepTargets(runsOn string, review bool, mine []mineBranch, hasBranch, folderOK bool) ([]string, error) {
 	if len(mine) == 0 {
 		if review {
@@ -139,16 +124,16 @@ func stepTargets(runsOn string, review bool, mine []mineBranch, hasBranch, folde
 	return out, nil
 }
 
-// stepView is a step with its targets and the latest run per target branch in the task's current pass.
 type stepView struct {
 	Def     stepDef
 	Targets []string
-	// TargetErr is why the step has no branches to run on; it only matters when the step starts.
+	// TargetErr is why the step has no branches to run on; it matters only at start.
 	TargetErr error
 	Runs      map[string]model.AdeRun
 }
 
-// state is the worst-of aggregate: stuck > failed > running/back > pending; done when all targets are done.
+// state is the worst-of aggregate: stuck > failed > running/back > pending; done when all targets
+// are.
 func (v stepView) state() string {
 	if len(v.Targets) == 0 {
 		return model.AdeRunPending
@@ -191,13 +176,11 @@ const (
 	actComplete // the path ends past the last step
 )
 
-// action is nextAction's answer. Step is the index of the step it concerns.
 type action struct {
 	Kind actionKind
 	Step int
 }
 
-// resultOf is the declared result with the id, false when the step has none such.
 func (d stepDef) resultOf(id string) (adewire.StepResult, bool) {
 	i := slices.IndexFunc(d.Results, func(r adewire.StepResult) bool { return r.ID == id })
 	if i < 0 {
@@ -206,8 +189,8 @@ func (d stepDef) resultOf(id string) (adewire.StepResult, bool) {
 	return d.Results[i], true
 }
 
-// routeIndex resolves a run's stored forward route to the index of the step after steps[i]; len(steps)
-// = the workflow is complete. A run with no stored route (before results) counts as `next`.
+// routeIndex resolves a run's stored forward route to the next step index; len(steps) means
+// complete; no route counts as `next`.
 func routeIndex(steps []stepView, i int, route string) int {
 	switch route {
 	case "", adewire.RouteNext:
@@ -228,8 +211,7 @@ func runRoute(r model.AdeRun) string {
 	return r.Outcome.Route
 }
 
-// forwardTarget is where the path goes after the done step i: the earliest forward route among its
-// runs on the given branches (the step that skips the least, D8).
+// forwardTarget is the earliest forward route among the done step's runs on the branches.
 func forwardTarget(steps []stepView, i int, branches []string) int {
 	next := len(steps)
 	for _, id := range branches {
@@ -243,9 +225,8 @@ func forwardTarget(steps []stepView, i int, branches []string) int {
 	return next
 }
 
-// walkPath follows the workflow's routes from the entry step: a skipped step is passed over, a done
-// step moves to its forward target, the first step not done (a manual step never is) ends the path.
-// skipped marks the steps the route went past.
+// walkPath follows routes from the entry: skipped steps are passed, done steps jump to their
+// forward target.
 func walkPath(steps []stepView, entry int) (path []int, skipped []bool) {
 	skipped = make([]bool, len(steps))
 	i := max(entry, 0)
@@ -268,8 +249,7 @@ func walkPath(steps []stepView, entry int) (path []int, skipped []bool) {
 	return path, skipped
 }
 
-// currentStep is the step the task is at: the end of the route path from the entry. -1 when the path
-// runs past the last step.
+// currentStep is the end of the route path from the entry; -1 past the last step.
 func currentStep(steps []stepView, entry int) int {
 	path, _ := walkPath(steps, entry)
 	if len(path) == 0 {
@@ -282,7 +262,6 @@ func currentStep(steps []stepView, entry int) int {
 	return i
 }
 
-// rerun is one step run chainRerun queues again on a branch.
 type rerun struct {
 	Step    int
 	Branch  string
@@ -290,10 +269,7 @@ type rerun struct {
 	Loops   int
 }
 
-// chainRerun finds, per target branch, the first step that must run again after a send-back fix.
-// Walking the branch's route path, round is the highest loops among the done runs so far; a
-// done or `back` run with fewer loops than the round is stale and is queued again with loops =
-// round. A missing, running, pending, stuck or failed run ends the walk.
+// chainRerun finds, per target branch, the first step to rerun after a send-back fix.
 func chainRerun(steps []stepView, entry int) []rerun {
 	var out []rerun
 	for _, bid := range targetBranches(steps) {
@@ -304,7 +280,6 @@ func chainRerun(steps []stepView, entry int) []rerun {
 	return out
 }
 
-// targetBranches lists every target branch id in first-seen order.
 func targetBranches(steps []stepView) []string {
 	var branches []string
 	seen := map[string]bool{}
@@ -348,11 +323,6 @@ func chainRerunBranch(steps []stepView, entry int, bid string) (rerun, bool) {
 	return rerun{}, false
 }
 
-// nextAction looks at the end of the route path from the entry step: the first step not done. A
-// manual step waits for the user. A running, stuck or failed step waits (a failure was routed when
-// it was recorded: looped, continued or stopped). A pending step with runs waits on its worktree
-// gate; without runs it starts (auto) or waits for Approve, except the first of the path, which
-// only StartRun starts. A path that runs past the last step = the workflow is complete.
 func nextAction(steps []stepView, entry int) action {
 	path, _ := walkPath(steps, entry)
 	if len(path) == 0 {

@@ -82,7 +82,7 @@ func TestTaskReposAndBranches(t *testing.T) {
 	if filled.Worktree == "" {
 		t.Fatal("attached branch has no worktree")
 	}
-	// A second branch of the same repo gets its own row; removing it leaves no draft behind.
+	// A second branch of the same repo gets its own row; removing it leaves no draft.
 	if _, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: a.ID, Name: "feat/a-other", TaskID: task.ID}); err != nil {
 		t.Fatalf("second branch in the repo: %v", err)
 	}

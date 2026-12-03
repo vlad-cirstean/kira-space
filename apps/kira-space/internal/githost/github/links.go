@@ -15,12 +15,11 @@ var _ githost.ChangeRequestLinks = (*Provider)(nil)
 
 var linkNamePattern = regexp.MustCompile(`^[\w.-]+$`)
 
-// pullTabs are the tabs GitHub serves under a pull request; true when the tab takes sub-paths
-// (`files/a..b`, `commits/<sha>`, `changes/<sha>`).
+// pullTabs are the tabs GitHub serves under a pull request; true when the tab takes sub-paths.
 var pullTabs = map[string]bool{"files": true, "commits": true, "checks": false, "changes": true}
 
-// ParseBranchLink reads a pull, tree or issue link on a claimed host. Query, fragment and one trailing
-// slash are ignored. A pull link may name a tab from pullTabs, with sub-paths where the tab takes them.
+// ParseBranchLink reads a pull, tree or issue link on a claimed host, ignoring query, fragment and
+// one trailing slash.
 func (p *Provider) ParseBranchLink(ctx context.Context, raw string) (githost.BranchLink, bool) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme != "https" || u.Host == "" || !p.Claims(ctx, u.Host) {
@@ -74,7 +73,7 @@ func (p *Provider) ParseBranchLink(ctx context.Context, raw string) (githost.Bra
 	return link, true
 }
 
-// validPullTail accepts nothing, or a known tab followed by non-empty sub-paths only where it takes them.
+// validPullTail accepts nothing, or a known tab with sub-paths only where it takes them.
 func validPullTail(tail []string) bool {
 	if len(tail) == 0 {
 		return true
@@ -107,7 +106,7 @@ type rawPullHead struct {
 	} `json:"user"`
 }
 
-// PullHead reads one pull request once: `repos/{owner}/{repo}/pulls/{n}`.
+// PullHead reads one pull request once.
 func (c *Client) PullHead(ctx context.Context, repo Repo, number int) (PR, string, Status) {
 	var raw rawPullHead
 	status := c.get(ctx, repo, fmt.Sprintf("repos/%s/pulls/%d", repo.Path(), number), &raw)
@@ -133,7 +132,7 @@ func (p *Provider) ChangeRequestRef(number int) string {
 	return fmt.Sprintf("refs/pull/%d/head", number)
 }
 
-// ParseChangeRequestLink reads a pull request link; issue and tree links miss.
+// ParseChangeRequestLink reads a pull request link only.
 func (p *Provider) ParseChangeRequestLink(ctx context.Context, raw string) (githost.Repo, int, bool) {
 	l, ok := p.ParseBranchLink(ctx, raw)
 	if !ok || l.Number <= 0 || l.Issue {

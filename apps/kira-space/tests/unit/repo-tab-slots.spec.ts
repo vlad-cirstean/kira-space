@@ -1,6 +1,3 @@
-// The preview/pin interaction in state/tabs.ts — the one piece of the tab-scoping rewrite that is
-// genuinely several interacting rules over one mutable structure (CLAUDE.md's own testing bar),
-// tested directly against openTab/closeTab/moveTab/closeOthers/closeAll rather than through any UI.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -11,15 +8,6 @@ import { pinia } from '../../frontend/src/state/pinia';
 setActivePinia(pinia);
 
 const { control } = await import('../../frontend/src/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — restoreAfterEach restores control back to its real (never-settling in this
-// harness) tabsSave after every test, so a one-time override here only covered this file's first
-// test. The override is set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed via
-// stream-count-honors-filter.spec.ts's identical hazard — only reproduces with ~90+ other spec
-// files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the chain
-// back onto the hanging default and wedges it permanently for every later spec in the process —
-// same fix as consoleHarness.ts.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 
@@ -32,17 +20,13 @@ const { openRepoCommitDiffTab, openRepoFileTab } = await import(
   '../../frontend/src/state/repoTabs'
 );
 
-// Every test gets its own fresh workspace ids — tabsStore.tabs is one shared module-level array
-// with no per-test reset, so reusing a workspace id across tests would leak tabs between them.
+// Every test gets fresh workspace ids: tabsStore.tabs is one shared array with no per-test reset.
 let workspaceCounter = 0;
 function freshWorkspace() {
   workspaceCounter += 1;
   return repoWorkspaceKey(`test-${workspaceCounter}`);
 }
 
-// openRepoCommitDiffTab/openRepoFileTab take a raw repoId (they compute the workspace key
-// themselves via repoWorkspaceKey) — a separate counter from freshWorkspace's own, same
-// leak-avoidance reason.
 let repoIdCounter = 0;
 function freshRepoId(): string {
   repoIdCounter += 1;
@@ -154,17 +138,6 @@ describe('P74 §5.2: the preview cohort ("Open all changes")', () => {
     expect(tabsForWorkspace(ws).map((t) => t.id)).toEqual([a.id, b.id, permanent.id]);
   });
 
-  // Evicting a large cohort ("Open all changes" on a many-file commit) used to call
-  // tabsStore.closeTab() per evicted tab, each doing its own synchronous full-array
-  // control.tabsSave() round trip. Asserts the whole eviction now costs exactly one.
-  //
-  // createTabsStore's saveIfChanged now serialises every save through one
-  // promise chain (enqueueSave) — the actual host.control.tabsSave call always happens on a later
-  // microtask, never synchronously inside saveNow() itself, unlike before this fix. The counting
-  // wrapper below must stay installed until that queued link has run (a `setTimeout(0)`
-  // drains every pending microtask first, with time to spare since nothing here has a real async
-  // delay of its own), not restored synchronously in a `finally` right after the call that queued
-  // it, or it would be swapped back out before the chain ever reads it.
   test('evicting a large cohort in one go saves exactly once', async () => {
     const ws = freshWorkspace();
     openFile(ws, 'seed.ts', true, false);
@@ -261,8 +234,7 @@ describe('C5 §6.1: the pinned tab', () => {
     const file1 = openFile(ws, 'f1.ts', false);
     const file2 = openFile(ws, 'f2.ts', false);
 
-    // Attempt to drag file2 in front of the pinned graph tab — moveTab must refuse outright since
-    // the drop target (graph) is pinned.
+    // moveTab must refuse: the drop target (graph) is pinned.
     tabsStore.moveTab(file2.id, graph.id);
 
     const order = tabsForWorkspace(ws).map((t) => t.id);
@@ -285,7 +257,7 @@ describe('C5 §6.1: the pinned tab', () => {
     const file1 = openFile(ws, 'h1.ts', false);
     const file2 = openFile(ws, 'h2.ts', false);
 
-    tabsStore.closeTab(graph.id); // §6.1: a pinned tab never closes.
+    tabsStore.closeTab(graph.id); // a pinned tab never closes.
     expect(tabsStore.tabs.some((t) => t.id === graph.id)).toBe(true);
 
     tabsStore.closeOthers(file1.id);

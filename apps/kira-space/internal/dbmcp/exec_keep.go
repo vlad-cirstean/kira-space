@@ -1,7 +1,7 @@
 package dbmcp
 
 import (
-	"encoding/json"
+	"context"
 	"fmt"
 	"slices"
 
@@ -13,13 +13,13 @@ import (
 
 const execKeepMax = 8
 
-// execKeep is the compiled keep map of one exec call: names in order, one jq filter each.
+// execKeep is one exec call's compiled keep map: ordered names, one jq filter each.
 type execKeep struct {
 	names []string
 	codes map[string]*gojq.Code
 }
 
-// compileKeep checks names and filters at call start, before any approval. The error text never carries a value.
+// compileKeep checks names and filters before any approval; errors never carry a value.
 func compileKeep(m map[string]string) (*execKeep, error) {
 	if len(m) > execKeepMax {
 		return nil, fmt.Errorf("keep takes at most %d names; got %d", execKeepMax, len(m))
@@ -42,8 +42,8 @@ func compileKeep(m map[string]string) (*execKeep, error) {
 	return k, nil
 }
 
-// keepResult is what a keep pass leaves for the result: the values staged until the result is final, what
-// was refused, and a mask that hides the new values from the rest of the agent's result.
+// keepResult is a keep pass's output: staged values, refusals and a mask hiding new values from the
+// agent's result.
 type keepResult struct {
 	staged *keptRun
 	failed []keptFailure
@@ -55,9 +55,8 @@ type keepResult struct {
 
 func noMask(s string) string { return s }
 
-// keep stages each filter's value as a secret kept variable; deliver stores them once the result is final,
-// so a withheld result keeps nothing. ok false (a non-2xx response, a non-zero exit) keeps nothing and says
-// why. origin binds the values to a host ("" binds none).
+// keep stages each filter's value as a secret kept variable; deliver stores them once the result is
+// final; origin binds a host.
 func (r execRun) keep(body, request, origin string, ok bool, why string) keepResult {
 	res := keepResult{mask: noMask, origin: origin}
 	k := r.keeps
@@ -73,25 +72,29 @@ func (r execRun) keep(body, request, origin string, ok bool, why string) keepRes
 		Kind: keptvars.SourceScript, MCP: "exec", Tool: "exec", Request: request,
 		Client: o.Client, TaskID: o.TaskID, SessionID: o.SessionID,
 	}
-	run := &keptRun{
-		store: r.s.cfg.Kept, scope: keptScope(r.ctx),
-		staged: map[string]json.RawMessage{}, secretNames: map[string]bool{}, deleted: map[string]string{},
-	}
-	for _, name := range k.names {
-		v, err := execcmd.RunKeep(r.ctx, k.codes[name], input)
-		if err != nil {
-			res.failed = append(res.failed, keptFailure{Name: name, Error: err.Error()})
-			continue
-		}
-		run.mu.Lock()
-		run.stage(scriptChanges{writes: []scriptWrite{{kind: keptvars.KindSecret, name: name, value: v}}})
-		run.mu.Unlock()
-	}
+	run, failed := stageKeeps(r.ctx, r.s.cfg.Kept, keptScope(r.ctx), k, input, true)
+	res.failed = failed
 	if len(run.order) > 0 {
 		res.staged = run
 		res.mask = run.mask
 	}
 	return res
+}
+
+// stageKeeps runs each keep filter on input and stages values until final; a failing filter lands
+// in failed.
+func stageKeeps(ctx context.Context, store KeptStore, scope string, k *execKeep, input any, secret bool) (*keptRun, []keptFailure) {
+	run := newKeptRun(store, scope)
+	var failed []keptFailure
+	for _, name := range k.names {
+		v, err := execcmd.RunKeep(ctx, k.codes[name], input)
+		if err != nil {
+			failed = append(failed, keptFailure{Name: name, Error: err.Error()})
+			continue
+		}
+		run.stage(name, v, secret)
+	}
+	return run, failed
 }
 
 // remask applies mask to every agent-visible text of a response.

@@ -1,7 +1,8 @@
--- P773: the Kubernetes module and the api_request tool are gone; kubectl and curl run through exec.
--- Exposed clusters that ran reads without asking become allow-read kubectl rules, unexposed clusters become
--- deny rules. Review leaves fold into dbMcp.execReview, "never ask" into the curl defaults, apiScripts
--- becomes scripts. Unreadable stored rules (a non-array) are left alone: they keep exec refusing.
+-- The Kubernetes module and the api_request tool are gone; kubectl and curl run through exec.
+-- Exposed clusters that ran reads without asking become allow-read kubectl rules, unexposed
+-- clusters become deny rules. Review leaves fold into dbMcp.execReview, "never ask" into the curl
+-- defaults, apiScripts becomes scripts. Unreadable stored rules (a non-array) are left alone: they
+-- keep exec refusing.
 
 INSERT INTO settings (key, value) SELECT 'dbMcp.execRules', '[]'
 WHERE EXISTS (SELECT 1 FROM kube_clusters WHERE mcp_enabled = 0 OR mcp_approval = 'allow')
@@ -23,8 +24,8 @@ UPDATE settings SET value = (
 WHERE key = 'dbMcp.execRules' AND json_valid(value) AND json_type(value) = 'array'
   AND EXISTS (SELECT 1 FROM kube_clusters WHERE mcp_enabled = 0 OR mcp_approval = 'allow');
 
--- Review: a held kubectl read when the module reviewed responses (setting or any cluster), every curl
--- effect when API responses were reviewed.
+-- Review: a held kubectl read when the module reviewed responses (setting or any cluster), every
+-- curl effect when API responses were reviewed.
 INSERT INTO settings (key, value) SELECT 'dbMcp.execReview', '{}'
 WHERE (
     EXISTS (SELECT 1 FROM settings WHERE key = 'dbMcp.kubeReviewResponses' AND json_valid(value) AND json_extract(value, '$') = 1)

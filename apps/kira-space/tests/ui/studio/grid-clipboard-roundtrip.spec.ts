@@ -15,10 +15,8 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// J-GRID-013 / J-GRID-035, UI half. The Go half (dbflow TestGridPasteNullAndEmpty) commits the ops in
-// contract studio-grid-paste and proves, per column type, what the server stores. This half pastes a
-// TSV block whose last field is empty and asserts the window sends exactly those ops: an empty field
-// in a nullable column is NULL, never ''.
+// J-GRID-013 / J-GRID-035, UI half of dbflow TestGridPasteNullAndEmpty: a pasted TSV ending in an
+// empty field sends NULL, never ''.
 
 const CONNECTION_ID = 'conn-grid-paste';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);

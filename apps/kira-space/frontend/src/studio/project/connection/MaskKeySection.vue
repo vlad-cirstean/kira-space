@@ -11,7 +11,7 @@ import { computed } from 'vue';
 import { useConnectionsStore } from '../../state/connections';
 import { regenerateMaskKey } from '../../state/maskRules';
 
-// The secret key behind matching tags. Regenerating takes effect at once, outside the file draft.
+// Secret key behind matching tags. Regenerating applies at once, outside the file draft.
 const props = defineProps<{ connectionId: string; kind: string }>();
 const confirmDialogStore = useConfirmDialogStore();
 const connectionsStore = useConnectionsStore();

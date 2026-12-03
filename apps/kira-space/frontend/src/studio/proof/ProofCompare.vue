@@ -6,8 +6,8 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import ProofStepView from './ProofStepView.vue';
 
-// Old (current revision) beside New (pending revision) for one step. An added step has no old
-// side; a removed step has no new side.
+// Old (current revision) beside New (pending) for one step. An added step has no old side; a
+// removed one has no new side.
 const props = defineProps<{ detail: ProofDetail; meta: ProofStepMeta }>();
 
 const oldOrdinal = computed(() =>

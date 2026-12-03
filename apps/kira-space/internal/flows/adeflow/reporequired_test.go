@@ -12,12 +12,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// P598 starting work on a task with no repo is refused until a repo is chosen. Contract
-// ade-repo-required: tests/ui/ade-v2-repo-required.spec.ts reads these.
+// starting work on a task with no repo is refused until one is chosen; contract ade-repo-required:
+// tests/ui/ade-v2-repo-required.spec.ts.
 
 const rrScenario = "ade-repo-required"
 
-// noRepoErr asserts err is the E_TASK_NO_REPO refusal and returns it as stored in the contract.
+// noRepoErr asserts err is the E_TASK_NO_REPO refusal and returns it as stored.
 func noRepoErr(t *testing.T, err error) map[string]string {
 	t.Helper()
 	var ie *ipcerr.Error
@@ -64,7 +64,7 @@ func TestTaskStartNeedsRepo(t *testing.T) {
 		if _, err := os.Stat(f.dir); !os.IsNotExist(err) {
 			t.Fatalf("task folder: %v, want none", err)
 		}
-		// The task status follows the run's end a moment later; slow runs (-race) read it earlier.
+		// The task status follows the run's end a moment later; slow (-race) runs read it earlier.
 		var started adewire.Task
 		testx.WaitUntil(t, waitFor, func() bool {
 			started = taskOf(t, board(t, f.app), f.task.ID)

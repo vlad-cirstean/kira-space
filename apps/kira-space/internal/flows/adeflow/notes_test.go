@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P542 unified notes. Contract ade-notes: tests/ui/ade-v2-notes.spec.ts reads these.
+// unified notes. Contract ade-notes: tests/ui/ade-v2-notes.spec.ts reads these.
 
 const notesScenario = "ade-notes"
 
@@ -33,7 +33,7 @@ func TestUnifiedNotes(t *testing.T) {
 	dir := t.TempDir()
 	flag := func(n string) string { return filepath.Join(dir, n) }
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	// The Design session runs in the task folder (work), the Build run in the repo (api).
+	// Design runs in the task folder (work), Build in the repo (api).
 	claude(app, map[string][]fakeagent.Action{
 		"work": {{WaitBefore: flag("go"), MCP: []fakeagent.MCPCall{sessionCall(true)}, WaitFile: flag("hold")}},
 		"api":  {{Name: "done"}},
@@ -71,7 +71,7 @@ func TestUnifiedNotes(t *testing.T) {
 		t.Fatalf("AddNote = %+v", added)
 	}
 
-	// The agent records a draft; the user moves the task and the draft becomes a handed row.
+	// The agent records a draft; the user moves the task and it becomes a handed row.
 	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +119,6 @@ func TestUnifiedNotes(t *testing.T) {
 		t.Fatalf("handoverIn = %+v, want the handed row", tk.HandoverIn)
 	}
 
-	// The next stage's prompt carries the notes and the handover.
 	br := branchOf(t, board(t, app), task.ID, rec.ID)
 	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{br.ID: "feat/login"}}); err != nil {
 		t.Fatal(err)
@@ -132,7 +131,6 @@ func TestUnifiedNotes(t *testing.T) {
 		}
 	}
 
-	// Editing a note keeps its place; an empty body deletes it.
 	idsOf := func(hs []adewire.Handover) string {
 		out := make([]string, len(hs))
 		for i, h := range hs {
@@ -200,8 +198,8 @@ func TestUnifiedNotes(t *testing.T) {
 	}
 }
 
-// noteBody builds a body of exactly n bytes: multi-line, CRLF, trailing spaces and multibyte runes, none of
-// which a save may normalise.
+// noteBody builds an n-byte body with CRLF, trailing spaces and multibyte runes, which a save must
+// not normalise.
 func noteBody(n int) string {
 	unit := "line  \r\nüñí — 日本語 ✓\n\t- [x] done \n"
 	var sb strings.Builder
@@ -214,8 +212,7 @@ func noteBody(n int) string {
 	return sb.String()
 }
 
-// J-RUN-026: a note of the maximum size is stored and served byte for byte, before and after a restart;
-// one byte more is refused and changes nothing.
+// J-RUN-026: a maximum-size note survives a restart byte for byte; one byte more is refused.
 func TestNoteOneMiBByteEqualAfterRestart(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -234,7 +231,7 @@ func TestNoteOneMiBByteEqualAfterRestart(t *testing.T) {
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: big + "x"}); errCode(err) != "E_BAD_REQUEST" {
 		t.Fatalf("AddNote over 1 MiB: %v, want E_BAD_REQUEST", err)
 	}
-	// The wire fixture for the UI copy spec: a body with every awkward byte, small enough to keep in the repo.
+	// Wire fixture for the UI copy spec: a body with every awkward byte, kept small.
 	small := noteBody(12 << 10)
 	row, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: small})
 	if err != nil {

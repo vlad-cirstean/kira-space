@@ -23,7 +23,6 @@ import (
 
 const recreateTimeout = 3 * time.Minute
 
-// lockEdit serialises edits of one container; the engine has no lock of its own.
 func (m *Manager) lockEdit(id string) (func(), error) {
 	if _, held := m.editing.LoadOrStore(id, struct{}{}); held {
 		return nil, ipcerr.T(ipcerr.CodeConflict, "backend.core.docker.edit.editInProgress.body", nil)
@@ -31,7 +30,6 @@ func (m *Manager) lockEdit(id string) (func(), error) {
 	return func() { m.editing.Delete(id) }, nil
 }
 
-// stepErr maps err and tags it with the failed step and what already landed.
 func (m *Manager) stepErr(ep Endpoint, step string, err error, extra map[string]any) error {
 	mapped := m.mapErr(ep, err)
 	var ie *ipcerr.Error
@@ -60,8 +58,8 @@ func (m *Manager) loadForEdit(ctx context.Context, cli *client.Client, id, baseH
 	return res.Container, cur, nil
 }
 
-// inPlaceRun is one UpdateContainer call: steps stop at the first failure and nothing is rolled
-// back, as each step is valid alone.
+// inPlaceRun is one UpdateContainer call: steps stop at the first failure, nothing is rolled back
+// since each step is valid alone.
 type inPlaceRun struct {
 	m    *Manager
 	cli  *client.Client
@@ -122,7 +120,6 @@ func (x *inPlaceRun) rename() error {
 	return nil
 }
 
-// limits sends resources and restart policy in one ContainerUpdate.
 func (x *inPlaceRun) limits() error {
 	rs, resChanged := resourceDelta(x.cur.InPlace.Resources, x.want.Resources)
 	restartChanged := x.want.Restart != x.cur.InPlace.Restart
@@ -167,8 +164,8 @@ func (x *inPlaceRun) networks() error {
 	return nil
 }
 
-// network detaches, attaches or (for an alias change, as the engine has no endpoint update)
-// re-attaches one network, keeping its static addresses.
+// network detaches, attaches or re-attaches (the engine has no endpoint update, so an alias change)
+// one network, keeping static addresses.
 func (x *inPlaceRun) network(n string, had, want, aliasesDiffer bool, aliases []string) (bool, error) {
 	if had && want && !aliasesDiffer {
 		return false, nil
@@ -193,8 +190,8 @@ func (x *inPlaceRun) network(n string, had, want, aliasesDiffer bool, aliases []
 	return true, err
 }
 
-// reattach puts the container back on n with its original endpoint after a failed alias change.
-// It runs on a fresh context so a timed-out edit still restores.
+// reattach restores the container's original endpoint after a failed alias change, on a fresh
+// context so a timed-out edit still restores.
 func (x *inPlaceRun) reattach(n string, orig *network.EndpointSettings) {
 	ctx, cancel := context.WithTimeout(context.Background(), actionTimeout)
 	defer cancel()
@@ -226,7 +223,8 @@ func unionKeys[V any](a, b map[string]V) map[string]struct{} {
 	return out
 }
 
-// resourceDelta builds the update body: only changed fields, as the engine reads zero as "unchanged".
+// resourceDelta builds the update body of changed fields only: the engine reads zero as
+// "unchanged".
 func resourceDelta(cur, want Resources) (container.Resources, bool) {
 	var rs container.Resources
 	changed := false
@@ -263,7 +261,6 @@ func resourceDelta(cur, want Resources) (container.Resources, bool) {
 	return rs, changed
 }
 
-// imageDefaults is the slice of an image config a recreate subtracts when the image changes.
 type imageDefaults struct {
 	Env, Cmd, Entrypoint []string
 	Labels               map[string]string
@@ -305,8 +302,8 @@ func sameRow(a, b EditMount) bool {
 	return a.Type == b.Type && a.Source == b.Source && a.Target == b.Target && a.ReadOnly == b.ReadOnly
 }
 
-// buildRecreate derives the create payload from the inspected container plus the edited specs.
-// Everything not editable is carried over from r.
+// buildRecreate derives the create payload from the inspected container plus edited specs;
+// everything not editable carries over from r.
 func buildRecreate(r container.InspectResponse, old *imageDefaults, in InPlaceSpec, rc RecreateSpec) recreateBuild {
 	cfg := *r.Config
 	hc := *r.HostConfig
@@ -393,8 +390,8 @@ func buildRecreate(r container.InspectResponse, old *imageDefaults, in InPlaceSp
 	return b
 }
 
-// mountsFor keeps unchanged rows verbatim, rebuilds changed or new ones and drops deleted ones.
-// Mounts the editor does not show (tmpfs, anonymous volumes, other types) always stay.
+// mountsFor keeps unchanged rows verbatim, rebuilds changed or new ones, drops deleted ones; mounts
+// the editor does not show (tmpfs, anonymous volumes) always stay.
 func mountsFor(hc *container.HostConfig, rows []EditMount) ([]string, []mount.Mount) {
 	orig := map[string]EditMount{}
 	for _, row := range editRows(hc) {
@@ -423,7 +420,8 @@ func mountsFor(hc *container.HostConfig, rows []EditMount) ([]string, []mount.Mo
 	return binds, mounts
 }
 
-// subtractDefaults drops values that only came from the old image so the new image's defaults apply.
+// subtractDefaults drops values that came only from the old image so the new image's defaults
+// apply.
 func subtractDefaults(cfg *container.Config, old *imageDefaults) {
 	cfg.Env = slices.DeleteFunc(cfg.Env, func(e string) bool { return slices.Contains(old.Env, e) })
 	for k, v := range cfg.Labels {
@@ -463,7 +461,6 @@ type leftover struct {
 	Name string `json:"name"`
 }
 
-// recreateRun is one RecreateContainer call past the create step.
 type recreateRun struct {
 	m                *Manager
 	cli              *client.Client
@@ -475,8 +472,8 @@ type recreateRun struct {
 	renamedOldToTemp bool
 }
 
-// rollback undoes steps 3 to 7: drop the new container, restore the old name, restart the old one.
-// It runs on a fresh context so a timed-out recreate still restores.
+// rollback undoes steps 3 to 7 (drop new container, restore old name, restart) on a fresh context,
+// so a timed-out recreate still restores.
 func (x *recreateRun) rollback(step string, cause error) error {
 	ctx, cancel := context.WithTimeout(context.Background(), actionTimeout)
 	defer cancel()
@@ -512,7 +509,6 @@ func (x *recreateRun) rollback(step string, cause error) error {
 	return e
 }
 
-// swap runs steps 3 to 7: extra networks, stop old, name swap, start new.
 func (x *recreateRun) swap(ctx context.Context, b recreateBuild, finalName string) (string, error) {
 	for _, n := range sortedKeys(b.Extra) {
 		if _, err := x.cli.NetworkConnect(ctx, n, client.NetworkConnectOptions{Container: x.newID, EndpointConfig: b.Extra[n]}); err != nil {

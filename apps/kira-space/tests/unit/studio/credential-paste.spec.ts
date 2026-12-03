@@ -1,5 +1,5 @@
-// Credential-paste parser: several interacting label/separator/quote/delimiter rules, plus CLI
-// flag tables. One table of cases pins the interactions; a few focused cases cover result shape.
+// Credential-paste parser: interacting label, separator, quote and delimiter rules, plus CLI flag
+// tables.
 import { describe, expect, test } from 'bun:test';
 import type { ConnectionKind } from '../../../../../packages/shared/domain/connection';
 import {

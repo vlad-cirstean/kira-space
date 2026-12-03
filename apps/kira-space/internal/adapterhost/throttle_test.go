@@ -20,12 +20,8 @@ func testGate(l *rate.Limiter) *connGate {
 
 func noopFn(ctx context.Context, op *adapters.OpCtx) (any, error) { return nil, nil }
 
-// A high rate with a hand-installed burst of 1 (SetThrottle's own burst formula would give this
-// rate a burst of 10, letting all five ops through immediately — this test is about RunOp's
-// pacing, not the burst formula, so it installs the limiter directly). Five sequential reads at
-// 50/s and burst 1 must take at least ~4/50s to let the last four through — a high rate
-// deliberately, so this costs milliseconds and cannot flake on a slow machine the way a 1/s test
-// would.
+// Installs the limiter with burst 1 (SetThrottle gives 10): five reads at 50/s take at least
+// ~4/50s.
 func TestThrottle_BurstThenPaces(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-pace"
@@ -45,8 +41,7 @@ func TestThrottle_BurstThenPaces(t *testing.T) {
 	}
 }
 
-// No SetThrottle call at all — the connection is unthrottled, RunOp must not delay it by even a
-// registry lookup's worth of hesitation, and no registry entry is ever created for it.
+// No SetThrottle: RunOp must not delay an unthrottled connection and creates no registry entry.
 func TestThrottle_UnsetMeansNoDelayAndNoEntry(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-unset"
@@ -64,15 +59,12 @@ func TestThrottle_UnsetMeansNoDelayAndNoEntry(t *testing.T) {
 	}
 }
 
-// connect/disconnect/test must bypass the gate outright — even under a limiter so restrictive its
-// burst is already exhausted, none of the three lifecycle kinds ever waits. A misconfigured
-// throttle must never be able to lock a user out of connecting to, or disconnecting from, the
-// connection it throttles.
+// connect, disconnect and test bypass the gate even with an exhausted burst.
 func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-lifecycle"
 	limiter := rate.NewLimiter(rate.Limit(0.1), 1)
-	limiter.Allow() // drain the one-token burst so any gated op would have to wait ~10s
+	limiter.Allow() // drain the burst so a gated op waits ~10s
 	h.throttles.mu.Lock()
 	h.throttles.byID[connID] = testGate(limiter)
 	h.throttles.mu.Unlock()
@@ -88,8 +80,7 @@ func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 		}
 	}
 
-	// test never carries a connection id at all — the ConnectionID != nil check alone already
-	// excludes it, verified here rather than assumed.
+	// test carries no connection id, so the ConnectionID != nil check alone excludes it.
 	start := time.Now()
 	_, _, err := h.RunOp(context.Background(), OpSpec{Kind: "test"}, noopFn)
 	if err != nil {
@@ -100,9 +91,7 @@ func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 	}
 }
 
-// Cancelling a queued op must unblock it immediately with E_CANCELLED, and — the assertion that
-// proves §5.5's no-half-row property — neither op:start nor op:end is ever emitted for it, since
-// it never touched the database.
+// A cancelled queued op unblocks with E_CANCELLED and emits no op:start or op:end.
 func TestThrottle_CancelledWhileQueued_NoEvents(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-cancel"
@@ -122,8 +111,7 @@ func TestThrottle_CancelledWhileQueued_NoEvents(t *testing.T) {
 		done <- err
 	}()
 
-	// RunOp registers the op in h.running before it ever reaches the throttle wait — poll for that
-	// registration rather than a fixed sleep, so this can't flake on a slow machine.
+	// RunOp registers the op before the throttle wait; poll for it instead of sleeping.
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		h.mu.Lock()
@@ -157,13 +145,10 @@ func TestThrottle_CancelledWhileQueued_NoEvents(t *testing.T) {
 	case e := <-events:
 		t.Errorf("expected zero events for a cancelled-while-queued op, got %+v", e)
 	case <-time.After(50 * time.Millisecond):
-		// none observed, as expected
 	}
 }
 
-// SetThrottle(id, 0) is Disconnect's own clear path — the limiter must actually be removed from
-// the registry, not merely rendered ineffective, so a later SetThrottle(id, N>0) for a reused
-// connection id starts from a fresh token bucket.
+// SetThrottle(id, 0) must remove the limiter, so a reused id starts with a fresh token bucket.
 func TestThrottle_SetToZeroRemovesLimiter(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-clear"
@@ -179,7 +164,7 @@ func TestThrottle_SetToZeroRemovesLimiter(t *testing.T) {
 	}
 }
 
-// holdOp starts a read on connID whose fn blocks until release is closed; it returns once fn runs.
+// holdOp starts a read whose fn blocks until release closes; returns once fn runs.
 func holdOp(t *testing.T, h *Host, connID string) (release chan struct{}, done chan error) {
 	t.Helper()
 	release, done = make(chan struct{}), make(chan error, 1)
@@ -234,7 +219,6 @@ func TestThrottle_SerialPerConnection(t *testing.T) {
 	case <-time.After(100 * time.Millisecond):
 	}
 
-	// Another connection is unaffected.
 	if _, _, err := h.RunOp(context.Background(), OpSpec{Kind: "read", ConnectionID: strp("conn-other")}, noopFn); err != nil {
 		t.Fatal(err)
 	}

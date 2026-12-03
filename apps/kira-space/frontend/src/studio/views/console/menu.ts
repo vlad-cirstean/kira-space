@@ -7,18 +7,14 @@ import { toPlainJson, toRelaxedText, toShellText } from '../shared/document/ejso
 import type { CopyFormat } from '../shared/slick/selectionCopy';
 import { type CopyAllFormat, jsonArrayOf } from './copyAll';
 
-// The console result grid's own menu builders, mirroring views/grid/menu.ts's split
-// (builders in a plain module, the host only opens them) -- item ids follow that file's own
-// naming (copy, copy-with-header, copy-as-json, copy-rows, copy-rows-tsv, ...) so a reader
-// comparing the two surfaces sees the same vocabulary. Unlike the data grid, a console result is
-// read-only by construction (no edit/delete/paste/duplicate -- every one of those writes, and a
-// console result has no addressable table) and offers no "Copy as INSERT" (no qualified table
-// name to write into).
+// Console result grid menus, mirroring views/grid/menu.ts item ids. Read-only; no "Copy as INSERT"
+// (no addressable table).
 
 interface TabularMenuContext {
   onError: (message: string) => void;
-  /** What the menu's selection copies as `format`; built lazily by the host, so building the menu
-   *  never reads a cell. */
+  /**
+   * What the selection copies as `format`; built lazily so building the menu never reads a cell.
+   */
   copy: (format: CopyFormat) => string;
 }
 
@@ -26,8 +22,7 @@ export interface TabularCellMenuContext extends TabularMenuContext {
   columnName: string;
 }
 
-// D9's 'cell' row: Copy / Copy with header / Copy as JSON, the same three the data grid's own
-// cellMenu leads with.
+// 'cell' row: Copy / Copy with header / Copy as JSON.
 export function tabularCellMenu(ctx: TabularCellMenuContext): MenuItem[] {
   return [
     {
@@ -63,7 +58,7 @@ export function tabularCellMenu(ctx: TabularCellMenuContext): MenuItem[] {
   ];
 }
 
-// D9's 'range' row: Copy (TSV, the same text ⌘C already produces) · Copy as CSV · Copy as JSON.
+// 'range' row: Copy (TSV, as the keyboard copy) / Copy as CSV / Copy as JSON.
 export function tabularRangeMenu(ctx: TabularMenuContext): MenuItem[] {
   return [
     {
@@ -99,8 +94,7 @@ export function tabularRangeMenu(ctx: TabularMenuContext): MenuItem[] {
   ];
 }
 
-// D9's 'row' row: Copy rows ▸ TSV/CSV/JSON. No INSERT -- a console result comes from ad-hoc SQL
-// with no addressable table to write into.
+// 'row' row: Copy rows submenu of TSV/CSV/JSON; no INSERT.
 export function tabularRowMenu(ctx: TabularMenuContext): MenuItem[] {
   return [
     {
@@ -145,8 +139,7 @@ export interface TabularColumnMenuContext extends TabularMenuContext {
   columnName: string;
 }
 
-// D9's 'column' row: Copy column (the exact TSV ⌘C produces for the selected columns) and Copy
-// column name.
+// 'column' row: Copy column (TSV as the keyboard copy) and Copy column name.
 export function tabularColumnMenu(ctx: TabularColumnMenuContext): MenuItem[] {
   return [
     {
@@ -172,23 +165,18 @@ export function tabularColumnMenu(ctx: TabularColumnMenuContext): MenuItem[] {
 }
 
 export interface RowJsonMenuContext {
-  /** This row's own value, pre-formatted JSON text (a document's raw EJSON body, or a kv pair
-   *  already run through JSON.stringify). */
+  /** This row's pre-formatted JSON text (raw EJSON body, or a kv pair through JSON.stringify). */
   json: string;
-  /** Every displayed row's JSON text, in display order -- "all" means what's on screen right now
-   *  (an active find-filter's own subset), never every row the server could return. A thunk, not an
-   *  already-built array -- building the menu (right-click) must never pay for a whole-page decode
-   *  only "Copy all as JSON" will ever need, the exact eager-snapshot cost views/grid/menu.ts's own
-   *  snapshotsThunk already avoids. */
+  /**
+   * Every displayed row's JSON text (filtered subset); a thunk so the menu never pays a whole-page
+   * decode.
+   */
   allJson: () => readonly string[];
   onError: (message: string) => void;
 }
 
-// The key-value result branch's own row menu (a Redis pair has no shell/EJSON format of its
-// own -- the submenu below is Mongo-only) -- "Copy as JSON" (this row) and "Copy all as
-// JSON" (every displayed row). Both go through copyOrReportError since a clipboard write here can
-// genuinely be rejected and ContextMenu.vue's own `@click` never awaits `run()` --
-// documents/menu.ts's copyOrReportError shape.
+// Key-value row menu: copyOrReportError because a clipboard write can reject and `ContextMenu.vue`
+// never awaits `run()`.
 export function rowAsJsonMenu(ctx: RowJsonMenuContext): MenuItem[] {
   return [
     {
@@ -215,27 +203,20 @@ export function rowAsJsonMenu(ctx: RowJsonMenuContext): MenuItem[] {
 }
 
 export interface MongoDocumentRowMenuContext {
-  /** This row's own canonical extended-JSON body, unparsed -- toShellText/toRelaxedText each do
-   *  their own parse. */
+  /**
+   * Mongo row menu: two format submenus; leaf ids `copy-as-json`/`copy-all-as-json` stay for specs.
+   * Plain JSON strips `$` wrappers.
+   */
   body: string;
-  /** Every displayed row in one copy format -- RowJsonMenuContext.allJson's own "what's on screen
-   *  now, as a thunk" rule: the host reads the bodies only when invoked, and encodes them off the
-   *  main thread when the page is large. */
+  /**
+   * Every displayed row in one copy format; a thunk read on invoke and encoded off the main thread.
+   */
   allText: (format: CopyAllFormat) => Promise<string>;
   onError: (message: string) => void;
 }
 
-// The Mongo document result's own row menu -- two named-format submenus (mirroring
-// console/menu.ts's own tabularRowMenu Copy row(s) ▸ shape above) rather than documents/menu.ts's
-// old flat "Copy as JSON"/"Copy all as JSON" pair. Leaf ids `copy-as-json`/`copy-all-as-json`
-// preserved so existing specs keep passing on a path change with no assertion change.
-//
-// Real-interaction fix (reported bug — the normal/default copy button still produced
-// `$oid`/`$date`-wrapped JSON, mirrored from documents/menu.ts's own identical fix): Plain JSON is
-// new and listed first in each submenu — Canonical/Relaxed Extended JSON must both keep `$oid`
-// wrapped (autocomplete.spec.ts locks in Canonical's own mongoimport/mongosh round-trip and
-// Relaxed's "no relaxed variant for ObjectId" per spec), and Shell mode is mongosh syntax, not
-// JSON. ejson.ts's own `toPlainJson` strips every `$`-prefixed wrapper instead.
+// Mongo row menu: two format submenus; leaf ids `copy-as-json`/`copy-all-as-json` stay for specs.
+// Plain JSON strips `$` wrappers.
 export function mongoDocumentRowMenu(ctx: MongoDocumentRowMenuContext): MenuItem[] {
   return [
     {
@@ -301,10 +282,8 @@ export function mongoDocumentRowMenu(ctx: MongoDocumentRowMenuContext): MenuItem
           type: 'item',
           id: 'copy-all-shell',
           label: t('studio.copy.shellMode.label'),
-          // The shape for "all": documents joined by '\n', one compact literal per line --
-          // not a JSON array, and not each document's own multi-line indented form (which would
-          // make "joined by \n" meaningless) -- that's what pasting N mongosh literals back into
-          // a shell session wants.
+          // "All" joins documents with '\n', one compact literal per line: what pasting N mongosh
+          // literals wants.
           run: () =>
             copyOrReportErrorLazy(ctx.allText('shell'), ctx.onError, () =>
               announceApp(t('studio.copy.shellMode.announce')),

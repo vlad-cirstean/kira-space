@@ -1,5 +1,5 @@
-// Package appstorage holds the storage helpers Kira Space's own internal/storage packages share:
-// the `windows`/`ui_layout` table helpers, the tab-state envelope check and statement closing.
+// Package appstorage holds helpers shared by internal/storage packages: `windows` and `ui_layout`
+// tables, the tab-state envelope check, statement closing.
 package appstorage
 
 import (

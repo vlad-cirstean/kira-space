@@ -99,7 +99,7 @@ func TestConfigSyncRepos(t *testing.T) {
 	svc := app.W.ConfigSyncSvc
 	reposDir := app.ConfigDir("repos")
 
-	// Local repositories: A matches the shared origin; B has no origin; C has two origin URLs.
+	// Local repos: A matches the shared origin; B has no origin; C has two.
 	a := app.NewRepo("a")
 	a.Commit("init", map[string]string{"a.txt": "a\n"})
 	a.AddRemote("git@example.com:acme/app.git")
@@ -146,7 +146,7 @@ func TestConfigSyncRepos(t *testing.T) {
 		t.Fatalf("repos shared mode = %v, want E_BAD_REQUEST", err)
 	}
 
-	// Preview: A gets entry rows; C is blocked by its origins; unmatched, leaky and local-key files show.
+	// Preview: A gets entry rows, C is blocked by its origins; odd files show.
 	pv, err := svc.Preview()
 	if err != nil {
 		t.Fatal(err)
@@ -183,7 +183,7 @@ func TestConfigSyncRepos(t *testing.T) {
 		t.Fatalf("diffs = %+v, want the one target file", pv.Files)
 	}
 
-	// Apply: the shared keys land, local keys and the comment stay, the board sees the new config.
+	// Apply: shared keys land, local keys and the comment stay, the board sees the config.
 	res, err := svc.Apply(bridge.ConfigSyncApplyArgs{Token: pv.Token})
 	if err != nil {
 		t.Fatalf("Apply: %v", err)
@@ -232,7 +232,7 @@ func TestConfigSyncRepos(t *testing.T) {
 		t.Fatalf("RepoSharedText with two origins = %v, want E_BAD_REQUEST", err)
 	}
 
-	// Conflict: local and shared both change the prepare script; the default keeps mine and the base advances.
+	// Conflict: local and shared both change the prepare script; the default keeps mine.
 	write(t, filepath.Join(reposDir, "a.yaml"), strings.Replace(text, "prepare_script: bun install", "prepare_script: make deps", 1))
 	app.W.RepoConfig.Reload()
 	shared.Commit("new prepare", map[string]string{"repos/acme-app.yaml": strings.Replace(acmeShared, "bun install", "bun ci", 1)})
@@ -297,7 +297,7 @@ func TestConfigSyncRepos(t *testing.T) {
 		t.Fatal("d.yaml holds the deactivated environment")
 	}
 
-	// Upstream deletes the shared file: unchanged entries go, the conflicting local prepare script stays.
+	// Upstream deletes the shared file: unchanged entries go, the conflicting local script stays.
 	shared.Git("rm", "-q", "repos/acme-app.yaml")
 	shared.Commit("drop acme", nil)
 	pv = fetchPreview(t, svc)

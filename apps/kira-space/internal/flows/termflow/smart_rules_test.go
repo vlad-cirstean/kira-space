@@ -40,7 +40,7 @@ func startArgs(args scriptruns.RunArgs, pv scriptruns.Preview) scriptruns.StartA
 	return scriptruns.StartArgs{RunArgs: args, Hash: pv.Hash}
 }
 
-// callFile reads a file the fake claude wrote for its n-th call from a script's folder.
+// callFile reads the file the fake claude wrote for its n-th call from a script's folder.
 func callFile(t *testing.T, app *flowharness.App, n int, ext string) string {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join(app.FakeDir, fmt.Sprintf("automations-%d%s", n, ext)))
@@ -211,7 +211,7 @@ func TestSmartScriptRules(t *testing.T) {
 
 	t.Run("outcomes", func(t *testing.T) {
 		app := flowharness.New(t)
-		app.SetHermetic(t, true) // the resume command carries the hermetic flags; off by default since P588
+		app.SetHermetic(t, true) // the resume command carries the hermetic flags; hermetic is off by default
 		dir := t.TempDir()
 		budget := filepath.Join(dir, "budget.jsonl")
 		denied := filepath.Join(dir, "denied.jsonl")

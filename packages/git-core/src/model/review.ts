@@ -1,7 +1,7 @@
-/** 1-based, inclusive, both ends. Always new-side (branch-tip) line numbers on the wire — a
- *  structural copy of `@kira/git-ipc`'s own `LineRange`, kept here so `reviewRanges.ts`
- *  needs no dependency on the wire package. Base resolution itself runs server-side
- *  (`apps/kira-space/internal/gitreview/resolve.go`). */
+/**
+ * 1-based, inclusive, new-side (branch-tip) line numbers on the wire. Copies `@kira/git-ipc`'s
+ * `LineRange` so `reviewRanges.ts` needs no wire dependency. Base resolution runs server-side.
+ */
 export interface LineRange {
   readonly start: number;
   readonly end: number;

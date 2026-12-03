@@ -1,19 +1,16 @@
-// Package agentsvc is the bound read of the agent provider's display facts: the names, models and
-// optional roles the UI renders. Each app embeds Service in a thin bridge type, so binding names
-// stay app-local.
+// Package agentsvc is the bound read of the provider's display facts; each app embeds Service in a
+// thin bridge type, keeping binding names app-local.
 package agentsvc
 
 import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// ModelOption is one model alias with its display label.
 type ModelOption struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
 }
 
-// Info is what the UI needs to name and configure one provider.
 type Info struct {
 	ID            string        `json:"id"`
 	Label         string        `json:"label"`
@@ -28,12 +25,10 @@ type Info struct {
 	Usage bool `json:"usage"`
 }
 
-// Service reads the active provider, or a stored conversation's, per call.
 type Service struct {
 	Agents harness.Selector
 }
 
-// Info describes the active provider.
 func (s *Service) Info() (Info, error) { return describe(s.Agents.Active()), nil }
 
 // InfoFor describes the provider a stored conversation ran under ("" is the default provider).
@@ -45,13 +40,12 @@ func (s *Service) InfoFor(id string) (Info, error) {
 	return describe(p), nil
 }
 
-// Entry is one registered provider with whether its CLI is installed.
 type Entry struct {
 	Info
 	Available bool `json:"available"`
 }
 
-// List describes every registered provider in registration order. Available is the quick probe
+// List describes every registered provider in registration order; Available is the quick probe
 // without the login-shell fallback.
 func (s *Service) List() ([]Entry, error) {
 	reg := s.Agents.Registry

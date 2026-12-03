@@ -6,15 +6,12 @@ import (
 	"runtime"
 )
 
-// keychainSupported lets Scan (D9) classify a row's passwordOutlook without ever calling the
-// query below — a compile-time platform fact, not an I/O probe.
+// keychainSupported lets Scan classify passwordOutlook without calling the query below: a
+// compile-time platform fact.
 const keychainSupported = false
 
-// readKeychainPassword has no implementation outside darwin+cgo: the Linux default backend
-// is the freedesktop Secret Service over libsecret, which needs cgo — this repo's Go is
-// deliberately cgo-free (CLAUDE.md) — and Windows does not ship this app at all. Both refuse by
-// name rather than silently reporting "not found", which would be indistinguishable
-// from a real miss.
+// readKeychainPassword exists only on darwin+cgo (libsecret needs cgo, Windows is not shipped);
+// others refuse by name, as "not found" would hide it.
 func readKeychainPassword(uuid string) (password, username string, err error) {
 	if runtime.GOOS == "windows" {
 		return "", "", &RefusalError{

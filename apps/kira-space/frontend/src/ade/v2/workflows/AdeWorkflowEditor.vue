@@ -11,8 +11,7 @@ import { useAdeWorkflowsUiStore } from '../state/adeWorkflowsUi';
 import type { WorkflowEntry } from '../wire';
 import AdeYamlPane from './AdeYamlPane.vue';
 
-// One workflow: mode toggle, the config file bar in YAML mode (the file's problem in Graph mode), Copy YAML, then the Graph or YAML pane. The graph editor (Vue Flow)
-// loads on first use so the board bundle does not carry it.
+// One workflow editor; the graph pane (Vue Flow) loads on first use, off the board bundle.
 const AdeWorkflowGraph = defineAsyncComponent(() => import('./AdeWorkflowGraph.vue'));
 const modeItems = [
   { value: 'graph', label: t('common.graph.label'), testid: 'ade-wf-mode-graph' },

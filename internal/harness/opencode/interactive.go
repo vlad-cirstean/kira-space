@@ -12,11 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// InteractiveCommand starts the TUI; a resume names the stored session with -s. The model is never
-// passed: the TUI uses the user's own default. The MCP grant rides OPENCODE_CONFIG and extra
-// directories and allowed tools ride OPENCODE_PERMISSION, the agent context rides
-// OPENCODE_CONFIG_CONTENT as `instructions` next to the app's settings document, and the hook plugin rides OPENCODE_CONFIG_DIR (hooks
-// Compose). OpenCode assigns a new session's id itself (FindSession).
+// The model is never passed, as the TUI uses the user's own default; OpenCode assigns a new
+// session's id itself (FindSession).
 func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch {
 	bin := s.Bin
 	if bin == "" {
@@ -67,9 +64,8 @@ func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch 
 	return l
 }
 
-// interactiveConfig is the OPENCODE_CONFIG path: the grant file, or the app's mcp file when there is
-// one. With both, the grant joins the app file in place (the launch's own 0600 file, removed with it)
-// since OPENCODE_CONFIG names one file. A merge that fails leaves the grant alone.
+// interactiveConfig is the OPENCODE_CONFIG path: the grant file, or the app's mcp file if any. A
+// failed merge leaves the grant alone.
 func interactiveConfig(s harness.InteractiveSpec) string {
 	app := appMCPFile(s.App)
 	if app == "" || s.MCPConfig == "" {
@@ -119,7 +115,6 @@ func interactivePermission(s harness.InteractiveSpec) string {
 	return string(b)
 }
 
-// WithPrompt starts the TUI with its first prompt.
 func (*Provider) WithPrompt(command, prompt string) string {
 	return command + " --prompt " + loginshell.Quote(prompt)
 }

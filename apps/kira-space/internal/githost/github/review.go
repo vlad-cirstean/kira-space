@@ -10,9 +10,9 @@ import (
 // PullReview is the review facts of one pull request.
 type PullReview struct {
 	Title   string
-	State   string // "open" | "draft" | "merged" | "closed"
+	State   string
 	HeadSha string
-	Author  string // "" when GitHub reports user as null (a deleted account)
+	Author  string // "" for a deleted account
 }
 
 type rawReviewPull struct {
@@ -28,21 +28,21 @@ type rawReviewPull struct {
 	} `json:"user"`
 }
 
-// reviewEvents maps the neutral event names onto GitHub's.
+// reviewEvents maps neutral event names to GitHub's.
 var reviewEvents = map[string]string{
 	"approve":        "APPROVE",
 	"comment":        "COMMENT",
 	"requestChanges": "REQUEST_CHANGES",
 }
 
-// field is one request field. typed sends a JSON integer (`-F`); otherwise a string (`-f`).
+// field is one request field; typed sends a JSON integer (`-F`).
 type field struct {
 	key, value string
 	typed      bool
 }
 
-// writeArgv builds a POST `gh api` argv. Fields travel via `-f`. `-F` only for integers Kira
-// formats itself: `-F` reads an `@`-prefixed value from a local file, so user text never uses it.
+// writeArgv builds a POST `gh api` argv. `-F` only for integers: it reads `@`-prefixed values from
+// files.
 func writeArgv(host, path string, fields []field) []string {
 	args := methodArgv(host, "POST", path)
 	for _, f := range fields {
@@ -55,7 +55,7 @@ func writeArgv(host, path string, fields []field) []string {
 	return args
 }
 
-// PullForReview reads the facts a review depends on: `repos/{owner}/{repo}/pulls/{n}`.
+// PullForReview reads the facts a review depends on.
 func (c *Client) PullForReview(ctx context.Context, repo Repo, number int) (PullReview, Status) {
 	var raw rawReviewPull
 	status := c.get(ctx, repo, fmt.Sprintf("repos/%s/pulls/%d", repo.Path(), number), &raw)
@@ -69,13 +69,13 @@ func (c *Client) PullForReview(ctx context.Context, repo Repo, number int) (Pull
 	return out, status
 }
 
-// writeTimeout bounds a mutating `gh api` call. POSTs are slow on large PRs and are never retried.
+// writeTimeout bounds a mutating `gh api` call; POSTs are slow on large PRs, never retried.
 const (
 	writeTimeout       = 30 * time.Second
 	writeTimeoutReason = "GitHub did not respond within 30s. The request may have been recorded; open the PR to check before trying again"
 )
 
-// SubmitReview creates and submits a review in one call. An empty body is left out of the request.
+// SubmitReview creates and submits a review in one call.
 func (c *Client) SubmitReview(ctx context.Context, repo Repo, number int, event, body, commitID string) Status {
 	ghEvent, ok := reviewEvents[event]
 	if !ok {
@@ -89,14 +89,14 @@ func (c *Client) SubmitReview(ctx context.Context, repo Repo, number int, event,
 	return c.callWithin(ctx, repo, writeArgv(repo.Host, path, fields), nil, writeTimeout, true)
 }
 
-// CommentOnPull posts a conversation comment: `repos/{owner}/{repo}/issues/{n}/comments`.
+// CommentOnPull posts a conversation comment.
 func (c *Client) CommentOnPull(ctx context.Context, repo Repo, number int, body string) Status {
 	path := fmt.Sprintf("repos/%s/issues/%d/comments", repo.Path(), number)
 	return c.callWithin(ctx, repo, writeArgv(repo.Host, path, []field{{key: "body", value: body}}), nil, writeTimeout, true)
 }
 
-// CommentOnLines posts a review comment on lines of one file at commit, right side:
-// `repos/{owner}/{repo}/pulls/{n}/comments`. line and start_line must be JSON integers.
+// CommentOnLines posts a right-side review comment on lines of one file; line and start_line are
+// JSON integers.
 func (c *Client) CommentOnLines(ctx context.Context, repo Repo, number int, path string, start, end int, commitID, body string) Status {
 	fields := []field{
 		{key: "body", value: body}, {key: "commit_id", value: commitID},

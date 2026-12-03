@@ -13,8 +13,8 @@ import { t } from '@theme/i18n';
 import { copyOrReportError } from '@workbench/behaviour/clipboard';
 import { ref } from 'vue';
 
-// A "click for full text" replacement for truncated inline error text (unreadable in a native
-// title tooltip for multi-line/long messages, and unreachable on touch).
+// "Click for full text" replacement for truncated inline errors (unreadable in a native title
+// tooltip, unreachable on touch).
 const props = defineProps<{ message: string }>();
 
 const open = ref(false);

@@ -20,8 +20,8 @@ var (
 	nonSlug      = regexp.MustCompile(`[^a-z0-9]+`)
 )
 
-// Slug lowercases s into a stem: letters and digits, single dashes, at most maxStem characters. fallback
-// stands in for a name with no usable character.
+// Slug lowercases s into a stem of letters, digits and single dashes, at most maxStem characters;
+// fallback stands in for an empty one.
 func Slug(s, fallback string) string {
 	out := strings.Trim(nonSlug.ReplaceAllString(strings.ToLower(s), "-"), "-")
 	if len(out) > maxStem {
@@ -33,7 +33,8 @@ func Slug(s, fallback string) string {
 	return out
 }
 
-// freeName returns base, or base-2, base-3 ... the first that taken does not report, within maxStem.
+// freeName returns base, or base-2, base-3 ... the first that taken does not report, within
+// maxStem.
 func freeName(base string, taken func(string) bool) string {
 	if !taken(base) {
 		return base

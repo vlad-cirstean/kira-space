@@ -1,7 +1,4 @@
-// authmatrix_test.go is the complete suite's own table for sqlite. SQLite has
-// no credentials at all (Username/Password are never read), so its permutation axis is path
-// handling, not auth. File-permission cases are declined: this sandbox runs as root,
-// which bypasses file modes entirely, so no claim is made either way.
+// authmatrix_test.go is the complete suite's own table for sqlite.
 package sqlite_test
 
 import (
@@ -25,8 +22,7 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 		t.Fatalf("write garbage file: %v", err)
 	}
 	dir := filepath.Join(f.Dir, "p25-a-directory")
-	// MkdirAll, not Mkdir: f.Dir is a memoized fixture directory, so a second `go test -count=2`
-	// run against the same directory would otherwise fail with "file exists".
+	// MkdirAll, not Mkdir: f.Dir is memoized, so `go test -count=2` would fail with "file exists".
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -48,10 +44,6 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 			Then: []testsupport.Scenario{
 				// A read-only connection still reads.
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "main"), testsupport.Seg("table", "customers"))),
-				// mutate.go:64's own adapters.AssertWritable(readOnly) guard refuses before any
-				// statement reaches the driver — the app-layer check, not sqlite/errors.go:44-45's
-				// driver-level SQLITE_READONLY (code 8) mapping; the sibling ExecuteIsRefused below
-				// is the one that reaches the driver's own readOnly case.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "main"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{
@@ -63,8 +55,8 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE p26_ro_matrix_scratch (id INTEGER)"},
 					adapters.CodeUnsupported,
 				),
-				// P602: a read-only file under the lane. The write targets a seeded table, since this
-				// connection cannot create a scratch one.
+				// A read-only file under the lane; the write targets a seeded table as this
+				// connection cannot create one.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path:  testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "main")),
 					Write: "INSERT INTO regions (id, name) VALUES (9602, 'p602')", WantErr: "readonly",
@@ -113,8 +105,8 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
-			// client.go's own comment: net/url.Parse's Path comes back one leading slash short of
-			// the real absolute path, so the URI needs four slashes after the scheme, not three.
+			// url.Parse's Path is one leading slash short of the absolute path, so the URI needs
+			// four slashes after the scheme.
 			Name: "uri mode, sqlite:////abs/path",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Mode = "uri"
@@ -133,10 +125,6 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{FailWith: adapters.CodeConnect},
 		},
 		{
-			// SQLite is the only engine where "two connections, one file" is an ordinary user
-			// situation (two windows on the same database) — and the only adapter for which the DDL
-			// catalog round trip already proves is also a *file* round trip: a second, wholly
-			// independent connection must see what the first one's own Execute created.
 			Name:   "the seeded file, read-write (two connections)",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig { return c },
 			Expect: testsupport.Outcome{Succeed: true},

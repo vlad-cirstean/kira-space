@@ -4,8 +4,7 @@ import { reactive, toRefs } from 'vue';
 import { useSettingsStore } from '../../state/settings';
 import { control } from '../bridge/control';
 
-// M1 §6.2: the Database MCP section's own store — a status-plus-last-action shape, hydrated at
-// boot (main.ts).
+// Database MCP section store: status plus last action, hydrated at boot (main.ts).
 const DEFAULT_STATUS: DbMcpStatus = {
   running: false,
   command: '',
@@ -25,13 +24,8 @@ export const useDbMcpStore = defineStore('dbMcp', () => {
     state.status = await control.dbMcpStatus();
   }
 
-  // The toggle applies immediately, bypassing the dialog's draft/Save flow entirely,
-  // since SetEnabled both persists the leaf and starts/stops the embedded instance in one call.
-  // settingsStore.dbMcp.serverEnabled is set directly from the
-  // confirmed `enabled` argument rather than waited-for through the separate kira:settings:changed
-  // broadcast SetEnabled also emits server-side — this window's own toggle must never lag its own
-  // click, and a later broadcast arrival (this window's own echo, or another window's) reapplies
-  // the identical value, a harmless no-op.
+  // Applies at once, bypassing draft/Save: SetEnabled persists and starts or stops the instance.
+  // `serverEnabled` is set from the confirmed argument, not the echo.
   async function setDbMcpEnabled(enabled: boolean): Promise<void> {
     state.status = await control.dbMcpSetEnabled(enabled);
     useSettingsStore().dbMcp.serverEnabled = enabled;
@@ -39,8 +33,8 @@ export const useDbMcpStore = defineStore('dbMcp', () => {
     state.installResult = null;
   }
 
-  // Covers the app-restart-with-no-plaintext-held case — the Database MCP section shows this action
-  // in place of the command whenever status.running is true but status.command is empty.
+  // Covers an app restart with no plaintext held: shown instead of the command when status.running
+  // is true and status.command is empty.
   async function regenerateDbMcpToken(): Promise<void> {
     state.status = await control.dbMcpRegenerate();
   }

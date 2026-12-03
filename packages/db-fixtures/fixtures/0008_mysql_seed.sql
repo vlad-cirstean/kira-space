@@ -1,4 +1,4 @@
--- §9.1 dataset for packages/db-fixtures/mysql.spec.ts — a port of 0002_mariadb_seed.sql (P34 D27), not a
+-- Dataset for packages/db-fixtures/mysql.spec.ts — a port of 0002_mariadb_seed.sql, not a
 -- copy: every table, column, row and comment below is byte-for-byte parallel to that file except
 -- the three constructs MySQL doesn't have (F13), each called out where it differs:
 --   UUID columns               -> CHAR(36) (wide_table stays at 59 columns either way)
@@ -12,7 +12,7 @@
 --
 -- Nothing here runs ANALYZE except big_rows (done in support/mysql.ts after the bulk insert) —
 -- every other table is left with TABLE_ROWS unpopulated/stale, which is exactly what scenario 6 in
--- mysql.spec.ts needs (P34 F16/D14: MySQL caches information_schema table statistics, so the
+-- mysql.spec.ts needs (MySQL caches information_schema table statistics, so the
 -- small-table assertion there is a band, not an exact number, unlike MariaDB's).
 
 USE `kira_test`;
@@ -71,7 +71,7 @@ CREATE TABLE wide_table (
   ts_a          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ts_b          TIMESTAMP NULL,
   ts_c          TIMESTAMP NULL,
-  -- MySQL has no native UUID column type (P34 F13) — CHAR(36) stand-in, keeping wide_table's
+  -- MySQL has no native UUID column type — CHAR(36) stand-in, keeping wide_table's
   -- own column count unchanged either way.
   uuid_a        CHAR(36) NOT NULL DEFAULT (UUID()),
   uuid_b        CHAR(36),
@@ -147,8 +147,8 @@ INSERT INTO nested_json (id, data) VALUES (
           'level4', JSON_OBJECT(
             'level5', JSON_OBJECT(
               'value', 'deep',
-              -- MySQL has no seq_1_to_N pseudo-table (that's a MariaDB SEQUENCE-engine feature,
-              -- P34 F13) — a WITH RECURSIVE CTE stands in; JSON_ARRAYAGG is a genuine
+              -- MySQL has no seq_1_to_N pseudo-table (that's a MariaDB SEQUENCE-engine feature) —
+              -- a WITH RECURSIVE CTE stands in; JSON_ARRAYAGG is a genuine
               -- JSON-producing aggregate on both engines, so JSON_OBJECT embeds its result as an
               -- array rather than quoting it as a string.
               'items', (
@@ -260,7 +260,7 @@ INSERT INTO order_items (order_id, product_id, quantity) VALUES
 
 -- -------------------------------------------------------------------------------------------
 -- big_rows — the table only; support/mysql.ts inserts the 1,000,000 rows (via a digits
--- cross-join, P34 D28 — MySQL has no SEQUENCE engine) and runs ANALYZE TABLE, gated by its own
+-- cross-join, as MySQL has no SEQUENCE engine) and runs ANALYZE TABLE, gated by its own
 -- seedBigTable option — the table itself always exists regardless of that gate.
 -- -------------------------------------------------------------------------------------------
 CREATE TABLE big_rows (
@@ -270,7 +270,7 @@ CREATE TABLE big_rows (
 
 -- -------------------------------------------------------------------------------------------
 -- One view, one stored function, one stored procedure — every NodeKind the adapter can emit
--- besides table/column, except sequence: MySQL has none (P34 F13), so mysql.spec.ts's scenario 3
+-- besides table/column, except sequence: MySQL has none, so mysql.spec.ts's scenario 3
 -- asserts byKind('sequence') is [] instead of a seeded row. No materialized view either (neither
 -- engine has one) — its absence is asserted rather than pretended.
 -- -------------------------------------------------------------------------------------------
@@ -281,7 +281,7 @@ CREATE VIEW order_summary AS
   LEFT JOIN order_items oi ON oi.order_id = o.id
   GROUP BY o.id, c.name;
 
--- DETERMINISTIC is load-bearing, not decorative (P34 D27): it is what keeps CREATE FUNCTION legal
+-- DETERMINISTIC is load-bearing, not decorative: it is what keeps CREATE FUNCTION legal
 -- on a MySQL server with binary logging on (the default) without granting SUPER or flipping
 -- log_bin_trust_function_creators.
 CREATE FUNCTION full_name(first_name VARCHAR(255), last_name VARCHAR(255)) RETURNS VARCHAR(511)

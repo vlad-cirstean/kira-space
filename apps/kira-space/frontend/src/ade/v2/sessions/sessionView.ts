@@ -3,11 +3,9 @@ import { compareNatural } from '@workbench/behaviour/match';
 import { type ActivityKind, activityKind, agentSessionName, shortId } from '../activity';
 import type { Branch, Run, Session, Task, Workflow } from '../wire';
 
-// A session as the Sessions tab and All sessions list show it (mockup `termFor` / `agents`). Pure:
-// the lookups come in as data, so a session of an archived task, which the board no longer lists,
+// A session as the Sessions tab and All sessions list show it. Pure: an archived task's session
 // degrades to its ids instead of failing.
 
-/** The branch fields a session label reads; an archived branch has no worktree. */
 type LookupBranch = Pick<Branch, 'name' | 'codeRepoId'> & { worktree?: string };
 
 export interface SessionLookup {
@@ -30,12 +28,11 @@ export interface SessionView {
   worktree: string;
   step: string;
   run: Run | null;
-  /** Strip tab: `Implement · repo` / `Implement · Create PR · repo`; `Review agent` for the review agent. */
+  /** Strip tab name: `Implement · repo`, or `Review agent`. */
   tabName: string;
   badge: string;
-  /** Last characters of the session id, as the rows show it. */
   shortId: string;
-  /** All sessions kind column: `<headless label> · <step>` / `TUI · interactive` / `TUI · spec session`. */
+  /** Kind column: `<headless label> · <step>`, `TUI · interactive` or `TUI · spec session`. */
   allLabel: string;
 }
 
@@ -98,8 +95,8 @@ export function byRecent(a: Session, b: Session): number {
   return b.lastActiveAt - a.lastActiveAt || compareNatural(a.id, b.id);
 }
 
-/** `fresh`, or the view cached for the same session object when every derived field is unchanged,
- *  so list rows keep their props across board pushes that touch other tasks. */
+/** Reuses the cached view when every derived field is unchanged, so rows keep props across board
+ * pushes. */
 export function reuseView(cache: WeakMap<Session, SessionView>, fresh: SessionView): SessionView {
   const prev = cache.get(fresh.session);
   if (

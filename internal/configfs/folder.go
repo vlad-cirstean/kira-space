@@ -17,13 +17,11 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// DocsFile is the generated agent guide in every config folder. Never read as config.
 const DocsFile = "AGENTS.md"
 
-// DecodeFunc parses and validates one file. A non-nil Problem means the file is invalid.
+// DecodeFunc parses and validates one file; a non-nil Problem means the file is invalid.
 type DecodeFunc[T any] func(file string, src []byte) (T, *Problem)
 
-// Projection is a module's last good config in SQLite, written only by the load path.
 type Projection interface {
 	Snapshot() (map[string]string, error) // file -> last good JSON
 	Record(file, valueJSON string, now int64) error
@@ -44,7 +42,8 @@ type Folder[T any] struct {
 	warned map[string]string // file -> hash a warning was logged for
 }
 
-// Entry is one file's state. Value is the current content, or the last good one when Problem is set.
+// Entry is one file's state: Value is the current content, or the last good one when Problem is
+// set.
 type Entry[T any] struct {
 	File, Path, Hash string
 	Value            *T
@@ -62,8 +61,8 @@ func (f *Folder[T]) visible(name string) bool {
 	return strings.HasSuffix(name, f.Ext) && !strings.HasPrefix(name, ".") && name != DocsFile
 }
 
-// List loads every config file, sorted by name. It projects valid files, keeps the last good value
-// for invalid ones and forgets projected files that are gone. A missing dir is an empty list.
+// List loads config files by name, keeping the last good value of an invalid one and forgetting
+// gone files; a missing dir is empty.
 func (f *Folder[T]) List() []Entry[T] {
 	entries, err := fileservice.Host().ReadDir(f.Dir)
 	if err != nil && !os.IsNotExist(err) {
@@ -105,7 +104,6 @@ func (f *Folder[T]) Get(file string) (Entry[T], bool) {
 	return f.entryFor(file, &lastGood{p: f.Projection}), true
 }
 
-// Read returns a file's raw text and hash.
 func (f *Folder[T]) Read(file string) ([]byte, string, error) {
 	p, err := f.path(file)
 	if err != nil {
@@ -121,8 +119,7 @@ func (f *Folder[T]) Read(file string) ([]byte, string, error) {
 	return src, TextHash(src), nil
 }
 
-// Save writes src as the file's content, valid or not: the user's text is never refused and the last
-// good value stays in use while the file is broken. baseHash, when set, must match the file's
+// Save writes src, valid or not, keeping the last good value in use; a set baseHash must match the
 // current text, else ErrConflict.
 func (f *Folder[T]) Save(file, baseHash string, src []byte) (Entry[T], error) {
 	p, err := f.path(file)
@@ -160,7 +157,6 @@ func (f *Folder[T]) path(file string) (string, error) {
 	return filepath.Join(f.Dir, file), nil
 }
 
-// lastGood loads Projection.Snapshot once per read and keeps it current with the writes made through it.
 type lastGood struct {
 	p      Projection
 	loaded bool

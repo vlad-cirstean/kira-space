@@ -3,8 +3,7 @@ import { control } from '../../../bridge/control';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useLaunchOpener } from './useLaunchOpener';
 
-/** Opens launches a phone started in this window, the way a desktop click would, and answers the
- *  server, which waits for the terminal before it tells the phone. */
+/** Answers the server, which waits for the terminal before it tells the phone. */
 export function installMobileLaunch(): () => void {
   return control.onMobileOpenLaunch(async (event) => {
     let failure = '';

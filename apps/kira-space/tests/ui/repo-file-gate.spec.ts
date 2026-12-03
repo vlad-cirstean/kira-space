@@ -1,5 +1,5 @@
-// P433 F6: a repo file tab remounts without re-sending content. The backend half is repoflow's
-// "ifStat skips an unchanged file"; the mock stands in for it here. The files window opens the tabs.
+// A repo file tab remounts without re-sending content; the mock stands in for repoflow's "ifStat
+// skips an unchanged file".
 import { expect, filesTest } from './fixtures';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -76,7 +76,6 @@ const CONTROL: ControlSnapshot[] = [
     },
   },
   {
-    // Same size, new content: the hash differs although a size or mtime gate would match.
     channel: IPC.codeWorkspaceReadFile,
     args: { id: REPO.id, path: 'd.ts', ifStat: D_STAT },
     response: {
@@ -109,7 +108,6 @@ filesTest(
       );
     expect(readA()).toHaveLength(1);
 
-    // Back to a.ts: the second read carries the stat the first returned, and the text is unchanged.
     await repoTab(page, 'repo-file').first().click();
     await expect(editor).toContainText('export const a = 1;');
     await expect.poll(() => readA().length).toBe(2);

@@ -6,27 +6,18 @@ import { openHttpModeAndNewRequest } from './support/apiMode';
 import { typeInto as typeIntoView } from './support/editor';
 import { editorText } from './support/editorText';
 
-// Four tests, one httpSend snapshot each (the same one-snapshot-per-test constraint
-// http-request.spec.ts's own header comment states — a channel with more than one snapshot
-// matches on args, and the send's renderer-minted opId makes two sends in one test unmatchable).
-
 async function openBodyPane(page: Page): Promise<void> {
   await page.click('[data-testid="http-request-pane-body"]');
 }
 
-// insertText (a single CDP Input.insertText, not per-character key events) rather than
-// keyboard.type — Monaco's own `locator.fill()` never works on it at all, and a
-// one-shot insert also sidesteps any per-keystroke input handler (auto-closing brackets/quotes)
-// that could otherwise fight an already-closed XML document (this file writes its own closing
-// tags) the way CodeMirror's autoCloseTags once did.
 async function typeInto(view: Locator, page: Page, text: string): Promise<void> {
   await typeIntoView(view, page, text, { paste: true });
 }
 
-/** True when some descendant of `view` (a MonacoHost) has a token painted in the given resolved
- *  color — the syntax-highlighted-token check, since `monacoTheme.ts`'s token rules generate
- *  opaque `mtk*` class names rather than semantic ones, the same technique row-coloring.spec.ts
- *  already uses against a known --kira-syntax-* value. */
+/**
+ * True when a descendant of `view` has a token painted in the given colour; `mtk*` class names are
+ * opaque.
+ */
 async function hasTokenColor(view: Locator, rgb: string): Promise<boolean> {
   return view.locator('.view-lines').evaluate((el, wantRgb) => {
     for (const node of el.querySelectorAll('*')) {
@@ -61,14 +52,9 @@ test('Http request body — code · XML round-trips through the builder and the 
   await page.click('[data-testid="http-body-mode-code"]');
   await page.selectOption('[data-testid="http-body-code-language"]', 'xml');
 
-  // --kira-syntax-tag: #6e9fd8 = rgb(110, 159, 216) (theme/tokens.css) — a tag name colored this
-  // way is the observable proof the xml() grammar (not plain text) is active.
+  // --kira-syntax-tag #6e9fd8 on a tag name proves the xml() grammar is active.
   const editor = page.locator('[data-testid="http-request-pane"]');
   await typeInto(editor, page, '<root><a>1</a><b>two</b></root>');
-  // expect.poll (auto-retrying), not a one-shot evaluate() — the same reason
-  // api-ui-consistency.spec.ts's own token-colour check does (its comment at the same call).
-  // Monaco's own debounced marker/tokenize pass can still be catching up on the language-mode
-  // switch plus the insertText above when this first samples the DOM.
   await expect.poll(() => hasTokenColor(editor, 'rgb(110, 159, 216)')).toBe(true);
 
   await page.click('[data-testid="http-body-beautify"]');
@@ -108,25 +94,20 @@ test('Http request body — form-data with a real file field sends a path, never
 
   const rows = page.locator('[data-testid="http-formdata-row"]');
 
-  // Row 0: a text field.
   await rows.nth(0).locator('[data-testid="http-formdata-name"]').fill('title');
   await rows.nth(0).locator('[data-testid="http-formdata-value"]').fill('hello');
 
-  // Row 1 (now the trailing blank row): switch to File, name it, and pick a file.
   await rows.nth(1).locator('[data-testid="http-formdata-kind-file"]').click();
   await rows.nth(1).locator('[data-testid="http-formdata-name"]').fill('upload');
   await rows.nth(1).locator('[data-testid="http-formdata-choose-file"]').click();
   const fileCaption = rows.nth(1).locator('[data-testid="http-formdata-file-caption"]');
   await expect(fileCaption).toHaveText('report.csv (4.0 MB)');
-  // Finding 7: the caption shows only the basename — the full path (a shared collection could
-  // point this at an arbitrary local file) must still be auditable somewhere before Send.
+  // The caption shows only the basename; the full path must stay auditable before Send.
   await fileCaption.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     '/tmp/report.csv',
   );
 
-  // Row 2 (now the trailing blank row): a text field the user leaves *disabled* — D5: only
-  // enabled, named rows may ever cross the wire.
   await rows.nth(2).locator('[data-testid="http-formdata-name"]').fill('skip');
   await rows.nth(2).locator('[data-testid="http-formdata-value"]').fill('skip-value');
   await rows.nth(2).locator('[data-testid="http-formdata-enabled"]').uncheck();
@@ -142,11 +123,6 @@ test('Http request body — form-data with a real file field sends a path, never
     { name: 'upload', kind: 'file', value: '', path: '/tmp/report.csv', contentType: 'text/csv' },
   ]);
 
-  // The load-bearing assertion: the picked file's bytes never crossed the bridge — every
-  // call this test made (a no-args call logs `args: undefined`, which JSON.stringify reports as
-  // `undefined`, not a string — treated as 0 bytes) is bounded against the picked file's own size,
-  // so no logged argument can be carrying it. A regression that put the file on the wire
-  // would carry the file's bytes (base64-inflated, so even larger) and fail this bound.
   for (const entry of control.log()) {
     const size = entry.args === undefined ? 0 : JSON.stringify(entry.args).length;
     expect(size).toBeLessThan(PICKED_FILE.file.size);
@@ -182,8 +158,6 @@ test('Http request body — binary and code both persist and restore', async ({ 
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
   const binaryCaption = page.locator('[data-testid="http-binary-file-caption"]');
   await expect(binaryCaption).toHaveText('image.png (12.1 KB)');
-  // Finding 7: same as the form-data file row — the full path must be auditable, not just the
-  // basename an imported (possibly malicious) collection chose to show.
   await binaryCaption.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     '/tmp/image.png',

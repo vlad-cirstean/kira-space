@@ -2,18 +2,13 @@ package bridge
 
 import "github.com/kirathecat/kira-studio/internal/shell"
 
-// Flusher is the quit-handshake ack seam — Kira Studio's own bridge.Flusher (internal/bridge/
-// lifecycle.go), *shell.Quitter satisfies it here too.
+// Flusher is the quit-handshake ack seam; *shell.Quitter satisfies it.
 type Flusher interface{ Flushed(windowKey string) }
 
-// WindowFlusher is the per-window close-flush ack seam — Kira Studio's own bridge.WindowFlusher, a
-// separate handshake from the quit one above: at most one window is ever waiting on it at a time.
-// *shell.CloseFlushCoordinator satisfies it.
+// WindowFlusher is the per-window close-flush ack seam; *shell.CloseFlushCoordinator satisfies it.
 type WindowFlusher interface{ Ack(windowKey string) }
 
-// LifecycleService is IPC.appFlushed/IPC.windowFlushed's two methods — renderer->Go
-// fire-and-forget channels. Neither returns anything and neither can fail: a nil
-// Flusher/WindowFlusher (a build with no window, e.g. a test) is a no-op, not an error.
+// LifecycleService carries the renderer's flush acks; a nil flusher is a no-op.
 type LifecycleService struct {
 	Flusher       Flusher
 	WindowFlusher WindowFlusher
@@ -49,7 +44,7 @@ func (s *LifecycleService) WindowFlushed(args LifecycleWindowFlushedArgs) {
 	}
 }
 
-// ConfirmQuit is the popup's "Quit anyway". Fire-and-forget like Flushed.
+// ConfirmQuit is the popup's "Quit anyway", fire-and-forget like Flushed.
 func (s *LifecycleService) ConfirmQuit() {
 	if s.Quit != nil {
 		s.Quit.ConfirmQuit()

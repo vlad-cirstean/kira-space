@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// FileHandlersService backs the File types pane: which app opens Kira Space's file types, and the
-// switch that makes Kira Space the default.
+// FileHandlersService backs the File types pane: which app opens Kira Space's file types, and
+// making Kira Space the default.
 type FileHandlersService struct {
 	Handlers *filehandlers.Service
 }

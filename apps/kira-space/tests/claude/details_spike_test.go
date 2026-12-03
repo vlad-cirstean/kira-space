@@ -1,7 +1,5 @@
 package claude
 
-// Flows and run harness of the P714 details bench (details_bench_test.go); born as the P643 spike.
-
 import (
 	"bytes"
 	"fmt"
@@ -36,9 +34,9 @@ type spikeRec struct {
 	In, CacheRead    int
 	CacheWrite, Out  int
 	MCPTools         int
-	CtxFirst         int     // context tokens (fresh + cache read + cache write) of the first model call
-	CtxFinal         int     // same, last model call
-	CtxGrowth        float64 // mean growth per further call
+	CtxFirst         int
+	CtxFinal         int // same, last model call
+	CtxGrowth        float64
 	spikeEditStats
 	Tools   map[string]int
 	Wall    float64
@@ -58,23 +56,19 @@ type spikeRun struct {
 	ready   time.Time
 	lib     *spikeLib // fixtures
 
-	finishes []agentmcp.Finish
-	// pass and finishBase serve multi-pass benchmark flows: the pass number (1 for single-pass flows) and
-	// how many finishes earlier passes made.
+	finishes         []agentmcp.Finish
 	pass, finishBase int
-	afterPass        func() // runs between passes: promotes the pending edit, resets what the oracle reads
+	afterPass        func()
 	studio           *studioStub
 	space            *spikeSpace
-	// realProof, set by the real-app arm R, reads the proof Kira stored (the pending edit when there is one).
-	realProof func() (*spikeProof, bool, string)
+	realProof        func() (*spikeProof, bool, string)
 }
 
 type spikeFlow struct {
 	id, name string
 	prompt   func(r *spikeRun) string
-	// seedT returns the proof the studio stub starts with.
-	seedT  func(r *spikeRun) *spikeProof
-	oracle func(r *spikeRun, result string) (bool, string)
+	seedT    func(r *spikeRun) *spikeProof
+	oracle   func(r *spikeRun, result string) (bool, string)
 }
 
 var orderRows = [][]any{{1.0, 400.0}, {2.0, 450.0}, {3.0, 400.0}}
@@ -98,7 +92,6 @@ func rowsEqual(got, want [][]any) bool {
 	return true
 }
 
-// reasonClause asks for a revision reason: arm R's edits carry none, Kira's rules need no reason.
 func (r *spikeRun) reasonClause(reason string) string {
 	if r.arm == "R" {
 		return ""
@@ -107,9 +100,9 @@ func (r *spikeRun) reasonClause(reason string) string {
 }
 
 func (r *spikeRun) folderLine() string {
-	if r.arm == "R" { // the files fragment Kira appends to a step prompt
+	if r.arm == "R" {
 		v := llmprompts.FilesVars{Folder: r.taskDir}
-		if r.flow != "F2" && r.flow != "F3" && r.flow != "F3b" { // fixture task sits mid-route, so Kira names the draft; proof flows run a real board
+		if r.flow != "F2" && r.flow != "F3" && r.flow != "F3b" {
 			v.Draft = benchDraftPath
 		}
 		if p, ok := providers.New().Get("claude"); ok {
@@ -126,7 +119,6 @@ func (r *spikeRun) folderLine() string {
 	return ""
 }
 
-// finalProof reads the proof arm R's real app stored, and whether the run submitted it.
 func (r *spikeRun) finalProof() (*spikeProof, bool, string) {
 	if r.realProof != nil {
 		return r.realProof()
@@ -277,7 +269,7 @@ var spikeFlows = []spikeFlow{
 				repos                  []string
 			}
 			var kids []kid
-			for _, a := range r.space.spawned { // arms T and R record the calls on the stub space
+			for _, a := range r.space.spawned {
 				k := kid{a.Title, a.Workflow, a.Brief, nil}
 				for _, rp := range a.Repos {
 					k.repos = append(k.repos, rp.Repo)
@@ -387,8 +379,7 @@ func writeShot(t *testing.T, path string) {
 	}
 }
 
-// setup builds the run's directories and its arm's servers; the returned func tears them down and
-// the string is the --mcp-config file.
+// setup builds the run's directories and arm's servers; the returned func tears them down.
 func (r *spikeRun) setup(t *testing.T, fl spikeFlow) (mcpConfig string, addDirs []string, done func()) {
 	r.root = t.TempDir()
 	if res, err := filepath.EvalSymlinks(r.root); err == nil {
@@ -453,7 +444,6 @@ type spikeResultLine struct {
 	Tools []string `json:"tools"`
 }
 
-// execute runs one real claude -p and scores it.
 func execute(t *testing.T, home string, fl spikeFlow, arm, model string, rep int) spikeRec {
 	t.Helper()
 	r := &spikeRun{t: t, flow: fl.id, arm: arm, lib: loadSpikeLib(t)}
@@ -462,8 +452,7 @@ func execute(t *testing.T, home string, fl spikeFlow, arm, model string, rep int
 	return runClaude(t, home, r, fl, cfg, addDirs, arm, model, rep, "")
 }
 
-// runClaude runs one claude -p over an already built run and scores it; tag names the dump file of a
-// later pass of a multi-pass flow.
+// runClaude runs one claude -p over a built run and scores it; tag names a later pass's dump file.
 func runClaude(t *testing.T, home string, r *spikeRun, fl spikeFlow, cfg string, addDirs []string, arm, model string, rep int, tag string) spikeRec {
 	t.Helper()
 	args := []string{"-p", fl.prompt(r), "--model", model, "--max-budget-usd", fmt.Sprint(max(spikeRunCap, benchRunCapUSD)),

@@ -24,19 +24,21 @@ export interface FileEditOptions {
   repoId: () => string | null;
   /** Markdown files edit as Source: called on entering edit mode. */
   showSource: () => void;
-  /** The text of the buffer left edit mode (feeds the markdown Reading render). */
+  /** The buffer text on leaving edit mode, feeding the markdown Reading render. */
   onText: (text: string) => void;
-  /** Blame line numbers stop matching once the text changes: dropped on enter, restored on leave. */
+  /**
+   * Blame line numbers stop matching once the text changes: dropped on enter, restored on leave.
+   */
   dropBlame: () => void;
   restoreBlame: () => void;
   /** The file is gone from disk and the user chose to drop the editor. */
   onGone: () => void;
 }
 
-/** Edit mode of one mounted file view: Monaco option switching, the hash-guarded save, the discard
- *  prompt, and the on-focus re-check of the file on disk. State that must survive a tab switch
- *  (base hash, dirty flag, conflict) lives in `useFileEditStore`; the draft itself in the cached
- *  Monaco model. */
+/**
+ * Edit mode of one mounted file view: option switching, hash-guarded save, discard prompt, on-focus
+ * disk re-check. State surviving a tab switch lives in `useFileEditStore`.
+ */
 export function useFileEdit(o: FileEditOptions) {
   const store = useFileEditStore();
   const tabsStore = useTabsStore();
@@ -113,13 +115,14 @@ export function useFileEdit(o: FileEditOptions) {
     trackDirty();
   }
 
-  /** Called by the view once its editor exists. Re-applies edit options when the tab was already
-   *  editing before a tab switch, then re-checks the file on disk. */
+  /**
+   * Called once the editor exists. Re-applies edit options when the tab was editing before a tab
+   * switch, then re-checks the disk.
+   */
   function attach(e: StandaloneEditor, mod: MonacoModule): void {
     editor = e;
-    // Manual completion (Ctrl+Space, Cmd+I) would still open a "No suggestions" widget; a no-op
-    // action on the same chord shadows the built-in binding. `addAction` is disposable and editor
-    // scoped; `addCommand` is global and its handler would pin this closure forever.
+    // Manual completion (Ctrl+Space, Cmd+I) would open a "No suggestions" widget: a no-op
+    // `addAction` shadows it. `addCommand` is global and would pin this closure.
     const { KeyMod, KeyCode } = mod;
     noSuggestSub?.dispose();
     noSuggestSub = e.addAction({
@@ -156,7 +159,7 @@ export function useFileEdit(o: FileEditOptions) {
       return;
     }
     if (m.getValue() !== fresh.text) m.setValue(fresh.text);
-    // A preview tab is evicted by the next single-click open, taking the draft with it.
+    // A preview tab is evicted by the next single-click open, taking the draft.
     tabsStore.promoteTab(o.tabId);
     o.showSource();
     o.dropBlame();
@@ -182,7 +185,7 @@ export function useFileEdit(o: FileEditOptions) {
     if (!repoId || !m || !session || saving.value) return;
     if (!force && !session.dirty) return;
     const versionId = m.getAlternativeVersionId();
-    // preserveBOM: Monaco strips a leading BOM from the model; without it a save would drop it.
+    // preserveBOM: Monaco strips a leading BOM from the model; a save would drop it.
     const text = m.getValue(undefined, true);
     surface.reset();
     try {
@@ -202,7 +205,7 @@ export function useFileEdit(o: FileEditOptions) {
 
   const save = () => persist(false);
 
-  /** Takes the file's current hash as the new base, then saves the buffer over it. */
+  /** Takes the file's current hash as the new base, then saves over it. */
   async function overwrite(): Promise<void> {
     const fresh = await readFresh();
     if (!fresh) return;
@@ -217,7 +220,7 @@ export function useFileEdit(o: FileEditOptions) {
     await persist(true);
   }
 
-  /** Discards the buffer in favour of the file on disk, staying in edit mode. */
+  /** Discards the buffer for the file on disk, staying in edit mode. */
   async function reload(): Promise<void> {
     const fresh = await readFresh();
     if (!fresh) return;
@@ -260,8 +263,10 @@ export function useFileEdit(o: FileEditOptions) {
     }
   }
 
-  /** The file may have changed under the editor (another app, an agent): a clean buffer follows
-   *  the disk silently, a dirty one raises the conflict now instead of at Save. */
+  /**
+   * The file may have changed under the editor: a clean buffer follows the disk, a dirty one raises
+   * the conflict now, not at Save.
+   */
   async function checkDisk(): Promise<void> {
     if (!store.isEditing(o.tabId) || busy.value) return;
     const fresh = await readFresh();

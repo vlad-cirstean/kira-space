@@ -8,8 +8,8 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
-// fsnotifyBackend is the event source off macOS, and on macOS without cgo. fsnotify has no
-// recursive watch: the scope adds each watched dir.
+// fsnotifyBackend is the event source off macOS and on macOS without cgo; fsnotify has no recursive
+// watch, so the scope adds each dir.
 type fsnotifyBackend struct{ fsw *fsnotify.Watcher }
 
 func startFSNotify(backendOptions) (backend, error) {
@@ -50,7 +50,7 @@ func (b *fsnotifyBackend) run(w *Watcher) {
 	}
 }
 
-// stop closes fsw only after run has returned, so run never adds to a closed watcher.
+// stop closes fsw only after run returns, so run never adds to a closed watcher.
 func (b *fsnotifyBackend) stop(done <-chan struct{}) error {
 	<-done
 	return b.fsw.Close()

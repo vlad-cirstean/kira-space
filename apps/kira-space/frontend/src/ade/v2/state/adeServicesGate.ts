@@ -5,15 +5,14 @@ import { reactive, ref } from 'vue';
 import { needsStart, requiredServicesKey } from '../services/requiredServices';
 import type { RequiredService, RequiredServices } from '../wire';
 
-// The ask before work starts on a task whose repos need services that are not running (P697).
-// `ask` opens the dialog and resolves true when the start may go on, false when it is cancelled or
-// handed to the run dialog. One concern: that ask and its memory.
+// Asks before a start whose repos need services not running; resolves true to continue, false if
+// cancelled or handed to the run dialog.
 export const useAdeServicesGateStore = defineStore('adeServicesGate', () => {
   const runDialog = useScriptRunDialogStore();
 
   /** The task being asked about; `null` when the dialog is closed. */
   const request = ref<{ taskId: string } | null>(null);
-  /** Tasks whose start went on without their services: not asked again until the app restarts. */
+  /** Tasks whose start went on without their services: not asked again until restart. */
   const skipped = reactive(new Set<string>());
   let resolver: ((proceed: boolean) => void) | null = null;
 
@@ -32,7 +31,7 @@ export const useAdeServicesGateStore = defineStore('adeServicesGate', () => {
     });
   }
 
-  /** Continue: the start goes on; a service still missing is not asked about again for this task. */
+  /** Continue: the start goes on; this task is not asked about missing services again. */
   function proceed(): void {
     const taskId = request.value?.taskId;
     if (!taskId) return;
@@ -45,7 +44,7 @@ export const useAdeServicesGateStore = defineStore('adeServicesGate', () => {
     close(false);
   }
 
-  /** Closes the ask without starting work and opens the script's run dialog for the task. */
+  /** Closes the ask without starting and opens the script's run dialog for the task. */
   function run(entry: RequiredService): void {
     const taskId = request.value?.taskId;
     if (!taskId) return;

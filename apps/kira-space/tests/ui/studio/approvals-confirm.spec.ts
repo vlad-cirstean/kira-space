@@ -5,9 +5,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
 // Contract approvals-confirm. Backend half: dbmcpflow TestDbMcpConfirmAllowedQuery and
-// TestDbMcpConfirmOnPrompt. An agent asks for a prompt on an operation the settings allow: the card
-// shows the agent's sentence and says the settings allow it; when the settings ask anyway the card shows
-// the sentence only.
+// TestDbMcpConfirmOnPrompt.
 
 const item = (key = 'ApprovalsService.List') => {
   const found =

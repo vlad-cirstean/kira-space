@@ -6,10 +6,7 @@ import (
 	"strings"
 )
 
-// ImageFor returns the container image for kind. An on-demand compatibility run
-// (scripts/db-compat.sh) overrides the pinned default through KIRA_COMPAT_IMAGE_<KIND>; with the
-// variable unset every caller gets exactly the image it pinned, so `bun run test:go`
-// and CI are unchanged.
+// ImageFor returns the container image for kind.
 func ImageFor(kind, pinned string) string {
 	v := strings.TrimSpace(os.Getenv("KIRA_COMPAT_IMAGE_" + strings.ToUpper(kind)))
 	if v == "" {
@@ -18,15 +15,11 @@ func ImageFor(kind, pinned string) string {
 	return v
 }
 
-// ServerMajor returns the major-version component of the image tag resolved for kind ("17" for
-// postgres:17-alpine, "12" for mariadb:12.3, "8" for mongo:8.3), or "" when the tag carries no
-// leading number (":latest", a digest pin). Conformance suites build their own ServerVersion
-// assertion from it, so running against a different image still asserts the version that was
-// asked for instead of asserting nothing. See docs/HISTORY.md for the parsing rule.
+// ServerMajor returns kind's resolved image tag major ("17" for postgres:17-alpine), "" without a
+// leading number.
 func ServerMajor(kind, pinned string) string {
 	image := ImageFor(kind, pinned)
-	// A "@sha256:…" digest suffix is never the tag — strip it before hunting for a ":tag", so a
-	// digest-only pin (no tag at all) correctly falls through to "".
+	// Strip a "@sha256:..." digest first; a digest-only pin yields "".
 	if i := strings.Index(image, "@"); i >= 0 {
 		image = image[:i]
 	}
@@ -42,9 +35,8 @@ func ServerMajor(kind, pinned string) string {
 	return tag[:end]
 }
 
-// lastSegment isolates the "name:tag" portion of an image reference from any registry/namespace
-// path segments, so a ':' inside a namespaced name's path (there is none here, but a future
-// registry-host:port prefix would have one) is never mistaken for the tag separator.
+// lastSegment isolates "name:tag" from registry and path segments, so a registry host:port is not
+// the tag separator.
 func lastSegment(image string) string {
 	if i := strings.LastIndex(image, "/"); i >= 0 {
 		return image[i+1:]
@@ -52,11 +44,8 @@ func lastSegment(image string) string {
 	return image
 }
 
-// VersionPattern builds the ^<prefix> <major>\. assertion a conformance suite's own
-// ServerVersion check runs against — "^PostgreSQL 17\." for major "17" — or falls back to
-// "^<prefix> \d+\." when ServerMajor could not derive one (P16 D4). Every kind whose pin is
-// wired through ImageFor uses this so the assertion tracks whichever image the compat run
-// actually asked for, instead of a version baked in at the time the suite was written.
+// VersionPattern builds the ServerVersion regexp: "^PostgreSQL 17\." for major "17", else
+// "^<prefix> \d+\.".
 func VersionPattern(prefix, major string) *regexp.Regexp {
 	digits := `\d+`
 	if major != "" {
@@ -65,10 +54,7 @@ func VersionPattern(prefix, major string) *regexp.Regexp {
 	return regexp.MustCompile(`^` + regexp.QuoteMeta(prefix) + ` ` + digits + `\.`)
 }
 
-// PostgresServerMajor, MysqlServerMajor, MariaServerMajor, ClickHouseServerMajor, MongoServerMajor
-// and RedisServerMajor are ServerMajor pre-bound to each kind's own pinned default image, so a
-// conformance suite's version assertion never has to duplicate the pinned literal testsupport
-// already owns.
+// PostgresServerMajor and siblings bind ServerMajor to each kind's pinned image.
 func PostgresServerMajor() string   { return ServerMajor("postgres", defaultPostgresImage) }
 func MysqlServerMajor() string      { return ServerMajor("mysql", mysqlImage) }
 func MariaServerMajor() string      { return ServerMajor("mariadb", mariaImage) }
@@ -88,8 +74,7 @@ var pinned = []struct{ kind, image string }{
 	{"localstack", LocalStackImage},
 }
 
-// Images lists every image the fixtures start, resolved through ImageFor. One source for
-// scripts/pull-test-images.sh.
+// Images lists every fixture image via ImageFor, the source for scripts/pull-test-images.sh.
 func Images() []string {
 	out := make([]string, 0, len(pinned))
 	for _, p := range pinned {
@@ -98,7 +83,7 @@ func Images() []string {
 	return out
 }
 
-// ImageOf returns the image for one kind, resolved through ImageFor. False for an unknown kind.
+// ImageOf returns kind's image via ImageFor; false for an unknown kind.
 func ImageOf(kind string) (string, bool) {
 	for _, p := range pinned {
 		if p.kind == kind {

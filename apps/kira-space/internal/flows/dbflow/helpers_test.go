@@ -22,7 +22,7 @@ var (
 
 func ptr[T any](v T) *T { return &v }
 
-// newSQLiteFile creates a database with a users table (3 rows) and a view over it.
+// newSQLiteFile creates a database with a users table (3 rows) and a view.
 func newSQLiteFile(t *testing.T) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "fixture.db")

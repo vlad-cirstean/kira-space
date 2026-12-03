@@ -52,9 +52,6 @@ func TestParseFileDiffBody_Text(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_Rename proves probe P2's own consequence held: FileDiffArgs names both
-// paths in its pathspec, so the patch renders as a rename (similarity/rename headers, a real
-// hunk), never a whole-file add.
 func TestParseFileDiffBody_Rename(t *testing.T) {
 	t.Parallel()
 	body, err := porcelain.ParseFileDiffBody(readDiffFixture(t, "diff/rename.bin"))
@@ -125,9 +122,6 @@ func TestParseFileDiffBody_ModeOnly(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_PureRenameIsIdentical proves the "empty" arm's other reason: a rename
-// with no content edit at all produces no index line and no hunks, and is "identical" — not
-// "modeChangeOnly", which is reserved for old/new mode lines specifically.
 func TestParseFileDiffBody_PureRenameIsIdentical(t *testing.T) {
 	t.Parallel()
 	raw := []byte("diff --git a/a.txt b/b.txt\nsimilarity index 100%\nrename from a.txt\nrename to b.txt\n")
@@ -160,11 +154,8 @@ func TestParseFileDiffBody_NoNewlineAtEof(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_BlankContextLineSuppressed is the regression guard: a user's
-// diff.suppressBlankEmpty=true makes git print a bare empty line (no leading " ") for a blank
-// CONTEXT line — the fixture is captured with that config spliced in ahead of gitclient's own
-// -c diff.suppressBlankEmpty=false override, proving parseOneHunk tolerates the bare line as
-// defense in depth, independent of the runner-level fix.
+// A user's diff.suppressBlankEmpty=true yields a bare empty context line; the fixture splices it in
+// to prove parseOneHunk tolerates it.
 func TestParseFileDiffBody_BlankContextLineSuppressed(t *testing.T) {
 	t.Parallel()
 	body, err := porcelain.ParseFileDiffBody(readDiffFixture(t, "diff/blankContextSuppressed.bin"))
@@ -190,8 +181,8 @@ func TestParseFileDiffBody_BlankContextLineSuppressed(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_LFSPointer proves the LFS sniff: a single-hunk, pure-addition new file
-// whose reconstructed content matches the pointer spec is classified lfsPointer, not text.
+// TestParseFileDiffBody_LFSPointer proves the LFS sniff: a single-hunk pure-addition new file
+// matching the pointer spec is lfsPointer, not text.
 func TestParseFileDiffBody_LFSPointer(t *testing.T) {
 	t.Parallel()
 	body, err := porcelain.ParseFileDiffBody(readDiffFixture(t, "diff/lfsPointer.bin"))
@@ -209,9 +200,6 @@ func TestParseFileDiffBody_LFSPointer(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_HunkCountsDisagree proves the counts invariant: a hunk whose header
-// promises more lines than the body actually supplies before EOF must fail loudly, never
-// half-render (CLAUDE.md's "no skipped validation").
 func TestParseFileDiffBody_HunkCountsDisagree(t *testing.T) {
 	t.Parallel()
 	raw := []byte("diff --git a/f.txt b/f.txt\nindex 111..222 100644\n--- a/f.txt\n+++ b/f.txt\n@@ -1,3 +1,3 @@\n line1\n-line2\n")

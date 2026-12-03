@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// IPCError maps a file read or write failure to its IPC error. ErrExists passes through so a create
+// IPCError maps a file read or write failure to its IPC error; ErrExists passes through so a create
 // can retry on a fresh stem.
 func IPCError(err error) error {
 	var broken *BrokenError

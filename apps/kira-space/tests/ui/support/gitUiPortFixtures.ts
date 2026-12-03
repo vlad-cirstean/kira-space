@@ -6,9 +6,6 @@ import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStre
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
-// Fixtures for the git-ui behaviours ported off the VS Code webview specs. The mock streams the
-// same packed chunks the real daemon sends, so the grid under test is the shipped one.
-
 export const PORT_REPO = {
   id: 'repo-port-1',
   name: 'port-repo',
@@ -73,7 +70,6 @@ export const BASE_RESULTS = {
 
 const IDENTITIES = ['Fake Author', 'fake@example.com'];
 
-/** One commit per chunk: the first declares the identities, the rest reuse them. */
 export function singleRowChunks(rows: readonly PackedChunkRow[]): GraphStreamChunkFixture[] {
   return rows.map((row, i) =>
     buildGraphStreamChunk(
@@ -90,7 +86,6 @@ export function singleRowChunks(rows: readonly PackedChunkRow[]): GraphStreamChu
   );
 }
 
-/** `size` rows per chunk; the first declares the identities, the rest reuse them. */
 export function chunkedRows(
   rows: readonly PackedChunkRow[],
   size: number,
@@ -111,7 +106,6 @@ export function chunkedRows(
   );
 }
 
-/** Every row in one chunk, as the daemon sends a full page. */
 export function oneChunk(rows: readonly PackedChunkRow[]): GraphStreamChunkFixture[] {
   return [
     buildGraphStreamChunk(
@@ -132,7 +126,6 @@ export const rootRow = (sha: string, subject: string, extra: Partial<PackedChunk
 export const manyRowShas = (n: number): string =>
   `aa${n.toString(16).padStart(8, '0')}`.padEnd(40, '0');
 
-/** A linear history, newest first; pair with `refsAtTip(manyRowShas(0))` so it is all `main`. */
 export const manyRows = (count: number): PackedChunkRow[] =>
   Array.from({ length: count }, (_, n) => ({
     sha: manyRowShas(n),
@@ -151,7 +144,7 @@ const LONG_BRANCHES = [
 
 /**
  * A realistic history, newest first: a merge every 12 rows, six long branch names, tags, remote
- * refs, and row 0 carrying six refs (current branch first). Row n's sha is `manyRowShas(n)`.
+ * refs.
  */
 export const realisticRows = (count: number): PackedChunkRow[] =>
   Array.from({ length: count }, (_, n) => {
@@ -199,7 +192,6 @@ export interface OpenGraphOptions {
   readonly control?: ControlSnapshot[];
 }
 
-/** Boots Space with one repo, installs the git mock and opens the graph tab. */
 export async function openPortGraph(relaunch: Relaunch, options: OpenGraphOptions): Promise<Page> {
   const { window: page } = await relaunch({ control: options.control ?? PORT_CONTROL });
   await installGitStreamMock(
@@ -214,7 +206,6 @@ export async function openPortGraph(relaunch: Relaunch, options: OpenGraphOption
   return page;
 }
 
-/** A current-shape persisted graph view state; a version or field mismatch discards it whole. */
 export function persistedViewState(scrollRow: number): Record<string, unknown> {
   return {
     version: 8,
@@ -236,7 +227,6 @@ export function persistedViewState(scrollRow: number): Record<string, unknown> {
   };
 }
 
-/** Restores an active graph tab carrying `viewState`, with the git mock installed at boot. */
 export async function restorePortGraph(
   relaunch: Relaunch,
   viewState: Record<string, unknown>,
@@ -282,8 +272,6 @@ const file = (kind: string, path: string) => ({
   similarity: undefined,
 });
 
-/** `commit.detail` for SHA_A: a ten-paragraph body, trailers, distinct author and committer, a
- *  branch decoration and two files with different extensions. */
 export const COMMIT_DETAIL = {
   sha: SHA_A,
   parents: [SHA_B],
@@ -301,7 +289,6 @@ export const COMMIT_DETAIL = {
   files: [file('modified', 'src/example.ts'), file('added', 'README.md')],
 };
 
-/** Opens the graph with one commit and selects it, so the detail pane shows `COMMIT_DETAIL`. */
 export async function openCommitDetail(relaunch: Relaunch): Promise<Page> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
@@ -316,7 +303,6 @@ export async function openCommitDetail(relaunch: Relaunch): Promise<Page> {
 
 const STASH_SHA = '44'.repeat(20);
 
-/** One row per refs-popover tab; `feature-auth` and the stash `auth work` both match "auth". */
 export const PICKER_RESULTS = {
   'refs.list': {
     branches: [refRow('main'), refRow('feature-auth')],
@@ -359,7 +345,6 @@ export const PICKER_RESULTS = {
   },
 };
 
-/** Opens the graph with the four picker tabs seeded and the branch picker panel open. */
 export async function openRefsPopover(relaunch: Relaunch): Promise<Page> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
@@ -391,7 +376,6 @@ export const reviewFile = (path: string, kind: 'none' | 'partial' | 'full') => (
   },
 });
 
-/** Enough changed files to scroll the review Files tree. */
 export const manyReviewFiles = (n: number) =>
   Array.from({ length: n }, (_, i) =>
     reviewFile(`src/file-${String(i).padStart(2, '0')}.ts`, 'none'),
@@ -427,7 +411,6 @@ export const REVIEW_RESULTS = {
   'commit.detail': COMMIT_DETAIL,
 };
 
-/** Opens the Review tab of the port repo and picks `REVIEW_BRANCH`, reaching the commit list. */
 export async function openReviewListing(
   relaunch: Relaunch,
   options: { chunks?: readonly GraphStreamChunkFixture[]; results?: Record<string, unknown> } = {},
@@ -446,8 +429,7 @@ export async function openReviewListing(
   return page;
 }
 
-/** Restored tabs of the port repo: the pinned graph and one file. A file tab no longer opens from
- *  a project tree, so boot restores it beside the graph. */
+/** Restored tabs of the port repo: the pinned graph and one file. */
 export function restoredFileTabs(path: string, fileActive = true): ControlSnapshot {
   const base = { connectionId: null, workspaceId: PORT_REPO.id };
   return {
@@ -477,12 +459,9 @@ export function restoredFileTabs(path: string, fileActive = true): ControlSnapsh
 
 export interface OpenGraphWithFileOptions extends OpenGraphOptions {
   readonly file: string;
-  /** The file tab is active at boot; false leaves the graph in front. */
   readonly fileActive?: boolean;
 }
 
-/** Boots Space with the git mock installed before the page loads and the graph plus `file` tabs
- *  restored. */
 export async function openPortGraphWithFile(
   relaunch: Relaunch,
   options: OpenGraphWithFileOptions,

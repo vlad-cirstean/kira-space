@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// entryMetaTTL bounds how long repo-level facts that rarely change (remotes, origin HEAD, config
-// values) are reused. A config edit made outside the app shows up after at most this long.
+// entryMetaTTL bounds reuse of rarely changing repo facts (remotes, origin HEAD, config); outside
+// edits show up after at most this long.
 const entryMetaTTL = 30 * time.Second
 
 type metaItem struct {
@@ -14,8 +14,8 @@ type metaItem struct {
 	at  time.Time
 }
 
-// entryMeta caches small per-entry git reads. Writes through the entry drop it whole; a failed
-// read is never stored.
+// entryMeta caches small per-entry git reads; writes through the entry drop it whole; failed reads
+// are never stored.
 type entryMeta struct {
 	mu    sync.Mutex
 	items map[string]metaItem
@@ -32,8 +32,8 @@ func (m *entryMeta) drop() {
 	m.mu.Unlock()
 }
 
-// metaGet returns the fresh cached value for key, else load's result, which is cached only when
-// load succeeds. load runs outside the lock; concurrent misses may each load once.
+// metaGet returns the fresh cached value for key, else load's result, cached only on success;
+// concurrent misses may each load once.
 func metaGet[T any](m *entryMeta, key string, load func() (T, error)) (T, error) {
 	m.mu.Lock()
 	if it, ok := m.items[key]; ok && m.now().Sub(it.at) < entryMetaTTL {

@@ -1,8 +1,8 @@
--- P771: one rule list and one default map for every exec tool. Old API rules become curl rules, the old API
--- default becomes the curl default, and per-cluster exec levels that differ from the built-in kubectl
--- defaults (read allow, write ask, destructive ask) become kubectl rules grouped by effect and action.
--- Every read of a stored leaf is guarded by json_valid. Unreadable rules write a string, which reads as
--- invalid and keeps every exec decision refused (fail closed, as P580).
+-- One rule list and one default map for every exec tool. Old API rules become curl rules, the old
+-- API default becomes the curl default, and per-cluster exec levels that differ from the built-in
+-- kubectl defaults (read allow, write ask, destructive ask) become kubectl rules grouped by effect
+-- and action. Every read of a stored leaf is guarded by json_valid. Unreadable rules write a
+-- string, which reads as invalid and keeps every exec decision refused (fail closed).
 INSERT INTO settings (key, value)
 SELECT 'dbMcp.execDefaults', json_object('curl', json_object('read', d, 'write', d, 'destructive', d))
 FROM (

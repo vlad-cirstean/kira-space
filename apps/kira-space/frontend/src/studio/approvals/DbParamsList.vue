@@ -7,8 +7,8 @@ import { computed } from 'vue';
 import KeptNameMark from '../kept/KeptNameMark.vue';
 import { keptTypeLabel } from '../kept/keptFormat';
 
-// Which kept variable fills each placeholder of a statement: `$1`, `? 1` or `{ids:Array(UInt64)}` on
-// the left, the variable inside the same mark as in the statement on the right. Names and types only.
+// Which kept variable fills each statement placeholder (`$1`, `? 1`, `{ids:Array(UInt64)}`) left,
+// the variable in the same mark right. Names and types only.
 const props = defineProps<{
   params: readonly string[];
   placeholders: readonly string[];

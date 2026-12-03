@@ -4,9 +4,8 @@ import { buildGraphStreamChunk } from '../ui/support/graphStreamFixture';
 import { IPC } from '../ui/support/ipcChannels';
 import type { ControlSnapshot } from '../ui/support/types';
 
-// P229: the Git module's look (surfaces, row density, badges, detail pane, dialogs) against the
-// rest of the app. Mocked git transport; commit times sit a fixed 3.5h before the run, so the
-// relative date column always reads "3h".
+// Mocked git transport; commit times sit a fixed 3.5h before the run, so the date column reads
+// "3h".
 
 const REPO = {
   id: 'repo-visual-1',
@@ -26,7 +25,6 @@ const IDENTITY = {
   timestamp: Math.floor(NOW_SECONDS),
 };
 
-// Row 0 merges rows 1 and 2, which both fork from row 3; the rest is a straight line.
 const SUBJECTS = [
   "Merge branch 'feature/search' into main",
   'Add search box to the toolbar',

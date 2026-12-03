@@ -3,15 +3,6 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpRequestView } from './support/apiMode';
 
-// `tests/ui` drives the real built bundle in real WebKit with both wire planes mocked, so it
-// exercises the real lazy chunk load through a real dynamic import() — the one tier that proves
-// the split works at runtime rather than only at build time. Own file (nothing appended to
-// http-variables.spec.ts or the mixed parity spec).
-//
-// No mockRuntime.ts/ipcChannels.ts change is needed: the boot path's collectionsList/
-// variablesList/variablesListEnvironments wildcards already cover a tab opened with no fixture at
-// all, and httpSend is an existing channel.
-
 const NOW = '2026-01-01T00:00:00.000Z';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,8 +19,6 @@ const RESPONSE = {
   finalUrl: '',
   redirects: [],
 };
-
-// ---- 1. A dynamic reference is generated, and reaches the wire ----
 
 test('a dynamic reference is generated, and reaches the wire', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.httpSend, response: RESPONSE }];
@@ -51,8 +40,6 @@ test('a dynamic reference is generated, and reaches the wire', async ({ relaunch
   expect(match).not.toBeNull();
   expect(match?.[1]).toMatch(UUID_RE);
 });
-
-// ---- 2. Per-occurrence freshness (D3) ----
 
 test('per-occurrence freshness: two {{$guid}}s in one send differ, and a second send differs again', async ({
   relaunch,
@@ -85,11 +72,8 @@ test('per-occurrence freshness: two {{$guid}}s in one send differ, and a second 
     expect(first).not.toBe(second);
     allValues.push(first, second);
   }
-  // Fresh on every send *and* fresh per occurrence — all four values distinct.
   expect(new Set(allValues).size).toBe(4);
 });
-
-// ---- 3. The preview never generates (§0.3's invariant) ----
 
 test('the preview never generates: a catalogued name is not a warning and stays literal', async ({
   relaunch,
@@ -100,17 +84,15 @@ test('the preview never generates: a catalogued name is not a warning and stays 
   await openHttpRequestView(page);
   await page.fill('[data-testid="http-url"]', '{{$guid}}');
 
-  // A catalogued $name is not shown as unresolved (D8) — it will resolve fine at send time.
   await expect(page.locator('[data-testid="http-unresolved-chip"]')).toHaveCount(0);
 
-  // Typing elsewhere must not have generated anything or rewritten the URL field's own text.
+  // Typing elsewhere must not generate anything or rewrite the URL field's text.
   await page.click('[data-testid="http-request-pane-headers"]');
   const firstHeaderRow = page.locator('[data-testid="http-header-row"]').first();
   await firstHeaderRow.locator('[data-testid="http-header-name"]').fill('X-Probe');
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue('{{$guid}}');
   expect(control.log().filter((e) => e.channel === IPC.httpSend)).toHaveLength(0);
 
-  // An uncatalogued $name still warns, naming itself as an unknown dynamic value.
   await page.fill('[data-testid="http-url"]', '{{$nope}}');
   const chip = page.locator('[data-testid="http-unresolved-chip"]');
   await expect(chip).toContainText('1 unresolved');
@@ -119,8 +101,6 @@ test('the preview never generates: a catalogued name is not a warning and stays 
     /\$nope is an unknown dynamic value/,
   );
 });
-
-// ---- 4. The reference dialog lists the vocabulary with live samples ----
 
 test('the reference dialog lists 58 names with live samples, regenerated on reopen', async ({
   relaunch,
@@ -146,9 +126,6 @@ test('the reference dialog lists 58 names with live samples, regenerated on reop
   };
 
   await openDialog();
-  // P28 D15(b): the dialog teaches one vocabulary now — the 57 `fake.` names. The 58 Postman
-  // `$name` aliases still resolve everywhere they are already stored, they are simply no longer
-  // listed here or offered in autocomplete.
   const rows = page.locator('[data-testid="dynamic-values-fake-row"]');
   await expect(rows).toHaveCount(57);
   await expect(page.locator('[data-testid="dynamic-values-row"]')).toHaveCount(0);

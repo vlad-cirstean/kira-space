@@ -24,8 +24,8 @@ type keyColumnRow struct {
 	refTable, refCol *string
 }
 
-// fetchConstraintRows is listConstraints's first query: the table's own constraints and, for a
-// CHECK constraint, its clause text.
+// fetchConstraintRows is listConstraints's first query: the table's constraints and CHECK clause
+// text.
 func fetchConstraintRows(ctx context.Context, exec queryExec, database, table string) ([]constraintRow, error) {
 	var constraints []constraintRow
 	err := exec(ctx, `SELECT tc.CONSTRAINT_NAME AS name, tc.CONSTRAINT_TYPE AS type, cc.CHECK_CLAUSE AS check_clause
@@ -45,8 +45,8 @@ func fetchConstraintRows(ctx context.Context, exec queryExec, database, table st
 	return constraints, err
 }
 
-// fetchKeyColumnRows is listConstraints's second query: each key-bearing constraint's columns
-// (and, for a foreign key, the referenced table/columns).
+// fetchKeyColumnRows is listConstraints's second query: each key constraint's columns, and a
+// foreign key's referenced table/columns.
 func fetchKeyColumnRows(ctx context.Context, exec queryExec, database, table string) ([]keyColumnRow, error) {
 	var keyColumns []keyColumnRow
 	err := exec(ctx, `SELECT CONSTRAINT_NAME AS name, COLUMN_NAME AS col,
@@ -64,9 +64,8 @@ func fetchKeyColumnRows(ctx context.Context, exec queryExec, database, table str
 	return keyColumns, err
 }
 
-// constraintMetaFor composes one constraint's ConstraintMeta from its row and its (possibly
-// empty) key columns — a CHECK constraint's clause text, else a column list, plus a foreign key's
-// REFERENCES clause.
+// constraintMetaFor composes a ConstraintMeta: CHECK clause or columns, plus a foreign key's
+// REFERENCES.
 func constraintMetaFor(c constraintRow, cols []keyColumnRow) model.ConstraintMeta {
 	typ, ok := constraintTypeName[c.ctype]
 	if !ok {
@@ -103,9 +102,8 @@ func constraintMetaFor(c constraintRow, cols []keyColumnRow) model.ConstraintMet
 	}
 }
 
-// listConstraints is definition.ts's listConstraints. MariaDB/MySQL have no
-// pg_get_constraintdef-style builtin (P19 D11) — the key-column list and the FK's referenced
-// table/columns are composed from information_schema itself.
+// No pg_get_constraintdef equivalent: compose key columns and FK references from
+// information_schema.
 func listConstraints(ctx context.Context, exec queryExec, database, table string) ([]model.ConstraintMeta, error) {
 	constraints, err := fetchConstraintRows(ctx, exec, database, table)
 	if err != nil {
@@ -131,8 +129,7 @@ func listConstraints(ctx context.Context, exec queryExec, database, table string
 	return metas, nil
 }
 
-// buildDefinition is definition.ts's buildDefinition: passes SHOW CREATE … through verbatim —
-// MariaDB/MySQL are asked, never composed.
+// buildDefinition passes SHOW CREATE through verbatim: MariaDB and MySQL are asked, never composed.
 func buildDefinition(ctx context.Context, exec queryExec, segments []model.PathSegment, database string, objectKind, objectName string) (model.ObjectDefinition, error) {
 	var tableType string
 	found := false
@@ -190,9 +187,8 @@ func buildDefinition(ctx context.Context, exec queryExec, segments []model.PathS
 	}, nil
 }
 
-// showCreate runs a SHOW CREATE … statement and returns its named result column (e.g. "Create
-// Table") as a string — go's database/sql scans by position, so this reads every column into
-// sql.RawBytes and picks the one whose name matches.
+// showCreate runs SHOW CREATE and returns the named column; database/sql scans by position, so read
+// all into sql.RawBytes.
 func showCreate(ctx context.Context, exec queryExec, statement, columnName string) (string, error) {
 	var out string
 	err := exec(ctx, statement, nil, func(rows *sql.Rows) error {

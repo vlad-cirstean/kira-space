@@ -43,9 +43,8 @@ func s3Body(t *testing.T, fx *testsupport.S3Fixture, bucket, key string) string 
 	return string(b)
 }
 
-// J-KV-012 (contract studio-s3-edit): saving an object body keeps its content type, cache control and
-// user metadata, creates a new version in a versioned bucket, and refuses when another client
-// replaced the object after the editor opened it (OQ-KV-1: the editor sends the opened ETag).
+// J-KV-012 (contract studio-s3-edit): a save keeps content type and metadata, versions, and refuses
+// a replaced object (OQ-KV-1).
 func TestS3EditKeepsMetadataAndRefusesChangedObject(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartS3(t)
@@ -114,8 +113,8 @@ func TestS3EditKeepsMetadataAndRefusesChangedObject(t *testing.T) {
 	}
 }
 
-// aclDenyingProxy forwards to the S3 endpoint and answers every ACL request with AccessDenied, like
-// credentials that lack s3:GetObjectAcl.
+// aclDenyingProxy forwards to S3 and answers every ACL request AccessDenied, like credentials
+// lacking s3:GetObjectAcl.
 func aclDenyingProxy(t *testing.T, endpoint string) string {
 	t.Helper()
 	target, err := url.Parse(endpoint)
@@ -137,8 +136,8 @@ func aclDenyingProxy(t *testing.T, endpoint string) string {
 	return srv.URL
 }
 
-// Decision 6, J-KV-012: where the object's ACL cannot be read, an edit would reset it, so the save is
-// refused with E_CONFLICT until the confirm; the confirmed save (same plan plus $aclReset) lands.
+// Decision 6, J-KV-012: an unreadable ACL refuses the save with E_CONFLICT until confirmed (plus
+// $aclReset).
 func TestS3EditWarnsWhenACLUnreadable(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartS3(t)

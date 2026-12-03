@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// A binary that appears earlier on an unchanged PATH wins at the next resolve: only the
-// login-shell probe is cached, never a PATH hit.
+// A binary earlier on an unchanged PATH wins at the next resolve: only the login-shell probe is
+// cached, never a PATH hit.
 func TestResolveCLI_newerBinaryEarlierOnPathWins(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("posix executables")

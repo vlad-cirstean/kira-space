@@ -10,14 +10,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// ruleEntry is one permission pattern and its action.
 type ruleEntry struct{ pattern, action string }
 
-// ruleSet is one permission key's rules. OpenCode evaluates a pattern map in order and the last
-// match wins, so insertion order is part of the meaning and encoding keeps it.
+// ruleSet is one permission key's rules. OpenCode evaluates patterns in order, last match wins, so
+// encoding keeps insertion order.
 type ruleSet struct{ entries []ruleEntry }
 
-// add appends pattern, moving an earlier entry of the same pattern to the end.
 func (r *ruleSet) add(pattern, action string) {
 	r.entries = slices.DeleteFunc(r.entries, func(e ruleEntry) bool { return e.pattern == pattern })
 	r.entries = append(r.entries, ruleEntry{pattern, action})
@@ -31,7 +29,6 @@ func (r *ruleSet) hasAction(action string) bool {
 	return slices.ContainsFunc(r.entries, func(e ruleEntry) bool { return e.action == action })
 }
 
-// MarshalJSON writes a lone "*" as a plain action string, else an ordered object.
 func (r ruleSet) MarshalJSON() ([]byte, error) {
 	if len(r.entries) == 1 && r.entries[0].pattern == "*" {
 		return json.Marshal(r.entries[0].action)
@@ -52,7 +49,6 @@ func (r ruleSet) MarshalJSON() ([]byte, error) {
 	return []byte(b.String()), nil
 }
 
-// UnmarshalJSON reads a plain action string as a lone "*" and an object in its written order.
 func (r *ruleSet) UnmarshalJSON(b []byte) error {
 	var action string
 	if json.Unmarshal(b, &action) == nil {
@@ -97,9 +93,6 @@ func toolIDs(name string) ([]string, bool) {
 	return nil, false
 }
 
-// translateRules turns Kira tool entries into OpenCode permission rules with action. A Bash(...)
-// entry becomes a bash pattern, an Edit(...) or Write(...) entry an edit pattern; every other entry with
-// arguments, and every unknown name, is an error naming it (fail closed).
 func translateRules(entries []string, action string) (map[string]*ruleSet, error) {
 	out := map[string]*ruleSet{}
 	add := func(key, pattern string) {
@@ -155,10 +148,6 @@ func editPattern(arg string) string {
 	return strings.TrimPrefix(arg, "/")
 }
 
-// permissionDoc renders spec's tool rules as the OPENCODE_CONFIG_CONTENT document: `tools` off for
-// built-ins outside Tools, `permission` allow for AllowedTools, deny for DisallowedTools (deny
-// wins), every other built-in denied when Isolated, and nothing left to ask. users are the user's
-// own MCP servers; with Isolated and UserMCP, those not named stay disabled.
 func permissionDoc(s harness.HeadlessSpec, users []harness.UserServer) (map[string]any, error) {
 	perm, err := baseRules(s)
 	if err != nil {
@@ -189,7 +178,6 @@ func permissionDoc(s harness.HeadlessSpec, users []harness.UserServer) (map[stri
 	return doc, nil
 }
 
-// baseRules merges the allow and deny rules of s; deny wins.
 func baseRules(s harness.HeadlessSpec) (map[string]*ruleSet, error) {
 	perm := map[string]*ruleSet{}
 	merge := func(rules map[string]*ruleSet) {
@@ -276,8 +264,7 @@ func hasOff(tools map[string]bool, id string) bool {
 }
 
 // ToolArgs renders a tool policy in Kira's vocabulary (Claude's names), like the Claude provider;
-// RunHeadless translates the result through permissionDoc. Twin of claude's ToolArgs: a shared
-// helper across provider packages is not allowed.
+// RunHeadless translates the result through permissionDoc.
 func (p *Provider) ToolArgs(pol harness.ToolPolicy) (tools, allowed []string) {
 	tools = append([]string{}, pol.Builtins...)
 	seen := map[string]bool{}

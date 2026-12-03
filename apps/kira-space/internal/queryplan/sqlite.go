@@ -8,12 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// sqlite.go parses SQLite's `EXPLAIN QUERY PLAN` — N rows x 4
-// columns (id, parent, notused, detail), no cost and no row estimate whatsoever, so
-// EstimatedRowsRead/OverThreshold stay unset/false here. sqlite.org/eqp.html: "The output
-// format may change between SQLite releases" — taken as binding: detail is matched on a
-// small set of leading tokens for issue detection and otherwise shown verbatim, never re-parsed
-// more deeply.
+// sqlite.go parses `EXPLAIN QUERY PLAN` rows: no cost or estimate; the format may change, so
+// detail matches a few leading tokens, else shows verbatim.
 
 type sqliteExplainRow struct {
 	id     int
@@ -29,7 +25,7 @@ func sqliteNodeForRow(detail string) Node {
 		node.Relation = m[1]
 	}
 
-	// D15: full scan — SCAN (as opposed to SEARCH, which narrows via an index or rowid).
+	// full scan: SCAN, not SEARCH (which narrows via an index or rowid).
 	if strings.HasPrefix(detail, "SCAN ") {
 		node.Issues = append(node.Issues, Issue{
 			Severity: "warn", Code: "full-scan",
@@ -39,20 +35,15 @@ func sqliteNodeForRow(detail string) Node {
 	if strings.Contains(detail, "USE TEMP B-TREE FOR ") {
 		node.Issues = append(node.Issues, Issue{Severity: "warn", Code: "temp-btree", Message: detail})
 	}
-	// D15 (info): a covering index avoids a second lookup into the table itself.
+	// Info: a covering index avoids a second lookup into the table.
 	if strings.Contains(detail, "USING COVERING INDEX") {
 		node.Issues = append(node.Issues, Issue{Severity: "info", Code: "covering-index", Message: detail})
 	}
 	return node
 }
 
-// sqliteBuilderNode is a pointer-based scratch tree — attachment (a child row arriving, in any
-// order, at any depth relative to its parent row) mutates a *sqliteBuilderNode in place. Only
-// once every row has been attached does finalizeSqliteNode copy the tree into the value-typed
-// Node shape once (plan.go's own note on why a Node value, once copied into a parent's Children
-// slice, must never be mutated through a stray pointer afterward — building via pointers first and
-// converting exactly once avoids that trap for a tree whose row order does not match its nesting
-// order).
+// sqliteBuilderNode is a pointer-based scratch tree: child rows attach in any order;
+// finalizeSqliteNode copies it into value Nodes once (see plan.go).
 type sqliteBuilderNode struct {
 	base     Node
 	children []*sqliteBuilderNode

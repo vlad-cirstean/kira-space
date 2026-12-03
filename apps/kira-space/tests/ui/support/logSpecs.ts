@@ -9,7 +9,6 @@ export const longLog = (n: number) =>
     text: `${i === 0 ? '\u001b[32mfirst\u001b[0m' : `line ${i + 1}`} of the log\n`,
   }));
 
-/** Mouse-drags across log rows at index 1 and 2 (virtual rows, so by data-index); returns the page selection text. */
 export async function dragSelect(page: Page, rows: Locator): Promise<string> {
   const first = rows.and(page.locator('[data-index="1"]'));
   const second = rows.and(page.locator('[data-index="2"]'));

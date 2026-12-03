@@ -24,7 +24,7 @@ export type Ctx = { BASE: ControlSnapshot[]; openPanel: (page: Page) => Promise<
 export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): void {
   const { test, contract, ipc: IPC } = env;
 
-  // P242 Part 2: smart scripts on the mocked bridge: the editor, the run dialog, the run tab.
+  // Smart scripts on the mocked bridge: the editor, the run dialog, the run tab.
 
   const SMART = {
     id: 'smart-1',
@@ -557,7 +557,8 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
       });
       const view = page.locator('[data-testid="script-run-view"]');
       await expect(view.locator('[data-testid="run-status"]')).toHaveText(outcome.label);
-      // finish_step has no summary: a done run's one-line reason is its summary, a failure shows its reason.
+      // No finish_step summary: a done run's summary is its one-line reason; a failure shows its
+      // reason.
       if (outcome.summary) {
         await expect(view.locator('[data-testid="run-outcome-summary"]')).toHaveText(
           outcome.summary,

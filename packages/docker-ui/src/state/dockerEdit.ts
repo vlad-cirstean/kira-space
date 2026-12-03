@@ -7,7 +7,7 @@ export type EditSection = 'inPlace' | 'recreate';
 
 export interface EditDraft extends EditValues {
   base: DockerEditSpec;
-  /** The container changed under a dirty draft; the user reloads or keeps editing against old data. */
+  /** The container changed under a dirty draft; reload or keep editing against old data. */
   stale: boolean;
 }
 
@@ -43,7 +43,7 @@ export const useDockerEditStore = defineStore('dockerEdit', () => {
     };
   }
 
-  /** Feed a fetched spec in: create the draft, follow a clean one, or flag a dirty one as stale. */
+  /** Feed a fetched spec in: create the draft, follow a clean one, flag a dirty one stale. */
   function ensure(spec: DockerEditSpec): void {
     const d = drafts[spec.id];
     if (!d) {

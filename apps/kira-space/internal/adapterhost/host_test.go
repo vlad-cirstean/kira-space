@@ -14,8 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// fakeAdapter overrides only the methods a test needs; every other adapters.Adapter method panics
-// via the embedded nil interface if a test accidentally reaches it.
+// fakeAdapter overrides only needed methods; others panic via the embedded nil interface.
 type fakeAdapter struct {
 	adapters.Adapter
 	cancelFn func(ctx context.Context, opID string) (bool, error)
@@ -25,9 +24,7 @@ func (f *fakeAdapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return f.cancelFn(ctx, opID)
 }
 
-// RunOp must refuse a duplicate op id outright — scheduler/ops.ts's own reasoning is that a
-// duplicate id would corrupt the op log's primary key and let the stop button cancel the wrong
-// query, so this is checked before op:start is even emitted, not caught downstream.
+// RunOp must refuse a duplicate op id before op:start, which would corrupt the op log key.
 func TestRunOp_RefusesDuplicateOpID(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	release := make(chan struct{})
@@ -66,10 +63,8 @@ func TestRunOp_RefusesDuplicateOpID(t *testing.T) {
 	wg.Wait()
 }
 
-// quoteIdent (postgres/mysqlfamily/sqlite/clickhouse read.go) panics with an *adapters.Error
-// carrying E_QUERY on a NUL byte in an identifier — a user-input problem, not an internal fault.
-// safeRun's recover() used to always fold a panic into a fresh E_INTERNAL, losing that code and
-// presenting the query error as an internal one.
+// quoteIdent panics with E_QUERY on a NUL byte (user input); safeRun must keep that code, not
+// E_INTERNAL.
 func TestRunOp_PreservesAnAdaptersErrorCodeAcrossAPanic(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	_, _, err := h.RunOp(context.Background(), OpSpec{OpID: "ba787b76-f835-7399-85c0-9b175a38cffe", Kind: "read"},
@@ -85,8 +80,7 @@ func TestRunOp_PreservesAnAdaptersErrorCodeAcrossAPanic(t *testing.T) {
 	}
 }
 
-// An untyped panic (a real internal fault, not adapters' own error type) must still fold into
-// E_INTERNAL — the fix above only special-cases a panicked *adapters.Error.
+// An untyped panic (an internal fault, not an *adapters.Error) must still fold into E_INTERNAL.
 func TestRunOp_UntypedPanicStillBecomesInternalError(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	_, _, err := h.RunOp(context.Background(), OpSpec{OpID: "60bb84ae-9935-7f6a-8d19-95976ae61a7f", Kind: "read"},
@@ -99,10 +93,8 @@ func TestRunOp_UntypedPanicStillBecomesInternalError(t *testing.T) {
 	}
 }
 
-// CancelOp must stay two-step and in order: the local abort unblocks the running RunOp call
-// immediately (never mind whether the adapter ever answers), and only then is the adapter's own
-// Cancel called — the one that kills the server-side work (cancellation is always
-// forwarded, and the local abort alone is not a cancel).
+// CancelOp is two-step: local abort unblocks RunOp, then the adapter's Cancel kills server work
+// (always forwarded).
 func TestCancelOp_LocalAbortThenAdapterCancel(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-1"
@@ -134,9 +126,7 @@ func TestCancelOp_LocalAbortThenAdapterCancel(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("CancelOp = %v, %v, want true, nil", ok, err)
 	}
-	// By the time CancelOp returns, the local abort must already have unblocked RunOp's fn —
-	// CancelOp calls op.cancel() before it ever touches the adapter, so this holds regardless of
-	// how long the fake adapter's own Cancel takes to answer.
+	// CancelOp calls op.cancel() before the adapter, so RunOp unblocks however slow Cancel is.
 	if derivedCtx.Err() == nil {
 		t.Error("the local context must already be cancelled once CancelOp returns")
 	}
@@ -151,22 +141,15 @@ func TestCancelOp_LocalAbortThenAdapterCancel(t *testing.T) {
 	}
 	<-opDone
 
-	// A second cancel of the same, now-finished op is a no-op — cancel() "never throws for
-	// already finished".
+	// A second cancel of the finished op is a no-op, never an error.
 	ok2, err2 := h.CancelOp(context.Background(), "a0b1e93b-9743-700a-8bd9-36410af20fd8")
 	if err2 != nil || ok2 {
 		t.Fatalf("second CancelOp = %v, %v, want false, nil", ok2, err2)
 	}
 }
 
-// Delivery used to be a non-blocking send into a fixed 32-slot buffer, silently
-// dropping an event outright once it filled — a dropped op:end leaves an op_log row stuck
-// "running" forever, and a dropped op:start produces a phantom "test"-kind record.
-// This emits far more than that old buffer's own capacity before the
-// subscriber ever reads a single one (the exact shape a burst of concurrent ops produces — up to
-// 64 concurrent data ops, per session.go's own inflight cap, plus tree/dbmcp/http/grpc ops, easily
-// outpacing oplog's own synchronous SQLite write plus Wails emit per event) and confirms every one
-// is still eventually delivered, none dropped.
+// Delivery must not drop events when subscribers lag: a dropped op:end leaves an op_log row
+// "running" forever.
 func TestSubscribe_DeliversEveryEventEvenWhenFarPastTheOldFixedBufferSize(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	events, unsubscribe := h.Subscribe()
@@ -194,9 +177,8 @@ func TestSubscribe_DeliversEveryEventEvenWhenFarPastTheOldFixedBufferSize(t *tes
 	}
 }
 
-// Unsubscribe must never panic even when it races a concurrent Emit trying to deliver into the
-// same channel — the exact bug eventSub's own mutex exists to prevent (host.go's doc comment on
-// eventSub explains why notify.Emitter's own contract makes this possible). Run with -race.
+// Unsubscribe must not panic when racing a concurrent Emit (eventSub's mutex exists for this); run
+// with -race.
 func TestSubscribe_UnsubscribeRacesEmitWithoutPanicking(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	var wg sync.WaitGroup

@@ -21,7 +21,6 @@ func spec() harness.CLISpec {
 	return harness.CLISpec{Name: "claude", Candidates: Candidates(), Product: "Claude Code"}
 }
 
-// Resolve finds the `claude` CLI through harness.ResolveCLI. A miss returns ErrMissing.
 func Resolve(ctx context.Context, deps Deps) (path string, probed []string, err error) {
 	return harness.ResolveCLI(ctx, spec(), deps)
 }
@@ -36,8 +35,8 @@ func Require(ctx context.Context, deps Deps) (string, error) {
 
 var systemPaths = []string{"/usr/local/bin/claude", "/opt/homebrew/bin/claude"}
 
-// SetSystemPaths replaces the system-wide candidates and returns the restore func. A flow test
-// passes none so the host's own install cannot change its outcome.
+// SetSystemPaths replaces the system-wide candidates and returns the restore func; a flow test
+// passes none so the host's install cannot change its outcome.
 func SetSystemPaths(paths ...string) (restore func()) {
 	prev := systemPaths
 	systemPaths = paths
@@ -57,7 +56,7 @@ func Candidates() []string {
 	return candidates
 }
 
-// Locate resolves the claude CLI the way a launch does. An absolute bin is the only path tried.
+// Locate resolves the claude CLI the way a launch does; an absolute bin is the only path tried.
 func (*Provider) Locate(ctx context.Context, bin string) (string, error) {
 	return Require(ctx, Deps{Bin: bin})
 }

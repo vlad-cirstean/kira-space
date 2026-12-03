@@ -1,11 +1,3 @@
-// Ported from packages/db-fixtures/sqs.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. The cases that carry the most
-// weight: opening the definition must not receive a message (scenario 6), the headers cell matches
-// the hand encoder byte-for-byte (new), a second read and count issue no second GetQueueUrl
-// (scenarios 15/16, rewritten around the counting proxy), and repeated small polls eventually see
-// every message (scenario 8). Every mutating test creates its own queue — a stricter rule than the
-// TypeScript's own, since Go's testing package gives no top-to-bottom single-process ordering
-// guarantee.
 package sqs_test
 
 import (
@@ -53,14 +45,14 @@ func connectedAdapter(t *testing.T, fixture *testsupport.SqsFixture) adapters.Ad
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *SqsFixture (P107 I2-28).
+// nodePath is testsupport.FixtureNodePath instantiated for *SqsFixture.
 var nodePath = testsupport.FixtureNodePath[*testsupport.SqsFixture]
 
 func queuePath(fixture *testsupport.SqsFixture, name string) model.NodePath {
 	return nodePath(fixture, testsupport.Seg("queue", name))
 }
 
-// offsetRead is testsupport.OffsetRead (P107 I2-28).
+// offsetRead is testsupport.OffsetRead.
 var offsetRead = testsupport.OffsetRead
 
 // 1. connect / disconnect
@@ -80,8 +72,8 @@ func TestSqs_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// 2. an unparseable URI is rejected at connect time. P25 §1.5c/§2.8 row 3: this is a pre-connect
-// configuration failure, not an ordinary query-time condition — E_CONNECT, not E_QUERY.
+// 2: an unparseable URI fails at connect time as E_CONNECT, a configuration failure, not an E_QUERY
+// condition.
 func TestSqs_Connect_UnparseableURI(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	badCfg := fixture.Config
@@ -134,7 +126,7 @@ func TestSqs_Caps(t *testing.T) {
 	}
 }
 
-// P22c §4.1: the non-SQL kinds report the capability false and the method is not implemented.
+// the non-SQL kinds report the capability false and the method is not implemented.
 func TestSqs_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))
@@ -179,7 +171,7 @@ func TestSqs_Children_QueueIsLeaf(t *testing.T) {
 	}
 }
 
-// 6. describe stays unsupported; definition shows the queue attributes and issues no ReceiveMessage.
+// 6: describe stays unsupported; definition shows queue attributes and issues no ReceiveMessage.
 func TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)
@@ -229,7 +221,7 @@ func TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived(
 		}
 	}
 
-	// P23 D9: opening the definition must not receive or hide a single message.
+	// opening the definition must not receive or hide a single message.
 	countAfter, err := a.Count(ctx, adapters.CountRequest{Path: queuePath(fixture, testsupport.SQSOrdersQueue)}, adapters.NewOpCtx("op-6d"))
 	if err != nil {
 		t.Fatalf("Count after: %v", err)
@@ -239,7 +231,8 @@ func TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived(
 	}
 }
 
-// 7. read: polls messages off a queue, batch pagination; the headers cell matches P58d D8 exactly.
+// 7: read polls messages off a queue with batch pagination; the headers cell matches the JS
+// adapter.
 func TestSqs_Read_PollsMessages_HeadersCellMatchesHandEncoder(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)
@@ -274,9 +267,6 @@ func TestSqs_Read_PollsMessages_HeadersCellMatchesHandEncoder(t *testing.T) {
 	if headers == nil {
 		t.Fatal("headers is nil")
 	}
-	// P58d D8: exactly the fields JSON.stringify(message.MessageAttributes ?? {}) would produce —
-	// no BinaryValue/StringListValues/BinaryListValues nulls, unlike a naive json.Marshal of the
-	// SDK struct (M8.0's AWS-1(c) confirmed this is the actual divergence).
 	if want := `{"source":{"DataType":"String","StringValue":"seed"}}`; *headers != want {
 		t.Errorf("headers = %s, want %s", *headers, want)
 	}
@@ -404,8 +394,7 @@ func TestSqs_Read_AlreadyCancelledContext(t *testing.T) {
 	}
 }
 
-// 15. a second read/count on the same queue issues no second GetQueueUrl (rewritten around
-// P58d D10's counting proxy in place of Node's spyOn).
+// 15: a second read/count on the same queue issues no second GetQueueUrl, counted by proxy.
 func TestSqs_QueueURLCache_NoRepeatGetQueueUrl(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)
@@ -463,8 +452,7 @@ func TestSqs_Disconnect_ClearsQueueURLCache(t *testing.T) {
 	}
 }
 
-// P174: a read-only poll hides messages only briefly and keeps no receipt handles, so a second poll
-// still sees every message; the page carries the redrive policy's receive limit.
+// A read-only poll keeps no receipt handles, so a second poll sees every message.
 func TestSqs_Read_ReadOnlyPollKeepsMessagesVisible(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	ctx := context.Background()
@@ -516,14 +504,14 @@ func TestSqs_Read_ReadOnlyPollKeepsMessagesVisible(t *testing.T) {
 	if first.MaxReceiveCount == nil || *first.MaxReceiveCount != 3 {
 		t.Errorf("MaxReceiveCount = %v, want 3", first.MaxReceiveCount)
 	}
-	time.Sleep(2 * time.Second) // past the 1 s browse hide, far short of the queue's own 60 s
+	time.Sleep(2 * time.Second) // past 1 s browse hide, below the 60 s
 	if second := poll(); second.RowCount != 3 {
 		t.Errorf("second poll RowCount = %d, want 3 (messages stayed visible)", second.RowCount)
 	}
 }
 
-// P184: a bad filter is refused before any connection use, so no Docker is needed. An
-// out-of-range value is a query error; a filter of the wrong shape is a Kira bug (E_CONTRACT).
+// A bad filter is refused before connecting: out-of-range is a query error, wrong shape is
+// E_CONTRACT.
 func TestSqs_Read_RejectsInvalidVisibilityTimeout(t *testing.T) {
 	a := newAdapter(t)
 	for _, filter := range []string{
@@ -548,7 +536,7 @@ func TestSqs_Read_RejectsInvalidVisibilityTimeout(t *testing.T) {
 	}
 }
 
-// P184: a read-only poll hides messages for the filter's timeout, not the queue's own 60 s.
+// A read-only poll hides messages for the filter's timeout, not the queue's own 60 s.
 func TestSqs_Read_ReadOnlyPollUsesChosenVisibilityTimeout(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	ctx := context.Background()
@@ -602,8 +590,7 @@ func TestSqs_Read_ReadOnlyPollUsesChosenVisibilityTimeout(t *testing.T) {
 	}
 }
 
-// 17. mutate: sending then deleting a message round-trips through the queue. P58d D23: its own
-// fresh queue, not one of the three shared fixtures.
+// Sending then deleting a message round-trips through the queue, on its own fresh queue.
 func TestSqs_Mutate_SendThenDeleteRoundTrips(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)

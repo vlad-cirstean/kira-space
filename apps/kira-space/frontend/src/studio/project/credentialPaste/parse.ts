@@ -16,7 +16,7 @@ export type PasteField =
 export interface PasteCandidate {
   value: string;
   guessed: boolean;
-  /** The key as written (`PGPASSWORD`, `-u`), shown so the user sees why a value matched. */
+  /** The key as written (`PGPASSWORD`, `-u`), so the user sees why a value matched. */
   label: string;
 }
 
@@ -29,7 +29,7 @@ interface PasteNote {
 export interface PasteResult {
   fields: Partial<Record<PasteField, PasteCandidate[]>>;
   notes: PasteNote[];
-  /** Lines with no recognised label; counted, never echoed (they may hold secrets). */
+  /** Lines with no recognised label: counted, never echoed (they may hold secrets). */
   unrecognised: number;
   tooLong: boolean;
 }
@@ -41,8 +41,8 @@ type Slot = PasteField | 'awsSecret' | 'schema';
 const PREFIX =
   '(?:pg|(?:postgres|postgresql|mysql|mariadb|mongo|mongodb|redis|kafka|clickhouse|db|database|spring[_.]datasource|sasl|aws)[_.\\- ]?)';
 
-// Longest-first matters only for readable alternation; the separator that must follow the key
-// forces backtracking to the right alias anyway.
+// Longest-first matters only for readable alternation; the required separator forces backtracking
+// to the right alias anyway.
 const WORDS: readonly (readonly [Slot, readonly string[]])[] = [
   ['awsSecret', ['access key id', 'access key', 'secret access key', 'session token']],
   [
@@ -372,10 +372,10 @@ function clientOf(line: string): { prefix: string; rest: string; name: string | 
   return null;
 }
 
-// Bare operators end the command; shlex splits words only, so a quoted `;` stays inside its word.
+// Bare operators end the command; shlex splits words only, so a quoted `;` stays in its word.
 const SHELL_OPERATORS = new Set(['|', '||', '&', '&&', ';', '>', '>>', '<', '#']);
 
-/** shlex throws on an unterminated quote; close it so the text reads to end of line. */
+/** shlex throws on an unterminated quote: close it so the text reads to end of line. */
 function splitLenient(text: string): string[] {
   for (const tail of ['', "'", '"']) {
     try {
@@ -566,8 +566,8 @@ function build(raws: Raw[], kind: ConnectionKind, unrecognised: number): PasteRe
   return { fields, notes, unrecognised, tooLong: false };
 }
 
-// D12: no labelled credentials: two whitespace-free lines (or tokens) are username then
-// password, one token is a password. Anything else yields nothing.
+// No labelled credentials: two whitespace-free tokens are username then password, one is a
+// password; else nothing.
 function unlabelledFallback(lines: string[], kind: ConnectionKind, result: PasteResult): void {
   if (AWS_STYLE_KINDS.has(kind) || FILE_KINDS.has(kind)) return;
   if (Object.keys(result.fields).length > 0 || result.notes.length > 0) return;

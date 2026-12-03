@@ -25,8 +25,8 @@ func updateRelease(tag string, edit func(*releaseline.Release)) releaseline.Rele
 	return r
 }
 
-// indexServer serves rels as the release index (draft, prerelease and asset-less rows drop out),
-// or whatever failWith writes when set.
+// indexServer serves rels as the release index (draft, prerelease and asset-less rows drop out), or
+// what failWith writes.
 func indexServer(t *testing.T, rels []releaseline.Release, failWith func(http.ResponseWriter)) *httptest.Server {
 	t.Helper()
 	body, err := releaseline.FormatIndex(rels, updateAsset, "")

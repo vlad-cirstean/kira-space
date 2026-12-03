@@ -7,8 +7,8 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Status bar running-ops widget. Backend half: dbmcpflow TestDbMcpCancelOperation (the running op
-// row) and TestDbMcpCancelScriptRun (the stopped run).
+// Status bar running-ops widget. Backend half: dbmcpflow TestDbMcpCancelOperation and
+// TestDbMcpCancelScriptRun.
 
 const [op] = contract<Record<string, unknown>[]>('ops-running', 'OpsService.Recent');
 const OP = { ...op, id: 'op-live', connectionId: 'conn-1', startedAt: new Date().toISOString() };

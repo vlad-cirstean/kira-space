@@ -21,25 +21,15 @@ import (
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
-// maxRecvMsgSize is D15's own bound — 16 MiB, this app's limit and not the server's, reported
-// (never hidden) as codes.ResourceExhausted when exceeded (F9).
+// maxRecvMsgSize is this app's own 16 MiB bound; exceeding it reports codes.ResourceExhausted.
 const maxRecvMsgSize = 16 * 1024 * 1024
 
-// maxStoredMessages bounds ServerStream's own in-memory CallResult.Messages accumulator — kept
-// numerically equal to repos/grpc_history.go's own maxGrpcStoredMessages (that package cannot be
-// imported here, storage sitting above this client in the dependency order, and one bound int is
-// not worth a shared-constants package). Without this, a long-running stream would grow
-// CallResult.Messages without limit for the full life of the call, long before Record ever gets a
-// chance to cap what it persists — MessageCount/MessageBytes (below) keep counting the true totals
-// regardless, which is what recordGrpcHistory's own elision check (repos/grpc_history.go) compares
-// against, not the length of this already-capped slice.
+// maxStoredMessages equals repos/grpc_history.go's maxGrpcStoredMessages (storage sits above, no
+// import); MessageCount and MessageBytes keep true totals.
 const maxStoredMessages = 100
 
-// CallRequest carries everything Unary/ServerStream need: the target and its TLS decision,
-// the Source the method's descriptor resolves from (reusing Describe's own cache), the fully
-// qualified "/pkg.Service/Method" path, the request message JSON and the metadata — every field
-// here is already resolved (this package is called only from inside the bridge's own
-// resolved-at-point-of-use closure).
+// CallRequest carries everything resolved for Unary/ServerStream: target, TLS, descriptor Source,
+// method path, JSON and metadata.
 type CallRequest struct {
 	Target     string
 	TLS        TLSConfig
@@ -49,9 +39,8 @@ type CallRequest struct {
 	MessageJSON string
 	Metadata    []MetaPair
 
-	// Timeout bounds a unary call end to end, E_TIMEOUT on expiry; zero means no deadline
-	// (the dial bound still applies), like api.requestTimeoutMs.
-	// A server stream is unbounded by design: the user ends it with Stop.
+	// Timeout bounds a unary call with E_TIMEOUT, zero meaning none; a server stream is unbounded
+	// until Stop.
 	Timeout time.Duration
 }
 
@@ -64,28 +53,18 @@ func unmarshalRequestJSON(js string, msg *dynamicpb.Message) error {
 	if strings.TrimSpace(js) == "" {
 		js = "{}"
 	}
-	// F4: unknown-field rejection stays ON for the request — a typo'd field name in a request the
-	// user is authoring must be an error, not a silently dropped field, and the error carries its
-	// own line:col.
+	// Unknown-field rejection stays on for the request, so a typo errors with its own line:col.
 	if err := (protojson.UnmarshalOptions{}).Unmarshal([]byte(js), msg); err != nil {
 		return BadRequest(sanitizeUnmarshalError(err))
 	}
 	return nil
 }
 
-// protojsonSyntaxErrorPos pulls the "(line N:M)" position out of a protojson syntax error's own
-// message text — the one part of it that is always safe to keep (P108 F13).
+// protojsonSyntaxErrorPos extracts the "(line N:M)" position, the only safe part of a syntax error.
 var protojsonSyntaxErrorPos = regexp.MustCompile(`\(line \d+:\d+\)`)
 
-// sanitizeUnmarshalError: protojson's own JSON *syntax* error — as opposed to a
-// semantic one like "unknown field", which only ever quotes a field name the user typed — quotes
-// the offending token straight from the input (e.g. "proto: syntax error (line 1:15): invalid
-// value abc"). js is built by stage 2's own {{secret}} substitution (resolve.go); a secret whose
-// value carries a raw quote or backslash breaks the JSON string literal it landed in, and the
-// quoted token in that case is a FRAGMENT of the secret — too short for the full-value replacer
-// bridge/grpc.go's maskGrpcError builds to match, so it would otherwise reach the UI and error
-// text unmasked. Keep only the line:col position, drop the token entirely, whenever the error
-// names itself a syntax error; a semantic error never quotes a value and stays verbatim.
+// sanitizeUnmarshalError keeps only line:col: a syntax error quotes the input token, and a secret
+// with a raw quote would escape maskGrpcError.
 func sanitizeUnmarshalError(err error) string {
 	msg := err.Error()
 	if !strings.Contains(msg, "syntax error") {
@@ -98,10 +77,8 @@ func sanitizeUnmarshalError(err error) string {
 }
 
 func marshalResponseJSON(msg *dynamicpb.Message) (string, error) {
-	// DiscardUnknown is ON for the response (a server running a newer schema than the .proto
-	// the user supplied must not make its own answer unreadable) and EmitUnpopulated is ON
-	// (a proto3 scalar at its zero value is otherwise absent, and "the field is missing" vs. "the
-	// field is 0" is precisely the question this pane exists to answer).
+	// DiscardUnknown is on for the response so a newer server schema stays readable;
+	// EmitUnpopulated shows proto3 zero scalars.
 	b, err := (protojson.MarshalOptions{EmitUnpopulated: true}).Marshal(msg)
 	if err != nil {
 		return "", err
@@ -109,8 +86,7 @@ func marshalResponseJSON(msg *dynamicpb.Message) (string, error) {
 	return compactJSON(b)
 }
 
-// compactJSON strips the deliberate, per-build random whitespace protojson emits, so the same
-// message always renders the same text.
+// compactJSON strips protojson's per-build random whitespace so a message renders the same.
 func compactJSON(b []byte) (string, error) {
 	var out bytes.Buffer
 	if err := json.Compact(&out, b); err != nil {
@@ -119,12 +95,8 @@ func compactJSON(b []byte) (string, error) {
 	return out.String(), nil
 }
 
-// terminalOutcome is the dispatch: nil for OK, a *Error for the two cases that mean "the
-// call could not be made" (a context-caused Canceled/DeadlineExceeded or codes.Unavailable,
-// which covers a refused connection, a TLS failure and a plaintext/TLS mismatch alike, so it
-// is never split further here; bridge/grpc.go's own mapGrpcError is what gives it the three
-// separate sentences, keyed on the error text). Every other code — including a real
-// codes.ResourceExhausted from the message-size cap — is a result, not an error.
+// terminalOutcome is nil for OK, else a *Error for a call that could not be made; mapGrpcError
+// splits those by text.
 func terminalOutcome(ctx context.Context, err error) (code codes.Code, message string, asError *Error) {
 	if err == nil {
 		return codes.OK, "", nil
@@ -140,8 +112,6 @@ func terminalOutcome(ctx context.Context, err error) (code codes.Code, message s
 	return code, message, nil
 }
 
-// Unary runs one request/response call (D7) — conn.Invoke over dynamicpb messages, no generated
-// stubs anywhere.
 func Unary(ctx context.Context, req CallRequest) (CallResult, error) {
 	method, err := resolveMethod(ctx, req.Source, req.FullMethod)
 	if err != nil {
@@ -151,7 +121,7 @@ func Unary(ctx context.Context, req CallRequest) (CallResult, error) {
 		return CallResult{}, BadRequest(req.FullMethod + " is a streaming method, not unary")
 	}
 
-	// The deadline covers the connect wait too: a call given 300 ms does not sit 5 s in the dial.
+	// The deadline covers the connect wait too.
 	timeout := req.Timeout
 	deadlineCtx, cancelCall := ctx, context.CancelFunc(func() {})
 	if timeout > 0 {
@@ -211,9 +181,6 @@ func Unary(ctx context.Context, req CallRequest) (CallResult, error) {
 	return result, nil
 }
 
-// callDeadlineExpired reports whether ctx's deadline has passed, by the clock. The context's own
-// error lags the clock under load, and the server enforces the propagated deadline too, so its
-// DeadlineExceeded status can arrive first; it is still this call's deadline, not a server answer.
 func callDeadlineExpired(ctx context.Context) bool {
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return true
@@ -222,13 +189,8 @@ func callDeadlineExpired(ctx context.Context) bool {
 	return ok && !time.Now().Before(d)
 }
 
-// ServerStream runs one server-streaming call, delivering each message through onMessage as
-// it arrives (the arrival offset measured is real, and is the single most informative thing
-// about a stream) and returning the terminal result once the stream ends. Cancelling ctx mid-
-// stream (the Stop button, via Host.RunOp's derived context) ends the stream at the next RecvMsg
-// with codes.Canceled — the messages already delivered stay delivered: they were already
-// handed to onMessage, and the returned *Error's Partial field carries the true counts so a caller
-// can still record a completed history entry.
+// ServerStream delivers each message through onMessage until ctx cancels (Stop) at the next
+// RecvMsg; *Error.Partial has true counts.
 func ServerStream(ctx context.Context, req CallRequest, onMessage func(Message)) (CallResult, error) {
 	method, err := resolveMethod(ctx, req.Source, req.FullMethod)
 	if err != nil {
@@ -249,10 +211,8 @@ func ServerStream(ctx context.Context, req CallRequest, onMessage func(Message))
 	return recvLoop(callCtx, stream, method, onMessage)
 }
 
-// openStream is ServerStream's own connect/send phase: dial, attach metadata, unmarshal the
-// request, open the stream, send the one request message, and half-close. conn is returned
-// whenever dial itself succeeded, even on a later error — the caller defers its Close once non-nil
-// regardless, the same single defer conn.Close() this replaces used to cover every later failure.
+// openStream dials, sends metadata and request, half-closes; conn returns whenever dial succeeded,
+// so one deferred Close covers every failure.
 func openStream(ctx context.Context, req CallRequest, method protoreflect.MethodDescriptor) (conn *grpc.ClientConn, stream grpc.ClientStream, callCtx context.Context, err error) {
 	conn, err = dialConn(ctx, req.Target, req.TLS)
 	if err != nil {
@@ -295,11 +255,8 @@ func openStream(ctx context.Context, req CallRequest, method protoreflect.Method
 	return conn, stream, callCtx, nil
 }
 
-// recvLoop is ServerStream's own receive loop: read one message at a time, deliver it via
-// onMessage, and accumulate Messages/count/bytes for the terminal result — on every return path,
-// including an error, so a caller can still see what arrived (the messages already
-// delivered to onMessage stay delivered, and either the returned *Error's Partial field or the
-// returned CallResult itself carries the true counts).
+// recvLoop delivers messages and accumulates counts on every return path, so *Error.Partial or the
+// CallResult carries true counts.
 func recvLoop(callCtx context.Context, stream grpc.ClientStream, method protoreflect.MethodDescriptor, onMessage func(Message)) (CallResult, error) {
 	start := time.Now()
 	var count, totalBytes int

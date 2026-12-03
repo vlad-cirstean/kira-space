@@ -20,20 +20,12 @@ import { useImportCurlStore } from './state/curl';
 
 const importCurlStore = useImportCurlStore();
 
-// Paste, live preview, live warnings, Import. A plain <textarea> rather than CodeMirror —
-// there is no grammar to highlight and the bundle argument applies. Everything below the
-// textarea recomputes on every input (parseCurl is pure and synchronous) — the warnings are
-// shown *before* Import is pressed, deliberately diverging from ImportReportStrip's post-hoc
-// report: a curl paste is a short string sitting right there, so the honest place to say
-// "-k was ignored" is beside it, while it can still be edited.
+// Plain <textarea>, not an editor: no grammar to highlight. Warnings show before Import, so "-k was
+// ignored" is fixable while the paste is in view.
 const text = ref('');
 
-// For a large pasted curl command (a big JSON body, say), re-lexing the whole text on
-// every single keystroke to update a one-line summary has no business running that often —
-// the textarea itself (`text`) stays bound immediately so typing never stutters; the preview below
-// reads a debounced copy instead (TIMING.preview, shared with every other parse preview).
-// Unlike EditRawRequestDialog.vue's own copy, this one has no external-open reset to preserve, so
-// refDebounced is a direct fit — no manual watch/setTimeout needed.
+// Preview reads a debounced copy (TIMING.preview): re-lexing a big curl body per keystroke is
+// wasteful. No external-open reset, so refDebounced fits.
 const debouncedText = refDebounced(text, TIMING.preview);
 
 const preview = computed(() => importCurlStore.previewCurl(debouncedText.value));
@@ -48,7 +40,7 @@ function close(): void {
   importCurlStore.closeImportCurlDialog();
 }
 
-// P105 §8: reka-ui's Dialog, unlike KuiDialog, auto-focuses nothing on its own.
+// reka-ui's Dialog auto-focuses nothing.
 const curlEl = useTemplateRef<HTMLElement>('curlEl');
 useFocusOnMount(curlEl);
 </script>
@@ -76,8 +68,8 @@ useFocusOnMount(curlEl);
           <FieldDescription data-testid="import-curl-summary">{{
             preview.summary
           }}</FieldDescription>
-          <!-- D12: the same `warn` variant + `<li :data-kind>` shape ImportReportStrip.vue
-             established — shown live, before Import is pressed, rather than as a post-hoc report. -->
+          <!-- The same `warn` variant + `<li :data-kind>` shape ImportReportStrip.vue established —
+             shown live, before Import is pressed, rather than as a post-hoc report. -->
           <Alert
             v-if="preview.warnings.length > 0"
             variant="warn"

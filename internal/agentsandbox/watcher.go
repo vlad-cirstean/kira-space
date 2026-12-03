@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// Seatbelt reports denials only to the unified log. One shared `log stream` child serves every
-// watched run and exits after a grace period once none is left.
+// Seatbelt reports denials only to the unified log; one shared `log stream` child serves every
+// watched run and exits after a grace period.
 const logStreamPredicate = `sender == "Sandbox" AND eventMessage CONTAINS " deny("`
 
 var (
@@ -42,9 +42,8 @@ func parseDenial(line string) (pid int, d Denial, ok bool) {
 type watcher struct {
 	h *hub
 	// ppid reports a live process's parent; false when the process is gone.
-	ppid  func(int) (int, bool)
-	start func(ctx context.Context) (io.ReadCloser, func() error, error)
-	// backoffs are the waits between restarts of the log stream.
+	ppid     func(int) (int, bool)
+	start    func(ctx context.Context) (io.ReadCloser, func() error, error)
 	backoffs []time.Duration
 
 	mu     sync.Mutex
@@ -70,7 +69,6 @@ func startLogStream(ctx context.Context) (io.ReadCloser, func() error, error) {
 	return out, cmd.Wait, nil
 }
 
-// watch registers pid as run's root and returns the unregister func.
 func (w *watcher) watch(pid int, runID string) func() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -161,9 +159,7 @@ func (w *watcher) dispatch(line string) {
 	slog.Debug("sandbox: unattributed denial", "scope", "agentsandbox", "op", d.Op, "target", d.Target, "process", d.Process)
 }
 
-// attribute finds the run owning pid by walking its parents up to a watched root. A vanished process
-// belongs to the only watched run when that run already had a denial from a process of the same name;
-// the stream is system-wide, so any other vanished process is another app's.
+// attribute finds the run owning pid by walking its parents up to a watched root.
 func (w *watcher) attribute(pid int, process string) (string, bool) {
 	run, ok := w.walk(pid, process)
 	if ok {

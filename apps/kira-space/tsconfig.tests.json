@@ -18,7 +18,7 @@
       "@workbench/*": ["../../packages/workbench/src/*"],
       "@kira/git-ipc": ["../../packages/git-ipc/src/index.ts"],
       "@kira/git-ipc/codec": ["../../packages/git-ipc/src/codec.ts"],
-      // P107 I2-27: graphStreamFixture.ts's own testing-only import of the shared packed-chunk
+      // graphStreamFixture.ts's own testing-only import of the shared packed-chunk
       // builder (this project maps every cross-package import explicitly).
       "@kira/git-core/testing/packedChunk": ["../../packages/git-core/src/testing/packedChunk.ts"]
     }
@@ -38,11 +38,8 @@
     "tests/screenshots/**/*.ts",
     "../../packages/db-fixtures/support/**/*.ts"
   ],
-  // P103 Part 1: testing/unit/* imports `bun:test` (this project's own `types` is `["node"]`,
-  // for tests/ui's Playwright surface, not `bun-types`) — apps/*/tests/unit/tsconfig.json is
-  // its real project. P127: same reason for any *.spec.ts colocated under packages/workbench/src
-  // (agentActivityReducer.spec.ts, packages/git-core/src's own precedent) — apps/*/tests/unit/
-  // tsconfig.json already covers it via its own `packages/workbench/src/**/*.ts` include.
+  // testing/unit/* imports `bun:test` but this project's `types` is `["node"]`:
+  // apps/tests/unit/tsconfig.json is its real project, as for colocated packages/*/src *.spec.ts.
   "exclude": [
     "../../packages/workbench/src/testing/unit/**",
     "../../packages/workbench/src/**/*.spec.ts"

@@ -12,19 +12,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// mysqlFamilyFixture is MysqlFixture's and MariaFixture's own shared shape (P107 T2-5): both are
-// aliases of this one type, since nothing about the fixture itself differs between the two
-// engines — only how it's built (mysqlFamilySpec, below).
+// mysqlFamilyFixture is the shape MysqlFixture and MariaFixture alias; only its build
+// (mysqlFamilySpec) differs.
 type mysqlFamilyFixture struct {
 	URI       string
 	Config    model.ResolvedConnectionConfig
 	container testcontainers.Container
 }
 
-// mysqlFamilySpec is startMysql's and startMariadb's own shared container-run/wait/seed chain,
-// factored over what genuinely differs per engine: how the container itself is
-// built, the seed fixture file, the root-DSN builder, and the extras seed (mysqlfamily_seed.go
-// already shares the fixture-file seed runner — this is everything around it).
+// mysqlFamilySpec is startMysql's and startMariadb's shared run/wait/seed chain over per-engine
+// container build, seed file, root-DSN builder and extras.
 type mysqlFamilySpec struct {
 	runContainer func(ctx context.Context) (testcontainers.Container, error)
 	seedFixture  string // filename under packages/db-fixtures/fixtures

@@ -1,7 +1,7 @@
 package claude
 
-// Stubs of the bench flows: the kira-studio proof_save stub and the stub Space backends the frozen arm T
-// and the real-server arm R serve over. Nothing here is the production feature.
+// Stubs of the bench flows: the proof_save stub and the Space backends arms T and R serve over.
+// Nothing here is the production feature.
 
 import (
 	"bytes"
@@ -25,13 +25,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// ---- shared proof model and validation (both arms) ----
-
 type spikeStep struct {
 	ID, Description, View string
 	Rows                  [][]any // table
-	ImageOK               bool    // image step with a decodable JPEG
-	Text                  string  // diagram source or document data (Part 1b)
+	ImageOK               bool
+	Text                  string
 }
 
 type spikeProof struct {
@@ -68,14 +66,10 @@ func checkJPEG(raw []byte) error {
 	return nil
 }
 
-// isFlowView is the flow step's view: diagram in arm T's frozen schema, markdown in arm R.
 func isFlowView(v string) bool { return v == "diagram" || v == "markdown" }
 
 var proofViews = []string{"table", "document", "keyvalue", "chart", "diagram", "image"}
 
-// ---- arm T: kira-studio proof_save stub with today's schema ----
-
-// These mirror dbmcp's unexported proofSaveArgs so llmprompts.InputSchema yields today's schema.
 type spikeSaveStep struct {
 	Description     string         `json:"description,omitempty"`
 	Query           string         `json:"query,omitempty"`
@@ -98,10 +92,9 @@ type spikeListArgs struct {
 	Name string `json:"name,omitempty"`
 }
 
-// studioStub holds the closed proofs of one arm-T run.
 type studioStub struct {
 	mu     sync.Mutex
-	proofs map[string]*spikeProof // by lower-cased name: current closed revision
+	proofs map[string]*spikeProof
 	edits  map[string]*spikeProof // pending revision
 	srv    *httptest.Server
 }
@@ -111,7 +104,6 @@ func newStudioStub(seed *spikeProof) *studioStub {
 	if seed != nil {
 		st.proofs[strings.ToLower(seed.Name)] = seed
 	}
-	// The proof tools are gone from the product: arm T serves the frozen texts and schemas.
 	var frozen benchBaseline
 	raw, err := os.ReadFile(filepath.Join(benchFixtures, "tools-baseline.json"))
 	if err != nil {
@@ -280,30 +272,26 @@ func (st *studioStub) list(_ context.Context, _ *mcp.CallToolRequest, a spikeLis
 
 func (st *studioStub) close() { st.srv.Close() }
 
-// ---- arm T: stub backends of the real agentmcp.Server ----
-
 type spikeBranch struct {
 	Repo, Branch, Worktree string
 	ReadyAt                time.Time
 }
 
 type spikeSpace struct {
-	agentmcp.SpaceTools // unused methods panic: the bench flows never call them
-	br                  spikeBranch
-	children            []frozenChildTaskInfo
-	chain               map[string][]frozenChainRow
-	mu                  sync.Mutex
-	spawned             []agentmcp.CreateTaskArgs
+	agentmcp.SpaceTools
+	br       spikeBranch
+	children []frozenChildTaskInfo
+	chain    map[string][]frozenChainRow
+	mu       sync.Mutex
+	spawned  []agentmcp.CreateTaskArgs
 }
 
-// spikeBranchInfo is one branch and its worktree setup, as the bench get_task stub reports it.
 type spikeBranchInfo struct {
 	Repo     string             `json:"repo"`
 	Branch   string             `json:"branch"`
 	Worktree string             `json:"worktree"`
 	Setup    agentmcp.SetupInfo `json:"setup"`
-	// Next is required by the frozen baseline's task_info schema.
-	Next string `json:"next"`
+	Next     string             `json:"next"`
 }
 
 func (s *spikeSpace) info(wait time.Duration) spikeBranchInfo {
@@ -338,7 +326,6 @@ func (s *spikeSpace) TaskChain(_ context.Context, _ agentmcp.SpaceCall, a frozen
 	return frozenTaskChainResult{Rows: s.chain[a.TaskID]}, nil
 }
 
-// SpawnTask approves at once and records the call; the reply carries the child id like today's tool.
 func (s *spikeSpace) SpawnTask(_ context.Context, _ agentmcp.SpaceCall, a agentmcp.CreateTaskArgs) (agentmcp.CreateTaskResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -351,7 +338,6 @@ func (s *spikeSpace) RunOutcomes(context.Context, string, frozenOutcomeQuery) ([
 	return nil, nil
 }
 
-// ListArtifacts feeds finish_step's reply: the bench task has none.
 func (s *spikeSpace) ListArtifacts(context.Context, string) (agentmcp.TaskArtifacts, error) {
 	return agentmcp.TaskArtifacts{}, nil
 }

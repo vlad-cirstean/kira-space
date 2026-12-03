@@ -7,12 +7,9 @@ import { branchParts } from './catalogParts';
 import type { TaskProgress } from './progress';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
 
-// Card tag and actions: task step action and branch tag + action, both first-match tables
-// (SPEC2 §4.2, mockup v2 lines 1855-1856 and 1934-1957).
+// Task step action and branch tag + action: first-match tables.
 
 export type Tone = 'amber' | 'red' | 'green' | 'blue' | 'purple' | 'grey';
-
-// ---- task cell
 
 export type TaskActionKind =
   | 'archive'
@@ -48,11 +45,8 @@ export interface TaskCellInput {
   task: Task;
   progress: TaskProgress;
   status: TaskStatusDef;
-  /** A stuck or failed run or setup: its tag wins over the status. */
   blocked: boolean;
-  /** The task's branches. */
   branches: readonly Branch[];
-  /** The task's sessions. */
   sessions: readonly Session[];
 }
 
@@ -78,7 +72,6 @@ function advanceAction(p: TaskProgress): TaskAction {
   };
 }
 
-/** Newest stopped TUI session of this step that still has an agent session to continue. */
 function resumableSession(sessions: readonly Session[], step: { id: string }): Session | undefined {
   return sessions
     .filter(
@@ -95,8 +88,8 @@ function resumableSession(sessions: readonly Session[], step: { id: string }): S
 function manualAction(i: TaskCellInput): TaskAction {
   const { progress: p, sessions } = i;
   const step = p.step;
-  // The review agent is the step's session only on the review step; another step's session is not
-  // this step's, so it never hides the Start action.
+  // The review agent is the step's session only on the review step, so another step's session never
+  // hides Start.
   const talking = sessions.some(
     (s) =>
       s.mode === 'tui' &&
@@ -137,7 +130,7 @@ function automaticAction(p: TaskProgress): TaskAction | null {
       stepId: s.id,
     };
   }
-  if (!s?.runs.length) return null; // no target: a review or `only` step needs a repository
+  if (!s?.runs.length) return null; // review or `only` step needs a repository
   const session = s.runs.find((r) => r.sessionId !== '')?.sessionId;
   if ((s.state === 'stuck' || s.state === 'failed') && s.kind === 'agent' && session) {
     return {
@@ -197,7 +190,6 @@ function stepAction(i: TaskCellInput): TaskAction | null {
   return step.kind === 'manual' ? manualAction(i) : automaticAction(i.progress);
 }
 
-/** Header cell of a task row, `null` for a review item (it has no task row). */
 export function taskCell(i: TaskCellInput): TaskCell | null {
   const { task, progress } = i;
   if (task.kind === 'review') return null;
@@ -213,7 +205,7 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
     };
   }
   if (task.kind === 'orchestrator' && progress.finished) {
-    // A finished pass is no merge state: the orchestrator waits for the next pass. Archive stays in the task menu.
+    // A finished pass is no merge state; Archive stays in the task menu.
     return {
       tag: {
         kind: 'status',
@@ -260,8 +252,6 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
   };
 }
 
-// ---- branch cell
-
 export type BranchActionKind =
   | 'seeError'
   | 'forcePush'
@@ -277,7 +267,6 @@ export interface BranchAction {
   kind: BranchActionKind;
   label: string;
   tip: string;
-  /** The tip with its base and branch names as variables, when it names any. */
   tipParts?: readonly TextPart[];
   disabled?: boolean;
   /** `rebase` / `queue` / `changeBase` / `abortRebase`: what the button runs. */
@@ -318,7 +307,6 @@ export interface BranchTag {
   /** The tip with its base names as variables, when it names any. */
   tipParts?: readonly TextPart[];
   actions: BranchAction[];
-  /** Start of a running setup; the label's elapsed time re-reads the clock (`tagLabel`). */
   since?: number;
 }
 
@@ -341,7 +329,6 @@ export interface BranchTagInput {
   hadSession: boolean;
   /** Short name of the repo's main branch, `''` when unresolved. */
   mainName: string;
-  /** Runs of the branch's task. */
   runs: readonly Run[];
 }
 
@@ -499,7 +486,6 @@ function actionOf(act: RebaseAct): BranchAction {
 const plain = (parts: readonly TextPart[]): string =>
   parts.map((p) => (typeof p === 'string' ? p : p.value)).join('');
 
-/** The rebase acts of the branch whose ids are listed, as tag buttons. */
 function actsOf(i: BranchTagInput, ...ids: string[]): BranchAction[] {
   return rebaseActs({
     branch: i.branch,
@@ -750,8 +736,8 @@ const checkFailed: Rule = (i) =>
       )
     : null;
 
-// Above notPushed, behindMain and sharesFiles: the backend fills a pair's shared files independently of its
-// failed check, and "merges after it" would read as resolved while the overlap is unknown.
+// Above notPushed, behindMain and sharesFiles: shared files are filled independently of a failed
+// check, so "merges after it" would read as resolved.
 const pairCheckFailed: Rule = (i) =>
   i.graph.pairFailed.has(i.branch.id)
     ? tag(

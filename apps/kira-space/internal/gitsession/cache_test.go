@@ -8,14 +8,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// diffCache's own `order` used to be a plain `[]diffCacheKey`, scanned linearly
-// (removeFromOrderLocked) on every touch-on-get and every re-set of an already-cached key — O(n)
-// per access against a cache with no entry-count cap, only a byte budget a repository with many
-// small patches can hold thousands of entries under. Rewired onto a container/list.List (O(1)
-// MoveToBack/Remove via the list's own element pointers) plus an index from key to *list.Element.
-// These tests are diffCache's first-ever coverage — they exist to prove the list-based rewrite
-// preserves the exact LRU behaviour the old slice-based one had, not merely that it doesn't crash.
-
 func diffBody(tag string) porcelain.FileDiffBody {
 	return porcelain.FileDiffBody{Kind: porcelain.BodyText, Hunks: []porcelain.DiffHunk{{Heading: tag}}}
 }
@@ -38,20 +30,16 @@ func TestDiffCache_GetSetRoundTrips(t *testing.T) {
 	}
 }
 
-// TestDiffCache_EvictsLeastRecentlyUsedFirst: a byte budget too small for all three entries must
-// evict the one that was neither set most recently NOR touched by a get() since — proving
-// `order`'s own front/back semantics (least- to most-recently-used).
 func TestDiffCache_EvictsLeastRecentlyUsedFirst(t *testing.T) {
 	t.Parallel()
-	c := newDiffCache(25) // room for exactly two 10-byte-ish entries plus slack, never three.
+	c := newDiffCache(25)
 	c.set("base", "sha", "a.txt", diffBody("a"), 10)
 	c.set("base", "sha", "b.txt", diffBody("b"), 10)
-	// Touching a.txt moves it to the most-recently-used end — b.txt is now the oldest untouched
-	// entry, even though it was set AFTER a.txt.
+	// Touching a.txt makes b.txt the oldest entry though set after a.txt.
 	if _, _, ok := c.get("base", "sha", "a.txt"); !ok {
 		t.Fatal("get a.txt: want a hit before the touch even matters")
 	}
-	// Pushes total past capacity — b.txt (now the least-recently-used) must be evicted, not a.txt.
+	// Over capacity: b.txt (least recently used) is evicted, not a.txt.
 	c.set("base", "sha", "c.txt", diffBody("c"), 10)
 
 	if _, _, ok := c.get("base", "sha", "a.txt"); !ok {
@@ -65,18 +53,14 @@ func TestDiffCache_EvictsLeastRecentlyUsedFirst(t *testing.T) {
 	}
 }
 
-// TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed proves set() on an ALREADY-cached
-// key re-touches it too (not only get()) — the same removeFromOrderLocked + re-append/re-push
-// path both old and new implementations share.
 func TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed(t *testing.T) {
 	t.Parallel()
 	c := newDiffCache(25)
 	c.set("base", "sha", "a.txt", diffBody("a1"), 10)
 	c.set("base", "sha", "b.txt", diffBody("b"), 10)
-	// Re-setting a.txt (a fresh patch for the same key, the real-world "content changed" case)
-	// must move it to most-recently-used, exactly like a get() would.
+	// Re-setting a.txt moves it to most-recently-used, like get().
 	c.set("base", "sha", "a.txt", diffBody("a2"), 10)
-	c.set("base", "sha", "c.txt", diffBody("c"), 10) // evicts the least-recently-used: b.txt.
+	c.set("base", "sha", "c.txt", diffBody("c"), 10)
 
 	if _, _, ok := c.get("base", "sha", "b.txt"); ok {
 		t.Fatal("b.txt must have been evicted — a.txt's re-set should have outranked it")
@@ -104,14 +88,13 @@ func TestDiffCache_ClearDropsEverything(t *testing.T) {
 	if _, _, ok := c.get("base", "sha", "b.txt"); ok {
 		t.Fatal("b.txt: want a miss after clear()")
 	}
-	// The cache must still be usable after clear() — not left in some half-torn-down state.
 	c.set("base", "sha", "c.txt", diffBody("c"), 10)
 	if _, _, ok := c.get("base", "sha", "c.txt"); !ok {
 		t.Fatal("c.txt: want a hit — the cache must work after clear()")
 	}
 }
 
-// entryMeta: a value lives entryMetaTTL, a write drops it, a failed read is never stored.
+// entryMeta: a value lives entryMetaTTL, a write drops it, a failed read is not stored.
 func TestEntryMeta_TTLDropAndErrors(t *testing.T) {
 	t.Parallel()
 	m := newEntryMeta()

@@ -53,8 +53,8 @@ func TestClassifyOpError_UntrackedWouldBeOverwritten(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_StashIndexConflict is G17 D7/probe 10's own new row — must be classified
-// distinctly from the generic Conflict/UntrackedWouldBeOverwritten rows above and below it.
+// TestClassifyOpError_StashIndexConflict guards StashIndexConflict staying distinct from Conflict
+// and UntrackedWouldBeOverwritten.
 func TestClassifyOpError_StashIndexConflict(t *testing.T) {
 	t.Parallel()
 	stderr := "error: conflicts in index. Try without --index."
@@ -71,8 +71,7 @@ func TestClassifyOpError_DirtyWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeRemoveDirty is G25 D15/probe M4's own verbatim stderr — the reused
-// DirtyWorktree kind, via a pattern distinct from checkout's own row just above.
+// TestClassifyOpError_WorktreeRemoveDirty guards the remove-dirty stderr mapping to DirtyWorktree.
 func TestClassifyOpError_WorktreeRemoveDirty(t *testing.T) {
 	t.Parallel()
 	stderr := "fatal: '../wt-m4' contains modified or untracked files, use --force to delete it"
@@ -81,8 +80,8 @@ func TestClassifyOpError_WorktreeRemoveDirty(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_RebaseDirtyWorktree is G26 D5/probe P12's own verbatim stderr — a
-// rebase refuses a dirty tree with these two exact strings, reused DirtyWorktree, not a new kind.
+// TestClassifyOpError_RebaseDirtyWorktree guards both rebase dirty-tree strings mapping to
+// DirtyWorktree.
 func TestClassifyOpError_RebaseDirtyWorktree(t *testing.T) {
 	t.Parallel()
 	for _, stderr := range []string{
@@ -95,8 +94,7 @@ func TestClassifyOpError_RebaseDirtyWorktree(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeLocked is G25 D15/probe M5's own verbatim stderr — the one new kind
-// this phase adds.
+// TestClassifyOpError_WorktreeLocked guards the locked-worktree stderr mapping to WorktreeLocked.
 func TestClassifyOpError_WorktreeLocked(t *testing.T) {
 	t.Parallel()
 	stderr := "fatal: cannot remove a locked working tree, lock reason: testing lock reason\nuse 'remove -f -f' to override or unlock first"
@@ -142,10 +140,6 @@ func TestClassifyOpError_NotFound(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_RebaseNoSuchBranchCommit is the verbatim stderr — a
-// rebase with a nonexistent third (branch) argument, reused NotFound, added as its own
-// row rather than widening the existing NotFound pattern list (the stated reason: the probe
-// citation sits next to the exact string it came from).
 func TestClassifyOpError_RebaseNoSuchBranchCommit(t *testing.T) {
 	t.Parallel()
 	stderr := "fatal: no such branch/commit 'nosuchbranchxyz'"
@@ -154,11 +148,6 @@ func TestClassifyOpError_RebaseNoSuchBranchCommit(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_RebaseConflictCombinedStream: a rebase conflict's
-// "CONFLICT (content): ..." is on STDOUT while "error: could not apply ..." is on stderr — the
-// existing Conflict row already matches "could not apply" and "conflict (", but only fires here
-// because the executor combines stdout+stderr before classifying, exactly as runPullOp already
-// does for pull's own rebase strategy.
 func TestClassifyOpError_RebaseConflictCombinedStream(t *testing.T) {
 	t.Parallel()
 	combined := "CONFLICT (content): Merge conflict in f.txt\n" +
@@ -187,8 +176,8 @@ func TestClassifyOpError_Unknown(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_WorktreeDeleteNotNotFullyMerged is D18's first ordering assertion, named
-// explicitly: a worktree-conflict delete must never be misread as NotFullyMerged.
+// TestClassifyOpError_WorktreeDeleteNotNotFullyMerged guards a worktree-conflict delete never
+// reading as NotFullyMerged.
 func TestClassifyOpError_WorktreeDeleteNotNotFullyMerged(t *testing.T) {
 	t.Parallel()
 	stderr := "error: cannot delete branch 'feature2' used by worktree at '/tmp/g5b-wt'"
@@ -197,15 +186,11 @@ func TestClassifyOpError_WorktreeDeleteNotNotFullyMerged(t *testing.T) {
 	}
 }
 
-// G7 D14/F18: the eight remote rows, each pinned to a probe-observed message, plus D24's own three
-// ordering assertions naming the exact row each would otherwise be swallowed by.
+// The eight remote rows pinned to observed messages, plus three ordering assertions against
+// swallowing.
 
 func TestClassifyOpError_HookRejected(t *testing.T) {
 	t.Parallel()
-	// The non-porcelain stderr shape (probe P7's own note: "the same probe run WITHOUT
-	// --porcelain puts ' ! [rejected] …' on stderr") — with --porcelain, ClassifyRemoteError's
-	// own porcelainReason check (below) is what actually fires for a real push; this row is the
-	// stderr-only fallback the table still names.
 	stderr := " ! [rejected]        main -> main (pre-receive hook declined)"
 	if kind, _ := gitops.ClassifyOpError(stderr, 1); kind != "HookRejected" {
 		t.Fatalf("got %q, want HookRejected", kind)
@@ -231,9 +216,6 @@ func TestClassifyOpError_RemoteRefUpdated(t *testing.T) {
 
 func TestClassifyOpError_NonFastForward(t *testing.T) {
 	t.Parallel()
-	// Probe P5's own no-porcelain form, plus `merge --ff-only`'s own real message against a
-	// diverged branch (probed directly in this container, real git 2.43 — pull's own integrate
-	// phase never has a porcelain reason to check first).
 	for _, stderr := range []string{
 		" ! [rejected]        main -> main (fetch first)",
 		"fatal: Not possible to fast-forward, aborting.",
@@ -269,17 +251,12 @@ func TestClassifyOpError_NetworkFailed(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_ConflictNotMisledBySubjectSubstring is the regression
-// proof: a commit SUBJECT is user-controlled text embedded in git's own conflict message, and
-// every row ahead of the (unanchored) Conflict row further down is a plain, whole-blob
-// strings.Contains — so a commit titled "Handle connection refused" was classified as
-// NetworkFailed instead of the real conflict it is.
 func TestClassifyOpError_ConflictNotMisledBySubjectSubstring(t *testing.T) {
 	t.Parallel()
 	for _, stderr := range []string{
-		// A cherry-pick whose commit subject happens to read like a network failure.
+		// A cherry-pick whose commit subject reads like a network failure.
 		"error: could not apply c8fd25a... Handle connection refused",
-		// A revert whose commit subject happens to read like an already-exists/lease collision.
+		// A revert whose commit subject reads like an already-exists or lease collision.
 		`error: could not revert c8fd25a... Revert "already exists in the changelog"`,
 	} {
 		if kind, _ := gitops.ClassifyOpError(stderr, 1); kind != "Conflict" {
@@ -288,14 +265,8 @@ func TestClassifyOpError_ConflictNotMisledBySubjectSubstring(t *testing.T) {
 	}
 }
 
-// TestClassifyOpError_ConflictNotMisledByPathSubstring is F4's own second regression proof: a
-// merge conflict's OWN file path is likewise user-controlled and sits in the same stderr blob a
-// row ahead of Conflict scans wholesale.
 func TestClassifyOpError_ConflictNotMisledByPathSubstring(t *testing.T) {
 	t.Parallel()
-	// A path containing "already exists" sits inside a real conflict marker line, but
-	// AlreadyExists's own substring rule ("already exists") sits well ahead of the (unanchored)
-	// Conflict row further down in this table — exactly the ordering this fix must not let win.
 	stderr := "Auto-merging the file already exists.md\n" +
 		"CONFLICT (content): Merge conflict in the file already exists.md"
 	if kind, _ := gitops.ClassifyOpError(stderr, 1); kind != "Conflict" {
@@ -305,7 +276,7 @@ func TestClassifyOpError_ConflictNotMisledByPathSubstring(t *testing.T) {
 
 func TestClassifyOpError_RemoteNotFound(t *testing.T) {
 	t.Parallel()
-	// The GitHub shape of RemoteNotFound — must not be swallowed by the local "not found" row.
+	// The GitHub shape of RemoteNotFound; must not be swallowed by the local "not found" row.
 	stderr := "remote: Repository not found.\nfatal: repository 'https://github.com/x/y.git/' not found"
 	kind, _ := gitops.ClassifyOpError(stderr, 128)
 	if kind != "RemoteNotFound" {
@@ -315,7 +286,6 @@ func TestClassifyOpError_RemoteNotFound(t *testing.T) {
 
 func TestClassifyOpError_RemoteRefMissing(t *testing.T) {
 	t.Parallel()
-	// Probe P8.
 	stderr := "error: unable to delete 'fx': remote ref does not exist"
 	if kind, _ := gitops.ClassifyOpError(stderr, 1); kind != "RemoteRefMissing" {
 		t.Fatalf("got %q, want RemoteRefMissing", kind)
@@ -332,7 +302,7 @@ func TestClassifyRemoteError_PorcelainReasonWinsOverStderr(t *testing.T) {
 
 func TestClassifyRemoteError_EmptyPorcelainFallsThroughToStderr(t *testing.T) {
 	t.Parallel()
-	// Probe P8: fetch and an empty porcelain block both carry "" for porcelainReason.
+	// fetch and an empty porcelain block both carry "" for porcelainReason.
 	kind, _ := gitops.ClassifyRemoteError("", "error: unable to delete 'fx': remote ref does not exist", 1)
 	if kind != "RemoteRefMissing" {
 		t.Fatalf("got %q, want RemoteRefMissing", kind)

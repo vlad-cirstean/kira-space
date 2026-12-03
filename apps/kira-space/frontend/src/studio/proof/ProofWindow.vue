@@ -21,12 +21,12 @@ import { type ProofStaleState, useProofSession, useProofStale } from './queries'
 import { useProofWindowStore } from './state';
 import { createProofTabHost, type ProofTab, proofTabId } from './tabHost';
 
-// One proof per window: the step tabs (centre) and, for a pending edit, the change panel (right).
+// One proof per window: step tabs (centre), and for a pending edit the change panel (right).
 const store = useProofWindowStore();
 const centre = useTemplateRef<HTMLElement>('centre');
 const session = useProofSession(() => store.sessionId);
 const fresh = useProofStale(() => store.sessionId, session);
-// A capture batch keeps the marker state from its start, so every image of it agrees.
+// A capture batch keeps its start marker state, so every image agrees.
 const staleShown = ref<ProofStaleState | null>(fresh.state.value);
 watch([fresh.state, () => store.capturing], ([state, capturing]) => {
   if (!capturing) staleShown.value = state;
@@ -38,7 +38,7 @@ const revision = computed(() =>
   detail.value ? (side.value === 'pending' && detail.value.pending) || detail.value.current : null,
 );
 const comparing = computed(() => store.compare && detail.value?.pending != null);
-// Compare walks the proposed steps, then the ones the edit removes (which only the old side has).
+// Compare walks proposed steps, then steps the edit removes (old side only).
 const baseTabs = computed<ProofTab[]>(() => {
   const d = detail.value;
   const rev = revision.value;
@@ -54,7 +54,7 @@ const baseTabs = computed<ProofTab[]>(() => {
     ? [...steps, ...d.removed.map((meta) => make(d.current.rev, meta))]
     : steps;
 });
-// A stale id (after accept, or a side switch) falls back to the same step number, then the first.
+// A stale id (after accept or side switch) falls back to the same step number, then the first.
 const activeId = computed<string | null>(() => {
   const list = baseTabs.value;
   const wanted = store.activeId;

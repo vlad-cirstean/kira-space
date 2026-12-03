@@ -11,7 +11,7 @@ import (
 )
 
 // Backend half of tests/ui/capture.spec.ts: a pasted PR captured to Today becomes a task on that
-// day with the PR head branch fetched and attached for review.
+// day with the PR head branch fetched for review.
 func TestCaptureChangeRequestForReview(t *testing.T) {
 	f := newHostLinkFixture(t, false)
 	app := f.app

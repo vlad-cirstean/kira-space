@@ -13,8 +13,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// A second agent provider: the names, models and optional roles come from AgentService.Info.
-// Backend half: harnessflow TestSecondProviderRegistered, which writes the fake provider's Info.
+// A second agent provider: names, models and roles come from AgentService.Info. Backend half:
+// harnessflow TestSecondProviderRegistered.
 
 const fake = contract<{ headlessLabel: string; models: { id: string }[]; defaultModel: string }>(
   'agent',
@@ -49,8 +49,8 @@ test('headless session badges carry the provider label', async ({ relaunch }) =>
   expect(badges).not.toContain('claude -p');
 });
 
-// OpenCode next to claude: the picker in Settings, the plus menu and the step editor.
-// Backend half: harnessflow TestOpenCodeProvider, which writes the list.
+// OpenCode next to claude: Settings picker, plus menu and step editor. Backend half: harnessflow
+// TestOpenCodeProvider.
 
 const both = contract<{ id: string }[]>('agent', 'AgentService.List');
 const claudeOnly = contract<{ id: string }[]>('agent', 'AgentService.List#no-opencode');

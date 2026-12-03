@@ -3,8 +3,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { imageControl, jpegHeight, openProofWindow, shotFolder } from './support/proof';
 
-// UI half of the proof-image scenario; the Go half is proofflow TestProofImage. Every answer is
-// that test's recorded result, so bytes the backend stores are what the window draws here.
+// UI half of the proof-image scenario; Go half proofflow TestProofImage supplies every answer.
 
 const TITLES = [
   '#1 Login form, JPEG',
@@ -12,7 +11,6 @@ const TITLES = [
   '#3 Login logo, SVG',
   '#4 Long login page',
 ];
-// Format, intrinsic size and data URL type of steps 1-3 (proofflow TestProofImage).
 const FORMATS: { mime: string; size: [number, number] }[] = [
   { mime: 'image/jpeg', size: [64, 48] },
   { mime: 'image/png', size: [8, 8] },
@@ -56,7 +54,6 @@ test('contract: an image step fits the window', async ({ relaunch, uiServer }) =
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalHeight)).toBe(2000);
   await stepReady(page);
 
-  // Whole image inside the region, no scroll, height filled, aspect kept.
   const expectFits = async () => {
     await expect
       .poll(() =>
@@ -84,13 +81,11 @@ test('contract: an image step fits the window', async ({ relaunch, uiServer }) =
   };
   await expectFits();
 
-  // Follows the window.
   const before = (await img.boundingBox())?.height ?? 0;
   await page.setViewportSize({ width: 900, height: 520 });
   await expect.poll(async () => (await img.boundingBox())?.height ?? before).toBeLessThan(before);
   await expectFits();
 
-  // Never upscaled.
   await tab(page, 2).click();
   await expect
     .poll(async () => {

@@ -13,21 +13,17 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// archive.go archives a whole task (SPEC2 section 10, R18): its live work stops, its worktrees go
-// and the task moves to history. The caller shows ArchiveRisk first; ArchiveTask is the confirmed
-// delete, uncommitted changes included only as far as the tokens it carries (BranchRisk.DirtyToken).
+// Archiving a task stops its work, removes its worktrees and moves it to history; ArchiveTask
+// discards uncommitted changes only as its tokens confirm.
 
-// archiveSnapshotTimeout bounds the host lookups of the archive-time change request snapshot.
 const archiveSnapshotTimeout = 5 * time.Second
 
-// linkedBranch is a task branch with a linked worktree (not the repo root).
 type linkedBranch struct {
 	sb    model.AdeTaskBranch
 	path  string
 	entry *gitsession.RepoEntry
 }
 
-// linkedBranches lists the task's created branches that own a linked worktree.
 func (b *TaskBoard) linkedBranches(ctx context.Context, tc *taskCtx) ([]linkedBranch, error) {
 	var out []linkedBranch
 	cache := b.newAttachCache()
@@ -43,14 +39,11 @@ func (b *TaskBoard) linkedBranches(ctx context.Context, tc *taskCtx) ([]linkedBr
 	return out, nil
 }
 
-// linkedBranchOf reports the branch's linked worktree; false for a not-created branch or one checked
-// out at the repo root. A row's linked worktree is its own folder, attached or detached; it is never a
-// folder another live row owns.
+// linkedBranchOf reports the branch's linked worktree; false when not created or at the repo root.
 func (b *TaskBoard) linkedBranchOf(ctx context.Context, sb model.AdeTaskBranch) (linkedBranch, bool, error) {
 	return b.linkedBranchIn(ctx, b.newAttachCache(), sb)
 }
 
-// linkedBranchIn is linkedBranchOf over a shared attach cache, for loops over many rows.
 func (b *TaskBoard) linkedBranchIn(ctx context.Context, cache *attachCache, sb model.AdeTaskBranch) (linkedBranch, bool, error) {
 	if sb.Name == "" {
 		return linkedBranch{}, false, nil
@@ -76,7 +69,6 @@ func (b *TaskBoard) linkedBranchIn(ctx context.Context, cache *attachCache, sb m
 	return linkedBranch{sb: sb, path: path, entry: entry}, true, nil
 }
 
-// ArchiveRisk reports what archiving the task would discard.
 func (b *TaskBoard) ArchiveRisk(ctx context.Context, taskID string) (adewire.ArchiveRisk, error) {
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
@@ -136,8 +128,8 @@ func (b *TaskBoard) branchRisk(ctx context.Context, lb linkedBranch) (adewire.Br
 	return risk, nil
 }
 
-// archiveTips resolves the branch's current tip and the repo's main tip. tip is "" when the branch
-// does not resolve.
+// archiveTips resolves the branch's tip and the repo's main tip; tip is "" when the branch does not
+// resolve.
 func (b *TaskBoard) archiveTips(ctx context.Context, lb linkedBranch) (tip, mainTip string, hasMain bool, err error) {
 	_, mainTip, hasMain, err = lb.entry.MainRef(ctx)
 	if err != nil {
@@ -154,10 +146,9 @@ func (b *TaskBoard) archiveTips(ctx context.Context, lb linkedBranch) (tip, main
 	return tip, mainTip, hasMain, nil
 }
 
-// ArchiveTask stops the task's runs, setups and terminals, removes its worktrees and archives it.
 func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardTokens map[string]string) error {
-	// Block new launches first, then wait out any launch already past its check: the task mutex is
-	// held for a launch's whole critical section, so one lock/unlock drains them.
+	// Block new launches first, then wait out launches already past their check: one lock/unlock
+	// drains them.
 	defer b.beginArchive(taskID)()
 	barrier := b.taskMu(taskID)
 	barrier.Lock()
@@ -196,8 +187,8 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	if err := b.closeTaskTerminals(taskID); err != nil {
 		return err
 	}
-	// Work is stopped, so the dirty sets no longer move: compare every token once, before any removal,
-	// so a refusal never leaves some worktrees gone. A refused archive leaves the task live and stopped.
+	// Work is stopped, so dirty sets no longer move: compare every token once before any removal,
+	// so a refusal never leaves worktrees gone.
 	for _, lb := range linked {
 		if err := b.checkDiscard(ctx, lb, discardTokens[lb.sb.ID]); err != nil {
 			return err
@@ -230,7 +221,6 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	return nil
 }
 
-// checkDiscard refuses when lb's worktree holds uncommitted changes that token does not confirm.
 func (b *TaskBoard) checkDiscard(ctx context.Context, lb linkedBranch, token string) error {
 	pf, err := lb.entry.WorktreeRemovePreflight(ctx, lb.path)
 	if err != nil {
@@ -246,9 +236,8 @@ func (b *TaskBoard) checkDiscard(ctx context.Context, lb linkedBranch, token str
 	return b.refuseDiscard(lb.sb.Name, len(toDirtyEntries(status)), pf.ConfirmToken, token)
 }
 
-// snapshotChangeRequests stores each row's change request, so the archived view shows it when the host
-// is later unreachable or the ref is gone. A row the host no longer answers for loses its old snapshot.
-// Best effort: failures log and the caller goes on.
+// snapshotChangeRequests stores each row's change request so the archived view survives an
+// unreachable host; best effort, failures log.
 func (b *TaskBoard) snapshotChangeRequests(ctx context.Context, taskID string, rows []model.AdeTaskBranch) {
 	ctx, cancel := context.WithTimeout(ctx, archiveSnapshotTimeout)
 	defer cancel()
@@ -274,7 +263,6 @@ func (b *TaskBoard) snapshotChangeRequests(ctx context.Context, taskID string, r
 	}
 }
 
-// stopTaskWork cancels the task's running processes and prepare scripts and waits for them to end.
 func (b *TaskBoard) stopTaskWork(tc *taskCtx) error {
 	runs, err := b.deps.Tasks.RunsOfTask(tc.task.ID)
 	if err != nil {
@@ -320,7 +308,6 @@ func (b *TaskBoard) closeTaskTerminals(taskID string) error {
 	return nil
 }
 
-// removeWorktree removes a linked worktree under the repo lock.
 func (b *TaskBoard) removeWorktree(ctx context.Context, lb linkedBranch, discardToken string) error {
 	b.taskFiles.Close(lb.sb.ID)
 	mu := b.repoMutex(lb.sb.CodeRepoID)
@@ -329,9 +316,8 @@ func (b *TaskBoard) removeWorktree(ctx context.Context, lb linkedBranch, discard
 	return b.removeWorktreeLocked(ctx, lb, discardToken)
 }
 
-// removeWorktreeLocked is removeWorktree for a caller holding the repo lock. Uncommitted changes go only
-// with discardToken, the fingerprint of the set the user saw (archive confirm or a discard action). The
-// op's own preflight reads the dirty set again and compares, so a worktree that changed since the user looked stays.
+// removeWorktreeLocked is removeWorktree for a caller holding the repo lock; uncommitted changes go
+// only with discardToken, rechecked by the op's preflight.
 func (b *TaskBoard) removeWorktreeLocked(ctx context.Context, lb linkedBranch, discardToken string) error {
 	req := gitsession.OpRequest{Kind: "worktreeRemove", Path: lb.path}
 	if discardToken != "" {
@@ -343,7 +329,6 @@ func (b *TaskBoard) removeWorktreeLocked(ctx context.Context, lb linkedBranch, d
 	}
 	if !res.OK {
 		if res.Error != nil && res.Error.Kind == "ConfirmationRequired" {
-			// The op's own preflight found uncommitted changes the token does not confirm.
 			return b.refuseDiscard(lb.sb.Name, 0, "", discardToken)
 		}
 		msg := "worktree remove failed"

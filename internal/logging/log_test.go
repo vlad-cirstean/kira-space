@@ -7,10 +7,8 @@ import (
 	"testing"
 )
 
-// TestSetLevel is the regression guard: advanced.gitLogLevel shipped with no consumer — this proves
-// SetLevel genuinely moves the process handler's threshold, not just
-// that it accepts a string. Uses the package's own `level` LevelVar, the same one Init wires into
-// the real handler, rather than a private one, so a wiring regression there would fail this too.
+// Uses the package's own `level` LevelVar, the one Init wires into the real handler, so a wiring
+// regression fails this too.
 func TestSetLevel(t *testing.T) {
 	t.Cleanup(func() { SetLevel("info") })
 

@@ -11,8 +11,7 @@ import {
   refsAtTip,
 } from './support/gitUiPortFixtures';
 
-// While a long history streams in, no row may paint before its lanes exist: the plan and its
-// layout land together, so a rendered row always draws its node.
+// While history streams in, no row paints before its lanes exist: plan and layout land together.
 
 const grid = '[data-testid="commit-grid"]';
 const TOTAL = 1500;

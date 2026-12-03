@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// The Review code controls read ahead and dirty from the board and preview the base the window
-// diffs against: both must be real git facts.
+// The Review code controls read ahead and dirty from the board and preview the diff base: both must
+// be real git facts.
 func TestReviewOpenFacts(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-open")
 	app := f.app

@@ -16,14 +16,13 @@ import {
 } from './support/gitUiPortFixtures';
 import { IPC } from './support/ipcChannels';
 
-// Grid-shape facts the shared git-ui grid must keep inside Space: column set, row geometry, the
-// compact detail layout, scrollbars and tab order. Ported from the VS Code webview suite.
+// Grid-shape facts the shared git-ui grid must keep inside Space: column set, row geometry, detail
+// layout, tab order.
 
 const grid = '[data-testid="commit-grid"]';
 const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
 const detail = (p: Page) => p.locator('[data-testid="detail-region"]');
 
-/** Closes the detail pane; a lone Escape sent before the pane opens is lost, so retry. */
 async function closeDetail(p: Page): Promise<void> {
   await expect(async () => {
     await p.keyboard.press('Escape');
@@ -133,7 +132,6 @@ test('Git graph font size scales grid text and row height', async ({ relaunch })
     .locator('.kira-cell-message')
     .evaluate((el) => getComputedStyle(el).fontSize);
   expect(fontSize).toBe('20px');
-  // plain row = max(row-height 28, h-xs (t+6) + 2); decorated adds the badge line (h-xs).
   const height = (n: number) => row(page, n).evaluate((el) => el.getBoundingClientRect().height);
   expect(await height(0)).toBe(28);
   expect(await height(1)).toBe(28 + 26);

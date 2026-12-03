@@ -37,7 +37,7 @@ const PAGE_SIZE_ITEMS = pageSizeOptions('keyvalue-').map((o) => ({
   testid: o.testid,
 }));
 
-// Redis pages are forward-only SCAN cursors: only a list's plain LRANGE offset can step back.
+// Redis pages are forward-only SCAN cursors; only a list LRANGE offset can step back.
 const prevDisabled = computed(
   () => (host.value?.pageIndex ?? 0) === 0 || page.value?.position.strategy !== 'offset',
 );

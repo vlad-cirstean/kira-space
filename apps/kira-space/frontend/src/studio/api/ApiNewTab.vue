@@ -6,7 +6,7 @@ import TabStripNewButton from '@workbench/components/TabStripNewButton.vue';
 import { type MenuItem, useContextMenuStore } from '@workbench/state/contextMenu';
 import { openApiRequestTab, openGrpcRequestTab } from './tabs';
 
-// The API tab strip's "+": a dropdown under the button, wording shared with the collection menu.
+// API tab strip "+": a dropdown under the button, wording shared with the collection menu.
 const contextMenuStore = useContextMenuStore();
 
 function menuItems(): MenuItem[] {

@@ -7,15 +7,10 @@ import { modeTab, openHttpRequestView } from './support/apiMode';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { editorText } from './support/editorText';
 
-// Six scenarios against the real built bundle, none needing a mockRuntime.ts change —
-// variablesReveal is already registered, and every other bound call these scenarios touch
-// (collectionsList, variablesList, variablesListEnvironments) is an existing channel.
-// Own file.
+// Six scenarios against the real built bundle, none needing a mockRuntime.ts change.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-
-// ---- 1. Import populates a new tab ----
 
 test('import populates a new tab, and the first tab is left intact', async ({ relaunch }) => {
   const TREE = {
@@ -30,7 +25,6 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="collection-row"][data-id="col-1"]')).toBeVisible();
 
-  // A first tab, open and edited, before the import ever happens.
   await page.click('[data-testid="new-request"]');
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
   await page.fill('[data-testid="http-url"]', 'https://original.example.com/keep-me');
@@ -55,7 +49,6 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
   const tabs = page.locator('[data-testid="tab"]');
   await expect(tabs).toHaveCount(2);
 
-  // The now-active (second, imported) tab.
   await expect(page.locator('[data-testid="http-method-chip"]')).toHaveText('POST');
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(
     'https://api.example.com/v1/orders',
@@ -76,22 +69,18 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
     'application/json',
   );
 
-  // P15 D6: a JSON body is presented as the top-level JSON segment now, not "Body (code)" — same
-  // stored state (bodyMode: 'code', codeLanguage: 'json'), new presentation.
+  // A JSON body shows as the top-level JSON segment, not "Body (code)"; stored state is unchanged.
   await expect(page.locator('[data-testid="http-request-pane-body"]')).toContainText('Body (JSON)');
   await page.click('[data-testid="http-request-pane-body"]');
   const pane = page.locator('[data-testid="http-request-pane"]');
   await expect(pane.locator('.monaco-host')).toBeVisible();
   expect(await editorText(pane)).toContain('{"id":1}');
 
-  // The first tab's own contents are untouched by the import.
   await tabs.nth(0).click();
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(
     'https://original.example.com/keep-me',
   );
 });
-
-// ---- 2. Warnings are shown before Import ----
 
 test('warnings are shown before Import, and the coerced method sticks after importing', async ({
   relaunch,
@@ -119,12 +108,8 @@ test('warnings are shown before Import, and the coerced method sticks after impo
   await expect(page.locator('[data-testid="http-method-chip"]')).toHaveText('GET');
 });
 
-// Finding 15: the preview used to re-lex the entire pasted text on every keystroke — typing
-// character-by-character (unlike .fill's single input event) is what actually exercises the
-// debounce this fix adds.
 test('the curl preview is debounced, not re-lexed on every keystroke', async ({ relaunch }) => {
-  // TIMING.preview — restated here rather than imported across the web/node
-  // tsconfig boundary (this suite's existing convention, see `global.d.ts:1`-`5`).
+  // TIMING.preview, restated rather than imported across the web/node tsconfig boundary.
   const PREVIEW_DEBOUNCE_MS = 250;
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -141,8 +126,6 @@ test('the curl preview is debounced, not re-lexed on every keystroke', async ({ 
   await page.click('[data-testid="import-curl-textarea"]');
   await page.keyboard.type('curl https://api.example.com/orders');
 
-  // Time has not moved, so no wall-clock budget is being asserted here: the debounce *cannot*
-  // have elapsed, however slowly the harness typed (P81 §3.3/§6 — same shape as grpc-request's).
   await expect(summary).toHaveText('');
   await page.clock.runFor(PREVIEW_DEBOUNCE_MS - 1);
   await expect(summary).toHaveText('');
@@ -150,8 +133,6 @@ test('the curl preview is debounced, not re-lexed on every keystroke', async ({ 
 
   await expect(summary).toContainText('api.example.com/orders');
 });
-
-// ---- 3. A parse error disables Import ----
 
 test('a parse error disables Import and shows the message', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [
@@ -167,8 +148,6 @@ test('a parse error disables Import and shows the message', async ({ relaunch })
   await expect(page.locator('[data-testid="import-curl-error"]')).toContainText('quoted string');
   await expect(page.locator('[data-testid="import-curl-submit"]')).toBeDisabled();
 });
-
-// ---- 4. Copy as curl, no secrets ----
 
 test('copy as curl with no secrets never reveals or sends anything', async ({ relaunch }) => {
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true };
@@ -194,7 +173,6 @@ test('copy as curl with no secrets never reveals or sends anything', async ({ re
 
   await openHttpRequestView(page);
   await page.fill('[data-testid="http-url"]', 'https://{{host}}/v1/x');
-  // The ⇧⌘C chord, from inside the request view, does what the toolbar button does.
   await page.locator('[data-testid="http-url"]').press('Meta+Shift+C');
   await expect(page.locator('[data-testid="copy-as-curl-dialog"]')).toBeVisible();
 
@@ -209,8 +187,6 @@ test('copy as curl with no secrets never reveals or sends anything', async ({ re
     expect(JSON.stringify(entry)).not.toContain('curl -L');
   }
 });
-
-// ---- 5. Copy as curl, with a secret — the gate ----
 
 function secretRequestSetup(): { ENV: object; SECRET_VAR: object } {
   return {
@@ -269,7 +245,6 @@ test('copy as curl with a secret: masked by default, revealed by one gated actio
   await expect(strip).toContainText('real secret values');
   expect(control.log().filter((e) => e.channel === IPC.variablesReveal)).toHaveLength(1);
 
-  // Hide re-masks the command and the strip; the reveal button is back.
   await page.click('[data-testid="copy-as-curl-hide"]');
   await expect(command).toHaveValue(/\{\{apiKey\}\}/);
   await expect(command).not.toHaveValue(/s3cr3t-key/);
@@ -319,8 +294,6 @@ test('copy as curl with a secret: a cancelled reveal leaves the reference litera
   await expect(page.locator('[data-testid="copy-as-curl-strip"]')).toContainText('apiKey');
 });
 
-// ---- 6. A dynamic value is frozen across the reveal ----
-
 test('a dynamic value is frozen across the reveal, and stays distinct per occurrence', async ({
   relaunch,
 }) => {
@@ -367,8 +340,7 @@ test('a dynamic value is frozen across the reveal, and stays distinct per occurr
   expect(uuidsAfter).toEqual(uuids);
 });
 
-// J-HTTP-066: a command already copied stays as copied when the environment changes; reopening the
-// dialog shows the new environment's value.
+// J-HTTP-066: a copied command stays as copied when the environment changes.
 test('switching environment after a copy leaves the copied command alone', async ({ relaunch }) => {
   const env = (id: string, name: string, isActive: boolean) => ({
     id,
@@ -430,10 +402,7 @@ test('switching environment after a copy leaves the copied command alone', async
   expect(await lastClipboardWrite(page)).toBe(copied);
 });
 
-// ---- 9. Import, send, copy as curl (contract: api-curl) ----
-
-// Backend half: httpflow.TestCurlReplayMatchesSend sends the same request, replays the generated
-// command with real curl and asserts the server saw the same request twice.
+// Backend half: httpflow.TestCurlReplayMatchesSend replays the generated command with real curl.
 test('an imported curl sends as written, and copy-as-curl yields the contract command', async ({
   relaunch,
 }) => {
@@ -472,13 +441,7 @@ test('an imported curl sends as written, and copy-as-curl yields the contract co
   await expect(page.locator('[data-testid="copy-as-curl-command"]')).toHaveValue(generated);
 });
 
-// ---- 10. Copy as curl for every body mode (contract: api-curl, curl:generated:<mode>) ----
-
-// Backend half: httpflow.TestCurlCopyEveryBodyMode replays each contract command with real curl and
-// proves the server sees the request the app itself sends. Here the same request is built in a tab and
-// copy-as-curl must give the command back byte for byte. An import of the command rebuilds the tab for
-// the text modes; a file reference is never inlined by an import, so the two file modes restore the tab
-// from state instead.
+// An import rebuilds the tab for text modes; a file reference is never inlined.
 const FILE_TABS: Record<string, { bodyMode: string } & Record<string, unknown>> = {
   formdata: {
     bodyMode: 'formdata',

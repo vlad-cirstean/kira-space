@@ -11,10 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-exec-vars.spec.ts (contract e2e-exec-vars): saved variables fill an exec
-// curl request through {{plain.name}} and {{secret.name}}. The card shows the reference where a value is
-// stored and its use in the request, never a secret; the send carries both values and the agent sees neither
-// secret. kubectl arguments do not template: a reference there is a literal argument.
+// Backend half of tests/ui/studio/e2e-exec-vars.spec.ts (contract e2e-exec-vars): saved variables
+// fill an exec curl via {{plain.name}} and {{secret.name}}.
 
 const execVarsKey = "e2e-exec-vars"
 

@@ -7,9 +7,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// inventoryLine builds one InventoryFormat record's raw NUL-delimited bytes, LF-terminated —
-// hand-built rather than a captured fixture: ParseInventory's own framing (splitNULRecords)
-// needs no real git spawn to exercise, only the eight-field shape itself.
 func inventoryLine(refname, tip, committerUnix, authorName, authorEmail, worktreePath, upstream, track string) []byte {
 	fields := [][]byte{
 		[]byte(refname), []byte(tip), []byte(committerUnix), []byte(authorName),
@@ -27,10 +24,6 @@ func byShort(rows []porcelain.InventoryRef, short string) *porcelain.InventoryRe
 	return nil
 }
 
-// TestParseInventory covers upstream track variants (ahead/behind, [gone], no upstream), an empty
-// worktree path (a remote-only review branch), and a multi-record NUL-framed stream —
-// ParseInventory's own contract, not BranchInventory's (a thin git-backed pass-through with no
-// logic of its own to test here).
 func TestParseInventory(t *testing.T) {
 	t.Parallel()
 

@@ -8,12 +8,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// historyMemoTTL bounds how long the history wire is reused. Writes the engine makes to archived
-// rows bump the gen at once; the TTL covers rows changed behind its back (a repo removed elsewhere).
+// historyMemoTTL bounds how long the history wire is reused; it covers rows changed behind the
+// engine's back.
 const historyMemoTTL = 30 * time.Second
 
-// historyMemo caches the board's history entries: archived rows change only on archive, restore and
-// task edits, yet every board build read and mapped them all.
+// historyMemo caches the board's history entries; archived rows change rarely.
 type historyMemo struct {
 	gen atomic.Uint64
 
@@ -24,11 +23,11 @@ type historyMemo struct {
 	ok      bool
 }
 
-// touchHistory drops the memo; call it after any write that can change an archived task or its branches.
+// touchHistory drops the memo after any write that can change an archived task.
 func (b *TaskBoard) touchHistory() { b.history.gen.Add(1) }
 
-// historyEntries returns the history wire, reading the archived rows only on a memo miss. The slice
-// is shared read-only, like the board snapshot that carries it.
+// historyEntries returns the history wire, reading archived rows only on a memo miss; the slice is
+// shared read-only.
 func (b *TaskBoard) historyEntries() ([]adewire.HistoryEntry, error) {
 	h := &b.history
 	gen := h.gen.Load()
@@ -49,7 +48,6 @@ func (b *TaskBoard) historyEntries() ([]adewire.HistoryEntry, error) {
 	}
 	out := toWireHistory(archived, branches)
 	h.mu.Lock()
-	// Keep the entry only if no write landed while it was read.
 	if h.gen.Load() == gen {
 		h.built, h.at, h.entries, h.ok = gen, time.Now(), out, true
 	}

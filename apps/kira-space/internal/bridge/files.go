@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// The four wire shapes, byte for byte packages/shared/protocol/ipc.ts:133-149's.
+// Wire shapes, byte for byte as the renderer's protocol declares them.
 type FilesChooseSaveArgs struct {
 	DefaultName string `json:"defaultName"`
 }
@@ -41,31 +41,21 @@ type FilesChooseOpenResult struct {
 	File     *ChosenFile `json:"file"`
 }
 
-// SaveFileRequest / OpenFileRequest are the platform-neutral asks. FilterPattern is already in
-// Wails' own "*.a;*.b" form (dialogs.go:279's AddFilter doc); an empty FilterName means "no
-// filter", which is how D8's `*` case is expressed.
+// SaveFileRequest / OpenFileRequest are the platform-neutral asks.
 type SaveFileRequest struct{ Directory, Filename string }
 type OpenFileRequest struct{ Title, FilterName, FilterPattern string }
 
-// OpenFilesRequest is OpenFileRequest for a multi-select panel.
 type OpenFilesRequest struct{ Title, FilterName, FilterPattern string }
 
-// OpenDirectoryRequest is P25 D13's folder picker — a "no filters" version of OpenFileRequest,
-// its own type since a filter makes no sense for a directory chooser.
+// OpenDirectoryRequest is OpenFileRequest without filters.
 type OpenDirectoryRequest struct{ Title string }
 
-// Dialogs is the native-dialog seam. internal/appshell adapts it over repo-root
-// internal/shell.Dialogs (app.Dialog with the main window attached for modality);
-// files_test.go implements it with a recorder. Every method returns "" for a cancelled dialog,
-// which is the only cancel signal Wails gives.
+// Dialogs is the native-dialog seam; every method returns "" for a cancelled dialog, Wails' only
+// cancel signal.
 type Dialogs interface {
 	SaveFile(req SaveFileRequest) (string, error)
 	OpenFile(req OpenFileRequest) (string, error)
-	// OpenFiles returns no paths for a cancelled dialog.
 	OpenFiles(req OpenFilesRequest) ([]string, error)
-	// OpenDirectory is P25 D13: the same OpenFile panel with CanChooseFiles(false)/
-	// CanChooseDirectories(true) (Wails v3 beta.16's OpenFileDialogStruct already supports this —
-	// no new native mechanism).
 	OpenDirectory(req OpenDirectoryRequest) (string, error)
 }
 
@@ -73,9 +63,8 @@ type FilesService struct {
 	Dialogs Dialogs
 }
 
-// ChooseSave ports src/main/ipc/files.ts:26-36. filepath.Base, not the suggested name verbatim —
-// an S3 key routinely contains '/', which the save panel would otherwise read as a subdirectory
-// path (P56 D9, and files.ts:29-30's own comment).
+// ChooseSave takes filepath.Base of the suggested name: an S3 key's '/' would read as a
+// subdirectory.
 func (s *FilesService) ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResult, error) {
 	if args.DefaultName == "" {
 		return FilesChooseSaveResult{}, ipcerr.Required("defaultName")
@@ -93,7 +82,6 @@ func (s *FilesService) ChooseSave(args FilesChooseSaveArgs) (FilesChooseSaveResu
 	return FilesChooseSaveResult{Canceled: false, FilePath: &path}, nil
 }
 
-// ChooseOpen ports files.ts:38-53, including the stat() that fills `size`.
 func (s *FilesService) ChooseOpen(args FilesChooseOpenArgs) (FilesChooseOpenResult, error) {
 	req := OpenFileRequest{Title: args.Title}
 	if name, pattern, ok := wailsFilter(args.Filters); ok {
@@ -118,7 +106,6 @@ func (s *FilesService) ChooseOpen(args FilesChooseOpenArgs) (FilesChooseOpenResu
 	}, nil
 }
 
-// ChooseOpenMany is ChooseOpen with several selections allowed.
 func (s *FilesService) ChooseOpenMany(args FilesChooseOpenArgs) (FilesChooseOpenManyResult, error) {
 	req := OpenFilesRequest{Title: args.Title}
 	if name, pattern, ok := wailsFilter(args.Filters); ok {
@@ -142,8 +129,8 @@ func (s *FilesService) ChooseOpenMany(args FilesChooseOpenArgs) (FilesChooseOpen
 	return FilesChooseOpenManyResult{Files: files}, nil
 }
 
-// FilesChooseFolderArgs / FilesChooseFolderResult are P25 D13's folder picker — ChooseOpen's own
-// "" means cancelled" convention (Path == nil, Canceled == true), the same shape ChooseSave uses.
+// FilesChooseFolderArgs and FilesChooseFolderResult are the folder picker call; cancel is Path ==
+// nil.
 type FilesChooseFolderArgs struct {
 	Title string `json:"title,omitempty"`
 }
@@ -152,10 +139,6 @@ type FilesChooseFolderResult struct {
 	Path     *string `json:"path"`
 }
 
-// ChooseFolder is the picker for a DataGrip project directory. It also accepts a directly
-// typed path (the dialog UI itself validates that path the same way, so this method stays a thin
-// wrapper with no directory-shape validation of its own — Scan's own error is what a bad path
-// surfaces as).
 func (s *FilesService) ChooseFolder(args FilesChooseFolderArgs) (FilesChooseFolderResult, error) {
 	path, canceled, err := shell.ChooseFolder(func(title string) (string, error) {
 		return s.Dialogs.OpenDirectory(OpenDirectoryRequest{Title: title})
@@ -169,11 +152,8 @@ func (s *FilesService) ChooseFolder(args FilesChooseFolderArgs) (FilesChooseFold
 	return FilesChooseFolderResult{Canceled: false, Path: &path}, nil
 }
 
-// wailsFilter collapses Electron's per-group filter list into the single extension set Wails'
-// macOS open panel applies (dialogs_darwin.go's show() joins every filter's components
-// into one ';' string). Returns ok == false when any extension is "*": Wails has no wildcard —
-// panel:shouldEnableURL: matches on a literal ".<ext>" suffix (dialogs_darwin_delegate.m:29-37) —
-// and an empty allowed-extension list is what means "all files" there.
+// wailsFilter flattens per-group filters into the one extension set Wails' macOS open panel
+// applies.
 func wailsFilter(filters []FileFilter) (name, pattern string, ok bool) {
 	if len(filters) == 0 {
 		return "", "", false
@@ -193,8 +173,7 @@ func wailsFilter(filters []FileFilter) (name, pattern string, ok bool) {
 	return filters[0].Name, strings.Join(patterns, ";"), true
 }
 
-// downloadsDir is app.getPath('downloads')'s substitute; Wails' EnvironmentManager exposes no
-// path API at all (environment_manager.go:23-58).
+// downloadsDir substitutes Electron's downloads path; Wails' EnvironmentManager has no path API.
 func downloadsDir() string {
 	home, err := os.UserHomeDir()
 	if err != nil {

@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P534 column review. UI half: tests/ui/connection-mask-review.spec.ts, contract dbmcp-mask-review.
+// column review. UI half: tests/ui/connection-mask-review.spec.ts, contract dbmcp-mask-review.
 
 func (f *fixture) maskingPrompt(t *testing.T) bool {
 	t.Helper()
@@ -35,7 +35,7 @@ func (f *fixture) maskingPrompt(t *testing.T) bool {
 
 func (f *fixture) execSQL(t *testing.T, stmts ...string) {
 	t.Helper()
-	// The background column review reads the file too; wait for its lock instead of failing.
+	// The background column review reads the file too; wait for its lock.
 	db, err := sql.Open("sqlite", f.dbPath+"?_pragma=busy_timeout(5000)")
 	if err != nil {
 		t.Fatal(err)
@@ -56,7 +56,7 @@ func (f *fixture) setReviewed(t *testing.T, cols ...string) {
 	f.app.W.Deps.MaskReview.Wait()
 }
 
-// refreshColumns is the tree Refresh: a background check that bypasses the metadata cache.
+// refreshColumns is the tree Refresh: a background check bypassing the metadata cache.
 func (f *fixture) refreshColumns(t *testing.T) {
 	t.Helper()
 	if err := f.app.W.Tree.Invalidate(bridge.TreeInvalidateArgs{ConnectionID: f.connID}); err != nil {
@@ -80,7 +80,7 @@ func (f *fixture) resultColumns(t *testing.T, r *mcp.CallToolResult) (cols, with
 	return cols, out.WithheldColumns
 }
 
-// columnReview is the connection's withheldColumns in list: empty while review is off or nothing is pending.
+// columnReview is withheldColumns in list: empty when review is off or nothing is pending.
 func (f *fixture) columnReview(t *testing.T, sess *mcp.ClientSession) (withheld []string) {
 	t.Helper()
 	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
@@ -110,7 +110,7 @@ func TestDbMcpColumnReview(t *testing.T) {
 	sess := f.session(t)
 	const hush = "hush-value"
 
-	// Off by default: every column reaches the agent, nobody is told anything.
+	// Off by default: every column reaches the agent.
 	if w := f.columnReview(t, sess); len(w) != 0 {
 		t.Fatalf("withheldColumns = %v without a mask_review key", w)
 	}
@@ -121,7 +121,6 @@ func TestDbMcpColumnReview(t *testing.T) {
 		t.Fatal("masking prompt open with review off")
 	}
 
-	// Every current column reviewed: nothing withheld.
 	f.setReviewed(t, "notes.id", "notes.body")
 	if w := f.columnReview(t, sess); len(w) != 0 {
 		t.Fatalf("withheldColumns = %v, want nothing withheld", w)
@@ -130,7 +129,7 @@ func TestDbMcpColumnReview(t *testing.T) {
 		t.Fatalf("select * all reviewed = %v withheld %v", cols, w)
 	}
 
-	// A column appears out of band; Refresh finds it, withholds it and opens the prompt.
+	// A column appears out of band; Refresh withholds it and opens the prompt.
 	f.execSQL(t, "alter table notes add column secret text", "update notes set secret = '"+hush+"'")
 	f.refreshColumns(t)
 	testx.WaitUntil(t, 5*time.Second, func() bool { return f.maskingPrompt(t) })
@@ -182,7 +181,6 @@ func TestDbMcpColumnReview(t *testing.T) {
 		t.Fatalf("select * after confirm = %v withheld %v", cols, w)
 	}
 
-	// The Privacy tab lists the live columns.
 	listing, err := f.app.W.MaskRules.ReviewColumns(bridge.MaskReviewColumnsArgs{ID: f.connID})
 	if err != nil || !listing.Applicable || len(listing.Columns) != 3 {
 		t.Fatalf("ReviewColumns = %+v (%v), want 3 columns", listing, err)
@@ -195,8 +193,7 @@ func TestDbMcpColumnReview(t *testing.T) {
 	f.app.Contract(t, "dbmcp-mask-review", "MaskRulesService.ReviewPending", pending)
 }
 
-// A column added outside MCP is withheld on the first result that carries it, without waiting for a tree
-// Refresh or the 30 s freshness to lapse (real maskreview.Service, sqlite).
+// A column added outside MCP is withheld on the first result carrying it, no Refresh needed.
 func TestDbMcpColumnReviewNewColumnWithinFreshness(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -212,7 +209,7 @@ func TestDbMcpColumnReviewNewColumnWithinFreshness(t *testing.T) {
 		t.Fatalf("select * after an out-of-band column = %q, want secret withheld", text(r))
 	}
 
-	// A new table whose column shares the name of a reviewed one on another table.
+	// A new table whose column shares a reviewed column's name.
 	f.execSQL(t, "create table other (id integer)", "alter table other add column body text", "insert into other (id, body) values (1, '"+leak+"')")
 	r = runQuery(t, sess, f.connID, "select body from other")
 	if _, w := f.resultColumns(t, r); r.IsError || len(w) != 1 || w[0] != "body" || strings.Contains(text(r), leak) {
@@ -245,9 +242,7 @@ func TestDbMcpColumnReviewValidation(t *testing.T) {
 	}
 }
 
-// P596: a rule masks its column name in every table, so review treats the column as covered whatever
-// table the rule names (the grid once wrote a qualified table that matched no bare table name). UI half:
-// tests/ui/studio/connection-privacy.spec.ts, contract privacy-masking.
+// a rule masks its column name in every table, so review counts it covered.
 func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)

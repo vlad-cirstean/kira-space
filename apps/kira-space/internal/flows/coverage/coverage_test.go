@@ -1,5 +1,5 @@
-// Package coverage fails when a Wails-bound method or git request has no call in any flow test.
-// Name match, not call-graph proof. Exemptions go in exempt.txt as `name: reason`.
+// Package coverage fails when a Wails-bound method or git request has no flow-test call; name match
+// only; exemptions in exempt.txt as `name: reason`.
 package coverage_test
 
 import (
@@ -16,8 +16,8 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(flowharness.Main(m)) }
 
-// gitRequests reads the request names the git router serves: the requestHandlers keys plus the
-// Stream cases. The table is unexported, so parse the source rather than export it for a test.
+// gitRequests reads the request names the git router serves: requestHandlers keys plus Stream
+// cases; the table is unexported, so parse the source.
 func gitRequests(t *testing.T) []string {
 	t.Helper()
 	f, err := parser.ParseFile(token.NewFileSet(), "../../gitrpc/handlers.go", nil, 0)

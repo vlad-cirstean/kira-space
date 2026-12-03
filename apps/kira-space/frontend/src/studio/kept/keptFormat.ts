@@ -33,9 +33,10 @@ interface DetailedEntry extends TypedEntry {
   expiresAt: string;
 }
 
-/** The tooltip lines of a variable's name, empty ones skipped: who set it, the agent session, where the
- *  value may go (Settings), when it was set, when it expires, where a request reads it (the card), what
- *  it holds. */
+/**
+ * Tooltip lines of a variable's name, empty ones skipped: setter, agent session, allowed hosts, set
+ * and expiry times, where it is read, contents.
+ */
 export function keptDetails(
   e: DetailedEntry,
   extra: { origin?: string; usedIn?: string } = {},
@@ -53,8 +54,10 @@ export function keptDetails(
   ].filter((l) => l !== '');
 }
 
-/** Where a request reads a variable: "URL", "body", "header Authorization". `pairName` names the
- *  header, query or form entry at an index. */
+/**
+ * Where a request reads a variable: "URL", "body", "header Authorization". `pairName` names the
+ * header, query or form entry at an index.
+ */
 export function keptSiteLabel(
   site: KeptSite,
   pairName: (field: 'header' | 'query' | 'form', index: number) => string,
@@ -72,10 +75,6 @@ export function keptSiteLabel(
       return t('studio.kept.site.query.label', { name: pairName('query', site.index) });
     case 'form':
       return t('studio.kept.site.form.label', { name: pairName('form', site.index) });
-    case 'script':
-      return site.part === 'transform'
-        ? t('studio.dbMcp.approval.api.scriptTransform.label')
-        : t('studio.dbMcp.approval.api.scriptPrepare.label');
     case 'statement':
       return t('studio.dbMcp.approval.detail.statement.label');
     case 'param':
@@ -96,7 +95,7 @@ function hoverOf(use: KeptUse, from: number, to: number): ConsoleHoverInfo {
   };
 }
 
-/** Monaco hover for a reference in a body: the name, its type and expiry, the value preview. */
+/** Monaco hover for a reference in a body: name, type and expiry, value preview. */
 export function keptHover(uses: readonly KeptUse[]) {
   return (doc: string, offset: number): ConsoleHoverInfo | null => {
     const ref = keptRefs(doc).find((r) => offset >= r.from && offset < r.to);
@@ -105,8 +104,10 @@ export function keptHover(uses: readonly KeptUse[]) {
   };
 }
 
-/** The same hover for a placeholder of a SQL statement, found by the sites the backend sent. Only the
- *  statement as sent carries them: a formatted copy has moved offsets and gets none. */
+/**
+ * Same hover for a SQL placeholder, found by the backend's sites. Only the statement as sent
+ * carries them: a formatted copy has moved offsets.
+ */
 export function keptStatementHover(uses: readonly KeptUse[], statement: string) {
   return (doc: string, offset: number): ConsoleHoverInfo | null => {
     if (doc !== statement) return null;

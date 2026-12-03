@@ -7,27 +7,25 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// SandboxGrant adds the sandbox git actions to a run. Push allows branch.push; a read-only step
-// leaves it off.
+// SandboxGrant adds the sandbox git actions to a run; Push allows branch.push, which a read-only
+// step leaves off.
 type SandboxGrant struct {
 	Push bool
 }
 
-// RemoteResult is what remote.fetch and branch.push report.
 type RemoteResult struct {
 	Remote string `json:"remote"`
 	Branch string `json:"branch"`
 	Output string `json:"output"`
 }
 
-// SandboxGit runs the remote operations in the app, outside the sandbox; *ade.TaskBoard implements
-// it. Both act on the run's own repo and task branch, never on a caller-named path or branch.
+// SandboxGit runs remote operations in the app outside the sandbox, on the run's own repo and task
+// branch only.
 type SandboxGit interface {
 	FetchRemote(ctx context.Context, runID, remote string) (RemoteResult, error)
 	PushBranch(ctx context.Context, runID string, force bool) (RemoteResult, error)
 }
 
-// MaxRemoteOutput bounds the git output a tool returns.
 const MaxRemoteOutput = 8 << 10
 
 // remoteName bounds the remote argument before it reaches git.

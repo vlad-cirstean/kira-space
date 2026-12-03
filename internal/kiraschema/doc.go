@@ -1,5 +1,5 @@
-// Package kiraschema holds the table and column names of kira.db as Go identifiers.
-// kiraschema_gen.go is generated from a freshly migrated database by TestKiraSchemaGenerated.
+// Package kiraschema holds kira.db's table and column names as Go identifiers;
+// TestKiraSchemaGenerated regenerates kiraschema_gen.go from a freshly migrated database.
 package kiraschema
 
 //go:generate go test ../../apps/kira-space/internal/storage -run "TestKiraSchema|TestSchemaSnapshot" -update

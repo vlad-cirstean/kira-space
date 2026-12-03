@@ -7,19 +7,14 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// devVersions are the three literals a build that is NOT a tagged release can report
-// (buildinfo.go:17, Taskfile.yml:18-22, build/config.yml:17). A build reporting any of them
-// performs no check and makes no request: there is nothing meaningful to compare against, and a
-// `go test` run or a `wails3 task dev` session must never reach the network.
+// devVersions are the literals an untagged build reports. Such a build makes no check or request,
+// so `go test` never reaches the network.
 var devVersions = map[string]struct{}{
 	"0.0.0":         {},
 	"0.0.0-dev":     {},
 	"0.0.0-unknown": {},
 }
 
-// isReleaseBuild reports whether v is a version a tagged release could have produced — anything
-// else (one of the three dev sentinels, or a string that isn't valid semver at all) means no
-// network request is ever made for it.
 func isReleaseBuild(v string) bool {
 	if _, dev := devVersions[v]; dev {
 		return false
@@ -44,7 +39,4 @@ func platformAsset() string {
 	return ""
 }
 
-// releaseIndexAsset is the release asset listing every eligible release with size and sha256
-// (releaseline.FormatIndex). scripts/install.sh's INDEX_ASSET and .github/workflows/release.yml
-// must name it too; S11 in scripts/verify-packaging.sh checks.
 const releaseIndexAsset = "kira-space-releases.txt"

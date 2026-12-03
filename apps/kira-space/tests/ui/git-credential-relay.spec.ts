@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P178: the ADE board's git credential prompt reaches Kira Space through
-// the Go relay; the native dialog shows it, answers it, and closes when the relay withdraws it.
+// The ADE board's git credential prompt reaches Space through the Go relay; the dialog answers and
+// closes on withdraw.
 
 const prompt = {
   requestId: 'req-1',
@@ -33,7 +33,6 @@ test('relay prompt shows its label and text; submit calls GitCredentialService.P
 
   await window.fill('[data-testid="git-credential-input"]', 'hunter2');
   const submit = window.locator('[data-testid="git-credential-submit"]');
-  // A dialog-primary button rests on no fill; hover fills it.
   await expect(submit).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await submit.hover();
   await expect(submit).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

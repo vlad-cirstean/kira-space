@@ -14,8 +14,8 @@ import (
 // MaxOriginBytes bounds the origin of a shared file.
 const MaxOriginBytes = 2048
 
-// SharedFile is a repo file as a shared config repository carries it: the repository is named by its
-// origin URL and only the keys that are safe to share are present.
+// SharedFile is a repo file as a shared config repository carries it: named by origin URL, safe
+// keys only.
 type SharedFile struct {
 	Origin              string            `json:"origin"`
 	IntegrationBranches []string          `json:"integration_branches,omitempty"`
@@ -32,7 +32,7 @@ type SharedWorktree struct {
 	PrepareTimeout *string          `json:"prepare_timeout,omitempty"`
 }
 
-// file is a File holding the shared leaves, so the repo rules run on a shared file unchanged.
+// file is a File of the shared leaves, so repo rules run unchanged.
 func (sf SharedFile) file() File {
 	f := File{IntegrationBranches: sf.IntegrationBranches, Environments: sf.Environments, Services: sf.Services, Review: sf.Review}
 	if w := sf.Worktree; w != nil {
@@ -41,7 +41,6 @@ func (sf SharedFile) file() File {
 	return f
 }
 
-// sharedOf is the shared leaves of f under origin.
 func sharedOf(origin string, f File) SharedFile {
 	sf := SharedFile{Origin: origin, IntegrationBranches: f.IntegrationBranches, Environments: f.Environments, Services: f.Services, Review: f.Review}
 	if w := f.Worktree; w != nil && (w.PrepareScript != nil || w.PrepareRun != nil || w.PrepareTimeout != nil) {
@@ -50,11 +49,10 @@ func sharedOf(origin string, f File) SharedFile {
 	return sf
 }
 
-// sharedDropped are the top-level keys of the repo schema a shared file never carries.
 var sharedDropped = []string{"path", "nickname", "graph", "stash", "pull", "git_host", "checkout"}
 
-// assembleSharedSchema derives the shared file schema from the assembled repo schema, so the limits
-// cannot drift: it drops the local-only keys and requires origin.
+// assembleSharedSchema derives the shared schema from the repo schema, so limits cannot drift:
+// drops local-only keys, requires origin.
 func assembleSharedSchema(hosts []string) ([]byte, error) {
 	raw, err := assembleSchema(hosts)
 	if err != nil {
@@ -104,7 +102,7 @@ func originHasPassword(raw string) bool {
 	return has
 }
 
-// sharedRules are the repo rules that apply to the shared keys, plus the origin check.
+// sharedRules are the repo rules for shared keys, plus the origin check.
 func sharedRules() []configfs.Rule[SharedFile] {
 	rules := []configfs.Rule[File]{integrationBranchesRule(), environmentsRule(), prepareExclusiveRule(), scriptRefsRule(), servicesRule(), prepareTimeoutRule()}
 	out := make([]configfs.Rule[SharedFile], 0, len(rules)+1)
@@ -118,7 +116,7 @@ func sharedRules() []configfs.Rule[SharedFile] {
 	return out
 }
 
-// CheckShared is the first problem of a shared file, or "" when it is clean.
+// CheckShared is a shared file's first problem, or "" when clean.
 func (s *Store) CheckShared(data []byte) string {
 	if _, p := s.shared("", data); p != nil {
 		return p.Message
@@ -126,7 +124,7 @@ func (s *Store) CheckShared(data []byte) string {
 	return ""
 }
 
-// CheckLocal is the first problem of data as the repo file named file, or "" when it is clean.
+// CheckLocal is data's first problem as the repo file named file, or "" when clean.
 func (s *Store) CheckLocal(file string, data []byte) string {
 	if _, p := s.folder.Decode(file, data); p != nil {
 		return p.Message
@@ -134,8 +132,8 @@ func (s *Store) CheckLocal(file string, data []byte) string {
 	return ""
 }
 
-// NewFile is the name and starting text of the file a repo without one gets: its path and nothing
-// else. taken lists names that are free on disk but already claimed by an earlier new file.
+// NewFile returns the name and starting text for a repo without a file; taken lists names an
+// earlier new file claimed.
 func (s *Store) NewFile(repoID string, taken map[string]bool) (string, []byte, error) {
 	id := Key(repoID)
 	name, err := s.freeName(slug(id), taken)
@@ -149,8 +147,7 @@ func (s *Store) NewFile(repoID string, taken map[string]bool) (string, []byte, e
 	return name, text, nil
 }
 
-// SharedText is the shared file of a repo under origin: origin plus the repo's shared keys from its
-// file, never a local key.
+// SharedText is a repo's shared file under origin: origin plus shared keys, never local ones.
 func (s *Store) SharedText(repoID, origin string) ([]byte, error) {
 	var f File
 	if file := s.FileFor(repoID); file != "" {

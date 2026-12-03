@@ -11,8 +11,8 @@ import (
 
 const stageBlockYAML = "    settings:\n      claude:\n        auto_compact_window: 200000\n"
 
-// TestAdeHeadlessRunStageSettings runs a step with a stage setting through the real claude -p: the
-// run passes only if the CLI accepts --autocompact.
+// TestAdeHeadlessRunStageSettings runs a step with a stage setting: it passes only if the CLI
+// accepts --autocompact.
 func TestAdeHeadlessRunStageSettings(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	f.saveWorkflow(t, "flow", agentStepYAML+stageBlockYAML+manualStepYAML)
@@ -24,8 +24,8 @@ func TestAdeHeadlessRunStageSettings(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// TestAdeManualSessionStageSettings opens a manual step's TUI with a stage setting: the command
-// carries --autocompact and the real claude starts a session with it.
+// TestAdeManualSessionStageSettings opens a manual TUI with a stage setting: the command carries
+// --autocompact.
 func TestAdeManualSessionStageSettings(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	f.saveWorkflow(t, "flow", strings.TrimSuffix(manualStepYAML, "\n")+"\n"+stageBlockYAML)

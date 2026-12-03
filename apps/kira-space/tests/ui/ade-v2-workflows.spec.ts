@@ -190,7 +190,6 @@ test('the inspector groups a step into What it does, Where and when and How it e
   await node(page, 'ci').click();
   for (const section of ['what', 'where', 'sandbox', 'end'])
     await expect(page.locator(t(`ade-wf-step-section-${section}`))).toBeVisible();
-  // Field responsive: label column beside the control once the inspector is past 24rem, so widen.
   await page.setViewportSize({ width: 2200, height: 960 });
   const row = page
     .locator(`${t('ade-wf-step')} [data-slot="field"][data-orientation="responsive"]`)
@@ -432,7 +431,6 @@ test('a YAML save refused for a changed file offers Reload and Overwrite', async
   });
   await expect(page.locator(t('ade-wf-save-error'))).toContainText('The workflow changed');
 
-  // Last write wins only after the explicit Overwrite.
   await page.locator(t('ade-wf-overwrite')).click();
   await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflowYaml)).toHaveLength(2);
 
@@ -518,7 +516,6 @@ test('a broken workflow file shows its problem in Graph mode and the same notice
       },
     },
   ]);
-  // A broken file opens in YAML mode; switch to Graph.
   await expect(page.locator(t('config-file-problem'))).toContainText('Can’t be read');
   await expect(page.locator(t('config-file-problem-show-yaml'))).toHaveCount(0);
   await page.locator(t('ade-wf-mode-graph')).click();
@@ -696,8 +693,8 @@ test('contract: a YAML return to a manual step shows the parser error', async ({
   );
 });
 
-// Each edit leaves `review.implementer` naming a step that is gone, later, manual or smart; the
-// editor sends '' and the backend accepts it (TestWorkflowEditorClearsStaleImplementer).
+// Each edit leaves `review.implementer` naming a gone, later, manual or smart step; the editor
+// sends '' and the backend accepts it.
 const STALE_IMPLEMENTER_EDITS: {
   name: string;
   apply: (page: Page) => Promise<void>;

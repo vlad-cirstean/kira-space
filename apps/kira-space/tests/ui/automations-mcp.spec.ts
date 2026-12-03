@@ -15,10 +15,6 @@ import { IPC } from './support/ipcChannels';
 import { dragSelect, longLog, longLogText, stubClipboard } from './support/logSpecs';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 
-// Contracts runs-form and automations. Backend half: termflow TestRunsForm (the mcp edits)
-// and dbmcpflow TestDbMcpScriptRunAndLogs (a run started by an agent has trigger mcp). The mcp.mode
-// tests read the same runs-form contract (termflow TestRunsForm mcpLong, mcpModeInvalid).
-
 const file = (key: string) =>
   contract('runs-form', `file#${key}`, { schema: scriptFileViewSchema });
 const form = (key: string) => contract('runs-form', `form#${key}`, { schema: runFormResultSchema });
@@ -129,8 +125,7 @@ test('contract: choosing Long running sends an mcp.mode edit and the YAML tab sh
   control.respond(IPC.customScriptsForm, form('mcp'));
   await dialog(page).locator('[data-testid="script-mcp-enabled"]').click();
   await expect(dialog(page).locator('[data-testid="script-mcp-mode"]')).toBeVisible();
-  // The debounced enable edit must reach the bridge before the response switches to the long form,
-  // or it is answered with that form and the mode click then has nothing left to diff.
+  // The debounced enable edit must reach the bridge before the response switches to the long form.
   await expect
     .poll(() =>
       control

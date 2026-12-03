@@ -1,6 +1,3 @@
-// UI half of windowflow.TestTabMove and TestTerminalMove (contracts tab-move, terminal-move): a tab
-// leaves the window by drag-out or menu through one TabsService.Move call, and a tab handed over by
-// another window arrives through the inbox. Runs terminals carry their screen and live output.
 import type { Page } from '@playwright/test';
 import { dragTabOut } from '@workbench/testing/ui/drag';
 import { expect, filesTest, studioTest as test } from '../fixtures';
@@ -222,8 +219,6 @@ filesTest('an opened-files tab offers no move and does not tear off', async ({ r
   await expect(page.locator('[data-testid="menu-item-move-to-new-window"]')).toHaveCount(0);
 });
 
-// Runs terminals ---------------------------------------------------------------------------
-
 const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
 const TERMINAL_OPEN: ControlSnapshot = {
   channel: IPC.terminalOpen,
@@ -298,7 +293,6 @@ test('a Runs terminal that exited before the hold leaves as exited, with its cod
 
   await dragTabOut(page, tabLocator(page, id), { x: -60, y: 200 });
   await expect.poll(() => calls(control, IPC.terminalHold)).toHaveLength(1);
-  // The exit event the source saw reaches it while the move waits for it.
   await emitWailsEvent(page, IPC.terminal, { terminalId: id, end: 4, exited: true, exitCode: 3 });
   await expect(tabLocator(page, id)).toHaveCount(0);
 

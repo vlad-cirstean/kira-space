@@ -1,8 +1,7 @@
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { IPC } from '../../ui/support/ipcChannels';
 
-// The new-connection dialog at rest (name, kind, color): the only connection form left now that a
-// connection's fields live in its file.
+// The new-connection dialog at rest (name, kind, color); other fields live in the file.
 
 test('new-connection dialog at rest', async ({ relaunch }) => {
   const { window: page } = await relaunch({

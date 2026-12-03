@@ -26,7 +26,7 @@ const hero = windowShot(content.hero);
 
 <Base title={content.pageTitle} description={content.description}>
   <Header />
-  <main data-app="space" class="relative isolate overflow-x-clip">
+  <main class="[--tint:var(--brand-sky)] relative isolate overflow-x-clip">
     <Hero front={hero} />
     <Engines />
     <Bento shots={content.features.flatMap((f) => (f.shot ? [windowShot(f.shot)] : []))} />

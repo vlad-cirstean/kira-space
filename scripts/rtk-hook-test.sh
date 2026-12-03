@@ -1,8 +1,6 @@
 #!/bin/sh
-# rtk-hook-test.sh: proves .claude/hooks/rtk-pretooluse.sh never exits non-zero and never prints
-# junk, against fake rtk binaries (exit 2, exit 1, junk output, missing, full edition, passthrough).
-# With RTK_REAL=<path to a pinned rtk-oss> it also checks a real rewrite passes through. Touches no
-# global state: each case runs with PATH limited to its own temp dir plus system tools.
+# Proves .claude/hooks/rtk-pretooluse.sh never exits non-zero or prints junk, against fake rtk
+# binaries (exit 2, exit 1, junk, missing, full edition, passthrough).
 set -u
 HOOK="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/.claude/hooks/rtk-pretooluse.sh"
 TMP="$(mktemp -d)"

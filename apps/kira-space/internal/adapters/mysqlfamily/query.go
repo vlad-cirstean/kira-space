@@ -7,21 +7,20 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// RunningQuery is query.ts's RunningQuery.
+// RunningQuery is the running statement's identity, which Cancel aims KILL QUERY at.
 type RunningQuery struct {
 	ThreadID uint32
-	// Guard is the connection the query runs on: Cancel registers its pending cancel there so the
-	// connection is not handed to the next op while the cancel can still reach its thread.
+	// Guard is the query's connection; Cancel registers there so it is not reused while a cancel
+	// can still reach it.
 	Guard *adapters.ConnGuard
 }
 
-// TrackQuery is query.ts's TrackQuery: registers a running query and returns its own release,
-// called once the statement settles. The identity-checked release lives in the caller
-// (adapter.go's trackerFor), same as postgres's.
+// TrackQuery registers a running query and returns its release for when the statement settles;
+// trackerFor identity-checks.
 type TrackQuery func(RunningQuery) (release func())
 
-// QueryOptions is query.ts's QueryOptions, minus rowsAsArray: runArrayQuery below always scans
-// positionally, so there is no separate rows-as-object mode to select.
+// QueryOptions configures one query; runArrayQuery always scans positionally, so there is no
+// row-mode selector.
 type QueryOptions struct {
 	// LogParams appends the bound parameter values to the logged command, read path only.
 	LogParams bool
@@ -29,11 +28,7 @@ type QueryOptions struct {
 
 var setCommand = adapters.SetCommand
 
-// runArrayQuery is read.ts's/console.ts's own runQuery({rowsAsArray: true, ...}) call shape: every
-// row scanned as []*string in column order, nil for SQL NULL, via the DatabaseTypeName-driven
-// cellText — never a typeCast callback (the driver has none). The server-side kill is entirely
-// adapter.go's Cancel (KILL QUERY over a side connection) — this function does not and must not
-// try to make the query itself abort (adapters.RunWithAbortRace's own contract).
+// runArrayQuery scans rows as []*string via cellText; only Cancel's KILL QUERY aborts it.
 func runArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions) ([][]*string, error) {
 	setCommand(op, query, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {
@@ -59,9 +54,7 @@ func runArrayQuery(ctx context.Context, conn Entry, query string, params []any, 
 			dbTypes[i] = t.DatabaseTypeName()
 		}
 
-		// raw/dest are pure scan scratch: rows.Scan fills raw in place, and cellText copies every
-		// non-nil cell into a new Go string this same iteration, so neither needs to outlive it —
-		// one allocation of each for the whole query instead of one pair per row (P2 R2, task #95).
+		// raw/dest are scan scratch reused per row; cellText copies each non-nil cell.
 		raw := make([]sql.RawBytes, len(types))
 		dest := make([]any, len(types))
 		for i := range raw {
@@ -90,10 +83,8 @@ func runArrayQuery(ctx context.Context, conn Entry, query string, params []any, 
 	})
 }
 
-// streamArrayQuery is runArrayQuery's single-pass twin: onRow is called once per scanned
-// row, in order, with a []*string the callback owns, instead of every row being materialized into
-// a [][]*string only to be transposed into the page builder immediately after. runArrayQuery
-// itself stays as the array-returning shape countRows and the catalog paths want.
+// streamArrayQuery calls onRow per row with an owned []*string; runArrayQuery stays for counts and
+// catalogs.
 func streamArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions, onRow func(row []*string) error) error {
 	setCommand(op, query, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {
@@ -150,15 +141,14 @@ func streamArrayQuery(ctx context.Context, conn Entry, query string, params []an
 	return err
 }
 
-// CommandOptions is query.ts's CommandOptions.
+// CommandOptions configures runCommand.
 type CommandOptions struct {
-	// SuppressCommand: setCommand() was already called once for the whole batch (P5 D9) — do not
-	// call it again.
+	// SuppressCommand: setCommand already ran once for the whole batch; do not call it again.
 	SuppressCommand bool
 }
 
-// runCommand is query.ts's runCommand: an UPDATE/DELETE/INSERT/START TRANSACTION/COMMIT/ROLLBACK
-// has no rows worth returning, only the number of rows it affected.
+// runCommand runs row-less statements (UPDATE, DELETE, INSERT, transaction control), reporting
+// affected rows.
 func runCommand(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts CommandOptions) (int64, error) {
 	if !opts.SuppressCommand {
 		op.SetCommand(query)

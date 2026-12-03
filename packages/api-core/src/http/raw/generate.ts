@@ -6,20 +6,17 @@ import type {
 } from '@kira/shared/domain/http';
 import { goQueryEscape } from '../escape';
 
-// The raw editor is generated for these four modes only — `formdata`/`file` have no text
-// form that can be edited and parsed back (a file part is bytes on disk, not text). The caller
-// (HttpRequestView.vue's toolbar button, http.editRaw's command) disables Edit as raw HTTP for the
-// other two rather than generating an elided body the parser would take literally.
+// Raw editor covers these four modes only: `formdata`/`file` have no editable text form.
 const RAW_EDITABLE_BODY_MODES = ['none', 'raw', 'code', 'urlencoded'] as const;
 
 export function canEditAsRaw(bodyMode: HttpRequestTabState['bodyMode']): boolean {
   return (RAW_EDITABLE_BODY_MODES as readonly string[]).includes(bodyMode);
 }
 
-/** The active mode's own text, pre-substitution — `{{name}}` references are never touched.
- *  `urlencoded` renders the *encoded* string, mirroring the Go rendering and
- *  toCurl's own `--data-raw` emission for the same mode: that is what the body will
- *  become the moment this is parsed back and sent, so the editor shows exactly that. */
+/**
+ * The active mode's text before substitution; `{{name}}` references stay. `urlencoded` renders the
+ * encoded string, as the Go rendering and toCurl do.
+ */
 function bodyTextFor(state: HttpRequestTabState): string {
   switch (state.bodyMode) {
     case 'none':
@@ -49,22 +46,8 @@ function hasUserContentType(state: HttpRequestTabState): boolean {
 }
 
 /**
- * Tab state → raw HTTP/1.1 text, generated pre-substitution — `{{base_url}}`, `{{token}}`
- * and `{{$guid}}` all appear literally, verbatim, exactly as the tab's own fields hold them. A
- * post-substitution buffer would not be editable at all (applying it would write today's resolved
- * values back into the tab and destroy every variable reference). Only enabled, named header rows
- * are emitted — the same filter send() itself applies — since a disabled header sends nothing and
- * has no place in a request about to be sent.
- *
- * `defaultContentType` mirrors the precedent (client.go's Content-Type default, and
- * curl/generate.ts's own `toCurl` — computed by the caller via body.ts's own defaultContentTypeFor
- * rather than recomputed here): emitted only when the user set no
- * Content-Type header of their own. Without this, a no-edit round trip through the dialog (the
- * Content-Type → mode table has nothing to map from) would silently apply-and-send a `code`
- * body with `raw`'s text/plain default instead of the mode's real one — a wire-level change, not a
- * cosmetic one.
- *
- * Never called for a `formdata`/`file` body — the caller refuses those before this runs.
+ * Without it, a no-edit dialog round trip would apply a `code` body with `raw`'s text/plain
+ * default, a wire-level change.
  */
 export function generateRawRequest(state: HttpRequestTabState, defaultContentType: string): string {
   const lines = [`${state.method} ${state.url} HTTP/1.1`];
@@ -78,12 +61,10 @@ export function generateRawRequest(state: HttpRequestTabState, defaultContentTyp
   return `${lines.join('\n')}\n\n${body}`;
 }
 
-/** A stored history entry's Raw pane reader — the same rendering as `generateRawRequest`
- *  above, given the four fields a `ResponseHistorySnapshot.request` carries (method, url,
- *  headers, body) rather than a live tab's `HttpRequestTabState`. A small adapter, not a second
- *  generator: the stored request is already the "as sent" projection (headers/urlEncoded rows are
- *  the enabled, named ones only — the wire shape, not the builder's row list with its own
- *  `enabled` flags), so this needs no filtering `generateRawRequest`'s own loop does. */
+/**
+ * Raw pane reader for a stored history entry: an adapter over `ResponseHistorySnapshot.request`,
+ * already the as-sent projection, so it skips the filtering.
+ */
 export function generateRawRequestFromStored(
   request: { method: string; url: string; headers: HttpHeaderWire[]; body: HttpBodyWire },
   defaultContentType: string,
@@ -99,10 +80,10 @@ export function generateRawRequestFromStored(
   return `${lines.join('\n')}\n\n${storedBodyTextFor(request.body)}`;
 }
 
-/** `bodyTextFor`'s own switch, over the wire's `HttpBodyWire` shape (`mode`/`raw`/`urlEncoded`)
- *  rather than the builder's `bodyMode`/`body`/`urlEncoded` — same four editable modes,
- *  `formdata`/`file` never reached since a stored entry's request is always one of the other four
- *  or empty. */
+/**
+ * Switches over the wire's `HttpBodyWire` shape; `formdata` and `file` never occur in a stored
+ * request.
+ */
 function storedBodyTextFor(body: HttpBodyWire): string {
   switch (body.mode) {
     case 'none':

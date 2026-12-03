@@ -12,12 +12,13 @@ import {
 } from 'vue';
 import { KEPT_VIEW_STATE_KEY, type KeptViewState, useViewStateStore } from '../state/viewState';
 
-// A git-ui mount is its own Vue app without Pinia; its host provides the store (P660 Part 2).
+// A git-ui mount is its own Vue app without Pinia; its host provides the store.
 function keptViewState(): KeptViewState {
   return (hasInjectionContext() ? inject(KEPT_VIEW_STATE_KEY, null) : null) ?? useViewStateStore();
 }
 
-// Ref backed by the session view-state store; a reactive key reads the new entry (per repo, per container).
+// Ref backed by the session view-state store; a reactive key reads the new entry (per repo, per
+// container).
 export function useKeptState<T>(
   key: MaybeRefOrGetter<string>,
   fallback: T,
@@ -29,8 +30,8 @@ export function useKeptState<T>(
   });
 }
 
-// Saves an element's scroll and restores it once per mount and key. `ready` gates restore until
-// the content is tall enough (virtual lists size after their rows arrive).
+// Saves an element's scroll and restores it once per mount and key; `ready` gates restore until
+// content is tall enough (virtual lists size late).
 export function useKeptScroll(
   key: MaybeRefOrGetter<string | null>,
   el: Readonly<Ref<HTMLElement | null | undefined>>,
@@ -63,8 +64,8 @@ export function useKeptScroll(
   );
 }
 
-// Monaco: `initial` seeds the `scrollTop` prop, `save` is wired to `update:scrollTop`. `initial` is
-// a snapshot per key, taken before the editor's own first scroll event writes 0 over the store.
+// Monaco: `initial` seeds the `scrollTop` prop, `save` wires to `update:scrollTop`; `initial` is a
+// per-key snapshot taken before the editor's first scroll event writes 0.
 export function useKeptEditorScroll(key: MaybeRefOrGetter<string>): {
   readonly initial: number;
   save: (top: number) => void;

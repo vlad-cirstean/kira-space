@@ -1,15 +1,4 @@
-// run() captured its runtime record (`rt`) locally and only re-checked
-// `rt.opId`/`rt.status` after the await — never whether the tab itself still existed. Closing a
-// tab mid-run deletes `runtime[tabId]` (state/tabRuntime.ts's cleanup), but `rt` is still a live
-// reference to that now-detached object, so the continuation ran anyway: dropResults() was a
-// no-op (the runtime entry was already gone) and setPage() wrote the result page into
-// resultPages.ts's module-level store under a key nothing can ever reach again (`nextSeq` never
-// repeats) — a permanent leak. This drives run() end to end, triggering the exact runtime-cleanup
-// hook `state/tabs.ts`'s real `closeTab` fires (`cleanupTabRuntime`, `state/tabRuntime.ts`) while
-// the query is still in flight, and asserts nothing gets written once it resolves. Deliberately
-// bypasses `closeTab` itself, which also debounces a real `control.tabsSave` IPC call through
-// `bridge/port.ts`'s module-scope singleton — `bridge-port.spec.ts` drives that same singleton
-// directly against its own fake socket, so triggering a real send from here would race it.
+// run() must check that the tab still exists after the await, not only `rt.opId`/`rt.status`.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -40,25 +29,20 @@ describe('console run() after the tab closes mid-run (P12 round 2 finding #3)', 
     (data as any).execute = (): Promise<ExecuteResponse> => call.promise;
 
     const running = consoleViewStore.run(tabId, ['SELECT 1']);
-    await Promise.resolve(); // let run() reach the await inside data.execute
+    await Promise.resolve();
 
-    cleanupTabRuntime(tabId); // the real closeTab-time signal — deletes runtime[tabId]
+    cleanupTabRuntime(tabId);
     expect(consoleViewStore.runtime[tabId]).toBeUndefined();
 
     call.resolve({ pages: [fakePage()] });
     await running;
 
     expect(consoleViewStore.runtime[tabId]).toBeUndefined();
-    // The leaked key run() would otherwise have written under, had it ignored the closed tab.
     expect(getPage(resultPageKey(tabId, 0))).toBeNull();
   });
 });
 
-// Closing a tab while its auto-explain pre-run EXPLAIN batch is in flight used to
-// leave the real statement free to fire once that batch settled — cleanup deleted runtime[tabId]
-// but never touched the detached `rt` object run()'s own post-await guard reads, so `rt.status`
-// still read 'running' forever and the guard passed. Drives the same auto-explain race
-// console-stop-auto-explain.spec.ts covers for a Stop press, but for a tab close instead.
+// The auto-explain race console-stop-auto-explain.spec.ts covers for Stop, here for a tab close.
 describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
   test('cancels the EXPLAIN batch and the real statement never fires', async () => {
     const connectionId = 'conn-close-mid-auto-explain';
@@ -79,7 +63,7 @@ describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
     const executeCalls: string[] = [];
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real data.execute
     (data as any).execute = (req: { opId: string }) => {
-      executeCalls.push(req.opId); // must never happen in this test
+      executeCalls.push(req.opId);
       return new Promise(() => {});
     };
     const cancelledOpIds: string[] = [];
@@ -90,18 +74,17 @@ describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
     };
 
     const running = consoleViewStore.run(tabId, ['SELECT * FROM big']);
-    await sleep(10); // let run() reach the EXPLAIN batch's own await
+    await sleep(10);
     const explainOpId = consoleViewStore.runtime[tabId]?.explainOpId as string;
     const runOpId = consoleViewStore.runtime[tabId]?.opId as string;
     expect(explainOpId).toBeTruthy();
 
-    cleanupTabRuntime(tabId); // the real closeTab-time signal, fired while EXPLAIN is in flight
+    cleanupTabRuntime(tabId);
     expect(consoleViewStore.runtime[tabId]).toBeUndefined();
-    // Cleanup must cancel both ops, same as a Stop press (console-stop-auto-explain.spec.ts) —
-    // not just delete the runtime entry and leave the backend op running.
+    // Cleanup must cancel both ops, as Stop does, not just delete the runtime entry.
     expect(cancelledOpIds).toEqual([explainOpId, runOpId]);
 
-    explainCall.resolve({ plans: [], truncated: false }); // the EXPLAIN batch settles after the tab is already gone
+    explainCall.resolve({ plans: [], truncated: false });
     await running;
 
     // The real statement must never fire: only the EXPLAIN batch's own call happened.
@@ -111,9 +94,6 @@ describe('console run() closed mid auto-explain (P108 Part 11 F1)', () => {
   });
 });
 
-// Round-2 M1: the transaction lives on the session, not the tab. Closing mid-run finds nothing open
-// yet; the run's own outcome (a success that opened one, or a failure the engine reports open) is
-// tracked even though the tab is gone, and the rollback goes out then.
 describe('console run() that opens a transaction after its tab closed', () => {
   async function runClosedMidRun(
     connectionId: string,

@@ -6,14 +6,6 @@ import {
   selectionFromRanges,
 } from '../../../frontend/src/studio/views/shared/slick/selection';
 
-// selectionFromRanges/rangesFromSelection: the four Selection kinds, the
-// ±1 gutter column offset (SlickRange's own cell space includes the frozen gutter at index 0;
-// Selection.col is a display column index), the empty case, and the row-mode union (a disjoint
-// ctrl/shift row selection produces one SlickRange per row, not one contiguous range). Both
-// functions are deliberately row-space-agnostic (page row vs. display position is the caller's
-// concern, dataSource.ts's own translation) — every row number below is used as an opaque
-// integer, never translated.
-
 describe('selectionFromRanges (P22 Pass B C4) — SlickRange[] -> Selection', () => {
   test('1. empty ranges -> null', () => {
     expect(selectionFromRanges([], false, null)).toBeNull();
@@ -26,9 +18,6 @@ describe('selectionFromRanges (P22 Pass B C4) — SlickRange[] -> Selection', ()
   });
 
   test('3. a multi-cell range -> kind "range", anchor at the top-left (F14: SlickRange normalises corners)', () => {
-    // A "drag from bottom-right to top-left" still produces min/max-normalised fromRow/fromCell —
-    // constructing the range with the corners already swapped proves the anchor is always
-    // top-left regardless of drag direction (§4.1 item 1's accepted behaviour change).
     const sel = selectionFromRanges([new SlickRange(5, 3, 2, 1)], false, null);
     expect(sel).toEqual({ kind: 'range', anchorRow: 2, anchorCol: 0, row: 5, col: 2 });
   });
@@ -55,8 +44,8 @@ describe('selectionFromRanges (P22 Pass B C4) — SlickRange[] -> Selection', ()
   });
 
   test('7. pendingKind "column" drops a column index that resolves to the gutter itself', () => {
-    // Only reachable if something pushed a range starting at cell 0 (the gutter) under a pending
-    // column push — defensive, since the header select zone never does this in practice.
+    // Only reachable if a range starting at cell 0 (the gutter) was pushed under a pending column
+    // push; defensive.
     const sel = selectionFromRanges([new SlickRange(0, 0, 9, 1)], false, 'column');
     expect(sel).toEqual({ kind: 'column', cols: [0] });
   });
@@ -112,12 +101,6 @@ describe('rangesFromSelection (P22 Pass B C4) — Selection -> SlickRange[]', ()
   });
 });
 
-// selectionCovers is what SlickGridHost.vue's onCellContextMenu
-// now uses to decide whether a right-click acts on the whole current selection (rowMenu(), via
-// rowsForSelection) or replaces it with just the clicked cell (cellMenu()). null/undefined and the
-// 'cell' kind (never covers anything but its own exact cell, which onCellContextMenu checks via
-// `priorSel.kind !== 'cell'` rather than calling this at all) are exercised by the call site, not
-// here — these cover the three multi-cell kinds selectionCovers itself branches on.
 describe('selectionCovers (P28 D8, promoted for reuse — §4a/§4d)', () => {
   test('1. no selection never covers anything', () => {
     expect(selectionCovers(null, 3, 1)).toBe(false);
@@ -126,14 +109,14 @@ describe('selectionCovers (P28 D8, promoted for reuse — §4a/§4d)', () => {
 
   test('2. a row selection covers every column of a selected row, no others', () => {
     const sel = { kind: 'row' as const, rows: [2, 5] };
-    expect(selectionCovers(sel, 5, 9)).toBe(true); // any column, row 5 is selected
-    expect(selectionCovers(sel, 3, 0)).toBe(false); // row 3 is not selected
+    expect(selectionCovers(sel, 5, 9)).toBe(true);
+    expect(selectionCovers(sel, 3, 0)).toBe(false);
   });
 
   test('3. a column selection covers every row of a selected column, no others', () => {
     const sel = { kind: 'column' as const, cols: [1, 3] };
-    expect(selectionCovers(sel, 100, 3)).toBe(true); // any row, column 3 is selected
-    expect(selectionCovers(sel, 0, 2)).toBe(false); // column 2 is not selected
+    expect(selectionCovers(sel, 100, 3)).toBe(true);
+    expect(selectionCovers(sel, 0, 2)).toBe(false);
   });
 
   test('4. a range selection covers exactly the rectangle between its two corners, inclusive', () => {
@@ -141,15 +124,13 @@ describe('selectionCovers (P28 D8, promoted for reuse — §4a/§4d)', () => {
     expect(selectionCovers(sel, 2, 1)).toBe(true); // top-left corner
     expect(selectionCovers(sel, 5, 3)).toBe(true); // bottom-right corner
     expect(selectionCovers(sel, 3, 2)).toBe(true); // interior
-    expect(selectionCovers(sel, 1, 2)).toBe(false); // one row above
-    expect(selectionCovers(sel, 3, 4)).toBe(false); // one column right
+    expect(selectionCovers(sel, 1, 2)).toBe(false);
+    expect(selectionCovers(sel, 3, 4)).toBe(false);
   });
 
   test('5. the reported "select several rows, right-click Copy does not work" case: a right-click cell inside a multi-row range still covers it', () => {
-    // A user drags from (row 1, col 0) to (row 4, col 0) — a 'range' selection spanning several
-    // rows in a single column, the shape a cell-to-cell drag produces (not the gutter's own 'row'
-    // kind). Right-clicking any cell inside it must read as "covered" so onCellContextMenu opens
-    // rowMenu() over the whole span instead of replacing the selection with one cell.
+    // Right-clicking any cell inside it must read as "covered", so rowMenu() opens over the whole
+    // span.
     const sel = { kind: 'range' as const, anchorRow: 1, anchorCol: 0, row: 4, col: 0 };
     for (let row = 1; row <= 4; row++) expect(selectionCovers(sel, row, 0)).toBe(true);
   });

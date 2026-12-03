@@ -11,7 +11,7 @@ import { useAdeFilesUiStore } from './state/filesUi';
 const launchersKey = ['adetask', 'files', 'launchers'] as const;
 const filesKey = (branchId: string) => ['adetask', 'files', branchId] as const;
 
-/** The branch worktree's tracked and untracked files. Refetches on mount, window focus and Refresh. */
+/** Refetches on mount, window focus and Refresh. */
 export function useTaskFilesListing(branchId: MaybeRefOrGetter<string>) {
   return useQuery<TaskFileListing>(() => {
     const id = toValue(branchId);
@@ -25,7 +25,7 @@ export function useTaskFilesListing(branchId: MaybeRefOrGetter<string>) {
   });
 }
 
-/** One worktree file. A refetch sends the previous stat; an unchanged answer keeps the prior text. */
+/** One worktree file; an unchanged answer to a refetch keeps the prior text. */
 export function useTaskFileRead(
   branchId: MaybeRefOrGetter<string>,
   path: MaybeRefOrGetter<string>,
@@ -46,13 +46,13 @@ export function useTaskFileRead(
       enabled: id !== '' && p !== '',
       staleTime: 0,
       refetchOnWindowFocus: true,
-      // A remount re-reads: the editor is rebuilt each time, so nothing is kept past unmount.
+      // A remount re-reads: the editor is rebuilt, so nothing is kept past unmount.
       gcTime: 0,
     };
   });
 }
 
-/** Editor registry id of one worktree file's viewer; shared by the viewer and a search reveal. */
+/** Shared by the viewer and a search reveal. */
 export const taskFileTabId = (branchId: string, path: string): string =>
   `ade-file:${branchId}:${path}`;
 
@@ -62,13 +62,12 @@ const REVEAL_LABEL = {
   fileManager: 'space.ade.files.reveal.fileManager.label',
 } as const;
 
-/** Reveal in the file manager and Open in VS Code for a branch's worktree: what this build
- *  offers, the two mutations, and the menu entries. A rel path of '' is the worktree root. */
+/** A rel path of '' is the worktree root. */
 export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
   const filesUi = useAdeFilesUiStore();
   const launchers = useQuery({
     queryKey: [...launchersKey],
-    // Fixed for the process lifetime: the query client default keeps it fresh.
+    // The query client default keeps it fresh.
     queryFn: () => control.adeTaskFilesLaunchers(),
   });
   const revealer = computed(() => launchers.data.value?.reveal ?? 'none');
@@ -106,7 +105,6 @@ export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
       second: targetOf(path),
     });
   }
-  /** Context-menu entries for the row at `path`; empty when this build offers neither action. */
   function menuItems(path: string): MenuItem[] {
     const items: MenuItem[] = [];
     if (canReveal.value) {

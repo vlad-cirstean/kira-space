@@ -3,7 +3,6 @@ import { t } from '@theme/i18n';
 import { compareNatural } from '@workbench/behaviour/match';
 import type { PickerGroup, PickerOption } from '@workbench/lib/pickerOptions';
 
-/** `override` and `none` need no explanation of where the base came from. */
 export function reasonLabel(reason: BaseResolutionReason): string | undefined {
   switch (reason) {
     case 'upstream':
@@ -34,7 +33,6 @@ function byName(
     .sort((a, b) => compareNatural(a.label, b.label));
 }
 
-/** Local branches, then (with `remote`) remote-tracking ones under their own heading. */
 export function branchOptions(
   refs: RefLists,
   opts: { remote: boolean; exclude?: string },
@@ -53,8 +51,7 @@ export function branchGroups(): PickerGroup[] {
   ];
 }
 
-/** The base candidates minus the current base (picking it again changes nothing). `s:` keeps the
- *  value apart from the same ref in the branch list. */
+/** `s:` keeps the value apart from the same ref in the branch list. */
 export function baseCandidateOptions(resolution: BaseResolution | undefined): PickerOption[] {
   const current = resolution?.base;
   return (resolution?.candidates ?? [])

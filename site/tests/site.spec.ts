@@ -14,7 +14,6 @@ interface Route {
   readonly h1: string;
   readonly hero: ShotId;
   readonly shots: readonly ShotId[];
-  /** Document scripts the page ships. */
   readonly scripts: number;
 }
 

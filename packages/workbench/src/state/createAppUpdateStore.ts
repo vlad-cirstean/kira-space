@@ -9,29 +9,24 @@ import { fireAndForget } from '../bridge/fireAndForget';
 import type { AppUpdateStatus } from '../bridge/wireTypes';
 import { queryClient } from './queryClient';
 
-// The update poll, install/cancel and the dialog's auto-open/dismiss rules. The app's
-// state/appUpdate.ts instantiates it with `'Kira Space'`; the store is injected into package
+// The update poll, install/cancel and the dialog's auto-open/dismiss rules. Injected into package
 // components (appUpdateStoreKey), so the factory stays in the package.
 
 export interface AppUpdateControl {
   updateStatus(): Promise<AppUpdateStatus>;
-  /** Forced check: bypasses the Go cache and rejects when the check fails. */
   updateCheck(): Promise<AppUpdateStatus>;
   updateInstall(): Promise<void>;
   updateCancelInstall(): Promise<void>;
-  /** P246: asks the prompt router to show the update popup in one window. */
   promptsRaiseUpdate(ref: string): Promise<void>;
   promptsDismiss(id: string): Promise<void>;
 }
 
-// appMetrics.ts's own shape, pull instead of push: Go decides cadence (an hourly poll here is a
-// ceiling, not the real interval — UpdateService.Status's own cache floor decides whether any
-// given call actually reaches the network).
+// Pull, not push: Go decides cadence; the hourly poll is a ceiling under UpdateService.Status's
+// cache floor.
 
 export function createAppUpdateStore(control: AppUpdateControl, appName: string) {
   return defineStore('appUpdate', () => {
-    // Off until initAppUpdate() flips it (main.ts, after app.mount) — an update check gains
-    // nothing from blocking first paint, and starting the query eagerly would fetch before then.
+    // Off until initAppUpdate() flips it after app.mount: an eager query would fetch before then.
     const enabled = ref(false);
 
     const statusQuery = useQuery(
@@ -39,7 +34,7 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
         queryKey: ['appUpdate'],
         queryFn: control.updateStatus,
         refetchInterval: TIMING.pollHourly,
-        // Today's setInterval poll ran regardless of window focus — kept, not tightened.
+        // Kept: the old setInterval poll ignored window focus.
         refetchIntervalInBackground: true,
         staleTime: 0,
         enabled,
@@ -47,11 +42,9 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
       queryClient,
     );
 
-    // A failed poll keeps the previous data and renders nothing — P66's "failure is silence" holds
-    // (TanStack Query's own default: an error never clears `data`).
+    // A failed poll keeps the previous data and renders nothing: an error never clears `data`.
     const available = computed(() => statusQuery.data.value?.updateAvailable ?? false);
     const currentVersion = computed(() => statusQuery.data.value?.currentVersion ?? '');
-    // Target is the one minor-stepped update on offer; newest is the highest published release.
     const targetVersion = computed(() => statusQuery.data.value?.targetVersion ?? '');
     const newestVersion = computed(() => statusQuery.data.value?.newestVersion ?? '');
     const stepped = computed(
@@ -62,8 +55,8 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
     );
     const installLogPath = computed(() => statusQuery.data.value?.installLogPath ?? '');
 
-    // Shared by every window of this app (same origin) — VueUse syncs it across windows via the
-    // `storage` event, so **Later** in one window silences the dialog in every other one too.
+    // Shared by every window (same origin): VueUse syncs it via `storage`, so Later in one window
+    // silences all.
     const dismissedVersion = usePersistedState('kira.appUpdate.dismissedVersion', '');
 
     const dialogOpen = ref(false);
@@ -71,14 +64,12 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
       { mutationKey: ['appUpdate', 'install'], mutationFn: control.updateInstall },
       queryClient,
     );
-    // A cancel is the person's own choice, not a failure.
     const installAction = useMutationAction(installMutation, {
       describe: (err) => (toCodedError(err).code === 'E_CANCELLED' ? null : errorText(err)),
     });
     const installing = installAction.pending;
     const installError = installAction.error;
 
-    // A menu/palette check: opens the dialog to show progress, the result or the failure.
     const checkRequested = ref(false);
     const checkMutation = useMutation(
       {
@@ -92,13 +83,11 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
     const checking = checkAction.pending;
     const checkError = checkAction.error;
 
-    // Net: the router shows the update popup once per new target, in one window; **Later**
-    // silences that target until a different one appears. Skipped while installing — the dialog stays
-    // open through its own installing state even if another window's poll lands in between.
-    // `dialogOpen` is only the status-bar item's own local open.
+    // One popup per new target, in one window; Later silences that target. Skipped while installing
+    // so the dialog stays open.
     watch([available, targetVersion, dismissedVersion], ([isAvailable, target, dismissed]) => {
       if (installing.value) return;
-      // The open dialog already shows the update (a manual check); no second popup.
+      // The open dialog already shows the update; no second popup.
       if (isAvailable && target !== dismissed && !dialogOpen.value) {
         // Best effort: the status-bar item still opens the dialog.
         fireAndForget(control.promptsRaiseUpdate(target), 'appUpdate');
@@ -111,7 +100,6 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
       enabled.value = true;
     }
 
-    // The status-bar item's own click — ignores dismissal, always reopens.
     function openUpdateDialog(): void {
       checkAction.reset();
       dialogOpen.value = true;
@@ -126,7 +114,7 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
 
     function later(): void {
       if (installing.value) return;
-      // A closed dialog drops its check outcome, so a later open shows the current state.
+      // A closed dialog drops its check outcome.
       checkAction.reset();
       if (!available.value) {
         dialogOpen.value = false;
@@ -135,13 +123,12 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
       }
       dismissedVersion.value = targetVersion.value;
       dialogOpen.value = false;
-      // The popup is already hidden here; a stale one in another window closes with its own Later.
+      // The popup is already hidden; a stale one in another window closes with its own Later.
       fireAndForget(control.promptsDismiss(`update:${targetVersion.value}`), 'appUpdate');
     }
 
     async function install(): Promise<void> {
-      // A successful InstallUpdate quits this process shortly after replying — nothing left to
-      // update here; the window is going away.
+      // A successful InstallUpdate quits this process shortly after replying.
       await installAction.run();
     }
 
@@ -175,5 +162,4 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
 
 export type AppUpdateStore = ReturnType<ReturnType<typeof createAppUpdateStore>>;
 
-/** App.vue provides its update store here for the routed update popup (prompts/UpdatePrompt.vue). */
 export const appUpdateStoreKey: InjectionKey<AppUpdateStore> = Symbol('appUpdateStore');

@@ -1,25 +1,6 @@
 <script setup lang="ts">
-/**
- * The confirm step for `OpsState.runForcePush` — mirrors
- * `CheckoutDialog.vue`/`RevertDialog.vue`'s own "a hazard pre-flight sets a pending ref, this
- * dialog renders while it is set, resolving it settles the promise the caller is awaiting"
- * shape, `pendingForcePush`/`resolveForcePushDialog` playing the same roles as
- * `pendingCheckout`/`resolveCheckoutDialog`.
- *
- * Two escalating confirmations:
- *  - The default path is the lease (`--force-with-lease --force-if-includes`) — safe against
- *    anything pushed since `remoteTip` was read, whether or not this session ever fetched it.
- *    On a protected branch (`preflight.protectedBy` non-null) it additionally requires typing
- *    the branch name back, the friction for the common protected case.
- *  - Plain `--force` bypasses the lease entirely and is behind its own, separately-worded
- *    confirmation (a `Disclosure`, collapsed by default) — needed on top of, not
- *    instead of, the typed branch name when the branch is also protected.
- *
- * The modal shell is shadcn's `Dialog`/`DialogContent` now — this file still
- * only supplies its own body/footer content. The plain-`--force` confirm button stays inside the
- * `Disclosure` body (in the default slot) rather than moving to `DialogFooter`, since it belongs
- * beside its own disclosure and acknowledgement checkbox, not beside the lease/Cancel pair.
- */
+/** Default is the lease (`--force-with-lease --force-if-includes`); a protected branch also
+ * requires typing the name. Plain `--force` sits behind its own `Disclosure`. */
 import { shortSha } from '@kira/git-core';
 import Disclosure from '@theme/components/Disclosure.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
@@ -46,9 +27,8 @@ const props = defineProps<{ ops: OpsState }>();
 
 const pending = computed(() => props.ops.pendingForcePush.value);
 const active = computed(() => pending.value !== undefined);
-// P131 Part 1 §6.2: biome's noLabelWithoutControl can't see through a nested shadcn `Input`
-// component to the native `<input>` it renders, unlike the raw `<input>` this label used to wrap
-// directly -- an explicit for/id pair keeps the same association, verifiably.
+// Biome's noLabelWithoutControl cannot see through the shadcn `Input` to the native `<input>`;
+// explicit for/id keeps the association.
 const branchNameId = useId();
 const plainAckId = useId();
 
@@ -62,10 +42,8 @@ watch(pending, () => {
 
 const protectedBy = computed(() => pending.value?.preflight.protectedBy ?? null);
 const isProtected = computed(() => protectedBy.value !== null);
-// The backend's ConfirmToken check (gitsession.RunRemote) gates on the
-// resolved UPSTREAM branch name, not pending.branch's LOCAL one — a stacked/renamed branch can
-// track a differently-named protected upstream. Comparing/sending the local name here made the
-// gate impossible to ever satisfy in that case.
+// The backend's ConfirmToken check gates on the resolved UPSTREAM branch name, not the LOCAL one (a
+// renamed branch can track a differently-named protected upstream).
 const resolvedBranch = computed(
   () => pending.value?.preflight.resolvedBranch ?? pending.value?.branch ?? '',
 );

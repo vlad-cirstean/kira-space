@@ -5,8 +5,8 @@ import { useTabsStore } from '../../../state/tabs';
 import { useConnectionsStore } from '../../state/connections';
 
 /**
- * §8.4: a restored tab shows only the reconnect button until pressed — nothing loads automatically.
- * Reads reactive stores, so it is reactive inside a `computed`.
+ * A restored tab shows only the reconnect button until pressed; nothing loads automatically.
+ * Reactive inside a `computed`.
  */
 export function tabNeedsReconnect(tabId: string, connectionId: string | null): boolean {
   const status = connectionId
@@ -16,11 +16,8 @@ export function tabNeedsReconnect(tabId: string, connectionId: string | null): b
 }
 
 /**
- * The reconnect gate, once — grid/documents/keyvalue/stream/definition/console each wrote out
- * the same connectionStatus/needsReconnect/onReconnectAndLoad trio. `onLoad` is the
- * one thing that genuinely varies per view: stream passes a closure carrying its `isBatch` check
- * (a batch tab must not auto-load, since every poll consumes from the queue), and console passes
- * nothing (a console tab hydrates without loading anything).
+ * Reconnect gate shared by grid/documents/keyvalue/stream/definition/console. `onLoad` varies:
+ * stream's skips a batch tab; console passes none.
  */
 export function useConnectionGate(
   tab: () => { id: string; connectionId: string | null },
@@ -40,13 +37,8 @@ export function useConnectionGate(
 
   const needsReconnect = computed(() => tabNeedsReconnect(tab().id, tab().connectionId));
 
-  // Returns whether the tab ended up connected. Go's ConnectionsService.Connect
-  // never rejects for a bad connection (a wrong password, an unreachable host) — it resolves with
-  // that state, same as the file dialog's own Test — so a caller has to check connectionStatus
-  // again after the await, not assume the connect it just awaited succeeded. markHydrated/onLoad
-  // only run once it did; every existing caller (a template `@click` binding, or an
-  // `await onReconnectAndLoad()` that never inspected the old `void` return) is unaffected by the
-  // new return value.
+  // Returns whether the tab ended up connected. Go's Connect resolves with that state instead of
+  // rejecting, so re-check connectionStatus; onLoad runs only once connected.
   let connected = false;
   const reconnect = useAsyncAction(async (connectionId: string) => {
     connected = false;
@@ -73,14 +65,8 @@ export function useConnectionGate(
   };
 }
 
-// A one-shot, non-reactive counterpart to the gate above — for a call site
-// (OperationsPanel's Re-run) that reconnects then acts exactly once, imperatively, on a tab it
-// just opened itself, rather than binding to a live tab's own reactive gate UI. Calling
-// useConnectionGate's own computed()s from a callback that runs well after the component's setup
-// has already returned (Re-run fires from a context-menu click, not during setup) creates each one
-// with no owning effect scope to dispose it — this needs none, since it reads
-// connectionsStore.states directly instead of through a computed. Returns the same success signal
-// onReconnectAndLoad above does.
+// One-shot non-reactive counterpart for a call site that reconnects then acts once: the
+// `computed()`s above would have no effect scope in a late callback.
 export async function ensureConnectedOnce(
   tabId: string,
   connectionId: string | null,
@@ -95,11 +81,8 @@ export async function ensureConnectedOnce(
   return true;
 }
 
-// Every gated view's toolbar Refresh button used to call its own plain reload unconditionally,
-// including while the tab sat behind the Reconnect gate — a doomed call against a connection
-// nothing has reconnected yet, and no better than doing nothing since the gate was already
-// covering the body. Pressing Refresh on an unloaded tab should do what a user means by it:
-// reconnect and load, exactly what the gate's own button does.
+// A gated view's toolbar Refresh must reconnect and load like the gate's button, not call a doomed
+// plain reload.
 export function refreshOrReconnect(
   needsReconnect: boolean,
   onReconnectAndLoad: () => Promise<unknown>,

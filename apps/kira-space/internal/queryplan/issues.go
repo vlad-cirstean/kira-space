@@ -6,9 +6,7 @@ import (
 	"strings"
 )
 
-// commaFormat renders n like JS toLocaleString() for a plain integer-valued
-// count: thousands-grouped, no decimal point (every row count this package formats is a whole
-// number by construction — a JSON row estimate, never a fraction of a row).
+// commaFormat renders a whole-number count thousands-grouped, like JS toLocaleString().
 func commaFormat(n float64) string {
 	whole := int64(n)
 	s := fmt.Sprintf("%d", whole)
@@ -30,10 +28,8 @@ func commaFormat(n float64) string {
 	return string(out)
 }
 
-// pushWideScanIssueTo is pushWideScanIssue's own body, taking a bare *[]Issue and label rather
-// than a *Node — clickhouse.go's own builder tree (not yet a Node at the point this must run,
-// since the target node is picked after the whole tree is built) needs the same rule without a
-// *Node to hang it on.
+// pushWideScanIssueTo is pushWideScanIssue over a bare *[]Issue: clickhouse.go's builder is not yet
+// a Node.
 func pushWideScanIssueTo(issues *[]Issue, label string, rows float64, thresholdRows int) {
 	if rows < float64(thresholdRows) {
 		return
@@ -45,17 +41,12 @@ func pushWideScanIssueTo(issues *[]Issue, label string, rows float64, thresholdR
 	})
 }
 
-// pushWideScanIssue is D14's "wide scan" rule: any scan-type node
-// whose own row estimate meets/exceeds the threshold. Pushed onto that node directly (not the
-// roll-up alone) so the tree view can point at exactly which node is the expensive one.
+// pushWideScanIssue flags any scan-type node whose row estimate meets or exceeds the threshold.
 func pushWideScanIssue(node *Node, rows float64, thresholdRows int) {
 	pushWideScanIssueTo(&node.Issues, node.Label, rows, thresholdRows)
 }
 
-// tableLabel names a table-level node: MySQL and MariaDB's own EXPLAIN
-// JSON name a table-level node identically ("Full scan on t" / "ref access on t" / bare name),
-// even though the two engines' raw table structs otherwise stay separate (genuinely different
-// schemas beyond this shared name/access_type pair).
+// tableLabel names a table-level node ("Full scan on t", bare name); MySQL and MariaDB agree here.
 func tableLabel(name, accessType *string) string {
 	label := "?"
 	if name != nil {
@@ -70,10 +61,7 @@ func tableLabel(name, accessType *string) string {
 	return label
 }
 
-// pushIndexIssues pushes the full-scan/unused-index issue pair MySQL and MariaDB's own
-// per-table node builders share: relation is the resolved "?"-placeholder
-// name already used for the node's other messages; accessType/possibleKeys/key are that engine's
-// own raw table fields, read verbatim.
+// pushIndexIssues pushes the full-scan and unused-index pair MySQL and MariaDB share.
 func pushIndexIssues(node *Node, relation string, accessType *string, possibleKeys []string, key *string) {
 	if accessType != nil && *accessType == "ALL" {
 		node.Issues = append(node.Issues, Issue{
@@ -89,8 +77,7 @@ func pushIndexIssues(node *Node, relation string, accessType *string, possibleKe
 	}
 }
 
-// maxEstimatedRows is the widest single read among the dialect's own
-// scan-type nodes. Takes bare row counts, not node references — see plan.go's own note on why.
+// maxEstimatedRows is the widest scan-node read, taking bare row counts not nodes (see plan.go).
 func maxEstimatedRows(scans []float64) *float64 {
 	if len(scans) == 0 {
 		return nil
@@ -104,8 +91,7 @@ func maxEstimatedRows(scans []float64) *float64 {
 	return &max
 }
 
-// rollupIssues is a depth-first walk collecting every node's own issues
-// into one deduplicated, order-preserving list (severity+code+message triple).
+// rollupIssues collects every node's issues, depth-first, into one deduplicated, ordered list.
 func rollupIssues(root *Node) []Issue {
 	seen := map[string]bool{}
 	out := make([]Issue, 0)
@@ -132,9 +118,7 @@ func isOverThreshold(estimatedRowsRead *float64, thresholdRows int) bool {
 	return estimatedRowsRead != nil && *estimatedRowsRead >= float64(thresholdRows)
 }
 
-// sortMetricsByLabel is the shared helper: every parser emits its untyped/fallthrough metrics
-// sorted by label, since a Go map has no insertion order to preserve. Declared non-contractual
-// (plan.go's own doc comment).
+// sortMetricsByLabel sorts untyped metrics by label, as Go maps are unordered (plan.go).
 func sortMetricsByLabel(metrics []Metric) []Metric {
 	sort.Slice(metrics, func(i, j int) bool { return metrics[i].Label < metrics[j].Label })
 	return metrics

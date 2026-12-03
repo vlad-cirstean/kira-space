@@ -24,7 +24,8 @@ func NewDebouncer(quiet, maxWait time.Duration, fn func()) *Debouncer {
 	return &Debouncer{quiet: quiet, maxWait: maxWait, fn: fn}
 }
 
-// Schedule (re)arms the timer: wait is quiet, capped at first+maxWait-now, floor 0. No-op after Stop.
+// Schedule (re)arms the timer: wait is quiet, capped at first+maxWait-now, floor 0; a no-op after
+// Stop.
 func (d *Debouncer) Schedule() {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -59,7 +60,6 @@ func (d *Debouncer) fire() {
 	d.fn()
 }
 
-// Stop prevents any further fire and waits for an in-flight fn.
 func (d *Debouncer) Stop() {
 	d.mu.Lock()
 	d.stopped = true

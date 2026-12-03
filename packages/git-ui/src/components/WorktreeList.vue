@@ -1,22 +1,6 @@
 <script setup lang="ts">
-/**
- * `RefsPopover.vue`'s fourth section — mirrors `StashList.vue`'s own "one row per
- * entry, row-level actions, no filter box" shape (a worktree list is rarely more than a handful of
- * entries). Switch reuses the existing `repo.open` flow (each worktree is already its own
- * `RepoEntry`/`RepoSummary` — "switch" needs no worktree-specific request at all), so this
- * component only EMITS the intent (`switch-worktree`) for `App.vue` to carry out, the same
- * "this component has nowhere of its own to do X" shape `StashList.vue`'s own `branchFromStash`
- * emit already uses. "Open in New Window" is the one action that needs the extension
- * (`worktree.openWindow`) — also emitted up rather than called directly, since this component
- * has no `BridgeClient` of its own (only `ops`/`worktrees`, matching every other row component in
- * this file's own family). Remove is handled entirely locally: a plain `op.run`, no host
- * involvement. A refusal (blocked, or uncommitted changes) shows inline under the row; only the
- * dirty row offers a button that names the loss, no dialog.
- *
- * Renders the already filtered/ordered/capped `section` prop `pickerModel.ts` hands it —
- * the same `TagList.vue` contract. This is also the first cap this list has ever had (it
- * used to render `worktrees.entries.value` straight through, uncapped) — part of the fix.
- */
+/** Switch reuses `repo.open`, emitting only `switch-worktree`; a refused remove shows inline, only
+ * a dirty row warns of loss. */
 import type { WorktreeEntry, WorktreeRemovePreflight } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';
@@ -39,7 +23,6 @@ const props = defineProps<{
   section: PickerList<WorktreeEntry>;
   worktrees: WorktreeState;
   ops: OpsState;
-  /** P77 §7.3 — see `TagList.vue`'s own doc comment on this prop. */
   focusedRowId?: string;
 }>();
 
@@ -53,11 +36,8 @@ function switchTo(entry: WorktreeEntry): void {
   emit('switchWorktree', entry.path);
 }
 
-// ---------------------------------------------------------------------------------------
-// Remove — a clean worktree goes at once. Blocked reasons and uncommitted changes show inline under
-// the row; the dirty row's button passes the confirmation token the server's own fresh preflight
-// names (never a value this component invents), and the server re-checks it before it removes.
-// ---------------------------------------------------------------------------------------
+// The dirty row passes the confirmation token from the server's fresh preflight, which it
+// re-checks.
 
 const refusal = ref<{ path: string; preflight: WorktreeRemovePreflight } | undefined>(undefined);
 

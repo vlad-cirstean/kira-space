@@ -5,7 +5,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// LlmPromptsService is this app's binding-name shim over llmprompts.Bound.
+// LlmPromptsService is the binding-name shim over llmprompts.Bound.
 type LlmPromptsService struct {
 	*llmprompts.Bound
 }

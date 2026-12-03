@@ -29,14 +29,13 @@ var selectColumns = []string{
 	kiraschema.Scripts.ScheduleTaskID, kiraschema.Scripts.ScheduleBranchID, kiraschema.Scripts.ConfigJSON,
 }
 
-// Repo reads and writes the `scripts` table: the projection of the run files plus the state
-// columns (order, schedule target). List is ordered deterministically.
+// Repo reads and writes the `scripts` table: the projection of the run files plus the state columns
+// (order, schedule target), listed deterministically.
 type Repo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 	// Agents supplies the model aliases a smart script may name; nil means the built-in providers.
-	Agents *harness.Registry
-	// Secrets holds saved secret param values; set by each appwire.
+	Agents  *harness.Registry
 	Secrets *secrets.Store
 }
 
@@ -92,11 +91,10 @@ func scanRow(row rowScanner) (CustomScript, error) {
 	return s, nil
 }
 
-// extras are the JSON column values of validated fields.
 type extras struct{ params, smart, schedule string }
 
-// encodeExtras encodes the params, smart and schedule columns; nil values encode as "". The schedule
-// target is state, so it never enters the column.
+// encodeExtras encodes the params, smart and schedule columns; nil values encode as "". The
+// schedule target is state, so it never enters the column.
 func encodeExtras(f CustomScriptFields) (extras, error) {
 	pb, err := json.Marshal(f.Params)
 	if err != nil {
@@ -122,7 +120,6 @@ func encodeExtras(f CustomScriptFields) (extras, error) {
 	return out, nil
 }
 
-// List orders by sort_order, name for a stable, deterministic tiebreak.
 func (r *Repo) List() ([]CustomScript, error) {
 	c := kiraschema.Scripts
 	sb := r.Dialect.Select(selectColumns...).From(c.Table).OrderBy(c.SortOrder+" ASC", c.Name+" ASC")
@@ -144,7 +141,6 @@ func (r *Repo) List() ([]CustomScript, error) {
 	return list, nil
 }
 
-// Get reads one row by id, (nil, nil) when not found.
 func (r *Repo) Get(id string) (*CustomScript, error) {
 	c := kiraschema.Scripts
 	sb := r.Dialect.Select(selectColumns...).From(c.Table)
@@ -180,7 +176,6 @@ func (r *Repo) Reorder(collection string, ids []string) error {
 	return r.reorderTx(sqlb.SortSet{Table: c.Table, Key: c.ID, Order: c.SortOrder, Select: sel}, ids)
 }
 
-// ReorderCollections applies a user's drag order to the collections, named by name.
 func (r *Repo) ReorderCollections(names []string) error {
 	c := kiraschema.ScriptCollections
 	sel := r.Dialect.Select(c.Name).From(c.Table).OrderBy(c.SortOrder+" ASC", c.Name+" ASC")
@@ -202,7 +197,6 @@ func (r *Repo) reorderTx(set sqlb.SortSet, ids []string) error {
 	return nil
 }
 
-// ListCollections orders by sort_order (user drag order), name as the tiebreak.
 func (r *Repo) ListCollections() ([]Collection, error) {
 	c := kiraschema.ScriptCollections
 	sb := r.Dialect.Select(c.Name, c.SortOrder).From(c.Table).OrderBy(c.SortOrder+" ASC", c.Name+" ASC")
@@ -214,8 +208,8 @@ func (r *Repo) ListCollections() ([]Collection, error) {
 	})
 }
 
-// SetScheduleTarget sets the ADE task and branch a schedule runs in. Returns a wrapped sql.ErrNoRows
-// for an unknown id.
+// SetScheduleTarget sets the ADE task and branch a schedule runs in, returning a wrapped
+// sql.ErrNoRows for an unknown id.
 func (r *Repo) SetScheduleTarget(id, taskID, branchID string) error {
 	if taskID == "" {
 		branchID = ""
@@ -230,7 +224,6 @@ func (r *Repo) SetScheduleTarget(id, taskID, branchID string) error {
 	return requireRow(res, "set schedule target", id)
 }
 
-// pruneCollections drops order rows no run names.
 func (r *Repo) pruneCollections() error {
 	sc, s := kiraschema.ScriptCollections, kiraschema.Scripts
 	used := r.Dialect.Select(s.Collection).From(s.Table)
@@ -254,10 +247,9 @@ func requireRow(res sql.Result, op, id string) error {
 }
 
 // projection implements configfs.Projection over scripts: the last good file value lives in
-// config_json and the config columns follow it. State columns are never written here.
+// config_json, config columns follow it. State columns are never written here.
 type projection struct{ r *Repo }
 
-// Projection returns the configfs projection of the repo.
 func (r *Repo) Projection() *projection { return &projection{r} }
 
 func (p *projection) Snapshot() (map[string]string, error) {

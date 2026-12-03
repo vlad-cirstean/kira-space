@@ -5,8 +5,7 @@ import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<'lifecycleCancelQuit' | 'lifecycleConfirmQuit' | 'lifecycleQuitStatus'>;
 
-// P279: quitting while agents run asks first. Backend half: TestQuitConfirm (appflow) stores the
-// status against real runs.
+// Quitting while agents run asks first. Backend half: appflow TestQuitConfirm.
 export function registerQuitScenarios(env: Env): void {
   const { test, contract, ipc: IPC } = env;
 

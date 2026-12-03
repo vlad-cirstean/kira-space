@@ -5,9 +5,8 @@ import DetailsEditBody from './DetailsEditBody.vue';
 import { detailsEditPayloadSchema, taskCreatePayloadSchema } from './payload';
 import TaskCreateDetails from './TaskCreateDetails.vue';
 
-// Space's approval kind defs, shared by the desktop and the phone. The task.create body differs:
-// the desktop renders the brief in the notes editor (a bridge-importing chunk the phone build
-// cannot load), so each app injects its own `content`.
+// Desktop renders the brief in the notes editor, a chunk the phone build cannot load, so each app
+// injects `content`.
 export function taskCreateKind(content: Component): ApprovalKindDef {
   return {
     content,

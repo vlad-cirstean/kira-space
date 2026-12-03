@@ -13,7 +13,7 @@ import { computed } from 'vue';
 import { useAsyncAction } from '../../behaviour/asyncAction';
 import { useAutomationsModule } from '../module';
 
-// Where the run starts: a folder Kira keeps for it, or one picked folder. Kira Space adds the
+// Where the run starts: a folder Kira keeps for it, or one picked folder; Kira Space adds the
 // task-worktree switch.
 const props = defineProps<{ id: string; errorFor: (pointer: string) => string | undefined }>();
 const file = defineModel<RunFile>({ required: true });

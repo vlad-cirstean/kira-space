@@ -9,32 +9,28 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ADE is Kira Space's task board as script runs see it. Studio leaves Service.ADE nil.
+// ADE is Kira Space's task board as script runs see it; Studio leaves Service.ADE nil.
 type ADE interface {
-	// Tasks lists the live tasks in board order.
 	Tasks() ([]TaskChoice, error)
-	// Context resolves a task's variables and branch choices; a non-empty branchID picks that branch.
+	// Context resolves a task's variables and branch choices; a non-empty branchID picks that
+	// branch.
 	Context(taskID, branchID string) (ADEContext, error)
-	// ClaimWorktree creates a missing worktree of the branch and takes the board's claim on it, so
-	// the pipeline waits while the smart run works there. release drops the claim.
+	// ClaimWorktree creates a missing branch worktree and takes the board's claim, so the pipeline
+	// waits while the run works there; release drops it.
 	ClaimWorktree(ctx context.Context, branchID, script string) (release func(), err error)
 	// Busy says why a smart run cannot claim the branch now, "" when it can.
 	Busy(branchID string) string
-	// Tools are the Kira Space tools a task-bound smart run may call.
 	Tools() agentmcp.SpaceTools
-	// SandboxGit serves state remote.fetch and branch.push to a sandboxed smart run.
 	SandboxGit() agentmcp.SandboxGit
 	// SandboxTarget points those tools at branchID's worktree for one run; release drops it.
 	SandboxTarget(runID, branchID, worktree string) (release func(), err error)
 }
 
-// TaskChoice is a live task the run dialog can pick.
 type TaskChoice struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 }
 
-// BranchChoice is a branch of the chosen task; a disabled one says why.
 type BranchChoice struct {
 	ID       string `json:"id"`
 	Label    string `json:"label"`
@@ -51,19 +47,16 @@ type ADEContext struct {
 	// Branch is the chosen branch: the given one, or the only enabled one. Nil when none.
 	Branch *BranchChoice
 	// Worktree is the existing path, else the predicted one; Pending says it is created on Run.
-	Worktree string
-	Pending  bool
-	// Preparing is the setup gate text while the worktree is not ready, "" when ready.
+	Worktree  string
+	Pending   bool
 	Preparing string
 }
 
-// Needs lists what the run dialog must ask the user to pick.
 type Needs struct {
 	Tasks    []TaskChoice   `json:"tasks"`
 	Branches []BranchChoice `json:"branches"`
 }
 
-// RunADE is the task and branch a run resolved.
 type RunADE struct {
 	TaskID      string `json:"taskId"`
 	TaskTitle   string `json:"taskTitle"`
@@ -71,11 +64,10 @@ type RunADE struct {
 	BranchLabel string `json:"branchLabel"`
 }
 
-// branchVars are the built-in variables that need a branch.
 var branchVars = map[string]bool{"repo": true, "branch": true, "base": true, "worktree": true}
 
-// planADE resolves the ADE variables, the folder and the pickers of a run. text is the command or
-// prompt body the run uses. Without ADE (Studio) a task is refused and the variables stay literal.
+// planADE resolves a run's ADE variables, folder and pickers from text; without ADE (Studio) a task
+// is refused and variables stay literal.
 func (s *Service) planADE(args RunArgs, p *planned, pv *Preview, text string, rendered map[string]string) error {
 	if s.ADE == nil {
 		if args.TaskID != "" {
@@ -149,7 +141,8 @@ func askBranch(p *planned, pv *Preview, c ADEContext, used []string) {
 	}
 }
 
-// applyVars adds the built-in variables to the prompt values and the environment, ahead of the params.
+// applyVars adds the built-in variables to the prompt values and the environment, ahead of the
+// params.
 func applyVars(p *planned, pv *Preview, c ADEContext, rendered map[string]string) {
 	builtin, builtinEnv := []EnvVar{}, []string{}
 	for _, name := range scripts.BuiltinVars {
@@ -165,7 +158,8 @@ func applyVars(p *planned, pv *Preview, c ADEContext, rendered map[string]string
 	pv.ADE = &RunADE{TaskID: c.TaskID, TaskTitle: c.TaskTitle}
 }
 
-// useWorktree runs the script in the chosen branch's worktree, which a smart or headless run also needs free.
+// useWorktree runs the script in the chosen branch's worktree, which a smart or headless run also
+// needs free.
 func (s *Service) useWorktree(p *planned, pv *Preview, c ADEContext) {
 	if pv.Blocker == p.dir.Blocker {
 		pv.Blocker = ""

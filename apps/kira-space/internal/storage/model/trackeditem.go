@@ -1,7 +1,6 @@
 package model
 
-// AdeTrackedItem is one row of ade_tracked_items: what the user last saw of a tracked item of a
-// task and the latest observation. Times are Unix milliseconds; ChangedAt is 0 while the two match.
+// AdeTrackedItem is one ade_tracked_items row: what the user last saw and the latest observation.
 type AdeTrackedItem struct {
 	TaskID      string
 	ItemKey     string

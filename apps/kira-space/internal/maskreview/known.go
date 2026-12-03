@@ -7,27 +7,27 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tableref"
 )
 
-// Known is the live columns of one check, by relation. A result column outside the relations a statement
-// reads is an alias, a computed column or a column added since the check.
+// Known maps relations to one check's live columns; a result column outside them is an alias or
+// new.
 type Known struct {
 	kind    string
 	byTable map[string]map[string]bool
 	names   map[string]bool
-	// aliases holds the names a refresh left unmatched, per statement scope, so the same alias does not
-	// refresh again until the next full check replaces the entry.
+	// aliases holds names a refresh left unmatched, per statement scope, until the next full check
+	// replaces them.
 	aliases map[string]bool
 }
 
-// Rescan is what a result needs from Recheck: the statement's relations, and the result columns the last
-// check could not vouch for. Parsed is false when the statement's relations are unknown.
+// Rescan is Recheck's need: the statement's relations and unvouched result columns; Parsed is false
+// if relations are unknown.
 type Rescan struct {
 	Tables []tableref.Ref
 	Parsed bool
 	Names  []string
 }
 
-// columnKey folds case only where the engine does: Postgres and ClickHouse columns differing in case are
-// different columns.
+// columnKey folds case only where the engine does: Postgres and ClickHouse columns differing in
+// case differ.
 func columnKey(kind, name string) string {
 	switch kind {
 	case "mysql", "mariadb", "sqlite":
@@ -77,8 +77,8 @@ func (k *Known) settled(tables []tableref.Ref, parsed bool, col string) bool {
 	return false
 }
 
-// Unsettled returns the result columns that are no column of the statement's relations and no remembered
-// alias of it. An unparsed statement falls back to the names of every relation.
+// Unsettled returns result columns matching no relation column or remembered alias; unparsed
+// statements use every relation.
 func (k *Known) Unsettled(tables []tableref.Ref, parsed bool, names []string) []string {
 	scope := k.scopeKey(tables, parsed)
 	var out []string
@@ -91,7 +91,7 @@ func (k *Known) Unsettled(tables []tableref.Ref, parsed bool, names []string) []
 	return out
 }
 
-// carry returns k with old's aliases and those of req that still match no column.
+// carry keeps old's aliases and req's that still match no column.
 func (k *Known) carry(old *Known, req Rescan) *Known {
 	next := *k
 	next.aliases = map[string]bool{}

@@ -1,17 +1,8 @@
-// ProjectionMenu.vue's own close-time decision — an untouched close silently
-// cleared an active projection whenever the projected page's own (already-narrowed) field set
-// happened to match it exactly, and "None" wrote `[]` rather than null even though Mongo's own
-// empty-projection behaviour returns every field regardless. nextDocumentProjectionOnClose is the
-// pure decision the fix routes through, tested at its own boundary — mirrors grid/menu.ts's own
-// nextProjectionFromSelectedColumns test shape (grid-menu-projection-empty-guard.spec.ts).
 import { describe, expect, test } from 'bun:test';
 import { nextDocumentProjectionOnClose } from '../../../frontend/src/studio/views/documents/projection';
 
 describe('nextDocumentProjectionOnClose', () => {
   test('an untouched close (selected still equals the opening projection) is a no-op', () => {
-    // The exact bug: a projection to [a, b] leaves the page showing only _id, a, b, so
-    // fieldNames/initialSelected are also [a, b] — set-equal to the active projection by
-    // coincidence, not because the user selected "everything".
     const initial = new Set(['a', 'b']);
     const selected = new Set(['a', 'b']);
     expect(nextDocumentProjectionOnClose(selected, initial, 2, false)).toBeUndefined();

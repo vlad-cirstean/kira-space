@@ -6,8 +6,7 @@ import { errorText } from '@workbench/bridge/codedError';
 import { data } from '../../bridge/data';
 import { firstPageCursor } from '../shared/page/navigation';
 
-// P67 §4.1: the popover's own fetch + decode + state shape — no component logic here, this module
-// is what FkPreviewPopover.vue renders.
+// The popover's fetch, decode and state shape; FkPreviewPopover.vue renders it.
 
 interface PreviewColumn {
   name: string;
@@ -27,10 +26,10 @@ export type FkPreviewState =
   | { status: 'error'; message: string }
   | { status: 'ready'; columns: PreviewColumn[]; rows: PreviewRow[]; hasMore: boolean };
 
-/** The popover's own in-flight bookkeeping: `cancelled` is a belt-and-braces drop for a response
- *  that lands after close (server-side cancel is best-effort), `opId` is filled in synchronously
- *  by `fetchReferencedRow` below (before the request resolves) so the popover can call
- *  `control.opsCancel(opId)` on close while the read is still outstanding. */
+/**
+ * Popover bookkeeping: `cancelled` drops a response landing after close (server cancel is
+ * best-effort); `opId` is set synchronously so close can `control.opsCancel(opId)`.
+ */
 export interface PreviewSignal {
   cancelled: boolean;
   opId: string | null;
@@ -38,10 +37,10 @@ export interface PreviewSignal {
 
 const PREVIEW_ROW_LIMIT = 1;
 
-/** One tab-free `data.read` against the FK edge's target, scoped to `filter`
- *  (`foreignKeyValueFilter`'s own output — the caller builds it, this never re-derives it).
- *  `tabId: sourceTabId` is attribution only (the op shows in the *source* tab's own op-log) — this
- *  never touches `runtime[sourceTabId]` itself (no `beginOp`, no status/stop-button write). */
+/**
+ * One tab-free `data.read` against the FK target scoped to `filter`. `tabId: sourceTabId` is
+ * attribution only; no `beginOp`, status or stop-button write.
+ */
 export async function fetchReferencedRow(
   connectionId: string,
   sourceTabId: string,
@@ -60,8 +59,8 @@ export async function fetchReferencedRow(
       projection: null,
       filter,
       sort: null,
-      // P68 7a proposed pageSize 2; not applied. ReadRequestWire.pageSize is 10 | 100 | 1000 |
-      // 10000 and Go ReadRequestWire.Validate rejects any other value with E_QUERY. 10 is the floor.
+      // pageSize 10 is the floor: ReadRequestWire.Validate rejects any value outside 10 | 100 |
+      // 1000 | 10000 with E_QUERY.
       pageSize: 10,
       cursor: firstPageCursor(),
     });

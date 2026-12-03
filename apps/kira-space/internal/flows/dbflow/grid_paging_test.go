@@ -16,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// J-GRID-034 / J-BC-020 / J-BC-021: paging while a second client writes, and the tokens' limits.
+// J-GRID-034 / J-BC-020 / J-BC-021: paging while a second client writes, and token limits.
 
 type pagingEngine struct {
 	name string
@@ -73,9 +73,7 @@ func readPage(t *testing.T, ds *flowharness.DataStream, connID, path string, siz
 	return p
 }
 
-// Keyset paging forward and back never repeats or skips a primary key while a second client
-// inserts ahead of and behind the reader and deletes rows. A text sort cannot page by key, so that
-// page says "offset" and the same writes make it repeat a row.
+// A text sort cannot page by key, so that page says "offset" and the same writes repeat a row.
 func TestGridPagingStableUnderSecondClientWrites(t *testing.T) {
 	for _, eng := range pagingEngines() {
 		t.Run(eng.name, func(t *testing.T) {
@@ -174,9 +172,7 @@ func qual(engine string) string {
 	return ""
 }
 
-// A page token belongs to the request that made it. Another page size, filter, sort or projection
-// gets a clear E_QUERY instead of rows from the wrong position, and so does a table whose key
-// changed under the token.
+// A page token belongs to the request that made it.
 func TestGridPageTokenFingerprint(t *testing.T) {
 	for _, eng := range pagingEngines() {
 		t.Run(eng.name, func(t *testing.T) {
@@ -227,8 +223,8 @@ func TestGridPageTokenFingerprint(t *testing.T) {
 	}
 }
 
-// J-BC-020: a page click that is replaced before its read finishes is cancelled, the engine runs
-// no leftover query for it, and the last request still returns its page.
+// J-BC-020: a replaced page click is cancelled with no leftover engine query; the last request
+// returns its page.
 func TestGridRapidPageClicksCancelSupersededReads(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)

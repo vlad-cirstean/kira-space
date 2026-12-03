@@ -11,8 +11,8 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { dragAcross } from './support/selection';
 import type { ControlSnapshot } from './support/types';
 
-// Stage handover: the routed prompt, the stage dialog, the Details notes chain and the Run dialog block.
-// Contract ade-handover; backend half: flows/adeflow TestStageHandover (handover_test.go).
+// Stage handover: the routed prompt, stage dialog, notes chain and Run dialog block. Backend half:
+// adeflow TestStageHandover.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

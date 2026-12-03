@@ -15,8 +15,8 @@ import { computed, type MaybeRefOrGetter, onUnmounted, toValue } from 'vue';
 import { control } from '../bridge/control';
 import { useProofWindowStore } from './state';
 
-// Flat `[domain, ...ids]` keys (workbench/state/queryClient.ts). The window refetches only on Reload
-// or its own accept and reject; `kira:proof:changed` only checks for staleness.
+// Flat `[domain, ...ids]` keys. The window refetches only on Reload or its own accept and reject;
+// `kira:proof:changed` only marks staleness.
 const proofKey = {
   all: ['proof'] as const,
   session: (id: string) => ['proof', 'session', id] as const,
@@ -53,8 +53,10 @@ export function useProofViewStates(id: MaybeRefOrGetter<string>, rev: MaybeRefOr
   });
 }
 
-/** Writes one step's view state: the cache updates at once so a remount restores it; the
- *  backend write is the caller's debounced step. */
+/**
+ * Writes one step's view state: the cache updates at once so a remount restores it; the caller
+ * debounces the backend write.
+ */
 export function cacheViewState(
   sessionId: string,
   rev: number,
@@ -74,7 +76,7 @@ export function useShotLocation() {
   });
 }
 
-/** Whether the system clipboard takes several images; fixed for the life of the app (default staleTime is Infinity). */
+/** Whether the clipboard takes several images; fixed for the app's life (staleTime is Infinity). */
 export function useShotClipboard() {
   return useQuery<ProofShotClipboard>({
     queryKey: proofKey.shotClipboard,
@@ -82,7 +84,7 @@ export function useShotClipboard() {
   });
 }
 
-/** Opens the folder picker; a cancel leaves the cached location as is. */
+/** Opens the folder picker; a cancel keeps the cached location. */
 export function useChooseShotLocation() {
   return useMutation({
     mutationFn: () => control.proofChooseShotLocation(),
@@ -115,7 +117,7 @@ export function useDeleteProof() {
   });
 }
 
-/** Accept or reject the pending edit; both land back on the (new) current revision. */
+/** Accept or reject the pending edit; both land on the new current revision. */
 export function useReviewEdit() {
   const store = useProofWindowStore();
   const settle = async (message: string): Promise<void> => {
@@ -138,9 +140,10 @@ export function useReviewEdit() {
 
 export type ProofStaleState = 'changed' | 'removed';
 
-/** Tells whether the proof changed or vanished after the window loaded it. A `kira:proof:changed`
- *  naming this session reads the proof once more into a disabled query; a differing `version`, or
- *  not found, marks the window stale. Nothing reloads by itself: `reload` does. */
+/**
+ * Whether the proof changed or vanished after load: `kira:proof:changed` rereads into a disabled
+ * query; a differing `version` or not found marks the window stale.
+ */
 export function useProofStale(
   id: MaybeRefOrGetter<string | null>,
   shown: UseQueryReturnType<ProofDetail, Error>,

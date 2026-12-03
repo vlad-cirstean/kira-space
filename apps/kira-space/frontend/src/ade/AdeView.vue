@@ -8,8 +8,8 @@ import AdeShell from './v2/shell/AdeShell.vue';
 import { useAdeBoardUiStore } from './v2/state/adeBoardUi';
 import { useAdeReposUiStore } from './v2/state/adeReposUi';
 
-// The `ade` mode's root: the v2 shell, or the front door until a repository is imported. The
-// Repositories page is where the first import happens, so it shows without one.
+// The `ade` mode's root: the v2 shell, or the front door until a repository is imported
+// (Repositories always shows).
 const codeReposStore = useCodeReposStore();
 const reposUi = useAdeReposUiStore();
 const board = useAdeBoardUiStore();

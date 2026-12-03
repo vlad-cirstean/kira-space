@@ -1,13 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  brokenCommentHits,
   buttonVariantHits,
   codeParityHits,
   componentsTsHit,
+  cssFileHits,
   cssSelectionHits,
   engineThemeHits,
   eventHits,
   fileNameHit,
   folderHits,
+  historyCommentHits,
   idRegistryHits,
   menuShortcutHits,
   migrationHits,
@@ -20,7 +23,9 @@ import {
   shortcutDisplayHits,
   specHelperHits,
   stateAndMenuNameHits,
+  styleBlockHits,
   testSuffixHit,
+  wideCommentHits,
 } from './check-conventions';
 
 describe('N1 file names', () => {
@@ -483,5 +488,108 @@ describe('N19 every shortcut shows', () => {
       'p/a/B.vue',
     ]);
     expect(shortcutDisplayHits(scopes, sources, noControl, { 'p/a/B.vue': null })).toEqual([]);
+  });
+});
+
+describe('N20 unexplained CSS', () => {
+  const sfc = (style: string, template = '<div class="a" />') =>
+    `<script setup lang="ts">\n// <style>\n</script>\n<template>${template}</template>\n${style}`;
+  test('a style block needs a Kept CSS reason, after an optional @reference', () => {
+    const bare = sfc('<style scoped>\n.a { color: red; }\n</style>');
+    expect(styleBlockHits('p/A.vue', bare).map((h) => h.rule)).toEqual(['N20']);
+    const kept = sfc(
+      '<style scoped>\n@reference "@theme/base.css";\n/* Kept CSS: Monaco DOM */\n.a {}\n</style>',
+    );
+    expect(styleBlockHits('p/A.vue', kept)).toEqual([]);
+  });
+  test('a `// <style>` comment in a script is not a block', () => {
+    expect(styleBlockHits('p/A.vue', sfc(''))).toEqual([]);
+  });
+  test('a static style attribute fails, a bound :style passes', () => {
+    expect(styleBlockHits('p/A.vue', sfc('', '<div style="a:b" />'))[0]?.message).toContain(
+      'static style',
+    );
+    expect(styleBlockHits('p/A.vue', sfc('', '<div :style="{ a: b }" />'))).toEqual([]);
+    const astro = '---\nconst s = \'style="x"\';\n---\n<p style="--d:1ms" />';
+    expect(styleBlockHits('p/A.astro', astro)).toHaveLength(1);
+  });
+  test('a tracked css outside docs must be listed', () => {
+    expect(cssFileHits(['docs/x/a.css', 'packages/theme/src/base.css'])).toEqual([]);
+    expect(cssFileHits(['packages/theme/src/new.css'])[0]?.rule).toBe('N20');
+  });
+});
+
+describe('N21 history in comments', () => {
+  test('phase ids, section marks, decision pairs and sh comments hit', () => {
+    expect(historyCommentHits('a.ts', '// P800: x')).toHaveLength(1);
+    expect(historyCommentHits('a.ts', '/* \u00a74.2 */')).toHaveLength(1);
+    expect(historyCommentHits('a.sh', '# P330: x')).toHaveLength(1);
+    expect(historyCommentHits('a.go', '// G24 D15')).toHaveLength(1);
+    expect(historyCommentHits('a.go', 'x := 1 // see docs/v0.3.29/plans/P802.md')).toHaveLength(2);
+  });
+  test('decision ids and sql comments hit', () => {
+    expect(historyCommentHits('a.go', '// shared shape (I2-28)')).toHaveLength(1);
+    expect(historyCommentHits('a.go', '// the plan (OQ-3)')).toHaveLength(1);
+    expect(historyCommentHits('0001_x.sql', '-- P804: drop it')).toHaveLength(1);
+    expect(historyCommentHits('0001_x.sql', "SELECT 'P804'; -- T2-5")).toHaveLength(1);
+    expect(historyCommentHits('0001_x.sql', "DELETE FROM t WHERE k = 'P804';")).toEqual([]);
+  });
+  test('conventions-allow N21 exempts its line and the next', () => {
+    expect(
+      historyCommentHits('a.go', '// conventions-allow N21: P99 is a percentile\n// p P99 latency'),
+    ).toEqual([]);
+    expect(
+      historyCommentHits('a.go', 'x := 1 // P99 latency, conventions-allow N21: percentile'),
+    ).toEqual([]);
+    expect(
+      historyCommentHits('a.go', '// conventions-allow N21: P99\n// ok\n// P99 again'),
+    ).toHaveLength(1);
+  });
+  test('strings, living-doc refs and URLs in code pass', () => {
+    expect(historyCommentHits('a.ts', "const t = 'P800';")).toEqual([]);
+    expect(historyCommentHits('a.ts', '// ARCHITECTURE.md \u00a73')).toEqual([]);
+    expect(historyCommentHits('a.ts', 'fetch("https://x/P800")')).toEqual([]);
+  });
+});
+
+describe('N22 broken comments', () => {
+  test('unmatched brackets and dangling endings hit', () => {
+    expect(brokenCommentHits('a.go', '// keeps the (bucket')).toHaveLength(1);
+    expect(brokenCommentHits('a.go', '// one sentence and')).toHaveLength(1);
+    expect(brokenCommentHits('a.go', '// first line.\n// second line of')).toHaveLength(1);
+    expect(brokenCommentHits('a.go', 'x() // stops at,')).toHaveLength(1);
+  });
+  test('trailing comment joins the comment-only lines after it', () => {
+    expect(brokenCommentHits('a.go', 'x() // starts here\n// and ends with the')).toHaveLength(1);
+    expect(brokenCommentHits('a.go', 'x() // starts here\n// and ends.')).toEqual([]);
+  });
+  test('literals, ranges, list markers and banners pass', () => {
+    expect(brokenCommentHits('a.go', '// [from, to) range')).toEqual([]);
+    expect(brokenCommentHits('a.go', '// `${` escape')).toEqual([]);
+    expect(brokenCommentHits('a.go', '// steps: 1) a 2) b')).toEqual([]);
+    expect(brokenCommentHits('a.go', '// --- section ---')).toEqual([]);
+    expect(brokenCommentHits('a.ts', '// ---------------')).toEqual([]);
+  });
+  test('conventions-allow N22 exempts its block', () => {
+    expect(
+      brokenCommentHits('a.go', '// conventions-allow N22: odd\n// keeps the (bucket'),
+    ).toEqual([]);
+  });
+});
+
+describe('N23 wide comments', () => {
+  const pad = (n: number): string => 'x '.repeat(n);
+  test('a 101-column line and a tab-indented Go line over 100 hit', () => {
+    expect(wideCommentHits('a.ts', `// ${pad(49)}yy`.slice(0, 101))).toHaveLength(1);
+    expect(wideCommentHits('a.go', `\t// ${pad(48)}zz`)).toHaveLength(1);
+  });
+  test('100 columns, URL, single token and directive pass', () => {
+    expect(wideCommentHits('a.ts', `// ${pad(48)}x`.slice(0, 100))).toEqual([]);
+    expect(wideCommentHits('a.ts', `// see https://example.com/${'a'.repeat(90)}`)).toEqual([]);
+    expect(wideCommentHits('a.ts', `// ${'a'.repeat(100)}`)).toEqual([]);
+    expect(wideCommentHits('a.go', `//nolint:errcheck // ${pad(50)}`)).toEqual([]);
+  });
+  test('conventions-allow N23 exempts the line', () => {
+    expect(wideCommentHits('a.ts', `// conventions-allow N23: table\n// ${pad(51)}`)).toEqual([]);
   });
 });

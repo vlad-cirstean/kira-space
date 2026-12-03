@@ -2,8 +2,8 @@
 import Spinner from '@theme/components/Spinner.vue';
 import { useSpinnerDelay } from '@theme/lib/useSpinnerDelay';
 
-// P263 §2.6/§2.7: the loading / empty / error line in a list or popover. `loading` appears only
-// after `SPINNER_DELAY` so a fast load never flashes.
+// The loading / empty / error line in a list or popover; `loading` appears after `SPINNER_DELAY` so
+// a fast load never flashes.
 const props = defineProps<{ kind: 'loading' | 'empty' | 'error' }>();
 
 const delayed = useSpinnerDelay(() => props.kind === 'loading');

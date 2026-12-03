@@ -19,7 +19,6 @@ import (
 
 const wait = 20 * time.Second
 
-// A Monday, 30 s before 09:00 UTC.
 var start = time.Date(2030, 1, 7, 8, 59, 30, 0, time.UTC)
 
 func newApp(t *testing.T) (*flowharness.App, *notifysink.Sink, *fakeclock.Clock) {
@@ -31,7 +30,7 @@ func newApp(t *testing.T) (*flowharness.App, *notifysink.Sink, *fakeclock.Clock)
 	return app, sink, clock
 }
 
-// advance waits for the scheduler loop to be asleep on its timer, then moves the clock.
+// advance waits for the scheduler loop to sleep, then moves the clock.
 func advance(t *testing.T, clock *fakeclock.Clock, d time.Duration) {
 	t.Helper()
 	if !clock.BlockUntil(1, wait) {
@@ -116,20 +115,19 @@ func confirmScript(t *testing.T, app *flowharness.App, name string) scripts.Cust
 
 func TestScheduleConfirmRoutes(t *testing.T) {
 	app, sink, clock := newApp(t)
-	// "b" has the lower order, so it is the main window although "a" sorts first.
 	addWindow(app, "b", 0)
 	addWindow(app, "a", 1)
 	if key, err := app.W.PromptsSvc.MainWindow(); err != nil || key != "b" {
 		t.Fatalf("MainWindow = %q, %v; want b", key, err)
 	}
 
-	// The first script waits after 09:00; at 09:01 it is skipped (still waiting) and the second waits.
+	// The first script waits after 09:00; at 09:01 it is skipped and the second waits.
 	confirmScript(t, app, "first")
 	advance(t, clock, 30*time.Second)
 	listed(t, app, prompts.KindSchedule, 1)
 	confirmScript(t, app, "second")
-	// A created script joins the scheduler loop asynchronously, so its first fire can land a minute
-	// later; advance a minute at a time until it waits.
+	// A created script joins the scheduler loop asynchronously; advance a minute at a time until it
+	// waits.
 	for range 4 {
 		if count(t, app, prompts.KindSchedule) == 2 {
 			break
@@ -177,7 +175,7 @@ func TestScheduleConfirmRoutes(t *testing.T) {
 		t.Fatalf("claim of an unknown id = %v, want E_NOT_FOUND", err)
 	}
 
-	// Answering one run withdraws its popup; the other keeps the kind's note, now with its own title.
+	// Answering one run withdraws its popup; the other keeps the kind's note with its own title.
 	ref := entries[0].Ref
 	pv, err := app.W.ScriptRuns.SchedulePreview(scriptruns.ScheduleArgs{ScriptID: runScript(t, app, ref)})
 	if err != nil {
@@ -272,9 +270,8 @@ func TestNotifyPromptsSetting(t *testing.T) {
 	}
 }
 
-// J-PROMPT-010: through windows opening and closing, every prompt names exactly one live window,
-// is queued (no target) only while none exists, and a claim falls back to a live window when its
-// window closes. A dismissed prompt stays gone.
+// J-PROMPT-010: each prompt names one live window, queuing only while none exists; dismissed
+// prompts stay gone.
 func TestPromptsFollowWindows(t *testing.T) {
 	app, _, _ := newApp(t)
 	live := map[string]bool{}

@@ -10,9 +10,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// P701: the one dialog a restart opens for scripts, Docker containers and agents. Backend half:
-// adeflow TestSessionRestore* and dockerflow TestSessionRestoreDocker store the offers, the
-// confirmed args and the results this spec reads.
+// The one dialog a restart opens for scripts, Docker containers and agents.
 
 const quit = () =>
   contract('session-restore', 'SessionRestoreService.State#afterQuit', {
@@ -119,7 +117,6 @@ test('contract: the dialog opens at launch with Scripts, Docker and Agents and t
       a.continueDefault ? 'checked' : 'unchecked',
     );
   }
-  // P696: the X is the only way out, no Dismiss beside it.
   await expect(page.locator('[data-testid="restore-dismiss"]')).toHaveCount(0);
   expect(calls(control, IPC.sessionRestoreClaim)).toHaveLength(1);
   expect(calls(control, IPC.sessionRestoreRestore)).toHaveLength(0);
@@ -175,7 +172,6 @@ test('contract: Restore sends the chosen items, opens the script tab and the age
   });
   await expect(dialog(page)).toBeVisible();
 
-  // The contract's args: the run resumes without Continue, Docker stays out.
   await option(page, run.id).click();
   for (const c of state.docker.items) {
     const id = c.composeProject ? `project:${c.composeProject}` : c.id;

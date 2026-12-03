@@ -73,8 +73,8 @@ const isNullValue = computed(() => selectedCell.value.value === null);
 const isEmptyValue = computed(() => selectedCell.value.value === '');
 const isTruncatedValue = computed(() => selectedCell.value.truncated);
 
-// Detection reads `detectionText`, not `doc`: translate panes round-trip bytes through `doc`, and
-// re-detecting those intermediate encodings could hide the pane being typed into.
+// Detection reads `detectionText`, not `doc`: re-detecting translate panes could hide the pane
+// being typed into.
 const detected = computed<FormatGuess[]>(() => {
   const c = selectedCell.value;
   if (c.value === null) return [];
@@ -116,24 +116,14 @@ const buffer = useEditBuffer({
 });
 const { doc, isDirty, formatted, beautifyFailure, writeDoc } = buffer;
 // A staged cell republishes with its staged value as `original()`, so the buffer reads clean;
-// Revert must stay enabled to un-stage it.
+// Revert must stay enabled.
 const actionsBuffer = {
   ...buffer,
   isDirty: computed(() => isDirty.value || selectedCell.value.original !== undefined),
 };
 
-// What `detected` above reads — deliberately a separate ref from `doc`, not an alias for
-// it, and deliberately not updated on every keystroke either. `doc` also receives byte-level
-// round-trip writes from the decoded-text pane (onDecodedInput) and TimestampPane, each re-encoding
-// a pane-managed value that is *already* known to be that exact format; re-running detection
-// against those intermediate encodings (or even the main editor's own direct edits, once a
-// translate-pane format is already in effect) risks the pane's own output falling out of its own
-// format mid-keystroke — base64's 20-char floor rejects plenty of genuinely valid short base64 —
-// which would hide the very pane the user is typing into. Once the effective format is one of
-// PINNED_FORMATS (hex/base64/the three timestamp encodings — every format with a translate pane),
-// it stays put for the rest of that cell's editing session;
-// only the plain read-it-directly formats (text/json/xml/csv/sql, none of which own a pane) keep
-// re-detecting live.
+// `detected` skips per-keystroke updates, which could drop the pane out of its format.
+// PINNED_FORMATS hold for the session; pane-less formats re-detect live.
 const PINNED_FORMATS = new Set<CellFormat>([
   'hex',
   'base64',
@@ -226,18 +216,8 @@ function saveEdit(): void {
   c.onEdit(doc.value);
 }
 
-// Auto-stages on blur, matching the deleted DataGrid.vue's own inline double-click edit (its
-// `commitEdit` fired on the same event) — no separate Save button needed since leaving the editor
-// is already
-// the "I'm done with this value" signal, and the grid's own pending-edit row highlighting is the
-// feedback that it landed. `focusout` (not `blur`, which doesn't bubble) on the wrapping div.
-//
-// `focusout` fires (and bubbles) whenever the *previously* focused element loses focus, whether
-// the next focus target is outside this div or just another control inside it (the timestamp
-// field -> the encoded box, the zone toggle, the calendar) — it says nothing on its own about
-// whether focus left the panel. `relatedTarget` is the element gaining focus, so only
-// treat this as "done editing" when that target is null (focus left the window/app entirely) or
-// sits outside the wrapping div; a same-panel transition must fall through and stage nothing.
+// Auto-stages on blur. `focusout` (blur does not bubble) on the wrapper: a null or outside
+// `relatedTarget` means done; same-panel moves stage nothing.
 function onEditorBlur(e: FocusEvent): void {
   const next = e.relatedTarget as Node | null;
   const container = e.currentTarget as HTMLElement | null;
@@ -277,7 +257,6 @@ const { markMainReady, markDecodedReady } = useDockReady(diffShown, showDecodedP
   emit('ready'),
 );
 
-// Find targets the main editor, absent in the diff view, so the two are exclusive.
 const findOpen = ref(false);
 function toggleFind(): void {
   closeDiff();
@@ -367,8 +346,6 @@ const targetLabel = computed(() => {
   return `${tail?.name ?? c.path}.${c.column.name}`;
 });
 
-// Same glossary the grid's own column header reads (columnHeaderTooltip, SlickGridHost.vue) — hovering
-// the data-type badge here should explain the type exactly as hovering the header already does.
 const dataTypeHint = computed(
   () => typeDescription(selectedCell.value.column.dataType) ?? undefined,
 );
@@ -429,8 +406,6 @@ const statusLine = computed(() => {
         ><TruncatedText :text="formatProblem.message" /></Badge
       >
 
-      <!-- the format select + beautify/reset trio: this panel's own controls, set off from the
-           identity badges with the standard s-4 gutter (mirrors CellEditor.html's inline group) -->
       <span class="flex items-center shrink-0 gap-1.5 ml-2">
         <TextTooltip :text="formatHint">
           <TooltipDisabledTrigger>
@@ -510,8 +485,8 @@ const statusLine = computed(() => {
           />
         </div>
 
-        <!-- Hex/base64: the same bytes as editable plaintext, kept in lockstep with the encoded box
-             above in both directions (encode<->decode, see onDecodedInput). -->
+        <!-- Hex/base64: the same bytes as editable plaintext, in lockstep with the encoded box -->
+        <!-- (see onDecodedInput). -->
         <template v-if="showDecodedPane">
           <SectionHeading
             :label="t('studio.cellEditor.decoded.label')"
@@ -545,8 +520,6 @@ const statusLine = computed(() => {
           </div>
         </template>
 
-        <!-- The three timestamp formats: TimestampPane owns its own readings, zone switch, editable
-             field and calendar entirely — this file only decides whether to show it. -->
         <template v-else-if="isTimestampFormat">
           <SectionHeading
             :label="t('studio.cellEditor.timestamp.title')"

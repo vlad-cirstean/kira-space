@@ -9,9 +9,8 @@ import { IPC } from '../support/ipcChannels';
 import { withTimes } from './support/keptTimes';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-exec-secret. Backend half: dbmcpflow TestE2EExecSecret. A login call keeps a session
-// token as a secret. The review lists it and reveals it behind the local-auth gate, the follow-up card shows
-// the secret as dots beside a plain preview, and Settings lists both kinds.
+// Contract e2e-exec-secret; backend half dbmcpflow TestE2EExecSecret. A login call keeps a session
+// token secret.
 
 const SC = 'e2e-exec-secret';
 const TOKEN = 'tok-e2e-session-7Q2xK';
@@ -61,7 +60,6 @@ test('contract: the review lists the secret and reveals it behind the gate', asy
   await expect(page.locator('[data-testid="exec-review-body"]')).not.toContainText(
     `"token":"${TOKEN}"`,
   );
-  // The result the agent gets carries the account and no token; the raw response is the user's view only.
   await secret.locator('[data-testid="kept-value-reveal"]').click();
   await expect(secret.locator('[data-testid="kept-value-revealed"]')).toHaveCount(0);
   await page.locator('[data-testid="confirm-dialog-confirm"]').click();

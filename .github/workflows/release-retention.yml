@@ -1,12 +1,7 @@
 name: Release retention
 
-# P653, P656: deletes releases the updater no longer needs, whole, with their assets
-# (docs/PACKAGING.md §7). Kept: each minor's .0, first and last release (the updater's step targets),
-# the 5 newest of the current minor and releases/latest. Git tags, drafts, prereleases and
-# releases/latest are never touched; releases/{id} is the one delete endpoint.
-# Separate from release.yml so a failure here never fails a release. The plan is idempotent, so the
-# daily schedule is a harmless fallback for when a chained dispatch of release.yml creates no
-# workflow_run event.
+# Never touches tags, drafts, prereleases or releases/latest; releases/{id} is the one delete
+# endpoint. Separate from release.yml so a failure never fails a release.
 on:
   workflow_run:
     workflows: [Release]
@@ -44,8 +39,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      # GH_TOKEN (contents: write) is set only on the steps that call gh api; the planner build and
-      # run see no token.
+      # GH_TOKEN (contents: write) is set only on steps calling gh api; the planner build and run
+      # see none.
       - name: Fetch releases
         id: fetch
         env:
@@ -73,8 +68,8 @@ jobs:
           set -eu
           go run ./scripts/releaseretention -releases releases.json -latest "$LATEST" -deletes deletes.tsv | tee plan.log
           { echo '### Release retention'; echo; echo '```'; cat plan.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      # Dispatch follows its input. Unattended runs only apply once the repository variable
-      # RELEASE_RETENTION is 'apply', set after a reviewed dry run.
+      # Unattended runs apply only once repository variable RELEASE_RETENTION is 'apply', set after
+      # a reviewed dry run.
       - name: Apply
         if: steps.fetch.outputs.none != 'true'
         env:
@@ -99,7 +94,8 @@ jobs:
             exit 0
           fi
           ERR="$(mktemp)"
-          # Whole releases: releases/{id} is the one endpoint this job deletes through. It leaves the tag.
+          # Whole releases: releases/{id} is the one endpoint this job deletes through; the tag
+          # stays.
           while IFS="$(printf '\t')" read -r ID TAG; do
             [ -n "$ID" ] || continue
             case "$ID" in *[!0-9]*) echo "bad release id '$ID' for $TAG" >&2; exit 1 ;; esac

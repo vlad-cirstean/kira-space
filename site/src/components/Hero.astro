@@ -29,18 +29,17 @@ const { front } = Astro.props;
       <span class="text-muted">{SITE.availability}</span>
     </span>
     <h1
-      style="--d:90ms"
-      class="hero-in mx-auto mt-7 max-w-6xl text-[2.75rem] leading-[1.04] font-extrabold tracking-[-0.045em] sm:text-6xl lg:text-[5.5rem]"
+      class="[--d:90ms] hero-in mx-auto mt-7 max-w-6xl text-[2.75rem] leading-[1.04] font-extrabold tracking-[-0.045em] sm:text-6xl lg:text-[5.5rem]"
     >
       <span class="bg-linear-to-b from-white to-white/70 bg-clip-text text-transparent"
         >{HERO.line1}</span
       >{' '}
       <span class="gradient-text block pb-2">{HERO.line2}</span>
     </h1>
-    <p style="--d:180ms" class="hero-in mx-auto mt-6 max-w-2xl text-lg text-muted sm:text-xl">
+    <p class="[--d:180ms] hero-in mx-auto mt-6 max-w-2xl text-lg text-muted sm:text-xl">
       {HERO.lead}
     </p>
-    <div style="--d:270ms" class="hero-in mt-9 flex flex-wrap justify-center gap-3">
+    <div class="[--d:270ms] hero-in mt-9 flex flex-wrap justify-center gap-3">
       <a href="#install" class={button('primary')}>
         <Icon name="cloud-download" class="size-5" />
         Install
@@ -60,8 +59,7 @@ const { front } = Astro.props;
     </div>
     <a
       href="#install"
-      style="--d:340ms"
-      class="hero-in mx-auto mt-6 flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-black/30 px-4 font-mono text-sm text-muted border border-white/10 hover:text-fg hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      class="[--d:340ms] hero-in mx-auto mt-6 flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-black/30 px-4 font-mono text-sm text-muted border border-white/10 hover:text-fg hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <span aria-hidden="true" class="select-none text-lime">$</span>
       <span class="truncate">{HERO.command}</span>

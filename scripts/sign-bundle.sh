@@ -1,15 +1,6 @@
 #!/bin/sh
-# sign-bundle.sh — P52 §10.1's four codesign lines, made real (P57 §4.13). P58f: there is no
-# vendored node binary and no Kafka native module to sign individually any more — every adapter,
-# Kafka included, is served in-process by native Go since P58e/P58f. One deep sign over the whole
-# bundle is all that is left.
-#
-# Paths are <app dir>/build/darwin/Taskfile.yml's create:app:bundle output layout, not P52's — that
-# plan explicitly warned its own paths were written from an earlier session and would need
-# re-verifying against a real packaged bundle rather than copied. macOS only.
-#
-# Takes the app dir (relative to the repo root) and app name as $1/$2; the defaults are the one
-# app, apps/kira-space/"Kira Space".
+# sign-bundle.sh: one deep codesign over the whole bundle. Paths follow <app
+# dir>/build/darwin/Taskfile.yml's create:app:bundle output layout. macOS only.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -37,11 +28,8 @@ codesign --verify --deep --strict "$APP"
 
 echo "sign-bundle.sh: signed and verified \"$APP\""
 
-# P10: the shipped artifact is the .dmg, so it carries a signature of its own. The copy of the
-# .app *inside* it is already signed — `create:app:bundle` runs `codesign:adhoc` before
-# `create:dmg` copies the bundle in — and re-signing the outer .app above cannot reach that copy,
-# which is why the order matters and why this signs the image rather than rebuilding it. A disk
-# image is a flat file: `--deep` has nothing to recurse into, so it is deliberately absent here.
+# The .app inside the image is signed before `create:dmg` copies it, and re-signing the outer .app
+# cannot reach that copy, hence signing the image.
 if [ -f "$DMG" ]; then
   codesign --force --sign - "$DMG"
   codesign --verify --strict "$DMG"

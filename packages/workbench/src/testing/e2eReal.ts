@@ -3,27 +3,22 @@ import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { newUuid } from '@shared/ids';
 
-// Helpers the tests/e2e-real fixtures share: a real `-tags server` Go backend is built under
-// one cross-process lock, spawned on a free loopback port and polled until it answers /health.
+// Shared by the tests/e2e-real fixtures: a `-tags server` Go backend built under one lock, on a
+// free loopback port.
 
 const ROOT_DIR = resolve(__dirname, '../../../..');
-// Serializes the prerequisite-build filesystem writes (frontend/dist, the compiled binary) across
-// worker *processes* — each fixture's in-module memo only dedupes within one process. Two workers
-// building at once would race on the same output paths.
+// Serializes build writes across worker processes; each fixture's in-module memo only dedupes
+// within one.
 const LOCK_PATH = resolve(ROOT_DIR, '.e2e-real-build.lock');
 
-// staleLockAgeMs is the age-based backstop (F10, P108 Part 6): a lock this old is reclaimed
-// regardless of whether its own owner PID looks alive — generous past this repo's own build time,
-// so it only ever fires for a genuinely abandoned lock, never a real in-progress build.
+// Age backstop: reclaim a lock this old even if its owner PID looks alive.
 const staleLockAgeMs = 10 * 60 * 1000; // 10 minutes
-// acquireLockTimeoutMs is the hard ceiling on how long acquireBuildLock waits overall — a loud,
-// specific failure instead of a silent-forever hang on a killed run's leftover lock file.
+// Hard ceiling on acquireBuildLock's wait: a loud failure instead of hanging on a killed run's lock
+// file.
 const acquireLockTimeoutMs = 15 * 60 * 1000; // 15 minutes
 
-/** True when pid does not name a live process on this machine — the PID-liveness half of the
- *  stale-lock check. ESRCH means no such process (dead); EPERM means it exists but isn't ours to
- *  signal (still alive, owned by someone else) — anything else is treated as "can't tell,
- *  assume alive" so this never falsely reclaims a lock a live process still holds. */
+/** ESRCH means dead; EPERM alive but not ours; anything else assumes alive, so a live lock is
+ * never reclaimed. */
 function processIsDead(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -33,15 +28,8 @@ function processIsDead(pid: number): boolean {
   }
 }
 
-// isLockStale is the reclaim decision: age-based (a lock older than staleLockAgeMs, the
-// simplest and most robust signal — a build genuinely running this long would be its own separate
-// problem) OR the PID the lock file itself records is no longer alive (a killed run's own lock,
-// caught quickly even before the age threshold). Either check returning false means "keep
-// waiting", never "this lock is definitely healthy" — a lock that vanished between the EEXIST
-// above and this check (a racing worker already reclaimed or released it) reads as not stale
-// either, which is correct: there is nothing left here for this call to reclaim. lockPath defaults
-// to the real LOCK_PATH; parameterized (like acquireBuildLock below) so a unit test can point this
-// at a throwaway file instead of the real cross-process lock.
+// A lock older than staleLockAgeMs or with a dead PID is stale; a vanished lock is not. `lockPath`
+// is a parameter for unit tests.
 export async function isLockStale(lockPath: string = LOCK_PATH): Promise<boolean> {
   let mtimeMs: number;
   let pidText: string;
@@ -60,8 +48,6 @@ export async function acquireBuildLock(lockPath: string = LOCK_PATH): Promise<()
   for (;;) {
     try {
       const handle = await open(lockPath, 'wx');
-      // The owning process's own pid — F10: what isLockStale reads back to decide whether a
-      // later caller's lock is abandoned.
       await handle.writeFile(String(process.pid));
       await handle.close();
       return () => rm(lockPath, { force: true });
@@ -76,16 +62,14 @@ export async function acquireBuildLock(lockPath: string = LOCK_PATH): Promise<()
       }
       if (await isLockStale(lockPath)) {
         await rm(lockPath, { force: true });
-        continue; // retry acquiring immediately — no sleep, another waiter may win it first.
+        continue; // retry now: another waiter may win
       }
       await new Promise((r) => setTimeout(r, 200));
     }
   }
 }
 
-// Per-test port (D3: proven sufficient for parallel isolation alongside a per-test home) — bind a
-// real listener to port 0 to get one the OS guarantees is free, then hand it to the spawned binary
-// instead of that listener.
+// Bind a listener to port 0 for a port the OS guarantees free.
 export async function getFreePort(): Promise<number> {
   return new Promise((resolvePort, reject) => {
     const probe = createServer();
@@ -105,7 +89,7 @@ export async function waitForHealth(url: string, timeoutMs: number): Promise<voi
       const res = await fetch(url);
       if (res.ok) return;
     } catch {
-      // Not listening yet — keep polling rather than sleeping a fixed guess (§8).
+      // Not listening yet: keep polling.
     }
     if (Date.now() > deadline) {
       throw new Error(`server did not answer ${url} within ${timeoutMs}ms`);
@@ -125,11 +109,7 @@ export class BoundError extends Error {
   }
 }
 
-/**
- * Calls a bound service method on the real server over POST /wails/runtime, the same wire the
- * renderer's generated bindings use. `bridgePkg` is the app's Go bridge package path; `object: 0`
- * is the Wails Call object, `method: 0` its only method.
- */
+/** `object: 0` is the Wails Call object, `method: 0` its only method. */
 export async function bound<T>(
   baseURL: string,
   bridgePkg: string,
@@ -161,7 +141,6 @@ export async function bound<T>(
   }
 }
 
-/** What `openMainWindow` needs from the e2e-real `kira` fixture (the app's fixture satisfies it). */
 interface MainWindowApp {
   baseURL: string;
   window: {
@@ -171,10 +150,8 @@ interface MainWindowApp {
   call<T>(service: string, method: string, args?: unknown): Promise<T>;
 }
 
-/**
- * Reloads the fixture page as the app's main window. The prompt router (P246) shows a popup only
- * in the window it targets, and a plain browser page has a random key unless it asks for this one.
- */
+/** The prompt router pops up only in its target window; a plain browser page has a random key
+ * unless it asks. */
 export async function openMainWindow(kira: MainWindowApp): Promise<string> {
   const main = await kira.call<string>('PromptsService', 'MainWindow');
   if (!main) throw new Error('PromptsService.MainWindow returned no window key');

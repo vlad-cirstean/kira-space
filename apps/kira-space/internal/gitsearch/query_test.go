@@ -32,8 +32,7 @@ func TestCompile_LiteralMode(t *testing.T) {
 	if !mustMatch(t, m, "the widget cache") {
 		t.Fatal("expected a literal-mode match")
 	}
-	// A literal-mode pattern's metacharacters must be escaped, not interpreted -- "wid.et" as a
-	// literal needle must not match "widget" via a wildcard '.'.
+	// A literal-mode pattern's metacharacters are escaped: "wid.et" must not match "widget".
 	m2, err := Compile(Query{Text: "wid.et"})
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
@@ -57,7 +56,7 @@ func TestCompile_RegexMode(t *testing.T) {
 	}
 }
 
-// TestCompile_ECMAScriptDialect pins the regexp2 option flags (ECMAScript, no Unicode), not the library.
+// TestCompile_ECMAScriptDialect pins the regexp2 option flags, not the library.
 func TestCompile_ECMAScriptDialect(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -109,8 +108,7 @@ func TestCompile_ShaPrefix(t *testing.T) {
 		t.Fatalf("shaPrefix = %q, want empty (below MinShaPrefix)", m2.shaPrefix)
 	}
 
-	// A sha-prefix arm exists regardless of regex/literal mode -- it is tested separately in
-	// compileQuery/Compile, over the raw text, not the compiled pattern.
+	// A sha-prefix arm exists in regex and literal mode alike, tested over raw text.
 	m3, err := Compile(Query{Text: "ABCD", Regex: true})
 	if err != nil {
 		t.Fatalf("Compile: %v", err)
@@ -147,9 +145,9 @@ func TestIsHexPrefixText(t *testing.T) {
 	}{
 		{"abcd", true},
 		{"ABCD", true},
-		{"abc", false},                    // below MinShaPrefix
-		{"g123", false},                   // not hex
-		{string(make([]byte, 41)), false}, // above maxShaPrefix (zero bytes are not hex either, but length alone should already fail)
+		{"abc", false},
+		{"g123", false},
+		{string(make([]byte, 41)), false},
 	}
 	for _, tc := range cases {
 		if got := isHexPrefixText(tc.text); got != tc.want {

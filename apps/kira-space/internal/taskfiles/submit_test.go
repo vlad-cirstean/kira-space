@@ -154,7 +154,8 @@ func TestSubmitFolderLimits(t *testing.T) {
 	if f := r.find("random.txt"); f.Status != StatusIgnored {
 		t.Fatalf("stray: %+v", f)
 	}
-	// Sorts after the cap: listed nowhere, still on disk, so a truncated listing must not delete it.
+	// Sorts after the cap: listed nowhere, still on disk, so a truncated listing must not delete
+	// it.
 	const past = "notes/20261101T095900-zzz.md"
 	e.seed(past, "kept\n")
 	for i := 0; i < MaxFilesPerTask+1; i++ {
@@ -242,8 +243,8 @@ func TestChangedBudget(t *testing.T) {
 	}
 }
 
-// A file whose hash equals an open Kira write intent is Kira mid-write: submit leaves it for the
-// write's own transaction, so the watcher never answers it as an agent edit.
+// A file whose hash equals an open Kira write intent is Kira mid-write: submit leaves it to that
+// transaction.
 func TestSubmitSkipsOpenIntent(t *testing.T) {
 	e := newEnv(t)
 	const rel = "notes/20261101T090000-a1.md"

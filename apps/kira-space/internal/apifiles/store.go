@@ -26,11 +26,11 @@ type Options struct {
 	// Dir is the api folder, <home>/config/api.
 	Dir     string
 	Secrets *Secrets
-	// OnChange receives what a load or a write made stale. It runs outside the store's lock.
+	// OnChange receives what a load or write made stale, outside the store's lock.
 	OnChange func(Changes)
 }
 
-// Store keeps the api_* tables in step with the files: files to the DB only. It is long-lived.
+// Store keeps the api_* tables in step with the files, one way.
 type Store struct {
 	o            Options
 	dec          decoders
@@ -68,8 +68,8 @@ func (s *Store) Dir() string { return s.o.Dir }
 // Folder is the api module folder name under <home>/config.
 const Folder = "api"
 
-// Start loads the folder, writes AGENTS.md and watches the folder. A failure of the docs or the
-// watch is logged and never fatal.
+// Start loads the folder, writes AGENTS.md and watches it; docs or watch failure is logged, never
+// fatal.
 func (s *Store) Start() {
 	s.Sync()
 	model, err := DocModel()
@@ -100,7 +100,6 @@ func (s *Store) Close() {
 	}
 }
 
-// Sync reads both folders into the DB and reports what changed.
 func (s *Store) Sync() {
 	s.mu.Lock()
 	s.pend = &Changes{}
@@ -141,7 +140,7 @@ func (s *Store) pruneOrphans(ce []configfs.Entry[CollectionFile], ee []configfs.
 	})
 }
 
-// pruneTarget names one stem-keyed table; its rows are ordered by orderBy when reindexed.
+// pruneTarget names a stem-keyed table, reindexed by orderBy.
 type pruneTarget struct {
 	table, id, stem, order, ext string
 	orderBy                     []string
@@ -162,7 +161,7 @@ func (s *Store) environmentPrune(ee []configfs.Entry[EnvironmentFile], ch *Chang
 		ext: EnvironmentExt, files: environmentFiles(ee), scope: OwnerEnvironment, changed: &ch.Environments}
 }
 
-// pruneTable deletes rows of one table whose stem has no file, then reindexes.
+// pruneTable deletes rows whose stem has no file, then reindexes.
 func pruneTable(tx *sql.Tx, d sqlb.Dialect, ch *Changes, t pruneTarget) error {
 	present := map[string]bool{}
 	for _, f := range t.files {
@@ -189,7 +188,6 @@ func pruneTable(tx *sql.Tx, d sqlb.Dialect, ch *Changes, t pruneTarget) error {
 	return nil
 }
 
-// orphanIDs returns ids of rows whose stem is not in present.
 func orphanIDs(tx *sql.Tx, d sqlb.Dialect, t pruneTarget, present map[string]bool) ([]string, error) {
 	sel := d.Select(t.id, t.stem).From(t.table)
 	sel.Where(sel.IsNotNull(t.stem))
@@ -227,7 +225,7 @@ func environmentFiles(es []configfs.Entry[EnvironmentFile]) []string {
 	return out
 }
 
-// problemSig is a problem's identity for change detection; "" for none.
+// problemSig is a problem's identity for change detection.
 func problemSig(p *configfs.Problem) string {
 	if p == nil {
 		return ""
@@ -235,7 +233,7 @@ func problemSig(p *configfs.Problem) string {
 	return fmt.Sprintf("%d:%s", p.Line, p.Message)
 }
 
-// collectionSig is problemSig, or the skipped items' lines and messages when the file loaded partly.
+// collectionSig is problemSig, or skipped items' lines and messages for a partly loaded file.
 func collectionSig(e configfs.Entry[CollectionFile]) string {
 	if e.Problem != nil || e.Value == nil || len(e.Value.Skipped) == 0 {
 		return problemSig(e.Problem)
@@ -247,7 +245,8 @@ func collectionSig(e configfs.Entry[CollectionFile]) string {
 	return "skip:" + strings.Join(parts, "\n")
 }
 
-// noteProblems records each file's problem and skipped items and flags a Config change when the set differs.
+// noteProblems records file problems and skipped items, flagging a Config change when the set
+// differs.
 func (s *Store) noteProblems(ce []configfs.Entry[CollectionFile], ee []configfs.Entry[EnvironmentFile]) {
 	next := map[string]string{}
 	for _, e := range ce {
@@ -278,12 +277,11 @@ func (s *Store) noteProblems(ce []configfs.Entry[CollectionFile], ee []configfs.
 	s.problems = next
 }
 
-// warnSkipped logs a file's skipped items by count and first line, never their content.
+// warnSkipped logs a file's skipped items by count and first line, never content.
 func (s *Store) warnSkipped(file string, skipped []SkippedItem) {
 	slog.Warn("api: items skipped", "scope", "config", "file", file, "count", len(skipped), "line", skipped[0].Line)
 }
 
-// FileView is one config file as the Api module shows it.
 type FileView struct {
 	File     string       `json:"file"`
 	Kind     string       `json:"kind"`
@@ -291,11 +289,10 @@ type FileView struct {
 	Name     string       `json:"name"`
 	Problem  *ProblemView `json:"problem"`
 	LastGood bool         `json:"lastGood"`
-	// Skipped lists the items a partly loaded collection left out; empty with a whole-file problem.
+	// Skipped lists items a partly loaded collection left out; empty with a whole-file problem.
 	Skipped []SkippedView `json:"skipped"`
 }
 
-// SkippedView is one skipped item as the Api panel lists it.
 type SkippedView struct {
 	Line    int    `json:"line"`
 	Index   int    `json:"index"`
@@ -310,7 +307,6 @@ type ProblemView struct {
 	Message string `json:"message"`
 }
 
-// SecretView is one secret name: saved, referenced by a file, or both. Never the value.
 type SecretView struct {
 	Name       string `json:"name"`
 	Set        bool   `json:"set"`
@@ -325,7 +321,6 @@ type View struct {
 	Storage secrets.Status `json:"storage"`
 }
 
-// View loads the folder and answers every file's state and the secret names.
 func (s *Store) View() (View, error) {
 	s.mu.Lock()
 	s.pend = &Changes{}
@@ -444,7 +439,7 @@ func (e *BrokenError) Error() string {
 	return fmt.Sprintf("apifiles: %s is invalid at line %d", e.File, e.Line)
 }
 
-// InvalidError means Kira's own edit would make the file invalid, so nothing was written.
+// InvalidError means Kira's own edit would invalidate the file, so nothing was written.
 type InvalidError struct{ Problem *configfs.Problem }
 
 func (e *InvalidError) Error() string {
@@ -461,7 +456,6 @@ func fileExists(dir, name string) bool {
 	return err == nil
 }
 
-// locate finds the collection file and item id of an item row.
 func (s *Store) locate(itemID string) (file, key, collectionID string, err error) {
 	var stem string
 	c, i := kiraschema.APICollections, kiraschema.APIItems
@@ -493,9 +487,8 @@ func (s *Store) collectionFile(collectionID string) (string, error) {
 	return stem.String + CollectionExt, nil
 }
 
-// editCollection applies fn to the collection file's text and saves it, retrying once when the file
-// changed meanwhile. A file with a problem is never edited, and an edit that would make the file
-// invalid is not written.
+// editCollection applies fn to the file text and saves, retrying once if it changed; problem files
+// are never edited.
 func (s *Store) editCollection(file string, fn func(src []byte) ([]byte, error)) error {
 	s.mu.Lock()
 	s.pend = &Changes{}
@@ -552,7 +545,7 @@ func (s *Store) noteProblems1(file, sig string) {
 	s.problems[file] = sig
 }
 
-// createFile writes a new file of folder f under a stem free of both kinds' files.
+// createFile writes a new file under a stem free of both kinds' files.
 func createFile[T any](s *Store, f *configfs.Folder[T], ext, base string, render func(stem string) ([]byte, error)) (string, error) {
 	s.mu.Lock()
 	s.pend = &Changes{}
@@ -575,10 +568,9 @@ func createFile[T any](s *Store, f *configfs.Folder[T], ext, base string, render
 // PutSecret seals value as the secret name.
 func (s *Store) PutSecret(name, value string) error { return s.o.Secrets.Put(name, value) }
 
-// DeleteSecret removes the secret name; an absent name is not an error.
 func (s *Store) DeleteSecret(name string) error { return s.o.Secrets.Delete(name) }
 
-// CreateCollection writes a new empty collection file named after name and returns the row id.
+// CreateCollection writes a new empty collection file named after name; returns the row id.
 func (s *Store) CreateCollection(name string) (string, error) {
 	stem, err := createFile(s, s.collections, CollectionExt, Slug(name, "collection"), func(string) ([]byte, error) {
 		return configfs.RenderYAML(CollectionFile{Name: name, Items: []Item{}}, "")
@@ -589,7 +581,6 @@ func (s *Store) CreateCollection(name string) (string, error) {
 	return s.collectionIDByStem(stem)
 }
 
-// CreateEnvironment writes a new environment file and returns the row id.
 func (s *Store) CreateEnvironment(f EnvironmentFile) (string, error) {
 	stem, err := createFile(s, s.environments, EnvironmentExt, Slug(f.Name, "environment"), func(string) ([]byte, error) {
 		return configfs.RenderYAML(f, "")
@@ -629,19 +620,18 @@ func (s *Store) rowID(sel *sqlbuilder.SelectBuilder) (string, error) {
 	return id, nil
 }
 
-// ErrRequestChanged is SaveRequest's refusal when the file's item is no longer the one the caller
-// read (another window saved or renamed it first).
+// ErrRequestChanged is SaveRequest's refusal when another window saved or renamed the item first.
 var ErrRequestChanged = errors.New("apifiles: the request changed since it was read")
 
-// SaveRequest replaces an HTTP item's request and name in its file. A non-nil expect is the item the
-// caller last read: the write is refused with ErrRequestChanged when the file holds another.
+// SaveRequest replaces an HTTP item's request and name; a non-nil expect (the item last read) not
+// matching the file gives ErrRequestChanged.
 func (s *Store) SaveRequest(itemID, name string, req HTTP, expect *ItemExpect) error {
 	return s.saveItem(itemID, expect, func(src []byte, key string) ([]byte, error) {
 		return replaceRequest(src, key, name, &req, nil)
 	})
 }
 
-// SaveGrpcRequest replaces a gRPC item's request and name in its file, guarded like SaveRequest.
+// SaveGrpcRequest is SaveRequest for a gRPC item.
 func (s *Store) SaveGrpcRequest(itemID, name string, req GRPC, expect *ItemExpect) error {
 	return s.saveItem(itemID, expect, func(src []byte, key string) ([]byte, error) {
 		return replaceRequest(src, key, name, nil, &req)
@@ -667,7 +657,7 @@ func (s *Store) saveItem(itemID string, expect *ItemExpect, write func(src []byt
 	})
 }
 
-// NewItem is a folder or a request to add to a collection file; exactly one of Folder, HTTP, GRPC.
+// NewItem is a folder or request to add; exactly one of Folder, HTTP, GRPC.
 type NewItem struct {
 	Name   string
 	Folder bool
@@ -675,8 +665,8 @@ type NewItem struct {
 	GRPC   *GRPC
 }
 
-// CreateItem appends an item under the folder parentItemID of the collection, or at the root when it is
-// "", and returns the new row id.
+// CreateItem appends an item under the collection's folder parentItemID ("" is the root) and
+// returns the new row id.
 func (s *Store) CreateItem(collectionID, parentItemID string, n NewItem) (string, error) {
 	file, err := s.collectionFile(collectionID)
 	if err != nil {

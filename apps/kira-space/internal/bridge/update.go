@@ -9,12 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// UpdateStatus is the whole wire shape. TargetVersion is the one minor-stepped update on offer,
-// NewestVersion the highest published release (equal when the offer is not stepped). Neither has a
-// v prefix. It deliberately carries no URL and no error string: the
-// renderer never supplies or receives a URL (internal/appupdate's own security note), and a
-// failed poll is silence, not a surface (Check reports one). InstallLogPath is a display path only, read by the
-// in-app dialog on a failed install — never sent back as, or accepted as, a URL.
+// UpdateStatus carries no URL or error string: the renderer never handles URLs (appupdate
+// security note).
 type UpdateStatus struct {
 	UpdateAvailable bool   `json:"updateAvailable"`
 	CurrentVersion  string `json:"currentVersion"`
@@ -23,14 +19,11 @@ type UpdateStatus struct {
 	InstallLogPath  string `json:"installLogPath"`
 }
 
-// UpdateService is P119's whole surface: Status (polled by the renderer), Check (the menu's
-// forced check), InstallUpdate (the dialog's Update button) and CancelInstall (its Cancel button
-// while installing) — Kira Studio's own bridge.UpdateService, identical body (Go's internal/ rule
-// keeps this a copy, not a shared type).
+// UpdateService serves the update dialog and menu: Status, Check, InstallUpdate, CancelInstall.
 type UpdateService struct {
 	Checker   *appupdate.Checker
 	Installer *appupdate.Installer
-	// Quit is shell.Quitter.RequestQuit, assigned once that exists (main.go's own ordering knot).
+	// Quit is shell.Quitter.RequestQuit, assigned once it exists.
 	Quit func()
 }
 
@@ -44,14 +37,12 @@ func toWireUpdateStatus(r appupdate.Result, logPath string) UpdateStatus {
 	}
 }
 
-// Status blocks on the network only when a check is actually due (appupdate's own cache interval)
-// — never on the boot critical path, since the renderer calls this only after the app has mounted.
+// Status blocks on the network only when a check is due, never at boot.
 func (s *UpdateService) Status(ctx context.Context) (UpdateStatus, error) {
 	return toWireUpdateStatus(s.Checker.Status(ctx), s.Installer.DisplayLogPath()), nil
 }
 
-// Check fetches now, bypassing the cache, and reports a failed check, which Status keeps silent.
-// A dev build has nothing to compare against, so it answers the not-a-release-build error.
+// Check fetches now, bypassing the cache, and reports failure, which Status keeps silent.
 func (s *UpdateService) Check(ctx context.Context) (UpdateStatus, error) {
 	res, err := s.Checker.Check(ctx)
 	switch {
@@ -64,9 +55,8 @@ func (s *UpdateService) Check(ctx context.Context) (UpdateStatus, error) {
 	return toWireUpdateStatus(res, s.Installer.DisplayLogPath()), nil
 }
 
-// InstallUpdate re-checks availability (cached; Check is the forced fetch), stages the update through the
-// detached installer, then quits so the installer can swap the bundle into place. A dev build's
-// Status is never UpdateAvailable, so a dev build can never reach Stage.
+// InstallUpdate stages the cached update through the detached installer, then quits so it can swap
+// the bundle.
 func (s *UpdateService) InstallUpdate(ctx context.Context) error {
 	st := s.Checker.Status(ctx)
 	if !st.UpdateAvailable {
@@ -79,8 +69,7 @@ func (s *UpdateService) InstallUpdate(ctx context.Context) error {
 	return nil
 }
 
-// CancelInstall aborts an install in progress. A no-op once the installer has already handed off
-// (the script owns the bundle swap from that point on).
+// CancelInstall aborts an install in progress; a no-op once the installer has handed off.
 func (s *UpdateService) CancelInstall() error {
 	s.Installer.Cancel()
 	return nil

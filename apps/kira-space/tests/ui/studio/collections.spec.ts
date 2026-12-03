@@ -7,16 +7,8 @@ import { emitWailsEvent } from '../support/mockRuntime';
 import { openHttpMode } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 
-// P4 §6.3: four tests, one snapshot per channel (mockRuntime.ts: a channel with exactly one
-// snapshot answers args-blind, which is what lets a test assert on a call's args afterwards
-// without having to make them matchable up front).
-
-// Located by row id rather than by label: a `hasText` filter would make "Orders" match the
-// "Orders API" collection row too, and the id is what the row model actually keys on.
-
 const NOW = '2026-01-01T00:00:00.000Z';
 
-// One collection, one folder inside it, and two requests — one at the root, one in the folder.
 const TREE = {
   collections: [
     {
@@ -91,8 +83,6 @@ test('collections — the tree renders and a request opens into the existing tab
   const { window: page } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  // A collection renders collapsed until it is opened — nothing auto-expands, so the shape the
-  // user left the tree in is the shape it comes back as.
   await expect(collectionRow(page, 'col-1')).toBeVisible();
   await expect(collectionRow(page, 'col-1')).toHaveText('Orders API');
   await expect(collectionRow(page, 'item-folder')).toHaveCount(0);
@@ -100,19 +90,14 @@ test('collections — the tree renders and a request opens into the existing tab
   await collectionRow(page, 'col-1').locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, 'item-folder')).toBeVisible();
   await expect(collectionRow(page, 'item-health')).toBeVisible();
-  // The folder is collapsed in turn, so the request inside it is not rendered yet.
   await expect(collectionRow(page, 'item-create')).toHaveCount(0);
 
-  // Depths come from the row model, not from DOM nesting — every row is a sibling in the virtual
-  // list, indented by padding.
   await expect(collectionRow(page, 'col-1')).toHaveAttribute('data-depth', '0');
   await expect(collectionRow(page, 'item-health')).toHaveAttribute('data-depth', '1');
 
-  // A request row carries its method chip; a folder and a collection do not.
   await expect(collectionRow(page, 'item-health').locator('.method')).toHaveText('GET');
   await expect(collectionRow(page, 'item-folder').locator('.method')).toHaveCount(0);
 
-  // Expanding the folder reveals the request at the next depth; collapsing hides it again.
   await collectionRow(page, 'item-folder').locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, 'item-create')).toBeVisible();
   await expect(collectionRow(page, 'item-create')).toHaveAttribute('data-depth', '2');
@@ -120,8 +105,6 @@ test('collections — the tree renders and a request opens into the existing tab
   await collectionRow(page, 'item-folder').locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, 'item-create')).toHaveCount(0);
 
-  // Double-clicking a request opens the existing 'http-request' tab kind (D14), carrying the
-  // **saved name** rather than the URL-derived title, and the saved body.
   await collectionRow(page, 'item-folder').locator('[data-testid="tree-twisty"]').click();
   await collectionRow(page, 'item-create').dblclick();
   const view = page.locator('[data-testid="http-request-view"]');
@@ -129,8 +112,6 @@ test('collections — the tree renders and a request opens into the existing tab
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
   await expect(page.locator('[data-testid="tab"]')).toContainText('Create order');
   await expect(page.locator('[data-testid="http-request-target"]')).toContainText('Create order');
-  // P17 D18: the method select is an app-drawn button now, not a native <select> — the tab's
-  // state still shows through data-value, the same fact toHaveValue used to assert.
   await expect(page.locator('[data-testid="http-method-select"]')).toHaveAttribute(
     'data-value',
     'POST',
@@ -139,7 +120,6 @@ test('collections — the tree renders and a request opens into the existing tab
     'https://api.example.com/v2/orders',
   );
 
-  // Opening the same row again reuses the bound tab rather than making a second one (D14).
   await collectionRow(page, 'item-create').dblclick();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
 });
@@ -170,13 +150,9 @@ test('collections — editing marks the request dirty, and Save clears it', asyn
   await collectionRow(page, 'item-create').dblclick();
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
 
-  // A freshly opened saved request is clean, and Save is disabled because there is nothing to do.
   await expect(page.locator('[data-testid="http-dirty"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="http-save"]')).toBeDisabled();
 
-  // P22b D3: Save lives in #head-trailing now, to the right of the request's own title, and its
-  // left edge does not move when the dirty mark appears beside the title (F5's own bug — Save
-  // used to sit in #badges, mid-row, and shift position whenever a badge's width changed).
   const target = page.locator('[data-testid="http-request-target"]');
   const saveButton = page.locator('[data-testid="http-save"]');
   const targetBoxBefore = await target.boundingBox();
@@ -195,8 +171,8 @@ test('collections — editing marks the request dirty, and Save clears it', asyn
   await page.click('[data-testid="http-save"]');
   await expect(page.locator('[data-testid="http-dirty"]')).toHaveCount(0);
 
-  // The call carries the edited request — and none of the four UI-only pane fields, which is what
-  // stops resizing a pane from marking a request dirty (D15's toSavedRequest).
+  // The call carries the edited request and no UI-only pane field, so resizing never marks a
+  // request dirty.
   const calls = control.log().filter((e) => e.channel === IPC.collectionsSaveRequest);
   expect(calls).toHaveLength(1);
   const args = calls[0].args as {
@@ -211,7 +187,6 @@ test('collections — editing marks the request dirty, and Save clears it', asyn
   for (const uiOnly of ['requestPane', 'responsePane', 'responseView', 'requestPaneHeight']) {
     expect(args.request).not.toHaveProperty(uiOnly);
   }
-  // Nor the tab's own identity fields — a saved request document is the request, nothing else.
   expect(args.request).not.toHaveProperty('itemId');
   expect(args.request).not.toHaveProperty('name');
 });
@@ -278,7 +253,6 @@ test('collections — import reports what it did, and no file contents cross the
   const { window: page, control } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  // P28 D18: the panel button moved to the menu bar (App → Import Postman Collection…).
   await emitWailsEvent(page, CHANNEL.importPostman, undefined);
 
   const strip = page.locator('[data-testid="import-report"]');
@@ -290,24 +264,20 @@ test('collections — import reports what it did, and no file contents cross the
   await expect(strip.locator('li[data-kind="auth_inert"]')).toContainText('not applied');
   await expect(strip.locator('li[data-kind="graphql_body"]')).toContainText('JSON bodies');
 
-  // The tree is re-listed after an import, so the new collection is visible without a reload.
   const listCalls = control.log().filter((e) => e.channel === IPC.collectionsList);
   expect(listCalls.length).toBeGreaterThanOrEqual(2);
 
-  // Import carries the **path only** (D11/F16) — Go opens the file. This is the load-bearing
-  // assertion of the test: the same shape P3's own form-data test asserts for a request body.
+  // Import carries the path only; Go opens the file.
   const importCalls = control.log().filter((e) => e.channel === IPC.collectionsImport);
   expect(importCalls).toHaveLength(1);
   expect(importCalls[0].args).toEqual({
     paths: ['/Users/someone/Orders.postman_collection.json'],
   });
-  // And nothing else in the whole call log is file-sized either.
   for (const entry of control.log()) {
     const size = entry.args === undefined ? 0 : JSON.stringify(entry.args).length;
     expect(size).toBeLessThan(2000);
   }
 
-  // The strip is dismissible — it reports, it does not persist.
   await page.click('[data-testid="import-report-dismiss"]');
   await expect(strip).toHaveCount(0);
 });
@@ -319,8 +289,6 @@ test('collections — search filters the tree, keeps ancestors, and restores the
   const { window: page } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  // Expand the collection only — the folder stays collapsed, which is the state search must
-  // restore afterwards.
   await collectionRow(page, 'col-1').locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, 'item-folder')).toBeVisible();
   await expect(collectionRow(page, 'item-create')).toHaveCount(0);
@@ -328,29 +296,22 @@ test('collections — search filters the tree, keeps ancestors, and restores the
   await page.click('[data-testid="toggle-search"]');
   await page.fill('[data-testid="tree-search"]', 'Create');
 
-  // Only the matching branch survives, and its ancestors render so the match is reachable.
   await expect(collectionRow(page, 'item-create')).toBeVisible();
   await expect(collectionRow(page, 'col-1')).toBeVisible();
   await expect(collectionRow(page, 'item-folder')).toBeVisible();
   await expect(collectionRow(page, 'item-health')).toHaveCount(0);
-  // The matched substring is highlighted, not the whole label.
   await expect(collectionRow(page, 'item-create').locator('mark')).toHaveText('Create');
 
-  // A URL-only match still surfaces the row, since the URL is searched even though it is not shown.
   await page.fill('[data-testid="tree-search"]', 'healthz');
   await expect(collectionRow(page, 'item-health')).toBeVisible();
   await expect(collectionRow(page, 'item-create')).toHaveCount(0);
 
-  // Clearing restores exactly the shape the user had: the collection expanded, the folder not —
-  // D13's "renders expanded without mutating `expanded`".
   await page.fill('[data-testid="tree-search"]', '');
   await expect(collectionRow(page, 'item-folder')).toBeVisible();
   await expect(collectionRow(page, 'item-health')).toBeVisible();
   await expect(collectionRow(page, 'item-create')).toHaveCount(0);
 });
 
-// The environment list does not share the panel with the collections tree. The panel header's
-// Variables action opens the Variables tab: one column per environment.
 const ENVIRONMENTS = [
   {
     id: 'env-prod',
@@ -388,7 +349,6 @@ test('collections — no environments category in the panel; the header action o
   await expect(page.locator('[data-testid="matrix-col-env-prod"]')).toBeVisible();
   await expect(page.locator('[data-testid="matrix-col-env-staging"]')).toBeVisible();
   await expect(page.locator('[data-testid="tab"][data-tab-kind="environments"]')).toHaveCount(1);
-  // Opening it again reuses the one tab.
   await page.click('[data-testid="api-environments"]');
   await expect(page.locator('[data-testid="tab"][data-tab-kind="environments"]')).toHaveCount(1);
 });
@@ -448,8 +408,6 @@ test('collections — Postman import builds the contract tree and export asks fo
   expect(control.log().find((e) => e.channel === IPC.collectionsExport)?.args).toEqual(exportArgs);
 });
 
-// Contract api-postman-multi. Backend half: apiflow.TestPostmanImportCollectionAndEnvironment stores
-// the same fixture.
 test('collections — Postman import of a collection, an environment and a bad file', async ({
   relaunch,
 }) => {
@@ -508,7 +466,6 @@ test('collections — Postman import of a collection, an environment and a bad f
   );
 });
 
-// Contract api-restart. Backend half: apiflow.TestRestartKeepsApiState stores the post-restart state.
 test('collections — after a restart the tree and the active environment come back', async ({
   relaunch,
 }) => {

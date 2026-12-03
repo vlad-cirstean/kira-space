@@ -16,8 +16,7 @@ export interface TimelineBranch {
   addedAt: number;
 }
 
-/** What happened to the task outside notes, handovers and proof: its creation, each branch and each
- *  stored artifact (detected ones have no real time). Unsorted; `taskChain` orders them. */
+/** Detected artifacts have no real time. Unsorted; `taskChain` orders them. */
 export function timelineEvents(
   task: Task,
   branches: readonly TimelineBranch[],

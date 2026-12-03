@@ -161,7 +161,7 @@ func (s *ConfigSyncService) Dismiss(args ConfigSyncDismissArgs) (configsync.Stat
 	return syncResult(s.Sync.Dismiss(args.Sha))
 }
 
-// RepoSharedText is the shared repos file of a registered repository, ready to commit to the shared config repository.
+// RepoSharedText is a registered repository's shared repos file, ready to commit.
 func (s *ConfigSyncService) RepoSharedText(args ConfigSyncRepoArgs) (string, error) {
 	return syncResult(s.Sync.RepoSharedText(context.Background(), args.Path))
 }

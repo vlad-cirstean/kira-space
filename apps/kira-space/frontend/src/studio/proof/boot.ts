@@ -4,9 +4,10 @@ import { useSettingsStore } from '../../state/settings';
 import { control } from '../bridge/control';
 import { useProofWindowStore } from './state';
 
-/** A proof window boots only what it shows: settings and theme, the layout (cell editor height),
- *  the session selection, and the window registration. No connections, tabs, terminals, MCP, ops
- *  or schema. */
+/**
+ * A proof window boots only what it shows: settings, theme, layout, session selection, window
+ * registration. No connections, tabs, terminals, MCP, ops or schema.
+ */
 export async function hydrateProofWindow(): Promise<void> {
   await Promise.all([
     useSettingsStore(pinia).hydrateSettings(),

@@ -93,7 +93,8 @@ func TestScriptRunLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := waitRun(t, app, "ok", "done")
-	// Contract automations: tests/ui/automations-runs.spec.ts "contract: a script run ends ..." reads the same fixture.
+	// Contract automations: tests/ui/automations-runs.spec.ts "contract: a script run ends ..."
+	// reads this fixture.
 	app.Contract(t, "automations", "CustomScriptsService.Create#done", rec)
 	app.Contract(t, "automations", "ScriptRunsService.Get#done", done, flowharness.Mask("createdAt", "startedAt", "finishedAt"))
 	if done.Outcome == nil || done.Outcome.Status != "done" || done.Outcome.ExitCode == nil || *done.Outcome.ExitCode != 0 || done.FinishedAt == nil {
@@ -148,8 +149,8 @@ func TestScriptRunNonZeroExit(t *testing.T) {
 	if r.Outcome.Reason != "exited with status 3" || r.Outcome.Source != "exit" || *r.Outcome.ExitCode != 3 {
 		t.Fatalf("outcome = %+v, want exit 3", r.Outcome)
 	}
-	// Backend half of tests/ui/automations-ops.spec.ts: the stored tail is plain text and survives a restart.
-	// A login shell may print "logout" after the command.
+	// Backend half of tests/ui/automations-ops.spec.ts: the stored tail is plain text and survives
+	// a restart; a login shell may print "logout".
 	if tail := r.Outcome.OutputTail; !strings.Contains(tail, "boom") || strings.ContainsAny(tail, "\x1b\r") {
 		t.Fatalf("outputTail = %q, want boom with no escapes", tail)
 	}
@@ -209,7 +210,7 @@ func TestScriptRunQuitAndRestart(t *testing.T) {
 	openScript(t, app, window, "q", rec.ID)
 	waitRun(t, app, "q", "running")
 
-	// A row the previous process left running with nothing to end it, as after a crash.
+	// A row the previous process left running, as after a crash.
 	if _, err := app.DB().Exec(`INSERT INTO script_runs (id, script_id, script_name, trigger_kind, state, terminal_id, created_at)
 		VALUES ('stale', ?, 'job', 'terminal', 'running', 'gone', 1)`, rec.ID); err != nil {
 		t.Fatal(err)
@@ -263,7 +264,8 @@ func TestScriptFolders(t *testing.T) {
 	if err != nil || d.Blocker != missing+" does not exist." {
 		t.Fatalf("fixed dir = %+v, %v, want a does-not-exist blocker", d, err)
 	}
-	// Contract script-folders: tests/ui automations-scripts "Choose folder…" reads the fixed record.
+	// Contract script-folders: tests/ui automations-scripts "Choose folder…" reads the fixed
+	// record.
 	app.Contract(t, "script-folders", "CustomScriptsService.Create#fixed", fixed, flowharness.Replace(filepath.Dir(missing), "<tmp>"))
 
 	// A symlink where the folder belongs is refused, not followed.

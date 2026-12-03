@@ -6,8 +6,8 @@ import {
   buildMultiBranchRefsList,
 } from './support/graphStreamFixture';
 
-// Every graph toolbar divider is the shared ToolbarSeparator: 1x14, centred in the bar, transparent spacer.
-// Studio's DataToolbar asserts the same numbers (data-view.spec.ts).
+// Every graph toolbar divider is the shared ToolbarSeparator: 1x14, centred, transparent spacer.
+// Studio's DataToolbar asserts the same.
 
 test('graph toolbar dividers are 1x14, centred, transparent', async ({ relaunch }) => {
   const page = await openPortGraph(relaunch, {

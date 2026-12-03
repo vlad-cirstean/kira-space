@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0111 removes kibana connections with everything that hangs off them, keeps other connections and
-// their children, and narrows saved-query kinds.
+// 0111 removes kibana connections with everything under them, keeps other connections and children,
+// and narrows saved-query kinds.
 func TestMigration0111DropKibana(t *testing.T) {
 	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
 	if err != nil {

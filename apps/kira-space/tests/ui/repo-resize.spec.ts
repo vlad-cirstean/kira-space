@@ -2,8 +2,8 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openCommitDetail } from './support/gitUiPortFixtures';
 
-// P264: the git detail pane and the commit grid columns resize through the one ResizeHandle: pointer
-// drag, arrow steps, Home and End, with the size on aria-valuenow.
+// The git detail pane and commit grid columns resize through one ResizeHandle: drag, arrows, Home,
+// End, aria-valuenow.
 
 const now = async (handle: Locator): Promise<number> =>
   Number(await handle.getAttribute('aria-valuenow'));
@@ -26,7 +26,6 @@ test('detail pane — drag, arrows, Home and End resize within bounds', async ({
   const min = Number(await handle.getAttribute('aria-valuemin'));
   const max = Number(await handle.getAttribute('aria-valuemax'));
 
-  // The pane sits on the right: dragging the handle left widens it.
   await dragBy(page, handle, -60);
   await expect.poll(() => now(handle)).toBeGreaterThan(start + 40);
   const dragged = await now(handle);

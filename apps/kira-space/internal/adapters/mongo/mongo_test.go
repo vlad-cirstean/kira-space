@@ -1,7 +1,5 @@
-// Ported from packages/db-fixtures/mongo.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. The four cases that carry the
-// most weight: the _id text/parser closure round-trip, byte-stable EJSON rendering, field order
-// surviving a read, and cancel asserted server-side via killOp — all four are here, none softened.
+// Mongo conformance. Never soften: _id round-trip, byte-stable EJSON, field order, cancel asserted
+// via killOp.
 package mongo_test
 
 import (
@@ -22,8 +20,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TestMain mirrors postgres_test.go's own: the container this whole package's tests share is torn
-// down exactly once, after every test has run — never from an individual test's t.Cleanup.
+// TestMain tears the shared container down once, after every test, never from a test's t.Cleanup.
 func TestMain(m *testing.M) {
 	code := m.Run()
 	testsupport.StopMongo()
@@ -44,10 +41,7 @@ var (
 	strp         = testsupport.Strp
 )
 
-// slowFilter is a $where clause whose JS predicate runs a long busy loop — the one document in
-// slow_probe makes this cheap to seed and still genuinely slow to evaluate server-side, giving
-// TestMongo_Cancel_KillsServerSideOp a real window to observe the op in $currentOp and kill it
-// before it finishes on its own.
+// slowFilter is a $where busy loop, giving Cancel a window to find the op in $currentOp.
 func slowFilter() string {
 	return `{"$where": "function() { var x = 0; for (var i = 0; i < 3000000000; i++) { x += i; } return true; }"}`
 }
@@ -78,11 +72,10 @@ func connectedAdapter(t *testing.T, fixture *testsupport.MongoFixture) adapters.
 	return a
 }
 
-// nodePath is testsupport.FixtureNodePath instantiated for *MongoFixture (P107 I2-28).
 var nodePath = testsupport.FixtureNodePath[*testsupport.MongoFixture]
 
-// rootClient is a side connection for test-side assertions only (§1.6/C24: mutate_probe,
-// literal_probe and slow_probe are created per test from the root client, never widgets).
+// rootClient is a side connection for assertions; probe collections are created per test, never
+// widgets.
 func rootClient(t *testing.T, fixture *testsupport.MongoFixture) *mongodriver.Client {
 	t.Helper()
 	client, err := mongodriver.Connect(options.Client().ApplyURI(fixture.RootURI))
@@ -93,7 +86,6 @@ func rootClient(t *testing.T, fixture *testsupport.MongoFixture) *mongodriver.Cl
 	return client
 }
 
-// 1. connect / disconnect
 func TestMongo_ConnectDisconnect(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := newAdapter(t)
@@ -114,7 +106,7 @@ func TestMongo_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// P25 §2.1(1): the missing auth-failure case — wrong password is E_AUTH.
+// Wrong password is E_AUTH.
 func TestMongo_Connect_AuthFailure(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	badCfg := fixture.Config
@@ -131,9 +123,8 @@ func TestMongo_Connect_AuthFailure(t *testing.T) {
 	}
 }
 
-// P25 §1.2/§2.1(2): a user created in `admin` with roles on kira_test cannot authenticate in
-// fields mode without options.authSource — the URI path is MongoDB's own defaultauthdb, not merely
-// the browse target. Regression test for buildURIFromFields's authSource handling.
+// A user created in `admin` needs options.authSource to authenticate in fields mode (the URI path
+// is defaultauthdb).
 func TestMongo_Connect_AuthSourceOption(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	root := rootClient(t, fixture)
@@ -169,7 +160,6 @@ func TestMongo_Connect_AuthSourceOption(t *testing.T) {
 	}
 }
 
-// 3/4. tree: databases, excluding the three system databases
 func TestMongo_Children_ListDatabases(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -189,7 +179,7 @@ func TestMongo_Children_ListDatabases(t *testing.T) {
 	}
 }
 
-// tree: collections, sorted, a view/collection distinction via Detail
+// Collections are sorted, and a view differs from a collection via Detail.
 func TestMongo_Children_ListCollections(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -217,7 +207,7 @@ func TestMongo_Children_ListCollections(t *testing.T) {
 	}
 }
 
-// a collection is a leaf: Children returns [] (C16 — must marshal as [], never null)
+// A collection is a leaf: Children returns [], which must marshal as [] and never null.
 func TestMongo_Children_CollectionIsLeaf(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -314,7 +304,7 @@ func TestMongo_Definition_JSONSchema(t *testing.T) {
 	}
 }
 
-// 8/9. keyset pagination forward over widgets, ordered by _id ascending (the default, unsorted)
+// Keyset pagination forward over widgets, ordered by _id ascending (the default).
 func TestMongo_Read_KeysetForward(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -429,15 +419,8 @@ func TestMongo_Read_Filter(t *testing.T) {
 	}
 }
 
-// A scalar _id filter (a single-document lookup) combined with a keyset
-// pagination token used to be silently dropped — read.go's old merge only recognized an existing
-// _id value shaped as an operator document, so a bare scalar failed that type assertion and the
-// keyset boundary condition overwrote it outright. A hand-minted token (matching the fingerprint
-// readPage itself computes from path/filter/sort/pageSize) exercises the exact request shape a
-// client legitimately resuming keyset pagination alongside a scalar _id filter would send, without
-// depending on the current UI's own token-reset behavior to ever construct one. widget-9's _id
-// sorts past widget-4 (the keyset boundary chosen below): if the scalar filter survives the merge,
-// only widget-9 comes back; if it was dropped, every widget past the boundary would match instead.
+// A scalar _id filter plus a keyset token must keep the scalar: otherwise every widget past the
+// boundary matches.
 func TestMongo_Read_KeysetWithScalarIDFilter(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -508,9 +491,8 @@ func TestMongo_Count(t *testing.T) {
 	}
 }
 
-// _id text round-trips through the parser (new, C3): for every widget (ObjectId _ids) and a
-// probe with an integer _id, ParseFilterObject(IDText(doc))-as-a-filter must match exactly that
-// one document.
+// ParseFilterObject(IDText(doc)) as a filter must match exactly that document, for widgets and an
+// integer-_id probe.
 func TestMongo_IDText_RoundTrips(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	root := rootClient(t, fixture)
@@ -528,8 +510,7 @@ func TestMongo_IDText_RoundTrips(t *testing.T) {
 		t.Fatalf("len(widgets) = %d, want %d", len(widgets), testsupport.WidgetCount)
 	}
 
-	// mutate_probe: an integer-keyed document, created fresh from the root client (C24) — never
-	// widgets, which six other scenarios assert against exactly.
+	// mutate_probe: an integer-keyed document created fresh from the root client, never widgets.
 	probe := db.Collection("id_probe")
 	if _, err := probe.InsertOne(context.Background(), bson.D{{Key: "_id", Value: int32(42)}, {Key: "label", Value: "int-keyed"}}); err != nil {
 		t.Fatalf("insert probe: %v", err)
@@ -539,15 +520,8 @@ func TestMongo_IDText_RoundTrips(t *testing.T) {
 		t.Fatalf("FindOne probe: %v", err)
 	}
 
-	// Two real consumers of IDText's own output exist, and both must accept it: mutate.go's
-	// parseIdKey treats the text as a bare *value* (exactly
-	// mutate.ts's own "an _id is a value, not a document" comment — this is what "Copy _id" then
-	// "paste into the mutation key box" round-trips through); a filter box instead wraps it as
-	// {_id: <text>}, a genuine document, which is what "Copy _id" then "paste into the filter box"
-	// round-trips through. Neither path feeds the bare id text straight into ParseFilterObject:
-	// for an ObjectId that text is itself a one-key document ({"$oid": "..."}), and resolving it
-	// whole collapses to the scalar ObjectID, not a {_id: ...} filter — a real trap this test
-	// exists to keep documented rather than rediscovered.
+	// Two consumers must accept IDText output: parseIdKey treats it as a bare value; a filter box
+	// wraps it as {_id: <text>}.
 	check := func(name string, coll string, id any) {
 		text, err := mongoadapter.IDText(id)
 		if err != nil {
@@ -593,16 +567,15 @@ func mustLookup(t *testing.T, d bson.D, key string) any {
 	return nil
 }
 
-// EJSON rendering is byte-stable across every fixture type (new, C2): a widget's body must
-// contain the exact wrappers for its ObjectId, its Date, its double price, its array tags and its
-// nested meta — asserted as literal strings.
+// A widget body must contain exact wrappers for its ObjectId, Date, double price, array tags and
+// nested meta.
 func TestMongo_Read_EJSONByteStable(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
 	path := nodePath(fixture, seg("database", testsupport.MongoDatabase), seg("collection", "widgets"))
 
-	// widget-0: _id 000000000000000000000000, price 1.5, active true, createdAt 2024-01-01,
-	// tags [red,small] (0 % 3 == 0), meta.note null (0 % 5 == 0).
+	// widget-0: _id 000000000000000000000000, price 1.5, active true, createdAt 2024-01-01, tags
+	// [red,small], meta.note null.
 	filter := `{ name: "widget-0" }`
 	req := adapters.ReadRequest{Path: path, Filter: &filter, PageSize: 1, Cursor: model.PageCursor{Mode: "offset", Offset: 0}}
 	p, err := a.Read(context.Background(), req, adapters.NewOpCtx("op-15"))
@@ -633,8 +606,7 @@ func TestMongo_Read_EJSONByteStable(t *testing.T) {
 	}
 }
 
-// field order survives a read (new, C2): a widgets document's rendered body has its keys in
-// insertion order. A bson.M decode would pass every other test in this file and fail this one.
+// Field order survives a read: a bson.M decode would pass every other test but fail this one.
 func TestMongo_Read_FieldOrderSurvives(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -665,7 +637,7 @@ func TestMongo_Read_FieldOrderSurvives(t *testing.T) {
 	}
 }
 
-// mutate: insert / update / delete, against a fresh probe collection (C24)
+// mutate: insert / update / delete, against a fresh probe collection
 func TestMongo_Mutate_InsertUpdateDelete(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -730,8 +702,7 @@ func TestMongo_Mutate_InsertUpdateDelete(t *testing.T) {
 	}
 }
 
-// mutate: an insert whose values carry no $document sentinel is E_UNSUPPORTED (rewritten per
-// §1.12 — mongo.spec.ts 16's own title was stale; mongoCaps.canInsert is true).
+// An insert whose values carry no $document sentinel is E_UNSUPPORTED.
 func TestMongo_Mutate_InsertWithoutDocumentSentinelIsUnsupported(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -777,13 +748,8 @@ func TestMongo_Mutate_DeleteZeroRowsIsError(t *testing.T) {
 	}
 }
 
-// mongo/adapter.go:60 sets a.readOnly from the config and nothing anywhere asserted
-// it — mongo and redis are the two writable adapters with no such test (every other writable
-// adapter has one: postgres, mysqlfamily, clickhouse, sqlite, s3). Preview is deliberately not
-// asserted here: unlike Mutate, no adapter's Preview ever consults readOnly — it is pure local text
-// generation that "never executes and never touches the network" by design (adapter.go's own
-// Adapter interface doc), so there is nothing for a read-only connection to change about its
-// output.
+// A read-only connection cannot write; Preview is unasserted since no adapter's Preview consults
+// readOnly.
 func TestMongo_ReadOnlyConnectionCannotWrite(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	ro := fixture.Config
@@ -829,10 +795,8 @@ func TestMongo_ReadOnlyConnectionCannotWrite(t *testing.T) {
 	}
 }
 
-// Mongo's whole DDL analogue — Mutate an insert into a collection name that does not exist yet,
-// then Children(database) lists it, then Read returns the document, then Mutate deletes it. The
-// closest thing Mongo has to "does DDL reach the catalog", exercising catalog.go's
-// ListCollectionSpecifications against an object created in the same test.
+// Mongo's DDL analogue: insert into a new collection name, Children lists it, Read returns it,
+// delete removes it.
 func TestMongo_Mutate_InsertCreatesTheCollectionAndItAppearsInTheTree(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -922,7 +886,7 @@ func TestMongo_Console_Execute(t *testing.T) {
 	}
 }
 
-// P174: find stops at the result cap; exactly-cap results are not flagged.
+// Find stops at the result cap; exactly-cap results are not flagged.
 func TestMongo_Console_StopsAtResultCap(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -969,7 +933,7 @@ func TestMongo_Console_UnsupportedMethod(t *testing.T) {
 	}
 }
 
-// cap honesty: mongoCaps's literal, one comparison
+// Cap honesty: the caps literal in one comparison.
 func TestMongo_Caps(t *testing.T) {
 	a := newAdapter(t)
 	c := a.Caps()
@@ -990,8 +954,7 @@ func TestMongo_Caps(t *testing.T) {
 	}
 }
 
-// P22c §4.1/D8: Mongo has no field-level schema — SchemaColumns is unreachable, and its own D8
-// mechanism (field names sampled from loaded documents) is a different one entirely.
+// Mongo has no field-level schema: SchemaColumns is unreachable, completion samples documents.
 func TestMongo_SchemaColumns_Unsupported(t *testing.T) {
 	a := newAdapter(t)
 	_, err := a.SchemaColumns(context.Background(), model.NodePath{}, adapters.NewOpCtx("op-schema-columns"))
@@ -1001,7 +964,7 @@ func TestMongo_SchemaColumns_Unsupported(t *testing.T) {
 	}
 }
 
-// an already-cancelled context rejects before running anything (Adapter rule 2)
+// An already-cancelled context rejects before running anything.
 func TestMongo_Read_AlreadyCancelledRejectsBeforeRunning(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -1019,10 +982,8 @@ func TestMongo_Read_AlreadyCancelledRejectsBeforeRunning(t *testing.T) {
 	}
 }
 
-// cancel, asserted server-side via killOp (must not be softened): a slow operation is started, the
-// test polls $currentOp through a separate root client until it appears, Cancel is called, Cancel
-// returns true, and the op rejects with E_QUERY (the server killed it — not E_CANCELLED, which
-// would mean the local abort won).
+// Never soften: Cancel kills the slow op server-side, so it rejects E_QUERY, not E_CANCELLED (local
+// abort).
 func TestMongo_Cancel_KillsServerSideOp(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -1086,7 +1047,7 @@ func TestMongo_Cancel_KillsServerSideOp(t *testing.T) {
 		t.Fatal("Read never returned after Cancel")
 	}
 
-	// The second poll is the assertion: the op must actually be gone, not merely killOp-acked.
+	// The second poll is the assertion: the op must be gone, not merely killOp-acked.
 	deadline = time.Now().Add(10 * time.Second)
 	for time.Now().Before(deadline) {
 		var ops []bson.D
@@ -1106,7 +1067,7 @@ func TestMongo_Cancel_KillsServerSideOp(t *testing.T) {
 	t.Fatal("slow op still visible in $currentOp after being killed")
 }
 
-// F4: a delete with no filter argument must refuse like mongosh, never widen to {}.
+// a delete with no filter argument must refuse like mongosh, never widen to {}.
 func TestMongo_Console_DeleteRequiresFilter(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	a := connectedAdapter(t, fixture)
@@ -1136,9 +1097,8 @@ func TestMongo_Console_DeleteRequiresFilter(t *testing.T) {
 	}
 }
 
-// F3: a Stop issued while no command is executing server-side (response withheld here, as between
-// getMore batches) must still end the detached op: killOp alone cannot, so the op's own ctx is
-// cancelled and Disconnect's drain returns at once instead of waiting out its deadline.
+// A Stop between server-side commands must end the detached op by cancelling its ctx, as killOp
+// cannot.
 func TestMongo_Cancel_StopsDetachedOpBetweenCommands(t *testing.T) {
 	fixture := testsupport.StartMongo(t)
 	proxy := testsupport.StartPausableProxy(t, fixture.Config)

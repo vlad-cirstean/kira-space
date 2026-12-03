@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// Env is the environment a spawned command of this CLI gets: the minimal basics, PassEnv variables
-// that are set, then SetEnv.
+// Env is a spawned command's environment: minimal basics, PassEnv variables that are set, then
+// SetEnv.
 func (e Entry) Env(path string) []string {
 	env := MinimalEnv(path, "")
 	for _, k := range e.PassEnv {
@@ -27,9 +27,7 @@ type Env struct {
 	Kubeconfig string
 }
 
-// ProbeEnv reads PATH and KUBECONFIG from the user's login shell, once per app run. A Finder-launched
-// app has no KUBECONFIG and a PATH without Homebrew; the login shell knows both. A failed probe
-// falls back to the process environment.
+// ProbeEnv reads PATH and KUBECONFIG from the user's login shell, once per app run.
 func ProbeEnv() func() Env {
 	var (
 		once sync.Once

@@ -2,7 +2,7 @@ package adapterhost
 
 import "context"
 
-// OpSource says who started an op: the user, through the UI, or an MCP client.
+// OpSource says who started an op: the user via the UI, or an MCP client.
 const (
 	OpSourceUser = "user"
 	OpSourceMCP  = "mcp"

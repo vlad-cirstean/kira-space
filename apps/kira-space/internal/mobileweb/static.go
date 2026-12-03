@@ -11,9 +11,8 @@ import (
 	"time"
 )
 
-// staticHandler serves the embedded mobile build: the exact file when present, else index.html for
-// a page navigation (client-side routes), else 404. The shell holds no data, so it needs no auth:
-// the pairing screen must load before a device exists.
+// staticHandler serves the embedded mobile build: the exact file, else index.html for a page
+// navigation, else 404; no auth, as pairing must load first.
 func (s *Server) staticHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		serveAsset(s.cfg.Assets, w, r, true)

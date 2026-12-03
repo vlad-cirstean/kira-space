@@ -17,9 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// countingGhRunner is this file's own minimal github.Runner fake (F13: no real `gh` anywhere) —
-// every invocation, of any kind, increments calls; D13's own exit criterion is a spawn count of
-// exactly 0 across six methods, then > 0 after one commit.resolveChangeRequests.
 type countingGhRunner struct{ calls int32 }
 
 func (r *countingGhRunner) Run(_ context.Context, _ string, spec github.Spec) (github.Result, error) {
@@ -52,11 +49,6 @@ func activationGit(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// TestActivation_ZeroHostSpawnsUntilResolveChangeRequest: driving app.init, repo.open, refs.list,
-// graph.loadMore, status.get and commit.detail against a COUNTING fake github.Runner must produce
-// EXACTLY ZERO spawns of any kind — this feature probes nothing, spawns nothing, and caches
-// nothing until the very first commit.resolveChangeRequests/branch.resolveChangeRequest a client
-// makes.
 func TestActivation_ZeroHostSpawnsUntilResolveChangeRequest(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
@@ -82,7 +74,7 @@ func TestActivation_ZeroHostSpawnsUntilResolveChangeRequest(t *testing.T) {
 	router := New(Deps{Discovery: discovery, Runner: runner, Registry: registry, ServerVersion: "test"})
 	ctx := context.Background()
 
-	// app.init: no repo held at all yet.
+	// app.init: no repo held yet.
 	_ = router.handleAppInit(ctx)
 	if ghRunner.count() != 0 {
 		t.Fatalf("app.init spawned gh %d times, want 0", ghRunner.count())
@@ -138,7 +130,7 @@ func TestActivation_ZeroHostSpawnsUntilResolveChangeRequest(t *testing.T) {
 		t.Fatalf("commit.detail spawned gh %d times, want 0 (zero-spawn window)", ghRunner.count())
 	}
 
-	// Now the one call that DOES touch the github provider — spawn count must become > 0.
+	// Now the one call that touches the github provider: spawn count must exceed 0.
 	resolveParams, _ := json.Marshal(CommitResolveChangeRequestsParams{RepoID: repoID, SHA: sha})
 	resolveResultAny, err := handlers.Request(ctx, "commit.resolveChangeRequests", resolveParams)
 	if err != nil {
@@ -170,8 +162,8 @@ func trimTrailingNLGh(s string) string {
 	return s
 }
 
-// TestBranchResolveChangeRequest_DisabledWhenProviderOff proves the settings.get-driven disabled path
-// (D16) spawns nothing at all.
+// TestBranchResolveChangeRequest_DisabledWhenProviderOff: the settings.get-driven disabled path
+// spawns nothing.
 func TestBranchResolveChangeRequest_DisabledWhenProviderOff(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

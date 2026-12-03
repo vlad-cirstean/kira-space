@@ -6,7 +6,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Task statuses editor on the Workflows page and manual moves. Backend half: adeflow TestTaskStatuses.
+// Task statuses editor on the Workflows page, and manual moves. Backend half: adeflow
+// TestTaskStatuses.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
@@ -77,7 +78,6 @@ test('the panel moves a task back and forth, by arrows and by picker', async ({ 
   const { window: page, control } = await openPlan(relaunch);
   await openTask(page, 'T_alerts');
   await expect(page.locator(t('ade-status-pick'))).toContainText('In progress');
-  // Tinted chip: status ink text (amber for in-progress).
   await expect(page.locator(`${t('ade-panel-status')}[data-color="amber"]`)).toHaveCSS(
     'color',
     statusInk('amber'),
@@ -151,7 +151,6 @@ test('the editor adds, renames and recolours a status', async ({ relaunch }) => 
   await expect.poll(() => sentSaves(control)).toHaveLength(1);
   const added = sentSaves(control)[0] as SaveArgs;
   expect(added.statuses).toHaveLength(5);
-  // The first palette colour no status uses yet.
   expect(added.statuses[4]).toEqual({ id: '', name: 'New status', color: 'red' });
 
   const first = page.locator(`${t('ade-status-row')}[data-status-id="in-progress"]`);
@@ -221,7 +220,6 @@ test('contract: deleting a status asks where its tasks go', async ({ relaunch })
     .locator(`${t('ade-status-row')}[data-status-id="in-progress"] ${t('ade-status-delete')}`)
     .click();
   await expect(page.locator(t('ade-status-delete-dialog'))).toBeVisible();
-  // What uses it: tasks, the step default; the fixture workflows name it on steps.
   await expect(page.locator(t('ade-status-uses'))).toContainText('When a step starts');
   await expect(page.locator(t('ade-status-reassign'))).toHaveValue('todo');
   await page.locator(t('ade-status-delete-confirm')).click();

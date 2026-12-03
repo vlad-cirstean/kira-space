@@ -6,8 +6,7 @@ import { openHttpMode } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 
 // Contract api-collection-skipped. Backend half: apiflow.TestHandEditedCollectionWithBadEntry
-// writes the same fixture. A hand-edited collection with one bad item loads its valid items; the
-// panel lists the skipped item with its line and reason, with no whole-file error.
+// writes the same fixture.
 
 interface ApiConfigView {
   files: {

@@ -1,17 +1,7 @@
 #!/usr/bin/env bun
 
-// Kira Studio — SQLite demo database.
-// Run: bun scripts/demo-dbs/sqlite/seed.ts
-//
-// Unlike every other engine's demo (a container + init.sql/seed.sql pair applied through a
-// client), SQLite has no server and no compose service to give it one — the artefact a
-// SQLite connection needs is a file on disk, so this script builds one directly with the same
-// module (`node:sqlite`) the app's own adapter uses. A port of ../mysql/init.sql +
-// ../mysql/seed.sql, not a copy: the same customers/customer_addresses/categories/products/
-// orders/order_items/reviews/data_types_demo model, substituting SQLite's own type vocabulary for
-// MySQL's (no ENUM/SET/geometry/YEAR/BIT types; UUID and JSON stay TEXT-affinity the same way the
-// adapter's own fixture ports them) and generating rows in JS rather than a WITH RECURSIVE numbers
-// CTE — plain loops read the same either way, and it keeps this file dependency-free.
+// SQLite demo database. Run: bun scripts/demo-dbs/sqlite/seed.ts Mirrors ../mysql/init.sql and
+// seed.sql, built with `node:sqlite` like the adapter. Rows come from JS to stay dependency-free.
 
 import { existsSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -226,7 +216,6 @@ async function main() {
 
   db.exec('BEGIN');
   try {
-    // --- customers -----------------------------------------------------------------------
     const insertCustomer = db.prepare(`
       INSERT INTO customers (
         email, full_name, nickname, salutation, is_active, balance, loyalty_points,
@@ -261,7 +250,6 @@ async function main() {
       );
     }
 
-    // --- customer_addresses ----------------------------------------------------------------
     const insertAddress = db.prepare(`
       INSERT INTO customer_addresses (
         customer_id, label, street, city, region, postal_code, country, is_default, phone, created_at
@@ -282,7 +270,6 @@ async function main() {
       );
     }
 
-    // --- categories (self-referencing) -----------------------------------------------------
     const insertCategory = db.prepare(`
       INSERT INTO categories (parent_id, name, slug, description, sort_order, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
@@ -299,7 +286,6 @@ async function main() {
       );
     }
 
-    // --- products ----------------------------------------------------------------------------
     const insertProduct = db.prepare(`
       INSERT INTO products (
         category_id, sku, name, description, long_desc, price, old_price, cost, weight_grams,
@@ -334,7 +320,6 @@ async function main() {
       );
     }
 
-    // --- orders --------------------------------------------------------------------------
     const insertOrder = db.prepare(`
       INSERT INTO orders (
         customer_id, address_id, reference, status, total, discount, tax, placed_at,
@@ -358,7 +343,6 @@ async function main() {
       );
     }
 
-    // --- order_items (deterministic spread, mirrors the mysql seed's own hashing) ----------
     const insertOrderItem = db.prepare(`
       INSERT INTO order_items (order_id, product_id, quantity, unit_price, line_total, sku_snapshot)
       VALUES (?, ?, ?, ?, ?, ?)
@@ -378,7 +362,6 @@ async function main() {
       );
     }
 
-    // --- reviews (unique product/customer pairs) --------------------------------------------
     const insertReview = db.prepare(`
       INSERT INTO reviews (product_id, customer_id, rating, title, body, helpful, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -395,7 +378,6 @@ async function main() {
       );
     }
 
-    // --- data_types_demo — one row -----------------------------------------------------------
     db.prepare(`
       INSERT INTO data_types_demo (
         a_tinyint, a_smallint, a_int, a_bigint, a_decimal, a_numeric, a_real, a_double,

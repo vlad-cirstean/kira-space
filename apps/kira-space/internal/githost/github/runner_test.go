@@ -21,10 +21,6 @@ func TestBuildEnv_AppendsHygieneOntoBase(t *testing.T) {
 	}
 }
 
-// TestGhHygieneEnv_NeverSetsAGitHubCredential is the exit-criterion regression guard, in code
-// rather than only a grep: neither GH_TOKEN nor GITHUB_TOKEN is ever a key this package's own
-// hygiene table sets — whatever the calling process's own os.Environ() carries for either name
-// passes through buildEnv completely untouched (it's part of `base`, never appended here).
 func TestGhHygieneEnv_NeverSetsAGitHubCredential(t *testing.T) {
 	for _, kv := range ghHygieneEnv {
 		key := strings.SplitN(kv, "=", 2)[0]
@@ -44,9 +40,6 @@ func writeScript(t *testing.T, body string) string {
 	return path
 }
 
-// TestExecRunner_Run drives the real execRunner against a fake script standing in for `gh` — never
-// a real `gh` binary (F13: not installed in this container) — proving argv/env/exit-code plumbing
-// end to end.
 func TestExecRunner_Run(t *testing.T) {
 	script := writeScript(t, "#!/bin/sh\necho -n \"$1\"\necho -n \"|$GH_PROMPT_DISABLED|$NO_COLOR\" >&2\nexit 3\n")
 	r := NewExecRunner()
@@ -65,9 +58,6 @@ func TestExecRunner_Run(t *testing.T) {
 	}
 }
 
-// TestExecRunner_TimeoutKillsProcess proves D2's own bounded-timeout discipline without a real 10s
-// wait: a Spec.Timeout shorter than the script's own sleep must make Run return promptly rather
-// than block until the sleep finishes.
 func TestExecRunner_TimeoutKillsProcess(t *testing.T) {
 	script := writeScript(t, "#!/bin/sh\nsleep 30\necho done\n")
 	r := NewExecRunner()
@@ -82,13 +72,6 @@ func TestExecRunner_TimeoutKillsProcess(t *testing.T) {
 	}
 }
 
-// TestExecRunner_CancellationStopsEscalationTimerAfterCleanExit: cmd.Cancel's own
-// SIGKILL-escalation timer (armed on SIGTERM, to fire after gracefulStopDelay) used to never be
-// stopped once the process exited — a clean SIGTERM exit (the overwhelmingly common case, exactly
-// what this test's script does) still left the timer ticking toward a SIGKILL nothing needs.
-// gracefulStopDelay and killGroup are both package vars specifically so this test can shrink the
-// window and observe the escalation directly, rather than relying on an on-demand-unreproducible
-// real pid reuse.
 func TestExecRunner_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
 	script := writeScript(t, "#!/bin/sh\nsleep 30\n")
 
@@ -112,9 +95,7 @@ func TestExecRunner_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T)
 	r := NewExecRunner()
 	_, _ = r.Run(context.Background(), script, Spec{Args: nil, Timeout: 50 * time.Millisecond})
 
-	// Run has already returned, meaning cmd.Run (Start+Wait) confirmed the process reaped — the
-	// escalation timer armed above must already have been stopped. Wait comfortably past that
-	// window and confirm no SIGKILL was ever attempted.
+	// Run returned, so the process was reaped and the escalation timer is already stopped.
 	time.Sleep(3 * gracefulStopDelay)
 	mu.Lock()
 	defer mu.Unlock()

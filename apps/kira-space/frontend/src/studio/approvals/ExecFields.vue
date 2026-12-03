@@ -11,15 +11,10 @@ import ExecNote from './ExecNote.vue';
 import ExecValue from './ExecValue.vue';
 import { actionIcon, EFFECT_TONE, type ExecEffect, fieldIcon } from './execGlyphs';
 
-// What a command does, as a card on one three-column grid (KeyValueList `annotated`): a key column (visible caption
-// and icon, right-aligned), a command column every value starts in, and a notes column every note starts in. Lines
-// are subgrids, so columns align across fields. A headline (action verb, then what it acts on), then the other
-// fields in the order the backend sent them, never sorted: a row per field with a value and one pill block per
-// run of flags that are on in one band. A note sits on the line of the flag it explains, once. The default slot
-// (the raw command) spans the command and notes columns.
+// Three-column card (KeyValueList `annotated`): key, command, notes, sharing subgrid lines. Fields
+// in backend order; a note sits on its flag line.
 const props = defineProps<{ fields: readonly ExecField[]; prefix: string; effect: ExecEffect }>();
 
-// More values than this fold behind a Show more link.
 const FOLD_AFTER = 6;
 
 type PillLine = { fields: ExecField[]; note: string; tone: StatusTone };
@@ -32,7 +27,7 @@ const action = computed(() => props.fields.find((f) => f.group === 'action'));
 const actionWords = computed(() => action.value?.values[0]?.parts.map((p) => p.text) ?? []);
 const subjects = computed(() => props.fields.filter((f) => f.group === 'subject'));
 const hasHeadline = computed(() => action.value !== undefined || subjects.value.length > 0);
-// One pass over the wire order: consecutive valueless fields of one group join one pill block.
+// One pass over wire order: consecutive valueless fields of one group join one pill block.
 const blocks = computed(() => {
   const out: Block[] = [];
   for (const f of props.fields) {
@@ -65,17 +60,16 @@ const pillTestid = (group: string): string =>
   group === 'misc' ? `${props.prefix}-options` : `${props.prefix}-pills-${group}`;
 
 const TONE_RANK: Record<StatusTone, number> = { neutral: 0, info: 0, ok: 1, warn: 2, error: 3 };
-// The worst tone of a field's values: it colours the row's icon and a pill.
+// Worst tone of a field's values colours the row icon and pill.
 const toneOf = (f: ExecField): StatusTone =>
   f.values.reduce<StatusTone>(
     (worst, v) => (TONE_RANK[v.tone] > TONE_RANK[worst] ? v.tone : worst),
     'neutral',
   );
-// The note of a flag that is on: the backend sends it once per field.
+// Note of a flag that is on; the backend sends it once per field.
 const pillNote = (f: ExecField): string => f.values.find((v) => v.note !== '')?.note ?? '';
 
-// Pills with no note pack on one line; a pill with a note takes a line of its own, so its note sits beside it.
-// The wire order holds.
+// Pills without a note pack on one line; a noted pill takes its own line. Wire order holds.
 const pillLines = (fields: readonly ExecField[]): PillLine[] => {
   const out: PillLine[] = [];
   for (const f of fields) {

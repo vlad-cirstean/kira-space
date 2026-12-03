@@ -15,8 +15,8 @@ func Grammar() string {
 	return strings.Join(lines, "\n")
 }
 
-// GrammarLine renders one binary's table compactly, empty for an unknown binary. Every flag a table
-// accepts is in it.
+// GrammarLine renders one binary's table compactly, empty for an unknown binary; every accepted
+// flag is in it.
 func GrammarLine(binary string) string {
 	e, ok := Lookup(binary)
 	if !ok {
@@ -62,8 +62,8 @@ func verbForm(r Renderer, v Verb) string {
 	return grammarHead(r) + " " + grammarVerb(r, v, map[string]bool{})
 }
 
-// verbNames lists a binary's verbs, for a refusal before any verb matched. A table with no verbs (curl)
-// quotes its whole line.
+// verbNames lists a binary's verbs for a refusal before a verb matched; verbless curl quotes its
+// line.
 func verbNames(r Renderer) string {
 	if len(r.Verbs) == 0 {
 		return GrammarLine(r.Binary)
@@ -110,7 +110,6 @@ func grammarVerbs(r Renderer, eff Effect, gitSeen map[string]bool) []string {
 	return parts
 }
 
-// grammarVerb renders one verb.
 func grammarVerb(r Renderer, v Verb, gitSeen map[string]bool) string {
 	p := strings.Join(v.Names, "|")
 	if len(v.Subs) > 0 {
@@ -152,7 +151,7 @@ func grammarNeed(r Renderer, v Verb) (string, map[string]bool) {
 	return b.String(), needed
 }
 
-// gitFlagText lists the flags of the git tables a verb entry covers, each table once per grammar line.
+// gitFlagText lists the flags of a verb's git tables, each once per line.
 func gitFlagText(v Verb, have string, seen map[string]bool) string {
 	var b strings.Builder
 	for _, k := range gitVerbKeys(v) {
@@ -170,8 +169,8 @@ func gitFlagText(v Verb, have string, seen map[string]bool) string {
 	return b.String()
 }
 
-// Error is the one refusal text agents see. A grammar refusal names the cause, the form of the refused verb
-// (or the binary's verbs) and the next step; a reduction refusal states only the reason.
+// Error is the agents' refusal text: grammar refusals name cause, form and next step, reductions
+// only the reason.
 func (r *Refusal) Error() string {
 	if !r.Escapable {
 		return r.Msg

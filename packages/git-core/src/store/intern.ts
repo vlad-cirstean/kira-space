@@ -1,25 +1,14 @@
-/**
- * String interning (author names, emails, ref names repeat — a repo with 20 authors should retain
- * 20 strings, not 100k) and the subject buffer (commit subjects are the one genuinely large,
- * genuinely non-repeating set, so they go into one concatenated `Uint8Array` with an offset index
- * rather than 100k separate string objects).
- */
 import { assert } from '../lib/assert.ts';
 import { growUint32 } from '../lib/typed.ts';
 
-/** Rough per-string retained-heap estimate: a UTF-16 char is 2 bytes in V8, plus a fixed
- *  string-object overhead. Not exact — exactness would need engine internals no public API
- *  exposes — but stable enough to catch a regression in `stats()` (W4/W15). */
+/** Rough retained-heap estimate: 2 bytes per UTF-16 char in V8 plus fixed object overhead. */
 const STRING_OVERHEAD_BYTES = 24;
 
 function estimateStringBytes(value: string): number {
   return STRING_OVERHEAD_BYTES + value.length * 2;
 }
 
-/**
- * A `Map<string, number>` plus a `string[]` — the easy half of §5.5's third rule. `intern` is
- * idempotent: interning the same value twice returns the same id, in first-seen order.
- */
+/** `intern` is idempotent: the same value returns the same id, in first-seen order. */
 export class StringInterner {
   readonly #idOf = new Map<string, number>();
   readonly #values: string[] = [];
@@ -41,9 +30,7 @@ export class StringInterner {
     return value;
   }
 
-  /** The backing array itself, index === id — a view, not a copy: valid only until the next
-   *  `intern()` call adds to it. `search/matcher.ts`'s once-per-query dictionary pre-match
-   *  (`docs/plans/P11.md` probe 9b) is the one caller; it never awaits while holding this. */
+  /** The backing array (index is id), valid until the next `intern()`; never held across await. */
   values(): readonly string[] {
     return this.#values;
   }
@@ -57,8 +44,7 @@ export class StringInterner {
     return this.#byteLength;
   }
 
-  /** Every string interned since id `base`, in id order — the wire format's dictionary delta
-   *  (W3): a packed chunk carries only the strings the receiver doesn't already have. */
+  /** Strings interned since id `base`, in id order: the dictionary delta a packed chunk carries. */
   valuesFrom(base: number): readonly string[] {
     assert(
       base >= 0 && base <= this.#values.length,
@@ -85,18 +71,11 @@ function growBuffer(current: Uint8Array<ArrayBuffer>, minLength: number): Uint8A
   return grown;
 }
 
-/**
- * A single growing `Uint8Array` of UTF-8 bytes plus a `Uint32Array` of start offsets: subject
- * `i` is `bytes[offsets[i] .. offsets[i+1])`. `append` always assigns the next sequential
- * index — there is no way to insert or overwrite out of order — so keeping subjects in row
- * order is a contract enforced by the caller: `CommitStore` asserts the index `append`
- * returns against its own row counter, which is what turns a caller that fell out of sync into
- * a loud failure instead of a subject silently misattributed to the wrong row.
- */
+/** UTF-8 subject bytes plus start offsets: subject `i` is `bytes[offsets[i] .. offsets[i+1])`. */
 export class SubjectBuffer {
   #bytes = new Uint8Array(0);
   #byteLength = 0;
-  // offsets[i] = start of subject i; offsets[count] = current end (one more entry than count).
+  // offsets[count] is the current end, one entry past count.
   #offsets = new Uint32Array(1);
   #count = 0;
 
@@ -138,10 +117,7 @@ export class SubjectBuffer {
     return this.#bytes.byteLength + this.#offsets.byteLength;
   }
 
-  /** Bytes and chunk-relative offsets for rows `[from, to)` — the wire format's per-chunk
-   *  subject columns. Subjects are appended contiguously in row order, so this is one
-   *  contiguous slice rather than `to - from` individual re-encodes; `bytes` is a view into the
-   *  live buffer, not a copy, and the offsets are rebased to start at 0 for the slice. */
+  /** Bytes and rebased offsets for rows `[from, to)` as one slice; `bytes` is a live view. */
   rangeBytes(
     from: number,
     to: number,
@@ -152,17 +128,7 @@ export class SubjectBuffer {
     );
     const start = this.#offsets[from] as number;
     const end = this.#offsets[to] as number;
-    // `from === 0` (CommitStore's own
-    // subjectBytes()/subjectOffsets(), the whole-loaded-range case every search scan calls) makes
-    // `start === this.#offsets[0] === 0` always — the rebase loop below would then compute
-    // `this.#offsets[i] - 0`, an identity copy, for every one of `to + 1` entries. `shaBytes()`'s
-    // own `ShaTable.rangeView` never copies for exactly this reason (see its own doc comment); a
-    // 200k-row load's `subjectOffsets()` paid an 800KB allocation and fill loop for a value
-    // `this.#offsets.subarray(0, to + 1)` already gives byte-for-byte, on every call — and
-    // `search/matcher.ts`'s `searchLoadedCommits` calls both accessors, so unconditionally, once
-    // per (undebounced) keystroke. (`commitStore.ts`'s own chunk-builder call, the other caller
-    // of this method, defensively copies before ever taking `.buffer` off the result — see its
-    // own comment — so handing back a live view here is safe for every caller.)
+    // The whole-range case (`from === 0`) needs no rebase: offsets already start at 0.
     if (start === 0) {
       return {
         bytes: this.#bytes.subarray(start, end),

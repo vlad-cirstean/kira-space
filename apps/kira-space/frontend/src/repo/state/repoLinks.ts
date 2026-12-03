@@ -7,44 +7,41 @@ import { useCodeReposStore } from '../../state/coderepos';
 export const useRepoLinksStore = defineStore('repoLinks', () => {
   const codeReposStore = useCodeReposStore();
 
-  // Every imported repository's worktree anchor, session-scoped and module-level —
-  // the same shape repoHeads.ts's byRepoId already establishes for this panel. '' (the default
-  // for an unknown id, via Map.get's own undefined) means top-level; a non-empty value names the
-  // code_repos id of the row it nests under.
+  // Every imported repo's worktree anchor, session-scoped like repoHeads.ts. '' means top-level;
+  // else the parent row's code_repos id.
   const byRepoId = reactive(new Map<string, string>());
 
   function worktreeParentId(codeRepoId: string): string {
     return byRepoId.get(codeRepoId) ?? '';
   }
 
-  /** Display colour of a repo: a linked worktree follows its anchor, so one repo reads one colour
-   *  across the Git panel, tabs and ADE. */
+  /**
+   * Display colour: a linked worktree follows its anchor, so one repo reads one colour everywhere.
+   */
   function repoColorOf(codeRepoId: string | null | undefined): PaletteColor {
     if (!codeRepoId) return 'none';
     return codeReposStore.colorOf(worktreeParentId(codeRepoId) || codeRepoId);
   }
 
-  /** One batched `RepoWorktreeLinks` call — every row, no `ids` scoping (§4.2: both callers
-   *  refresh the whole list). A row RepoWorktreeLinks could not read comes back with
-   *  `parentId: ''` already (the Go side's own safe default, §4.2) — nothing extra to
-   *  special-case here. */
+  /**
+   * One batched `RepoWorktreeLinks` call for every row; an unreadable row returns `parentId: ''`,
+   * the safe default.
+   */
   async function refreshRepoWorktreeLinks(): Promise<void> {
     const rows = await control.codeWorkspaceRepoWorktreeLinks();
     for (const row of rows) byRepoId.set(row.id, row.parentId);
   }
 
-  /** The click-time hint. Between openRepoAtPath's import resolving and the next
-   *  refreshRepoWorktreeLinks answering, a freshly-imported worktree has no parentId yet — this
-   *  writes the answer switchToWorktree already knows, so the duplicate top-level row never
-   *  flashes. The next batched call overwrites it either way; this is never the sole source of
-   *  truth. */
+  /**
+   * Click-time hint: a fresh worktree lacks `parentId` until the next refresh and would flash as a
+   * top-level duplicate.
+   */
   function noteWorktreeLink(childId: string, parentId: string): void {
     byRepoId.set(childId, parentId);
   }
 
-  // §4.4 trigger 2: an import, a remove, or a P82 worktree switch changes the row set — a new row
-  // must not render as a flash-then-vanish duplicate, and a removed one must not linger in the
-  // map.
+  // Import, remove or switch changes the row set: new rows must not flash as duplicates, removed
+  // ones must not linger.
   watch(
     () => codeReposStore.records,
     (records) => {

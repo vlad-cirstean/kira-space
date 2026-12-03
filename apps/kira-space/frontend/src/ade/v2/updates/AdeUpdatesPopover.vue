@@ -5,8 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@theme/components/ui/po
 import { t } from '@theme/i18n';
 import AdeTaskUpdates from './AdeTaskUpdates.vue';
 
-// The "updated" dot on a task row; click lists what changed with Mark seen. The popover closes
-// itself when the list empties: the card unmounts this trigger then.
+// The popover closes itself when the list empties: the card unmounts this trigger then.
 defineProps<{ taskId: string }>();
 </script>
 

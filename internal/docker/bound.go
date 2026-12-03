@@ -8,17 +8,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// BoundService is the one Wails-bound Docker surface each app embeds. An app's own
-// bridge.DockerService is `struct{ *docker.BoundService }`, so binding names stay app-local while
-// every method body lives here.
 type BoundService struct {
 	m *Manager
 }
 
-// Option tweaks NewBoundService.
 type Option func(*Manager)
 
-// WithRestoreStore enables the restore tracker over store.
 func WithRestoreStore(store RestoreStore) Option { return func(m *Manager) { m.restoreStore = store } }
 
 // WithRestoreTiming sets the tracker's tick, stop grace and restart-policy wait (a flow-test seam).
@@ -26,10 +21,8 @@ func WithRestoreTiming(tick, grace, policyWait time.Duration) Option {
 	return func(m *Manager) { m.restoreTiming = restoreTiming{tick: tick, grace: grace, policyWait: policyWait} }
 }
 
-// WithBootProbe replaces the engine boot marker read (a flow-test seam).
 func WithBootProbe(p BootProbe) Option { return func(m *Manager) { m.bootProbe = p } }
 
-// NewBoundService builds the service over the real process environment.
 func NewBoundService(emit appevent.Emitter, opts ...Option) *BoundService {
 	m := NewManager(emit)
 	for _, o := range opts {
@@ -41,88 +34,76 @@ func NewBoundService(emit appevent.Emitter, opts ...Option) *BoundService {
 	return &BoundService{m: m}
 }
 
-// CloseWindowBound ends every stream windowKey started. A package function, not a method: Wails
-// binds every exported method, and a bound one would let any window close another's sessions.
+// CloseWindowBound ends every stream windowKey started; a package function because Wails binds
+// every exported method, letting any window close another's sessions.
 func CloseWindowBound(b *BoundService, windowKey string) {
 	b.m.closeWindow(windowKey)
 }
 
-// StartRestoreBound starts the restore tracker, which then runs without any window until shutdown.
-// A package function for the same reason as CloseWindowBound.
+// StartRestoreBound starts the window-independent restore tracker; a package function for the
+// reason CloseWindowBound is.
 func StartRestoreBound(b *BoundService) { b.m.restore.start() }
 
-// RestoreCurrentBound is the restore tracker's last published state; it never touches the engine, so
-// it cannot block on a dead socket. The tracker's first tick runs at boot. A package function for the
-// same reason as CloseWindowBound.
+// RestoreCurrentBound is the restore tracker's last published state; it never touches the engine,
+// so it cannot block on a dead socket.
 func RestoreCurrentBound(b *BoundService) RestoreState { return b.m.restore.current() }
 
 // StopRestoreBound ends the restore tracker; app teardown calls it before the store's DB closes.
 func StopRestoreBound(b *BoundService) { b.m.restore.stop() }
 
-// ServiceShutdown ends every stream at app quit. Wails calls it on each registered service and
+// ServiceShutdown ends every stream at app quit; Wails calls it on each registered service and
 // leaves it out of the bindings.
 func (b *BoundService) ServiceShutdown() error {
 	b.m.shutdown()
 	return nil
 }
 
-// StatusArgs is Status' wire shape.
 type StatusArgs struct {
 	Refresh bool `json:"refresh"`
 }
 
-// UseContextArgs is UseContext's wire shape.
 type UseContextArgs struct {
 	Name string `json:"name"`
 }
 
-// ListArgs is Containers' wire shape.
 type ListArgs struct {
 	All bool `json:"all"`
 }
 
-// IDArgs names one container.
 type IDArgs struct {
 	ID string `json:"id"`
 }
 
-// InspectArgs is Inspect's wire shape.
 type InspectArgs struct {
 	Kind string `json:"kind"` // image | volume | network
 	ID   string `json:"id"`
 }
 
-// WindowArgs names the calling window.
 type WindowArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
-// StatsArgs is StatsSubscribe's wire shape.
 type StatsArgs struct {
 	WindowKey string   `json:"windowKey"`
 	IDs       []string `json:"ids"`
 }
 
-// StreamArgs names one logs stream.
 type StreamArgs struct {
 	StreamID string `json:"streamId"`
 }
 
-// ExecWriteArgs is ExecWrite's wire shape.
 type ExecWriteArgs struct {
 	TerminalID string `json:"terminalId"`
 	// Data is base64: keystrokes are not always valid UTF-8.
 	Data string `json:"data"`
 }
 
-// ExecResizeArgs is ExecResize's wire shape.
 type ExecResizeArgs struct {
 	TerminalID string `json:"terminalId"`
 	Cols       int    `json:"cols"`
 	Rows       int    `json:"rows"`
 }
 
-// ExecCloseArgs is ExecClose's wire shape.
 type ExecCloseArgs struct {
 	TerminalID string `json:"terminalId"`
 }
@@ -132,7 +113,6 @@ func (b *BoundService) Status(args StatusArgs) Status {
 	return b.m.status(context.Background(), args.Refresh)
 }
 
-// Contexts lists the docker contexts, "default" first.
 func (b *BoundService) Contexts() ([]ContextInfo, error) {
 	got, err := listContexts(b.m.env, b.m.selectedContext())
 	if err != nil {
@@ -165,7 +145,6 @@ func (b *BoundService) InspectContainer(args IDArgs) (ContainerDetail, error) {
 	return b.m.inspectContainer(context.Background(), args.ID)
 }
 
-// Inspect returns the raw inspect JSON of an image, volume or network.
 func (b *BoundService) Inspect(args InspectArgs) (InspectResult, error) {
 	return b.m.inspect(context.Background(), args.Kind, args.ID)
 }
@@ -176,7 +155,6 @@ func (b *BoundService) Stop(args IDArgs) error { return b.m.stop(context.Backgro
 
 func (b *BoundService) Restart(args IDArgs) error { return b.m.restart(context.Background(), args.ID) }
 
-// Watch starts pushing ChannelChanged for the window.
 func (b *BoundService) Watch(args WindowArgs) error {
 	if args.WindowKey == "" {
 		return ipcerr.Required("windowKey")
@@ -190,7 +168,6 @@ func (b *BoundService) Unwatch(args WindowArgs) error {
 	return nil
 }
 
-// StatsSubscribe replaces the window's set of containers whose stats it receives.
 func (b *BoundService) StatsSubscribe(args StatsArgs) error {
 	if args.WindowKey == "" {
 		return ipcerr.Required("windowKey")
@@ -223,10 +200,10 @@ func (b *BoundService) ExecResize(args ExecResizeArgs) error {
 
 func (b *BoundService) ExecClose(args ExecCloseArgs) error { return b.m.execClose(args.TerminalID) }
 
-// DiskUsage measures the engine's storage (/system/df). Slow on large hosts; the UI calls it on demand only.
+// DiskUsage measures the engine's storage (/system/df); slow on large hosts, so the UI calls it on
+// demand only.
 func (b *BoundService) DiskUsage() (DiskUsage, error) { return b.m.diskUsage() }
 
-// ContainerSize measures one container's writable layer and total size on demand.
 func (b *BoundService) ContainerSize(args IDArgs) (ContainerSize, error) {
 	return b.m.containerSize(args.ID)
 }
@@ -237,7 +214,8 @@ func (b *BoundService) ContainerEditSpec(args IDArgs) (EditSpec, error) {
 	return b.m.editSpec(context.Background(), args.ID)
 }
 
-// UpdateContainer applies the in-place section: rename, limits, restart policy, network attachments.
+// UpdateContainer applies the in-place section: rename, limits, restart policy, network
+// attachments.
 func (b *BoundService) UpdateContainer(args UpdateArgs) (UpdateResult, error) {
 	return b.m.updateContainer(args)
 }
@@ -248,7 +226,6 @@ func (b *BoundService) RecreateContainer(args RecreateArgs) (RecreateResult, err
 	return b.m.recreateContainer(args)
 }
 
-// RestoreState checks the engine now and returns whether a restart left containers to restore.
 func (b *BoundService) RestoreState() (RestoreState, error) {
 	return b.m.restore.stateNow(context.Background()), nil
 }

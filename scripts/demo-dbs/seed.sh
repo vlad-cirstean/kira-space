@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kira Studio — run all database seeds against the local containers.
+# Studio — run all database seeds against the local containers.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

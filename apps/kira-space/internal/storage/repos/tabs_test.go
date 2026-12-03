@@ -20,10 +20,8 @@ func validTabRecord(id string) model.TabRecord {
 	return model.TabRecord{ID: id, Path: "database:app/table:t", Kind: "data", State: json.RawMessage(`{}`)}
 }
 
-// Save previously wrote a record with no validation at all — an invalid row round-tripped
-// silently (write succeeded, then List's own guards dropped it on the very next read, with
-// nothing at the write site to say why). Save must now reject the same shapes List already
-// refuses to return, and it must reject the whole batch rather than partially writing it.
+// Save must reject the shapes List refuses to return, and the whole batch rather than partially
+// writing.
 func TestTabsRepoSaveRejectsInvalidRecords(t *testing.T) {
 	r := newTabsRepo(t)
 
@@ -48,8 +46,7 @@ func TestTabsRepoSaveRejectsInvalidRecords(t *testing.T) {
 	}
 }
 
-// A batch with one bad record must not partially apply — the good record alongside it must not
-// be written either, matching Save's existing "clear then reinsert the whole set" semantics.
+// One bad record must not apply the good one either (Save clears then reinserts the whole set).
 func TestTabsRepoSaveRejectsWholeBatchOnOneInvalidRecord(t *testing.T) {
 	r := newTabsRepo(t)
 
@@ -68,7 +65,7 @@ func TestTabsRepoSaveRejectsWholeBatchOnOneInvalidRecord(t *testing.T) {
 	}
 }
 
-// The straightforward success path: a valid batch round-trips through Save/List unchanged.
+// A valid batch round-trips through Save/List unchanged.
 func TestTabsRepoSaveAndListRoundTrip(t *testing.T) {
 	r := newTabsRepo(t)
 
@@ -89,18 +86,11 @@ func TestTabsRepoSaveAndListRoundTrip(t *testing.T) {
 	}
 }
 
-// Save moved from "DELETE every row for the window, then
-// re-INSERT every record" to an upsert (ON CONFLICT(id) DO UPDATE) plus a prune scoped to what
-// left the set. This is the regression risk that rewrite carries: the original fix
-// scoped its DELETE by window_key specifically because an earlier version deleted every window's
-// tabs outright. This proves the rewrite still respects that scope, on both write paths (the
-// upsert and the prune) — saving one window's tabs must never touch another window's rows, and
-// removing a tab from one window's own set must not remove it from a different window that
-// happens to hold a same-named (but distinctly-id'd) tab.
+// Upsert and prune stay scoped to one window: saving one never touches another's rows.
 func TestTabsRepoSaveScopesUpsertAndPruneByWindow(t *testing.T) {
 	r := newTabsRepo(t)
 
-	// A second window ("other") needs its own `windows` row — `tabs.window_key` is a foreign key onto it.
+	// A second window ("other") needs its own `windows` row: tabs.window_key is a foreign key.
 	if _, err := r.DB.Exec(`INSERT INTO windows (key, sort_order, bounds_json) VALUES ('other', 1, NULL)`); err != nil {
 		t.Fatalf("seed windows row: %v", err)
 	}
@@ -121,8 +111,7 @@ func TestTabsRepoSaveScopesUpsertAndPruneByWindow(t *testing.T) {
 		t.Fatalf("List(main) after Save(other) = %+v, want 2 rows untouched", mainGot)
 	}
 
-	// Dropping t2 from "main"'s own set (a tab close) must prune only t2, and must never reach
-	// "other"'s own t3.
+	// Dropping t2 from "main" must prune only t2, never "other"'s t3.
 	if err := r.Save("main", []model.TabRecord{validTabRecord("t1")}); err != nil {
 		t.Fatalf("Save(main) dropping t2: %v", err)
 	}
@@ -142,8 +131,7 @@ func TestTabsRepoSaveScopesUpsertAndPruneByWindow(t *testing.T) {
 	}
 }
 
-// The upsert path's own point: re-saving the same id with new content updates that one row in
-// place rather than duplicating it or silently keeping the old state_json.
+// Re-saving the same id updates that row in place, not duplicating it or keeping old state_json.
 func TestTabsRepoSaveUpsertsAnExistingRecordInPlace(t *testing.T) {
 	r := newTabsRepo(t)
 
@@ -170,13 +158,8 @@ func TestTabsRepoSaveUpsertsAnExistingRecordInPlace(t *testing.T) {
 	}
 }
 
-// The actual point of finding 9: an unrelated tab's own row must never be deleted just because a
-// *different* tab in the same Save call changed. Pre-fix, Save unconditionally ran `DELETE FROM
-// tabs WHERE window_key = ?` before reinserting everything — every row for the window was deleted
-// and recreated, whatever changed. An AFTER DELETE trigger recording which ids were actually
-// deleted is the direct, engine-level way to observe that difference: post-fix, an id that
-// survives into the next Save's own record list is never deleted at all, only ever
-// inserted once (the seed) and updated in place afterward.
+// An AFTER DELETE trigger recording deleted ids shows an id surviving into the next Save is only
+// updated.
 func TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow(t *testing.T) {
 	r := newTabsRepo(t)
 
@@ -196,8 +179,7 @@ func TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow(t *testing.T) {
 		t.Fatalf("Save (seed): %v", err)
 	}
 
-	// t2's own state changes; t1 is included, unchanged, in the same Save call — exactly
-	// saveDebounced()'s own shape (the whole tab set is sent on every save, whatever changed).
+	// t2 changes; t1 rides along unchanged, as saveDebounced sends the whole set.
 	t2 := validTabRecord("t2")
 	t2.State = json.RawMessage(`{"edited":true}`)
 	if err := r.Save("main", []model.TabRecord{validTabRecord("t1"), t2}); err != nil {
@@ -213,8 +195,7 @@ func TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow(t *testing.T) {
 	}
 }
 
-// Saving a completely empty tab set (every tab closed) must still clear the window's own rows —
-// the len(keep)==0 branch the upsert/prune split above carves out specially.
+// An empty tab set (every tab closed) must still clear the window's rows (the len(keep)==0 branch).
 func TestTabsRepoSaveWithNoRecordsClearsTheWindow(t *testing.T) {
 	r := newTabsRepo(t)
 

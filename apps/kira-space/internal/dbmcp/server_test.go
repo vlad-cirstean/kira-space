@@ -10,11 +10,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TestWithPanicRecoveryRecoversAndHidesPanicText: go-sdk runs every tool handler in its
-// own goroutine with no recover() of its own, so an unguarded panic (nil deref, index out of
-// range) would kill the whole desktop app. The wrapper must recover, log the stack, and return a
-// generic IsError result that never repeats the panic value — on a masked connection that value
-// could carry a row's own data (mirrors maskedToolError's posture).
+// go-sdk handlers have no recover(); the wrapper must recover, log the stack and return a generic
+// IsError without the panic value (row data).
 func TestWithPanicRecoveryRecoversAndHidesPanicText(t *testing.T) {
 	var logBuf bytes.Buffer
 	s := &Server{log: slog.New(slog.NewTextHandler(&logBuf, nil))}
@@ -22,7 +19,7 @@ func TestWithPanicRecoveryRecoversAndHidesPanicText(t *testing.T) {
 	type args struct{}
 	panicky := func(context.Context, *mcp.CallToolRequest, args) (*mcp.CallToolResult, any, error) {
 		var p *int
-		_ = *p // nil deref — this string never appears in the panic value, only in this comment
+		_ = *p // this string appears only in this comment
 		return nil, nil, nil
 	}
 	wrapped := withPanicRecovery(s, "fake_tool", panicky)
@@ -55,8 +52,7 @@ func TestWithPanicRecoveryRecoversAndHidesPanicText(t *testing.T) {
 	}
 }
 
-// TestWithPanicRecoveryPassesThroughNormalResults confirms the wrapper is a no-op on a handler
-// that returns normally — no swallowed result, no spurious recovery.
+// A normally returning handler passes through: no swallowed result, no spurious recovery.
 func TestWithPanicRecoveryPassesThroughNormalResults(t *testing.T) {
 	s := &Server{log: slog.Default()}
 	type args struct{}

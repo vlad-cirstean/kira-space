@@ -1,6 +1,5 @@
-// authmatrix_test.go is the complete suite's own table for kafka. Kafka has
-// no "database" analogue at all; its axes are mechanism, credentials and broker address. Two
-// fixtures: the existing PLAINTEXT broker and the SASL_PLAINTEXT/PLAIN one testsupport.go adds.
+// Complete-suite auth table for kafka: axes are mechanism, credentials and broker address;
+// PLAINTEXT and SASL_PLAINTEXT/PLAIN fixtures.
 package kafka_test
 
 import (
@@ -25,13 +24,8 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 		},
 		{
-			// Reproduced against a real PLAINTEXT-only broker: it does not connect — the broker
-			// replies "ILLEGAL_SASL_STATE: Request is not valid given the current SASL state", a
-			// protocol-level refusal with no kerr.Error case of its own in kafka/errors.go, so it
-			// falls through to the default E_QUERY. Still worth pinning, as a failure rather
-			// than a success — asserting only that it is not silently successful and not
-			// misclassified as an auth failure (nothing was authenticated; the broker refused the
-			// handshake shape itself).
+			// A PLAINTEXT-only broker refuses with ILLEGAL_SASL_STATE (no kerr case, so E_QUERY):
+			// neither silent success nor E_AUTH.
 			Name: "PLAINTEXT broker, username and password both set",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("kira"), testsupport.Strp(testsupport.FixturePassword)
@@ -40,12 +34,8 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{NotCode: adapters.CodeAuth},
 		},
 		{
-			// A half-filled username/password pair must not hard-fail against a broker
-			// that never asked for SASL at all — ConnectionDialog.vue pairs the two fields on one
-			// row, so a stray, half-typed credential is a common state to leave a PLAINTEXT
-			// connection in. client.go's own guard only applies when the anonymous dial itself
-			// fails the way a SASL-requiring broker does; against this PLAINTEXT broker the dial
-			// succeeds, ignoring the stray field.
+			// A half-filled credential pair must not fail against a broker that never asked for
+			// SASL.
 			Name: "PLAINTEXT broker, username set, password unset (half-filled)",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("kira"), nil
@@ -81,11 +71,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// No produce or consume had ever run over a SASL connection before this
-					// — franz-go re-authenticates on new connections and the produce path opens its
-					// own, so the connect-only assertion above never exercised it. Mirrors
-					// TestKafka_Mutate_ProduceThenBrowse's own assertions, against the
-					// authenticated broker instead of the PLAINTEXT one.
+					// Produce and consume over SASL: franz-go re-authenticates on new connections.
 					Name: "produce then browse over the authenticated broker",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-produce"
@@ -128,8 +114,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 					},
 				},
 				{
-					// Pins that an unknown topic stays E_QUERY rather than being swept into E_AUTH by
-					// the authenticated path (errors.go:61-62 is the branch this protects).
+					// An unknown topic stays E_QUERY, not E_AUTH from the authenticated path.
 					Name: "reading a nonexistent topic stays E_QUERY",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						_, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -153,22 +138,13 @@ func TestKafka_AuthMatrix(t *testing.T) {
 				c.Username, c.Password = testsupport.Strp(testsupport.KafkaSaslNoAclUsername), testsupport.Strp(testsupport.KafkaSaslNoAclPassword)
 				return c
 			},
-			// Connect only pings for broker reachability and fetches cluster-wide metadata with no
-			// topics named (adapter.go's own comment) — neither needs a grant on anything, so a
-			// correctly-authenticated principal with zero ACLs still connects, exactly like every
-			// other adapter's least-privilege matrix row. Confirmed against a real container: this
-			// still connects even with another case's topic already sitting on the shared broker.
+			// Connect pings and fetches topicless metadata, needing no grants, so a zero-ACL
+			// principal still connects.
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// errors.go:58-59 maps TopicAuthorizationFailed into the same
-					// E_AUTH branch as SaslAuthenticationFailed — a correctly-authenticated
-					// principal refused by ACL reads exactly like a wrong password, the same
-					// conflation clickhouse/authmatrix_test.go:79-86, mongo/authmatrix_test.go's
-					// missing-role case and redis/authmatrix_test.go's NOPERM case already pin for
-					// their own adapters. kira_noacl authenticates fine (SASL/PLAIN succeeds) but
-					// was granted no ACL at all (testsupport/kafka_sasl.go's StandardAuthorizer,
-					// default result DENIED), so a plain topic read is the refusal.
+					// TopicAuthorizationFailed maps to E_AUTH, so an ACL refusal reads like a wrong
+					// password; kira_noacl has no ACL.
 					Name: "read of an existing topic fails, and today that is coded E_AUTH (not yet distinguished from a credential failure)",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-noacl"
@@ -227,8 +203,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 				c.Username, c.Password = nil, nil
 				return c
 			},
-			// Nothing was offered, so the broker's own transport-level refusal stays E_QUERY —
-			// correct, not a regression: assert only that it fails and is not silently successful.
+			// Nothing was offered, so the transport refusal stays E_QUERY; assert only failure.
 			Expect: testsupport.Outcome{NotCode: adapters.CodeAuth},
 		},
 	})

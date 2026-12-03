@@ -1,5 +1,5 @@
-// Package proof is the validation-proof store's service (P420): an MCP agent pushes ordered steps
-// of generic data into a session; the user reviews closed sessions in a window.
+// Package proof is the validation-proof service: an MCP agent pushes ordered steps; the user
+// reviews closed sessions.
 package proof
 
 import (
@@ -84,7 +84,7 @@ type column struct {
 
 var columnTypes = map[string]bool{"number": true, "text": true, "boolean": true, "temporal": true, "json": true, "other": true}
 
-// Languages a step's query can be written in.
+// ValidLanguage reports whether l is a language a step's query can be written in.
 func ValidLanguage(l string) bool { return languages[l] }
 
 // Field limits of a step, shared with the file pipeline.
@@ -96,8 +96,8 @@ const (
 	MaxSummaryRunes = maxSummaryRunes
 )
 
-// ValidateStep checks one step's data for view and returns the payload JSON a step row stores. The
-// data is raw JSON so number precision and key order survive.
+// ValidateStep checks one step's raw JSON data for view, preserving precision and key order, and
+// returns the payload.
 func ValidateStep(view string, data json.RawMessage) ([]byte, error) {
 	if len(data) == 0 {
 		return nil, invalid("data is required")
@@ -134,7 +134,7 @@ func ValidateStep(view string, data json.RawMessage) ([]byte, error) {
 	return raw, nil
 }
 
-// viewShapes are the data formats of each view. The README holds none, so a rejected step carries its view's.
+// viewShapes hold each view's data formats; a rejected step carries its view's.
 var viewShapes = map[string]string{
 	ViewTable:    `Table shape: {columns: [{name, type: number|text|boolean|temporal|json|other}], rows: [[value per column]]}`,
 	ViewDocument: `Document shape: {documents: [{id, body}]} where body is any JSON, for example {documents: [{id: why, body: {text: "..."}}]}`,

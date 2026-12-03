@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// ChangeRequestReviewState is changeRequest.reviewState's result. Kind is "ok" | "disabled" |
+// ChangeRequestReviewState is changeRequest.reviewState's result; Kind is "ok" | "disabled" |
 // "none" | "unavailable".
 type ChangeRequestReviewState struct {
 	Kind                                                string
@@ -22,7 +22,8 @@ type ChangeRequestReviewState struct {
 	Own                                                 bool
 }
 
-// ChangeRequestPost is the result of a review or comment post. Kind is "ok" | "disabled" | "unavailable".
+// ChangeRequestPost is a review or comment post's result; Kind is "ok" | "disabled" |
+// "unavailable".
 type ChangeRequestPost struct {
 	Kind   string
 	Status *githost.Status
@@ -45,8 +46,8 @@ func reviewUnavailable(status githost.Status) ChangeRequestReviewState {
 	return ChangeRequestReviewState{Kind: "unavailable", Status: &s}
 }
 
-// hostHeadName is the head name the host knows branch by: an origin remote-tracking spelling
-// ("origin/feat/x") loses its remote prefix; any other spelling is returned as is.
+// hostHeadName is the head name the host knows branch by: "origin/feat/x" loses its remote prefix,
+// others stay.
 func (e *RepoEntry) hostHeadName(ctx context.Context, branch string) (string, error) {
 	snapshot, err := e.Refs(ctx)
 	if err != nil {
@@ -68,8 +69,8 @@ func (e *RepoEntry) hostHeadName(ctx context.Context, branch string) (string, er
 	return branch, nil
 }
 
-// ChangeRequestReviewState reads the review facts of a change request, fresh from the host.
-// number > 0 names it; otherwise it is the one found for branch by its host head name.
+// ChangeRequestReviewState reads a change request's review facts fresh from the host; number > 0
+// names it, else the branch's head name finds it.
 func (e *RepoEntry) ChangeRequestReviewState(ctx context.Context, branch string, number int) (ChangeRequestReviewState, error) {
 	p, rv, repo, ok := e.reviewHost(ctx)
 	if !ok {
@@ -148,10 +149,9 @@ func (e *RepoEntry) post(ctx context.Context, fn func(githost.ChangeRequestRevie
 	return e.postResult(ctx, fn(rv, repo))
 }
 
-// postResult maps a host write's status: success syncs the board, a rate limit arms the breaker.
+// postResult maps a write's status: success syncs the board, a rate limit arms the breaker.
 func (e *RepoEntry) postResult(ctx context.Context, status githost.Status) ChangeRequestPost {
 	if status.OK() {
-		// Non-waiting: board badges pick up the new review decision within the sync gates.
 		e.SyncChangeRequests(ctx, nil, false)
 		return ChangeRequestPost{Kind: "ok"}
 	}
@@ -161,16 +161,16 @@ func (e *RepoEntry) postResult(ctx context.Context, status githost.Status) Chang
 	return ChangeRequestPost{Kind: "unavailable", Status: &status}
 }
 
-// ChangeRequestLinePost is a line comment post's result: ChangeRequestPost's kinds plus
-// "headMoved" (the host head is not headSha; HeadSha then holds the host head).
+// ChangeRequestLinePost is ChangeRequestPost's kinds plus "headMoved" (host head is not headSha;
+// HeadSha holds it).
 type ChangeRequestLinePost struct {
 	Kind    string
 	Status  *githost.Status
 	HeadSha string
 }
 
-// CommentOnChangeRequestLines posts a comment on lines of path at the change request's head. The
-// host head is read fresh and must equal headSha, the commit the caller's line numbers refer to.
+// CommentOnChangeRequestLines comments on lines of path at the head; the fresh host head must equal
+// headSha, which the line numbers refer to.
 func (e *RepoEntry) CommentOnChangeRequestLines(ctx context.Context, number int, headSha, path string, r gitreview.LineRange, body string) (ChangeRequestLinePost, error) {
 	_, rv, repo, ok := e.reviewHost(ctx)
 	if !ok {
@@ -209,7 +209,6 @@ func (e *RepoEntry) CommentOnChangeRequestLines(ctx context.Context, number int,
 	return ChangeRequestLinePost{Kind: post.Kind, Status: post.Status}, nil
 }
 
-// endColumn is the 1-based UTF-16 column after the last character of 1-based line n of content.
 func endColumn(content []byte, n int) int {
 	line := content
 	for i := 1; i < n; i++ {

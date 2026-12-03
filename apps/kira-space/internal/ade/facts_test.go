@@ -5,12 +5,6 @@ import (
 	"testing"
 )
 
-// facts_test.go covers the pure functions in facts.go (white-box, package ade).
-
-// ---------------------------------------------------------------------------------------
-// pairFacts (§0.7, §4.3)
-// ---------------------------------------------------------------------------------------
-
 func noAncestor(x, y string) bool { return false }
 
 func mergeTreeReturning(paths ...string) func(string, string) ([]string, bool, error) {
@@ -131,9 +125,6 @@ func TestPairFacts_ConflictedPathOutsideSharedDropped(t *testing.T) {
 		{Item: "mine1", Tip: "t1", Kind: "mine", Files: map[string]bool{"a.go": true}},
 		{Item: "mine2", Tip: "t2", Kind: "mine", Files: map[string]bool{"a.go": true}},
 	}
-	// merge-tree reports a conflict in c.go too, but c.go is not one of the two items' own shared
-	// changed files (e.g. it's a file only one of them ever touched, base picked up elsewhere) —
-	// Conflicts must stay confined to shared.
 	pairs := pairFacts(items, noAncestor, mergeTreeReturning("a.go", "c.go"))
 	if len(pairs) != 1 {
 		t.Fatalf("got %d pairs, want 1", len(pairs))
@@ -161,10 +152,6 @@ func TestPairFacts_PendingAndFailedChecks(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------------------
-// mergedRule (§0.8)
-// ---------------------------------------------------------------------------------------
-
 func TestMergedRule(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -186,10 +173,6 @@ func TestMergedRule(t *testing.T) {
 		})
 	}
 }
-
-// ---------------------------------------------------------------------------------------
-// atRisk (§0.9)
-// ---------------------------------------------------------------------------------------
 
 func TestAtRisk_ReviewDirtyCountedUnmergedNot(t *testing.T) {
 	t.Parallel()

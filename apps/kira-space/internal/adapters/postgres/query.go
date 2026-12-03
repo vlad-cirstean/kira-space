@@ -8,27 +8,23 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// RunningQuery is query.ts's RunningQuery.
+// RunningQuery is the running statement's identity, which Cancel aims pg_cancel_backend at.
 type RunningQuery struct {
 	BackendPID uint32
-	// Guard is the connection the query runs on: Cancel registers its pending cancel there so the
-	// connection is not handed to the next op while the cancel can still reach its backend.
+	// Guard is the query's connection; Cancel registers there so it is not reused mid-cancel.
 	Guard *adapters.ConnGuard
 }
 
-// TrackQuery is query.ts's TrackQuery: registers a running query and returns its own release,
-// called once the statement settles. P13 D3's identity-checked release lives in the caller
-// (adapter.go's trackerFor), same as the TypeScript.
+// TrackQuery registers a running query and returns its release for when the statement settles;
+// trackerFor identity-checks.
 type TrackQuery func(RunningQuery) (release func())
 
-// QueryOptions is query.ts's QueryOptions, minus RowMode: runArrayQuery/runCommand below are the
-// Go analogues of runQuery's two rowMode branches, so there is no shared function that needs to
-// distinguish them at runtime.
+// QueryOptions configures one query; runArrayQuery and runCommand are its two row-mode branches.
 type QueryOptions struct {
 	// TextMode requests pgx.QueryExecModeSimpleProtocol — the read/console path's identity type
-	// parsing (D3), never catalog queries.
+	// parsing, never catalog queries.
 	TextMode bool
-	// LogParams appends the bound parameter values to the logged command (§5b step 6), read path only.
+	// LogParams appends the bound parameter values to the logged command, read path only.
 	LogParams bool
 }
 
@@ -41,10 +37,7 @@ func queryArgs(textMode bool, params []any) []any {
 	return params
 }
 
-// runArrayQuery is read.ts's and console.ts's own runQuery({rowMode:'array', ...}) call shape:
-// every row scanned as []*string in column order, nil for SQL NULL. The server-side kill is
-// entirely adapter.go's Cancel (pg_cancel_backend over a side connection) — this function does not
-// and must not try to make the query itself abort (see adapters.RunWithAbortRace).
+// runArrayQuery scans rows as []*string; only Cancel's pg_cancel_backend aborts the query.
 func runArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions) ([][]*string, error) {
 	setCommand(op, sql, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {
@@ -81,11 +74,7 @@ func runArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []
 	})
 }
 
-// streamArrayQuery is runArrayQuery's single-pass twin: instead of materializing every
-// scanned row into a [][]*string only to be transposed into the page builder immediately after,
-// onRow is called once per row, in order, with a []*string the callback owns (safe to retain
-// beyond the call, unlike a slice into a shared backing array). Used by the read path's readPage;
-// runArrayQuery itself stays as the array-returning shape countRows and the catalog paths want.
+// streamArrayQuery calls onRow per row with an owned []*string, not materialized.
 func streamArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions, onRow func(row []*string) error) error {
 	setCommand(op, sql, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {
@@ -124,15 +113,14 @@ func streamArrayQuery(ctx context.Context, conn *trackedConn, sql string, params
 	return err
 }
 
-// CommandOptions is query.ts's CommandOptions.
+// CommandOptions configures runCommand.
 type CommandOptions struct {
-	// SuppressCommand: setCommand() was already called once for the whole batch (P5 D9) — do not
-	// call it again.
+	// SuppressCommand: setCommand already ran once for the whole batch; do not call it again.
 	SuppressCommand bool
 }
 
-// runCommand is query.ts's runCommand: an UPDATE/DELETE/INSERT/BEGIN/COMMIT/ROLLBACK has no rows
-// worth returning, only the number of rows it affected.
+// runCommand runs row-less statements (UPDATE, DELETE, INSERT, BEGIN, COMMIT, ROLLBACK), reporting
+// affected rows.
 func runCommand(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts CommandOptions) (int64, error) {
 	if !opts.SuppressCommand {
 		op.SetCommand(sql)

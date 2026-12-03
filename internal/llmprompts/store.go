@@ -19,24 +19,19 @@ import (
 const fileVersion = 1
 
 const (
-	// Folder is the prompts module folder name under <home>/config.
 	Folder = "prompts"
-	// File is the user prompt overrides file inside Folder.
-	File = "llm-prompts.json"
+	File   = "llm-prompts.json"
 )
 
-// Hash is the content hash clients echo back as a change's baseHash.
 func Hash(text string) string {
 	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:])
 }
 
-// Change sets one prompt's text. Text equal to the default removes the override.
+// Change sets one prompt's text; text equal to the default removes the override.
 type Change struct {
-	ID ID `json:"id"`
-	// Text is the new text.
-	Text string `json:"text"`
-	// BaseHash is the hash of the text the client edited from (State.Text).
+	ID       ID     `json:"id"`
+	Text     string `json:"text"`
 	BaseHash string `json:"baseHash"`
 }
 
@@ -58,11 +53,9 @@ type stamp struct {
 	ok   bool
 }
 
-// State is one entry as the store sees it.
 type State struct {
 	// Text is what an editor starts from: the stored override, valid or not, else the default.
-	Text string
-	// Overridden: an override is stored.
+	Text       string
 	Overridden bool
 	// Invalid is why a stored override is not used, "" when it is used.
 	Invalid string
@@ -71,7 +64,6 @@ type State struct {
 	UpdatedAt      int64
 }
 
-// Snapshot is the store's state at one moment.
 type Snapshot struct {
 	States   map[ID]State
 	Error    string
@@ -81,16 +73,14 @@ type Snapshot struct {
 // ErrConflict means a change was made from a text that is no longer current.
 var ErrConflict = errors.New("llmprompts: prompt changed since it was read")
 
-// ProblemsError carries the findings that refused a save.
 type ProblemsError struct{ Problems []Problem }
 
 func (e *ProblemsError) Error() string {
 	return fmt.Sprintf("llmprompts: %d invalid prompt change(s)", len(e.Problems))
 }
 
-// Store is a Source over one app's llm-prompts.json. It re-reads the file whenever its mtime or
-// size changes, so another process's edit reaches the next call. A corrupt file or an override
-// that no longer validates never breaks a call: the default is used.
+// Store is a Source over one app's llm-prompts.json, re-read whenever its mtime or size changes so
+// another process's edit reaches the next call.
 type Store struct {
 	path string
 	// Now stamps updatedAt; tests replace it.
@@ -105,10 +95,9 @@ type Store struct {
 	valid   map[ID]string
 }
 
-// NewStore returns a Store over path. The file need not exist.
+// NewStore returns a Store over path; the file need not exist.
 func NewStore(path string) *Store { return &Store{path: path, Now: time.Now} }
 
-// Resolve implements Source.
 func (s *Store) Resolve(id ID) Resolved {
 	e := mustEntry(id)
 	s.mu.Lock()
@@ -128,7 +117,6 @@ func (s *Store) Revision() uint64 {
 	return s.doc.Revision
 }
 
-// Snapshot returns the state of every entry.
 func (s *Store) Snapshot() Snapshot {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -175,8 +163,8 @@ func (s *Store) refresh() {
 	s.rebuild()
 }
 
-// pruneUnknown drops overrides of ids no entry has any more (a removed tool), so sync never meets
-// them. The file is rewritten once; a failed write keeps the pruned doc in memory. s.mu is held.
+// pruneUnknown drops overrides of removed ids so sync never meets them; a failed write keeps the
+// pruned doc in memory. Holds s.mu.
 func (s *Store) pruneUnknown() {
 	var gone []string
 	next := make(map[ID]*record, len(s.doc.Overrides))
@@ -283,7 +271,6 @@ func (s *Store) Validate(id ID, text string) []Problem {
 	return validateText(id, text, s.effective)
 }
 
-// Texts returns the effective text lookup for previews.
 func (s *Store) texts() textFunc {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -297,8 +284,8 @@ func (s *Store) texts() textFunc {
 	}
 }
 
-// Save applies changes all or nothing. It returns ErrConflict for a stale baseHash and a
-// *ProblemsError when any change is invalid. It returns the snapshot after the save.
+// Save applies changes all or nothing: ErrConflict for a stale baseHash, *ProblemsError when any
+// change is invalid; returns the snapshot after the save.
 func (s *Store) Save(changes []Change) (Snapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

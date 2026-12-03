@@ -9,7 +9,6 @@ export interface RepoHead {
   readonly color?: string;
 }
 
-// A repo's view head: colour dot (none for no colour), icon, name with dim path prefix, badges.
 const props = defineProps<{
   repo: RepoHead;
   headLabel?: string;

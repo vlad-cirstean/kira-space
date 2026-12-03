@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// vanish moves the database file away, so a connection that was up cannot answer. Returns the restore.
+// vanish moves the database file away so an up connection cannot answer; returns the restore.
 func (f *fixture) vanish(t *testing.T) (restore func()) {
 	t.Helper()
 	away := f.dbPath + ".away"
@@ -50,7 +50,7 @@ func (f *fixture) stateOf(t *testing.T, id string) model.ConnectionState {
 	return model.ConnectionState{ConnectionID: id, Status: "disconnected"}
 }
 
-// wantUnreachable asserts the call failed on the connection and raised no approval, no window raise.
+// wantUnreachable asserts the call failed on the connection, raising no approval or window.
 func (f *fixture) wantUnreachable(t *testing.T, res *mcp.CallToolResult, connID string) {
 	t.Helper()
 	if !res.IsError || !strings.Contains(text(res), "no approval was asked") || !strings.Contains(text(res), "Nothing ran") {
@@ -68,9 +68,8 @@ func (f *fixture) wantUnreachable(t *testing.T, res *mcp.CallToolResult, connID 
 	}
 }
 
-// A statement that would prompt returns the connection error and raises no approval when the
-// connection does not answer. Contract dbmcp-unreachable: tests/ui/studio/dbmcp-unreachable.spec.ts
-// renders the empty queue and the lost state.
+// A statement that would prompt returns the connection error, with no approval, when the connection
+// does not answer.
 func TestDbMcpUnreachableRaisesNoApproval(t *testing.T) {
 	f := newFixture(t, flowharness.WithWindowFocus())
 	f.app.W.Windows.Add("w1", 0, nil, func() {})

@@ -125,9 +125,8 @@ func packedChunkToFixture(t *testing.T, blob []byte) fixturePackedChunk {
 	}
 }
 
-// The golden corpus packages/git-ipc/src/streamChannel.spec.ts (D16) decodes: the Go encoder and the
-// TypeScript decoder must agree byte for byte. The test compares the encoder's frame with the
-// committed corpus; KIRA_CONTRACT=write regenerates it.
+// The golden corpus packages/git-ipc/src/streamChannel.spec.ts decodes: the Go encoder and the
+// TypeScript decoder must agree byte for byte.
 func TestFixtures_CaptureGraphChunkFrame(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("fixture")

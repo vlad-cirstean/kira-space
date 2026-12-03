@@ -9,9 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// TestRevSetArgs_AllScopeExcludesKiraNamespace is G28 D15/probe P11's own golden: the `--all`
-// scope (the default/unset case too) always excludes `refs/kira/*`, and `--exclude` precedes the
-// `--all` it modifies.
 func TestRevSetArgs_AllScopeExcludesKiraNamespace(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "all"})
@@ -30,8 +27,8 @@ func TestRevSetArgs_UnsetScopeBehavesLikeAll(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll proves the three-token order exactly:
-// refs/kira/* exclusion first, refs/stash exclusion second, --all last.
+// TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll proves token order: refs/kira/* exclusion,
+// refs/stash exclusion, --all.
 func TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "all", ExcludeStash: true})
@@ -41,8 +38,7 @@ func TestRevSetArgs_ExcludeStashAddsExcludeStashBeforeAll(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_HeadScopeNeverExcludes proves the `head` scope emits neither exclusion — it never
-// walks `--all` at all, so an exclusion would be meaningless.
+// TestRevSetArgs_HeadScopeNeverExcludes: `head` never walks `--all`.
 func TestRevSetArgs_HeadScopeNeverExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "head", ExcludeStash: true})
@@ -52,8 +48,7 @@ func TestRevSetArgs_HeadScopeNeverExcludes(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_RangeNeverExcludes proves a ranged walk emits neither exclusion either, same
-// reasoning as the head scope.
+// TestRevSetArgs_RangeNeverExcludes: a ranged walk emits no exclusion.
 func TestRevSetArgs_RangeNeverExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: "main", Branch: "topic"}, ExcludeStash: true})
@@ -63,8 +58,8 @@ func TestRevSetArgs_RangeNeverExcludes(t *testing.T) {
 	}
 }
 
-// TestRevSetArgs_IncludeStashShasAppendAfterExcludes proves G8's own stash-sha injection still
-// lands after the exclude/--all tokens, unaffected by G28's own additions.
+// TestRevSetArgs_IncludeStashShasAppendAfterExcludes: stash shas land after the exclude/--all
+// tokens.
 func TestRevSetArgs_IncludeStashShasAppendAfterExcludes(t *testing.T) {
 	t.Parallel()
 	got := porcelain.RevSetArgs(porcelain.WalkSpec{Scope: "all", IncludeStash: true, StashShas: []string{"deadbeef"}})
@@ -74,10 +69,7 @@ func TestRevSetArgs_IncludeStashShasAppendAfterExcludes(t *testing.T) {
 	}
 }
 
-// parseFixture reads and fully parses a committed .bin fixture into every CommitRecord it holds,
-// in the order git emitted them. LogFormat is NUL-delimited field to field, so splitter.Push
-// returns individual fields, not whole records — a FieldGrouper groups every FieldCount of them
-// into one record, same as production's logsession.consumeChunkLocked.
+// parseFixture parses a committed .bin fixture into every CommitRecord, in git's order.
 func parseFixture(t *testing.T, relPath string) []porcelain.CommitRecord {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join("testdata", relPath))
@@ -108,9 +100,6 @@ func parseFixture(t *testing.T, relPath string) []porcelain.CommitRecord {
 	return out
 }
 
-// TestLog_GeneratedTopologies is the golden corpus's structural half (D15): parent counts and
-// decoration classification per deterministic topology, sha-pinned since these fixtures'
-// deterministic identity/dates/content make their shas reproducible across regenerations.
 func TestLog_GeneratedTopologies(t *testing.T) {
 	t.Parallel()
 	t.Run("linear", func(t *testing.T) {
@@ -195,7 +184,7 @@ func TestLog_GeneratedTopologies(t *testing.T) {
 	})
 }
 
-// TestLog_HandAuthoredEdgeCases covers what no generated topology produces on its own (D15).
+// TestLog_HandAuthoredEdgeCases covers what generated topologies never produce.
 func TestLog_HandAuthoredEdgeCases(t *testing.T) {
 	t.Parallel()
 	t.Run("emptySubject", func(t *testing.T) {
@@ -248,8 +237,7 @@ func TestLog_HandAuthoredEdgeCases(t *testing.T) {
 		}
 	})
 
-	// F1: a real `--depth 1` clone's boundary commit carries a bare "grafted" %D token ahead of
-	// the real ref tokens — it must be ignored, not fail ParseLogRecord for the whole walk.
+	// A `--depth 1` clone's boundary commit carries a bare "grafted" %D token: ignored.
 	t.Run("shallowGrafted", func(t *testing.T) {
 		recs := parseFixture(t, "log/shallowGrafted.bin")
 		if len(recs) != 1 {
@@ -266,9 +254,6 @@ func TestLog_HandAuthoredEdgeCases(t *testing.T) {
 	})
 }
 
-// TestParseDecoration_UnrecognisedBareTokenIgnored is F1's own unit-level pin: a bare token
-// matching none of HEAD/"HEAD -> "/"tag: "/"refs/" (git's own "grafted"/"replaced" annotations,
-// or any future one) is dropped rather than failing the whole record's parse.
 func TestParseDecoration_UnrecognisedBareTokenIgnored(t *testing.T) {
 	t.Parallel()
 	fields := fieldsOf(

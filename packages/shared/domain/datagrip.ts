@@ -1,16 +1,10 @@
-// The wire shape of internal/datagrip's Preview/Report, hand-mirrored the same way
-// collections.ts's ImportReport mirrors internal/bridge's Go struct — kept here rather than
-// imported straight from the generated bindings so the frontend has one stable import regardless
-// of exactly which Go type crosses which bridge boundary.
-
-/** D9's four-value classification Scan can make from file reads alone. */
+/** the four-value classification Scan can make from file reads alone. */
 export type DataGripPasswordOutlook =
   | 'will-attempt'
   | 'not-saved'
   | 'from-url'
   | 'store-unsupported';
 
-/** D11's closed set of reasons a row cannot be imported at all, or a warning it still carries. */
 export type DataGripReasonCode =
   | 'unsupported-engine'
   | 'unrepresentable-url'
@@ -25,7 +19,7 @@ export type DataGripReasonCode =
   | 'name-truncated'
   | 'ssh-tunnel-dropped';
 
-/** One line of D10's review dialog — DataGripService.Scan's PreviewRow. */
+/** One line of the review dialog — DataGripService.Scan's PreviewRow. */
 export interface DataGripPreviewRow {
   uuid: string;
   name: string;
@@ -52,7 +46,7 @@ export interface DataGripPreview {
   rows: DataGripPreviewRow[];
 }
 
-/** One row of D9's Report — DataGripService.Import's own per-row outcome. */
+/** One row of the Report — DataGripService.Import's own per-row outcome. */
 export interface DataGripReportRow {
   uuid: string;
   name: string;

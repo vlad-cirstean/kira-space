@@ -4,17 +4,16 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { acquireBuildLock } from '@workbench/testing/e2eReal';
 
-// The one real-backend binary both e2e-real tiers launch: a `go build -tags server` build of the
-// merged app, plus the fake claude/gh agent. Idempotent and memoized per worker process; the
-// cross-process build lock serializes concurrent workers.
+// The real-backend binary both e2e-real tiers launch: a `go build -tags server` build plus the fake
+// claude/gh agent.
 
 export const ROOT_DIR = resolve(__dirname, '../../../../..');
 export const APP_DIR = resolve(ROOT_DIR, 'apps/kira-space');
 export const SERVER_BINARY = resolve(APP_DIR, 'bin/kira-space-server-test');
 export const FAKE_AGENT_BINARY = resolve(APP_DIR, 'bin/fakeclaude');
 
-// `scripts/setup.sh` installs `wails3` via `go install` and expects it on PATH afterward; set
-// explicitly so the fixtures never depend on the invoking shell having done that.
+// `scripts/setup.sh` installs `wails3` and expects it on PATH; set explicitly so fixtures never
+// depend on the invoking shell.
 export function envWithGoBin(): NodeJS.ProcessEnv {
   const extra = `${execFileSync('go', ['env', 'GOPATH'], { encoding: 'utf8' }).trim()}/bin`;
   const path = process.env.PATH ?? '';

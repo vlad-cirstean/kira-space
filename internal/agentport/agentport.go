@@ -1,9 +1,6 @@
-// Package agentport moves a provider's native user-level agent config into the app's shared settings
-// and context files (Import) and renders them back into the provider's files (Export). It is the one
-// package allowed to open ~/.claude.json, ~/.claude/settings.json and opencode.json, only inside an
-// Import or Export call a user clicked, decoding only the keys it maps. A literal credential goes
-// straight into the sealed secret store and settings.yaml keeps a reference; export writes env
-// references only. docs/ARCHITECTURE.md "CLI credentials: never touched" states the exception.
+// Package agentport moves a provider's user-level agent config into app settings and context files
+// (Import) and back (Export). Only it opens ~/.claude.json, ~/.claude/settings.json and
+// opencode.json, only in a user-clicked call, decoding mapped keys only.
 package agentport
 
 import (
@@ -40,7 +37,6 @@ const (
 	maxContextFile  = 4 << 20
 )
 
-// Options builds a Service.
 type Options struct {
 	Settings  *agentcfg.Store
 	Context   *agentctx.Store
@@ -61,7 +57,6 @@ type Service struct {
 	sessions *sessions
 }
 
-// New builds a Service.
 func New(o Options) *Service {
 	if o.Now == nil {
 		o.Now = time.Now
@@ -69,7 +64,6 @@ func New(o Options) *Service {
 	return &Service{o: o, sessions: newSessions(o.Now)}
 }
 
-// Close drops every preview.
 func (s *Service) Close() error {
 	s.sessions.clear()
 	return nil
@@ -86,7 +80,6 @@ func (s *Service) home() string {
 	return h
 }
 
-// env reads names from the login shell first, then the process environment.
 func (s *Service) env(ctx context.Context, names ...string) map[string]string {
 	out := map[string]string{}
 	if s.o.Env != nil {
@@ -108,13 +101,11 @@ func (s *Service) env(ctx context.Context, names ...string) map[string]string {
 	return out
 }
 
-// target is one native file a provider imports from or exports to.
 type target struct {
 	Role string
 	Path string
 }
 
-// claudeTargets are Claude's user-level files.
 func (s *Service) claudeTargets(ctx context.Context) (files []target, configDir string) {
 	configDir = s.env(ctx, "CLAUDE_CONFIG_DIR")["CLAUDE_CONFIG_DIR"]
 	dir := configDir
@@ -131,12 +122,12 @@ func (s *Service) claudeTargets(ctx context.Context) (files []target, configDir 
 	}, configDir
 }
 
-// openCodeConfigNames are the user config file names OpenCode loads, winner first (Q-P454-OC1,
-// verified on 1.19.5: with opencode.json and opencode.jsonc both present opencode.jsonc wins).
+// openCodeConfigNames are the user config file names OpenCode loads, winner first
+// (verified on 1.19.5: with opencode.json and opencode.jsonc both present opencode.jsonc wins).
 var openCodeConfigNames = []string{"opencode.jsonc", "opencode.json", "config.json"}
 
-// openCodeTargets are OpenCode's user-level files. The config file is the winning existing one, else a
-// new opencode.json.
+// openCodeTargets are OpenCode's user-level files. The config file is the winning existing one,
+// else a new opencode.json.
 func (s *Service) openCodeTargets(ctx context.Context) []target {
 	base := s.env(ctx, "XDG_CONFIG_HOME")["XDG_CONFIG_HOME"]
 	if base == "" {
@@ -164,7 +155,6 @@ func (s *Service) targets(ctx context.Context, provider string) ([]target, strin
 	return nil, "", false
 }
 
-// display is path with the home directory as ~.
 func (s *Service) display(path string) string {
 	if h := s.home(); h != "" {
 		if rel, err := filepath.Rel(h, path); err == nil && rel != ".." && !filepath.IsAbs(rel) && len(rel) < len(path) && rel[:min(2, len(rel))] != ".." {
@@ -174,24 +164,20 @@ func (s *Service) display(path string) string {
 	return path
 }
 
-// neutralEvent is the settings.yaml event name of a provider event kind.
 func neutralEvent(k harness.EventKind) (string, bool) { return agentcfg.NeutralEvent(k) }
 
-// PortFile is one native file of a provider.
 type PortFile struct {
 	Role   string `json:"role"`
 	Path   string `json:"path"`
 	Exists bool   `json:"exists"`
 }
 
-// PortProvider is a provider with an Import and an Export.
 type PortProvider struct {
 	ID    string     `json:"id"`
 	Label string     `json:"label"`
 	Files []PortFile `json:"files"`
 }
 
-// List names the registered providers with a porter and where their native files are.
 func (s *Service) List(ctx context.Context) []PortProvider {
 	out := []PortProvider{}
 	for _, id := range []string{providerClaude, providerOpenCode} {

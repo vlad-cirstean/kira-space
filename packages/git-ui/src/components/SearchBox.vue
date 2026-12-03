@@ -1,58 +1,6 @@
 <script setup lang="ts">
-/**
- * `docs/plans/P11.md` W11/W12: §6.2's search box. One text input, three toggle buttons
- * (case-sensitive / whole-word / regex) as `aria-pressed` icon buttons with
- * icon-button styling, a Commits/Refs/Both scope select living *inside* the box (OQ6: §6.2
- * gave the toolbar one slot and §6.3's 600px breakpoint had no room for a second control — G-UX
- * D9/item 9 later moved this whole component out of the toolbar into its own row below it, but
- * the box's own internal anatomy is unchanged), the inline `n of N` match count, an inline regex
- * error wired to the input via `aria-describedby` (probe 4) — and, nested inside this same root
- * the way `RefsPopover.vue` nests `TagList.vue`/`StashList.vue` inside its own open panel,
- * `SearchResults.vue`'s grouped dropdown.
- *
- * **Why the dropdown lives here, not as an `App.vue`-positioned sibling.** `SearchResults.vue`
- * follows the ARIA combobox pattern (`role="listbox"` + `aria-activedescendant`), which requires
- * DOM focus to stay on the input the whole time an option is "active" — arrow keys move a virtual
- * cursor, never real focus, so typing and arrowing interleave freely and a mouse click on a row
- * never blurs the box. That means the arrow-key/Enter/Escape handling for the dropdown has to
- * live wherever the input's own `keydown` fires, which is this file; `SearchResults.vue` itself
- * stays a pure renderer over `searchResultsModel.ts`'s fold plus the `highlightedId` this file
- * hands it, emitting only a plain `select`/`hover`/`runBodySearch` this file forwards or acts on.
- *
- * **Reconciling `Enter` with "next match" (hard part 8, judgment call 6).** Two different things
- * both want `Enter`: `§7.8`'s "step through commit matches" and the listbox's own "accept the
- * highlighted option". `descendant.activeIndex` is the tie-break: `-1` (nothing arrowed to yet) means
- * `Enter`/`Shift+Enter` step `SearchState.next()`/`previous()` exactly as `§7.8` describes commit
- * matches only, never refs; the moment an arrow key has moved that cursor onto some option,
- * `Enter` accepts *that* option instead (ref or commit alike) and `Shift+Enter` reverts to no-op,
- * since the dropdown has no symmetric "previous option" gesture of its own to give it.
- *
- * **`Escape`'s two-stage order (spec edit 6, OQ5).** OQ5 says closing the dropdown must not erase
- * the in-place highlights — a user closing it to look at the graph is still mid-search. So a
- * first `Escape` while the dropdown is open only dismisses it (`#dropdownDismissed`), leaving the
- * query and every derived highlight untouched; a second `Escape` (or the first, when the dropdown
- * was already closed or never open) clears the query via `SearchState.clear()` and asks the
- * parent to move focus back to the grid (`focusGrid`). An empty box with no dropdown open lets
- * the key fall through undisturbed to `App.vue`'s own Esc chain (diff view, then detail pane) —
- * together this *is* spec edit 6's "an open menu, then the search results dropdown, then the diff
- * view, then the detail pane" without `App.vue`'s own handler needing to know anything about
- * search at all.
- *
- * **`/` and `Ctrl/Cmd+F`** no longer live here (G-UX D9, item 9): the search row this component
- * mounts inside is now conditionally rendered (`App.vue`'s `searchOpen`), so a listener mounted
- * for "this component's own whole lifetime" would only ever fire while the row is already open —
- * exactly backwards for a shortcut whose whole job is opening it. `App.vue` owns that listener
- * now, alongside the toggle-closed gesture (`Ctrl/Cmd+F` a second time) and the host's
- * `Ctrl+Alt+F` keybinding, none of which this component needs to know about.
- *
- * P131 Part 2 §5.3: the dropdown and the regex error now share one non-modal shadcn `Popover`
- * (mutually exclusive — the error means `compiled.kind` failed, the dropdown needs it `'ok'`),
- * anchored to this row via `PopoverAnchor`. The row's own two-stage Escape and the input's real
- * DOM focus stay exactly as this file's own doc comment above describes — the popover's own
- * dismissal (Escape/outside-click) is wired to defer to them rather than fight them (`@escape-
- * key-down`/`@interact-outside`/`@focus-outside` below), the ARIA combobox contract's real focus
- * requirement unchanged.
- */
+/** ARIA combobox: DOM focus stays on the input, so the dropdown and its key handling live here,
+ * not in `App.vue`. */
 import type { SearchScope } from '@kira/git-core';
 import InlineState from '@theme/components/InlineState.vue';
 import SearchField from '@theme/components/SearchField.vue';
@@ -75,9 +23,7 @@ const props = defineProps<{ search: SearchState }>();
 const emit = defineEmits<{
   (e: 'focusGrid'): void;
   (e: 'select', option: SearchOption): void;
-  /** The row's own close (X) button — `App.vue` owns `closeSearch()` (close, clear the query, and
-   *  return focus to the grid), the same "emit, don't own" shape this component already follows
-   *  for `focusGrid`. */
+  /** Close (X): `App.vue` owns `closeSearch()` (close, clear, refocus grid). */
   (e: 'close'): void;
 }>();
 
@@ -86,10 +32,7 @@ const searchInputEl = useTemplateRef<{ $el: Element }>('searchInputEl');
 
 const ERROR_ID = 'git-search-error';
 
-/** The inline `n of N` indicator mirrors exactly what `Enter`/`Shift+Enter` step through —
- *  commit matches — so it is hidden entirely in `Refs` scope, where there is
- *  nothing to page through at all; `SearchResults.vue`'s own group counts are what show a
- *  ref-hit count, in both `Refs` and `Both` scope alike. */
+/** Hidden in `Refs` scope: it mirrors what `Enter` steps through (commit matches). */
 const countLabel = computed(() => {
   if (props.search.compiled.value.kind !== 'ok') return '';
   if (props.search.scope.value === 'refs') return '';
@@ -99,10 +42,6 @@ const countLabel = computed(() => {
   return t('common.matchPosition.status', { position, total: exact ? String(n) : `${n}+` });
 });
 
-// ---------------------------------------------------------------------------------------
-// The dropdown: visible whenever the query compiles to something real, dismissible without
-// touching the query, reopened by the next keystroke.
-// ---------------------------------------------------------------------------------------
 const dropdownDismissed = ref(false);
 
 const resultsModel = computed(() =>
@@ -121,30 +60,24 @@ const dropdownVisible = computed(
   () => props.search.compiled.value.kind === 'ok' && !dropdownDismissed.value,
 );
 
-// P131 Part 2 §5.3: one non-modal Popover shows whichever of the two applies -- the dropdown or
-// the regex error -- they are mutually exclusive (results need compiled.kind === 'ok', the error
-// means it failed).
+// Exclusive: results need `compiled.kind === 'ok'`.
 const popoverOpen = computed(() => !!props.search.error.value || dropdownVisible.value);
 
 function onPopoverOpenChange(value: boolean): void {
   if (value) return;
-  // The error is passive and clears only when the query changes (not on dismissal) -- ignore a
-  // reka-driven close while it is showing, matching the old hand-positioned popup's own
-  // "no Escape/click-outside handling of its own" for this element.
+  // The error is passive and clears on a query change: ignore a reka-driven close while it shows.
   if (props.search.error.value) return;
   dropdownDismissed.value = true;
 }
 
-// A click/focus move inside this component's own row (the input, the option toggles, the scope
-// select, the close button) must not count as "outside" the popover -- it is the anchor itself,
-// portaled content included would otherwise get a doubled close.
+// Clicks inside the popover anchor must not count as "outside", or the portaled content
+// double-closes.
 function ignoreOwnRow(e: CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>): void {
   const target = e.detail.originalEvent.target as Node | null;
   if (target && rootEl.value?.contains(target)) e.preventDefault();
 }
 
-// Focus stays in the input; arrows move `aria-activedescendant`. Enter selects only once an arrow
-// moved the cursor, otherwise it steps commit matches (judgment call 6 above).
+// Enter selects only once an arrow moved the cursor, else it steps commit matches.
 const descendant = useActiveDescendant<SearchOption>({
   items: () => resultsModel.value.flatOptions,
   optionId: (option) => option.id,
@@ -155,9 +88,8 @@ const highlightedOption = computed<SearchOption | undefined>(
   () => resultsModel.value.flatOptions[descendant.activeIndex.value],
 );
 
-/** OQ1's on-demand override, shown only when that is the *actual* reason the tail has not run —
- *  never for a too-short query or `Refs` scope, where offering it would be a lie about what it
- *  does. */
+/** Shown only when it is the actual reason the tail has not run (not a too-short query or `Refs`
+ * scope). */
 const showBodySearchAffordance = computed(
   () =>
     props.search.compiled.value.kind === 'ok' &&
@@ -167,9 +99,8 @@ const showBodySearchAffordance = computed(
     props.search.tailSkippedByExhaustion.value,
 );
 
-// Typing (or a toggle/scope change producing a new query) always reopens a dismissed dropdown
-// and drops whatever option an earlier query's arrow-key nav had reached — that cursor no longer
-// refers to anything meaningful once the option list has been rebuilt.
+// A new query reopens a dismissed dropdown and drops the arrow cursor, meaningless once the list
+// rebuilds.
 watch(
   () => props.search.compiled.value,
   () => {
@@ -188,8 +119,8 @@ function selectOption(option: SearchOption): void {
   emit('select', option);
 }
 
-/** `RegExp`'s message embeds the whole compiled source (`/ab(/: Unterminated group`), which
- *  changes on every keystroke and would re-announce the alert each time. Only the error kind stays. */
+/** `RegExp`'s message embeds the compiled source, which changes every keystroke and would
+ * re-announce the alert; only the error kind stays. */
 const errorText = computed(() => props.search.error.value?.replace(/^\/[\s\S]*\/[a-z]*: /, ''));
 
 function onKeydown(event: KeyboardEvent): void {

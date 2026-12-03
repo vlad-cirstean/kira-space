@@ -1,7 +1,7 @@
 import type { Board, Branch, Pair, Task } from '../wire';
 
-/** Relations between planner branches, derived once per snapshot and shared by the timeline and the
- *  action rules. Mirrors mockup `renderVals()` lines 1504-1522 on the v2 wire. */
+/** Relations between planner branches, derived once per snapshot, shared by the timeline and action
+ * rules. */
 
 interface BranchConflict {
   with: string;
@@ -137,7 +137,7 @@ export function buildBranchGraph(board: GraphInput): BranchGraph {
   };
 }
 
-/** `feat/x` -> `x`: the branch name without its first path segment. */
+/** `feat/x` becomes `x`: the branch name without its first path segment. */
 export function shortBranchName(name: string): string {
   return name.replace(/^[^/]+\//, '');
 }

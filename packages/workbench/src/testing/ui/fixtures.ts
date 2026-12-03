@@ -1,38 +1,29 @@
+import { join } from 'node:path';
 import { test as base, type Page } from '@playwright/test';
 import { startServer, type UiServer } from './server.ts';
+import { dumpComputedStyles } from './styleProbe.ts';
 
-/**
- * The shared frame of the app's `tests/ui/fixtures.ts`: a worker-scoped static server,
- * console-error collection, and a `relaunch()` that opens a fresh page, installs mocks before the
- * first navigation, and waits for the shell to boot. What gets installed, and what `KiraApp`
- * carries beyond `window`, is `installMocks`.
- */
+/** Shared frame of the app's `tests/ui/fixtures.ts`: static server, console-error collection and
+ * `relaunch()`; `installMocks` decides what `KiraApp` carries. */
 export interface UiFixturesOptions {
   /** Playwright's own `BrowserContextOptions.timezoneId`. */
   readonly timezoneId?: string;
-  /** Pins the boot-time wall clock (Playwright's own `page.clock`) to a known
-   *  instant — for a spec that needs a deterministic weekday (weekend hatching, Monday separators)
-   *  rather than whatever day the suite happens to run on. Installed before the first navigation,
-   *  so the app's own `new Date()`/`Date.now()` reads read this pinned instant from its very
-   *  first render, then `resume()`s immediately: real timers (TanStack retries, `useTimeoutFn`
-   *  resets, `useIntervalFn` ticks) keep advancing at 1x from that pinned start, rather than
-   *  freezing — only "which real day is `today`" is pinned, not "does time pass". */
+  /** Pins the boot-time clock (`page.clock`) for a deterministic weekday, then `resume()`s: only
+   * which day `today` is gets pinned, time still passes. */
   readonly clockTime?: number | string | Date;
-  /** Replaces the default 1440 x 960 window. Used by the presentation screenshots (P280). */
+  /** Replaces the default 1440 x 960 window. Used by the presentation screenshots. */
   readonly viewport?: { readonly width: number; readonly height: number };
   /** Playwright's `deviceScaleFactor`; browser default when unset. */
   readonly deviceScaleFactor?: number;
   /** Playwright's `locale`; browser default when unset. */
   readonly locale?: string;
-  /** Runs before the first navigation, after the clock and before the mocks (e.g. `addInitScript`). */
   readonly prepare?: (page: Page) => Promise<void>;
 }
 
 export interface UiFixturesConfig<TExtra extends object, TOptions extends UiFixturesOptions> {
   readonly distDir: string;
-  /** Registers this launch's mocks (`page.route`/`addInitScript`) and returns `KiraApp`'s own
-   *  extra fields beyond `window` — called, and must resolve, before `relaunch()`'s one
-   *  navigation. */
+  /** Called, and must resolve, before `relaunch()`'s one navigation; returns `KiraApp`'s extra
+   * fields beyond `window`. */
   readonly installMocks: (page: Page, options: TOptions | undefined) => Promise<TExtra>;
   /** The selector `relaunch()` waits for once the page has navigated. Defaults to
    *  `'[data-testid="status-bar"]'`. */
@@ -77,11 +68,23 @@ export function createUiFixtures<
       await use([]);
     },
 
-    relaunch: async ({ browser, uiServer, consoleErrors }, use) => {
+    relaunch: async ({ browser, uiServer, consoleErrors }, use, testInfo) => {
       let current: Page | undefined;
+      let launches = 0;
+      // `KIRA_STYLE_PROBE` names a directory: dump computed styles before each page closes.
+      const closeCurrent = async (): Promise<void> => {
+        if (!current) return;
+        const dir = process.env.KIRA_STYLE_PROBE;
+        if (dir) {
+          const slug = testInfo.titlePath.join('--').replace(/[^\w.-]+/g, '_');
+          await dumpComputedStyles(current, join(dir, `${slug}.${launches}.json`));
+        }
+        await current.close();
+      };
 
       const launch = async (options?: TOptions): Promise<KiraApp<TExtra>> => {
-        if (current) await current.close();
+        await closeCurrent();
+        launches++;
         const page = await browser.newPage({
           timezoneId: options?.timezoneId,
           locale: options?.locale,
@@ -113,7 +116,7 @@ export function createUiFixtures<
 
       await use(launch);
 
-      if (current) await current.close();
+      await closeCurrent();
     },
 
     kira: async ({ relaunch }, use) => {

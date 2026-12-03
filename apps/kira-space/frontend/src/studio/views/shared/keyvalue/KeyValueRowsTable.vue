@@ -106,7 +106,7 @@ function onGoToMatch(match: Match): void {
   if (index >= 0) scrollToIndex(index);
 }
 
-// Reports the visible window so a find scan prioritizes on-screen rows, and prunes the decode cache.
+// Reports the visible window so find scans on-screen rows first, and prunes the decode cache.
 watch(
   virtualRows,
   (rows) => {

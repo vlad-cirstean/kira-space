@@ -6,8 +6,7 @@ import { control } from '../../../bridge/control';
 import { artifactsPrefix, diskPrefix, handoversPrefix } from '../queries';
 import type { DiskResolveArgs } from '../wire';
 
-// The task folder against what the app holds. One stat pass per open, window focus, Refresh and board push.
-// Kira watches every task folder, so any save pushes the board and the banner restats.
+// Kira watches every task folder: any save pushes the board and the banner restats.
 
 export function useDiskChanges(
   taskId: MaybeRefOrGetter<string>,

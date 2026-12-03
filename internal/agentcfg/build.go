@@ -21,7 +21,6 @@ var hookEvents = map[string]harness.EventKind{
 	"turn_end":      harness.EventTurnEnd,
 }
 
-// enabled reports whether the server is on.
 func (m MCPServer) enabled() bool { return m.Enabled == nil || *m.Enabled }
 
 // skipSet is the provider section's skip_hooks as a set.
@@ -37,8 +36,8 @@ func skipSet(section json.RawMessage) map[string]bool {
 	return out
 }
 
-// agentSettings builds the provider's input from the settings with env and server fields already
-// transformed by resolve (identity for the view). Disabled servers and skipped hooks drop out.
+// agentSettings builds the provider's input from settings with env and server fields resolved;
+// disabled servers and skipped hooks drop out.
 func (s Settings) agentSettings(provider string, resolve func(string) (string, error)) (harness.AgentSettings, error) {
 	var out harness.AgentSettings
 	var err error

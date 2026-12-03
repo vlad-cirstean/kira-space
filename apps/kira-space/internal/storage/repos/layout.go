@@ -18,14 +18,14 @@ var layoutSelectAllSQL = func() string {
 	return q
 }()
 
-// LayoutRepo reads and writes the `ui_layout` table — Kira Studio's own LayoutRepo, trimmed to
-// this app's own model.Layout (P100 Part 2).
+// LayoutRepo reads and writes the `ui_layout` table — Studio's own LayoutRepo, trimmed to
+// this app's own model.Layout.
 type LayoutRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 
-	// selectAll is prepared once by repos.New; nil when constructed directly, which falls back to
-	// an ad-hoc query with identical SQL.
+	// selectAll is prepared once by repos.New; nil when constructed directly, falling back to an
+	// ad-hoc query.
 	selectAll *sql.Stmt
 }
 
@@ -35,9 +35,6 @@ func modeWidthUserSetKey(mode string) string {
 }
 func modeHeightKey(mode string) string { return "modes." + mode + ".operations.height" }
 
-// decodeLayout builds model.Layout from an already-scanned leaf map — the part of GetAll's read
-// path that Set's own apply callback needs too, reading the same leaves inside its own
-// transaction (P107 I2-1).
 func decodeLayout(stored map[string]json.RawMessage) model.Layout {
 	result := model.DefaultLayout()
 	appsettings.Leaf(stored, "panel.project.visible", &result.Panel.Project.Visible)
@@ -80,10 +77,8 @@ func (r *LayoutRepo) GetAll() (model.Layout, error) {
 	return decodeLayout(stored), nil
 }
 
-// Set writes every leaf every time, mirroring Kira Studio's own LayoutRepo.Set (the read-modify-
-// write runs inside one transaction — storage/db.go's SetMaxOpenConns(1) makes that transaction's
-// Begin() hold the database's one connection exclusively until Commit/Rollback, so no concurrent
-// Set can race it — same fix Kira Studio's own copy documents).
+// Set writes every leaf in one transaction; SetMaxOpenConns(1) makes its Begin hold the only
+// connection, so no Set races it.
 func (r *LayoutRepo) Set(patch model.LayoutPatch) (model.Layout, error) {
 	var merged model.Layout
 	err := sqlb.UpdateLeaves(r.DB, r.Dialect, r.selectAll, layoutLeaves, func(tx *sql.Tx, stored map[string]json.RawMessage) error {

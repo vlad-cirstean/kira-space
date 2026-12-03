@@ -26,8 +26,7 @@ import { useProofWindowStore } from './state';
 import { useStepViewState } from './useStepViewState';
 import { proofViewIcon } from './viewIcon';
 
-// One step: its description, the query that produced it (read-only), and the result in the same
-// grid the query console uses, or markdown.
+// One step: description, its read-only query, and the result in the console grid, or markdown.
 const props = defineProps<{ sessionId: string; rev: number; ordinal: number }>();
 
 const store = useProofWindowStore();

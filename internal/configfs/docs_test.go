@@ -5,7 +5,8 @@ import (
 	"testing"
 )
 
-// TestAgentsDocCoversSchema is the drift guard: every schema property path and rule doc is rendered.
+// TestAgentsDocCoversSchema is the drift guard: every schema property path and rule doc is
+// rendered.
 func TestAgentsDocCoversSchema(t *testing.T) {
 	rule := Rule[probe]{Doc: "retries must stay below five for mode fast.", Check: func(probe, Locator) *Problem { return nil }}
 	_, model, err := YAMLSchema[probe](probeSchema, rule)

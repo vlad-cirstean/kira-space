@@ -1,15 +1,5 @@
-// Package postman reads and writes the Postman Collection Format v2.1. It is
-// self-contained by design — no storage, no adapters, no Wails, one Parse and one Write, drivable
-// from a plain `go test` with a testdata/ corpus — the shape internal/httpclient already has for a
-// second self-contained concern. It imports internal/storage/model only for SavedRequest, which
-// imports nothing but the standard library, so there is no cycle.
-//
-// The decision the whole package turns on: every object it reads is kept **verbatim** as a
-// map[string]json.RawMessage minus only its recursive `item` array, so an export re-emits every
-// member this app does not model — auth, event[] scripts, variable[], saved response[],
-// protocolProfileBehavior, per-row descriptions, and every member a future revision adds —
-// unchanged. Fidelity here is a retention problem, not a parsing problem: encoding/json drops
-// every member a struct does not declare, so no typed model, library or hand-written, can do it.
+// Package postman reads and writes Postman Collection v2.1, stdlib-only; objects read are kept
+// verbatim minus `item`, so export re-emits unmodelled members.
 package postman
 
 import (
@@ -20,13 +10,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// SchemaURL is what export always writes for info.schema, regardless of what the imported file
-// said — the file being written *is* v2.1 by construction, and this is the exact string Postman's
-// own exporter writes and its importer checks (D10).
+// SchemaURL is what export always writes for info.schema: v2.1, the string Postman's exporter
+// writes and importer checks.
 const SchemaURL = "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 
-// ItemKind discriminates the two row kinds. Postman carries no `type` field: a folder is
-// "has an `item` member", a request is "has a `request` member" (F1).
+// ItemKind discriminates row kinds; Postman has no `type`: a folder has an `item` member, a request
+// a `request` member.
 type ItemKind string
 
 const (
@@ -34,63 +23,55 @@ const (
 	KindRequest ItemKind = "request"
 )
 
-// RootParent is Item.Parent for a direct child of the collection root.
 const RootParent = -1
 
-// Item is one row of the flattened tree. The slice it lives in is depth-first in document order,
-// so Parent is always an index strictly below this item's own (D3).
+// Item is one row of the flattened depth-first tree, so Parent is always an index below its own.
 type Item struct {
 	// Parent indexes Tree.Items, or is RootParent.
 	Parent int
 	Kind   ItemKind
 	Name   string
-	// Order is the dense index within this item's own parent's `item[]` array.
+	// Order is the dense index within the parent's `item[]`.
 	Order int
-	// Protocol is P11 D12/F22's own addition — 'http' or 'grpc', empty for anything Parse produces
-	// (an import can never create a gRPC row: the Postman format has no representation for one).
-	// Write skips every 'grpc' item before it ever reads Request, which is meaningless for one.
+	// Protocol is this app's own 'http' or 'grpc'; empty from Parse, as Postman cannot represent
+	// gRPC.
 	Protocol string
-	// Request is meaningful only for KindRequest, and only when Protocol != 'grpc'.
+	// Request is meaningful only for KindRequest with Protocol != 'grpc'.
 	Request model.SavedRequest
-	// Origin is the original Postman item object verbatim, minus its own `item` array (D5).
+	// Origin is the Postman item verbatim minus its `item` array.
 	Origin map[string]json.RawMessage
 }
 
-// Tree is one collection: its name, its own origin object, the flat ordered item list, and its
-// own collection-level variables. Both directions use it — Parse produces one, Write consumes
-// one, and repos/collections.go maps it onto rows in about twenty lines.
+// Tree is one collection: name, origin object, flat ordered items, collection-level variables.
 type Tree struct {
 	Name string
-	// Origin is the whole original collection object minus its `item` array, minus `info.name`
-	// (both of which are columns) and minus `variable` (D15 — promoted into Variables below, and
-	// re-emitted from there, never from here). '{}' for a collection created in this app.
+	// Origin is the collection object minus `item`, `info.name` and `variable` (promoted to
+	// Variables); '{}' for one created here.
 	Origin map[string]json.RawMessage
 	Items  []Item
-	// Variables is the collection's own top-level `variable[]` (D15) — only this level is
-	// promoted; a folder's or an item's own `variable` member stays inert in its own Origin.
+	// Variables is the collection's top-level `variable[]`; a folder's or item's own `variable`
+	// stays inert in its Origin.
 	Variables []Variable
 	// Report is what Parse observed; Write leaves it zero.
 	Report Report
 }
 
-// Variable is one collection-level `variable[]` entry (D15).
+// Variable is one collection-level `variable[]` entry.
 type Variable struct {
 	Name  string
 	Value string
-	// Secret is Type == "secret" (F2/OQ-1: unverified against a real Postman export from this
-	// sandbox, so any other Type value is treated as non-secret rather than refused).
+	// Secret is Type == "secret"; unverified against a real export, so any other Type is
+	// non-secret, not refused.
 	Secret bool
-	// Type preserves the original `type` string verbatim, so an unrecognised one survives export
-	// unchanged; "" for a variable created in this app that was never secret.
+	// Type preserves the original `type` string so an unrecognised one survives export; "" for a
+	// variable created here.
 	Type string
-	// Description is P17 D14/F10 — Postman carries one on a variable[] entry, decoded leniently
-	// (a plain string, or an object's own "content" member — decodeDescription) and re-emitted as
-	// a plain string on export, "" when absent.
+	// Description is a variable's description, read leniently (string or object "content") and
+	// re-emitted as a string.
 	Description string
 }
 
-// The eight warning kinds (D12), each corresponding to a decision the importer makes on the
-// user's behalf. Counted rather than listed per-item.
+// The eight warning kinds, one per importer decision, counted not listed per item.
 const (
 	WarnScriptsInert      = "scripts_inert"
 	WarnAuthInert         = "auth_inert"
@@ -100,27 +81,24 @@ const (
 	WarnUnresolvedFile    = "unresolved_file"
 	WarnInlineFileContent = "inline_file_content"
 	WarnMalformedItem     = "malformed_item" // item entry is not a JSON object
-	// WarnVariablesImported is D15's promoted-count sibling to WarnVariablesInert: a collection-
-	// level variable[] is no longer inert, so it gets its own message rather than being folded
-	// into the inert count it no longer belongs to.
+	// WarnVariablesImported counts promoted collection variables, no longer inert.
 	WarnVariablesImported = "variables_imported"
-	// WarnDisabledBody covers D7's last row: Postman keeps a disabled body and does not send it;
-	// this app has no equivalent and will send it.
+	// WarnDisabledBody counts disabled bodies: Postman keeps one unsent, this app would send it.
 	WarnDisabledBody = "disabled_body"
-	// WarnDisabledVariables counts environment and collection variables Postman marks disabled: the
-	// app has no per-variable enabled flag, so they are skipped rather than applied.
+	// WarnDisabledVariables counts variables Postman marks disabled; the app has no per-variable
+	// flag, so they are skipped.
 	WarnDisabledVariables = "disabled_variables"
 	// WarnEmptyValues counts imported variables with an empty value: Postman exports only shared
-	// values, so unshared ones arrive as keys alone; they import with "".
+	// values, so unshared ones arrive as bare keys.
 	WarnEmptyValues = "empty_values"
 	// WarnUnnamedVariables counts variables with no usable key, imported as unnamed_<n>.
 	WarnUnnamedVariables = "unnamed_variables"
-	// WarnMissingRequest counts items with neither `item` nor `request`, imported as empty GET requests.
+	// WarnMissingRequest counts items with neither `item` nor `request`, imported as empty GET
+	// requests.
 	WarnMissingRequest = "missing_request"
 )
 
-// Report is what Parse counted. The per-kind messages are UI text and live at the bridge, not
-// here — this package only knows what it did.
+// Report is what Parse counted; the per-kind messages are UI text at the bridge.
 type Report struct {
 	Folders  int
 	Requests int
@@ -136,11 +114,8 @@ func (r *Report) warnN(kind string, n int) {
 	r.Warnings[kind] += n
 }
 
-// ---- the small JSON helpers every decoder in this package shares ----
-
-// mustRaw marshals a value this package constructed itself, with HTML escaping off — Go's default
-// escapes '<', '>' and '&', and a nested json.RawMessage is copied through verbatim by the outer
-// encoder, so escaping here would survive all the way into the written file (D10).
+// mustRaw marshals with HTML escaping off: the default escapes '<', '>' and '&', which would reach
+// the written file through nested RawMessage copies.
 func mustRaw(v any) json.RawMessage {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
@@ -151,8 +126,7 @@ func mustRaw(v any) json.RawMessage {
 	return json.RawMessage(bytes.TrimRight(buf.Bytes(), "\n"))
 }
 
-// decodeString reports whether raw is a JSON string, and its value. It never errors — every
-// caller wants "is it a string, or is it something else I should handle" rather than a failure.
+// decodeString reports whether raw is a JSON string and its value; never errors.
 func decodeString(raw json.RawMessage) (string, bool) {
 	if len(raw) == 0 || raw[0] != '"' {
 		return "", false
@@ -164,9 +138,8 @@ func decodeString(raw json.RawMessage) (string, bool) {
 	return s, true
 }
 
-// decodeScalarString accepts a JSON string *or* a JSON number/boolean, rendered as its literal
-// text — F2's last row: `variable.value` and `url.port` are untyped in the schema, and a numeric
-// port or query value is a real shape in real exports.
+// decodeScalarString accepts a string, number or boolean as literal text: `variable.value` and
+// `url.port` are untyped, and numeric ports occur in real exports.
 func decodeScalarString(raw json.RawMessage) (string, bool) {
 	if s, ok := decodeString(raw); ok {
 		return s, true
@@ -191,10 +164,8 @@ func decodeScalarString(raw json.RawMessage) (string, bool) {
 	return "", false
 }
 
-// decodeDescription is the leniency rule: Postman writes a `description` member
-// either as a plain string or as an object carrying the text under its own "content" member — this
-// reads either shape and returns "" for anything else, rather than refusing to decode a variable
-// whose description arrived in the richer object form.
+// decodeDescription accepts a plain string or an object with "content" and gives "" otherwise,
+// rather than refusing the variable.
 func decodeDescription(raw json.RawMessage) string {
 	if s, ok := decodeString(raw); ok {
 		return s
@@ -218,7 +189,6 @@ func decodeBool(raw json.RawMessage) (bool, bool) {
 	return b, true
 }
 
-// decodeObject returns raw as a member map, or nil when it is anything else.
 func decodeObject(raw json.RawMessage) map[string]json.RawMessage {
 	if len(raw) == 0 || raw[0] != '{' {
 		return nil
@@ -230,7 +200,6 @@ func decodeObject(raw json.RawMessage) map[string]json.RawMessage {
 	return obj
 }
 
-// decodeArray returns raw as an element slice, or nil when it is anything else.
 func decodeArray(raw json.RawMessage) []json.RawMessage {
 	if len(raw) == 0 || raw[0] != '[' {
 		return nil
@@ -242,7 +211,7 @@ func decodeArray(raw json.RawMessage) []json.RawMessage {
 	return arr
 }
 
-// cloneOrigin copies a member map so a caller's shedding never mutates a shared map.
+// cloneOrigin copies a member map so a caller's shedding never mutates a shared one.
 func cloneOrigin(src map[string]json.RawMessage) map[string]json.RawMessage {
 	out := make(map[string]json.RawMessage, len(src))
 	for k, v := range src {

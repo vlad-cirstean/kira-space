@@ -200,8 +200,8 @@ func (f *blockReg) Write(id string, b []byte) error {
 	return f.fakeReg.Write(id, b)
 }
 
-// A parked PTY write must not hold the entry lock: the PTY reader's Output would stall, which
-// stalls the write itself.
+// A parked PTY write must not hold the entry lock: the reader's Output would stall, stalling the
+// write itself.
 func TestBroker_InputDoesNotBlockEntry(t *testing.T) {
 	reg := &blockReg{entered: make(chan struct{}), release: make(chan struct{})}
 	b := New(Deps{Registry: reg, Sessions: func(s string) (string, bool) { return "t-" + s, true }})

@@ -11,10 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// authErrorCodes is the union of sqs/errors.ts's and s3/errors.ts's own E_AUTH lists, plus
-// S3's InvalidAccessKeyId — the widening is deliberate and recorded (SigV4 rejects an unknown
-// access key identically for both services; the TypeScript split was an oversight, not a design
-// choice).
+// Union of sqs and s3 E_AUTH lists plus InvalidAccessKeyId (SigV4 rejects an unknown key
+// identically for both).
 var authErrorCodes = map[string]bool{
 	"UnrecognizedClientException": true,
 	"InvalidClientTokenId":        true,
@@ -23,11 +21,7 @@ var authErrorCodes = map[string]bool{
 	"InvalidAccessKeyId":          true,
 }
 
-// MapError is the shared table both sqs/errors.go and s3/errors.go wrap in a three-line function.
-// Dispatch order ports errors.ts's own verbatim: cancellation first, then auth, then
-// timeout, then connect, then E_QUERY as the default. A missing queue/bucket/object falls through
-// to E_QUERY deliberately, not E_NOT_FOUND — an ordinary query-time condition against a connection
-// that is still perfectly live (sqs/errors.ts's and s3/errors.ts's own comment).
+// MapError is the shared table; order: cancellation, auth, timeout, connect, E_QUERY default.
 func MapError(err error) *adapters.Error {
 	if err == nil {
 		return nil
@@ -38,8 +32,8 @@ func MapError(err error) *adapters.Error {
 	}
 	message := err.Error()
 
-	// AWS-1(e)/AWS-3(e) confirmed: the SDK wraps a cancelled context through
-	// *smithy.OperationError with %w, so errors.Is still finds context.Canceled underneath.
+	// The SDK wraps a cancelled context via *smithy.OperationError with %w, so errors.Is finds
+	// context.Canceled.
 	if errors.Is(err, context.Canceled) {
 		return adapters.New(adapters.CodeCancelled, message, err)
 	}

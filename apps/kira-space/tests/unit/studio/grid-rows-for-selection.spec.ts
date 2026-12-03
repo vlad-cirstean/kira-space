@@ -1,6 +1,3 @@
-// rowValues.ts pulls in grid/menu.ts (FK nav items) -> state/tabs.ts and pendingChanges.ts ->
-// bridge/data.ts -> bridge/port.ts, which reaches '/wails/runtime.js' at module scope — the same
-// dynamic-import/window-mock need grid-commit-composite-pk-guard.spec.ts's own comment documents.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -9,14 +6,6 @@ import type { Selection } from '../../../frontend/src/studio/views/shared/slick/
 const { rowsForSelection } = await import(
   '../../../frontend/src/studio/views/grid/slick/rowValues'
 );
-
-// Real-interaction fix (reported bug family — right-click Copy on a multi-row selection was a
-// no-op, Delete did nothing for a column or whole-table selection, and the keyboard shortcut and
-// the right-click menu could each reach a different answer for the same selection): every
-// SlickGridHost.vue/DataToolbar.vue call site that turns "the current selection" into "the rows
-// to act on" now goes through this one function. These are the cases that used to diverge across
-// those three hand-rolled switches — most importantly, `kind: 'column'` (never handled anywhere)
-// and the filter-aware `range`/`column` cases.
 
 describe('rowsForSelection (grid/slick/rowValues.ts)', () => {
   test('1. a row selection returns its own rows, sorted ascending', () => {

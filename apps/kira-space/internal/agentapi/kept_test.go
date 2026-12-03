@@ -129,7 +129,7 @@ func TestKeptValueIsNeverRescanned(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// A token that rescanned the kept value would try to open this unset secret and fail.
+	// A token that rescanned the kept value would fail opening this unset secret.
 	p.creds = []credential{{name: "token", secretName: "dev.token"}}
 	req, _, err := buildRequest(p, &apifiles.Opened{})
 	if err != nil || req.Body.Raw != "{{token}}" {

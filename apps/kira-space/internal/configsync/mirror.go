@@ -20,7 +20,6 @@ import (
 
 const maxTreeEntries = 5000
 
-// Problem kinds.
 const (
 	ProblemAuth     = "auth"
 	ProblemNetwork  = "network"
@@ -33,7 +32,7 @@ const (
 	ProblemInterrupted = "interrupted"
 )
 
-// syncError is a failed fetch or tree read, classified for retry and display.
+// syncError is a failed fetch or tree read, classified.
 type syncError struct {
 	kind      string
 	message   string
@@ -48,20 +47,20 @@ func manifestError(message string) *syncError {
 	return &syncError{kind: ProblemManifest, message: message}
 }
 
-// mirror is the bare clone under .sync/repo.git: no worktree, no checkout, no hooks on fetch.
+// mirror is the bare clone under .sync/repo.git: no worktree, no hooks.
 type mirror struct {
 	dir     string
 	runner  gitclient.Runner
 	gitPath func(context.Context) (string, error)
 }
 
-// firstLine trims git's stderr to one line for display; the URL never holds a credential.
+// firstLine trims git's stderr to one line; the URL holds no credential.
 func firstLine(s string) string {
 	line, _, _ := strings.Cut(strings.TrimSpace(s), "\n")
 	return line
 }
 
-// run spawns git in dir; a nonzero exit comes back classified.
+// run spawns git in dir; a nonzero exit is classified.
 func (m *mirror) run(ctx context.Context, dir string, args, env []string, readOnly bool) (gitclient.Result, *syncError) {
 	path, err := m.gitPath(ctx)
 	if err != nil {
@@ -99,8 +98,8 @@ func classifyFetch(stderr string, exit int) *syncError {
 	return &syncError{kind: ProblemGit, message: firstLine(stderr)}
 }
 
-// fetch updates the mirror from url and returns the branch tip. env carries the askpass settings of
-// an explicit fetch; a background fetch passes none and fails fast on a credential prompt.
+// fetch updates the mirror from url and returns the branch tip; a background fetch passes no env
+// and fails fast on a credential prompt.
 func (m *mirror) fetch(ctx context.Context, url, branch string, env []string) (string, *syncError) {
 	parent := filepath.Dir(m.dir)
 	if err := fileservice.Host().MkdirAll(parent); err != nil {
@@ -131,8 +130,7 @@ func (m *mirror) fetch(ctx context.Context, url, branch string, env []string) (s
 type sharedTree struct {
 	commit  string
 	modules []string
-	// files is module, then file name, to content.
-	files map[string]map[string][]byte
+	files   map[string]map[string][]byte
 }
 
 type manifest struct {
@@ -158,7 +156,7 @@ func parseManifest(src []byte) (manifest, *syncError) {
 	return mf, nil
 }
 
-// readTree lists commit's files and reads the manifest and the files of the modules it lists.
+// readTree lists commit's files, reads the manifest and its modules' files.
 func (m *mirror) readTree(ctx context.Context, commit string) (*sharedTree, *syncError) {
 	res, e := m.run(ctx, m.dir, []string{"ls-tree", "-r", "-z", "--full-tree", commit}, nil, true)
 	if e != nil {

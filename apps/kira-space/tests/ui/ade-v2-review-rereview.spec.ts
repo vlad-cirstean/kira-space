@@ -6,8 +6,6 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { change, GIT, reviewControl, status, t, target } from './support/reviewHunkDiff';
 
-// Re-review on edit: a reviewed file edited afterwards reads as unreviewed, one click re-marks it,
-// an edit with no agent event shows within one poll, and next/previous walk the files to review.
 // Backend half: adeflow TestReviewRereviewOnEdit, same contract.
 
 const SCENARIO = 'ade-review-rereview';
@@ -188,7 +186,6 @@ reviewTest('next and previous walk the files still to review', async ({ relaunch
   await previous.click();
   await expect(committedRow(page, COMMITTED)).toHaveAttribute('aria-selected', 'true');
 
-  // The shortcuts do the same, with focus inside the diff editor.
   await workingRow(page).click();
   await page.locator(t('repo-diff-editor')).locator('.editor.modified').click();
   await page.keyboard.press('Alt+F8');

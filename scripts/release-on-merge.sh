@@ -1,8 +1,8 @@
 #!/bin/sh
-# release-on-merge.sh — tags a merged chapter PR's merge commit and dispatches release.yml (P330).
+# release-on-merge.sh: tags a merged chapter PR's merge commit and dispatches release.yml.
 #   pr <number> [--head-sha <sha>] [--wait <seconds>] [--dry-run]
 #   sweep [--dry-run]    every PR into main merged in the last 48h
-# Idempotent: a tag already at the merge commit is kept, and a release run that exists is not
+# Idempotent: a tag already at the merge commit is kept, and an existing release run is not
 # dispatched again. Needs gh, GH_TOKEN, GH_REPO (contents: write, actions: write).
 # Exit: 0 done or nothing to do, 1 failure, 2 usage.
 set -eu
@@ -35,8 +35,8 @@ tag_commit() {
   return 1
 }
 
-# post_merge <merge sha>: once per merge, dispatches cache-warm.yml and pages.yml on main. A merge by
-# github-actions starts neither workflow on its own. Runs before tagging, so a refused tag still warms.
+# post_merge <merge sha>: dispatches cache-warm.yml and pages.yml on main, since a github-actions
+# merge starts neither. Runs before tagging.
 post_merge() {
   _runs="$(gh run list --workflow cache-warm.yml --limit 100 --json displayTitle --jq ".[] | select(.displayTitle == \"Cache warm $1\") | .displayTitle")" || return 1
   [ -z "$_runs" ] || return 0

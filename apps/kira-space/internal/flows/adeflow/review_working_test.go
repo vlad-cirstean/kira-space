@@ -18,7 +18,7 @@ func writeIn(t *testing.T, dir, name, text string) {
 }
 
 // Backend half of the review window's uncommitted section: staged, unstaged, untracked and deleted
-// files of the task worktree, read against the worktree's own HEAD.
+// worktree files, read against the worktree's own HEAD.
 func TestReviewWorking(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-working")
 	app, wt := f.app, br.Worktree

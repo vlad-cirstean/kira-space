@@ -14,8 +14,6 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// P665: Cmd/Ctrl+F in the Connections, API, Docker and Kubernetes panels. UI-only, no backend half.
-
 const t = (id: string) => `[data-testid="${id}"]`;
 const CONNECTION_ID = 'conn-panel-find';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);
@@ -82,7 +80,6 @@ test('menu Find: a focused grid keeps its own find, a focused panel takes the pa
   await expect(gridFind).toBeVisible();
   await expect(gridFind).toHaveAttribute('aria-pressed', 'false');
 
-  // Focus in the grid, not the tree row the double click left it on.
   await gridScroller(page).click();
   await emitWailsEvent(page, IPC.viewFind, undefined);
   await expect(gridFind).toHaveAttribute('aria-pressed', 'true');

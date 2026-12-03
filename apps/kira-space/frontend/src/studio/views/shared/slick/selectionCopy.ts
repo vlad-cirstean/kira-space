@@ -82,7 +82,6 @@ function cellsText(
   return rowsText(cellSnapshots(rows, cols, src), format);
 }
 
-/** What `sel` copies as `format`. The one "selection to clipboard text" function. */
 export function selectionText(sel: Selection, format: CopyFormat, src: CopySource): string {
   switch (sel.kind) {
     case 'cell': {
@@ -110,8 +109,10 @@ export function selectionText(sel: Selection, format: CopyFormat, src: CopySourc
   }
 }
 
-/** How many cells `sel` copies that the engine cut at its display cap: the copy holds their shortened
- *  text, so the caller says so instead of announcing a plain success. */
+/**
+ * Cells `sel` copies that the engine cut at its display cap: the copy holds shortened text, so the
+ * caller says so.
+ */
 export function truncatedCellCount(sel: Selection, src: CopySource): number {
   const count = (rows: readonly number[], cols: readonly number[]): number =>
     rows.reduce((n, r) => n + cols.filter((c) => src.cellAt(r, c).truncated).length, 0);
@@ -133,7 +134,6 @@ export function truncatedCellCount(sel: Selection, src: CopySource): number {
   }
 }
 
-/** Announcement for a copy of `rows`: names the truncated cells when there are any. */
 export function rowsCopiedMessage(
   rows: readonly RowSnapshot[],
   plain: string,

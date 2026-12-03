@@ -10,11 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Ported one for one from tests/unit/sql-text.spec.ts — see that file's own header for
-// why these cases exist (computeEffectiveOrder/decodePageToken are reached by seven adapters and
-// named in no live-server spec; the eligible-and-correct path is the only one Testcontainers-backed
-// suites ever exercise).
-
 func col(name string, position int, isPrimaryKey bool) model.ColumnMeta {
 	return model.ColumnMeta{Name: name, Position: position, DataType: "int4", Nullable: false, IsPrimaryKey: isPrimaryKey}
 }
@@ -35,7 +30,6 @@ func textSort(text string) *model.SortSpec {
 	return &model.SortSpec{Kind: "text", Text: text}
 }
 
-// 1. a text sort is never keyset-eligible
 func TestComputeEffectiveOrder_TextSortIneligible(t *testing.T) {
 	got, err := ComputeEffectiveOrder(textSort("name asc"), testColumns(), []string{"id"})
 	if err != nil {
@@ -47,7 +41,6 @@ func TestComputeEffectiveOrder_TextSortIneligible(t *testing.T) {
 	}
 }
 
-// 2. mixed sort directions disqualify keyset, but keep both requested terms
 func TestComputeEffectiveOrder_MixedDirectionsDisqualify(t *testing.T) {
 	sort := structuredSort(
 		model.SortTerm{Column: "name", Direction: "asc"},
@@ -69,7 +62,6 @@ func TestComputeEffectiveOrder_MixedDirectionsDisqualify(t *testing.T) {
 	}
 }
 
-// 3. an absent tiebreaker disqualifies keyset but keeps the requested direction
 func TestComputeEffectiveOrder_NoTiebreaker(t *testing.T) {
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "desc"})
 	got, err := ComputeEffectiveOrder(sort, testColumns(), nil)
@@ -84,7 +76,6 @@ func TestComputeEffectiveOrder_NoTiebreaker(t *testing.T) {
 	}
 }
 
-// 4. the tiebreaker is appended in the requested direction, deduping a column already sorted by
 func TestComputeEffectiveOrder_TiebreakerAppendedDeduped(t *testing.T) {
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "desc"})
 	got, err := ComputeEffectiveOrder(sort, testColumns(), []string{"name", "id"})
@@ -103,11 +94,8 @@ func TestComputeEffectiveOrder_TiebreakerAppendedDeduped(t *testing.T) {
 	}
 }
 
-// A requested sort column that is nullable disqualifies keyset pagination even
-// though a tiebreaker is present — `(col, pk) > (val, pk)` is SQL-UNKNOWN wherever col IS NULL, so
-// a naive grant here would either silently drop every NULL row from all keyset pages forever, or
-// hard-fail a page whose boundary row has a NULL sort value. Only the tiebreaker itself had to be
-// non-nullable; the user's own requested sort columns were never checked.
+// A nullable sort column disqualifies keyset paging: (col, pk) > (val, pk) is UNKNOWN for NULL,
+// dropping rows.
 func TestComputeEffectiveOrder_NullableSortColumnDisqualifiesKeyset(t *testing.T) {
 	columns := []model.ColumnMeta{col("id", 0, true), nullableCol("name", 1), col("created_at", 2, false)}
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "asc"})
@@ -130,14 +118,7 @@ func TestComputeEffectiveOrder_NullableSortColumnDisqualifiesKeyset(t *testing.T
 	}
 }
 
-// BuildOrderBy (called from BuildScanOrderBy) uppercases Direction into the ORDER BY
-// text, so an upper-case or mixed-case direction still *builds* correct SQL there — but the keyset
-// comparison operator/reversal logic (BuildKeysetPredicate) compares the exact lowercase literal
-// "asc", never normalizing case itself. Pre-fix, "ASC" sailed through ComputeEffectiveOrder,
-// KeysetDirection ended up "ASC", and BuildKeysetPredicate's own `direction == "asc"` comparison
-// then silently picked the wrong comparison operator — a real, silent mispaging bug, not merely a
-// rejected input. ComputeEffectiveOrder must reject anything but the exact lowercase spelling
-// before KeysetDirection is ever set from it.
+// BuildOrderBy uppercases Direction, but BuildKeysetPredicate compares exact lowercase "asc".
 func TestComputeEffectiveOrder_InvalidDirectionRejected(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -162,11 +143,7 @@ func TestComputeEffectiveOrder_InvalidDirectionRejected(t *testing.T) {
 	}
 }
 
-// The exact operator-mismatch BuildKeysetPredicate itself would have produced had an upper-case
-// direction ever reached it (confirming the "silent mispaging", not just a rejected input,
-// is what ComputeEffectiveOrder's new guard prevents): "after" with the lowercase-correct "asc"
-// picks ">", but the same "after" with "ASC" — never matching the lowercase-only comparison —
-// wrongly picks "<", reversing the page's own scan direction.
+// An upper-case direction picks the wrong operator ("after"+"ASC" gives "<") and reverses paging.
 func TestBuildKeysetPredicate_CaseSensitiveDirectionMismatchDemonstratesF11(t *testing.T) {
 	lower := BuildKeysetPredicate([]string{"id"}, "asc", "after", 1, func(i int) string { return "$" + strconv.Itoa(i) })
 	upper := BuildKeysetPredicate([]string{"id"}, "ASC", "after", 1, func(i int) string { return "$" + strconv.Itoa(i) })
@@ -178,9 +155,7 @@ func TestBuildKeysetPredicate_CaseSensitiveDirectionMismatchDemonstratesF11(t *t
 	}
 }
 
-// a primary-key column whose own Nullable bit is (mistakenly, per SQLite's own pragma quirk for a
-// bare `INTEGER PRIMARY KEY`) set true is exempted — sorting by the primary key, the single most
-// common sort column in the whole catalog, must stay keyset-eligible.
+// A primary-key column wrongly flagged nullable (SQLite pragma quirk) stays keyset-eligible.
 func TestComputeEffectiveOrder_NullablePrimaryKeySortColumnStillEligible(t *testing.T) {
 	pk := nullableCol("id", 0)
 	pk.IsPrimaryKey = true
@@ -195,9 +170,6 @@ func TestComputeEffectiveOrder_NullablePrimaryKeySortColumnStillEligible(t *test
 	}
 }
 
-// a nullable tiebreaker column itself (not a requested sort term) is unaffected by this check —
-// AssertKeysetSupported / the caller's own tiebreaker selection is responsible for only ever
-// naming a non-nullable column (D7); this guards the requested sort terms only.
 func TestComputeEffectiveOrder_NullableNonSortColumnStillEligible(t *testing.T) {
 	columns := []model.ColumnMeta{col("id", 0, true), col("name", 1, false), nullableCol("bio", 2)}
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "asc"})
@@ -210,7 +182,6 @@ func TestComputeEffectiveOrder_NullableNonSortColumnStillEligible(t *testing.T) 
 	}
 }
 
-// 5. no sort at all is ascending and eligible on the tiebreaker alone
 func TestComputeEffectiveOrder_NoSortEligibleOnTiebreaker(t *testing.T) {
 	got, err := ComputeEffectiveOrder(nil, testColumns(), []string{"id"})
 	if err != nil {
@@ -225,9 +196,7 @@ func TestComputeEffectiveOrder_NoSortEligibleOnTiebreaker(t *testing.T) {
 	}
 }
 
-// 8. a page token carries a fingerprint of the request that produced it, and decoding refuses one
-// taken under a different filter/sort — without this the cursor silently pages through the wrong
-// query's keyset.
+// A token carries its request fingerprint; decoding under a different filter/sort must be refused.
 func TestPageToken_MismatchedFingerprint(t *testing.T) {
 	token := EncodePageToken([]string{"id", "42"}, RequestFingerprint(map[string]int{"a": 1}))
 	_, err := DecodePageToken(token, RequestFingerprint(map[string]int{"a": 2}))
@@ -240,7 +209,6 @@ func TestPageToken_MismatchedFingerprint(t *testing.T) {
 	}
 }
 
-// 10. the operator flips with both direction and mode
 func TestBuildKeysetPredicate_OperatorFlips(t *testing.T) {
 	ph := func(i int) string { return "$" + strconv.FormatInt(int64(i), 10) }
 	cases := []struct {
@@ -270,7 +238,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 		return func(row, col int) *string { return &rows[row][col] }
 	}
 
-	// 14. an 'after' page with a next page reports strategy 'keyset' and both tokens
+	// An 'after' page with a next page reports strategy 'keyset' and both tokens.
 	t.Run("14", func(t *testing.T) {
 		rows := [][]string{{"1"}, {"2"}}
 		pos, err := BuildKeysetPosition(KeysetPositionArgs{
@@ -288,7 +256,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 		assertTokenDecodesTo(t, pos.PrevToken, fp, []string{"1"})
 	})
 
-	// 15. a 'before' page always reports hasMore true, regardless of probedExtra
+	// A 'before' page always reports hasMore true, regardless of probedExtra.
 	t.Run("15", func(t *testing.T) {
 		rows := [][]string{{"5"}, {"6"}}
 		pos, err := BuildKeysetPosition(KeysetPositionArgs{
@@ -305,7 +273,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 		assertTokenDecodesTo(t, pos.NextToken, fp, []string{"6"})
 	})
 
-	// 16. an offset page at 0 never has a prevToken
+	// An offset page at 0 never has a prevToken.
 	t.Run("16", func(t *testing.T) {
 		rows := [][]string{{"1"}, {"2"}}
 		pos, err := BuildKeysetPosition(KeysetPositionArgs{
@@ -322,7 +290,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 		assertTokenDecodesTo(t, pos.NextToken, fp, []string{"2"})
 	})
 
-	// 17. an offset page at >0 gets a prevToken once keyset-eligible
+	// An offset page at >0 gets a prevToken once keyset-eligible.
 	t.Run("17", func(t *testing.T) {
 		rows := [][]string{{"21"}, {"22"}}
 		pos, err := BuildKeysetPosition(KeysetPositionArgs{
@@ -340,8 +308,7 @@ func TestBuildKeysetPosition(t *testing.T) {
 	})
 }
 
-// 11. ResolveProjection returns ordinal order rather than request order, and dedups a repeated
-// column — the two rules that make a projection's column list not simply the caller's own slice.
+// ResolveProjection returns ordinal order, not request order, and dedups a repeated column.
 func TestResolveProjection_OrdinalOrderAndDedup(t *testing.T) {
 	got, err := ResolveProjection(testColumns(), []string{"created_at", "id"})
 	if err != nil {
@@ -361,17 +328,12 @@ func TestResolveProjection_OrdinalOrderAndDedup(t *testing.T) {
 	}
 }
 
-// P21 round 1 functional finding F1: a non-nil, empty requested slice used to resolve to "project
-// zero columns" — every SQL adapter's selectList then became an empty string, `SELECT  FROM ...`.
-// The renderer now avoids ever sending one, but ResolveProjection refuses it directly too.
 func TestResolveProjection_EmptyNonNilRequestedIsRejected(t *testing.T) {
 	if _, err := ResolveProjection(testColumns(), []string{}); err == nil {
 		t.Fatal("ResolveProjection([]string{}): expected an error, got nil")
 	}
 }
 
-// nil (as opposed to an empty slice) still means "every column" — the one distinction
-// ResolveProjection's own contract rests on.
 func TestResolveProjection_NilRequestedMeansEveryColumn(t *testing.T) {
 	got, err := ResolveProjection(testColumns(), nil)
 	if err != nil {
@@ -396,7 +358,6 @@ func assertTokenDecodesTo(t *testing.T, token *string, fp string, want []string)
 	}
 }
 
-// 13. strips exactly one trailing semicolon, with its trailing whitespace
 func TestStripOneTrailingSemicolon(t *testing.T) {
 	cases := map[string]string{
 		"SELECT 1;":     "SELECT 1",
@@ -411,28 +372,19 @@ func TestStripOneTrailingSemicolon(t *testing.T) {
 	}
 }
 
-// Finding F10: a filter ending in a `--` line comment used to comment out WhereClause's own closing
-// paren (`WHERE (x = 1 -- note)`), breaking every read/count built from it. The closing paren must
-// survive on its own line regardless.
 func TestWhereClause_TrailingLineCommentDoesNotEatClosingParen(t *testing.T) {
 	filter := "x = 1 -- note"
 	got := WhereClause(&filter)
 	if !strings.HasSuffix(got, "\n)") {
 		t.Fatalf("WhereClause(%q) = %q, want it to end with an unstripped closing paren on its own line", filter, got)
 	}
-	// The closing paren must not itself fall inside the filter's own trailing line comment — i.e.
-	// there must be a real newline between "-- note" and the final ")".
+	// A real newline must separate "-- note" from the final ")".
 	lastComment := strings.LastIndex(got, "--")
 	if lastComment < 0 || !strings.Contains(got[lastComment:], "\n") {
 		t.Fatalf("WhereClause(%q) = %q, the trailing `--` comment still swallows the closing paren", filter, got)
 	}
 }
 
-// A console statement whose own last line ends in a line comment used to have its
-// joining ";\n" separator land on that same line — the ";" reads as part of the comment, and
-// sql-split.ts's own re-split then merges this statement with the next one (Operations panel
-// re-run). JoinConsoleStatements must insert an extra "\n" whenever that would happen, for every
-// dialect's own comment prefix(es), and must never insert one when no prefix is present.
 func TestJoinConsoleStatements(t *testing.T) {
 	cases := []struct {
 		name     string

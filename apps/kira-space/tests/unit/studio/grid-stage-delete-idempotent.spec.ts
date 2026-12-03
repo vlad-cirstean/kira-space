@@ -1,16 +1,3 @@
-// Real-interaction fix (reported bug — invoking the delete shortcut a second time on an
-// already-deleted row UNDID the deletion): pendingChanges.ts's own delete-marking function used
-// to be named `toggleDelete` and, true to its name, un-marked an already-pending row on a second
-// call. Every one of its three callers (the right-click menu's "Delete row(s)"/"Delete row", the
-// `grid.deleteRows` keyboard shortcut — both via grid/menu.ts's rowMenu()/cellMenu() — and
-// DataToolbar.vue's own toolbar button) presents itself as a plain, non-toggling delete action, so
-// a repeat invocation silently reversed the user's own most recent action. Renamed to `stageDelete`
-// and made idempotent: marking an already-deleted row for delete again is a no-op, matching
-// stageEdit/stageNull (neither toggles either) — "Revert row(s)" is the one way to undo a delete.
-//
-// pendingChanges.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope,
-// hence the dynamic import after @workbench/testing/unit/window's mock.module registration — the
-// same pattern grid-staged-value-snapshot.spec.ts already use.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -70,7 +57,7 @@ describe('stageDelete (grid/pendingChanges.ts)', () => {
     stageDelete(tabId, [3]); // the second Cmd+Backspace / second "Delete row(s)" invocation
     expect(isPendingDelete(tabId, 3)).toBe(true);
 
-    stageDelete(tabId, [3]); // a third, for good measure — still no toggle back
+    stageDelete(tabId, [3]);
     expect(isPendingDelete(tabId, 3)).toBe(true);
   });
 
@@ -81,7 +68,7 @@ describe('stageDelete (grid/pendingChanges.ts)', () => {
     stageDelete(tabId, [1]);
     expect(isPendingDelete(tabId, 1)).toBe(true);
 
-    // Re-invoking delete on the same row must not resurrect the dropped edit or un-delete it.
+    // Re-invoking delete on one row must not resurrect the dropped edit.
     stageDelete(tabId, [1]);
     expect(isPendingDelete(tabId, 1)).toBe(true);
   });

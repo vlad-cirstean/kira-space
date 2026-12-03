@@ -10,9 +10,8 @@ import ViewToolbar from './ViewToolbar.vue';
 
 defineOptions({ inheritAttrs: false });
 
-// The one find bar shell: search field, option toggles, match count, previous/next, close. The
-// view owns the matcher and the count; this wires Enter, Shift+Enter, Escape and the debounced
-// query. Mounted fresh each time the bar opens, so mount hands the field focus.
+// Find bar shell: field, option toggles, count, prev/next, close. The view owns matcher and count;
+// this wires Enter, Shift+Enter, Escape and the debounced query.
 const props = defineProps<{
   /** 1-based current match; 0 with `total` 0 reads as no matches. */
   position: number;

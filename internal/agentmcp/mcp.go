@@ -30,20 +30,16 @@ const (
 	finishStatusNeed = "needs_input"
 )
 
-// Finish is one finish_step call. Reason, ConflictedFiles, LastGitError and Tried are optional detail
-// for a failure or a question.
+// Finish is one finish_step call; Reason, ConflictedFiles, LastGitError and Tried are optional
+// failure detail.
 type Finish struct {
-	Status, Summary, Reason string // Summary is unset: finish_step takes no summary since P643
+	Status, Summary, Reason string // Summary is unset: finish_step takes no summary
 	ConflictedFiles         []string
 	LastGitError, Tried     string
 }
 
-// FinishFunc receives a run's finish_step call. A OneShot grant accepts one, so its first call is the
-// outcome; any other grant may call again and the last call wins. The caller applies the outcome when
-// the process exits.
 type FinishFunc func(runID string, f Finish)
 
-// Bounds on a finish_step call's text fields.
 const (
 	maxFinishText    = 1 << 10
 	maxFinishGitErr  = 4 << 10
@@ -51,8 +47,8 @@ const (
 	maxFinishFileLen = 1 << 10
 )
 
-// Grant is what one registration may do. A run grant without Space reports through finish_step; a
-// Space grant gets state, which acts on TaskID alone.
+// Grant is what one registration may do: a run grant reports through finish_step, a Space grant
+// acts on TaskID alone.
 type Grant struct {
 	RunID  string
 	TaskID string
@@ -62,35 +58,29 @@ type Grant struct {
 	// Git, when set, adds the git tool for those worktrees.
 	Git *GitGrant
 	// Results are the step's declared results; finish_step's status is one of their ids or
-	// needs_input. Empty = the implicit done (ok) and failed (not ok).
+	// needs_input; empty means done and failed.
 	Results []ResultSpec
-	// Review, when set on a run grant, adds the state action review.reply for those comment ids.
+	// Review, on a run grant, adds the state action review.reply for those comment ids.
 	Review *ReviewGrant
-	// Sandbox, when set on a run grant, adds the state actions remote.fetch and branch.push: the git
-	// operations a sandboxed agent cannot do itself.
-	Sandbox *SandboxGrant
-	// Orchestrator, on a Space grant, adds create_task.
+	// Sandbox, on a run grant, adds the remote.fetch and branch.push actions a sandboxed agent
+	// cannot do.
+	Sandbox      *SandboxGrant
 	Orchestrator bool
 	// StepID is the stage a task session without a run was opened for.
 	StepID string
-	// Agent is the provider the run's CLI belongs to; it writes the grant's MCP config.
-	Agent harness.Provider
-	// Extra are further servers written into the same config file, next to ServerName.
-	Extra []harness.MCPServer
-	// OneShot ends the grant's tool access at its first accepted finish_step: a headless run reports once.
+	// Agent is the provider whose CLI the run uses; it writes the grant's MCP config.
+	Agent   harness.Provider
+	Extra   []harness.MCPServer
 	OneShot bool
 }
 
-// ResultSpec is one result a step may report.
 type ResultSpec struct {
 	ID, Description string
 	OK              bool
 }
 
-// implicitResults are the results of a step that declares none.
 var implicitResults = []ResultSpec{{ID: finishStatusDone, OK: true}, {ID: finishStatusFail}}
 
-// IsImplicit reports whether results are the implicit pair (or none): nothing to restrict or explain.
 func IsImplicit(results []ResultSpec) bool {
 	return len(results) == 0 || slices.Equal(results, implicitResults)
 }
@@ -107,18 +97,16 @@ type registration struct {
 	finished   bool   // a OneShot grant's finish_step was accepted
 	grant      Grant
 	hash, salt []byte
-	// server carries this run's own finish_step schema; nil = the shared server for its flags.
+	// server carries this run's finish_step schema; nil means the shared server for its flags.
 	server *mcp.Server
-	// ctx ends when the registration is released or the server closes; calls in flight end with it.
+	// ctx ends when the registration is released or the server closes.
 	ctx    context.Context
 	cancel context.CancelFunc
 }
 
 const grantPrefix = "g"
 
-// Server is the loopback MCP server a headless run reports through. It listens on 127.0.0.1 with
-// an OS-assigned port, started by the first Register. Each run gets its own bearer token and a
-// 0600 config file holding it; the token never reaches argv.
+// Each run gets its own bearer token in a 0600 config file; the token never reaches argv.
 type Server struct {
 	dir          string
 	onFinish     FinishFunc
@@ -141,21 +129,17 @@ type Server struct {
 	sharedRev uint64
 }
 
-// Options configure a Server. Space may be nil: a Space grant is then refused.
+// Options configure a Server; Space may be nil, in which case a Space grant is refused.
 type Options struct {
-	Dir      string
-	OnFinish FinishFunc
-	Space    SpaceTools
-	// Orchestrator runs the orchestrator tools; nil refuses orchestrator grants.
+	Dir          string
+	OnFinish     FinishFunc
+	Space        SpaceTools
 	Orchestrator OrchestratorTools
-	// Review answers review.reply calls; nil refuses review grants.
-	Review ReviewReplier
-	// SandboxGit runs remote.fetch and branch.push; nil refuses sandbox grants.
-	SandboxGit SandboxGit
+	Review       ReviewReplier
+	SandboxGit   SandboxGit
 	// Git runs the git tool's commands; nil refuses git grants.
 	Git GitRunner
-	// OnToolCall, when set, records each tools/call: it returns the ctx the handler runs under and
-	// the func that reports the outcome (isError and the tool's text, or a Go error).
+	// OnToolCall records each tools/call: it returns the handler's ctx and the outcome reporter.
 	OnToolCall func(ctx context.Context, c ToolCall) (context.Context, func(isError bool, text string, err error))
 	// Prompts resolves tool and instruction texts; nil means the registry defaults.
 	Prompts llmprompts.Source
@@ -222,7 +206,6 @@ func needsReason(results []ResultSpec, status string) bool {
 	return false
 }
 
-// finishSchema is finish_step's input schema with status restricted to the run's results.
 func (s *Server) finishSchema(results []ResultSpec) (*jsonschema.Schema, error) {
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[finishArgs](s.prompts, llmprompts.HeadlessToolFinishStep.ID(), map[string]any{
 		"status": llmprompts.StatusVars{Results: FinishVars(resultsOrImplicit(results)).Results},
@@ -238,8 +221,7 @@ func (s *Server) finishSchema(results []ResultSpec) (*jsonschema.Schema, error) 
 	return sch, nil
 }
 
-// toolSet is the set of tool groups a grant sees; it keys the shared servers. finish is finish_step,
-// only for a run with no Space grant; a Space grant ends its step through the state action step.finish.
+// toolSet keys the shared servers; finish is finish_step, for a run with no Space grant.
 type toolSet struct {
 	finish, space, git, review, sandbox, push, orchestrator bool
 }
@@ -248,7 +230,6 @@ func (ts toolSet) state() bool { return ts.space || ts.review || ts.sandbox }
 
 func (ts toolSet) any() bool { return ts.finish || ts.space || ts.git || ts.state() }
 
-// toolSetOf is the tool set of a grant.
 func (s *Server) toolSetOf(g Grant) toolSet {
 	return toolSet{
 		finish: g.RunID != "" && !g.Space, space: g.Space, git: g.Git != nil,
@@ -257,7 +238,7 @@ func (s *Server) toolSetOf(g Grant) toolSet {
 	}
 }
 
-// buildMCPServer returns the tool set a grant sees: an agent never lists a tool it cannot call.
+// buildMCPServer returns a grant's tool set, so an agent never lists a tool it cannot call.
 func (s *Server) buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server {
 	opts := &mcp.ServerOptions{}
 	if ts.space {
@@ -289,7 +270,7 @@ func (s *Server) buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server {
 	return srv
 }
 
-// stepFinished is the refusal a OneShot grant gets for any call after its accepted finish_step.
+// stepFinished is the refusal a OneShot grant gets after its accepted finish_step.
 const stepFinished = "step already finished"
 
 // markFinished flags the registration behind info; false when it was already flagged.
@@ -311,8 +292,8 @@ func (s *Server) markFinished(info *auth.TokenInfo) bool {
 	return true
 }
 
-// refuseAfterFinish answers every tools/call of a finished OneShot grant with stepFinished, so a late
-// call never changes state after the outcome is reported.
+// refuseAfterFinish answers every tools/call of a finished OneShot grant, so a late call never
+// changes state.
 func (s *Server) refuseAfterFinish(srv *mcp.Server) {
 	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
@@ -373,8 +354,7 @@ func (s *Server) finishStep(ctx context.Context, req *mcp.CallToolRequest, args 
 	return &mcp.CallToolResult{Content: s.finishContent(ctx, req, ack, g)}, nil, nil
 }
 
-// finishRun checks and records a run's finish. refuse is a call the agent can fix; err is an engine
-// failure. ack is the reply text.
+// finishRun checks and records a finish; refuse is fixable by the agent, err an engine failure.
 func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Grant, args finishArgs) (ack, refuse string, err error) {
 	var info *auth.TokenInfo
 	if req.Extra != nil {
@@ -404,7 +384,7 @@ func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Gran
 		submitted, summary = out.Reply, out.Summary
 	}
 	if summary == "" && isOKStatus(g.Results, args.Status) {
-		summary = strings.TrimSpace(args.Reason) // a run with no draft (smart script or smart step, rebase): the reason is its one-line result
+		summary = strings.TrimSpace(args.Reason) // no draft (smart script or step, rebase): the reason is the one-line result
 	}
 	if g.OneShot && !s.markFinished(info) {
 		return "", stepFinished, nil
@@ -420,7 +400,6 @@ func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Gran
 	return ack, "", nil
 }
 
-// isOKStatus reports whether status is a result that counts as success.
 func isOKStatus(results []ResultSpec, status string) bool {
 	for _, r := range resultsOrImplicit(results) {
 		if r.ID == status {
@@ -430,7 +409,6 @@ func isOKStatus(results []ResultSpec, status string) bool {
 	return false
 }
 
-// verify maps a presented bearer token to the registration it was minted for.
 func (s *Server) verify(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -473,7 +451,8 @@ func (s *Server) startLocked() error {
 	return nil
 }
 
-// sharedServer returns the tool set for a grant's flags, rebuilt when a prompt edit moved the revision.
+// sharedServer returns the tool set for a grant's flags, rebuilt when a prompt edit moves the
+// revision.
 func (s *Server) sharedServer(key toolSet) *mcp.Server {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -489,8 +468,7 @@ func (s *Server) sharedServer(key toolSet) *mcp.Server {
 	return srv
 }
 
-// checkGrant validates a grant against the server's tools and returns it with its git, review and
-// sandbox parts normalized.
+// checkGrant validates a grant against the server's tools and normalizes its parts.
 func (s *Server) checkGrant(g Grant) (Grant, error) {
 	if g.RunID == "" && !g.Space {
 		return g, errors.New("agentmcp: grant allows nothing")
@@ -529,8 +507,8 @@ func (s *Server) checkGrant(g Grant) (Grant, error) {
 	return g, nil
 }
 
-// Register mints a token for the grant, writes its MCP config file and returns its path. release
-// deletes that registration's file and token only; call it when the process has exited.
+// Register mints a token, writes the grant's MCP config and returns its path; release deletes only
+// that registration.
 func (s *Server) Register(g Grant) (configPath string, release func(), err error) {
 	g, err = s.checkGrant(g)
 	if err != nil {
@@ -583,7 +561,7 @@ func (s *Server) Register(g Grant) (configPath string, release func(), err error
 	return path, release, nil
 }
 
-// extraServers checks a grant's extra servers: each needs a name, unique and not ServerName.
+// extraServers checks a grant's extra servers: each needs a unique name other than ServerName.
 func extraServers(in []harness.MCPServer) ([]harness.MCPServer, error) {
 	seen := map[string]bool{ServerName: true}
 	for _, e := range in {
@@ -609,8 +587,8 @@ func (s *Server) forget(id uint64) {
 	s.tokens = kept
 }
 
-// callCtx returns ctx ended also when the caller's registration is released, so a blocking tool call
-// stops when its run or session does even if the HTTP connection lingers.
+// callCtx also ends ctx when the registration is released, so a blocking tool call stops with its
+// run.
 func (s *Server) callCtx(ctx context.Context, req *mcp.CallToolRequest) (context.Context, func()) {
 	var info *auth.TokenInfo
 	if req.Extra != nil {
@@ -638,7 +616,6 @@ func (s *Server) Port() int {
 	return 0
 }
 
-// Close stops the listener; later Register calls fail.
 func (s *Server) Close() error {
 	s.mu.Lock()
 	s.closed = true

@@ -1,8 +1,6 @@
 import { expect, test } from './fixtures';
 
-// P223: the phone app runs from plain HTTP on a LAN address, which is not a secure context. The
-// host name below maps to the mock server (playwright.config.ts, mobile-insecure), so the page
-// really is insecure: no crypto.randomUUID, no service worker, ws:// for the terminal.
+// The phone app runs from plain HTTP on a LAN address, not a secure context.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

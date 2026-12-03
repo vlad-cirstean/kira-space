@@ -7,10 +7,8 @@ import (
 
 const eventQueueCap = 1024
 
-// eventQueue runs fn for every enqueued event, in arrival order per terminal. Each terminal with
-// events waiting has its own lane drained by one goroutine that exits when the lane is empty, so
-// a slow handler (an OS notification, a probe of the main thread) delays only its own terminal's
-// later events. A full lane blocks enqueue: backpressure on the listener's HTTP handler.
+// Each terminal with queued events has its own lane and drain goroutine, so a slow handler delays
+// only that terminal.
 type eventQueue struct {
 	fn func(AgentEvent)
 
@@ -24,8 +22,8 @@ type eventQueue struct {
 	workers sync.WaitGroup
 }
 
-// lane is one terminal's pending items. A lane stays registered while its worker runs, including
-// while the worker handles the last popped item, so a barrier sees events still in flight.
+// lane is one terminal's pending items, registered until its worker finishes the last popped item,
+// so a barrier sees events in flight.
 type lane struct {
 	items []queueItem
 }
@@ -41,7 +39,8 @@ func newEventQueue(fn func(AgentEvent)) *eventQueue {
 	return q
 }
 
-// laneLocked returns the terminal's lane, starting its worker when it has none. The caller holds mu.
+// laneLocked returns the terminal's lane, starting its worker when it has none. The caller holds
+// mu.
 func (q *eventQueue) laneLocked(terminalID string) *lane {
 	l := q.lanes[terminalID]
 	if l == nil {
@@ -75,7 +74,6 @@ func (q *eventQueue) run(terminalID string, l *lane) {
 	}
 }
 
-// call recovers a panic so one bad event cannot kill the worker.
 func (q *eventQueue) call(ev AgentEvent) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -85,7 +83,6 @@ func (q *eventQueue) call(ev AgentEvent) {
 	q.fn(ev)
 }
 
-// acquire registers a sender; false once the queue is closed.
 func (q *eventQueue) acquire() bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -113,7 +110,6 @@ func (q *eventQueue) enqueue(ev AgentEvent) {
 	}
 }
 
-// barrierAll returns once every event of every terminal enqueued before it has been handled.
 func (q *eventQueue) barrierAll() {
 	if !q.acquire() {
 		return

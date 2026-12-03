@@ -14,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// P512 tracked-item updates. Contracts ade-tracked-updates and settings-tracking:
+// tracked-item updates. Contracts ade-tracked-updates and settings-tracking:
 // tests/ui/ade-tracked-updates.spec.ts and tests/ui/settings-updates.spec.ts read these.
 
 const (
@@ -61,7 +61,8 @@ func TestTrackedUpdates(t *testing.T) {
 	gitOut(t, f.repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	forge.AddChangeRequest(githost.ChangeRequest{Number: 7, Title: "Fix login", State: "open", HeadRef: itBranch, HeadOwner: "acme", BaseRef: "main", URL: itPR7})
 
-	// The persisted index answers the branch's change request; each step rewrites the row as a sync would.
+	// The persisted index answers the branch's change request; each step rewrites the row as a sync
+	// would.
 	store := app.W.Repos.GitHostChangeRequests
 	if err := store.PutSyncState(tuRepoKey, model.GitHostSyncState{BackfillComplete: true, SchemaVersion: model.GitHostSchemaVersion}); err != nil {
 		t.Fatal(err)
@@ -110,7 +111,7 @@ func TestTrackedUpdates(t *testing.T) {
 	}
 	app.Contract(t, "ade-tracked-updates", "AdeTaskService.TrackedUpdates#changed", adewire.TrackedUpdatesResult{Updates: ups}, tuMask)
 
-	// Marking the item seen clears it, and a further refresh without a change keeps it clear.
+	// Marking the item seen clears it; a refresh without a change keeps it clear.
 	mark = app.Events.Mark()
 	if err := app.W.AdeTask.MarkTrackedSeen(ctx, adewire.MarkTrackedSeenArgs{TaskID: f.taskID, ItemKeys: []string{"cr:" + crUp.BranchID}}); err != nil {
 		t.Fatal(err)
@@ -121,7 +122,7 @@ func TestTrackedUpdates(t *testing.T) {
 		t.Fatalf("updates after marking the change request seen = %+v, want none", ups)
 	}
 
-	// A change after a mark counts against the new seen value: merged shows, the old comments do not.
+	// A change after a mark counts against the new seen value: merged shows, old comments do not.
 	put(func(r *model.GitHostChangeRequest) { r.State = "merged" })
 	refresh(t, app)
 	crUp = updateOf(t, trackedUpdates(t, app), "changeRequest")
@@ -154,7 +155,7 @@ func TestTrackingSettings(t *testing.T) {
 		t.Fatalf("tracking defaults = %+v, want merged on and checksPassed off", got.Tracking.ChangeRequest)
 	}
 
-	// A leaf replaces whole; a concept it omits falls back to its default on read.
+	// A leaf replaces whole; an omitted concept reads as its default.
 	on := map[string]bool{"checksPassed": true, "merged": false}
 	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Tracking: &model.TrackingPatch{ChangeRequest: &on}}}); err != nil {
 		t.Fatal(err)

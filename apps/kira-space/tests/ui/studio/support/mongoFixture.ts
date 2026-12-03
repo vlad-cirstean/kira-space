@@ -6,22 +6,6 @@ import {
   connectionSummary as sharedConnectionSummary,
 } from './engineFixture';
 
-// Real captures against a real Mongo 7 container, seeded with packages/db-fixtures/fixtures/0003_mongo_seed.ts
-// (the same seed packages/db-fixtures/mongo.spec.ts and tests/e2e/mongo.spec.ts use) — via
-// `bun scripts/capture-tree.ts mongo --recipe-file ...` (scripts/capture-tree.ts), not hand-written
-// (P50 D5's discipline). Confirmed here, a real environment finding: unlike Postgres (CLAUDE.md's
-// Docker section — its own forListeningPorts() wait strategy hangs under `bun run` in this
-// sandbox), Mongo's container (Wait.forLogMessage, no forListeningPorts()) starts and this whole
-// capture completes fine under plain `bun run` — no esbuild/vendored-Node workaround needed for
-// this adapter.
-//
-// `widgets`' 25-document real page and the `{ name: 'widget-1' }` filtered single-document read
-// are exactly what autocomplete.spec.ts's Mongo filter-row scenario needs; the collection listing
-// is exactly what its two Mongo-console scenarios need (mongo/completion.ts's F5 reads it straight
-// out of the tree cache — no separate data-plane round trip for collection-name completion at
-// all, and none for methods/operators/collections used as console vocabulary either, since those
-// are pure client-side grammar — see apps/kira-space/frontend/src/studio/views/console/completion.ts).
-
 export const DB_PATH = 'database:kira_test';
 export const WIDGETS_PATH = `${DB_PATH}/collection:widgets`;
 
@@ -56,8 +40,6 @@ export const ROOT_CHILDREN = [
   { kind: 'database', name: 'kira_test', path: 'database:kira_test', hasChildren: true },
 ];
 
-// The real capture's full kira_test collection list — every collection 0003_mongo_seed.ts creates,
-// kept whole rather than trimmed to `widgets` alone. Sorts alphabetically, unfiltered.
 export const DB_CHILDREN = [
   {
     kind: 'collection',
@@ -86,10 +68,6 @@ export const DB_CHILDREN = [
   { kind: 'collection', name: 'widgets', path: WIDGETS_PATH, hasChildren: false },
 ];
 
-// The real capture's full unfiltered widgets page (all 25 seeded documents — WIDGET_COUNT in
-// packages/db-fixtures/fixtures/0003_mongo_seed.ts): the exact EJSON text `capture-tree.ts mongo` printed for
-// this read (out/mongo-capture.log step 2), copied verbatim — not re-derived from the seed
-// function's own field-generation logic, which this must not silently drift from (P50 D5).
 export const WIDGETS_IDS: (string | null)[] = [
   '{"$oid":"000000000000000000000000"}',
   '{"$oid":"000000000000000000000001"}',
@@ -149,7 +127,6 @@ const WIDGET_1_ID = '{"$oid":"000000000000000000000001"}';
 const WIDGET_1_BODY =
   '{"_id":{"$oid":"000000000000000000000001"},"name":"widget-1","price":{"$numberInt":"3"},"active":false,"createdAt":{"$date":{"$numberLong":"1704153600000"}},"tags":["blue"],"meta":{"weight":{"$numberInt":"1"},"note":"note-1"}}';
 
-/** The connect + expand-to-`kira_test` boilerplate every fixture below shares. */
 export function connectAndExpandControl(connectionId: string): ControlSnapshot[] {
   return sharedConnectAndExpandControl(connectionId, SERVER_VERSION, CAPS, [
     { path: '', children: ROOT_CHILDREN },
@@ -157,9 +134,10 @@ export function connectAndExpandControl(connectionId: string): ControlSnapshot[]
   ]);
 }
 
-/** Connect, expand to `kira_test`, and open `widgets` — a real captured 25-document unfiltered
- *  read (matching the seed's own WIDGET_COUNT) plus a real captured `{ name: 'widget-1' }`
- *  filtered read (the unique-indexed `name` field, exactly one match). */
+/**
+ * Connects, expands to `kira_test`, and opens `widgets`: a captured unfiltered read plus a captured
+ * filtered read.
+ */
 export function widgetsFixture(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];

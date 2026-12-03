@@ -8,9 +8,8 @@ import { t } from '@theme/i18n';
 import { useIntervalFn } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 
-// One status block for a worktree prepare script, shared by Kira Space's ADE and the git UI so a
-// running, ready or failed script reads the same wherever it was started. The output (log lines)
-// goes in the default slot; an action such as Retry goes in `actions`.
+// Status block for a worktree prepare script (ADE and git UI): output in the default slot, an
+// action such as Retry in `actions`.
 const props = defineProps<{
   state: 'running' | 'ready' | 'failed';
   title: string;

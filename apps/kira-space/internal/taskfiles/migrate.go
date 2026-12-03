@@ -16,45 +16,41 @@ import (
 
 // Manifest is what an exporter wrote for one task part: the paths, for the verify and record steps.
 type Manifest struct {
-	Paths []string `json:"paths"`
-	// Counts is free-form per-exporter numbers (rows exported) the verify step compares.
+	Paths  []string       `json:"paths"`
 	Counts map[string]int `json:"counts,omitempty"`
 }
 
-// Exporter moves one part of a task's Details content from its SQLite rows to files. Parts 3 and 4
-// supply the real ones; the migrator owns staging, verify-before-rename, markers and resume.
+// Exporter moves one part of a task's Details content from SQLite rows to files; the migrator owns
+// staging, verify-before-rename, markers and resume.
 type Exporter interface {
 	// Part is the marker name: one part is migrated and marked at a time.
 	Part() string
-	// Export writes the task's part into staging and returns what it wrote.
 	Export(ctx context.Context, taskID string, staging store.Store) (Manifest, error)
 	// Verify re-reads staging and checks it against the rows: parse, per-row hash, counts.
 	Verify(ctx context.Context, taskID string, staging store.Store, m Manifest) error
-	// Record points the cache rows at the files (rel_path) once they are in place; Adopt-style, in tx.
+	// Record points the cache rows at the files (rel_path) once they are in place; Adopt-style, in
+	// tx.
 	Record(ctx context.Context, tx Tx, taskID string, m Manifest) error
 }
 
-// Marks stores the per-task per-part marker; *repos.TaskFilesRepo serves it.
 type Marks interface {
 	Migration(taskID, part string) (*model.TaskFilesMigration, error)
 	SetMigration(model.TaskFilesMigration) error
 }
 
-// Migrator runs the one-time export. It is resumable: a marker per task and part, a staging folder
-// per run that a crash leaves behind and the next run deletes, and a rename only after verify.
+// Migrator runs the one-time export, resumable via a marker per task and part and a staging folder
+// deleted next run; rename only after verify.
 type Migrator struct {
-	Index Index
-	Marks Marks
-	// Root is the folder of every task folder (<home>/tasks).
-	Root string
-	// Tasks lists the ids to migrate, live and archived.
+	Index     Index
+	Marks     Marks
+	Root      string
 	Tasks     func() ([]string, error)
 	Exporters []Exporter
 	Now       func() time.Time
 }
 
-// Run migrates every task part not yet marked done. A task part that fails is marked failed and
-// left on SQLite reads; the others continue. It returns the failed task ids joined, nil on none.
+// Run migrates every task part not marked done; a failing part is marked failed and stays on SQLite
+// reads; returns failed task ids joined.
 func (m *Migrator) Run(ctx context.Context) error {
 	if m.Now == nil {
 		m.Now = time.Now

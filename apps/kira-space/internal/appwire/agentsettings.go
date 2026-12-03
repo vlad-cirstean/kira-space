@@ -16,7 +16,6 @@ func agentProviderFrom(r *repos.SettingsRepo) func() (string, error) {
 	}
 }
 
-// agentSelector resolves the active provider from the app's settings.
 func agentSelector(registry *harness.Registry, r *repos.SettingsRepo) harness.Selector {
 	return harness.Selector{Registry: registry, ID: agentProviderFrom(r)}
 }

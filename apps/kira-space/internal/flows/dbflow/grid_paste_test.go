@@ -8,10 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// J-GRID-013, J-GRID-035 (OQ-GRID-1): the ops a pasted TSV block stages. An empty field is NULL in a
-// nullable column and stays ” where NULL is refused; whitespace is kept exactly. The UI half
-// (grid-clipboard-roundtrip.spec.ts) pastes "2\t1\t\n3\t3\t" at row 2 of the same table shape and
-// sends exactly `mutate:ops`. Contract studio-grid-paste.
+// J-GRID-013, J-GRID-035 (OQ-GRID-1): the ops a pasted TSV block stages; contract
+// studio-grid-paste.
 func TestGridPasteNullAndEmpty(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "paste.db")
@@ -24,7 +22,7 @@ func TestGridPasteNullAndEmpty(t *testing.T) {
 	connect(t, app, conn.ID)
 	ds := app.DataStream(t)
 
-	// The block the UI half pastes: an empty last field on an existing row and on a new row.
+	// The block the UI half pastes: an empty last field on an existing row and a new row.
 	cp := tableNodePath(t, app, conn.ID, "composite_pk")
 	ops := []model.MutationRowOp{
 		guarded(upd(vals("tenant_id", "2", "entity_id", "1"), vals("name", nil)), vals("name", "tenant 2 / entity 1")),

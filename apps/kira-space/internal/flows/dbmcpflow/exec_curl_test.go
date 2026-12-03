@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// TestExecCurl: curl through exec keeps what api_request guaranteed. UI half: tests/ui/studio/approvals-exec.spec.ts
-// (contract dbmcp-exec-curl).
+// TestExecCurl: curl through exec keeps what api_request guaranteed; UI half:
+// tests/ui/studio/approvals-exec.spec.ts (contract dbmcp-exec-curl).
 func TestExecCurl(t *testing.T) {
 	const scenario = "dbmcp-exec-curl"
 	call := func(sess *mcp.ClientSession, envID, command string) *mcp.CallToolResult {
@@ -56,7 +56,7 @@ func TestExecCurl(t *testing.T) {
 		}
 	})
 
-	// `> FILE` takes the response body the way it takes kubectl's stdout, and a failed write is an error.
+	// `> FILE` takes the response body as it takes kubectl's stdout; a failed write is an error.
 	t.Run("redirectToFile", func(t *testing.T) {
 		f := newFixture(t)
 		srv, _, envID := f.execSetup(t, "127.0.0.1", false)

@@ -17,7 +17,7 @@ const filteredKinds = computed(() =>
   connectionKindSchema.options.filter((kind) => matchesQuery(KIND_LABEL[kind], search.value)),
 );
 
-// Bound to both change and click: change alone never fires when re-clicking the checked kind.
+// Bound to change and click: change alone never fires on re-clicking the checked kind.
 function pick(kind: ConnectionKind): void {
   if (SUPPORTED_KINDS.has(kind)) emit('pick', kind);
 }

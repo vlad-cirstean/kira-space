@@ -1,11 +1,3 @@
-// F7 (P108 Part 10): goNext/goPrev used to have no in-flight guard — a second Next click landing
-// before the first click's load resolved reused the first click's still-stale nextToken while
-// pageIndex had already been bumped twice, so the pager showed a page number two ahead of the
-// rows actually on screen. rt.opId !== null now makes a stray second click a no-op until the
-// first load lands or fails.
-//
-// navigation.ts -> viewOp.ts -> bridge/control.ts reaches '/wails/runtime.js' at module scope,
-// hence the window mock — same pattern grid-paste-row-cell-kind-target.spec.ts already uses.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -58,10 +50,10 @@ describe('createPageNavigation in-flight guard (F7, P108 Part 10)', () => {
     const first = nav.goNext('t1');
     expect(tabState.pageIndex).toBe(1); // first click's optimistic advance did happen
 
-    const second = nav.goNext('t1'); // stray click while op 1 is still in flight
+    const second = nav.goNext('t1'); // stray click while op 1 is in flight
     await second;
     expect(tabState.pageIndex).toBe(1); // never stacked to 2
-    expect(loadCalls.length).toBe(1); // load() called once, not twice
+    expect(loadCalls.length).toBe(1);
 
     finishLoad();
     await first;

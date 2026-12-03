@@ -17,25 +17,21 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// EnvContract set to "write" rewrites contract fixtures instead of comparing against them.
 const EnvContract = "KIRA_CONTRACT"
 
 var (
-	uuidRe = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
-	nanoRe = regexp.MustCompile(ids.Pattern)
-	wtRe   = regexp.MustCompile(`\bwt_[0-9a-hjkmnp-tv-z]{10}\b`)
-	// noteStampRe is the creation stamp a task note file name carries (notes/<stamp>-<id>.md).
+	uuidRe      = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
+	nanoRe      = regexp.MustCompile(ids.Pattern)
+	wtRe        = regexp.MustCompile(`\bwt_[0-9a-hjkmnp-tv-z]{10}\b`)
 	noteStampRe = regexp.MustCompile(`(notes/)\d{8}T\d{6}`)
 	timeRe      = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})`)
 
 	contractMu sync.Mutex
-	// numbering keeps <id:n> consistent across the keys one test stores in one file.
-	numbering = map[string]*numbers{}
+	numbering  = map[string]*numbers{}
 )
 
 type numbers struct{ ids map[string]int }
 
-// ContractOption tunes one Contract call.
 type ContractOption func(*contractCfg)
 
 type contractCfg struct {
@@ -44,8 +40,8 @@ type contractCfg struct {
 	omit    map[string]bool
 }
 
-// Replace rewrites every occurrence of from inside string values with the placeholder to. Longer
-// from values win, so nest paths before their parents' prefixes.
+// Replace rewrites every occurrence of from inside string values with placeholder to; longer from
+// values win, so nest paths before their parents' prefixes.
 func Replace(from, to string) ContractOption {
 	return func(c *contractCfg) {
 		if from != "" {
@@ -54,9 +50,8 @@ func Replace(from, to string) ContractOption {
 	}
 }
 
-// Mask replaces the value under each named object key, at any depth, with a typed placeholder
-// ("<masked>", 0, false, [] or {}): durations, pids, ports and other volatile fields the automatic
-// rules miss.
+// Mask replaces each named key's value at any depth with a typed placeholder, for volatile fields
+// the automatic rules miss.
 func Mask(keys ...string) ContractOption {
 	return func(c *contractCfg) {
 		for _, k := range keys {
@@ -65,9 +60,8 @@ func Mask(keys ...string) ContractOption {
 	}
 }
 
-// Omit drops each named object key, at any depth, from the stored value: large or volatile
-// fields (a response's headers, an echo body) the scenario does not depend on. The renderer
-// treats the key as absent.
+// Omit drops each named object key, at any depth, from the stored value: large or volatile fields
+// the scenario does not depend on.
 func Omit(keys ...string) ContractOption {
 	return func(c *contractCfg) {
 		for _, k := range keys {
@@ -77,14 +71,7 @@ func Omit(keys ...string) ContractOption {
 }
 
 // Contract compares got, as the bridge would marshal it, against key in <dir>/<scenario>.json and
-// fails on any difference. With KIRA_CONTRACT=write it stores got there instead. The UI specs
-// read the same file as the mock answer for that call, so a changed Go shape fails here until the
-// file is regenerated, and a regenerated file shows the UI specs the new shape.
-//
-// Normalisation keeps the file stable and machine independent: UUIDs become <id:n> and RFC3339
-// timestamps <time> (second resolution makes equality between two of them run-dependent); ids are
-// numbered by first appearance, in object keys too, across everything the test stores in that
-// file, so equal ids stay equal, also between keys. Replace swaps paths and URLs for placeholders.
+// fails on any difference.
 func Contract(t testing.TB, dir, scenario, key string, got any, opts ...ContractOption) {
 	t.Helper()
 	path := filepath.Join(dir, scenario+".json")

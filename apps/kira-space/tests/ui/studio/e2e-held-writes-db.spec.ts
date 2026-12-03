@@ -6,9 +6,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
 
-// Contract e2e-held-writes-db. Backend half: dbmcpflow TestE2EHeldWritesDB, the same scenario. A held scripted
-// result lists the value it will keep; Send and Withhold answer the item id, and the kept list shows the
-// value only after Send. The other exits (timeout, cancel, scripts off, failures, caps) are the backend's.
+// Contract e2e-held-writes-db. Backend half: dbmcpflow TestE2EHeldWritesDB, the same scenario.
 
 interface Held {
   keep: { name: string; preview: string }[];
@@ -50,7 +48,7 @@ for (const key of ['send', 'withhold'] as const) {
   });
 }
 
-test('contract: after Send the kept pane lists w from the db script', async ({ relaunch }) => {
+test('contract: after Send the kept pane lists w from the db keep', async ({ relaunch }) => {
   const list = contract<KeptList>(SC, 'KeptVarsService.List#afterSend');
   const now = Date.now();
   const live: KeptList = {

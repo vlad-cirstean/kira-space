@@ -15,9 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
 
-// detailsHandlers is the one taskfiles.Handler of every Details kind this part owns: notes, drafts,
-// handed handovers, links and the README. The cache is the handover and artifact rows plus the task's
-// link slots.
+// detailsHandlers is the taskfiles.Handler of every Details kind here; its cache is handover and
+// artifact rows plus link slots.
 type detailsHandlers struct {
 	b  *TaskBoard
 	df *detailsFiles
@@ -101,7 +100,7 @@ func (h *detailsHandlers) Diff(ctx context.Context, tx taskfiles.Tx, taskID, rel
 	return nil, nil
 }
 
-// isLatest is whether rel is the newest note or handed handover of the task; other kinds never are.
+// isLatest reports whether rel is the task's newest note or handed handover.
 func (h *detailsHandlers) isLatest(tx taskfiles.Tx, taskID, rel string, c taskfiles.Class) (bool, error) {
 	var state string
 	switch c.Kind {
@@ -116,9 +115,7 @@ func (h *detailsHandlers) isLatest(tx taskfiles.Tx, taskID, rel string, c taskfi
 	return err == nil && latest == rel, err
 }
 
-// authorOfRow is who wrote a note or handover row, from the calling session's view. The user, an
-// orchestrator pass and Kira are no other agent; a row an agent wrote with no session id (a legacy
-// row, a child mirror) counts as another agent's.
+// authorOfRow names a row's writer from the calling session's view.
 func authorOfRow(r *model.AdeHandover, s detailsSession) taskfiles.Author {
 	switch r.Source {
 	case model.AdeHandoverSourceUser, model.AdeHandoverSourcePass:
@@ -127,8 +124,8 @@ func authorOfRow(r *model.AdeHandover, s detailsSession) taskfiles.Author {
 	return taskfiles.AuthorOf(true, r.SessionID, s.key)
 }
 
-// row is the handover row a file holds: by path, and for a draft also by its step, since a row
-// written before the file existed has no path yet.
+// row finds the handover row by path, for a draft also by step: a row written before its file has
+// no path.
 func (h *detailsHandlers) row(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class) (*model.AdeHandover, error) {
 	r, err := h.cache().HandoverByRel(tx.Querier(), taskID, rel)
 	if err != nil || r != nil || c.Kind != taskfiles.KindDraft {
@@ -137,8 +134,8 @@ func (h *detailsHandlers) row(ctx context.Context, tx taskfiles.Tx, taskID, rel 
 	return h.cache().DraftOf(tx.Querier(), taskID, h.stepOfSlug(ctx, taskID, c.Step))
 }
 
-// stepOfSlug maps the step part of a draft file name back to the step id: the current step when
-// its slug matches, else the slug itself.
+// stepOfSlug maps a draft file name's step slug back to a step id: current step if it matches, else
+// the slug.
 func (h *detailsHandlers) stepOfSlug(ctx context.Context, taskID, slug string) string {
 	if c, err := h.taskOf(ctx, taskID); err == nil {
 		if fileSlug(c.step) == slug {
@@ -175,7 +172,7 @@ func (h *detailsHandlers) Adopt(ctx context.Context, tx taskfiles.Tx, taskID, re
 	return h.adoptText(ctx, tx, taskID, rel, c, parsed)
 }
 
-// adoptText makes the row of a text file equal its content, creating the row for a new file.
+// adoptText sets a text file's row to its content, creating it for a new file.
 func (h *detailsHandlers) adoptText(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class, parsed taskfiles.Parsed) error {
 	body := string(parsed.(textBody))
 	now := h.b.deps.Now().UnixMilli()
@@ -193,7 +190,7 @@ func (h *detailsHandlers) adoptText(ctx context.Context, tx taskfiles.Tx, taskID
 		if row.Body == body {
 			return nil
 		}
-		// "edited" marks a hand change; an agent revising its own draft is not one.
+		// "edited" marks a hand change, not an agent revising its draft.
 		return h.cache().SetHandoverBody(q, row.ID, body, row.Edited || detailsSessionOf(ctx).role == taskfiles.RoleUser, now)
 	}
 	s := detailsSessionOf(ctx)
@@ -268,8 +265,8 @@ func (h *detailsHandlers) Render(ctx context.Context, tx taskfiles.Tx, taskID, r
 	return []byte(row.Body), true, nil
 }
 
-// kiraText is the content a Kira-owned file must hold: the README and task.yaml from the task, state.yaml
-// from the last render, since a render needs the DB and a restore runs inside a transaction.
+// kiraText is what a Kira-owned file must hold; state.yaml comes from the last render because a
+// restore runs inside a transaction.
 func (h *detailsHandlers) kiraText(ctx context.Context, taskID, rel string, c taskfiles.Class) (string, error) {
 	switch c.Kind {
 	case taskfiles.KindState:
@@ -302,7 +299,6 @@ func (df *detailsFiles) readmeText(tc *taskCtx, step string) string {
 	})
 }
 
-// linksApply carries the state of one applyLinks pass.
 type linksApply struct {
 	h         *detailsHandlers
 	ctx       context.Context
@@ -316,7 +312,7 @@ type linksApply struct {
 	now       int64
 }
 
-// applyLinks applies the accepted changes of a links.yaml to the slots and artifact rows.
+// applyLinks applies a links.yaml's accepted changes to slots and artifact rows.
 func (h *detailsHandlers) applyLinks(ctx context.Context, tx taskfiles.Tx, taskID string, parsed taskfiles.Parsed, accepted []taskfiles.Change) error {
 	la := &linksApply{h: h, ctx: ctx, q: tx.Querier(), taskID: taskID, now: h.b.deps.Now().UnixMilli(),
 		byKey: map[string]model.AdeTaskArtifact{}, nextByKey: map[string]taskfiles.LinkEntry{}}
@@ -352,7 +348,7 @@ func (h *detailsHandlers) applyLinks(ctx context.Context, tx taskfiles.Tx, taskI
 	return nil
 }
 
-// slot applies a jira or pr slot change; reports whether a slot changed.
+// slot applies a jira or pr slot change; reports whether it changed.
 func (la *linksApply) slot(ch taskfiles.Change) bool {
 	switch ch.Key {
 	case "jira":
@@ -365,7 +361,6 @@ func (la *linksApply) slot(ch taskfiles.Change) bool {
 	return true
 }
 
-// entry applies one artifact create, edit or delete.
 func (la *linksApply) entry(ch taskfiles.Change) error {
 	h := la.h
 	switch ch.Op {
@@ -401,7 +396,6 @@ func (la *linksApply) entry(ch taskfiles.Change) error {
 	return nil
 }
 
-// handedEnds reads the from and to step slugs of a handed file name.
 func handedEnds(rel string) (from, to string) {
 	m := handedName.FindStringSubmatch(rel)
 	if m == nil {
@@ -414,7 +408,6 @@ func handedEnds(rel string) (from, to string) {
 	return from, to
 }
 
-// proofAccepted returns the accepted bytes of a proof file from the blob store.
 func (h *detailsHandlers) proofAccepted(tx taskfiles.Tx, taskID, rel string) ([]byte, bool, error) {
 	if h.df.blobs == nil {
 		return nil, false, nil

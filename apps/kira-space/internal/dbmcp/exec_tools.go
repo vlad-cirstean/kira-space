@@ -20,28 +20,29 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// ExecConfig backs the exec tool. Nil on Config leaves it unregistered.
+// ExecConfig backs the exec tool; nil on Config leaves it unregistered.
 type ExecConfig struct {
 	// Enabled is the user's switch (dbMcp.execTool), read fresh per call.
 	Enabled func() bool
-	// Unknown is dbMcp.execUnknown, read fresh per call: "deny" refuses a command outside the subset before any prompt.
+	// Unknown is dbMcp.execUnknown, read per call: "deny" refuses a command outside the subset
+	// before any prompt.
 	Unknown func() string
-	// Rules is the exec rule set (dbMcp.execRules and execDefaults), read fresh per decision. An error means
-	// the stored rules are unreadable: every kubectl decision refuses. Nil reads as built-in defaults.
+	// Rules is the exec rule set, read per decision; an error makes every kubectl decision refuse;
+	// nil means defaults.
 	Rules func() (execrules.Set, error)
-	// Review is dbMcp.execReview per tool and effect, read fresh per call; nil sends every result.
+	// Review is dbMcp.execReview per tool and effect, read per call; nil sends every result.
 	Review func() map[string]execcmd.ReviewClasses
 	// Env is the PATH and kubeconfig kubectl runs with.
 	Env func() execcmd.Env
-	// DockerContexts maps each docker context name to its endpoint host; nil skips the context check.
+	// DockerContexts maps each docker context to its endpoint host; nil skips the check.
 	DockerContexts func() (map[string]string, error)
 	// Recorder records every run as an op row of kind exec.
 	Recorder execcmd.Recorder
-	// TimeCapScale, when set and above zero, multiplies every time cap, read fresh per call; flow tests
-	// shrink the minutes to milliseconds.
+	// TimeCapScale, when above zero, multiplies every time cap per call; flow tests shrink minutes
+	// to milliseconds.
 	TimeCapScale func() float64
-	// Git runs git for task sessions; nil leaves git out of exec. It is on for every task session
-	// whatever Enabled says: the session server lists git alone to a session without db_mcp.
+	// Git runs git for task sessions; nil leaves git out. On for every task session regardless of
+	// Enabled.
 	Git GitExec
 }
 
@@ -51,7 +52,7 @@ const (
 	execOutputMax  = 64 << 10
 )
 
-// errExecExit marks a non-zero exit inside a recorded run, so the op row shows a failure.
+// errExecExit marks a non-zero exit in a recorded run, so the op row shows a failure.
 var errExecExit = errors.New("command exited non-zero")
 
 type execArgs struct {
@@ -60,10 +61,11 @@ type execArgs struct {
 	Effect        string `json:"effect"`
 	EnvironmentID string `json:"environmentId,omitempty"`
 	Select        string `json:"select,omitempty"`
-	// Keep maps a kept variable name to a jq filter whose value is stored as a secret for later {{secret.NAME}}.
+	// Keep maps a kept variable name to a jq filter whose value is stored as a secret
+	// ({{secret.NAME}}).
 	Keep          map[string]string `json:"keep,omitempty"`
 	OutsideSubset bool              `json:"outsideSubset,omitempty"`
-	// Inputs are values only the user has; curl only. The user types them in the approval.
+	// Inputs are values only the user has (curl only), typed in the approval.
 	Inputs []string `json:"inputs,omitempty"`
 	// Confirm asks the user to approve the command even when the rules allow it.
 	Confirm string `json:"confirm,omitempty"`
@@ -76,12 +78,12 @@ type execOutput struct {
 	Stdout    string `json:"stdout"`
 	Stderr    string `json:"stderr,omitempty"`
 	Truncated bool   `json:"truncated,omitempty"`
-	// Stopped is "user" or "timeout" when the run ended early; Stdout is then what it printed so far.
+	// Stopped is "user" or "timeout" for an early end; Stdout is then what printed so far.
 	Stopped string `json:"stopped,omitempty"`
-	// TempSet and TempNotSet report keep: what was stored (never a value) and what was refused.
+	// TempSet and TempNotSet report what keep stored (never a value) and refused.
 	TempSet    []keptSummary `json:"tempSet,omitempty"`
 	TempNotSet []keptFailure `json:"tempNotSet,omitempty"`
-	// Kira is what Kira Space did around a git call: the task rows it moved, the worktree it adopted.
+	// Kira lists what Kira Space did around a git call: task rows moved, worktree adopted.
 	Kira []string `json:"kira,omitempty"`
 }
 
@@ -91,14 +93,14 @@ func (s *Server) execEnabled() bool {
 	return e != nil && e.Enabled != nil && e.Enabled()
 }
 
-// gitExecOn says whether task sessions get git through exec: a session server with the git seam wired.
+// gitExecOn says whether task sessions get git through exec.
 func (s *Server) gitExecOn() bool {
 	e := s.cfg.Exec
 	return e != nil && e.Git != nil && s.cfg.Sessions != nil
 }
 
-// addExecTools registers exec; the grammar in its command argument is generated from the renderer tables.
-// A session server lists git alone while exec is off or for a git-scope session.
+// addExecTools registers exec; a session server lists git alone while exec is off or for a git
+// scope.
 func (s *Server) addExecTools(srv *mcp.Server, src llmprompts.Source, scope Scope) {
 	grammar := execcmd.Grammar()
 	gitOnly := scope == ScopeGit || !s.execEnabled()
@@ -145,7 +147,6 @@ func refusal(text string) *mcp.CallToolResult {
 	return res
 }
 
-// execCheckArgs validates the free-text arguments and the declared effect.
 func execCheckArgs(a execArgs) (intent, confirm string, declared execcmd.Effect, refused *mcp.CallToolResult) {
 	intent, msg := confirmText(a.Intent, execNothingRan)
 	if msg != "" {
@@ -165,29 +166,30 @@ func execCheckArgs(a execArgs) (intent, confirm string, declared execcmd.Effect,
 	return intent, confirm, declared, nil
 }
 
-// execFilters compiles select and keep before any approval.
-func (s *Server) execFilters(a execArgs) (*gojq.Code, *execKeep, *mcp.CallToolResult) {
+// compileFilters compiles select and keep before any approval; nothing is the refusal's closing
+// sentence.
+func (s *Server) compileFilters(selectExpr string, keep map[string]string, nothing string) (*gojq.Code, *execKeep, *mcp.CallToolResult) {
 	var sel *gojq.Code
-	if a.Select != "" {
+	if selectExpr != "" {
 		var err error
-		if sel, err = execcmd.CompileSelect(a.Select); err != nil {
-			return nil, nil, refusal(err.Error() + ". " + execNothingRan)
+		if sel, err = execcmd.CompileSelect(selectExpr); err != nil {
+			return nil, nil, refusal(err.Error() + ". " + nothing)
 		}
 	}
-	if len(a.Keep) == 0 {
+	if len(keep) == 0 {
 		return sel, nil, nil
 	}
 	if s.cfg.Kept == nil {
-		return nil, nil, refusal("keep needs the kept variable store, which is not available here. " + execNothingRan)
+		return nil, nil, refusal("keep needs the kept variable store, which is not available here. " + nothing)
 	}
-	keeps, err := compileKeep(a.Keep)
+	keeps, err := compileKeep(keep)
 	if err != nil {
-		return nil, nil, refusal(err.Error() + ". " + execNothingRan)
+		return nil, nil, refusal(err.Error() + ". " + nothing)
 	}
 	return sel, keeps, nil
 }
 
-// execClassify plans the command; an escapable refusal falls back to the raw plan when the agent allowed it.
+// execClassify plans the command; an allowed escapable refusal falls back to the raw plan.
 func execClassify(a execArgs, script execcmd.Script, declared execcmd.Effect, cwd string, isGit bool) (execcmd.Plan, *mcp.CallToolResult) {
 	plan, err := execcmd.Classify(script, execcmd.RenderCtx{Worktree: cwd})
 	if err == nil {
@@ -215,7 +217,6 @@ func writesFile(rs []execcmd.Redirect) bool {
 	return false
 }
 
-// execArgFit refuses arguments the planned command does not take.
 func execArgFit(a execArgs, plan execcmd.Plan, filtered, isGit bool) *mcp.CallToolResult {
 	notCurl := plan.Outside || plan.Stages[0][0].Curl == nil
 	switch {
@@ -230,17 +231,17 @@ func execArgFit(a execArgs, plan execcmd.Plan, filtered, isGit bool) *mcp.CallTo
 	case len(a.Inputs) > 0 && notCurl:
 		return refusal("inputs apply to curl only. " + execNothingRan)
 	case !plan.Outside && plan.Stages[0][0].Secrets && writesFile(plan.Stages[0][0].Redirs):
-		// Redaction runs after the process writes its redirect target, so a file would hold the raw values.
+		// Redaction runs after the redirect write, so the file would hold raw values.
 		return refusal("a redirect cannot take Secret output: it would hold unredacted values. Drop the > and read the redacted result. " + execNothingRan)
 	}
 	return nil
 }
 
-// prepareExec runs every check before the call can raise a card: switches, arguments, grammar, filters,
-// classification. A non-nil result ends the call.
+// prepareExec runs every check before a card: switches, arguments, grammar, filters,
+// classification; non-nil ends the call.
 func (s *Server) prepareExec(ctx context.Context, a execArgs) (run execRun, isGit bool, refused *mcp.CallToolResult) {
 	id, inSession := SessionFrom(ctx)
-	// Every binary but git needs the user's exec switch and a full-scope server; git needs a task session.
+	// Binaries but git need the exec switch and full scope; git needs a task session.
 	othersOn := s.execEnabled() && id.Scope == ScopeFull
 	gitOn := inSession && s.gitExecOn()
 	if !othersOn && !gitOn {
@@ -267,7 +268,7 @@ func (s *Server) prepareExec(ctx context.Context, a execArgs) (run execRun, isGi
 	case !isGit && !othersOn:
 		return run, isGit, refusal("exec in this session runs git only. " + execNothingRan)
 	}
-	sel, keeps, refused := s.execFilters(a)
+	sel, keeps, refused := s.compileFilters(a.Select, a.Keep, execNothingRan)
 	if refused != nil {
 		return run, isGit, refused
 	}
@@ -313,14 +314,14 @@ type execRun struct {
 	keeps *execKeep
 	// inputs are the curl values the user types in the approval.
 	inputs []string
-	// confirm is the agent's reason to ask even when the rules allow; review its request to see the output.
+	// confirm is the agent's reason to ask despite allow rules; review its request to see output.
 	confirm string
 	review  bool
 	// redact cleans Secret values out of the JSON output before anything reads it.
 	redact bool
 }
 
-// note is the op row text of this run: the binary, its target and the masked argv, under the cap that binds it.
+// note is the op row text: binary, target and masked argv, under the binding cap.
 func (r execRun) note() execcmd.OpNote {
 	n := execcmd.OpNote{Binary: "outside", Command: argvText(r.cmd.Argv), Source: "MCP exec", TaskID: r.origin.TaskID}
 	argv := r.cmd.Argv
@@ -352,15 +353,14 @@ func (r execRun) request(base ApprovalRequest) ApprovalRequest {
 	return base
 }
 
-// execAnswer is what an approved card hands back: the review tick and the typed values.
+// execAnswer is an approved card's reply: the review tick and typed values.
 type execAnswer struct {
 	requested bool
 	supplied  SuppliedInputs
 }
 
-// ask raises the card; a non-nil result ends the call. policyAsks says the rules asked, so a card raised
-// only by the agent's confirm says why. uses are the kept variables the request reads: one that leaves the
-// store while the card waits ends the wait.
+// ask raises the card, non-nil ends the call; a kept variable in uses leaving the store ends the
+// wait.
 func (r execRun) ask(req ApprovalRequest, policyAsks bool, uses []agentapi.KeptUse) (execAnswer, *mcp.CallToolResult) {
 	if !policyAsks && r.confirm != "" {
 		req.Reason, req.AgentNote = ApprovalReasonConfirm, r.confirm
@@ -431,7 +431,6 @@ func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
 	return r.spawn(bin, execcmd.MinimalEnv(env.Path, env.Kubeconfig), requested)
 }
 
-// execList names the registered exec CLIs.
 func execList() string {
 	entries := execcmd.Entries()
 	names := make([]string, 0, len(entries))
@@ -441,7 +440,6 @@ func execList() string {
 	return strings.Join(names, ", ")
 }
 
-// ruleSet reads the current exec rules.
 func (r execRun) ruleSet() (execrules.Set, error) {
 	var set execrules.Set
 	if f := r.s.cfg.Exec.Rules; f != nil {
@@ -473,9 +471,8 @@ func execDenyText(res execcmd.Result, e execcmd.Effect, d execrules.Decision) st
 	return fmt.Sprintf("%s %s on %s %s (%s) is denied by the exec rule %q. %s", res.Binary, res.Verb, label, res.RuleTarget(), e, d.Rule, execNothingRan)
 }
 
-// outsideGate applies the owner's deny rules and the docker context check to a raw command of a registered
-// binary: an approval never overrides either. The verb and target are read lexically; an unreadable target
-// counts as every target. It returns the refusal text, empty when the command may reach the card.
+// outsideGate applies the owner's deny rules and docker context check to a raw command; approval
+// never overrides either.
 func (r execRun) outsideGate() string {
 	tool := r.cmd.Argv[0]
 	if _, ok := execcmd.Lookup(tool); !ok {
@@ -537,7 +534,7 @@ func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 	return r.spawn(bin, execcmd.MinimalEnv(pathVar, ""), false)
 }
 
-// spawn runs the one command under an op row and returns its capped output, held for review when asked.
+// spawn runs the command under an op row, returning capped output, held for review when asked.
 func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolResult, any, error) {
 	var out execcmd.Output
 	note, started := r.note(), time.Now()
@@ -560,7 +557,8 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 		}
 		return errResult("exec failed: " + err.Error())
 	}
-	// A `> FILE` takes stdout, but only once the result may be delivered: a held or denied review never writes it.
+	// A `> FILE` takes stdout only once the result may be delivered; a held or denied review never
+	// writes.
 	var write func() error
 	if len(r.cmd.Redirects) > 0 {
 		taken := out
@@ -619,8 +617,8 @@ func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolR
 	return r.deliver(d)
 }
 
-// stoppedOutput is what a stopped run printed, for the agent: the last execOutputMax bytes. A secret-bearing
-// run returns none, since a partial stream cannot be cleaned.
+// stoppedOutput returns the last execOutputMax bytes a stopped run printed, none for secret-bearing
+// runs.
 func (r execRun) stoppedOutput(out execcmd.Output) execOutput {
 	if r.redact {
 		return execOutput{}
@@ -629,7 +627,6 @@ func (r execRun) stoppedOutput(out execcmd.Output) execOutput {
 	return execOutput{Stdout: tail, Stderr: out.Stderr, Truncated: cut || out.Truncated}
 }
 
-// keepNames are the kept variable names this call stores, shown on the card.
 func (r execRun) keepNames() []string {
 	if r.keeps == nil {
 		return nil
@@ -637,7 +634,7 @@ func (r execRun) keepNames() []string {
 	return r.keeps.names
 }
 
-// execSelected is a filtered result; Status is the HTTP status (curl), ExitCode and Stderr come from kubectl.
+// execSelected is a filtered result; Status is HTTP (curl), ExitCode and Stderr come from kubectl.
 type execSelected struct {
 	execcmd.SelectResult
 	Status     int                    `json:"status,omitempty"`
@@ -648,8 +645,8 @@ type execSelected struct {
 	TempNotSet []keptFailure          `json:"tempNotSet,omitempty"`
 }
 
-// selectResult encodes a filter result after masking it; mask runs on the whole JSON text.
-func selectResult(v execSelected, mask func(string) string) (*mcp.CallToolResult, any, error) {
+// selectResult encodes a filter result after masking the whole JSON text.
+func selectResult(v any, mask func(string) string) (*mcp.CallToolResult, any, error) {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return errResult("select output could not be encoded; nothing was returned")
@@ -661,7 +658,7 @@ func selectResult(v execSelected, mask func(string) string) (*mcp.CallToolResult
 	return textResult(masked)
 }
 
-// argvText joins argv for display and the op row, quoting a token that needs it.
+// argvText joins argv for display, quoting tokens that need it.
 func argvText(argv []string) string {
 	parts := make([]string, len(argv))
 	for i, a := range argv {

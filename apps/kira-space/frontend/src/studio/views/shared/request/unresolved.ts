@@ -6,8 +6,10 @@ interface VariableRef {
   name: string;
 }
 
-/** Refs the request cannot resolve. Catalogued dynamic names (`$name` or `fake.*`) generate at send
- *  time and are never missing. Deduplicated by name. */
+/**
+ * Refs the request cannot resolve. Catalogued dynamic names (`$name`, `fake.*`) generate at send
+ * time, never missing. Deduplicated by name.
+ */
 export function unresolvedOf<R extends VariableRef>(refs: readonly R[]): R[] {
   const byName = new Map(
     refs

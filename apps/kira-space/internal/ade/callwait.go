@@ -7,9 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/prompts"
 )
 
-// defaultCallWait is how long a state call blocks on work that is not finished yet: the user's
-// approval, a worktree setup. When it ends nothing is cancelled: the call answers
-// pending or waiting and the work goes on.
+// defaultCallWait is how long a state call blocks on unfinished work (approval, worktree setup); at
+// expiry nothing is cancelled, the call answers pending.
 const defaultCallWait = prompts.AnswerWait
 
 func (b *TaskBoard) callWait() time.Duration {
@@ -19,7 +18,7 @@ func (b *TaskBoard) callWait() time.Duration {
 	return defaultCallWait
 }
 
-// waitText is d in whole minutes, or seconds under a minute.
+// waitText is d in whole minutes, or seconds under one.
 func waitText(d time.Duration) string {
 	if d >= time.Minute {
 		return fmt.Sprintf("%d minutes", int(d/time.Minute))

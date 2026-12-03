@@ -19,12 +19,6 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 
-// An Explain press is one ConsoleService.Explain call; Go composes, runs and parses the EXPLAIN
-// (queryplan). The mock answers it from the Go flow test's contract (dbflow
-// console_explain_test.go, tests/contract/studio-console-explain.json), so the specs assert what
-// the renderer shows for what Go returns, and what it sends (statements, threshold). The real run
-// still goes through port data:execute.
-
 const JOIN_SQL = 'SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3';
 
 const APP_DEFAULT_THRESHOLD = defaultSettings.advanced.expensiveQueryRows;
@@ -88,7 +82,6 @@ test('Query console — Explain produces a plan result set', async ({ relaunch }
   await expect(view).toBeVisible();
 
   await typeInto(view, page, JOIN_SQL);
-  // The ⇧⌘X chord, with focus in the editor, does what the Explain button does.
   await page.keyboard.press('Meta+Shift+X');
 
   const resultTab = view.locator('[data-testid="console-result-tab"]');
@@ -97,13 +90,11 @@ test('Query console — Explain produces a plan result set', async ({ relaunch }
 
   const explainView = view.locator('[data-testid="explain-result-view"]');
   await expect(explainView).toBeVisible();
-  // What the renderer shows is what Go returned: node labels and issue messages are Go text.
   const plan = explainContract('pg#flagged').plans[0];
   await expect(explainView.locator('[data-testid="explain-tree"]')).toContainText(plan.root.label);
   await expect(explainView.locator('[data-testid="explain-issues"]')).toContainText(
     plan.issues[0].message,
   );
-  // The renderer sends the source statement; Go composes the EXPLAIN text.
   expect(explainCalls(control.log())).toMatchObject([
     { connectionId: CONNECTION_ID, statements: [JOIN_SQL] },
   ]);
@@ -141,7 +132,6 @@ test('Query console — the threshold flags a wide scan, and a higher threshold 
   await expect(view.locator('[data-testid="explain-issues"]')).toContainText(
     plan.issues.find((i) => i.code === 'wide-scan')?.message ?? '',
   );
-  // The renderer's half of the threshold: the app default goes to Go in the call.
   expect(explainCalls(control.log())[0]?.thresholdRows).toBe(APP_DEFAULT_THRESHOLD);
 });
 
@@ -208,9 +198,7 @@ test('Query console — Raw is one toggle away', async ({ relaunch }) => {
   await page.click('[data-testid="explain-raw-toggle"]');
   const raw = view.locator('[data-testid="explain-raw"]');
   await expect(raw).toBeVisible();
-  // `plan.raw` is the server's own text verbatim, never re-formatted. ExplainResultView's own host
-  // is MonacoHost — same host the console's query editor above it uses, both read through the
-  // identical `editorText()` helper.
+  // `plan.raw` is the server's own text verbatim, never re-formatted.
   const expectedRaw = explainContract('pg#flagged').plans[0].raw ?? '';
   expect(expectedRaw).not.toBe('');
   await expect
@@ -237,10 +225,6 @@ test('Query console — not explainable (an UPDATE) disables the button', async 
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
 
-  // The button never disappears (SELECT/WITH-only is a per-statement state, not a
-  // per-console capability) — it refuses this one statement. An empty console has no
-  // statement at the cursor at all, so a SELECT is typed first to prove the button starts enabled
-  // before the UPDATE below disables it.
   await typeInto(view, page, JOIN_SQL);
   await expect(view.locator('[data-testid="console-explain"]')).toBeEnabled();
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
@@ -287,19 +271,15 @@ test('Query console — auto-explain warns and still runs the query', async ({ r
   expect(explainCalls(control.log())).toMatchObject([
     { connectionId: CONNECTION_ID, statements: [RUN_SQL], thresholdRows: APP_DEFAULT_THRESHOLD },
   ]);
-  // D19 rule 5: warn, never block — the real run's own result set is still present.
+  // Warn, never block: the real run's result set is still present.
   await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
   await expect(view.locator('[data-testid="console-results"]')).toBeVisible();
 
-  // The "Show plan" action pushes the already-parsed plan — no second EXPLAIN round trip.
   await page.click('[data-testid="console-auto-explain-show-plan"]');
   await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(2);
   await expect(view.locator('[data-testid="explain-result-view"]')).toBeVisible();
 });
 
-// P12 round 1 finding #7: loading a saved query writes the new text via setText(), which goes
-// through MonacoHost's external-sync path — the one path that deliberately never re-emits
-// update:doc, the only event onDocChange (the sole place that used to reset this strip) ever saw.
 test('Query console — loading a saved query clears a stale auto-explain warning', async ({
   relaunch,
 }) => {
@@ -422,8 +402,6 @@ test('Query console — a failed EXPLAIN does not fail the real run', async ({ r
   await typeInto(view, page, RUN_SQL);
   await page.click('[data-testid="console-run-statement"]');
 
-  // D19 rule 6: a failed EXPLAIN is swallowed for this path — no strip, and the real run's own
-  // result set (from the second, unrelated snapshot) still comes through normally.
   await expect(view.locator('[data-testid="console-auto-explain"]')).toHaveCount(0);
   await expect(view.locator('[data-testid="console-error"]')).toHaveCount(0);
   await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
@@ -468,11 +446,10 @@ test('Query console — the connection’s own threshold beats the app default a
   );
   await expect(verdict).toContainText('100,000');
   await expect(verdict).toHaveAttribute('data-over-threshold', 'true');
-  // The connection's own threshold, not the app default, is what the renderer sends to Go.
+  // The connection's threshold, not the app default, is what the renderer sends to Go.
   expect(explainCalls(control.log())[0]?.thresholdRows).toBe(100_000);
 });
 
-// Go reports a plan too large to parse as `truncated` (the flow test's `truncated` key).
 test('Query console — a too-large plan says so for Explain and for auto-explain', async ({
   relaunch,
 }) => {
@@ -504,14 +481,12 @@ test('Query console — a too-large plan says so for Explain and for auto-explai
   const view = page.locator('[data-testid="console-view"]');
   await typeInto(view, page, RUN_SQL);
 
-  // Auto-explain: the strip says the plan could not be checked, and the real run still happens.
   await page.click('[data-testid="console-run-statement"]');
   await expect(view.locator('[data-testid="console-auto-explain"]')).toContainText(
     'too large to check',
   );
   await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);
 
-  // Manual Explain: the reason is the renderer's own wording, no plan result is added.
   await page.click('[data-testid="console-explain"]');
   await expect(view.locator('[data-testid="console-explain-error"]')).toContainText(
     'too large to display',

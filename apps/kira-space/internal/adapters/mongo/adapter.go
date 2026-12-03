@@ -19,40 +19,29 @@ func init() {
 	})
 }
 
-// disconnectTimeout bounds Disconnect's own client.Disconnect call: a no-deadline ctx makes
-// the driver wait until every in-use connection returns on its own (confirmed against
-// mongo-driver's own Client.Disconnect) — Router.Connect's reconnect path passes
-// context.Background() with no bound at all (adapterhost, out of scope here),
-// and even Router.Disconnect's own ctx could be near its own deadline already. A fixed deadline
-// here is what force-closes a still-in-use connection regardless of what ctx this call was
-// handed.
+// disconnectTimeout bounds client.Disconnect, since Router.Connect's reconnect passes an unbounded
+// ctx.
 const disconnectTimeout = 10 * time.Second
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them:
-// requireClient's own RequireConnected(a.state.Load().client), Execute's own
-// a.state.Load().defaultDatabase, Read/Count/Mutate/Execute's own a.state.Load().readOnly — the
-// same class of data race fixed for the SQL engines. Guarded via adapters.Guarded.
+// connState holds fields Connect/Disconnect write while ops read; guarded via adapters.Guarded.
 type connState struct {
 	client          *mongodriver.Client
 	defaultDatabase *string
 	readOnly        bool
 }
 
-// Adapter is index.ts's MongoAdapter. D8: one pooled *mongo.Client — the driver's own internal
-// pool handles concurrency, so there is no ConnSet/LRU analog to MariaDB's (client.Database(name)
-// is a cheap synchronous handle-get, not a new connection).
+// Adapter holds one pooled *mongo.Client; the driver pool handles concurrency and Database(name) is
+// cheap.
 type Adapter struct {
 	deps adapters.Deps
 
 	state adapters.Guarded[connState]
 
-	// tracker registers every detached driver call (via trackerFor) so Disconnect can Snapshot,
-	// cancel and Drain them. The value is a per-call handle whose cancel stops the detached call
-	// itself, which killOp alone cannot do between cursor batches or before the command starts.
+	// tracker registers every detached driver call so Disconnect can Snapshot, cancel and Drain.
 	tracker adapters.QueryTracker[*queryHandle]
 }
 
-// setConnected is Connect's own locked write of every field a successful connect fills in (F3).
+// setConnected writes, under lock, every field a successful connect fills in.
 func (a *Adapter) setConnected(client *mongodriver.Client, defaultDatabase *string, readOnly bool) {
 	a.state.Update(func(s *connState) {
 		s.client = client
@@ -61,8 +50,7 @@ func (a *Adapter) setConnected(client *mongodriver.Client, defaultDatabase *stri
 	})
 }
 
-// clearConnected is Disconnect's own locked write, once client.Disconnect (a real network call, run
-// with no lock held) has returned (F3).
+// clearConnected writes under lock after client.Disconnect, a network call run unlocked.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) {
 		s.client = nil
@@ -70,17 +58,15 @@ func (a *Adapter) clearConnected() {
 	})
 }
 
-// queryHandle is one tracked driver call's identity (pointer-unique, so a stale release never
-// deletes a later registration for the same op) and its cancel path.
+// queryHandle is pointer-unique so a stale release never deletes a later registration.
 type queryHandle struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 }
 
-// TrackQuery registers one driver call and returns its release and handle; runTracked consumes both.
+// TrackQuery registers one driver call and returns its release and handle.
 type TrackQuery func() (release func(), h *queryHandle)
 
-// trackerFor is Read/Count/Mutate/Execute's own registration hook.
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	register := a.tracker.TrackerFor(opID)
 	return func() (func(), *queryHandle) {
@@ -94,9 +80,7 @@ func (a *Adapter) trackerFor(opID string) TrackQuery {
 	}
 }
 
-// runTracked runs issue under RunWithAbortRace on a ctx that Cancel can stop: RunWithAbortRace's
-// own detached ctx has no cancel path, so a Stop landing between cursor batches would leave the
-// fetch running.
+// runTracked gives RunWithAbortRace a ctx Cancel can stop; its detached ctx cannot.
 func runTracked[T any](ctx context.Context, track TrackQuery, issue func(context.Context) (T, error)) (T, error) {
 	release, h := track()
 	return adapters.RunWithAbortRace(ctx, release, func(qctx context.Context) (T, error) {
@@ -114,7 +98,7 @@ type buildInfoResult struct {
 	Version string `bson:"version"`
 }
 
-// Connect is index.ts's connect.
+// Connect opens the connection and probes it.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	handle, err := Connect(ctx, cfg, a.deps.Log)
 	if err != nil {
@@ -127,8 +111,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 		_ = handle.Client.Disconnect(context.Background())
 		return adapters.ConnectInfo{}, mapError(err)
 	}
-	// buildInfo needs no auth before 8.0; this fails with Unauthorized on any auth-enabled server
-	// when no credentials were sent, and returns an empty list for a user with no privileges.
+	// buildInfo needs no auth before 8.0; this fails Unauthorized without credentials, empty
+	// without privileges.
 	err = handle.Client.Database("admin").RunCommand(ctx, bson.D{
 		{Key: "listDatabases", Value: 1}, {Key: "nameOnly", Value: true}, {Key: "authorizedDatabases", Value: true},
 	}).Err()
@@ -150,11 +134,9 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	return adapters.ConnectInfo{ServerVersion: "MongoDB " + version, Details: details}, nil
 }
 
-// Disconnect is index.ts's disconnect.
+// Disconnect closes the connection.
 func (a *Adapter) Disconnect(ctx context.Context) error {
-	// F4: cancel every query this adapter still tracks as running, server-side, before Drain —
-	// mirrors postgres/mysqlfamily/clickhouse's own Part 4 F4 fix, via the identical killOp path
-	// Cancel already uses.
+	// Cancel every still-running tracked query server-side (killOp) before Drain.
 	for _, opID := range a.tracker.Snapshot() {
 		_, _ = a.Cancel(ctx, opID)
 	}
@@ -193,7 +175,7 @@ func (a *Adapter) dbFor(name string) (*mongodriver.Database, error) {
 	return client.Database(name), nil
 }
 
-// Children is index.ts's children.
+// Children lists one tree level.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	segments := path.Segments
 	if len(segments) == 0 {
@@ -226,9 +208,6 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	}
 
 	objectSegment := segments[1]
-	// Rule 5 (Adapter doc comment): Children returns [] for a leaf, never an error. P19 D5's own
-	// SQL-relation precedent applies here too: a collection's indexes moved into the definition
-	// view (describeIndexes, still used by Describe), so a collection is a leaf like a table.
 	if len(segments) == 2 {
 		if objectSegment.Kind != "collection" {
 			return adapters.TreeChildren{}, adapters.New(adapters.CodeNotFound, "unexpected object kind: "+objectSegment.Kind, nil)
@@ -239,10 +218,8 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)
 }
 
-// requireTwoSegmentObjectPath is Describe/Definition/Read/Count/Mutate's shared database/collection
-// path check — both positions are kind-exact here, unlike postgres/mysqlfamily's own
-// unconstrained-object-segment variants, since mongo's Describe/Definition never branch on the
-// object segment's Kind the way those do.
+// requireTwoSegmentObjectPath checks database/collection; kinds are exact since Describe/Definition
+// never branch on Kind.
 func requireTwoSegmentObjectPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error) {
 	segs, err := adapters.RequirePath(path, opName, adapters.Seg("database"), adapters.Seg("collection"))
 	if err != nil {
@@ -251,9 +228,7 @@ func requireTwoSegmentObjectPath(path model.NodePath, opName string) (databaseSe
 	return segs[0], segs[1], nil
 }
 
-// Describe is index.ts's describe. §8.5: "Mongo has no FK navigation in v1" — this stub satisfies
-// the Adapter contract without wiring detail no caller reaches; a document tab never calls
-// describe() (ground rules).
+// Describe is a stub: Mongo has no FK navigation and a document tab never calls describe().
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	databaseSegment, objectSegment, err := requireTwoSegmentObjectPath(path, "describe")
 	if err != nil {
@@ -283,16 +258,11 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}, nil
 }
 
-// SchemaColumns — caps.SchemaColumns is false; unreachable while that flag gates
-// every caller. A Mongo collection has no declared field set — adapter.go:191's own Describe
-// already reports Columns: []model.ColumnMeta{} for the identical reason. Mongo's completion
-// mechanism is a different one entirely: sampled from loaded documents, never cached
-// here.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	return nil, adapters.Unsupported("mongodb", "schemaColumns")
 }
 
-// Definition is index.ts's definition.
+// Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
 	databaseSegment, objectSegment, err := requireTwoSegmentObjectPath(path, "definition")
 	if err != nil {
@@ -317,7 +287,7 @@ func (a *Adapter) resolveCollectionTarget(path model.NodePath) (db *mongodriver.
 	return db, objectSegment.Name, nil
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
 	if err := adapters.RejectConditions("mongodb", req.Conditions); err != nil {
 		return nil, err
@@ -336,7 +306,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return result, nil
 }
 
-// Count is index.ts's count.
+// Count returns a row count.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	if err := adapters.RejectConditions("mongodb", req.Conditions); err != nil {
 		return adapters.CountResult{}, err
@@ -348,12 +318,12 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	return countRows(ctx, db, collection, req.Filter, op, a.trackerFor(op.OpID))
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
 
-// Mutate is index.ts's mutate.
+// Mutate commits the plan.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	if len(plan.Path.Segments) == 0 || plan.Path.Segments[0].Kind != "database" {
 		return model.MutationResult{}, adapters.Contract("unexpected root path segment kind", nil)
@@ -365,7 +335,7 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return mutateDB(ctx, db, op, a.state.Load().readOnly, plan, a.trackerFor(op.OpID))
 }
 
-// Execute is index.ts's execute.
+// Execute runs the console batch.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	if err := adapters.RefuseParams("mongodb", req); err != nil {
 		return nil, err
@@ -385,39 +355,30 @@ func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *ada
 	return execute(ctx, db, a.state.Load().readOnly, op, req.Statements, a.trackerFor(op.OpID), adapters.ConsoleCapFor(req))
 }
 
-// DownloadObject is index.ts's downloadObject — caps.FileTransfer is false, so no UI ever offers
-// Download for mongodb; never reached.
+// DownloadObject is never reached: caps.FileTransfer is false.
 func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	return model.ObjectTransferResult{}, adapters.Unsupported("mongodb", "file transfer")
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. A collection's documents have no per-item
-// engine-level "type" the way a redis key does.
+// KeyTypes is unreachable: caps.KeyTypes is false, and a document has no engine-level type.
 func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported("mongodb", "key types")
 }
 
 type currentOpEntry struct {
-	// Not necessarily a plain number (can be a compound shard-qualified value) — round-tripped to
-	// killOp verbatim rather than assumed to be any particular type.
+	// Not always a plain number (can be shard-qualified), so it round-trips to killOp verbatim.
 	OpID any `bson:"opid"`
 }
 
-// Cancel is index.ts's cancel. The fallback layer: the op's own detached-context race
-// (RunWithAbortRace) is the primary cancel path from the caller's perspective; $currentOp +
-// killOp, matched by the comment: opId tag every op carries, covers a server-side op the
-// client-side abort has already stopped waiting on but that is still running. The $currentOp
-// aggregation stage with the default allUsers: false returns only this connection's own in-flight
-// ops and needs no special privilege — the common case is an ordinary connection with plain
-// readWrite on its own database, not an admin one.
+// Cancel is the fallback after RunWithAbortRace: $currentOp plus killOp, matched by the comment:
+// opId tag.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	client := a.state.Load().client
 	if client == nil {
 		return false, nil
 	}
-	// killOp needs the command executing server-side; the handle covers every moment it is not
-	// (between getMore batches, before dispatch). A killed op ends with the server's own error, so
-	// the handle is cancelled only when killOp found nothing.
+	// killOp needs the command executing server-side; cancel the handle only when killOp found
+	// nothing.
 	h, tracked := a.tracker.PopRunning(opID)
 	killed := a.killOp(ctx, client, opID)
 	if tracked && !killed {

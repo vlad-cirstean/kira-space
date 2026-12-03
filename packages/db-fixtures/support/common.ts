@@ -1,7 +1,9 @@
 import type { ResolvedConnectionConfig } from './connectionConfig';
 
-/** The `ResolvedConnectionConfig` fields every db-fixtures `start()` prologue sets identically —
- *  only id/name/kind/host/port/database/username/password vary per engine. */
+/**
+ * `ResolvedConnectionConfig` fields every `start()` prologue sets identically; only id, name, kind,
+ * host, port, database, username, password vary.
+ */
 export function baseConnectionConfig(
   overrides: Pick<
     ResolvedConnectionConfig,

@@ -19,10 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// DataStream is a client of the engine data plane (bridge.ServeEngineStream over an in-memory
-// connection), the way the renderer's bridge/data.ts is: JSON request frames in, FlatBuffers
-// frames out. It is the only way to drive grid read, count, preview and mutate, which have no bound
-// service method.
+// DataStream is a client of the engine data plane over an in-memory connection, the only way to
+// drive grid read, count, preview and mutate.
 type DataStream struct {
 	t    testing.TB
 	conn *pipeConn
@@ -34,14 +32,12 @@ type DataStream struct {
 	nextID    int
 }
 
-// DataPage is a decoded page of any kind. Tabular rows and the other kinds' chunks are exposed as
-// text with nil for NULL.
 type DataPage struct {
 	Kind      string
 	Columns   []DataColumn
 	RowCount  int
-	Rows      [][]any // tabular: row-major; document: [id, body]; key-value: [field, value]; stream: [key, headers, attrs, timestamp, body]
-	Truncated []bool  // per row, any cell clipped
+	Rows      [][]any
+	Truncated []bool
 	Binary    [][]bool
 	HasMore   bool
 	NextToken string
@@ -57,18 +53,15 @@ type DataColumn struct {
 	Nullable, PK, Generated   bool
 }
 
-// DataError is a failed request as the wire carries it.
 type DataError struct {
 	Code, Message string
-	// Details is the error frame's optional JSON ("" when absent, and then left out of contracts).
-	Details string `json:",omitempty"`
+	Details       string `json:",omitempty"`
 }
 
 func (e *DataError) Error() string { return e.Code + ": " + e.Message }
 
 var dataStreamSeq atomic.Int64
 
-// DataStream opens a data plane connection. Close runs at test cleanup.
 func (a *App) DataStream(t testing.TB) *DataStream {
 	t.Helper()
 	client := &pipeConn{in: make(chan []byte, 64), out: make(chan []byte, 64)}
@@ -103,7 +96,6 @@ func (a *App) DataStream(t testing.TB) *DataStream {
 	return s
 }
 
-// Close ends the connection and waits up to 10 s for its goroutines.
 func (s *DataStream) Close() {
 	s.closeOnce.Do(func() { s.conn.closeOut() })
 	done := make(chan struct{})
@@ -115,7 +107,6 @@ func (s *DataStream) Close() {
 	}
 }
 
-// send issues one request and waits for the response frame.
 func (s *DataStream) send(op string, payload any) (*wire.Frame, error) {
 	s.t.Helper()
 	reply, id := s.fire(op, payload)
@@ -157,7 +148,7 @@ func decodeResponse(id int, raw []byte) (*wire.Frame, error) {
 	return f, nil
 }
 
-// ReadArgs is one data:read request. Zero PageSize means 100; zero Cursor means offset 0.
+// ReadArgs is one data:read request; zero PageSize means 100, zero Cursor offset 0.
 type ReadArgs struct {
 	OpID         string
 	ConnectionID string
@@ -199,7 +190,6 @@ func (s *DataStream) Read(args ReadArgs) (DataPage, string, error) {
 	return decodePage(s.t, &p), sourceName(rr.Source()), nil
 }
 
-// ReadFire starts a read without waiting; Wait returns its result. Pair with Router.Cancel(opID).
 func (s *DataStream) ReadFire(args ReadArgs) (opID string, wait func() (DataPage, error)) {
 	s.t.Helper()
 	w := args.wire()
@@ -231,7 +221,6 @@ func (s *DataStream) Count(connID, path string, filter *string, refresh bool) (v
 	return int64(cr.Value()), cr.Exact(), nil
 }
 
-// Preview sends data:preview and returns the rendered statements.
 func (s *DataStream) Preview(connID, path string, ops []model.MutationRowOp) ([]string, error) {
 	s.t.Helper()
 	f, err := s.send("data:preview", adapterhost.PreviewRequestWire{ConnectionID: connID, Path: path, Ops: ops})
@@ -248,7 +237,6 @@ func (s *DataStream) Preview(connID, path string, ops []model.MutationRowOp) ([]
 	return out, nil
 }
 
-// MutateWire is the exact request the renderer sends; contracts record it.
 func MutateWire(connID, path string, ops []model.MutationRowOp) adapterhost.MutateRequestWire {
 	return adapterhost.MutateRequestWire{OpID: "<op>", ConnectionID: connID, Path: path, Ops: ops}
 }
@@ -259,7 +247,6 @@ func (s *DataStream) Mutate(connID, path string, ops []model.MutationRowOp) (int
 	return s.MutateOp(ids.NewID(), connID, path, ops)
 }
 
-// MutateOp is Mutate with a caller-chosen op id, so a test can Router.Cancel it.
 func (s *DataStream) MutateOp(opID, connID, path string, ops []model.MutationRowOp) (int, error) {
 	s.t.Helper()
 	f, err := s.send("data:mutate", adapterhost.MutateRequestWire{OpID: opID, ConnectionID: connID, Path: path, Ops: ops})
@@ -272,7 +259,6 @@ func (s *DataStream) MutateOp(opID, connID, path string, ops []model.MutationRow
 	return int(mr.AffectedRows()), nil
 }
 
-// Invalidate sends data:invalidate (scope "", "all" or "pages").
 func (s *DataStream) Invalidate(connID, path, scope string) error {
 	s.t.Helper()
 	_, err := s.send("data:invalidate", adapterhost.InvalidateRequestWire{ConnectionID: connID, Path: path, Scope: scope})
@@ -286,8 +272,6 @@ func (s *DataStream) Execute(connID, path string, stmts ...string) ([]DataPage, 
 	return pages, err
 }
 
-// ExecuteTx sends data:execute and also returns the transaction state the response reported
-// (adapters.TxUnknown for an engine that does not report it).
 func (s *DataStream) ExecuteTx(connID, path string, stmts ...string) ([]DataPage, adapters.TxState, error) {
 	s.t.Helper()
 	f, err := s.send("data:execute", adapterhost.ExecuteRequestWire{OpID: ids.NewID(), ConnectionID: connID, Path: path, Statements: stmts})
@@ -306,7 +290,6 @@ func (s *DataStream) ExecuteTx(connID, path string, stmts ...string) ([]DataPage
 	return out, adapters.TxState(er.Transaction()), nil
 }
 
-// ExecuteFire starts data:execute without waiting; wait returns the pages. Pair with Router.Cancel(opID).
 func (s *DataStream) ExecuteFire(connID, path string, stmts ...string) (opID string, wait func() ([]DataPage, error)) {
 	s.t.Helper()
 	w := adapterhost.ExecuteRequestWire{OpID: ids.NewID(), ConnectionID: connID, Path: path, Statements: stmts}
@@ -428,7 +411,6 @@ func decodePage(t testing.TB, p *wire.Page) DataPage {
 		k.Init(body.Bytes, body.Pos)
 		dp.Kind, dp.RowCount = "keyvalue", int(k.RowCount())
 		dp.Rows = zipChunks(k.Fields(nil), k.Values(nil))
-		// Binary marks a value the page flagged as not text; the field cell is never binary.
 		_, _, vbin := decodeChunk(k.Values(nil))
 		dp.Binary = make([][]bool, len(vbin))
 		for i, b := range vbin {
@@ -466,8 +448,6 @@ func zipChunks(chunks ...*wire.Chunk) [][]any {
 	return out
 }
 
-// DownloadFire starts data:objectDownload without waiting; Wait returns the byte count. Pair with
-// Router.Cancel(opID).
 func (s *DataStream) DownloadFire(connID, path, dest string) (opID string, wait func() (int64, error)) {
 	s.t.Helper()
 	opID = ids.NewID()

@@ -78,7 +78,7 @@ func TestTwoWindowsIsolation(t *testing.T) {
 	save("w-a", "tab-a")
 	save("w-b", "tab-b")
 
-	// A close ack for one window, with nothing parked on it, changes nothing for the other.
+	// A close ack for one window, with nothing parked on it, changes nothing for another.
 	app.W.Lifecycle.WindowFlushed(bridge.LifecycleWindowFlushedArgs{WindowKey: "w-a"})
 	app.W.Lifecycle.WindowFlushed(bridge.LifecycleWindowFlushedArgs{WindowKey: "w-ghost"})
 

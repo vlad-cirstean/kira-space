@@ -35,7 +35,6 @@ type rig struct {
 	app *flowharness.App
 }
 
-// newRig boots an app with GitHub, Azure Repos (fake az), and a Forge all signed in.
 func newRig(t *testing.T, opts ...flowharness.Opt) *rig {
 	t.Helper()
 	forge := fakehost.New()
@@ -49,7 +48,7 @@ func newRig(t *testing.T, opts ...flowharness.Opt) *rig {
 	return &rig{app: flowharness.New(t, all...)}
 }
 
-// press copies text and presses the default hotkey; it returns the popup key and its item.
+// press copies text and presses the default hotkey; it returns the popup key and item.
 func (r *rig) press(t *testing.T, text string) (string, bridge.CaptureItem) {
 	t.Helper()
 	r.app.Clipboard.SetText(text)
@@ -124,7 +123,6 @@ func isOpen(t *testing.T, r *rig, key string, closed bool) {
 	}
 }
 
-// The default chord is registered once at boot and the binding reports active.
 func TestBootRegistersDefaultChord(t *testing.T) {
 	r := newRig(t)
 	if got := r.app.Shortcuts.Registered(); !slices.Equal(got, []string{model.DefaultCaptureHotkey}) || r.app.Shortcuts.Registers() != 1 {
@@ -140,7 +138,7 @@ func TestBootRegistersDefaultChord(t *testing.T) {
 	}
 }
 
-// Change request links classify with a provider label; the confirm args are the UI's contract.
+// Change request links classify with a provider label; confirm args are the UI's contract.
 func TestChangeRequestLinks(t *testing.T) {
 	r := newRig(t)
 	for _, c := range []struct{ name, link, label string }{
@@ -163,7 +161,6 @@ func TestChangeRequestLinks(t *testing.T) {
 	}
 }
 
-// A Jira key and a Jira link classify as the same issue.
 func TestIssueKeyAndLink(t *testing.T) {
 	r := newRig(t)
 	_, it := r.press(t, "PROJ-12")
@@ -177,7 +174,7 @@ func TestIssueKeyAndLink(t *testing.T) {
 	}
 }
 
-// Other text goes to Later with the edited title, the full text in notes, at the top of the shelf.
+// Other text goes to the top of Later with the edited title and full text in notes.
 func TestTextToLater(t *testing.T) {
 	r := newRig(t)
 	text := "\n  Fix the export header\nsecond line with detail\n"
@@ -214,7 +211,7 @@ func TestTextToLater(t *testing.T) {
 	isOpen(t, r, key, true)
 }
 
-// A day lands the task at the top of that day; a malformed day is refused and adds nothing.
+// A day lands the task at the top of that day; a malformed day is refused.
 func TestTodayLandsOnDay(t *testing.T) {
 	r := newRig(t)
 	day := "2026-03-02"
@@ -237,8 +234,8 @@ func TestTodayLandsOnDay(t *testing.T) {
 	}
 }
 
-// A change request in a workspace without its repo still becomes a task with the link; a notice says
-// the branch is missing, the popup stays and a repeat Confirm is refused. An issue keeps its key.
+// A change request without its repo still becomes a task; a notice names the missing branch and a
+// repeat Confirm is refused.
 func TestChangeRequestUnknownRepo(t *testing.T) {
 	r := newRig(t)
 	key, it := r.press(t, ghLink)
@@ -264,7 +261,6 @@ func TestChangeRequestUnknownRepo(t *testing.T) {
 	isOpen(t, r, key, true)
 }
 
-// An empty clipboard shows the empty state: Confirm refused, Dismiss closes.
 func TestEmptyClipboard(t *testing.T) {
 	r := newRig(t)
 	r.app.Clipboard.SetEmpty()
@@ -285,7 +281,7 @@ func TestEmptyClipboard(t *testing.T) {
 	}
 }
 
-// A second press while the popup is open replaces its item in place and refuses the old item id.
+// A second press replaces the open popup's item and refuses the old item id.
 func TestSecondPressReplacesItem(t *testing.T) {
 	r := newRig(t)
 	key, first := r.press(t, "first thought")
@@ -305,7 +301,6 @@ func TestSecondPressReplacesItem(t *testing.T) {
 	if _, err := r.app.W.Capture.Confirm(ctx, bridge.CaptureConfirmArgs{WindowKey: key, ItemID: first.ID, Title: "x"}); err == nil {
 		t.Fatal("Confirm with the replaced item id succeeded")
 	}
-	// Once the popup is gone a press opens a fresh one.
 	if err := r.app.W.Capture.Dismiss(ctx, bridge.CaptureWindowArgs{WindowKey: key}); err != nil {
 		t.Fatal(err)
 	}
@@ -315,7 +310,6 @@ func TestSecondPressReplacesItem(t *testing.T) {
 	}
 }
 
-// Text over 64 KiB is cut on a rune boundary and flagged.
 func TestLongTextTruncated(t *testing.T) {
 	r := newRig(t)
 	_, it := r.press(t, strings.Repeat("é", 40_000))
@@ -327,8 +321,7 @@ func TestLongTextTruncated(t *testing.T) {
 	}
 }
 
-// Settings change the registered chord live; a bad or reserved chord is refused; every state change
-// is pushed.
+// Settings change the chord live; a bad or reserved chord is refused; every state change is pushed.
 func TestSettingsReRegister(t *testing.T) {
 	r := newRig(t)
 	sc := r.app.Shortcuts
@@ -358,7 +351,7 @@ func TestSettingsReRegister(t *testing.T) {
 		t.Fatalf("a refused write changed the registration: %v", got)
 	}
 
-	// The OS refuses a chord: failed with its reason, and the working chord stays registered.
+	// The OS refuses a chord: failed with its reason, the working chord stays.
 	sc.FailNext(errors.New("failed to register global shortcut: held by another app"))
 	if err := r.setCapture(model.CapturePatch{Hotkey: str("CmdOrCtrl+Alt+J")}); err != nil {
 		t.Fatal(err)
@@ -369,7 +362,6 @@ func TestSettingsReRegister(t *testing.T) {
 	}
 	r.app.Contract(t, scenario, "CaptureService.Status#failed", failed)
 
-	// Disabled: unregistered and off. Enabled again: registered.
 	if err := r.setCapture(model.CapturePatch{Enabled: yes(false), Hotkey: str("CmdOrCtrl+Alt+K")}); err != nil {
 		t.Fatal(err)
 	}
@@ -385,7 +377,7 @@ func TestSettingsReRegister(t *testing.T) {
 		t.Fatalf("Status = %+v", st)
 	}
 
-	// A registration failure reported later (a deferred or portal bind) flips active to failed.
+	// A later registration failure (deferred or portal bind) flips active to failed.
 	bridge.CaptureReportShortcutError(r.app.W.Capture, errors.New("failed to register global shortcut \"x\": taken"))
 	if st := r.status(t); st.State != shell.HotkeyFailed || !strings.Contains(st.Reason, "taken") {
 		t.Fatalf("Status after report = %+v", st)
@@ -407,7 +399,6 @@ func TestWaylandRequested(t *testing.T) {
 	r.app.Contract(t, scenario, "CaptureService.Status#requested", st)
 }
 
-// A stored setting survives a relaunch: the stored chord is the one registered.
 func TestRelaunchKeepsChord(t *testing.T) {
 	r := newRig(t)
 	if err := r.setCapture(model.CapturePatch{Hotkey: str("CmdOrCtrl+Alt+K")}); err != nil {

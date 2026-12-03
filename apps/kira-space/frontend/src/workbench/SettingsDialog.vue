@@ -36,7 +36,6 @@ const settingsStore = useSettingsStore();
 const promptsExtra = useLlmPromptsShellExtra();
 const { info: agentInfo } = useAgentInfo();
 
-// Studio MCP's sub-sections render indented under it.
 const indentedSections: readonly Section[] = [
   'Studio MCP connections',
   'Studio MCP scripts',
@@ -72,8 +71,7 @@ const initialSection = computed(() => {
   return s && sections.includes(s) ? s : undefined;
 });
 
-// §10.1: a later plain open (the title bar's gear icon) must not inherit a deep link this instance
-// was opened with.
+// A later plain open (title bar gear) must not inherit this instance's deep link.
 useSettingsDeepLinkReset(settingsStore);
 
 const save = (patch: SettingsPatch): Promise<void> => settingsStore.patchSettings(patch);

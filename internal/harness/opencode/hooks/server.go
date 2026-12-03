@@ -1,5 +1,5 @@
-// Package hooks is the OpenCode session-event listener: an HTTP-over-unix-socket server that a
-// small Kira plugin, loaded into a launched `opencode` through its config, reports into.
+// Package hooks is the OpenCode session-event listener: an HTTP-over-unix-socket server that a Kira
+// plugin loaded through opencode's config reports into.
 package hooks
 
 import (
@@ -27,9 +27,8 @@ var pluginJS []byte
 
 const (
 	closeHTTPGraceTimeout = 5 * time.Second
-	// maxHookPayloadBytes bounds one request body; the plugin sends a few short fields.
-	maxHookPayloadBytes = 64 * 1024
-	maxHookMessageBytes = 200
+	maxHookPayloadBytes   = 64 * 1024
+	maxHookMessageBytes   = 200
 )
 
 // hookEvents maps the plugin's event type to the neutral kind (U12, UNVERIFIED); a type not listed
@@ -44,7 +43,6 @@ var hookEvents = map[string]harness.EventKind{
 	"message.updated":     harness.EventPrompt,
 }
 
-// hookRequest is the body the plugin posts: only these fields are ever read.
 type hookRequest struct {
 	Type      string `json:"type"`
 	SessionID string `json:"sessionID"`
@@ -52,8 +50,8 @@ type hookRequest struct {
 	Message   string `json:"message"`
 }
 
-// Server owns a 0700 temp directory holding the plugin and the 0600 socket, and the http.Server
-// serving POST /hook over it. Wakes is never set: OpenCode has no self-wake tool.
+// Server owns a 0700 temp dir with the plugin and 0600 socket and the http.Server; Wakes is never
+// set: OpenCode has no self-wake tool.
 type Server struct {
 	dir        string
 	pluginPath string
@@ -62,7 +60,8 @@ type Server struct {
 	http       *http.Server
 }
 
-// New writes the plugin and the config dir's opencode.json loading it, binds the socket and starts serving.
+// New writes the plugin and the config dir's opencode.json loading it, binds the socket and starts
+// serving.
 func New(opts harness.HookOptions) (*Server, error) {
 	ln, err := localsock.Listen(localsock.Options{DirPrefix: "kira-agent-", TokenBytes: 32})
 	if err != nil {
@@ -86,15 +85,12 @@ func New(opts harness.HookOptions) (*Server, error) {
 	return s, nil
 }
 
-// Status reports the running listener; SettingsPath is the plugin file.
 func (s *Server) Status() harness.HookStatus {
 	return harness.HookStatus{Running: true, SettingsPath: s.pluginPath}
 }
 
-// Compose returns command unchanged and the env that loads the plugin and points it at this
-// server through OPENCODE_CONFIG_DIR (Q-OC2, verified); OPENCODE_CONFIG_CONTENT carries the agent
-// context. The env carries the token: never return it from a bound method.
-// opencode grants extra dirs in its own config, so addDirs is ignored.
+// The env carries the token: never return it from a bound method. opencode grants extra dirs in its
+// own config, so addDirs is ignored.
 func (s *Server) Compose(terminalID, _, command string, _ []string) (string, []string) {
 	return command, []string{
 		"KIRA_TERMINAL_ID=" + terminalID,
@@ -104,7 +100,6 @@ func (s *Server) Compose(terminalID, _, command string, _ []string) (string, []s
 	}
 }
 
-// Close shuts the server down and removes the temp directory.
 func (s *Server) Close() error {
 	ctx, cancel := context.WithTimeout(context.Background(), closeHTTPGraceTimeout)
 	defer cancel()
@@ -155,7 +150,6 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// truncate bounds s to maxHookMessageBytes on a rune boundary.
 func truncate(s string) string {
 	if len(s) <= maxHookMessageBytes {
 		return s

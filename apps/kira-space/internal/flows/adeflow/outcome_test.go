@@ -78,8 +78,8 @@ func TestRunOutcomes(t *testing.T) {
 	})
 }
 
-// J-RUN-021. A run's MCP config file goes and its token stops working once the run ends, whichever
-// way it ends; a hung agent hits the step timeout.
+// J-RUN-021: a run's MCP config file goes and its token stops working once it ends, however it
+// ends.
 func TestRunEndRevokesMCPAccess(t *testing.T) {
 	read := func(t *testing.T, f *runFixture) (cfgPath, url, token string) {
 		t.Helper()

@@ -66,8 +66,7 @@ describe('SubjectBuffer', () => {
 
   test('a lone surrogate round-trips through the fatal:false decoder without throwing', () => {
     const buffer = new SubjectBuffer();
-    // A lone high surrogate with no low surrogate — invalid UTF-16, but must not throw either
-    // on encode or on the subsequent decode.
+    // A lone high surrogate is invalid UTF-16 but must not throw on encode or decode.
     const lonely = 'before\uD800after';
     expect(() => buffer.append(lonely)).not.toThrow();
     expect(() => buffer.at(0)).not.toThrow();
@@ -80,13 +79,6 @@ describe('SubjectBuffer', () => {
     expect(() => buffer.at(-1)).toThrow();
   });
 
-  // rangeBytes(0, count) used to rebase every
-  // offset — `this.#offsets[i] - this.#offsets[0]` — into a freshly allocated Uint32Array even
-  // though `this.#offsets[0]` is always 0, making the whole rebase loop an identity copy. Proven
-  // here by capacity: growOffsets's own doubling (1, 2, 4, 8, ...) leaves slack between
-  // `#offsets`' own allocated length and `count + 1` once count stops landing exactly on a power
-  // of two — a genuine copy would be exactly `(count + 1) * 4` bytes; a view into the padded
-  // backing buffer is larger.
   describe('rangeBytes', () => {
     test('a from=0 range is a view into the live offsets buffer, not a copy', () => {
       const buffer = new SubjectBuffer();
@@ -94,9 +86,6 @@ describe('SubjectBuffer', () => {
       const { offsets } = buffer.rangeBytes(0, buffer.count);
       expect(offsets.length).toBe(buffer.count + 1);
       expect(Array.from(offsets)).toEqual([0, 1, 3, 6, 10, 15]);
-      // A fresh, tightly-sized copy would be exactly (count + 1) * 4 = 24 bytes for these 5
-      // appends; growOffsets' own doubling leaves the live buffer at 8 entries (32 bytes) by
-      // then, so a view's reported byteLength is strictly larger.
       expect(offsets.buffer.byteLength).toBeGreaterThan(
         (buffer.count + 1) * Uint32Array.BYTES_PER_ELEMENT,
       );
@@ -104,11 +93,11 @@ describe('SubjectBuffer', () => {
 
     test('a from>0 range is still correctly rebased to start at 0', () => {
       const buffer = new SubjectBuffer();
-      buffer.append('a'); // 1 byte
-      buffer.append('bb'); // 2 bytes
-      buffer.append('ccc'); // 3 bytes
-      buffer.append('dddd'); // 4 bytes
-      // Full offsets: [0, 1, 3, 6, 10]. Slicing rows [1, 3) ("bb", "ccc") must rebase to [0, 3].
+      buffer.append('a');
+      buffer.append('bb');
+      buffer.append('ccc');
+      buffer.append('dddd');
+      // Offsets [0, 1, 3, 6, 10]: slicing rows [1, 3) must rebase to [0, 3].
       const { bytes, offsets } = buffer.rangeBytes(1, 3);
       expect(Array.from(offsets)).toEqual([0, 2, 5]);
       expect(new TextDecoder().decode(bytes)).toBe('bbccc');
@@ -116,9 +105,9 @@ describe('SubjectBuffer', () => {
 
     test('a from>0 range starting right after zero-length subjects is still correctly rebased', () => {
       const buffer = new SubjectBuffer();
-      buffer.append(''); // 0 bytes — offsets[1] === 0, the same value start=0 would have.
-      buffer.append(''); // 0 bytes — offsets[2] === 0.
-      buffer.append('xyz'); // 3 bytes.
+      buffer.append('');
+      buffer.append('');
+      buffer.append('xyz');
       const { offsets } = buffer.rangeBytes(2, 3);
       expect(Array.from(offsets)).toEqual([0, 3]);
     });

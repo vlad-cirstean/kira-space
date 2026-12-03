@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// rebasePromptText is the one rebase prompt: the preview shows it, the run sends it. The fixed
-// report suffix is appended separately so an edited message keeps it.
+// rebasePromptText is the one rebase prompt: the preview shows it, the run sends it; the report
+// suffix is appended separately.
 func rebasePromptText(src llmprompts.Source, spec model.AdeRebaseSpec) string {
 	if len(spec.Stack) == 0 {
 		return ""
@@ -26,7 +26,7 @@ func rebasePromptText(src llmprompts.Source, spec model.AdeRebaseSpec) string {
 	})
 }
 
-// rebaseRunPrompt is what the agent receives: the (possibly edited) message and the report suffix.
+// rebaseRunPrompt is what the agent receives: the message plus the report suffix.
 func rebaseRunPrompt(src llmprompts.Source, message string) string {
 	return strings.TrimRight(message, "\n") + "\n\n" + agentmcp.RebaseReport(src)
 }

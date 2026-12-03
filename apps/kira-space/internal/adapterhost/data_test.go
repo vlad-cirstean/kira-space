@@ -14,16 +14,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// dataFakeAdapter is a fuller test double than host_test.go's fakeAdapter: every method the
-// dispatcher can reach is overridable, so a test can assert both what was called and how many
-// times. readCalls is atomic (a concurrency test now calls Read() from many goroutines at
-// once against one shared fake).
+// dataFakeAdapter makes every dispatcher-reachable method overridable; readCalls is atomic for
+// concurrent Read.
 type dataFakeAdapter struct {
 	adapters.Adapter
 	readCalls atomic.Int64
 	readFn    func() (page.Page, error)
-	// readCtxFn, when set, is used instead of readFn — for a test that needs to observe the ctx
-	// Read() was actually called with (P2 R1: session cancellation propagation).
+	// readCtxFn replaces readFn so a test can observe Read's ctx (cancellation propagation).
 	readCtxFn func(ctx context.Context) (page.Page, error)
 	mutateFn  func() (model.MutationResult, error)
 	previewFn func() ([]string, error)
@@ -57,10 +54,7 @@ func readReq(pageSize int) ReadRequestWire {
 	}
 }
 
-// A cache miss runs the op (adapter.Read called, op:start/op:end emitted) and stores the result; a
-// repeat of the exact same request is then a cache hit — server not touched again, and (the load-
-// bearing assertion) no new op:start/op:end pair is emitted, because "a cache hit is not a
-// database operation" (the contract: it must not appear in the op log).
+// A miss runs and caches; a repeat hit touches no server and emits no op:start/op:end.
 func TestDispatcher_Read_CacheAsideDiscipline(t *testing.T) {
 	d, host := newDispatcher()
 	fake := &dataFakeAdapter{readFn: func() (page.Page, error) {
@@ -102,9 +96,7 @@ func TestDispatcher_Read_CacheAsideDiscipline(t *testing.T) {
 	}
 }
 
-// Mutate's cache invalidation must run even when the mutation itself fails (P43 F12/D17): six of
-// the eleven adapters mutate without a transaction, so a partially-applied plan still changed the
-// server, and the pre-mutation page must not be left cached as a (now wrong) hit.
+// Invalidation must run even when Mutate fails: a partially applied plan changed the server.
 func TestDispatcher_Mutate_InvalidatesEvenOnFailure(t *testing.T) {
 	d, _ := newDispatcher()
 	fake := &dataFakeAdapter{mutateFn: func() (model.MutationResult, error) {
@@ -113,8 +105,7 @@ func TestDispatcher_Mutate_InvalidatesEvenOnFailure(t *testing.T) {
 	adapters.SetLiveAdapter(testConnID, fake)
 	defer adapters.DeleteLiveAdapter(testConnID)
 
-	// Seed a page and a count for this target directly through the same Cache the dispatcher
-	// uses, so the test can observe whether Mutate's defer actually ran.
+	// Seed a page and count in the dispatcher's Cache to see whether Mutate's defer ran.
 	req := readReq(10)
 	key, label := enginecache.PageCacheKey(enginecache.ReadRequest{
 		ConnectionID: req.ConnectionID, Path: req.Path, PageSize: req.PageSize, Cursor: req.Cursor,
@@ -133,12 +124,8 @@ func TestDispatcher_Mutate_InvalidatesEvenOnFailure(t *testing.T) {
 	}
 }
 
-// A Read whose cache miss is still in flight when a concurrent mutation
-// invalidates its exact target must not cache its own now-stale, pre-invalidation result once it
-// finally returns. Genuinely concurrent (a real goroutine race, not a simulated ordering) —
-// confirmed hanging on nothing pre-fix but *failing* the final assertion pre-fix via a scoped
-// `git stash` on enginecache/{cache,generation}.go and adapterhost/data.go (pre-fix, the read's
-// result lands in cache regardless of the concurrent Invalidate).
+// A Read whose cache miss is in flight during a mutation's invalidation must not cache its stale
+// result.
 func TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate(t *testing.T) {
 	d, _ := newDispatcher()
 	const connID, path = "conn-race", "database:app/table:t"
@@ -147,7 +134,7 @@ func TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate(t *te
 	proceed := make(chan struct{})
 	fake := &dataFakeAdapter{readCtxFn: func(ctx context.Context) (page.Page, error) {
 		close(readStarted)
-		<-proceed // held open until the test has invalidated this exact target underneath it
+		<-proceed // held open until the test invalidates this target
 		return page.TabularPage{RowCount: 1, ByteSize: 10}, nil
 	}}
 	adapters.SetLiveAdapter(connID, fake)
@@ -167,8 +154,7 @@ func TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate(t *te
 	}()
 	<-readStarted
 
-	// A concurrent mutation on the very same target, landing while the read above is still
-	// mid-flight — this is the exact race F4 guards against.
+	// A concurrent mutation on the same target lands mid-read: the guarded race.
 	d.cache.InvalidateAfterMutation(connID, path)
 	close(proceed)
 	<-readDone
@@ -181,8 +167,8 @@ func TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate(t *te
 	}
 }
 
-// Invalidate's two scopes: "pages" drops only L2 (the post-mutation reload must leave the stale
-// count mark intact); anything else (including the empty default) drops both, hard.
+// Invalidate's two scopes: "pages" drops only L2, keeping the stale count mark; anything else drops
+// both.
 func TestDispatcher_Invalidate_ScopeRouting(t *testing.T) {
 	d, _ := newDispatcher()
 	const connID, path = "conn-inv", "database:app/table:t"

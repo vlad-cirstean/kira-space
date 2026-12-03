@@ -2,10 +2,8 @@ import { useTimeoutFn } from '@vueuse/core';
 import { type Ref, ref } from 'vue';
 import { TIMING } from './timing';
 
-/** One polite live region's text. `announce` clears, then sets after `TIMING.reannounce`, so a
- *  repeated identical message still produces a DOM change (Chromium batches accessibility-tree
- *  updates per frame, so a clear and a set in the same frame net to no change). The pending set is
- *  cancelled on scope dispose. */
+/** One polite live region; `announce` clears then sets after `TIMING.reannounce`, since Chromium
+ * batches a same-frame clear and set to nothing. */
 function createRegion(): { text: Ref<string>; announce: (message: string) => void } {
   const text = ref('');
   let pending = '';
@@ -28,8 +26,8 @@ export function useLiveRegion(): { text: Ref<string>; announce: (message: string
   return createRegion();
 }
 
-// The app-level polite region, one per shell (`AppLiveRegion.vue`): async outcomes with no visible
-// home of their own (a copy from a menu, a failed load) are still announced.
+// The app-level polite region, one per shell (`AppLiveRegion.vue`): announces async outcomes with
+// no visible home (a menu copy, a failed load).
 const appRegion = createRegion();
 
 export function announceApp(message: string): void {

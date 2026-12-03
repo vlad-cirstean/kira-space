@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// AutoFetchChange is the event payload for a stop (non-nil) or a re-arm (nil).
 type AutoFetchChange struct{ AutoFetch *gitpreflight.AutoFetchStatus }
 
 type autoFetchVerdict int
@@ -27,12 +26,11 @@ const (
 
 const (
 	autoFetchBackoffCap = 60 * time.Minute
-	// maxBackoffShift keeps interval<<failures from overflowing int64 (interval <= 1440 min).
-	maxBackoffShift = 16
+	maxBackoffShift     = 16
 )
 
-// autoFetchOutcome classifies a failed background fetch's error kind. Unknown kinds stop: the app
-// cannot tell, and silent endless retry would hide a real problem.
+// autoFetchOutcome classifies a failed fetch's error kind; unknown kinds stop, as silent endless
+// retry hides real problems.
 func autoFetchOutcome(kind string) autoFetchVerdict {
 	switch kind {
 	case "OperationInProgress", "Cancelled":
@@ -43,8 +41,8 @@ func autoFetchOutcome(kind string) autoFetchVerdict {
 	return verdictPermanent
 }
 
-// nextAutoFetchDelay doubles the interval per consecutive transient failure, capped at an hour (or
-// the interval itself when that is longer). No attempt limit: an offline night must not stop it.
+// nextAutoFetchDelay doubles the interval per transient failure, capped at an hour; no attempt
+// limit.
 func nextAutoFetchDelay(interval time.Duration, failures int) time.Duration {
 	if failures <= 0 {
 		return interval
@@ -57,26 +55,23 @@ func nextAutoFetchDelay(interval time.Duration, failures int) time.Duration {
 	return d
 }
 
-// autoFetchState is one RepoEntry's own background-fetch timer (D23) — one per repository,
-// regardless of how many windows have it open, silent, credential-free and self-stopping.
+// autoFetchState is one RepoEntry's background-fetch timer: one per repository, silent,
+// credential-free, self-stopping.
 type autoFetchState struct {
 	mu    sync.Mutex
 	timer *time.Timer
-	// disabled is teardown's permanent flag; stopped is a failure stop that a successful explicit
-	// fetch or pull clears (rearmAutoFetch).
+	// disabled is teardown's permanent flag; stopped is a failure stop cleared by a successful
+	// explicit fetch or pull.
 	disabled bool
 	stopped  *gitpreflight.AutoFetchStatus
 	failures int
 	changed  notify.Emitter[AutoFetchChange]
-	// everAcquiredNonQuiet is C14-3's own gate: true once at least one non-quiet (real, e.g. a
-	// paired external client) acquirer has held this entry — set by markAcquiredNonQuiet, read by
-	// EnsureAutoFetch. See markAcquiredNonQuiet's own comment for why this exists.
+	// everAcquiredNonQuiet gates arming: true once a non-quiet acquirer has held this entry.
 	everAcquiredNonQuiet bool
 }
 
-// startAutoFetch arms the timer if minutes > 0 — called once, by newRepoEntry, with whatever the
-// server-owned interval reads as at entry-creation time. The first tick always waits a full
-// interval (D23: a tick racing a window's cold start would compete with the initial graph load).
+// startAutoFetch arms the timer once if minutes > 0; the first tick waits a full interval, not to
+// compete with the initial graph load.
 func (e *RepoEntry) startAutoFetch(minutes int) {
 	if minutes <= 0 {
 		return
@@ -89,23 +84,8 @@ func (e *RepoEntry) startAutoFetch(minutes int) {
 	e.autoFetch.timer = time.AfterFunc(time.Duration(minutes)*time.Minute, e.autoFetchTick)
 }
 
-// EnsureAutoFetch re-reads this entry's current settings and arms the timer if the interval is now
-// non-zero — called from Conn.Open on the path that stores a new hold, and from
-// Registry.ReconcileAutoFetch, the OTHER off→on path: a user flipping fetch.autoInterval from 0
-// back to a positive value while the repository is already open, with no repo.open in between to
-// reach this any other way (ReconcileAutoFetch's own comment traces the rest of that call chain up
-// to bridge/settings.go).
-// startAutoFetch already no-ops when a timer is already running, the entry is `disabled` (torn
-// down) or `stopped` (permanent failure, cleared only by rearmAutoFetch), so calling this
-// redundantly (both an open AND a settings change, or several windows) arms exactly one timer.
-// Exported for registry.go's own cross-file call; unexported callers within this package (conn.go)
-// use it exactly the same way.
-//
-// Also no-ops entirely when this entry has never had a non-quiet acquirer (see
-// markAcquiredNonQuiet) — otherwise ReconcileAutoFetch, which arms every constructed entry with no
-// memory of how each was acquired, could arm a repository the native git-graph/review UI alone has
-// ever opened (AcquireQuiet), defeating that surface's own "provably read-only" guarantee
-// the moment the user set a positive fetch interval in Settings.
+// EnsureAutoFetch re-reads settings and arms the timer if the interval is non-zero; a quiet-only
+// entry never arms, keeping the native git-graph read-only.
 func (e *RepoEntry) EnsureAutoFetch() {
 	if !e.hasNonQuietAcquirer() {
 		return
@@ -116,12 +96,8 @@ func (e *RepoEntry) EnsureAutoFetch() {
 	}
 }
 
-// markAcquiredNonQuiet records that this entry has now had at least one non-quiet (real) acquirer
-// — called by Registry.acquire whenever a call reaches it through Acquire, never AcquireQuiet,
-// whether that construction is brand-new or a reuse of an entry AcquireQuiet built. Idempotent and
-// one-directional: once set, never cleared — a repository that has ever had a real acquirer stays
-// eligible for auto-fetch arming for the rest of this entry's life, even if every current
-// connection happens to be quiet right now.
+// markAcquiredNonQuiet records the first non-quiet acquirer; once set, the entry stays eligible for
+// life.
 func (e *RepoEntry) markAcquiredNonQuiet() {
 	e.autoFetch.mu.Lock()
 	e.autoFetch.everAcquiredNonQuiet = true
@@ -134,7 +110,6 @@ func (e *RepoEntry) hasNonQuietAcquirer() bool {
 	return e.autoFetch.everAcquiredNonQuiet
 }
 
-// stopAutoFetch is teardown's own call — permanent, the entry is going away.
 func (e *RepoEntry) stopAutoFetch() {
 	e.autoFetch.mu.Lock()
 	defer e.autoFetch.mu.Unlock()
@@ -161,20 +136,16 @@ func (e *RepoEntry) disableAutoFetch() {
 	e.autoFetch.mu.Unlock()
 }
 
-// pauseAutoFetch stops the ticking loop for a user-set interval of zero. Clearing only `timer`
-// (never `disabled` or `stopped`) lets the next EnsureAutoFetch arm a fresh timer once the interval
-// reads positive again.
+// pauseAutoFetch stops ticking for an interval of zero, clearing only `timer`, so the next
+// EnsureAutoFetch re-arms.
 func (e *RepoEntry) pauseAutoFetch() {
 	e.autoFetch.mu.Lock()
 	e.autoFetch.timer = nil
 	e.autoFetch.mu.Unlock()
 }
 
-// autoFetchTick re-reads the server-owned interval fresh (a setting change takes effect within one
-// interval) and, when nothing else is using the repository, runs one silent fetch through the SAME
-// RunRemote path an explicit fetch takes — with conn == nil, which makes it credential-free
-// structurally: no askpass env, no progress emission. Busy right now
-// reschedules; settleAutoFetch decides what each failure kind means.
+// autoFetchTick re-reads the interval and, when nothing else uses the repository, runs one silent
+// fetch via RunRemote with conn == nil.
 func (e *RepoEntry) autoFetchTick() {
 	if e.autoFetchDisabled() {
 		return
@@ -239,8 +210,7 @@ func (e *RepoEntry) settleAutoFetch(interval time.Duration, remote string, resul
 	}
 }
 
-// stopAutoFetchFor stops the timer on a permanent failure, records the marker, and logs the stop
-// once (never each retry).
+// stopAutoFetchFor stops the timer on a permanent failure, records the marker, and logs once.
 func (e *RepoEntry) stopAutoFetchFor(remote, kind, message string) {
 	line, _, _ := strings.Cut(strings.TrimSpace(message), "\n")
 	status := &gitpreflight.AutoFetchStatus{State: "stopped", Kind: kind, Message: line, At: kiratime.NowISO()}
@@ -263,7 +233,7 @@ func (e *RepoEntry) stopAutoFetchFor(remote, kind, message string) {
 }
 
 // rearmAutoFetch clears a failure stop after a successful explicit fetch or pull, then re-arms
-// through EnsureAutoFetch (keeps the non-quiet gate).
+// through EnsureAutoFetch.
 func (e *RepoEntry) rearmAutoFetch() {
 	e.autoFetch.mu.Lock()
 	wasStopped := e.autoFetch.stopped != nil
@@ -276,7 +246,6 @@ func (e *RepoEntry) rearmAutoFetch() {
 	e.EnsureAutoFetch()
 }
 
-// autoFetchStatus is the current stop marker, nil while running, paused or never armed.
 func (e *RepoEntry) autoFetchStatus() *gitpreflight.AutoFetchStatus {
 	e.autoFetch.mu.Lock()
 	defer e.autoFetch.mu.Unlock()
@@ -289,8 +258,7 @@ func (e *RepoEntry) autoFetchDisabled() bool {
 	return e.autoFetch.disabled
 }
 
-// pickAutoFetchRemote is D23's own rule: "origin" if it exists, else the sole remote if there is
-// exactly one, else the tick is skipped (no guessing among several).
+// pickAutoFetchRemote: "origin" if it exists, else the sole remote, else skip the tick.
 func (e *RepoEntry) pickAutoFetchRemote(ctx context.Context) (string, bool) {
 	remotes, err := metaGet(e.meta, "remotes", func() ([]string, error) {
 		raw, err := e.runOne(ctx, gitops.RemotesArgs())
@@ -319,7 +287,6 @@ func (e *RepoEntry) pickAutoFetchRemote(ctx context.Context) (string, bool) {
 	return "", false
 }
 
-// autoFetchCtx stamps every spawn of an auto-fetch pass as Kira's own background work.
 var autoFetchCtx = oplog.WithOrigin(context.Background(), oplog.Origin{
 	Module: oplog.ModuleGit, Trigger: oplog.TriggerAuto, Label: "Auto-fetch", Background: true,
 })

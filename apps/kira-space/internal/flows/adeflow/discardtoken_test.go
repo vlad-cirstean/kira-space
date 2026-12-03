@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Saving a listed file again keeps the discard token; a new path voids it and the refusal pushes the
-// board, so the row reloads with the current list and token instead of looping on the old one.
+// Saving a listed file again keeps the discard token; a new path voids it, and the refusal pushes
+// the board.
 func TestDiscardTokenFollowsShownSet(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-token")
 	app := f.app
@@ -50,7 +50,7 @@ func TestDiscardTokenFollowsShownSet(t *testing.T) {
 }
 
 // Archive stops a running agent first, then compares the token once: an agent save after the dialog
-// opened does not refuse the archive.
+// opened does not refuse.
 func TestArchiveWithRunningAgentEditing(t *testing.T) {
 	f := newRunFixture(t, []fakeagent.Action{{Sh: "echo wip > wip.txt", WaitFile: filepath.Join(t.TempDir(), "never")}}, agentStep("one", ""))
 	app := f.app

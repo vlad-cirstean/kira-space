@@ -66,10 +66,6 @@ func TestParseBlameLine_Uncommitted(t *testing.T) {
 	}
 }
 
-// TestParseBlameLine_UnknownAttributeIgnored mirrors TestParseWorktreeList_UnknownAttributeIgnored
-// (worktree_test.go): a future git version's own new attribute line must not abort parsing or be
-// misfiled onto author/author-time/summary. Hand-built bytes, no fixture needed — the shape is
-// pinned, not the output of a real spawn.
 func TestParseBlameLine_UnknownAttributeIgnored(t *testing.T) {
 	t.Parallel()
 	raw := []byte(
@@ -99,7 +95,7 @@ func TestParseBlameLine_UnknownAttributeIgnored(t *testing.T) {
 	}
 }
 
-// TestParseBlameLine_EmptyInput: a killed/empty spawn must not panic.
+// TestParseBlameLine_EmptyInput: an empty spawn must not panic.
 func TestParseBlameLine_EmptyInput(t *testing.T) {
 	t.Parallel()
 	if _, err := porcelain.ParseBlameLine(nil); err == nil {
@@ -107,22 +103,19 @@ func TestParseBlameLine_EmptyInput(t *testing.T) {
 	}
 }
 
-// TestIsUncommittedBlameSHA is the regression guard: the uncommitted-line sentinel is an
-// all-zero string, but its WIDTH depends on this repository's own object format — 40 zeros for
-// SHA-1, 64 for SHA-256 (verified against real git --object-format=sha256), never just a longer
-// run of the same SHA-1-width value. IsUncommittedBlameSHA must recognise both, and reject
-// anything that merely looks close (wrong width, or not all zero).
+// The uncommitted sentinel is 40 zeros (SHA-1) or 64 (SHA-256); IsUncommittedBlameSHA accepts both,
+// rejecting near misses.
 func TestIsUncommittedBlameSHA(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		sha  string
 		want bool
 	}{
-		{porcelain.UncommittedBlameSHA, true},             // 40 zeros (SHA-1).
-		{strings.Repeat("0", 64), true},                   // 64 zeros (SHA-256).
-		{strings.Repeat("0", 39), false},                  // one short of SHA-1 width.
-		{strings.Repeat("0", 41), false},                  // one over SHA-1 width, not 64 either.
-		{"0000000000000000000000000000000000000a", false}, // 40 chars, not all zero.
+		{porcelain.UncommittedBlameSHA, true},
+		{strings.Repeat("0", 64), true},
+		{strings.Repeat("0", 39), false},
+		{strings.Repeat("0", 41), false},
+		{"0000000000000000000000000000000000000a", false},
 		{"", false},
 	}
 	for _, c := range cases {

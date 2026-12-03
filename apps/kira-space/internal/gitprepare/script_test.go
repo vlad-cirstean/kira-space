@@ -6,9 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
 )
 
-// scrubbedKeys mirrors script.go's own private list for test purposes — kept in sync by
-// TestBuildEnv_ScrubsEveryNamedKey enumerating them explicitly (a typo in either place would fail
-// the test, not silently pass).
 var scrubbedKeysForTest = []string{
 	"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
 	"GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
@@ -19,8 +16,7 @@ var scrubbedKeysForTest = []string{
 	"GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0", "GIT_CONFIG_KEY_12",
 }
 
-// TestBuildEnv_ScrubsEveryNamedKey is the exit-criteria's own env-scrub test: a base environment
-// containing all named keys produces a child environment containing NONE of them.
+// TestBuildEnv_ScrubsEveryNamedKey: a base holding all named keys yields a child holding none.
 func TestBuildEnv_ScrubsEveryNamedKey(t *testing.T) {
 	base := make([]string, 0, len(scrubbedKeysForTest)+2)
 	for _, k := range scrubbedKeysForTest {
@@ -70,8 +66,7 @@ func TestBuildEnv_AddsHygieneAndKiraVars(t *testing.T) {
 	}
 }
 
-// TestBuildEnv_OmitsBranchWhenDetached: KIRA_WORKTREE_BRANCH must be ABSENT, not empty, for a
-// detached worktree.
+// TestBuildEnv_OmitsBranchWhenDetached: KIRA_WORKTREE_BRANCH is absent, not empty, when detached.
 func TestBuildEnv_OmitsBranchWhenDetached(t *testing.T) {
 	env := gitprepare.BuildEnv(nil, gitprepare.Vars{WorktreePath: "/repos/wt", RepoRoot: "/repos/wt", RepoCommonDir: "/repos/.git"})
 	for _, kv := range env {
@@ -81,9 +76,6 @@ func TestBuildEnv_OmitsBranchWhenDetached(t *testing.T) {
 	}
 }
 
-// TestBuildEnv_MaliciousBranchNameStaysOneEnvValue proves F11's own safety claim directly: a branch
-// name containing shell metacharacters becomes exactly one environment VALUE — BuildEnv never
-// splits, re-quotes, or otherwise treats it as anything but an opaque string appended after "=".
 func TestBuildEnv_MaliciousBranchNameStaysOneEnvValue(t *testing.T) {
 	evil := "x$(rm -rf /); echo pwned"
 	env := gitprepare.BuildEnv(nil, gitprepare.Vars{WorktreePath: "/repos/wt", WorktreeBranch: evil, RepoRoot: "/repos/wt", RepoCommonDir: "/repos/.git"})

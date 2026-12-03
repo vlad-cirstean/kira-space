@@ -11,40 +11,31 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// maxHookPayloadBytes bounds one hook request's body — 4 MiB is generous for a real
-// PreToolUse/PostToolUse payload (tool_input/tool_response can carry a large diff or command
-// output) while still refusing an unbounded body. Over this, 413 and the event is dropped; the
-// reducer is built to tolerate a dropped PostToolUse (paired by tool_use_id, reset by Stop and by
-// a session leaving the registry), so a drop here can never strand the UI.
+// Over this, 413 and the event is dropped; a dropped PostToolUse is tolerated, as Stop or the
+// session leaving resets the reducer.
 const maxHookPayloadBytes = 4 * 1024 * 1024
 
-// maxHookMessageBytes truncates Notification's own message field (§6.1) — bounded before it ever
-// reaches HookOptions.OnEvent, on a rune boundary so a multi-byte UTF-8 character is never split.
+// maxHookMessageBytes truncates Notification's message field before it reaches HookOptions.OnEvent,
+// on a rune boundary so a multi-byte character is never split.
 const maxHookMessageBytes = 200
 
-// hookRequest is the body this listener actually decodes — exactly the ten payload fields §6's
-// Event keeps, snake_case as the installed CLI's own hook payload names them. tool_input,
-// tool_response and transcript_path have no matching field here, so encoding/json silently skips
-// them on decode: nothing about them is ever retained, logged or reachable from HookOptions.OnEvent.
 type hookRequest struct {
-	HookEventName    string `json:"hook_event_name"`
-	SessionID        string `json:"session_id"`
-	Cwd              string `json:"cwd"`
-	ToolName         string `json:"tool_name"`
-	ToolUseID        string `json:"tool_use_id"`
-	NotificationType string `json:"notification_type"`
-	Message          string `json:"message"`
-	Source           string `json:"source"`
-	Reason           string `json:"reason"`
-	// LastAssistantMessage is Stop's reply text.
-	LastAssistantMessage string `json:"last_assistant_message"`
-	// AgentID is set on a subagent's own events.
-	AgentID         string           `json:"agent_id"`
-	BackgroundTasks []backgroundTask `json:"background_tasks"`
+	HookEventName        string           `json:"hook_event_name"`
+	SessionID            string           `json:"session_id"`
+	Cwd                  string           `json:"cwd"`
+	ToolName             string           `json:"tool_name"`
+	ToolUseID            string           `json:"tool_use_id"`
+	NotificationType     string           `json:"notification_type"`
+	Message              string           `json:"message"`
+	Source               string           `json:"source"`
+	Reason               string           `json:"reason"`
+	LastAssistantMessage string           `json:"last_assistant_message"`
+	AgentID              string           `json:"agent_id"`
+	BackgroundTasks      []backgroundTask `json:"background_tasks"`
 }
 
 // backgroundTask decodes id, type and status only. command and description can carry user text:
-// never decode them (P86 privacy rule).
+// never decode them.
 type backgroundTask struct {
 	ID     string `json:"id"`
 	Type   string `json:"type"`
@@ -70,7 +61,6 @@ func liveBackground(req hookRequest, kind harness.EventKind) int {
 	return n
 }
 
-// eventKinds maps Claude's hook_event_name to the neutral kind; a name not listed is dropped.
 var eventKinds = map[string]harness.EventKind{
 	"SessionStart":     harness.EventSessionStart,
 	"SessionEnd":       harness.EventSessionEnd,
@@ -86,7 +76,6 @@ var eventKinds = map[string]harness.EventKind{
 // "finished". Mirrors workbench agentActivity.ts WAKE_TOOLS.
 var wakeTools = map[string]bool{"Monitor": true, "ScheduleWakeup": true}
 
-// needsInput: a permission or elicitation prompt, or an untyped message from an older CLI.
 func needsInput(req hookRequest) bool {
 	switch req.NotificationType {
 	case "permission_prompt", "elicitation_dialog":
@@ -104,10 +93,6 @@ func (s *Server) mux() http.Handler {
 	return mux
 }
 
-// handleHook is POST /hook's own handler: token check, then X-Kira-Terminal, then the
-// bounded body — in that order, so a request failing the token check never reaches the body
-// reader at all (an attacker who knows the socket path but not the token gets nothing back,
-// including a size-limit response that would leak information about the bound).
 func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.WriteHeader(http.StatusMethodNotAllowed)
@@ -119,7 +104,7 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 	}
 	terminalID := r.Header.Get("X-Kira-Terminal")
 	if terminalID == "" {
-		// §6.1: an unknown or empty X-Kira-Terminal is a 400, dropped — the listener never invents
+		// An unknown or empty X-Kira-Terminal is a 400, dropped — the listener never invents
 		// a terminal to attribute an orphaned hook to.
 		w.WriteHeader(http.StatusBadRequest)
 		return
@@ -163,8 +148,6 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// bearerToken extracts the token from "Authorization: Bearer <token>" — "" for any other shape,
-// which ConstantTimeCompare below then simply rejects (a missing header is not a special case).
 func bearerToken(r *http.Request) string {
 	const prefix = "Bearer "
 	h := r.Header.Get("Authorization")
@@ -174,11 +157,8 @@ func bearerToken(r *http.Request) string {
 	return strings.TrimPrefix(h, prefix)
 }
 
-// truncateMessage bounds s to maxHookMessageBytes, backing off to the nearest earlier rune
-// boundary so a multi-byte UTF-8 character is never split in half. A byte-blind slice at
-// exactly maxHookMessageBytes can land inside a multi-byte character's own trailing bytes;
-// DecodeLastRuneInString reports that as RuneError/size 1, so trimming one byte at a time until
-// it stops doing so removes exactly the truncated fragment and nothing more.
+// truncateMessage bounds s to maxHookMessageBytes, backing off to the nearest earlier rune boundary
+// so a multi-byte UTF-8 character is never split in half.
 func truncateMessage(s string) string {
 	if len(s) <= maxHookMessageBytes {
 		return s

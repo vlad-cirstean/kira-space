@@ -12,8 +12,7 @@ import { useChangeRequests } from '../readQueries';
 import type { RefSync, ReviewWindowTarget } from '../wire';
 import { useReviewSync } from './useReviewSync';
 
-// Freshness of the review's branch and base: Fetch, Update for a local ref behind its remote twin,
-// and a status for refs that are ahead or diverged. Update only ever fast-forwards.
+// Update only ever fast-forwards.
 const props = defineProps<{ target: ReviewWindowTarget }>();
 const { sync, fetching, updating, error, fetchNow, updateNow } = useReviewSync(() => props.target);
 
@@ -39,7 +38,7 @@ const divergedHint = (side: RefSync) =>
   t('space.ade.review.sync.diverged.hint', { name: side.name, twin: side.twin });
 
 const changeRequests = useChangeRequests();
-// The host compares with the change request's own target; the review follows the board's base.
+// The host compares with the change request's target; the review follows the board's base.
 const prBase = computed(() => {
   const cr = changeRequests.data.value?.branches[props.target.branchId];
   const base = sync.data.value?.base;

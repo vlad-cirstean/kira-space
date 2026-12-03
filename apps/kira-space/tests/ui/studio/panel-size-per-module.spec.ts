@@ -6,8 +6,6 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 
-// P312: panel sizes are per module; the flow test (windowflow) covers the same scenario in Go.
-
 const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
 const DOCK_HANDLE = '.workbench-shell [role="separator"][aria-label="Resize operations panel"]';
 

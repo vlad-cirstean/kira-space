@@ -94,7 +94,6 @@ func (r *sqsRig) poll(t *testing.T, path string) flowharness.DataPage {
 	return p
 }
 
-// receiveCounts maps message id to the ApproximateReceiveCount cell of a polled page.
 func receiveCounts(t *testing.T, p flowharness.DataPage) map[string]string {
 	t.Helper()
 	out := map[string]string{}
@@ -117,15 +116,14 @@ func asDataError(t *testing.T, err error, what string) *flowharness.DataError {
 	return derr
 }
 
-// J-STR-012 (contract studio-sqs): every explicit poll raises ApproximateReceiveCount once and nothing else
-// does; deleting with a lapsed receipt names the expiry and leaves the message; deleting a message this
-// session never received names the missing receipt.
+// J-STR-012 (contract studio-sqs): only explicit polls raise ApproximateReceiveCount; deleting a
+// lapsed or never-received receipt names why.
 func TestSqsPollCountsReceivesAndRefusesStaleDeletes(t *testing.T) {
 	r := newSqsRig(t)
 	dlqURL, _ := r.queue(t, "rc-dlq", nil)
 	dlqArn := "arn:aws:sqs:us-east-1:000000000000:rc-dlq"
 	policy, _ := json.Marshal(map[string]any{"deadLetterTargetArn": dlqArn, "maxReceiveCount": 5})
-	// Visibility 0: a polled message is receivable again at once and its receipt is lapsed at once, so no test waits on a clock.
+	// Visibility 0: a polled message is receivable and its receipt lapsed at once.
 	url, path := r.queue(t, "rc-q", map[string]string{"VisibilityTimeout": "0", "RedrivePolicy": string(policy)})
 	r.send(t, url, "m1")
 	r.send(t, url, "m2")
@@ -146,7 +144,7 @@ func TestSqsPollCountsReceivesAndRefusesStaleDeletes(t *testing.T) {
 			t.Fatalf("message %s receive count after the first poll = %s, want 1 (something received it earlier)", id, n)
 		}
 	}
-	// Reads that are not polls leave the count alone; the next poll raises it by exactly one.
+	// Non-poll reads leave the count alone; the next poll raises it by one.
 	if _, _, err := r.ds.Count(r.conn.ID, path, nil, true); err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +158,7 @@ func TestSqsPollCountsReceivesAndRefusesStaleDeletes(t *testing.T) {
 		t.Fatalf("dead-letter queue holds %d messages after two polls, want 0", depth)
 	}
 
-	// The receipt from the second poll lapsed at once (visibility 0): the delete is refused, the message stays.
+	// The second poll's receipt lapsed at once: delete is refused, message stays.
 	id := second.Rows[0][0].(string)
 	_, err := r.ds.Mutate(r.conn.ID, path, []model.MutationRowOp{del(vals("messageId", id))})
 	expired := asDataError(t, err, "delete with a lapsed receipt")
@@ -172,7 +170,6 @@ func TestSqsPollCountsReceivesAndRefusesStaleDeletes(t *testing.T) {
 		t.Fatalf("queue holds %d messages after the refused delete, want 2", depth)
 	}
 
-	// A message nobody in this session received has no receipt at all.
 	goneURL, gonePath := r.queue(t, "gone-q", map[string]string{"VisibilityTimeout": "60"})
 	foreign := r.send(t, goneURL, "never polled")
 	_, err = r.ds.Mutate(r.conn.ID, gonePath, []model.MutationRowOp{del(vals("messageId", foreign))})
@@ -235,8 +232,8 @@ func TestSqsFifoSendRules(t *testing.T) {
 	}
 }
 
-// J-STR-012 and decision 7 (OQ-STR-2): a repeated attribute name refuses the compose and nothing lands;
-// unique names land as written.
+// J-STR-012 and decision 7 (OQ-STR-2): a repeated attribute name refuses the compose; unique
+// names land.
 func TestSqsDuplicateAttributeNameRefusesCompose(t *testing.T) {
 	r := newSqsRig(t)
 	url, path := r.queue(t, "attrs-q", map[string]string{"VisibilityTimeout": "60"})

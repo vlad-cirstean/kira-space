@@ -17,8 +17,8 @@ function newScript(kind: 'script' | 'smart'): void {
   useNewScriptRequestStore().request(kind);
 }
 
-/** Per module, the visible "+" or import control each chord stands for. A module or action absent
- *  here does nothing. Handlers resolve their stores at call time, never at import. */
+/** A module or action absent here does nothing. Handlers resolve stores at call time, not import.
+ */
 const MODULE_ACTIONS: {
   [M in MappedModule]: Record<(typeof MODULE_SHORTCUTS)[M][number], () => void>;
 } = {

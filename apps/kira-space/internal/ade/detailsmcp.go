@@ -21,7 +21,7 @@ func submitSession(call agentmcp.SpaceCall) detailsSession {
 	return s
 }
 
-// FinishSession is a session's step.finish: it submits the task files, then marks the stage's draft
+// FinishSession is a session's step.finish: submits the task files, then marks the stage's draft
 // finished.
 func (b *TaskBoard) FinishSession(ctx context.Context, call agentmcp.SpaceCall) (string, error) {
 	res, err := b.SubmitFiles(ctx, call.TaskID, submitSession(call), nil, explicitPass)
@@ -38,8 +38,8 @@ func (b *TaskBoard) FinishSession(ctx context.Context, call agentmcp.SpaceCall) 
 	return note, nil
 }
 
-// finishDraft marks the current stage's draft finished and raises the move prompt. A missing draft is
-// not an error: the note tells the agent to write one and finish again.
+// finishDraft marks the stage's draft finished and raises the move prompt; a missing draft only
+// adds a note.
 func (b *TaskBoard) finishDraft(taskID string) (string, error) {
 	mu := b.taskMu(taskID)
 	mu.Lock()
@@ -73,8 +73,8 @@ func (b *TaskBoard) finishDraft(taskID string) (string, error) {
 	return "The user was asked to move the task on.", nil
 }
 
-// SubmitForFinish is a run's step.finish implicit submit. An ok finish needs the current step's draft:
-// without one the finish is refused, unless its route ends the task or the step is a smart step.
+// SubmitForFinish is a run's implicit finish: it needs the step's draft unless the route ends the
+// task or the step is smart.
 func (b *TaskBoard) SubmitForFinish(ctx context.Context, call agentmcp.SpaceCall, status string, ok bool) (agentmcp.SubmitFinish, error) {
 	res, err := b.SubmitFiles(ctx, call.TaskID, submitSession(call), nil, explicitPass)
 	if err != nil {
@@ -104,14 +104,13 @@ func (b *TaskBoard) SubmitForFinish(ctx context.Context, call agentmcp.SpaceCall
 	return agentmcp.SubmitFinish{Refuse: msg}, nil
 }
 
-// noStageRun reports a run that is no stage of the task (a rebase, a check, a script run on the
-// task): it hands nothing over.
+// noStageRun reports a run that is no stage of the task (rebase, check, script): it hands nothing
+// over.
 func (b *TaskBoard) noStageRun(runID string) bool {
 	run, err := b.deps.Tasks.GetRun(runID)
 	return err != nil || run.Purpose != ""
 }
 
-// draftBody is the trimmed body of a stage's draft, empty when there is none.
 func (b *TaskBoard) draftBody(taskID, stepID string) (string, error) {
 	if b.files == nil {
 		return "", nil
@@ -127,7 +126,7 @@ func (b *TaskBoard) draftBody(taskID, stepID string) (string, error) {
 	return body, err
 }
 
-// submitReply is the count line, then one line per file that changed or was refused.
+// submitReply is the count line, then one line per changed or refused file.
 func submitReply(res taskfiles.Result) string {
 	c := res.Counts()
 	var sb strings.Builder
@@ -147,8 +146,8 @@ func submitReply(res taskfiles.Result) string {
 	return sb.String()
 }
 
-// proofLine writes the unit line of a proof result and, for an invalid unit, one line per problem. It
-// reports false for a result with nothing to say beyond the plain per-file line.
+// proofLine writes a proof result's unit line plus one line per problem; false when only the plain
+// per-file line applies.
 func proofLine(sb *strings.Builder, f taskfiles.FileResult) bool {
 	p := f.Proof
 	folder := "proofs/" + p.Slug + "/"
@@ -201,7 +200,6 @@ func proofPlural(n int, word string) string {
 	return word + "s"
 }
 
-// changeText lists what an edit changes by step id.
 func changeText(c *taskfiles.ProofChanged) string {
 	if c == nil {
 		return "no change"

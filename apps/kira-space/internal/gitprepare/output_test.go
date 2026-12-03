@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// TestOutputCollector_LineSplittingAcrossWrites proves a line split across two Write calls (an
-// arbitrarily chunked pipe) is reassembled correctly before sanitizing/retaining.
+// TestOutputCollector_LineSplittingAcrossWrites guards reassembly of a line split across Write
+// calls.
 func TestOutputCollector_LineSplittingAcrossWrites(t *testing.T) {
 	c := newOutputCollector(nil)
 	c.write("stdout", []byte("hel"))
@@ -20,8 +20,8 @@ func TestOutputCollector_LineSplittingAcrossWrites(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_TrailingUnterminatedLineFlushed proves flush() surfaces a final line with no
-// trailing newline, rather than losing it.
+// TestOutputCollector_TrailingUnterminatedLineFlushed guards flush() surfacing a final unterminated
+// line.
 func TestOutputCollector_TrailingUnterminatedLineFlushed(t *testing.T) {
 	c := newOutputCollector(nil)
 	c.write("stdout", []byte("no newline at all"))
@@ -35,17 +35,6 @@ func TestOutputCollector_TrailingUnterminatedLineFlushed(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded: maxRetainedOutput/maxBatchBytes
-// (proved by the two tests below this one) only bound already-'\n'-split LINES;
-// streamBuf[stream] itself — the raw, not-yet-terminated tail write() accumulates while waiting
-// for the next '\n' — had no bound of its own at all before maxUnterminatedBuf. A single write()
-// call carrying many megabytes with no '\n' anywhere in it (a runaway process echoing a huge blob,
-// or a script bug) used to grow that buffer by the whole chunk's size in one shot, regardless of
-// either cap above. This proves a single such write is instead split into maxUnterminatedBuf-sized
-// lines as it goes (each one still passing through the exact same sanitize+cap pipeline every
-// other line does — TestOutputCollector_RetainedBytesCapped below is what caps its total
-// contribution to the retained transcript), rather than the streaming buffer itself absorbing the
-// whole thing in memory unbounded.
 func TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T) {
 	c := newOutputCollector(nil)
 	huge := strings.Repeat("x", maxUnterminatedBuf*3+1000) // no '\n' anywhere in it.
@@ -59,15 +48,12 @@ func TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T)
 			"buffer must flush itself as it goes, not absorb the whole chunk)", bufLen, maxUnterminatedBuf)
 	}
 
-	// maxUnterminatedBuf (1 MiB) is itself well past maxRetainedOutput (256 KiB), so the very first
-	// forced flush already exceeds the retained-transcript budget — Truncated must reflect that,
-	// exactly as an equally oversized but '\n'-terminated line already would.
 	if !c.isTruncated() {
 		t.Fatal("want Truncated true — the forced flush of an oversized unterminated chunk exceeds maxRetainedOutput")
 	}
 
-	// The collector must still decode normally afterward: the line after the oversized one
-	// reaches the live stream, though the retained transcript has stopped at the gap.
+	// The line after the oversized one still reaches the live stream, though the transcript stopped
+	// at the gap.
 	var live []Line
 	c.onBatch = func(b []Line) { live = append(live, b...) }
 	c.write("stdout", []byte("\nordinary line\n"))
@@ -77,8 +63,7 @@ func TestOutputCollector_UnterminatedStreamBufDoesNotGrowUnbounded(t *testing.T)
 	}
 }
 
-// TestOutputCollector_RetainedLinesCapped proves maxRetainedLines: more lines than the cap still
-// produce exactly the cap's worth of retained lines, with Truncated set.
+// TestOutputCollector_RetainedLinesCapped guards maxRetainedLines.
 func TestOutputCollector_RetainedLinesCapped(t *testing.T) {
 	c := newOutputCollector(nil)
 	var buf strings.Builder
@@ -95,13 +80,13 @@ func TestOutputCollector_RetainedLinesCapped(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_RetainedBytesCapped proves maxRetainedOutput: a few very long lines exceed
-// the byte cap well before the line-count cap, and truncation is still reported.
+// TestOutputCollector_RetainedBytesCapped guards maxRetainedOutput: long lines hit the byte cap
+// first.
 func TestOutputCollector_RetainedBytesCapped(t *testing.T) {
 	c := newOutputCollector(nil)
-	long := strings.Repeat("x", 50<<10) // 50 KiB per line.
+	long := strings.Repeat("x", 50<<10)
 	var buf strings.Builder
-	for i := 0; i < 10; i++ { // 500 KiB total, well past the 256 KiB cap.
+	for i := 0; i < 10; i++ {
 		buf.WriteString(long)
 		buf.WriteByte('\n')
 	}
@@ -120,8 +105,6 @@ func TestOutputCollector_RetainedBytesCapped(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_NoTruncationUnderCap: a small transcript is retained in full with
-// Truncated false.
 func TestOutputCollector_NoTruncationUnderCap(t *testing.T) {
 	c := newOutputCollector(nil)
 	c.write("stdout", []byte("a\nb\nc\n"))
@@ -134,9 +117,6 @@ func TestOutputCollector_NoTruncationUnderCap(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_BatchCappedByLineCount proves a single write producing more than
-// maxBatchLines lines is delivered as a full-size batch (>= maxBatchLines) rather than waiting for
-// the throttle interval to dribble the rest out one at a time.
 func TestOutputCollector_BatchCappedByLineCount(t *testing.T) {
 	var mu sync.Mutex
 	var batches [][]Line
@@ -161,9 +141,6 @@ func TestOutputCollector_BatchCappedByLineCount(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_BatchThrottledByInterval proves two small writes within the throttle window
-// are coalesced into one batch (delivered only once the interval or flush triggers it), using an
-// injected clock so the test does not sleep.
 func TestOutputCollector_BatchThrottledByInterval(t *testing.T) {
 	var mu sync.Mutex
 	var batches [][]Line
@@ -183,7 +160,7 @@ func TestOutputCollector_BatchThrottledByInterval(t *testing.T) {
 		t.Fatalf("first write (lastFlush was zero) should deliver immediately, got %d batches", gotAfterFirst)
 	}
 
-	now = now.Add(10 * time.Millisecond) // well under batchInterval
+	now = now.Add(10 * time.Millisecond)
 	c.write("stdout", []byte("second\n"))
 	mu.Lock()
 	gotAfterSecond := len(batches)
@@ -192,7 +169,7 @@ func TestOutputCollector_BatchThrottledByInterval(t *testing.T) {
 		t.Fatalf("second write within the throttle window must not deliver yet, got %d batches", gotAfterSecond)
 	}
 
-	now = now.Add(200 * time.Millisecond) // past batchInterval
+	now = now.Add(200 * time.Millisecond)
 	c.tick()
 	mu.Lock()
 	defer mu.Unlock()
@@ -204,9 +181,6 @@ func TestOutputCollector_BatchThrottledByInterval(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_FlushDeliversPendingUnconditionally: flush() must deliver any still-pending
-// batch even when the throttle interval has not elapsed — the process is exiting, nothing later
-// will ever flush it.
 func TestOutputCollector_FlushDeliversPendingUnconditionally(t *testing.T) {
 	var mu sync.Mutex
 	var batches [][]Line
@@ -218,7 +192,7 @@ func TestOutputCollector_FlushDeliversPendingUnconditionally(t *testing.T) {
 	now := time.Unix(0, 0)
 	c.now = func() time.Time { return now }
 	c.write("stdout", []byte("one\n"))
-	c.write("stdout", []byte("two\n")) // still within the same instant — throttled.
+	c.write("stdout", []byte("two\n")) // still within the same instant: throttled
 	c.flush()
 
 	mu.Lock()
@@ -232,20 +206,6 @@ func TestOutputCollector_FlushDeliversPendingUnconditionally(t *testing.T) {
 	}
 }
 
-// TestOutputCollector_DeliveriesSerializeInFormationOrder: write/flush/tick all form a batch under
-// mu, release mu, and only then call
-// onBatch — a gap where two batches formed back-to-back under mu (batch1 strictly before batch2,
-// since mu itself serializes formation) could still have their onBatch calls run in the OPPOSITE
-// order if goroutine scheduling let the second caller reach deliver() first. onBatch's own contract
-// is an ordered stream of lines; a caller (an ADE log sink) has no way to detect or recover from a
-// later batch's lines arriving before an earlier one's.
-//
-// This exercises reserveDelivery/finishDelivery directly (the exact pair write/flush/tick call)
-// rather than racing two goroutines through write() itself, since the whole point is a
-// deterministic proof of the serialization guarantee, not a scheduling-dependent flake: batch1 is
-// formed and its delivery turn reserved first; its own onBatch call is then held open on a channel
-// so the test can prove batch2 — formed and reserved strictly afterward — cannot complete its own
-// delivery until batch1's is released.
 func TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T) {
 	release := make(chan struct{})
 	blockedOnFirst := make(chan struct{})
@@ -264,7 +224,7 @@ func TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T) {
 	var tick int64
 	c.now = func() time.Time {
 		tick++
-		return time.Unix(0, 0).Add(time.Duration(tick) * time.Second) // always past batchInterval.
+		return time.Unix(0, 0).Add(time.Duration(tick) * time.Second)
 	}
 
 	c.mu.Lock()
@@ -276,7 +236,7 @@ func TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T) {
 		t.Fatal("expected batch1 to reserve a delivery turn")
 	}
 	go c.finishDelivery(batch1, ticket1, reserved1)
-	<-blockedOnFirst // batch1's onBatch has started (and is now blocked) before batch2 is even formed.
+	<-blockedOnFirst // batch1's onBatch started and blocked before batch2 forms
 
 	c.mu.Lock()
 	c.addLineLocked("stdout", "second")
@@ -306,8 +266,8 @@ func TestOutputCollector_DeliveriesSerializeInFormationOrder(t *testing.T) {
 	}
 }
 
-// A tick that claimed the last lines before flush must finish its onBatch before flush returns;
-// writes after flush deliver nothing.
+// Guards a tick finishing its onBatch before flush returns, and writes after flush delivering
+// nothing.
 func TestOutputCollector_FlushWaitsForInFlightTickAndRejectsLaterWrites(t *testing.T) {
 	release := make(chan struct{})
 	started := make(chan struct{})

@@ -11,19 +11,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// Kira Space's Settings model. Data/Cache/Api/DbMcp are the database module's sections (page sizes,
-// the query cache budget, HTTP client tuning, the embedded DB MCP server). Agent carries the leaves.
-// Appearance/Advanced/Git are this app's own: the only app with a git module, so the two
-// appearance leaves only the git module uses (InlineBlame/DateFormat), its own diagnostic-log leaf
-// (GitLogLevel — Kira Studio's own is a same-shaped but separately named/keyed advanced.logLevel,
-// not a shared struct any more) and the server-owned git leaves all live here rather than
-// in the shared appsettings package.
+// AdvancedSettings holds the advanced leaves, beside Agent.
 type AdvancedSettings struct {
-	// GitLogLevel is P72 §9.2's genuinely app-wide replacement for the per-repo kiraSpace.log.level
-	// (renamed from kiraVersion.log.level, P100 Part 3); internal/logging.SetLevel is its actual
-	// mechanism. Validated against the shared appsettings.ValidLogLevel enum.
+	// Validated against the shared appsettings.ValidLogLevel enum.
 	GitLogLevel string `json:"gitLogLevel"`
-	// NotifyPrompts posts an OS notification when a popup waits for an answer (P246).
+	// NotifyPrompts posts an OS notification when a popup waits for an answer.
 	NotifyPrompts bool `json:"notifyPrompts"`
 	// OpLogRetentionDays prunes database ops older than this many days.
 	OpLogRetentionDays int `json:"opLogRetentionDays"`
@@ -31,37 +23,27 @@ type AdvancedSettings struct {
 	ExpensiveQueryRows int `json:"expensiveQueryRows"`
 }
 
-// Appearance embeds appsettings.Appearance for the five leaves both apps share, plus the two only
-// this app's git module uses: InlineBlame (the git-blame annotation toggle in the repo file
-// viewer) and DateFormat (the relative-vs-absolute commit timestamp preference). The
-// embedding flattens on the wire — encoding/json promotes an embedded struct's fields on both
-// marshal and unmarshal.
+// Appearance embeds appsettings.Appearance plus InlineBlame and DateFormat, used only by this app's
+// git module.
 type Appearance struct {
 	appsettings.Appearance
 	InlineBlame bool   `json:"inlineBlame"`
 	DateFormat  string `json:"dateFormat"`
 }
 
-// GitSettings mirrors G7 D16's two server-owned git leaves: two windows disagreeing about either
-// is a correctness/safety issue (a force-push confirmation that only one window enforces, an
-// auto-fetch cadence that differs per viewer), so both live here rather than per-window settings.
+// GitSettings holds the server-owned git leaves; windows disagreeing is unsafe (a force-push
+// confirmation only one window enforces, a per-window auto-fetch cadence).
 type GitSettings struct {
 	ProtectedBranches []string `json:"protectedBranches"`
 	// FetchAutoIntervalMinutes is minutes between automatic background fetches; 0 disables it.
 	FetchAutoIntervalMinutes int `json:"fetchAutoIntervalMinutes"`
-	// GitPath: this leaf was always classified server-owned. Empty means
-	// "auto-discover" — gitclient.Discovery's own existing contract, unvalidated beyond "is a
-	// string" (a bad path is tolerated the same way Discovery's own probe already falls through
-	// its classified-error states rather than pre-validating).
-	GitPath string `json:"gitPath"`
-	// GraphFontSize is P92 item 9's git-graph font size, in whole pixels; 0 means "follow
-	// appearance.fontSize" — see settingsDomain.ts's own doc comment for the propagation path
-	// (--kira-graph-font-size, read by git-ui's theme/git.css).
-	GraphFontSize int `json:"graphFontSize"`
+	// GitPath: this leaf was always classified server-owned.
+	GitPath       string `json:"gitPath"`
+	GraphFontSize int    `json:"graphFontSize"`
 }
 
-// AdeSettings is P129 Part 2 §7's own UiPrefs-as-settings-leaves: Part 3's queue-board layout and
-// history-window preferences, persisted so they survive a relaunch. The Plan reads them.
+// AdeSettings holds the queue-board layout and history-window preferences, persisted across
+// relaunch; the Plan reads them.
 type AdeSettings struct {
 	HistoryDays     int      `json:"historyDays"`
 	OffDays         []string `json:"offDays"`
@@ -74,22 +56,17 @@ type AdeSettings struct {
 }
 
 // AgentSettings embeds appsettings.Agent (the provider both apps share) plus this app's agent
-// leaves. KeepAwakeWithAgents: on, this Mac stays awake while any agent session runs (a terminal
-// agent tab or a running headless ade session), independent of the title bar's own keep-awake
-// toggle. Off by default — an OS power assertion is opt-in.
+// leaves.
 type AgentSettings struct {
 	appsettings.Agent
-	KeepAwakeWithAgents bool `json:"keepAwakeWithAgents"`
-	// Notify* are P238's desktop-notification leaves, all on by default: NotifyEnabled is the master
-	// switch, the next three pick which events notify, NotifyIncludeMessage puts the reply text in
-	// the body.
+	KeepAwakeWithAgents  bool `json:"keepAwakeWithAgents"`
 	NotifyEnabled        bool `json:"notifyEnabled"`
 	NotifyOnFinished     bool `json:"notifyOnFinished"`
 	NotifyOnNeedsInput   bool `json:"notifyOnNeedsInput"`
 	NotifyOnRunEnded     bool `json:"notifyOnRunEnded"`
 	NotifyIncludeMessage bool `json:"notifyIncludeMessage"`
-	// UsageEnabled is P239's usage-limits switch: on, new sessions get the statusline wrapper and
-	// the ADE status bar shows the 5-hour and weekly windows.
+	// UsageEnabled gives new sessions the statusline wrapper and shows the 5-hour and weekly
+	// windows in the ADE status bar.
 	UsageEnabled bool `json:"usageEnabled"`
 }
 
@@ -101,9 +78,7 @@ func DefaultAgentSettings() AgentSettings {
 	}
 }
 
-// MobileSettings is P212's mobile agents web server: off until enabled, with its one plain-HTTP
-// listener port. Changed through bridge.MobileAccessService, which restarts the server when it is
-// running.
+// Changed through bridge.MobileAccessService, which restarts the server when it is running.
 type MobileSettings struct {
 	Enabled bool `json:"enabled"`
 	Port    int  `json:"port"`
@@ -112,11 +87,10 @@ type MobileSettings struct {
 	AgentInput bool `json:"agentInput"`
 }
 
-// DefaultCaptureHotkey is the clipboard capture chord: three keys, rare enough to grab globally
-// without stealing one another app uses.
+// DefaultCaptureHotkey is the clipboard capture chord: three keys, rare enough to grab globally.
 const DefaultCaptureHotkey = "CmdOrCtrl+Shift+K"
 
-// CaptureSettings is P430's clipboard capture hotkey.
+// CaptureSettings is the clipboard capture hotkey.
 type CaptureSettings struct {
 	Enabled bool   `json:"enabled"`
 	Hotkey  string `json:"hotkey"`
@@ -127,14 +101,15 @@ func DefaultCaptureSettings() CaptureSettings {
 	return CaptureSettings{Enabled: true, Hotkey: DefaultCaptureHotkey}
 }
 
-// ValidCaptureHotkey reports whether s is a canonical global chord that no app menu accelerator uses.
+// ValidCaptureHotkey reports whether s is a canonical global chord that no app menu accelerator
+// uses.
 func ValidCaptureHotkey(s string) bool {
 	c, err := shell.ParseChord(s)
 	return err == nil && c.Accelerator() == s && !c.ConflictsWithMenu()
 }
 
-// TrackingSettings is P512's tracked-update leaf: per item kind, whether each concept counts as a
-// meaningful change. A concept missing from a map reads its catalog default.
+// TrackingSettings is the tracked-update leaf: per item kind, which concepts count as a meaningful
+// change; missing ones read the catalog default.
 type TrackingSettings struct {
 	ChangeRequest map[string]bool `json:"changeRequest"`
 	Branch        map[string]bool `json:"branch"`
@@ -157,8 +132,8 @@ func trackingDefaults(kind string) map[string]bool {
 	return out
 }
 
-// OverlayTracking returns the catalog defaults of kind with the known keys of stored on top;
-// unknown stored keys drop.
+// OverlayTracking returns kind's catalog defaults with stored's known keys on top; unknown keys
+// drop.
 func OverlayTracking(kind string, stored map[string]bool) map[string]bool {
 	out := trackingDefaults(kind)
 	for id, v := range stored {
@@ -189,8 +164,7 @@ func DefaultMobileSettings() MobileSettings {
 	return MobileSettings{Enabled: false, Port: 7790, AgentInput: false}
 }
 
-// DefaultGitSettings mirrors docs/HISTORY.md (v1.3 G7) D16's own default: the same three-pattern default
-// upstream's own kiraVersion.protectedBranches carried, before that phase moved it server-side.
+// DefaultGitSettings returns the three-pattern protected-branches default.
 func DefaultGitSettings() GitSettings {
 	return GitSettings{
 		ProtectedBranches:        []string{"main", "master", "release/*"},
@@ -200,7 +174,7 @@ func DefaultGitSettings() GitSettings {
 	}
 }
 
-// DefaultAdeSettings mirrors settingsDomain.ts's own adeSettingsSchema defaults (P129 Part 2 §7).
+// DefaultAdeSettings mirrors settingsDomain.ts's own adeSettingsSchema defaults.
 func DefaultAdeSettings() AdeSettings {
 	return AdeSettings{
 		HistoryDays:     14,
@@ -231,9 +205,6 @@ func DefaultSettings() Settings {
 		Tracking: DefaultTrackingSettings(),
 		Data:     DataSettings{DefaultPageSize: 100},
 		Cache:    CacheSettings{L2BudgetMb: 64},
-		// P90 §2.1: three deliberate default changes from pre-P90 httpclient behaviour — timeout
-		// 30s -> none, max response 10 MiB -> 5 MB (large bodies freeze the viewer), max redirects
-		// unchanged at 10. internal/httpclient/options.go's normalize() defaults must equal these.
 		Api: ApiSettings{
 			HTTPVersion:      "2",
 			RequestTimeoutMs: 0,
@@ -243,7 +214,7 @@ func DefaultSettings() Settings {
 			MaxRedirects:     10,
 			DisableCookieJar: true,
 		},
-		DbMcp: DbMcpSettings{ServerEnabled: false, PreviewResponses: false, FocusOnApproval: true, ExecRules: []execrules.Rule{}, ExecDefaults: map[string]execcmd.Levels{}, ExecReview: map[string]execcmd.ReviewClasses{}, ExecUnknown: string(execcmd.Ask), KeptRetentionMinutes: 60, Scripts: true},
+		DbMcp: DbMcpSettings{ServerEnabled: false, PreviewResponses: false, FocusOnApproval: true, ExecRules: []execrules.Rule{}, ExecDefaults: map[string]execcmd.Levels{}, ExecReview: map[string]execcmd.ReviewClasses{}, ExecUnknown: string(execcmd.Ask), KeptRetentionMinutes: 60},
 	}
 }
 
@@ -255,21 +226,20 @@ type AdvancedPatch struct {
 	ExpensiveQueryRows *int    `json:"expensiveQueryRows,omitempty"`
 }
 
-// AppearancePatch embeds appsettings.AppearancePatch for the five leaves both apps share, plus this
-// app's own two (InlineBlame/DateFormat) — same embedding AdvancedPatch uses.
+// AppearancePatch embeds appsettings.AppearancePatch for the shared leaves plus
+// InlineBlame/DateFormat, like AdvancedPatch.
 type AppearancePatch struct {
 	appsettings.AppearancePatch
 	InlineBlame *bool   `json:"inlineBlame,omitempty"`
 	DateFormat  *string `json:"dateFormat,omitempty"`
 }
 
-// ValidDateFormat mirrors settingsDomain.ts's appearanceSettingsSchema.dateFormat enum (P120: only
-// this app's git module has a dateFormat leaf).
+// ValidDateFormat reports whether v is "relative" or "absolute".
 func ValidDateFormat(v string) bool {
 	return v == "relative" || v == "absolute"
 }
 
-// GitPatch mirrors GitSettings' own `.partial()` shape (G7 D16).
+// GitPatch mirrors GitSettings' own `.partial()` shape.
 type GitPatch struct {
 	ProtectedBranches        *[]string `json:"protectedBranches,omitempty"`
 	FetchAutoIntervalMinutes *int      `json:"fetchAutoIntervalMinutes,omitempty"`
@@ -277,7 +247,7 @@ type GitPatch struct {
 	GraphFontSize            *int      `json:"graphFontSize,omitempty"`
 }
 
-// AdePatch mirrors AdeSettings' own `.partial()` shape (§7).
+// AdePatch mirrors AdeSettings' own `.partial()` shape.
 type AdePatch struct {
 	HistoryDays     *int      `json:"historyDays,omitempty"`
 	OffDays         *[]string `json:"offDays,omitempty"`
@@ -313,7 +283,7 @@ type CapturePatch struct {
 	Hotkey  *string `json:"hotkey,omitempty"`
 }
 
-// TrackingPatch mirrors TrackingSettings' own `.partial()` shape; each map replaces its whole leaf.
+// TrackingPatch is TrackingSettings with every field optional; each map replaces its whole leaf.
 type TrackingPatch struct {
 	ChangeRequest *map[string]bool `json:"changeRequest,omitempty"`
 	Branch        *map[string]bool `json:"branch,omitempty"`
@@ -364,13 +334,9 @@ func validateAdvancedSection(a *AdvancedPatch) error {
 	return nil
 }
 
-// ValidFetchAutoIntervalMinutes and ValidGraphFontSize are exported (not just used by
-// validateGitSection below): repos/settings.go's own readGit needs the identical bound to filter a
-// stored leaf on read.
 var (
 	ValidFetchAutoIntervalMinutes = appsettings.InRange(0, 1440)
-	// P92 item 9: settingsDomain.ts's own FONT_SIZE_RANGE, floored at 0 (the "follow the app"
-	// sentinel) rather than FONT_SIZE_RANGE.min — the schema's own comment states why.
+	// 0 is the "follow the app" sentinel, so the floor is 0, not the usual font-size minimum.
 	ValidGraphFontSize = appsettings.InRange(0, 24)
 )
 
@@ -405,8 +371,8 @@ var (
 
 var adeISODateRe = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 
-// ValidAdeDateList mirrors settingsDomain.ts's adeDateListSchema: at most 1000 entries, each an ISO
-// (YYYY-MM-DD) date — offDays/workWeekendDays share this one shape.
+// ValidAdeDateList reports at most 1000 ISO (YYYY-MM-DD) dates; offDays and workWeekendDays share
+// it.
 func ValidAdeDateList(vs []string) bool {
 	if len(vs) > 1000 {
 		return false
@@ -488,9 +454,8 @@ func validateTrackingSection(t *TrackingPatch) error {
 	return nil
 }
 
-// Validate checks every leaf the caller actually patched against settings.ts's bounds, naming the
-// offending leaf in the error — fontFamily and fontSize have no bounds in the TS schema either, so
-// they are accepted as-is.
+// Validate checks every patched leaf against the schema bounds, naming the offending leaf;
+// fontFamily and fontSize are unbounded.
 func (p SettingsPatch) Validate() error {
 	if err := validateAppearanceSection(p.Appearance); err != nil {
 		return err

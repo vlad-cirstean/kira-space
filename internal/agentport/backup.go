@@ -10,13 +10,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// backupStamp is the UTC time suffix of a backup name.
 const backupStamp = "20060102T150405Z"
 
 // maxBackupNames bounds the -N suffixes tried for one second.
 const maxBackupNames = 1000
 
-// resolveTarget follows a symlink (a dotfile manager's) to the file that gets written; the link stays.
+// resolveTarget follows a symlink (a dotfile manager's) to the file that gets written; the link
+// stays.
 func resolveTarget(path string) (string, error) {
 	real, err := fileservice.Host().Resolve(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -25,9 +25,6 @@ func resolveTarget(path string) (string, error) {
 	return real, err
 }
 
-// backup copies path to <path>.kira-backup-<UTC time> beside it, keeping the mode (the copy holds the
-// same credentials as the original). It never replaces a backup: a name taken in the same second gets
-// a -N suffix. It returns the backup's path.
 func backup(path string, data []byte, mode os.FileMode, now time.Time) (string, error) {
 	stem := path + ".kira-backup-" + now.UTC().Format(backupStamp)
 	perm := mode.Perm() | 0o600
@@ -48,7 +45,8 @@ func backup(path string, data []byte, mode os.FileMode, now time.Time) (string, 
 	return "", fmt.Errorf("agentport: back up %s: too many backups in one second", filepath.Base(path))
 }
 
-// writeFile writes data atomically, creating parent directories 0700; an existing file keeps its mode.
+// writeFile writes data atomically, creating parent directories 0700; an existing file keeps its
+// mode.
 func writeFile(path string, data []byte, defMode os.FileMode) error {
 	mode := defMode
 	if st, err := fileservice.Host().Stat(path); err == nil {

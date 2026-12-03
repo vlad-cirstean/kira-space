@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 )
 
-// Guards the P230 class: an empty git.gitPath must reach exec as a real absolute path.
+// Guards: an empty git.gitPath must reach exec as a real absolute path.
 func TestOpenDefaultGitPath(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("proj")
@@ -37,7 +37,7 @@ func TestOpenDefaultGitPath(t *testing.T) {
 	}
 }
 
-// Guards the P230 C3 class: every repo shape reports the root and common dir git itself reports.
+// Guards: every repo shape reports the root and common dir git itself reports.
 func TestOpenShapes(t *testing.T) {
 	r := newRig(t)
 	main := r.app.NewRepo("main")

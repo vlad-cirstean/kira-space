@@ -2,8 +2,7 @@
 import VarText from '@theme/components/VarText.vue';
 import type { TextPart } from '@theme/varText';
 
-// Label column of a menu row: one truncated line, rich when `parts` is set, plus an optional muted
-// second line.
+// Menu row label column: one truncated line (rich with `parts`) plus an optional muted second line.
 defineProps<{ label: string; parts?: readonly TextPart[]; detail?: string }>();
 </script>
 

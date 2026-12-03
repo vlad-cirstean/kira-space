@@ -7,8 +7,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// Unified notes: user notes and agent handovers in one chain. Contract ade-notes; backend half:
-// flows/adeflow TestUnifiedNotes (notes_test.go).
+// Unified notes: user notes and agent handovers in one chain. Contract ade-notes; backend half
+// adeflow TestUnifiedNotes.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

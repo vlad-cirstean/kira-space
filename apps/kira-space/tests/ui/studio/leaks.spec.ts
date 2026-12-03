@@ -17,63 +17,8 @@ import {
 import { closeAllTabs } from './support/tabs';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// Ported from tests/e2e/leaks.spec.ts (P57 D16). P13's own regression spec for its leak sweep
-// (F4-F7, F19, F20) splits cleanly into two categories once read closely, the same split
-// perf.spec.ts's header comment documents for its own single dropped check:
-//
-// PORTS AS-IS (scenarios 1-3, minus one persistence tail): `window.__kiraRetainedBytes` and
-// `window.__kiraTreeConnectionIds` (main.ts:21-58) are genuinely pure `apps/kira-space/frontend/src` globals — the
-// sum of five page stores' own byte bookkeeping, and the tree store's own known-connection-id set —
-// with zero involvement from whatever answers the data-plane stream. Opening/closing tabs, deleting
-// a connection, and observing the tree purge its dead connection's state are all real renderer work
-// this mock can genuinely exercise: the mock only needs to answer the handful of distinct
-// (op, payload) requests these scenarios actually issue, and the renderer's own store logic does
-// the rest for real.
-//
-// DOES NOT PORT (scenarios 4-5, and scenario 3's own relaunch tail): three sub-scenarios whose real
-// subject lives somewhere this tier has no analogue for.
-//   - Scenario 3's final third (change page size, `relaunch()`, confirm the tab and its page-size
-//     setting survived) is real cross-process SQLite persistence — `tests/ui/fixtures.ts`'s own
-//     header comment already rules this out for the whole tier ("there is nothing to persist to"),
-//     the same category as workbench.spec.ts's five dropped scenarios and connections.spec.ts's two.
-//     Confirmed by tracing `deleteConnection()` (state/connections.ts): it only calls
-//     `control.connectionsDelete` and filters local reactive state — nothing about the eventual
-//     `tabsSave` a surviving connection's tab mutation triggers is validated against a real SQLite
-//     `connection_id` foreign key here, since `tabsSave` is one of `mockRuntime.ts`'s own
-//     `WILDCARD_DEFAULTS` (an unconditional `null` echo, P57 finding) — a real regression in that
-//     save path (the original D7 bug this scenario existed to catch) would be invisible to a mock
-//     that never actually persists or constrains anything. The regression itself is Go-side
-//     (`apps/kira-space/internal/storage/repos/tabs.go`) and would be better guarded there directly if it
-//     isn't already (`tabs_test.go` currently covers null-connection-id and bad-row handling, but
-//     not specifically a stale-connection_id save after a sibling connection's deletion — a real,
-//     named gap worth a follow-up Go test, not something this port can paper over).
-//   - Scenario 4 ("L3 is bounded") and scenario 5 ("clearing the cache resets the hit rate") both
-//     read `window.__kiraCacheStats`/drive `window.__kiraCount` — thin wrappers over `data.count()`/
-//     `data.cacheStats()` (`bridge/data.ts`), which are real `DATA_OP` requests over the data-plane
-//     stream. The actual subject under test — `src/engine/cache/counts.ts`'s L3 `ByteLru` eviction
-//     bound, and `src/engine/cache/pages.ts`'s L2 hit/miss counters and their reset on
-//     `clearPages()` — lives inside the real `engine` child process, not in `apps/kira-space/frontend/src`. This
-//     tier runs no such process at all; a mock answering `DATA_OP.count`/`DATA_OP.cacheStats` could
-//     only echo a hand-picked number, which would make "the bound holds" or "the rate resets" true
-//     by fixture construction rather than by the real eviction algorithm actually doing anything —
-//     the same "no real subject" category `perf.spec.ts`'s own dropped L2 check falls into (see
-//     that file's header comment for the fuller reasoning, which applies here verbatim). Both are
-//     replaced by `tests/unit/engine-cache.spec.ts` (new, this session): a direct, dependency-free
-//     unit test of `counts.ts`/`pages.ts` themselves, asserting the *exact* 2 048-entry L3 bound
-//     (this file's own original assertion only checked `<= 2100`, with slack for a real Postgres
-//     round trip's own timing noise) and the hit/miss counters resetting to zero on `clearPages()`.
-//     No browser, no mock, no engine process — and a more precise test of the real subject than
-//     driving 2 500 real UI clicks ever was.
-//
-// What changed getting the ported half green, same as every other Postgres-backed port:
-//   - `window.kira.connectionsCreate(...)` becomes a real connection-dialog flow.
-//   - The console `run all` scenario's `generate_series(1, 5000)` result is a real capture
-//     (scripts/capture-postgres-tree.ts's existing `execute` step kind — no extension needed): a
-//     single `n int4` column, exactly 5 000 rows, `hasMore: false` — confirming the adapter's raw
-//     `execute` path has no server-side row cap of its own, which is what makes this scenario a
-//     genuine "large result set retains real bytes" case rather than a truncated stand-in.
-//   - `openDefinitionFromMenu`'s `app.order_items` definition is also a real capture (`definition`
-//     step kind).
+// Leak sweep over `window.__kiraRetainedBytes` and `__kiraTreeConnectionIds`; relaunch and L3-bound
+// scenarios are not ported here.
 
 function connectionRootRow(page: Page, name: string): Locator {
   return page.locator('[data-testid="tree-row"][data-kind="connection"]').filter({ hasText: name });
@@ -101,10 +46,6 @@ async function retainedBytes(page: Page): Promise<number> {
   return page.evaluate(() => window.__kiraRetainedBytes?.() ?? -1);
 }
 
-// The retention probe — asserted for exact-baseline equality the same way retainedBytes()
-// above is, but over the structures that hook cannot see (decode/view caches, the document parse
-// cache, per-tab search matches, distinct retained frame buffers). `toEqual` on the whole object
-// is deliberate: any one field drifting from baseline is a genuine regression.
 async function retention(page: Page): Promise<unknown> {
   return page.evaluate(() => window.__kiraRetention?.() ?? null);
 }
@@ -123,9 +64,6 @@ const SUMMARY_B = postgresConnectionSummary(CONN_B, 'Leaks B', 'magenta');
 const FIXTURE_A = orderItemsFixture(CONN_A);
 const FIXTURE_B = orderItemsFixture(CONN_B);
 
-// Real capture (scripts/capture-postgres-tree.ts's `execute` step, this session) — a raw
-// `generate_series` execute has no server-side row cap: all 5 000 rows come back in one page,
-// `hasMore: false`, `strategy: 'offset'`.
 const GENERATE_SERIES_PAGE: LogicalPage = {
   kind: 'tabular',
   columns: [
@@ -150,7 +88,6 @@ const GENERATE_SERIES_PAGE: LogicalPage = {
   truncatedCells: 0,
 };
 
-// Real capture (scripts/capture-postgres-tree.ts's `definition` step, this session).
 const ORDER_ITEMS_DEFINITION = {
   path: ORDER_ITEMS_PATH,
   kind: 'table' as const,
@@ -212,8 +149,6 @@ const CONTROL: ControlSnapshot[] = [
     args: { connectionId: CONN_A, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
     response: { definition: ORDER_ITEMS_DEFINITION, source: 'server' },
   },
-  // The plan Go returns for Explain (the console-explain contract); the retention check below
-  // only needs one plan to land in explainResults.ts's store.
   explainSnap('pg#flagged'),
   { channel: IPC.connectionsDelete, args: { id: CONN_A }, response: null },
 ];
@@ -240,10 +175,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
 
   await connectAndExpand(page, 'Leaks A');
 
-  // --- scenario 1: tab open/close symmetry across all five page stores -------
-  // A data tab and a console tab (with a large result set) both retain bytes in one of the five
-  // stores this file's own `__kiraRetainedBytes` sums; a definition tab retains none of them but
-  // must still close cleanly alongside the other two.
   const baseline1 = await retainedBytes(page);
   const retentionBaseline1 = await retention(page);
 
@@ -256,9 +187,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   await typeInto(consoleView, page, 'SELECT * FROM generate_series(1, 5000) AS n;');
   await page.click('[data-testid="console-run-all"]');
   await expect(consoleView.locator('[data-testid="console-result-grid"]')).toHaveCount(1);
-  // P12 round 1 finding #10: explainResults.ts's own plan store is invisible to
-  // __kiraRetainedBytes entirely (it isn't a page store) — only __kiraRetention's `explainPlans`
-  // field sees it, so this is the one action in this scenario that actually exercises it.
   await page.click('[data-testid="console-explain"]');
   await expect(consoleView.locator('[data-testid="explain-result-view"]')).toBeVisible();
   expect((await retention(page)) as { explainPlans: number }).toMatchObject({ explainPlans: 1 });
@@ -272,7 +200,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   expect(await retainedBytes(page)).toBe(baseline1);
   expect(await retention(page)).toEqual(retentionBaseline1);
 
-  // --- scenario 2: runtime records are released (F4) -------------------------------------------
   const baseline2 = await retainedBytes(page);
   const retentionBaseline2 = await retention(page);
   for (let i = 0; i < 20; i++) {
@@ -285,9 +212,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   expect(await retainedBytes(page)).toBe(baseline2);
   expect(await retention(page)).toEqual(retentionBaseline2);
 
-  // A freshly re-opened tab starts from a default runtime: no stale count, nothing counted yet.
-  // P104 §6.2: the count button's tooltip moved off data-kira-tip onto the real Tooltip system
-  // (DataToolbar.vue, Stream B's own file) -- hover to read its now-hover-revealed content instead.
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await waitForGrid(page);
   const freshCountButton = page.locator('[data-testid="toolbar-count"]');
@@ -297,18 +221,12 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   await page.mouse.move(0, 0);
   await closeAllTabs(page);
 
-  // --- scenario 3: deleting a connection closes its tabs and purges the tree (F6/D6) -----------
-  // The relaunch-persistence tail of the original scenario 3 is dropped — see this file's own
-  // header comment.
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await waitForGrid(page);
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-data-new-tab"]');
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(2);
 
-  // Collapse A's own root before B exists — A's descendant rows share the exact same `data-path`
-  // values B will render, and findRow/expandRow match on `data-path` alone (tabs.spec.ts's own
-  // convention, for the identical reason).
   await connectionRootRow(page, 'Leaks A').locator('[data-testid="tree-twisty"]').click();
 
   await createConnection(page, 'postgres', 'Leaks B');
@@ -324,17 +242,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   await acceptConfirm(page);
   await expect(connectionRootRow(page, 'Leaks A')).toHaveCount(0, { timeout: 10_000 });
 
-  // P57 M5 finding: the rest of the original scenario ("A's two tabs are gone" and "the tree
-  // store no longer holds A's connection id") does not port. Both are wired to the
-  // `connectionsChanged` *event* specifically, not to a reactive watch over the local state
-  // `deleteConnection()` already updates directly:
-  //   - state/tabs.ts's stale-tab-close (D7) subscribes `control.onConnectionsChanged`.
-  //   - project/state/tree.ts's own `knownConnectionIds` pruning (its own comment: "onConnectionsChanged
-  //     (below) rather than off deleteConnection() directly, so every deletion...") is the same
-  //     deliberate design, not an accident either half could route around.
-  // `mockRuntime.ts` answers control-plane requests only — it has no `Events.On` analogue at all
-  // (the same structural gap `tests/ui/interaction.spec.ts`'s own header comment already names for
-  // its dropped Operations-panel scenario) — so this channel never fires here, and neither
-  // consumer ever prunes. The row disappearing above is a genuinely different, direct-state code
-  // path (confirmed real, not a mock artifact) and is as much of F6/D6 as this tier can verify.
+  // Not ported: tab and tree-store pruning hang off `connectionsChanged`, which mockRuntime cannot
+  // emit.
 });

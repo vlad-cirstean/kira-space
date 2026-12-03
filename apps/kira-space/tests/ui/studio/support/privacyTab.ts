@@ -6,8 +6,8 @@ import { contract } from '../../support/contract';
 import { IPC } from '../../support/ipcChannels';
 import { connectionRow } from './tree';
 
-// Opens the connection dialog's Privacy tab on a mocked sqlite connection, for the Privacy tab's UI
-// and visual specs. The review listing is the privacy-masking contract.
+// Opens the connection dialog's Privacy tab on a mocked sqlite connection. The review listing is
+// the privacy-masking contract.
 
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';

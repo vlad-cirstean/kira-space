@@ -6,12 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// require/prefer used to map to
-// InsecureSkipVerify:true — a connection accepting any certificate, including an attacker's, with
-// no indication anywhere in the UI, and with no native Redis convention (unlike libpq's "require")
-// to justify it. require/prefer/verify-full now all verify, matching the Kafka adapter; an
-// explicit verify-none/insecure value is the new escape hatch for anyone who genuinely needs the
-// old behaviour.
+// require/prefer/verify-full all verify certificates, as Kafka; verify-none/insecure is the escape
+// hatch; silent skipping would accept any certificate.
 func TestResolveFields_TLSModes(t *testing.T) {
 	host := "redis.example.com"
 	cfg := func(sslmode string) model.ResolvedConnectionConfig {
@@ -62,9 +58,7 @@ func TestResolveFields_TLSModes(t *testing.T) {
 	}
 }
 
-// P21 round 1 architecture/security finding 2: resolveFields never read the URI scheme, so
-// rediss://... — the standard, universally documented way to spell a TLS Redis connection —
-// silently produced a plaintext connection whenever no sslmode option happened to be set.
+// rediss:// must produce TLS even with no sslmode option.
 func TestResolveFields_RedissSchemeEnablesTLS(t *testing.T) {
 	uri := "rediss://user:pw@redis.example.com:6380/0"
 	fields, _, err := resolveFields(model.ResolvedConnectionConfig{Mode: "uri", URI: &uri}, nil)
@@ -82,8 +76,7 @@ func TestResolveFields_RedissSchemeEnablesTLS(t *testing.T) {
 	}
 }
 
-// A plain redis:// URI must stay plaintext with no sslmode option set — the rediss:// fix must
-// not turn every URI into a TLS attempt.
+// A plain redis:// URI must stay plaintext; the rediss:// fix must not make every URI TLS.
 func TestResolveFields_PlainRedisSchemeStaysPlaintext(t *testing.T) {
 	uri := "redis://user:pw@redis.example.com:6379/0"
 	fields, _, err := resolveFields(model.ResolvedConnectionConfig{Mode: "uri", URI: &uri}, nil)
@@ -95,11 +88,8 @@ func TestResolveFields_PlainRedisSchemeStaysPlaintext(t *testing.T) {
 	}
 }
 
-// Every other URI-parsing adapter (clickhouse, mysqlfamily, sqlite, kafka)
-// returns a connect error when url.Parse fails; resolveFields used to silently fall through with
-// every field left at its zero value, which host/port then defaulted to localhost:6379 with no
-// password — a malformed URI silently connected to whatever Redis is running on the user's own
-// machine, unauthenticated, instead of surfacing the parse failure.
+// An unparsable URI must return a connect error, as in other URI adapters, not default to
+// unauthenticated localhost:6379.
 func TestResolveFields_UnparsableURIIsConnectError(t *testing.T) {
 	for _, uri := range []string{
 		"redis://host:port/0",  // non-numeric port

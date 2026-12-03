@@ -28,8 +28,7 @@ import HttpStatusBadge from '../../components/HttpStatusBadge.vue';
 import { useTabIncognitoStore } from '../../state/tabIncognito';
 import { useHttpHistoryList, useHttpHistoryStore, useHttpHistoryViewing } from './history';
 
-// P8 D15: the History pane's list — one row per response, capped at HISTORY_PER_SCOPE_LIMIT by
-// construction (P18 D4/D6), so no VirtualList/TreeHost involvement.
+// One row per response, capped at HISTORY_PER_SCOPE_LIMIT, so no virtualization.
 const confirmDialogStore = useConfirmDialogStore();
 const tabIncognitoStore = useTabIncognitoStore();
 const httpHistoryStore = useHttpHistoryStore();
@@ -45,8 +44,7 @@ const errorMessage = computed(
     ui.value?.actionError ?? listQuery.error.value?.message ?? snapshotError.value?.message ?? null,
 );
 const isScratch = computed(() => !props.tab.state.itemId);
-// P71 §3.5: nothing is suppressed here — with nothing recorded, historyList simply returns the
-// empty set, so this only exists to explain the silence rather than leave it looking broken.
+// With nothing recorded historyList returns the empty set; this note explains the silence.
 const incognito = computed(() => tabIncognitoStore.isIncognito(props.tab.id));
 const emptyDescription = computed(() => {
   if (incognito.value) return t('studio.http.history.incognito.description');
@@ -55,14 +53,11 @@ const emptyDescription = computed(() => {
     ? joinSentences(hint, t('studio.http.history.scratchHint.description'))
     : hint;
 });
-// The list is ≤ HISTORY_PER_SCOPE_LIMIT by construction (Record's own trim), so "the list is full"
-// is exactly this predicate — not a stored eviction count (List can never say more than "the list
-// is full" without a new column and write path). Not suppressed by the filter: the note describes
-// what is *stored*, not what is currently shown.
+// At most HISTORY_PER_SCOPE_LIMIT entries (Record's trim), so full is this predicate. Not filtered:
+// the note describes what is stored.
 const atCap = computed(() => entries.value.length >= HISTORY_PER_SCOPE_LIMIT);
 
-// P16 D15: matches method, URL, status text, or environment name — the fields already on screen
-// in each row.
+// Matches method, URL, status text or environment name, the fields shown per row.
 const filterQuery = computed({
   get: () => ui.value?.filterQuery ?? '',
   set: (v: string) => httpHistoryStore.setFilterQuery(props.tab.id, v),
@@ -80,24 +75,19 @@ const filteredEntries = computed<ResponseHistoryEntry[]>(() => {
   );
 });
 
-/** The URL is shown on a second line only when it differs from the row above it — within
- *  one request's history the URL is usually identical, and repeating it twenty times is noise.
- *  Indexes into `filteredEntries` (the rendered list), not `entries` — the row "above" is the
- *  row visibly above it, under a filter too. */
+/** URL shows on a second line only when it differs from the visibly preceding row. */
 function showUrl(i: number): boolean {
   return i === 0 || filteredEntries.value[i - 1]?.url !== filteredEntries.value[i]?.url;
 }
 
-// D10: "click views the entry" swaps the *whole* response pane, not just the runtime pointer —
-// without switching back to Body, selecting a row would leave the user staring at the same list
-// they just clicked in, with no visible sign anything happened.
+// Click swaps the response pane back to Body, else nothing visibly happens.
 function onRowClick(id: string): void {
   void httpHistoryStore.viewHistoryEntry(props.tab.id, id);
   patchHttpRequestTabState(props.tab.id, { responsePane: 'body' });
 }
 
-// The list navigation claims Enter and the arrows; Space mirrors a click. Controls nested in a row
-// stay their own tab stops.
+// List navigation claims Enter and arrows; Space mirrors a click. Nested controls keep their own
+// tab stops.
 function onRowKeydown(e: KeyboardEvent, id: string): void {
   if (e.key !== ' ' || e.target !== e.currentTarget) return;
   e.preventDefault();
@@ -261,8 +251,5 @@ async function onClear(): Promise<void> {
     >
       {{ t('studio.http.history.capNote.hint', { limit: HISTORY_PER_SCOPE_LIMIT }) }}
     </div>
-    <!-- P110 I2-17: `.history-row:hover`/`.history-row.is-viewing` (same background either way)
-         folded into one ternary -- no test locates by either class (http-history-row is the real
-         testid), so both markers drop cleanly. -->
   </div>
 </template>

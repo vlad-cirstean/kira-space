@@ -155,8 +155,8 @@ test('a corrupted graph stream shows the banner and Retry re-sends graph.refresh
   await expect.poll(() => gitStreamRequests(page)).toContain('graph.refresh');
 });
 
-// Contract git-path. Backend half: appflow TestGitPathSettingEverywhere. An unusable git blocks
-// the graph and the panel names the path from the server's app.init answer.
+// Contract git-path; backend half appflow TestGitPathSettingEverywhere. An unusable git blocks the
+// graph; the panel names the path.
 test('contract: an unusable git blocks the graph naming the configured path', async ({
   relaunch,
 }) => {

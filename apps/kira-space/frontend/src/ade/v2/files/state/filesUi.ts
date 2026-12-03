@@ -3,25 +3,20 @@ import { ref } from 'vue';
 
 export type FilesMode = 'files' | 'search';
 
-/** The Files window's view: which branch's worktree it shows, Files or Search, and the name filter. */
 interface TaskFilesView {
   branchId: string;
   mode: FilesMode;
   filter: string;
 }
 
-// View state of the task Files window, in memory only; one window shows one task. Search results
-// live in useAdeFileSearchStore, file lists in TanStack Query.
+// In memory only. Search results live in useAdeFileSearchStore, file lists in TanStack Query.
 export const useAdeFilesUiStore = defineStore('adeFilesUi', () => {
   const view = ref<TaskFilesView>({ branchId: '', mode: 'files', filter: '' });
   /** Per branch: expanded directories, set by the user's toggles; absent means all collapsed. */
   const expanded = ref<Record<string, Set<string>>>({});
-  /** Per branch: the selected tree path and the file open in the viewer. */
   const selected = ref<Record<string, string | null>>({});
   const openFile = ref<Record<string, string | null>>({});
-  /** Per branch: a markdown file shows its rendered Reading view. */
   const reading = ref<Record<string, boolean>>({});
-  /** Per branch: why the last Reveal or Open in VS Code failed. */
   const launchError = ref<Record<string, string>>({});
 
   function patch(p: Partial<TaskFilesView>): void {

@@ -29,10 +29,8 @@ func (f *fixture) keep(t *testing.T, scope, name, value string) keptvars.Meta {
 	return m
 }
 
-// TestKeptVarsChainedRequest: a request names a kept list in its JSON body; the card lists the variable
-// and where it is read, and the send inserts the value. A server that echoes the body back shows the
-// value to the agent: only the request itself is template-only (see Known open items).
-// UI half: tests/ui/studio/approvals-api-kept.spec.ts.
+// A server echoing the body back shows the value to the agent: only the request itself is
+// template-only (see Known open items).
 func TestKeptVarsService(t *testing.T) {
 	f := newFixture(t)
 	f.app.W.Kept.ClearAll()

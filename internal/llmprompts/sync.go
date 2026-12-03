@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// DecodeOverrides returns the override texts in an overrides file, by prompt id. Empty data is no
+// DecodeOverrides returns the override texts in an overrides file by prompt id; empty data is no
 // overrides.
 func DecodeOverrides(data []byte) (map[string]string, error) {
 	out := map[string]string{}
@@ -28,9 +28,8 @@ func DecodeOverrides(data []byte) (map[string]string, error) {
 	return out, nil
 }
 
-// EncodeOverrides renders texts as an overrides file built on base (the current file, may be empty).
-// A record whose text is unchanged stays as it is; a new or changed text gets a fresh stamp and
-// default hash; an id missing from texts drops. The revision rises when anything changed.
+// EncodeOverrides renders texts as an overrides file built on base (the current file, may be
+// empty).
 func EncodeOverrides(base []byte, texts map[string]string, now time.Time) ([]byte, error) {
 	cur := document{Version: fileVersion, Overrides: map[ID]*record{}}
 	if len(base) > 0 {
@@ -66,8 +65,8 @@ func EncodeOverrides(base []byte, texts map[string]string, now time.Time) ([]byt
 	return json.MarshalIndent(document{Version: fileVersion, Revision: rev, Overrides: next}, "", "  ")
 }
 
-// ValidateOverrides returns the first finding for texts taken together as overrides, "" when they
-// all pass. The message never echoes a prompt text.
+// ValidateOverrides returns the first finding for texts taken together as overrides, "" when all
+// pass, never echoing a prompt text.
 func ValidateOverrides(texts map[string]string) string {
 	changed := make(map[ID]string, len(texts))
 	for sid, text := range texts {

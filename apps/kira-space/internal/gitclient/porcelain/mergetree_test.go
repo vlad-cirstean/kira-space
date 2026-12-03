@@ -62,9 +62,6 @@ func TestParseMergeTreeOutput_Conflicts(t *testing.T) {
 	}
 }
 
-// TestParseMergeTreeOutput_ConflictPathWithQuoteCharacter is F15's own regression guard: a
-// conflicting path containing a double quote comes back C-quoted under the default LF framing
-// (verified against real git 2.43) — -z's own NUL framing must report it verbatim instead.
 func TestParseMergeTreeOutput_ConflictPathWithQuoteCharacter(t *testing.T) {
 	t.Parallel()
 	pred, err := porcelain.ParseMergeTreeOutput(readDiffFixture(t, "mergeTree/conflictQuotedPath.bin"), 1)

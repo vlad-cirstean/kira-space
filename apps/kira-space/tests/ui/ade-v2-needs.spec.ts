@@ -4,7 +4,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The Needs you page: its list, the action behind each kind, the footer and All sessions.
+// The Needs you page: its list, each kind's action, the footer and All sessions.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const item = (kind: string) => `${t('ade-needs-item')}[data-kind="${kind}"]`;
@@ -156,7 +156,6 @@ test('a refused Approve on a stale board asks for a repo and approves again', as
     .click();
   await expect(page.locator(t('ade-repo-gate'))).toBeVisible();
   expect(calls(control, IPC.adeTaskApprove)).toHaveLength(1);
-  // The gate holds: no op runs while the user picks.
   await expect(page.locator(t('ade-op-status'))).toHaveCount(0);
   await page.locator(t('ade-repo-gate-pick')).click();
   await page.locator(t('ade-repo-gate-pick-option-repo-mobile')).click();

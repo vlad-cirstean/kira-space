@@ -26,8 +26,8 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Stream, Definition and Console results keep their data on a connection drop, behind the stale
-// strip. Stream writes lock; Definition and Console have no write path.
+// Stream, Definition and Console results keep data on a connection drop behind the stale strip;
+// Stream writes lock.
 
 const KAFKA_TOPIC_PATH = 'topic:orders';
 const SQS_QUEUE_PATH = 'queue:orders-queue';
@@ -183,7 +183,6 @@ test('console results stay selectable after a drop and a new run clears the stri
   await expect(grid.first()).toContainText('10');
 });
 
-// A restored tab was never loaded: it shows only the reconnect gate, never the stale strip.
 function restoredTab(kind: string, connectionId: string, path: string, state: object) {
   return { id: `tab-restored-${kind}`, connectionId, path, kind, order: 0, active: true, state };
 }

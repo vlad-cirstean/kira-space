@@ -46,14 +46,11 @@ import CopyIconButton from './CopyIconButton.vue';
 import OpLogDetail from './OpLogDetail.vue';
 import OpLogToolbar from './OpLogToolbar.vue';
 
-// Store-agnostic (props/emits only, no Pinia import here), generic over the record
-// shape, so the git op log and the Studio op log reuse it. `columns` states the column
-// set as data; the panel fits it to its own width, orders parent/child ops as a tree and renders
-// each open record as one measured detail item.
+// Store-agnostic (props/emits only), generic over the record shape, so the git and Studio op logs
+// reuse it.
 interface Props {
   records: readonly R[];
   runningCount: number;
-  /** False while the first snapshot is in flight: the panel shows skeleton rows. */
   loading: boolean;
   filterText: string;
   statusFilter: OpLogStatusFilter;
@@ -66,7 +63,7 @@ interface Props {
   /** Names a running row's stop action (menu item and button); default "Cancel". */
   cancelLabel?: (record: R) => string | undefined;
   menuFor?: (record: R) => MenuItem[];
-  /** Replaces the command cell of a running row while non-null; `now` is the shared clock. */
+  /** Replaces the command cell of a running row while non-null. */
   runningNote?: (record: R, now: number) => string | null;
   /** Replaces the raw `kind` in the kind cell. */
   kindLabel?: (record: R) => string;
@@ -74,7 +71,7 @@ interface Props {
   statusNote?: (record: R) => string | null;
   /** Extra lines under an expanded record. */
   detailLines?: (record: R) => readonly OpLogDetailLine[];
-  /** Id of the op this one ran under; a child renders under its parent when both are listed. */
+  /** A child renders under its parent when both are listed. */
   parentOf?: (record: R) => string | null;
   /** Labelled values in the expanded record, after Time and Duration. */
   fieldsFor?: (record: R) => readonly OpLogField[];
@@ -133,7 +130,7 @@ const filterTextModel = computed({
   set: (value: string) => emit('update:filterText', value),
 });
 
-// Open details, by record id. Replaced rather than mutated, so a watcher sees each change.
+// Replaced rather than mutated, so a watcher sees each change.
 const expandedIds = ref<ReadonlySet<string>>(new Set());
 function setExpanded(id: string, open: boolean): void {
   if (expandedIds.value.has(id) === open) return;
@@ -202,7 +199,7 @@ const { virtualizer, virtualItems, totalSize, onScroll } = useVirtualRows({
   rowHeights: () =>
     listItems.value.map((item) => (item.kind === 'op' ? OP_ROW_PX : detailEstimate(item.record))),
   scrollElement: scrollEl,
-  // The roving row stays mounted when it scrolls away, so it keeps focus.
+  // The roving row stays mounted so it keeps focus.
   pinned: () => {
     const index = listItems.value.findIndex((item) => item.key === activeId.value);
     return index < 0 ? null : index;
@@ -225,9 +222,7 @@ const filterInput = computed(() =>
 );
 const { focused: filterFocused } = useFocus(filterInput);
 
-// One roving tab stop for the whole list: Tab enters at the current row, arrows move within it.
-// Right opens a row's detail, Left closes it or goes to the parent op. The nested buttons keep their
-// own Enter and Space.
+// One roving tab stop for the list; nested buttons keep their own Enter and Space.
 const nav = useListNavigation<OpTreeRow<R>>({
   container: scrollEl,
   items: () => treeRows.value,
@@ -273,8 +268,7 @@ function isSelected(id: string): boolean {
   return activeId.value === id || (contextMenuStore.open && menuRowId.value === id);
 }
 
-// One shared clock for every running row and the time column (rows are virtualized, so a per-row
-// timer would churn).
+// One shared clock for every running row: rows are virtualized, so a per-row timer would churn.
 const now = ref(Date.now());
 const { pause, resume } = useIntervalFn(
   () => {

@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// fakeScanner ports catalog-listing.spec.ts's fakeRedis (P58f D14): a scripted round per call,
-// driving the truncation conjunction without a live server.
+// fakeScanner scripts a round per call, driving the truncation conjunction without a live server.
 type fakeScanner struct {
 	round func(call int) (keys []string, nextCursor uint64)
 	calls []struct {
@@ -68,8 +67,7 @@ func TestListNamespaceChildren_NestedLevelJoinsPrefixAndDedups(t *testing.T) {
 	for i, n := range result.Nodes {
 		got[i] = [2]string{n.Kind, n.Name}
 	}
-	// deduped: "b" seen twice (a:b:x, a:b:y), kept once. A key node's own name is the full key, not
-	// the local segment.
+	// deduped: "b" seen twice, kept once; a key node's name is the full key.
 	want := [][2]string{{"namespace", "b"}, {"key", "a:c"}}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("got %v, want %v", got, want)
@@ -108,13 +106,11 @@ func TestListNamespaceChildren_CompletesWithinCapReportsNoTruncation(t *testing.
 	}
 }
 
-// fakePipeliner scripts TYPE's own reply per key without a live server — mirrors fakeScanner's
-// own discipline (go-redis's NewStatusCmd + SetVal build a real, already-answered *StatusCmd;
-// `Pipeliner` is embedded nil purely so this struct satisfies the huge interface, since keyTypes
-// only ever calls Type/Exec on it — no other method is reachable from this package's own code).
+// fakePipeliner scripts TYPE replies per key; the nil embedded Pipeliner suffices as only Type/Exec
+// are called.
 type fakePipeliner struct {
 	goredis.Pipeliner
-	results map[string]string // key -> TYPE's reply ("none" for a key gone by the time TYPE runs)
+	results map[string]string // key's TYPE reply ("none" if gone)
 	execErr error
 }
 
@@ -154,8 +150,7 @@ func TestKeyTypes_PreservesInputOrder(t *testing.T) {
 }
 
 func TestKeyTypes_DeletedKeyReportsNone(t *testing.T) {
-	// TYPE never errors for a missing key — it replies "none" — the same reply a key deleted
-	// between the SCAN that found it and this call would get.
+	// TYPE replies "none" for a missing key, as for one deleted between SCAN and this call.
 	conn := &fakeTyperConn{pipe: &fakePipeliner{results: map[string]string{
 		"gone": "none", "live": "string",
 	}}}
@@ -179,10 +174,8 @@ func TestKeyTypes_EmptyBatchIsANoop(t *testing.T) {
 	}
 }
 
-// TestGroupByDB_HonoursDBIndexAndOrder covers Adapter.KeyTypes' own routing discipline — every
-// path's result must land back at its own original index regardless of which db index it
-// resolved to, and each db index visited exactly once, in first-seen order (so a caller iterating
-// `order` never issues two pipelines for the same db index).
+// KeyTypes routing: each result lands at its original index, each db index visited once in
+// first-seen order.
 func TestGroupByDB_HonoursDBIndexAndOrder(t *testing.T) {
 	// Paths (by index): 0->db1, 1->db0, 2->db1, 3->db0, 4->db2.
 	order, byDB := groupByDB([]int{1, 0, 1, 0, 2})
@@ -232,8 +225,7 @@ func TestListNamespaceChildren_EscapesGlobMetacharactersInPrefix(t *testing.T) {
 }
 
 func TestListNamespaceChildren_SkipsKeyThatDoesNotActuallyStartWithPrefix(t *testing.T) {
-	// Defensive: even if a server ever returned a key that MATCH found but that doesn't literally
-	// start with the requested prefix, slicing it must not panic — the key is skipped instead.
+	// Defensive: a matched key lacking the requested prefix is skipped, not sliced into a panic.
 	fake := &fakeScanner{round: func(int) ([]string, uint64) {
 		return []string{"other", "a:x"}, 0
 	}}

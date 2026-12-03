@@ -43,8 +43,7 @@ describe('planNode — G19 D1 HEAD ring', () => {
     expect(shapes.every((s) => !s.isHeadRing && !s.isHeadHalo)).toBe(true);
   });
 
-  // G-UX (item 1): the halo is additive alongside the ring, both gated on the identical
-  // `slice.isHead` — every "gains the ring" case below now also gains exactly one halo shape.
+  // The halo is additive alongside the ring, both gated on `slice.isHead`.
   test('an ordinary commit that is HEAD gets the dot plus an additive halo and unfilled ring', () => {
     const shapes = planNode(baseSlice({ isHead: true }), 22);
     expect(shapes).toHaveLength(3);
@@ -77,9 +76,8 @@ describe('planNode — G19 D1 HEAD ring', () => {
     expect(planNode(baseSlice({ lane: undefined, isHead: true }), 22)).toHaveLength(0);
   });
 
-  // G21 D1: F1's own remaining gap — a merge commit at HEAD used to have its HEAD ring painted
-  // at the identical centre and radius as its merge ring (both were `GEOMETRY.mergeRadius`),
-  // erasing the merge indicator. The HEAD ring now uses its own, strictly larger radius.
+  // A merge commit at HEAD once drew its HEAD ring at the merge ring's centre and radius, erasing
+  // the merge indicator.
   test('a merge commit that is HEAD draws four shapes at four distinct radii', () => {
     const shapes = planNode(baseSlice({ nodeKind: 'merge', isHead: true }), 22);
     expect(shapes).toHaveLength(4);
@@ -89,21 +87,20 @@ describe('planNode — G19 D1 HEAD ring', () => {
     const mergeRing = shapes.find((s) => !s.isHeadRing && !s.isHeadHalo && !s.filled);
     expect(ring?.r).toBe(GEOMETRY.headRingRadius);
     expect(mergeRing?.r).toBe(GEOMETRY.mergeRadius);
-    // The real assertion: the head ring must be strictly larger, so it clears the merge ring
-    // instead of painting over it.
+    // The head ring must be strictly larger, so it clears the merge ring.
     expect(ring?.r).toBeGreaterThan(mergeRing?.r ?? Number.POSITIVE_INFINITY);
   });
 
-  // G-UX (item 1): buildRowSvg paints the halo UNDER the row's own edges — this only tests
-  // planNode's own output order (halo shapes first), which is what buildRowSvg partitions on.
+  // buildRowSvg paints the halo under the row's edges; this tests planNode's output order (halo
+  // first), which it partitions on.
   test("the halo shape is planNode's own first entry, so buildRowSvg can paint it before edges", () => {
     const shapes = planNode(baseSlice({ isHead: true }), 22);
     expect(shapes[0]?.isHeadHalo).toBe(true);
   });
 });
 
-// P93 §6.1/§8.2: a collapsed placeholder has no single commit to derive a shape from — three
-// stacked dots at a fixed offset from the node centre, never the HEAD ring/halo machinery.
+// A collapsed placeholder has no single commit to derive a shape from: three stacked dots at a
+// fixed offset, never the HEAD ring/halo.
 describe('planNode — P93 §6.1 collapsed', () => {
   test('a collapsed node draws three filled, non-dashed dots at the expected offsets', () => {
     const shapes = planNode(baseSlice({ nodeKind: 'collapsed' }), 22);
@@ -132,8 +129,8 @@ describe('planNode — P93 §6.1 collapsed', () => {
 
 describe('edgeCommand — G21 D3c merge-in', () => {
   const rowHeight = 22;
-  // P7 (item 1): deliberately NOT rowHeight / 2 (11) — proves edgeCommand actually consumes this
-  // as its own parameter rather than silently re-deriving the node's y from rowHeight.
+  // Deliberately not rowHeight / 2 (11): proves edgeCommand consumes this parameter rather than
+  // re-deriving y.
   const nodeCenterY = 16;
 
   function mergeInSegment(overrides: Partial<EdgeSegment> = {}): EdgeSegment {
@@ -150,8 +147,7 @@ describe('edgeCommand — G21 D3c merge-in', () => {
 
   test('its own row (fromRow): a vertical run in fromLane, centre to bottom — no bend yet', () => {
     const d = edgeCommand(mergeInSegment(), 3, rowHeight, nodeCenterY);
-    // A vertical run ("V", no curve "C") starting at the node's own centre, in fromLane (1) — not
-    // toLane (0), unlike the ordinary straight/branch-out case.
+    // A vertical run (no curve "C") starting at the node's centre in fromLane (1), not toLane (0).
     expect(d).not.toContain('C');
     expect(d.startsWith(`M${laneX(1)},${nodeCenterY}`)).toBe(true);
   });
@@ -165,9 +161,7 @@ describe('edgeCommand — G21 D3c merge-in', () => {
   test('its target row (toRow): the bend — a curve from fromLane into toLane, top to the node', () => {
     const d = edgeCommand(mergeInSegment(), 5, rowHeight, nodeCenterY);
     expect(d).toContain('C');
-    // Starts at the top of the row in fromLane (mirroring the ordinary case's own start-at-
-    // centre-in-fromLane) and ends at the node's own centre in toLane — the node it converges
-    // into — not the row's bottom.
+    // Starts at the row top in fromLane, ends at the node's centre in toLane, not the row's bottom.
     expect(d.startsWith(`M${laneX(1)},${-GEOMETRY.overdraw}`)).toBe(true);
     expect(d.endsWith(`${laneX(0)},${nodeCenterY}`)).toBe(true);
   });

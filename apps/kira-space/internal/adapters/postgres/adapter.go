@@ -17,16 +17,10 @@ func init() {
 	})
 }
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them
-// — a real, race-detector-confirmed data race, not a theoretical one, the same class already found
-// for the running-query bookkeeping below (tracker's own, unrelated to this state: pgx's own *Conn
-// is not safe for concurrent use, and closing one mid-Query, were Disconnect to race a
-// still-in-flight query, is what tracker.Drain() itself guards against — see its own doc
-// comment). Guarded together via adapters.Guarded; shared with mysqlfamily's identical
-// shape via relational.ConnState.
+// connState holds fields Connect/Disconnect write while ops read; guarded via adapters.Guarded.
 type connState = relational.ConnState[*ConnSet]
 
-// Adapter is index.ts's PostgresAdapter.
+// Adapter is the postgres adapter.
 type Adapter struct {
 	deps adapters.Deps
 
@@ -35,22 +29,17 @@ type Adapter struct {
 	tracker adapters.QueryTracker[RunningQuery]
 }
 
-// setConnSet is Connect's own locked write of ConnSet/Cfg together — assigned before
-// anything is opened, not after the probe succeeds, so the handle is reachable by Disconnect from
-// the instant connSet.Primary() could have opened a socket, and a probe failure (or a dropped
-// session mid-probe) never leaks it.
+// setConnSet writes ConnSet/Cfg before anything opens, so Disconnect reaches the handle.
 func (a *Adapter) setConnSet(connSet *ConnSet, cfg *model.ResolvedConnectionConfig) {
 	a.state.Update(func(s *connState) { s.ConnSet = connSet; s.Cfg = cfg })
 }
 
-// setConnected is Connect's own locked write of the two fields only a successful probe fills in
-// (F3).
+// setConnected is Connect's locked write of the fields a successful probe fills.
 func (a *Adapter) setConnected(primaryDatabase string, readOnly bool) {
 	a.state.Update(func(s *connState) { s.PrimaryDatabase = primaryDatabase; s.ReadOnly = readOnly })
 }
 
-// clearConnected is Disconnect's own locked write, once CloseAll (a real network call, run with no
-// lock held) has returned (F3). readOnly is deliberately left set.
+// clearConnected is Disconnect's locked write after CloseAll returns; readOnly stays set.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.ConnSet = nil; s.PrimaryDatabase = "" })
 }
@@ -58,7 +47,7 @@ func (a *Adapter) clearConnected() {
 func (a *Adapter) Kind() string        { return "postgres" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// Connect is index.ts's connect.
+// Connect opens the connection set and probes the primary database.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	connSet := NewConnSet(cfg, a.deps.Log)
 	a.setConnSet(connSet, &cfg)
@@ -79,9 +68,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 			return rows.Scan(&serverVersion, &database, &encoding)
 		})
 	if execErr != nil {
-		// release() must run before Disconnect: Disconnect->ConnSet.CloseAll takes this same
-		// entry's lock, and sync.Mutex isn't reentrant — calling Disconnect while still holding
-		// the lock this call frame acquired above deadlocks the goroutine permanently (F1).
+		// release() must run before Disconnect: CloseAll takes this entry's lock, not reentrant.
 		release()
 		_ = a.Disconnect(context.Background())
 		return adapters.ConnectInfo{}, execErr
@@ -101,19 +88,13 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}, nil
 }
 
-// Disconnect is index.ts's disconnect — relational.Disconnect carries the body shared with
-// mysqlfamily's identical Disconnect: the cancel-then-drain sequencing, nothing else
-// makes RunWithAbortRace's own background goroutines (inFlight's own doc comment) stop touching
-// their connection, and Drain's own wait is bounded by ctx rather than able to block this call for
-// as long as the longest still-running query.
+// Disconnect delegates to relational.Disconnect: cancel, then drain bounded by ctx.
 func (a *Adapter) Disconnect(ctx context.Context) error {
 	return relational.Disconnect(ctx, a.tracker.Snapshot(), a.Cancel, a.tracker.Drain, a.state.Load().ConnSet,
 		func(cs *ConnSet, ctx context.Context) { cs.CloseAll(ctx) }, a.clearConnected)
 }
 
-// requireClient returns database's connection together with a release func that must be called
-// exactly once — it holds the per-connection lock ConnSet.Acquire's own doc comment describes for
-// as long as the caller keeps conn (P2 R2).
+// requireClient returns a connection and a release func; the per-connection lock holds until then.
 func (a *Adapter) requireClient(ctx context.Context, database string) (*trackedConn, func(), error) {
 	connSet, err := adapters.RequireConnected(a.state.Load().ConnSet)
 	if err != nil {
@@ -122,8 +103,8 @@ func (a *Adapter) requireClient(ctx context.Context, database string) (*trackedC
 	return connSet.Acquire(ctx, database)
 }
 
-// Ping is adapters.Pinger: one round trip on the primary connection. A failed ping leaves pgx's
-// conn closed, so the next Acquire redials.
+// Ping is adapters.Pinger: one primary round trip; a failed ping closes the pgx conn, next Acquire
+// redials.
 func (a *Adapter) Ping(ctx context.Context) error {
 	conn, release, err := a.requireClient(ctx, "")
 	if err != nil {
@@ -136,7 +117,7 @@ func (a *Adapter) Ping(ctx context.Context) error {
 	return nil
 }
 
-// Children is index.ts's children.
+// Children lists one tree level.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	segments := path.Segments
 
@@ -187,8 +168,6 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 	objectSegment := segments[2]
 	if len(segments) == 3 {
-		// A table lists its declarative partitions ([] when none). view/matview columns moved
-		// into the definition view, so every other kind is a leaf and returns [], never an error.
 		if objectSegment.Kind == "table" {
 			nodes, err := listPartitions(ctx, exec, databaseSegment.Name, schemaSegment.Name, objectSegment.Name)
 			if err != nil {
@@ -204,11 +183,9 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "view": true, "matview": true}
 
-// Describe is index.ts's describe.
+// Describe returns columns, keys and indexes for one object.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
-	// P113 G2: adapters.RequirePath carries the depth+kind check requireThreeSegmentObjectPath used
-	// to spell out by hand — the object segment stays kind-unconstrained here, same as before,
-	// since Describe reports back whatever Kind it was given rather than filtering on it.
+	// Object segment stays kind-unconstrained: Describe reports back whatever Kind it was given.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -226,9 +203,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	if err != nil {
 		return model.ObjectMeta{}, err
 	}
-	// Sequential, not concurrent: exec routes every one of these through the same single
-	// connection (D14 — one Conn per connection/database, never a pool), and pgx does not support
-	// concurrent queries on one connection.
+	// Sequential: these share one connection and pgx does not support concurrent queries on it.
 	rawColumns, err := listColumns(ctx, exec, schemaSegment.Name, objectSegment.Name)
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -256,8 +231,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	}, nil
 }
 
-// SchemaColumns is P22c D1's schema-wide sibling of Describe: every relation in a schema together
-// with its columns, in one round trip.
+// SchemaColumns is Describe's schema-wide sibling: every relation with its columns, one round trip.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"), adapters.Seg("schema"))
 	if err != nil {
@@ -284,11 +258,9 @@ func intPtrFrom(v *int64) *int {
 
 var definitionSupportedKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// Definition is index.ts's definition.
+// Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
-	// P113 G2: same depth/kind shape as Describe above — the object segment stays unconstrained
-	// here too; definitionSupportedKinds below is a separate, narrower filter Definition applies on
-	// top (fewer kinds than Describe's own leafObjectKinds), not a replacement for it.
+	// Object segment unconstrained, as in Describe; definitionSupportedKinds narrows it.
 	segs, err := adapters.RequirePath(path, "definition", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectDefinition{}, err
@@ -307,10 +279,10 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	return buildDefinition(ctx, exec, path.Segments, schemaSegment.Name, objectSegment.Kind, objectSegment.Name)
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
-	// P113 G2: unlike Describe/Definition above, the object segment is kind-checked here — Read only
-	// ever targets a table/view/matview, never a bare function or sequence.
+	// Unlike Describe/Definition, the object segment is kind-checked: Read targets only
+	// table/view/matview.
 	segs, err := adapters.RequirePath(req.Path, "read", adapters.Seg("database"), adapters.Seg("schema"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
 		return nil, err
@@ -345,8 +317,8 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return result, nil
 }
 
-// Count is index.ts's count. P13 D13: count() never reads columns/PK/indexes/oid off the target,
-// so it resolves only the qualified name — not the three catalog queries getReadTarget costs.
+// Count returns a row count, resolving only the qualified name, not getReadTarget's three catalog
+// queries.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	segs, err := adapters.RequirePath(req.Path, "count", adapters.Seg("database"), adapters.Seg("schema"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
@@ -386,12 +358,12 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	return res, nil
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation statements without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
 
-// Mutate is index.ts's mutate.
+// Mutate commits the plan in one transaction.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	if len(plan.Path.Segments) == 0 || plan.Path.Segments[0].Kind != "database" {
 		return model.MutationResult{}, adapters.Contract("unexpected root path segment kind", nil)
@@ -404,7 +376,7 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return mutate(ctx, conn, op, a.trackerFor(op.OpID), a.state.Load().ReadOnly, plan)
 }
 
-// Execute is index.ts's execute.
+// Execute runs the console batch.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	database := ""
 	if len(req.Path.Segments) > 0 && req.Path.Segments[0].Kind == "database" {
@@ -420,19 +392,17 @@ func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *ada
 	return execute(ctx, conn, op, a.trackerFor(op.OpID), a.state.Load().ReadOnly || req.ReadOnly, a.state.Load().ReadOnly, req.Statements, req.Params, adapters.ConsoleCapFor(req), req.StatementTimeout)
 }
 
-// DownloadObject is index.ts's downloadObject — caps.FileTransfer is false, so no UI ever offers
-// Download for postgres; never reached.
+// DownloadObject is never reached: Caps.FileTransfer is false.
 func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	return model.ObjectTransferResult{}, adapters.Unsupported("postgres", "file transfer")
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. A relational table's rows have no per-item
-// engine-level "type" the way a redis key does.
+// KeyTypes is unreachable: Caps.KeyTypes is false.
 func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported("postgres", "key types")
 }
 
-// Cancel is index.ts's cancel.
+// Cancel cancels the in-flight op server-side.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	running, ok := a.tracker.PopRunningWith(opID, func(q RunningQuery) {
 		if q.Guard != nil {
@@ -469,10 +439,7 @@ func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return cancelled, nil
 }
 
-// trackerFor is index.ts's trackerFor: registers the running query and hands back its
-// own release. The identity check in the release closure is what makes a multi-statement op
-// (mutate's BEGIN/…/COMMIT, console's "Run all") correct — an earlier statement settling after a
-// later one has started must not unregister the later one, since both share this one opId.
+// trackerFor registers the running query; its release checks identity, since opId is shared.
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	return a.tracker.TrackerFor(opID)
 }

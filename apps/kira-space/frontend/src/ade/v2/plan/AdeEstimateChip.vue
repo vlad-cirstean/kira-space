@@ -10,8 +10,7 @@ import { useEstimateWrite } from '../panel/useEstimateWrite';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import type { CardModel } from './usePlanModel';
 
-// The estimate on a task row: its text, or a hover-revealed clock when empty. Click opens the
-// estimate field (the task menu's Estimate opens it too). The row root is `group/head`.
+// Hover-revealed clock when empty; needs the row root `group/head`.
 const props = defineProps<{ card: CardModel }>();
 
 const ui = useAdeBoardUiStore();

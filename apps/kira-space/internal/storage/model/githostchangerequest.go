@@ -1,11 +1,11 @@
 package model
 
-// GitHostSchemaVersion is the layout of the persisted change request index; a lower stored value
-// drops the repo's rows and syncs them again.
+// GitHostSchemaVersion is the persisted index layout; a lower stored value drops the repo's rows
+// and resyncs.
 const GitHostSchemaVersion = 3
 
-// GitHostChangeRequest is one cached change request of a code host repository. State is
-// open|closed|merged; a draft is an open one with Draft set. Times are Unix milliseconds.
+// GitHostChangeRequest is one cached change request: State open|closed|merged, draft is open plus
+// Draft, times Unix ms.
 type GitHostChangeRequest struct {
 	Number         int
 	NodeID         string
@@ -29,7 +29,7 @@ type GitHostChangeRequest struct {
 	SyncedAt     int64
 }
 
-// GitHostSyncState is where one repository's sync stands. Times are Unix milliseconds.
+// GitHostSyncState is one repository's sync position; times are Unix milliseconds.
 type GitHostSyncState struct {
 	// Account is the host account the rows were read as.
 	Account string
@@ -43,7 +43,7 @@ type GitHostSyncState struct {
 	BackfillCursor   string
 	BackfillComplete bool
 	// DeltaFloor is the watermark before a delta that overflowed the page cap; the resumed walk
-	// completes on reaching it. 0 for a first backfill, which walks the whole history.
+	// ends there. 0 for a first backfill.
 	DeltaFloor    int64
 	SchemaVersion int
 }

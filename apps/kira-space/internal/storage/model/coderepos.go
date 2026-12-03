@@ -6,9 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
-// CodeRepo is one row of `code_repos` (C5 §3.1) — a repository this app has imported into the
-// native code workspace, distinct from a `connections` row (D1: it carries none of that table's
-// sixteen fields but `name`).
+// CodeRepo is one `code_repos` row: a repository imported into the code workspace, not a
+// `connections` row.
 type CodeRepo struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`

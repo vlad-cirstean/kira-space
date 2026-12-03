@@ -48,7 +48,7 @@ func manual(id, extra string) string {
 	return "  - id: " + id + "\n    name: U\n    kind: manual\n    status: todo\n" + extra
 }
 
-// resultsBlock is one result item; the first call of a step opens the results list.
+// resultsBlock is one result item; a step's first call opens the results list.
 func resultsBlock(id, ok, next string) string {
 	out := "      - id: " + id + "\n        ok: " + ok + "\n"
 	if next != "" {
@@ -64,8 +64,8 @@ func TestParse_rules(t *testing.T) {
 	cases := []struct {
 		name string
 		src  string
-		line int    // 0 = not asserted unless wantLine
-		msg  string // substring; "" = valid
+		line int
+		msg  string
 	}{
 		{"valid minimal manual", head + manual("u", ""), 0, ""},
 		{"kind required", head + "  - id: u\n    name: U\n", 0, "kind is required"},
@@ -236,7 +236,7 @@ func TestReader_lastValidSurvivesBreakage(t *testing.T) {
 	if e.Error == nil || e.Workflow == nil || e.Workflow.ID != "w" {
 		t.Fatalf("broken file lost last valid: %+v", e)
 	}
-	os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(good), 0o644) // id w != stem x
+	os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(good), 0o644)
 	for _, e := range r.List(nil).Workflows {
 		if e.FileName == "x.yaml" && e.Error == nil {
 			t.Fatal("id/stem mismatch accepted")

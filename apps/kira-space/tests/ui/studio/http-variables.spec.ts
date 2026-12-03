@@ -12,14 +12,10 @@ import {
 } from './support/apiRows';
 import { acceptConfirm } from './support/dialogs';
 
-// P5 §6.3: five tests, own file (§0.3 — nothing appended to collections.spec.ts or the mixed
-// parity spec). Modelled on credential-reveal.spec.ts — mocking the reveal *outcome* per scenario
-// rather than driving a real LocalAuthentication prompt this tier cannot reach at all.
+// Modelled on credential-reveal.spec.ts: mock the reveal outcome per scenario.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
-// One collection, one request item directly under its root (no folder — one twisty click reaches
-// it), reused by every test below.
 const TREE = {
   collections: [
     {
@@ -65,8 +61,6 @@ async function openVariablesDialog(page: Page): Promise<void> {
   await openVariablesTab(page);
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
 }
-
-// ---- 1. A secret is masked, and revealing it is gated ----
 
 test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
   const PLAIN = {
@@ -146,8 +140,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
 
   await openVariablesDialog(page);
 
-  // The plaintext row shows its value; every secret row is masked; not one Reveal call has been
-  // made yet, and no bound call's own log carries the secret's plaintext before a reveal.
+  // Plaintext rows show their value, secret rows are masked; no Reveal call yet.
   await expect(matrixCell(page, 'host', 'col-1')).toContainText('api.example.com');
   await expect(
     matrixCell(page, 'apiKey', 'col-1').locator('[data-slot="masked-value"]'),
@@ -157,8 +150,6 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
     expect(JSON.stringify(entry)).not.toContain('s3cr3t');
   }
 
-  // Confirmation-required -> the app's own confirm dialog -> accept -> a second Reveal call with
-  // confirmed: true, and the value now renders.
   await page.click('[data-testid="matrix-reveal-apiKey-col-1"]');
   await expect(page.locator('[data-testid="confirm-dialog-message"]')).toHaveText(
     'This variable’s value will be displayed in plain text.',
@@ -167,13 +158,11 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
   await expect(matrixCell(page, 'apiKey', 'col-1')).toContainText('s3cr3t');
   expect(control.log().filter((e) => e.channel === IPC.variablesReveal)).toHaveLength(2);
 
-  // A cancelled reveal leaves the row masked, with no further call than the one Reveal itself.
   await page.click('[data-testid="matrix-reveal-cancelled-col-1"]');
   await expect(
     matrixCell(page, 'cancelled', 'col-1').locator('[data-slot="masked-value"]'),
   ).toHaveText('••••••••');
 
-  // An error leaves the row masked too, and surfaces in the dialog's own error strip.
   await page.click('[data-testid="matrix-reveal-errored-col-1"]');
   await expect(
     matrixCell(page, 'errored', 'col-1').locator('[data-slot="masked-value"]'),
@@ -182,8 +171,6 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
     'could not be decrypted',
   );
 });
-
-// ---- 2. Substitution reaches the wire, and a secret does not ----
 
 test('substitution reaches the wire, and a secret does not', async ({ relaunch }) => {
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true };
@@ -243,8 +230,6 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
   await firstHeaderRow.locator('[data-testid="http-header-name"]').fill('Authorization');
   await firstHeaderRow.locator('[data-testid="http-header-value"]').fill('Bearer {{token}}');
 
-  // The chip is live, before any send: 1 unresolved reference, naming the unknown one — never the
-  // deferred secret, which will resolve fine at send time.
   const chip = page.locator('[data-testid="http-unresolved-chip"]');
   await expect(chip).toContainText('1 unresolved');
   await chip.hover();
@@ -252,7 +237,6 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
   await expect(tip).toContainText(/missing/);
   await expect(tip).not.toContainText(/token/);
 
-  // OQ-API-2: the unresolved name blocks the send; Go is never called.
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-send-error"]')).toContainText('missing');
   expect(control.log().filter((e) => e.channel === IPC.httpSend)).toHaveLength(0);
@@ -272,10 +256,8 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
   });
 });
 
-// ---- 2b. An unresolved variable in URL, header and body blocks the send (contract: api-http-unresolved) ----
-
-// Backend half: httpflow.TestUnresolvedVariableBlocksSend sends the same request to Go, which refuses
-// it with the same text and no request reaches the recorder.
+// Backend half: httpflow.TestUnresolvedVariableBlocksSend; Go refuses the same request with the
+// same text.
 test('an unresolved variable in URL, header and body blocks the send and lists the names', async ({
   relaunch,
 }) => {
@@ -309,8 +291,6 @@ test('an unresolved variable in URL, header and body blocks the send and lists t
   await expect(page.locator('[data-testid="http-send-error"]')).toHaveText(message);
   expect(control.log().filter((e) => e.channel === IPC.httpSend)).toHaveLength(0);
 });
-
-// ---- 3. Precedence is environment-over-collection ----
 
 test('precedence is environment-over-collection', async ({ relaunch }) => {
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true };
@@ -351,8 +331,6 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
     { channel: IPC.collectionsGetRequest, response: HEALTH_REQUEST },
-    // Two snapshots sharing the same (args-less) key, on purpose — the initial mount's own load,
-    // then the reload SetActiveEnvironment('') triggers, reflecting the switch to "No environment".
     { channel: IPC.variablesListEnvironments, response: [ENV] },
     { channel: IPC.variablesListEnvironments, response: [{ ...ENV, isActive: false }] },
     { channel: IPC.variablesSetActiveEnvironment, args: { id: '' } },
@@ -379,7 +357,6 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
 
-  // Falls back to the collection's value with no environment active.
   await page.click('[data-testid="api-environment-select"]');
   await page.click('[data-testid="api-environment-option-none"]');
   await expect(page.locator('[data-testid="api-environment-select"]')).toHaveAttribute(
@@ -394,8 +371,6 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
   expect(sendCalls[0].args).toMatchObject({ url: 'https://api.example.com/us-environment' });
   expect(sendCalls[1].args).toMatchObject({ url: 'https://api.example.com/us-collection' });
 });
-
-// ---- 5. History lists prior values, read-only ----
 
 test('history lists prior values and offers no restore', async ({ relaunch }) => {
   const CURRENT = {
@@ -448,15 +423,12 @@ test('history lists prior values and offers no restore', async ({ relaunch }) =>
 
   const entries = page.locator('[data-testid="variable-history-entry"]');
   await expect(entries).toHaveCount(3);
-  // Newest first.
   await expect(entries.nth(0).locator('[data-testid="variable-history-value"]')).toHaveText('v3');
   await expect(entries.nth(1).locator('[data-testid="variable-history-value"]')).toHaveText('v2');
   await expect(entries.nth(2).locator('[data-testid="variable-history-value"]')).toHaveText('v1');
 
   await expect(page.locator('[data-testid="variable-history-restore"]')).toHaveCount(0);
 });
-
-// ---- 8. The active environment's base variable reaches the wire (contract: api-boot) ----
 
 // Backend half: apiflow.TestActiveEnvironmentResolvesBase stores the same fixture.
 test("the active environment's base variable reaches the wire", async ({ relaunch }) => {
@@ -499,10 +471,8 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
   });
 });
 
-// ---- 9. A secret reference stays literal in the send args and the history list (contract: api-http) ----
-
-// Backend half: httpflow.TestSendResolvesSecretsOnlyOnTheWire stores the same fixture and proves the
-// server gets the plaintext while history and the op log keep the placeholder.
+// Backend half: httpflow.TestSendResolvesSecretsOnlyOnTheWire; the server gets plaintext, history
+// keeps the placeholder.
 test('a secret reference stays literal in the send args and the history list', async ({
   relaunch,
 }) => {

@@ -15,9 +15,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// hook pipes one hook payload through the real shim with the terminal's launch env, as a running
-// claude does. curl returns after the listener answered; Flush waits for the hub worker to handle the event. It
-// returns what the shim printed: the hook reply body, empty when the app has nothing to say.
 func hook(t *testing.T, app *flowharness.App, terminalID, payload string) string {
 	t.Helper()
 	_, env, _ := app.W.AgentHooks.Compose("claude", terminalID, "", "claude", "", nil)
@@ -49,14 +46,13 @@ func unseenAt(t *testing.T, app *flowharness.App, id string) int64 {
 
 var statusMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt")
 
-// P610 session status. Contract ade-session-status: tests/ui/ade-v2-session-status.spec.ts reads
-// the session list after the first Stop (background 2), after the last Stop (unseen) and after the
-// session was viewed, plus the Stop event itself.
+// session status; Contract ade-session-status: tests/ui/ade-v2-session-status.spec.ts reads the
+// list after each Stop and the view.
 func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 	dir := t.TempDir()
 	flag := func(n string) string { return filepath.Join(dir, n) }
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	// Call 1 is the interactive session; call 2 a run that finishes; call 3 a run held until stopped.
+	// Call 1 is the interactive session; call 2 a finishing run; call 3 a run held until stopped.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{WaitFile: flag("tui")}, {Name: "done"}, {WaitFile: flag("run")},
 	}})
@@ -88,7 +84,7 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
-	// send pipes fixture lines first..last (1-based, inclusive) and returns the sessions events seen.
+	// send pipes fixture lines first..last (1-based) and returns the sessions events seen.
 	send := func(first, last int) (mark int) {
 		mark = app.Events.Mark()
 		for _, l := range lines[first-1 : last] {
@@ -98,13 +94,12 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 	}
 	changed := func(mark int) bool { return len(app.Events.Since(mark, adewire.ChannelSessions)) > 0 }
 
-	// Lines 1 to 6: a turn that starts a background shell and a subagent; no count yet.
+	// Lines 1 to 6: a turn starting a background shell and a subagent; no count yet.
 	send(1, 6)
 	if s := sessionByID(t, app, launch.SessionID); s.Background != 0 || s.Unseen {
 		t.Fatalf("mid turn: background %d unseen %v, want 0 false", s.Background, s.Unseen)
 	}
 
-	// Line 7: the turn's Stop with two background tasks.
 	mark := send(7, 7)
 	if !changed(mark) {
 		t.Fatal("no sessions event when the background count rose to 2")
@@ -125,7 +120,7 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 		}
 	}
 
-	// Lines 8 to 10: subagent tool hooks never move the count; its SubagentStop drops one.
+	// Lines 8 to 10: subagent tool hooks never move the count; SubagentStop drops one.
 	mark = send(8, 9)
 	if changed(mark) || sessionByID(t, app, launch.SessionID).Background != 2 {
 		t.Fatal("a subagent tool hook changed the background count")
@@ -138,13 +133,12 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 		t.Fatalf("after SubagentStop: background %d unseen %v, want 1 false", s.Background, s.Unseen)
 	}
 
-	// Lines 11 and 12: the follow-up turn's Stop still lists the shell.
 	send(11, 12)
 	if s := sessionByID(t, app, launch.SessionID); s.Background != 1 || s.Unseen {
 		t.Fatalf("after second Stop: background %d unseen %v, want 1 false", s.Background, s.Unseen)
 	}
 
-	// Lines 13 and 14: the last Stop lists nothing: the session finished and nobody viewed it.
+	// Lines 13 and 14: the last Stop lists nothing: finished and unviewed.
 	mark = send(13, 14)
 	if !changed(mark) {
 		t.Fatal("no sessions event when the session finished")
@@ -161,7 +155,6 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 	}
 	app.Contract(t, "ade-session-status", "AdeTaskService.Sessions#unseen", res, statusMask)
 
-	// Viewing clears it once; a repeat changes nothing.
 	mark = app.Events.Mark()
 	changedRow, err := app.W.AdeTask.MarkSessionSeen(ctx, adewire.MarkSessionSeenArgs{SessionID: launch.SessionID})
 	if err != nil || !changedRow {

@@ -4,11 +4,10 @@ tasks:
   go:mod:tidy:
     summary: Runs `go mod tidy`
     internal: true
-    # Universal/multi-arch builds invoke this concurrently from parallel deps;
-    # two `go mod tidy` processes racing on go.mod can corrupt it (#4637).
+    # Universal builds run this from parallel deps; racing `go mod tidy` can corrupt go.mod (#4637).
     run: once
-    # The module is at the workspace root (P3 D2), not this directory — these are the files
-    # `go mod tidy` reads and writes, and without them the task reruns on every build (P20 F12).
+    # The module is at the workspace root (P3 D2); these are the files `go mod tidy` touches, so
+    # the task reruns without them.
     sources:
       - ../../go.mod
       - ../../go.sum
@@ -55,7 +54,7 @@ tasks:
             ref: .OBFUSCATED
     cmds:
       - bun run {{if eq .DEV "true"}}build:dev{{else}}build{{end}}
-      # P212: the phone app is embedded by main.go next to dist.
+      # The phone app is embedded by main.go next to dist.
       - bun run build:mobile
     env:
       PRODUCTION: '{{if eq .DEV "true"}}false{{else}}true{{end}}'

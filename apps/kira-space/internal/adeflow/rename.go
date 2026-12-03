@@ -22,18 +22,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// A config file's stem is its id. A structured save renames the file when the name's slug stops matching
-// the stem, and rewrites what references the old id in one journaled operation (see Reader.Journal).
+// A config file's stem is its id: a name-slug change renames the file and rewrites references in
+// one journaled operation.
 
 const maxStem = 60
 
 // reservedStepIDs are route words and the finished-task marker; no step takes them as id.
 var reservedStepIDs = map[string]bool{"next": true, "end": true, "stop": true, "done": true}
 
-// legacyStepID is the handle the editor minted before step ids followed names.
 var legacyStepID = regexp.MustCompile(`^stp_[0-9a-hjkmnp-tv-z]{12}$`)
 
-// stemWithSuffix is base with the -n suffix (none for n < 2), cut so the whole stays within maxStem.
 func stemWithSuffix(base string, n int) string {
 	if n < 2 {
 		return base
@@ -45,8 +43,7 @@ func stemWithSuffix(base string, n int) string {
 	return base + suffix
 }
 
-// freeStem returns base, else base-2, base-3 ... (capped at maxStem with the suffix) for the first stem
-// taken reports free.
+// freeStem returns base, else base-2, base-3 ... capped at maxStem, for the first stem free.
 func freeStem(base string, taken func(stem string) bool) string {
 	for n := 1; ; n++ {
 		if s := stemWithSuffix(base, n); !taken(s) {
@@ -55,7 +52,6 @@ func freeStem(base string, taken func(stem string) bool) string {
 	}
 }
 
-// stemMatches reports whether stem is what freeStem gives for name: slug(name), or slug(name)-n.
 func stemMatches(stem, name, fallback string) bool {
 	base := slug(name, fallback)
 	if stem == base {
@@ -76,7 +72,6 @@ func scalarNode(v string) *yaml.Node {
 	return &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: v}
 }
 
-// setID sets the mapping's id in place, keeping the node's comments.
 func setID(m *yaml.Node, id string, order []string) {
 	if _, n := find(m, "id"); n != nil && n.Kind == yaml.ScalarNode {
 		n.Value, n.Tag = id, "!!str"
@@ -98,7 +93,6 @@ func encodeDoc(doc *yaml.Node) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// stepItems returns the mapping items of a workflow document's steps list.
 func stepItems(root *yaml.Node) []*yaml.Node {
 	if root == nil || root.Kind != yaml.MappingNode {
 		return nil
@@ -123,8 +117,7 @@ func docRoot(doc *yaml.Node) *yaml.Node {
 	return nil
 }
 
-// rewriteRefs points every reference to step id old (result next, routes values, review implementer)
-// at new; true when anything changed.
+// rewriteRefs points every reference to step id old at new; true when anything changed.
 func rewriteRefs(items []*yaml.Node, old, new string) bool {
 	changed := false
 	swap := func(n *yaml.Node) {
@@ -154,8 +147,7 @@ func rewriteRefs(items []*yaml.Node, old, new string) bool {
 	return changed
 }
 
-// renameStepID renames the step whose explicit id is old to new, with every reference to it. An item
-// without an id takes its id from `step:` and is left to retargetLibrary.
+// renameStepID renames the step with explicit id old to new, and every reference.
 func renameStepID(root *yaml.Node, old, new string) bool {
 	items := stepItems(root)
 	changed := false
@@ -170,9 +162,6 @@ func renameStepID(root *yaml.Node, old, new string) bool {
 	return changed
 }
 
-// retargetLibrary points every item `step: old` at library step new. An item without an id had old as
-// step id: it follows to new with its references, unless new is already a step id of the file, then
-// the item pins `id: old`. True when the document changed.
 func retargetLibrary(root *yaml.Node, old, new string) bool {
 	items := stepItems(root)
 	taken := map[string]bool{}
@@ -201,8 +190,6 @@ func retargetLibrary(root *yaml.Node, old, new string) bool {
 	return changed
 }
 
-// --- journal --------------------------------------------------------------------------------------
-
 type renameJournal struct {
 	Kind      string   `json:"kind"` // "step" or "workflow"
 	Old       string   `json:"old"`  // file names
@@ -215,8 +202,7 @@ func (r *Reader) writeJournal(j renameJournal) error {
 	if r.Journal == "" {
 		return nil
 	}
-	// One slot: an earlier rename that failed mid-way keeps its journal for recovery at start. Overwriting
-	// it would strand that rename's half-moved files.
+	// One slot: overwriting a failed rename's journal would strand its half-moved files.
 	if _, err := fileservice.Host().Stat(r.Journal); err == nil {
 		return fmt.Errorf("%w: an earlier rename is unfinished; restart the app to complete it first", ErrConflict)
 	}
@@ -236,7 +222,8 @@ func (r *Reader) dropJournal() {
 	}
 }
 
-// backupper copies a file to dir/<module>/<file> before its first overwrite or removal. Nil does nothing.
+// backupper copies a file to dir/<module>/<file> before its first overwrite or removal; nil does
+// nothing.
 type backupper struct {
 	dir  string
 	done map[string]bool
@@ -269,11 +256,8 @@ func (b *backupper) save(module, path, file string) error {
 	return nil
 }
 
-// --- library step rename -------------------------------------------------------------------------
-
-// SaveLibraryStep saves a library step from the Form editor. When the name changed, its slug no longer
-// matches the file stem and keep is false, the file is renamed to the new stem and every workflow that references the
-// step follows. keep marks a file that came from the shared repo: it never moves.
+// SaveLibraryStep saves a library step; a changed name moves the file and referencing workflows
+// follow.
 func (r *Reader) SaveLibraryStep(file, baseHash string, st adewire.WorkflowStep, keep bool) (adewire.StepEntry, error) {
 	l := r.Steps
 	if l == nil {
@@ -307,8 +291,7 @@ func (r *Reader) SaveLibraryStep(file, baseHash string, st adewire.WorkflowStep,
 	return l.entry(newFile)
 }
 
-// nameChanged reports whether the file at path exists, parses and holds a different `name`. A save that
-// leaves the name alone never moves a file, so a hand-named file keeps its name until it is renamed.
+// nameChanged reports whether the file holds a different `name`.
 func nameChanged(path, name string) bool {
 	src, _, err := fileservice.Host().Read(path, configfs.MaxFileBytes)
 	if err != nil {
@@ -336,8 +319,7 @@ func stepTakenIn(dir string) func(string) bool {
 	}
 }
 
-// renameStep renames library file old for name. build produces the new file's bytes for the new stem from
-// the old document. Both wmu locks are held.
+// renameStep renames library file old for name; build produces the new bytes. Both wmu locks held.
 func (r *Reader) renameStep(old, baseHash, name string, build func(newStem string, doc *yaml.Node) ([]byte, error), bk *backupper) (string, error) {
 	l := r.Steps
 	oldStem := strings.TrimSuffix(old, ".yaml")
@@ -396,9 +378,8 @@ func (r *Reader) renameStep(old, baseHash, name string, build func(newStem strin
 	return newFile, nil
 }
 
-// finishStepRename redoes the steps after the new file exists: retarget the listed workflows, remove the
-// old file when untouched since, drop the journal. Idempotent. A workflow it cannot rewrite keeps the old
-// file and the journal, so nothing ever points at a missing step.
+// finishStepRename retargets the listed workflows, removes the old file if untouched, drops the
+// journal.
 func (r *Reader) finishStepRename(j renameJournal) error {
 	oldStem, newStem := strings.TrimSuffix(j.Old, ".yaml"), strings.TrimSuffix(j.New, ".yaml")
 	for _, f := range j.Workflows {
@@ -411,7 +392,6 @@ func (r *Reader) finishStepRename(j renameJournal) error {
 	return nil
 }
 
-// retargetWorkflowFile applies retargetLibrary to one workflow file; a missing file is skipped.
 func (r *Reader) retargetWorkflowFile(file, oldStem, newStem string) error {
 	p := filepath.Join(r.Dir, file)
 	src, _, err := fileservice.Host().Read(p, configfs.MaxFileBytes)
@@ -435,7 +415,6 @@ func (r *Reader) retargetWorkflowFile(file, oldStem, newStem string) error {
 	return fileservice.Host().WriteFile(p, out, 0o644)
 }
 
-// removeOld removes the renamed-away file only while its text is still the one the rename read.
 func (r *Reader) removeOld(dir string, j renameJournal) {
 	p := filepath.Join(dir, j.Old)
 	cur, _, err := fileservice.Host().Read(p, configfs.MaxFileBytes)
@@ -451,11 +430,7 @@ func (r *Reader) removeOld(dir string, j renameJournal) {
 	}
 }
 
-// --- workflow rename -----------------------------------------------------------------------------
-
-// SaveRenaming saves a workflow from the graph editor. When the name changed, its slug no longer matches
-// the file stem and keep is false, the file moves to the new stem and retarget(oldID, newID) updates what points at
-// the id (the task rows). keep marks a shared file, which never moves.
+// SaveRenaming saves a workflow; a changed name moves the file and retarget updates task rows.
 func (r *Reader) SaveRenaming(file, baseHash string, wf adewire.Workflow, keep bool, retarget func(oldID, newID string) error) (adewire.WorkflowEntry, error) {
 	stem := strings.TrimSuffix(file, ".yaml")
 	if keep || stemMatches(stem, wf.Name, "workflow") {
@@ -483,7 +458,6 @@ func (r *Reader) SaveRenaming(file, baseHash string, wf adewire.Workflow, keep b
 	return r.entry(newFile, filepath.Join(r.Dir, newFile))
 }
 
-// renameWorkflow renames workflow file old for name; wmu is held.
 func (r *Reader) renameWorkflow(old, baseHash, name string, retarget func(oldID, newID string) error, bk *backupper, build func(newStem string, doc *yaml.Node) ([]byte, error)) (string, error) {
 	oldPath := filepath.Join(r.Dir, old)
 	src, _, err := fileservice.Host().Read(oldPath, configfs.MaxFileBytes)
@@ -539,10 +513,8 @@ func (r *Reader) finishWorkflowRename(j renameJournal, retarget func(oldID, newI
 	return nil
 }
 
-// --- recovery ------------------------------------------------------------------------------------
-
-// RecoverRename settles a rename a crash interrupted: new file absent drops the journal, else the rename is
-// finished. retarget is the workflow-id update of SaveRenaming. Idempotent; a failure keeps the journal.
+// RecoverRename settles a crash-interrupted rename: new file absent drops the journal, else
+// finishes it.
 func (r *Reader) RecoverRename(retarget func(oldID, newID string) error) {
 	if r.Journal == "" {
 		return
@@ -588,25 +560,21 @@ func (r *Reader) RecoverRename(retarget func(oldID, newID string) error) {
 	}
 }
 
-// --- one-time migration --------------------------------------------------------------------------
-
 // MigrateOptions configures MigrateNames.
 type MigrateOptions struct {
-	// Marker is the file whose presence says the migration ran; empty disables the migration.
+	// Marker is the file whose presence says the migration ran; empty disables it.
 	Marker string
 	// BackupDir receives a copy of every file before its first change.
 	BackupDir string
-	// Keep reports a file that came from the shared repo; it keeps its stem.
+	// Keep reports a file from the shared repo; it keeps its stem.
 	Keep func(module, file string) bool
 	// Retarget is SaveRenaming's workflow-id update.
 	Retarget func(oldID, newID string) error
 	Now      func() time.Time
 }
 
-// MigrateNames converts existing files to the readable scheme once: legacy `stp_` step ids become the slug
-// of the step name, library and workflow stems follow their names. Every step is idempotent, so a crash
-// before the marker re-runs safely. Files that cannot be converted are logged and skipped; the marker is
-// written only when none was.
+// MigrateNames converts files to the readable scheme once: legacy `stp_` step ids become name
+// slugs.
 func (r *Reader) MigrateNames(o MigrateOptions) error {
 	if o.Marker == "" {
 		return nil
@@ -652,7 +620,6 @@ func backupPath(b *backupper) string {
 	return b.dir
 }
 
-// migrateInlineIDs renames every legacy stp_ step id to the slug of its step name. Returns the count.
 func (r *Reader) migrateInlineIDs(bk *backupper, skipped *int) int {
 	entries, err := fileservice.Host().ReadDir(r.Dir)
 	if err != nil {
@@ -678,7 +645,6 @@ func (r *Reader) migrateInlineIDs(bk *backupper, skipped *int) int {
 	return count
 }
 
-// migrateInlineIDsFile rewrites legacy step ids in one workflow file. ok is false when the file was skipped.
 func (r *Reader) migrateInlineIDsFile(bk *backupper, file string) (changed int, ok bool) {
 	p := filepath.Join(r.Dir, file)
 	src, _, err := fileservice.Host().Read(p, configfs.MaxFileBytes)
@@ -709,7 +675,6 @@ func (r *Reader) migrateInlineIDsFile(bk *backupper, file string) (changed int, 
 	return changed, true
 }
 
-// renameLegacyStepIDs renames each stp_ step id in doc to a free slug of its step name. Returns the count.
 func renameLegacyStepIDs(doc *yaml.Node) int {
 	root := docRoot(doc)
 	items := stepItems(root)

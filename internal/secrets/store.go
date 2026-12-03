@@ -12,8 +12,8 @@ import (
 // Execer is *sql.DB or *sql.Tx, so a caller seals values inside its own tx.
 type Execer = sqlb.Querier
 
-// Store is the only reader and writer of secret_values: sealed values keyed by scope, owner and
-// name. A scope's owner ids are the caller's own (scripts.id for ScopeScriptParam).
+// Store is the only reader and writer of secret_values, sealed values keyed by scope, owner and
+// name; owner ids are the caller's own.
 type Store struct {
 	db *sql.DB
 	c  *Cipher
@@ -25,7 +25,6 @@ func NewStore(db *sql.DB, c *Cipher) *Store { return &Store{db: db, c: c} }
 
 func (s *Store) Status() Status { return s.c.Status() }
 
-// Put seals plain under scope and upserts it through q.
 func (s *Store) Put(q Execer, scope Scope, owner, name, plain string) error {
 	sealed, err := s.c.Encrypt(scope, plain)
 	if err != nil {
@@ -70,7 +69,6 @@ func (s *Store) Prune(q Execer, scope Scope, owner string, keep []string) error 
 	return err
 }
 
-// Names lists saved names per owner, for snapshots. No decrypt.
 func (s *Store) Names(scope Scope) (map[string][]string, error) {
 	c := kiraschema.SecretValues
 	sb := s.Dialect.Select(c.Owner, c.Name).From(c.Table)

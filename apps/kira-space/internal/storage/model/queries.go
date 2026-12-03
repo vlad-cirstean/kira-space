@@ -12,13 +12,11 @@ type SortTerm struct {
 	Direction string `json:"direction"` // "asc" | "desc"
 }
 
-// SortSpec is packages/shared/domain/queries.ts's discriminated union (sortSpecSchema). The custom
-// codec is what keeps the two arms honest: marshalling never emits the other arm's key, and
-// unmarshalling rejects a value that carries neither (or a malformed one).
+// The custom codec never emits the other arm's key and rejects a value carrying neither.
 type SortSpec struct {
 	Kind  string     // "structured" | "text"
 	Terms []SortTerm // structured only
-	Text  string     // text only, <= 4096 UTF-16 units (queries.ts's own cap)
+	Text  string     // text only, <= 4096 UTF-16 units
 }
 
 const maxSortSpecText = 4096
@@ -89,10 +87,7 @@ type ConsoleBody struct {
 	Text string `json:"text"`
 }
 
-// SavedQuery mirrors queries.ts's savedQuerySchema. Body stays json.RawMessage rather than a Go
-// sum type: the bytes are the wire value, and the repo validates them against Kind by
-// unmarshalling into FilterBody/ConsoleBody and discarding the result — one struct on the wire,
-// no Go-side union the renderer would have to be taught about.
+// SavedQuery mirrors queries.ts's savedQuerySchema.
 type SavedQuery struct {
 	ID           string          `json:"id"`
 	ConnectionID string          `json:"connectionId"`
@@ -133,7 +128,7 @@ func ValidSavedQueryName(name string) error {
 	return nil
 }
 
-// Condition ops (P535); the structured filter of an MCP browse. Mirrors packages/shared/domain/dbmcp.ts.
+// Condition ops; the structured filter of an MCP browse. Mirrors packages/shared/domain/dbmcp.ts.
 const (
 	CondEq      = "eq"
 	CondNe      = "ne"
@@ -147,8 +142,8 @@ const (
 	CondNotNull = "notNull"
 )
 
-// Condition is one structured comparison on a column. Values hold string, bool or json.Number entries:
-// none for isNull and notNull, several for in, one otherwise. Adapters bind them as parameters.
+// Condition is one structured column comparison; Values hold string, bool or json.Number: none for
+// isNull/notNull, several for in, else one.
 type Condition struct {
 	Column string
 	Op     string

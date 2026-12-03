@@ -19,16 +19,8 @@ concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
-# P330 graph: `tag` resolves the tag to a commit (seconds); build (macOS) then runs at that commit;
-# publish waits for it. The adapter matrix and db-compat gate every PR instead (P614). After
-# publish, install-smoke runs the published installer on a clean macOS runner. publish
-# creates a draft, uploads the disk image and the release index (kira-space-releases.txt, which
-# install.sh and the app read instead of the rate-limited GitHub REST API), verifies both assets,
-# then publishes in one API call, so a failed job leaves no
-# release and no half-uploaded one is ever visible. No job here saves a cache: cache-warm.yml owns
-# main's caches, and every job here restores them.
-# P331: `tag` refuses an already-published release and a non-prerelease tag off main before any
-# runner starts; publish refuses a tag that moved after `tag` resolved it.
+# `tag` resolves the tag to a commit; build (macOS) runs there and publish waits for it; the adapter
+# matrix and db-compat gate PRs instead.
 jobs:
   # The one place the tag is read: every later job checks out this commit and uses this name.
   tag:
@@ -56,7 +48,7 @@ jobs:
             echo "release $TAG is already published; not overwriting" >&2
             exit 1
           fi
-          # Replaces the dropped PR CI wait: main takes only PR merges, so a main commit passed PR CI.
+          # Replaces the dropped PR CI wait: main takes only PR merges, so its commits passed PR CI.
           case "$TAG" in
             *-*) echo "prerelease $TAG: main ancestry not required" ;;
             *)
@@ -71,7 +63,6 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "releasing $TAG at $SHA"
 
-  # Packages the one app. Signing is ad-hoc only (docs/PACKAGING.md §6), so there is no notarisation wait.
   build:
     name: build (macOS)
     needs: tag
@@ -84,9 +75,6 @@ jobs:
         with:
           ref: ${{ needs.tag.outputs.sha }}
 
-      # P119: the tag versions the app. build/config.yml's info.version is the one place the build
-      # reads a version; from there it is linked into the binary and stamped into Info.plist, and
-      # verify:packaging's A5 asserts the bundle carries it.
       - name: Set the app version from the release tag
         env:
           RELEASE_TAG: ${{ needs.tag.outputs.tag }}
@@ -99,20 +87,15 @@ jobs:
           test "$(sed -n 's/^  version: *"\([^"]*\)".*/\1/p' "$CONFIG" | head -1)" = "$TAG"
           echo "$CONFIG version set to $TAG"
 
-      # Restores main's bun, wails3 and bindings entries; saves nothing. Also runs scripts/setup.sh.
       - uses: ./.github/actions/setup
         with:
           cache-save: "false"
 
       - run: bun run package
 
-      # P10: `package` already produced and signed the .dmg — this only gives it the
-      # platform-qualified name its release asset carries. scripts/install.sh downloads this exact
-      # name, so renaming it breaks install and update.
       - name: Name the signed disk image for distribution
         run: cp "apps/kira-space/bin/Kira Space.dmg" "kira-space-macos-arm64.dmg"
 
-      # The bundle exists now, so every artifact check runs instead of skipping.
       - name: Verify packaging
         run: bun run verify:packaging
 
@@ -172,7 +155,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      # A rerun of failed jobs reuses `tag`'s outputs; a tag moved since then would get the old build.
+      # A rerun of failed jobs reuses `tag`'s outputs; a moved tag would get the old build.
       - name: Refuse a tag that moved after this run resolved it
         env:
           SHA: ${{ needs.tag.outputs.sha }}
@@ -272,9 +255,7 @@ jobs:
             sleep 5
           done
 
-      # The index lists every published release plus this draft, so it is built from the API here,
-      # once, with the token. Readers (install.sh, the app) never call the API. Prereleases get none:
-      # they are never `latest`, the only release the index is read from.
+      # Prereleases get none: they are never `latest`, the only release the index is read from.
       - name: Build and upload the release index
         run: |
           set -eu
@@ -347,11 +328,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.tag.outputs.sha }}
-      # Latest-release path, then --tag over it (also the replace-older-copy path), then stepping from
-      # the minor's first release the way an old app's self-update does. The installer reads the
-      # release index and downloads from github.com, never the REST API, so no retry or delay is
-      # needed. The installer opens the app, and refuses to run while it is open, so quit it
-      # between runs.
+      # The installer reads the release index and github.com, never the REST API: no retry needed.
       - name: Install
         env:
           TAG: ${{ needs.tag.outputs.tag }}

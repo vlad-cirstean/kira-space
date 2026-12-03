@@ -10,9 +10,8 @@ export interface Options {
   openTerminal: (page: Page) => Promise<void>;
 }
 
-// Cmd/Ctrl-click opens a terminal link through LinkService.OpenExternal. Backend half: appflow
-// TestTerminalLinkOpen, whose contract terminal-link is the call these specs expect.
-// The UI harness runs a macOS user agent, so the primary modifier is Meta.
+// Cmd/Ctrl-click opens a terminal link via LinkService.OpenExternal (backend half: appflow
+// TestTerminalLinkOpen); the harness is macOS, so the modifier is Meta.
 export function registerTerminalLinkScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
   const { url } = contract<{ url: string }>('terminal-link', 'args:LinkService.OpenExternal');
@@ -124,7 +123,7 @@ export function registerTerminalLinkScenarios(env: Env, options: Options): void 
       await expect.poll(clipboard).toEqual([url]);
       await expect(page.locator('[data-testid="context-menu"]')).toBeHidden();
 
-      // xterm skips a re-hover of the cell it last saw, so move to another cell of the link.
+      // xterm skips a re-hover of the cell it last saw: move to another cell of the link.
       await row.hover({ position: { x: 36, y: 6 }, force: true });
       await expect(hint(page)).toBeVisible();
       await row.click({ position: { x: 36, y: 6 }, button: 'right', force: true });

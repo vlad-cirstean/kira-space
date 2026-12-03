@@ -31,7 +31,7 @@ type probe struct {
 	} `json:"target"`
 }
 
-// memProjection is the in-memory Projection of the test kind: nothing in P450 persists it.
+// memProjection is the in-memory Projection of the test kind: nothing persists it.
 type memProjection struct {
 	mu sync.Mutex
 	m  map[string]string
@@ -79,8 +79,8 @@ func allBytes(t *testing.T, dir, prefix string) string {
 	return sb.String()
 }
 
-// TestSecretReferenceResolution: a file holds a reference only. Resolve yields the plaintext at use
-// time; the projection, the DB and the log never hold it; a pasted literal is refused without echo.
+// TestSecretReferenceResolution: a file holds a reference only; Resolve yields plaintext at use
+// time, and a pasted literal is refused without echo.
 func TestSecretReferenceResolution(t *testing.T) {
 	var logs bytes.Buffer
 	prev := slog.Default()

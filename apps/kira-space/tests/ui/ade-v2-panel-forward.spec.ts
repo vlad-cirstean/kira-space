@@ -4,8 +4,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Panel edit forward: pending task panel edits offered to the agents running in the step. Contract
-// ade-panel-forward; backend half: flows/adeflow TestPanelForward (panelforward_test.go).
+// Panel edit forward: pending panel edits offered to running agents. Contract ade-panel-forward;
+// backend half adeflow TestPanelForward.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';

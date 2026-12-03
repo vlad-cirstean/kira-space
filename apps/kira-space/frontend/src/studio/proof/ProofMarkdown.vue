@@ -7,8 +7,8 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { type MarkdownSegment, markdownSegments } from './markdownRender';
 import ProofDiagram from './ProofDiagram.vue';
 
-// One markdown step: prose and tables as HTML, each mermaid fence drawn by ProofDiagram. Scrolls as
-// one pane; its saved scroll comes back once every block has drawn.
+// One markdown step: prose and tables as HTML, mermaid fences drawn by ProofDiagram. One scroll
+// pane, restored once every block has drawn.
 const props = defineProps<{
   payload: ProofMarkdownPayload;
   description: string;

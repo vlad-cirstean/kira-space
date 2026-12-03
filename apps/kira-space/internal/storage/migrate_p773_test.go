@@ -13,9 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0117 turns kube clusters and the api settings into exec rules and exec settings, then drops the table.
-// Exposed allow-read clusters get an allow rule, unexposed ones a deny rule, stored rules are kept in order,
-// and unreadable stored rules stay unreadable.
+// 0117 turns kube clusters and the api settings into exec rules and exec settings, then drops the
+// table.
 func TestMigration0117DropKubeAPI(t *testing.T) {
 	any := []string{"*"}
 	type cluster struct {
@@ -169,9 +168,8 @@ func TestMigration0117DropKubeAPI(t *testing.T) {
 			if err := db.QueryRow(`SELECT count(*) FROM settings WHERE key IN ('dbMcp.apiScripts', 'dbMcp.apiRequests', 'dbMcp.apiApproval', 'dbMcp.apiReviewResponses', 'dbMcp.kubeReviewResponses')`).Scan(&n); err != nil || n != 0 {
 				t.Errorf("old leaves left: %d, %v", n, err)
 			}
-			var scripts string
-			if err := db.QueryRow(`SELECT value FROM settings WHERE key = 'dbMcp.scripts'`).Scan(&scripts); err != nil || scripts != "true" {
-				t.Errorf("dbMcp.scripts = %q, %v, want the renamed apiScripts", scripts, err)
+			if err := db.QueryRow(`SELECT count(*) FROM settings WHERE key = 'dbMcp.scripts'`).Scan(&n); err != nil || n != 0 {
+				t.Errorf("dbMcp.scripts left by 0122: %d, %v", n, err)
 			}
 			var kind string
 			if err := db.QueryRow(`SELECT kind FROM op_log WHERE id = 'o1'`).Scan(&kind); err != nil || kind != "exec" {

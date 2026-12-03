@@ -10,8 +10,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// P248: "Update credentials…" on a saved connection takes a pasted block. The pasted password
-// must never reach the console. The connection file dialog holds no password field (P475).
+// "Update credentials..." takes a pasted block; the password never reaches the console or the file
+// dialog.
 
 const PASSWORD = 'Zx9!pw;Qq7'; // distinctive; contains `;` to exercise label-based value bounds
 
@@ -125,7 +125,6 @@ test('Update credentials sends only user and password in one call; the backend o
   await expect(page.locator('[data-testid="credentials-update-dialog"]')).toBeVisible();
   await expect(page.locator('[data-testid="credentials-update-live-note"]')).toBeVisible();
 
-  // Host, port and database are recognised but outside this dialog's scope.
   await paste(page, `PGHOST=elsewhere\nPGUSER=rotated\nPGPASSWORD=${PASSWORD}`);
   await expect(page.locator('[data-testid="paste-credentials-also-found"]')).toContainText('host');
   await page.click('[data-testid="paste-credentials-apply"]');

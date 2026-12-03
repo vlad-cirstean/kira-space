@@ -33,8 +33,8 @@ import { useBoard, useWorkflows } from '../../readQueries';
 import type { StatusColor, StatusDefaults, TaskStatusDef } from '../../wire';
 import AdeStatusName from './AdeStatusName.vue';
 
-// Self-saving: every edit writes the whole set and the defaults at once, like a Plan write, so no draft
-// or Save. Editing a status never touches a task: tasks keep the status id they hold.
+// Self-saving: each edit writes the whole set at once, so no draft or Save; tasks keep the status
+// id they hold.
 
 type Slot = keyof StatusDefaults;
 const SLOTS: readonly Slot[] = ['new', 'step', 'review', 'finished'];
@@ -111,7 +111,6 @@ function move(from: string, to: string): void {
   void commit(next);
 }
 
-// ---- delete
 const removing = ref<TaskStatusDef | null>(null);
 const reassignTo = ref('');
 const targets = computed(() => statuses.value.filter((s) => s.id !== removing.value?.id));

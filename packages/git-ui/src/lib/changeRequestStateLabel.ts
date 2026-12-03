@@ -7,7 +7,6 @@ const PR_STATE_KEYS: Readonly<Record<string, MessageKey>> = {
   closed: 'common.closed.status',
 };
 
-/** Display word for a pull request state; an unknown state shows as given. */
 export function changeRequestStateLabel(state: string): string {
   const key = PR_STATE_KEYS[state];
   return key === undefined ? state : t(key);

@@ -11,10 +11,7 @@ import {
 } from './support/graphStreamFixture';
 
 // Date-ordered layout over the multi-branch fixture: main (3 commits), feature-newer (5,
-// collapses by default) and feature-older (2). Display follows store order; no sibling branches
-// interleave. Collapsed order: F0 [placeholder] G0 G1 M0 M1 M2 (7 rows); expanded: 10 rows.
-// The fork-interleave fixture covers sibling branches that do interleave. The collapse toggle
-// itself and the search reveal are covered in repo-workspace.spec.ts.
+// collapsed), feature-older (2).
 
 const grid = '[data-testid="commit-grid"]';
 
@@ -41,11 +38,10 @@ test('no dashed fork stubs; the placeholder and G1 connect by lane down to M1 an
   const page = await bootBranchOrder(relaunch);
 
   await expect(page.locator(`${grid} path[stroke-dasharray]`)).toHaveCount(0);
-  // Rows: 0 F0, 1 placeholder, 2 G0, 3 G1, 4 M0, 5 M1, 6 M2.
   await expect(messageCell(page, 5)).toContainText('main M1');
   await expect(messageCell(page, 3)).toContainText('feature-older oldest (G1)');
   await expect(messageCell(page, 6)).toContainText('main root (M2)');
-  // The placeholder's lane runs to M1 (rows 2-4 pass through) and G1 runs to M2 (rows 4-5 pass through).
+  // The placeholder's lane runs to M1 and G1 runs to M2.
   for (const row of [2, 3, 4]) {
     expect(await pathCount(page, row)).toBeGreaterThanOrEqual(2);
   }
@@ -136,7 +132,6 @@ test('sibling branches that interleave render contiguously, each with a real edg
   }
   await expect(page.locator(`${grid} path[stroke-dasharray]`)).toHaveCount(0);
 
-  // x1 (row 7) and f1 (row 9) run down to m1 (row 10) in their own lane.
   for (const [tipRow, lastRow] of [
     [7, 10],
     [9, 10],

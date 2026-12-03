@@ -1,7 +1,5 @@
-// Package config resolves this app's on-disk locations and dev/packaged mode.
-//
-// The path logic itself is repo-root internal/kirapaths, which also resolves the Space home
-// (KIRA_SPACE_HOME, .kira-space). This file supplies the database file name (kira.db).
+// Package config resolves this app's on-disk locations and dev/packaged mode; path logic is
+// internal/kirapaths, this file adds the database file name (kira.db).
 package config
 
 import (
@@ -16,15 +14,12 @@ func KiraSpaceHome() string {
 	return kirapaths.SpaceHome()
 }
 
-// DbPath is Kira Space's own database file, named kira.db — its own file under its own home, never
-// the same file Kira Studio opens.
+// DbPath is the database file kira.db under KiraSpaceHome().
 func DbPath() string {
 	return DbPathAt(KiraSpaceHome())
 }
 
-// DbPathAt is DbPath against an explicit home dir instead of KiraSpaceHome()'s env lookup — lets a
-// test pass its own t.TempDir() directly rather than t.Setenv, the same reason Kira Studio's own
-// config.DbPathAt exists (v1.4 P1).
+// DbPathAt is DbPath against an explicit home dir, so tests pass t.TempDir().
 func DbPathAt(home string) string {
 	return kirapaths.DbPathAt(home, "kira.db")
 }
@@ -38,14 +33,13 @@ func LogsDirAt(home string) string {
 	return kirapaths.LogsDirAt(home)
 }
 
-// EnsureLayout creates the home and its logs directory at 0700, tightening an existing loose
-// directory too, not only on first create.
+// EnsureLayout creates the home and its logs directory at 0700, tightening a loose existing one.
 func EnsureLayout() error {
 	return EnsureLayoutAt(KiraSpaceHome())
 }
 
-// EnsureLayoutAt is EnsureLayout against an explicit home dir — see DbPathAt. It also creates
-// <home>/config at 0700: a config folder watcher adds its parent and fails when it is missing.
+// EnsureLayoutAt is EnsureLayout for an explicit home, also creating <home>/config at 0700 for the
+// config watcher.
 func EnsureLayoutAt(home string) error {
 	if err := kirapaths.EnsureLayoutAt(home); err != nil {
 		return err

@@ -19,19 +19,18 @@ import { patchHttpRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 import { chooseBodyFile } from './files';
 
-// P3 C8/D4/D15: form-data over C6's shared table, with real file fields. D4's whole point: a
-// picked file's bytes never reach here — chooseBodyFile returns only {path, name, size}, and only
-// `path` (D8's own `path`/`fileName`/`fileSize` fields) ever lands in state or on the wire.
+// Form-data over the shared table with real file fields: only the picked file's `path` lands in
+// state or on the wire, never its bytes.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** P15b D4: HttpRequestView.vue's own variableSupport(...) — this table overrides FieldRowsTable's
-   *  own `value` slot (a text/file kind switch), so it wires the AutocompleteField itself rather
-   *  than through `valueVariableSupport`. */
+  /**
+   * This table overrides FieldRowsTable's `value` slot (text/file switch), so it wires
+   * AutocompleteField itself.
+   */
   variables?: VariableSupport;
-  /** P16 D13: HttpRequestView.vue's own #toolbar-2 filter box, forwarded to FieldRowsTable. */
+  /** HttpRequestView.vue's #toolbar-2 filter box, forwarded to FieldRowsTable. */
   filterQuery?: string;
-  /** P22b D7: HttpRequestView.vue's own persisted description-column toggle, forwarded to
-   *  FieldRowsTable. */
+  /** HttpRequestView.vue's persisted description-column toggle, forwarded to FieldRowsTable. */
   showDescriptions?: boolean;
 }>();
 
@@ -70,9 +69,8 @@ function onKindChange(index: number, value: unknown): void {
   updateRow(index, { kind: String(value) as 'text' | 'file' });
 }
 
-// D4: chooseBodyFile is Go's own picker, wrapped once (files.ts) — the result never carries the
-// file's bytes, only {path, name, size}. contentTypeForFilename prefills the per-part override
-// from the same small extension table UploadObjectDialog.vue already uses (object-store.ts).
+// chooseBodyFile is Go's picker, wrapped once; the result never carries bytes.
+// contentTypeForFilename prefills the per-part override from the extension table.
 async function onChooseFile(index: number): Promise<void> {
   const file = await chooseBodyFile(t('studio.http.body.chooseFile.label'));
   if (!file) return;

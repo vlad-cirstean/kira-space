@@ -2,11 +2,8 @@ package gitprepare
 
 import "github.com/kirathecat/kira-studio/internal/loginshell"
 
-// Vars is the app-data-via-environment table — the ONLY channel app-supplied values reach the
-// script through (never the command string itself). WorktreeBranch is "" for a detached worktree,
-// in which case KIRA_WORKTREE_BRANCH is omitted from the environment entirely (never set to the
-// empty string, which a script's own `[ -n "$KIRA_WORKTREE_BRANCH" ]` check would then need to
-// special-case rather than not seeing the key at all).
+// Vars is the only channel for app values into the script; WorktreeBranch "" (detached) omits
+// KIRA_WORKTREE_BRANCH.
 type Vars struct {
 	WorktreePath   string
 	WorktreeBranch string
@@ -14,13 +11,8 @@ type Vars struct {
 	RepoCommonDir  string
 }
 
-// BuildEnv builds the CHILD'S ENTIRE environment — base is normally os.Environ() (a
-// fake slice in every test), scrubbed of loginshell.ScrubGitEnv's names, with three fixed hygiene
-// values and the five KIRA_* values appended after. Later entries winning over earlier
-// duplicates (Go's os/exec, and every real exec(3), both honour last-one-wins for a repeated key)
-// is exactly why the scrub happens FIRST and unconditionally: a base environment that happens to
-// already define GIT_TERMINAL_PROMPT or NO_COLOR is still overridden the same way it would be if
-// scrubbed and re-added in one pass, but a scrubbed key is well and truly gone, not shadowed.
+// BuildEnv builds the child's whole environment: base scrubbed of loginshell.ScrubGitEnv names,
+// then hygiene values and five KIRA_* values.
 func BuildEnv(base []string, vars Vars) []string {
 	env := append(make([]string, 0, len(base)+9), loginshell.ScrubGitEnv(base)...)
 

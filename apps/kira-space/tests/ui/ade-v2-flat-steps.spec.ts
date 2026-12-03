@@ -5,8 +5,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Flat workflow steps: card, panel rows, moves, return chip and the editor. Contract ade-flat-steps;
-// backend half: flows/adeflow TestFlatSteps (flatsteps_test.go).
+// Flat workflow steps: card, panel rows, moves, return chip, editor. Contract ade-flat-steps;
+// backend half adeflow TestFlatSteps.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (page: Page, id: string) =>
@@ -74,7 +74,6 @@ test('contract: Move task here and the step mover send SetTaskStep with the targ
 
   await page.locator(t('ade-step-next')).click();
   await page.locator(t('ade-stage-move')).click();
-  // The next stage of a manual step is its natural end: StepDone, not a free move.
   await expect.poll(() => calls(control, IPC.adeTaskStepDone)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskStepDone)[0]?.args).toEqual({ taskId: 'T_alerts' });
 });

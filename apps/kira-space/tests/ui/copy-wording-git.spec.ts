@@ -9,8 +9,6 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// P265 Stream C: pins the unified wording of the git surfaces.
-
 const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
 const featureRow = (page: Page) => page.locator('[data-row-id="branch:refs/heads/feature-auth"]');
 
@@ -20,7 +18,7 @@ test('branch row menu labels', async ({ relaunch }) => {
   await featureRow(page).getByRole('button', { name: 'More actions' }).click();
   await expect(tid(page, 'context-menu')).toBeVisible();
   await expect(tid(page, 'menu-item-checkoutRef')).toHaveText('Check out');
-  // Deviation: the plan listed `Rename…`; the shared label is `Rename` and the field is inline.
+  // The shared label is `Rename` and the field is inline.
   await expect(tid(page, 'menu-item-renameRef')).toHaveText('Rename');
   await expect(tid(page, 'menu-item-deleteRef')).toHaveText('Delete');
 });
@@ -37,7 +35,7 @@ test('commit row menu offers New branch', async ({ relaunch }) => {
   await expect(tid(page, 'menu-item-createBranchHere')).toHaveText('New branch…');
 });
 
-// The app has no delete branch dialog; an unmerged branch raises the force delete prompt.
+// An unmerged branch raises the force delete prompt; no delete branch dialog exists.
 test('deleting an unmerged branch asks to force delete', async ({ relaunch }) => {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),

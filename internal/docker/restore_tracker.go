@@ -20,11 +20,10 @@ const (
 	labelComposeDeps  = "com.docker.compose.depends_on"
 )
 
-// BootProbe reads the engine's boot marker: the default bridge network's ID and creation time (ms).
-// It is a flow-test seam; "" means the engine has no default bridge.
+// BootProbe reads the engine's boot marker: the default bridge network's ID and creation time (ms);
+// a flow-test seam; "" means no default bridge.
 type BootProbe func(ctx context.Context, cli *client.Client) (id string, at int64, err error)
 
-// BridgeBootProbe is the production boot marker: the default bridge network.
 func BridgeBootProbe(ctx context.Context, cli *client.Client) (string, int64, error) {
 	res, err := cli.NetworkInspect(ctx, "bridge", client.NetworkInspectOptions{})
 	if err != nil {
@@ -36,7 +35,6 @@ func BridgeBootProbe(ctx context.Context, cli *client.Client) (string, int64, er
 	return res.Network.ID, res.Network.Created.UnixMilli(), nil
 }
 
-// restoreExcluded are origins whose orchestrator or tooling owns the container's lifecycle.
 func restoreExcluded(origin string) bool {
 	switch origin {
 	case "testcontainers", "buildx", "kind", "kubernetes", "swarm":
@@ -45,8 +43,8 @@ func restoreExcluded(origin string) bool {
 	return false
 }
 
-// restoreTracker keeps the last known running set of each engine and detects an engine restart.
-// It runs without any window open.
+// restoreTracker records each engine's running set and detects an engine restart, with no window
+// open.
 type restoreTracker struct {
 	m     *Manager
 	store RestoreStore
@@ -57,7 +55,7 @@ type restoreTracker struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 
-	tickMu sync.Mutex // serializes ticks
+	tickMu sync.Mutex
 
 	mu               sync.Mutex
 	snaps            map[string]*RestoreSnapshot // by Info.ID; DB is read on first sight only
@@ -86,7 +84,6 @@ func newRestoreTracker(m *Manager) *restoreTracker {
 
 func nowMs() int64 { return time.Now().UnixMilli() }
 
-// start launches the loop once.
 func (r *restoreTracker) start() {
 	if r == nil {
 		return
@@ -115,7 +112,6 @@ func (r *restoreTracker) stop() {
 	}
 }
 
-// kick asks for a tick soon; calls coalesce.
 func (r *restoreTracker) kick() {
 	if r == nil {
 		return
@@ -126,7 +122,6 @@ func (r *restoreTracker) kick() {
 	}
 }
 
-// contextChanged forgets the outage clock of the previous engine and ticks.
 func (r *restoreTracker) contextChanged() {
 	if r == nil {
 		return
@@ -171,7 +166,8 @@ func (r *restoreTracker) run(ctx context.Context, done chan struct{}) {
 	}
 }
 
-// tickGated skips background ticks on a remote endpoint no window watches: an ssh endpoint would hold a session open all day.
+// tickGated skips background ticks on a remote endpoint no window watches: an ssh endpoint would
+// hold a session open all day.
 func (r *restoreTracker) tickGated(ctx context.Context) {
 	if r.m.endpointRemote() && !r.m.events.watching() {
 		return
@@ -179,7 +175,6 @@ func (r *restoreTracker) tickGated(ctx context.Context) {
 	r.tick(ctx)
 }
 
-// restoreResolveAfter is the failed-tick count after which a fallback-resolved client is re-resolved.
 const restoreResolveAfter = 3
 
 func (r *restoreTracker) markDown() {
@@ -199,7 +194,7 @@ func (r *restoreTracker) markDown() {
 	}
 }
 
-// tick observes the engine once and folds the result into its snapshot. An unreachable engine
+// tick observes the engine once and folds the result into its snapshot; an unreachable engine
 // changes nothing.
 func (r *restoreTracker) tick(ctx context.Context) {
 	r.tickMu.Lock()
@@ -262,7 +257,6 @@ func (r *restoreTracker) save(next RestoreSnapshot) bool {
 	return true
 }
 
-// publish records the engine's wire state and pushes it when it differs from the last push.
 func (r *restoreTracker) publish(s *RestoreSnapshot, o observation, now int64) {
 	r.mu.Lock()
 	st := buildState(s, o, now, r.t)
@@ -292,14 +286,12 @@ func stateKey(st RestoreState) string {
 	return string(b)
 }
 
-// annotateLocked attaches the last Restore failure to each item.
 func (r *restoreTracker) annotateLocked(st *RestoreState) {
 	for i := range st.Items {
 		st.Items[i].Error = r.errs[st.Items[i].ID]
 	}
 }
 
-// snapshot returns the cached snapshot, reading the DB on first sight of the engine.
 func (r *restoreTracker) snapshot(engineID string) *RestoreSnapshot {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -318,8 +310,8 @@ func (r *restoreTracker) snapshot(engineID string) *RestoreSnapshot {
 	return &s
 }
 
-// observe turns the container list into observations, inspecting only what the list cannot say:
-// restart policy and --rm for containers about to be snapshotted, FinishedAt in the no-bridge fallback.
+// observe turns the container list into observations, inspecting only the gaps: restart policy and
+// --rm before a snapshot, FinishedAt without a bridge.
 func (r *restoreTracker) observe(ctx context.Context, cli *client.Client, items []container.Summary, prev *RestoreSnapshot, o observation) []obsContainer {
 	known := map[string]string{}
 	noBridgeOutage := false

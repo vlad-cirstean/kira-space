@@ -18,8 +18,8 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { type CardModel, usePlanModel } from './usePlanModel';
 import { useTaskWrites } from './useTaskWrites';
 
-// The task's manual status as small text on its row; click opens the status set. No tooltip: a
-// Tooltip between DropdownMenu and its trigger steals the popper anchor; aria-label names it.
+// No tooltip: a Tooltip between DropdownMenu and trigger steals the popper anchor; aria-label names
+// it.
 const props = defineProps<{ card: CardModel }>();
 
 const ui = useAdeBoardUiStore();

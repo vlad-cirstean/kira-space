@@ -11,11 +11,8 @@ import { t } from '@theme/i18n';
 import ModuleStart from '../components/ModuleStart.vue';
 import { useNewTerminal } from './module';
 
-// MainView.vue's own fallback when the Automations module has no active tab — the state a
-// fresh install always opens in. StudioStart.vue verbatim in shape: an EmptyState with one primary
-// action, disabled while the resolved home directory isn't known yet. `useNewTerminal` (module.ts)
-// holds the one cwd-unavailable guard, shared with the tab strip's own "+"
-// (AutomationsNewTab.vue).
+// No-active-tab fallback (fresh installs): an EmptyState action, disabled until the home directory
+// is known.
 const { canOpen, open } = useNewTerminal();
 </script>
 

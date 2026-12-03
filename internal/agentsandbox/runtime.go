@@ -35,10 +35,8 @@ var (
 
 const discoverTimeout = 20 * time.Second
 
-// DiscoverRuntime probes once per provider and app session. The probe is detached from the caller's
-// context, so one stopped run cannot shrink the set for the rest of the session. A probe that finds
-// no agent CLI or times out reading the login shell PATH is not cached; the next launch retries.
-// The lock is not held across the probe, so concurrent launches do not queue behind a slow shell.
+// The probe is detached from the caller's context, so one stopped run cannot shrink the set for the
+// rest of the session.
 func DiscoverRuntime(_ context.Context, p harness.Provider, bin string) Runtime {
 	rtMu.Lock()
 	cached, ok := rtVals[p.ID()]
@@ -57,8 +55,8 @@ func DiscoverRuntime(_ context.Context, p harness.Provider, bin string) Runtime 
 	return rt
 }
 
-// ShellRuntime is the runtime of a sandboxed script: no agent, so only the machine's own paths.
-// It is cached like a provider's, under the empty key.
+// ShellRuntime is a sandboxed script's runtime: no agent, only the machine's own paths; cached like
+// a provider's under the empty key.
 func ShellRuntime(context.Context) Runtime {
 	rtMu.Lock()
 	cached, ok := rtVals[""]
@@ -77,7 +75,6 @@ func ShellRuntime(context.Context) Runtime {
 	return rt
 }
 
-// discover reports whether the probe is complete enough to cache.
 func discover(ctx context.Context, p harness.Provider, bin string) (Runtime, bool) {
 	rt := Runtime{SSHAuthSock: os.Getenv("SSH_AUTH_SOCK")}
 	if p != nil {

@@ -1,32 +1,11 @@
-/**
- * The message-body URL linkification. No `ExternalOpener` port, because the host already opens a
- * webview link natively. Issue references (`#123`) are deliberately left as plain text: without the
- * repository resolution there is nothing to link them to, and a link that goes nowhere is worse
- * than plain text.
- *
- * Split in two, matching `refBadges.ts`'s own precedent: `linkifySegments` is pure and unit
- * tested directly (the boundary case worth a test — trailing sentence punctuation is not part of
- * the URL); `appendLinkifiedText` is the thin DOM-construction layer (elements built as DOM,
- * never `innerHTML`) `CommitMeta.vue` calls per line of the message body.
- *
- * A URL segment used to build a real `<a href>` — under the Wails desktop app,
- * which has no anchor-click interception, clicking one navigated the whole app window off the app
- * with no way back, exactly the hazard `CommitMeta.vue`'s PR row was fixed to avoid one component
- * over. `appendLinkifiedText` now takes `onOpenExternal` (`undefined` when the host
- * cannot open external URLs at all) and builds a `<button>` that calls it, or plain inert text
- * when there is none — the same "button when capable, inert text otherwise" shape the PR row
- * already established, never a raw `<a>` either way.
- */
+/** `#123` stays text; a URL is never `<a href>` (Wails navigates the window away), so
+ * `onOpenExternal` builds a `<button>`. */
 type LinkifiedSegment =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'link'; readonly url: string };
 
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
 
-/** Trailing punctuation a sentence commonly puts right after a URL — a period ending the
- *  sentence, a comma, a closing paren with no matching open paren inside the match — is peeled
- *  back off before the link is built, matching the convention most link-detecting renderers
- *  (GitHub, chat clients) already follow. */
 function trimTrailingPunctuation(url: string): string {
   let end = url.length;
   while (end > 0) {
@@ -69,10 +48,6 @@ function linkifySegments(text: string): LinkifiedSegment[] {
 /** Button class for a URL in a commit message; Tailwind scans `.ts` source too. */
 const LINKIFY_URL_CLASS = 'bg-transparent border-0 p-0 text-info cursor-pointer hover:underline';
 
-/** Appends one line's worth of linkified DOM to `parent` — a text node per plain-text segment,
- *  and per URL segment: a `<button>` (styled via `LINKIFY_URL_CLASS`) calling `onOpenExternal`
- *  when given, or a plain text node (matching `CommitMeta.vue`'s PR row's own inert-text sibling)
- *  when `onOpenExternal` is `undefined` — never a raw `<a href>`. */
 export function appendLinkifiedText(
   parent: HTMLElement,
   text: string,

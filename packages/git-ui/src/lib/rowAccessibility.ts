@@ -1,19 +1,10 @@
-/**
- * Pure text-composition for a row's accessible name — kept DOM-free and
- * out of `CommitGrid.vue` so the exact wording is unit-testable directly, the same split
- * `refBadges.ts` already makes between `badgeSpecFor`/`planBadges` (pure) and its own DOM
- * builders. `CommitGrid.vue`'s `onRendered` handler calls `composeRowLabel` once per rendered row
- * and sets the result as that row element's `aria-label` — see its own doc comment for why the
- * name must live on the row rather than be assembled by a screen reader from the cell soup.
- */
+/** Set by `CommitGrid.vue`'s `onRendered` as the row's `aria-label`, so screen readers skip cell
+ * soup. */
 import type { CommitRecord, DecorationRef } from '@kira/git-core';
 import { t } from '@theme/i18n';
 import { badgeSpecFor } from './refBadges.ts';
 
-/** One decoration, in words — reuses `badgeSpecFor`'s own `text` (the same string a sighted user
- *  reads off the badge) so the visible and announced names of a ref can never disagree. Prefixed
- *  by its kind: a bare name ("main") read out of context is ambiguous between a branch and a tag
- *  in a way the badge's own shape/icon already disambiguates visually. */
+/** Prefixed by kind: a bare "main" is ambiguous between branch and tag. */
 function describeDecoration(ref: DecorationRef): string {
   const name = badgeSpecFor(ref).text;
   switch (ref.kind) {
@@ -32,15 +23,7 @@ function describeDecoration(ref: DecorationRef): string {
   }
 }
 
-/**
- * A row's whole accessible name — "subject, author, relative date, refs".
- * `dateText` is passed in rather than recomputed here so the announced date always matches
- * whichever of relative/absolute the date column is currently showing (`dateFormatter`'s own
- * `ctx`, `CommitGrid.vue`'s `dateFormatRef`) — this function has no clock or format preference of
- * its own, matching `dateFormatter`'s own split between "what to show" and "how to compute it".
- * A row with no decorations omits that segment entirely rather than reading "no refs" aloud for
- * the overwhelming majority of ordinary commits.
- */
+/** `dateText` is passed in to match the date column. */
 export function composeRowLabel(commit: CommitRecord, dateText: string): string {
   const parts = [commit.subject, commit.author.name, dateText];
   if (commit.decoration.length > 0)

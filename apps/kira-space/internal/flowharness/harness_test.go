@@ -15,8 +15,8 @@ import (
 
 func TestMain(m *testing.M) { os.Exit(flowharness.Main(m)) }
 
-// Boots the real composition root with default settings and opens a real repo through the git
-// stream: an empty git.gitPath must still resolve to a real git.
+// Boots the real composition root and opens a real repo through the git stream: an empty
+// git.gitPath must still resolve to git.
 func TestHarnessBootsWithDefaultSettings(t *testing.T) {
 	start := time.Now()
 	app := flowharness.New(t)

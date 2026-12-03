@@ -2,11 +2,11 @@ package oplog
 
 import "context"
 
-// Origin says where work came from. It travels in ctx so the shared git runner can attribute a
-// spawn without knowing which module asked.
+// Origin says where work came from; it travels in ctx so the shared git runner can attribute a
+// spawn.
 type Origin struct {
 	Module, Trigger, Label, TaskID string
-	// Background forces every spawn under it into the background lane (auto-fetch).
+	// Background forces every spawn under it into the background lane.
 	Background bool
 }
 
@@ -24,7 +24,7 @@ func OriginFrom(ctx context.Context) (Origin, bool) {
 	return o, ok
 }
 
-// WithOp carries the enclosing op down to the spawn sites, which record their argv as its steps.
+// WithOp carries the enclosing op to the spawn sites, which record their argv as its steps.
 func WithOp(ctx context.Context, op *Op) context.Context {
 	if op == nil {
 		return ctx

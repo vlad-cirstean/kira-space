@@ -6,14 +6,11 @@ import { OBJECT_PATH, openS3Browse, S3_ID, s3Control } from './support/s3Fixture
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-KV-012 and decision 6, UI half. The Go half (TestS3EditKeepsMetadataAndRefusesChangedObject,
-// TestS3EditWarnsWhenACLUnreadable) proves the saved object and that an unreadable ACL waits for a
-// confirm. Here the object Save must send those ops: the opened ETag as the guard, then the
-// $aclReset marker only after the user confirms the engine's warning.
+// J-KV-012, UI half: Save must send the opened ETag as the guard, then $aclReset only after the
+// user confirms the warning.
 
 const SCENARIO = 'studio-s3-edit';
 const COLUMNS = ['_key', '$etag', '$aclReset', '$value'];
-// The contract masks the ETag (a real one is random); the page's ETag stands in for it.
 const ETAG = 'etag-opened';
 const KEY_NAME = 'a.txt';
 const withKey = (ops: unknown[]): unknown[] =>
@@ -90,7 +87,6 @@ async function stageEdit(page: import('@playwright/test').Page): Promise<void> {
   await page.locator('[data-testid="cell-editor-panel"] .view-lines').click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('new');
-  // Leaving the editor stages the draft.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(page.locator('[data-testid="keyvalue-object-edit-pending"]')).toBeVisible();
 }
@@ -113,7 +109,6 @@ test('an object whose ACL cannot be read asks before the save resets it', async 
   await page.click('[data-testid="keyvalue-object-edit-save"]');
   await expect(page.locator('[data-testid="confirm-dialog"]')).toContainText(CONFLICT.Message);
 
-  // Cancel keeps the staged edit and sends nothing more.
   await page.click('[data-testid="confirm-dialog-close"]');
   await expect(page.locator('[data-testid="keyvalue-object-edit-pending"]')).toBeVisible();
   expect((await stream.ops()).filter((o) => o.op === DATA_OP.mutate)).toHaveLength(1);
@@ -134,7 +129,6 @@ test('an object replaced after it was opened refuses the save and keeps the edit
 }) => {
   const { window: page } = await relaunch({
     control: s3Control,
-    // The browse preview and the opened tab each read the object once.
     stream: [readOf('old'), readOf('old'), mutateOf(GUARDED_OPS, { error: CHANGED_ERROR })],
   });
   await stageEdit(page);

@@ -4,34 +4,29 @@ import (
 	"strings"
 )
 
-// StashBranchName is StashBranchPreflight.name's own shape.
+// StashBranchName is StashBranchPreflight.name's shape.
 type StashBranchName struct {
 	Valid  bool    `json:"valid"`
 	Error  *string `json:"error,omitempty"`
 	Exists bool    `json:"exists"`
 }
 
-// StashBranchPreflight mirrors @kira/git-ipc's own StashBranchPreflight field for field — no
-// `prediction` field at all (probe 11: `stash branch <name> <sha>` creates the branch at the
-// stash's own base, so the apply half is clean by construction and gets no merge-tree prediction).
+// StashBranchPreflight mirrors @kira/git-ipc's field for field, without `prediction`: the apply
+// half is clean by construction.
 type StashBranchPreflight struct {
 	Name     StashBranchName   `json:"name"`
 	Checkout CheckoutPreflight `json:"checkout"`
-	Verdict  string            `json:"verdict"` // "clean" | "invalidName" | "blocked"
+	Verdict  string            `json:"verdict"`
 }
 
-// ClassifyStashBranchInput is ClassifyStashBranch's own input — a direct port of
-// preflight/stashPop.ts's classifyStashBranch parameter object.
+// ClassifyStashBranchInput is ClassifyStashBranch's input.
 type ClassifyStashBranchInput struct {
 	Name                string
 	ExistingBranchNames map[string]bool
 	Checkout            CheckoutPreflight
 }
 
-// validateRefName is preflight/tag.ts's own validateRefName, ported verbatim (three rules, no
-// more) — the one small piece classifyStashBranch needs that no Go port existed for yet:
-// TagCreatePreflight (tag.ts's other export) is never wire-carried, so it needed no Go copy of
-// this specific function; StashBranchPreflight IS wire-carried, so it needs it.
+// validateRefName applies three ref-name rules; StashBranchPreflight is wire-carried.
 func validateRefName(name string) (valid bool, errMsg string) {
 	if name == "" {
 		return false, "Name cannot be empty."
@@ -45,11 +40,8 @@ func validateRefName(name string) (valid bool, errMsg string) {
 	return true, ""
 }
 
-// ClassifyStashBranch is the stash-branch classifier — a direct Go port of
-// preflight/stashPop.ts's classifyStashBranch: `stash branch <name> <sha>` creates the branch
-// at the stash's own base then applies against that same base, so the apply half is clean by
-// construction — what CAN fail is the branch-creation half, exactly like any other
-// checkout, hence the composed CheckoutPreflight here rather than a bespoke blocker set.
+// ClassifyStashBranch: `stash branch` creates the branch at the stash's base, so only branch
+// creation can fail; hence CheckoutPreflight.
 func ClassifyStashBranch(in ClassifyStashBranchInput) StashBranchPreflight {
 	valid, errMsg := validateRefName(in.Name)
 	exists := in.ExistingBranchNames[in.Name]

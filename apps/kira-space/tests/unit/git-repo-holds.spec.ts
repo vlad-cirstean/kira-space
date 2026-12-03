@@ -1,5 +1,5 @@
-// repoHolds.ts refcounts one window-level hold per repo: the last release alone closes it, a failed
-// open is retried by the next hold, and a release before the open answers closes only after it.
+// repoHolds.ts refcounts one hold per repo: the last release closes it, a failed open retries, an
+// early release waits.
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';

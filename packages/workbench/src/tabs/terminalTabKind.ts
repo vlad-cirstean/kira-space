@@ -13,13 +13,8 @@ function basename(path: string): string {
   return slash === -1 ? path : path.slice(slash + 1);
 }
 
-/** The terminal tab-kind descriptor for the app's `state/tabKinds.ts`. `Icon`/`Color`/`Menu` stay
- *  type parameters (`types.ts`'s header says why) — this factory's values (a literal icon string, a
- *  `TerminalTabState['color']`, an empty menu array) are valid members of every real
- *  instantiation, so the `as Icon`/`as Color` casts assert what the call site's type arguments
- *  already guarantee, as does the `tab as TerminalTabRecord` cast (`title`/`railColor` take the
- *  whole tab-record union `R`, not the narrowed terminal member). Callers supply `dropResources`
- *  since it reaches into the app's `useTerminalsStore()`. */
+/** Terminal tab-kind descriptor; `Icon`/`Color`/`Menu` stay parameters (see types.ts), so the `as`
+ * casts assert what call sites guarantee. */
 export function terminalTabKind<
   K extends string,
   R extends { kind: string; state: unknown },
@@ -40,8 +35,8 @@ export function terminalTabKind<
       const s = (tab as TerminalRecord).state;
       return s.label || basename(s.cwd) || t('common.module.terminal.label');
     },
-    // 'terminal-bash', not 'terminal': the 'console' kind (a SQL console) already owns that glyph.
-    // The launch kind shows in the title and the rail colour, not a second icon vocabulary.
+    // 'terminal-bash', not 'terminal': the 'console' kind (SQL console) owns that glyph; the launch
+    // kind shows in the title and rail colour.
     icon: () => 'terminal-bash' as Icon,
     railColor: (tab) => (tab as TerminalRecord).state.color as Color,
     defaultState: (): TerminalState =>
@@ -57,13 +52,12 @@ export function terminalTabKind<
         taskId: '',
         branchId: '',
       }) as TerminalState,
-    // Copying the cwd (and command/label/color) means "Duplicate tab" on a terminal opens a
-    // second session with the same launch — which needs no special case.
-    // A launch token is single-use: a duplicate must not carry the original's.
+    // Duplicate copies cwd, command, label and color for a second session with the same launch; the
+    // single-use launch token is not copied.
     duplicateState: (tab) =>
       ({ ...(tab as TerminalRecord).state, launchToken: '' }) as TerminalState,
-    // The one place a PTY dies on close — blind-called for every kind (dropPageStoresForTab), so
-    // a non-terminal tab id is a registry miss here, not a branch.
+    // The one place a PTY dies on close; called blind for every kind, so a non-terminal id is a
+    // registry miss.
     dropResources,
     menuExtras: () => [],
     // A script tab shows how its run is going; a plain shell has nothing to flag.

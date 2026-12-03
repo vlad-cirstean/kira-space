@@ -7,8 +7,8 @@ import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
 import { useId } from 'vue';
 
-// One enabled MCP server's grant: every tool, or the tools typed by name. Kira cannot list a user
-// server's tools, so there is no per-tool query.
+// One enabled MCP server's grant: every tool, or tools typed by name; Kira cannot list a user
+// server's tools, so no per-tool query.
 defineProps<{ allTools: boolean; chosen: readonly string[]; typed: string }>();
 const emit = defineEmits<{
   allTools: [on: boolean];

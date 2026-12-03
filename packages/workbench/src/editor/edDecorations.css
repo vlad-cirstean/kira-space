@@ -1,16 +1,5 @@
-/* P110 I2-18 (M8): the app-owned `{{variable}}` decoration classes that both engines paint --
-   MonacoHost.vue's own tokenizer output (theme.ts's `.cm-kira-*` -> `.kira-ed-*` rename) and
-   AutocompleteField.vue's `v-html` overlay (api/state/variableCompletion.ts's `classFor`). Both
-   copies carried byte-identical declarations under their own `:deep()`/scoped selector.
-   Deviation from the plan's literal "plain global selectors" wording, disclosed: Monaco's own
-   `.mtk*` token-color classes are injected as a runtime <style> tag at editor-mount time, after
-   this file's own build-time CSS -- two same-specificity (0,1,0) single-class selectors then tie
-   on cascade/injection order, and `.mtk*` started winning that tie once `.kira-ed-var` dropped to a
-   single class (api-ui-consistency.spec.ts's own "resolved {{variable}} has a colour of its own"
-   caught it, real regression, not a false positive). Anchored back to each engine's own real,
-   already-kept marker class (`.monaco-host`/`.highlight-overlay`) to restore the original two-class
-   (0,2,0) specificity that reliably wins the tie regardless of injection order -- same declarations,
-   same dedup (one shared rule set, not two copies), just not a *bare* class selector. */
+/* `{{variable}}` classes for MonacoHost tokens and AutocompleteField's overlay. Anchored at
+   (0,2,0): Monaco's `.mtk*` ties a bare (0,1,0) class on injection order. */
 .monaco-host .kira-ed-var,
 .highlight-overlay .kira-ed-var {
   color: var(--kira-var-resolved);
@@ -33,8 +22,8 @@
   text-decoration: underline wavy var(--kira-warn);
 }
 
-/* Underlay (AutocompleteField ranges-only): the native field paints the glyphs, so a reference is a
-   tint behind them, never coloured text. (0,3,0) beats the (0,2,0) colour rules above. */
+/* Underlay (ranges-only field): the native field paints glyphs, so a reference is a tint behind
+   them. (0,3,0) beats the (0,2,0) colour rules above. */
 .highlight-overlay.is-underlay .kira-ed-var,
 .highlight-overlay.is-underlay .kira-ed-var-secret {
   color: transparent;

@@ -1,7 +1,4 @@
-/**
- * P265 F3: catalog rules C1-C11 over the flattened message catalog (git show bd0c224688d9:docs/v2.2/plans/P265-text-catalog-i18n.md
- * section 3.2). Pure functions; `check-catalog.ts` is the CLI.
- */
+/** Pure functions; `check-catalog.ts` is the CLI. */
 import { baseCompile } from '@intlify/message-compiler';
 
 export type RuleId = 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9' | 'C10' | 'C11';
@@ -13,7 +10,10 @@ export interface Violation {
 }
 
 export interface DuplicateExemption {
-  /** Exact keys or `*` globs (one segment per `*`). A duplicate group is covered when every key matches. */
+  /**
+   * Exact keys or `*` globs (one segment per `*`). A duplicate group is covered when every key
+   * matches.
+   */
   keys: string[];
   reason: string;
 }
@@ -121,7 +121,7 @@ export const PROPER_NOUNS: readonly string[] = [
   'Alt',
   'Option',
   'Return',
-  // Additions beyond the plan list: widely-known acronyms that sentence-case prose needs.
+  // Widely-known acronyms that sentence-case prose needs.
   'PDF',
   'PNG',
   'JPEG',
@@ -320,7 +320,10 @@ function normaliseWhitespace(v: string): string {
   return v.replace(/\s+/g, ' ').trim();
 }
 
-/** C4 normal form: case, trailing punctuation (a trailing `…` is kept), quotes, placeholders and spacing erased. */
+/**
+ * C4 normal form: case, trailing punctuation (a trailing `…` is kept), quotes, placeholders and
+ * spacing erased.
+ */
 export function nearForm(value: string): string {
   return value
     .toLowerCase()
@@ -567,7 +570,6 @@ export function ruleC11(key: string, value: string): Violation[] {
 }
 
 export interface UsedKeys {
-  /** Quoted key literals found in sources. */
   literals: ReadonlySet<string>;
   /** Template-literal key prefixes (`studio.x.${kind}.label` gives `studio.x.`). */
   prefixes: readonly string[];

@@ -2,16 +2,8 @@ import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
 
-// A `range`-kind selection stores only its two page-row corners; every
-// consumer used to walk the CONTIGUOUS span between them, silently sweeping in rows the active
-// filter was hiding. `visibleRowsInSpan` (copy/delete) and `pasteTargetRows` (paste) are the fix —
-// boundary arithmetic worth its own coverage independent of the UI test (slick-grid.spec.ts's
-// test), which only exercises the copy/delete path end to end.
-//
-// rowValues.ts transitively reaches `bridge/control`/`bridge/data` (via `./menu`/`./pendingChanges`
-// — Bun's own module graph resolves those against `/wails/runtime.js` eagerly), so it has to be a
-// dynamic `import()` here, after `@workbench/testing/unit/window`'s mock.module registration
-// has run — the same pattern console-auto-explain-race.spec.ts and its siblings already use.
+// A `range` selection stores only two page-row corners, so walking the span between them would
+// sweep in rows the filter hides.
 const { pasteTargetRows, visibleRowsInSpan } = await import(
   '../../../frontend/src/studio/views/grid/slick/rowValues'
 );
@@ -26,7 +18,6 @@ describe('visibleRowsInSpan (finding 3)', () => {
   });
 
   test('filtered — only the rows within [lo, hi] that are actually visible', () => {
-    // Filter shows page rows 0, 1, 3, 89 — a range spanning 0..89 must only touch these four.
     const displayRows = [0, 1, 3, 89];
     expect(visibleRowsInSpan(displayRows, 0, 89)).toEqual([0, 1, 3, 89]);
   });
@@ -62,16 +53,14 @@ describe('pasteTargetRows (finding 3)', () => {
   });
 
   test('filtered — the ri-th clipboard row lands on the ri-th visible row at/after startRow', () => {
-    // displayRows real page rows only, rowCount 100. Starting at row 1, the next 3 visible rows
-    // (skipping the filtered-out gap) are 1, 3, 89.
+    // Starting at row 1, the next 3 visible rows (skipping the filtered-out gap) are 1, 3, 89.
     const displayRows = [0, 1, 3, 89];
     expect(pasteTargetRows(displayRows, 100, 1, 3)).toEqual([1, 3, 89]);
   });
 
   test('filtered, walk runs past the last visible row — continues into the pending-insert region, contiguous from rowCount (never filtered)', () => {
     const displayRows = [0, 1, 3, 89];
-    // Only 2 visible rows at/after startRow=3 (3, 89); the remaining 2 of 4 requested targets
-    // continue contiguously from rowCount=100.
+    // Only 2 visible rows at/after startRow=3; the remaining 2 targets continue from rowCount=100.
     expect(pasteTargetRows(displayRows, 100, 3, 4)).toEqual([3, 89, 100, 101]);
   });
 

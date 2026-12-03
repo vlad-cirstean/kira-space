@@ -2,8 +2,8 @@
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
 
-// The match-case/whole-word/regex toggle trio shared by every find and search widget. A plain
-// fragment, not a wrapping element: each caller's wrapper differs (gap, items-center, min-w-0).
+// The match-case/whole-word/regex toggle trio shared by find and search widgets; a plain fragment,
+// since each caller's wrapper differs.
 defineProps<{
   /** Prepended to `match-case`/`whole-word`/`regex` for the testids. */
   testidPrefix?: string;

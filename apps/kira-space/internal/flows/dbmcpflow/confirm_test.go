@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// P742: the agent's confirm arg raises an approval for an op the policy allows. UI half:
-// tests/ui/studio/approvals-confirm.spec.ts, contract approvals-confirm.
+// the agent's confirm arg raises an approval for an allowed op; UI half:
+// tests/ui/studio/approvals-confirm.spec.ts (contract approvals-confirm).
 
 const confirmNote = "This reads the customer notes; please confirm."
 

@@ -1,8 +1,6 @@
-// body.go is the file: one serializer per request-body mode, turning a Body into
-// what net/http needs — a reader, a working GetBody for 307/308 replay, an exact
-// Content-Length so nothing here is ever sent chunked, and the mode's default Content-Type
-// (client.go's Send applies the precedence over it). No dependency: mime/multipart's own
-// deterministic framing for a fixed boundary is what makes the multipart dry run possible.
+// body.go has one serializer per mode: a reader, a working GetBody for 307/308 replay, an exact
+// Content-Length (never chunked) and the default Content-Type.
+
 package httpclient
 
 import (
@@ -17,8 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// BodyMode is this app's own `mode` spelling, originally Postman's own (D2) before the raw/code
-// split — "file" is what the UI calls binary.
+// BodyMode is this app's `mode` spelling; "file" is what the UI calls binary.
 type BodyMode string
 
 const (
@@ -27,20 +24,18 @@ const (
 	BodyCode       BodyMode = "code"
 	BodyURLEncoded BodyMode = "urlencoded"
 	BodyFormData   BodyMode = "formdata"
-	// BodyFile — one local file as the entire body; the UI calls this **binary**.
+	// BodyFile is one local file as the entire body (UI: **binary**).
 	BodyFile BodyMode = "file"
 )
 
-// validBodyModes — D12's parity guard reads this exact map[string]bool literal as plain text
-// (extractGoStringSet), so it stays a literal rather than being derived from the consts above.
+// validBodyModes: the parity guard reads this exact map[string]bool literal as text, so keep it a
+// literal.
 var validBodyModes = map[string]bool{
 	"none": true, "raw": true, "code": true, "urlencoded": true, "formdata": true, "file": true,
 }
 
-// contentTypeByCodeLanguage — the default Content-Type per `code` mode sub-language. A
-// map[string]string literal, not a switch, specifically so the parity test
-// (extractGoStringMap) can read it as plain text against CONTENT_TYPE_BY_CODE_LANGUAGE (http.ts)
-// — do not "simplify" this into a switch. Plain `raw` always sends text/plain and needs no table.
+// contentTypeByCodeLanguage is the default Content-Type per `code` language; plain `raw` always
+// sends text/plain.
 var contentTypeByCodeLanguage = map[string]string{
 	"javascript": "application/javascript",
 	"json":       "application/json",
@@ -48,16 +43,14 @@ var contentTypeByCodeLanguage = map[string]string{
 	"xml":        "application/xml",
 }
 
-// Field is one urlencoded row (D5).
+// Field is one urlencoded row.
 type Field struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// FormField is one form-data row. Kind == "file" means Path is an absolute local path
-// and Value is ignored; Kind == "text" means Value is the field's content and Path is ignored.
-// ContentType is a per-part override; "" means the per-mode default (the row's own Content type
-// field when set, else "application/octet-stream" for a file part, nothing for a text part).
+// FormField is one form-data row: Kind "file" uses Path (absolute) and ignores Value; "text" the
+// reverse.
 type FormField struct {
 	Name        string `json:"name"`
 	Kind        string `json:"kind"`
@@ -66,10 +59,8 @@ type FormField struct {
 	ContentType string `json:"contentType"`
 }
 
-// Body is a tagged union: Mode selects which member is meaningful and every other member is
-// ignored. Raw is the plain-text buffer (raw mode only); Code/CodeLanguage are the
-// syntax-highlighted buffer and its language (code mode only) — two separate buffers so switching
-// between the two modes never loses either one's text.
+// Body is a tagged union: Mode selects the member; Raw and Code are separate buffers, so switching
+// modes loses neither.
 type Body struct {
 	Mode         string      `json:"mode"`
 	Raw          string      `json:"raw"`
@@ -80,19 +71,14 @@ type Body struct {
 	File         string      `json:"file"`
 }
 
-// buildBody turns a Body into what net/http needs. contentType is the default this mode implies;
-// length is exact, never -1, so nothing here is ever sent chunked. formBoundary is the boundary
-// a formdata body must use — client.go's Content-Type precedence resolves it (the user's own
-// header's boundary parameter, or a freshly minted one) before calling this; every other mode
-// ignores it.
+// buildBody returns the mode's default contentType, an exact length (never -1) and formBoundary
+// (formdata only).
 func buildBody(b Body, formBoundary string) (
 	body io.ReadCloser, getBody func() (io.ReadCloser, error), length int64, contentType string, err error,
 ) {
 	mode := b.Mode
 	if mode == "" {
-		// The zero-value Body{} (every httpclient.Request built with no Body field set at all,
-		// e.g. every pre-P3 test in this package) means "no body" — the same default HasBody's
-		// own zero value (false) gave P2.
+		// The zero Body{} means no body.
 		mode = string(BodyNone)
 	}
 	if !validBodyModes[mode] {
@@ -115,30 +101,22 @@ func buildBody(b Body, formBoundary string) (
 	return nil, nil, 0, "", newError(CodeContract, "unknown body mode: "+b.Mode, nil)
 }
 
-// buildRaw is plain text only — no sub-language, always text/plain.
+// buildRaw is plain text only, always text/plain.
 func buildRaw(raw string) (io.ReadCloser, func() (io.ReadCloser, error), int64, string, error) {
 	reader := func() io.ReadCloser { return io.NopCloser(strings.NewReader(raw)) }
 	return reader(), func() (io.ReadCloser, error) { return reader(), nil },
 		int64(len(raw)), "text/plain", nil
 }
 
-// buildCode is the syntax-highlighted sibling of buildRaw — same shape, its Content-Type depends
-// on which of the four code languages was chosen.
+// buildCode is buildRaw with a Content-Type per code language.
 func buildCode(code, codeLanguage string) (io.ReadCloser, func() (io.ReadCloser, error), int64, string, error) {
 	reader := func() io.ReadCloser { return io.NopCloser(strings.NewReader(code)) }
 	return reader(), func() (io.ReadCloser, error) { return reader(), nil },
 		int64(len(code)), contentTypeByCodeLanguage[codeLanguage], nil
 }
 
-// buildURLEncoded hand-writes the encoder rather than reusing url.Values.Encode: that
-// sorts keys, silently rewriting a user's field order, and cannot express a disabled row (the
-// renderer already dropped those before this ever runs). url.QueryEscape encodes a space as
-// '+', which is correct in an application/x-www-form-urlencoded body — the deliberate opposite of
-// views/httprequest/url.ts's buildQuery, which encodeURIComponents a query-string space as '%20'.
-// The two encoders differ on purpose; neither is "fixed" into the other.
-// encodeURLEncodedFields is buildURLEncoded's own encoder, factored out so wire.go's rendering
-// can render the *encoded* string — the one that goes out — without a second
-// encoder that could drift from this one.
+// encodeURLEncodedFields is shared so wire.go renders the exact string sent; hand-written, as
+// url.Values.Encode sorts keys and cannot express a disabled row.
 func encodeURLEncodedFields(fields []Field) (string, error) {
 	parts := make([]string, 0, len(fields))
 	for _, f := range fields {
@@ -160,10 +138,7 @@ func buildURLEncoded(fields []Field) (io.ReadCloser, func() (io.ReadCloser, erro
 		int64(len(encoded)), "application/x-www-form-urlencoded", nil
 }
 
-// buildFile is the binary body: one whole local file, streamed by Go and never by the renderer.
-// Postman sets no Content-Type for this mode, and neither do we. Re-stats at send
-// time rather than trusting a stored size — the file may have changed or vanished since it was
-// picked.
+// buildFile is the binary body: one local file, streamed by Go, never the renderer.
 func buildFile(path string) (io.ReadCloser, func() (io.ReadCloser, error), int64, string, error) {
 	trimmed := strings.TrimSpace(path)
 	if trimmed == "" {
@@ -190,10 +165,8 @@ func buildFile(path string) (io.ReadCloser, func() (io.ReadCloser, error), int64
 	return f, getBody, info.Size, "", nil
 }
 
-// formPart pairs a FormField with the file size resolved once, at prepare time — reused for both
-// the dry-run count and the real stream (and any later GetBody replay), so a redirect's replayed
-// body reports the same Content-Length the first attempt did even if the file changed size in
-// between.
+// formPart pairs a FormField with its file size resolved once, so a redirect replay reports the
+// same Content-Length even if the file changed.
 type formPart struct {
 	field FormField
 	size  int64 // meaningful only when field.Kind == "file"
@@ -226,8 +199,8 @@ func prepareFormParts(fields []FormField) ([]formPart, error) {
 	return parts, nil
 }
 
-// quoteEscaper mirrors mime/multipart's own unexported one (used by CreateFormFile) — the package
-// gives no other way to build a Content-Disposition header for a caller-supplied Content-Type.
+// quoteEscaper mirrors mime/multipart's unexported one; no other way builds a Content-Disposition
+// for a caller-supplied Content-Type.
 var quoteEscaper = strings.NewReplacer("\\", "\\\\", `"`, "\\\"")
 
 func formPartHeader(f FormField) textproto.MIMEHeader {
@@ -250,8 +223,7 @@ func formPartHeader(f FormField) textproto.MIMEHeader {
 	return h
 }
 
-// countWriter measures exactly what a real multipart.Writer pass would produce, without holding
-// any of it in memory (F15).
+// countWriter measures what a real multipart pass would produce, holding nothing in memory.
 type countWriter struct{ n int64 }
 
 func (c *countWriter) Write(p []byte) (int, error) {
@@ -259,9 +231,8 @@ func (c *countWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// multipartLength is the dry run (F15/D6): the identical boundary and part headers as the real
-// pass, written to a counting writer; a file part adds its already-`os.Stat`'d size instead of
-// being read. Same boundary, same headers, same terminator ⇒ the count the real pass will produce.
+// multipartLength is the dry run: the real boundary and part headers into a counting writer, adding
+// a file part's os.Stat size.
 func multipartLength(parts []formPart, boundary string) (int64, error) {
 	cw := &countWriter{}
 	mw := multipart.NewWriter(cw)
@@ -287,13 +258,8 @@ func multipartLength(parts []formPart, boundary string) (int64, error) {
 	return cw.n, nil
 }
 
-// streamFormData is the real pass: written into an io.Pipe by one goroutine so the caller can
-// start reading before every part is ready, streaming each file straight from disk rather
-// than buffering it. io.CopyN with the size prepareFormParts already resolved means a file that
-// shrank in between fails loudly (io.ErrUnexpectedEOF, propagated via CloseWithError) and a file
-// that grew is truncated to the counted size — either way the bytes sent match Content-Length.
-// The goroutine never outlives the request: it exits on its own first write error, and
-// cancelling the request closes pr, which turns the next write into io.ErrClosedPipe.
+// streamFormData streams files via an io.Pipe goroutine; io.CopyN at the prepared size fails a
+// shrunk file and truncates a grown one, matching Content-Length.
 func streamFormData(parts []formPart, boundary string) *io.PipeReader {
 	pr, pw := io.Pipe()
 	go func() {
@@ -339,8 +305,8 @@ func streamFormData(parts []formPart, boundary string) *io.PipeReader {
 	return pr
 }
 
-// mintBoundary hands back a fresh random boundary with no part written — multipart.NewWriter
-// generates one immediately, before anything is written to the (discarded) underlying writer.
+// mintBoundary returns a fresh boundary with no part written; multipart.NewWriter generates one
+// immediately.
 func mintBoundary() string {
 	return multipart.NewWriter(io.Discard).Boundary()
 }

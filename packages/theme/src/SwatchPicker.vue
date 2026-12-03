@@ -7,9 +7,7 @@ import type { HTMLAttributes } from 'vue';
 import { SWATCH_RING } from './bandClasses';
 import { colourLabel, swatchClass as hueSwatchClass } from './colour';
 
-// One colour choice: shadcn-vue radio group, a tooltip and a label per swatch. The tooltip trigger
-// wraps a span: on the item itself its data-state would overwrite the radio's checked state. A host `aria-label`
-// falls through to the group; `labelledby` names it from a visible FieldLabel instead.
+// Tooltip trigger wraps a span: on the radio item its data-state would overwrite the checked state.
 const props = withDefaults(
   defineProps<{
     colors: readonly string[];

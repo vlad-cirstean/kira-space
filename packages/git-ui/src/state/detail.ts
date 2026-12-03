@@ -10,24 +10,8 @@ export type CommitDetail = ResultOf<'commit.detail'>;
 
 export type { FileListMode } from './fileListCursor.ts';
 
-/**
- * The detail pane's state machine, kept out of any SFC so the transitions can be tested directly
- * and a later phase can mount the same components in a sidebar. Every field is `shallowRef`
- * — `detail` payloads are plain data, never made reactive themselves.
- *
- * `mode`/`diff`/`diffError`/`showTree()` and the `commit.fileDiff` fetch are gone — the
- * graph tree opens the host's diff editor now (`DetailPane.vue`'s own wiring to
- * `actions.openInEditor`), so this class no longer owns an embedded diff to drive. `selectedFile`
- * survives: it still drives the tree's own selected-row highlight and file cursor, both still
- * meaningful with no diff attached to them.
- *
- * **Sequencing.** Selecting a new commit aborts any in-flight `commit.detail` — one request per
- * kind, exactly as `GraphViewState` already does for its own streams. Aborting alone is not
- * enough (an abort racing a resolution can still resolve), so every response additionally
- * checks, right before committing itself to a ref, that the sha/parentIndex it was requested for
- * is still the one currently selected — a response for anything else is dropped in silence, not
- * rendered.
- */
+/** Outside any SFC for testability; an abort can still resolve, so responses recheck the selected
+ * sha/parentIndex. */
 export class DetailState {
   readonly sha: ShallowRef<string | null> = shallowRef(null);
   readonly parentIndex: ShallowRef<number> = shallowRef(0);
@@ -35,15 +19,11 @@ export class DetailState {
   readonly error: ShallowRef<string | undefined> = shallowRef(undefined);
 
   readonly #fileList = new FileListCursor();
-  /** An index into `detail.value.files`, or `-1` when no file is selected. */
   readonly selectedFile = this.#fileList.selectedFile;
   readonly listMode = this.#fileList.listMode;
   readonly filter = this.#fileList.filter;
 
-  /** The copy/"Go to file" outcome text — fed into `App.vue`'s single shared live region
-   *  alongside the load-more/refresh announcements it already carries. A plain string, not a
-   *  queue: a second announcement while the first is still being read replaces it, the
-   *  same trade-off the existing live region already makes. */
+  /** A plain string, not a queue: a second announcement replaces the first. */
   readonly announcement: Ref<string> = createAnnouncementRef();
 
   readonly #bridge: BridgeClient;
@@ -54,19 +34,13 @@ export class DetailState {
     this.#bridge = bridge;
   }
 
-  /** Called whenever the active repo changes — `commit.detail` needs a `repoId`, and this class
-   *  does not otherwise track which repo it belongs to. */
+  /** `commit.detail` needs a `repoId`; this class does not otherwise track its repo. */
   setRepoId(repoId: string | undefined): void {
     this.#repoId = repoId;
   }
 
-  /**
-   * Selects a different commit (`SelectionState`'s own sha, mirrored here by the caller):
-   * resets `parentIndex` to 0 and clears `selectedFile` — the file you were looking at may not
-   * exist in the other commit's tree at all, and carrying a stale selection across is confusing
-   * even with no diff attached to it. Selecting the *same* sha again is the toggle and never
-   * reaches this method (callers only invoke it on an actual change).
-   */
+  /** Resets `parentIndex` to 0 and clears `selectedFile` (it may not exist in the other
+   * tree). */
   select(sha: string | null): void {
     this.#detailRequest.abort();
     this.sha.value = sha;
@@ -77,9 +51,7 @@ export class DetailState {
     if (sha !== null) void this.#requestDetail();
   }
 
-  /** Re-requests the detail for the *same* commit against a different parent (merges only) —
-   *  the file list is per-parent, so `selectedFile` resets exactly as a commit change does, but
-   *  `sha` itself is untouched. */
+  /** The file list is per-parent, so `selectedFile` resets as on a commit change. */
   setParentIndex(index: number): void {
     if (this.parentIndex.value === index) return;
     this.parentIndex.value = index;
@@ -87,10 +59,7 @@ export class DetailState {
     void this.#requestDetail();
   }
 
-  /** Moves the file cursor (a click, `Enter`, or arrow-nav in `FileTree.vue`) — the tree's own
-   *  selected-row highlight follows this, independent of whether the row's own click also opened
-   *  a native diff (`DetailPane.vue`'s own `actions.openInEditor` call, driven by the tree's
-   *  `openFile` emit). */
+  /** The tree's selected-row highlight follows, whether or not the click also opened a diff. */
   selectFile(index: number): void {
     this.#fileList.selectFile(index);
   }

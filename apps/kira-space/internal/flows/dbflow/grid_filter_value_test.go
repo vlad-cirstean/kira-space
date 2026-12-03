@@ -15,12 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// J-BC-032 (contract studio-filter-by-value): the cell menu's "Filter by this value" builds a
-// predicate from the cell's raw value. Each engine stores hostile values and reads them back with
-// exactly the filter the grid must send, and each filter returns the rows holding that value and
-// no others. The UI half (grid-filter-by-value.spec.ts) replays the rows and compares the filter
-// text it sends with this contract. Quoting follows the dialect: SQLite and Postgres double the
-// quote only; MySQL, MariaDB and ClickHouse also double the backslash and quote names with backticks.
+// Quoting follows the dialect: SQLite and Postgres double the quote only; MySQL, MariaDB and
+// ClickHouse also double the backslash and use backtick names.
 
 type filterCase struct {
 	label string

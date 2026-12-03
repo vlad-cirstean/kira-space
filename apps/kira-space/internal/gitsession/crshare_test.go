@@ -8,12 +8,12 @@ import (
 	"time"
 )
 
-// Syncers on one key read the sync state, advance it and write it back whole. Without the gate a
-// peer's write lands over a newer watermark; with it every run sees the previous one's result.
+// Syncers on one key read, advance and write back the sync state whole; without the gate a peer's
+// write lands over a newer watermark.
 func TestCRSharedGateSerialisesStateReadWrite(t *testing.T) {
 	share := newCRShared()
 	var (
-		watermark int // stands in for the persisted sync state row
+		watermark int
 		inside    int
 	)
 	const syncers, runs = 6, 40

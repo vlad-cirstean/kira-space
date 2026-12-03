@@ -64,7 +64,6 @@ func (o *restoreOffer) drop(gone map[string]bool) {
 	o.ids = kept
 }
 
-// RestoreItem is one run offered again, planned against the script as it is now.
 type RestoreItem struct {
 	RunID       string  `json:"runId"`
 	ScriptID    string  `json:"scriptId"`
@@ -77,10 +76,9 @@ type RestoreItem struct {
 	BranchID    string  `json:"branchId"`
 	BranchLabel string  `json:"branchLabel"`
 	// Cwd and Command are what the new run would use, not what the old one did.
-	Cwd     string `json:"cwd"`
-	Command string `json:"command"`
-	Model   string `json:"model"`
-	// Resume says a smart run continues its saved conversation.
+	Cwd     string     `json:"cwd"`
+	Command string     `json:"command"`
+	Model   string     `json:"model"`
 	Resume  bool       `json:"resume"`
 	Params  []RunParam `json:"params"`
 	EndedAt int64      `json:"endedAt"`
@@ -89,18 +87,15 @@ type RestoreItem struct {
 	Reason  string     `json:"reason"`
 }
 
-// RestoreState is the current offer.
 type RestoreState struct {
 	Items []RestoreItem `json:"items"`
 }
 
-// RestoreChoice names an offered run and the plan hash the user saw.
 type RestoreChoice struct {
 	RunID string `json:"runId"`
 	Hash  string `json:"hash"`
 }
 
-// RestoreArgs lists the offered runs the user confirmed.
 type RestoreArgs struct {
 	Items []RestoreChoice `json:"items"`
 }
@@ -113,7 +108,6 @@ type RestoreOutcome struct {
 	Error   string   `json:"error"`
 }
 
-// RestoreResult answers Restore, one outcome per chosen item in order.
 type RestoreResult struct {
 	Items []RestoreOutcome `json:"items"`
 }
@@ -122,7 +116,6 @@ type restoreKey struct{ script, task, branch string }
 
 func keyOf(r Run) restoreKey { return restoreKey{r.ScriptID, r.TaskID, r.BranchID} }
 
-// offered loads the offered runs, newest first, one per script, task and branch.
 func (s *Service) offered() ([]Run, error) {
 	var runs []Run
 	for _, id := range s.restore.list() {
@@ -246,7 +239,7 @@ func excerpt(text string, limit int) string {
 	return string([]rune(text)[:limit]) + "…"
 }
 
-// Restore starts the confirmed runs one by one. An id outside the offer refuses the whole call.
+// Restore starts the confirmed runs one by one; an id outside the offer refuses the whole call.
 func (s *Service) Restore(args RestoreArgs) (RestoreResult, error) {
 	for _, c := range args.Items {
 		if !s.restore.has(c.RunID) {
@@ -329,5 +322,4 @@ func (s *Service) dropKey(run Run) {
 	s.restore.drop(gone)
 }
 
-// RestoreDismiss forgets the offer.
 func (s *Service) RestoreDismiss() { s.restore.set(nil) }

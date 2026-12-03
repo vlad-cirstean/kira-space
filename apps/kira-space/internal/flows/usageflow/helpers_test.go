@@ -22,8 +22,8 @@ const waitFor = 20 * time.Second
 
 var settingsArg = regexp.MustCompile(`--settings '([^']+)'`)
 
-// launch composes a claude launch the way Terminal.Open does and returns the settings document and
-// the env the shell would see.
+// launch composes a claude launch like Terminal.Open and returns the settings document and the
+// shell's env.
 func launch(t *testing.T, app *flowharness.App, terminalID, cwd string) (doc map[string]any, settingsPath string, env []string) {
 	t.Helper()
 	command, env, _ := app.W.AgentHooks.Compose("claude", terminalID, cwd, "claude", "", nil)
@@ -49,7 +49,7 @@ func statusLineCommand(doc map[string]any) string {
 }
 
 // runStatusLine runs the settings document's statusLine command with payload on stdin, as Claude
-// Code does, and returns its stdout.
+// Code does, returning stdout.
 func runStatusLine(t *testing.T, doc map[string]any, env []string, payload string) string {
 	t.Helper()
 	cmdText := statusLineCommand(doc)
@@ -101,8 +101,7 @@ func setUsage(t *testing.T, app *flowharness.App, on bool) {
 	}
 }
 
-// newApp boots the app with CLAUDE_CONFIG_DIR cleared so the user's own statusline comes from the
-// isolated HOME.
+// newApp boots the app with CLAUDE_CONFIG_DIR cleared so the isolated HOME supplies the statusline.
 func newApp(t *testing.T, opts ...flowharness.Opt) *flowharness.App {
 	t.Helper()
 	t.Setenv("CLAUDE_CONFIG_DIR", "")

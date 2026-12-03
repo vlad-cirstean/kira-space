@@ -26,7 +26,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P547 Kira Studio audit trail. Contract ade-db-audit: tests/ui/ade-v2-db-audit.spec.ts reads it.
+// Studio audit trail. Contract ade-db-audit: tests/ui/ade-v2-db-audit.spec.ts reads it.
 
 const dbAuditScenario = "ade-db-audit"
 
@@ -283,7 +283,7 @@ func TestDbAuditTrail(t *testing.T) {
 		t.Fatalf("rows of other tasks = %d (%v), want 0", rows, err)
 	}
 
-	// 9. A parked call survives a restart as a settled row, never running or pending.
+	// 9. A parked call survives a restart as a settled row, not running or pending.
 	ch = callTool(sess, "run_query", args(insert, "write", nil))
 	pendingItem(t, app)
 	app.Restart()

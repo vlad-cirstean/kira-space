@@ -16,10 +16,6 @@ import (
 //go:embed settings.schema.json
 var settingsSchema []byte
 
-// configRole is the NativeFile role, and AppConfig.Inline key, of the OPENCODE_CONFIG_CONTENT document.
-// mcpRole is the role, and AppConfig.Files key, of the 0600 file holding the resolved `mcp` servers:
-// their headers and environment are credentials, which must not ride an environment variable every
-// child of the agent inherits.
 const (
 	configRole = "config"
 	mcpRole    = "mcp"
@@ -27,10 +23,8 @@ const (
 
 var _ harness.SettingsHost = (*Provider)(nil)
 
-// SettingsSchema is the schema of the opencode section of settings.yaml.
 func (*Provider) SettingsSchema() []byte { return settingsSchema }
 
-// section is the opencode section of settings.yaml, as its schema allows.
 type section struct {
 	Model   string   `json:"model"`
 	Plugins []string `json:"plugins"`
@@ -44,11 +38,7 @@ type appDoc struct {
 	Plugin     []string            `json:"plugin,omitempty"`
 }
 
-// RenderSettings renders the non-secret keys as an inline OPENCODE_CONFIG_CONTENT document and the
-// `mcp` servers, whose resolved headers and environment are credentials, as a 0600 file for
-// OPENCODE_CONFIG. A headless run gets deny rules only: an unattended run must not widen the tools
-// its step grants. An untranslatable deny entry fails the render (fail closed); an untranslatable
-// allow entry and every common hook are notes.
+// A headless run gets deny rules only: an unattended run must not widen the tools its step grants.
 func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error) {
 	var sec section
 	if len(s.Section) > 0 {
@@ -116,7 +106,6 @@ func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKi
 	return out, nil
 }
 
-// mergeRules appends src's entries to dst, key by key, in order.
 func mergeRules(dst, src map[string]*ruleSet) {
 	for k, r := range src {
 		d := dst[k]
@@ -130,8 +119,8 @@ func mergeRules(dst, src map[string]*ruleSet) {
 	}
 }
 
-// withAppConfig merges the app's inline document into doc, the headless OPENCODE_CONFIG_CONTENT
-// document: app deny rules come after Kira's (deny wins), model and plugin are set.
+// withAppConfig merges the app's inline document into doc (the headless OPENCODE_CONFIG_CONTENT):
+// app deny rules follow Kira's (deny wins); model and plugin are set.
 func withAppConfig(doc map[string]any, app *harness.AppConfig) error {
 	raw := app.Inline[configRole]
 	if len(raw) == 0 {
@@ -162,7 +151,6 @@ func withAppConfig(doc map[string]any, app *harness.AppConfig) error {
 	return nil
 }
 
-// checkMarks refuses a document holding a substitution mark: OpenCode would expand it.
 func checkMarks(b []byte) error {
 	for _, mark := range substitutionMarks {
 		if bytes.Contains(b, []byte(mark)) {
@@ -203,7 +191,6 @@ func interactiveContent(s harness.InteractiveSpec) (string, error) {
 	return string(b), err
 }
 
-// KiraAdds lists Kira's own additions to an OpenCode launch.
 func (*Provider) KiraAdds() []string {
 	return []string{
 		i18n.T("backend.core.agentSettings.kiraAdds.hooks.body", nil),

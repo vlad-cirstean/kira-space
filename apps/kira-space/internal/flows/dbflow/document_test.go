@@ -29,17 +29,16 @@ func mongoSecondClient(t *testing.T, fx *testsupport.MongoFixture) *mongodriver.
 	return c.Database(testsupport.MongoDatabase)
 }
 
-// keepDate stops the contract's timestamp mask from rewriting the ISODate inside the shell text; the
-// UI half swaps the space back for T.
+// keepDate stops the contract's timestamp mask rewriting the ISODate in the shell text; the UI half
+// swaps the space back for T.
 var keepDate = flowharness.Replace("1960-05-04T03:02:01.000Z", "1960-05-04 03:02:01.000Z")
 
 func docOp(id, body string) model.MutationRowOp {
 	return upd(vals("_id", id), vals("$document", body))
 }
 
-// J-DOC-010 (+ J-DOC-001, J-DOC-002): editing a document that holds every rich BSON type keeps each
-// type, the field order and the untouched fields; an edited _id is refused; a document changed by
-// another client since it was loaded is refused until the overwrite is confirmed (decision 3).
+// Editing a rich-BSON document keeps each type and field order; an edited _id or a document changed
+// meanwhile is refused until confirmed.
 func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartMongo(t)
@@ -71,7 +70,6 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 	tp := tableNodePath(t, app, conn.ID, "doc_edit")
 	ds := app.DataStream(t)
 
-	// Read the document as the editor loads it: id and body text.
 	p, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp})
 	if err != nil {
 		t.Fatal(err)
@@ -85,8 +83,8 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 		t.Fatalf("body %q does not hold the seeded _id", loaded)
 	}
 
-	// The editor shows the body as shell text (toShellText) and sends that text back: ObjectId,
-	// NumberLong, ISODate wrappers, the rest as read. The UI half asserts it builds this same text.
+	// The editor shows the body as shell text (toShellText) and sends it back; the UI half asserts
+	// the same text.
 	loadedShell := shellBody("before")
 	edited := shellBody("after")
 	guard := func(op model.MutationRowOp) model.MutationRowOp {
@@ -106,7 +104,6 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 	want[1].Value = "after"
 	assertBSONEqual(t, "saved document", got, want)
 
-	// An edited _id is refused: nothing changes and no second document appears.
 	idEdit := strings.Replace(edited, `ObjectId("65f000000000000000000001")`, `ObjectId("000000000000000000000001")`, 1)
 	idEditOps := []model.MutationRowOp{guard(docOp(id, idEdit))}
 	app.Contract(t, documentScenario, "mutate:idEdit-ops", flowharness.MutateWire(conn.ID, tp, idEditOps), contractMask, keepDate)
@@ -124,11 +121,10 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 	}
 	assertBSONEqual(t, "document after the refused _id edit", got, want)
 
-	// Another client changes the document after it was loaded: the guarded replace is refused.
+	// Another client changes the document after load: the guarded replace is refused.
 	if _, err := coll.UpdateOne(ctx, bson.D{{Key: "_id", Value: oid}}, bson.D{{Key: "$set", Value: bson.D{{Key: "tail", Value: "theirs"}}}}); err != nil {
 		t.Fatal(err)
 	}
-	// The loaded body no longer matches: tail changed under the editor.
 	mine := shellBody("mine")
 	conflictOps := []model.MutationRowOp{guard(docOp(id, mine))}
 	app.Contract(t, documentScenario, "mutate:guarded-ops", flowharness.MutateWire(conn.ID, tp, conflictOps), contractMask, keepDate)
@@ -176,7 +172,6 @@ func TestDocumentEditKeepsTypesAndGuards(t *testing.T) {
 	}
 }
 
-// shellBody is toShellText of the seeded document with its name replaced.
 func shellBody(name string) string {
 	return `{
   "_id": ObjectId("65f000000000000000000001"),
@@ -217,8 +212,8 @@ func field(d bson.D, name string) any {
 	return nil
 }
 
-// OQ-DOC-3 and J-DOC-011: a projected read carries only the projected fields, so what the grid
-// copies cannot leak a hidden field, and a document of about 4 MiB reads in full and still saves.
+// A projected read carries only projected fields, so a copy cannot leak a hidden one; a 4 MiB
+// document reads in full and saves.
 func TestDocumentProjectionAndLargeDocument(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartMongo(t)
@@ -260,8 +255,7 @@ func TestDocumentProjectionAndLargeDocument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The read clips the 4 MiB body to the 64 KiB cell cap and says so; the UI refuses to edit a
-	// clipped body (useDocumentGate), because saving a prefix would replace the document with it.
+	// The read clips a 4 MiB body to the 64 KiB cell cap; the UI refuses to edit it.
 	found := false
 	for i, row := range full.Rows {
 		if !strings.Contains(row[1].(string), `"big"`) {

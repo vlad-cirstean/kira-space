@@ -3,9 +3,8 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// CopyIconButton on a real host (the op log row's Copy command): the check glyph shows after a copy
-// and reverts after TIMING.copiedFeedback; a rejected clipboard write turns the button error tone.
-// Renderer-only: no IPC.
+// CopyIconButton on a real host: the check glyph shows after a copy and reverts after
+// TIMING.copiedFeedback; a rejected write turns it error tone.
 
 const RECORD = {
   id: 'op-copy-btn',

@@ -34,7 +34,6 @@ var (
 	cpusetRe = regexp.MustCompile(`^\d+(-\d+)?(,\d+(-\d+)?)*$`)
 )
 
-// Resources is the in-place editable limit set. Zero means "no limit" except where noted.
 type Resources struct {
 	CPUShares         int64  `json:"cpuShares"`
 	NanoCPUs          int64  `json:"nanoCpus"`
@@ -49,13 +48,11 @@ type Resources struct {
 	PidsLimit         int64  `json:"pidsLimit"` // 0 unlimited
 }
 
-// RestartPolicy is a container's restart policy.
 type RestartPolicy struct {
 	Name       string `json:"name"` // no | always | on-failure | unless-stopped
 	MaxRetries int    `json:"maxRetries"`
 }
 
-// EditNetwork is one network attachment.
 type EditNetwork struct {
 	Name    string   `json:"name"`
 	Aliases []string `json:"aliases"` // user aliases only; short-ID alias filtered out
@@ -63,7 +60,6 @@ type EditNetwork struct {
 	IPv6    string   `json:"ipv6"`
 }
 
-// InPlaceSpec is everything the engine can change on a live container.
 type InPlaceSpec struct {
 	Name      string        `json:"name"`
 	Resources Resources     `json:"resources"`
@@ -71,7 +67,6 @@ type InPlaceSpec struct {
 	Networks  []EditNetwork `json:"networks"` // sorted by name
 }
 
-// PortBinding is one published port.
 type PortBinding struct {
 	ContainerPort int    `json:"containerPort"`
 	Proto         string `json:"proto"` // tcp | udp | sctp
@@ -79,7 +74,6 @@ type PortBinding struct {
 	HostPort      string `json:"hostPort"` // "" = engine-assigned
 }
 
-// EditMount is one bind or named-volume mount row.
 type EditMount struct {
 	Key      string `json:"key"`  // stable id of an existing mount, "" for a new row
 	Type     string `json:"type"` // bind | volume
@@ -88,7 +82,6 @@ type EditMount struct {
 	ReadOnly bool   `json:"readOnly"`
 }
 
-// RecreateSpec is everything that needs a new container.
 type RecreateSpec struct {
 	Image      string            `json:"image"`
 	Cmd        []string          `json:"cmd"`
@@ -103,14 +96,13 @@ type RecreateSpec struct {
 	CapDrop    []string          `json:"capDrop"`
 }
 
-// AnonVolume is an unnamed volume a recreate detaches.
 type AnonVolume struct {
 	Name        string `json:"name"`
 	Destination string `json:"destination"`
 }
 
-// EditSpec is ContainerEditSpec's wire shape: the current editable config plus what the UI needs
-// for notices and the recreate confirmation.
+// EditSpec is ContainerEditSpec's wire shape: the editable config plus what the UI needs for
+// notices and the recreate confirmation.
 type EditSpec struct {
 	ID               string       `json:"id"`
 	State            string       `json:"state"`
@@ -127,20 +119,17 @@ type EditSpec struct {
 	Preserved        []string     `json:"preserved"`  // non-editable settings kept on recreate, as short labels
 }
 
-// UpdateArgs is UpdateContainer's wire shape.
 type UpdateArgs struct {
 	ID       string      `json:"id"`
 	BaseHash string      `json:"baseHash"`
 	Spec     InPlaceSpec `json:"spec"`
 }
 
-// UpdateResult reports what UpdateContainer applied.
 type UpdateResult struct {
 	Applied  []string `json:"applied"`  // step labels in order: "rename", "resources", "restart", "network:<n>"
 	Warnings []string `json:"warnings"` // engine warnings, verbatim
 }
 
-// RecreateArgs is RecreateContainer's wire shape.
 type RecreateArgs struct {
 	ID       string       `json:"id"`
 	BaseHash string       `json:"baseHash"`
@@ -148,7 +137,6 @@ type RecreateArgs struct {
 	Recreate RecreateSpec `json:"recreate"`
 }
 
-// RecreateResult reports the replacement container.
 type RecreateResult struct {
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
@@ -173,7 +161,6 @@ func invalid(field, key string, params map[string]string) error {
 	return withField(ipcerr.T(ipcerr.CodeBadRequest, key, params), field)
 }
 
-// invalidRaw refuses a form value with text from the engine, verbatim.
 func invalidRaw(field, msg string) error {
 	return withField(ipcerr.BadRequest(msg), field)
 }
@@ -415,7 +402,6 @@ func preservedOf(r container.InspectResponse) []string {
 	return out
 }
 
-// dependentsOf lists the names of containers sharing id's network namespace.
 func dependentsOf(id, name string, list []container.Summary) []string {
 	out := []string{}
 	for _, c := range list {
@@ -508,8 +494,8 @@ func validateResources(r Resources) error {
 	return nil
 }
 
-// validateClears rejects what the engine cannot do in place: it reads zero as "unchanged", so a set
-// limit cannot be removed, and cpus cannot switch to quota or back.
+// validateClears rejects what the engine cannot do in place: it reads zero as "unchanged", so a
+// limit cannot be removed.
 func validateClears(c, r Resources) error {
 	for _, f := range []struct {
 		field    string
@@ -570,7 +556,6 @@ func sameNetworks(a, b []EditNetwork) bool {
 	return true
 }
 
-// validateRecreate checks the parts of rc that need no engine.
 func validateRecreate(cur EditSpec, in InPlaceSpec, rc RecreateSpec) error {
 	if cur.AutoRemove {
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.core.docker.edit.autoRemoveRecreate.body", nil)

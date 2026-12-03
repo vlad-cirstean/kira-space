@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// proofRun runs one agent step with prompt, which must end in finish_step, and returns the task and its
-// proofs once the run is done. The agent learns the proof format from the README and the prompt text.
+// proofRun runs one agent step with prompt, which must end in finish_step, and returns the task and
+// its proofs.
 func proofRun(t *testing.T, prompt string) (*adeFixture, adewire.Task, []adewire.TaskProof) {
 	t.Helper()
 	f := newAdeFixture(t, nil)
@@ -28,8 +28,8 @@ func proofRun(t *testing.T, prompt string) (*adeFixture, adewire.Task, []adewire
 	return f, task, res.Proofs
 }
 
-// TestProofMcpThroughClaude has the real claude write a validation proof as proofs/<slug>/proof.md in
-// the task folder (Kira applies it on save), then checks the stored proof.
+// TestProofMcpThroughClaude has the real claude write a validation proof in the task folder, then
+// checks the stored proof.
 func TestProofMcpThroughClaude(t *testing.T) {
 	f, _, proofs := proofRun(t, `Write a validation proof named "Claude proof" in the task folder with two steps: `+
 		`first a table step (description "Two rows", columns id and label, rows 1 a and 2 b), `+
@@ -45,8 +45,8 @@ func TestProofMcpThroughClaude(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// TestProofMarkdownThroughClaude has the real claude write a markdown step with a bar chart from the
-// README text alone and checks the stored text.
+// TestProofMarkdownThroughClaude has the real claude write a markdown step with a bar chart and
+// checks the stored text.
 func TestProofMarkdownThroughClaude(t *testing.T) {
 	f, _, proofs := proofRun(t, `Write a validation proof named "Markdown proof" in the task folder with one step: `+
 		`a markdown step with description "Errors by service" showing errors per service as a bar chart: api 3, web 5, worker 0. `+

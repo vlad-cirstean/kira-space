@@ -8,8 +8,8 @@ const HOST = new RegExp(`^(\\*\\.)?${NAME}(:\\d{1,5})?$|^\\[[0-9a-f:.]+\\](:\\d{
 const TARGET_NAME = /^[A-Za-z0-9@._:/*-]+$/;
 
 /**
- * Shape check for one host entry: `*`, `host`, `host:port`, `*.domain` or a bracketed IPv6 literal. Go
- * stays authoritative (it also normalizes IDN hosts); this only catches obvious typos before Save.
+ * Shape check for one host entry: `*`, `host`, `host:port`, `*.domain` or bracketed IPv6. Go stays
+ * authoritative; this catches typos before Save.
  */
 function isHostPattern(entry: string): boolean {
   if (entry === '*') return true;
@@ -18,7 +18,10 @@ function isHostPattern(entry: string): boolean {
   return !port || (Number(port[1]) >= 1 && Number(port[1]) <= 65535);
 }
 
-/** Shape check for one name entry (a kubectl context): letters, digits and `@._:/-`, `*` as wildcard. */
+/**
+ * Shape check for one name entry (a kubectl context): letters, digits and `@._:/-`, `*` as
+ * wildcard.
+ */
 function isNamePattern(entry: string): boolean {
   return TARGET_NAME.test(entry);
 }
@@ -27,7 +30,7 @@ export function isTargetPattern(tool: ExecTool, entry: string): boolean {
   return tool.target === 'host' ? isHostPattern(entry) : isNamePattern(entry);
 }
 
-/** The levels in force for a tool: the stored ones, else the tool's built-in defaults. */
+/** Levels in force for a tool: the stored ones, else its built-in defaults. */
 export function effectiveLevels(tool: ExecTool, stored: Record<string, ExecLevels>): ExecLevels {
   return stored[tool.binary] ?? (tool.defaults as ExecLevels);
 }
@@ -37,7 +40,7 @@ export function allowsAnyTarget(rules: readonly ExecRule[]): boolean {
   return rules.some((r) => r.action === 'allow' && r.targets.includes('*'));
 }
 
-/** True when every effect is denied by default and no allow rule exists, so every command is refused. */
+/** True when every effect is denied by default and no allow rule exists. */
 export function deniesEverything(
   tool: ExecTool,
   rules: readonly ExecRule[],
@@ -56,7 +59,7 @@ export function actionLabelKey(a: ExecAction) {
 
 export type OS = 'darwin' | 'linux' | 'windows';
 
-/** The OS the app runs on, to pick which install steps to show. */
+/** The app's OS, to pick which install steps to show. */
 export function runningOS(): OS {
   if (IS_MAC) return 'darwin';
   return navigator.userAgent.includes('Windows') ? 'windows' : 'linux';

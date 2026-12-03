@@ -2,7 +2,7 @@ import { t } from '@theme/i18n';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import { useAdeWorkflowDraftStore } from '../state/adeWorkflowDraft';
 
-/** Removes a step after the user confirms; shared by the Delete shortcut and the step menu. */
+/** Shared by the Delete shortcut and the step menu. */
 export function useStepRemoval(): {
   confirmRemoveStep: (stepId: string) => Promise<void>;
 } {

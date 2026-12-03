@@ -27,10 +27,8 @@ import { browseInvalidate } from '../state/viewCommands';
 const objectStoreStore = useObjectStoreStore();
 const tabsStore = useTabsStore();
 
-// Three entry points (the Browse panel's own container rows/toolbar and — until
-// the tree stops rendering bucket/prefix rows — the tree's own bucket/prefix menu) — driven
-// entirely by state/objectStore.ts's uploadDialogState so project/menus.ts can open it without
-// importing this component or any views/ module (the dependency rule).
+// Entry points: Browse panel rows/toolbar and the tree's bucket/prefix menu, driven by
+// state/objectStore.ts's uploadDialogState so project/menu.ts needs no import of this component.
 
 const chosenFile = ref<{ path: string; name: string; size: number } | null>(null);
 const key = ref('');
@@ -58,13 +56,8 @@ const {
   tabsStore.openKeyValueTab(connectionId, newPath, { newTab: true });
 });
 
-// Every ancestor `prefix` segment of the container path, joined — not just the last
-// one. A bucket has none; a one-level-nested container has one; `bucket/prefix:a/prefix:b` joins
-// to `a/b/`. The old `pathTail`-only version silently dropped every segment above the immediate
-// parent, so an upload two or more levels deep prefilled a key that was missing its own ancestry
-// and landed at the wrong place in the bucket. Mirrors `s3/catalog.ts`'s own
-// `prefixSegments.join('/') + '/'` reconstruction on the engine side, so the two agree by
-// construction rather than by coincidence.
+// Every ancestor `prefix` segment of the container path, joined: `bucket/prefix:a/prefix:b` joins
+// to `a/b/`. A last-segment-only version prefilled a key in the wrong place.
 const containerPrefix = computed(() => {
   const { connectionId, containerPath } = objectStoreStore;
   if (!connectionId || containerPath === '') return '';
@@ -94,8 +87,7 @@ async function onUpload(): Promise<void> {
   await runUpload(connectionId, file);
 }
 
-// Reset every time the dialog opens — a stale chosen file from a previous open must never carry
-// over to a different bucket/prefix.
+// Reset on every open: a stale chosen file must never carry over to a different bucket or prefix.
 watch(
   () => objectStoreStore.open,
   (open) => {

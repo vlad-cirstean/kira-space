@@ -14,8 +14,8 @@ const (
 	DbAuditPending = "pending"
 )
 
-// DbAuditCall is one session-server tool call with its approvals (oldest first). Timestamps are
-// unix milliseconds; EndedMs is nil while the call runs.
+// DbAuditCall is one session-server tool call with its approvals (oldest first); times are unix ms,
+// EndedMs nil while running.
 type DbAuditCall struct {
 	ID                 string
 	TaskID             string
@@ -39,7 +39,7 @@ type DbAuditCall struct {
 	Approvals          []DbAuditApproval
 }
 
-// DbAuditApproval is one approval raised inside a call. Outcome is "pending" until resolved.
+// DbAuditApproval is one approval raised inside a call; Outcome is "pending" until resolved.
 type DbAuditApproval struct {
 	ID            string
 	CallID        string

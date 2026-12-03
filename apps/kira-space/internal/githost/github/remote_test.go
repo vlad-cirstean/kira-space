@@ -34,12 +34,6 @@ func TestParseRemote_DocumentedForms(t *testing.T) {
 	}
 }
 
-// TestParseRemote_SCPFormStripsQueryAndFragment: parseURLForm and parseSSHURLForm both strip a
-// trailing "?..."/"#..." before ever
-// splitting into segments, but parseSCPForm (git's scp-like short form) did not — so a remote
-// value like "git@github.com:owner/repo?x=1" (or with a "#" fragment) carried the "?x=1" straight
-// into Repo.Name, undetected by any of TestParseRemote_DocumentedForms' own scp-form cases (none
-// of which include a query or fragment).
 func TestParseRemote_SCPFormStripsQueryAndFragment(t *testing.T) {
 	cases := []struct {
 		name string
@@ -64,11 +58,7 @@ func TestParseRemote_SCPFormStripsQueryAndFragment(t *testing.T) {
 	}
 }
 
-// TestRepo_Path_EscapesUnexpectedCharacters: Repo.Path() used to splice Owner/Name into pr.go's
-// `gh api` path strings completely unescaped. Those fields are parsed out of a git remote URL
-// rather than validated against GitHub's own username/repo-name character set, so a maliciously
-// crafted remote can put a "?" (or other URL-special character) into either segment — this proves
-// Path() neutralizes that instead of letting it reach `gh api` as a live query-string separator.
+// TestRepo_Path_EscapesUnexpectedCharacters: Owner and Name are escaped in `gh api` paths.
 func TestRepo_Path_EscapesUnexpectedCharacters(t *testing.T) {
 	r := Repo{Host: "github.com", Owner: "owner", Name: "repo?evil=1"}
 	got := r.Path()

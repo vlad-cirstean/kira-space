@@ -13,25 +13,20 @@ import type { VariableSupport } from '../../api/state/variableCompletion';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 
-// A derived two-way editor over the URL, never a stored `params` array — `pairs`
-// is a pure computed off `tab.state.url`, so typing in the URL field re-renders this table without
-// this component ever writing back; only an edit made *here* calls onUpdateRows, which rewrites
-// the URL.
+// A derived two-way editor over the URL, not a stored `params` array: `pairs` is computed off
+// `tab.state.url`; only an edit here rewrites the URL.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** P15b D4: HttpRequestView.vue's own variableSupport(...) — forwarded to the value cell. */
+  /** HttpRequestView.vue's variableSupport(...), forwarded to the value cell. */
   variables?: VariableSupport;
-  /** P16 D13: HttpRequestView.vue's own #toolbar-2 filter box, forwarded to FieldRowsTable. */
+  /** HttpRequestView.vue's #toolbar-2 filter box, forwarded to FieldRowsTable. */
   filterQuery?: string;
-  /** P22b D7: HttpRequestView.vue's own persisted description-column toggle, forwarded to
-   *  FieldRowsTable. */
+  /** HttpRequestView.vue's persisted description-column toggle, forwarded to FieldRowsTable. */
   showDescriptions?: boolean;
 }>();
 
-// A query param row has nowhere of its own to carry a description (there is no `params` array;
-// the URL is the single source of truth for the query string). `description` is annotation
-// merged in from the tab's own side-car map, keyed by name — never input to buildQuery below, so
-// the two can never disagree about what is sent.
+// The URL is the single source of truth, so descriptions merge in from a side-car map keyed by name
+// and never feed buildQuery.
 interface ParamRow extends QueryPair {
   description: string;
 }

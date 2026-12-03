@@ -1,6 +1,5 @@
-/** Subscribes before awaiting the snapshot, so a broadcast landing mid-await is not lost. Every
- *  event these channels carry is the whole state, so the latest pushed value applies over the
- *  snapshot, and later ones apply as they arrive. A failed snapshot unsubscribes and rethrows. */
+/** Subscribes before awaiting the snapshot so no mid-await broadcast is lost; events carry whole
+ * state, latest wins. A failed snapshot unsubscribes, rethrows. */
 export async function hydrateThenSubscribe<T>(opts: {
   snapshot(): Promise<T>;
   subscribe(cb: (value: T) => void): () => void;

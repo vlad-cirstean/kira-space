@@ -1,6 +1,4 @@
-// P433 F4: saved-query menus read once and stay cached (staleTime: Infinity); a write announces
-// itself on kira:savedQueries:changed and the menu refetches. Backend half: dbflow's SQLite
-// journey asserts Go emits the event for every write.
+// Backend half: dbflow's SQLite journey asserts Go emits the event for every write.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
@@ -41,7 +39,6 @@ test('a saved-queries change refetches the console menu once; reopening reads no
     ...FIXTURE.control,
     { channel: IPC.queriesListConsole, args: LIST_ARGS, response: [] },
     { channel: IPC.queriesListConsole, args: LIST_ARGS, response: [SAVED] },
-    // The other window then renames the query and edits its text (J-CONS-027).
     { channel: IPC.queriesListConsole, args: LIST_ARGS, response: [EDITED] },
   ];
   const { window: page, control } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
@@ -58,14 +55,12 @@ test('a saved-queries change refetches the console menu once; reopening reads no
   expect(reads()).toBe(1);
   await page.keyboard.press('Escape');
 
-  // Closed and reopened with no write: served from cache.
   await toggle.click();
   await expect(page.locator('[data-testid="console-saved-menu"]')).toBeVisible();
   await expect(entries).toHaveCount(0);
   expect(reads()).toBe(1);
   await page.keyboard.press('Escape');
 
-  // Another window saved a query.
   await emitWailsEvent(page, IPC.savedQueriesChanged, {
     connectionId: CONNECTION_ID,
     kind: 'console',
@@ -81,7 +76,6 @@ test('a saved-queries change refetches the console menu once; reopening reads no
   expect(reads()).toBe(2);
   await page.keyboard.press('Escape');
 
-  // A rename and an edit in the other window replace the entry; nothing else is read.
   await emitWailsEvent(page, IPC.savedQueriesChanged, {
     connectionId: CONNECTION_ID,
     kind: 'console',

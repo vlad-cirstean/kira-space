@@ -4,11 +4,10 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { queryClient } from '@workbench/state/queryClient';
 import { control } from '../bridge/control';
 
-// Server state for the restart dialog. The offer is per boot and Go pushes nothing for it, so the
-// query refetches on mount and focus, and polls while the window is open with nothing ready yet.
+// The offer is per boot and Go pushes nothing: refetch on mount and focus, poll while open with
+// nothing ready.
 const KEY = ['sessionRestore'] as const;
 
-/** Whether the state holds anything the user can restore. */
 export function hasReadyItem(s: SessionRestoreState): boolean {
   return (
     s.scripts.some((i) => i.status === 'ready') ||
@@ -35,7 +34,7 @@ export function useSessionRestoreState() {
   );
 }
 
-// Restored items leave the offers and the run, Docker and board lists gain them.
+// Restored items leave the offers; the run, Docker and board lists gain them.
 const settle = () =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: KEY }),

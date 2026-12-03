@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// Backend half of the uncommitted entries in the review window's "Removed since review" section.
-// Frontend half: tests/ui/ade-v2-review-removed.spec.ts reads the git-review-removed-working contract.
+// Backend half of the uncommitted entries in "Removed since review"; frontend half:
+// tests/ui/ade-v2-review-removed.spec.ts (contract git-review-removed-working).
 func TestReviewWorkingRemoved(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-working-removed")
 	app, wt := f.app, br.Worktree

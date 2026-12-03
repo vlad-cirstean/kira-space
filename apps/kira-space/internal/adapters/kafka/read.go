@@ -18,21 +18,17 @@ import (
 )
 
 const (
-	pollTimeout   = 1 * time.Second // read.ts's POLL_TIMEOUT_MS, ported as a per-round bound (see readTopic)
-	maxEmptyPolls = 2               // read.ts's MAX_EMPTY_POLLS
+	pollTimeout   = 1 * time.Second // per-round poll bound (see readTopic)
+	maxEmptyPolls = 2               // consecutive empty rounds before a topic counts as exhausted
 )
 
-// partitionWindow is read.ts's PartitionWindow, with int64 offsets rather than decimal strings
-// (Go's int64 has no JS-number-precision problem, so toNativeOffset's safe-integer guard has no
-// equivalent here). Field names/tags match read.ts's own naming (partition/next/end) per the
-// diffability rule — this struct's own shape is the page token's payload.
 type partitionWindow struct {
 	Partition int32 `json:"partition"`
 	Next      int64 `json:"next"`
-	End       int64 `json:"end"` // frozen high watermark for this browse — never re-fetched mid-browse (P10 D6/D7)
+	End       int64 `json:"end"` // frozen high watermark for this browse, never re-fetched
 }
 
-// kafkaStreamFilter mirrors packages/shared/domain/streamFilter.ts's KafkaStreamFilter wire shape.
+// kafkaStreamFilter is the wire shape of the shared KafkaStreamFilter.
 type kafkaStreamFilter struct {
 	Offset      *string `json:"offset"`
 	Partitions  []int32 `json:"partitions"`
@@ -50,23 +46,16 @@ func parseStreamFilter(raw *string) (kafkaStreamFilter, error) {
 	return f, nil
 }
 
-// readFingerprintParts is requestFingerprint({topic, pageSize, filter})'s Go shape (read.ts:205) —
-// the fingerprint covers only these three, deliberately. Field names/tags/order must
-// match kafka_test.go scenario 20's own reconstruction exactly, since RequestFingerprint hashes
-// the marshalled JSON bytes.
+// readFingerprintParts covers topic, pageSize and filter; field names, tags and order must stay
+// stable since the JSON is hashed.
 type readFingerprintParts struct {
 	Topic    string  `json:"topic"`
 	PageSize int     `json:"pageSize"`
 	Filter   *string `json:"filter"`
 }
 
-// headersToPlain is read.ts's headersToPlain, folded onto franz-go's flat, ordered
-// []RecordHeader ({Key string; Value []byte}) — closer to librdkafka's own [{k:v}] array than to
-// kafkajs's Record, so the repeated-key promotion (a second occurrence of a header name becomes a
-// []string) ports unchanged in intent (P58e E8). Each value passes through page.BytesCell:
-// raw broker bytes carry no encoding guarantee, unlike Node's Buffer.toString('utf8'), which
-// replaces invalid sequences invisibly. A non-UTF-8 value becomes {"base64": "..."} (page.BytesCell's
-// encoding) instead of a replacement-character string.
+// headersToPlain folds franz-go's ordered []RecordHeader into a map; repeated keys become a
+// []string.
 func headersToPlain(headers []kgo.RecordHeader) map[string]any {
 	out := map[string]any{}
 	for _, h := range headers {
@@ -91,7 +80,7 @@ func headersToPlain(headers []kgo.RecordHeader) map[string]any {
 	return out
 }
 
-// buildStreamRow is read.ts:281-291's row construction, with P58e E8 applied.
+// buildStreamRow builds one stream row from a record.
 func buildStreamRow(rec *kgo.Record) (page.StreamRow, error) {
 	var key *string
 	var keyBinary bool
@@ -103,9 +92,8 @@ func buildStreamRow(rec *kgo.Record) (page.StreamRow, error) {
 	if err != nil {
 		return page.StreamRow{}, err
 	}
-	// The number/string asymmetry ports verbatim (read.ts:288): partition is a JSON number,
-	// offset a JSON string — kafka.spec.ts 7's own assertion, and a Go port that "tidies" offset
-	// into a number would break a cell users read.
+	// Partition is a JSON number, offset a JSON string; making offset a number would break a cell
+	// users read.
 	attrsJSON, err := json.Marshal(map[string]any{
 		"partition": rec.Partition,
 		"offset":    strconv.FormatInt(rec.Offset, 10),
@@ -115,8 +103,8 @@ func buildStreamRow(rec *kgo.Record) (page.StreamRow, error) {
 	}
 	var timestamp *string
 	if !rec.Timestamp.IsZero() {
-		// P58d D11's exact-three-fractional-digits format — never time.RFC3339Nano, which drops
-		// trailing zeros.
+		// exact-three-fractional-digits format — never time.RFC3339Nano, which drops trailing
+		// zeros.
 		t := rec.Timestamp.UTC().Format("2006-01-02T15:04:05.000Z07:00")
 		timestamp = &t
 	}
@@ -145,8 +133,7 @@ func position(windows []partitionWindow, hasMore bool, fingerprint string, pageS
 	return page.PagePosition{Offset: nil, PageSize: pageSize, HasMore: hasMore, NextToken: nextToken, PrevToken: nil, Strategy: "offsetWindow"}
 }
 
-// filterPartitions is freshWindows' own partition-filter block: "any of these partitions" — a
-// union, not an intersection.
+// filterPartitions applies "any of these partitions": a union, not an intersection.
 func filterPartitions(partitions []int32, filter kafkaStreamFilter, topic string) ([]int32, error) {
 	if len(filter.Partitions) == 0 {
 		return partitions, nil
@@ -171,9 +158,8 @@ func filterPartitions(partitions []int32, filter kafkaStreamFilter, topic string
 	return selected, nil
 }
 
-// resolveStartOffsets is freshWindows' own switch on filter.TimestampMs/filter.Offset: each
-// partition's starting offset defaults to startsByPartition's own, adjusted per the filter when
-// one applies.
+// resolveStartOffsets starts each partition at its startsByPartition offset, adjusted by
+// filter.TimestampMs or Offset.
 func resolveStartOffsets(ctx context.Context, adm *kadm.Client, topic string, partitions []int32, startsByPartition, endsByPartition map[int32]kadm.ListedOffset, filter kafkaStreamFilter) (map[int32]int64, error) {
 	start := make(map[int32]int64, len(partitions))
 	for _, p := range partitions {
@@ -182,9 +168,7 @@ func resolveStartOffsets(ctx context.Context, adm *kadm.Client, topic string, pa
 
 	switch {
 	case filter.TimestampMs != nil:
-		// kadm's own doc: "if a partition has no offsets after the requested millisecond, the
-		// offset will be the current end offset" — a different answer from librdkafka's -1
-		// sentinel (KF-4(c)), re-baselined in scenario 19 rather than guessed.
+		// kadm returns the end offset when no offset follows the timestamp, unlike librdkafka's -1.
 		byTs, err := adm.ListOffsetsAfterMilli(ctx, *filter.TimestampMs, topic)
 		if err != nil {
 			return nil, mapError(err)
@@ -220,13 +204,11 @@ func resolveStartOffsets(ctx context.Context, adm *kadm.Client, topic string, pa
 	return start, nil
 }
 
-// freshWindows is read.ts's freshWindows (:76-143), only ever consulted for a fresh browse — a
-// token-continued page's windows were already resolved once, and re-applying the filter there
-// would just be wrong once the user has paged partway through.
+// freshWindows serves a fresh browse only; a token-continued page's windows are resolved,
+// re-filtering would be wrong.
 func freshWindows(ctx context.Context, adm *kadm.Client, topic string, rawFilter *string) ([]partitionWindow, error) {
-	// P58e E12: a nonexistent topic surfaces inside ListedOffsets' own per-partition Err, not as a
-	// returned error — checking .Error() after each call is what turns it into E_QUERY instead of
-	// a silently empty window set.
+	// A nonexistent topic surfaces in ListedOffsets' per-partition Err, not a returned error; check
+	// it for E_QUERY.
 	starts, err := adm.ListStartOffsets(ctx, topic)
 	if err != nil {
 		return nil, mapError(err)
@@ -275,23 +257,8 @@ func freshWindows(ctx context.Context, adm *kadm.Client, topic string, rawFilter
 	return windows, nil
 }
 
-// advanceWindows applies the end-of-log clamp for one poll round (unit tested in read_test.go).
-// touched carries the HighWatermark this SAME round reported for every partition the fetch
-// mentioned; recordsThisRound carries how many records this SAME round's own fetches.Records() held
-// for each partition, counted before any page-budget cutoff — a partition is provably drained —
-// its remaining [Next, End) gap can only ever be non-data offsets (a transaction's commit marker,
-// a compacted offset, or one aged out by retention) that will never arrive as a record — only when
-// THIS round delivered/skipped zero records for it (not merely "the round as a whole wasn't
-// page-capped": franz-go caps each partition's own fetch at 1 MiB per round (config.go's
-// maxPartBytes) independent of the overall page budget, so a partition can have real, un-fetched
-// data left in [Next, End) even in a round that, as a whole, came in under the page budget — the
-// previous "round wasn't page-capped" test alone treated "the broker had less of *this* partition
-// to send this specific round" as "this partition is drained", silently truncating the browse),
-// and the round's own reported watermark for that partition has reached or passed its frozen End.
-// This is evaluated after every delivering round, never after a follow-up "peek" poll: once a
-// partition is genuinely exhausted, a subsequent poll blocks for the caller's entire remaining
-// context with no partition metadata to peek at, so the clamp signal has to come from the fetch
-// that delivered data.
+// advanceWindows clamps each partition at end of log per poll round (drained: zero records,
+// watermark reached End), never after a blocking peek poll.
 func advanceWindows(windows []partitionWindow, touched map[int32]int64, recordsThisRound map[int32]int) {
 	for i := range windows {
 		w := &windows[i]
@@ -307,9 +274,8 @@ func advanceWindows(windows []partitionWindow, touched map[int32]int64, recordsT
 	}
 }
 
-// prepareWindows resolves readTopic's starting windows — decoded from an "after" cursor's page
-// token, or freshly computed via freshWindows for a fresh browse — and remaining, the subset of
-// those windows that still have data left ([Next, End) non-empty).
+// prepareWindows resolves starting windows (from an "after" token, or freshWindows) and keeps those
+// with data left.
 func prepareWindows(ctx context.Context, adm *kadm.Client, topic string, req adapters.ReadRequest, fingerprint string) (windows, remaining []partitionWindow, err error) {
 	if req.Cursor.Mode == "after" {
 		keys, err := adapters.DecodePageToken(req.Cursor.Token, fingerprint)
@@ -343,8 +309,8 @@ func prepareWindows(ctx context.Context, adm *kadm.Client, topic string, req ada
 	return windows, remaining, nil
 }
 
-// assertPositionKept refuses a continued page whose next offset the broker has since trimmed away
-// (retention or DeleteRecords): reading on would silently skip the removed records.
+// assertPositionKept refuses a continued page whose next offset the broker trimmed (retention,
+// DeleteRecords): reading on would skip records.
 func assertPositionKept(ctx context.Context, adm *kadm.Client, topic string, remaining []partitionWindow) error {
 	starts, err := adm.ListStartOffsets(ctx, topic)
 	if err != nil {
@@ -361,10 +327,8 @@ func assertPositionKept(ctx context.Context, adm *kadm.Client, topic string, rem
 	return nil
 }
 
-// openBrowseClient builds readTopic's own ephemeral browse client: a
-// kgo.ConsumePartitions client anchored at each remaining window's own Next offset — never
-// kgo.ConsumeTopics or kgo.ConsumerGroup, which is what makes the no-group promise
-// structural rather than disciplinary.
+// openBrowseClient uses kgo.ConsumePartitions at each window's Next, never ConsumeTopics or
+// ConsumerGroup, so no group is structural.
 func openBrowseClient(baseOpts []kgo.Opt, topic string, remaining []partitionWindow) (*kgo.Client, error) {
 	partitionOffsets := make(map[int32]kgo.Offset, len(remaining))
 	for _, w := range remaining {
@@ -380,10 +344,8 @@ func openBrowseClient(baseOpts []kgo.Opt, topic string, remaining []partitionWin
 	return browse, nil
 }
 
-// pollRoundResult is pollRound's own verdict on what readTopic's poll loop should do next: keep
-// polling, or stop — and if it stopped because MAX_EMPTY_POLLS was reached, readTopic still has to
-// set exhaustedByEmptyPolls itself (pollRoundExhausted only reports the fact; the latch it drives
-// stays in readTopic, see readTopic's own comment).
+// pollRoundResult says whether to keep polling; readTopic sets exhaustedByEmptyPolls when
+// MAX_EMPTY_POLLS stopped it.
 type pollRoundResult int
 
 const (
@@ -392,31 +354,25 @@ const (
 	pollRoundExhausted
 )
 
-// pollRound runs one PollRecords round of readTopic's browse loop: polls under a per-round bound
-// (see readTopic's own comment on why), classifies the outcome, and — for a successful poll —
-// pushes whatever new rows it delivered into builder and applies the advanceWindows
-// clamp. emptyPolls is the running MAX_EMPTY_POLLS counter, carried across rounds by the caller.
-// collected is passed and returned by value rather than by pointer so the caller's own loop
-// condition (`collected < req.PageSize`) always reads a value it assigned itself.
+// pollRound runs one bounded PollRecords round, pushes rows and applies the advanceWindows clamp;
+// collected is by value.
 func pollRound(ctx context.Context, browse *kgo.Client, windows []partitionWindow, cursor map[int32]*partitionWindow, builder *page.StreamPageBuilder, req adapters.ReadRequest, collected int, emptyPolls *int) (int, pollRoundResult, error) {
-	// A per-round bound, not the raw op ctx — see readTopic's own comment. Mirrors read.ts's own
-	// consumer.setDefaultConsumeTimeout(POLL_TIMEOUT_MS).
+	// A per-round bound, not the raw op ctx; see readTopic.
 	roundCtx, cancel := context.WithTimeout(ctx, pollTimeout)
 	fetches := browse.PollRecords(roundCtx, req.PageSize-collected)
 	cancel()
 
 	if err := fetches.Err(); err != nil {
 		if ctx.Err() != nil {
-			// The op's own context is what ended this, not the round's bound (P58e E3).
+			// The op's own context is what ended this, not the round's bound.
 			return collected, pollRoundStop, adapters.T(adapters.CodeCancelled, "backend.studio.adapter.cancelled.body", nil, ctx.Err())
 		}
 		if errors.Is(err, kgo.ErrClientClosed) {
 			return collected, pollRoundStop, nil // the browse client's own teardown racing this poll
 		}
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
-			// Just this round's own bound expiring with genuinely nothing to report (KF-3) —
-			// indistinguishable from a slow broker, so it counts toward MAX_EMPTY_POLLS rather
-			// than failing the op.
+			// A round's own bound expiring with nothing looks like a slow broker: it counts toward
+			// maxEmptyPolls.
 			*emptyPolls++
 			if *emptyPolls >= maxEmptyPolls {
 				return collected, pollRoundExhausted, nil
@@ -437,10 +393,8 @@ func pollRound(ctx context.Context, browse *kgo.Client, windows []partitionWindo
 		*emptyPolls++
 	} else {
 		*emptyPolls = 0
-		// Counted over every record this round delivered, before the page-budget
-		// break below stops processing them — advanceWindows' own "this partition delivered zero
-		// records this round" signal must reflect what the broker sent, not how much of
-		// that this round's own page cap left time to consume.
+		// Counted over every delivered record before the page-budget break, so advanceWindows sees
+		// what the broker sent.
 		records := fetches.Records()
 		for _, rec := range records {
 			recordsThisRound[rec.Partition]++
@@ -471,8 +425,8 @@ func pollRound(ctx context.Context, browse *kgo.Client, windows []partitionWindo
 	return collected, pollRoundContinue, nil
 }
 
-// buildPartitionCursor indexes windows by partition for readTopic's poll loop to update in place
-// as each partition's Next offset advances.
+// buildPartitionCursor indexes windows by partition for readTopic's poll loop to update as Next
+// advances.
 func buildPartitionCursor(windows []partitionWindow) map[int32]*partitionWindow {
 	cursor := make(map[int32]*partitionWindow, len(windows))
 	for i := range windows {
@@ -491,9 +445,7 @@ func windowsHaveMore(windows []partitionWindow) bool {
 	return false
 }
 
-// clampExhaustedWindows sets every window still short of its frozen End to End — the mechanical
-// half of P21 round 3 finding 3's fix; readTopic itself keeps the exhaustedByEmptyPolls decision of
-// *when* to call this.
+// clampExhaustedWindows sets every unfinished window's Next to its frozen End.
 func clampExhaustedWindows(windows []partitionWindow) {
 	for i := range windows {
 		if windows[i].Next < windows[i].End {
@@ -502,14 +454,8 @@ func clampExhaustedWindows(windows []partitionWindow) {
 	}
 }
 
-// readTopic is read.ts's readTopic (:193-319). The browse client is a fresh, ephemeral
-// kgo.Client per call, built from the adapter's own baseOpts plus kgo.ConsumePartitions at exact
-// offsets — never kgo.ConsumeTopics or kgo.ConsumerGroup, which is what makes the no-group promise
-// structural rather than disciplinary. ctx goes straight to every kadm/kgo call;
-// each poll additionally runs on its own bounded sub-context (see the loop below) because
-// PollRecords, given nothing new to deliver, does not return on its own — it keeps retrying
-// internally against FetchMaxWait until data arrives or its context ends, so an unbounded
-// per-round context would hang the whole op on a genuinely-exhausted-with-a-gap topic.
+// The browse client is ephemeral per call (no group); each poll has a bounded sub-context, as
+// PollRecords retries until its context ends.
 func readTopic(ctx context.Context, adm *kadm.Client, baseOpts []kgo.Opt, topic string, req adapters.ReadRequest, op *adapters.OpCtx) (page.StreamPage, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return page.StreamPage{}, err
@@ -524,7 +470,7 @@ func readTopic(ctx context.Context, adm *kadm.Client, baseOpts []kgo.Opt, topic 
 		return page.StreamPage{}, err
 	}
 	if len(remaining) == 0 {
-		// No client is ever constructed (read.ts:212-215).
+		// No client is ever constructed.
 		builder := page.NewStreamPageBuilder(nil)
 		return builder.Finish(position(windows, false, fingerprint, req.PageSize)), nil
 	}
@@ -545,20 +491,8 @@ func readTopic(ctx context.Context, adm *kadm.Client, baseOpts []kgo.Opt, topic 
 	builder := page.NewStreamPageBuilder(nil)
 	collected := 0
 	emptyPolls := 0
-	// P21 round 3 functional finding 3: set when the loop below ends because maxEmptyPolls
-	// consecutive rounds against the *remaining* windows' own offsets came back with nothing —
-	// never because the page filled or every window's own touched watermark already cleared it.
-	// advanceWindows' own clamp only fires on a round whose fetches.EachPartition actually
-	// reported a watermark, which a round that failed with context.DeadlineExceeded (the "genuinely
-	// nothing to report" case just below) never does — fetches carries no per-partition metadata
-	// at all when PollRecords returns with only a context error, so `touched` stays empty for that
-	// round and advanceWindows(windows, touched, false) clamps nothing. A partition whose last data
-	// offset is a transaction commit marker, a compacted offset, or one aged out by retention hits
-	// exactly this: every subsequent poll times out with nothing to report, `hasMore` latches true
-	// forever, and the caller sees Next stay enabled with each click returning a 0-row page after a
-	// ~2s stall. Once polling has genuinely been retried maxEmptyPolls times against these exact
-	// offsets with nothing to show for it, the remaining [Next, End) gap is exhausted regardless of
-	// whether any round ever reported a fresh watermark.
+	// A last data offset that is a commit marker, compacted or aged out times out every poll:
+	// `hasMore` latches true, Next returns 0 rows.
 	exhaustedByEmptyPolls := false
 
 pollLoop:
@@ -585,13 +519,7 @@ pollLoop:
 		return page.StreamPage{}, err
 	}
 
-	// advanceWindows' own per-round clamp never fires for a
-	// window whose remaining gap is entirely non-data offsets *and* every round against it failed
-	// outright (DeadlineExceeded, no watermark reported) rather than succeeding empty — see the
-	// exhaustedByEmptyPolls comment above. Having now genuinely retried maxEmptyPolls times against
-	// these exact offsets with nothing delivered, every window still short of its frozen End is
-	// exhausted; clamping here (rather than leaving hasMore latched true) is what stops Next from
-	// returning an empty page forever.
+	// The per-round clamp never fires when the gap is all non-data offsets and every round failed.
 	if exhaustedByEmptyPolls {
 		clampExhaustedWindows(windows)
 	}
@@ -600,18 +528,8 @@ pollLoop:
 	return builder.Finish(position(windows, hasMore, fingerprint, req.PageSize)), nil
 }
 
-// countTopic returns an upper bound from high/low watermarks, summed across every partition;
-// compaction and transaction markers leave offsets with no record.
-//
-// rawFilter used to be dropped on the floor entirely (the caller always passed nil), so "N total"
-// answered the high/low watermark across *every* partition even when the browse itself (read.ts's
-// own freshWindows, called from readTopic) was scoped to a partition/offset/timestamp filter —
-// the toolbar's own "<n> rows on this page" and "<N> total" then answered two different questions
-// side by side. This now calls the exact same freshWindows the read path uses to open a browse
-// under this filter, and sums each window's own [Next, End) gap — a partition filter narrows which
-// windows exist at all, and an offset/timestamp filter moves Next away from the partition's true
-// start offset, both of which now scope the total identically to what a browse under this filter
-// would return.
+// countTopic sums watermark gaps over freshWindows' [Next, End), so filters scope it; an upper
+// bound, as compaction leaves record-less offsets.
 func countTopic(ctx context.Context, adm *kadm.Client, topic string, rawFilter *string) (adapters.CountResult, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return adapters.CountResult{}, err
@@ -629,6 +547,6 @@ func countTopic(ctx context.Context, adm *kadm.Client, topic string, rawFilter *
 		total += w.End - w.Next
 	}
 	// An offset span is an upper bound: compaction and transaction markers leave offsets with no
-	// record behind them.
+	// record.
 	return adapters.CountResult{Value: total, Exact: false}, nil
 }

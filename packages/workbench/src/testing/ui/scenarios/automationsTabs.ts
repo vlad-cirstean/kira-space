@@ -21,8 +21,8 @@ export interface Options {
   modeTab: (page: Page) => ReturnType<Page['locator']>;
 }
 
-// One tab per script. Backend half: termflow TestScriptRunTwice, whose contract
-// ScriptRunsService.List#twice is the run list these tabs key on.
+// One tab per script. Backend half: termflow TestScriptRunTwice (contract
+// ScriptRunsService.List#twice keys the tabs).
 export function registerTabScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
 

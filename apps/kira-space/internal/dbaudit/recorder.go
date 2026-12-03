@@ -1,12 +1,13 @@
-// Package dbaudit records what agent sessions do through the Kira Studio session server: one row per
-// tool call and per approval, never row data, bound values or results (docs/ARCHITECTURE.md
-// "Audit trail").
+// Package dbaudit records tool calls and approvals, never row data, values or results.
 package dbaudit
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/url"
 	"slices"
 	"strings"
@@ -15,7 +16,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/jsengine"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -30,8 +30,7 @@ const (
 	internalErrorText = "internal error"
 )
 
-// summaryKeys are the only argument keys kept for tools that carry no statement. Request bodies,
-// headers, documents, values and params never pass.
+// summaryKeys are the only argument keys kept for tools without a statement.
 var summaryKeys = map[string]bool{
 	"connectionId": true, "path": true, "mode": true, "clusterId": true, "namespace": true, "kind": true,
 	"name": true, "pod": true, "container": true, "scriptId": true, "method": true, "url": true,
@@ -54,7 +53,7 @@ type Redactor interface {
 	RedactStatement(connectionID, statement string) (string, bool)
 }
 
-// Deps wires a Recorder. Redactor, ConnName and Emit may be nil.
+// Deps wires a Recorder; Redactor, ConnName and Emit may be nil.
 type Deps struct {
 	Store    Store
 	Redactor Redactor
@@ -67,12 +66,12 @@ type Deps struct {
 
 type callMeta struct {
 	taskID, sessionID, stepID, runID, connectionID string
-	// unredacted holds the statement until the connection is live and its adapter can mask it.
+	// unredacted holds the statement until the adapter is live to mask it.
 	unredacted string
 }
 
-// Recorder implements dbmcp.Auditor and dbmcp.ApprovalObserver. A write error is logged and never
-// fails the tool call.
+// Recorder implements dbmcp.Auditor and dbmcp.ApprovalObserver; a write error is logged, never
+// failing the call.
 type Recorder struct {
 	d Deps
 
@@ -140,8 +139,7 @@ func (r *Recorder) CallStarted(c dbmcp.AuditCall) {
 	r.emit(row.TaskID)
 }
 
-// settleStatement redacts a statement that could not be masked at the call's start (the connection
-// was not live yet). Without a redactor even now, the statement is withheld.
+// settleStatement redacts a statement unmasked at call start; no redactor means withheld.
 func (r *Recorder) settleStatement(callID string, final bool) {
 	r.mu.Lock()
 	m, ok := r.calls[callID]
@@ -166,7 +164,7 @@ func (r *Recorder) settleStatement(callID string, final bool) {
 	r.mu.Unlock()
 }
 
-// CallFinished closes a call's row. A stored error is a fixed text, never an adapter message.
+// CallFinished closes a call's row; a stored error is fixed text, never an adapter message.
 func (r *Recorder) CallFinished(e dbmcp.AuditEnd) {
 	r.settleStatement(e.ID, true)
 	r.mu.Lock()
@@ -211,7 +209,7 @@ func (r *Recorder) ApprovalRaised(req dbmcp.ApprovalRequest) {
 	r.emit(m.taskID)
 }
 
-// ApprovalResolved closes the approval's row; a request refused before queueing is stored already resolved.
+// ApprovalResolved closes the approval's row; a request refused before queueing is stored resolved.
 func (r *Recorder) ApprovalResolved(req dbmcp.ApprovalRequest, outcome dbmcp.ApprovalOutcome) {
 	now := r.d.Now().UnixMilli()
 	if req.RequestID != "" {
@@ -291,8 +289,8 @@ func (r *Recorder) approvalRow(m callMeta, req dbmcp.ApprovalRequest) model.DbAu
 	return a
 }
 
-// redactStatement returns the statement as it may be stored, its original length in runes and
-// whether it was withheld or cut.
+// redactStatement returns the storable statement, its rune length and whether it was withheld or
+// cut.
 func (r *Recorder) redactStatement(connectionID, statement string) (out string, length int, ok, truncated bool) {
 	length = utf8.RuneCountInString(statement)
 	if statement == "" {
@@ -319,7 +317,8 @@ func (r *Recorder) refusalText(connectionID, text string) string {
 		masked, ok = r.d.Redactor.RedactStatement(connectionID, text)
 	}
 	if !ok {
-		// Dialect unknown without a live adapter: a guess leaks "..." literals on MySQL and MariaDB.
+		// Dialect unknown without a live adapter: a guess leaks "..." literals on MySQL and
+		// MariaDB.
 		return "refused (message not recorded)"
 	}
 	return truncateRunes(oplog.RedactText(masked), maxErrorRunes)
@@ -339,8 +338,7 @@ func target(args map[string]any) string {
 	return strings.Join(parts, "/")
 }
 
-// runQuerySummary is the summary of a run_query that binds kept variables or runs a script: the names, the
-// script's hash and size, never a value, the script text or its output.
+// runQuerySummary lists names, select hash and size, never a value, filter text or output.
 func runQuerySummary(args map[string]any) string {
 	out := map[string]any{}
 	list, _ := args["params"].([]any)
@@ -353,9 +351,13 @@ func runQuerySummary(args map[string]any) string {
 	if len(names) > 0 {
 		out["params"] = names
 	}
-	if src, _ := args["script"].(string); src != "" {
-		out["scriptSha256"] = jsengine.SourceHash(src)
-		out["scriptBytes"] = len(src)
+	if src, _ := args["select"].(string); src != "" {
+		sum := sha256.Sum256([]byte(src))
+		out["selectSha256"] = hex.EncodeToString(sum[:])
+		out["selectBytes"] = len(src)
+	}
+	if keep, _ := args["keep"].(map[string]any); len(keep) > 0 {
+		out["keepNames"] = slices.Sorted(maps.Keys(keep))
 	}
 	if len(out) == 0 {
 		return ""

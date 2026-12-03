@@ -186,7 +186,7 @@ func TestRestartRecovery(t *testing.T) {
 	}
 }
 
-// githubClone is a clone whose origin is a github.com URL, so the board treats it as a GitHub repo.
+// githubClone is a clone with a github.com origin, so the board treats it as a GitHub repo.
 func githubClone(t *testing.T, app *flowharness.App) (adewire.Branch, string) {
 	t.Helper()
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))

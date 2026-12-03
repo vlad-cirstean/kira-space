@@ -5,7 +5,7 @@ import RunElapsed from '@workbench/automations/runs/RunElapsed.vue';
 import RunStatusBadge from '@workbench/automations/runs/RunStatusBadge.vue';
 import { computed } from 'vue';
 
-// One script run: state, name, task, elapsed, and why a finished one ended. Never its command or output.
+// Never its command or output.
 const props = defineProps<{ run: PhoneRun }>();
 
 const why = computed(() => {

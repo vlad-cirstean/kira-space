@@ -49,7 +49,6 @@ func (im *importer) skipReason(key, arg string) string {
 	return i18n.T("backend.core.agentPort.skip.transport.body", map[string]string{"transport": arg})
 }
 
-// importClaude reads ~/.claude/settings.json, CLAUDE.md and the user mcpServers of ~/.claude.json.
 func (s *Service) importClaude(im *importer, files []target) {
 	im.claudeEnum = s.claudeHookEvents()
 	for _, t := range files {

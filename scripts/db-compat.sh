@@ -1,17 +1,6 @@
 #!/bin/sh
-# db-compat.sh — the on-demand DB adapter min/max version compatibility runner (P16 D5,
-# git show bd0c224688d9:docs/v1.1/plans/P16-db-compat-suite.md §5 C3). Not run by `bun run test:go`; CI runs it
-# on every PR (`pr.yml` `db-compat`, min and max jobs, P614).
-#
-# For each (kind, min|max) pair below, this pulls that pair's image(s), retags them, exports the
-# testsupport.ImageFor override(s) (P16 D2), and runs the adapter's existing conformance package
-# verbatim — the same coverage `bun run test:go` already runs, just against the version extremes
-# instead of one pinned default. The matrix mirrors §3's version table exactly; if the two ever
-# disagree, the table in the plan doc is wrong, not this script.
-#
-# Every pair runs even when an earlier one fails (no `set -e` abort mid-matrix) — a run that dies
-# on the first old MySQL is worth much less than one that reports all sixteen results, which is
-# why FAILED is tracked by hand rather than left to the shell's own exit-on-error.
+# On-demand DB adapter min/max version compatibility runner; CI runs it per PR, not `bun run
+# test:go`.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -43,7 +32,6 @@ done
 
 echo "db-compat: docker kernel $(docker info --format '{{.KernelVersion}}' 2>/dev/null || echo unknown)"
 
-# --- the version table (P16 §3) --------------------------------------------------------------
 POSTGRES_MIN="postgres:14.24-alpine"
 POSTGRES_MAX="postgres:18.6-alpine"
 MARIADB_MIN="mariadb:10.11.19"
@@ -61,10 +49,6 @@ KAFKA_MAX="confluentinc/cp-kafka:8.3.0"
 LOCALSTACK_MIN="localstack/localstack:3.8.1"
 LOCALSTACK_MAX="localstack/localstack:4.14.0"
 
-# kind|extreme|go package|env assignments (space-separated KEY=value), one line per invocation —
-# D3's 16-row table, verbatim. mysqlfamily sets both KIRA_COMPAT_IMAGE_MARIADB and
-# KIRA_COMPAT_IMAGE_MYSQL per run (min-with-min, max-with-max) since both containers live in one
-# test binary (D3) — sqlite is absent by design, it has no server to vary (F11).
 MATRIX="
 postgres|min|./apps/kira-space/internal/adapters/postgres/...|KIRA_COMPAT_IMAGE_POSTGRES=$POSTGRES_MIN
 postgres|max|./apps/kira-space/internal/adapters/postgres/...|KIRA_COMPAT_IMAGE_POSTGRES=$POSTGRES_MAX
@@ -84,7 +68,6 @@ s3|min|./apps/kira-space/internal/adapters/s3/...|KIRA_COMPAT_IMAGE_LOCALSTACK=$
 s3|max|./apps/kira-space/internal/adapters/s3/...|KIRA_COMPAT_IMAGE_LOCALSTACK=$LOCALSTACK_MAX
 "
 
-# --- filter the matrix down to what was asked for ----------------------------------------------
 FILTERED=""
 OLDIFS="$IFS"
 IFS='
@@ -105,16 +88,12 @@ if [ -z "$FILTERED" ]; then
   exit 2
 fi
 
-# Unique images across the filtered rows' env assignments, pulled once each up front, in parallel
-# (§6.2: "pull first, all of it, before running anything" — a mid-run pull failure is much harder
-# to read than a pre-flight one). --mirror: see pull_images in lib.sh.
 if [ "$NO_PULL" != "1" ]; then
   IMAGES="$(printf '%s' "$FILTERED" | cut -d'|' -f4 | tr ' ' '\n' | cut -d'=' -f2- | sort -u)"
   # shellcheck disable=SC2086
   pull_images db-compat "$MIRROR" $IMAGES || exit 1
 fi
 
-# --- run every pair, recording pass/fail without letting one abort the rest -------------------
 RESULTS=""
 FAILED=0
 
@@ -122,9 +101,6 @@ IFS='
 '
 for row in $FILTERED; do
   [ -z "$row" ] && continue
-  # `for row in $FILTERED` already split on IFS at loop entry — resetting it back to the shell's
-  # default here (rather than after the loop) is what lets `env $envassign` below word-split on
-  # spaces again; IFS='|' would silently pass one glued-together arg to env otherwise.
   IFS="$OLDIFS"
   kind="$(echo "$row" | cut -d'|' -f1)"
   extreme="$(echo "$row" | cut -d'|' -f2)"
@@ -134,9 +110,6 @@ for row in $FILTERED; do
   echo ""
   echo "=== db-compat: $kind ($extreme) — $envassign ==="
   set +e
-  # -count=1 (F13): go test's own result cache keys on env vars a test observed, and a skipped
-  # (no-Docker) run may never read the override at all, so a stale cache entry can report green
-  # without ever starting the container this pair asked for.
   env $envassign go test -count=1 -timeout 10m $pkg
   status=$?
   set -e

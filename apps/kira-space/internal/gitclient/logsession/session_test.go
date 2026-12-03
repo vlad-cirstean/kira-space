@@ -18,13 +18,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGit is testx.SkipWithoutGit (P107 I2-28).
+// skipWithoutGit is testx.SkipWithoutGit.
 var skipWithoutGit = testx.SkipWithoutGit
 
 func passthroughRead(ctx context.Context, fn func(ctx context.Context) error) error { return fn(ctx) }
 
-// countingRunner delegates to the real exec runner, counting spawns whose argv[0] is "log" —
-// what the reclaim/skip-resume tests need to prove a respawn actually happened.
+// countingRunner delegates to the real runner, counting "log" spawns, to prove reclaim/skip-resume
+// respawned.
 type countingRunner struct {
 	real gitclient.Runner
 	mu   sync.Mutex
@@ -150,17 +150,13 @@ func TestSession_ReclaimAndSkipResume(t *testing.T) {
 		t.Fatalf("log spawns after page 1 = %d, want 1", runner.logSpawns())
 	}
 
-	time.Sleep(1 * time.Second) // comfortably past the 300ms reclaim window.
+	time.Sleep(1 * time.Second)
 
 	var page2 []porcelain.CommitRecord
 	outcome2, err := sess.ReadPage(context.Background(), func(cr porcelain.CommitRecord) { page2 = append(page2, cr) })
 	if err != nil {
 		t.Fatalf("page 2 (post-reclaim): %v", err)
 	}
-	// Exactly 2 commits remain (4 total, pageSize 2): the page fills at exactly the walk's last
-	// record, but the one-record lookahead reads one chunk further before returning — that
-	// read observes EOF, so exhaustion is discovered in this same call rather than only on a
-	// further, empty ReadPage.
 	if !outcome2.Exhausted || outcome2.Appended != 2 {
 		t.Fatalf("page 2 (post-reclaim): outcome=%+v, want {Appended:2 Exhausted:true}", outcome2)
 	}
@@ -180,12 +176,8 @@ func TestSession_ReclaimAndSkipResume(t *testing.T) {
 	}
 }
 
-// TestSession_ExactMultiplePageIsExhaustedImmediately is the regression guard: a page that
-// fills exactly at the walk's last record (total commits is an exact multiple of PageSize) must
-// report Exhausted:true in the SAME ReadPage call that delivers that last record, via the
-// one-record lookahead — not only on a further, empty ReadPage, which is what the old exhausted
-// field (set only inside the io.EOF branch) produced and what session_test.go used to assert as
-// intended.
+// A page ending exactly at the last record reports Exhausted in the same ReadPage call, via
+// one-record lookahead.
 func TestSession_ExactMultiplePageIsExhaustedImmediately(t *testing.T) {
 	skipWithoutGit(t)
 	const total = 6
@@ -247,9 +239,8 @@ func TestSession_StalenessGuard_RefsChangedBetweenPages(t *testing.T) {
 		t.Fatalf("page 1: %v", err)
 	}
 
-	time.Sleep(120 * time.Millisecond) // reclaim the process.
+	time.Sleep(120 * time.Millisecond)
 
-	// Move refs before the resume — a genuinely new commit.
 	cmd := exec.Command("git", "commit", "-q", "--allow-empty", "-m", "moved refs")
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(),
@@ -271,10 +262,8 @@ func TestSession_StalenessGuard_RefsChangedBetweenPages(t *testing.T) {
 	}
 }
 
-// --- cancellation, against a deterministic fake process --------------------------------------
-
-// blockingProcess simulates a paused `git log` whose stdout has nothing more buffered — Read
-// blocks until Close (a real cancellation must kill it to unblock).
+// blockingProcess simulates a paused `git log` with nothing buffered: Read blocks until Close (a
+// cancellation must kill it).
 type blockingProcess struct {
 	pr        *io.PipeReader
 	pw        *io.PipeWriter
@@ -309,8 +298,8 @@ func (p *staticProcess) Wait() (gitclient.Result, error) {
 }
 func (p *staticProcess) Close() error { return nil }
 
-// routingRunner answers a for-each-ref (the ref-snapshot guard) with a canned empty snapshot and
-// a log spawn with a process that blocks forever until killed.
+// routingRunner answers for-each-ref (the ref-snapshot guard) with an empty snapshot and a log
+// spawn with a process that blocks until killed.
 type routingRunner struct{ blocking *blockingProcess }
 
 func (r *routingRunner) Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error) {
@@ -320,14 +309,10 @@ func (r *routingRunner) Start(ctx context.Context, gitPath string, spec gitclien
 	return r.blocking, nil
 }
 
-// corruptLogRecord is a full 10-field LogFormat record (NUL-delimited, matching
-// porcelain.FieldCount exactly, so consumeChunkLocked's own FieldGrouper completes a group and
-// hands it to ParseLogRecord) whose author-time field ("BADTIME") is not a valid integer —
-// the parse-error trigger.
 var corruptLogRecord = []byte("sha\x00\x00an\x00ae\x00BADTIME\x00cn\x00ce\x00123\x00\x00subject\x00")
 
-// corruptLogRunner answers a for-each-ref (the ref-snapshot guard) with a canned empty snapshot
-// and every "log" spawn with a static process whose stdout is corruptLogRecord.
+// corruptLogRunner answers for-each-ref with an empty snapshot and every "log" spawn with a static
+// process whose stdout is corruptLogRecord.
 type corruptLogRunner struct {
 	mu     sync.Mutex
 	spawns int
@@ -348,10 +333,6 @@ func (r *corruptLogRunner) logSpawns() int {
 	return r.spawns
 }
 
-// TestSession_ParseErrorPermanentlyFailsSession is the regression guard: a parse error must
-// kill the walk's process and fail the Session permanently, never silently resume past the
-// corrupt chunk on a later ReadPage (which would drop the rest of that chunk's records and drift
-// readCount, duplicating rows on a --skip resume).
 func TestSession_ParseErrorPermanentlyFailsSession(t *testing.T) {
 	runner := &corruptLogRunner{}
 	sess := logsession.Open(
@@ -370,8 +351,8 @@ func TestSession_ParseErrorPermanentlyFailsSession(t *testing.T) {
 		t.Fatalf("log spawns after the corrupt page = %d, want 1", runner.logSpawns())
 	}
 
-	// A second ReadPage must not silently resume (a --skip respawn past the corrupt chunk) — it
-	// must return the SAME failure, with no further spawn.
+	// A second ReadPage must not silently resume (a --skip respawn past the corrupt chunk): it
+	// returns the same failure, no further spawn.
 	_, err2 := sess.ReadPage(context.Background(), func(porcelain.CommitRecord) {
 		t.Fatal("sink must not be called once the session has failed")
 	})

@@ -7,31 +7,26 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ErrorCode is httpclient's own closed error vocabulary — deliberately not adapters.ErrorCode:
-// that set's own comment forbids additions without a matching renderer change, and
-// reusing e.g. E_CONNECT for a refused TCP connection would make views/shared/viewOp.ts's
-// DISCONNECTED_CODES classify an HTTP transport failure as "the database connection is gone" and
-// pop a Reconnect gate over a tab that has no connection to reconnect. bridge/http.go maps these
-// straight through to ipcerr.New(code, message) instead, joining the ipcerr family.
+// ErrorCode is httpclient's closed vocabulary, not adapters.ErrorCode, whose E_CONNECT would pop a
+// Reconnect gate.
 type ErrorCode string
 
 const (
-	// E_BAD_REQUEST — unparseable URL, non-http(s) scheme, missing host, unknown method: refused
-	// before anything is sent.
+	// E_BAD_REQUEST: unparseable URL, non-http(s) scheme, missing host or unknown method, refused
+	// before sending.
 	CodeBadRequest = ErrorCode(ipcerr.CodeBadRequest)
 	// E_CANCELLED — ctx.Err() == context.Canceled: the Stop button, or the window closing.
 	CodeCancelled = ErrorCode(ipcerr.CodeCancelled)
 	// E_TIMEOUT — context.DeadlineExceeded.
 	CodeTimeout = ErrorCode(ipcerr.CodeTimeout)
-	// E_TRANSPORT — everything else: DNS failure, refused connection, TLS handshake
-	// failure, a truncated response.
+	// E_TRANSPORT: everything else (DNS failure, refused connection, TLS handshake failure,
+	// truncated response).
 	CodeTransport = ErrorCode(ipcerr.CodeTransport)
-	// E_CONTRACT — the UI always sets the value, so a violation is a Kira bug.
+	// E_CONTRACT: the UI always sets the value, so a violation is a Kira bug.
 	CodeContract = ErrorCode(ipcerr.CodeContract)
 )
 
-// Error is httpclient's own error type, mirroring adapters.Error's shape (Code/Message/Cause,
-// errors.As classification) in the package that owns this domain.
+// Error is httpclient's own error type, mirroring adapters.Error's shape (Code/Message/Cause).
 type Error struct {
 	Code    ErrorCode
 	Message string
@@ -50,8 +45,8 @@ func newErrorT(code ErrorCode, key string, params map[string]string, cause error
 	return newError(code, i18n.T(key, params), cause)
 }
 
-// CodeOf reports the ErrorCode of err via errors.As, for a caller to branch on without importing
-// this package's concrete type everywhere.
+// CodeOf reports err's ErrorCode via errors.As, so callers branch without importing the concrete
+// type.
 func CodeOf(err error) (ErrorCode, bool) {
 	var e *Error
 	if errors.As(err, &e) {

@@ -1,11 +1,6 @@
-/* The phone app's own Tailwind root. Scans this app, the ADE modules and the workbench components it reuses. */
+/* Scans this app, the ADE modules and the workbench components it reuses. */
 @import "@theme/base.css";
 @import "../src/ade/v2/tones.css";
 @source "./";
 @source "../src/ade/v2";
 @source "../../../../packages/workbench/src/components";
-
-body {
-  overscroll-behavior: none;
-  -webkit-tap-highlight-color: transparent;
-}

@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
-// P520: the approvals surface's view state. Items live in TanStack (approvals/approvalsQueries.ts);
-// this holds only what the person did to the view.
+// Approvals view state; items live in TanStack (approvals/approvalsQueries.ts), this holds only
+// what the person did to the view.
 export const useApprovalsStore = defineStore('approvals', () => {
   const minimised = ref(false);
   const focusId = ref<string | null>(null);
@@ -12,8 +12,8 @@ export const useApprovalsStore = defineStore('approvals', () => {
   const broken = ref<string[]>([]);
   // Per-item choices a kind body collected (details.edit: approved paths).
   const options = ref<Record<string, unknown>>({});
-  // Values the person typed for an item's declared inputs (item id, then input name). Never persisted
-  // and never in TanStack: sent with Approve only, dropped once the item settles.
+  // Values typed for an item's declared inputs: never persisted or in TanStack, sent with Approve
+  // only, dropped once it settles.
   const inputs = ref<Record<string, Record<string, string>>>({});
 
   function minimise(): void {
@@ -29,7 +29,7 @@ export const useApprovalsStore = defineStore('approvals', () => {
     options.value = { ...options.value, [id]: value };
   }
 
-  // A blank value is no value: a stored input then keeps what Kira holds, a needed one blocks Approve.
+  // A blank value is no value: a stored input keeps what Kira holds, a needed one blocks Approve.
   function setInput(id: string, name: string, value: string): void {
     const { [name]: _old, ...rest } = inputs.value[id] ?? {};
     inputs.value = {
@@ -69,8 +69,8 @@ export const useApprovalsStore = defineStore('approvals', () => {
     errors.value = { ...errors.value, [id]: message };
   }
 
-  // The queue's push is the source of truth: forget state for items it no longer lists. An empty
-  // queue also resets `minimised`, so the next batch opens the dialog again.
+  // The queue's push is the source of truth: forget state for items it no longer lists; an empty
+  // queue resets `minimised`.
   function prune(live: string[]): void {
     answering.value = answering.value.filter((a) => live.includes(a));
     errors.value = Object.fromEntries(

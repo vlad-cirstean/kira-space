@@ -1,7 +1,5 @@
-/**
- * Fixed copy with substituted values: a string is literal, an object is a variable.
- * `kind: 'branch'` / `'path'` mark a branch name / folder path, rendered as a chip in `variant`.
- */
+/** Fixed copy with substituted values: a string is literal, an object is a variable; `kind:
+ * 'branch'` / `'path'` render as a chip in `variant`. */
 export type TextPart =
   | string
   | {

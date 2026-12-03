@@ -24,24 +24,19 @@ import { useDynamicValuesStore } from './state/dynamicValues';
 
 const dynamicValuesStore = useDynamicValuesStore();
 
-// A read-only discovery surface for the dynamic-value catalogue — nothing here edits,
-// saves, or reaches Go. `catalog.ts` carries names only (no description strings, "the sample
-// is the description" — a generated example says more precisely what Postman's own docs would in
-// a sentence, for one call to a record this dialog is loading anyway).
+// Read-only discovery surface for the dynamic-value catalogue; nothing here edits or reaches Go.
+// `catalog.ts` carries names only.
 const samples = reactive<Record<string, string>>({});
 
-// One vocabulary. This dialog is the app's own reference sheet for what to type, so it now
-// teaches only the spelling the app offers. The `$name` catalogue is unchanged and still resolves —
-// it is no longer taught, and a Postman import rewrites what it can up front.
+// One vocabulary: this sheet teaches only the spelling the app offers. The `$name` catalogue still
+// resolves but is not taught.
 interface CatalogueEntry {
   name: string;
 }
 const ALL_ENTRIES: CatalogueEntry[] = FAKE_NAMES.map((name): CatalogueEntry => ({ name }));
 
-// Awaits loadDynamicGenerator() on open — a user-initiated action, exactly like *Generate
-// data…*'s own first open, and the same memoised promise a send would use. One sample per name,
-// freshly generated every time the dialog opens (closing and reopening shows a different one).
-// `generate` already accepts either spelling (generators.ts's own dispatch).
+// Awaits loadDynamicGenerator() on open (the memoised promise a send uses). One sample per name,
+// regenerated each open.
 const surface = useTaskAction();
 const error = surface.error;
 onMounted(() =>
@@ -61,7 +56,7 @@ function reference(name: string): string {
   return `{{${name}}}`;
 }
 
-// P16 D15: matches the name or its generated sample — a filter over the flat, merged list.
+// Matches the name or its generated sample: a filter over the flat merged list.
 const filterQuery = ref('');
 const isFiltered = computed(() => filterQuery.value.trim() !== '');
 const filteredEntries = computed(() => {

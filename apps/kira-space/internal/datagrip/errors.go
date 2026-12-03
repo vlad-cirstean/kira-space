@@ -1,13 +1,9 @@
-// Package datagrip imports connections (and their saved passwords) from a JetBrains DataGrip
-// project directory: parsing .idea/dataSources.xml and dataSources.local.xml, locating the
-// IntelliJ Platform PasswordSafe credential store, and reading a data source's password from the
-// macOS Keychain — the only backend this package supports.
+// Package datagrip imports connections from a DataGrip project's .idea/dataSources*.xml, reading
+// passwords from the macOS Keychain, the only backend supported.
 package datagrip
 
-// The closed enum of skip/refusal reasons and report warnings — rendered by the UI, counted in
-// the import report. Every one of these leaves the *connection* importable and only drops the
-// *password* (or, for the four Reason* codes above the line, drops the whole row) — never a
-// silent wrong password, never an unexplained miss.
+// Closed enum of skip, refusal and warning reasons, rendered in the UI and counted in the report;
+// each drops at most the password, the four Reason* codes above the line the row.
 const (
 	ReasonUnsupportedEngine          = "unsupported-engine"
 	ReasonUnrepresentableURL         = "unrepresentable-url"
@@ -23,9 +19,8 @@ const (
 	WarnSSHTunnelDropped             = "ssh-tunnel-dropped"
 )
 
-// RefusalError is D12's "every uncertainty fails loudly" contract: a Code from the enum above,
-// naming the case, plus a Message naming the file/path/version — never a bare fallthrough, never
-// an empty-string password treated as success, never a `_ = err`.
+// RefusalError makes uncertainty fail loudly: a Code naming the case, a Message naming the file or
+// version.
 type RefusalError struct {
 	Code    string
 	Message string
@@ -33,10 +28,8 @@ type RefusalError struct {
 
 func (e *RefusalError) Error() string { return e.Message }
 
-// errPasswordNotFound is D12's last bullet and case 18/19: a clean miss (a readable store with no
-// entry for this uuid, or an entry whose password is the empty string) — distinguishable from
-// every decode/decrypt failure above it, which all report ReasonCredentialStoreUnsupported instead.
-// Consumed only by keychain_darwin.go (darwin && cgo) — invisible to a default-target lint run.
+// errPasswordNotFound is a clean miss (no entry, or an empty password), distinct from decode and
+// decrypt failures; consumed only by keychain_darwin.go.
 //
 //nolint:unused // build-tag-only consumer, see above
 var errPasswordNotFound = &RefusalError{

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
 
-// A module's front door (nothing open yet): icon, title, one line of copy, one primary action
-// (`dialog-primary` Button in the default slot), optional `dialog` secondary actions, and an
-// optional `#below` block (Studio's recents). Side-panel empties use EmptyState instead.
+// Module front door: icon, title, one line, primary action (default slot), optional `dialog`
+// secondaries, `#below`.
 defineProps<{ icon: string; title: string; description?: string }>();
 </script>
 

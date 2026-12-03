@@ -14,31 +14,18 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// historyLimit mirrors filter-history.ts's HISTORY_LIMIT.
+// historyLimit caps rows kept per connection and path.
 const historyLimit = 20
 
-// connection_filter_history was capped per (connection_id, path) but had no bound on the number of
-// paths a connection accumulates — every table/collection a person has ever filtered, on a
-// connection they have never deleted, with no liveness oracle to sweep a dropped one. Not a
-// new number: metadata_cache's own 200-paths-per-connection cap (the adjacent "how many
-// distinct paths is one connection's tree worth caching" question this app already answered)
-// times historyLimit's 20 rows per path. Eviction is by used_at across the whole connection, so a
-// path filtered once years ago falls off before one still in regular use.
+// connection_filter_history was capped per (connection_id, path) but not in paths; nothing sweeps a
+// dropped one.
 const historyPerConnectionLimit = 200 * historyLimit
 
-// maxFilterTextBytes caps where_text and the encoded order_by_json — a filter predicate is a line
-// a person typed into a filter box, not a pasted document; 4 KiB is ~4,000 characters, past every
-// Mongo filter document this app's own tests use. Truncated silently, with no flag: unlike
-// op_log's command (which Re-run replays blind), a history entry only ever populates the filter
-// box for the user to see and edit before it is applied (bridge/queries.go's HistoryList feeds a
-// picker, not an executor) — a truncated entry is visibly truncated at the moment it matters.
+// maxFilterTextBytes caps where_text and encoded order_by_json: a filter is a typed line; 4 KiB
+// passes every test filter.
 const maxFilterTextBytes = 4 * 1024
 
-// capFilterText applies maxFilterTextBytes to where_text — a value that may be absent (nil stays
-// nil). Truncates on a UTF-8 rune boundary, never mid-sequence, so a truncated
-// entry is still valid UTF-8 rather than a split rune the renderer would have to guess at.
-// order_by_json's own cap is capOrderByJSON below, not this function — an *encoded JSON* string
-// truncated at any byte offset, rune-boundary-safe or not, is still invalid JSON.
+// capFilterText caps where_text, which may be absent (nil stays nil).
 func capFilterText(s *string) *string {
 	if s == nil || len(*s) <= maxFilterTextBytes {
 		return s
@@ -47,9 +34,6 @@ func capFilterText(s *string) *string {
 	return &truncated
 }
 
-// truncateUTF8ToBoundary cuts b at maxBytes on a UTF-8 rune boundary, never mid-sequence — mirrors
-// internal/page/scratch.go's own unexported helper of the same name (that package's own, cannot be
-// imported from here).
 func truncateUTF8ToBoundary(b []byte, maxBytes int) []byte {
 	if len(b) <= maxBytes {
 		return b
@@ -65,8 +49,7 @@ func truncateUTF8ToBoundary(b []byte, maxBytes int) []byte {
 	return cut
 }
 
-// capUTF8 is truncateUTF8ToBoundary for a string: s unchanged when it fits, otherwise cut at a rune
-// boundary.
+// capUTF8 truncates a string at a rune boundary, unchanged when it fits.
 func capUTF8(s string, maxBytes int) string {
 	if len(s) <= maxBytes {
 		return s
@@ -74,12 +57,7 @@ func capUTF8(s string, maxBytes int) string {
 	return string(truncateUTF8ToBoundary([]byte(s), maxBytes))
 }
 
-// capOrderByJSON is order_by_json's own cap: unlike where_text, this value is
-// encoded JSON, and truncating it at any offset — even a valid UTF-8 rune boundary — still leaves
-// invalid JSON behind. List's own decode guard already drops a row whose order_by_json fails to
-// parse (silently, since a bad row must not make the whole history unreadable), so a truncated one
-// was being written only to be discarded later — this drops the sort spec outright instead,
-// keeping whatever encoded string is short enough to record faithfully.
+// capOrderByJSON caps encoded JSON, which truncation at any offset would invalidate.
 func capOrderByJSON(s *string) *string {
 	if s == nil || len(*s) <= maxFilterTextBytes {
 		return s
@@ -92,10 +70,7 @@ type FilterHistoryRepo struct {
 	Dialect sqlb.Dialect
 }
 
-// Record mirrors filter-history.ts's recordFilterUse. "I cleared the filter" (both nil) is not
-// history and records nothing. The dedupe delete uses SQLite's IS operator (NULL-safe equality),
-// replacing the TS build's isNull-vs-eq conditional with one SQL string — re-recording an
-// identical entry moves it to the top rather than duplicating it.
+// Record stores a filter use; clearing the filter (both nil) records nothing.
 func (r *FilterHistoryRepo) Record(connectionID, path string, where *string, orderBy *model.SortSpec) error {
 	if where == nil && orderBy == nil {
 		return nil
@@ -110,13 +85,9 @@ func (r *FilterHistoryRepo) Record(connectionID, path string, where *string, ord
 		s := string(encoded)
 		orderByJSON = &s
 	}
-	// D4's per-row cap, applied before the dedupe delete/insert so both compare (and store)
-	// exactly what will be kept.
+	// the per-row cap, before the dedupe delete/insert so both compare exactly what is kept.
 	where = capFilterText(where)
 	orderByJSON = capOrderByJSON(orderByJSON)
-	// F9: an oversized orderBy is dropped by capOrderByJSON above, not truncated — re-check the
-	// same "nothing worth recording" condition Record's own top already applies, now that this
-	// value can end up nil here too (an oversized sort spec with no where_text of its own).
 	if where == nil && orderByJSON == nil {
 		return nil
 	}
@@ -147,10 +118,6 @@ func (r *FilterHistoryRepo) Record(connectionID, path string, where *string, ord
 		return fmt.Errorf("repos/filter_history: cap: %w", err)
 	}
 
-	// The bound a per-path cap alone cannot give — across every path a connection has ever
-	// been filtered on, keeping the historyPerConnectionLimit most recently used rows regardless
-	// of which path they belong to, so a path filtered once long ago falls off before one still in
-	// regular use.
 	if err := r.capNewest(tx, connectionID, nil, historyPerConnectionLimit); err != nil {
 		return fmt.Errorf("repos/filter_history: cap connection: %w", err)
 	}
@@ -161,7 +128,7 @@ func (r *FilterHistoryRepo) Record(connectionID, path string, where *string, ord
 	return nil
 }
 
-// capNewest keeps the limit newest rows of the connection, or of one path when path is non-nil.
+// capNewest keeps the newest limit rows of the connection, or of path when non-nil.
 func (r *FilterHistoryRepo) capNewest(tx *sql.Tx, connectionID string, path *string, limit int) error {
 	c := kiraschema.ConnectionFilterHistory
 	del := r.Dialect.DeleteFrom(c.Table)

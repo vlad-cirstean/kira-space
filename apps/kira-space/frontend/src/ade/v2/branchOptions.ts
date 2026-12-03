@@ -31,7 +31,6 @@ export function candidateOf(value: string): { codeRepoId: string; name: string }
   return { codeRepoId: value.slice(0, at), name: value.slice(at + 1) };
 }
 
-/** A typed new branch name's error, or null when git accepts it. */
 export function newBranchError(name: string): string | null {
   const { valid, error } = validateRefName(name);
   return valid || error === undefined ? null : t(error.key, error.params);
@@ -43,7 +42,7 @@ function exclusionText(code: BaseExclusion): string | undefined {
   return undefined;
 }
 
-/** `b:<branchId>` is a planner branch; `r:<ref>` a git ref (`r:` alone = main); `p:<ref>` the previous base. */
+/** `b:<id>` planner branch; `r:<ref>` git ref (`r:` is main); `p:<ref>` previous base. */
 export function baseValue(c: BaseChoice | null): string | null {
   if (c === null) return null;
   return c.branchId ? `b:${c.branchId}` : `r:${c.ref}`;
@@ -63,7 +62,6 @@ export function baseGroups(): PickerGroup[] {
   ];
 }
 
-/** The base picker's options: previous base, main, planner branches, then every other branch. */
 export function baseOptions(data: RepoBranches): PickerOption[] {
   const out: PickerOption[] = [];
   if (data.previous) {

@@ -55,9 +55,8 @@ type GitResetWindowArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
-// ResetWindow drops the window's Conn and every hold, walk and subscription on it. A page calls it
-// once per load, so a reload does not inherit the previous page's holds. It only touches the
-// caller's own key.
+// ResetWindow drops the window's Conn and every hold, walk and subscription; a page calls it once
+// per load.
 func (s *GitService) ResetWindow(_ context.Context, a GitResetWindowArgs) (struct{}, error) {
 	s.windows.Reset(a.WindowKey)
 	return struct{}{}, nil

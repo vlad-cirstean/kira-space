@@ -3,13 +3,9 @@ import { t } from '@theme/i18n';
 import { copyAndAnnounce } from '@workbench/behaviour/clipboard';
 import type { MenuItem } from '@workbench/state/contextMenu';
 
-// Copy is always available; Download/Edit/Delete are appended only when the connection's caps say
-// so (KeyValueView.vue's `caps.fileTransfer`/`canUpdate`/`canDelete`, mirroring DataToolbar's
-// writability gating). Edit's `editable`/`editUnavailableLabel` pair is the caller's own gate
-// result — Redis scopes edit to string-type keys (see engine/adapters/redis/mutate.ts's
-// `assertEditableType`); S3 scopes it by size/truncation/UTF-8-validity (KeyValueView.vue's
-// `objectEditGate`) — shown but disabled, with a label that says why, rather than omitted, so the
-// limit is visible rather than looking like a missing feature.
+// Copy always; Download/Edit/Delete per connection caps. Edit gate
+// (`editable`/`editUnavailableLabel`) is the caller's. Shown disabled with a reason, not omitted,
+// so the limit is visible.
 export function rowMenu(opts: {
   field: string;
   value: string;
@@ -67,9 +63,8 @@ export function rowMenu(opts: {
   }
 
   if (opts.canDelete) {
-    // DEL/DeleteObject are type-agnostic and remove the whole item, not just the clicked
-    // field/row — the label says "key"/"object", not "row", so a right-click on one hash field
-    // or one object metadata row doesn't read as deleting only that field.
+    // DEL/DeleteObject remove the whole item: label says "key"/"object", not "row", so
+    // right-clicking one hash field does not read as deleting only it.
     items.push({
       type: 'item',
       id: 'delete-key',

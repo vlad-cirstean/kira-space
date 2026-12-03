@@ -25,8 +25,8 @@ func graphSpecGit(t *testing.T, dir string, args ...string) {
 	}
 }
 
-// openGraphSpecEntry opens a fresh one-commit repo on a Conn whose registry answers
-// kiraSpace.stash.showInGraph = showInGraph — the one setting excludeStashFor/walkSpecFrom reads.
+// openGraphSpecEntry opens a fresh one-commit repo on a Conn answering kiraSpace.stash.showInGraph,
+// the one setting excludeStashFor/walkSpecFrom reads.
 func openGraphSpecEntry(t *testing.T, showInGraph bool) *gitsession.RepoEntry {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -62,18 +62,12 @@ func openGraphSpecEntry(t *testing.T, showInGraph bool) *gitsession.RepoEntry {
 	return entry
 }
 
-// TestExcludeStashFor_NilEntry proves the fail-safe default: no repo.open yet (entry nil) reads as
-// false, the setting's own default ("on", today's de-facto behaviour) — never a stash-hiding
-// surprise for a caller that has not even opened a repo.
 func TestExcludeStashFor_NilEntry(t *testing.T) {
 	if excludeStashFor(nil) != false {
 		t.Fatal("excludeStashFor(nil) = true, want false")
 	}
 }
 
-// TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting is G28 D15's own settings-side wiring proof
-// (§3.16/graph.go): showInGraph:true -> ExcludeStash:false (today's de-facto behaviour,
-// unchanged); showInGraph:false -> ExcludeStash:true (the decidable "off" half, F13).
 func TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting(t *testing.T) {
 	on := openGraphSpecEntry(t, true)
 	spec, _ := walkSpecFrom(on)
@@ -88,8 +82,8 @@ func TestWalkSpecFrom_ExcludeStash_TracksTheStoredSetting(t *testing.T) {
 	}
 }
 
-// TestWalkSpecFrom_ExcludeStash_NeverAffectsScope proves the "off" half's own boundary: it changes
-// nothing about scope resolution (the stored default), only the new field.
+// TestWalkSpecFrom_ExcludeStash_NeverAffectsScope: "off" changes only the new field, not scope
+// resolution.
 func TestWalkSpecFrom_ExcludeStash_NeverAffectsScope(t *testing.T) {
 	off := openGraphSpecEntry(t, false)
 	spec, _ := walkSpecFrom(off)

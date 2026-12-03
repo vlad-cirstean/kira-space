@@ -4,9 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-db-params. Backend half: dbmcpflow TestE2EDbParams, the same scenario. A write that binds a
-// kept text value parks as a db.query card naming the variable at its placeholder; Approve answers the item id.
-// The refusals and the 1000-id read have no card: the backend half asserts them.
+// Contract e2e-db-params. Backend half: dbmcpflow TestE2EDbParams, the same scenario.
 
 const SC = 'e2e-db-params';
 const item = () => contract<ApprovalItem[]>(SC, 'ApprovalsService.List#write')[0] as ApprovalItem;

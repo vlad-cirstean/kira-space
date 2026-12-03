@@ -11,10 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TypeRoundTripCase drives TypeRoundTrip. Setup creates Table with an integer id primary key and the
-// typed columns; Want is every row ordered by id, one cell per column in Columns order, nil for NULL.
-// The edit changes EditColumn of the row with id EditID; every other cell must read back unchanged,
-// which catches a rewrite of an untouched TIMESTAMP or a float round trip of a wide number.
+// TypeRoundTripCase drives TypeRoundTrip: Setup creates Table, Want lists rows by id, the edit
+// changes EditColumn of EditID.
 type TypeRoundTripCase struct {
 	Name       string
 	Database   model.NodePath
@@ -26,17 +24,16 @@ type TypeRoundTripCase struct {
 	EditID     string
 	EditColumn string
 	EditValue  string
-	// Guard names columns whose loaded text rides the edit as op.Expect: the edit must pass on an
-	// untouched row (no false conflict for the type) and a stale guard must fail with E_CONFLICT.
+	// Guard names columns whose loaded text rides as op.Expect: untouched rows pass, stale guards
+	// fail with E_CONFLICT.
 	Guard []string
-	// Unguarded names Guard columns the adapter deliberately leaves out of the comparison (MySQL
-	// single-precision FLOAT, whose `=` is not stable). A stale guard on one must not conflict,
-	// which pins the exclusion instead of leaving it unproven.
+	// Unguarded names Guard columns the adapter excludes from comparison (MySQL FLOAT, unstable
+	// `=`); a stale guard must not conflict.
 	Unguarded []string
 }
 
-// TypeRoundTrip asserts a typed table reads back as exact text, survives an edit of one column with
-// every other cell untouched, and that the edited cell reads as the new value.
+// TypeRoundTrip asserts a typed table reads back exactly and survives a one-column edit, other
+// cells unchanged.
 func TypeRoundTrip(c TypeRoundTripCase) Scenario {
 	return Scenario{
 		Name:     "types: round trip " + c.Name,
@@ -69,7 +66,7 @@ func TypeRoundTrip(c TypeRoundTripCase) Scenario {
 				t.Fatalf("after editing %s:\n got %q\nwant %q", c.EditColumn, showRows(after), showRows(want))
 			}
 			if len(expect) > 0 {
-				// The first edit changed the column; a plan still guarding the old value is stale.
+				// A plan guarding the old value is stale: the first edit changed it.
 				stale := model.RowValues{{Name: c.EditColumn, Value: before[0][editCol]}}
 				assertStaleConflict(t, a, c, &val, stale, c.EditColumn)
 			}
@@ -81,9 +78,8 @@ func TypeRoundTrip(c TypeRoundTripCase) Scenario {
 // assertEveryGuard checks each guarded column other than the edited one.
 func assertEveryGuard(t *testing.T, a adapters.Adapter, c TypeRoundTripCase, val *string, before [][]*string) {
 	t.Helper()
-	// Every guarded column must detect a change, not only the edited one: a guard that always
-	// matches would pass the untouched-row check above. The row's own text is swapped for the
-	// text another row holds, which is valid for the type by construction.
+	// Every guarded column must detect a change; an always-matching guard would pass the untouched
+	// check.
 	for _, g := range c.Guard {
 		gi := columnIndex(c.Columns, g)
 		if g == c.EditColumn || gi < 0 {
@@ -104,7 +100,7 @@ func assertEveryGuard(t *testing.T, a adapters.Adapter, c TypeRoundTripCase, val
 	}
 }
 
-// assertStaleConflict applies the edit under a guard the row no longer matches and wants E_CONFLICT.
+// assertStaleConflict applies the edit under a guard the row no longer matches, wanting E_CONFLICT.
 func assertStaleConflict(t *testing.T, a adapters.Adapter, c TypeRoundTripCase, val *string, stale model.RowValues, column string) {
 	t.Helper()
 	_, err := a.Mutate(context.Background(), typeRoundTripEdit(c, val, stale), adapters.NewOpCtx("scenario-type-round-trip-stale-"+column))
@@ -113,8 +109,7 @@ func assertStaleConflict(t *testing.T, a adapters.Adapter, c TypeRoundTripCase, 
 	}
 }
 
-// otherRowText is the text of column col in a row other than editID that differs from the edited
-// row's own (NULL counts as a value).
+// otherRowText is col's text from another row that differs from the edited row's (NULL counts).
 func otherRowText(rows [][]*string, editID string, col int) (*string, bool) {
 	var own *string
 	for _, row := range rows {

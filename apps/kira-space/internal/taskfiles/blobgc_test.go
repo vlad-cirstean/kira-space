@@ -11,9 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// TestBlobSweepLiveSetAndAge covers the sweep's interacting rules: a blob stays when an accepted task
-// file or any proof revision's image step names it, or when it is younger than the cutoff or was
-// reused by a Put since; everything else goes.
 func TestBlobSweepLiveSetAndAge(t *testing.T) {
 	e := newEnv(t)
 	root := t.TempDir()

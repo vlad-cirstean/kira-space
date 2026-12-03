@@ -18,8 +18,8 @@ var baseSchema []byte
 //go:embed runs_intro.md
 var runsIntro string
 
-// assembleSchema writes every enum and bound the Go validator owns into the schema, so the schema
-// and AGENTS.md cannot drift from the code. spaceKeys false drops the Space-only use_ade_dir.
+// assembleSchema writes the validator's enums and bounds into the schema so it cannot drift;
+// spaceKeys false drops use_ade_dir.
 func assembleSchema(models harness.Catalog, spaceKeys bool) ([]byte, error) {
 	var root map[string]any
 	if err := json.Unmarshal(baseSchema, &root); err != nil {
@@ -63,8 +63,8 @@ func assembleSchema(models harness.Catalog, spaceKeys bool) ([]byte, error) {
 	return json.Marshal(root)
 }
 
-// ruleOwners lists, per documented rule, the message keys it can raise. Validate is one check; each
-// rule reports only the failures of its own area, so every rule has its doc and its check.
+// ruleOwners lists, per documented rule, the message keys it can raise, so every rule has a doc and
+// a check.
 type ruleOwner struct {
 	doc  string
 	owns func(key string) bool
@@ -138,7 +138,6 @@ func fileRules(models harness.Catalog) []configfs.Rule[File] {
 	return rules
 }
 
-// checkFile runs the one validator on a file's fields.
 func checkFile(f File, models harness.Catalog) *ValidationError {
 	fields := f.Fields()
 	if f.Kind != KindSmart && f.Prompt != "" || f.Kind == KindSmart && f.Command != "" {
@@ -158,7 +157,6 @@ func problemOf(e *ValidationError) *configfs.Problem {
 
 const stemRuleDoc = "The file name without .yaml is the run id: lowercase letters, digits, - and _, starting with a letter or digit, up to 80 characters. A file with another name is listed but not used."
 
-// newDecoder builds the file decoder and its AGENTS.md model.
 func newDecoder(models harness.Catalog, spaceKeys bool, app string) (configfs.DecodeFunc[File], configfs.DocModel, error) {
 	schema, err := assembleSchema(models, spaceKeys)
 	if err != nil {

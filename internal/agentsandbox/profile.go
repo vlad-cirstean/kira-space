@@ -21,8 +21,8 @@ var mainStateFiles = []string{
 
 var mainStateDirs = []string{"rebase-merge", "rebase-apply", "sequencer"}
 
-// Profile renders the Seatbelt profile for p. Later rules win, so the sections run from broad
-// allows to specific denies.
+// Profile renders the Seatbelt profile for p; later rules win, so sections run from broad allows to
+// specific denies.
 func Profile(p Policy, rt Runtime) string {
 	b := &sbpl{}
 	b.line("(version 1)")
@@ -129,7 +129,6 @@ func Profile(p Policy, rt Runtime) string {
 	return b.String()
 }
 
-// agentConfig is the agent's config dirs, then its config files.
 func agentConfig(n harness.SandboxNeeds) []string {
 	out := make([]string, 0, len(n.ConfigDirs)+len(n.ConfigFiles))
 	for _, d := range n.ConfigDirs {
@@ -141,7 +140,6 @@ func agentConfig(n harness.SandboxNeeds) []string {
 	return out
 }
 
-// protectWrites denies the config, hook and keychain writes last, so no allow path reopens them.
 func protectWrites(b *sbpl, rt Runtime) {
 	if rt.Home == "" {
 		return
@@ -219,16 +217,15 @@ func gitRules(b *sbpl, p Policy) {
 	}
 }
 
-// linkedProtected are the files of a linked worktree the profile denies writes to: the pointer and the
-// gitdir's own link files.
+// linkedProtected are the files of a linked worktree the profile denies writes to: the pointer and
+// the gitdir's own link files.
 func (g GitLayout) linkedProtected() []string {
 	return []string{filepath.Join(g.Worktree, ".git"), filepath.Join(g.GitDir, "gitdir"), filepath.Join(g.GitDir, "commondir"),
 		filepath.Join(g.GitDir, "locked"), filepath.Join(g.GitDir, "config.worktree")}
 }
 
-// WriteProtected reports whether the profile keeps a run from writing path (absolute, symlinks resolved):
-// the whole common git dir, which holds the run's own writes only through git, and a linked worktree's
-// pointer and link files. Callers that write outside the sandbox on an agent's behalf refuse these too.
+// WriteProtected reports whether the profile bars writing path (the common git dir, a linked
+// worktree's pointer files); agent-writing callers refuse these too.
 func (g GitLayout) WriteProtected(path string) bool {
 	if under(path, g.CommonDir) {
 		return true
@@ -292,7 +289,6 @@ func (b *sbpl) rule(verb, op string, filters ...string) {
 	b.WriteString(")\n")
 }
 
-// q renders an SBPL string literal; user text never reaches a regex.
 func q(s string) string {
 	r := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`, "\t", `\t`)
 	return `"` + r.Replace(s) + `"`

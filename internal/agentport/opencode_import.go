@@ -16,7 +16,6 @@ var (
 
 func openCodeRefIn(v string) (string, bool) { return opencode.RefsToKira(v) }
 
-// importOpenCode reads the user's opencode config and AGENTS.md.
 func (s *Service) importOpenCode(im *importer, files []target) {
 	for _, t := range files {
 		src := Source{Role: t.Role, Path: s.display(t.Path)}

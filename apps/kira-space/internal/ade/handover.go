@@ -16,25 +16,21 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// handover.go: the text one stage leaves for the next (P407). A draft is what sessions write before the
-// move; a stage move turns it into a handed row. Stage = workflow step.
+// A handover is the text one stage leaves for the next: a draft that a stage move turns into a
+// handed row.
 
-// maxHandoverBytes bounds a handover body, whoever writes it.
 const maxHandoverBytes = agentmcp.MaxHandoverBytes
 
-// maxNoteBytes bounds a user note (state note); drafts and handed rows keep maxHandoverBytes.
 const maxNoteBytes = 1 << 20
 
 func noteTooLong() error {
 	return invalid("%s", i18n.T("backend.space.ade.notesTooLong.body", nil))
 }
 
-// handoverTooLong is the refusal for a body over the limit.
 func handoverTooLong() error {
 	return invalid("%s", i18n.T("backend.space.ade.handoverTooLong.body", nil))
 }
 
-// stepName is the display name of a step id of the task's workflow; "" for done and unknown steps.
 func stepName(tc *taskCtx, id string) string {
 	if tc.wf == nil {
 		return ""
@@ -68,7 +64,6 @@ func (b *TaskBoard) closeHandoverPrompt(taskID string) {
 // ErrHandoverReadOnly refuses an edit of a row that copies another task's text.
 var ErrHandoverReadOnly = errors.New("ade: handover is a copy of a child task's text")
 
-// handoffFor is the handover a stage move from -> to carries. notes nil keeps the stage's draft.
 func (b *TaskBoard) handoffFor(tc *taskCtx, from, to string, notes *string) *model.AdeHandoff {
 	return &model.AdeHandoff{
 		ID: ids.NewID(), FromStepID: from, FromStepName: stepName(tc, from), ToStepID: to, ToStepName: stepName(tc, to),
@@ -76,7 +71,6 @@ func (b *TaskBoard) handoffFor(tc *taskCtx, from, to string, notes *string) *mod
 	}
 }
 
-// checkNotes refuses notes over the limit.
 func checkNotes(notes *string) error {
 	if notes != nil && len(*notes) > maxHandoverBytes {
 		return handoverTooLong()
@@ -84,9 +78,8 @@ func checkNotes(notes *string) error {
 	return nil
 }
 
-// recordRunHandoverLocked stores the summaries of a step whose last target just finished as a handed `run` row
-// into where the route path now ends. A draft of the step (an interactive branch session during an automatic
-// stage) is folded in first. The task mutex is held.
+// recordRunHandoverLocked stores a finished step's summaries as a handed `run` row where the route
+// path now ends; task mutex held.
 func (b *TaskBoard) recordRunHandoverLocked(run model.AdeRun) {
 	if run.Purpose != "" || run.State != model.AdeRunDone {
 		return
@@ -131,7 +124,6 @@ func (b *TaskBoard) recordRunHandoverLocked(run model.AdeRun) {
 		h.Notes, h.Source, h.SessionID = &body, model.AdeHandoverSourceRun, author
 	} else if draft == nil {
 		if to == entryDone {
-			// The child finished without text; its parent still sees the finish.
 			if err := b.deps.Tasks.MirrorFinish(run.TaskID, stepName(tc, run.StepID), h.Now); err != nil {
 				slog.Warn("ade: mirror finish", "scope", "ade", "task", run.TaskID, "err", err)
 			}
@@ -148,7 +140,6 @@ func (b *TaskBoard) recordRunHandoverLocked(run model.AdeRun) {
 	b.notifyBoardWith(finishChanged(tc.task, to))
 }
 
-// finishChanged names the run's task and, when the finish mirrors into a parent's chain, the parent.
 func finishChanged(t model.AdeTask, to string) adewire.BoardChangedEvent {
 	if to == entryDone && t.ParentID != "" {
 		return taskChanged(t.ID, t.ParentID)
@@ -165,8 +156,8 @@ func containsInt(s []int, v int) bool {
 	return false
 }
 
-// runSummaries joins the summaries of a step's latest runs: the bare text for a one-branch step, else one
-// "- <repo> · <branch>: <summary>" line per branch.
+// runSummaries joins a step's latest run summaries: bare text for one branch, else one "- <repo> ·
+// <branch>: <summary>" line each.
 func (b *TaskBoard) runSummaries(tc *taskCtx, v stepView) string {
 	var lines []string
 	for _, id := range v.Targets {
@@ -183,10 +174,8 @@ func (b *TaskBoard) runSummaries(tc *taskCtx, v stepView) string {
 	return strings.Join(lines, "\n")
 }
 
-// handoverText is a handover as a prompt carries it: the stage it came from and its body.
 type handoverText struct{ Body, From string }
 
-// handoverFor is the text the next session of stepID gets, empty when the latest stage move went elsewhere.
 func (b *TaskBoard) handoverFor(tc *taskCtx, stepID string) handoverText {
 	h := b.handoverInto(tc.task.ID, stepID)
 	if h == nil {
@@ -195,8 +184,8 @@ func (b *TaskBoard) handoverFor(tc *taskCtx, stepID string) handoverText {
 	return handoverText{Body: h.Body, From: cmpNonEmpty(h.FromStepName, h.FromStepID)}
 }
 
-// handoverInto is the handover the task's latest stage move left for stepID; nil when the latest move
-// went elsewhere. One rule for the prompts the server builds and the preview the client shows.
+// handoverInto is the handover the task's latest stage move left for stepID; one rule for server
+// prompts and the client preview.
 func (b *TaskBoard) handoverInto(taskID, stepID string) *model.AdeHandover {
 	h, err := b.deps.Tasks.LatestHandover(taskID)
 	if err != nil {
@@ -209,7 +198,7 @@ func (b *TaskBoard) handoverInto(taskID, stepID string) *model.AdeHandover {
 	return h
 }
 
-// DismissHandover hides the "move to next stage" prompt of the task's current stage; the draft stays.
+// DismissHandover hides the "move to next stage" prompt of the current stage; the draft stays.
 func (b *TaskBoard) DismissHandover(_ context.Context, taskID string) error {
 	mu := b.taskMu(taskID)
 	mu.Lock()
@@ -227,7 +216,7 @@ func (b *TaskBoard) DismissHandover(_ context.Context, taskID string) error {
 	return nil
 }
 
-// AddNote appends a user note to the task's chain, stamped with the stage the task is in. Archived tasks refuse.
+// AddNote appends a user note to the task's chain, stamped with its stage; archived tasks refuse.
 func (b *TaskBoard) AddNote(_ context.Context, taskID, body string) (adewire.Handover, error) {
 	if strings.TrimSpace(body) == "" {
 		return adewire.Handover{}, invalid("a note needs text")
@@ -256,7 +245,6 @@ func (b *TaskBoard) AddNote(_ context.Context, taskID, body string) (adewire.Han
 	return toWireHandover(n), nil
 }
 
-// userNotes joins the task's user notes, newest first, with a blank line between; the prompts' Notes input.
 func (b *TaskBoard) userNotes(taskID string) string {
 	rows, err := b.deps.Tasks.Notes(taskID)
 	if err != nil {
@@ -274,8 +262,8 @@ func joinNotes(rows []model.AdeHandover) string {
 	return strings.Join(bodies, "\n\n")
 }
 
-// UpdateHandover replaces a row's body; an empty body deletes the row. A draft's deletion closes its prompt.
-// A note row may reach maxNoteBytes; the others maxHandoverBytes.
+// UpdateHandover replaces a row's body; an empty body deletes the row, and a draft's deletion
+// closes its prompt.
 func (b *TaskBoard) UpdateHandover(_ context.Context, id, body string) error {
 	row, err := b.deps.Tasks.GetHandover(id)
 	if err != nil {
@@ -315,7 +303,6 @@ func (b *TaskBoard) UpdateHandover(_ context.Context, id, body string) error {
 	return nil
 }
 
-// Handovers lists a task's handover rows, newest first; archived tasks included.
 func (b *TaskBoard) Handovers(_ context.Context, taskID string) ([]adewire.Handover, error) {
 	if _, err := b.deps.Tasks.GetTask(taskID); err != nil {
 		return nil, err
@@ -327,8 +314,8 @@ func (b *TaskBoard) Handovers(_ context.Context, taskID string) ([]adewire.Hando
 	return toWireHandovers(rows), nil
 }
 
-// reopenHandoverPrompts raises the prompt again for every finished, undismissed draft of a live stage; the
-// router keeps no prompts across a restart.
+// reopenHandoverPrompts raises the prompt again for every finished, undismissed draft of a live
+// stage; prompts do not survive a restart.
 func (b *TaskBoard) reopenHandoverPrompts() {
 	drafts, err := b.deps.Tasks.FinishedDrafts()
 	if err != nil {
@@ -365,7 +352,6 @@ func toWireHandovers(rows []model.AdeHandover) []adewire.Handover {
 	return out
 }
 
-// applyHandovers sets a wire task's handover facts.
 func applyHandovers(t *adewire.Task, bh repos.BoardHandover) {
 	if bh.In != nil {
 		w := toWireHandover(*bh.In)

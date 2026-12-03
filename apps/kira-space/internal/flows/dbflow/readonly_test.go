@@ -25,8 +25,7 @@ func refusal(t *testing.T, label string, err error) map[string]string {
 }
 
 // J-CONN-006 (+ J-GRID-037, J-DOC-012; contract studio-readonly): a read-only connection refuses a
-// grid mutation and a console write in the backend, so no client but the UI's greyed buttons stands
-// between a write and the engine. A second client sees the rows unchanged.
+// grid mutation and a console write in the backend.
 func TestReadOnlySQLiteRefusesWrites(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "ro.db")

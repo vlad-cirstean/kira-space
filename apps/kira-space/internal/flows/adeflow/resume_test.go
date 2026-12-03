@@ -148,9 +148,8 @@ func TestResumeRefused(t *testing.T) {
 	})
 }
 
-// J-RUN-022. Three runs live at a restart: all three come back interrupted and resumable, none is
-// silently done, nothing starts by itself; resuming one continues it alone and a second resume of the
-// same attempt is refused.
+// J-RUN-022: three runs live at a restart come back interrupted and resumable, none self-starting;
+// resuming one continues it alone, and a repeat is refused.
 func TestResumeOneOfThreeInterrupted(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	app := flowharness.New(t)

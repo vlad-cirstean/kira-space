@@ -26,8 +26,7 @@ import { MODULE_LABEL } from '../../configsync/domain';
 import { useConfigSyncMutations, useConfigSyncStatus } from '../../configsync/queries';
 import type { SettingsPaneProps } from './types';
 
-// Shared config: one shared Git repository pulled into the config folders. Own query over
-// ConfigSyncService; the settings draft never holds any of this.
+// Own query over ConfigSyncService; the settings draft never holds any of this.
 defineProps<SettingsPaneProps>();
 
 const status = useConfigSyncStatus();
@@ -99,7 +98,7 @@ function onReview(): void {
   fireAndForget(control.configSyncOpenReview(), 'configSync');
 }
 
-// A pull without conflicts applies in place; with conflicts the choices need the review window.
+// A pull without conflicts applies in place; conflicts need the review window.
 const pull = useAsyncAction(async () => {
   conflictHint.value = false;
   const preview = await control.configSyncPreview();

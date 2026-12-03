@@ -6,10 +6,8 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { Settings } from '../../state/settingsDomain';
 
-// The commit-date leaf (select, reset button, helper text) was byte-identical between
-// kira-studio's and kira-space's own AppearancePane.vue. dateFormat is this app's own leaf
-// now (only its git module reads it), so this field types on this app's own Settings['appearance']
-// instead of the former shared AppearanceSettings.
+// The commit-date leaf (select, reset, helper text); `dateFormat` is app-owned, read only by its
+// git module.
 type AppearanceSettings = Settings['appearance'];
 
 const props = defineProps<{

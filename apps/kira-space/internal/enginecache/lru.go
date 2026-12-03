@@ -1,11 +1,5 @@
-// Package enginecache is the Go analogue of src/engine/cache/: L2 (result pages) and L3 (row
-// counts) only — L1 (metadata) lives in apps/kira-space/internal/storage's SQLite repos so the
-// tree renders while disconnected.
-//
-// Unlike cache/{pages,counts}.ts's process-global singletons, Cache is a value constructed once by
-// main.go and held by the router: a package-level singleton would be untestable in a `go test`
-// binary that runs every case in one process (the TypeScript spec has to call clearPages() between
-// cases for exactly this reason).
+// Package enginecache holds L2 pages and L3 counts; L1 metadata lives in storage so the tree
+// renders offline.
 package enginecache
 
 import (
@@ -14,7 +8,7 @@ import (
 	"time"
 )
 
-// EntryMeta is lru.ts's ByteLruEntryMeta.
+// EntryMeta is the per-entry metadata DeleteWhere matches on.
 type EntryMeta struct {
 	ConnectionID string
 	Path         string
@@ -38,11 +32,8 @@ type LruEntry[V any] struct {
 	Meta  EntryMeta
 }
 
-// ByteLru is the Go analogue of lru.ts's ByteLru<V>: a byte-budgeted LRU. JS backs it with a Map,
-// whose insertion order gives LRU ordering for free; Go maps have no order, so this is the standard
-// map[string]*list.Element + container/list shape instead. Not internally synchronized —
-// same as the TypeScript, which never needed to be; Cache's own mutex is what makes the whole
-// enginecache package safe to share across goroutines.
+// ByteLru is a byte-budgeted LRU (map plus container/list); unsynchronized, as Cache's mutex guards
+// it.
 type ByteLru[V any] struct {
 	budget int
 	total  int
@@ -63,13 +54,13 @@ func (l *ByteLru[V]) BudgetBytes() int { return l.budget }
 func (l *ByteLru[V]) Bytes() int       { return l.total }
 func (l *ByteLru[V]) Size() int        { return len(l.items) }
 
-// SetBudget mirrors ByteLru.setBudget: lowering the budget evicts immediately.
+// SetBudget sets the byte budget; the next Set or Update evicts down to it.
 func (l *ByteLru[V]) SetBudget(bytes int) {
 	l.budget = bytes
 	l.evictToBudget()
 }
 
-// Get mirrors ByteLru.get: a hit touches the entry, moving it to the newest end.
+// Get returns the value for key; a hit moves the entry to the newest end.
 func (l *ByteLru[V]) Get(key string) (V, bool) {
 	el, ok := l.items[key]
 	if !ok {
@@ -80,8 +71,7 @@ func (l *ByteLru[V]) Get(key string) (V, bool) {
 	return el.Value.(*lruEntry[V]).value, true
 }
 
-// Set mirrors ByteLru.set, including the half-budget refusal: an entry larger than half the budget
-// is not stored at all ("one 40 MB page must not evict every other page in a 64 MB budget").
+// Set skips an entry over half the budget so one big page evicts nothing, then trims to budget.
 func (l *ByteLru[V]) Set(key string, value V, bytes int, meta EntryMeta) {
 	if bytes > l.budget/2 {
 		l.warn(warnMessage(meta.Label, bytes, l.budget))
@@ -103,16 +93,8 @@ func warnMessage(label string, bytes, budget int) string {
 		strconv.Itoa(budget) + "-byte budget"
 }
 
-// Update mutates an existing entry's value (and byte size, if it changed) in place, without
-// touching its own internal `at` timestamp or its position in the LRU eviction order — unlike Set,
-// which always stamps `at: time.Now()` and moves the entry to the newest end (P21 round 3 finding
-// 16). Those are the right semantics for a fetch that genuinely refreshes an entry's data, but
-// wrong for a purely local field flip that carries no new recency information of its own:
-// countStore.markTargetStale used to round-trip a stale bool flip through Set, which silently
-// promoted the flipped entry to most-recently-used — an entry merely being marked stale (no real
-// activity on it) jumped ahead of every other L3 entry actually competing for the byte budget, so
-// an unrelated target's entry became more likely to be evicted in its place. Returns false (no-op)
-// if key isn't present.
+// Update replaces an existing entry's value and size in place, keeping its `at` and eviction
+// position.
 func (l *ByteLru[V]) Update(key string, value V, bytes int) bool {
 	el, ok := l.items[key]
 	if !ok {
@@ -126,7 +108,7 @@ func (l *ByteLru[V]) Update(key string, value V, bytes int) bool {
 	return true
 }
 
-// Delete mirrors ByteLru.delete.
+// Delete removes key and reports whether it existed.
 func (l *ByteLru[V]) Delete(key string) bool {
 	el, ok := l.items[key]
 	if !ok {
@@ -138,7 +120,7 @@ func (l *ByteLru[V]) Delete(key string) bool {
 	return true
 }
 
-// DeleteWhere mirrors ByteLru.deleteWhere.
+// DeleteWhere removes every entry whose meta satisfies pred and returns the count.
 func (l *ByteLru[V]) DeleteWhere(pred func(EntryMeta) bool) int {
 	removed := 0
 	for el := l.order.Front(); el != nil; {
@@ -155,14 +137,14 @@ func (l *ByteLru[V]) DeleteWhere(pred func(EntryMeta) bool) int {
 	return removed
 }
 
-// Clear mirrors ByteLru.clear.
+// Clear removes every entry.
 func (l *ByteLru[V]) Clear() {
 	l.order.Init()
 	l.items = make(map[string]*list.Element)
 	l.total = 0
 }
 
-// Entries mirrors ByteLru.entries: a snapshot, oldest first.
+// Entries returns a snapshot, oldest first.
 func (l *ByteLru[V]) Entries() []LruEntry[V] {
 	out := make([]LruEntry[V], 0, l.order.Len())
 	for el := l.order.Front(); el != nil; el = el.Next() {

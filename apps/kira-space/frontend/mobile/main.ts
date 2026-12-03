@@ -19,7 +19,7 @@ import { useAuthStore } from './state/auth';
 import { installPhoneReadSignals } from './state/usePhoneStatus';
 import './styles.css';
 
-// Reads are push-invalidated (staleTime Infinity); a reconnect or a refocus refetches the rest.
+// Reads are push-invalidated (staleTime Infinity); a reconnect or refocus refetches the rest.
 const queryClient = createQueryClient({ remote: true });
 installAdeReadSignals(queryClient, sseSignalSource);
 installPhoneReadSignals(queryClient);
@@ -33,7 +33,7 @@ app.use(i18n);
 app.use(pinia);
 provideShellServices(app, queryClient);
 app.provide(adeReaderKey, httpAdeReader);
-// The phone has no setting to read a stored conversation's provider from: both reads name the active one.
+// No setting stores a conversation's provider: both reads name the active one.
 const agentInfo = () => getJson('/api/agent/info').then((r) => agentInfoSchema.parse(r));
 app.provide(agentControlKey, {
   agentInfo,

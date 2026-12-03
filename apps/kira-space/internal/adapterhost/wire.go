@@ -9,11 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// This file is data-ops.ts's eight request/response wire shapes, plus a Validate() per request:
-// a naive json.Unmarshal is not a substitute for zod's safeParse, so every field zod constrains
-// here gets its own explicit Go check rather than trusting the decode alone. Field names and JSON
-// keys match data-ops.ts's wire form exactly, byte for byte — this is the payload shape
-// a data-plane frame decodes into on both sides of the wire.
+// Wire shapes for the data plane, each with Validate(): json.Unmarshal does no schema validation.
 
 const maxFilterChars = 4096
 
@@ -47,7 +43,7 @@ func validCursor(c model.PageCursor) error {
 	}
 }
 
-// ReadRequestWire is data-ops.ts's ReadRequestWire.
+// ReadRequestWire is the read request's wire shape.
 type ReadRequestWire struct {
 	OpID         string           `json:"opId"`
 	TabID        *string          `json:"tabId"`
@@ -73,13 +69,13 @@ func (r ReadRequestWire) Validate() error {
 	return validCursor(r.Cursor)
 }
 
-// ReadResponse is data-ops.ts's ReadResponse.
+// ReadResponse is the read response's wire shape.
 type ReadResponse struct {
 	Page   page.Page `json:"page"`
 	Source string    `json:"source"` // "cache" | "server"
 }
 
-// CountRequestWire is data-ops.ts's CountRequestWire.
+// CountRequestWire is the count request's wire shape.
 type CountRequestWire struct {
 	OpID         string  `json:"opId"`
 	TabID        *string `json:"tabId"`
@@ -96,7 +92,7 @@ func (r CountRequestWire) Validate() error {
 	return validFilter(r.Filter)
 }
 
-// CountResponse is data-ops.ts's CountResponse.
+// CountResponse is the count response's wire shape.
 type CountResponse struct {
 	Value  int64  `json:"value"`
 	Exact  bool   `json:"exact"`
@@ -105,8 +101,8 @@ type CountResponse struct {
 	Source string `json:"source"` // "cache" | "server"
 }
 
-// InvalidateRequestWire is data-ops.ts's InvalidateRequestWire. Scope defaults to "all" (the
-// explicit Refresh button) when empty, matching the TS optional field's own default.
+// InvalidateRequestWire is the invalidate wire shape; empty Scope defaults to "all" (explicit
+// Refresh), as in TS.
 type InvalidateRequestWire struct {
 	ConnectionID string `json:"connectionId"`
 	Path         string `json:"path"`
@@ -125,7 +121,7 @@ func (r InvalidateRequestWire) Validate() error {
 	}
 }
 
-// PreviewRequestWire is data-ops.ts's PreviewRequestWire.
+// PreviewRequestWire is the preview request's wire shape.
 type PreviewRequestWire struct {
 	ConnectionID string                `json:"connectionId"`
 	Path         string                `json:"path"`
@@ -139,12 +135,12 @@ func (r PreviewRequestWire) Validate() error {
 	return nil
 }
 
-// PreviewResponse is data-ops.ts's PreviewResponse.
+// PreviewResponse is the preview response's wire shape.
 type PreviewResponse struct {
 	Statements []string `json:"statements"`
 }
 
-// MutateRequestWire is data-ops.ts's MutateRequestWire.
+// MutateRequestWire is the mutate request's wire shape.
 type MutateRequestWire struct {
 	OpID         string                `json:"opId"`
 	TabID        *string               `json:"tabId"`
@@ -160,12 +156,12 @@ func (r MutateRequestWire) Validate() error {
 	return nil
 }
 
-// MutateResponse is data-ops.ts's MutateResponse.
+// MutateResponse is the mutate response's wire shape.
 type MutateResponse struct {
 	AffectedRows int `json:"affectedRows"`
 }
 
-// ExecuteRequestWire is data-ops.ts's ExecuteRequestWire.
+// ExecuteRequestWire is the execute request's wire shape.
 type ExecuteRequestWire struct {
 	OpID         string   `json:"opId"`
 	TabID        *string  `json:"tabId"`
@@ -176,10 +172,10 @@ type ExecuteRequestWire struct {
 	Cap page.ResultCap `json:"-"`
 	// ReadOnly is set by Go callers only (dbmcp); see model.ConsoleRequest.ReadOnly.
 	ReadOnly bool `json:"-"`
-	// StatementTimeout is set by Go callers only (dbmcp); zero means none. See model.ConsoleRequest.
+	// StatementTimeout is set by Go callers only (dbmcp); zero means none.
 	StatementTimeout time.Duration `json:"-"`
-	// TimeoutByEngine is set with StatementTimeout when the engine enforces it too: the host timer
-	// then fires after a grace period instead of at the limit.
+	// TimeoutByEngine marks engine-enforced StatementTimeout: the host timer then fires after a
+	// grace period.
 	TimeoutByEngine bool `json:"-"`
 	// Params are set by Go callers only (dbmcp); see model.ConsoleRequest.Params.
 	Params []model.BindParam `json:"-"`
@@ -198,7 +194,7 @@ func (r ExecuteRequestWire) Validate() error {
 	return nil
 }
 
-// ExecuteResponse is data-ops.ts's ExecuteResponse.
+// ExecuteResponse is the execute response's wire shape.
 type ExecuteResponse struct {
 	Pages []page.Page `json:"pages"`
 	// Transaction is the session's transaction state after the batch, for engines that report it.
@@ -207,7 +203,7 @@ type ExecuteResponse struct {
 
 const maxLocalFilePathChars = 4096
 
-// ObjectDownloadRequestWire is data-ops.ts's ObjectDownloadRequestWire.
+// ObjectDownloadRequestWire is the object download request's wire shape.
 type ObjectDownloadRequestWire struct {
 	OpID         string  `json:"opId"`
 	TabID        *string `json:"tabId"`
@@ -226,7 +222,7 @@ func (r ObjectDownloadRequestWire) Validate() error {
 	return nil
 }
 
-// ObjectDownloadResponse is data-ops.ts's ObjectDownloadResponse.
+// ObjectDownloadResponse is the object download response's wire shape.
 type ObjectDownloadResponse struct {
 	Bytes int64 `json:"bytes"`
 }

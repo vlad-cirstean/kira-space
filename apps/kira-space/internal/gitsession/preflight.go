@@ -10,12 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 )
 
-// rewrittenPaths reads T — the paths target's checkout would rewrite (gitops.RewrittenPathsArgs).
-//
-// target reaches RewrittenPathsArgs as a bare argv token — a leading "-"
-// would be read by `git diff`/`git diff-index` as a flag of its own (e.g. `--output=<path>`, an
-// arbitrary-file-write primitive) rather than the ref it is meant to be. validOpArg is the same
-// guard op.run's prepare* functions already use at their own point of use.
+// rewrittenPaths reads the paths target's checkout would rewrite; validOpArg guards a leading "-"
+// (git diff `--output=<path>`).
 func (e *RepoEntry) rewrittenPaths(ctx context.Context, target string) ([]string, error) {
 	if err := validOpArg("target", target); err != nil {
 		return nil, err
@@ -31,10 +27,8 @@ func (e *RepoEntry) rewrittenPaths(ctx context.Context, target string) ([]string
 	return out, nil
 }
 
-// PreflightCheckout is preflight.checkout's own orchestration: gather the reads in parallel,
-// resolve the wire's bare target against a FRESH ref snapshot (never the cache), call the pure
-// classifier. StashAvailable: false; flipping it to true unconditionally, which alone is what turns
-// ClassifyCheckout's own "stashAndCarry" route on.
+// PreflightCheckout is preflight.checkout: parallel reads, bare target resolved against a fresh ref
+// snapshot, pure classifier.
 func (e *RepoEntry) PreflightCheckout(ctx context.Context, target, mode string) (gitpreflight.CheckoutPreflight, error) {
 	snapshot, err := e.refsSnapshot(ctx)
 	if err != nil {
@@ -75,18 +69,13 @@ func (e *RepoEntry) PreflightCheckout(ctx context.Context, target, mode string) 
 	}), nil
 }
 
-// resolvedCommit is resolveCommit's own return shape — a commit's canonical sha and subject.
 type resolvedCommit struct {
 	Sha     string
 	Subject string
 }
 
-// resolveCommit resolves ref (anything `git show` can resolve — a branch, tag, or bare sha) to its
-// canonical sha and subject, or (nil, nil) when ref does not resolve at all (exit 128 is a
-// resolution failure, never a spawn error). Only caller is WorktreeAddPreflight's start point.
-//
-// A leading "-" would let `git show` read ref as a flag (e.g. --output=<path>, an arbitrary-file-
-// write primitive), so it answers (nil, nil) here too.
+// resolveCommit resolves ref to sha and subject; (nil, nil) when unresolvable or ref starts with
+// "-".
 func (e *RepoEntry) resolveCommit(ctx context.Context, ref string) (*resolvedCommit, error) {
 	if ref == "" || strings.HasPrefix(ref, "-") {
 		return nil, nil
@@ -105,9 +94,7 @@ func (e *RepoEntry) resolveCommit(ctx context.Context, ref string) (*resolvedCom
 	return &resolvedCommit{Sha: parsed.SHA, Subject: parsed.Subject}, nil
 }
 
-// isAncestorOrNot runs `merge-base --is-ancestor a b` — exit 0 yes, exit 1 or 128 (a genuinely
-// unresolvable ref, which cannot reach preflightCherryPick's own alreadyApplied read from a normal
-// graph-row sha, but this read must not itself become a hard failure over one) no.
+// isAncestorOrNot runs `merge-base --is-ancestor a b`: exit 1 or 128 is no, not a failure.
 func (e *RepoEntry) isAncestorOrNot(ctx context.Context, a, b string) (bool, error) {
 	res, err := e.runAllowingExit(ctx, []string{"merge-base", "--is-ancestor", a, b}, 0, 1, 128)
 	if err != nil {
@@ -116,11 +103,8 @@ func (e *RepoEntry) isAncestorOrNot(ctx context.Context, a, b string) (bool, err
 	return res.ExitCode == 0, nil
 }
 
-// PreflightStashBranch is preflight.stashBranch's own orchestration: re-resolves the
-// stash entry fresh, then reuses the PreflightCheckout-shaped classification path at the stash's
-// own base as the target ("no pop prediction — clean by construction", so this reuses
-// ClassifyCheckout), plus the branch-name validation ClassifyStashBranch
-// itself performs.
+// PreflightStashBranch is preflight.stashBranch: re-resolves the stash entry, classifies at its
+// base, validates the branch name.
 func (e *RepoEntry) PreflightStashBranch(ctx context.Context, sha, branch string) (gitpreflight.StashBranchPreflight, error) {
 	entry, err := e.resolveStashEntry(ctx, sha)
 	if err != nil {

@@ -9,16 +9,13 @@ const DATABASE_FILE = 'kira_test.sqlite';
 
 export interface SqliteFixture {
   path: string;
-  /** The temp directory `path` lives in — sibling paths for a missing-file/directory/roundtrip
-   *  connect-failure test live here too, rather than each test managing its own mkdtemp. */
+  /** Temp directory of `path`; connect-failure tests put sibling paths here. */
   dir: string;
-  config: ResolvedConnectionConfig; // ready to hand to the adapter
+  config: ResolvedConnectionConfig;
   stop(): Promise<void>;
 }
 
-// D33: this suite's one environment dependency — everything else it needs (a temp directory, a
-// file) runs anywhere. Mirrors support/docker.ts's isDockerAvailable()/DOCKER_UNAVAILABLE_MESSAGE
-// discipline: a legible skip naming the runtime requirement, not a bare module-resolution error.
+// A legible skip naming the runtime requirement, not a bare module-resolution error.
 export async function sqliteAvailable(): Promise<boolean> {
   try {
     await import('node:sqlite');
@@ -32,8 +29,6 @@ export const SQLITE_UNAVAILABLE_MESSAGE =
   'node:sqlite is unavailable in this runtime — Bun 1.4+ (or Electron/Node 22.5+) is required ' +
   'to run packages/db-fixtures/sqlite.spec.ts.';
 
-// One temp database per test process, same discipline as support/mariadb.ts (§11b) — though here
-// it buys nothing but the same memoization shape, since there is no container to reuse.
 let memoized: Promise<SqliteFixture> | null = null;
 
 export function startSqlite(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture> {
@@ -42,9 +37,6 @@ export function startSqlite(opts?: { seedBigTable?: boolean }): Promise<SqliteFi
 }
 
 async function start(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture> {
-  // D32: a temp-file fixture, not a container — no image pin, no healthcheck, no wait strategy,
-  // no root-versus-app-user split, no resolveDockerHost(). A file-based engine makes this the
-  // simplest fixture of the eight.
   const { DatabaseSync } = await import('node:sqlite');
   const dir = mkdtempSync(join(tmpdir(), 'kira-sqlite-'));
   const path = join(dir, DATABASE_FILE);
@@ -53,13 +45,7 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture> 
   try {
     db.exec(readFileSync(SEED_SQL_PATH, 'utf8'));
 
-    // Gated: the harness only needs to prove it can build the table; the paging is what
-    // consumes 1M rows. Default true because the paging genuinely consumes them —
-    // same rule support/mariadb.ts's own gate follows.
-    //
-    // Unlike MariaDB's SEQUENCE-engine seq_1_to_N or MySQL's chunked digits cross join, one plain
-    // WITH RECURSIVE CTE inserts all 1,000,000 rows directly (~1s) — no chunking, no PRAGMA
-    // adjustment needed.
+    // Gated: only the paging scenarios consume the 1M rows.
     if (opts?.seedBigTable ?? true) {
       db.exec(
         `WITH RECURSIVE seq(n) AS (
@@ -70,8 +56,7 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture> 
          INSERT INTO big_rows (id, payload)
          SELECT n, hex(randomblob(16)) FROM seq`,
       );
-      // ANALYZE on big_rows only, mirroring 0002_mariadb_seed.sql's own note — every other table
-      // is left with no sqlite_stat1 row, which is what scenario 6 needs to assert a null estimate.
+      // Other tables keep no sqlite_stat1 row: scenario 6 asserts a null estimate.
       db.exec('ANALYZE big_rows');
     }
   } finally {
@@ -117,9 +102,6 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<SqliteFixture> 
     dir,
     config,
     async stop() {
-      // Playwright's workers:1 config runs every UI spec file sequentially in the same worker
-      // process, sharing this module's state — support/mariadb.ts's own reason for resetting the
-      // memo before the next spec file's startSqlite() call.
       memoized = null;
       rmSync(dir, { recursive: true, force: true });
     },

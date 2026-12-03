@@ -120,7 +120,6 @@ test('an edited message is sent and Reset restores the default', async ({ relaun
   const dialog = page.locator(t('ade-run-dialog'));
   const msg = dialog.locator(t('ade-run-message'));
   await expect(msg).toHaveValue(/Plan from spec/);
-  // The finish_step suffix lands from a second query and is stripped from the editable text.
   await expect(msg).not.toHaveValue(/step\.finish/);
   const original = await msg.inputValue();
   await msg.fill('Do it differently');
@@ -272,8 +271,8 @@ test('a send-back shows on the step that was sent back with its loop and note', 
   ).not.toHaveCount(0);
 });
 
-// Same scenario as the flows/adeflow branching test: a review step whose `changes` result loops back to
-// Implement, here with the stored run outcome the backend writes.
+// Same scenario as the adeflow branching test: a review step whose `changes` result loops back to
+// Implement.
 function branchingWorkflows(maxReturns = 3): ControlSnapshot {
   const fx = adeFixture<{
     workflows: {
@@ -281,7 +280,6 @@ function branchingWorkflows(maxReturns = 3): ControlSnapshot {
     }[];
   }>('workflows');
   const steps = fx.workflows[0]?.workflow.steps ?? [];
-  // The fixture's other back edge to Implement (ci) is dropped so only the review-style step loops.
   const ci = steps.find((x) => x.id === 'ci');
   if (ci) ci.results = [{ id: 'done', ok: true, description: '', next: 'next', loop: false }];
   const tests = steps.find((x) => x.id === 'tests');
@@ -331,7 +329,6 @@ interface ContractRun {
   outcome: Record<string, unknown>;
 }
 
-// Backend values (flows/adeflow TestBranching, contract ade-branching) onto the fixture's b_push runs.
 function placeRun(b: AdeBoardFx, stepId: string, from: ContractRun): void {
   const run = b.tasks
     .find((x) => x.id === 'T_push')
@@ -465,8 +462,7 @@ test('a script run offers Output', async ({ relaunch }) => {
   await expect(step(page, 'release').locator(t('ade-run-log-toggle'))).toHaveText('Output');
 });
 
-// Contract ade-run. Backend half: adeflow TestRunLifecycle ("approval, logs and step done"). Fixture
-// ids replace the backend's; every other field is the backend's.
+// Contract ade-run. Backend half: adeflow TestRunLifecycle. Fixture ids replace the backend's.
 test('contract: a finished step run shows done', async ({ relaunch }) => {
   const one = contract<Record<string, unknown>>('ade-run', 'AdeTaskService.Run#one-done');
   const { window: page } = await openPlan(relaunch);

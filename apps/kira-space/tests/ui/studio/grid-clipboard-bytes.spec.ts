@@ -15,9 +15,8 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// J-GRID-010 / J-GRID-011, UI half. The Go half (dbflow TestGridClipboardBytesContract) stores the
-// hostile values in a real engine, proves they come back byte-for-byte and commits the clipboard text
-// in contract studio-grid-clipboard. This half replays those rows and compares what Copy writes.
+// J-GRID-010 / J-GRID-011, UI half of dbflow TestGridClipboardBytesContract: Copy writes the
+// committed text (contract studio-grid-clipboard).
 
 const CONNECTION_ID = 'conn-grid-clip-bytes';
 const ROWS = contract<(string | null)[][]>('studio-grid-clipboard', 'rows');
@@ -90,7 +89,7 @@ test('hostile cells copy as the contract bytes in every format', async ({
 
   await clipboardReset(page, browserName);
   await page
-    .locator('[data-testid="data-grid"] .grid-canvas')
+    .locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]')
     .first()
     .evaluate((el) => (el as HTMLElement).focus());
   await page.keyboard.press(await primaryChord(page, 'c'));

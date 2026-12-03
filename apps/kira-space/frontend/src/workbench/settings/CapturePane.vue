@@ -9,8 +9,8 @@ import { chordFromEvent } from '../../capture/chord';
 import { useCaptureStatus } from '../../capture/queries';
 import type { SettingsPaneProps } from './types';
 
-// Clipboard capture: on/off plus the global chord. The chord is recorded from the next keydown, saved
-// with the dialog, and re-registered live by the backend; the status line shows what the OS accepted.
+// The chord is recorded from the next keydown, saved with the dialog and re-registered live; the
+// status line shows what the OS accepted.
 const props = defineProps<SettingsPaneProps>();
 
 const switchId = useId();

@@ -1,7 +1,7 @@
 package repos
 
-// rowScanner is *sql.Row and *sql.Rows' shared Scan surface, so one scan function serves both a
-// QueryRow result and a Query row-by-row loop.
+// rowScanner is the shared Scan surface of *sql.Row and *sql.Rows, so one scan function serves
+// QueryRow and row loops.
 type rowScanner interface {
 	Scan(dest ...any) error
 }

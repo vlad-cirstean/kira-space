@@ -1,17 +1,10 @@
-// The search-match/current-match `setCellCssStyles` hash arithmetic, so
-// views/console/ConsoleSlickGrid.vue's own search wiring can share it rather than re-deriving it.
-// Pure — no reference to `grid`, `getRenderedRange`, the render band or the theme; every caller
-// decides its own column-name/visibility/display-position mapping and hands it in as a callback.
+// Search-match/current-match `setCellCssStyles` hash arithmetic, shared with ConsoleSlickGrid.vue.
+// Pure: callers pass their column-name/visibility/display-position mapping as callbacks.
 export type EdgeHash = Record<number, Record<string, string>>;
 
 /**
- * Two `setCellCssStyles`-shaped hashes — every match, and (if any) the current one — built from a
- * flat match list. `matches`/`currentIndex` are the caller's own search-result shape reduced to
- * `{row, col}` pairs; `columnNameAt` resolves a match's column index to the SlickGrid column id
- * (field name) it corresponds to, `isVisibleColumn` filters out a column the caller currently
- * hides (a reordered/hidden data-grid column; always-true for a console result, which never hides
- * one), and `toDisplayPosition` maps a page-row index to the display position `setCellCssStyles`
- * addresses (identity while nothing is filtered).
+ * Two `setCellCssStyles` hashes (every match, current one) from a flat match list.
+ * `isVisibleColumn` filters hidden columns; `toDisplayPosition` maps page row to display position.
  */
 export function searchCellLayers(
   matches: readonly { row: number; col: number }[],

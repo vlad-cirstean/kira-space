@@ -20,7 +20,7 @@ import (
 const (
 	// MaxAge is how long a check stays fresh for the MCP gate.
 	MaxAge = 30 * time.Second
-	// DefaultMaxContainers and DefaultMaxColumns cap one check; over either the state is incomplete.
+	// DefaultMaxContainers and DefaultMaxColumns cap one check; over either, state is incomplete.
 	DefaultMaxContainers = 50
 	DefaultMaxColumns    = 50000
 
@@ -36,7 +36,8 @@ type Withheld struct {
 	Pending []string
 	// Known is the live columns the check saw; nil when review is off.
 	Known *Known
-	// Incomplete is non-empty when the columns could not be checked in full (over a cap, or the check failed): the gate refuses.
+	// Incomplete is non-empty when columns could not be checked in full (over a cap or failed): the
+	// gate refuses.
 	Incomplete string
 }
 
@@ -53,7 +54,7 @@ type ListedColumn struct {
 type Listing struct {
 	Applicable bool           `json:"applicable"`
 	Columns    []ListedColumn `json:"columns"`
-	// Incomplete names the cap that cut the check short ("over 50000 columns"); empty when complete.
+	// Incomplete names the cap that cut the check short ("over 50000 columns"); empty when done.
 	Incomplete string `json:"incomplete,omitempty"`
 	CheckedAt  int64  `json:"checkedAt"`
 }
@@ -128,7 +129,6 @@ func New(d Deps) *Service {
 	return &Service{d: d, entries: map[string]*entry{}, gen: map[string]uint64{}, running: map[string]*runner{}, locks: map[string]*sync.Mutex{}}
 }
 
-// opts says which cached layers a check bypasses.
 type opts struct {
 	// columns bypasses the cached column listing of each container.
 	columns bool
@@ -172,8 +172,8 @@ func (s *Service) lockFor(id string) *sync.Mutex {
 	return m
 }
 
-// For is the gate's read: the cached state while fresh, else one inline check. A kind without column review
-// or a connection with it off returns the zero Withheld.
+// For is the gate's read: fresh cached state, else one inline check; zero Withheld when review is
+// off.
 func (s *Service) For(ctx context.Context, summary model.ConnectionSummary) Withheld {
 	if !Applies(summary.Kind) || !summary.MaskReviewOn {
 		return Withheld{}
@@ -194,10 +194,8 @@ func (s *Service) For(ctx context.Context, summary model.ConnectionSummary) With
 	return e.withheld()
 }
 
-// Recheck is the gate's forced read for result columns the last check cannot vouch for (req.Names). It reads
-// live only the containers of the statement's relations, merged into the last check, and remembers the names
-// that stay unmatched. Without a usable last check, or for an unparsed statement, the scope is every container.
-// It is the same as For otherwise.
+// Recheck forces For for req.Names columns the last check cannot vouch for, reading only the
+// statement's containers live.
 func (s *Service) Recheck(ctx context.Context, summary model.ConnectionSummary, req Rescan) Withheld {
 	if !Applies(summary.Kind) || !summary.MaskReviewOn {
 		return Withheld{}
@@ -267,7 +265,7 @@ func (s *Service) rescan(ctx context.Context, summary model.ConnectionSummary, r
 	return e, nil
 }
 
-// withAliases stores old again with the names req left unmatched remembered, after a rescan read nothing.
+// withAliases stores old again with the names req left unmatched, after a rescan read nothing.
 func (s *Service) withAliases(summary model.ConnectionSummary, old *entry, req Rescan) *entry {
 	e := *old
 	e.known = old.known.carry(old.known, req)
@@ -335,8 +333,7 @@ func (s *Service) Forget(id string) {
 	s.closePrompt(id)
 }
 
-// Check runs a check for the Privacy tab and returns the live columns. It works with MCP off so the user can
-// prepare a review.
+// Check runs a check for the Privacy tab and returns live columns; it works with MCP off.
 func (s *Service) Check(ctx context.Context, id string, refresh bool) (Listing, error) {
 	summary, err := s.summary(id)
 	if err != nil {
@@ -374,11 +371,12 @@ func listingOf(kind string, e *entry) Listing {
 	return out
 }
 
-// Connected starts a background check after a connect. It bypasses the persisted column cache, which can be
-// days old, so a column added while the app was closed is seen.
+// Connected starts a background check after a connect, bypassing the persisted column cache, which
+// can be days old.
 func (s *Service) Connected(id string) { s.schedule(id, opts{columns: true}) }
 
-// Refresh starts a background check that bypasses the metadata cache, after the user refreshed the tree.
+// Refresh starts a background check bypassing the metadata cache, after the user refreshed the
+// tree.
 func (s *Service) Refresh(id string) { s.schedule(id, opts{columns: true, containers: true}) }
 
 // Wait blocks until every background check has finished.
@@ -434,8 +432,8 @@ func (s *Service) background(id string, o opts) {
 	s.syncPrompt(*summary, e)
 }
 
-// FileChanged reacts to an edit of the connection file: rules, the reviewed list, MCP exposure or the table list.
-// It runs no op unless the cached columns no longer cover the file's scope.
+// FileChanged reacts to a connection file edit, running an op only when cached columns miss the
+// file's scope.
 func (s *Service) FileChanged(id string) {
 	summary, err := s.summary(id)
 	if err != nil || summary == nil {
@@ -482,7 +480,7 @@ func (s *Service) evaluateInto(summary model.ConnectionSummary, e *entry) error 
 	return nil
 }
 
-// check walks the live columns, evaluates them and stores the entry unless the connection changed meanwhile.
+// check walks the live columns, evaluates them and stores the entry unless the connection changed.
 func (s *Service) check(ctx context.Context, summary model.ConnectionSummary, o opts) (*entry, error) {
 	return s.checkWith(ctx, summary, o, nil)
 }
@@ -535,7 +533,7 @@ func (s *Service) syncPrompt(summary model.ConnectionSummary, e *entry) {
 	})
 }
 
-// scope limits the walk to containers holding a table of the P532 allow list.
+// scope limits the walk to containers holding a table of the allow list.
 type scope struct {
 	all        bool
 	databases  map[string]bool
@@ -605,8 +603,8 @@ func (w *walker) run() error {
 	return w.fetchColumns()
 }
 
-// findContainers walks from the root through database and schema nodes. A postgres schema and every other
-// kind's database holds relations.
+// findContainers walks database and schema nodes; a postgres schema or any other kind's database
+// holds relations.
 func (w *walker) findContainers(path string) error {
 	res, err := w.s.d.Tree.Children(w.ctx, w.id, path, w.o.containers)
 	if err != nil {
@@ -691,7 +689,8 @@ func (w *walker) addRelation(c container, rel model.RelationColumns) {
 	}
 }
 
-// containerKeyOf names the container holding r: its database and schema, folded as the kind folds names.
+// containerKeyOf names the container holding r: database and schema, folded as the kind folds
+// names.
 func containerKeyOf(kind string, r tableref.Ref) string {
 	return nameKey(kind, r.Database) + "\x00" + nameKey(kind, r.Schema)
 }

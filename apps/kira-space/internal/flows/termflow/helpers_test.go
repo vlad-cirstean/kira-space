@@ -19,7 +19,7 @@ func open(t *testing.T, app *flowharness.App, window, id, cwd string) {
 	}
 }
 
-// out returns the decoded output and exit of one terminal recorded since mark, for window.
+// out returns one terminal's decoded output and exit recorded since mark, for window.
 func out(app *flowharness.App, mark int, window, id string) (text string, exited bool, code int) {
 	var sb strings.Builder
 	for _, ev := range app.Events.Since(mark, appevent.ChannelTerminal) {
@@ -71,7 +71,8 @@ func write(t *testing.T, app *flowharness.App, id, text string) {
 	}
 }
 
-// line matches a whole output line (a pty may lead it with a bare CR), so the typed command's echo does not count.
+// line matches a whole output line (a pty may lead it with a bare CR), so the typed command's echo
+// is no match.
 func line(s string) *regexp.Regexp {
 	return regexp.MustCompile(`(?m)(?:^|\r)` + regexp.QuoteMeta(s) + `\r?$`)
 }

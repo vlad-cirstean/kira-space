@@ -12,27 +12,25 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinel keys (mirrors mongo's $document, kafka's $body): a new message is expressed through
-// the existing relational-shaped RowValues rather than widening the shared mutation schema.
+// Sentinel keys express a new message through RowValues without widening the shared mutation
+// schema.
 const (
 	bodyField    = "$body"
 	headersField = "$headers"
-	idField      = "messageId" // the row's key column is already the MessageId (read.go's pushMessage)
-	// F9: FIFO-only sentinels — AWS requires MessageGroupId on every SendMessage to a .fifo queue,
-	// and MessageDeduplicationId unless the queue has content-based dedup enabled. Neither has any
-	// non-FIFO meaning, so both stay optional/absent for a standard queue's own insert.
+	idField      = "messageId" // key column is the MessageId (pushMessage)
+	// FIFO-only sentinels: .fifo SendMessage needs MessageGroupId, and MessageDeduplicationId
+	// unless content-based dedup is on.
 	messageGroupIDField         = "$messageGroupId"
 	messageDeduplicationIDField = "$messageDeduplicationId"
 )
 
-// isFIFOQueueName reports whether name is a FIFO queue, per AWS's own naming convention: every
-// FIFO queue's name ends in the literal ".fifo" suffix, case-sensitive.
+// isFIFOQueueName reports whether name ends in the case-sensitive ".fifo" suffix.
 func isFIFOQueueName(name string) bool {
 	return strings.HasSuffix(name, ".fifo")
 }
 
-// queueContentBasedDedupEnabled reports whether queueURL has ContentBasedDeduplication turned on —
-// the one condition under which a FIFO SendMessage can omit MessageDeduplicationId.
+// queueContentBasedDedupEnabled reports whether queueURL has ContentBasedDeduplication on, the one
+// case a FIFO SendMessage can omit MessageDeduplicationId.
 func queueContentBasedDedupEnabled(ctx context.Context, client *sqs.Client, queueURL string) (bool, error) {
 	result, err := client.GetQueueAttributes(ctx, &sqs.GetQueueAttributesInput{
 		QueueUrl:       aws.String(queueURL),
@@ -44,11 +42,8 @@ func queueContentBasedDedupEnabled(ctx context.Context, client *sqs.Client, queu
 	return result.Attributes["ContentBasedDeduplication"] == "true", nil
 }
 
-// resolveFIFOInsertFields is the fix: SendMessage never set MessageGroupId or
-// MessageDeduplicationId, both required by AWS on a .fifo queue (the former unconditionally, the
-// latter unless content-based dedup is on) — every FIFO insert failed with AWS's own opaque
-// rejection despite caps.CanInsert reporting true for every queue, FIFO included. A non-FIFO queue
-// name is untouched (nil, nil, no extra GetQueueAttributes round trip).
+// resolveFIFOInsertFields: .fifo queues need MessageGroupId and often MessageDeduplicationId, or
+// AWS rejects opaquely.
 func resolveFIFOInsertFields(ctx context.Context, client *sqs.Client, queueURL, queueName string, values model.RowValues) (groupID, dedupID *string, err error) {
 	if !isFIFOQueueName(queueName) {
 		return nil, nil, nil
@@ -90,21 +85,17 @@ func renderOpText(op model.MutationRowOp, queueName string) (string, error) {
 		return "SendMessage(" + queueName + ")", nil
 	case "delete":
 		return "DeleteMessage(" + queueName + ")", nil
-	default: // update — a delivered message can't be edited in place, only replaced by delete+resend.
+	default: // no in-place edit: delete and resend
 		return "", adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.sqsNoUpdate.body", nil, nil)
 	}
 }
 
-// preview is mutate.ts's preview — synchronous (Adapter rule 3): no network, no queue-URL
-// resolution.
+// preview is synchronous: no network, no queue-URL resolution.
 func preview(plan model.MutationPlan, queueName string) ([]string, error) {
 	return adapters.PreviewProduce(plan, queueName, renderOpText)
 }
 
-// mutateQueue is mutate.ts's mutateQueue. handles is the adapter-local, mutex-guarded receipt-
-// handle cache read.go populates — a receipt handle is only ever valid for the message that was
-// received, not a stable identifier of the message itself; deleting a message the
-// current session never polled is reported as E_QUERY rather than silently doing nothing.
+// mutateQueue deletes via read.go's receipt-handle cache; deleting an unpolled message is E_QUERY.
 func mutateQueue(ctx context.Context, client *sqs.Client, queueURL, queueName string, readOnly bool, plan model.MutationPlan, handles *receiptHandles, op *adapters.OpCtx) (model.MutationResult, error) {
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
@@ -151,8 +142,8 @@ func mutateQueue(ctx context.Context, client *sqs.Client, queueURL, queueName st
 			if handles == nil {
 				return 0, adapters.T(adapters.CodeConnect, "backend.studio.adapter.notConnected.body", nil, nil)
 			}
-			// F10: forDelete refuses a stale receipt handle outright (past its own visibility
-			// timeout) rather than letting AWS silently accept it and report a false success.
+			// forDelete refuses a handle past its visibility timeout, which AWS would accept as
+			// false success.
 			handle, err := handles.forDelete(*messageID)
 			if err != nil {
 				return 0, err

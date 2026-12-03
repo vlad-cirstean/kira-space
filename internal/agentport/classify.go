@@ -6,7 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/credshape"
 )
 
-// loc is where a string sits in a native config; it decides which credential rules apply.
 type loc int
 
 const (
@@ -17,7 +16,6 @@ const (
 	locArg                // MCP arg; name is the previous arg
 )
 
-// part is a piece of a classified value: literal text, or a credential to seal.
 type part struct {
 	text   string
 	secret bool
@@ -30,8 +28,8 @@ var (
 	schemes = []string{"Bearer ", "Basic ", "token "}
 )
 
-// classify splits value into literal and credential parts. A value with a reference, an empty value
-// and a value with no credential come back as one literal part.
+// classify splits value into literal and credential parts; a value with a reference, empty, or
+// without a credential is one literal part.
 func classify(l loc, name, value string) []part {
 	plain := []part{{text: value}}
 	if value == "" || strings.Contains(value, "${") || strings.Contains(value, "{env:") {
@@ -59,7 +57,6 @@ func classify(l loc, name, value string) []part {
 	return plain
 }
 
-// split keeps a scheme prefix (Bearer, Basic, token) as literal text and seals the rest.
 func split(value string) []part {
 	for _, s := range schemes {
 		if rest, ok := strings.CutPrefix(value, s); ok && rest != "" {
@@ -69,7 +66,8 @@ func split(value string) []part {
 	return []part{{text: value, secret: true}}
 }
 
-// argParts classifies one argument: --flag=value or a value after a secret-named flag, else by pattern.
+// argParts classifies one argument: --flag=value or a value after a secret-named flag, else by
+// pattern.
 func argParts(prev, v string) []part {
 	if strings.HasPrefix(v, "-") {
 		if flag, val, ok := strings.Cut(v, "="); ok && val != "" && credshape.Name(strings.TrimLeft(flag, "-")) {
@@ -94,8 +92,8 @@ func urlValue(v string) []part {
 	return []part{{text: v}}
 }
 
-// urlParts seals userinfo, a credential-looking path segment, and the value of a query parameter
-// named like a credential, named key, or holding a credential-looking value.
+// urlParts seals userinfo, a credential-looking path segment, and a query value whose parameter is
+// named like a credential or whose value looks like one.
 func urlParts(u string) []part {
 	var out []part
 	rest := u
@@ -117,7 +115,6 @@ func urlParts(u string) []part {
 		if i > 0 {
 			out = append(out, part{text: "/"})
 		}
-		// The first segment is the host when a scheme came first.
 		if i > 0 && credshape.Value(seg) {
 			out = append(out, part{text: seg, secret: true})
 			continue
@@ -155,7 +152,6 @@ func mergeLiterals(in []part) []part {
 	return out
 }
 
-// hasSecret reports whether any part is a credential.
 func hasSecret(ps []part) bool {
 	for _, p := range ps {
 		if p.secret {

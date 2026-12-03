@@ -19,31 +19,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
-
-// opRow waits for the finished op row of kind whose command is command.
-func (f *fixture) scriptOpRow(t *testing.T, kind, command string) oplog.Record {
-	t.Helper()
-	var row oplog.Record
-	testx.WaitUntil(t, 10*time.Second, func() bool {
-		recent, err := f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 100})
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, r := range recent {
-			if r.Kind == kind && r.Status != "running" && r.Command != nil && *r.Command == command {
-				row = r
-				return true
-			}
-		}
-		return false
-	})
-	return row
-}
 
 func (f *fixture) writeDev(t *testing.T, hosts string, autoReads bool) {
 	t.Helper()
@@ -64,13 +43,12 @@ func keepNames(keep []bridge.DbMcpPendingKeep) []string {
 	return names
 }
 
-// stableHeld masks the held text and raw response, whose timing digits vary.
+// stableHeld masks the held text and raw response's varying timing digits.
 func stableHeld(h bridge.DbMcpPendingResponse) bridge.DbMcpPendingResponse {
 	h.Text, h.Raw = stable(h.Text), stable(h.Raw)
 	return h
 }
 
-// startHeldFromQueue waits for the oldest response item and returns it with its held response.
 func (f *fixture) startHeldFromQueue(t *testing.T) heldCall {
 	t.Helper()
 	testx.WaitUntil(t, 10*time.Second, func() bool { return f.stageNow(t) == "response" })
@@ -78,7 +56,6 @@ func (f *fixture) startHeldFromQueue(t *testing.T) heldCall {
 	return heldCall{req: req, held: f.pendingResponse(t, req.RequestID)}
 }
 
-// answerWith answers one item with options, failing on a refusal.
 func (f *fixture) answerWith(t *testing.T, approve bool, id string, opts map[string]string) {
 	t.Helper()
 	args := approvals.AnswerArgs{IDs: []string{id}, Approve: approve}
@@ -99,17 +76,14 @@ func (f *fixture) answerWith(t *testing.T, approve bool, id string, opts map[str
 	}
 }
 
-// heldCall is an exec curl whose response waits for the user's review.
+// heldCall is an exec curl whose response waits for review.
 type heldCall struct {
 	pending chan callOutcome
 	req     pendingReq
 	held    bridge.DbMcpPendingResponse
 }
 
-// Helpers of the API side e2e scenarios (P686 Stream A).
-
-// e2eOpts is the normalisation every API scenario contract shares: volatile fields masked and the test
-// server's address replaced.
+// e2eOpts masks volatile fields and replaces the test server's address, for every API scenario.
 func (f *fixture) e2eOpts(srvURL string, extra ...flowharness.ContractOption) []flowharness.ContractOption {
 	opts := []flowharness.ContractOption{
 		flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id", "expiresInSeconds"),
@@ -123,7 +97,7 @@ func curlRule(action string, hosts, verbs []string) execrules.Rule {
 	return execrules.Rule{Action: execcmd.Action(action), Tool: "curl", Verbs: verbs, Targets: hosts, Effects: []string{"*"}}
 }
 
-// setDbMcp applies one dbMcp settings patch and records the call under scenario/key for the UI half.
+// setDbMcp applies a dbMcp settings patch, recording it for the UI half.
 func (f *fixture) setDbMcp(t *testing.T, scenario, key string, patch *model.DbMcpPatch) {
 	t.Helper()
 	args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: patch}}
@@ -133,8 +107,8 @@ func (f *fixture) setDbMcp(t *testing.T, scenario, key string, patch *model.DbMc
 	f.app.Contract(t, scenario, "args:SettingsService.Set#"+key, args)
 }
 
-// stable pins what changes between runs inside a response text: timing, the Date header and the final URL's port.
-// The patterns allow masked characters, since a kept secret masks digits inside the held text first.
+// stable pins timing, the Date header and the final URL's port; patterns allow masked characters
+// since a kept secret masks digits first.
 func stable(s string) string {
 	return volatile.ReplaceAllStringFunc(s, func(m string) string {
 		switch {
@@ -147,7 +121,7 @@ func stable(s string) string {
 	})
 }
 
-// usersURL is a /raw route answering usersJSON as application/json, whatever the method.
+// usersURL is a /raw route answering usersJSON as application/json.
 func usersURL(base string) string {
 	return base + "/raw?ct=" + url.QueryEscape("application/json") + "&hex=" + hex.EncodeToString([]byte(usersJSON))
 }
@@ -161,9 +135,6 @@ func (f *fixture) pendingResponse(t *testing.T, requestID string) bridge.DbMcpPe
 	return held
 }
 
-// studioGrant opens a client on the per-session Studio server and returns release alone: the server side of
-// the session ends (its kept variables are cleared, its parked approvals abandoned) while the client stays
-// open to read the answer of a call that was waiting.
 func (f *fixture) studioGrant(t *testing.T, id string) (*mcp.ClientSession, func()) {
 	t.Helper()
 	entry, release, err := f.app.W.DbMcpSessions.Grant(dbmcp.SessionIdentity{SessionID: id, Cwd: f.app.Work})
@@ -192,7 +163,6 @@ type apiResult struct {
 	FinalURL  string `json:"finalUrl"`
 }
 
-// patchRules applies one exec rule list as the Exec pane does.
 func (f *fixture) patchRules(t *testing.T, rules []execrules.Rule) {
 	t.Helper()
 	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}); err != nil {
@@ -209,14 +179,12 @@ func noSecret(t *testing.T, what string, parts ...string) {
 	}
 }
 
-// finish answers the held response and returns the agent's result.
 func (f *fixture) finish(t *testing.T, h heldCall, send bool) *mcp.CallToolResult {
 	t.Helper()
 	f.answerItems(t, send, h.req.Item.ID)
 	return wait(t, h.pending)
 }
 
-// setDefault sets the curl default for every effect.
 func (f *fixture) setDefault(t *testing.T, action string) {
 	t.Helper()
 	a := execcmd.Action(action)
@@ -231,7 +199,6 @@ type responseItem struct {
 	Status      int
 	StatusText  string
 	IsError     bool
-	Scripted    bool
 	Bytes       int
 	RawBytes    int
 	Class       string
@@ -243,7 +210,6 @@ func (f *fixture) keptValue(t *testing.T, name string) (keptvars.Entry, bool) {
 	return f.app.W.Kept.Get(externalScope, name)
 }
 
-// keptNames lists the live kept variable names of scope.
 func (f *fixture) keptNames(scope string) []string {
 	var names []string
 	for _, m := range f.app.W.Kept.List(scope) {

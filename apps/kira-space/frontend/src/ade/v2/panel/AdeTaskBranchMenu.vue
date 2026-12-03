@@ -17,10 +17,8 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
 import AdeTaskBranchForm from './AdeTaskBranchForm.vue';
 
-// Row menu of the Task tab: add or change the branch, change or remove the repo (P397).
 const props = defineProps<{
   row: BranchRowModel;
-  /** Repos where the task has a branch slot waiting for a name. */
   draftRepoIds: readonly string[];
   align?: 'start' | 'end';
 }>();
@@ -95,12 +93,11 @@ function openForm(next: 'branch' | 'repo'): void {
   formOpen.value = true;
 }
 
-// A dirty row's item is the explicit discard; the server re-reads the changes and refuses a row that turned
-// dirty after the board did.
+// A dirty row's item is the explicit discard; the server refuses rows dirtied after the board.
 function remove(what: 'branch' | 'repo'): void {
   const branchId = props.row.id;
   const taskId = props.row.branch.taskId;
-  // The token of the changes the menu item named; the server refuses a set that changed since.
+  // The server refuses a set that changed since.
   const discardToken = dirty.value > 0 ? props.row.branch.dirtyToken : '';
   delete ui.actionError[taskId];
   const mutation = what === 'branch' ? removeBranch : removeRepo;

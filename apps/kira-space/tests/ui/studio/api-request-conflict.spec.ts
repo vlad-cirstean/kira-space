@@ -1,7 +1,5 @@
-// Decision 3 (OQ-API-6). UI half of apiflow.TestSavedRequestTwoWindows (contract
-// api-request-two-windows): a request another window saved is not overwritten unseen. The first
-// Save carries the request this tab read; the refusal asks, declining keeps the edit unsaved, and
-// confirming sends the same save again without its guard.
+// UI half of apiflow.TestSavedRequestTwoWindows: another window's request save is not overwritten
+// unseen.
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
@@ -72,7 +70,6 @@ const CONTROL: ControlSnapshot[] = [
   { channel: IPC.collectionsList, response: TREE },
   { channel: IPC.variablesListEnvironments, response: [] },
   { channel: IPC.collectionsGetRequest, response: READ },
-  // Both guarded saves are refused; the confirmed resend carries no guard and lands.
   {
     channel: IPC.collectionsSaveRequest,
     args: {
@@ -111,7 +108,6 @@ test('a Save over a request another window saved asks first and writes only afte
   await page.fill('[data-testid="http-url"]', guarded.request.url);
   await page.click('[data-testid="http-save"]');
 
-  // The refusal names the conflict; declining leaves the edit unsaved.
   await expect(page.locator('[data-testid="confirm-dialog"]')).toContainText(conflict.message);
   await cancelConfirm(page);
   await expect(page.locator('[data-testid="http-dirty"]')).toBeVisible();
@@ -121,7 +117,6 @@ test('a Save over a request another window saved asks first and writes only afte
     expectName: guarded.expectName,
   });
 
-  // Saving again asks again; confirming resends the same request without the guard.
   await page.click('[data-testid="http-save"]');
   await acceptConfirm(page);
   await expect(page.locator('[data-testid="http-dirty"]')).toHaveCount(0);

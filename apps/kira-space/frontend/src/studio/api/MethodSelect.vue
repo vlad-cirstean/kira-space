@@ -11,8 +11,8 @@ import {
 import { cn } from '@theme/lib/utils';
 import { methodTextClass } from '@theme/methodColor';
 
-// App-drawn trigger: a native option's per-row colour lands only under `appearance: base-select`.
-// Controlled: HttpRequestView patches tab state from its own @update:model-value handler.
+// App-drawn trigger: native option per-row colour needs `appearance: base-select`. Controlled:
+// HttpRequestView patches tab state from its @update:model-value.
 defineProps<{ testid?: string }>();
 const method = defineModel<HttpMethod>({ required: true });
 

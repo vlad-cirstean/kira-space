@@ -15,8 +15,8 @@ type Env = ScenarioEnv<
   | 'scriptRunsStart'
 >;
 
-// P447: a secret param's saved value is write-only in the run file dialog and optional in the run dialog.
-// Backend half: termflow TestSecretParam* assert the sealed storage and masked output.
+// A secret param is write-only in the run file dialog, optional in the run dialog. Backend half:
+// termflow TestSecretParam*.
 export function registerSecretScenarios(env: Env): void {
   const { test, ipc: IPC } = env;
 

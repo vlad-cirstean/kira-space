@@ -12,14 +12,12 @@ import (
 
 const keepRecent = 5
 
-// Decision is what retention does with one release.
 type Decision struct {
 	Tag     string
 	Action  string   // keep, skip, delete
 	Reasons []string // why kept or skipped
 }
 
-// Delete is one release to remove whole. Its git tag stays.
 type Delete struct {
 	ID     int64 // release id
 	Tag    string
@@ -27,12 +25,8 @@ type Delete struct {
 	Size   int64 // summed asset bytes, for the log
 }
 
-// plan decides which releases to delete whole. Candidates are published, non-prerelease releases
-// with a plain vX.Y.Z tag; everything else is skipped and never touched. A candidate is kept
-// when it is a minor's .0, the first or last of its line (the next-step targets of
-// releaseline), among the 5 highest of the current line, or releases/latest. Any other candidate
-// is deleted with all its assets; its tag stays. First and last of a line count only releases the updater would pick
-// (releaseline.Eligible for asset). Errors leave nothing to delete.
+// plan decides which releases to delete whole: published, non-prerelease releases with a plain
+// vX.Y.Z tag. All else is skipped; errors leave nothing to delete.
 func plan(rels []releaseline.Release, latest, asset string) ([]Decision, []Delete, error) {
 	var decisions []Decision
 	var cands []releaseline.Release

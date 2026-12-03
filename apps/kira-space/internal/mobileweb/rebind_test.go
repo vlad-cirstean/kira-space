@@ -30,7 +30,8 @@ func TestServer_RebindsWhenAddressChanges(t *testing.T) {
 		}
 		return err
 	}
-	// Host check needs the bound address, so a 403 from the guard still proves the listener answers.
+	// The Host check needs the bound address, so a 403 from the guard still proves the listener
+	// answers.
 	if err := get("127.0.0.2"); err == nil {
 		t.Fatal("unbound address answered")
 	}

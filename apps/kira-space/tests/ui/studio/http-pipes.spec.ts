@@ -4,23 +4,7 @@ import { IPC } from '../support/ipcChannels';
 import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { editorText } from './support/editorText';
 
-// The end-to-end proof, which no unit test can give because it is a property
-// of what reaches the wire — three cases, mirroring http-variables.spec.ts's own
-// "substitution reaches the wire, and a secret does not" (its own line 185) and http-raw.spec.ts's
-// "the inspector, http2 and masked", extended to a piped secret.
-//
-// This tier mocks the network layer, not Go itself (mockRuntime.ts's own header comment) — there
-// is no real HTTP server here for a request to "arrive at". What this tier *can* and does prove:
-// (a) the renderer's own stage 1 never attempts the transform on a secret at all — the literal
-// `{{name | transform}}` text is what leaves the renderer, byte for byte, the same "never resolved
-// client-side" property http-variables.spec.ts:185 already asserts for a bare secret; and
-// (b) every copyable surface (Raw pane, persisted history entry) renders exactly
-// what a real Go backend's masking pipeline would have handed back, with neither the plaintext nor
-// the transformed (piped) plaintext ever appearing — the properties the Go tests
-// (bridge/http_test.go's TestMaskSecrets_MasksPipedSecretsBase64Form et al.) prove are what Go
-// computes; this file proves the UI never adds a leak of its own on top.
-
-// ---- 1. Stage 1 never resolves a piped secret — the literal reference is what leaves the renderer ----
+// Go tests prove what Go masks; this file proves the UI adds no leak.
 
 test('a piped secret is never resolved client-side — the literal reference reaches httpSend, and the mocked Go response comes back masked', async ({
   relaunch,
@@ -72,25 +56,19 @@ test('a piped secret is never resolved client-side — the literal reference rea
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
 
-  // The renderer's own stage 1 (substitute.ts) classifies a secret reference 'deferred' and never
-  // resolves — let alone transforms — it (D6's load-bearing corpus row, R1). What reaches httpSend
-  // is the literal text the user typed, pipe and all.
   const sendCalls = control.log().filter((e) => e.channel === IPC.httpSend);
   expect(sendCalls).toHaveLength(1);
   expect(sendCalls[0].args).toMatchObject({
     headers: [{ name: 'Authorization', value: 'Bearer {{token | base64}}' }],
   });
 
-  // The mocked response stands in for what Go's stage 2 actually computed (proven server-side by
-  // R3's own Go tests) — the Raw pane shows exactly that masked form, and nothing else.
+  // The mocked response stands in for Go's stage 2 result; Raw shows exactly that masked form.
   await page.click('[data-testid="http-response-pane-raw"]');
   const requestEditor = page.locator('[data-testid="http-wire-request-editor"]');
   const requestText = await editorText(requestEditor);
   expect(requestText).toContain('{{token | base64}}');
   expect(requestText).not.toContain('sk_live_');
 });
-
-// ---- 2. Every copyable surface shows the masked form, never the plaintext or its piped form ----
 
 test('the Raw pane and the persisted history entry both show the masked reference and never a value (D9)', async ({
   relaunch,
@@ -121,7 +99,6 @@ test('the Raw pane and the persisted history entry both show the masked referenc
     storedBytes: 0,
   };
 
-  // The reference must name a defined secret, or the send is blocked (OQ-API-2).
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true, description: '' };
   const TOKEN_VAR = {
     id: 'var-token',
@@ -164,8 +141,6 @@ test('the Raw pane and the persisted history entry both show the masked referenc
   await expect(historyRow).toContainText('%7B%7Btoken%20%7C%20base64%7D%7D');
 });
 
-// ---- 3. Both spellings of one secret mask both, counted as one distinct secret (D9(d)) ----
-
 test('a request using both {{secret}} and {{secret | base64}} masks both forms, counted as one secret (D9(d))', async ({
   relaunch,
 }) => {
@@ -176,9 +151,6 @@ test('a request using both {{secret}} and {{secret | base64}} masks both forms, 
       request: MASKED_REQUEST,
       responseHead: 'HTTP/1.1 200 OK\r\n\r\n',
       fidelity: 'exact',
-      // One distinct secret NAME, even though it appears in two rendered forms on the wire — the
-      // property a name-keyed model (Reference has no field for "which form") could never pass by
-      // construction (D9(d)), and exactly what UsedSecret's dedup-by-(Name,Placeholder) computes.
       maskedSecrets: 1,
       requestBodyElided: false,
     },

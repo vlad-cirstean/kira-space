@@ -29,7 +29,7 @@ type timeCap struct {
 	Follow        func(argv []string) bool
 }
 
-// timeCaps is every registered binary's cap; Register copies it onto the entry. git and curl have no follow forms.
+// timeCaps is each binary's cap, copied by Register; git and curl have no follow forms.
 var timeCaps = map[string]timeCap{
 	"kubectl": {Timeout: 10 * time.Minute, FollowTimeout: FollowTimeoutDefault, Follow: kubectlFollow},
 	"docker":  {Timeout: 10 * time.Minute, FollowTimeout: FollowTimeoutDefault, Follow: dockerFollow},
@@ -92,9 +92,8 @@ type Cap struct {
 // String is the cap as the agent's stop text names it: "10m0s (time cap for kubectl)".
 func (c Cap) String() string { return fmt.Sprintf("%s (time cap for %s)", c.Limit, c.Name) }
 
-// CapFor returns the time cap of one run: the entry's follow cap for a follow form, its timeout
-// otherwise, DefaultTimeout for a command with no entry. An outside-subset run of a registered
-// binary (`kubectl logs -f`) keeps its binary's caps.
+// CapFor returns a run's time cap: follow cap, else timeout, else DefaultTimeout, even for
+// outside-subset runs.
 func CapFor(argv []string) Cap {
 	if len(argv) == 0 {
 		return Cap{DefaultTimeout, "outside command"}
@@ -112,7 +111,7 @@ func CapFor(argv []string) Cap {
 	return Cap{DefaultTimeout, e.Binary}
 }
 
-// CapsText lists every CLI's time cap for the exec tool text: "curl 5m, docker 10m; follow forms 30m; other 30m".
+// CapsText lists every CLI's time cap, as "curl 5m, docker 10m; follow forms 30m; other 30m".
 func CapsText() string {
 	var parts []string
 	var follow []string

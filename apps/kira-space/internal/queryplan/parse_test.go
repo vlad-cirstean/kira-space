@@ -68,10 +68,6 @@ func loadExpectedRaw(t *testing.T, caseName string) []byte {
 	return b
 }
 
-// buildPages builds real page.Page values out of a fixture's own pages spec, via the same
-// TabularPageBuilder the real adapter path uses — the fixture test exercises the real page-parsing
-// glue (page.IsNull/page.CellText/page.IsTruncated), not a shortcut straight to a dialect parser
-// function.
 func buildPages(t *testing.T, spec []pageSpec) []page.Page {
 	t.Helper()
 	out := make([]page.Page, 0, len(spec))
@@ -96,8 +92,8 @@ func buildPages(t *testing.T, spec []pageSpec) []page.Page {
 	return out
 }
 
-// buildTruncatedPage builds the one-page, one-oversized-cell shape every single-cell dialect's
-// truncated-cell case needs: a synthetic cell over MAX_CELL_BYTES, as a real over-the-wire clip.
+// buildTruncatedPage builds the one-page, one-oversized-cell shape of every single-cell dialect's
+// truncated case: a synthetic cell over MAX_CELL_BYTES.
 func buildTruncatedPage(t *testing.T) []page.Page {
 	t.Helper()
 	b := page.NewTabularPageBuilder([]page.ColumnDescriptor{{Name: "QUERY PLAN", DataType: "text", TypeClass: page.TypeClassText, Nullable: true}})
@@ -114,12 +110,8 @@ func buildTruncatedPage(t *testing.T) []page.Page {
 	return []page.Page{b.Finish(page.UnpagedPosition(1))}
 }
 
-// sortMetricsByLabel is this package's rule for what parsers emit; normalize applies it
-// recursively so a Plan built here is compared against expected.json's sorted form.
+// normalizeNode sorts metrics by label recursively, so a built Plan matches the sorted fixture.
 func normalizeNode(n Node) Node {
-	// append(nil, s...) with len(s) == 0 returns nil unchanged (no allocation happens) — silently
-	// turning a genuinely non-nil empty Metrics slice back into nil (which marshals as `null`, not
-	// `[]`) if written the shorter way. make+copy keeps a non-nil empty slice non-nil.
 	metrics := make([]Metric, len(n.Metrics))
 	copy(metrics, n.Metrics)
 	n.Metrics = metrics
@@ -190,8 +182,8 @@ func TestFixtures(t *testing.T) {
 	}
 }
 
-// TestFormatJSNumberMatchesJSToString pins Number.prototype.toString's notation switches (P168
-// Part 6 F19); expected fixtures were generated from JS String(v) for untyped metrics.
+// TestFormatJSNumberMatchesJSToString pins Number.prototype.toString's notation switches; expected
+// fixtures were generated from JS String(v) for untyped metrics.
 func TestFormatJSNumberMatchesJSToString(t *testing.T) {
 	cases := map[float64]string{
 		0: "0", 10: "10", -3: "-3", 1234567.5: "1234567.5", 0.00001: "0.00001", 0.000001: "0.000001",

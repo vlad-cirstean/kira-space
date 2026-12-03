@@ -7,17 +7,15 @@ import type { VariableSupport } from '../../api/state/variableCompletion';
 import { patchGrpcRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 
-// A thin wrapper over FieldRowsTable, same shape RequestHeadersTable.vue uses —
-// replaces this package's own former MetadataTable.vue copy (the trade only held while
-// views/grpcrequest/** could not import views/httprequest/**; FieldRowsTable now lives in
-// views/shared/fields/, which both kinds may import).
+// Thin FieldRowsTable wrapper (views/shared/fields/, which both kinds may import), as
+// RequestHeadersTable.vue.
 const props = defineProps<{
   tab: GrpcRequestTabRecord;
-  /** P16 D13: GrpcRequestView.vue's own #toolbar-2 filter box, forwarded to FieldRowsTable. */
+  /** GrpcRequestView.vue's #toolbar-2 filter box, forwarded to FieldRowsTable. */
   filterQuery?: string;
-  /** P18 D10: GrpcRequestView.vue's own variableSupport(...), forwarded to the value cell. */
+  /** GrpcRequestView.vue's variableSupport(...), forwarded to the value cell. */
   variables?: VariableSupport;
-  /** P22b D6/D7: GrpcRequestView.vue's own persisted description-column toggle. */
+  /** GrpcRequestView.vue's persisted description-column toggle. */
   showDescriptions?: boolean;
 }>();
 

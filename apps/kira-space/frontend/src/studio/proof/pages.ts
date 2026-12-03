@@ -15,7 +15,9 @@ import { cleanupTabRuntime } from '@workbench/state/tabRuntime';
 import { documentRow, drop, setPage } from '../views/console/resultPages';
 import { useDocumentRowsStore } from '../views/shared/document/rows';
 
-/** One result page per (session, revision, step); also the console-store tab id the grid keys on. */
+/**
+ * One result page per (session, revision, step); also the console-store tab id the grid keys on.
+ */
 export function proofPageKey(sessionId: string, rev: number, ordinal: number): string {
   return `proof:${sessionId}:${rev}:${ordinal}`;
 }
@@ -27,8 +29,10 @@ function cellText(value: unknown): string | null {
   return String(value);
 }
 
-/** Throws a ZodError when the payload does not match its view: Go validated it, but the window
- *  never trusts a payload it did not parse. */
+/**
+ * Throws ZodError on a payload not matching its view: Go validated it, but the window never trusts
+ * unparsed payloads.
+ */
 export function buildProofPage(
   view: Exclude<ProofView, 'markdown' | 'image'>,
   data: unknown,

@@ -4,10 +4,7 @@ import { expect, studioTest, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The status-bar update-available item and the modal update dialog it opens — Kira Studio's
-// own tests/ui/update-dialog.spec.ts, trimmed to this app's own first three cases (the error state
-// is the same shared @workbench component, already covered there). Default boot answers "no
-// update" (mockRuntime.ts's own WILDCARD_DEFAULTS[IPC.updateStatus]).
+// Default boot answers "no update" (mockRuntime.ts's own WILDCARD_DEFAULTS[IPC.updateStatus]).
 
 test('no update available: no status-bar item, no dialog', async ({ kira }) => {
   const { window } = kira;
@@ -46,7 +43,6 @@ test('update available: the routed dialog shows, Later dismisses it, the item re
   const item = window.locator('[data-testid="update-available"]');
   await expect(item).toBeVisible();
   await expect(item).toHaveText('Update 1.3.0');
-  // P663: the update item sits first in the status bar's left group, never in the right.
   await expect(
     window.locator('[data-testid="status-bar-left"] [data-testid="update-available"]'),
   ).toBeVisible();
@@ -125,7 +121,7 @@ test('stepped update: offers the next minor and names the newest', async ({ rela
     first.window.locator('[data-testid="tooltip-details-row"][data-label="Newest version"]'),
   ).toContainText('0.5.1');
 
-  // After the step the app relaunches and checks again: the next target raises its own popup.
+  // After the step the app relaunches and checks again; the next target raises its own popup.
   const second = await relaunch(status('0.4.0', '0.4.3'));
   await expect
     .poll(() => second.control.log().find((e) => e.channel === IPC.promptsRaise)?.args)

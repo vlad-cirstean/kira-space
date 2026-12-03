@@ -19,10 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// mask replaces a credential in a shown diff.
 const mask = "••••"
 
-// ExportFile is one file an export would write, with masked text for the diff.
 type ExportFile struct {
 	Role     string `json:"role"`
 	Path     string `json:"path"`
@@ -33,7 +31,6 @@ type ExportFile struct {
 	Language string `json:"language"`
 }
 
-// ExportServer is one MCP server an export would register with the provider's CLI.
 type ExportServer struct {
 	Name      string `json:"name"`
 	Action    string `json:"action"`
@@ -41,13 +38,11 @@ type ExportServer struct {
 	Target    string `json:"target"`
 }
 
-// Skipped is a setting an export leaves out, with the reason.
 type Skipped struct {
 	What   string `json:"what"`
 	Reason string `json:"reason"`
 }
 
-// ExportPreview is what an export would write, for the user to confirm.
 type ExportPreview struct {
 	Token      string         `json:"token"`
 	Provider   string         `json:"provider"`
@@ -59,7 +54,6 @@ type ExportPreview struct {
 	CLIMissing bool           `json:"cliMissing"`
 }
 
-// exportFile is a file's computed output, kept server side.
 type exportFile struct {
 	role, path string
 	exists     bool
@@ -119,8 +113,8 @@ func (ex *exporter) secretEnv(name string) string {
 	return env
 }
 
-// safe checks one reference field value for export: a credential literal blocks the item, a $${ escape
-// has no form in the provider. conv writes the provider's reference syntax.
+// safe checks one reference field: a credential literal blocks the item, a $${ escape has no
+// provider form; conv writes the provider's syntax.
 func (ex *exporter) safe(what string, l loc, name, value string, conv func(string, func(string) string) (string, bool), agent string) (string, bool) {
 	if hasSecret(classify(l, name, value)) {
 		ex.skip(what, i18n.T("backend.core.agentPort.export.plaintext.body", nil))
@@ -166,7 +160,6 @@ func claudeRefs(text string, secretEnv func(string) string) (string, bool) {
 	return b.String(), true
 }
 
-// readFor reads the target for export: bytes, mode, and the resolved symlink target.
 func (ex *exporter) readFor(t target, defMode os.FileMode, max int64) (*exportFile, error) {
 	real, err := resolveTarget(t.Path)
 	if err != nil {
@@ -179,8 +172,7 @@ func (ex *exporter) readFor(t target, defMode os.FileMode, max int64) (*exportFi
 	return &exportFile{role: t.Role, path: real, exists: exists, before: data, hash: hashOf(data), mode: mode, defMode: defMode}, nil
 }
 
-// maskText hides every credential-looking string value of a JSON text in the shown diff: the user's own
-// file may hold credentials, so the shown diff is never the written bytes.
+// maskText hides credential-looking strings in the shown diff, which is never the written bytes.
 func maskText(text string) string {
 	std, err := hujson.Standardize([]byte(text))
 	if err != nil {
@@ -198,13 +190,12 @@ func maskText(text string) string {
 	return text
 }
 
-// ExportPreviewArgs names the provider to render for.
 type ExportPreviewArgs struct {
 	Provider string `json:"provider"`
 }
 
-// ExportApplyArgs applies a preview: Files lists the roles to write, Servers whether to register the
-// MCP servers.
+// ExportApplyArgs applies a preview: Files lists the roles to write, Servers whether to register
+// the MCP servers.
 type ExportApplyArgs struct {
 	Token   string   `json:"token"`
 	Files   []string `json:"files"`
@@ -212,7 +203,7 @@ type ExportApplyArgs struct {
 }
 
 // ExportPreview renders the app's settings and context as the provider's native files and shows the
-// diff. It writes nothing.
+// diff, writing nothing.
 func (s *Service) ExportPreview(ctx context.Context, args ExportPreviewArgs) (ExportPreview, error) {
 	files, configDir, ok := s.targets(ctx, args.Provider)
 	if !ok || !s.has(args.Provider) || s.o.Settings == nil || s.o.Context == nil {
@@ -317,9 +308,7 @@ func (s *Service) exportContext(ex *exporter, sess *exportSession, files []targe
 	return nil
 }
 
-// ExportApply writes the confirmed files, each after a backup, then registers the MCP servers. A file
-// changed since the preview is a conflict and nothing is written. The first failure stops; Restore
-// puts a backup back.
+// ExportApply writes the confirmed files, each after a backup, then registers the MCP servers.
 func (s *Service) ExportApply(ctx context.Context, args ExportApplyArgs) (PortResult, error) {
 	sess, ok := s.sessions.take(args.Token)
 	if !ok || sess.exp == nil {
@@ -374,8 +363,8 @@ func quoteInner(s string) string {
 	return string(b[1 : len(b)-1])
 }
 
-// collectSecrets gathers every string of a JSON document that looks like a credential: its key names
-// one, or its value matches a credential pattern. References are not credentials.
+// collectSecrets gathers every JSON string that looks like a credential (credential key name or
+// pattern match); references are not credentials.
 func collectSecrets(std []byte, out *[]string) {
 	var doc any
 	if json.Unmarshal(std, &doc) != nil {

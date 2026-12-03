@@ -15,11 +15,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P467 start a workflow without a repo. Contract ade-norepo: tests/ui/ade-v2-norepo.spec.ts reads these.
+// start a workflow without a repo. Contract ade-norepo: tests/ui/ade-v2-norepo.spec.ts reads these.
 
 const nrScenario = "ade-norepo"
 
-// outsideOneYML is the stage that picks repos: it runs in the task folder (P598 refuses repo-aware stages without a repo).
+// outsideOneYML is the stage that picks repos: it runs in the task folder.
 const outsideOneYML = "  - id: one\n    name: one\n    kind: agent\n    outside_repo: true\n    timeout: 1m\n    prompt: ask for branches\n"
 
 var nrMask = flowharness.Mask("terminalId", "command", "cwd", "createdAt", "expiresAt", "startedAt", "finishedAt", "addedAt", "updatedAt",
@@ -32,7 +32,7 @@ type nrFixture struct {
 	dir  string // the task folder
 }
 
-// newNRFixture makes a task with no repo on a workflow of steps, and one registered repo to pick later.
+// newNRFixture makes a repo-less task and one registered repo to pick later.
 func newNRFixture(t *testing.T, scen map[string][]fakeagent.Action, steps string) *nrFixture {
 	t.Helper()
 	app := flowharness.New(t)
@@ -44,7 +44,6 @@ func newNRFixture(t *testing.T, scen map[string][]fakeagent.Action, steps string
 	return &nrFixture{app: app, api: api.ID, task: task, dir: filepath.Join(app.SpaceHome, "ade", "tasks", task.ID)}
 }
 
-// waitFakeText waits until the fake agent file name holds want.
 func waitFakeText(t *testing.T, app *flowharness.App, name, want string) {
 	t.Helper()
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -56,7 +55,7 @@ func waitFakeText(t *testing.T, app *flowharness.App, name, want string) {
 func TestRepolessWorkflow(t *testing.T) {
 	t.Run("agent stages: the first picks repos, the next runs on them", func(t *testing.T) {
 		pick := stateCall("repo.declare", map[string]any{"repos": []any{"api"}})
-		// The agent holds its MCP calls until the "started" snapshot is taken, else repo.declare races it.
+		// The agent holds MCP calls until the "started" snapshot, else repo.declare races it.
 		hold := filepath.Join(t.TempDir(), "hold")
 		t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 		f := newNRFixture(t, nil, outsideOneYML+agentStep("two", ""))
@@ -82,7 +81,7 @@ func TestRepolessWorkflow(t *testing.T) {
 			t.Fatalf("task folder: %v", err)
 		}
 		waitFakeText(t, f.app, "tasks-1.prompt", "Outside the repos. Folder: "+f.dir)
-		// The sandbox row lands just after the agent launches; the snapshot waits for the badge.
+		// The sandbox row lands just after launch; the snapshot waits for the badge.
 		testx.WaitUntil(t, waitFor, func() bool {
 			runs := taskOf(t, board(t, f.app), f.task.ID).Runs
 			return len(runs) == 1 && runs[0].Sandbox != nil
@@ -143,7 +142,7 @@ func TestRepolessWorkflow(t *testing.T) {
 	})
 }
 
-// P510 outside-repo steps run once in the task folder, even on a task with branches. Contract ade-norepo.
+// outside-repo steps run once in the task folder, even with branches; Contract ade-norepo.
 func TestOutsideRepoStep(t *testing.T) {
 	const outsideAgent = "  - id: one\n    name: one\n    kind: agent\n    outside_repo: true\n    timeout: 1m\n    prompt: survey the folder\n"
 	taskDir := func(f *runFixture) string { return filepath.Join(f.app.SpaceHome, "ade", "tasks", f.taskID) }

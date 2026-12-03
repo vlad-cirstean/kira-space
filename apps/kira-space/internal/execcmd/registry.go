@@ -45,7 +45,7 @@ func (l Levels) For(e Effect) Action {
 	return Deny
 }
 
-// ReviewClasses says which effects hold their result for the user's review before the agent gets it.
+// ReviewClasses says which effects hold their result for review before the agent gets it.
 type ReviewClasses struct {
 	Read        bool `json:"read"`
 	Write       bool `json:"write"`
@@ -82,13 +82,13 @@ const (
 type Entry struct {
 	Renderer
 	Label       string // shown in Settings
-	Builtin     bool   // Kira performs the call itself (curl via agentapi): nothing to install or detect
+	Builtin     bool   // Kira performs the call itself (curl via agentapi)
 	Setup       clisetup.Setup
-	VersionArgs []string // argv after the binary that prints a version without credentials or server contact
+	VersionArgs []string // argv that prints a version, no credentials
 	Target      TargetKind
-	Verbs       []string // rule verb vocabulary; nil derives the distinct Renderer.Verbs names
-	Defaults    Levels   // action per effect when no rule matches and Settings stores none
-	// TargetLabel names the rule target in agent and deny text: "context", "Docker context", "repository", "host".
+	Verbs       []string // rule verb vocabulary; nil derives Renderer.Verbs names
+	Defaults    Levels   // default action per effect; Settings may store none
+	// TargetLabel names the rule target in deny text, such as "context" or "host".
 	TargetLabel string
 	// PassEnv lists variables copied from Kira's environment when set; never a credential name.
 	PassEnv []string
@@ -117,8 +117,7 @@ func (e Entry) RuleVerbs() []string {
 	return out
 }
 
-// Effects lists, in rank order, the effects this CLI's commands can have: those of its verb table, or all
-// three when it has none (curl, whose effect follows the HTTP method).
+// Effects lists this CLI's possible effects in rank order: its verb table's, or all three for curl.
 func (e Entry) Effects() []Effect {
 	if len(e.Renderer.Verbs) == 0 {
 		return AllEffects

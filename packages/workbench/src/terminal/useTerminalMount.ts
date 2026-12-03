@@ -10,8 +10,7 @@ export type TerminalMountTabState = Pick<
   'codeRepoId' | 'cwd' | 'command' | 'launchKind'
 > & { scriptId?: string; launchToken?: string };
 
-/** The subset of createTerminalsStore.ts's own TerminalSession this needs — status/exitCode/error
- *  drive footerText below, nothing else. */
+/** The slice of TerminalSession this needs (status/exitCode/error drive footerText). */
 export interface TerminalMountSession {
   status: 'starting' | 'running' | 'exited' | 'failed';
   exitCode: number | null;
@@ -20,14 +19,10 @@ export interface TerminalMountSession {
 
 export interface UseTerminalMountOptions {
   tabId: string;
-  /** Read once, at the tab's very first mount — never watched (this component is keyed by tab.id,
-   *  so its identity never changes across this instance's lifetime; a session, once open, is never
-   *  reopened for the same tab, §7.3/§7.4 below). */
+  /** Read once at first mount, never watched: the component is keyed by tab.id. */
   tabState: TerminalMountTabState;
-  /** The caller's own template ref (`<div ref="container" />`) — kept caller-owned, not created
-   *  and returned here, so each view's own `container` binding stays a real script reference (not
-   *  a `noUnusedVariables` false positive: biome's linter has no Vue-template awareness of a
-   *  `ref="container"` binding, only of `container` being read somewhere in `<script>`). */
+  /** The caller's template ref, so biome sees `container` used (it cannot see `ref="container"`).
+   */
   container: Ref<HTMLElement | null>;
   rendererDeps: TerminalRendererDeps;
   terminalSession: (tabId: string) => TerminalMountSession | undefined;
@@ -45,8 +40,7 @@ export interface UseTerminalMountOptions {
   resizeTerminal: (tabId: string, cols: number, rows: number) => void;
 }
 
-/** The mount/resize/appearance-watch/unmount lifecycle around terminalRenderer.ts. The view keeps
- *  its own template and whatever renders around `container`. */
+/** Mount, resize, appearance-watch and unmount lifecycle around terminalRenderer.ts. */
 export function useTerminalMount(options: UseTerminalMountOptions) {
   const {
     tabId,
@@ -65,8 +59,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
   let lastSent: { cols: number; rows: number } | null = null;
   let pendingSize: { cols: number; rows: number } | null = null;
 
-  // A drag-resize or a layout storm produces many sizes; the pty needs only the one it settles on,
-  // and none when the grid did not change (a SIGWINCH redraws the whole screen).
+  // The pty needs only the settled size, and none if the grid did not change (SIGWINCH redraws).
   const flushResize = useDebounceFn(() => {
     const size = pendingSize;
     pendingSize = null;
@@ -103,8 +96,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
     container.value.appendChild(host);
     mod.openTerminalIfNeeded(tabId);
 
-    // §7.3/§7.4: openTerminalSession only on the tab's very first mount — a remount (switching
-    // back to an already-open terminal) reattaches the same live session, never spawns a second one.
+    // Only the tab's first mount opens a session; a remount reattaches the live one.
     const isFirstOpen = !terminalSession(tabId);
     const dims = mod.fitTerminal(tabId) ?? { cols: 80, rows: 24 };
     if (pendingFocus) {
@@ -126,13 +118,8 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
       );
     }
 
-    // A ResizeObserver callback can still fire every frame while a pane animates, so the fit runs at
-    // most once per animation frame and the pty hears only a settled, changed size (`reportSize`).
-    // not useResizeObserver — this construction sits after `await loadTerminalRenderer()`
-    // above, past the point Vue's synchronous "current instance" tracking a composable's automatic
-    // onUnmounted registration relies on; moving it earlier would mean guarding every callback
-    // invocation against `renderer` still being null, a real behavior change for a mechanical
-    // conversion. Declined, named per CLAUDE.md's library rule.
+    // Fit once per frame; the pty hears only a settled, changed size. No useResizeObserver: runs
+    // after an await.
     resizeObserver = new ResizeObserver(() => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
@@ -146,9 +133,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
 
   onMounted(() => void mount());
 
-  // A mere tab switch away: the ResizeObserver stops (nothing to measure while hidden), and the
-  // host detaches with its parent — the live Terminal and its Go-side pty both survive (§6.2/§6.3).
-  // Only a real close tears them down (the app's dropResources, terminal-kind entry).
+  // A tab switch only detaches the host; the Terminal and pty survive until close (dropResources).
   onUnmounted(() => {
     resizeObserver?.disconnect();
     resizeObserver = null;
@@ -156,8 +141,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
     frame = 0;
   });
 
-  // §6.3: the Appearance "Data font" setting is read live, not only at mount — a change while this
-  // terminal is open re-applies immediately.
+  // The "Data font" setting is read live: a change while open re-applies immediately.
   watch(
     () => {
       const a = rendererDeps.appearance();
@@ -169,7 +153,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
     },
   );
 
-  /** Gives the terminal the keyboard; a call before the renderer is ready applies once it is. */
+  /** Focuses the terminal; before the renderer is ready, applies once it is. */
   function focusTerminal(): void {
     if (renderer) renderer.focusTerminal(tabId);
     else pendingFocus = true;

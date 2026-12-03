@@ -15,14 +15,11 @@ type event struct {
 	// Err is the message of an error event, "" for any other line.
 	Err  string
 	Cost *float64
-	// Text is the line's assistant text, for the closing result.
 	Text string
 }
 
 // parseEvent reads one stdout line (U3, partly verified: every line has type, timestamp and a
-// top-level sessionID; the error event is {type:"error",error:{name,data:{message}}}). The text,
-// tool and cost shapes are tolerant guesses: text at part.text or text, tool at part.tool, cost at
-// cost or part.cost. ok is false for a line that is not a JSON object with a type.
+// top-level sessionID; the error event is {type:"error",error:{name,data:{message}}}).
 func parseEvent(raw string) (ev event, ok bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -73,8 +70,8 @@ func parseEvent(raw string) (ev event, ok bool) {
 	return ev, true
 }
 
-// errorText is the message of an error event: error.data.message, else error.name, else a plain
-// string error. isErr is true for type "error" or any line with an error field.
+// errorText is an error event's message: error.data.message, else error.name, else a plain string.
+// isErr: type "error" or any line with an error field.
 func errorText(typ string, raw json.RawMessage) (msg string, isErr bool) {
 	if typ != "error" && len(raw) == 0 {
 		return "", false

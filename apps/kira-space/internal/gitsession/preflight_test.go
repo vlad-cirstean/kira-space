@@ -8,10 +8,6 @@ import (
 	"testing"
 )
 
-// initPreflightTestRepo builds a one-commit repo suitable for every
-// regression test below: real git 2.43 probes confirmed a client-supplied value reaching an
-// unvalidated argv position (e.g. `--output=<path>`) writes or truncates an arbitrary file —
-// these tests confirm the guard rejects that value before any such spawn runs.
 func initPreflightTestRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -24,9 +20,6 @@ func initPreflightTestRepo(t *testing.T) string {
 	return dir
 }
 
-// assertNoCanary confirms the malicious `--output=` argument never reached a real git spawn: no
-// file named canary was written anywhere a plausible `--output=<path>` could have landed (repo
-// root, since every gitclient.Run defaults its cwd there).
 func assertNoCanary(t *testing.T, dir string) {
 	t.Helper()
 	if _, err := os.Stat(filepath.Join(dir, "canary")); !os.IsNotExist(err) {

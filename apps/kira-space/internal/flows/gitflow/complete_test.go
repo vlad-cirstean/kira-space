@@ -79,7 +79,7 @@ func TestRemoteCancel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The cancelled fetch is the newest user row; a background remote refresh may log after it.
+	// The cancelled fetch is the newest user row; a background refresh may log after it.
 	cancelled := slices.ContainsFunc(recent, func(e oplog.Record) bool {
 		return e.Kind == "fetch" && e.Status == oplog.StatusCancelled
 	})

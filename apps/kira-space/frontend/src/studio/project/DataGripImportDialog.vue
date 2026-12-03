@@ -24,11 +24,8 @@ import { looksAlreadyImported, useDatagripImportStore } from '../state/datagripI
 import EngineIcon from '../theme/EngineIcon.vue';
 import { KIND_ACCENT_CLASS } from './connection/kinds';
 
-// A real review step. Nothing is written until "Import N connections" is pressed —
-// every row here is either checkable (it maps to a supported engine and has enough of a JDBC URL
-// to build fields from) or greyed with the specific reason it cannot be. The password itself
-// is never fetched or shown here: only an outlook badge, resolved from file reads,
-// says what Import is expected to do.
+// Real review step: nothing is written until Import. Rows are checkable or greyed with a reason;
+// the password is never fetched or shown.
 
 const OUTLOOK_KEY: Record<string, MessageKey> = {
   'will-attempt': 'studio.project.dataGripImport.outlook.willAttempt.label',
@@ -43,9 +40,8 @@ const OUTLOOK_TONE: Record<string, 'ok' | 'warn' | 'error'> = {
   'store-unsupported': 'error',
 };
 
-// Every D11 reason code that can reach ReportRow.Error (a resolveFields skip quoted back with its
-// detail joined by ": ", or a bare password-only refusal code) maps to the same label the preview
-// step shows, so a report row reads like its preview row.
+// Every reason code reaching ReportRow.Error maps to the label the preview shows, so a report row
+// reads like its preview row.
 const REASON_KEY: Record<string, MessageKey> = {
   'unsupported-engine': 'studio.project.dataGripImport.reason.unsupportedEngine.label',
   'unrepresentable-url': 'studio.project.dataGripImport.reason.unrepresentableUrl.label',
@@ -116,9 +112,8 @@ function warningLabel(code: string): string {
   return key ? t(key) : code;
 }
 
-// row.error is "<code>: <detail>" (a resolveFields skip, D11) or a bare code/message. Only the
-// leading segment is a known reason code; an unmapped prefix (a Creator/Validate error) falls
-// back to the raw text.
+// row.error is "<code>: <detail>" or a bare code; only the leading segment is a known code, an
+// unmapped prefix falls back to raw text.
 function reportErrorLabel(row: DataGripReportRow): string {
   if (!row.error) return '';
   const sep = row.error.indexOf(': ');
@@ -153,8 +148,7 @@ function reportOutcome(row: DataGripReportRow): { label: string; tone: 'ok' | 'w
   return { label: t('common.created.label'), tone: 'ok' };
 }
 
-// No auto-close after confirm: the store's `report` flips the template into the results view and
-// the user closes explicitly.
+// No auto-close after confirm: `report` flips the template to results and the user closes.
 </script>
 
 <template>
@@ -276,9 +270,7 @@ function reportOutcome(row: DataGripReportRow): { label: string; tone: 'ok' | 'w
           </div>
         </div>
 
-        <!-- Review finding: the report Import returns used to be discarded on close with no display
-         at all — every per-row outcome (created, password imported, or the specific reason it
-         wasn't) is now shown here instead of auto-closing. -->
+        <!-- Every per-row outcome shows here instead of auto-closing. -->
         <div v-else class="flex flex-col gap-2">
           <Alert data-testid="datagrip-report-summary" :variant="reportTone">
             <AlertDescription>

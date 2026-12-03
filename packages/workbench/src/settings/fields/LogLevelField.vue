@@ -6,8 +6,8 @@ import { Field, FieldLabel } from '@theme/components/ui/field';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// The select/reset markup for a log-level leaf (`advanced.logLevel`, `advanced.gitLogLevel`); the
-// leaf key, label, select testid and helper text (the default slot) vary by caller.
+// The select/reset markup for a log-level leaf; leaf key, label, select testid and helper text
+// (default slot) vary by caller.
 const props = defineProps<{
   advanced: Record<K, LogLevel>;
   leaf: K;

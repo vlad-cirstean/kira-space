@@ -2,9 +2,6 @@ package bridge
 
 import "testing"
 
-// Space's LinkService URL-scheme guard — the git-ui host's link.openExternal handler is this app's
-// only real user of it. fakeBrowser is github_test.go's own bridge.Browser test double, reused here
-// rather than redeclared.
 func TestLinkService_OpenExternal(t *testing.T) {
 	tests := []struct {
 		name    string

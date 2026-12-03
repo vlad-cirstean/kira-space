@@ -1,14 +1,3 @@
-// rowMenu() used to eagerly run ctx.rows.map(ctx.snapshot)
-// while *building* the menu — decoding every selected row across every column whether or not any
-// of the four Copy row(s) items ever runs, including on every Delete keypress (which routes
-// through this same builder purely to dispatch, per the "printed shortcut and executed
-// action can't drift" rule, and never reads a snapshot at all). This pins that building the menu
-// no longer touches ctx.snapshot at all unless a Copy row(s) item's own run() executes,
-// and that running two of them only decodes once (the shared thunk is memoized).
-//
-// menu.ts transitively reaches bridge/control/bridge/data, so this has to be a dynamic import()
-// after @workbench/testing/unit/window's mock.module registration has run (the same pattern
-// row-values-visible-span.spec.ts already uses).
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -17,8 +6,7 @@ import type { RowSnapshot } from '../../../frontend/src/studio/views/shared/clip
 const { rowMenu } = await import('../../../frontend/src/studio/views/grid/menu');
 type MenuItemWithId = Extract<ReturnType<typeof rowMenu>[number], { id: string }>;
 
-// The Copy row(s) items' own run() calls copyText() -> navigator.clipboard.writeText, which Bun's
-// runtime does not implement — stubbed so run() can actually execute in this test.
+// Copy row(s) run() calls navigator.clipboard.writeText, which Bun lacks; stubbed.
 (globalThis.navigator as unknown as { clipboard: { writeText: (t: string) => Promise<void> } }) = {
   ...globalThis.navigator,
   clipboard: { writeText: async () => {} },
@@ -114,6 +102,6 @@ describe('rowMenu — lazy, memoized snapshotting (finding A1)', () => {
     });
     findRun(items, 'copy-rows', 'copy-rows-tsv')();
     findRun(items, 'copy-rows', 'copy-rows-csv')();
-    expect(calls).toBe(3); // not 6 — the second run reuses the first pass's memoized result
+    expect(calls).toBe(3); // not 6: the second run reuses the first pass's memoized result
   });
 });

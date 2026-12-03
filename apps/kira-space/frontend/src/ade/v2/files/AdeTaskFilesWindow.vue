@@ -12,7 +12,6 @@ import { useBoard } from '../queries';
 import { useAdeFilesWindowStore } from '../state/adeFilesWindow';
 import AdeTaskFiles from './AdeTaskFiles.vue';
 
-// One task's worktree files in their own window: the task panel's Files icon opens it.
 const store = useAdeFilesWindowStore();
 const board = useBoard();
 const taskId = computed(() => store.taskId ?? '');

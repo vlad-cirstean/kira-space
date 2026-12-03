@@ -1,23 +1,5 @@
 <script setup lang="ts">
-/**
- * The refresh action: the leftmost operation button, `F5`. Calls
- * `GraphViewState.refresh()`, which already carries its own "second press while running is a
- * no-op" idempotency — the `disabled` attribute here is belt-and-braces, not the only
- * guard. Spins only while `loading === "refreshing"`, not for an unrelated `loadMore`/`loadAll`
- * in flight, so the icon never implies a re-walk that is not happening.
- *
- * A `repo.changed` event with `kind: "refsChanged"` shows a small dot and changes the tooltip,
- * cleared again whenever `loading` leaves `"refreshing"` — manual or automatic. The graph itself
- * auto-refreshes on this same signal, so this dot now exists purely as the *backup* for whatever
- * case genuinely did not auto-refresh, not as the primary mechanism.
- *
- * The `F5` keybinding itself is not attached here: `CommitGrid.vue` already owns a
- * keydown listener scoped to its own host element and emits a `refresh` event from it, which is
- * exactly "while the panel has focus" — precise focus scoping a second, independent
- * document-level listener here could not match without duplicating it. `App.vue` wires
- * that emit to this component's exposed `refresh()`, so both paths share one implementation and
- * one `hasPendingChange` state.
- */
+/** A `refsChanged` event shows a dot (backup for a missed auto-refresh) until refreshing ends. */
 import StatusDot from '@theme/components/StatusDot.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
@@ -41,9 +23,8 @@ watch(
   },
 );
 
-// Cleared on ANY completed refresh, not only one `doRefresh` itself triggered — D10's
-// auto-refresh runs through the same `loading === 'refreshing'` state, and once it exists the
-// dot must clear on that too or it becomes permanent noise.
+// Clear on ANY completed refresh (auto-refresh shares `'refreshing'`), or the dot becomes permanent
+// noise.
 watch(
   () => props.graphView.loading.value,
   (state, previous) => {

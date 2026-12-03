@@ -2,13 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { LoadedScanResult } from '@kira/git-core';
 import { buildCommitHits, type SearchRunResult } from './search.ts';
 
-/**
- * `buildCommitHits`'s own merge is subtle enough (and was untested enough when `tail` was always
- * `undefined` at runtime) to deserve direct, pure-function coverage. The four cases named in the
- * file table: a loaded hit, a tail-only hit, a body-only tail hit on an already-loaded row (the
- * exact bug — counting it as `overlap` would silently zero it out of `matchCount.n` even though
- * it still gets a `CommitHit` entry), and a genuine overlap.
- */
+/** A body-only tail hit on a loaded row must not count as `overlap`, which would zero it out of
+ * `matchCount.n`. */
 
 interface Row {
   readonly sha: string;
@@ -128,8 +123,6 @@ describe('buildCommitHits', () => {
   });
 
   test('a body-only tail hit on an ALREADY-LOADED row is not double-counted as overlap (P11 W20)', () => {
-    // The loaded (client-side) scan never reads body at all, so row 2 has NO loaded hit even
-    // though it is paged into the store -- rowOfSha(sha2) still resolves to a real row.
     const loaded = loadedResult([]);
     const tail = okTail([
       {
@@ -160,8 +153,6 @@ describe('buildCommitHits', () => {
         fields: ['body'],
       },
     ]);
-    // The whole point of this case: this row is loaded (rowOfSha found it) but was never a
-    // *loaded hit* -- overlapCount must stay 0, or matchCount.n would silently drop this hit.
     expect(overlapCount).toBe(0);
   });
 

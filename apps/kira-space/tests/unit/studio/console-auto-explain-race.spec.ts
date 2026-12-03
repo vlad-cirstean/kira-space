@@ -1,13 +1,3 @@
-// run() used to write `rt.autoExplain = await autoExplainCheck(...)`
-// *before* checking whether this run had been superseded — so a superseded, slower run's own
-// EXPLAIN result could land after the run that superseded it had already finished and
-// cleared/repopulated rt.autoExplain, silently overwriting it with a warning for a statement that
-// was never the one executed (its own "Show plan" action would show a plan for a
-// statement that was never run as the current result set). This drives run() end to end (same
-// style as console-result-cap.spec.ts/console-stop-auto-explain.spec.ts) with the exact
-// interleaving: a slow, wide-scan run (A) started first, then superseded by
-// a fast, non-explainable run (B) whose own explain check resolves — and finishes entirely —
-// before A's slow EXPLAIN finally settles.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -22,7 +12,6 @@ const { data, control, connectionsStore, tabsStore, consoleViewStore } = await b
   control: true,
 });
 
-// A plan whose lone Seq Scan estimate clears the default 100,000-row threshold, so autoExplainCheck warns.
 const WIDE_SCAN_PLAN = scanPlan(999_999);
 
 function fakeResultPage(): Page {
@@ -55,31 +44,25 @@ describe('console auto-explain: a superseded run must not overwrite the current 
       return d.promise;
     };
 
-    // Run A: explainable, slow — its own EXPLAIN batch is issued but deliberately left unresolved.
     const runA = consoleViewStore.run(tabId, ['SELECT * FROM big']);
     await sleep(10);
-    expect(explainCalls).toHaveLength(1); // A's own EXPLAIN batch, in flight
+    expect(explainCalls).toHaveLength(1);
     expect(runCalls).toHaveLength(0);
 
-    // Run B: not explainable (isExplainable requires a leading SELECT/WITH) — its own explain
-    // check resolves null with no consoleExplain call at all, so it reaches the real run
-    // immediately, superseding A.
     const runB = consoleViewStore.run(tabId, ['UPDATE big SET x = 1']);
     await sleep(10);
     expect(explainCalls).toHaveLength(1);
-    expect(runCalls).toHaveLength(1); // B's own real run
+    expect(runCalls).toHaveLength(1);
     runCalls[0]?.resolve({ pages: [fakeResultPage()] });
     await runB;
 
     expect(consoleViewStore.runtime[tabId]?.status).toBe('idle');
-    expect(consoleViewStore.runtime[tabId]?.autoExplain).toBeNull(); // B was never explainable — nothing to warn about
+    expect(consoleViewStore.runtime[tabId]?.autoExplain).toBeNull();
 
-    // A's slow EXPLAIN finally settles, long after B has already finished and shown its own
-    // (warning-free) state — this must not resurrect a warning for a statement that never ran.
     explainCalls[0]?.resolve(explainResult(WIDE_SCAN_PLAN));
     await runA;
 
     expect(consoleViewStore.runtime[tabId]?.autoExplain).toBeNull();
-    expect(runCalls).toHaveLength(1); // A's own real run must never have been issued either
+    expect(runCalls).toHaveLength(1);
   });
 });

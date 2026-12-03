@@ -11,17 +11,16 @@ import (
 // ErrNotMapping marks an edit whose path crosses a value that is not a mapping.
 var ErrNotMapping = errors.New("configfs: the path crosses a value that is not a mapping")
 
-// NodeSet is one leaf edit: Value, rendered like a file Kira writes whole, goes at the key Path.
-// Unset removes the key instead (Value is ignored): a parent mapping left empty and without
-// comments goes too, and a missing key is a no-op.
+// Unset removes the key instead (Value ignored); an emptied, comment-free parent mapping goes too,
+// and a missing key is a no-op.
 type NodeSet struct {
 	Path  []string
 	Value any
 	Unset bool
 }
 
-// EditYAML applies sets to a YAML mapping document in order. A missing parent mapping is created, an
-// existing value is replaced in place. Comments and key order outside the edited values stay.
+// EditYAML applies sets to a YAML mapping in order, creating missing parents; comments and key
+// order outside the edits stay.
 func EditYAML(src []byte, sets []NodeSet) ([]byte, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {
@@ -123,7 +122,8 @@ func hasComment(n *yaml.Node) bool {
 	return n.HeadComment != "" || n.LineComment != "" || n.FootComment != ""
 }
 
-// valueNode renders v as a YAML node through RenderYAML, so quoting and block scalars match a whole file.
+// valueNode renders v as a YAML node through RenderYAML, so quoting and block scalars match a whole
+// file.
 func valueNode(v any) (*yaml.Node, error) {
 	text, err := RenderYAML(v, "")
 	if err != nil {

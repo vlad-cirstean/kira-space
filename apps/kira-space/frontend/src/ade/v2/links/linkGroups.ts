@@ -5,31 +5,27 @@ import type { Artifact, ArtifactFound, LinkCategory, LinkFace, Task } from '../w
 
 export interface LinkItem {
   key: string;
-  /** Artifact title, else its ref; never a bare number. */
+  /** Title, else its ref; never a bare number. */
   label: string;
-  /** Full title, else the label. */
   title: string;
   repo: string;
   /** Who reported it: `jira`, `host`, `git`, `agent`, `user`, `task`, `notes`. */
   source: string;
-  /** What the inline edit starts with. */
   editText: string;
   url: string;
   kind: Artifact['kind'];
-  /** `jira` and `host` are the task's own link fields; `stored` rows are the user's or the agent's;
-   *  `found` links come out of notes and handovers and are never main. */
+  /** `jira`/`host` are the task's own fields; `found` links come from notes, never main. */
   origin: 'jira' | 'host' | 'stored' | 'detected' | 'found';
-  /** Where a found link appears. */
   foundIn?: ArtifactFound[];
   artifactId?: string;
-  /** The Kira session that reported it; '' = user, detected or unknown. */
+  /** Reporting Kira session; '' = user, detected or unknown. */
   sessionId: string;
   status?: string;
   tone?: Tone;
-  /** How the row reads (host line, primary text); computed by the backend. */
+  /** Row text (host line, primary); computed by the backend. */
   face: LinkFace;
   category: LinkCategory;
-  /** `main` links are the task's own (slots, detected, own change requests); the rest are related. */
+  /** `main`: the task's own (slots, detected, own change requests); the rest are related. */
   tier: 'main' | 'related';
 }
 
@@ -42,7 +38,7 @@ function artifactLabel(a: Artifact): string {
   return a.url;
 }
 
-/** The free text a stored row edits as: `title url`, the bare url, or the title/ref of a urlless row. */
+/** Free text a stored row edits as: `title url`, bare url, or title/ref. */
 function storedEditText(a: Artifact): string {
   if (!a.url) return a.title || a.ref;
   return a.title && a.title !== a.url ? `${a.title} ${a.url}` : a.url;
@@ -75,7 +71,6 @@ function fromArtifact(a: Artifact, tier: LinkItem['tier']): LinkItem {
 
 export type { LinkCategory };
 
-/** Section order, top to bottom. */
 const CATEGORY_ORDER: readonly LinkCategory[] = [
   'changeRequest',
   'issue',
@@ -124,17 +119,15 @@ export interface LinkSection {
   related: LinkItem[];
 }
 
-/** Main: slots, detected rows (no stored id, not found in notes) and stored rows whose URL is in
- *  `ownUrls`. Related: every other stored row and every found link. */
+/** Main: slots, detected rows and stored rows whose URL is in `ownUrls`; related: the rest. */
 function tierOf(a: Artifact, ownSet: ReadonlySet<string>): LinkItem['tier'] {
   if (a.source === 'notes') return 'related';
   if (a.id === '') return 'main';
   return a.url !== '' && ownSet.has(norm(a.url)) ? 'main' : 'related';
 }
 
-/** Slot row of the host link: borrows face, category, title and status from the artifact on the same URL
- *  (the detected change request carries the host's title and state); before artifacts load it reads from
- *  `task.hostLink`. */
+/** Host-link slot: borrows face, category, title, status from the artifact on its URL, else
+ * `task.hostLink`. */
 function hostSlot(task: Task, match: Artifact | undefined): LinkItem {
   const url = task.hostUrl;
   const ref = task.hostLink?.ref || '';
@@ -169,8 +162,7 @@ function hostSlot(task: Task, match: Artifact | undefined): LinkItem {
   };
 }
 
-/** The task's links as sections in draw order (empty ones dropped). Inside a section the main links come
- *  first, slots leading, then the related ones; input order inside each. */
+/** The task's links as sections in draw order: main first, slots leading, then related. */
 export function linkGroups(
   task: Task,
   artifacts: readonly Artifact[],

@@ -13,7 +13,7 @@ import (
 // MaxDbAuditCallsPerTask bounds one runaway agent; a normal run is tens of calls.
 const MaxDbAuditCallsPerTask = 2000
 
-// DbAuditRepo persists the Kira Studio audit trail (migrations/0081_p547_db_audit.sql).
+// DbAuditRepo persists the Studio audit trail (migrations/0081_p547_db_audit.sql).
 type DbAuditRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -22,8 +22,8 @@ type DbAuditRepo struct {
 // dbAuditAbandoned is the outcome of an approval left pending by a quit.
 const dbAuditAbandoned = "abandoned"
 
-// StartCall inserts a running call row and drops the task's oldest calls past the cap
-// (their approvals follow by cascade).
+// StartCall inserts a running call row and drops the task's oldest calls past the cap, approvals
+// cascading.
 func (r *DbAuditRepo) StartCall(c model.DbAuditCall) error {
 	tx, err := r.DB.Begin()
 	if err != nil {

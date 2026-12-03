@@ -19,8 +19,8 @@ import {
   toValue,
 } from 'vue';
 
-// Client side of the editable LLM prompt registry (internal/llmprompts). The list is server state;
-// a push from either window or an external edit of the overrides file invalidates it.
+// Client side of the editable LLM prompt registry (internal/llmprompts): server state, invalidated
+// by pushes or an overrides-file edit.
 
 /** The calls and push the app bridge provides. */
 export interface LlmPromptsControl {

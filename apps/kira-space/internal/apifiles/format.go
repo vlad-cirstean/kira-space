@@ -1,14 +1,12 @@
 // Package apifiles keeps the Api module's collections and environments as config files in
-// <home>/config/api. The files are the source of truth; the api_* tables are a projection written only by
-// this package. Secret values stay out of the files: a variable names a secret, whose sealed value
-// lives in the app DB.
+// <home>/config/api; files are the source of truth, the api_* tables a projection only this package
+// writes, and secret values stay out.
 package apifiles
 
 import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// CollectionFile is <id>.collection.yaml.
 type CollectionFile struct {
 	Name      string     `json:"name"`
 	Variables []Variable `json:"variables,omitempty"`
@@ -17,7 +15,6 @@ type CollectionFile struct {
 	Skipped []SkippedItem `json:"skipped,omitempty"`
 }
 
-// SkippedItem is one item the load left out, with the first problem found in it.
 type SkippedItem struct {
 	Pointer   string   `json:"pointer"`
 	ParentKey string   `json:"parentKey,omitempty"` // id of the enclosing folder; "" at top level
@@ -29,36 +26,35 @@ type SkippedItem struct {
 	Message   string   `json:"message"`
 }
 
-// EnvironmentFile is <id>.environment.yaml.
 type EnvironmentFile struct {
 	Name        string     `json:"name"`
 	Description string     `json:"description,omitempty"`
 	Color       string     `json:"color,omitempty"`
 	Variables   []Variable `json:"variables,omitempty"`
-	// AgentAutoApproveReads skips the approval for body-less GET, HEAD and OPTIONS agent requests.
+	// AgentAutoApproveReads skips approval for body-less GET, HEAD and OPTIONS agent requests.
 	AgentAutoApproveReads bool `json:"agentAutoApproveReads,omitempty"`
-	// AgentReview overrides the app setting that holds agent responses for the user's review.
+	// AgentReview overrides the app setting holding agent responses for review.
 	AgentReview *AgentReview `json:"agentReview,omitempty"`
 }
 
-// AgentReview is the response review per request class: inherit, review or send. An unset class is inherit.
+// AgentReview is the review per request class: inherit, review or send; unset is inherit.
 type AgentReview struct {
 	Read  string `json:"read,omitempty"`
 	Write string `json:"write,omitempty"`
 }
 
-// Variable holds a plain Value, or a Secret reference (`${secret:name}`), never both.
+// Variable holds a plain Value or a Secret reference (`${secret:name}`), never both.
 type Variable struct {
 	Name        string `json:"name"`
 	Value       string `json:"value,omitempty"`
 	Secret      string `json:"secret,omitempty"`
 	Description string `json:"description,omitempty"`
-	// Agent makes the variable usable by agents; AgentHosts bounds where a secret may be sent.
+	// Agent makes the variable agent-usable; AgentHosts bounds where a secret may be sent.
 	Agent      bool     `json:"agent,omitempty"`
 	AgentHosts []string `json:"agentHosts,omitempty"`
 }
 
-// Item is a folder (Items), an HTTP request or a gRPC request.
+// Item is a folder, HTTP request or gRPC request.
 type Item struct {
 	ID    string  `json:"id"`
 	Name  string  `json:"name"`
@@ -67,7 +63,7 @@ type Item struct {
 	GRPC  *GRPC   `json:"grpc,omitempty"`
 }
 
-// Row is one header, urlencoded or metadata row. Enabled nil means on.
+// Row is one header, urlencoded or metadata row; Enabled nil means on.
 type Row struct {
 	Name        string `json:"name"`
 	Value       string `json:"value,omitempty"`
@@ -75,7 +71,6 @@ type Row struct {
 	Description string `json:"description,omitempty"`
 }
 
-// FormField is one form-data row.
 type FormField struct {
 	Name        string `json:"name"`
 	Kind        string `json:"kind,omitempty"`
@@ -88,7 +83,6 @@ type FormField struct {
 	Description string `json:"description,omitempty"`
 }
 
-// File is the binary body's one file.
 type File struct {
 	Path string `json:"path"`
 	Name string `json:"name,omitempty"`
@@ -106,7 +100,6 @@ type Body struct {
 	File       *File       `json:"file,omitempty"`
 }
 
-// HTTP is a saved HTTP request.
 type HTTP struct {
 	Method            string            `json:"method"`
 	URL               string            `json:"url,omitempty"`
@@ -115,7 +108,6 @@ type HTTP struct {
 	Body              *Body             `json:"body,omitempty"`
 }
 
-// GRPC is a saved gRPC request.
 type GRPC struct {
 	Target      string   `json:"target,omitempty"`
 	TLS         string   `json:"tls,omitempty"`
@@ -156,8 +148,8 @@ func orDefault(v, def string) string {
 	return v
 }
 
-// Saved converts the file form to the stored request. Slices and the map are never nil, so the
-// stored JSON holds [] and {} like every row saved before.
+// Saved converts the file form to the stored request; slices and maps are never nil, so JSON holds
+// [] and {}.
 func (h HTTP) Saved() model.SavedRequest {
 	r := model.SavedRequest{
 		Method: h.Method, URL: h.URL, BodyMode: bodyModeNone, CodeLanguage: langJSON,
@@ -189,7 +181,6 @@ func (h HTTP) Saved() model.SavedRequest {
 	return r
 }
 
-// HTTPOf converts a stored request to the file form, dropping defaults.
 func HTTPOf(r model.SavedRequest) HTTP {
 	h := HTTP{Method: orDefault(r.Method, defaultMethod), URL: r.URL}
 	for _, row := range r.Headers {
@@ -230,7 +221,6 @@ func HTTPOf(r model.SavedRequest) HTTP {
 	return h
 }
 
-// Saved converts the file form to the stored gRPC request.
 func (g GRPC) Saved() model.SavedGrpcRequest {
 	r := model.SavedGrpcRequest{
 		Target: g.Target, TLSMode: orDefault(g.TLS, tlsOn), CAFile: g.CAFile, ServerName: g.ServerName,
@@ -244,7 +234,6 @@ func (g GRPC) Saved() model.SavedGrpcRequest {
 	return r
 }
 
-// GRPCOf converts a stored gRPC request to the file form, dropping defaults.
 func GRPCOf(r model.SavedGrpcRequest) GRPC {
 	g := GRPC{
 		Target: r.Target, CAFile: r.CAFile, ServerName: r.ServerName, ProtoPath: r.ProtoPath, ImportPaths: r.ImportPaths,

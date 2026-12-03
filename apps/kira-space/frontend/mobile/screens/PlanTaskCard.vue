@@ -26,7 +26,6 @@ import { usePhoneRuns } from '../state/usePhoneStatus';
 import { useTaskActions } from '../state/useTaskActions';
 import PlanTaskPrs from './PlanTaskPrs.vue';
 
-// One planned task: status, current step and progress, expanding to every step.
 const props = defineProps<{ card: PlanCard; open: boolean }>();
 defineEmits<{ toggle: [] }>();
 

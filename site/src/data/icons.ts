@@ -1,4 +1,4 @@
-// Only the Codicons used on the page (CC BY 4.0, Microsoft). Typos fail `astro check`.
+// Only the Codicons used on the page (CC BY 4.0, Microsoft); typos fail `astro check`.
 
 import arrowRight from '@vscode/codicons/src/icons/arrow-right.svg?raw';
 import book from '@vscode/codicons/src/icons/book.svg?raw';

@@ -4,9 +4,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// OQ-ADE-4: a workflow switch that would delete runs and logs asks first, naming the counts.
-// Backend half: flows/adeflow TestWorkflowSwitchKeepsOtherTasksRuns writes the refusal contract
-// and proves a confirmation for fewer runs than exist is refused again.
+// A workflow switch that would delete runs and logs asks first, naming the counts.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -42,7 +40,7 @@ test('a switch that deletes runs names the counts and sends confirmed on Yes', a
   await page.locator(t('confirm-dialog-confirm')).click();
   await expect.poll(() => calls(control, IPC.adeTaskSetTaskWorkflow)).toHaveLength(2);
   const sent = calls(control, IPC.adeTaskSetTaskWorkflow).map((c) => c.args);
-  // The confirmation carries the counts the dialog named, so a task that grew since is refused again.
+  // The confirmation carries the counts the dialog named, so a task that grew since is refused.
   const { runs, logs } = refusal().details;
   expect(sent[1]).toEqual({
     taskId: 'T_bill',

@@ -1,20 +1,6 @@
-// The lazy half of the dynamic-value vocabulary — statically
-// imports `./fakerEntry` (fine here: this module itself is reached only through `catalog.ts`'s
-// dynamic `import()`), and exports one `Record<FakeName, (f: Faker) => string>` entry per the
-// catalogue — one generator per faker capability, addressed by its `fake.module.method` name
-// rather than by every Postman spelling that reaches it.
-//
-// This is the other half of the compile-time exhaustiveness guarantee `catalog.ts` sets
-// up — `Record<FakeName, ...>` over a `const`-asserted tuple's derived union means a tuple entry
-// with no record line, or a record line whose key is not a tuple entry, is a `tsc` error, not
-// something a test has to catch. That is why this file has no accompanying unit test (a 57-entry
-// map of one-line faker calls whose completeness the compiler already proves is exactly the
-// "thin pass-through wrapper" category that earns nothing).
-//
-// Every call below was executed against the installed `@faker-js/faker@10.6.0` before being
-// written down. The five that return a non-string (`number.int`, `datatype.boolean`,
-// `location.latitude`, `location.longitude`) are `String(...)`-wrapped at the call site so the
-// record's value type stays `() => string` throughout.
+// Calls returning a non-string (`number.int`, `datatype.boolean`, `location.latitude`,
+// `location.longitude`) are `String(...)`-wrapped at the call site so the record's value type stays
+// `() => string`.
 import {
   ALIAS_TO_FAKE,
   type DynamicName,
@@ -28,10 +14,8 @@ type Faker = typeof faker;
 
 const GENERATORS: Record<FakeName, (f: Faker) => string> = {
   'fake.string.uuid': (f) => f.string.uuid(),
-  // The clock, not the RNG — Postman defines both $timestamp/$isoTimestamp as reading the
-  // current time, so neither goes through faker even though they live in this same lazy-loaded
-  // record (they are not split into their own code path). The namespace's only
-  // two non-faker entries.
+  // The clock, not the RNG: Postman defines $timestamp and $isoTimestamp as reading the current
+  // time, so neither uses faker. The only two non-faker entries.
   'fake.date.timestamp': () => String(Math.floor(Date.now() / 1000)),
   'fake.date.iso': () => new Date().toISOString(),
   'fake.number.int': (f) => String(f.number.int({ min: 0, max: 1000 })),
@@ -65,7 +49,7 @@ const GENERATORS: Record<FakeName, (f: Faker) => string> = {
   'fake.location.streetAddress': (f) => f.location.streetAddress(),
   'fake.location.latitude': (f) => String(f.location.latitude()),
   'fake.location.longitude': (f) => String(f.location.longitude()),
-  // D9: dates go through faker and are always ISO-formatted — an HTTP body wants a full
+  // Dates go through faker and are always ISO-formatted — an HTTP body wants a full
   // timestamp.
   'fake.date.past': (f) => f.date.past().toISOString(),
   'fake.date.future': (f) => f.date.future().toISOString(),
@@ -92,13 +76,10 @@ const GENERATORS: Record<FakeName, (f: Faker) => string> = {
   'fake.system.mimeType': (f) => f.system.mimeType(),
 };
 
-/** `catalog.ts`'s own point of contact with this record — the faker instance lives only in this
- *  module (it is the one place `./fakerEntry` is statically imported), so this is the seam that
- *  lets `catalog.ts` stay faker-free at the type level while still calling into the record.
- *
- *  Accepts either spelling — a Postman `$name` (resolved through `ALIAS_TO_FAKE` first) or a
- *  `fake.` name directly — and returns `null` for anything else, matching the "an uncatalogued
- *  name behaves exactly as if no generator were supplied" contract. */
+/**
+ * Accepts a Postman `$name` or `fake.` name, returning `null` for an uncatalogued one; the faker
+ * instance lives only here, keeping `catalog.ts` faker-free.
+ */
 export function generate(name: string): string | null {
   const fakeName: FakeName | undefined = isDynamicName(name)
     ? ALIAS_TO_FAKE[name as DynamicName]

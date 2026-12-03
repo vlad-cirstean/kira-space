@@ -1,4 +1,4 @@
--- P794: the chart and diagram proof views become the markdown view. A diagram becomes one mermaid
+-- The chart and diagram proof views become the markdown view. A diagram becomes one mermaid
 -- fence; a chart becomes a table (at most 1000 points) with a note, a pie a two-column table.
 -- SQLite cannot alter a CHECK, so rebuild children first with foreign keys on, as 0092 did.
 -- Payloads are read as TEXT (a BLOB argument would be read as JSONB) and invalid JSON falls back.

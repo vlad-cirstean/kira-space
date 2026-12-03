@@ -8,37 +8,32 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 )
 
-// Discovery is D3 end to end: Locate a candidate, run --version then `gh auth status --hostname
-// <host>` on it, and classify the result into Status — cached per host with D3's own asymmetric
-// TTL via the Clock, so a fake clock can prove both directions with no real sleep.
+// Discovery locates gh, runs --version then `gh auth status --hostname <host>`, and classifies into
+// Status, cached per host with an asymmetric TTL.
 type Discovery struct {
 	locator cliprobe.Locator
 	runner  Runner
 	cache   *cliprobe.Cache[Status]
 }
 
-// NewDiscovery constructs a Discovery over the given Locator/Runner/Clock.
+// NewDiscovery builds a Discovery over Locator, Runner and Clock.
 func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock) *Discovery {
 	return &Discovery{locator: locator, runner: runner, cache: cliprobe.NewCache(clock, cliprobe.Asymmetric(Status.OK))}
 }
 
-// Status resolves and classifies gh's own auth state for host, reusing a cached result within
-// D3's own asymmetric TTL.
+// Status resolves and classifies gh's auth state for host, cached.
 func (d *Discovery) Status(ctx context.Context, host string) Status {
 	return d.cache.Get(ctx, host, func(ctx context.Context) Status { return d.probe(ctx, host) })
 }
 
-// Forget drops the cached probe of host, so the next Status asks gh again.
+// Forget drops host's cached probe.
 func (d *Discovery) Forget(host string) { d.cache.Forget(host) }
 
-// Hosts returns every host this Discovery has ever probed to "ok" — D15's own "is this a GitHub
-// repository" test consults this alongside a literal "github.com" check, so a GHES host that has
-// ever answered "ok" here is recognised on every later call too.
+// Hosts returns every host probed ok.
 func (d *Discovery) Hosts(_ context.Context) []string { return d.cache.Keys(Status.OK) }
 
-// probe is D3's own three-step order: Locate -> `gh --version` -> `gh auth status --hostname
-// <host>` -> classify. No CLT-shim gate (there is none for gh) and no version floor (every call
-// this package makes has been stable since gh 1.0).
+// probe runs Locate, `gh --version`, `gh auth status --hostname <host>`, then classifies; no
+// version floor.
 func (d *Discovery) probe(ctx context.Context, host string) Status {
 	path, probed, found := d.locator.Locate("")
 	if !found {
@@ -93,9 +88,8 @@ func (d *Discovery) probe(ctx context.Context, host string) Status {
 	return Status{Kind: KindOK, Host: host, Path: path, Version: version, Account: account}
 }
 
-// parseGhAuthAccount extracts the account name from `gh auth status`'s own "Logged in to
-// github.com account octocat (keyring)" line — best-effort, informational only (Status.Account is
-// never used to gate anything); an unrecognised format simply leaves it empty.
+// parseGhAuthAccount extracts the account from "Logged in to github.com account octocat (keyring)";
+// informational, empty if unrecognised.
 func parseGhAuthAccount(output string) string {
 	for _, line := range strings.Split(output, "\n") {
 		line = strings.TrimSpace(line)

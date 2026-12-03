@@ -27,32 +27,29 @@ const reposModule = "repos"
 // RepoTarget is a registered code repository a shared repos file can apply to.
 type RepoTarget struct {
 	RepoID string
-	// File is the repo's local settings file; "" when it has none.
+	// File is the repo's local settings file; "" when none.
 	File string
 	// LocalProblem: the local file does not load, so nothing merges into it.
 	LocalProblem bool
 }
 
-// RepoFiles is the repocfg side of the repos module. configsync never imports repocfg.
+// RepoFiles is the repocfg side of the repos module; configsync never imports repocfg.
 type RepoFiles interface {
-	// Targets lists the registered repositories, hidden ones included.
 	Targets() []RepoTarget
 	// CheckShared is the first problem of a shared repos file, "" when clean.
 	CheckShared(data []byte) string
 	// CheckLocal is the first problem of a merged local repo file, "" when clean.
 	CheckLocal(file string, data []byte) string
-	// NewFile names the file of a repository without one and gives its starting text. taken lists
-	// names an earlier new file of the same plan already holds.
+	// NewFile names the file of a repository without one and gives its starting text; taken lists
+	// names earlier new files of the plan hold.
 	NewFile(repoID string, taken map[string]bool) (file string, text []byte, err error)
-	// SharedText is the shared file of repoID under origin: origin plus the shared keys of its file.
+	// SharedText is the shared file of repoID under origin.
 	SharedText(repoID, origin string) ([]byte, error)
-	// Reload re-reads the repo files synchronously, after an apply wrote some.
 	Reload()
 }
 
-// repoEntries splits a repos file, shared or local, into the entries a sync merges: the prepare
-// keys as one unit (they are exclusive), the prepare timeout, the integration branches, each
-// environment by name and the review base candidates. Every other key is ignored.
+// repoEntries splits a repos file into sync entries: the prepare keys as one exclusive unit,
+// timeout, integration branches, environments, review base candidates.
 func repoEntries(text []byte) (entrySet, error) {
 	set := newEntrySet()
 	if len(bytes.TrimSpace(text)) == 0 {
@@ -75,7 +72,6 @@ func repoEntries(text []byte) (entrySet, error) {
 	return set, nil
 }
 
-// putTopEntries puts the entries of a decoded repos file's top-level mapping into set.
 func putTopEntries(set *entrySet, top map[string]any) error {
 	if w, ok := top["worktree"].(map[string]any); ok {
 		if err := putWorktreeEntries(set, w); err != nil {
@@ -105,7 +101,6 @@ func putTopEntries(set *entrySet, top map[string]any) error {
 	return nil
 }
 
-// putWorktreeEntries puts the prepare keys as one unit and the prepare timeout.
 func putWorktreeEntries(set *entrySet, w map[string]any) error {
 	prep := map[string]any{}
 	for _, k := range []string{"prepare_script", "prepare_run"} {
@@ -124,7 +119,6 @@ func putWorktreeEntries(set *entrySet, w map[string]any) error {
 	return nil
 }
 
-// putEnvironmentEntries puts each named environment and records their order.
 func putEnvironmentEntries(set *entrySet, envs []any) error {
 	for _, e := range envs {
 		m, isMap := e.(map[string]any)
@@ -140,8 +134,8 @@ func putEnvironmentEntries(set *entrySet, envs []any) error {
 	return nil
 }
 
-// applyRepoEntries returns the repo file text with the take ids set to their shared value, or removed
-// when shared lacks them. Local keys, comments and key order outside the edited values stay.
+// applyRepoEntries returns the repo file text with take ids set to their shared value or removed;
+// other local keys, comments and order stay.
 func applyRepoEntries(src []byte, theirs entrySet, take []string) ([]byte, error) {
 	var sets []configfs.NodeSet
 	setOrUnset := func(id string, path ...string) {
@@ -176,8 +170,8 @@ func applyRepoEntries(src []byte, theirs entrySet, take []string) ([]byte, error
 	return configfs.EditYAML(src, sets)
 }
 
-// mergeEnvironments is the local environment list with the take names replaced by their shared
-// value or dropped, and new shared names appended in shared order.
+// mergeEnvironments is the local environment list with take names replaced or dropped and new
+// shared names appended in shared order.
 func mergeEnvironments(src []byte, theirs entrySet, take map[string]bool) []any {
 	var doc struct {
 		Environments []map[string]any `yaml:"environments"`
@@ -205,14 +199,14 @@ func mergeEnvironments(src []byte, theirs entrySet, take map[string]bool) []any 
 }
 
 // originState is what a repository's origin remote says: its distinct normalized keys, and whether
-// it is a usable single origin (every URL gives the same key).
+// it is one usable origin.
 type originState struct {
 	keys   []string
 	single bool
 }
 
-// originsOf reads the URLs of the origin remote of repoID. A repository with no origin, a git error
-// or a URL that does not normalize has no keys. Raw URLs never leave this function.
+// originsOf reads the origin remote URLs of repoID; no origin, a git error or an unnormalizable URL
+// gives no keys.
 func (s *Service) originsOf(ctx context.Context, repoID string) (originState, error) {
 	res, e := s.mirror.run(ctx, repoID, []string{"remote", "get-url", "--all", "origin"}, nil, true)
 	if e != nil {
@@ -242,14 +236,13 @@ func (s *Service) originsOf(ctx context.Context, repoID string) (originState, er
 	return originState{keys: keys, single: lines > 0 && !bad && len(keys) == 1}, nil
 }
 
-// repoBaseName is the merge base file of one target repository under a shared file's base dir. It
-// hashes the repository path, so it survives a file rename and exists before the file does.
+// repoBaseName is the merge base file of a target repository under a shared file's base dir;
+// hashing the path survives a file rename.
 func repoBaseName(repoID string) string {
 	h := sha256.Sum256([]byte(repoID))
 	return hex.EncodeToString(h[:])[:16] + ".entries.json"
 }
 
-// repoBaseDirs lists the shared files that have a stored base.
 func (s *Service) repoBaseDirs() []string {
 	ents, err := fileservice.Host().ReadDir(s.baseAt(reposModule))
 	if err != nil {
@@ -284,7 +277,8 @@ func sharedOriginKey(data []byte) string {
 	return key
 }
 
-// repoFingerprint identifies the repo set a plan was built for: each repository, its file and its origin.
+// repoFingerprint identifies the repo set a plan was built for: each repository, its file and
+// origin.
 func repoFingerprint(parts []string) string {
 	sort.Strings(parts)
 	h := sha256.Sum256([]byte(strings.Join(parts, "\n")))
@@ -298,7 +292,6 @@ type repoTargets struct {
 	fp string
 }
 
-// repoTargets reads the origin of every registered repository.
 func (s *Service) repoTargets(ctx context.Context) (repoTargets, error) {
 	rt := repoTargets{single: map[string][]RepoTarget{}, several: map[string][]RepoTarget{}}
 	if s.o.Repos == nil {
@@ -334,7 +327,6 @@ func boolStr(b bool) string {
 	return "0"
 }
 
-// sharedRepoFile is one shared repos file as the plan sees it.
 type sharedRepoFile struct {
 	data    []byte
 	ok      bool
@@ -344,8 +336,8 @@ type sharedRepoFile struct {
 	dup string
 }
 
-// planRepos plans the repos module: every shared file against every registered repository whose
-// origin remote gives the file's origin key, entry by entry.
+// planRepos plans every shared file against every registered repository whose origin gives the
+// file's key, entry by entry.
 func (s *Service) planRepos(ctx context.Context, p *plan, t *sharedTree, set Settings) error {
 	p.repoOwned, p.repoGone, p.repoOrigin = map[string]bool{}, map[string]bool{}, map[string]string{}
 	if s.o.Repos == nil {
@@ -410,8 +402,8 @@ func (s *Service) sharedRepoNames(t *sharedTree) []string {
 	return sorted
 }
 
-// collectSharedRepoFiles reads each named shared file; claimed maps an origin key to the first
-// file that holds it.
+// collectSharedRepoFiles reads each named shared file; claimed maps an origin key to the first file
+// holding it.
 func (s *Service) collectSharedRepoFiles(t *sharedTree, sorted []string) (files map[string]*sharedRepoFile, claimed map[string]string) {
 	claimed = map[string]string{}
 	files = map[string]*sharedRepoFile{}
@@ -461,7 +453,6 @@ func (s *Service) originConflictRows(name string, sh *sharedRepoFile, rt repoTar
 	return rows
 }
 
-// repoRowFile is a file plan that holds one row and writes nothing.
 func (s *Service) repoRowFile(shared string, r Row) *filePlan {
 	r.Module, r.File = reposModule, shared
 	r.ID = reposModule + "/" + shared
@@ -471,7 +462,6 @@ func (s *Service) repoRowFile(shared string, r Row) *filePlan {
 	return &filePlan{module: reposModule, shared: shared, entry: true, keepBase: true, rows: []*rowPlan{{Row: r}}}
 }
 
-// planRepoTarget plans one shared file against one target repository.
 func (s *Service) planRepoTarget(shared string, sh *sharedRepoFile, tg RepoTarget, deact map[string]bool, taken map[string]bool) (*filePlan, error) {
 	fp := &filePlan{module: reposModule, shared: shared, file: tg.File, repoID: tg.RepoID, origin: sh.key, entry: true, theirs: sh.data, theirsOK: sh.ok}
 	fp.baseRel = filepath.Join(reposModule, shared, repoBaseName(tg.RepoID))
@@ -507,9 +497,8 @@ func (s *Service) planRepoTarget(shared string, sh *sharedRepoFile, tg RepoTarge
 	return fp, nil
 }
 
-// stageRepoBase settles the repos part of base.next after the unit bases are written: bases of
-// targets no plan names any more go, a shared dir of a file deleted upstream goes once empty, and
-// a live shared file records its origin key so a later deletion still finds its targets.
+// stageRepoBase settles the repos part of base.next: bases of targets no plan names go, and an
+// upstream-deleted shared dir goes once empty.
 func (s *Service) stageRepoBase(p *plan, next string) error {
 	keep := map[string]bool{}
 	for _, fp := range p.files {
@@ -538,7 +527,6 @@ func (s *Service) stageRepoBase(p *plan, next string) error {
 	return nil
 }
 
-// pruneRepoBaseDir removes the base files of dir no plan keeps and counts those left.
 func pruneRepoBaseDir(dir, name string, keep map[string]bool) (left int, err error) {
 	ents, err := fileservice.Host().ReadDir(dir)
 	if err != nil && !os.IsNotExist(err) {
@@ -559,9 +547,8 @@ func pruneRepoBaseDir(dir, name string, keep map[string]bool) (left int, err err
 	return left, nil
 }
 
-// scriptCredentialProblem finds a credential embedded in a word of a string value, such as a token
-// pasted into a script. credentialProblem only sees values that are a credential on their own. Pure
-// hex words pass: commit ids are common in scripts. The message names the line and field.
+// scriptCredentialProblem finds a credential embedded in a string value, such as a token in a
+// script; credentialProblem sees only standalone ones.
 func scriptCredentialProblem(text []byte) string {
 	var doc yaml.Node
 	if yaml.Unmarshal(text, &doc) != nil {
@@ -615,8 +602,8 @@ func wordsHoldCredential(s string) bool {
 	return false
 }
 
-// keyMap renders a decoded mapping with name and script first, then the other keys sorted, so an
-// entry written into a local file reads like one a person wrote.
+// keyMap renders a mapping with name and script first, then the other keys sorted, so a written
+// entry reads like a person's.
 type keyMap map[string]any
 
 func (m keyMap) MarshalJSON() ([]byte, error) {
@@ -661,7 +648,6 @@ func (m keyMap) MarshalJSON() ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// ordered wraps every mapping inside v in a keyMap.
 func ordered(v any) any {
 	switch x := v.(type) {
 	case map[string]any:

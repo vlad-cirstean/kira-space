@@ -1,10 +1,5 @@
-// Stop was a no-op while auto-explain's pre-run EXPLAIN batch was in
-// flight — rt.opId held the *real* run's future id, which the backend had never registered, so
-// stopOp's control.opsCancel(rt.opId) call landed on nothing. The EXPLAIN batch then always ran to
-// completion and the real (possibly expensive) query fired regardless of the Stop press. This
-// drives run()/stop() end to end (same style as console-result-cap.spec.ts) to prove: pressing
-// Stop while the EXPLAIN batch is in flight cancels *that* op, and the real query is never issued
-// at all — the one ordering guarantee no non-Docker Playwright test can force deterministically.
+// Stop was a no-op during auto-explain's pre-run EXPLAIN batch: rt.opId held an id the backend
+// never registered.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -55,8 +50,7 @@ describe('console Stop during the auto-explain pre-run batch (P12 round 1 F5)', 
 
     const runOpId = consoleViewStore.runtime[tabId]?.opId as string;
     consoleViewStore.stop(tabId);
-    // Both the EXPLAIN batch's own op id and the real run's (not-yet-issued, unregistered on the
-    // backend) opId are cancelled, best-effort — the explain one is what actually stops anything.
+    // Both the EXPLAIN batch's op id and the run's unissued opId are cancelled, best-effort.
     expect(cancelledOpIds).toEqual([explainOpId, runOpId]);
 
     // Simulates the backend's cancellation response reaching the EXPLAIN batch's own execute call.

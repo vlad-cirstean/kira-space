@@ -106,8 +106,8 @@ func TestCredentialRoutes(t *testing.T) {
 	noCredentialEntry(t, app)
 	testx.WaitUntil(t, wait, func() bool { return len(app.W.GitCredential.Pending()) == 0 })
 
-	// An answered prompt closes its popup. The repository's op slot frees when the first connection
-	// drops, so the fetch retries until it gets one.
+	// An answered prompt closes its popup; the op slot frees when the first connection drops, so
+	// the fetch retries.
 	s2 := app.OpenGitStreamFor("w1")
 	id = openOn(t, s2, local.Dir).RepoID
 	res := make(chan gitsession.RemoteOpResult, 1)

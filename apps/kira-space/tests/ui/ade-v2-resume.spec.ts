@@ -7,9 +7,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// P279: a run a restart stopped offers Resume. Backend half: flows/adeflow TestResumeAfterRestart,
-// TestResumeLostConversation (contract ade-resume). The fixture board's T_cart release run takes the
-// contract run's state, outcome and resumable flag.
+// A run a restart stopped offers Resume. The fixture T_cart release run takes the contract run's
+// state.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const RUN = 'r_T_cart_release_b_cart';

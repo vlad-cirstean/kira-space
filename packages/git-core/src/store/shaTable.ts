@@ -1,21 +1,15 @@
 /**
- * §5.5's second memory rule — "shas are stored as 20-byte binary in a single flat
- * `Uint8Array`, not as 40-char hex strings (which cost ~120 bytes each in V8)" — plus the
- * lookup that rule quietly makes hard.
- *
- * A `Map<string, number>` keyed on 40-char hex would cost roughly 100k * (a ~120-byte string +
- * a ~50-byte map entry) ~= 17 MB, which is more than everything else in the store combined and
- * is exactly the representation this rule exists to forbid — storing shas as bytes and then
- * indexing them by string would follow the letter of §5.5 and violate its point. So the index
- * here is an open-addressed hash table over the binary shas themselves: at 100k commits that
- * is roughly a 1 MB table plus 2 MB of shas.
+ * A `Map<string, number>` keyed on 40-char hex costs about 17 MB at 100k commits, more than the
+ * rest of the store.
  */
 import { assert } from '../lib/assert.ts';
 
 const HEX_PATTERN = /^[0-9a-fA-F]+$/;
 
-/** Exported for `commitStore.ts`'s wire packing (W3): a pending parent is tracked there as hex,
- *  and a packed chunk's parent shas travel as raw bytes, so both directions need this pair. */
+/**
+ * Exported for `commitStore.ts`'s wire packing: pending parents are hex, packed chunk parents are
+ * raw bytes, so both directions need this pair.
+ */
 export function hexToBytes(hex: string, widthBytes: number): Uint8Array {
   assert(
     hex.length === widthBytes * 2,
@@ -42,8 +36,10 @@ export function bytesToHex(bytes: Uint8Array): string {
   return out;
 }
 
-/** git object ids are uniformly distributed, so the leading 4 bytes read little-endian are as
- *  good a hash as anything we could compute, and cost nothing extra to obtain. */
+/**
+ * git object ids are uniformly distributed, so their leading 4 bytes read little-endian make a
+ * free, good hash.
+ */
 function hashFirstFourBytes(bytes: Uint8Array): number {
   const b0 = bytes[0] as number;
   const b1 = bytes[1] as number;
@@ -80,15 +76,9 @@ export interface ShaTableOptions {
   /** 20 for SHA-1 (the common case), 32 for a `--object-format=sha256` repository. Detected
    *  automatically from the first hex string appended if not given. */
   readonly widthBytes?: 20 | 32;
-  /** Row capacity to preallocate for. Grows by doubling regardless. */
   readonly initialCapacity?: number;
 }
 
-/**
- * 20-byte (or 32-byte, for sha256) binary shas in one flat, growable `Uint8Array`, indexed by
- * an open-addressed hash table so a parent sha or a ref's object id can be resolved to a row
- * without ever materializing a 40-char string as a map key.
- */
 export class ShaTable {
   #widthBytes: number | undefined;
   readonly #requestedWidthBytes: 20 | 32 | undefined;
@@ -114,7 +104,6 @@ export class ShaTable {
     return this.#widthBytes;
   }
 
-  /** Bytes retained by the sha buffer and the hash-table index together. */
   get byteLength(): number {
     return this.#bytes.byteLength + this.#slots.byteLength;
   }
@@ -138,10 +127,10 @@ export class ShaTable {
     return this.appendBytes(hexToBytes(hex, this.#widthBytes));
   }
 
-  /** As `append`, but from raw bytes rather than hex — the wire-format path, where a
-   *  packed chunk's shas already arrive as binary and re-stringifying them to hex first would
-   *  be pure waste. Width is detected from `bytes.length` the same way `append` detects it from
-   *  hex length. */
+  /**
+   * As `append`, from raw bytes: the wire path, where packed shas arrive binary and a hex round
+   * trip is waste.
+   */
   appendBytes(bytes: Uint8Array): number {
     if (this.#widthBytes === undefined) {
       assert(
@@ -174,12 +163,11 @@ export class ShaTable {
     return this.hexAt(row).slice(0, chars);
   }
 
-  /** A subarray view into the flat buffer — never a copy. */
   bytesAt(row: number): Uint8Array {
     return this.#rowBytes(row);
   }
 
-  /** A subarray view over rows `[from, to)` — never a copy; the wire-packing path (W3) copies
+  /** A subarray view over rows `[from, to)` — never a copy; the wire-packing path copies
    *  it into a fresh, transferable buffer itself. */
   rangeView(from: number, to: number): Uint8Array {
     assert(
@@ -226,8 +214,10 @@ export class ShaTable {
     this.#slots = new Int32Array(capacity).fill(EMPTY_SLOT);
   }
 
-  /** Linear probing from the hash of `sha`. Returns the slot that already holds this sha (row
-   *  set) or the first empty slot it would occupy (row === EMPTY_SLOT). */
+  /**
+   * Linear probing from the hash of `sha`; returns the slot holding it (row set) or the first empty
+   * slot (row === EMPTY_SLOT).
+   */
   #findSlot(sha: Uint8Array): { readonly slotIndex: number; readonly row: number } {
     const width = this.widthBytes;
     const mask = this.#slotCapacity - 1;

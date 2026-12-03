@@ -32,8 +32,8 @@ var (
 	ErrBranchOnTask = errors.New("repos: branch is already on a task")
 	ErrDraftInRepo  = errors.New("repos: task already has a branch slot waiting for a name in that repo")
 	ErrReviewKind   = errors.New("repos: a task only moves between task and parked or orchestrator, and a review task only becomes a task")
-	// ErrOrchestratorKind marks a kind move or child creation the orchestrator rules refuse: depth stays 1,
-	// and an orchestrator never parks or turns back into a task while it has children.
+	// ErrOrchestratorKind marks a refused orchestrator kind change: depth stays 1, and one with
+	// children never parks or becomes a task.
 	ErrOrchestratorKind = errors.New("repos: that task cannot change to or from orchestrator")
 	ErrTaskUnnamed      = errors.New("a task needs a title or a Jira key")
 	ErrBranchMissing    = errors.New("repos: branch not found")
@@ -44,8 +44,8 @@ var (
 	ErrBranchNameTaken = errors.New("repos: a live branch in that repo already has that name")
 )
 
-// BranchHeldError is RestoreTask's refusal: a named branch of the task is live on another task. It
-// wraps ErrBranchOnTask.
+// BranchHeldError is RestoreTask's refusal, wrapping ErrBranchOnTask: a branch of the task is live
+// elsewhere.
 type BranchHeldError struct {
 	Branch    string
 	TaskTitle string
@@ -57,7 +57,8 @@ func (e *BranchHeldError) Error() string {
 
 func (e *BranchHeldError) Unwrap() error { return ErrBranchOnTask }
 
-// MaxEstHours and MaxEstDays bound an estimate: a longer one makes the Plan span thousands of days.
+// MaxEstHours and MaxEstDays bound an estimate; longer ones stretch the Plan over thousands of
+// days.
 const (
 	MaxEstHours = 480
 	MaxEstDays  = 60
@@ -117,8 +118,7 @@ func (r *AdeTaskRepo) selectRuns() *sqlbuilder.SelectBuilder {
 	return r.Dialect.Select(adeRunColumns...).From(kiraschema.AdeRuns.Table)
 }
 
-// AdeTaskRepo reads and writes the v2 task store: tasks, branches, plan, runs, worktree setup and
-// last-valid workflows.
+// AdeTaskRepo reads and writes the v2 task store.
 type AdeTaskRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -203,7 +203,7 @@ func (r *AdeTaskRepo) scanTasks(rows *sql.Rows, err error) ([]model.AdeTask, err
 	return out, nil
 }
 
-// ListLive returns non-archived tasks in plan order (a task with no plan row sorts last).
+// ListLive returns non-archived tasks in plan order, planless last.
 func (r *AdeTaskRepo) ListLive() ([]model.AdeTask, error) {
 	// Argument-free and fixed, so the statement builds once.
 	query := r.listLiveSQL.SQL(func() sqlb.Builder {
@@ -240,8 +240,8 @@ func (r *AdeTaskRepo) GetTask(id string) (model.AdeTask, error) {
 	return t, nil
 }
 
-// ChildTasks lists the tasks parentID spawned, newest first: state "live" or "archived" keeps one side, any
-// other value both. At most limit rows; more reports rows left.
+// ChildTasks lists parentID's children newest first; state filters live or archived, more reports
+// rows past limit.
 func (r *AdeTaskRepo) ChildTasks(parentID, state string, limit int) (out []model.AdeTask, more bool, err error) {
 	c := kiraschema.AdeTasks
 	sb := r.selectTask()
@@ -269,7 +269,7 @@ type TaskTitle struct {
 	Archived bool
 }
 
-// TaskTitles reads the title (the Jira key when untitled) and archive state of the given tasks.
+// TaskTitles reads each task's title (Jira key when untitled) and archive state.
 func (r *AdeTaskRepo) TaskTitles(taskIDs []string) (map[string]TaskTitle, error) {
 	out := make(map[string]TaskTitle, len(taskIDs))
 	if len(taskIDs) == 0 {
@@ -298,9 +298,6 @@ func (r *AdeTaskRepo) TaskTitles(taskIDs []string) (map[string]TaskTitle, error)
 	return out, rows.Err()
 }
 
-// insertTask writes the task, its branches and a plan row on `day` (Later when nil), in tx: at the end of
-// the order, or at the top when top is set, plus the first user note and the brief (a handed orchestrator row) when given. It assigns the task's color: the first slot no live task uses,
-// else the least-used slot overall.
 func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.AdeTaskBranch, day *string, top bool, note, brief *model.AdeHandover) (model.AdeTask, error) {
 	if err := t.Validate(); err != nil {
 		return model.AdeTask{}, err
@@ -420,8 +417,8 @@ func isUniqueViolation(err error) bool {
 	return err != nil && strings.Contains(err.Error(), "UNIQUE constraint failed")
 }
 
-// CreateTask inserts a task, its branches and a plan row at the end of `day` (Later when nil) in
-// one transaction, with the first user note when note is not nil, and returns the stored task (color assigned).
+// CreateTask inserts a task, branches, plan row at the end of day (nil: Later) and optional note
+// atomically.
 func (r *AdeTaskRepo) CreateTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, note *model.AdeHandover) (model.AdeTask, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -438,9 +435,7 @@ func (r *AdeTaskRepo) CreateTask(t model.AdeTask, branches []model.AdeTaskBranch
 	return out, nil
 }
 
-// CreateChildTask is CreateTask for a task t.ParentID spawned, with brief as its first handover (a handed
-// row from the parent, to its first step). The parent must be a live orchestrator that has no parent
-// itself, checked in the same transaction (ErrOrchestratorKind otherwise): depth stays 1.
+// Parent must be a live top-level orchestrator, checked in this transaction: depth stays 1.
 func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, brief model.AdeHandover) (model.AdeTask, error) {
 	if t.ParentID == "" || !model.IsWorkKind(t.Kind) || t.Kind == model.AdeTaskKindOrchestrator {
 		return model.AdeTask{}, ErrOrchestratorKind
@@ -475,8 +470,7 @@ func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskB
 	return out, nil
 }
 
-// CaptureTask inserts a branchless task at the top of Later (nil day) or of the day, and returns
-// the stored task.
+// CaptureTask inserts a branchless task at the top of Later or of day and returns it.
 func (r *AdeTaskRepo) CaptureTask(t model.AdeTask, day *string) (model.AdeTask, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -493,8 +487,8 @@ func (r *AdeTaskRepo) CaptureTask(t model.AdeTask, day *string) (model.AdeTask, 
 	return out, nil
 }
 
-// UpdateTask writes the patched leaves. Kind moves between task and parked or task and orchestrator
-// (moveTaskKind); a review task only becomes a task, clearing its owner and turning its review branches into mine.
+// UpdateTask writes the patch; moveTaskKind handles kind moves, and a review task only becomes a
+// task (owner cleared, review branches mine).
 func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -532,7 +526,7 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 	if err := patchLeaves(&cur, p); err != nil {
 		return model.AdeTask{}, err
 	}
-	// A branch-derived task may start with neither; a patch must not strip the last of them.
+	// Branch-derived tasks may start unnamed; a patch must not strip the last name.
 	if (p.Title != nil || p.JiraKey != nil) && cur.Title == "" && cur.JiraKey == "" {
 		return model.AdeTask{}, ErrTaskUnnamed
 	}
@@ -598,9 +592,8 @@ func patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error {
 	return nil
 }
 
-// moveTaskKind sets cur's kind: task <-> parked, task <-> orchestrator, or review -> task (which clears the
-// owner). An orchestrator never parks and never takes a parent's task (depth stays 1), and turns back into a
-// task only without children, archived ones included.
+// An orchestrator never parks or takes a parent (depth stays 1), and becomes a task only without
+// children, archived included.
 func moveTaskKind(tx *sql.Tx, d sqlb.Dialect, cur *model.AdeTask, to string) error {
 	switch {
 	case cur.Kind == model.AdeTaskKindOrchestrator && to == model.AdeTaskKindTask:
@@ -649,9 +642,7 @@ func moveBranchKinds(tx *sql.Tx, d sqlb.Dialect, id string, prev, to string) err
 	return nil
 }
 
-// AddBranch appends b to its task after the last branch. A task holds at most one not-created
-// (draft) live branch per repo (ErrDraftInRepo); a created branch name is unique among live branches of the repo
-// (ErrBranchOnTask). b.Position is overwritten.
+// AddBranch appends b to its task after the last branch.
 func (r *AdeTaskRepo) AddBranch(b model.AdeTaskBranch) (model.AdeTaskBranch, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -693,12 +684,7 @@ func (r *AdeTaskRepo) AddBranch(b model.AdeTaskBranch) (model.AdeTaskBranch, err
 	return b, nil
 }
 
-// DetachBranch takes a live branch off its live task in one transaction. A branch never created and
-// without runs is deleted; any other is archived, so its runs, reviews and marks stay as history.
-// Without a replacement, live branches stacked on it fall back to its name (its ref stays in git) or,
-// while it is not created, to its own base, and branches queued after it are freed. A non-nil
-// replacement takes the old position (ErrBranchOnTask on a taken name); one filling a not-created row
-// of the same repo also takes the dependents.
+// A never-created branch without runs is deleted; any other is archived to keep its history.
 func (r *AdeTaskRepo) DetachBranch(id string, replacement *model.AdeTaskBranch, now int64) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -741,7 +727,7 @@ func (r *AdeTaskRepo) DetachBranch(id string, replacement *model.AdeTaskBranch, 
 		}
 	}
 	if fill {
-		// The replacement fills the same not-created row, so what depended on the row keeps depending on it.
+		// The replacement fills the same row, so dependents keep depending on it.
 		stackedUp := r.Dialect.Update(bc.Table)
 		stackedUp.Set(stackedUp.Assign(bc.BaseBranchID, replacement.ID)).Where(stackedUp.Equal(bc.BaseBranchID, id), stackedUp.IsNull(bc.ArchivedAt))
 		if _, err := sqlb.Exec(tx, stackedUp); err != nil {
@@ -859,8 +845,8 @@ func (r *AdeTaskRepo) PlanRows() ([]model.AdeTaskPlanRow, error) {
 	return out, nil
 }
 
-// SetPlan rewrites plan positions densely in order (plan rows not in order keep their relative
-// position after it) and sets the day of each key in days (nil = Later).
+// SetPlan rewrites plan positions in order, unlisted rows keep relative order after; days sets each
+// key's day (nil: Later).
 func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -920,10 +906,8 @@ func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
 	return nil
 }
 
-// Shelve moves the live task onto the Later (backlog false) or Backlog shelf, dropping its day, and
-// places it right before beforeID, or after the last task on that shelf when beforeID is empty (end of
-// the order for an empty shelf). beforeID must be on the same shelf, else ErrShelfTarget. Later holds
-// undated, non-Backlog tasks other than review items. A task with no plan row gets one.
+// Shelve moves a task to a shelf before beforeID (last if empty), clearing its day; ErrShelfTarget
+// if beforeID is on another shelf.
 func (r *AdeTaskRepo) Shelve(taskID string, backlog bool, beforeID string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -1022,8 +1006,8 @@ func (r *AdeTaskRepo) SetQueuedAfter(branchID, after string) error {
 	return nil
 }
 
-// SetBranchBase stores a branch's base: the ref name, the planner branch it stacks on ("" = none) and
-// the previous base's display name while a rebase onto the new one is pending ("" = none).
+// SetBranchBase stores the base ref, the stacked planner branch and, while a rebase is pending,
+// the previous base's name.
 func (r *AdeTaskRepo) SetBranchBase(id, base, baseBranchID, pendingFrom string) error {
 	bc := kiraschema.AdeTaskBranches
 	ub := r.Dialect.Update(bc.Table)
@@ -1056,12 +1040,8 @@ func (r *AdeTaskRepo) ClearBasePending(ids []string) error {
 	return nil
 }
 
-// MarkBranchFacts writes the facts a board build or Refresh derived, in one transaction.
-// HadCommits latches had_commits = 1 (never cleared). Recounted sets a recounted had_commits once and
-// clears recount_commits. Merged records merged_at and merged_tip, and
-// overwrites a record held at another tip, so a follow-up commit that is merged again re-records.
-// Unmerged clears a record only while merged_tip still equals the stale tip it saw (compare-and-clear),
-// so a concurrent re-record at a new tip survives.
+// Unmerged clears a record only while merged_tip equals the stale tip it saw, so a concurrent
+// re-record survives.
 func (r *AdeTaskRepo) MarkBranchFacts(w model.AdeBranchFactWrites) error {
 	if len(w.HadCommits) == 0 && len(w.Recounted) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 {
 		return nil
@@ -1124,7 +1104,7 @@ func (r *AdeTaskRepo) RunsOfTask(taskID string) ([]model.AdeRun, error) {
 	return by[taskID], err
 }
 
-// RecentRunsOfTask returns up to limit of one task's runs, newest first, review rounds left out.
+// RecentRunsOfTask returns up to limit runs, newest first, without review rounds.
 func (r *AdeTaskRepo) RecentRunsOfTask(taskID string, limit int) ([]model.AdeRun, error) {
 	c := kiraschema.AdeRuns
 	sb := r.selectRuns()
@@ -1195,8 +1175,8 @@ func (r *AdeTaskRepo) SetupByBranch() (map[string]model.AdeWorktreeSetup, error)
 	return out, nil
 }
 
-// SetBranchName records the created branch name; ErrBranchNameTaken when a live branch of the repo
-// already holds it, ErrBranchMissing when the branch is gone.
+// SetBranchName records the created name; ErrBranchNameTaken if a live branch of the repo holds it,
+// ErrBranchMissing if gone.
 func (r *AdeTaskRepo) SetBranchName(id, name string) error {
 	bc := kiraschema.AdeTaskBranches
 	ub := r.Dialect.Update(bc.Table)
@@ -1218,9 +1198,8 @@ func (r *AdeTaskRepo) SetBranchName(id, name string) error {
 	return nil
 }
 
-// SetBranchNameShared sets the name and the adopted flag of a row in one statement, so the live-name
-// index never sees a row that shares a name as its owner. adopted = true marks a row that shares name with
-// the live owner row; "" and false undo it.
+// SetBranchNameShared sets name and adopted in one statement so the live-name index never sees a
+// sharing row as owner.
 func (r *AdeTaskRepo) SetBranchNameShared(id, name string, adopted bool) error {
 	bc := kiraschema.AdeTaskBranches
 	ub := r.Dialect.Update(bc.Table)
@@ -1242,8 +1221,8 @@ func (r *AdeTaskRepo) SetBranchNameShared(id, name string, adopted bool) error {
 	return nil
 }
 
-// DeleteFreshBranch hard-deletes a live row that has no runs yet: the undo of an add whose git step
-// failed. Any other row is refused (ErrBranchHasRuns), so history is never lost.
+// DeleteFreshBranch hard-deletes a live row without runs (undo of a failed add); ErrBranchHasRuns
+// otherwise.
 func (r *AdeTaskRepo) DeleteFreshBranch(id string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -1277,14 +1256,14 @@ func (r *AdeTaskRepo) DeleteFreshBranch(id string) error {
 	return nil
 }
 
-// RenameBranch renames a created branch row and repoints the rows of its repository that stack on it
-// (by planner link or by base name), base and pending-from alike, in one transaction. Returns those rows' ids.
+// RenameBranch renames a created row and repoints rows of its repo stacking on it, atomically;
+// returns their ids.
 func (r *AdeTaskRepo) RenameBranch(id, from, to string) ([]string, error) {
 	return r.renameBranch(id, from, to, false)
 }
 
-// ChangeBranch re-points a created branch row at another existing branch: the row keeps its id and
-// worktree folder, the commit facts of the old branch reset, stacked rows follow as in RenameBranch.
+// ChangeBranch re-points a created row at another branch: id and worktree folder stay, commit facts
+// reset, stacked rows follow.
 func (r *AdeTaskRepo) ChangeBranch(id, from, to string) error {
 	_, err := r.renameBranch(id, from, to, true)
 	return err
@@ -1378,8 +1357,8 @@ func (r *AdeTaskRepo) SetBranchOrigin(id, origin string) error {
 	return nil
 }
 
-// ReserveWorktreeDir stores dir as the row's worktree folder when it has none and returns the stored
-// value, so the first writer wins.
+// ReserveWorktreeDir stores dir when the row has none and returns the stored value: first writer
+// wins.
 func (r *AdeTaskRepo) ReserveWorktreeDir(branchID, dir string) (string, error) {
 	bc := kiraschema.AdeTaskBranches
 	ub := r.Dialect.Update(bc.Table)
@@ -1400,7 +1379,7 @@ func (r *AdeTaskRepo) ReserveWorktreeDir(branchID, dir string) (string, error) {
 	return stored, nil
 }
 
-// ReplaceWorktreeDir swaps the row's worktree folder from old to next; a no-op when it changed meanwhile.
+// ReplaceWorktreeDir swaps old for next; a no-op when it changed meanwhile.
 func (r *AdeTaskRepo) ReplaceWorktreeDir(branchID, old, next string) error {
 	bc := kiraschema.AdeTaskBranches
 	ub := r.Dialect.Update(bc.Table)
@@ -1411,10 +1390,8 @@ func (r *AdeTaskRepo) ReplaceWorktreeDir(branchID, old, next string) error {
 	return nil
 }
 
-// SetEntryStep sets the step the task last entered ("done" when finished). since, when not nil, replaces the
-// pass watermark ({"<stepId>/<branchId>": attempt}); nil keeps it. handoff, when not nil, is applied in the
-// same transaction, so a move and its handover never land apart. A move to done mirrors the finish into the
-// parent's chain (mirrorFinish), unless it carries no handoff and a run's end already mirrored it.
+// SetEntryStep sets the last entered step ("done" at end); non-nil since replaces the watermark,
+// handoff applies atomically.
 func (r *AdeTaskRepo) SetEntryStep(taskID, stepID string, since map[string]int, handoff *model.AdeHandoff) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -1448,7 +1425,7 @@ func (r *AdeTaskRepo) SetEntryStep(taskID, stepID string, since map[string]int, 
 		fromName, now = handoff.FromStepName, handoff.Now
 	}
 	if stepID == entryDone {
-		// The run that ended the last automatic step already mirrored this finish with its text.
+		// The run that ended the last automatic step already mirrored this finish.
 		mirrored := false
 		if handoff == nil {
 			if mirrored, err = finishMirrored(tx, r.Dialect, taskID); err != nil {
@@ -1484,8 +1461,8 @@ func (r *AdeTaskRepo) RunsAndLogs(taskID string) (runs, logs int, err error) {
 	return runs, logs, nil
 }
 
-// ResetWorkflow switches the task's workflow and restarts it: the task's runs and run logs are
-// deleted and the entry step is set in one transaction.
+// ResetWorkflow switches the workflow and restarts it: deletes the task's runs and logs, sets the
+// entry step, one transaction.
 func (r *AdeTaskRepo) ResetWorkflow(taskID, workflowID, entryStepID string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -1554,8 +1531,7 @@ func (r *AdeTaskRepo) HasRunning(taskID string) (bool, error) {
 	return n > 0, nil
 }
 
-// SetWorkflowSnapshot stores the whole workflow a task began with. A task that already has one keeps
-// it: the first snapshot wins.
+// SetWorkflowSnapshot stores the workflow a task began with; the first snapshot wins.
 func (r *AdeTaskRepo) SetWorkflowSnapshot(taskID, workflowJSON, hash string) error {
 	tk := kiraschema.AdeTasks
 	ub := r.Dialect.Update(tk.Table)
@@ -1713,7 +1689,7 @@ func (r *AdeTaskRepo) LatestRuns(taskID string) ([]model.AdeRun, error) {
 	return by[taskID], err
 }
 
-// LatestRunsOf is LatestRuns for several tasks in one query, grouped by task id, each in LatestRuns order.
+// LatestRunsOf is LatestRuns for several tasks, grouped by task id.
 func (r *AdeTaskRepo) LatestRunsOf(taskIDs []string) (map[string][]model.AdeRun, error) {
 	out := make(map[string][]model.AdeRun, len(taskIDs))
 	if len(taskIDs) == 0 {
@@ -1743,8 +1719,8 @@ func (r *AdeTaskRepo) LatestRunsOf(taskIDs []string) (map[string][]model.AdeRun,
 	return out, nil
 }
 
-// CountReturns counts the `back` step runs (no review round, no rebase) of one step on one branch up to
-// and including attempt upTo.
+// CountReturns counts `back` step runs (no review round, no rebase) of a step on a branch up to
+// attempt upTo.
 func (r *AdeTaskRepo) CountReturns(taskID, stepID, branchID string, upTo int) (int, error) {
 	c := kiraschema.AdeRuns
 	sb := r.Dialect.Select("COUNT(*)").From(c.Table)
@@ -1818,7 +1794,7 @@ func (r *AdeTaskRepo) GetReview(runID string) (*model.AdeReview, error) {
 	return &v, nil
 }
 
-// UpsertReview writes the route and target of a review run; the round count and dedicated session stay.
+// UpsertReview writes a review run's route and target; round count and dedicated session stay.
 func (r *AdeTaskRepo) UpsertReview(v model.AdeReview) error {
 	c := kiraschema.AdeReviews
 	ib := r.Dialect.InsertInto(c.Table).Cols(c.RunID, c.Route, c.TargetRunID).Values(v.RunID, v.Route, v.TargetRunID)
@@ -1917,9 +1893,8 @@ func (r *AdeTaskRepo) CountRunning() (int, error) {
 	return n, nil
 }
 
-// RecoverRunning turns every running run stuck, with out as its outcome and its reason as the note,
-// and returns them (boot recovery). A step run with a Claude session keeps that session as its
-// launch spec's ResumeID, so a Resume can continue it; every other launch column is cleared.
+// A step run with a Claude session keeps it as ResumeID so Resume can continue; other launch
+// columns clear.
 func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome) ([]model.AdeRun, error) {
 	outcome, err := encodeOutcome(&out)
 	if err != nil {
@@ -1945,8 +1920,7 @@ func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome) ([]mode
 	return runs, nil
 }
 
-// FailRunningSetups marks every running worktree setup failed and returns their branch and task ids
-// (boot recovery).
+// FailRunningSetups marks running setups failed, returning branches (boot recovery).
 func (r *AdeTaskRepo) FailRunningSetups(now int64, note string) ([]model.AdeTaskBranch, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -2002,7 +1976,7 @@ func (r *AdeTaskRepo) HasRunningOn(branchID string) (bool, error) {
 	return n > 0, nil
 }
 
-// HasActiveStepRunOn reports whether a step run (not a rebase) on the branch is running or pending.
+// HasActiveStepRunOn reports a running or pending step run (not a rebase) on the branch.
 func (r *AdeTaskRepo) HasActiveStepRunOn(branchID string) (bool, error) {
 	c := kiraschema.AdeRuns
 	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string {
@@ -2077,8 +2051,8 @@ func (r *AdeTaskRepo) CountRebaseRuns(branchID string) (int, error) {
 	return n, nil
 }
 
-// SetBranchChangeRequests replaces the stored change request of each listed branch with crs (key =
-// branch id) in one transaction; a listed branch missing from crs ends with none.
+// SetBranchChangeRequests replaces listed branches' change requests from crs atomically; absent
+// from crs clears.
 func (r *AdeTaskRepo) SetBranchChangeRequests(ids []string, crs map[string]model.AdeChangeRequest) error {
 	if len(ids) == 0 {
 		return nil
@@ -2111,7 +2085,7 @@ func (r *AdeTaskRepo) SetBranchChangeRequests(ids []string, crs map[string]model
 	return nil
 }
 
-// SetBranchReviewComments stores (json) or clears ("") the review comment snapshot of one branch.
+// SetBranchReviewComments stores (json) or clears ("") a branch's review comment snapshot.
 func (r *AdeTaskRepo) SetBranchReviewComments(id, json string) error {
 	var v any
 	if json != "" {
@@ -2126,9 +2100,8 @@ func (r *AdeTaskRepo) SetBranchReviewComments(id, json string) error {
 	return nil
 }
 
-// RestoreTask unarchives the task in one transaction: the task and the branch rows archived with
-// it (same archived_at) go live and the task takes a plan row at the end of Later. Rows detached
-// earlier stay detached. A named branch live on another task refuses with *BranchHeldError.
+// RestoreTask unarchives the task and branches archived with it (same archived_at), planning it
+// last in Later, atomically.
 func (r *AdeTaskRepo) RestoreTask(taskID string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -2186,7 +2159,7 @@ func (r *AdeTaskRepo) RestoreTask(taskID string) error {
 	return nil
 }
 
-// ArchiveTask archives the task and its branches and drops its plan row in one transaction.
+// ArchiveTask archives the task and branches and drops its plan row, atomically.
 func (r *AdeTaskRepo) ArchiveTask(taskID string, now int64) error {
 	tx, err := r.DB.Begin()
 	if err != nil {

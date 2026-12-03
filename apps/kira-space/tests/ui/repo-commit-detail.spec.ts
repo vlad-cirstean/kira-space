@@ -12,8 +12,7 @@ import {
 } from './support/gitUiPortFixtures';
 
 // Contract git-commit-detail. Backend half: gitflow TestCommitDetailAndDiff (rename) and
-// TestCommitDetailMergeParentSelector (merge). The sha, parents and times are the graph fixture's;
-// the file list, kinds and rename paths are the backend's.
+// TestCommitDetailMergeParentSelector (merge).
 
 interface DetailFile {
   path: string;
@@ -93,7 +92,7 @@ for (const parent of [0, 1] as const) {
   });
 }
 
-// Contract git-copy-values. Backend half: gitflow TestCopyValues (sha, subject, body and paths equal git's own).
+// Contract git-copy-values. Backend half: gitflow TestCopyValues.
 test('contract: the commit sha button copies the full 40-character sha', async ({ relaunch }) => {
   const detail = contract<{ sha: string; subject: string }>(
     'git-copy-values',

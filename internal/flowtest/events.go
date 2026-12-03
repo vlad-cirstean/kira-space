@@ -9,7 +9,6 @@ import (
 	"time"
 )
 
-// Event is one emit the app made toward a window.
 type Event struct {
 	Seq     int
 	Channel string
@@ -19,7 +18,6 @@ type Event struct {
 	Data    any
 }
 
-// Decode re-marshals the payload into out, the way the renderer sees it.
 func (e Event) Decode(t testing.TB, out any) {
 	t.Helper()
 	raw, err := json.Marshal(e.Data)
@@ -31,14 +29,12 @@ func (e Event) Decode(t testing.TB, out any) {
 	}
 }
 
-// Events records every emit and implements appevent.Emitter.
 type Events struct {
 	mu     sync.Mutex
 	list   []Event
 	notify chan struct{}
 }
 
-// NewEvents returns an empty recorder.
 func NewEvents() *Events { return &Events{notify: make(chan struct{})} }
 
 func (e *Events) add(ev Event) {
@@ -82,7 +78,7 @@ func (e *Events) Since(mark int, channel string) []Event {
 }
 
 // Wait blocks until an event on channel satisfies pred (nil matches any), counting events already
-// recorded. It fails the test on timeout.
+// recorded, and fails the test on timeout.
 func (e *Events) Wait(t testing.TB, channel string, pred func(Event) bool, timeout time.Duration) Event {
 	t.Helper()
 	return e.WaitAfter(t, 0, channel, pred, timeout)

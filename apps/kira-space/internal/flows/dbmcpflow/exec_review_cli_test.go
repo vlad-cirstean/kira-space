@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 )
 
-// TestExecReviewCLI: a docker result is held by docker's own review setting, not kubectl's, and a deny
-// rule added while it waits withholds it.
+// TestExecReviewCLI: a docker result is held by docker's own review setting, not kubectl's, and a
+// deny rule added while it waits withholds it.
 func TestExecReviewCLI(t *testing.T) {
 	c := newCLIFixture(t)
 	ps := execCall("docker --context colima ps -a", "read", false)

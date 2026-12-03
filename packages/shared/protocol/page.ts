@@ -4,58 +4,49 @@ export type TypeClass = 'number' | 'text' | 'boolean' | 'temporal' | 'binary' | 
 
 export interface ColumnDescriptor {
   name: string;
-  /** The server's own type name, verbatim: 'numeric(20,6)', 'varchar(50)', 'longblob'. */
   dataType: string;
   typeClass: TypeClass;
   nullable: boolean;
   isPrimaryKey: boolean;
-  /** A GENERATED/computed column (SQLite VIRTUAL/STORED, ClickHouse
-   *  MATERIALIZED/ALIAS) — the server fills it in, an explicit value is refused. The renderer's
-   *  own insert paths (add row, duplicate-as-insert, paste) skip it; `false` where an adapter
-   *  never detects the concept (console results, or an adapter that hasn't wired detection yet). */
+  /**
+   * Generated column (SQLite VIRTUAL/STORED, ClickHouse MATERIALIZED/ALIAS): the server refuses an
+   * explicit value, so insert paths skip it; false where undetected.
+   */
   generated: boolean;
 }
 
 /**
- * One column of one page. Three exactly-sized buffers and no per-row object:
- *   text of row i = utf8.decode(data.subarray(offsets[i], offsets[i + 1]))
- *   row i is NULL  = (nulls[i >> 3] & (1 << (i & 7))) !== 0
- * A NULL row has offsets[i] === offsets[i+1]; an empty string does too, which is why the
- * bitset is the only thing that distinguishes them (they must render differently).
+ * One column of one page: three exactly-sized buffers, no per-row object. Row i's text is
+ * `utf8.decode(data.subarray(offsets[i], offsets[i + 1]))`; row i is NULL when `(nulls[i >> 3] & (1
+ * << (i & 7))) !== 0`. NULL and empty string share equal offsets, so only the bitset tells them
+ * apart.
  */
 export interface TextColumnChunk {
   data: Uint8Array; // packed UTF-8, exactly-sized ArrayBuffer
   offsets: Uint32Array; // rowCount + 1 entries
   nulls: Uint8Array; // ceil(rowCount / 8) bytes
-  /** Sorted row indices whose text was cut at MAX_CELL_BYTES. Usually empty. */
+  /** Sorted row indices whose text was cut at MAX_CELL_BYTES. */
   truncated: Uint32Array;
   /** Sorted row indices whose text is base64 of non-UTF-8 bytes. Absent when none. */
   binary?: Uint32Array;
 }
 
 export interface PagePosition {
-  /** Absolute row offset when the page came from an offset query; null for a keyset page. */
+  /** Absolute row offset for an offset query; null for a keyset page. */
   offset: number | null;
-  /** Informational and unread — a repo-wide grep (`grep -rn "position\.pageSize"
-   *  src/ tests/`) finds no consumer. Every adapter writes it (some as the size requested, some as
-   *  the size served — the two disagree by design where an adapter overshoots or clamps,
-   *  e.g. redis/read.ts's SCAN-family round overshoot), but nothing downstream reads it back, so
-   *  "requested or served?" has no observable answer. Not removed: it is on the wire
-   *  and on every page every adapter builds, so deleting it would be an eleven-adapter
-   *  change to delete something harmless. */
+  /**
+   * Unread: no consumer of `position.pageSize`. Adapters write requested or served size, which
+   * differ by design; deleting it touches eleven adapters.
+   */
   pageSize: number;
   hasMore: boolean;
   nextToken: string | null;
   prevToken: string | null;
   strategy: 'keyset' | 'offset' | 'cursor' | 'offsetWindow' | 'batch';
-  /** Console result stopped at the result cap; at least one more row existed. Absent == false (Go omits it). */
+  /** Console result stopped at the result cap; more rows existed. Absent == false. */
   truncated?: boolean;
 }
 
-// A page that is the whole result — no offset, no continuation, nothing more to fetch.
-// Ten adapters' console/read paths wrote this six-field literal out by hand, its only variable
-// being pageSize; the wire shape lives here, not under engine/adapters/,
-// since callers span SQL and non-SQL adapters alike.
 export function unpagedPosition(rowCount: number): PagePosition {
   return {
     offset: 0,
@@ -74,16 +65,11 @@ export interface TabularPage {
   chunks: TextColumnChunk[]; // index-aligned with `columns`
   position: PagePosition;
   truncatedCells: number;
-  /** Measured, not estimated — this is what L2 budgets against (§2.2). */
+  /** Measured, not estimated: L2 budgets against it. */
   byteSize: number;
   fetchedAt: number; // epoch ms
 }
 
-/**
- * One document per row: `ids`/`bodies` are fixed semantic columns (not a caller-supplied
- * projection like TabularPage's `columns`) reusing the exact same TextColumnChunk codec —
- * `ids` holds each document's `_id` as EJSON text, `bodies` the full document as EJSON text.
- */
 export interface DocumentPage {
   kind: 'document';
   position: PagePosition;
@@ -94,22 +80,7 @@ export interface DocumentPage {
   fetchedAt: number; // epoch ms
 }
 
-/**
- * One row per element of the key (hash field, list index, set/zset member, stream entry id) —
- * or a single row for a string. `fields`/`values` are fixed semantic columns reusing the exact
- * same TextColumnChunk codec as DocumentPage's `ids`/`bodies`. TTL/memory/type are whole-key
- * metadata, not per-row.
- *
- * Reuses this exact shape for a single s3 object (`redisType: 'object'`): `fields`/`values`
- * carry the object's metadata (ContentType, ContentLength, LastModified, ETag, StorageClass, ...)
- * plus, for an object at or under `SINGLE_ROW_MAX_BYTES`, a synthetic `Body` row for
- * its (possibly truncated) text content — a flat field/value listing is exactly what a hash-like
- * key already renders, and s3's own tree (bucket → prefix → object, '/'-delimited) already mirrors
- * redis's own namespace tree (db → namespace, ':'-delimited) closely enough that browsing one
- * object's contents needs no new page kind. `ttlMs` is always null for an s3 object (no such
- * concept there); `memoryBytes` carries the object's real `ContentLength` instead —
- * `KeyValueView.vue`'s existing size badge and its edit-size gate both read it from here.
- */
+/** One row per key element, or one row for a string. */
 export interface KeyValuePage {
   kind: 'keyvalue';
   position: PagePosition;
@@ -124,11 +95,8 @@ export interface KeyValuePage {
 }
 
 /**
- * One row per message/record. `keys`/`headers`/`attrs`/`timestamps`/`bodies` are fixed semantic
- * columns reusing the exact same TextColumnChunk codec as DocumentPage's `ids`/`bodies` — `attrs`
- * is the one column whose meaning differs per engine (partition/offset JSON for Kafka, system
- * attributes JSON for SQS). `visibilityTimeoutSeconds` is SQS-only whole-page metadata
- * (null for Kafka), mirroring KeyValuePage's ttlMs/memoryBytes precedent.
+ * One row per message/record. `visibilityTimeoutSeconds` is SQS-only whole-page metadata (null for
+ * Kafka).
  */
 export interface StreamPage {
   kind: 'stream';
@@ -150,22 +118,22 @@ export type Page = TabularPage | DocumentPage | KeyValuePage | StreamPage;
 
 export const MAX_CELL_BYTES = 64 * 1024;
 export const MAX_PAGE_SIZE = 10_000;
-/** Per-value budget for a page that is one explicitly requested row (`singleRow`): a document
- *  body ("show all") or an s3 object's Body. Also the ceiling on an object body the
- *  app fetches, decodes and renders **at all**: a body that could only be shown truncated is a
- *  body whose remainder was transferred for nothing, now that Download hands over the whole file.
- *  Above this, nothing is fetched and no Body row exists. */
+/**
+ * Per-value budget for one explicitly requested row (`singleRow`), and the ceiling on an object
+ * body fetched and rendered at all.
+ */
 export const SINGLE_ROW_MAX_BYTES = MAX_CELL_BYTES * 64; // 4 MB
 
-/** The ceiling on an object body the app will let the user edit and write back. Lower than
- *  the render ceiling because editing is a different cost class — a mutable CodeMirror buffer,
- *  a full re-encode and a PutObject of the result — and because a bad write is not undoable in
- *  an unversioned bucket. Sixteen cell budgets: far above a DB cell (a 200 KB JSON export is a
- *  normal thing to fix by hand), far below a document-sized page. */
+/**
+ * Edit ceiling for an object body, lower than render: editing costs more and a bad write is not
+ * undoable in an unversioned bucket.
+ */
 export const OBJECT_BODY_EDIT_BYTES = MAX_CELL_BYTES * 16; // 1 MB
 
-/** P33: AWS's hard limit for a single PutObject. Above it an upload needs multipart, which this
- *  phase does not implement (D12) — the adapter refuses with a message that says so. */
+/**
+ * AWS's hard limit for one PutObject. Above it needs multipart, not implemented; the adapter
+ * refuses with a message saying so.
+ */
 export const OBJECT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024 * 1024; // 5 GiB
 
 function bitsetBytes(rowCount: number): number {
@@ -185,17 +153,13 @@ function binarySearch(sorted: Uint32Array, target: number): number {
   return -1;
 }
 
-/**
- * Cuts `bytes` at `maxBytes` on a UTF-8 code-point boundary, never mid-sequence — a split
- * surrogate makes the renderer's decoder emit U+FFFD and the cell looks corrupted.
- */
 function truncateUtf8ToBoundary(
   bytes: Uint8Array<ArrayBuffer>,
   maxBytes: number,
 ): Uint8Array<ArrayBuffer> {
   let end = maxBytes;
   // A continuation byte (10xxxxxx) at `end` means the cut lands mid-sequence; back off to the
-  // sequence's leading byte and drop the whole (necessarily incomplete) code point.
+  // leading byte and drop the incomplete code point.
   while (end > 0 && (bytes[end] & 0xc0) === 0x80) end--;
   return bytes.subarray(0, end);
 }
@@ -208,8 +172,10 @@ export function cellText(chunk: TextColumnChunk, row: number, decoder: TextDecod
   return decoder.decode(chunk.data.subarray(chunk.offsets[row], chunk.offsets[row + 1]));
 }
 
-/** At most `maxBytes` of the cell, decoded non-fatally: a code point split at the cut becomes
- *  U+FFFD. For width measurement, which never needs the whole of a 64 KiB cell. */
+/**
+ * At most `maxBytes` of the cell, decoded non-fatally (a split code point becomes U+FFFD); for
+ * width measurement.
+ */
 export function cellPrefixText(
   chunk: TextColumnChunk,
   row: number,
@@ -222,11 +188,8 @@ export function cellPrefixText(
   );
 }
 
-// The raw UTF-8 byte length of row i's value, straight from the offsets this
-// chunk already carries — for a caller that only wants a byte count (a "1.2 KB" badge), not the
-// decoded text. Equal to `new TextEncoder().encode(cellText(chunk, row, decoder)).length` for any
-// valid UTF-8 payload (decode-then-reencode round-trips exact byte length), without the decode and
-// the redundant reencode a naive caller would otherwise do to get there.
+// Equals `new TextEncoder().encode(cellText(chunk, row, decoder)).length` for valid UTF-8, without
+// decoding and re-encoding.
 export function cellByteLength(chunk: TextColumnChunk, row: number): number {
   return chunk.offsets[row + 1] - chunk.offsets[row];
 }
@@ -249,9 +212,7 @@ export function chunkByteSize(chunk: TextColumnChunk): number {
   );
 }
 
-// Per-column object overhead estimate: name + dataType at 2 bytes/char (UTF-16) + a fixed
-// allowance for the descriptor's own object shape. A measurement, not a guess — L2's budget
-// is only as honest as this number (§4a).
+// Measured; L2's budget is only as honest as this number.
 const COLUMN_ENVELOPE_BYTES = 64;
 
 export function pageByteSize(page: TabularPage): number {
@@ -265,9 +226,10 @@ export function pageByteSize(page: TabularPage): number {
   return total;
 }
 
-/** P5 C1/F8: every TextColumnChunk a page carries, regardless of kind — one page-kind-agnostic
- *  way to enumerate them, for the retention probe's own "distinct retained frame buffers" figure
- *  (main.ts's `__kiraRetention`) and for `frame.ts`'s per-page buffer copy (C7). */
+/**
+ * Every TextColumnChunk a page carries, for the retention probe's frame-buffer figure and
+ * `frame.ts`'s per-page buffer copy.
+ */
 export function pageChunks(page: Page): TextColumnChunk[] {
   switch (page.kind) {
     case 'tabular':
@@ -282,10 +244,8 @@ export function pageChunks(page: Page): TextColumnChunk[] {
 }
 
 /**
- * Accumulates one column's rows into growable scratch and only copies into exactly-sized
- * buffers at `finish()` (a view over an oversized buffer clones the slack).
- * `reverse()` is honoured entirely inside `finish()` by choosing which row order to copy in —
- * every row's byte range is already addressable via `rowStart`, so no extra buffer is needed.
+ * Accumulates rows into growable scratch; copies to exactly-sized buffers only at `finish()` (a
+ * view over an oversized buffer clones the slack).
  */
 class ColumnScratch {
   private buffer = new Uint8Array(256);
@@ -303,7 +263,6 @@ class ColumnScratch {
     this.buffer = next;
   }
 
-  /** Returns whether this row's value was truncated. */
   appendValue(
     value: string | null,
     row: number,
@@ -354,9 +313,8 @@ class ColumnScratch {
 }
 
 export interface TabularPageBuilder {
-  /** One row, one string-or-null per column, in `columns` order. */
   appendRow(values: readonly (string | null)[]): void;
-  /** Reverses the accumulated rows before finishing — used by a keyset 'before' page (D7). */
+  /** Reverses accumulated rows before finishing; used by a keyset 'before' page. */
   reverse(): void;
   finish(position: PagePosition): TabularPage;
 }
@@ -401,12 +359,8 @@ export function createTabularPageBuilder(columns: ColumnDescriptor[]): TabularPa
 }
 
 /**
- * DocumentPageBuilder/KeyValuePageBuilder/StreamPageBuilder each accumulated 2-5 fixed semantic
- * columns into their own named ColumnScratch instances, differing only in field count, per-field
- * maxBytes and (Stream) push()'s own row-object field names. `keys` stays a literal tuple (K
- * extends string, not string) so `finishColumns()` returns `Record<'ids' | 'bodies',
- * TextColumnChunk>`, not `Record<string, Chunk>` — no Page field's type widens, and each builder's
- * own `push(id, body)` / `push(field, value)` / `push(row)` public shape is unchanged below.
+ * The Document/KeyValue/Stream builders differ only in field count, per-field maxBytes and (Stream)
+ * push()'s field names.
  */
 function createColumnarBuilder<K extends string>(keys: readonly K[], maxBytes: (key: K) => number) {
   const scratches = new Map<K, ColumnScratch>(keys.map((k) => [k, new ColumnScratch()]));
@@ -437,7 +391,6 @@ function createColumnarBuilder<K extends string>(keys: readonly K[], maxBytes: (
   };
 }
 
-/** Mirrors `createTabularPageBuilder`, fixed to the two semantic columns `DocumentPage` uses. */
 export interface DocumentPageBuilder {
   /** `id`/`body` are each pre-serialized EJSON text (caller owns EJSON.stringify). */
   push(id: string, body: string): void;
@@ -467,7 +420,6 @@ export function createDocumentPageBuilder(opts?: { singleRow?: boolean }): Docum
   };
 }
 
-/** Mirrors `createDocumentPageBuilder`, fixed to the two semantic columns `KeyValuePage` uses. */
 export interface KeyValuePageBuilder {
   push(field: string, value: string): void;
   finish(position: PagePosition): KeyValuePage;
@@ -477,10 +429,6 @@ export function createKeyValuePageBuilder(opts: {
   redisType: KeyValuePage['redisType'];
   ttlMs: number | null;
   memoryBytes: number | null;
-  // Mirrors createDocumentPageBuilder's own singleRow — SINGLE_ROW_MAX_BYTES's "a
-  // bigger budget when this is the one thing being fetched directly" reasoning applies just as
-  // well to an s3 object's Body field as it does to a document; every redis type keeps the
-  // plain MAX_CELL_BYTES default since none of them have a single dominant large-value field.
   singleRow?: boolean;
 }): KeyValuePageBuilder {
   const valueMaxBytes = opts.singleRow ? SINGLE_ROW_MAX_BYTES : MAX_CELL_BYTES;
@@ -510,7 +458,6 @@ export function createKeyValuePageBuilder(opts: {
   };
 }
 
-/** Mirrors `createKeyValuePageBuilder`, fixed to the five semantic columns `StreamPage` uses. */
 export interface StreamPageBuilder {
   push(row: {
     key: string | null;
@@ -582,7 +529,6 @@ function assertChunkStructure(chunk: TextColumnChunk, rowCount: number, label: s
   }
 }
 
-/** Throws when a page's typed arrays disagree with its own envelope fields. */
 export function assertPageStructure(page: Page): void {
   if (page.kind === 'tabular') {
     if (page.chunks.length !== page.columns.length) {

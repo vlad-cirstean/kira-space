@@ -1,54 +1,10 @@
 #!/bin/sh
-# P262/P263/P264: one UI language. Guards the element rules of git show bd0c224688d9:docs/v2.2/plans/P262-ui-unification.md §2
-# (U1-U21: dialog structure, secondary tabs, buttons, form controls, weights, icon sizes, bars,
-# popovers) and git show bd0c224688d9:docs/v2.2/plans/P263-ui-unification-2.md §2 (U22-U38: titles, spinners, alerts, tones,
-# dots, toggles, tooltips, menus, resize handles, scrollbars, kbd, colours, focus, cards, tables, scale).
-# Scans app/package sources and packages/theme/src, never packages/theme/src/components/ui (the primitives themselves).
-#
-# Named exemptions (PERMANENT below) cover a real requirement a primitive cannot meet. One that no
-# longer exempts anything fails the run, so the list only shrinks.
-#
-# U39-U63 never scan `/behaviour/` (the owning modules) or `/testing/`.
-#
-# Guards U72-U82: git show bd0c224688d9:docs/v2.2/plans/P266-consistency-audit.md section 4.4.
-#
-# Guards U110-U117: docs/HISTORY.md (v0.3.17).
-# Guards U91, U110, U116, U123 (extended): docs/HISTORY.md (v0.3.17).
-# Guard U133: docs/HISTORY.md (v0.3.17).
-# Guards U118-U121: docs/HISTORY.md (v0.3.17); U118 flush rule: Part 4 iter2.
-# Guards U134-U140: docs/HISTORY.md (v0.3.17).
-# Guards U122-U123: docs/HISTORY.md (v0.3.17).
-# Guards U141-U145, U123 extended: docs/HISTORY.md (v0.3.17).
-# Guard U124: docs/HISTORY.md (v0.3.17).
-# Guards U146, U13, U36, U124 (extended): docs/HISTORY.md (v0.3.17). U124 exempts AdeTaskCard: D1 board card tone, rail and selected fill.
-# Guard U125: docs/HISTORY.md (v0.3.17).
-# Guards U147-U150: docs/HISTORY.md (v0.3.17).
-# Guard U126: docs/HISTORY.md (v0.3.17).
-# Guards U117 (extended), U152: docs/HISTORY.md (v0.3.17).
-# Guards U127-U132 and U88 steps 5-12: docs/HISTORY.md (v0.3.17).
-# Guards U153-U156, U73/U88/U90 extensions: docs/HISTORY.md (v0.3.17).
-# Guards U157-U161, U149 extended: docs/HISTORY.md (v0.3.17).
-# Guards U162-U170: docs/HISTORY.md (v0.3.18).
-# Guards U171-U176: docs/HISTORY.md (v0.3.18).
-# Guards U177-U181: docs/HISTORY.md (v0.3.18).
-# Guards U183-U187: docs/HISTORY.md (v0.3.18).
-# Guards U188-U189, U51 extended: docs/HISTORY.md (v0.3.18).
-# Guard U190: docs/HISTORY.md (v0.3.18).
-# Guards U191-U203: docs/HISTORY.md (v0.3.18).
-# Guard U204: docs/HISTORY.md (v0.3.18).
-# Guards U205-U207: docs/HISTORY.md (v0.3.18).
-# Guards U210-U211: docs/HISTORY.md (v0.3.19).
-# Guard U212: docs/HISTORY.md (v0.3.20).
-# Guard U213: docs/HISTORY.md (v0.3.20).
-# Guard U214: docs/HISTORY.md (v0.3.21).
-# Guard U215: docs/HISTORY.md (v0.3.21).
-#
-# Needs GNU grep -P like check-theme-classes.sh.
+# One UI language. Named exemptions (PERMANENT below) cover a real requirement a primitive cannot
+# meet. U39-U63 never scan `/behaviour/` (the owning modules) or `/testing/`.
 set -e
 
 cd "$(dirname "$0")/.."
 
-# Byte-wise matching: same result under any locale (the U59 pattern holds a multibyte dash).
 export LC_ALL=C
 
 GNU_GREP=""
@@ -69,7 +25,6 @@ CORE_DIRS="packages/git-core/src packages/git-ipc/src packages/api-core/src"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
-# Guard kind `s` scans only these side-panel files (the P262 section 1.6 inventory).
 cat >"$TMP/side_panels" <<'PANELS'
 apps/kira-space/frontend/src/studio/workbench/panels/ProjectPanel.vue
 apps/kira-space/frontend/src/studio/api/CollectionsPanel.vue
@@ -112,7 +67,6 @@ packages/workbench/src/components/TreeTwisty.vue
 packages/workbench/src/components/SettingsShell.vue
 PANELS
 
-# "U<n> path # reason": one guard exempt for one file.
 cat >"$TMP/perm" <<'PERMANENT'
 # foundation
 U41 packages/theme/src/wrapSelection.ts # modifier-free typing guard on beforeinput, not a shortcut chord
@@ -144,15 +98,15 @@ U62 apps/kira-space/frontend/src/studio/approvals/ReviewTable.vue # Left/Right r
 # B (apps/kira-space)
 U101 packages/workbench/src/approvals/ApprovalsDialog.vue # count marks approvals awaiting the person
 U101 apps/kira-space/frontend/src/ade/v2/shell/AdeShell.vue # count badge marks sessions needing attention, not a tab count
-U101 apps/kira-space/frontend/src/ade/v2/sessions/AdeSessionsMenu.vue # ADE tab count badge (P466)
-U101 packages/theme/src/components/SecondaryTabs.vue # countBadge opt-in renders the ADE tab count badge (P466)
+U101 apps/kira-space/frontend/src/ade/v2/sessions/AdeSessionsMenu.vue # ADE tab count badge
+U101 packages/theme/src/components/SecondaryTabs.vue # countBadge opt-in renders the ADE tab count badge
 U101 apps/kira-space/frontend/mobile/TabBar.vue # count badge marks items needing attention, not a tab count
 U101 apps/kira-space/frontend/mobile/components/PhoneApprovals.vue # count marks agent requests awaiting the person
 U34 apps/kira-space/frontend/src/workbench/settings/MobileQr.vue # QR needs a white ground for scanner contrast
-U37 apps/kira-space/frontend/src/ade/v2/plan/AdeBranchRow.vue # plan board branch row selected fill, board visual exempt per P263 §2.10
-U37 apps/kira-space/frontend/src/ade/v2/plan/AdeDayBand.vue # plan board history and span row selected fill, board visual exempt per P263 §2.10
-U37 apps/kira-space/frontend/src/studio/views/shared/DateTimePicker.vue # picker cell selection fill, not a list row (P525 rule 7)
-U37 packages/theme/src/components/SecondaryTabs.vue # choice variant selected fill, a toggle not a list row (P668)
+U37 apps/kira-space/frontend/src/ade/v2/plan/AdeBranchRow.vue # plan board branch row selected fill, board visual exempt
+U37 apps/kira-space/frontend/src/ade/v2/plan/AdeDayBand.vue # plan board history and span row selected fill, board visual exempt
+U37 apps/kira-space/frontend/src/studio/views/shared/DateTimePicker.vue # picker cell selection fill, not a list row
+U37 packages/theme/src/components/SecondaryTabs.vue # choice variant selected fill, a toggle not a list row
 U62 apps/kira-space/frontend/src/views/repo/useReadonlyFileViewer.ts # Monaco editor.focus(), not DOM focus
 U62 apps/kira-space/frontend/src/views/repo/RepoDiffView.vue # Monaco editor.focus(), not DOM focus
 U62 apps/kira-space/frontend/src/views/repo/useFileEdit.ts # Monaco editor.focus(), not DOM focus
@@ -169,14 +123,14 @@ U46 packages/git-ui/src/graph/layoutClient.ts # main-thread worker fallback defe
 U47 packages/git-ui/src/lib/gridKeyboard.ts # PageUp/PageDown over a streamed 100k-row store, not list semantics
 U109 apps/kira-space/frontend/src/ade/v2/files/AdeFileTree.vue # debounced copy of the name filter, derived not owned
 U109 packages/git-ui/src/components/FileTree.vue # filterInput echoes the filter prop; its owner keeps it
-# P674 iteration 1: virtual lists VirtualList cannot host
+# Virtual lists VirtualList cannot host
 U164 apps/kira-space/frontend/src/ade/v2/repos/AdeReposPage.vue # grouped windowRows with group heads, not a flat row list
 U164 apps/kira-space/frontend/src/studio/views/shared/keyvalue/KeyValueRowsTable.vue # custom visibleRows windowing over key and value columns
 U164 apps/kira-space/frontend/src/studio/views/stream/StreamRowsTable.vue # frozen index column beside the virtual body
 U164 apps/kira-space/frontend/src/studio/views/documents/DocumentView.vue # variable-height rows, tooltip delegation on the scroller
 U164 apps/kira-space/frontend/src/studio/views/console/ConsoleResultGrid.vue # two virtualizers over mapped indices
 U164 packages/docker-ui/src/components/ContainerTable.vue # header row inside the listbox, sized by container queries
-# P682: synchronous failures, no awaited call
+# Synchronous failures, no awaited call
 U188 apps/kira-space/frontend/src/studio/views/shared/page/SearchToolbar.vue # invalid regex thrown synchronously by runSearch; no awaited call
 U188 apps/kira-space/frontend/src/studio/proof/ProofStepView.vue # synchronous payload parse and page mount; no awaited call
 PERMANENT
@@ -186,8 +140,10 @@ PERMANENT
 PRE='(?(DEFINE)(?<t>(?:"[^"]*"|'"'"'[^'"'"']*'"'"'|[^>"'"'"'])*))'
 TOK='(?<![\w-])'
 
-# id@@files(v=.vue, vt=.vue+.ts, vc=.vue+.ts also in git-core/git-ipc/api-core, vm=.vue+.ts under mobile only, s=.vue+.ts in SIDE_PANELS only, vS=.vue under /settings/ only)@@built-in exempt paths (|; a name
-# matches a file name or a repo-relative path, a /dir/ matches anywhere in the path)@@message@@regex
+# id@@files(v=.vue, vt=.vue+.ts, vc=.vue+.ts also in git-core/git-ipc/api-core, vm=.vue+.ts under
+# mobile only, s=.vue+.ts in SIDE_PANELS only, vS=.vue under /settings/ only)@@built-in exempt paths
+# (|; a name matches a file name or a repo-relative path, a /dir/ matches anywhere in the
+# path)@@message@@regex
 cat >"$TMP/guards" <<GUARDS
 U1@@v@@@@<DialogContent without size=@@<DialogContent\b(?!(?&t)\bsize=)
 U2@@v@@@@<DialogContent class sets width, height, padding or gap (size= owns them)@@<DialogContent\b(?&t)\bclass="[^"]*${TOK}(?:w|h|max-w|max-h|min-w|min-h|p|gap)-
@@ -436,7 +392,6 @@ while IFS= read -r line; do
   fi
   tr '\0' '\n' <"$TMP/out" | while IFS= read -r f; do
     if [ -z "$f" ]; then continue; fi
-    # The primitives themselves are never scanned (theme is, minus components/ui).
     case "$f" in packages/theme/src/components/ui/*) continue ;; esac
     skip=0
     if [ -n "$exempt" ]; then
@@ -480,7 +435,6 @@ while read -r id f; do
   fi
 done <"$TMP/perm"
 
-# A built-in exempt name that exempts nothing fails; a trailing `!` (blanket dirs) opts out.
 gn=0
 while IFS= read -r line; do
   gn=$((gn + 1))

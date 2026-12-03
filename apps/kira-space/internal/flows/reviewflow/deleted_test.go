@@ -8,8 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// A file the branch deleted lists as deleted, reads found at the merge base and missing at the
-// branch tip: the sides the review window shows as the old text alone.
+// A file the branch deleted lists as deleted, found at the merge base, missing at the tip.
 func TestDeletedFileReads(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()

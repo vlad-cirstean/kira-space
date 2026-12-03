@@ -29,13 +29,8 @@ const confirmDialogStore = useConfirmDialogStore();
 const tabIncognitoStore = useTabIncognitoStore();
 const grpcCallHistoryStore = useGrpcCallHistoryStore();
 
-// Mirroring views/httprequest/ResponseHistoryList.vue's shape exactly — a real toolbar (count +
-// Clear, the clearGrpcHistory finally reachable), rows as a <div> rather than a <button> nested
-// inside a <button> (invalid HTML the parser silently hoisted the delete control out of),
-// is-viewing highlighting, and formatRelative instead of an absolute clock time.
-//
-// No Compare: HTTP's rides Monaco's diff editor over two response *bodies*; a gRPC call is a
-// message *sequence* with metadata, a genuinely different design left for a future row.
+// Shape of ResponseHistoryList.vue (div rows: a button in a button is invalid HTML). No Compare: a
+// gRPC call is a message sequence.
 const props = defineProps<{ tab: GrpcRequestTabRecord }>();
 
 const { query: listQuery, entries } = useGrpcHistoryList(() => props.tab);
@@ -47,14 +42,13 @@ const errorMessage = computed(
     snapshotError.value?.message ??
     null,
 );
-// P18 D6: HTTP's own "the list is full" predicate, restated for gRPC's cap.
+// Full-list predicate as in HTTP, for gRPC's cap.
 const atCap = computed(() => entries.value.length >= GRPC_HISTORY_PER_SCOPE_LIMIT);
-// P71 §3.5: ResponseHistoryList.vue's own explanation for the silence, restated for gRPC.
+// Explains the silence, as in ResponseHistoryList.vue.
 const incognito = computed(() => tabIncognitoStore.isIncognito(props.tab.id));
 
-// P22b D14: HTTP's own ResponseHistoryList.vue idiom (P16 D15) — an always-visible filter box
-// above the list, not a toggle (a compact history pane, not a big document). Matches method,
-// status name, and time — case-folded substring, the fields already on screen in each row.
+// Always-visible filter box (compact pane); case-folded substring over method, status name and
+// time.
 const filterQuery = computed({
   get: () => grpcCallHistoryStore.ui[props.tab.id]?.filterQuery ?? '',
   set: (v: string) => grpcCallHistoryStore.setFilterQuery(props.tab.id, v),
@@ -74,8 +68,8 @@ function onRowClick(id: string): void {
   void grpcCallHistoryStore.viewGrpcHistoryEntry(props.tab.id, id);
 }
 
-// The list navigation claims Enter and the arrows; Space mirrors a click. Controls nested in a row
-// stay their own tab stops.
+// List navigation claims Enter and arrows; Space mirrors a click. Nested controls keep their own
+// tab stops.
 function onRowKeydown(e: KeyboardEvent, id: string): void {
   if (e.key !== ' ' || e.target !== e.currentTarget) return;
   e.preventDefault();
@@ -191,8 +185,6 @@ async function onClear(): Promise<void> {
     >
       {{ t('studio.grpc.history.capNote.hint', { limit: GRPC_HISTORY_PER_SCOPE_LIMIT }) }}
     </div>
-    <!-- P110 I2-17: `.history-row:hover`/`.history-row.is-viewing` (same background either way)
-         folded into one ternary -- no test locates by either class (checked; grpc-history-row is
-         the real testid), so both markers drop cleanly. -->
+    <!-- Hover and is-viewing share one background; grpc-history-row is the testid. -->
   </div>
 </template>

@@ -1,46 +1,58 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N7 and N8-N19.
+ * Code convention guard N1-N23. Every hit fails; no pending list.
  *
- * N1 file names (.ts camelCase, .vue PascalCase), N2 no `.test.ts`, N3 no util/utils/helpers
- * folder, N4 Pinia id = export name without `use`/`create` and `Store`, N5 event names
- * `kira:<scope>:<name>` in camelCase, N7 new migrations follow `NNNN_<phase>_<slug>.sql` and add no
- * TEXT `*_at` column (storage migrations from 0083 also `CREATE TABLE ... STRICT`), N6 the Go (`internal/ipcerr/codes.go`) and TS
- * (`packages/shared/domain/errorCodes.ts`) error-code registries list the same codes.
+ * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
+ * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
+ * `kira:<scope>:<name>` in camelCase. N6 the Go (`internal/ipcerr/codes.go`) and TS
+ * (`packages/shared/domain/errorCodes.ts`) error-code registries match, with no retired-code
+ * registry (`Legacy` in Go, `LEGACY_ERROR_CODES` in TS). N7 migrations are
+ * `NNNN_<phase>_<slug>.sql` with no TEXT `*_at` column (storage ones from 0083 also `STRICT`).
  *
- * N8 a spec helper (3+ lines) copied verbatim into 2+ spec files, or copied from a
- * `tests/<suite>/support` or `workbench/testing/ui` export, N9 no non-spec `.ts` under a package
- * `components/` dir (outside `components/ui`), N10 a `.vue` over 600 lines needs a named
- * engine-host exemption, N11 a non-global `shortcut: '<id>'` in a `menu.ts` is bound in its feature
- * dir, N12 a `state/` dir holds 2+ files and menu builders live in `menu.ts`.
+ * N8 no spec helper (3+ lines) copied into 2+ specs or from a `support` or
+ * `workbench/testing/ui` export. N9 no non-spec `.ts` under a package `components/` dir outside
+ * `components/ui`. N10 a `.vue` over 600 lines needs a named engine-host exemption. N11 a
+ * non-global `shortcut: '<id>'` in a `menu.ts` is bound in its feature dir. N12 a `state/` dir
+ * holds 2+ files and menu builders live in `menu.ts`.
  *
- * N15 no tracked PNG under `screenshots/` or `site/` (product screenshots are WebP) and no tracked
- * WebP under `screenshots/` (CI generates every product shot, P550); the user-supplied install
- * dialogs under `site/src/assets/install/` and the share image under `site/src/assets/share/` are the only committed WebP; Playwright `toHaveScreenshot`
- * baselines in `-snapshots` dirs under `site/tests` are PNG only and stay.
+ * N15 no tracked PNG under `screenshots/` or `site/` (product shots are WebP), no tracked WebP
+ * under `screenshots/` (CI generates them); `-snapshots` baselines under `site/tests` stay PNG.
  *
- * N16 no string-literal SQL passed to `Exec`/`Query`/`QueryRow`/`Prepare` (or their `Context`
- * forms) and no `Interpolate(` in the Go files that run SQL on `kira.db` (P553): statements come
- * from `internal/sqlb` builders. Two raw spots stay, allowlisted in `RAW_SQL_ALLOW`.
+ * N16 no string-literal SQL passed to `Exec`/`Query`/`QueryRow`/`Prepare` and no `Interpolate(`
+ * in Go files that run SQL on `kira.db`: statements come from `internal/sqlb`. Two raw spots
+ * stay in `RAW_SQL_ALLOW`.
  *
  * N17 a dialog `<Button>` carries the variant its label means: approve/accept/allow/send need
- * `dialog-approve`, deny/reject/withhold/dontSend need `dialog-deny`, delete/remove/archive/
- * discard/force need `dialog-danger`; no `dialog*` variant takes a `text|bg|border-error|ok|warn`
- * class. A justified exception is marked `<!-- conventions-allow N17: reason -->` before the element.
+ * `dialog-approve`, deny/reject/withhold/dontSend `dialog-deny`, delete/remove/archive/discard/
+ * force `dialog-danger`; no `dialog*` variant takes a `text|bg|border-error|ok|warn` class.
+ * Exception: `<!-- conventions-allow N17: reason -->` before the element.
  *
- * N18 selection stays neutral (P710): the selection and focus tokens are grey, Monaco and xterm read
- * only grey tokens for selection keys, `::selection` is themed, and no selection variant or
- * `selected ?` expression picks a blue utility or CSS rule. Blue means primary, info or data.
+ * N18 selection stays neutral: selection and focus tokens are grey, Monaco and xterm read only
+ * grey tokens for selection keys, `::selection` is themed, and no selection variant or
+ * `selected ?` expression picks a blue utility or CSS rule.
  *
- * N19 every shortcut shows (P712): each `SHORTCUTS` id has a display site (`shortcut` prop or menu item
- * field, `moduleShortcut`, `ShortcutKbd`, or a Go menu accelerator) or a reason in
- * `SHORTCUT_NO_CONTROL`; a file that binds an id (`useShortcut`, `shortcutKeydown`, `shortcutFor`,
- * `registerCommand`) displays it in its directory or is mapped in `SHORTCUT_SHOWN_ELSEWHERE`.
- * Heuristic: it cannot prove the shown control runs the same handler; the UI spec does.
+ * N19 every `SHORTCUTS` id has a display site (`shortcut` prop or menu item field,
+ * `moduleShortcut`, `ShortcutKbd`, Go menu accelerator) or a reason in `SHORTCUT_NO_CONTROL`;
+ * a file binding an id (`useShortcut`, `shortcutKeydown`, `shortcutFor`, `registerCommand`)
+ * displays it in its directory or is in `SHORTCUT_SHOWN_ELSEWHERE`. Heuristic: it cannot prove
+ * the shown control runs the same handler; the UI spec does.
  *
- * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go,
- * `LEGACY_ERROR_CODES` in TS).
+ * N20 a `<style>` block in `.vue`/`.astro` starts with `Kept CSS: <reason>`, a template has no
+ * static `style` attribute, and a tracked `.css` outside `docs/` is in `CSS_FILES_OK`.
+ *
+ * N21 no history in a comment of tracked Go, TS, Vue, CSS, Astro, shell, YAML or SQL: a phase
+ * id (`P` plus digits), plan section mark (except a living-doc ref such as `PACKAGING.md`), plan
+ * iteration, plan or review decision id, or `docs/v<ch>/` and `plans/P` pointer. A comment that
+ * must name one (a percentile such as `P99`) carries `conventions-allow N21: reason`.
+ *
+ * N22 no broken comment block: ending mid-sentence (`,`, `(`, ` -` or a dangling `the`, `and`,
+ * `of`) or holding unmatched brackets once code literals are removed. Exception:
+ * `conventions-allow N22: reason` on its first line or the line before.
+ *
+ * N23 no comment-only line over 100 columns (tab width 4). URL, single-token and directive lines
+ * are exempt. Exception: `conventions-allow N23: reason` on the line or the line before.
  */
+
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -63,7 +75,11 @@ export type Rule =
   | 'N16'
   | 'N17'
   | 'N18'
-  | 'N19';
+  | 'N19'
+  | 'N20'
+  | 'N21'
+  | 'N22'
+  | 'N23';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -105,6 +121,29 @@ const SPEC_ROOTS = [
   'apps/kira-space/tests/mobile',
 ];
 const SUPPORT_ROOTS = ['apps/kira-space/tests/ui/support', 'packages/workbench/src/testing/ui'];
+const STYLE_ROOTS = [...SOURCE_ROOTS, 'site/src'];
+// Every hand-written CSS file kept. A new one needs a reason here.
+const CSS_FILES_OK: Readonly<Record<string, string>> = {
+  'apps/kira-space/frontend/src/styles.css': 'Tailwind root: imports and @source',
+  'apps/kira-space/frontend/mobile/styles.css': 'Tailwind root of the phone app',
+  'apps/kira-space/frontend/src/ade/v2/tones.css': 'Tailwind tone utilities and tokens',
+  'apps/kira-space/frontend/src/studio/views/shared/slick/slickTheme.css':
+    'SlickGrid builds its own DOM; no template exists',
+  'apps/kira-space/tests/visual/support/pin-fonts.css': 'Playwright stylePath input; test infra',
+  'packages/git-ui/src/theme/git.css': 'graph tokens and SlickGrid commit grid DOM',
+  'packages/theme/src/base.css': 'Tailwind root and document-wide baselines',
+  'packages/theme/src/blame-annotation.css': 'Monaco decoration class names',
+  'packages/theme/src/primitives.css': 'input auto-grow sizing; must stay unlayered',
+  'packages/theme/src/review-decorations.css': 'Monaco decoration class names',
+  'packages/theme/src/shadcn-bridge.css': 'Tailwind config: shadcn token bridge',
+  'packages/theme/src/tailwind-core.css': 'Tailwind config: @theme, @utility',
+  'packages/theme/src/tokens.css': 'design tokens',
+  'packages/workbench/src/editor/edDecorations.css': 'Monaco tokenizer and v-html overlay markup',
+  'packages/workbench/src/workbench.css': 'Tailwind root of the workbench package',
+  'site/src/styles/docs.css': 'Starlight overrides',
+  'site/src/styles/global.css': 'Tailwind config: @theme, @utility, @keyframes',
+  'site/src/styles/theme.css': 'site tokens',
+};
 const MAX_VUE_LINES = 600;
 // Engine hosts and shells: one file owns a whole third-party engine or app frame.
 const OVERSIZE_VUE_OK = new Set([
@@ -128,7 +167,7 @@ export function fileNameHit(path: string): Hit | undefined {
       : { rule: 'N1', path, message: 'component file name is not PascalCase' };
   }
   if (!name.endsWith('.ts')) return undefined;
-  // `.worker` (Vite worker entry) and `.check` (type-level check) are role suffixes, not word breaks.
+  // `.worker` and `.check` are role suffixes, not word breaks.
   const base = name.replace(/(?:\.(?:worker|check|spec|test))?\.ts$/, '');
   return /^[a-z][a-zA-Z0-9]*$/.test(base)
     ? undefined
@@ -148,7 +187,6 @@ export function folderHits(path: string): Hit[] {
     : [];
 }
 
-/** `export const useFooStore = defineStore('foo'` / `createFooStore` factories. */
 export function piniaHits(path: string, source: string): Hit[] {
   const hits: Hit[] = [];
   for (const m of source.matchAll(/defineStore\(\s*'([^']*)'/g)) {
@@ -186,7 +224,6 @@ function codesOf(text: string): Set<string> {
   return new Set([...text.matchAll(/"?'?(E_[A-Z_]+)"?'?/g)].map((m) => m[1] ?? ''));
 }
 
-/** Go constants == TS `ERROR_CODES`; no retired-code registry on either side. */
 export function codeParityHits(goSource: string, tsSource: string): Hit[] {
   const goActive = new Set(
     [...goSource.matchAll(/\bCode\s*=\s*"(E_[A-Z_]+)"/g)].map((m) => m[1] ?? ''),
@@ -218,7 +255,6 @@ export function codeParityHits(goSource: string, tsSource: string): Hit[] {
   return hits;
 }
 
-/** N13: the Go nanoid prefix registry equals the TS `PREFIXES` (same prefixes, same body lengths). */
 export function idRegistryHits(goSource: string, tsSource: string): Hit[] {
   const names = new Map(
     [...goSource.matchAll(/^\s*(\w+)\s+Prefix\s*=\s*"([a-z]+)"/gm)].map(
@@ -241,7 +277,6 @@ export function idRegistryHits(goSource: string, tsSource: string): Hit[] {
   return [{ rule: 'N13', path: TS_IDS_PATH, message: `id registry differs (${diff.join('; ')})` }];
 }
 
-/** N14: ids come from `@shared/ids`; no raw `randomUUID`, `Math.random().toString(36)`, `nanoid` or `uuid` import elsewhere. */
 export function rawIdHits(path: string, source: string): Hit[] {
   if (path === TS_IDS_PATH) return [];
   const hits: Hit[] = [];
@@ -334,10 +369,6 @@ function declaredBodies(source: string): Map<string, string> {
   return out;
 }
 
-/**
- * N8: a helper copy-pasted into 2+ specs, or copy-pasted from a `support/` export, belongs in
- * `support/`. A same-named helper with a different body is a deliberate specialisation, not a hit.
- */
 export function specHelperHits(
   specs: ReadonlyMap<string, string>,
   supports: ReadonlyMap<string, string>,
@@ -373,7 +404,6 @@ export function specHelperHits(
   return hits;
 }
 
-/** N9: `components/` holds `.vue` only; models and helpers live in `lib/`. */
 export function componentsTsHit(path: string): Hit | undefined {
   const dirs = path.split('/').slice(0, -1);
   if (!path.endsWith('.ts') || /\.(?:spec|test|d)\.ts$/.test(path)) return undefined;
@@ -384,7 +414,6 @@ export function componentsTsHit(path: string): Hit | undefined {
     : { rule: 'N9', path, message: 'components/ holds .vue files only; move to lib/' };
 }
 
-/** N10: a `.vue` over 600 lines is split, or is a named engine host / app shell. */
 export function oversizeVueHit(path: string, source: string): Hit | undefined {
   if (!path.endsWith('.vue')) return undefined;
   const lines = source.split('\n').length;
@@ -394,10 +423,6 @@ export function oversizeVueHit(path: string, source: string): Hit | undefined {
   return { rule: 'N10', path, message: `${lines} lines; split it (limit ${MAX_VUE_LINES})` };
 }
 
-/**
- * N11: a menu item's printed shortcut is bound on that surface. `featureSources` is every non-spec
- * `.ts`/`.vue` source under the menu's directory; `scopes` maps shortcut id to scope.
- */
 export function menuShortcutHits(
   menuPath: string,
   menuSource: string,
@@ -434,10 +459,7 @@ export const SHORTCUT_NO_CONTROL: Readonly<Record<string, string>> = {
   'tree.selectAll': 'no Select all control',
 };
 
-/**
- * N19: a binding file whose chord shows elsewhere. Value is the file that displays it (verified to
- * hold the display site), or null for a chord with no control in that view (reason in a comment).
- */
+/** N19: a binding file whose chord shows elsewhere. */
 export const SHORTCUT_SHOWN_ELSEWHERE: Readonly<Record<string, string | null>> = {
   'apps/kira-space/frontend/src/studio/views/console/ConsoleSlickGrid.vue':
     'apps/kira-space/frontend/src/studio/views/grid/menu.ts',
@@ -456,7 +478,8 @@ const SHORTCUT_SOURCE_ROOTS = ['packages/', 'apps/kira-space/frontend/src/'];
 const SHORTCUT_GO_MENUS = ['internal/shell/menu.go', 'apps/kira-space/internal/appshell/menu.go'];
 const REGISTRY_ID = /['"]([a-z]+\.[A-Za-z]+)['"]/g;
 
-/** Registry ids a source shows: `shortcut` prop or item field (also in a ternary), `moduleShortcut`, `<ShortcutKbd>`, or Go `Shortcuts["id"].Accelerator()`. */
+/** Registry ids a source shows: `shortcut` prop or item field, `moduleShortcut`, `<ShortcutKbd>`,
+ * or Go `Shortcuts["id"].Accelerator()`. */
 export function displayedShortcutIds(source: string): Set<string> {
   const ids = new Set<string>();
   for (const m of source.matchAll(/(?:\bshortcut:|:?\bshortcut=)([^\n]*)/g)) {
@@ -508,11 +531,6 @@ function unmappedBindingHits(
   return hits;
 }
 
-/**
- * N19. `sources` is every non-spec source (path to text); `scopes` maps id to scope. Half one: every
- * registry id shows somewhere or has a `noControl` reason. Half two: a bound id shows in its
- * binding file's directory, or the file is in `elsewhere`.
- */
 export function shortcutDisplayHits(
   scopes: ReadonlyMap<string, string>,
   sources: ReadonlyMap<string, string>,
@@ -551,7 +569,6 @@ export function shortcutDisplayHits(
   return hits;
 }
 
-/** N12: a state dir needs 2+ files (one file is `state.ts`); menu builders are `menu.ts`. */
 export function stateAndMenuNameHits(paths: readonly string[]): Hit[] {
   const hits: Hit[] = [];
   const stateFiles = new Map<string, number>();
@@ -669,7 +686,6 @@ function fileHits(path: string, dirs: Set<string>): Hit[] {
   return hits;
 }
 
-/** N15: product shots are generated WebP, never committed; a tracked PNG under `screenshots/` or `site/`, or WebP under `screenshots/`, fails. */
 function imageHits(tracked: readonly string[]): Hit[] {
   return tracked
     .filter((path) =>
@@ -739,7 +755,6 @@ function meansWord(name: string, word: string): boolean {
   return name === word || (name.startsWith(word) && /[A-Z]/.test(name[word.length] ?? ''));
 }
 
-/** N17: a dialog `<Button>` variant matches what its label means; no ad-hoc tone classes. */
 export function buttonVariantHits(path: string, source: string): Hit[] {
   if (!path.endsWith('.vue')) return [];
   const hits: Hit[] = [];
@@ -774,7 +789,7 @@ export function buttonVariantHits(path: string, source: string): Hit[] {
   return hits;
 }
 
-/** The only raw SQL left in N16's files: SQLite maintenance PRAGMAs with no Postgres analogue (P553 plan 2.4). */
+/** The only raw SQL left in N16's files: SQLite maintenance PRAGMAs with no Postgres analogue. */
 const RAW_SQL_ALLOW: ReadonlyArray<{ path: string; contains?: string }> = [
   { path: 'apps/kira-space/internal/storage/repos/maintenance.go' },
   {
@@ -831,7 +846,6 @@ function goArg(src: string, from: number): { text: string; end: number } {
   return { text: src.slice(from, i), end: i };
 }
 
-/** N16: raw SQL text in a runtime Go file; statements come from `sqlb` builders. */
 export function rawSqlHits(path: string, source: string): Hit[] {
   const src = stripGoComments(source);
   const hits: Hit[] = [];
@@ -926,7 +940,7 @@ const SELECTED_EXPR = /(?:\bselected|\bisSelected|\w+Selected)\b[^'"`\n]*(?:\?|&
 const BLUE_LITERAL = new RegExp(`['"\`][^'"\`]*(?<![\\w-])${BLUE_UTILITY}[^'"\`]*['"\`]`);
 // Swatch pickers paint the data colour when checked.
 const N18_CLASS_ALLOW = ['packages/theme/src/colour.ts'];
-// On-state controls paint the --kira-toggle-* / --kira-progress-fill greys, never --primary, in any state.
+// On-state controls paint the --kira-toggle-* / --kira-progress-fill greys, never --primary.
 const ON_STATE_FILES = [
   'packages/theme/src/components/ui/checkbox/Checkbox.vue',
   'packages/theme/src/components/ui/switch/Switch.vue',
@@ -935,7 +949,7 @@ const ON_STATE_FILES = [
 ];
 const BLUE_ON_STATE =
   /(?<![\w-])(?:bg|border|text|ring)-(?:primary|accent|info|focus)(?:-foreground)?(?![\w-])/;
-// An `as-child` tooltip trigger overwrites a root's data-state, so on-state fills key on aria-checked.
+// An `as-child` tooltip trigger overwrites data-state, so on-state fills key on aria-checked.
 const STATE_KEYED_ON =
   /data-\[state=(?:checked|indeterminate)\]:(?:bg-toggle-on|border-toggle-on-edge)(?![\w-])/;
 const N18_CLASS_DIRS = [
@@ -957,7 +971,6 @@ function hexSpread(hex: string): number | undefined {
   return Math.max(...ch) - Math.min(...ch);
 }
 
-/** N18: the selection and focus tokens are 6-digit neutral greys. */
 export function neutralTokenHits(tokensCss: string): Hit[] {
   const hits: Hit[] = [];
   for (const token of NEUTRAL_TOKENS) {
@@ -989,7 +1002,6 @@ export function neutralTokenHits(tokensCss: string): Hit[] {
   return hits;
 }
 
-/** N18: Monaco and xterm selection keys read grey tokens, `::selection` is themed. */
 export function engineThemeHits(monacoTs: string, terminalTs: string, baseCss: string): Hit[] {
   const hits: Hit[] = [];
   const keys = new Map<string, string | undefined>();
@@ -1036,7 +1048,6 @@ export function engineThemeHits(monacoTs: string, terminalTs: string, baseCss: s
   return hits;
 }
 
-/** N18: no blue utility behind a selection variant or a `selected` conditional. */
 export function selectionClassHits(path: string, source: string): Hit[] {
   if (!/\.(?:vue|ts)$/.test(path) || path.endsWith('.spec.ts') || path.includes('/testing/')) {
     return [];
@@ -1112,7 +1123,6 @@ function isBlueLiteral(literal: string): boolean {
   return sat > 0.25 && hue >= 190 && hue <= 260;
 }
 
-/** N18: a selection-named CSS rule never uses a blue token, and no .css but tokens.css holds a blue literal. */
 export function cssSelectionHits(path: string, source: string): Hit[] {
   if (!path.endsWith('.css')) return [];
   const hits: Hit[] = [];
@@ -1153,6 +1163,291 @@ function selectionHits(): Hit[] {
   return hits;
 }
 
+/** N20: a `<style>` block needs a `Kept CSS:` reason. */
+export function styleBlockHits(path: string, source: string): Hit[] {
+  if (!/\.(?:vue|astro)$/.test(path)) return [];
+  const hits: Hit[] = [];
+  const blocks = /^<style\b[^>]*>([\s\S]*?)^<\/style>/gm;
+  for (const m of source.matchAll(blocks)) {
+    const body = (m[1] ?? '').replace(/^\s*@reference\s+[^\n]*\n/, '');
+    if (!/^\s*\/\*\s*Kept CSS:/.test(body)) {
+      hits.push({
+        rule: 'N20',
+        path,
+        message: 'style block without a Kept CSS reason; use Tailwind utilities',
+      });
+    }
+  }
+  const template = source
+    .replace(/^---[\s\S]*?^---/m, '')
+    .replace(blocks, '')
+    .replace(/<script\b[\s\S]*?<\/script>/g, '');
+  if (/(?<![:\w-])style="/.test(template)) {
+    hits.push({ rule: 'N20', path, message: 'static style attribute; use Tailwind classes' });
+  }
+  return hits;
+}
+
+export function cssFileHits(tracked: readonly string[]): Hit[] {
+  return tracked
+    .filter((p) => p.endsWith('.css') && !p.startsWith('docs/') && !(p in CSS_FILES_OK))
+    .map((path) => ({
+      rule: 'N20' as const,
+      path,
+      message: 'new CSS file; use Tailwind utilities or add it to CSS_FILES_OK with a reason',
+    }));
+}
+
+function styleHits(): Hit[] {
+  const hits: Hit[] = [];
+  for (const root of STYLE_ROOTS) {
+    for (const path of walk(root)) {
+      if (!/\.(?:vue|astro)$/.test(path)) continue;
+      hits.push(...styleBlockHits(path, readFileSync(join(REPO_ROOT, path), 'utf8')));
+    }
+  }
+  const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', '*.css'], { cwd: REPO_ROOT });
+  hits.push(...cssFileHits(new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean)));
+  return hits;
+}
+
+const N21_SKIP: readonly RegExp[] = [
+  /^docs\//,
+  /^\.claude\//,
+  /^site\/src\/content\//,
+  /(^|\/)testdata\//,
+  /(^|\/)node_modules\//,
+  /^apps\/kira-space\/internal\/gitwire\//,
+  /^apps\/kira-space\/internal\/page\/wire\//,
+  /^internal\/kiraschema\/kiraschema_gen\.go$/,
+  /^packages\/shared\/protocol\/wire(\/|\.ts$)/,
+  /^packages\/git-ipc\/src\/generated\//,
+  /^packages\/theme\/src\/components\/ui\//,
+  /\.fixture\.ts$/,
+  /\.d\.ts$/,
+  /^internal\/harness\/opencode\/hooks\/plugin\.js$/,
+  /^apps\/kira-space\/tests\/unit\/support\/fixtures\/ade-v2-mockup-logic\.js$/,
+  /^scripts\/check-conventions\.spec\.ts$/,
+];
+const N21_EXT = /\.(?:go|tsx?|mts|m?js|vue|css|astro|sh|ya?ml|sql)$|^\.githooks\//;
+const N21_ALLOW = /conventions-allow N21:/;
+const N21_PATTERNS: readonly [RegExp, string][] = [
+  [/\bP\d{2,4}[a-z]?\b/, 'phase id in a comment: say why, not when'],
+  [/§(?<!\.md\s*§)/, 'plan section mark in a comment'],
+  [/\biter(?:ation)?\s?\d\b/, 'plan iteration in a comment'],
+  [/\b[CGM]\d{1,2}\s+(?:D|F)\d{1,2}\b/, 'plan decision id in a comment'],
+  [/\b(?:[IT]\d|OQ)-\d{1,3}\b/, 'review or decision id in a comment'],
+  [/docs\/v\d+\.\d+\.\d+\/|\bplans\/P\d/, 'pointer to a chapter plan (deleted at close)'],
+];
+
+/** N21: comment text of a line, or null when the line holds no comment. */
+function commentText(path: string, line: string): string | null {
+  const hash = /\.(?:sh|ya?ml)$|^\.githooks\//.test(path);
+  if (hash) {
+    if (/^\s*#(?!!)/.test(line)) return line;
+    const i = line.indexOf(' # ');
+    return i >= 0 ? line.slice(i) : null;
+  }
+  if (/\.sql$/.test(path)) {
+    if (/^\s*--/.test(line)) return line;
+    const i = line.indexOf(' -- ');
+    return i >= 0 ? line.slice(i) : null;
+  }
+  if (/^\s*(?:\/\/|\/\*|\*|<!--)/.test(line)) return line;
+  const m = / \/\/| \/\*|<!--/.exec(line);
+  return m ? line.slice(m.index) : null;
+}
+
+export function historyCommentHits(path: string, source: string): Hit[] {
+  const hits: Hit[] = [];
+  const lines = source.split('\n');
+  lines.forEach((line, i) => {
+    const text = commentText(path, line);
+    if (text === null) return;
+    if (N21_ALLOW.test(text) || (i > 0 && N21_ALLOW.test(commentText(path, lines[i - 1]) ?? '')))
+      return;
+    for (const [re, message] of N21_PATTERNS) {
+      if (!re.test(text)) continue;
+      hits.push({ rule: 'N21', path: `${path}:${i + 1}`, message });
+    }
+  });
+  return hits;
+}
+
+const N22_ALLOW = /conventions-allow N22:/;
+const N22_OPEN = /^\s*(?:\/\/+|\/\*+|<!--|#(?!!))\s?/;
+const N22_DIRECTIVE =
+  /^\s*(?:go:|nolint|eslint|biome-ignore|@ts-|shellcheck|\+build|#?region|#?endregion|#__PURE__|@__)/;
+const N22_DANGLE =
+  /(?<![\w.-])(?:the|a|an|and|or|but|of|with|than|that|which|whose|because|while|unless|if|when|via)$/i;
+
+/** N22: index of a trailing comment marker outside quotes, or -1. */
+function trailingCommentAt(path: string, line: string): number {
+  const hash = /\.(?:sh|ya?ml)$|^\.githooks\//.test(path);
+  const re = hash ? / # /g : / \/\/| \/\*|[ ]<!--/g;
+  for (let m = re.exec(line); m; m = re.exec(line)) {
+    const before = line.slice(0, m.index);
+    if (['"', "'", '`'].every((q) => (before.split(q).length - 1) % 2 === 0)) return m.index;
+  }
+  return -1;
+}
+
+function stripComment(text: string): string {
+  return text
+    .replace(N22_OPEN, '')
+    .replace(/(?:\*\/|-->)[,;)\s]*$/, '')
+    .trimEnd();
+}
+
+function bracketsBroken(body: string): string | null {
+  let b = body
+    .replace(/`[^`]*`/g, '')
+    .replace(/'[^'\s]*'|"[^"]*"/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[[(][^[\]()]*,[^[\]()]*[\])]/g, '')
+    .replace(/\\x1b\[\S*/g, '')
+    .replace(/\{\{[^{}]*\}\}/g, '')
+    .replace(/\$\$\{/g, '');
+  for (let i = 0; i < 3; i++) b = b.replace(/\{[^{}]*\}/g, '');
+  for (const [o, c] of [
+    ['(', ')'],
+    ['[', ']'],
+    ['{', '}'],
+  ] as const) {
+    const opens = b.split(o).length - 1;
+    let closes = b.split(c).length - 1;
+    if (o === '(' && closes > opens)
+      closes -= (b.match(/(?:^|\s)(?:\d{1,2}|[a-z])\)/g) ?? []).length;
+    if (opens !== closes)
+      return 'unmatched bracket in a comment: finish the sentence or backtick the literal';
+  }
+  return null;
+}
+
+/** N22: classify a line as comment-only, trailing comment or none; flushes a block it ends. */
+function classifyComment(
+  path: string,
+  line: string,
+  inBlock: boolean,
+  flushPrev: (() => void) | null,
+): { text: string | null; own: boolean; open: boolean } {
+  const hash = /\.(?:sh|ya?ml)$|^\.githooks\//.test(path);
+  const opensBlock = (t: string): boolean => /^\s*(?:\/\*|<!--)/.test(t) && !/\*\/|-->/.test(t);
+  if (inBlock) {
+    const end = /\*\/|-->/.exec(line);
+    const body = end ? line.slice(0, end.index) : line;
+    return { text: body.replace(/^\s*\*?\s?/, '').trimEnd(), own: true, open: !end };
+  }
+  if (hash ? /^\s*#(?!!)/.test(line) : /^\s*(?:\/\/|\/\*|<!--)/.test(line))
+    return { text: stripComment(line), own: true, open: opensBlock(line) };
+  const at = trailingCommentAt(path, line);
+  if (at < 0) return { text: null, own: false, open: false };
+  flushPrev?.();
+  const raw = line.slice(at).trimStart();
+  return { text: stripComment(raw), own: false, open: opensBlock(raw) };
+}
+
+export function brokenCommentHits(path: string, source: string): Hit[] {
+  const hits: Hit[] = [];
+  const lines = source.split('\n');
+  let parts: string[] = [];
+  let first = 0;
+  let allowed = false;
+  let inBlock = false;
+  const flush = (): void => {
+    const body = parts.filter(Boolean).join(' ');
+    const last = parts.filter((p) => p.trim()).at(-1) ?? '';
+    const skip = !body || N22_DIRECTIVE.test(body) || allowed;
+    const where = `${path}:${first + 1}`;
+    if (!skip) {
+      const bracket = bracketsBroken(body);
+      if (bracket) hits.push({ rule: 'N22', path: where, message: bracket });
+      if (!/--+$|^[-=*\s]*$/.test(last) && (/[,(]$|\s-$/.test(last) || N22_DANGLE.test(last)))
+        hits.push({ rule: 'N22', path: where, message: 'comment ends mid-sentence' });
+    }
+    parts = [];
+  };
+  lines.forEach((line, i) => {
+    const c = classifyComment(path, line, inBlock, parts.length > 0 ? flush : null);
+    inBlock = c.open;
+    const { text } = c;
+    if (text === null) {
+      if (parts.length > 0) flush();
+      return;
+    }
+    if (parts.length === 0) {
+      first = i;
+      allowed =
+        N22_ALLOW.test(line) ||
+        (i > 0 && N22_ALLOW.test(lines[i - 1]) && /^\s*(?:\/\/|\/\*|\*|#|<!--)/.test(lines[i - 1]));
+    }
+    parts.push(text);
+  });
+  if (parts.length > 0) flush();
+  return hits;
+}
+
+const N23_ALLOW = /conventions-allow N23:/;
+const N23_DIRECTIVE = /^\s*(?:conventions-allow|wails:|kira-install-contract)/;
+
+function tabbedWidth(line: string): number {
+  let col = 0;
+  for (const ch of line) col += ch === '\t' ? 4 - (col % 4) : 1;
+  return col;
+}
+
+/** N23: comment-only lines over 100 columns; a trailing comment's width is set by its code. */
+export function wideCommentHits(path: string, source: string): Hit[] {
+  const hits: Hit[] = [];
+  const lines = source.split('\n');
+  const sql = path.endsWith('.sql');
+  const cgo = path.endsWith('.go') && /^import "C"$/m.test(source);
+  const bodies: (string | null)[] = [];
+  let inBlock = false;
+  for (const line of lines) {
+    if (sql) {
+      bodies.push(/^\s*--/.test(line) ? line.replace(/^\s*--+\s?/, '') : null);
+      continue;
+    }
+    const c = classifyComment(path, line, inBlock, null);
+    const codeAfter = !inBlock && line.includes('*/') && !/\*\/\s*$/.test(line);
+    const cgoC = cgo && (inBlock || c.open);
+    inBlock = c.open;
+    bodies.push(c.own && !codeAfter && !cgoC ? c.text : null);
+  }
+  lines.forEach((line, i) => {
+    const body = bodies[i];
+    if (body === null || line.length <= 25 || tabbedWidth(line) <= 100) return;
+    if (/https?:\/\//.test(line) || body.split(/\s+/).filter(Boolean).length <= 1) return;
+    if (N22_DIRECTIVE.test(body) || N23_DIRECTIVE.test(body)) return;
+    if (N23_ALLOW.test(line) || (i > 0 && bodies[i - 1] !== null && N23_ALLOW.test(lines[i - 1])))
+      return;
+    hits.push({
+      rule: 'N23',
+      path: `${path}:${i + 1}`,
+      message: 'comment line over 100 columns: rewrap',
+    });
+  });
+  return hits;
+}
+
+function historyHits(): Hit[] {
+  const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
+  const hits: Hit[] = [];
+  for (const path of new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean)) {
+    if (!N21_EXT.test(path) || N21_SKIP.some((r) => r.test(path))) continue;
+    const file = join(REPO_ROOT, path);
+    if (!existsSync(file)) continue;
+    const source = readFileSync(file, 'utf8');
+    if (/Code generated|DO NOT EDIT|automatically generated/.test(source.split('\n', 5).join('\n')))
+      continue;
+    hits.push(...historyCommentHits(path, source));
+    if (!path.endsWith('.sql')) hits.push(...brokenCommentHits(path, source));
+    hits.push(...wideCommentHits(path, source));
+  }
+  return hits;
+}
+
 function collectHits(): Hit[] {
   const hits: Hit[] = [];
   const dirs = new Set<string>();
@@ -1171,6 +1466,8 @@ function collectHits(): Hit[] {
   hits.push(...specHits());
   hits.push(...rawSqlFileHits());
   hits.push(...selectionHits());
+  hits.push(...styleHits());
+  hits.push(...historyHits());
   hits.push(...menuHits(allPaths));
   hits.push(...shortcutHits(allPaths));
   for (const { path, literal } of EVENT_FILES) {
@@ -1211,7 +1508,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N19).');
+  console.log('check-conventions: every convention holds (N1-N23).');
   return 0;
 }
 

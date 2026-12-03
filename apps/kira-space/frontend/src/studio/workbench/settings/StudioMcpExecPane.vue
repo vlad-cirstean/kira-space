@@ -12,8 +12,8 @@ import type { SettingsPaneProps } from '../../../workbench/settings/types';
 import { useExecTools } from '../../state/execTools';
 import ExecToolSection from '../exec/ExecToolSection.vue';
 
-// Studio MCP exec settings: what the exec tool may run. Per CLI, install status, a default per effect and
-// rules; one control for commands outside the list.
+// Studio MCP exec settings: what the exec tool may run. Per CLI: install status, default per
+// effect, rules; one control for other commands.
 const props = defineProps<SettingsPaneProps>();
 const settingsStore = useSettingsStore();
 

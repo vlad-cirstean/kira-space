@@ -14,18 +14,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// removed.go: reviewed lines that left the current content. Capture happens before a re-mark
-// overwrites a snapshot (markFileAt, markWorkingLocked) and at list time for records whose
-// current side changed since the last check.
-
 // maxRemovedTextBytes bounds one entry's text on the wire; the full text stays stored.
 const maxRemovedTextBytes = 64 << 10
 
-// absentKey is the removal_checked token for a current side that does not exist, distinct from the
-// "" of a record never checked.
+// absentKey is removal_checked's token for a nonexistent current side, distinct from "" (never
+// checked).
 const absentKey = "absent"
 
-// ReviewRemovedEntry is one removed block on the wire. Range is nil and Text nil for a non-text
+// ReviewRemovedEntry is one removed block on the wire; Range and Text are nil for a non-text
 // whole-file entry.
 type ReviewRemovedEntry struct {
 	ID            string               `json:"id"`
@@ -40,7 +36,7 @@ type ReviewRemovedEntry struct {
 	RemovedAt     int64                `json:"removedAt"`
 }
 
-// ReviewRemovedResult is review.removed.list's payload; Entries is never nil.
+// ReviewRemovedResult is review.removed.list's payload.
 type ReviewRemovedResult struct {
 	Entries []ReviewRemovedEntry `json:"entries"`
 }
@@ -59,10 +55,8 @@ func workingSource(rec gitreview.WorkingRecord) gitreview.RemovedSource {
 	}
 }
 
-// captureCommitted stores the reviewed lines of rec that hunks (snapshot to current) delete, or a
-// whole-file row for a fully reviewed non-text record whose file is gone. unparsed marks a delta
-// without usable hunks (patch over the cap, binary current side): every reviewed line counts as
-// removed, as when the file is gone.
+// captureCommitted stores rec's reviewed lines deleted by hunks, or a whole-file row for a gone
+// non-text record; unparsed counts every reviewed line removed.
 func (e *RepoEntry) captureCommitted(ctx context.Context, branch string, rec gitreview.FileRecord, snapshot []byte, hunks []porcelain.DiffHunk, currentAbsent, unparsed bool) error {
 	repo := e.Summary.RepoID
 	switch rec.ContentKind {
@@ -85,9 +79,8 @@ func (e *RepoEntry) captureCommitted(ctx context.Context, branch string, rec git
 	return nil
 }
 
-// captureWorking is captureCommitted for an uncommitted record against cur. hunks is the
-// snapshot-to-cur delta, nil when unchanged or not computed; unparsed marks a text delta without
-// usable hunks (patch over the cap).
+// captureWorking is captureCommitted for an uncommitted record against cur; hunks is the
+// snapshot-to-cur delta (nil if unchanged).
 func (e *RepoEntry) captureWorking(ctx context.Context, branch string, rec gitreview.WorkingRecord, snapshot []byte, cur WorkingContent, hunks []porcelain.DiffHunk, unparsed bool) error {
 	repo := e.Summary.RepoID
 	switch rec.ContentKind {
@@ -136,7 +129,6 @@ func hasWorkingReview(rec gitreview.WorkingRecord) bool {
 	return false
 }
 
-// unparsedBody reports a diff body that carries no hunks to read deletions from.
 func unparsedBody(b porcelain.FileDiffBody) bool {
 	return b.Kind == porcelain.BodyTooLarge || b.Kind == porcelain.BodyBinary || b.Kind == porcelain.BodyLFSPointer
 }
@@ -148,9 +140,8 @@ func oidKey(oid string) string {
 	return oid
 }
 
-// RemovedSinceReview captures reviewed lines gone from the branch tip, then lists every stored
-// undismissed block of the branch (both origins). A failed capture is logged and the stored blocks
-// still list; a canceled context fails the call.
+// RemovedSinceReview captures reviewed lines gone from the tip, then lists undismissed blocks;
+// capture failures are logged, a canceled context fails.
 func (e *RepoEntry) RemovedSinceReview(ctx context.Context, base, branch string) (ReviewRemovedResult, error) {
 	if err := e.captureCommittedRemoved(ctx, base, branch); err != nil {
 		if ctx.Err() != nil {
@@ -175,7 +166,7 @@ func (e *RepoEntry) captureCommittedRemoved(ctx context.Context, base, branch st
 		return err
 	}
 
-	renamed := map[string]string{} // old path -> new path
+	renamed := map[string]string{}
 	for _, f := range res.Files {
 		if src := renameSource(records, f.Change); src != "" {
 			renamed[src] = f.Change.Path
@@ -253,7 +244,7 @@ func (e *RepoEntry) captureCommittedRecord(ctx context.Context, branch, tip stri
 }
 
 // CaptureWorkingRemoved captures reviewed uncommitted lines that left the worktree, for every
-// working record, not only dirty paths. read supplies the current worktree content.
+// working record; read supplies current content.
 func (e *RepoEntry) CaptureWorkingRemoved(ctx context.Context, branch string, read func(path string) (WorkingContent, error)) error {
 	repo := e.Summary.RepoID
 	records, err := e.review.WorkingRecords(ctx, repo, branch)
@@ -329,7 +320,6 @@ func toRemovedEntries(stored []gitreview.Removed) []ReviewRemovedEntry {
 	return out
 }
 
-// capRemovedText cuts text at a line boundary within maxRemovedTextBytes.
 func capRemovedText(text []byte) (string, bool) {
 	if len(text) <= maxRemovedTextBytes {
 		return string(text), false

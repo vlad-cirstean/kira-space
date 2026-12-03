@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import type { ScenarioTest } from './env';
 
-// P391: native scrollbar thumbs show only while the pointer is inside the scroller (base.css).
-// The probe is injected into the real page, so the real bundled CSS runs. No IPC, no backend half.
+// Native scrollbar thumbs show only while the pointer is inside the scroller (base.css); the probe
+// runs the real bundled CSS, no backend half.
 
 const GUTTER = 12;
 

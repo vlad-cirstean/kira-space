@@ -1,23 +1,13 @@
 import type { HttpSavedRequest } from '@kira/shared/domain/collections';
 import { HTTP_METHODS, type HttpMethod, type HttpRequestTabState } from '@kira/shared/domain/http';
 
-// Two views of the same request exist by construction — api_items.request_json (the saved one)
-// and tabs.state_json (the tab's, autosaved on the existing 1 s debounce).
-// They are deliberately not merged:
-//
-//   - Autosaving edits straight into the collection row was considered — it is what tabs, layout
-//     and settings all do. Declined: it makes "open a saved request and try something"
-//     destructive, which is the single most common thing anyone does with a saved request, and it
-//     leaves nowhere to stand for a Revert.
-//   - A stored dirty flag was also declined. Dirtiness is toSavedRequest(state) compared against
-//     the saved document — a pure function of two things already in memory, so there is no flag to
-//     set, clear, migrate or get wrong.
-//
-// Pure and DOM-free, in the spirit of url.ts.
+// Saved and autosaved state stay unmerged, or trying a variant would be destructive with no Revert;
+// dirtiness is computed against the saved document.
 
-/** The request half of the tab's state. Dropping the four UI-only fields (requestPane,
- *  responsePane, responseView, requestPaneHeight) plus itemId/name is what stops resizing the
- *  request pane from marking a request dirty. */
+/**
+ * The request half of tab state; dropping the four UI-only fields plus itemId/name keeps resizing a
+ * pane from marking a request dirty.
+ */
 export function toSavedRequest(state: HttpRequestTabState): HttpSavedRequest {
   return {
     method: state.method,
@@ -34,9 +24,10 @@ export function toSavedRequest(state: HttpRequestTabState): HttpSavedRequest {
   };
 }
 
-/** The same fields back, as a patch over tab state — the caller supplies itemId/name and whatever
- *  UI-only fields the tab already had. Rows are copied so a stored document and a tab never share
- *  a row object (the same reasoning duplicateState's own deep copy carries). */
+/**
+ * The fields as a tab-state patch; rows are copied so a stored document and a tab never share a row
+ * object.
+ */
 export function fromSavedRequest(saved: HttpSavedRequest): Partial<HttpRequestTabState> {
   return {
     method: toBuilderMethod(saved.method),
@@ -53,12 +44,8 @@ export function fromSavedRequest(saved: HttpSavedRequest): Partial<HttpRequestTa
   };
 }
 
-// Postman's method list is 15 members plus any custom string; this app's builder shows
-// seven, and httpRequestTabStateSchema's enum would *throw* on the rest (a Zod .default() only
-// fires for `undefined`, never for a bad value). So the coercion happens here — the one function
-// every read path goes through — rather than at each call site. The original spelling stays in
-// api_items.request_json and in origin_json, so an untouched request still exports as PROPFIND;
-// widening the vocabulary is a request-builder change.
+// The original spelling stays in api_items.request_json and origin_json, so an untouched request
+// still exports as PROPFIND; widening the vocabulary is a request-builder change.
 const BUILDER_METHODS = new Set<string>(HTTP_METHODS);
 
 export function toBuilderMethod(method: string): HttpMethod {
@@ -66,21 +53,17 @@ export function toBuilderMethod(method: string): HttpMethod {
   return BUILDER_METHODS.has(upper) ? (upper as HttpMethod) : 'GET';
 }
 
-/** A structural comparison of the two documents. `null` for the saved side means "this tab is
- *  bound to a row we have not read (or that no longer resolves)" — treated as not dirty, since
- *  there is nothing to be different from and D14's orphan rule sends Save to Save as… anyway. */
+/**
+ * Structural comparison; a `null` saved side (row unread or no longer resolving) is not dirty,
+ * since the orphan rule sends Save to Save as.
+ */
 export function isDirty(state: HttpRequestTabState, saved: HttpSavedRequest | null): boolean {
   if (!saved) return false;
-  // The saved side is compared through the same coercion the tab was opened with, so a request
-  // whose method this builder cannot show does not read as edited the instant it is opened. Once
-  // the user genuinely edits it, Save writes the coerced method — which is the stated
-  // boundary (an edited member is rebuilt in this app's canonical form), not a silent loss.
+  // The saved side goes through the coercion the tab opened with, so an unsupported method does not
+  // read as edited on open.
   return !sameRequest(toSavedRequest(state), { ...saved, method: toBuilderMethod(saved.method) });
 }
 
-// A hand-written comparison rather than JSON.stringify: key order is not guaranteed across two
-// objects built by different code paths (one from tab state, one from Go's own JSON), and a
-// stringify mismatch on ordering alone would light the dirty mark on an untouched request.
 export function sameRequest(a: HttpSavedRequest, b: HttpSavedRequest): boolean {
   if (
     a.method !== b.method ||
@@ -103,8 +86,7 @@ function sameRows<T>(a: readonly T[], b: readonly T[], eq: (x: T, y: T) => boole
   return a.length === b.length && a.every((row, i) => eq(row, b[i]));
 }
 
-// P22b D7: paramDescriptions' own comparison — key order is exactly the "not guaranteed across
-// two objects built by different code paths" case this file's own top comment already names.
+// Key order is the "not guaranteed across code paths" case this file's top comment names.
 function sameStringMap(a: Record<string, string>, b: Record<string, string>): boolean {
   const aKeys = Object.keys(a);
   if (aKeys.length !== Object.keys(b).length) return false;
@@ -119,9 +101,6 @@ function sameNameValue(
     a.name === b.name &&
     a.value === b.value &&
     a.enabled === b.enabled &&
-    // P22b D6: a description-only edit must mark the tab dirty like any other field edit — it is
-    // saved (toSavedRequest above copies it verbatim), so leaving it out here would make Save
-    // silently drop a description the user just typed until some other field also changed.
     a.description === b.description
   );
 }
@@ -141,8 +120,8 @@ function sameFormField(
   );
 }
 
-// fileName/fileSize are display conveniences derived from the path, so re-picking the same file
-// must not read as an edit — the same members internal/postman's own comparison leaves out.
+// fileName and fileSize derive from the path, so re-picking the same file must not read as an edit
+// (as internal/postman's comparison).
 function sameBinaryFile(
   a: HttpSavedRequest['binaryFile'],
   b: HttpSavedRequest['binaryFile'],

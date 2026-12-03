@@ -10,8 +10,8 @@ interface BodySource {
 }
 
 /**
- * One format pass per received body (worker for large ones). Pretty text is held only while the
- * Pretty view is selected (P21 finding 7): switching to Raw drops it, switching back re-requests it.
+ * One format pass per received body (worker for large). Pretty text is held only while Pretty is
+ * selected; Raw drops it, switching back re-requests.
  */
 export function useResponseBody(response: Ref<BodySource | null>, view: Ref<HttpResponseView>) {
   // `undefined` while the pass is pending.

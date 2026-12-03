@@ -58,7 +58,7 @@ func TestSelectRestrictions(t *testing.T) {
 	}
 }
 
-// A low limit makes the run pass it within milliseconds, so the 2 s timeout cannot win under load.
+// A low limit is passed within milliseconds, so the 2 s timeout cannot win under load.
 func TestSelectHeapLimit(t *testing.T) {
 	code, err := CompileSelect(`reduce range(40) as $i ("xxx"; . * 2)`)
 	if err != nil {

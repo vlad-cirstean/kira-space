@@ -7,12 +7,6 @@ import (
 	"testing"
 )
 
-// writeSyntheticProject builds a one-off .idea/dataSources.xml (+ optional dataSources.local.xml)
-// under a fresh temp dir, using the same element/attribute shapes as testdata/project-six's real,
-// citation-backed fixture — a temp file rather than another static testdata/ directory per case,
-// since many small, one-field-different variants are better expressed inline than as a dozen
-// near-duplicate checked-in files. Returns the project directory (the picker's own
-// return value) to pass to resolveFields/Scan.
 func writeSyntheticProject(t *testing.T, sharedXML, localXML string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -81,8 +75,8 @@ func oneSource(t *testing.T, dir string) DataSource {
 	return project.DataSources[0]
 }
 
-// TestEngineCascade is case 5: dbms wins over driver-ref wins over URL scheme; family suffixes
-// strip; an unmapped driver-ref reports unsupported-engine with the driver-ref quoted.
+// TestEngineCascade: dbms beats driver-ref beats URL scheme; family suffixes strip; an unmapped
+// driver-ref is unsupported-engine.
 func TestEngineCascade(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -120,8 +114,8 @@ func TestEngineCascade(t *testing.T) {
 	}
 }
 
-// TestSQLiteMacroExpansion is case 6: a $PROJECT_DIR$ macro expands against the picked folder and
-// is absolute; a bare relative path is a skip.
+// TestSQLiteMacroExpansion: $PROJECT_DIR$ expands against the picked folder; a bare relative path
+// is a skip.
 func TestSQLiteMacroExpansion(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000002"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "sqlite.xerial", "jdbc:sqlite:$PROJECT_DIR$/db/app.sqlite", false), "")
@@ -143,11 +137,6 @@ func TestSQLiteMacroExpansion(t *testing.T) {
 	}
 }
 
-// TestSQLiteMacroExpansionWhenPickingIdeaDirDirectly: a $PROJECT_DIR$-relative
-// SQLite path must resolve against the real project root even when the caller/picker pointed at the
-// .idea folder itself rather than the project folder — never against .idea, which would put
-// the resolved path a level too deep (e.g. "<project>/.idea/db.sqlite" instead of
-// "<project>/db.sqlite").
 func TestSQLiteMacroExpansionWhenPickingIdeaDirDirectly(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-00000000000a"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "sqlite.xerial", "jdbc:sqlite:$PROJECT_DIR$/db/app.sqlite", false), "")
@@ -169,7 +158,6 @@ func TestSQLiteMacroExpansionWhenPickingIdeaDirDirectly(t *testing.T) {
 	}
 }
 
-// TestPostgresDefaultPort is case 7.
 func TestPostgresDefaultPort(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000003"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://host/db", false), "")
@@ -183,8 +171,8 @@ func TestPostgresDefaultPort(t *testing.T) {
 	}
 }
 
-// TestUnrepresentableURLs is case 8: mongodb+srv and a comma-separated multi-host URL are both
-// unrepresentable-url, never a half-import.
+// TestUnrepresentableURLs: mongodb+srv and comma-separated multi-host URLs are unrepresentable-url,
+// never half-imported.
 func TestUnrepresentableURLs(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -210,8 +198,8 @@ func TestUnrepresentableURLs(t *testing.T) {
 	}
 }
 
-// TestConfiguredByURLPassword is case 9: a configured-by-url source with user:pw@ in the URL
-// yields the password directly and badges from-url, with no credential-store lookup at all.
+// TestConfiguredByURLPassword: user:pw@ in the URL yields the password, badged from-url, with no
+// store lookup.
 func TestConfiguredByURLPassword(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000005"
 	dir := writeSyntheticProject(t, sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://scott:tiger@host:5432/db", true), "")
@@ -244,13 +232,10 @@ func TestRedactURLCredentials(t *testing.T) {
 		{"mongodb+srv scheme", "mongodb+srv://scott:tiger@cluster.example/db", "mongodb+srv://REDACTED@cluster.example/db"},
 		{"no scheme at all", "scott:tiger@host:5432/db", "REDACTED@host:5432/db"},
 		{"at sign only in path, not userinfo", "jdbc:sqlite:/db/user@host.sqlite", "jdbc:sqlite:/db/user@host.sqlite"},
-		// F6 (P108 Part 3): a raw '/' in the password, once "://" itself was found, used to fall
-		// through to returning raw unredacted — reproduced with the exact multi-host shape a real
-		// JDBC URL can carry.
 		{"raw slash in password, multi-host authority", "jdbc:postgresql://u:pa/ss@h1,h2/db", "jdbc:postgresql://REDACTED@h1,h2/db"},
 		{"raw question mark in password", "jdbc:postgresql://u:pa?ss@h/db", "jdbc:postgresql://REDACTED@h/db"},
 		{"raw hash in password", "jdbc:postgresql://u:pa#ss@h/db", "jdbc:postgresql://REDACTED@h/db"},
-		// F6: query-string credentials were never masked at all before this fix.
+		// query-string credentials were never masked at all before this fix.
 		{"password in query string", "jdbc:postgresql://h/db?user=u&password=secret", "jdbc:postgresql://h/db?user=u&password=REDACTED"},
 		{"token in query string, case-insensitive key", "jdbc:mongodb://h/db?apiToken=abc123", "jdbc:mongodb://h/db?apiToken=REDACTED"},
 		{"non-credential query param untouched", "jdbc:postgresql://h/db?sslmode=require", "jdbc:postgresql://h/db?sslmode=require"},
@@ -266,11 +251,6 @@ func TestRedactURLCredentials(t *testing.T) {
 	}
 }
 
-// TestSkipDetailNeverLeaksURLCredentials: a JDBC URL's own embedded
-// "user:password@host" userinfo (the configured-by-url exception, or any other URL DataGrip wrote
-// credentials into) must never appear verbatim in a skip/error string that crosses the bridge —
-// the "a password never crosses the bridge" guarantee applies to skip/error text exactly as much
-// as to a successfully-resolved row's own fields.
 func TestSkipDetailNeverLeaksURLCredentials(t *testing.T) {
 	const secret = "hunter2secret"
 	tests := []struct {
@@ -295,8 +275,8 @@ func TestSkipDetailNeverLeaksURLCredentials(t *testing.T) {
 				t.Errorf("skipCode=%q skipDetail=%q leaks the URL's password", skipCode, skipDetail)
 			}
 
-			// Full round trip through Scan/Apply — what actually crosses the bridge as
-			// PreviewRow.SkipDetail / ReportRow.Error.
+			// Full round trip through Scan/Apply, as crossing the bridge in PreviewRow.SkipDetail
+			// and ReportRow.Error.
 			preview, err := Scan(dir)
 			if err != nil {
 				t.Fatalf("Scan: %v", err)
@@ -319,7 +299,7 @@ func TestSkipDetailNeverLeaksURLCredentials(t *testing.T) {
 	}
 }
 
-// TestNameTruncation is case 10: a 400-character name truncates to 120 and is reported.
+// TestNameTruncation: a 400-character name truncates to 120 and is reported.
 func TestNameTruncation(t *testing.T) {
 	longName := strings.Repeat("a", 400)
 	name, truncated := truncateName(longName)
@@ -331,8 +311,8 @@ func TestNameTruncation(t *testing.T) {
 	}
 }
 
-// TestSSHTunnelDropped is case 11: a source with <ssh-properties><enabled>true still imports
-// (Scan marks it importable) and carries the ssh-tunnel-dropped warning.
+// TestSSHTunnelDropped: a source with ssh-properties enabled still imports and carries the
+// ssh-tunnel-dropped warning.
 func TestSSHTunnelDropped(t *testing.T) {
 	uuid := "aaaaaaaa-0000-0000-0000-000000000006"
 	shared := sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://host:5432/db", false)

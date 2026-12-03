@@ -36,7 +36,8 @@ const tabsStore = useTabsStore();
 const automations = useAutomationsModule();
 const automationItems = useRunningAutomationItems();
 
-// Background rows are sub-second tracker reads the panel hides by default; the widget skips them too.
+// Background rows are sub-second tracker reads; the panel hides them by default, so the widget
+// skips them.
 const opItems = computed<RunningOpItem[]>(() =>
   opsStore.records
     .filter((r) => r.status === 'running' && !r.background)
@@ -64,8 +65,7 @@ const opItems = computed<RunningOpItem[]>(() =>
 );
 const items = computed(() => [...opItems.value, ...automationItems.value]);
 
-// P76 §5.2: 'none' and 'uncommitted' both render nothing — an always-present "Uncommitted" readout
-// is the extension's own choice; this bar hides items with nothing to say instead.
+// 'none' and 'uncommitted' both render nothing: this bar hides items with nothing to say.
 const blame = computed(() =>
   blameStatusStore.status.kind === 'resolved' ? blameStatusStore.status : null,
 );
@@ -80,7 +80,7 @@ function onRevealBlameCommit(): void {
 <template>
   <StatusBarBase>
     <template #left-extra>
-      <!-- P663: app-wide, first so module items never shift it. -->
+      <!-- app-wide, first so module items never shift it. -->
       <UpdateAvailableItem
         v-if="appUpdateStore.available"
         :target-version="appUpdateStore.targetVersion"
@@ -89,7 +89,6 @@ function onRevealBlameCommit(): void {
         :current-version="appUpdateStore.currentVersion"
         @open="appUpdateStore.openUpdateDialog()"
       />
-      <!-- P76 §5.2: left-side item. -->
       <StatusBarItem
         v-if="blame"
         icon="git-commit"
@@ -110,7 +109,7 @@ function onRevealBlameCommit(): void {
           />
         </template>
       </StatusBarItem>
-      <!-- P239: agent usage limits, ADE module only, for a provider that reports them. -->
+      <!-- Agent usage limits, ADE module only, for a provider that reports them. -->
       <AgentUsageItem
         v-if="modeStore.active === 'ade' && settingsStore.agent.usageEnabled && agentInfo.usage"
       />

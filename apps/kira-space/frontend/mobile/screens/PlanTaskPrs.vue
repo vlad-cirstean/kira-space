@@ -3,7 +3,6 @@ import PrGlyph from '@ade/pr/PrGlyph.vue';
 import { useChangeRequests } from '@ade/readQueries';
 import { computed } from 'vue';
 
-// The pull requests of a task's branches, one glyph with its status lines each.
 const props = defineProps<{ branchIds: readonly string[] }>();
 
 const crs = useChangeRequests();

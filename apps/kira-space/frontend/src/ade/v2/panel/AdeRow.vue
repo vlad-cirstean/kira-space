@@ -8,8 +8,7 @@ import {
   rowIndent,
 } from './adeRow';
 
-// The one task-panel row: lead | time? | body | actions. `label` is the time column of a log row,
-// never a form label (forms use Field).
+// `label` is a log row's time column, never a form label (forms use Field).
 withDefaults(defineProps<{ depth?: number; label?: string; as?: 'div' | 'li' }>(), {
   depth: 0,
   as: 'div',

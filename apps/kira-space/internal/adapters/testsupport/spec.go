@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Seg builds one model.PathSegment — postgres_test.go's own seg(), generalised so mysqlfamily's,
-// sqlite's and clickhouse's own acceptance specs do not each write it again.
+// Seg builds one model.PathSegment, shared by the acceptance specs.
 func Seg(kind, name string) model.PathSegment { return model.PathSegment{Kind: kind, Name: name} }
 
 // NodePath builds a model.NodePath for connectionID.
@@ -18,32 +17,25 @@ func NodePath(connectionID string, segments ...model.PathSegment) model.NodePath
 	return model.NodePath{ConnectionID: connectionID, Segments: segments}
 }
 
-// hasConnectionID is every per-adapter *Fixture type's own shared shape (P107 I2-28): a Config
-// field whose ID names the connection.
+// hasConnectionID is every per-adapter fixture's shape: a Config field whose ID names the
+// connection.
 type hasConnectionID interface {
 	ConnectionID() string
 }
 
-// FixtureNodePath is NodePath for a fixture (redis/sqs/postgres/kafka/mongo/s3's own
-// nodePath(fixture, segments...)) — each caller instantiates it once as
-// `var nodePath = testsupport.FixtureNodePath[*testsupport.XFixture]`, so every existing call
-// site (nodePath(fixture, seg(...))) is untouched.
+// FixtureNodePath is NodePath for a fixture; each caller instantiates it as
+// `var nodePath = testsupport.FixtureNodePath[*testsupport.XFixture]`.
 func FixtureNodePath[F hasConnectionID](fixture F, segments ...model.PathSegment) model.NodePath {
 	return NodePath(fixture.ConnectionID(), segments...)
 }
 
-// OffsetRead builds an offset-mode adapters.ReadRequest for path — sqs's and kafka's own
-// offsetRead(path, pageSize) (P107 I2-28). s3's own offsetRead(path) fixes pageSize at 10 and
-// stays its own thin wrapper over this (its own file, own reasoning).
+// OffsetRead builds an offset-mode adapters.ReadRequest for path.
 func OffsetRead(path model.NodePath, pageSize int) adapters.ReadRequest {
 	return adapters.ReadRequest{Path: path, PageSize: pageSize, Cursor: model.PageCursor{Mode: "offset", Offset: 0}}
 }
 
-// InsertDeleteRoundTrip is mysqlfamily's and sqlite's own "mutate: insert then delete
-// round-trips" test body — insert two rows, count, delete one by key, count again,
-// read the survivor back. path's own table must already exist and be empty; setup/cleanup (which
-// differs per adapter — mysqlfamily provisions the scratch table over a side DSN connection,
-// sqlite over the adapter's own Execute console) stays each caller's own.
+// InsertDeleteRoundTrip inserts two rows, deletes one by key, and reads the survivor; path's table
+// must exist, empty.
 func InsertDeleteRoundTrip(t *testing.T, a adapters.Adapter, path model.NodePath) {
 	t.Helper()
 	ctx := context.Background()
@@ -118,8 +110,7 @@ func ContainsName(names []string, want string) bool {
 	return false
 }
 
-// CellAt reads one cell of a TabularPage as *string (nil for SQL NULL) — the Go analogue of
-// packages/db-fixtures/support/page.ts's cellAt/isNull pair.
+// CellAt reads one cell of a TabularPage as *string (nil for SQL NULL).
 func CellAt(t *testing.T, p page.TabularPage, col, row int) *string {
 	t.Helper()
 	chunk := p.Chunks[col]
@@ -130,10 +121,7 @@ func CellAt(t *testing.T, p page.TabularPage, col, row int) *string {
 	return &text
 }
 
-// chunkCellAt is CellAt's one-chunk shape, shared by the Document/KeyValue readers below — a
-// page.Chunk's null-vs-empty-string distinction (P58a A4) matters here exactly as it does for a
-// TabularPage's own cells, and getting it wrong in a per-package copy is the risk P58c §1.3 gap 3
-// named.
+// chunkCellAt is CellAt for one page.Chunk, keeping null distinct from empty string.
 func chunkCellAt(t *testing.T, chunk page.Chunk, row int) *string {
 	t.Helper()
 	if page.IsNull(chunk, row) {
@@ -143,26 +131,20 @@ func chunkCellAt(t *testing.T, chunk page.Chunk, row int) *string {
 	return &text
 }
 
-// DocIDAt reads row's pre-serialized EJSON _id text from a DocumentPage — the Go analogue of
-// mongo.spec.ts's docIdAt.
+// DocIDAt reads row's pre-serialized EJSON _id text from a DocumentPage.
 func DocIDAt(t *testing.T, p page.DocumentPage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.IDs, row)
 }
 
-// DocBodyAt reads row's pre-serialized EJSON document body text from a DocumentPage — the Go
-// analogue of mongo.spec.ts's docBodyAt.
+// DocBodyAt reads row's pre-serialized EJSON document body text from a DocumentPage.
 func DocBodyAt(t *testing.T, p page.DocumentPage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Bodies, row)
 }
 
-// KVPairs reads every field/value pair off a KeyValuePage into a map — the Go analogue of
-// redis.spec.ts's kvPairs. A map, not a slice, because most callers (hash/set/zset reads) need to
-// assert the exact *set* of pairs a page carries, order-independent — HSCAN's own round order is
-// not stable across containers, so an ordered comparison would be flaky by
-// construction. A row whose value is SQL/redis NULL has no representation here (redis has no NULL
-// value concept at the KeyValuePage level); every field name in a real page is expected non-null.
+// KVPairs reads KeyValuePage pairs into a map, since callers assert the exact set and HSCAN order
+// is unstable.
 func KVPairs(t *testing.T, p page.KeyValuePage) map[string]string {
 	t.Helper()
 	out := make(map[string]string, p.RowCount)
@@ -181,39 +163,28 @@ func KVPairs(t *testing.T, p page.KeyValuePage) map[string]string {
 	return out
 }
 
-// KVValueAt reads row's value text from a KeyValuePage directly, preserving row order — for the
-// ordered cases KVPairs' map would lose (a list's absolute-index fields, a stream's per-entry
-// rows), where the caller needs a specific row's value rather than the whole page as a set.
+// KVValueAt reads row's value text from a KeyValuePage, keeping the row order KVPairs' map loses.
 func KVValueAt(t *testing.T, p page.KeyValuePage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Values, row)
 }
 
-// KVFieldAt reads row's field text from a KeyValuePage directly, preserving row order — the
-// counterpart to KVValueAt for callers checking the "field" column itself, such as a redis set's
-// synthetic per-row display index (its only field value, since a set member has no natural key).
+// KVFieldAt is KVValueAt for the field column, such as a redis set's synthetic index.
 func KVFieldAt(t *testing.T, p page.KeyValuePage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Fields, row)
 }
 
-// Strp returns a pointer to s — every acceptance spec in this repo needs one somewhere and
-// otherwise reinvents it under a different name.
+// Strp returns a pointer to s.
 func Strp(s string) *string { return &s }
 
-// StreamKeyAt reads row's key text from a StreamPage — the Go analogue of sqs.spec.ts's own
-// per-message key reads. SQS's MessageId is always present on a received message, but the reader
-// stays nil-able (chunkCellAt, not a bare string) for the same reason DocIDAt does: a page.Chunk's
-// null-vs-empty-string distinction is a property of the chunk format, not of any one producer's
-// data, and a per-package copy that assumed "always present" would be the exact risk already
-// named once for Document/KeyValue readers.
+// StreamKeyAt reads a row's key text from a StreamPage, nil-able like DocIDAt.
 func StreamKeyAt(t *testing.T, p page.StreamPage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Keys, row)
 }
 
-// StreamHeadersAt reads row's pre-serialized headers cell text from a StreamPage — P58d D8's
-// hand-encoded JSON, asserted as a literal string by the tests that need the exact shape.
+// StreamHeadersAt reads row's headers cell text from a StreamPage, as asserted literal JSON.
 func StreamHeadersAt(t *testing.T, p page.StreamPage, row int) *string {
 	t.Helper()
 	return chunkCellAt(t, p.Headers, row)
@@ -237,9 +208,8 @@ func StreamBodyAt(t *testing.T, p page.StreamPage, row int) *string {
 	return chunkCellAt(t, p.Bodies, row)
 }
 
-// KeysetForwardIDs pages a table forward by following NextToken from an offset-0 first page and
-// returns column 0's text of every row, failing on a runaway loop (a token that never advances).
-// A binary-key keyset regression (P168 Part 3 F4) loops forever or repeats rows.
+// KeysetForwardIDs follows NextToken from page one, returns column 0's text, and fails on a runaway
+// loop.
 func KeysetForwardIDs(t *testing.T, a adapters.Adapter, path model.NodePath, sort *model.SortSpec, pageSize, wantRows int) []string {
 	t.Helper()
 	cursor := model.PageCursor{Mode: "offset", Offset: 0}

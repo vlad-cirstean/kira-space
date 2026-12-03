@@ -12,15 +12,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// isInternalGroup mirrors catalog.ts's isInternal — kept for groups only. kadm.ListedGroup has no
-// internal flag the broker itself supplies, unlike a topic's own IsInternal (P58e E10).
+// isInternalGroup marks internal groups by name: kadm.ListedGroup has no internal flag, unlike
+// topics.
 func isInternalGroup(name string) bool {
 	return strings.HasPrefix(name, "__")
 }
 
-// listRoot is catalog.ts's listRoot: topics ∪ consumer groups, root-level siblings — a consumer
-// group can span many topics, or none of the ones currently browsed, so nesting it under one
-// topic would misrepresent it.
+// listRoot lists topics and consumer groups as siblings: a group can span many topics, so nesting
+// would misrepresent it.
 func listRoot(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	topics, err := listTopics(ctx, adm)
 	if err != nil {
@@ -33,8 +32,7 @@ func listRoot(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	return append(topics, groups...), nil
 }
 
-// listTopics is catalog.ts's listTopics. kadm.TopicDetail.IsInternal is the broker's own answer
-// (P58e E10), replacing the TypeScript's name.startsWith('__') heuristic for topics.
+// listTopics uses kadm.TopicDetail.IsInternal, the broker's own answer.
 func listTopics(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error) {
 	meta, err := adm.Metadata(ctx)
 	if err != nil {
@@ -52,7 +50,7 @@ func listTopics(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error)
 		nodes = append(nodes, model.TreeNode{
 			Kind: "topic", Name: t.Topic,
 			Path:        model.EncodePath([]model.PathSegment{{Kind: "topic", Name: t.Topic}}),
-			HasChildren: false, // P23 D3 — a topic's partitions moved into the definition view
+			HasChildren: false, // a topic's partitions live in the definition view
 			Detail:      &detail,
 		})
 	}
@@ -80,9 +78,7 @@ func listGroups(ctx context.Context, adm *kadm.Client) ([]model.TreeNode, error)
 	return nodes, nil
 }
 
-// listPartitions is catalog.ts's listPartitions. Still called even though the tree no longer
-// expands a topic (P23 D4): StreamView.vue's partition filter popover is a second, live caller,
-// re-fetched every time it opens.
+// listPartitions is re-fetched each time StreamView.vue's partition filter popover opens.
 func listPartitions(ctx context.Context, adm *kadm.Client, topic string) ([]model.TreeNode, error) {
 	meta, err := adm.Metadata(ctx, topic)
 	if err != nil {

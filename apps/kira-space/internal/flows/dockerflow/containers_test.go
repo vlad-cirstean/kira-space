@@ -176,7 +176,7 @@ func TestImagesVolumesNetworks(t *testing.T) {
 	}
 }
 
-// J-DKR-020: a second Restart of a container already restarting is refused; the first completes.
+// J-DKR-020: a second Restart of an already restarting container is refused; the first completes.
 func TestDoubleRestartRefused(t *testing.T) {
 	app, d := boot(t)
 	svc := app.W.Docker

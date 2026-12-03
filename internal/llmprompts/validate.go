@@ -11,10 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// MaxTextBytes bounds one prompt text.
 const MaxTextBytes = 32 << 10
 
-// Problem is one validation finding for a prompt. Line and Col are 1-based; 0 when unknown.
+// Problem is one validation finding for a prompt; Line and Col are 1-based, 0 when unknown.
 type Problem struct {
 	ID      ID     `json:"id"`
 	Message string `json:"message"`
@@ -104,7 +103,6 @@ func directIncludes(text string) []ID {
 	return out
 }
 
-// reaches reports whether entry id includes any of targets, directly or through other entries.
 func reaches(id ID, texts textFunc, targets map[ID]bool) bool {
 	seen := map[ID]bool{}
 	var visit func(ID) bool
@@ -125,8 +123,8 @@ func reaches(id ID, texts textFunc, targets map[ID]bool) bool {
 	return visit(id)
 }
 
-// validateChanges validates a set of new texts against texts, and every other entry that includes
-// a changed one: an edited fragment must not break its includers.
+// validateChanges validates new texts against texts, and every entry that includes a changed one:
+// an edited fragment must not break its includers.
 func validateChanges(changed map[ID]string, texts textFunc) []Problem {
 	merged := func(id ID) string {
 		if t, ok := changed[id]; ok {

@@ -18,22 +18,20 @@ import (
 
 const maxExemptionReasonRunes = 300
 
-// claimedExemption is an exemption id the agent presented and the store accepted: the limits the user
-// is asked to lift for this one call and the agent's reason.
+// claimedExemption is an accepted exemption id: the limits to lift for this call and the agent's
+// reason.
 type claimedExemption struct {
 	hits   []LimitHit
 	reason string
 }
 
-// covers reports whether the user is asked to lift limit name for this call. Nil-safe: no exemption
-// covers nothing.
+// covers reports whether this call asks to lift limit name; nil-safe.
 func (e *claimedExemption) covers(name string) bool {
 	return e != nil && hasLimit(e.hits, name)
 }
 
-// claimExemption validates the exemption field and claims its id. The id is spent on first
-// presentation whatever the outcome, so a refused retry cannot be replayed or used to probe. It runs
-// after resolveVerdict: a gate that refuses never reaches it and leaves the id unclaimed.
+// claimExemption validates and claims the exemption id, spent on first presentation so retries
+// cannot replay.
 func (s *Server) claimExemption(args runQueryArgs, rv queryResolution) (ex *claimedExemption, res *mcp.CallToolResult, out any, err error, done bool) {
 	if args.Exemption == nil {
 		return nil, nil, nil, nil, false
@@ -54,11 +52,11 @@ func (s *Server) claimExemption(args runQueryArgs, rv queryResolution) (ex *clai
 	if !ok {
 		return refuse(fmt.Sprintf("exemption %s is unknown, used or expired. Run the statement without exemption; a limit refusal gives a new id.", id))
 	}
-	if rec.connectionID != args.ConnectionID || rec.mode != rv.mode || rec.path != args.Path || rec.sql != args.SQL || !slices.Equal(rec.params, args.Params) || rec.script != scriptHashOf(args.Script) {
+	if rec.connectionID != args.ConnectionID || rec.mode != rv.mode || rec.path != args.Path || rec.sql != args.SQL || !slices.Equal(rec.params, args.Params) || rec.filters != filterHashOf(args.Select, args.Keep) {
 		if args.Mode == modeMasked {
 			return refuse(fmt.Sprintf("exemption %s was issued for a different call. Repeat the refused call exactly: same connectionId, path, columns, filters, order, limit, offset and count.", id))
 		}
-		return refuse(fmt.Sprintf("exemption %s was issued for a different call. Repeat the refused call exactly: same connectionId, sql, path, mode, params and script.", id))
+		return refuse(fmt.Sprintf("exemption %s was issued for a different call. Repeat the refused call exactly: same connectionId, sql, path, mode, params, select and keep.", id))
 	}
 	return &claimedExemption{hits: rec.hits, reason: reason}, nil, nil, nil, false
 }
@@ -70,8 +68,7 @@ func (s *Server) limitCall(args runQueryArgs, rv queryResolution, exempt bool) L
 	}
 }
 
-// checkLimits runs every pre-limit the exemption does not cover. A hit refuses before any approval is
-// spent.
+// checkLimits runs uncovered pre-limits; a hit refuses before any approval is spent.
 func (s *Server) checkLimits(ctx context.Context, args runQueryArgs, rv queryResolution, ex *claimedExemption) (res *mcp.CallToolResult, out any, err error, done bool) {
 	var hits []LimitHit
 	for _, l := range s.limits {
@@ -95,8 +92,7 @@ func (s *Server) checkLimits(ctx context.Context, args runQueryArgs, rv queryRes
 	return res, out, err, true
 }
 
-// limitFailure fails the call for a limit's own error, withholding the text on a masked connection like
-// any driver error.
+// limitFailure fails the call for a limit's error, withholding text on masked connections.
 func (s *Server) limitFailure(connectionID string, cerr error) (*mcp.CallToolResult, any, error) {
 	var pce *planCheckError
 	if errors.As(cerr, &pce) {
@@ -108,7 +104,7 @@ func (s *Server) limitFailure(connectionID string, cerr error) (*mcp.CallToolRes
 	return toolError(cerr)
 }
 
-// execHits asks each exec limit the exemption does not cover whether err is its trip.
+// execHits asks each uncovered exec limit whether err is its trip.
 func (s *Server) execHits(args runQueryArgs, rv queryResolution, ex *claimedExemption, err error, elapsed time.Duration) []LimitHit {
 	var hits []LimitHit
 	for _, l := range s.limits {
@@ -123,21 +119,20 @@ func (s *Server) execHits(args runQueryArgs, rv queryResolution, ex *claimedExem
 	return hits
 }
 
-// refuseByLimits mints a fresh id covering the claimed exemption's limits plus the new hits, so the
-// next dialog lists everything the statement needs. The refusal is app-authored text with no data,
-// so callers return it without a result review.
+// refuseByLimits mints a fresh id covering claimed limits plus new hits, so the next dialog lists
+// all.
 func (s *Server) refuseByLimits(summary model.ConnectionSummary, ex *claimedExemption, hits []LimitHit, args runQueryArgs) (*mcp.CallToolResult, any, error) {
 	if ex != nil {
 		hits = mergeHits(ex.hits, hits)
 	}
 	id := s.exemptions.mint(exemptionRecord{
-		connectionID: args.ConnectionID, mode: args.Mode, path: args.Path, sql: args.SQL, params: slices.Clone(args.Params), script: scriptHashOf(args.Script), hits: hits,
+		connectionID: args.ConnectionID, mode: args.Mode, path: args.Path, sql: args.SQL, params: slices.Clone(args.Params), filters: filterHashOf(args.Select, args.Keep), hits: hits,
 	})
 	return errResult((&LimitError{ConnectionName: summary.Name, Hits: hits, ExemptionID: id, Browse: args.Mode == modeMasked}).Error())
 }
 
-// awaitExemption raises the one db.exemption approval of an exempted call. It never reads the mode's
-// verdict or any review setting: an exempted call always asks.
+// awaitExemption raises the db.exemption approval of an exempted call, ignoring verdict and review
+// settings.
 func (s *Server) awaitExemption(ctx context.Context, args runQueryArgs, rv *queryResolution, ex *claimedExemption, plan *queryplan.Plan) (res *mcp.CallToolResult, out any, err error, done bool) {
 	if res, out, err, done := s.ensureReachable(ctx, rv.summary, rv.mode); done {
 		return res, out, err, true
@@ -152,7 +147,7 @@ func (s *Server) awaitExemption(ctx context.Context, args runQueryArgs, rv *quer
 		Plan:      approvalPlanFrom(plan, rv.threshold),
 		Exemption: &ApprovalExemption{Reason: ex.reason, Hits: ex.hits}, Origin: originFrom(ctx),
 		OfferReview: true, ReviewOn: s.reviewFor(rv.summary, rv.mode, rv.class),
-		Params: rv.params.namesOf(), Placeholders: rv.params.placeholdersOf(), Kept: rv.keptUses(), QueryScript: rv.script,
+		Params: rv.params.namesOf(), Placeholders: rv.params.placeholdersOf(), Kept: rv.keptUses(), QueryFilters: rv.filters,
 	})
 	switch outcome {
 	case ApprovalApproved:

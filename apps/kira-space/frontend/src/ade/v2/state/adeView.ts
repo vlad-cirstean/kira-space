@@ -3,7 +3,7 @@ import { type AdeView, useAdeBoardUiStore } from './adeBoardUi';
 import { useAdeReposUiStore } from './adeReposUi';
 import { useAdeWorkflowsUiStore } from './adeWorkflowsUi';
 
-/** Opens `next` once the page being left has no unsaved edits, or the user discards them. */
+/** Opens `next` after the current page has no unsaved edits or the user discards them. */
 export async function switchAdeView(next: AdeView): Promise<boolean> {
   const board = useAdeBoardUiStore();
   if (next === board.view) return true;

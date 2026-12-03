@@ -8,9 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-exec-review-chain.spec.ts (contract e2e-exec-review-chain): approval,
-// run and review in one chain. The user sees the held result and what the run will keep before anything is
-// kept, and the kept value lands only on Send. A failed select is held with its error and keeps nothing.
+// The user sees the held result and what the run will keep before anything is kept; the kept value
+// lands only on Send.
 
 const (
 	execChainKey = "e2e-exec-review-chain"

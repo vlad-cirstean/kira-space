@@ -6,12 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// TestOrderedEmitter_DropsStaleEmit is OrderedEmitter's one authoritative test: a caller takes
-// NextSeq under its own lock, builds a snapshot, releases the lock, then Emits — so
-// two callers can Emit in the opposite order from the state changes that produced their snapshots.
-// A later (higher-sequence) Emit reaching the emitter first must make an earlier-sequenced Emit
-// that lands after it a no-op, or a subscriber ends up holding a stale value even though a newer,
-// correct one already went out.
+// A later-sequenced Emit reaching the emitter first makes an earlier-sequenced Emit that lands
+// after it a no-op, or a subscriber keeps a stale value.
 func TestOrderedEmitter_DropsStaleEmit(t *testing.T) {
 	t.Parallel()
 	var e notify.OrderedEmitter[string]
@@ -45,10 +41,9 @@ func TestOrderedEmitter_DropsStaleEmit(t *testing.T) {
 	}
 }
 
-// TestOrderedEmitter_ConcurrentNextSeqNeverRepeats guards NextSeq's own atomic-increment shape
-// (the deviation from the two originals' mutex-guarded emitSeq field): concurrent callers
-// must never observe the same sequence number twice, the one property Emit's stale-drop guard
-// depends on.
+// TestOrderedEmitter_ConcurrentNextSeqNeverRepeats guards NextSeq's atomic increment (unlike the
+// originals' mutex-guarded emitSeq): concurrent callers never see one sequence number twice, which
+// Emit's stale-drop guard depends on.
 func TestOrderedEmitter_ConcurrentNextSeqNeverRepeats(t *testing.T) {
 	t.Parallel()
 	var e notify.OrderedEmitter[int]

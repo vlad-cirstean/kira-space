@@ -1,6 +1,5 @@
-// Band and selection class strings, a leaf of colour.ts (re-exported there) so class-variance
-// recipes can use them without pulling the i18n and shared-domain imports of the colour module.
-// Literal strings: Tailwind emits only scanned classes.
+// Band and selection classes, split from colour.ts (re-exported) so cva recipes skip its i18n
+// imports; literal strings for Tailwind's scan.
 export const BAND = 'bg-(--band)';
 export const BAND_INTERACTIVE = 'bg-(--band) hover:bg-(--band-hover)';
 export const BAND_ACTIVE = 'bg-(--band-hover)';

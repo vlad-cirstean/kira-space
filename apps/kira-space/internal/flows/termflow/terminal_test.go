@@ -75,7 +75,8 @@ func TestShellTabRunsGit(t *testing.T) {
 	if got := app.W.Terminal.DefaultCwd(); got.Path != app.Home {
 		t.Fatalf("DefaultCwd = %q, want the isolated home %q", got.Path, app.Home)
 	}
-	// Contract terminal: tests/ui/automations-module.spec.ts "contract: an unscoped terminal opens".
+	// Contract terminal: tests/ui/automations-module.spec.ts "contract: an unscoped terminal
+	// opens".
 	app.Contract(t, "terminal", "TerminalService.DefaultCwd", app.W.Terminal.DefaultCwd())
 	app.Contract(t, "terminal", "args:TerminalService.Open", terminal.OpenArgs{
 		TerminalID: "t1", WindowKey: "main", Cwd: app.Home, Cols: 80, Rows: 24,
@@ -138,8 +139,8 @@ func TestCollectionsMoveAndDelete(t *testing.T) {
 	}
 	keep := mk("keep")
 	drop := mk("drop")
-	// Contract commands: tests/ui/automations-scripts.spec.ts "contract: a collection with its scripts
-	// shows after boot" reads the same fixture.
+	// Contract commands: tests/ui/automations-scripts.spec.ts "contract: a collection with its
+	// scripts shows after boot" reads this fixture.
 	grouped, err := svc.List()
 	if err != nil {
 		t.Fatal(err)

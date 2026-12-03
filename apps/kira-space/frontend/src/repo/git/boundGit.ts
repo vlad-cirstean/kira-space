@@ -1,10 +1,6 @@
 /**
- * Every git request method, served by the bound `GitService` (plus `GitHostService.Providers`).
- * Graph rows are the one bulk path and ride the `gitgraph` data plane (`graphStream.ts`).
- *
- * Imports the bindings directly, not through `bridge/index.ts`: `unwrap` returns a plain promise
- * and loses `.cancel()`, and git errors must surface as `RpcError` (git-ui branches on its code),
- * not `CodedError`.
+ * Every git request method, served by the bound `GitService`. Imports bindings directly, not
+ * `bridge/index.ts`: `unwrap` loses `.cancel()` and the `RpcError` codes git-ui branches on.
  */
 import * as GitHostService from '@bindings/githostservice.js';
 import * as GitService from '@bindings/gitservice.js';
@@ -93,19 +89,20 @@ export type BoundKey = keyof typeof BOUND_METHODS;
 
 const boundTable: Partial<Record<RequestKey, BoundCall>> = BOUND_METHODS;
 
-/** Every git event the Go side pushes to a window, as `kira:git:<event>` (EmitTo). */
+/** Every git event Go pushes to a window, as `kira:git:<event>`. */
 const GIT_EVENT_PREFIX = 'kira:git:';
 
 let windowReady: Promise<void> | undefined;
 
-/** Forgets the memoized reset so the next call sends it again; unit specs share one module graph. */
+/** Forgets the memoized reset so the next call resends it; unit specs share one module graph. */
 export function forgetGitWindowReset(): void {
   windowReady = undefined;
 }
 
-/** Resets this window's Go connection once per page load, before any other git call: a reload
- *  keeps its window key, so the previous page's holds and walks are released at once instead of
- *  at window close. A failure clears the memo so the next caller retries. */
+/**
+ * Resets this window's Go connection once per page load, so a reload releases old holds and walks.
+ * A failure clears the memo.
+ */
 export function gitWindowReady(): Promise<void> {
   if (windowReady) return windowReady;
   const ready: Promise<void> = GitService.ResetWindow({ windowKey }).then(
@@ -119,8 +116,10 @@ export function gitWindowReady(): Promise<void> {
   return ready;
 }
 
-/** Runs a bound call once the window reset settled. `signal` abort cancels the call (or the wait
- *  for the reset); `inflight` lets the owning transport cancel everything on dispose. */
+/**
+ * Runs a bound call once the window reset settled. `signal` abort cancels call or wait; `inflight`
+ * lets the transport cancel all on dispose.
+ */
 export function callBound(
   method: RequestKey,
   params: unknown,
@@ -170,7 +169,7 @@ export function callBound(
   });
 }
 
-/** Subscribes to a Go-pushed git event for this window; returns the unsubscribe. */
+/** Subscribes to a Go-pushed git event; returns the unsubscribe. */
 export function onGitEvent(event: string, handler: (payload: unknown) => void): () => void {
   return on<unknown>(GIT_EVENT_PREFIX + event, handler);
 }

@@ -3,8 +3,7 @@ import { type AdeBoardFx, adeBoard, adeFixture, openPlan } from './support/adeV2
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Contract ade-merged. Backend half: adeflow TestMergedIntoMain. Fixture ids replace the backend's;
-// every other field is the backend's.
+// Contract ade-merged. Backend half: adeflow TestMergedIntoMain. Fixture ids replace the backend's.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;

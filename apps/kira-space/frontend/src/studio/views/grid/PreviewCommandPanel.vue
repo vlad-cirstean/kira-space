@@ -60,9 +60,7 @@ const sides = computed(() => {
   });
 });
 
-// P99 §5.5: a plain preview of the *currently staged* edits — nothing pushes a change event for
-// it, and it must reflect this open's own pending state, so `staleTime: 0` (always refetch on
-// mount) replaces the old ref([])/loading/error triple rather than the Infinity default.
+// Previews staged edits; nothing pushes a change event, so `staleTime: 0` (refetch on mount).
 const { data, isLoading, error } = useQuery(() => ({
   queryKey: ['previewPending', props.tabId] as const,
   queryFn: () => {
@@ -71,10 +69,8 @@ const { data, isLoading, error } = useQuery(() => ({
     return pendingChangesStore.previewPending(tab.connectionId, tab.path, props.tabId);
   },
   enabled: !!tabsStore.findDataTab(props.tabId)?.connectionId && shownView.value === 'sql',
-  // The key carries no pending-set version, so a stale cache entry from a
-  // previous open would otherwise show for a moment (isLoading false while data exists) — this
-  // component fully unmounts on close (DataView.vue's v-if="previewOpen"), so gcTime: 0 discards
-  // the cache entry immediately and the next open starts empty until its own fetch lands.
+  // Key has no pending-set version, so a stale entry would flash; this unmounts on close
+  // (`v-if="previewOpen"`), so `gcTime: 0`.
   gcTime: 0,
   staleTime: 0,
 }));
@@ -86,7 +82,6 @@ const errorMessage = computed(() => {
   return errorText(err);
 });
 
-// P31 D40/F36: a blank line between statements — the trailing `;` on the last one is unchanged.
 const doc = computed(() => statements.value.join(';\n\n') + (statements.value.length ? ';' : ''));
 
 const sqlDialect = computed(() =>

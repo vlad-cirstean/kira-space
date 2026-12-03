@@ -5,8 +5,8 @@ import SearchOptionToggles from '@workbench/components/SearchOptionToggles.vue';
 import { computed, ref, watch } from 'vue';
 import { type FindOptions, findQueryIsInvalid, findRanges } from '../../editor/findRanges';
 
-// Find bar over the response body and the raw exchange's documents: matches are numbered across
-// all targets in order. The host pane paints them from the exposed query, cursor and options.
+// Find bar over the response body and raw exchange: matches are numbered across all targets; the
+// host pane paints them from the exposed state.
 
 export interface FindBarHost {
   scrollRangeIntoView(from: number, to: number): void;

@@ -23,9 +23,8 @@ func reviewFilePaths(res gitsession.RangeFilesResult) []string {
 	return paths
 }
 
-// Backend half of ade-review-sync: a review whose branch and base trail their remotes reports it,
-// Fetch updates the remote spellings, Update fast-forwards only what is strictly behind. Frontend
-// half: tests/ui/ade-v2-review-sync.spec.ts reads the ade-review-sync contract.
+// Backend half of ade-review-sync: trailing branch and base are reported, Fetch updates remotes,
+// Update fast-forwards only strictly-behind refs.
 func TestReviewSync(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-sync")
 	app, wt := f.app, br.Worktree
@@ -73,8 +72,8 @@ func TestReviewSync(t *testing.T) {
 		t.Fatalf("sync before fetch = %+v, want a remote base and a current branch checked out in %s", before, wt)
 	}
 	app.Contract(t, reviewSyncContract, "AdeTaskService.ReviewSync#before", before, maskSync...)
-	// The commit above is an out-of-band git write: the shared refs cache (already filled by the
-	// board's background fact collection) drops only when the watcher's debounced signal lands.
+	// The commit above is an out-of-band git write: the shared refs cache drops only when the
+	// watcher's debounced signal lands.
 	var got []string
 	testx.WaitUntil(t, waitFor, func() bool {
 		got = reviewFilePaths(listFiles())
@@ -92,7 +91,7 @@ func TestReviewSync(t *testing.T) {
 		t.Fatalf("sync after fetch = %+v, want the branch 1 behind", afterFetch)
 	}
 	app.Contract(t, reviewSyncContract, "AdeTaskService.ReviewSync#afterFetch", afterFetch, maskSync...)
-	// Three dot: the moved base changes the base tip, not the merge base or the list.
+	// Three dot: the moved base changes the base tip, not the merge base or list.
 	res := listFiles()
 	if res.MergeBase != mainBase || !slices.Equal(reviewFilePaths(res), []string{"mine.txt"}) {
 		t.Fatalf("after fetch merge base %s files %v, want %s and mine.txt", res.MergeBase, reviewFilePaths(res), mainBase)
@@ -150,8 +149,8 @@ func TestReviewSync(t *testing.T) {
 	app.Contract(t, reviewSyncContract, "AdeTaskService.ReviewFetch#fetchError", failed, maskSync...)
 }
 
-// A stacked branch reviews against its local parent; Update moves that parent whether or not a
-// worktree has it checked out.
+// A stacked branch reviews against its local parent, which Update moves even when checked out
+// nowhere.
 func TestReviewSyncStackedBase(t *testing.T) {
 	f := newBaseFx(t)
 	parentTask, parent := f.task(t, "Parent", adewire.BaseChoice{})

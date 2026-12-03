@@ -4,8 +4,8 @@ import { queryClient } from '@workbench/state/queryClient';
 import { type MaybeRefOrGetter, toValue } from 'vue';
 import { control } from '../bridge/control';
 
-// Kept variables are server state held in the backend's memory. The push from the store (`kira:kept:changed`)
-// is the only signal that the set moved, so each observer listens while it lives.
+// Kept variables live in backend memory. The store push (`kira:kept:changed`) is the only change
+// signal, so each observer listens while alive.
 const KEPT_KEY = ['keptVars'] as const;
 
 export function useKeptVars() {
@@ -19,7 +19,7 @@ export function useKeptVars() {
   );
 }
 
-/** The full value, fetched only once `enabled` turns on. Not cached past the view: a value is read on demand. */
+/** Full value, fetched once `enabled` turns on. Not cached past the view. */
 export function useKeptValue(id: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean>) {
   return useQuery(
     () => ({
@@ -43,7 +43,7 @@ export function useClearKept() {
   );
 }
 
-/** Removes one value a held result would keep. The held result is refetched: its keep list shrank. */
+/** Removes one value a held result keeps; refetches the held result, whose keep list shrank. */
 export function useDropStaged(requestId: () => string) {
   return useMutation(
     {

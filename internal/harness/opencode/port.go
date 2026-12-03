@@ -11,16 +11,12 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Pure helpers for settings import and export (P454). They open no file: internal/agentport reads and
-// writes the user's config.
-
-// EnvRef is the {env:NAME} reference OpenCode substitutes in its user config (Q-P454-OC3, verified).
 func EnvRef(name string) string { return "{env:" + name + "}" }
 
 var envRefRe = regexp.MustCompile(`\{env:([A-Za-z_][A-Za-z0-9_]*)\}`)
 
-// RefsToKira reads an OpenCode config string as settings.yaml text: {env:NAME} becomes ${NAME}, a
-// literal ${ is escaped as $${. ok is false for a {file:...} reference, which Kira cannot express.
+// RefsToKira maps an OpenCode config string to settings.yaml text (`{env:NAME}` to `${NAME}`,
+// literal `${` to `$${`); ok is false for `{file:...}`.
 func RefsToKira(text string) (string, bool) {
 	if strings.Contains(text, "{file:") {
 		return "", false
@@ -29,9 +25,8 @@ func RefsToKira(text string) (string, bool) {
 	return envRefRe.ReplaceAllString(text, "$${$1}"), true
 }
 
-// RefsFromKira writes settings.yaml text as an OpenCode config string: ${NAME} becomes {env:NAME} and
-// ${secret:x} becomes {env:<secretEnv(x)>}. ok is false for text OpenCode would misread: a $${ escape
-// (it has none) or a literal {env: or {file: it would substitute.
+// RefsFromKira is RefsToKira's inverse (`${secret:x}` to `{env:<secretEnv(x)>}`); ok is false where
+// OpenCode would misread a `$${` escape or literal `{env:`/`{file:`.
 func RefsFromKira(text string, secretEnv func(string) string) (string, bool) {
 	if strings.Contains(text, "$${") {
 		return "", false
@@ -63,12 +58,10 @@ func RefsFromKira(text string, secretEnv func(string) string) (string, bool) {
 	return b.String(), true
 }
 
-// MCPDoc is the `mcp` object of servers in OpenCode's format.
 func MCPDoc(servers []harness.MCPServer) map[string]any { return mcpEntries(servers) }
 
-// PermissionDoc renders Kira allow and deny entries as OpenCode `permission` keys, each an ordered
-// rule set (deny after allow: the last match wins). An allow entry OpenCode cannot take is a note; a
-// deny entry it cannot take is an error (fail closed), as at launch.
+// PermissionDoc builds the permission doc: an allow OpenCode cannot take is a note, a deny an error
+// (fail closed), as at launch.
 func PermissionDoc(allow, deny []string) (doc map[string]json.RawMessage, notes []string, err error) {
 	perm := map[string]*ruleSet{}
 	for _, e := range allow {
@@ -97,11 +90,8 @@ func PermissionDoc(allow, deny []string) (doc map[string]json.RawMessage, notes 
 	return doc, notes, nil
 }
 
-// MergePermission merges add's rules into existing's, same key (the last match wins). Kira allows go
-// right after the user's `*` entry (first when none) and before every other user rule, so a user ask
-// or deny keeps winning and only the catch-all yields; Kira denies go last. shadowed names each Kira
-// allow a user deny of the same or a covering pattern makes dead. Same-pattern non-deny user entries
-// yield to Kira's.
+// MergePermission places allows after the user's `*` entry and denies last so user asks and denies
+// win; shadowed lists allows a user deny covers.
 func MergePermission(existing, add json.RawMessage) (merged json.RawMessage, shadowed []string, err error) {
 	var cur, extra ruleSet
 	if err := json.Unmarshal(existing, &cur); err != nil {
@@ -147,16 +137,13 @@ func denyCovers(deny, allow string) bool {
 	return ok && deny != "*" && strings.HasPrefix(allow, prefix)
 }
 
-// kiraTools is the inverse of builtinTools for the keys with a unique Kira name.
 var kiraTools = map[string]string{
 	"read": "Read", "glob": "Glob", "grep": "Grep", "edit": "Edit", "write": "Write", "bash": "Bash",
 	"webfetch": "WebFetch", "websearch": "WebSearch", "todowrite": "TodoWrite", "task": "Task", "skill": "Skill",
 }
 
-// KiraPermissions reads an OpenCode `permission` value as Kira allow and deny entries (Claude's tool
-// vocabulary). skipped names every key or pattern with no Kira form (ask rules, unknown keys, patterns
-// beyond bash and edit); mixed names every key whose rules mix allow and deny, which Kira orders as
-// deny wins.
+// KiraPermissions reads an OpenCode `permission` as Kira allow and deny; skipped lists keys with no
+// Kira form, mixed lists keys mixing both (deny wins).
 func KiraPermissions(raw json.RawMessage) (allow, deny, skipped, mixed []string) {
 	var keys map[string]json.RawMessage
 	if json.Unmarshal(raw, &keys) != nil {
@@ -192,7 +179,6 @@ func KiraPermissions(raw json.RawMessage) (allow, deny, skipped, mixed []string)
 	return allow, deny, skipped, mixed
 }
 
-// kiraEntry is the Kira tool entry for one permission key and pattern.
 func kiraEntry(key, pattern string) (string, bool) {
 	if server, ok := strings.CutSuffix(key, "_*"); ok && pattern == "*" && server != "" {
 		return "mcp__" + server, true

@@ -19,8 +19,8 @@ func (*Provider) Isolate(dir string, environ []string) error {
 	return err
 }
 
-// envWords are the K=V words and the names to unset that go on /usr/bin/env in front of opencode.
-// They run after the login shell's profile, so an export there cannot undo them.
+// envWords are the K=V words and unset names placed after the login profile, so a profile export
+// cannot undo them.
 type envWords struct{ set, unset []string }
 
 func (e envWords) empty() bool { return len(e.set) == 0 && len(e.unset) == 0 }
@@ -37,8 +37,8 @@ func (e envWords) quoted() []string {
 	return out
 }
 
-// unsetLayers are the layerEnv names a profile export could still layer user config through: all
-// except those the launch sets itself (an unset would remove Kira's own).
+// unsetLayers are the layerEnv names a profile export could still layer config through, except
+// those the launch sets itself.
 func unsetLayers(own []string) []string {
 	var out []string
 	for _, n := range layerEnv {
@@ -57,8 +57,8 @@ func isolatedConfigHome(dir string) string {
 	return filepath.Join(dir, "xdg")
 }
 
-// hermeticWords is the env of a hermetic launch: the redirected config home, the hermetic env and
-// the layer names to unset. xdg "" omits the redirect.
+// hermeticWords is the env of a hermetic launch: redirected config home, hermetic env, layer names
+// to unset; xdg "" omits the redirect.
 func hermeticWords(xdg string, own []string) envWords {
 	w := envWords{unset: unsetLayers(own)}
 	if xdg != "" {
@@ -68,7 +68,6 @@ func hermeticWords(xdg string, own []string) envWords {
 	return w
 }
 
-// ownLayers are the layerEnv names a launch's env entries set.
 func ownLayers(env []string) []string {
 	var own []string
 	for _, kv := range env {
@@ -87,8 +86,8 @@ var (
 	profileXDGSet bool
 )
 
-// profileConfigHome is XDG_CONFIG_HOME as the login shell exports it: a GUI-launched app lacks a
-// profile-only value. Probed once per process env value, no lock held while probing; a failed probe is not cached. "" when unset or no login shell.
+// profileConfigHome is XDG_CONFIG_HOME as the login shell exports it, which a GUI-launched app
+// lacks; probed once per env value, failures uncached.
 func profileConfigHome() string {
 	key := os.Getenv("XDG_CONFIG_HOME")
 	profileXDGMu.Lock()
@@ -108,9 +107,8 @@ func profileConfigHome() string {
 	return v
 }
 
-// redirectConfigHome makes a config home under dir that links every entry of the real one except
-// OpenCode's own, so git and other tools keep their config while user MCP servers, the global
-// AGENTS.md and other OpenCode config drop out. Login lives in the data dir and stays.
+// redirectConfigHome links every real config entry except OpenCode's, so other tools keep config
+// while OpenCode's user config drops out.
 func redirectConfigHome(dir string, environ []string) (string, error) {
 	real := ""
 	for _, kv := range environ {

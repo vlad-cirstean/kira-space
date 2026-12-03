@@ -6,7 +6,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P239: the Claude Code usage limits item in the ADE status bar, and its Settings switch.
+// The Claude Code usage limits item in the ADE status bar, and its Settings switch.
 
 const HOUR = 3_600_000;
 
@@ -26,8 +26,8 @@ interface UsageWindow {
   resetsAt: number;
 }
 
-// The backend snapshot (flows/usageflow, contract claude-usage); times are wall-clock there, so
-// the spec dates them from FIXED_NOW.
+// Backend snapshot (flows/usageflow, contract claude-usage); times are wall-clock, so dates come
+// from FIXED_NOW.
 function fromContract(key: string) {
   const snap = contract<{
     fiveHour: UsageWindow | null;

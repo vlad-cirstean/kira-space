@@ -1,8 +1,5 @@
-// Package sqlite_test is the Go analogue of packages/db-fixtures/sqlite.spec.ts. Not every one of
-// the spec's 43 scenarios has a Go twin — the ones ported are the load-bearing behaviours the
-// "adapter-first-test-first" rule exists to protect, plus the four new/changed cases (the
-// value-follows-the-value codec, the real modernc.org/sqlite decltype coercion, the real
-// cancellation, and the mattn-regression-class "cancel then reuse" case).
+// SQLite conformance; load-bearing: value-follows-value codec, decltype coercion, cancellation,
+// cancel-then-reuse.
 package sqlite_test
 
 import (
@@ -45,7 +42,6 @@ var (
 	strp         = testsupport.Strp
 )
 
-// nodePath is testsupport.NodePath (P107 I2-28).
 var nodePath = testsupport.NodePath
 
 func newAdapter(t *testing.T) adapters.Adapter {
@@ -73,7 +69,7 @@ func TestSqlite(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	cfg := fixture.Config
 
-	// P168 Part 3 F9: Connect honours its ctx (Part 2's abort of an in-flight Connect depends on it).
+	// Connect honours its ctx (Part 2's abort of an in-flight Connect depends on it).
 	t.Run("connect: a cancelled ctx aborts with E_CANCELLED and leaves nothing connected", func(t *testing.T) {
 		a := newAdapter(t)
 		ctx, cancel := context.WithCancel(context.Background())
@@ -90,8 +86,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P168 Part 3 F8: ops racing Disconnect either run or are refused, never Add to a WaitGroup a
-	// Wait is already running on (a panic) or run on a database whose close is pending. Run with -race.
+	// ops racing Disconnect run or are refused, never Add during Wait. Run with -race.
 	t.Run("disconnect racing new ops neither panics nor leaks work onto a closing database", func(t *testing.T) {
 		for i := 0; i < 25; i++ {
 			a := newAdapter(t)
@@ -192,8 +187,7 @@ func TestSqlite(t *testing.T) {
 		if kindOf["orders"] != "table" || kindOf["order_summary"] != "view" {
 			t.Errorf("object kinds = %+v, want orders=table order_summary=view", kindOf)
 		}
-		// F17/F24: fts_docs is a real table (shown), but its own shadow bookkeeping tables and
-		// every sqlite_-prefixed name must never appear.
+		// fts_docs shows as a table, but its shadow tables and sqlite_-prefixed names must not.
 		if kindOf["fts_docs"] != "table" {
 			t.Errorf("fts_docs kind = %q, want table", kindOf["fts_docs"])
 		}
@@ -223,8 +217,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P22c §4.1: SchemaColumns is Describe's schema-wide sibling — every relation in one container
-	// together with its columns, in one query, never one per relation.
+	// SchemaColumns returns every relation with its columns in one query, never one per relation.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -252,16 +245,14 @@ func TestSqlite(t *testing.T) {
 		if len(orderItems.Columns) == 0 {
 			t.Fatal("order_items has no columns")
 		}
-		// SQLite's own Position is table_xinfo's 0-based `cid`, not a 1-based ordinal (listColumns'
-		// own convention, unchanged here).
+		// Position is table_xinfo's 0-based `cid`, not a 1-based ordinal.
 		for i, col := range orderItems.Columns {
 			if col.Position != i {
 				t.Errorf("order_items.Columns[%d].Position = %d, want cid %d", i, col.Position, i)
 			}
 		}
 
-		// Every column's DataType (and IsPrimaryKey) must be byte-identical to what Describe
-		// reports for the same column — the property D6's shared supply depends on.
+		// DataType and IsPrimaryKey match Describe's, which shared supply depends on.
 		meta, err := a.Describe(ctx, nodePath(cfg.ID, seg("database", "main"), seg("table", "order_items")), adapters.NewOpCtx("op-schema-columns-2"))
 		if err != nil {
 			t.Fatalf("Describe: %v", err)
@@ -363,7 +354,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P168 Part 3 F4: a binary key's token must bind as raw bytes, not its 0x<hex> display text.
+	// a binary key's token must bind as raw bytes, not its 0x<hex> display text.
 	t.Run("read: keyset over a blob primary key terminates and covers every row", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -434,11 +425,8 @@ func TestSqlite(t *testing.T) {
 			t.Errorf("page-before's first id = %v, want 1 (display order preserved)", backFirstID)
 		}
 
-		// Regression: a "before" page is fetched in descending (fetch) order and reversed to
-		// ascending (display) order — the streaming readPage must swap its tracked first/last raw
-		// rows along with builder.Reverse(), or this page's own NextToken (built from
-		// CellAt(rowCount-1,...), the last *displayed* row) would be built from the wrong row's
-		// keyset value entirely.
+		// Before pages fetch descending: readPage swaps first/last raw rows, else NextToken is
+		// wrong.
 		if backPage.Position.NextToken == nil {
 			t.Fatal("expected a NextToken on the page-before result")
 		}
@@ -478,10 +466,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// caps.go declares ServerFilter/Projection both true; there was no Filter test at all before
-	// this, and Projection appeared only inside a value-codec test. Wired through scenarios.go's
-	// shared constructors rather than hand-rolled, so this scenario also backs Tier 2 via
-	// RunMatrix's own Then slices for the same capability.
 	testsupport.RunScenarios(t, connectedAdapter(t, cfg), cfg,
 		testsupport.PingAnswers(),
 		testsupport.FilterNarrowsResult(
@@ -517,7 +501,7 @@ func TestSqlite(t *testing.T) {
 			t.Fatalf("Execute: %v", err)
 		}
 		p := pages[0].(page.TabularPage)
-		// 2000-byte cells: row 2 starts under the cap (2000 < 3000), row 3 starts over it (4000).
+		// 2000-byte cells: row 2 starts under the cap, row 3 over.
 		if p.RowCount != 2 || !p.Position.Truncated {
 			t.Fatalf("RowCount = %d, Truncated = %v, want 2, true", p.RowCount, p.Position.Truncated)
 		}
@@ -595,18 +579,9 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// The "cancellation between BEGIN IMMEDIATE and COMMIT" regression test lives in
-	// mutate_internal_test.go (package sqlite), not here: runOnConn deliberately never lets
-	// Adapter.Mutate's own outer ctx reach mutate()'s internals — its work runs on an adapter-owned
-	// driverCtx, cancelled only by Adapter.Cancel or the goroutine's own completion (abort.go's
-	// RunWithAbortRace doc comment calls this sqlite's "opposite polarity" versus postgres/mysql).
-	// A black-box flippingCtx passed to a.Mutate here only races runOnConn's own "caller gave up"
-	// check — it never lands inside mutate()'s BEGIN IMMEDIATE/COMMIT sequence, so it cannot
-	// exercise the fix. Only a direct, same-package call to mutate() can.
+	// The cancel-between-BEGIN-IMMEDIATE-and-COMMIT test is in mutate_internal_test.go, the only
+	// same-package call.
 
-	// no_pk_rowid is a genuine no-PK rowid table already in the seed data — used directly rather
-	// than creating a throwaway probe table, unlike M6.2's own postgres/mysql-family suites (both
-	// of which had to build one because their own seeded "events"-shaped table had a real PK).
 	t.Run("mutate: no primary key is E_UNSUPPORTED", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		plan := model.MutationPlan{
@@ -623,10 +598,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P26 §3.3(3), including the CREATE INDEX step (worth taking here and nowhere else: SQLite is
-	// the engine where Describe's index list is cheapest to assert). One implementer trap from this
-	// package's own suite (query.go rejects a smuggled second statement in one string, ":494"): each
-	// DDL statement here is its own Statements element, never one semicolon-joined string.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -706,7 +677,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P26 §3.3(4): a scratch table, so no seeded table is touched (§2.4).
+	// a scratch table, so no seeded table is touched.
 	t.Run("mutate: insert then delete round-trips", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -746,9 +717,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// P26 §3.3(5): a read-only connection's DSN carries mode=ro (client.go) — the honest
-	// SQLite-specific property of a refused write, extending the file-level assertion ":742" already
-	// makes for reads to a refused write: no -wal/-shm sidecar appears either.
 	t.Run("read-only connection cannot run DDL, and creates no sidecar", func(t *testing.T) {
 		ro := cfg
 		ro.ReadOnly = true
@@ -835,9 +803,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// B9/SQ-1: modernc.org/sqlite executes a smuggled second statement in full rather than
-	// silently dropping it the way node:sqlite's own prepare() did — the adapter must reject it
-	// itself, before the driver ever sees it.
 	t.Run("execute: a smuggled second statement in one string is rejected, not run", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		_, err := a.Execute(context.Background(), model.ConsoleRequest{
@@ -850,8 +815,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// B7's whole argument, and spec 35's own table: the codec follows the value's own Go type,
-	// never the column's declared type.
+	// The codec follows the value's Go type, never the column's declared type.
 	t.Run("the value codec follows the value, not the declared type", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		probe, err := sql.Open("sqlite", "file:"+fixture.Path)
@@ -884,10 +848,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// A BLOB column's edited value arrives from the grid still spelled in the app's own
-	// "0x<hex>" display convention (read.go's cellText above) — Mutate must decode it back into
-	// raw bytes before binding it as a parameter, not hand the driver that 6-character ASCII
-	// string as if it were the new column content.
 	t.Run("mutate: BLOB column edit round-trips as bytes, not its own hex text", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		probe, err := sql.Open("sqlite", "file:"+fixture.Path)
@@ -928,11 +888,7 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// Unlike node:sqlite, this driver silently re-parses a TEXT value into a Go time.Time whenever
-	// the column's declared type is DATE/DATETIME/TIMESTAMP and the text happens to look like a
-	// date — read.go's selectExpr routes around it. This test would fail immediately without that
-	// fix (every datetime_a/date_a cell would render the Go default time.Time string instead of the
-	// server's own stored text).
+	// The driver re-parses date-looking TEXT into time.Time; selectExpr routes around it.
 	t.Run("BOOLEAN renders 0/1, DATETIME/DATE render their stored text unmodified", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		p, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -958,9 +914,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// B8/P58 D8: cancel actually interrupts a running statement, and — the mattn-regression-class
-	// proof — a cancel is scoped to the op's own dedicated *sql.Conn, so an unrelated query on the
-	// same adapter right afterward succeeds rather than hanging on the pool's sole connection.
 	t.Run("cancel actually interrupts, and the adapter is immediately reusable afterward", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 
@@ -986,7 +939,7 @@ func TestSqlite(t *testing.T) {
 			time.Sleep(20 * time.Millisecond)
 		}
 		time.Sleep(200 * time.Millisecond) // let the statement actually start stepping
-		cancelLocal()                      // unblocks the local wait only — see adapter.go's runOnConn
+		cancelLocal()                      // unblocks only the local wait; see runOnConn
 
 		ok, err := a.Cancel(context.Background(), "op-cancel")
 		if err != nil {
@@ -1002,9 +955,6 @@ func TestSqlite(t *testing.T) {
 			t.Fatal("Execute never returned after cancelLocal()")
 		}
 
-		// The real proof: SetMaxOpenConns(1) means this only succeeds quickly if sqlite3_interrupt
-		// actually freed the sole pooled connection rather than leaving the runaway statement
-		// running forever in the abandoned background goroutine.
 		reuseCtx, reuseCancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer reuseCancel()
 		result, err := a.Count(reuseCtx, adapters.CountRequest{
@@ -1018,10 +968,6 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// SetMaxOpenConns(1) means a second op can genuinely queue inside a.db.Conn(ctx) waiting
-	// for the sole connection, rather than ever reaching a statement at all — cancelling that
-	// queued op's own local ctx must still report E_CANCELLED, not the generic E_QUERY runOnConn's
-	// mapError fallback used to produce for db.Conn's own ctx.Err() return.
 	t.Run("cancel while queued behind the pool limit reports E_CANCELLED, not E_QUERY", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 
@@ -1044,12 +990,8 @@ func TestSqlite(t *testing.T) {
 			}
 			time.Sleep(20 * time.Millisecond)
 		}
-		time.Sleep(200 * time.Millisecond) // let op A actually hold the sole pooled connection
+		time.Sleep(200 * time.Millisecond) // let op A hold the sole pooled connection
 
-		// Registered as a cleanup, not run inline after the assertions below: a t.Fatalf there
-		// (the very thing this test exists to catch) would otherwise skip this and leave op A's
-		// runaway statement abandoned, hanging connectedAdapter's own Disconnect cleanup forever
-		// on a.inFlight.Wait().
 		t.Cleanup(func() {
 			_, _ = a.Cancel(context.Background(), "op-pool-a")
 			select {
@@ -1068,7 +1010,7 @@ func TestSqlite(t *testing.T) {
 			errChB <- err
 		}()
 
-		time.Sleep(100 * time.Millisecond) // let op B actually reach the blocking db.Conn(ctxB) call
+		time.Sleep(100 * time.Millisecond) // let op B reach the blocking db.Conn(ctxB)
 		cancelB()
 
 		select {
@@ -1176,8 +1118,8 @@ func TestSqlite_PingFileRemoved(t *testing.T) {
 	}
 }
 
-// DB MCP expensive-query check: EXPLAIN QUERY PLAN runs on the lane and parses to a plan. SQLite has
-// no row estimate, so the check never refuses it as expensive.
+// TestSqlite_ExplainPlan: EXPLAIN QUERY PLAN parses, and with no row estimate never refuses as
+// expensive.
 func TestSqlite_ExplainPlan(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture.Config), fixture.Config, sqliteExplainPlan(fixture.Config.ID))
@@ -1190,7 +1132,7 @@ func sqliteExplainPlan(connID string) testsupport.Scenario {
 	})
 }
 
-// P680: bound parameters on the console path. The probes need no table beyond the seeded regions.
+// Bound parameters on the console path; the probes need only the seeded regions.
 func TestSqlite_BoundParams(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	testsupport.RunScenarios(t, connectedAdapter(t, fixture.Config), fixture.Config, sqliteBoundParams(fixture.Config.ID, true))

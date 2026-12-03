@@ -1,6 +1,5 @@
-// Package graphplane serves the git graph bulk data plane: one connection carrying many
-// credit-gated chunk streams, JSON text requests in, binary blob frames out. It never learns what a
-// chunk means; the OpenFunc supplies the stream body.
+// Package graphplane serves the git graph bulk data plane: credit-gated chunk streams over one
+// connection.
 //
 // Inbound text frames:
 //
@@ -8,8 +7,8 @@
 //	{"t":"credit","id":n,"n":1}
 //	{"t":"cancel","id":n}
 //
-// Outbound frames: a chunk is 0x00 | uint32BE headerLen | header JSON | blob, header
-// {"t":"chunk","id":n,"chunk":{...}}; a stream ends with {"t":"end","id":n} plus an "error"
+// Outbound: a chunk is 0x00 | uint32BE headerLen | header JSON | blob, header
+// {"t":"chunk","id":n,"chunk":{...}}; a stream ends with {"t":"end","id":n}, plus "error"
 // {code,message} on failure.
 package graphplane
 
@@ -29,8 +28,8 @@ type Conn interface {
 	Receive() ([]byte, error)
 }
 
-// OpenFunc serves one opened stream, calling emit for each chunk. emit waits for a credit, so it
-// returns the stream's ctx error once the stream is cancelled; the caller must end on any error.
+// OpenFunc serves one opened stream, calling emit per chunk; emit waits for credit and returns the
+// ctx error once cancelled.
 type OpenFunc func(ctx context.Context, windowKey string, params json.RawMessage, emit func(payload any, blob []byte) error) error
 
 const (
@@ -78,8 +77,8 @@ type plane struct {
 	streams map[int]*stream
 }
 
-// Serve runs one connection until its peer closes or ctx ends, then cancels every stream and waits
-// for them. maxFrameBytes caps one encoded chunk frame; zero means unbounded.
+// Serve runs a connection until peer close or ctx end, then cancels every stream; maxFrameBytes (0
+// unbounded) caps a chunk frame.
 func Serve(ctx context.Context, conn Conn, open OpenFunc, maxFrameBytes int) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -114,7 +113,7 @@ func (p *plane) writeLoop() {
 	for {
 		select {
 		case b := <-p.sendCh:
-			_ = p.conn.Send(b) // a write failure means the peer is going; Receive observes it.
+			_ = p.conn.Send(b)
 		case <-p.done:
 			return
 		}
@@ -203,7 +202,7 @@ func (p *plane) run(ctx context.Context, f inFrame, s *stream) {
 	}
 	p.mu.Unlock()
 	if !live {
-		return // cancelled by the client, which no longer waits for an end
+		return
 	}
 	p.sendEnd(f.ID, err)
 }
@@ -220,7 +219,8 @@ func (p *plane) sendEnd(id int, err error) {
 	p.enqueue(b)
 }
 
-// encodeChunk lays out 0x00 | uint32BE headerLen | header | blob, or plain header JSON for a nil blob.
+// encodeChunk lays out 0x00 | uint32BE headerLen | header | blob (plain header JSON for a nil
+// blob).
 func encodeChunk(h outHeader, blob []byte) ([]byte, error) {
 	header, err := json.Marshal(h)
 	if err != nil {

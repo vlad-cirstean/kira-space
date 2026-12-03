@@ -51,7 +51,7 @@ import type { TabRecord } from '../state/tabDomain';
 
 // Core window, tab, terminal and prompt calls; composed into `control` by index.ts.
 
-/** A drag-out release, in the source window's client coordinates (CSS px). */
+/** Drag-out release, in source-window client CSS px. */
 interface TabDrop {
   clientX: number;
   clientY: number;
@@ -63,7 +63,6 @@ interface TabDrop {
 
 type TabMoveTo = { target: string } | { newWindow: true } | { drop: TabDrop };
 
-/** One tab of a move. */
 export interface TabMoveEntry {
   tab: TabRecord;
   incognito: boolean;
@@ -76,7 +75,7 @@ export interface TabMoveArgs {
   to: TabMoveTo;
 }
 
-/** A tab waiting in this window's inbox; exactly one entry per move has `focus`. */
+/** Tab in this window's inbox; one entry per move has `focus`. */
 export interface TabInbound extends TabMoveEntry {
   focus: boolean;
 }
@@ -91,10 +90,10 @@ export interface FolderChoice {
   path: string | null;
 }
 
-// The generated patch type spells each group `| null`; the domain patch omits instead.
+// The generated patch spells each group `| null`; the domain patch omits.
 type SettingsWirePatch = Parameters<typeof SettingsService.Set>[0]['patch'];
 
-// The generated `Kind` enum lives outside the `@bindings` alias; its `update` member is a string.
+// The generated `Kind` enum lives outside `@bindings`; its `update` member is a string.
 type RaiseKind = Parameters<typeof PromptsService.Raise>[0]['kind'];
 
 export const coreControl = {
@@ -112,7 +111,6 @@ export const coreControl = {
     unwrap(LayoutService.Set({ patch })).then((r) => trust<Layout>(r)),
   onLayoutChanged: (cb: (layout: Layout) => void): (() => void) => on(CHANNEL.layoutChanged, cb),
 
-  // Quit handshake and its close-window analogue.
   onFlushBeforeClose: (cb: () => void): (() => void) => on(CHANNEL.appFlushBeforeClose, cb),
   appFlushed: (): void => {
     void LifecycleService.Flushed({ windowKey });
@@ -126,11 +124,10 @@ export const coreControl = {
   filesChooseFolder: (title?: string): Promise<FolderChoice> =>
     unwrap(FilesService.ChooseFolder({ title: title ?? '' })).then((r) => trust<FolderChoice>(r)),
 
-  // Scoped to this page's workbench (windowKey, read once at module load).
+  // Scoped to this page's workbench (windowKey).
   tabsList: (): Promise<TabRecord[]> =>
     unwrap(TabsService.List({ windowKey })).then((r) => trust<TabRecord[]>(r ?? [])),
   tabsSave: (tabs: TabRecord[]): Promise<void> => unwrap(TabsService.Save({ windowKey, tabs })),
-  /** Moves tabs to another window; resolves with the key where they now live. */
   tabsMove: ({ tabs, to }: TabMoveArgs) =>
     unwrap(
       TabsService.Move({
@@ -141,15 +138,13 @@ export const coreControl = {
         drop: 'drop' in to ? to.drop : null,
       }),
     ).then((r) => trust<{ windowKey: string; created: boolean }>(r)),
-  /** Pops the tabs other windows moved here. */
   tabsInbound: (): Promise<TabInbound[]> =>
     unwrap(TabsService.Inbound({ windowKey })).then((r) => trust<TabInbound[]>(r ?? [])),
-  /** The other live windows. */
   tabsTargets: (): Promise<TabWindowTarget[]> =>
     unwrap(TabsService.Targets({ windowKey })).then((r) => trust<TabWindowTarget[]>(r ?? [])),
   tabsCapabilities: (): Promise<{ dragOut: boolean }> =>
     unwrap(TabsService.Capabilities()).then((r) => trust<{ dragOut: boolean }>(r)),
-  /** Asks Go to close this window when it holds no tab and is not the last one. */
+  /** Closes this window when it has no tab and is not the last. */
   tabsCloseEmptyWindow: (): Promise<boolean> =>
     unwrap(TabsService.CloseEmptyWindow({ windowKey })).then((r) => trust<boolean>(r)),
   onTabsInbound: (cb: () => void): (() => void) => on(CHANNEL.tabsInbound, cb),
@@ -187,18 +182,15 @@ export const coreControl = {
     unwrap(TerminalService.Resize({ terminalId, cols, rows })),
   terminalClose: (terminalId: string): Promise<void> =>
     unwrap(TerminalService.Close({ terminalId })),
-  /** Stops a live terminal's output reaching this window and buffers it (tab move). */
+  /** Buffers a live terminal's output instead of delivering it here (tab move). */
   terminalHold: (terminalId: string): Promise<TerminalHold> =>
     unwrap(TerminalService.Hold({ terminalId })).then((r) => trust<TerminalHold>(r)),
-  /** Makes this window the terminal's output target; returns what was held meanwhile. */
   terminalAdopt: (terminalId: string): Promise<TerminalAdopt> =>
     unwrap(TerminalService.Adopt({ terminalId, windowKey })).then((r) => trust<TerminalAdopt>(r)),
-  /** Ends a hold in this window after a failed move. */
   terminalRelease: (terminalId: string): Promise<void> =>
     unwrap(TerminalService.Release({ terminalId })),
   onTerminal: (cb: (event: TerminalEvent) => void): (() => void) => on(CHANNEL.terminal, cb),
 
-  // Pushes from the native menu.
   onOpenSettings: (cb: () => void): (() => void) => on(CHANNEL.openSettings, cb),
   onCheckForUpdates: (cb: () => void): (() => void) => on(CHANNEL.checkForUpdates, cb),
   onToggleProjectPanel: (cb: () => void): (() => void) => on(CHANNEL.toggleProjectPanel, cb),
@@ -219,7 +211,7 @@ export const coreControl = {
   agentList: (): Promise<AgentEntry[]> =>
     unwrap(AgentService.List()).then((r) => agentEntrySchema.array().parse(r)),
 
-  // This window's persisted module mode: read at boot by hydrateMode, written by setMode.
+  // Persisted module mode, read at boot by hydrateMode.
   windowsEnsure: (): Promise<AppMode> =>
     unwrap(WindowsService.Ensure({ windowKey })).then((r) =>
       trust<AppMode>(trust<{ mode: string }>(r).mode),
@@ -241,7 +233,6 @@ export const coreControl = {
   updateInstall: (): Promise<void> => unwrap(UpdateService.InstallUpdate()),
   updateCancelInstall: (): Promise<void> => unwrap(UpdateService.CancelInstall()),
 
-  // The prompt router's calls and pushes (see prompts/PromptHost.vue).
   promptsList: (): Promise<RoutedPrompt[]> =>
     unwrap(PromptsService.List()).then((r) => trust<RoutedPrompt[]>(r ?? [])),
   promptsClaim: (id: string): Promise<void> => unwrap(PromptsService.Claim({ id, windowKey })),
@@ -258,7 +249,6 @@ export const coreControl = {
   onPromptsReveal: (cb: (event: { id: string }) => void): (() => void) =>
     on(CHANNEL.promptsReveal, (e) => cb(trust<{ id: string }>(e))),
 
-  // The approvals queue (see approvals/approvalsQueries.ts).
   approvalsList: (): Promise<ApprovalItem[]> =>
     unwrap(ApprovalsService.List()).then((r) => approvalItemSchema.array().parse(r ?? [])),
   approvalsAnswer: ({ ids, approve, options }: ApprovalAnswerArgs): Promise<ApprovalResult[]> =>
@@ -268,7 +258,6 @@ export const coreControl = {
   onApprovalsChanged: (cb: (items: ApprovalItem[]) => void): (() => void) =>
     on(CHANNEL.approvalsChanged, (p) => cb(approvalItemSchema.array().parse(p ?? []))),
 
-  // The editable LLM prompt registry (see llmPrompts/queries.ts).
   llmPromptsList: (): Promise<LlmPromptList> =>
     unwrap(LlmPromptsService.List()).then((r) => llmPromptListSchema.parse(r)),
   llmPromptsSave: (changes: LlmPromptChange[]): Promise<LlmPromptList> =>

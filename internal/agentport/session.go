@@ -7,7 +7,6 @@ import (
 	"time"
 )
 
-// previewTTL is how long a preview stays applicable.
 const previewTTL = 10 * time.Minute
 
 // sessions keeps previews server side: decoded values with their literals never cross the bridge.

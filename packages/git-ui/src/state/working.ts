@@ -7,22 +7,15 @@ import { isCancelledTransport } from './isCancelled.ts';
 
 export type FileChange = ResultOf<'working.detail'>['files'][number];
 
-/**
- * P7 (item 2): the uncommitted-changes strip's own click-through selection — independent of
- * `SelectionState` (no row, no sha: the working tree is not a graph row, and SPEC's own rejected-
- * pseudo-row note is why it never will be) the same way `StashState` is independent of it. `App.vue`
- * clears this whenever a real commit/stash gets selected, and clears the other two whenever this
- * one is selected — mirroring the mutual-exclusion `App.vue`'s own `selection.sha` watch already
- * does between `DetailState`/`StashState`.
- */
+/** Click-through selection of the uncommitted-changes strip, independent of `SelectionState` (no
+ * row, no sha). `App.vue` clears the three selections in turn. */
 export class WorkingDetailState {
   readonly selected: ShallowRef<boolean> = shallowRef(false);
   readonly files: ShallowRef<readonly FileChange[]> = shallowRef([]);
   readonly error: ShallowRef<string | undefined> = shallowRef(undefined);
 
   readonly #fileList = new FileListCursor();
-  /** An index into `files.value`, or `-1` when no file is selected — mirrors `DetailState.
-   *  selectedFile` exactly. */
+  /** Index into `files.value`, or `-1` for none; mirrors `DetailState.selectedFile`. */
   readonly selectedFile = this.#fileList.selectedFile;
   readonly listMode = this.#fileList.listMode;
   readonly filter = this.#fileList.filter;
@@ -39,10 +32,8 @@ export class WorkingDetailState {
     this.#repoId = repoId;
   }
 
-  /** `selected(true)` requests `working.detail` immediately; `selected(false)` (a real commit/
-   *  stash getting selected instead, or the pane closing) aborts any in-flight request and clears
-   *  the file list — re-selecting the strip later always re-fetches rather than showing stale
-   *  data. */
+  /** `selected(true)` requests `working.detail` at once; `selected(false)` aborts any in-flight
+   * request and clears the file list, so re-selecting always re-fetches. */
   select(selected: boolean): void {
     this.#detailRequest.abort();
     this.selected.value = selected;
@@ -64,10 +55,8 @@ export class WorkingDetailState {
     this.#fileList.setFilter(text);
   }
 
-  /** Re-fetches without changing `selected` — the strip's own count already updates live off
-   *  `OpsState.statusSummary` on every `repo.changed`; this lets `App.vue` additionally refresh the
-   *  open pane's own file list on the same signal, so it never goes stale while left open across an
-   *  external edit or a stage/unstage in another tool. */
+  /** Re-fetches without changing `selected`, so `App.vue` can refresh the open file list on
+   * `OpsState.statusSummary` changes and never go stale. */
   refresh(): void {
     if (this.selected.value) void this.#requestDetail();
   }

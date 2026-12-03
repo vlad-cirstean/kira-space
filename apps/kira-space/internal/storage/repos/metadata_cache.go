@@ -10,8 +10,7 @@ import (
 	"log/slog"
 )
 
-// maxMetadataPayloadBytes and maxMetadataRowsPerConnection mirror metadata-cache.ts's
-// MAX_PAYLOAD_BYTES and MAX_ROWS_PER_CONNECTION (P43 iter2 F15/D20).
+// maxMetadataPayloadBytes and maxMetadataRowsPerConnection cap one connection's cached metadata.
 const (
 	maxMetadataPayloadBytes      = 4 * 1024 * 1024
 	maxMetadataRowsPerConnection = 200
@@ -22,8 +21,7 @@ type MetadataCacheRepo struct {
 	Dialect sqlb.Dialect
 }
 
-// readPayload returns the row's payload object (or nil if there is no row / it fails to parse —
-// treated as a miss, mirroring metadata-cache.ts's own try/catch).
+// readPayload returns the row's payload, nil on no row or parse failure (a miss).
 func (r *MetadataCacheRepo) readPayload(q sqlb.Querier, connectionID, path string) map[string]json.RawMessage {
 	c := kiraschema.ConnectionMetadataCache
 	sb := r.Dialect.Select(c.PayloadJSON).From(c.Table)
@@ -39,15 +37,9 @@ func (r *MetadataCacheRepo) readPayload(q sqlb.Querier, connectionID, path strin
 	return payload
 }
 
-// fetchedAtKey is the reserved payload key holding each kind's own last-write timestamp:
-// { "children": …, "columns": …, "fetchedAt": {"children": "…", "columns": "…"} }. The four kind
-// names are a closed set fixed in internal/tree/service.go, so this can never collide with a
-// payload key.
+// The four kinds are a closed set, so never collide with a payload key.
 const fetchedAtKey = "fetchedAt"
 
-// fetchedAtFor reads kind's own entry out of payload's reserved fetchedAt map — "" when the
-// map or the entry is absent, which is the correct answer for both a pre-P24 row (D2's upgrade
-// path) and a row that has simply never cached this kind.
 func fetchedAtFor(payload map[string]json.RawMessage, kind string) string {
 	raw, ok := payload[fetchedAtKey]
 	if !ok {
@@ -60,20 +52,14 @@ func fetchedAtFor(payload map[string]json.RawMessage, kind string) string {
 	return m[kind]
 }
 
-// Get is JSON.parse'd, NOT further validated here — callers parse through their own domain
-// shape and treat a mismatch as a miss (metadata-cache.ts's own discipline). The second return is
-// the payload's own per-kind fetch time — internal/tree.Service is the sole judge of
-// whether that makes it stale.
+// The second return is the payload's per-kind fetch time; internal/tree.Service alone judges
+// staleness.
 func (r *MetadataCacheRepo) Get(connectionID, path, kind string) (json.RawMessage, string, error) {
 	payload := r.readPayload(r.DB, connectionID, path)
 	return payload[kind], fetchedAtFor(payload, kind), nil
 }
 
-// Put merges payload into the existing row's {children?, describe?, definition?, columns?} object
-// (the unique index is (connection_id, path) — kind is not part of the key, so a 'children'
-// payload and a 'describe' payload for the same path share one row) and stamps this kind's own
-// entry in the reserved fetchedAt map — every other kind's payload AND fetch time is left
-// untouched. Then runs the per-connection eviction — all in one transaction.
+// Put merges payload into the row's per-kind object and stamps this kind's fetchedAt; others stay.
 func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.RawMessage) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -91,7 +77,7 @@ func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.Ra
 	now := kiratime.NowISO()
 	fetchedAt := map[string]string{}
 	if raw, ok := existing[fetchedAtKey]; ok {
-		_ = json.Unmarshal(raw, &fetchedAt) // best-effort; a corrupt map just resets to {kind: now}
+		_ = json.Unmarshal(raw, &fetchedAt) // best-effort; corrupt resets to {kind: now}
 	}
 	fetchedAt[kind] = now
 	encodedFetchedAt, err := json.Marshal(fetchedAt)
@@ -106,7 +92,7 @@ func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.Ra
 	}
 	if len(encoded) > maxMetadataPayloadBytes {
 		slog.Warn("payload exceeds 4 MB, not cached", "scope", "storage/metadata-cache", "connectionId", connectionID, "path", path)
-		return nil // not an error; the deferred Rollback is a no-op since nothing was written.
+		return nil // ok: nothing written, Rollback is a no-op
 	}
 
 	c := kiraschema.ConnectionMetadataCache
@@ -132,8 +118,7 @@ func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.Ra
 	return nil
 }
 
-// Drop clears one cached path (path == "" clears the whole connection — see DropConnection for
-// the explicit form callers should prefer for that case).
+// Drop clears one cached path; path == "" clears the connection (prefer DropConnection).
 func (r *MetadataCacheRepo) Drop(connectionID, path string) error {
 	c := kiraschema.ConnectionMetadataCache
 	del := r.Dialect.DeleteFrom(c.Table)
@@ -144,8 +129,7 @@ func (r *MetadataCacheRepo) Drop(connectionID, path string) error {
 	return nil
 }
 
-// DropConnection drops every cached row for the whole connection (metadata-cache.ts's
-// dropCached with path omitted).
+// DropConnection drops every cached row for the connection.
 func (r *MetadataCacheRepo) DropConnection(connectionID string) error {
 	c := kiraschema.ConnectionMetadataCache
 	del := r.Dialect.DeleteFrom(c.Table)

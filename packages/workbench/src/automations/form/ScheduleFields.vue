@@ -32,8 +32,8 @@ import ParamsForm from '../run/ParamsForm.vue';
 import { useNextFires } from '../schedule/scheduleQueries';
 import { schedulePresets, timezones } from '../schedule/scheduleText';
 
-// The recurring-script part of the script editor: when, where and how a scheduled run starts.
-// The ADE task a Kira Space schedule runs in is state, set from the row menu (ScheduleTargetDialog).
+// Recurring part of the script editor: when, where, how a run starts. The ADE task is state set
+// from the row menu (ScheduleTargetDialog).
 const props = defineProps<{
   kind: ScriptKind;
   params: readonly ScriptParam[];

@@ -9,10 +9,6 @@ import { openHttpMode } from './support/apiMode';
 import { matrixCell, matrixRow, openVariablesTab } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 
-// The Variables tab: a grid of names by files. Each test performs one step of the backend scenario
-// and asserts the UI sends the exact EditVariables args the Go flow test applied.
-// Backend half: apiflow.TestApiVariablesMatrix writes the api-variables-matrix contract.
-
 const KEY = 'api-variables-matrix';
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const STAGING = uid(1);
@@ -234,7 +230,6 @@ test('describe and share an environment variable with agents', async ({ relaunch
   await input.fill('API root');
   await input.press('Enter');
   await page.click('[data-testid="matrix-row-menu-host"]');
-  // Keyboard: the submenu sits at the window edge, a mouse path to it crosses closing siblings.
   await page.locator('[data-testid="menu-item-share"]').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator(`[data-testid="menu-item-share-${STAGING}"]`)).toBeFocused();
@@ -371,8 +366,7 @@ test('an import report lists unset secrets and opens the Variables tab', async (
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
 });
 
-// 20 environments: each column keeps its minimum width, the whole grid scrolls sideways with the Name
-// column pinned, and the footer counts agree in number.
+// 20 environments: each column keeps its minimum width, the grid scrolls sideways with Name pinned.
 const MIN_ENV_COL_PX = 176;
 const envId = (i: number) => uid(100 + i);
 

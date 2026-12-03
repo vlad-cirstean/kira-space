@@ -109,7 +109,7 @@ const PAGE_SIZE_ITEMS = computed(() =>
 );
 
 // A persisted pageSize above the cap (or from another engine) snaps to the largest offered size:
-// the segmented control renders nothing selected when its value is not among the options.
+// the segmented control shows nothing selected otherwise.
 watch(
   pageSizes,
   (options) => {

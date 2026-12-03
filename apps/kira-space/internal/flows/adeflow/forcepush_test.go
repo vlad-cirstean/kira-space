@@ -8,9 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// J-ADE-057. Force push uses a lease on the remote tip last seen: a remote that moved since the last
-// fetch refuses the push and keeps the other pusher's commit; a fetch lets the second attempt through.
-// Contract ade-force-push: tests/ui/ade-v2-force-push.spec.ts reads the refused result.
+// J-ADE-057: contract ade-force-push: tests/ui/ade-v2-force-push.spec.ts reads the refused result.
 func TestForcePushLease(t *testing.T) {
 	f, task, br := newRbFx(t)
 	app := f.app
@@ -45,7 +43,8 @@ func TestForcePushLease(t *testing.T) {
 		t.Fatalf("local branch moved to %s by a refused push", got)
 	}
 
-	// A fetch alone does not free the push: --force-if-includes refuses to overwrite a tip the local branch never integrated.
+	// A fetch alone does not free the push: --force-if-includes refuses a tip the local branch
+	// never integrated.
 	gitOut(t, br.Worktree, "fetch", "-q")
 	_ = task
 	again, err := app.W.AdeTask.ForcePush(ctx, args)
@@ -67,5 +66,6 @@ func TestForcePushLease(t *testing.T) {
 	if !strings.HasPrefix(remote(), local) {
 		t.Fatalf("remote tip = %q, want the local %s", remote(), local)
 	}
-	// A plain force never replaces a tip the lease did not name: the teammate's commit is only in the reflog now.
+	// A plain force never replaces a tip the lease did not name: the teammate's commit survives
+	// only in the reflog.
 }

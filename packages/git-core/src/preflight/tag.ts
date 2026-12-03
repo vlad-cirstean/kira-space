@@ -1,20 +1,9 @@
-/**
- * §7.9's tag-create classifier, plus the shared ref-name prefilter both branch and tag creation
- * need before proposing a spawn at all.
- */
 import type { TextRef } from '../lib/textRef.ts';
 import type { RefRecord } from '../model/ref.ts';
 import { isAnnotated } from '../model/tag.ts';
 import type { TagCreatePreflight } from './types.ts';
 
-/**
- * A pure prefilter run before `git check-ref-format --branch` is ever spawned. That
- * command **resolves** `@{-1}`-style shorthand rather than rejecting it as a literal name
- * (`check-ref-format --branch '@{-1}'` exits 0 and prints `cp`), so a name containing `@{` must be
- * rejected here — git would silently accept a name meaning "some other ref" instead of the literal
- * text the user typed. A leading `-` and an empty string are rejected for the ordinary reason: git
- * itself would otherwise read either as an option.
- */
+/** Rejects a leading `-` and the empty string: git reads either as an option. */
 export function validateRefName(name: string): {
   readonly valid: boolean;
   readonly error: TextRef | undefined;
@@ -58,8 +47,8 @@ export function classifyTagCreate(input: {
 
   const exists = input.existing !== undefined;
   const existingIsAnnotated = input.existing !== undefined && isAnnotated(input.existing);
-  // Probe P3: `git tag -f <name> <sha>` on an existing ANNOTATED tag silently downgrades it to
-  // lightweight unless `-a -m` is re-supplied. Only relevant to the "move it" (force) path.
+  // `git tag -f` on an existing annotated tag silently downgrades it to lightweight unless `-a -m`
+  // is re-supplied; only the force path.
   const requiresAnnotationToPreserve = exists && existingIsAnnotated;
 
   const verdict: TagCreatePreflight['verdict'] = !exists

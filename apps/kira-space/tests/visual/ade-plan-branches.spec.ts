@@ -2,7 +2,7 @@ import { expect, test } from '../ui/fixtures';
 import { adeBoard, openPlan, revealHead } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
-// P355: branch chips on the Plan board and branch panel.
+// Branch chips on the Plan board and branch panel.
 
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
@@ -18,7 +18,7 @@ test('plan branch chips and branch panel', async ({ relaunch }) => {
   await expect(window.locator(card('T_search'))).toHaveScreenshot('plan-branches-stacked.png');
   await expect(window.locator(card('R_li'))).toHaveScreenshot('plan-branches-review.png');
   await expect(window.locator(row('b_auth'))).toHaveScreenshot('plan-branches-pending.png');
-  // The tip opens from the name (line 1) or line 2, not the bare row.
+  // The tip opens from the name or line 2, not the bare row.
   await window.locator(`${row('b_auth')} [data-testid="ade-branch-name"]`).hover();
   await expect(window.locator('[data-testid="ade-branch-tip"]')).toHaveScreenshot(
     'plan-branch-tip.png',

@@ -6,8 +6,7 @@ import { onGitRepoEvent } from '../../../repo/git/gitCall';
 import type { ReviewWindowTarget } from '../wire';
 import { headStale, useChangeRequestReview } from './useChangeRequestReview';
 
-/** Whether the local branch is at the head the host reviews. Null when there is nothing to compare:
- *  no open change request, or no local branch. Refreshes on a ref change of the window's repo. */
+/** Null with nothing to compare: no open change request or no local branch. */
 export function useReviewHead(target: () => ReviewWindowTarget) {
   const { state } = useChangeRequestReview(target);
   const head = computed(() => {

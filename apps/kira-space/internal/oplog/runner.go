@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// RecordingRunner decorates the one shared gitclient.Runner so every git spawn lands in the log:
-// as a step of the enclosing op in ctx, else as its own row.
+// RecordingRunner decorates the shared gitclient.Runner so every git spawn is logged as a step of
+// the enclosing op, else its own row.
 type RecordingRunner struct {
 	Inner gitclient.Runner
 	Log   *Log
@@ -93,7 +93,7 @@ func (p *recordedProcess) Wait() (gitclient.Result, error) {
 	return res, err
 }
 
-// Close without a Wait is a streaming reader stopping early.
+// Close without Wait is a streaming reader stopping early.
 func (p *recordedProcess) Close() error {
 	err := p.Process.Close()
 	p.once.Do(func() {
@@ -128,7 +128,7 @@ func errorText(exit *int, stderr string) string {
 	return b.String()
 }
 
-// spawnKind is the git subcommand: the first argument that is not an option or an option's value.
+// spawnKind is the git subcommand: the first argument that is no option or option value.
 func spawnKind(args []string) string {
 	for i := 0; i < len(args); i++ {
 		a := args[i]

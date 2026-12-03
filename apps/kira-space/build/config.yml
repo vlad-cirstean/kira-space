@@ -1,6 +1,5 @@
-# This file contains the configuration for this project.
-# When you update `info` or `fileAssociations`, run `wails3 task common:update:build-assets` to update the assets.
-# Note that this will overwrite any changes you have made to the assets.
+# Project configuration. After editing `info` or `fileAssociations`, run
+# `wails3 task common:update:build-assets`; it overwrites hand edits to the assets.
 version: '3'
 
 # This information is used to generate the build assets.
@@ -12,9 +11,7 @@ info:
   copyright: "(c) 2026, Kira the Cat" # Copyright text
   comments: "Kira Space — a native workbench for macOS" # Comments
   version: "0.0.0" # The application version
-  # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
-  #                               # Should match the name of your .icon file without the extension
-  #                               # If not set and Assets.car exists, defaults to "appicon"
+  # cfBundleIconName: "appicon" # Optional macOS icon name in Assets.car; defaults to "appicon"
 
 # Dev mode configuration
 dev_mode:
@@ -46,9 +43,6 @@ dev_mode:
     - cmd: wails3 task run
       type: primary
 
-# File Associations
-# More information at: https://v3.wails.io/noit/done/yet
-# Left empty on purpose: document types come from `go run ./apps/kira-space/tools/gendoctypes`
-# (P332), which owns the kira:doctypes block in both Info plists. `common:update:build-assets`
-# drops that block; rerun the generator after it.
+# File associations: left empty, `go run ./apps/kira-space/tools/gendoctypes` owns the
+# kira:doctypes block in both Info plists; rerun it after `common:update:build-assets`.
 fileAssociations:

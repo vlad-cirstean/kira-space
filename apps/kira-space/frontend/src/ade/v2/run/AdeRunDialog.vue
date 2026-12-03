@@ -35,8 +35,8 @@ import { timedCall } from '../state/refusalTiming';
 import { useRepoGate } from '../state/useRepoGate';
 import { RUN_PREVIEW_IDS, runPreviewVars } from './runPreview';
 
-// Agent step Run dialog (SPEC2 section 5, R24): per-branch names for branches not created yet, the
-// editable message and the read-only finish suffix the server always appends.
+// Agent step Run dialog: per-branch names for branches not created yet, the editable message and
+// the read-only finish suffix.
 const ui = useAdeBoardUiStore();
 const { model } = usePlanModel();
 const { start } = useTaskWrites();
@@ -46,7 +46,7 @@ const dialogs = useAdeDialogsStore();
 const { opAfterRepo } = useRepoGate();
 const card = computed(() => (ui.runTaskId ? (model.value?.cardFor(ui.runTaskId) ?? null) : null));
 const open = computed(() => card.value !== null);
-// What the server adds to the prompt besides the editable message: the previous stage's handover and the task notes.
+// Besides the editable message: the previous stage's handover and the task notes.
 const handoverIn = computed(() => {
   const h = card.value?.task.handoverIn;
   return h?.body && h.toStepId === card.value?.progress.step?.id ? h : null;
@@ -56,16 +56,15 @@ const close = (): void => {
   ui.runTaskId = null;
 };
 const step = computed(() => card.value?.progress.step ?? null);
-// The workflow's definition of the step being run: its prompt and smart script params.
 const def = computed(
   () => card.value?.workflow?.steps.find((x) => x.id === step.value?.id) ?? null,
 );
-// The texts render in Go (ade.step.prompt, headless.space.suffix, headless.finishStep.suffix), so edits in Settings show here.
+// The texts render in Go, so edits in Settings show here.
 const previewVars = computed(() => runPreviewVars(card.value));
 const stepPreview = useAdePromptPreview(RUN_PREVIEW_IDS.step, () => previewVars.value.step);
 const suffixPreview = useAdePromptPreview(RUN_PREVIEW_IDS.finish, () => previewVars.value.finish);
 const spacePreview = useAdePromptPreview(RUN_PREVIEW_IDS.space, () => previewVars.value.space);
-// The Kira Space note and the finish instruction the step ends with, as ade.step.prompt appends them.
+// The Kira Space note and finish instruction the step ends with, as ade.step.prompt appends them.
 const suffix = computed(() => {
   const finish = previewPlain(suffixPreview.data.value?.parts ?? []);
   const space = previewPlain(spacePreview.data.value?.parts ?? []);
@@ -95,14 +94,14 @@ const smartBody = computed(() => {
 const named = computed(
   () => card.value?.rows.filter((r) => r.branch.kind === 'mine' && r.branch.name === '') ?? [],
 );
-// An agent step leaves an empty name to the agent (it creates the branch with git through exec); another step derives it.
+// An agent step leaves an empty name to the agent (it creates the branch via exec); another step
+// derives it.
 const askable = computed(() => def.value?.kind === 'agent' || Boolean(def.value?.smartScript));
 const slug = computed(() => `feat/${branchSlug(card.value?.title ?? '')}`);
 const placeholder = computed(() =>
   askable.value ? t('space.ade.runDialog.branchName.placeholder') : slug.value,
 );
 
-// Setups of the task's branches still running or failed: the runs queue behind them after Start.
 const setups = computed(() =>
   (card.value?.rows ?? []).filter(
     (r) =>
@@ -114,15 +113,16 @@ const setups = computed(() =>
 
 const message = ref('');
 const names = ref<Record<string, string>>({});
-// Snapshot at open: a board push that renames the task must not make an untouched message read as edited.
+// Snapshot at open: a board push renaming the task must not make an untouched message read as
+// edited.
 const opening = ref('');
 const edited = computed(() => message.value !== opening.value);
 const dirty = computed(
   () => edited.value || Object.values(names.value).some((n) => n.trim() !== ''),
 );
 
-// Inputs of a start the bridge refused (or the user cancelled at the repo prompt) live in `ui.runDrafts`:
-// the dialog reopens with them at once when the refusal is prompt, else on the task's next open.
+// Inputs of a refused start live in `ui.runDrafts`: reopened at once on a prompt refusal, else on
+// the task's next open.
 let alive = true;
 onBeforeUnmount(() => {
   alive = false;
@@ -137,16 +137,14 @@ watch(open, (o) => {
   message.value = kept?.message ?? initial.value;
   names.value = kept?.names ?? {};
 });
-// The preview lands after the dialog opens: an untouched message takes it over.
 watch(initial, (next) => {
   if (!open.value || message.value !== opening.value) return;
   opening.value = next;
   message.value = next;
 });
 
-// Closes at once; the start runs as the task's op (chip on the card, error toast on failure).
-// A start refused promptly reopens the dialog with the typed names and message, unless another dialog or
-// mode took over; a late refusal keeps them for the task's next open (the error toast reports it).
+// Closes at once; a prompt refusal reopens the dialog with the typed input, a late one keeps it for
+// the next open.
 async function send(): Promise<void> {
   const c = card.value;
   if (!c) return;
@@ -165,7 +163,6 @@ async function send(): Promise<void> {
     delete ui.runDrafts[taskId];
     return;
   }
-  // A live op of the same id means the submit was a duplicate, not a failure.
   if (ops.isRunning(id)) return;
   ui.runDrafts[taskId] = typed;
   const free = ui.runTaskId === null && !stage.isOpen && dialogs.spec === null;

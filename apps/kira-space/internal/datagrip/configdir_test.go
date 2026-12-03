@@ -36,8 +36,8 @@ func writeSecurityXML(t *testing.T, configDir, provider, keepassDb string) {
 	}
 }
 
-// TestReadSecurityXMLProviderMemoryOnly is case 20: PROVIDER=MEMORY_ONLY maps to
-// password-not-saved (via LookupOrder), and the credential store is never opened for it.
+// TestReadSecurityXMLProviderMemoryOnly: PROVIDER=MEMORY_ONLY maps to password-not-saved and the
+// credential store is never opened.
 func TestReadSecurityXMLProviderMemoryOnly(t *testing.T) {
 	dir := t.TempDir()
 	writeSecurityXML(t, dir, "MEMORY_ONLY", "")
@@ -50,8 +50,8 @@ func TestReadSecurityXMLProviderMemoryOnly(t *testing.T) {
 	}
 }
 
-// TestReadSecurityXMLMissingOrUnparseable is D5.4: a missing/garbage security.xml means "try the
-// keychain", never an error.
+// TestReadSecurityXMLMissingOrUnparseable: a missing or garbage security.xml means "try the
+// keychain", not an error.
 func TestReadSecurityXMLMissingOrUnparseable(t *testing.T) {
 	dir := t.TempDir()
 	cfg := ReadSecurityXML(dir)
@@ -72,9 +72,6 @@ func TestReadSecurityXMLMissingOrUnparseable(t *testing.T) {
 	}
 }
 
-// TestDiscoverConfigDirsRanking is case 21: given DataGrip2025.3, DataGrip2026.1 and
-// IntelliJIdea2026.1 candidates, an IU created-in hint ranks IntelliJIdea2026.1 first; a DB hint
-// ranks DataGrip2026.1 then DataGrip2025.3.
 func TestDiscoverConfigDirsRanking(t *testing.T) {
 	root := t.TempDir()
 	mustTouch(t, filepath.Join(root, "DataGrip2025.3", "c.kdbx"))
@@ -108,10 +105,6 @@ func productsOf(cs []ConfigCandidate) []string {
 	return out
 }
 
-// TestOutlookForKeepassConfiguredIsStoreUnsupported is the regression case: a
-// KEEPASS-configured provider must classify as OutlookStoreUnsupported, not OutlookNotSaved —
-// DataGrip did save a password here, this app just can't read that store any more now that the
-// file-based fallback is gone.
 func TestOutlookForKeepassConfiguredIsStoreUnsupported(t *testing.T) {
 	ds := DataSource{UUID: "eeeeeeee-0000-0000-0000-000000000001", HasLocal: true, SecretStorage: "master_key"}
 	fields := ResolvedFields{Kind: "postgres"}
@@ -120,9 +113,6 @@ func TestOutlookForKeepassConfiguredIsStoreUnsupported(t *testing.T) {
 	}
 }
 
-// TestKeychainOtherStubRefusesByName is case 23: keychain_other.go's stub (this is Linux, where
-// CI runs — darwin&&cgo is not the active build) returns credential-store-unsupported naming the
-// platform, never a silent "not found".
 func TestKeychainOtherStubRefusesByName(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		t.Skip("this asserts the non-darwin stub; darwin builds the real keychain_darwin.go instead")

@@ -1,6 +1,5 @@
 // Package agentnotify turns Claude Code hook events and ADE headless run changes into desktop
-// notifications. It decides whether to notify (preferences, wake tracking, focus, cooldown) and
-// builds the text; a Sink posts it (the macOS sink is internal/desknotify).
+// notifications; a Sink posts them.
 package agentnotify
 
 import (
@@ -18,7 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Kind is what a notification is about.
 type Kind string
 
 const (
@@ -29,8 +27,7 @@ const (
 	KindTest       Kind = "test"
 )
 
-// Note is one notification. The id fields round-trip through the OS notification so a click can
-// find its target.
+// Note is one notification; id fields round-trip through the OS for click routing.
 type Note struct {
 	ID, Title, Body                         string
 	Kind                                    Kind
@@ -39,10 +36,9 @@ type Note struct {
 	ScriptRunID string
 }
 
-// Sink posts a Note to the OS.
 type Sink interface{ Send(Note) error }
 
-// SinkFor adapts a shared desktop sink; ids stay in Data under the keys a click reads back.
+// SinkFor adapts a shared desktop sink; ids stay in Data for the click.
 func SinkFor(d desknotify.Sink) Sink { return deskSink{d} }
 
 type deskSink struct{ d desknotify.Sink }
@@ -62,44 +58,40 @@ type Prefs struct {
 	Enabled, OnFinished, OnNeedsInput, OnRunEnded, IncludeMessage bool
 }
 
-// Target says what a hook event or run belongs to. Name is the task title, else the code
-// repository name, else the cwd's basename.
-// Agent labels the session's own provider; empty falls back to Deps.AgentLabel.
+// Target says what an event or run belongs to; Name falls back to repository name, then cwd
+// basename.
 type Target struct{ Name, WindowKey, RecordID, TaskID, Agent string }
 
-// FocusState is what one window reports about what the user is looking at.
 type FocusState struct {
 	WindowKey        string
 	Focused          bool
 	Module           string
 	ActiveTerminalID string
 	AdeTaskID        string
-	// ActiveScriptRunID is the smart script run the window shows, else empty.
+	// ActiveScriptRunID is the smart run shown.
 	ActiveScriptRunID string
 }
 
-// Deps are the seams the Notifier reads.
 type Deps struct {
 	Prefs     func() Prefs
 	Describe  func(terminalID, cwd string) Target
 	TaskTitle func(taskID string) string
-	// Alive reports whether a window still exists; a closed window's last focus report is ignored.
+	// Alive reports whether a window exists; a closed window's report is ignored.
 	Alive func(windowKey string) bool
-	// AppFocused reports whether any app window is the key window; nil reads false.
+	// AppFocused reports whether any app window is key.
 	AppFocused func() bool
 	Reveal     func(n Note)
 	Now        func() time.Time
-	// AgentLabel names the active agent in titles when a target names none; nil reads "Agent".
+	// AgentLabel names the agent in titles; nil reads "Agent".
 	AgentLabel func() string
 }
 
-// Cooldown is the minimum gap between two notes of one kind for one terminal or run. A var so a
-// flow test can shorten it.
+// Cooldown is the minimum gap between notes of one kind per terminal or run; a var for flow tests.
 var Cooldown = 10 * time.Second
 
 const (
 	maxBodyBytes = 200
-	// maxTrackedRuns bounds the run-state map; a reset only costs one missed note per live run.
+	// maxTrackedRuns bounds the run-state map; a reset costs one missed note per run.
 	maxTrackedRuns = 4096
 )
 
@@ -129,23 +121,20 @@ func New(d Deps) *Notifier {
 	}
 }
 
-// SetSink installs the OS sink; nil drops every note.
 func (n *Notifier) SetSink(s Sink) {
 	n.mu.Lock()
 	n.sink = s
 	n.mu.Unlock()
 }
 
-// ReportFocus records what one window shows now.
 func (n *Notifier) ReportFocus(f FocusState) {
 	n.mu.Lock()
 	n.focus[f.WindowKey] = f
 	n.mu.Unlock()
 }
 
-// HandleEvent reacts to one hook event.
 func (n *Notifier) HandleEvent(ev harness.AgentEvent) {
-	// A subagent's own hooks never move the main session, but its permission prompt still needs the user.
+	// A subagent's hooks never move the main session, but its permission prompt needs the user.
 	if ev.AgentID != "" && ev.Event != harness.EventNotification {
 		return
 	}
@@ -173,7 +162,7 @@ func (n *Notifier) HandleEvent(ev harness.AgentEvent) {
 
 	switch ev.Event {
 	case harness.EventTurnEnd:
-		// A Stop with background tasks left is not finished: the last Stop reports none.
+		// A Stop with background tasks left is not finished; the last Stop reports none.
 		if armed || ev.Background > 0 {
 			return
 		}
@@ -217,7 +206,6 @@ func (n *Notifier) notifyTerminal(kind Kind, ev harness.AgentEvent, message stri
 	n.send(sink, note)
 }
 
-// HandleRuns reacts to changed ADE headless runs.
 func (n *Notifier) HandleRuns(runs []adewire.Run) {
 	var ended []adewire.Run
 	n.mu.Lock()
@@ -263,9 +251,8 @@ func (n *Notifier) HandleRuns(runs []adewire.Run) {
 	}
 }
 
-// HandleScriptRun reacts to a changed script run. A smart run notifies from any trigger: failed
-// under Enabled, blocked under OnNeedsInput, done under OnRunEnded, cancelled never. A scheduled
-// normal run notifies only when it fails. waiting and skipped runs never notify.
+// HandleScriptRun: a smart run notifies on failed, blocked or done per prefs, never cancelled; a
+// scheduled normal run only on failure.
 func (n *Notifier) HandleScriptRun(r scriptruns.Run) {
 	scheduled := r.Trigger == scriptruns.TriggerScheduled
 	if r.Kind != scriptruns.KindSmart && !scheduled {
@@ -343,7 +330,6 @@ func (n *Notifier) watchedScriptRunLocked(runID string) bool {
 	return false
 }
 
-// runEndedTitle is the notification title of an ended ADE run.
 func runEndedTitle(r adewire.Run, name string) string {
 	if r.Purpose == "rebase" {
 		switch {
@@ -368,7 +354,7 @@ func runEndedTitle(r adewire.Run, name string) string {
 	return i18n.T("backend.notify.adeRun.stuck.title", map[string]string{"name": name})
 }
 
-// stepResult is the step result an agent reported, "" for the implicit done and failed.
+// stepResult is the agent-reported step result; "" for implicit done and failed.
 func stepResult(r adewire.Run) string {
 	if r.Outcome == nil || r.Purpose == "rebase" {
 		return ""
@@ -383,7 +369,6 @@ func runEnded(s adewire.RunState) bool {
 	return s == "done" || s == "failed" || s == "stuck"
 }
 
-// SendTest posts a test note, ignoring cooldown and focus; it honours the master switch.
 func (n *Notifier) SendTest() {
 	if !n.d.Prefs().Enabled {
 		return
@@ -394,7 +379,6 @@ func (n *Notifier) SendTest() {
 	n.send(sink, Note{ID: "test:kira", Kind: KindTest, Title: i18n.T("backend.notify.test.title", nil), Body: i18n.T("backend.notify.test.body", nil)})
 }
 
-// Click routes an OS notification click back to the window that should show its target.
 func (n *Notifier) Click(data map[string]any) {
 	str := func(k string) string {
 		s, _ := data[k].(string)
@@ -413,11 +397,11 @@ func (n *Notifier) send(sink Sink, note Note) {
 	if sink == nil {
 		return
 	}
-	// A failed post (denied permission, missing bundle) is the sink's to log; the next event retries.
+	// A failed post is the sink's to log; the next event retries.
 	_ = sink.Send(note)
 }
 
-// watchedLocked reports whether the user already looks at the session behind t.
+// watchedLocked reports whether the user already looks at t's session.
 func (n *Notifier) watchedLocked(t Target, terminalID string) bool {
 	f, ok := n.focus[t.WindowKey]
 	if !ok || !f.Focused {
@@ -438,7 +422,6 @@ func (n *Notifier) watchedRunLocked(taskID string) bool {
 	return false
 }
 
-// admitLocked applies the cooldown to key and records the post.
 func (n *Notifier) admitLocked(key string) bool {
 	now := n.d.Now()
 	if at, ok := n.last[key]; ok && now.Sub(at) < Cooldown {
@@ -463,7 +446,6 @@ func body(p Prefs, message, fallback string) string {
 	return fallback
 }
 
-// oneLine collapses whitespace and bounds the result on a rune boundary.
 func oneLine(s string) string {
 	s = strings.Join(strings.Fields(s), " ")
 	if len(s) <= maxBodyBytes {

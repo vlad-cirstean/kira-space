@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// P266: the ADE panel width is a layout leaf, patched alone, kept across a restart and range-checked.
+// the ADE panel width is a layout leaf, patched alone, kept across a restart and range-checked.
 func TestLayoutAdePanelWidth(t *testing.T) {
 	app := flowharness.New(t)
 	width := 480.0
@@ -38,7 +38,7 @@ func TestLayoutAdePanelWidth(t *testing.T) {
 	}
 }
 
-// P538: the cell editor dock height is a layout leaf, kept across a restart and range-checked.
+// the cell editor dock height is a layout leaf, kept across a restart and range-checked.
 func TestLayoutCellEditorHeight(t *testing.T) {
 	app := flowharness.New(t)
 	set := func(h float64) (model.Layout, error) {
@@ -67,7 +67,7 @@ func TestLayoutCellEditorHeight(t *testing.T) {
 	}
 }
 
-// P312: panel sizes are per module; a patch to one module leaves the others at their own values.
+// panel sizes are per module; a patch to one module leaves the others at their own values.
 func TestLayoutPanelSizesPerModule(t *testing.T) {
 	app := flowharness.New(t)
 	width, height, userSet := 410.0, 310.0, true

@@ -55,7 +55,7 @@ import type { Board, Branch, HistoryEntry, Session, Task, TaskStatusDef, Workflo
 import { type AttachFact, attachOf } from './attach';
 import { cachedProgress, type ProgressCache, reuseModels } from './planModelMemo';
 
-/** Needs-you kinds that put a `!` on a card and row: a waiting question, a stuck run. */
+/** Needs-you kinds that put a `!` on a card and row. */
 const ASKS: ReadonlySet<NeedsKind> = new Set(['question', 'stuck run']);
 
 export interface BranchRowModel {
@@ -68,34 +68,29 @@ export interface BranchRowModel {
   /** Branch name, `New branch` until created. */
   name: string;
   isReview: boolean;
-  /** Second line: `Forks from main`, or a review item's PR title. */
+  /** `Forks from main`, or a review item's PR title. */
   context: string;
   tag: BranchTag;
-  /** Own progress line while the task is in an agent or script step. */
   prog: { segs: BranchSegState[]; label: string; tone: BranchProgress['tone']; tip: string } | null;
-  /** Merged-into and deployed chips of the second line, nothing for a branch not in any target. */
+  /** Nothing for a branch not in any target. */
   chips: Pick<BranchLine2, 'merged' | 'deployed' | 'divider'>;
-  /** Tooltip of the `!` circle; `''` when the branch needs nothing from the user. */
+  /** `''` when the branch needs nothing from the user. */
   attention: string;
-  /** What a click on the `!` does. */
   attentionItem: NeedsItem | null;
-  /** Detached or shared glyph and its tooltip; `null` for a row that is neither. */
   attach: AttachFact | null;
-  /** Branch the row's own worktree holds instead of its own ('HEAD' = detached commit); null when it matches. */
+  /** 'HEAD' = detached commit; null when it matches the row's own branch. */
   checkedOut: string | null;
 }
 
-/** A live child of an orchestrator, one row of its card. */
 interface ChildModel {
   id: string;
   title: string;
   status: TaskStatusDef;
-  /** Step label of the child's progress, `Done` once finished. */
   step: string;
   finished: boolean;
 }
 
-/** The orchestrator a task was spawned by. A parent off the board is archived. */
+/** A parent off the board is archived. */
 export interface ParentModel {
   id: string;
   title: string;
@@ -105,37 +100,31 @@ export interface ParentModel {
 export interface CardModel {
   task: Task;
   entry: TimelineEntry;
-  /** Task colour; the head band and marks derive from it. */
   hue: Hue;
   title: string;
-  /** Title with no custom name set: the Name field placeholder. */
+  /** Title with no custom name: the Name placeholder. */
   defaultTitle: string;
   progress: TaskProgress;
-  /** The task's workflow file, `null` when it has none or the file is gone. */
+  /** `null` when none or the file is gone. */
   workflow: Workflow | null;
-  /** Panel Workflow block: one per step; empty for a review or parked task. */
   blocks: StepBlock[];
   status: TaskStatusDef;
-  /** A stuck or failed run or setup, shown beside the status. */
   blocked: boolean;
   tag: TaskCell['tag'] | null;
-  /** Task step action; which kinds render is `useTaskAction`'s call. */
+  /** Which kinds render is `useTaskAction`'s call. */
   action: TaskAction | null;
   /** `3d → Mon 28`: schedule only. */
   meta: string;
-  /** Jira key shown after the title; empty when none or when it is the title. */
+  /** Empty when none or equal to the title. */
   issueKey: string;
-  /** Repo labels of the task's branches, in branch order; the shelf row shows them. */
   repos: string[];
   attention: string;
   attentionItem: NeedsItem | null;
-  /** The task's agent sessions as one state, `null` when it has none. */
   sessions: TaskSessions | null;
   rows: BranchRowModel[];
   review: boolean;
   parked: boolean;
   orchestrator: boolean;
-  /** The spawning orchestrator; `null` for a task nobody spawned. */
   parent: ParentModel | null;
   /** Live children of an orchestrator, in board order. */
   children: ChildModel[];
@@ -315,8 +304,8 @@ function buildPlanModel() {
   const codeReposStore = useCodeReposStore();
   const ui = useAdeBoardUiStore();
 
-  // The model reads the minute clock; `liveNow` also ticks per second while a setup runs, for the
-  // `⚙ preparing 3m 40s` label alone, so a running setup never rebuilds the whole model.
+  // `liveNow` also ticks per second during setup, for the preparing label alone, so setup never
+  // rebuilds the whole model.
   const now = ref(new Date());
   const liveNow = ref(now.value);
   useIntervalFn(() => {
@@ -342,10 +331,8 @@ function buildPlanModel() {
     { immediate: true },
   );
   const today = computed(() => localIso(now.value));
-  /** Sessions with the TUI activity the server does not report, merged in from the agent hooks. */
-  // Only phase and background are read, but the agent store writes a new activity on every hook
-  // event. A key string compares by value, so `sessions` (and the model behind it) rebuilds on a
-  // phase or background change only. A terminal with no entry yet has an empty phase.
+  // Value-compared key: the store writes on every hook event, but `sessions` rebuilds only when
+  // phase or background changes.
   const phaseKey = computed(() =>
     (sessionsQuery.data.value?.sessions ?? [])
       .filter((s) => s.mode === 'tui' && s.state === 'running')
@@ -382,7 +369,7 @@ function buildPlanModel() {
 
   const history = useBoardHistory();
 
-  /** The Plan's timeline: reads the board, settings and plan filters, never sessions or selection. */
+  /** Reads board, settings and plan filters, never sessions or selection. */
   const timeline = computed(() => {
     const b = board.data.value;
     if (!b) return null;
@@ -407,7 +394,7 @@ function buildPlanModel() {
   });
 
   const progressCache: ProgressCache = new WeakMap();
-  /** Progress of every task. An unchanged task and workflow keep the same progress object. */
+  /** An unchanged task and workflow keep the same progress object. */
   const progress = computed(() => {
     const b = board.data.value;
     const out = new Map<string, TaskProgress>();
@@ -415,7 +402,7 @@ function buildPlanModel() {
     const branches = new Map(b.branches.map((x) => [x.id, x]));
     for (const task of b.tasks) {
       const workflow = task.workflow ?? workflowMap.value.get(task.workflowId) ?? null;
-      // Progress reads a branch's kind and repo, and the repo's name: those, as one string.
+      // Facts progress reads, as one string.
       const facts = task.branchIds
         .map((id) => {
           const br = branches.get(id);
@@ -437,7 +424,7 @@ function buildPlanModel() {
     return out;
   });
 
-  /** Needs-you: reads the board, sessions and progress, never the timeline or cards. */
+  /** Reads board, sessions and progress, never the timeline or cards. */
   const needs = computed(() => {
     const b = board.data.value;
     if (!b) return null;
@@ -452,7 +439,7 @@ function buildPlanModel() {
 
   const cal = computed(() => buildCalendar(today.value, planSettings.value));
 
-  /** Cards of the previous run, kept so equal cards keep their identity (`reuseModels`). */
+  /** Kept so equal cards keep their identity (`reuseModels`). */
   let shownBefore: ReadonlyMap<string, CardModel> = new Map();
   const extraBefore = new Map<string, CardModel>();
 
@@ -478,7 +465,7 @@ function buildPlanModel() {
     const cards = reuseModels(shownBefore, view.shownTaskIds, (id) => buildCard(ctx, id));
     shownBefore = cards;
     for (const id of extraBefore.keys()) if (!view.graph.byTask.has(id)) extraBefore.delete(id);
-    // The panel opens tasks the Plan hides (first-10 cap, repo filter), so it builds them on demand.
+    // The panel opens tasks the Plan hides (first-10 cap, repo filter).
     const extra = new Map<string, CardModel | null>();
     const cardFor = (id: string): CardModel | null => {
       const shown = cards.get(id);
@@ -518,8 +505,7 @@ function buildPlanModel() {
   };
 }
 
-/** Everything the Plan and the panel render, derived from the four cached queries and the view
- *  state. One instance serves every caller, so the panel never recomputes the Plan's model. */
+/** One shared instance, so the panel never recomputes the Plan's model. */
 export const usePlanModel = createSharedComposable(buildPlanModel);
 
 export type PlanModel = NonNullable<ReturnType<typeof buildPlanModel>['model']['value']>;

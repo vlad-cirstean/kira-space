@@ -15,8 +15,6 @@ import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import type { SessionView } from './sessionView';
 import { useMarkSeenOnView } from './useMarkSessionSeen';
 
-// An interactive session: the terminal when this window holds it, else a Show button that raises
-// the window that does.
 const props = defineProps<{ view: SessionView }>();
 
 const terminals = useTerminalsStore();
@@ -46,7 +44,7 @@ useMarkSeenOnView(
   held,
 );
 
-// Gives the keyboard to the terminal; nothing to focus while a phone holds it or another window does.
+// Gives the keyboard to the terminal; nothing to focus while a phone or another window holds it.
 function focusTerminal(): void {
   if (!held.value || hold.value) return;
   host.value?.focusTerminal();

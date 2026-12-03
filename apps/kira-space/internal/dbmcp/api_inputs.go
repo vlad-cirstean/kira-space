@@ -58,8 +58,7 @@ func approvalInputsOf(p agentapi.Planned) []ApprovalInput {
 	return out
 }
 
-// noValueKept is the tail of an agent text for a request that did not go ahead: which asked-for inputs
-// stayed without a value. "" without a needed input.
+// noValueKept is the agent-text tail naming asked-for inputs left without a value; "" when none.
 func noValueKept(p agentapi.Planned) string {
 	var names []string
 	for _, in := range p.Inputs {
@@ -73,7 +72,6 @@ func noValueKept(p agentapi.Planned) string {
 	return "; no value was set for " + strings.Join(names, ", ")
 }
 
-// withNoValueKept appends the no-value note to a refusal result.
 func withNoValueKept(res *mcp.CallToolResult, p agentapi.Planned) *mcp.CallToolResult {
 	tail := noValueKept(p)
 	if res == nil || tail == "" || len(res.Content) != 1 {
@@ -85,7 +83,8 @@ func withNoValueKept(res *mcp.CallToolResult, p agentapi.Planned) *mcp.CallToolR
 	return res
 }
 
-// inputKeepError is a typed value the store refused. The text carries the store's fixed message, never a value.
+// inputKeepError is a typed value the store refused; the text is the store's fixed message, never a
+// value.
 type inputKeepError struct {
 	name string
 	err  error
@@ -137,7 +136,7 @@ func (s *Server) keepInputsFrom(ctx context.Context, src keptvars.Source, plan a
 
 func secondsLeft(at time.Time) int { return max(int(math.Ceil(time.Until(at).Seconds())), 0) }
 
-// fillReused sets the remaining time of the inputs that were reused, read from the store after the re-plan.
+// fillReused sets the remaining time of reused inputs, read from the store after the re-plan.
 func (s *Server) fillReused(ctx context.Context, statuses []agentapi.InputStatus) {
 	if s.cfg.Kept == nil {
 		return
@@ -152,7 +151,8 @@ func (s *Server) fillReused(ctx context.Context, statuses []agentapi.InputStatus
 	}
 }
 
-// jsonString encodes a typed value as a JSON string. The intermediate Go string is not wiped (see SuppliedInputs).
+// jsonString encodes a typed value as a JSON string; the intermediate Go string is not wiped (see
+// SuppliedInputs).
 func jsonString(value []byte) (json.RawMessage, error) {
 	return json.Marshal(string(value))
 }

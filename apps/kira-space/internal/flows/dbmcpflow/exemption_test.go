@@ -16,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// fakeRowsLimit trips on a marker in the statement: a deterministic stand-in for the EXPLAIN threshold.
+// fakeRowsLimit trips on a marker in the statement, standing in for the EXPLAIN threshold.
 type fakeRowsLimit struct{}
 
 func (fakeRowsLimit) Name() string { return dbmcp.LimitExpensiveQuery }
@@ -28,8 +28,8 @@ func (fakeRowsLimit) Check(_ context.Context, c dbmcp.LimitCall) (*dbmcp.LimitHi
 	return &dbmcp.LimitHit{Limit: dbmcp.LimitExpensiveQuery, Measured: 5000, Max: 1000, Unit: dbmcp.UnitRows}, nil
 }
 
-// fakeTimeLimit stands in for the statement timeout: a marked, non-exempt statement is swapped for
-// one the engine rejects, and Hit maps that rejection to a timeout.
+// fakeTimeLimit stands in for the statement timeout: a marked non-exempt statement is swapped for
+// one the engine rejects.
 type fakeTimeLimit struct{}
 
 const fakeTimeoutTable = "kira_fake_timeout"
@@ -123,9 +123,7 @@ func assertNoItem(t *testing.T, f *fixture) {
 	}
 }
 
-// The agent is refused over a limit, asks for an exemption, and the user approves although the
-// connection allows reads without approval. Contract approvals-exemption:
-// tests/ui/approvals-exemption.spec.ts renders this queue.
+// The agent is refused over a limit, asks for an exemption, and the user approves.
 func TestDbMcpExemptionApproved(t *testing.T) {
 	f, sess := newExemptionFixture(t)
 	const stmt = "select * from notes /* big */"
@@ -215,8 +213,8 @@ func TestDbMcpExemptionMismatch(t *testing.T) {
 	assertNoItem(t, f)
 }
 
-// An exemption lifts a limit only: every gate still refuses first, and a prompt mode raises one
-// db.exemption item, not two.
+// An exemption lifts a limit only: every gate still refuses first; prompt mode raises one
+// db.exemption item.
 func TestDbMcpExemptionNeverSkipsGates(t *testing.T) {
 	f, sess := newExemptionFixture(t)
 	const readStmt = "select * from notes /* big */"
@@ -250,8 +248,7 @@ func TestDbMcpExemptionNeverSkipsGates(t *testing.T) {
 	}
 }
 
-// A second limit tripping after the first is lifted refuses with an id covering both; the next
-// dialog lists both.
+// A second limit tripping after the first is lifted refuses with an id covering both.
 func TestDbMcpExemptionUnion(t *testing.T) {
 	f, sess := newExemptionFixture(t)
 	const stmt = "select * from notes /* big */ /* slow */"

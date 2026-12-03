@@ -14,14 +14,11 @@ const TREE_IDS = [
 
 export type TreeShortcutId = (typeof TREE_IDS)[number];
 
-/** Acts on the row key the chord fired on. Omit an action a tree does not support. */
+/** Acts on the row key the chord fired on; omit an action the tree lacks. */
 export type TreeShortcutActions = Partial<Record<TreeShortcutId, (key: string) => void>>;
 
-/**
- * Binds the `tree.*` chords once for a list or tree built on `useListNavigation`. The row the
- * chord applies to is the focused row, else the roving stop. Chords typed in a text field are
- * left alone.
- */
+/** Binds `tree.*` chords on `useListNavigation`; they act on the focused row, else the roving stop,
+ * never in text fields. */
 export function useTreeShortcuts(
   nav: {
     container: Ref<HTMLElement | null | undefined>;

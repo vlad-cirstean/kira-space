@@ -43,13 +43,11 @@ tasks:
     cmds:
       - '{{if eq .OBFUSCATED "true"}}garble {{.GARBLE_ARGS}} build{{else}}go build{{end}} {{.BUILD_FLAGS}} -o "{{.OUTPUT}}"'
     vars:
-      # P346: the app floor is macOS 26. A pre-26 SDK (older Xcode on a dev Mac) cannot target 26, so
-      # fall back to 14.0 there so the build still compiles. CI runs macos-26 and always gets 26.0.
+      # The app floor is macOS 26; a pre-26 SDK cannot target it, so fall back to 14.0.
       MACOS_MIN:
         sh: 'sdk=$(xcrun --sdk macosx --show-sdk-version 2>/dev/null | cut -d. -f1); if [ "${sdk:-0}" -ge 26 ]; then echo 26.0; else echo 14.0; fi'
-      # `-X {{.VERSION_VAR}}` is what makes internal/buildinfo report a real version instead of its
-      # development literal; it is in both branches so a dev build and a packaged one agree about
-      # what they are.
+      # `-X {{.VERSION_VAR}}` makes internal/buildinfo report a real version, not its development
+      # literal; both branches carry it.
       BUILD_FLAGS: '{{if eq .DEV "true"}}{{if or .EXTRA_TAGS (eq .OBFUSCATED "true")}}-tags {{if eq .OBFUSCATED "true"}}wails_obfuscated{{if .EXTRA_TAGS}},{{end}}{{end}}{{.EXTRA_TAGS}} {{end}}-buildvcs=false -gcflags=all="-l" -ldflags="-X {{.VERSION_VAR}}={{.APP_VERSION}}"{{else}}-tags production{{if eq .OBFUSCATED "true"}},wails_obfuscated{{end}}{{if .EXTRA_TAGS}},{{.EXTRA_TAGS}}{{end}} -trimpath -buildvcs=false -ldflags="-w -s -X {{.VERSION_VAR}}={{.APP_VERSION}}"{{end}}'
       DEFAULT_OUTPUT: '{{.BIN_DIR}}/{{.APP_NAME}}'
       OUTPUT: '{{ .OUTPUT | default .DEFAULT_OUTPUT }}'

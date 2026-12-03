@@ -17,9 +17,9 @@ import (
 type ScriptControl interface {
 	// Exposed lists the MCP-enabled normal scripts in panel order.
 	Exposed() ([]ExposedScript, error)
-	// Plan resolves the run without starting it; an error is the caller's fix to make.
+	// Plan resolves the run without starting it; an error is the caller's to fix.
 	Plan(scriptID string, params map[string][]string) (ScriptPlan, error)
-	// Start starts the planned run; a script changed since Plan carries a different hash and is refused.
+	// Start starts the planned run, refusing a script changed since Plan (different hash).
 	Start(scriptID string, params map[string][]string, hash string) (runID string, err error)
 	// Run reads one run; false when there is none.
 	Run(runID string) (ScriptRun, bool, error)
@@ -34,7 +34,7 @@ type ExposedScript struct {
 	ID, Name, Description string
 	// Run is the approval mode: "prompt" or "allow".
 	Run string
-	// Mode is "short" (the call waits for the result) or "long" (the call returns at once).
+	// Mode is "short" (waits for the result) or "long" (returns at once).
 	Mode   string
 	Params []ScriptParamInfo
 }
@@ -48,7 +48,7 @@ func (e ExposedScript) mode() string {
 	return "short"
 }
 
-// ScriptParamInfo describes one parameter of an exposed script. A secret never shows a value.
+// ScriptParamInfo describes one parameter of an exposed script; a secret never shows a value.
 type ScriptParamInfo struct {
 	Name, Type string
 	Options    []string
@@ -59,7 +59,7 @@ type ScriptParamInfo struct {
 	Saved bool
 }
 
-// ScriptPlan is what a run would do. A secret value is always empty.
+// ScriptPlan is what a run would do; a secret value is always empty.
 type ScriptPlan struct {
 	Hash, Command, Cwd, Blocker string
 	Missing                     []string
@@ -71,11 +71,12 @@ type ScriptRun struct {
 	ID, ScriptID, ScriptName, State, Trigger, Reason string
 	ExitCode                                         *int
 	StartedAt, FinishedAt                            *int64
-	// Headless is false for a run in a terminal tab, whose output is not stored.
+	// Headless is false for a terminal-tab run, whose output is not stored.
 	Headless bool
 }
 
-// ScriptLogQuery picks stored lines: the newest Limit (FromEnd) or the oldest, with Contains as a filter.
+// ScriptLogQuery picks stored lines: the newest Limit (FromEnd) or the oldest, with Contains as a
+// filter.
 type ScriptLogQuery struct {
 	FromEnd  bool
 	Limit    int
@@ -116,11 +117,11 @@ type runScriptArgs struct {
 	From        string         `json:"from,omitempty"`
 	Lines       *int           `json:"lines,omitempty"`
 	Contains    string         `json:"contains,omitempty"`
-	// Confirm asks the user to approve the start even when the script's policy allows it.
+	// Confirm asks the user to approve even when the script's policy allows.
 	Confirm string `json:"confirm,omitempty"`
 }
 
-// scriptRunView carries output lines once the run has ended, or when a read filters them.
+// scriptRunView carries output lines once the run ended, or when a read filters them.
 type scriptRunView struct {
 	RunID      string          `json:"runId"`
 	OpID       string          `json:"opId"`
@@ -145,7 +146,7 @@ func noRunResult(id string) (*mcp.CallToolResult, any, error) {
 	return errResult(fmt.Sprintf("no run %q of a script exposed to MCP", id))
 }
 
-// exposedScript finds an exposed script by id; a hidden, smart or unknown one is not found alike.
+// exposedScript finds an exposed script by id; hidden, smart and unknown ones read as missing.
 func (s *Server) exposedScript(id string) (ExposedScript, bool, error) {
 	list, err := s.cfg.Scripts.Exposed()
 	if err != nil {
@@ -159,7 +160,7 @@ func (s *Server) exposedScript(id string) (ExposedScript, bool, error) {
 	return ExposedScript{}, false, nil
 }
 
-// exposedRun reads a run of a script that is exposed now; any other run reads as unknown.
+// exposedRun reads a run of a currently exposed script; any other run is unknown.
 func (s *Server) exposedRun(runID string) (ScriptRun, ExposedScript, bool, error) {
 	run, ok, err := s.cfg.Scripts.Run(runID)
 	if err != nil || !ok {
@@ -172,7 +173,7 @@ func (s *Server) exposedRun(runID string) (ScriptRun, ExposedScript, bool, error
 	return run, es, true, nil
 }
 
-// parseScriptParams reads the params argument: each value is a string or a list of strings.
+// parseScriptParams reads params: each value is a string or a list of strings.
 func parseScriptParams(in map[string]any) (map[string][]string, string) {
 	out := make(map[string][]string, len(in))
 	for name, v := range in {
@@ -196,7 +197,7 @@ func parseScriptParams(in map[string]any) (map[string][]string, string) {
 	return out, ""
 }
 
-// waitFor bounds a wait argument to 0..scriptWaitMax seconds; nil takes the default of the mode.
+// waitFor bounds a wait to 0..scriptWaitMax seconds; nil takes the mode's default.
 func waitFor(seconds *int, long bool) time.Duration {
 	n := scriptWaitDefault
 	if long {
@@ -219,8 +220,8 @@ func planProblem(name string, p ScriptPlan) string {
 	return ""
 }
 
-// approveScript asks the user to approve the run and re-checks exposure once they answered: the
-// wait can last two minutes, so a hidden script wins. A non-nil result stops the call.
+// approveScript asks the user to approve and re-checks exposure after the answer, since the wait
+// can last two minutes; non-nil stops the call.
 func (s *Server) approveScript(ctx context.Context, es ExposedScript, plan ScriptPlan, reason ApprovalReason, note string) (*mcp.CallToolResult, error) {
 	outcome := s.cfg.Approvals.Request(ctx, ApprovalRequest{
 		Subject: approvals.KindScriptRun, ConnectionID: es.ID, ConnectionName: es.Name, Kind: "script", Class: adapters.ClassUnknown,
@@ -295,9 +296,7 @@ func (s *Server) runScript(ctx context.Context, req *mcp.CallToolRequest, a runS
 	return s.waitedRun(ctx, runID, waitFor(a.WaitSeconds, es.mode() == scriptModeLong), nil, es.mode())
 }
 
-// waitedRun waits up to d for the run to end and answers its state. A nil query returns the last
-// scriptLogsDefault lines once the run has ended, or at any state for a long script; a query returns
-// its lines at any state.
+// waitedRun waits up to d for the run to end and answers its state.
 func (s *Server) waitedRun(ctx context.Context, runID string, d time.Duration, q *ScriptLogQuery, mode string) (*mcp.CallToolResult, any, error) {
 	wctx, cancel := context.WithTimeout(ctx, d)
 	defer cancel()
@@ -359,7 +358,7 @@ func (s *Server) scriptRunResult(run ScriptRun, q *ScriptLogQuery, mode string) 
 	return jsonResult(v)
 }
 
-// readScriptRun answers the state of one run; filters pick its stored output lines at any state.
+// readScriptRun answers one run's state; filters pick stored output lines at any state.
 func (s *Server) readScriptRun(ctx context.Context, a runScriptArgs) (*mcp.CallToolResult, any, error) {
 	run, es, found, err := s.exposedRun(a.RunID)
 	if err != nil {
@@ -379,8 +378,8 @@ func (s *Server) readScriptRun(ctx context.Context, a runScriptArgs) (*mcp.CallT
 	return s.waitedRun(ctx, run.ID, waitFor(a.WaitSeconds, es.mode() == scriptModeLong), q, es.mode())
 }
 
-// logCutNote says what to do next after a cut: a line limit cut is lifted with lines or from, a byte cut
-// only narrowed. "" when nothing was cut.
+// logCutNote says what to do after a cut: lines or from lifts a line cut, a byte cut can only be
+// narrowed.
 func logCutNote(q ScriptLogQuery, lineCut, byteCut, truncated bool) string {
 	end, other := "last", "head"
 	if !q.FromEnd {
@@ -401,9 +400,8 @@ func logCutNote(q ScriptLogQuery, lineCut, byteCut, truncated bool) string {
 	return ""
 }
 
-// capLogBytes drops lines from the far end until the text fits scriptLogsMaxBytes: the oldest for a
-// tail, the newest for a head. A single remaining line over the cap is cut to it, on a rune boundary.
-// It reports whether anything was dropped or cut.
+// capLogBytes drops lines from the far end until text fits scriptLogsMaxBytes, cutting a lone
+// over-cap line on a rune boundary.
 func capLogBytes(lines []ScriptLogLine, fromEnd bool) ([]ScriptLogLine, bool) {
 	total := 0
 	for _, l := range lines {
@@ -428,14 +426,12 @@ func capLogBytes(lines []ScriptLogLine, fromEnd bool) ([]ScriptLogLine, bool) {
 	return lines, dropped
 }
 
-// boundWait sets the 0..scriptWaitMax bounds of a waitSeconds property.
 func boundWait(sch *jsonschema.Schema) *jsonschema.Schema {
 	p := sch.Properties["waitSeconds"]
 	p.Minimum, p.Maximum = jsonschema.Ptr(0.0), jsonschema.Ptr(float64(scriptWaitMax))
 	return sch
 }
 
-// addScriptTools registers run_script.
 func (s *Server) addScriptTools(srv *mcp.Server, src llmprompts.Source) {
 	sch := boundWait(llmprompts.InputSchema[runScriptArgs](src, llmprompts.DbmcpToolRunScript.ID(), map[string]any{
 		"waitSeconds": llmprompts.LimitVars{Default: scriptWaitDefault, Max: scriptWaitMax},

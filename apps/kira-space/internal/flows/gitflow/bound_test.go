@@ -24,8 +24,8 @@ func boundCode(t *testing.T, err error) (string, string) {
 	return ie.Code, ie.Message
 }
 
-// GitService carries the read methods of a window's connection: the same results as the stream,
-// events addressed to the window, a refused restricted setting, release on window close.
+// GitService carries a window connection's read methods: stream-equal results, window-addressed
+// events, release on close.
 func TestGitServiceBound(t *testing.T) {
 	const scenario = "git-bound"
 	app := flowharness.New(t)
@@ -141,7 +141,7 @@ func TestGitServiceBound(t *testing.T) {
 	if code, _ := boundCode(t, err); code != string(ipcerr.CodeConflict) {
 		t.Fatalf("StatusGet after close = %s, want E_CONFLICT", code)
 	}
-	// A late open on the closed window is refused and creates no Conn; a page boot revives the key.
+	// A late open on a closed window is refused, creating no Conn; a page boot revives the key.
 	_, err = svc.RepoOpen(ctx, bridge.GitRepoOpenArgs{WindowKey: "w1", Params: gitrpc.RepoOpenParams{Path: repo.Dir}})
 	if code, _ := boundCode(t, err); code != string(ipcerr.CodeConflict) {
 		t.Fatalf("RepoOpen after close = %s, want E_CONFLICT", code)
@@ -161,8 +161,7 @@ func TestGitServiceBound(t *testing.T) {
 	}
 }
 
-// J-BC-045: a window closes and the same key reopens. The first window's hold is released, the
-// new connection is served, and no repo stays held after the last close.
+// J-BC-045: a reopened window key releases the old hold; no repo stays held after the last close.
 func TestGitWindowCloseAndReopen(t *testing.T) {
 	app := flowharness.New(t)
 	repo := app.NewRepo("proj")

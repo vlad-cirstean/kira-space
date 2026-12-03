@@ -1,12 +1,3 @@
-// The SQL parse layer for the query console's language service (completion, diagnostics,
-// hover, the DDL extractor) — a third sibling of sql-split.ts/sqlLint.ts, not a new dependency
-// (no candidate covers all five dialects this app supports with the required
-// error tolerance, byte-accurate offsets and MIT-compatible license — sql-parser-cst is the best
-// technical fit but GPL-2.0-or-later, declined on distribution grounds). Produces exactly the
-// shallow tree shape `views/console/lezerNodes.ts` used to get from `@codemirror/lang-sql`:
-// `Statement` nodes, each a flat sibling list of tokens with exactly two groupings (`Parens`,
-// `CompositeIdentifier`) — every real grammar rule lives in `ddl.ts`/`sqlRefs.ts`, unchanged; this
-// file only supplies the tokenizer + those two groupings.
 import { type SqlLexOptions, scanSqlSpan } from './sqlLex';
 
 export interface LNode {
@@ -17,22 +8,15 @@ export interface LNode {
   readonly nextSibling: LNode | null;
 }
 
-// P115 H5: was its own field-by-field copy of SqlLexOptions (a fifth copy of that shape, past
-// SqlLexOptions/LintSqlOptions/SplitSqlOptions's own three) — extending it directly also lets
-// scanLevel below hand `opts` itself to scanSpanNode, no projected subset object needed.
 export interface SqlTokenOptions extends SqlLexOptions {
-  /** Case-insensitive; a word in this set tokenises as `Keyword` rather than `Identifier` —
-   *  `sql-keywords.ts`'s `keywordsFor(dialect)`. */
   keywords: ReadonlySet<string>;
-  /** Which quote character(s) denote a `QuotedIdentifier` rather than a `String` — e.g. `'"'` for
-   *  Postgres, `` '`' `` for MySQL, `` '`"' `` for SQLite/ClickHouse (both quote an identifier
-   *  there). A quote character not in this string is always a `String`. */
+  /**
+   * Quote characters denoting a `QuotedIdentifier`, not a `String`: `"` Postgres, `` ` `` MySQL,
+   * both SQLite/ClickHouse.
+   */
   identifierQuotes: string;
 }
 
-// A mutable version of LNode used only while building a level — assigning it to an `LNode`-typed
-// field afterwards is safe (readonly only restricts writes through that reference, not the source
-// type), so no cast is needed once a node is handed to a caller.
 interface MNode {
   name: string;
   from: number;
@@ -45,7 +29,6 @@ function leaf(name: string, from: number, to: number): MNode {
   return { name, from, to, firstChild: null, nextSibling: null };
 }
 
-/** Links `children` into a sibling chain and wraps them under one node named `name`. */
 function group(name: string, from: number, to: number, children: readonly MNode[]): MNode {
   for (let i = 0; i < children.length - 1; i++) {
     const child = children[i];
@@ -57,12 +40,8 @@ function group(name: string, from: number, to: number, children: readonly MNode[
 
 const NAME_KINDS = new Set(['Identifier', 'QuotedIdentifier', 'Keyword']);
 
-// Any maximal run `name ('.' name)+` becomes one CompositeIdentifier, children being
-// the name nodes and the literal '.' nodes in order (splitComposite/sqlDiagnostics.ts both depend
-// on that exact shape). Applied once per flat token level — both the root statement list and every
-// Parens' own children — since a qualified reference can appear inside a parenthesised expression
-// too (sqlRefs.ts's deepCompositeIdentifiers walks "anywhere under node, including inside nested
-// Parens").
+// A maximal run `name ('.' name)+` becomes one CompositeIdentifier; splitComposite and
+// sqlDiagnostics.ts depend on that shape.
 function groupComposite(nodes: readonly MNode[]): MNode[] {
   const out: MNode[] = [];
   let i = 0;
@@ -101,20 +80,12 @@ function groupComposite(nodes: readonly MNode[]): MNode[] {
   return out;
 }
 
-// Split a (already composite-grouped) flat token list into Statement nodes on
-// top-level ';' — never inside a Parens/String/comment, which the scanner has already resolved by
-// construction (a ';' inside any of those was consumed as part of that span, never emitted as its
-// own token). The terminating ';' is included as the Statement's own last child (ddl.ts/sqlRefs.ts
-// both filter it back out); empty runs (no tokens between two ';'s, or leading/trailing
-// whitespace-only) emit no Statement.
+// Splits a composite-grouped token list into Statements on top-level ';'.
 function groupStatements(nodes: readonly MNode[]): MNode[] {
   const statements: MNode[] = [];
   let current: MNode[] = [];
   for (const node of nodes) {
     if (node.name === ';') {
-      // Empty runs emit no Statement — "empty" means no real content before this terminator, the
-      // terminator itself never counts (mirrors sql-split.ts's own pushIfNonEmpty, which slices
-      // only up to the ';', excluding it).
       if (current.length > 0) {
         const first = current[0] as MNode;
         const withSemi = [...current, node];
@@ -142,9 +113,6 @@ function isNonAscii(c: string): boolean {
   return code !== undefined && code > 127;
 }
 
-// M7 finding #18: charCodeAt range checks in place of a fresh regex test per character — this
-// scanner calls these once per source character, so the regex engine's own per-call overhead
-// (construction of a match state, even for one character) added up across a large document.
 function isIdentStart(c: string | undefined): boolean {
   if (c === undefined) return false;
   const code = c.charCodeAt(0);
@@ -166,8 +134,7 @@ function isIdentPart(c: string | undefined): boolean {
   return isNonAscii(c);
 }
 
-// Same character set `\s` matches (ASCII + the Unicode space separators/line terminators/BOM),
-// as charCodeAt range checks — this scanner calls it once per source character.
+// Same set `\s` matches, as charCodeAt range checks.
 function isWhitespace(c: string): boolean {
   const code = c.charCodeAt(0);
   return (
@@ -214,13 +181,10 @@ function scanNumberEnd(source: string, start: number): number {
   return i;
 }
 
-// Sticky (`y`), not `^`-anchored: `lastIndex` positions the match at `i` directly, so scanLevel
-// below tests in place with no per-call `source.slice(i)` allocation (M7 finding #18).
+// Sticky (`y`): `lastIndex` positions the match at `i`, so scanLevel tests in place without
+// slicing.
 const OPERATOR_RE = /[=<>+\-*/%|!]+/y;
 
-/** P94 pass 3 §4.3: one of `scanLevel`'s nine character-class branches, lifted out so its own
- *  branching (the `null`/keyword/identifier three-way classification, past `scanNumberEnd`'s
- *  existing helper) doesn't nest inside scanLevel's own while+if. */
 function scanNumberToken(source: string, i: number): { node: MNode; next: number } {
   const end = scanNumberEnd(source, i);
   return { node: leaf('Number', i, end), next: end };
@@ -248,10 +212,7 @@ function scanOperatorToken(source: string, i: number): { node: MNode; next: numb
   return { node: leaf('Operator', i, i + opMatch[0].length), next: i + opMatch[0].length };
 }
 
-/** `scanSqlSpan`'s three outcomes, folded into scanLevel's own vocabulary: no span here (`null`),
- *  a comment (dropped — `node: null`, `next` still advances), or a quote/dollar-quote (a leaf
- *  node). Lifted out so the comment-vs-quote branch and the QuotedIdentifier/String ternary don't
- *  nest inside scanLevel's own while+if. */
+/** `scanSqlSpan`'s outcome as a node: none, a comment (dropped) or a quote leaf. */
 function scanSpanNode(
   source: string,
   i: number,
@@ -260,17 +221,10 @@ function scanSpanNode(
 ): { node: MNode | null; next: number } | null {
   const span = scanSqlSpan(source, i, lexOptions);
   if (!span) return null;
-  // Comments are trivia, not structure — dropped here exactly like whitespace, never a sibling in
-  // any parent's children list. This is what lets a header comment sit ahead of a real statement
-  // (a pg_dump preamble's own shape) without derailing `ddl.ts`'s `TokenCursor`, which always
-  // expects its very first token to be the statement's own leading keyword — the same "comments
-  // are noise… dropped" rule `ddl.ts`'s own `parseColumnDefs` already states for a column list's
-  // comments, generalised to every level rather than one.
   if (span.kind === 'lineComment' || span.kind === 'blockComment') {
     return { node: null, next: span.end };
   }
-  // P108 Part 11 F4: a bracket-quoted identifier has no `quoteChar` (it isn't one of the
-  // `'`/`"`/`` ` `` runs `quoteChar` distinguishes) — always a QuotedIdentifier, never String.
+  // A bracket-quoted identifier has no `quoteChar`: always a QuotedIdentifier.
   if (span.kind === 'bracketIdent') {
     return { node: leaf('QuotedIdentifier', span.start, span.end), next: span.end };
   }
@@ -279,9 +233,7 @@ function scanSpanNode(
   return { node: leaf(name, span.start, span.end), next: span.end };
 }
 
-/** A `(` and everything up to its matching `)` (or EOF, R2: never throws) — the recursive call
- *  into `scanLevel` is the stack. Lifted out of `scanLevel` itself so the recursion and its own
- *  "was there really a closing paren" check don't nest inside scanLevel's own while+if. */
+/** A `(` through its matching `)` or EOF; never throws. */
 function scanParenGroup(
   source: string,
   i: number,
@@ -299,11 +251,7 @@ function scanParenGroup(
   return { node: group('Parens', i, to, children), next: to };
 }
 
-// One flat level of tokens (the root document, or a Parens' own contents) — a Parens is produced
-// here directly (nested via a normal recursive call, not a caller-managed stack — the recursion is
-// the stack), balanced or, at EOF, an unterminated one ending at the source length (never throws).
-// `stopIndex` bounds the level from outer callers that already consumed a partner ')' —
-// unused at the root, where any stray ')' is tolerated as ordinary Punctuation.
+// One flat level of tokens; a Parens is a recursive call, unterminated at EOF.
 function scanLevel(
   source: string,
   start: number,
@@ -338,8 +286,7 @@ function scanLevel(
       continue;
     }
     if (c === ')') {
-      // Not inside a Parens level we're tracking (an unmatched close, or the root) — R2 never
-      // throws; sql-lint.ts's own paren scan is what flags this as a defect.
+      // Unmatched close at root; never throws, the paren scan flags it.
       nodes.push(leaf('Punctuation', i, i + 1));
       i++;
       continue;
@@ -384,14 +331,6 @@ function scanLevel(
   return { nodes, next: i };
 }
 
-// A module-level memo, key (options, source) both compared by reference, size 2, FIFO —
-// several callers (a hover, a lint run, a completion) over the same untouched document string
-// share one tokenize, restoring the perf fix `editor/hover.ts`'s old `syntaxTree(view.state)`
-// handoff existed for (up to ~51ms on a 191KB document, over budget with no debounce). Works
-// because `sqlNodes.ts`'s `tokenOptionsFor(dialect)` memoises its own return value per dialect, so
-// repeated calls for the same dialect hand back the identical `SqlTokenOptions` object — the same
-// technique `findRanges.ts`'s own `positionCache` and `state/schemas.ts`'s `parsedCache` already
-// use for an identical reason (several callers, same immutable string, one keystroke).
 const MEMO_SIZE = 2;
 const memo: { options: SqlTokenOptions; source: string; root: LNode }[] = [];
 

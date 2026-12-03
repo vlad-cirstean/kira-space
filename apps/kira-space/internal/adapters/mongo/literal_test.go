@@ -1,8 +1,4 @@
-// The table-driven oracle for literal.go, written before literal.go itself.
-// Case groups mirror docs/HISTORY.md's bar exactly: every escape, both
-// quote styles, both comment forms, trailing commas, the six constructors with and without an
-// argument, the thirteen EJSON wrapper keys, and the position-bearing error messages ported
-// byte-for-byte from src/engine/adapters/mongo/literal.ts.
+// Table-driven oracle for literal.go.
 package mongo_test
 
 import (
@@ -38,8 +34,6 @@ func wantQueryError(t *testing.T, err error, wantMessage string) {
 		t.Fatalf("error = %q, want %q", err.Error(), wantMessage)
 	}
 }
-
-// --- strings: quote styles, escapes, comments ---------------------------------------------------
 
 func TestLiteral_StringQuoteStyles(t *testing.T) {
 	if v := mustParseValue(t, `"double"`); v != "double" {
@@ -88,8 +82,7 @@ func TestLiteral_Comments(t *testing.T) {
 	if v != float64(42) {
 		t.Errorf("block comment: got %v", v)
 	}
-	// An unterminated block comment is ignored, not rejected (literal.ts:46) — walks off the end,
-	// leaving no more tokens before EOF.
+	// An unterminated block comment is ignored, not rejected: it runs to EOF, leaving no tokens.
 	v, err := mongo.ParseJSON5Literal("42 /* unterminated")
 	if err != nil {
 		t.Fatalf("unterminated block comment: unexpected error: %v", err)
@@ -98,8 +91,6 @@ func TestLiteral_Comments(t *testing.T) {
 		t.Errorf("unterminated block comment: got %v", v)
 	}
 }
-
-// --- numbers (C5) ----------------------------------------------------------------------------
 
 func TestLiteral_UnadornedNumberIsFloat64(t *testing.T) {
 	v := mustParseValue(t, "42")
@@ -119,8 +110,6 @@ func TestLiteral_InvalidNumber(t *testing.T) {
 	_, err := mongo.ParseJSON5Literal("1.2.3e+-4")
 	wantQueryError(t, err, `Invalid number “1.2.3e+-4” at position 0.`)
 }
-
-// --- objects, arrays, trailing commas ----------------------------------------------------------
 
 func TestLiteral_ObjectTrailingComma(t *testing.T) {
 	v := mustParseValue(t, `{a: 1, b: 2,}`)
@@ -162,8 +151,6 @@ func TestLiteral_ObjectNumericKeyRejected(t *testing.T) {
 	wantQueryError(t, err, `Expected an object key at position 2.`)
 }
 
-// --- identifiers, literals, bare words -----------------------------------------------------
-
 func TestLiteral_BooleanAndNullLiterals(t *testing.T) {
 	if v := mustParseValue(t, "true"); v != true {
 		t.Errorf("true = %v", v)
@@ -185,14 +172,11 @@ func TestLiteral_BareIdentifierRejected(t *testing.T) {
 }
 
 func TestLiteral_ObjectIdWithoutParensRejected(t *testing.T) {
-	// No call parentheses: the lookahead in ParseValue means a bare `ObjectId` is not a
-	// constructor call and falls through to the same rejection as any other bare word
-	// (literal.ts:177).
+	// No call parentheses: a bare `ObjectId` is not a constructor call, rejected like any bare
+	// word.
 	_, err := mongo.ParseJSON5Literal("ObjectId")
 	wantQueryError(t, err, `Unrecognized identifier “ObjectId” at position 0.`)
 }
-
-// --- constructors ----------------------------------------------------------------------------
 
 func TestLiteral_ObjectIdConstructor(t *testing.T) {
 	hex := "507f191e810c19729de860ea"
@@ -280,8 +264,6 @@ func TestLiteral_NumberDecimalConstructor(t *testing.T) {
 	}
 }
 
-// --- EJSON wrappers ----------------------------------------------------------------------------
-
 func TestLiteral_EJSONWrapperKeys(t *testing.T) {
 	hex := "507f191e810c19729de860ea"
 	cases := map[string]string{
@@ -307,8 +289,8 @@ func TestLiteral_EJSONWrapperKeys(t *testing.T) {
 			if len(d) != 1 || d[0].Key != "v" {
 				t.Fatalf("d = %+v", d)
 			}
-			// A resolved wrapper is never itself a bson.D any more — it has become the scalar
-			// (or sub-document, for $ref) BSON value the wrapper denoted.
+			// A resolved wrapper is never a bson.D: it became the scalar (or sub-document, for
+			// $ref) BSON value.
 			if sub, ok := d[0].Value.(bson.D); ok && looksStillWrapped(sub, key) {
 				t.Errorf("%s: value still looks like the raw wrapper: %+v", key, sub)
 			}
@@ -326,8 +308,8 @@ func looksStillWrapped(d bson.D, key string) bool {
 }
 
 func TestLiteral_EJSONRefWrapper(t *testing.T) {
-	// $ref/$id is the one wrapper shaped as a sub-document rather than a scalar (a DBRef) — still
-	// exercised so all thirteen keys have a case, per §5.5.
+	// $ref/$id is the one sub-document wrapper (a DBRef); exercised so all thirteen keys have a
+	// case.
 	d, err := mongo.ParseDocumentLiteral(`{v: {"$ref": "widgets", "$id": "` + `507f191e810c19729de860ea` + `"}}`)
 	if err != nil {
 		t.Fatalf("ParseDocumentLiteral: %v", err)
@@ -338,8 +320,8 @@ func TestLiteral_EJSONRefWrapper(t *testing.T) {
 }
 
 func TestLiteral_EJSONWrapperWrongTypeFallsThroughAsPlainObject(t *testing.T) {
-	// { $oid: 123 } — the shape matches but the value doesn't; falls through to a plain object
-	// rather than erroring (literal.ts:307-310, C4).
+	// { $oid: 123 }: shape matches, value does not, so it falls through to a plain object, no
+	// error.
 	d, err := mongo.ParseDocumentLiteral(`{ $oid: 123 }`)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -361,8 +343,6 @@ func TestLiteral_ResolvedBsonInstanceNestedPassesThroughUntouched(t *testing.T) 
 		t.Errorf("d[0].Value = %T, want bson.ObjectID (untouched)", d[0].Value)
 	}
 }
-
-// --- ParseDocumentLiteral / ParseFilterObject ---------------------------------------------------
 
 func TestParseDocumentLiteral_RejectsNonObject(t *testing.T) {
 	_, err := mongo.ParseDocumentLiteral("[1, 2]")
@@ -386,8 +366,6 @@ func TestParseFilterObject_RejectsNonObject(t *testing.T) {
 	_, err := mongo.ParseFilterObject(&text)
 	wantQueryError(t, err, `filter must be a JSON object literal, e.g. { field: "value" }`)
 }
-
-// --- position-bearing error messages, byte for byte ---------------------------------------------
 
 func TestLiteral_PositionBearingErrorMessages(t *testing.T) {
 	cases := []struct {

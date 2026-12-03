@@ -14,12 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// skipWithoutGitScan is testx.SkipWithoutGit (P107 I2-28).
 var skipWithoutGitScan = testx.SkipWithoutGit
 
-// initScanRepo builds a repo of n commits via `git fast-import` — orders of magnitude faster than
-// n real `git commit` spawns, which is what makes a 1000+-commit budget test practical to run on
-// every `go test`. subjectFor derives commit i's (1-indexed) subject.
 func initScanRepo(t *testing.T, n int, subjectFor func(i int) string) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -134,8 +130,8 @@ func TestScan_LimitCapsHitsButKeepsExactTotal(t *testing.T) {
 	}
 }
 
-// TestScan_BudgetFiresEarly needs > 1024 commits so the deadline check (every 1024 scanned
-// records) actually fires before EOF — built via fast-import so this stays fast.
+// TestScan_BudgetFiresEarly needs over 1024 commits so the deadline check fires before EOF; built
+// via fast-import.
 func TestScan_BudgetFiresEarly(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitScan(t)
@@ -148,7 +144,7 @@ func TestScan_BudgetFiresEarly(t *testing.T) {
 	res, err := Scan(context.Background(), scanDeps(dir), Options{
 		Args:    porcelain.LogScanArgs(porcelain.WalkSpec{Scope: "all"}),
 		Matcher: m,
-		Budget:  1, // already in the past before the first read or 1024-record check.
+		Budget:  1,
 	})
 	if err != nil {
 		t.Fatalf("Scan: %v", err)
@@ -174,7 +170,7 @@ func TestScan_DefaultsApplyWhenUnset(t *testing.T) {
 	}
 	res, err := Scan(context.Background(), scanDeps(dir), Options{
 		Args: porcelain.LogScanArgs(porcelain.WalkSpec{Scope: "all"}), Matcher: m,
-		// Limit and Budget both left zero -- DefaultLimit/DefaultScanBudget must apply.
+		// Limit and Budget zero: DefaultLimit/DefaultScanBudget apply.
 	})
 	if err != nil {
 		t.Fatalf("Scan: %v", err)
@@ -184,16 +180,10 @@ func TestScan_DefaultsApplyWhenUnset(t *testing.T) {
 	}
 }
 
-// TestScan_CancelledContextStopsPromptlyAndKillsTheChild is the exit criterion's own "a cancelled
-// scan actually kills its child process with no orphan left running": Scan must return promptly
-// once ctx is cancelled, and Process.Close (which readScanChunk calls on cancellation) BLOCKS
-// until the child has been reaped (Process's own doc comment) -- so this test returning
-// at all, well within its own timeout, is itself the proof no orphan git process is left running
-// past this call.
 func TestScan_CancelledContextStopsPromptlyAndKillsTheChild(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitScan(t)
-	// Large enough that an uncancelled scan would still be reading when the cancel fires.
+	// Large enough that an uncancelled scan is still reading when the cancel fires.
 	const n = 5000
 	dir := initScanRepo(t, n, func(i int) string {
 		return fmt.Sprintf("commit number %d has a fairly long subject line to pad the scan's own output a little", i)

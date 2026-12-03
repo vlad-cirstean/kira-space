@@ -6,11 +6,8 @@ import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
 import { computed, ref, watch } from 'vue';
 
-// The app-owned month grid + clock steppers that replace the bare
-// <input type="datetime-local"> — the last piece of OS-drawn UI left in the renderer.
-// Pure content, no trigger and no PopoverPanel of its own:
-// TimestampPane.vue owns the calendar button, the open/close state and the PopoverPanel wrapping
-// this — the same trigger/content split ColumnsMenu.vue's own consumer already uses.
+// Month grid and clock steppers replacing the OS datetime input; TimestampPane.vue owns trigger and
+// state.
 const props = defineProps<{ zone: 'local' | 'utc' }>();
 const model = defineModel<Date>({ required: true });
 
@@ -56,17 +53,12 @@ function clamp(n: number, min: number, max: number): number {
 const selected = computed(() => partsOf(model.value));
 const today = computed(() => partsOf(new Date()));
 
-// The label cycles three views of the same navigation, days -> months -> years,
-// so reaching a date years away no longer costs dozens of single-month clicks. Picking a
-// month or a year moves only *this* view state, never `selected` — the same rule prevMonth/
-// nextMonth already follow below, just for a bigger jump.
+// The label cycles days, months, years so far dates take few clicks; picking moves view state,
+// never `selected`.
 type CalendarMode = 'days' | 'months' | 'years';
 const mode = ref<CalendarMode>('days');
 
-// The visible month is its own state, independent of the selected day — paging doesn't move the
-// selection until a day cell is clicked. Reset to the value's own month (and back to the
-// day grid) whenever the value moves to a different month from outside (e.g. typing a new date
-// into the pane's text field, or the cell selection itself changing).
+// Independent of the selected day; resets when the value moves month from outside.
 const viewYear = ref(selected.value.y);
 const viewMonth = ref(selected.value.mo);
 watch(
@@ -85,8 +77,7 @@ function pickMonth(mo: number): void {
   viewMonth.value = mo;
   mode.value = 'days';
 }
-// A 16-year block, aligned to a multiple of 16 so paging never leaves the just-picked year
-// stranded at a block edge.
+// 16-year block aligned to a multiple of 16 so paging never strands the picked year at an edge.
 const yearBlockStart = computed(() => Math.floor(viewYear.value / 16) * 16);
 const yearBlock = computed(() => Array.from({ length: 16 }, (_, i) => yearBlockStart.value + i));
 function pickYear(y: number): void {
@@ -141,8 +132,6 @@ function nextMonth(): void {
   }
 }
 
-// D33a: "the prev/next arrows stay and act on whatever the current mode pages" — one month in
-// the day grid, one year in the month grid, one 16-year block in the year grid.
 function pagePrev(): void {
   if (mode.value === 'days') prevMonth();
   else if (mode.value === 'months') viewYear.value -= 1;
@@ -163,10 +152,8 @@ interface DayCell {
   isSelected: boolean;
 }
 
-// Pure calendar-day arithmetic, deliberately done in the UTC epoch-day domain regardless of
-// `zone` — a calendar grid has no timezone of its own, only the *comparison* against `selected`/
-// `today` below needs the zone-adjusted parts. Always 6 full weeks (42 cells) for a stable grid
-// height across months rather than 5 vs. 6 depending on where the month falls.
+// Calendar-day arithmetic in UTC epoch days regardless of `zone`; always 6 weeks (42 cells) for
+// stable height.
 const days = computed<DayCell[]>(() => {
   const y = viewYear.value;
   const mo = viewMonth.value;
@@ -220,10 +207,7 @@ const pageNextTitle = computed(() =>
       : t('studio.dateTimePicker.nextYears.tooltip'),
 );
 
-// The three clock steppers, each a writable computed so a number input can v-model
-// straight onto it — the browser's own native number stepper handles the chrome, so nothing
-// here needs to reinvent it, only clamp what a hand-typed value (as opposed to a stepper click,
-// which stepUp/stepDown already keeps in range) can push out of range.
+// Writable computeds for number-input v-model; only hand-typed values need clamping.
 const hourText = computed<string>({
   get: () => String(selected.value.h).padStart(2, '0'),
   set: (v) => {
@@ -264,8 +248,8 @@ const secondText = computed<string>({
         @click="pagePrev"
       />
       <TextTooltip :text="t('studio.dateTimePicker.cycleView.tooltip')">
-        <!-- P42 D33a: a plain <button> now, so the label itself is the mode-cycling control --
-               reset to look like the <span> it replaces rather than a bordered control. -->
+        <!-- Plain button reset to look like the label span; the label is the mode-cycling -->
+        <!-- control. -->
         <Button
           type="button"
           variant="toolbar"
@@ -315,8 +299,6 @@ const secondText = computed<string>({
           </Button>
         </div>
       </template>
-      <!-- The month grid (3x4) and year-block grid (4x4, item 19's "16-year block") share this
-           layout — same day-cell chip, just a 4-column grid instead of a 7-column one (D33a). -->
       <div v-else-if="mode === 'months'" class="grid grid-cols-4 gap-0.5">
         <Button
           v-for="(_name, i) in monthNames"

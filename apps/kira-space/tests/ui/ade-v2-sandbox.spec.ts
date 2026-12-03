@@ -13,9 +13,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// The agent sandbox: run-line badge and popover, the step inspector section.
-// Contract ade-sandbox; backend half: adeflow TestSandbox* (sandbox_test.go). The task, branch and
-// run ids are the fixture board's; every other field is the backend's.
+// Contract ade-sandbox; backend half: adeflow TestSandbox* (sandbox_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const RUN_ID = 'r_T_bill_impl_b_billdash';

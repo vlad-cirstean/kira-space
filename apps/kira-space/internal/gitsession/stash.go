@@ -9,15 +9,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// ErrStashNotFound is stash.show/preflight.stashBranch's own answer for a sha
-// that no longer names any entry in the stash list — a caller mistake (the webview only ever passes
-// a sha it read out of a previous stash.list result) or a genuine race (the stack changed between
-// list and this call). gitrpc maps this to E_BAD_REQUEST, same as every other "the caller's own
-// data is now stale" case the neighbours already use (mapDetailError, detail.go).
+// ErrStashNotFound: a sha that names no stash entry (caller mistake or list-to-call race); gitrpc
+// maps it to E_BAD_REQUEST.
 var ErrStashNotFound = errors.New("gitsession: no stash entry matches this sha")
 
-// distinctBaseShas collects every distinct StashEntry.BaseSha, preserving first-seen order — the
-// small set StashBaseSubjectArgs' own batch spawn resolves in one call.
 func distinctBaseShas(entries []porcelain.StashEntry) []string {
 	seen := make(map[string]bool, len(entries))
 	var out []string
@@ -30,9 +25,8 @@ func distinctBaseShas(entries []porcelain.StashEntry) []string {
 	return out
 }
 
-// resolveBaseSubjects resolves every distinct StashEntry.BaseSha in provisional to its own commit
-// subject (model/stash.ts's own doc comment — %gs cannot name a PARENT commit's subject), via one
-// small batch spawn (StashBaseSubjectArgs) skipped entirely when provisional has no base shas.
+// resolveBaseSubjects resolves each distinct BaseSha to its commit subject in one batch spawn (%gs
+// cannot name a parent's subject).
 func (e *RepoEntry) resolveBaseSubjects(ctx context.Context, provisional []porcelain.StashEntry) (map[string]string, error) {
 	baseShas := distinctBaseShas(provisional)
 	if len(baseShas) == 0 {
@@ -45,11 +39,8 @@ func (e *RepoEntry) resolveBaseSubjects(ctx context.Context, provisional []porce
 	return porcelain.ParseStashBaseSubjects(subjRaw)
 }
 
-// StashList is stash.list's own query: one spawn (StashListArgs) plus
-// resolveBaseSubjects. Deliberately uncached: every mutating stash op and every stash preflight
-// re-reads this immediately before acting, as its own sha-verification race guard (the contract's
-// own "the service verifies... immediately before writing" convention) — a stale cached value here
-// would be actively wrong, not merely imprecise.
+// StashList is deliberately uncached: mutating stash ops and preflight re-read it as their
+// sha-verification race guard.
 func (e *RepoEntry) StashList(ctx context.Context) ([]porcelain.StashEntry, error) {
 	listRaw, err := e.runOne(ctx, porcelain.StashListArgs())
 	if err != nil {
@@ -75,11 +66,8 @@ func (e *RepoEntry) StashList(ctx context.Context) ([]porcelain.StashEntry, erro
 	return entries, nil
 }
 
-// resolveStashEntry re-reads stash.list and returns the entry matching sha — the fresh read every
-// stash.show/preflight.stashBranch call starts from (contract.ts's own
-// "verifies... immediately before writing" convention applies equally to a preflight read: a stack
-// reshuffle between an earlier stash.list and this call is exactly the race that convention exists
-// to catch).
+// resolveStashEntry re-reads stash.list for sha: the fresh read every
+// stash.show/preflight.stashBranch starts from, catching a stack reshuffle since the list.
 func (e *RepoEntry) resolveStashEntry(ctx context.Context, sha string) (porcelain.StashEntry, error) {
 	entries, err := e.StashList(ctx)
 	if err != nil {
@@ -93,17 +81,14 @@ func (e *RepoEntry) resolveStashEntry(ctx context.Context, sha string) (porcelai
 	return porcelain.StashEntry{}, ErrStashNotFound
 }
 
-// StashShowResult is stash.show's own wire result — structurally matches contract.ts's
-// `{sha, changes: FileChange[]}` exactly.
+// StashShowResult is the stash.show wire result: `{sha, changes: FileChange[]}`.
 type StashShowResult struct {
 	SHA     string                 `json:"sha"`
 	Changes []porcelain.FileChange `json:"changes"`
 }
 
-// StashShow is stash.show's own query: the same NameStatusArgs spawn commit.detail already uses,
-// from the stash's own base to the stash commit itself, plus — when the stash has an
-// untracked half — an ls-tree over the untracked helper commit's own tree, each path
-// folded in as FileAdded (untracked content by definition has no "before").
+// StashShow is stash.show: commit.detail's NameStatusArgs spawn from the stash's base to its
+// commit, plus untracked helper-commit files folded in as FileAdded (no "before").
 func (e *RepoEntry) StashShow(ctx context.Context, sha string) (StashShowResult, error) {
 	entry, err := e.resolveStashEntry(ctx, sha)
 	if err != nil {

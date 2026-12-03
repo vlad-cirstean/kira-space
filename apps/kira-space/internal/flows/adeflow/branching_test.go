@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// reviewResults are the results of a review step: approved moves on, changes loops back to impl. A
-// positive maxReturns sets the step's return limit.
+// reviewResults are a review step's results: approved moves on, changes loops back to impl; a
+// positive maxReturns sets the return limit.
 func reviewResults(maxReturns int) string {
 	m := ""
 	if maxReturns > 0 {

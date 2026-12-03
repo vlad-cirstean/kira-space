@@ -8,7 +8,6 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { computed, ref } from 'vue';
 import { useCaptureTask } from '../queries';
 
-// Enter adds the text as a task at the top of Later; the note confirms briefly.
 const text = ref('');
 const note = ref('');
 const add = useCaptureTask();

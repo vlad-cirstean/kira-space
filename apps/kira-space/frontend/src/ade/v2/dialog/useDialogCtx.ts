@@ -7,7 +7,6 @@ import { useAdePromptPreview } from '../queries';
 import type { RepoState } from '../wire';
 import type { DialogCtx } from './compose';
 
-/** The facts the dialog templates read, off the cached board, repos and sessions. */
 export function useDialogCtx() {
   const { model, sessions, repoLabel } = usePlanModel();
   const repos = useRepos();

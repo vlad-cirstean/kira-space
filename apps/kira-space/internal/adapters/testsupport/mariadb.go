@@ -11,8 +11,7 @@ import (
 	tcmariadb "github.com/testcontainers/testcontainers-go/modules/mariadb"
 )
 
-// MariaFixture is support/mariadb.ts's MariaFixture — an alias of mysqlFamilyFixture (P107
-// T2-5), shared with MysqlFixture.
+// MariaFixture aliases mysqlFamilyFixture, shared with MysqlFixture.
 type MariaFixture = mysqlFamilyFixture
 
 var mariaMemo fixture[MariaFixture]
@@ -27,14 +26,12 @@ const (
 	mariaBigRowsCount = 1_000_000
 )
 
-// StartMariadb is support/mariadb.ts's startMariadb. See fixture.go's own doc comment for why
-// termination is never wired to t.Cleanup (B15).
+// StartMariadb starts or reuses the fixture; never terminated by t.Cleanup (see fixture.go).
 func StartMariadb(t *testing.T) *MariaFixture {
 	return mariaMemo.start(t, "mariadb container", startMariadb)
 }
 
-// StopMariadb terminates the memoized container, if one was ever started. Call once, from the test
-// binary's own TestMain, after m.Run() returns — never from an individual test.
+// StopMariadb terminates the memoized container; call once from TestMain after m.Run().
 func StopMariadb() {
 	mariaMemo.stop(func(f *MariaFixture) { _ = f.container.Terminate(context.Background()) })
 }
@@ -42,9 +39,8 @@ func StopMariadb() {
 func startMariadb() (*MariaFixture, error) {
 	return startMysqlFamily(mysqlFamilySpec{
 		runContainer: func(ctx context.Context) (testcontainers.Container, error) {
-			// performance_schema is off by default on MariaDB (unlike MySQL) — needed so a real
-			// "attribute is gone after disconnect" acceptance case can query
-			// performance_schema.SESSION_CONNECT_ATTRS (B23).
+			// performance_schema is off by default on MariaDB; the "attribute gone after
+			// disconnect" case needs performance_schema.SESSION_CONNECT_ATTRS.
 			return tcmariadb.Run(ctx, ImageFor("mariadb", mariaImage),
 				tcmariadb.WithDatabase(mariaDatabase),
 				tcmariadb.WithUsername(mariaUsername),
@@ -79,16 +75,14 @@ func rootMariaDSN(host string, port int, database string) string {
 	return cfg.FormatDSN()
 }
 
-// RootMariaDSN is rootMariaDSN, exported for tests that need DDL rights the connected `kira` user
-// deliberately lacks (P2 R2) — e.g. creating a probe table in kira_analytics, where kira only ever
-// holds the GRANT SELECT seedMariadbExtras gives it below.
+// RootMariaDSN exports rootMariaDSN for tests needing DDL rights `kira` lacks, e.g. a probe table
+// in kira_analytics.
 func RootMariaDSN(host string, port int, database string) string {
 	return rootMariaDSN(host, port, database)
 }
 
-// seedMariadbExtras is support/mariadb.ts's own root-connection block: the second database
-// (mirroring Postgres's analytics schema — MariaDB has no schema level, §6d), the GRANT, and the
-// big_rows bulk insert via the SEQUENCE engine's own seq_1_to_N pseudo-table, then ANALYZE TABLE on every table.
+// seedMariadbExtras is the root block: second database (MariaDB has no schema level), GRANT,
+// big_rows bulk insert via seq_1_to_N, ANALYZE TABLE.
 func seedMariadbExtras(ctx context.Context, host string, port int) error {
 	db, err := sql.Open("mysql", rootMariaDSN(host, port, mariaDatabase))
 	if err != nil {

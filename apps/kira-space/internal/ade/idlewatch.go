@@ -16,9 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
 
-// idleWatch watches every task folder under the files root. A save in a task no agent watcher covers
-// pushes the board for that task, so the Details panel restats; nothing is applied. The per-task
-// taskWatch stays the only applier.
+// idleWatch watches every task folder under the files root; the per-task taskWatch stays the only
+// applier.
 type idleWatch struct {
 	b     *TaskBoard
 	root  string
@@ -26,7 +25,6 @@ type idleWatch struct {
 	w     *fileservice.Watcher
 	deb   *fileservice.Debouncer
 
-	// archived holds the folder names left unwatched at start: archived tasks. Read-only after start.
 	archived map[string]bool
 
 	mu      sync.Mutex
@@ -36,13 +34,10 @@ type idleWatch struct {
 	done    chan struct{}
 }
 
-// idleWatchDepth is the deepest watched dir below the files root: <task>/proofs/<slug>.
 const idleWatchDepth = taskWatchDepth + 1
 
-// startIdleWatch starts the board-wide watcher once; Close stops it. The initial walk runs outside
-// watchMu so an agent watchTask never waits for it. Folders of tasks archived at start stay unwatched
-// (one inotify watch per directory otherwise grows with every archived task); RestoreTask restarts the
-// watcher through rewatchRestored. A task archived mid-session stays watched until the next restart.
+// startIdleWatch starts the board-wide watcher once; Close stops it. Folders of archived tasks stay
+// unwatched (one inotify watch per directory); RestoreTask restarts it.
 func (b *TaskBoard) startIdleWatch() {
 	df := b.files
 	if df == nil {
@@ -78,7 +73,6 @@ func (b *TaskBoard) startIdleWatch() {
 	go iw.loop()
 }
 
-// archivedFolders is the set of task folder names of archived tasks.
 func (b *TaskBoard) archivedFolders() map[string]bool {
 	out := map[string]bool{}
 	if b.deps.Tasks == nil {
@@ -95,7 +89,6 @@ func (b *TaskBoard) archivedFolders() map[string]bool {
 	return out
 }
 
-// rewatchRestored restarts the idle watcher when the restored task's folder was left unwatched.
 func (b *TaskBoard) rewatchRestored(taskID string) {
 	b.watchMu.Lock()
 	old := b.idle
@@ -109,7 +102,6 @@ func (b *TaskBoard) rewatchRestored(taskID string) {
 	b.startIdleWatch()
 }
 
-// slashRel is the root-relative slash path of a reported path, "" outside the root or for the root itself.
 func (iw *idleWatch) slashRel(name string) string {
 	rel, err := filepath.Rel(iw.nroot, name)
 	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
@@ -118,7 +110,6 @@ func (iw *idleWatch) slashRel(name string) string {
 	return filepath.ToSlash(rel)
 }
 
-// skipDir watches the root, each non-hidden task folder and the task-file folders below it.
 func (iw *idleWatch) skipDir(p string) bool {
 	rel := iw.slashRel(p)
 	if rel == "" {
@@ -157,7 +148,6 @@ func (iw *idleWatch) handle(ev fileservice.Event) {
 	if !ok || seg == "" || strings.HasPrefix(seg, ".") {
 		return
 	}
-	// A new dir under a watched top dir counts as well: the push restats the whole folder.
 	if keepTaskFile(rest) == "" && !(watchedTopDirs[strings.SplitN(rest, "/", 2)[0]] && !hasHiddenSegment(rest) && iw.isNewDir(ev)) {
 		return
 	}
@@ -189,10 +179,8 @@ func (iw *idleWatch) queue(taskID, rel string) {
 	iw.deb.Schedule()
 }
 
-// fire pushes the board for tasks saved since the last push, leaving out tasks an agent covers: its
-// watcher pushes after its own pass, and an earlier push would show the agent's unapplied save as a
-// banner row. A task whose watcher failed to start still has its grant, so grants count too. Saves
-// that match the stored index hash are Kira's own writes, which push the board themselves.
+// fire pushes the board for tasks saved since the last push, except tasks an agent covers: its
+// watcher pushes after its own pass.
 func (iw *idleWatch) fire() {
 	iw.mu.Lock()
 	saved := iw.tasks
@@ -223,8 +211,8 @@ func (iw *idleWatch) fire() {
 	iw.b.notifyBoardNow(taskChanged(out...))
 }
 
-// rescanEvent names every live task the idle watcher covers; ok is false when none is covered. A store
-// failure leaves the unscoped event (every task may have changed).
+// rescanEvent names every live task the idle watcher covers; ok is false when none; a store failure
+// leaves the unscoped event.
 func (iw *idleWatch) rescanEvent() (ev adewire.BoardChangedEvent, ok bool) {
 	tasks, err := iw.b.deps.Tasks.ListLive()
 	if err != nil {
@@ -243,7 +231,6 @@ func (iw *idleWatch) rescanEvent() (ev adewire.BoardChangedEvent, ok bool) {
 	return taskChanged(idle...), true
 }
 
-// unwatched keeps the ids with no agent watcher and no Space grant: the tasks the idle watcher covers.
 func (b *TaskBoard) unwatched(ids []string) []string {
 	b.watchMu.Lock()
 	defer b.watchMu.Unlock()
@@ -256,8 +243,8 @@ func (b *TaskBoard) unwatched(ids []string) []string {
 	return out
 }
 
-// external reports whether any saved path differs from the index: a folder, a file the index does not
-// hold or holds under another hash, or a file gone that the index still lists. Unreadable counts as external.
+// external reports whether any saved path differs from the index: an unknown folder or file,
+// another hash, or a listed file gone. Unreadable counts.
 func (iw *idleWatch) external(taskID string, rels map[string]struct{}) bool {
 	rows, err := iw.b.files.idx.Files(taskID)
 	if err != nil {

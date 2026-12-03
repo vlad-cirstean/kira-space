@@ -21,7 +21,7 @@ import type { ConfigSyncChoice, ConfigSyncRow } from './domain';
 import { MODULE_LABEL, unitKey } from './domain';
 import { useConfigSyncMutations, useConfigSyncPreview } from './queries';
 
-// Preview of the fetched commit. Pull sends the conflict choices with the single-use token.
+// Pull sends the conflict choices with the single-use token.
 const preview = useConfigSyncPreview(() => true);
 const { apply, setDeactivated } = useConfigSyncMutations();
 

@@ -24,20 +24,18 @@ import (
 const mcpListTimeout = 30 * time.Second
 
 var (
-	mcpListTTL = 30 * time.Second
-	// mcpPresenceTTL is how long the presence check reuses a list: names change rarely.
+	mcpListTTL     = 30 * time.Second
 	mcpPresenceTTL = 5 * time.Minute
 )
 
 // SetMCPListTTL replaces how long an `opencode mcp list` result is reused and returns the restore
-// func (a flow test passes 0 to see a config change at once).
+// func; flow tests pass 0.
 func SetMCPListTTL(d time.Duration) (restore func()) {
 	prevList, prevPresence := mcpListTTL, mcpPresenceTTL
 	mcpListTTL, mcpPresenceTTL = d, d
 	return func() { mcpListTTL, mcpPresenceTTL = prevList, prevPresence }
 }
 
-// errMCPList is the only error a failed listing surfaces; the CLI's output never reaches it.
 var errMCPList = errors.New("could not list your OpenCode MCP servers")
 
 var (
@@ -46,10 +44,6 @@ var (
 	detailLine = regexp.MustCompile(`^\|\s+(\S.*)$`)
 )
 
-// parseMCPList reads `opencode mcp list` (U10, partly verified: human text with colour codes).
-// A server is `•  <glyph> <name> <status>` followed by `|      <detail>` lines whose last one is the
-// target: a URL or the command. ok is false when the text has no server line and no summary. Only
-// name, transport, URL host or command base name and a status class are kept.
 func parseMCPList(out string) (servers []harness.UserServer, ok bool) {
 	servers = []harness.UserServer{}
 	out = ansi.ReplaceAllString(out, "")
@@ -77,8 +71,6 @@ func parseMCPList(out string) (servers []harness.UserServer, ok bool) {
 }
 
 // targetOf classifies a detail line: a URL gives the host, anything else the command base name.
-// A detail line that is neither a URL nor a command (an error text) is kept as a stdio target of
-// its first word's base name, bounded; an error line is replaced by the next detail line.
 func targetOf(d string) (transport, target string) {
 	if u, err := url.Parse(d); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" {
 		return "http", u.Host
@@ -113,9 +105,7 @@ type listEntry struct {
 	at      time.Time
 }
 
-// UserMCPServers asks `opencode mcp list` from dir. Kira never opens OpenCode's config files. The
-// CLI health-checks every server on each call, so the result is cached per dir for a short while;
-// a failed listing falls back to the last good one with every status reset to unknown.
+// UserMCPServers asks `opencode mcp list` from dir; Kira never opens OpenCode's config files.
 func (p *Provider) UserMCPServers(ctx context.Context, dir string) ([]harness.UserServer, error) {
 	servers, stale, err := p.userServers(ctx, dir, mcpListTTL)
 	if stale {
@@ -126,8 +116,8 @@ func (p *Provider) UserMCPServers(ctx context.Context, dir string) ([]harness.Us
 	return servers, err
 }
 
-// UserMCPPresence is UserMCPServers for a presence check of the want names; with wait false it
-// never blocks (known is false unless a cached list has every name).
+// UserMCPPresence checks the want names via UserMCPServers; wait false never blocks, known false
+// unless a cached list has every name.
 func (p *Provider) UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []harness.UserServer, known bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()
@@ -163,8 +153,8 @@ type listResult struct {
 	stale   bool
 }
 
-// userServers lists dir, reusing a result younger than ttl. The shared flight runs on a context
-// detached from the first caller; each caller waits under its own ctx.
+// userServers lists dir, reusing results younger than ttl; the shared flight is detached from the
+// first caller, and each waits under its own ctx.
 func (p *Provider) userServers(ctx context.Context, dir string, ttl time.Duration) (servers []harness.UserServer, stale bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()

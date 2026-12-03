@@ -5,8 +5,8 @@ import { computed } from 'vue';
 import { useSessions } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 
-// Opens the session that reported an item. Hidden for user adds and sessions the board no longer lists.
-// An archived task has no board selection to move, so it hands the id up instead.
+// Hidden for user adds and sessions the board no longer lists. An archived task has no board
+// selection, so it hands the id up.
 const props = defineProps<{ taskId: string; sessionId: string; archived?: boolean }>();
 const emit = defineEmits<{ open: [sessionId: string] }>();
 

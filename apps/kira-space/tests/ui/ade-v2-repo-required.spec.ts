@@ -6,8 +6,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// Starting work on a task with no repo asks for a repo first. Contract ade-repo-required.
-// Backend half: adeflow TestTaskStartNeedsRepo.
+// Starting work on a task with no repo asks for a repo first. Backend half: adeflow
+// TestTaskStartNeedsRepo.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const task = (id: string) => `[data-testid="ade-task"][data-task-id="${id}"]`;
@@ -28,7 +28,6 @@ const waiting = contract<{ runs: Record<string, unknown>[] }>(
 const addRepo: ControlSnapshot = { channel: IPC.adeTaskAddTaskRepo, response: added };
 
 const sessions = adeFixture<{ sessions: { taskId: string; mode: string }[] }>('sessions');
-// No open conversation on the task, or the stage offers Done instead of a session.
 const noTalking = {
   ...sessions,
   sessions: sessions.sessions.filter((x) => !(x.taskId === 'T_alerts' && x.mode === 'tui')),
@@ -110,7 +109,6 @@ test('cancelling the repo prompt after a refusal shows no error toast and keeps 
     { channel: IPC.adeTaskStartRun, error: noRepo },
     addRepo,
   ]);
-  // The board says the task has no repo, so the gate asks first; pick, then the bridge still refuses.
   await page.locator(cellAction('T_alerts', 'run')).click();
   await choose(page);
   await page.locator(t('ade-repo-gate-continue')).click();
@@ -118,7 +116,6 @@ test('cancelling the repo prompt after a refusal shows no error toast and keeps 
   await dialog.locator(t('ade-run-message')).fill('Plan it my way.');
   await dialog.locator(t('ade-run-send')).click();
   await expect(page.locator(t('ade-repo-gate'))).toBeVisible();
-  // While the prompt waits no op runs: no chip and no toast.
   await expect(page.locator('[data-testid="ade-op-status"]')).toHaveCount(0);
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
   await page.locator(t('ade-repo-gate-close')).click();

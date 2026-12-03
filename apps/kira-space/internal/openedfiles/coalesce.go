@@ -17,8 +17,8 @@ func RealAfter(d time.Duration, f func()) Stop {
 	return func() { t.Stop() }
 }
 
-// Coalescer batches paths: AppKit delivers a multi-file open as back-to-back openFile: calls, and
-// one Finder action must become one window. A batch flushes delay after the last Add.
+// Coalescer batches paths: AppKit delivers a multi-file open as back-to-back calls, one window per
+// Finder action; it flushes delay after the last Add.
 type Coalescer struct {
 	delay time.Duration
 	after After
@@ -36,7 +36,7 @@ func NewCoalescer(delay time.Duration, after After, flush func(paths []string)) 
 	return &Coalescer{delay: delay, after: after, flush: flush}
 }
 
-// Add buffers path and restarts the flush timer. A no-op after Close.
+// Add buffers path and restarts the flush timer; a no-op after Close.
 func (c *Coalescer) Add(path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

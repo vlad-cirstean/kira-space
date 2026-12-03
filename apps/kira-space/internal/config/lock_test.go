@@ -11,7 +11,7 @@ func TestAcquireLock(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("first acquire: ok=%v err=%v", ok, err)
 	}
-	// A second open file description on the same path is refused even in one process.
+	// A second open file description on the same path is refused, even in one process.
 	if _, ok, err := AcquireLock(path); err != nil || ok {
 		t.Fatalf("second acquire: ok=%v err=%v, want refused", ok, err)
 	}

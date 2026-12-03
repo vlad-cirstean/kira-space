@@ -6,7 +6,7 @@ import { type BranchGraph, isDraft, shortBranchName } from './branchGraph';
 import { branchParts } from './catalogParts';
 
 export interface BaseMarker {
-  /** `⑂` for a base inside the same task, else `⑂ <base without its first path segment>`. */
+  /** `⑂` for a base inside the same task, else `⑂ <base minus its first path segment>`. */
   label: TextPart[];
   /** Blue when the base is someone else's branch, else grey. */
   tone: 'grey' | 'blue';
@@ -24,7 +24,7 @@ function withVariant(tip: TextPart[], tone: 'grey' | 'blue', pending: boolean): 
   return tip.map((p) => (typeof p === 'string' || p.kind !== 'branch' ? p : { ...p, variant }));
 }
 
-/** Mockup v2 line 1818: nothing when the branch starts from main. */
+/** `null` when the branch starts from main. */
 export function baseMarker(b: Branch, graph: BranchGraph, mainName: string): BaseMarker | null {
   const pending = b.basePendingFrom !== '';
   const parent = graph.parentOf.get(b.id);

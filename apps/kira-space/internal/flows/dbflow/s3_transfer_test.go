@@ -39,9 +39,8 @@ func noPartials(t *testing.T, dir string) {
 	}
 }
 
-// J-KV-013 download half: bytes equal the object, an existing file is replaced only at the final
-// rename, failures leave no target and no temp sibling, and a hostile key never reaches outside the
-// chosen destination.
+// J-KV-013 download half: bytes equal the object, replace happens at the final rename, a hostile
+// key stays inside.
 func TestS3DownloadSafety(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartS3(t)
@@ -139,8 +138,8 @@ func TestS3DownloadSafety(t *testing.T) {
 	}
 }
 
-// J-KV-013 upload half: odd keys land verbatim, an upload over an existing key is refused, and bad
-// sources are refused before any request leaves.
+// J-KV-013 upload half: odd keys land verbatim, an existing key is refused, bad sources fail before
+// any request.
 func TestS3UploadKeysAndRefusals(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartS3(t)

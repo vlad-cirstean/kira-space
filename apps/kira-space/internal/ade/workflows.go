@@ -12,12 +12,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// workflowsEmitDelay coalesces an app write and the watcher's echo of it into one channel event.
+// workflowsEmitDelay coalesces a write and its watcher echo into one event.
 const workflowsEmitDelay = 250 * time.Millisecond
 
-// wfErr maps the writer's caller mistakes to ErrInvalidInput.
-// ErrWorkflowChanged marks a workflow save built on text that has since changed; the bridge maps it
-// to E_CONFLICT.
+// wfErr maps writer caller mistakes to ErrInvalidInput; ErrWorkflowChanged (stale save) maps to
+// E_CONFLICT.
 var ErrWorkflowChanged = errors.New("ade: workflow changed")
 
 func wfErr(err error) error {
@@ -54,7 +53,6 @@ func (b *TaskBoard) withUsage(e adewire.WorkflowEntry) adewire.WorkflowEntry {
 	return e
 }
 
-// scheduleWorkflows emits the workflows channel once per burst of app writes and file events.
 func (b *TaskBoard) scheduleWorkflows() {
 	b.invalidateBoard() // the board shows each task's live workflow
 	b.mu.Lock()
@@ -71,15 +69,13 @@ func (b *TaskBoard) scheduleWorkflows() {
 	})
 }
 
-// workflowsFileChanged is the watcher callback: List records each valid file as last-valid before
-// anyone reads it, then the channel fires.
+// List records valid files as last-valid before the channel fires.
 func (b *TaskBoard) workflowsFileChanged() {
 	b.deps.Workflows.List(nil)
 	b.scheduleWorkflows()
 }
 
-// stepsFileChanged is the library watcher callback: a library edit changes the workflows that
-// reference the step, so both folders are re-read before the channel fires.
+// stepsFileChanged re-reads both folders, since a step edit changes referencing workflows.
 func (b *TaskBoard) stepsFileChanged() {
 	b.deps.Workflows.Steps.List(nil)
 	b.workflowsFileChanged()
@@ -104,8 +100,8 @@ func secretParamMsg(step, param string) string {
 	return fmt.Sprintf("step %q: %s is a secret param, save its value in the script, not in the workflow file", step, param)
 }
 
-// SaveWorkflow rewrites a file from the structured workflow. A new name renames the file and the tasks'
-// workflow id. Running tasks keep the snapshot they started with; an edit applies to new work only.
+// SaveWorkflow rewrites a file from the structured workflow; a rename updates tasks' workflow id,
+// running tasks keep snapshots.
 func (b *TaskBoard) SaveWorkflow(_ context.Context, args adewire.SaveWorkflowArgs) (adewire.WorkflowEntry, error) {
 	if step, param := b.workflowSecretParam(&args.Workflow); param != "" {
 		return adewire.WorkflowEntry{}, invalid("%s", secretParamMsg(step, param))
@@ -148,8 +144,7 @@ func (b *TaskBoard) NewWorkflow(_ context.Context, args adewire.NewWorkflowArgs)
 	return b.withUsage(e), nil
 }
 
-// Start begins the background work that outlives a call: the workflows folder watch and the watched
-// repo folders. Close stops it.
+// Start begins the workflows folder watch and the watched repo folders; Close stops it.
 func (b *TaskBoard) Start() {
 	b.startOnce.Do(func() {
 		b.reconcileAllSoon()
@@ -208,12 +203,12 @@ func (b *TaskBoard) stopWatchers() {
 	}
 }
 
-// keepStem reports a file that came from the shared repo: it keeps its stem on a rename.
+// keepStem: a shared-repo file keeps its stem on rename.
 func (b *TaskBoard) keepStem(module, file string) bool {
 	return b.deps.KeepStem != nil && b.deps.KeepStem(module, file)
 }
 
-// settleNames finishes a rename a crash interrupted, then runs the one-time readable names migration.
+// settleNames finishes a crash-interrupted rename, then runs the one-time names migration.
 func (b *TaskBoard) settleNames() {
 	var retarget func(oldID, newID string) error
 	if b.deps.Tasks != nil {

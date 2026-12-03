@@ -1,5 +1,5 @@
-// J-CONS-024 UI half: Copy all of a Mongo result page writes the four formats the flow test
-// recorded (contract studio-console-mongo), byte for byte.
+// J-CONS-024 UI half: Copy all of a Mongo page writes the four recorded formats (contract
+// studio-console-mongo).
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
@@ -23,7 +23,7 @@ const copy = contract<Record<'canonical' | 'relaxed' | 'plain' | 'shell', string
   scenario,
   'copy',
 );
-// The flow contract keeps dates with a space so its timestamp mask leaves them alone.
+// The flow contract keeps dates with a space so its timestamp mask skips them.
 const unmask = (s: string) => s.replace('2001-02-03 04:05:06.000Z', '2001-02-03T04:05:06.000Z');
 
 test('Copy all writes canonical, relaxed, plain and shell text equal to the contract', async ({

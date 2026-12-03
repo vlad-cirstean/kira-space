@@ -4,9 +4,8 @@ import { t } from '@theme/i18n';
 import { useResizeObserver } from '@vueuse/core';
 import { computed, ref, useId, useTemplateRef } from 'vue';
 
-// Multi-line counterpart of TruncatedText: shows the first `lines` lines of long content under a
-// fade, with a Show more / Show less link. Content that fits shows no link. The content stays in
-// the DOM while clamped, so selection and copy still reach all of it.
+// Multi-line TruncatedText: the first `lines` lines under a fade with a Show more / less link;
+// content stays in the DOM for copy.
 const props = withDefaults(defineProps<{ lines?: number; toggleTestid?: string }>(), {
   lines: 6,
   toggleTestid: 'clamped-content-toggle',

@@ -26,9 +26,8 @@ func loginURL(base string) string {
 	return base + "/raw?ct=" + url.QueryEscape("application/json") + "&hex=" + hex.EncodeToString([]byte(loginJSON))
 }
 
-// Backend half of tests/ui/studio/e2e-exec-secret.spec.ts (contract e2e-exec-secret): a login call keeps a
-// session token as a secret; the user reveals it behind the local-auth gate while the result is held, a
-// follow-up request reads it while the agent never sees it, and another origin cannot.
+// Backend half of tests/ui/studio/e2e-exec-secret.spec.ts (contract e2e-exec-secret): a login call
+// keeps a session token as a secret the agent never sees.
 func TestE2EExecSecret(t *testing.T) {
 	captureLog(t)
 	f := newFixture(t)

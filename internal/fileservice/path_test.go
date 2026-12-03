@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// fixture is a root with a plain file, a contained link, an escaping link, an escaping dir link, a
-// dangling link, a hard link and a FIFO, next to a secret outside it.
+// fixture is a root holding a plain file, each link kind (contained, escaping, dir, dangling, hard)
+// and a FIFO, beside an outside secret.
 type fixture struct {
 	root, outside string
 }
@@ -209,8 +209,8 @@ func TestErrorsArePathErrors(t *testing.T) {
 	}
 }
 
-// Exclusive create: of N racing writers exactly one wins, the loser sees ErrExist, the winner's bytes
-// stay, and no temp file is left behind (rooted and host-wide).
+// Exclusive create: of N racing writers one wins, the loser sees ErrExist, and no temp file is left
+// (rooted and host-wide).
 func TestExclusiveWriteRace(t *testing.T) {
 	f := newFixture(t)
 	rooted := mustNew(t, Policy{Root: f.root})

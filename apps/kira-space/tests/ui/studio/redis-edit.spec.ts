@@ -7,9 +7,8 @@ import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-KV-010, UI half. The Go half (TestRedisEditKeepsTTLAndNeverResurrects, TestRedisKeyTypesReadAndRefuseEdit)
-// proves the saved bytes, the kept TTL, the refusal of non-string keys and that an expired key is not
-// recreated. Here the popover must send the same ops and show the engine's messages.
+// J-KV-010, UI half of TestRedisEditKeepsTTLAndNeverResurrects: the popover sends the same ops and
+// shows the engine's messages.
 
 const SCENARIO = 'studio-redis-edit';
 const CONNECTION_ID = 'test-redis';
@@ -86,7 +85,6 @@ async function openKey(page: import('@playwright/test').Page): Promise<void> {
 test('editing a string sends the contract ops and reloads the key', async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({
     control: redisControl,
-    // The browse preview and the opened tab each read the key once.
     stream: [
       readOf('string', ['token-abc']),
       readOf('string', ['token-abc']),

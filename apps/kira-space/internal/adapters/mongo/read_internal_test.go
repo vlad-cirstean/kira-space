@@ -7,16 +7,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-// White-box (package mongo) coverage for mergeKeysetIDCondition — task #94 (P2 R2): a scalar _id
-// already present in the caller's own filter (a single-document lookup) used to be silently
-// dropped once a keyset pagination token was also in play, because the old merge only recognized
-// an existing _id value shaped as an operator document (bson.D), not a bare scalar. This exercises
-// the merge logic directly against synthetic filters, without a live MongoDB connection.
-//
-// F6 widened the boundary condition itself (keysetIDCondition) to an $or across every BSON type
-// that sorts on the correct side of the boundary's own type — every case below that used to expect
-// a bare {_id:{$gt/$lt: boundary}} now expects that widened shape instead, since a string/ObjectId/…
-// boundary always has at least one type on either side of it in bsonSortTiers.
+// Merge logic on synthetic filters, no server; cases expect keysetIDCondition's $or across every
+// type.
 
 var stringAfterTypes = []string{"object", "array", "binData", "objectId", "bool", "date", "timestamp", "regex", "maxKey"}
 
@@ -36,9 +28,8 @@ func TestMergeKeysetIDCondition_NoExistingID(t *testing.T) {
 }
 
 func TestMergeKeysetIDCondition_ScalarExistingID_NotDropped(t *testing.T) {
-	// A single-document lookup by _id, combined with a keyset boundary that never legitimately
-	// applies to more than one document at once — the bug this guards against silently discarded
-	// this exact value and turned the query into "any document past the boundary".
+	// A single-document _id lookup with a keyset boundary: the bug discarded the value and matched
+	// any document past it.
 	base := bson.D{{Key: "_id", Value: "scalar-id-value"}}
 	got := mergeKeysetIDCondition(base, "$gt", "boundary-id")
 
@@ -63,9 +54,8 @@ func TestMergeKeysetIDCondition_ScalarExistingID_NotDropped(t *testing.T) {
 }
 
 func TestMergeKeysetIDCondition_OperatorDocumentExistingID_BothPreserved(t *testing.T) {
-	// The pre-existing (already-working) shape: the user's own filter constrains _id with an
-	// operator document of its own (e.g. {"_id": {"$in": [...]}}) — must still keep both
-	// constraints, now via $and rather than folding into one _id document.
+	// A user filter constraining _id with an operator document (`$in`) must keep both constraints,
+	// via $and.
 	existing := bson.D{{Key: "$in", Value: bson.A{"a", "b"}}}
 	base := bson.D{{Key: "_id", Value: existing}}
 	got := mergeKeysetIDCondition(base, "$lt", "boundary-id")
@@ -83,11 +73,7 @@ func TestMergeKeysetIDCondition_OperatorDocumentExistingID_BothPreserved(t *test
 	}
 }
 
-// TestKeysetIDCondition_TypeWidening is the regression: a bare {_id:{$gt/$lt: boundary}} only
-// ever matches _id values of the boundary's own BSON type — reproduced here directly against
-// keysetIDCondition (not a live server) since this is the boundary-arithmetic decision CLAUDE.md's
-// test bar calls out. Confirmed to fail against the pre-fix mergeKeysetIDCondition (which built a
-// bare, non-widened condition unconditionally) via a scoped `git stash` before this fix landed.
+// Regression: a bare {_id:{$gt/$lt: boundary}} matches only the boundary's own BSON type.
 func TestKeysetIDCondition_TypeWidening(t *testing.T) {
 	cases := []struct {
 		name      string

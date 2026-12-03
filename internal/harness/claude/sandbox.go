@@ -13,8 +13,8 @@ var (
 	extensionDirs = []string{"commands", "agents", "skills", "plugins", "hooks", "output-styles"}
 )
 
-// SandboxNeeds: the install tree is two levels above bin/claude for an npm-style install, else the
-// binary's folder. Hooks in ~/.claude run unsandboxed, so its config and extension dirs are protected.
+// SandboxNeeds: install tree is two levels above bin/claude (npm-style) else the binary's folder;
+// ~/.claude hooks run unsandboxed, so its dirs are protected.
 func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 	n := harness.SandboxNeeds{QuietEnv: []string{
 		"DISABLE_TELEMETRY=1", "DISABLE_ERROR_REPORTING=1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
@@ -36,8 +36,8 @@ func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 	return n
 }
 
-// SandboxDenies refuses edits when the run is read-only, else edits under the read-only dirs, plus
-// the git commands that change refs, and the web tools when the network is off.
+// SandboxDenies refuses edits when read-only, else under the read-only dirs, plus ref-changing git
+// commands, and web tools when offline.
 func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
 	var out []string
 	if readOnly {
@@ -56,9 +56,8 @@ func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) [
 	return out
 }
 
-// APIHosts is anthropic.com, claude.ai and claude.com with their subdomains, the hosts of the
-// base-URL variables, and the cloud providers' suffixes when the matching CLAUDE_CODE_USE_* switch
-// is on.
+// APIHosts is anthropic.com, claude.ai and claude.com with subdomains, the base-URL variables'
+// hosts, and the cloud providers' suffixes when the matching CLAUDE_CODE_USE_* switch is on.
 func (*Provider) APIHosts(getenv func(string) string) (exact, suffixes []string) {
 	for _, k := range []string{"ANTHROPIC_BASE_URL", "ANTHROPIC_BEDROCK_BASE_URL", "ANTHROPIC_VERTEX_BASE_URL"} {
 		if u, err := url.Parse(getenv(k)); err == nil && u.Hostname() != "" {

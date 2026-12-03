@@ -1,6 +1,4 @@
-// Package conventiontest guards Go-wide conventions (P266). A file a guard cannot apply to sits in
-// permanentExemptions with its reason; an entry whose file no longer violates fails the test, so
-// the list only shrinks.
+// Package conventiontest guards Go-wide conventions.
 package conventiontest
 
 import (
@@ -18,7 +16,6 @@ import (
 	"testing"
 )
 
-// permanentExemptions are `G<n> <path>` pairs that stay forever, each with its reason.
 var permanentExemptions = map[string]string{
 	"G5 internal/harness/claude/sandbox.go":        "names ~/.claude.json as a sandbox write path; Kira never opens it",
 	"G5 internal/harness/opencode/hooks/server.go": "writes Kira's own opencode.json into its private temp dir; never the user's",
@@ -26,8 +23,8 @@ var permanentExemptions = map[string]string{
 	"G5 internal/harness/opencode/sandbox.go":      "names OpenCode's config and data dirs as sandbox paths; Kira never opens them",
 }
 
-// fileCallDirs are directories (prefix, matched on "/" boundaries) where G8 does not apply, each
-// with its reason. An entry with no G8 hit under it fails as stale.
+// fileCallDirs are directory prefixes (on "/" boundaries) exempt from G8, each with its reason; an
+// entry with no G8 hit fails as stale.
 var fileCallDirs = map[string]string{
 	"internal/fileservice":                          "the service itself",
 	"internal/fswatch":                              "watch backend under the service",
@@ -55,7 +52,6 @@ var fileCallFiles = map[string]string{
 	"internal/sqlitex/sqlitex.go":                     "creates the database file and its dir for the SQLite driver",
 	"apps/kira-space/internal/gitclient/runner.go":    "temp files and dirs for git's own argv",
 	"apps/kira-space/internal/editorlaunch/locate.go": "probes the user's installed editors",
-	"apps/kira-space/internal/jsengine/engine.go":     "reads the script files the engine runs",
 	"apps/kira-space/internal/lannet/lannet_linux.go": "reads kernel /proc and /sys files",
 	"internal/docker/endpoint.go":                     "reads docker context metadata",
 	"internal/loginshell/shell.go":                    "probes the user's shells",
@@ -63,7 +59,6 @@ var fileCallFiles = map[string]string{
 	"internal/terminal/validate.go":                   "probes the shell binary",
 }
 
-// fileCalls are the os functions G8 bans; use internal/fileservice.
 var fileCalls = map[string]bool{
 	"ReadFile": true, "WriteFile": true, "Open": true, "OpenFile": true, "Create": true, "CreateTemp": true,
 	"MkdirTemp": true, "Mkdir": true, "MkdirAll": true, "Remove": true, "RemoveAll": true, "Rename": true,
@@ -72,10 +67,8 @@ var fileCalls = map[string]bool{
 	"OpenRoot": true, "OpenInRoot": true, "CopyFS": true,
 }
 
-// walkCalls are the path/filepath functions G8 bans.
 var walkCalls = map[string]bool{"Walk": true, "WalkDir": true, "EvalSymlinks": true, "Glob": true}
 
-// fileImports are the packages only the allowlist may import (G8).
 var fileImports = map[string]bool{
 	"io/ioutil":                                          true,
 	"github.com/google/renameio/v2":                      true,
@@ -97,7 +90,6 @@ func fileCallAllowed(rel string) string {
 	return ""
 }
 
-// idGenerators are the packages only internal/ids may import (G6).
 var idGenerators = map[string]bool{
 	"github.com/google/uuid":          true,
 	"github.com/matoous/go-nanoid/v2": true,
@@ -111,7 +103,6 @@ var watchLibs = map[string]bool{
 	"github.com/fsnotify/fsevents": true,
 }
 
-// ipcerrMsg maps an ipcerr constructor to its message argument index.
 var ipcerrMsg = map[string]int{"New": 1, "BadRequest": 0, "NotFound": 0, "Internal": 0, "SecretStore": 0}
 
 type finding struct {
@@ -135,7 +126,6 @@ func isString(e ast.Expr) bool {
 	return ok && lit.Kind == token.STRING
 }
 
-// isFormatted reports a fmt.Sprintf or fmt.Errorf call.
 func isFormatted(e ast.Expr) bool {
 	call, ok := e.(*ast.CallExpr)
 	if !ok {
@@ -185,8 +175,8 @@ func scan(t *testing.T, root, rel string) []finding {
 	add := func(rule string, pos token.Pos, msg string) {
 		out = append(out, finding{rule, filepath.ToSlash(rel), fset.Position(pos).Line, msg})
 	}
-	// codes.go may only declare `Code = "E_..."` constants: a retired-code map or any other
-	// code literal there is a legacy code and fails like one anywhere else.
+	// codes.go may only declare `Code = "E_..."` constants; a retired-code map or other code
+	// literal there fails as a legacy code.
 	declared := map[token.Pos]bool{}
 	if isCodes {
 		ast.Inspect(f, func(n ast.Node) bool {
@@ -230,7 +220,8 @@ func scan(t *testing.T, root, rel string) []finding {
 			return true
 		})
 	}
-	// G8: file access goes through internal/fileservice; allowlisted files and dirs are checked by the caller.
+	// G8: file access goes through internal/fileservice; allowlisted files and dirs are checked by
+	// the caller.
 	osNames, fpNames := map[string]bool{}, map[string]bool{}
 	for _, imp := range f.Imports {
 		path, err := strconv.Unquote(imp.Path.Value)
@@ -392,8 +383,8 @@ func openCodeCredential(v string) string {
 	return ""
 }
 
-// agentPortCredential names why a string literal in internal/agentport reaches a credential store of a
-// driven CLI, or "". The package opens only the user config files its Import and Export map.
+// agentPortCredential names why a string literal in internal/agentport reaches a driven CLI's
+// credential store, or ""; the package opens only user config files.
 func agentPortCredential(v string) string {
 	for _, bad := range []string{".credentials.json", "auth.json", ".local/share/opencode", "OPENCODE_AUTH_CONTENT"} {
 		if strings.Contains(v, bad) {
@@ -403,8 +394,8 @@ func agentPortCredential(v string) string {
 	return ""
 }
 
-// startsWith reports a composite literal whose first element is one of the given literals, such as an
-// `auth ...` argv.
+// startsWith reports a composite literal whose first element is one of the given literals, such as
+// an `auth ...` argv.
 func startsWith(c *ast.CompositeLit, first ...string) bool {
 	if len(c.Elts) == 0 {
 		return false
@@ -413,7 +404,6 @@ func startsWith(c *ast.CompositeLit, first ...string) bool {
 	return ok && slices.Contains(first, a.Value)
 }
 
-// runsApiKeyHelper reports a process spawn that names apiKeyHelper in its arguments.
 func runsApiKeyHelper(x *ast.CallExpr) bool {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {
@@ -432,7 +422,6 @@ func runsApiKeyHelper(x *ast.CallExpr) bool {
 	return false
 }
 
-// isOSFileRead reports os.ReadFile, os.Open or os.OpenFile.
 func isOSFileRead(x *ast.CallExpr) bool {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {
@@ -454,9 +443,6 @@ func hasAdjacent(c *ast.CompositeLit, first, second string) bool {
 	return false
 }
 
-// isHeaderWrite reports <x>.Header.Set/Add(...), the request-header form; Get stays allowed. A
-// <w>.Header().Set(...) call writes a response header (http.ResponseWriter), which carries no
-// credential to a CLI or provider, so it stays allowed.
 func isHeaderWrite(x *ast.CallExpr) bool {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok || (sel.Sel.Name != "Set" && sel.Sel.Name != "Add") {
@@ -466,7 +452,6 @@ func isHeaderWrite(x *ast.CallExpr) bool {
 	return ok && h.Sel.Name == "Header"
 }
 
-// credentialCall flags env and home-dir reads; os.Environ passthrough stays allowed.
 func credentialCall(x *ast.CallExpr) string {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {
@@ -481,8 +466,8 @@ func credentialCall(x *ast.CallExpr) string {
 	return ""
 }
 
-// dockerCredential flags TLS key/cert loading in Kira code; go-connections must open the PEMs.
-// credentialCall is not used here: docker endpoint resolution legitimately reads DOCKER_* env and the home dir.
+// dockerCredential flags TLS key/cert loading in Kira code (go-connections opens PEMs);
+// credentialCall would flag docker's legitimate env and home reads.
 func dockerCredential(x *ast.CallExpr) string {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {
@@ -573,7 +558,6 @@ func goFiles(t *testing.T, root string) []string {
 	return files
 }
 
-// G7 also covers test files, which the other rules skip.
 func TestWatchLibsOnlyInFswatch(t *testing.T) {
 	root := repoRoot(t)
 	for _, base := range []string{"apps", "internal"} {

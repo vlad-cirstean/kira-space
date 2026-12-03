@@ -18,9 +18,8 @@ var (
 	Replace = flowtest.Replace
 )
 
-// Contract compares got with key in apps/kira-space/tests/contract/<scenario>.json (or writes it
-// under KIRA_CONTRACT=write), with this app's temp directories replaced by placeholders. The UI
-// specs read the same file as the mock answer; see flowtest.Contract.
+// Contract compares got with key in apps/kira-space/tests/contract/<scenario>.json, or writes it
+// under KIRA_CONTRACT=write.
 func (a *App) Contract(t testing.TB, scenario, key string, got any, opts ...ContractOption) {
 	t.Helper()
 	a.contract(t, scenario, key, got, opts...)
@@ -32,7 +31,6 @@ func (a *App) ContractEvent(t testing.TB, scenario string, ev Event, opts ...Con
 	a.Contract(t, scenario, "event:"+ev.Channel, ev.Data, opts...)
 }
 
-// contract compares against tests/contract.
 func (a *App) contract(t testing.TB, scenario, key string, got any, opts ...ContractOption) {
 	t.Helper()
 	repl := make([]ContractOption, 0, 8+len(opts))

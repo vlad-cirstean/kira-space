@@ -7,15 +7,14 @@ import { computed, watch } from 'vue';
 import type { PickerGroup, PickerOption } from '../../lib/pickerOptions';
 import PickerCombobox from './PickerCombobox.vue';
 
-// Internal to `pickers/`: trigger + popover (or the bare list when `inline`) around PickerCombobox.
-// ProjectPicker and BranchPicker differ only in the defaults they pass here.
+// Internal to `pickers/`: trigger + popover (or the bare list when `inline`) around PickerCombobox;
+// ProjectPicker and BranchPicker differ only in passed defaults.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
     options: readonly PickerOption[];
     groups?: readonly PickerGroup[];
-    /** Trigger text while nothing is chosen. */
     placeholder: string;
     /** Trigger text instead of the chosen option's label (value not in `options`). */
     triggerLabel?: string;
@@ -30,7 +29,6 @@ const props = withDefaults(
     inline?: boolean;
     size?: 'kira' | 'kira-lg';
     trigger?: 'field' | 'toolbar';
-    /** Codicon before the trigger text. */
     icon?: string;
     testid: string;
     step?: number;

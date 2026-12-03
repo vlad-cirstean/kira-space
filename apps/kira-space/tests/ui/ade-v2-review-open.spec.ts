@@ -6,8 +6,6 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// Review code: one step from the Plan to a branch's review window.
-
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
@@ -101,7 +99,6 @@ test('an uncreated branch is disabled in the button and the menu', async ({ rela
 });
 
 test('a parked task has no Review code', async ({ relaunch }) => {
-  // A parked task with no day sits on the Later tab, so date it to keep it on the Plan.
   const board = adeBoard((b) => {
     (b.plan as { day: Record<string, string> }).day.T_spike = '2026-09-28';
   });
@@ -202,8 +199,6 @@ test('the earlier entry points still open their branch', async ({ relaunch }) =>
   expect(calls(control)[2]?.args).toEqual({ branchId: 'b_auth' });
 });
 
-// Contract ade-review-open, backend half: adeflow TestReviewWindowAndAgent. A press on an open
-// window answers false: the app only focuses it (P354).
 test('Review code on an open review window only focuses it', async ({ relaunch }) => {
   const existing = contract<boolean>('ade-review-open', 'AdeTaskService.OpenReviewWindow#existing');
   const { window: page, control } = await openPlan(relaunch, [
@@ -219,8 +214,8 @@ test('Review code on an open review window only focuses it', async ({ relaunch }
   await expect(page.locator(card('T_deps'))).toBeVisible();
 });
 
-// Contract ade-review-open. Backend half: adeflow TestReviewOpenFacts. The fixture branch b_deps
-// takes the backend's ahead, dirty and base facts; its identity stays the fixture's.
+// Contract ade-review-open. Backend half: adeflow TestReviewOpenFacts. Branch b_deps takes the
+// backend's facts.
 for (const phase of ['uncommitted', 'committed'] as const) {
   test(`contract: Review code with ${phase} changes`, async ({ relaunch }) => {
     const facts = contract<{

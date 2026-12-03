@@ -12,44 +12,36 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// P602 engine table: the complete suite's TestDbMcpEngine* tests run one scenario per real engine on
-// the memoized testsupport containers (the same ones the adapter suites use), SQLite on a temp file.
-// Scratch objects are named p602_<area>_<kind>, created through MCP in the test and dropped in
-// t.Cleanup; seeded tables are only read. No test here runs in parallel: the containers are shared and
-// the timing assertions need a quiet engine.
+// No test here runs in parallel: containers are shared and timing assertions need a quiet engine.
 
-// engine describes how one connection kind is started and spoken to. A {t} token in a statement
-// is replaced with the scratch table (or collection or key) name.
+// engine describes how one connection kind starts and is spoken to; {t} in a statement becomes the
+// scratch name.
 type engine struct {
 	kind string
-	// path is run_query's path argument.
 	path string
-	// config starts the engine's fixture and returns its connection; nil for SQLite, which uses the
-	// fixture app's own file.
+	// config starts the fixture and returns its connection; nil for SQLite.
 	config func(t *testing.T) model.ResolvedConnectionConfig
 	// scratch derives the scratch object name for an area.
 	scratch func(area string) string
-	// Statements. An empty ddl means the engine has no DDL class (the write creates the object).
+	// Statements. Empty ddl means no DDL class.
 	ddl, write, write2, read, count, drop string
 	// slow* run well past a 1 s limit; medium runs about 2 s and succeeds.
 	slowRead, slowWrite, slowDDL, medium string
-	// big is a seeded table with about a million rows and its key column; empty where the engine has none.
+	// big is a seeded table of about a million rows and its key column.
 	big, bigPath string
-	// customers is the seeded people table for masking; masks and browse are skipped where empty.
+	// customers is the seeded people table; masks and browse skip where empty.
 	customers, customersPath string
-	// typesRead selects a big int (9007199254740993), a decimal (12.50), NULL and a timestamp, in that order;
-	// empty where the engine has no such statement.
+	// typesRead selects a big int (9007199254740993), a decimal (12.50), NULL and a timestamp, in
+	// order.
 	typesRead string
-	// castErr is a statement that fails on the engine with a message naming data.
+	// castErr fails with a message naming data.
 	castErr string
-	// hiddenWrite creates a function or other object that writes when a read calls it; empty where
-	// the engine has no such path. hiddenCall runs under mode=read.
+	// hiddenSetup creates an object that writes when a read calls it; hiddenCall runs under
+	// mode=read.
 	hiddenSetup []string
 	hiddenCall  string
 	hiddenTable string
-	// enforcement is list statementTimeout.enforcement for read, write, ddl.
 	enforcement string
-	// rowEstimate is whether the engine's plan carries a row estimate.
 	rowEstimate bool
 	// structured is whether browse_table works (SQL kinds).
 	structured bool
@@ -64,14 +56,14 @@ const (
 	chEndless = "select sum(cityHash64(number)) from numbers(1000000000000)"
 	// slowSQLiteBody is the SQLite recursive count slowRead uses, as a subquery source.
 	slowSQLiteBody = "with recursive c(x) as (select 1 union all select x+1 from c) select x from c limit 400000000"
-	// slowTwoRows is a MySQL or MariaDB read the engine interrupts: SLEEP in a WHERE over two rows.
+	// slowTwoRows is a MySQL read the engine interrupts: SLEEP in a WHERE over two rows.
 	slowTwoRows = "(select 1 as n union all select 2) d where sleep(5)"
-	// mediumTwoRows runs about 2.4 s over the same two rows. A bare `select sleep(2)` is not usable:
-	// an interrupted SLEEP returns 1 instead of failing, so MySQL's max_execution_time raises no error.
+	// mediumTwoRows runs about 2.4 s over the same rows; a bare `select sleep(2)` returns 1 when
+	// interrupted, raising no error.
 	mediumTwoRows = "select 1 from (select 1 as n union all select 2) d where sleep(1.2)"
 )
 
-// all lists every engine the container tests iterate. SQLite reuses the flow fixture's file.
+// all lists every engine the container tests iterate.
 func allEngines() []engine {
 	return []engine{
 		{
@@ -181,7 +173,6 @@ func mysqlEngine(kind string, config func(*testing.T) model.ResolvedConnectionCo
 	}
 }
 
-// engines returns the table filtered to kinds (all when none), in table order.
 func engines(kinds ...string) []engine {
 	var out []engine
 	for _, e := range allEngines() {
@@ -198,10 +189,8 @@ func engines(kinds ...string) []engine {
 	return out
 }
 
-// sql substitutes the scratch name into a statement.
 func (e engine) sql(stmt, scratch string) string { return strings.ReplaceAll(stmt, "{t}", scratch) }
 
-// fields maps a testsupport connection onto Studio connection fields.
 func fieldsOf(cfg model.ResolvedConnectionConfig, name string) connections.Input {
 	opts := cfg.Options
 	if opts == nil {
@@ -213,8 +202,8 @@ func fieldsOf(cfg model.ResolvedConnectionConfig, name string) connections.Input
 	}, Password: cfg.Password}
 }
 
-// engineConn starts the engine's fixture, adds an exposed connection with every mode allowed (tweak
-// edits the fields first) and points the flow fixture at it. It returns the connection id.
+// engineConn starts the fixture, adds a connection with every mode allowed and points the flow
+// fixture at it.
 func (f *fixture) engineConn(t *testing.T, e engine, tweak func(*model.ConnectionFields)) string {
 	t.Helper()
 	var in connections.Input
@@ -238,7 +227,6 @@ func (f *fixture) engineConn(t *testing.T, e engine, tweak func(*model.Connectio
 	return conn.ID
 }
 
-// args builds run_query arguments for this engine.
 func (e engine) args(connID, sqlText, mode string) map[string]any {
 	return map[string]any{"connectionId": connID, "sql": sqlText, "path": e.path, "mode": mode}
 }
@@ -261,8 +249,8 @@ func (e engine) runAsync(sess *mcp.ClientSession, connID, sqlText, mode string, 
 	return ch
 }
 
-// setup creates the scratch object (ddl, then a seed write) and registers its drop. The statements
-// run as an allow-all connection, so it fails the test on any refusal.
+// setup creates the scratch object (ddl, then seed write) and registers its drop; it fails the test
+// on any refusal.
 func (e engine) setup(t *testing.T, sess *mcp.ClientSession, connID, scratch string) {
 	t.Helper()
 	t.Cleanup(func() {
@@ -278,7 +266,7 @@ func (e engine) setup(t *testing.T, sess *mcp.ClientSession, connID, scratch str
 	}
 }
 
-// Stop every memoized container once the package's tests are done. A no-op for any never started.
+// Stop every memoized container after the tests; no-op for any never started.
 func stopFixtures() {
 	testsupport.StopConcurrently(
 		testsupport.StopPostgres, testsupport.StopMysql, testsupport.StopMariadb, testsupport.StopClickHouse,
@@ -286,7 +274,7 @@ func stopFixtures() {
 	)
 }
 
-// engineTest is the shared prologue: complete suite, Docker present, a fresh flow app per engine.
+// engineTest is the shared prologue: complete suite, Docker present, fresh flow app per engine.
 func engineTest(t *testing.T, kinds []string, body func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession)) {
 	t.Helper()
 	flowharness.Complete(t)

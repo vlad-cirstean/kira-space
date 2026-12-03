@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// DefaultPath is review.db's own location under KIRA_SPACE_HOME (this app's own home, not Kira
-// Studio's) — a second SQLite file, never a table in kira.db (its lifecycle — bulk blob content,
-// aggressive TTL/PR-close purges — is nothing like the rest of the app's data).
+// DefaultPath is review.db's location under KIRA_SPACE_HOME: a separate SQLite file since its
+// lifecycle (bulk blobs, aggressive TTL, PR-close purges) differs.
 func DefaultPath() string {
 	return filepath.Join(config.KiraSpaceHome(), "review.db")
 }
@@ -21,10 +20,8 @@ func DefaultPath() string {
 // ErrStoreClosed is returned by every store call made after Close.
 var ErrStoreClosed = errors.New("gitreview: store closed")
 
-// ensureOpen is the lazy-open guard: a Store that never serves a review request never opens
-// review.db, never migrates it, and never starts the reaper. A failure here is returned to the
-// caller and NOT memoised — the next request retries, since the common failure (a full or
-// read-only home directory) is transient in a way a broken git binary is not.
+// ensureOpen opens review.db and the reaper lazily; a failure is not memoised, so the next request
+// retries (a full home dir is transient).
 func (s *Store) ensureOpen() error {
 	s.openMu.Lock()
 	defer s.openMu.Unlock()
@@ -39,9 +36,8 @@ func (s *Store) ensureOpen() error {
 		return fmt.Errorf("gitreview: ensure layout: %w", err)
 	}
 
-	// sqlitex.Open applies the same six startup pragmas storage/db.go's own buildDSN does (D4:
-	// same single-writer posture), pings to force the file into existence, and tightens it to
-	// 0600 — the open/ping/chmod sequence this package used to hand-roll.
+	// sqlitex.Open applies the six startup pragmas of storage/db.go buildDSN, pings to create the
+	// file and tightens it to 0600.
 	sqlDB, err := sqlitex.Open(s.path)
 	if err != nil {
 		return fmt.Errorf("gitreview: %w", err)
@@ -52,9 +48,8 @@ func (s *Store) ensureOpen() error {
 		return err
 	}
 
-	// The startup sweep runs against the local sqlDB, not through Store.sweep (which resolves its
-	// own connection via conn()) — ensureOpen already holds openMu, and sync.Mutex is not
-	// reentrant, so calling back through conn()/ensureOpen here would deadlock.
+	// The startup sweep uses the local sqlDB, not Store.sweep: ensureOpen holds openMu and conn()
+	// would deadlock.
 	if _, err := sweepDB(sqlDB, time.Now()); err != nil {
 		_ = sqlDB.Close()
 		return fmt.Errorf("gitreview: startup sweep: %w", err)
@@ -65,11 +60,8 @@ func (s *Store) ensureOpen() error {
 	return nil
 }
 
-// conn resolves the store's connection, opening it lazily on first use, and returns a stable
-// snapshot of the pointer taken under openMu — never a bare read of s.sqlDB after ensureOpen has
-// already released the lock, which would race Close()'s own write to that field under -race. A
-// query run against the returned *sql.DB after a concurrent Close() errors (database/sql's
-// own documented behaviour), which is a correctness non-issue at process shutdown, not a data race.
+// conn returns the lazily opened connection as a snapshot under openMu, since reading s.sqlDB after
+// the lock released would race Close().
 func (s *Store) conn() (*sql.DB, error) {
 	if err := s.ensureOpen(); err != nil {
 		return nil, err

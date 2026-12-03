@@ -2,16 +2,8 @@
 import type { LineRange, ReviewComment } from '@kira/git-ipc';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
-/**
- * The review sidebar's Comments pane, and the only new component this phase adds to
- * `packages/git-ui`: the centralized list, the copy-for-AI action and clear-all. The webview never
- * adds a comment — that gesture lives entirely in the editor's gutter — so this pane is
- * read, remove and clear-all only.
- *
- * Comments render in the server's own order (path, then line, then created_at, then id) —
- * this component groups consecutive same-path comments into one visual section without
- * re-sorting.
- */
+/** The webview never adds a comment (editor gutter only). Renders the server's order (path, line,
+ * created_at, id), grouping same-path runs. */
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';
@@ -27,12 +19,10 @@ import type { ReviewCommentsState } from '../../state/reviewComments.ts';
 
 const props = defineProps<{
   reviewComments: ReviewCommentsState;
-  /** View-state key of the list scroll; null keeps none. */
   keepScroll?: string | null;
 }>();
 
-// Reuses ReviewFilesState.selectFile rather than a second editor.openRangeDiff call site (D10) —
-// revealing the specific line inside the diff is not attempted (§10).
+// Reuses `ReviewFilesState.selectFile`; revealing the line inside the diff is not attempted.
 const emit = defineEmits<(e: 'select', path: string, origin: ReviewComment['origin']) => void>();
 
 interface PathGroup {
@@ -76,7 +66,6 @@ function stateLabel(c: ReviewComment): string {
     : t('common.action.open.label');
 }
 
-/** D12's own two suffix forms, restated for the sidebar rather than the export's plain text. */
 function anchorTitle(c: ReviewComment): string | undefined {
   const sha7 = shaLabel(c.anchorSha);
   switch (c.anchor) {
@@ -91,9 +80,7 @@ function anchorTitle(c: ReviewComment): string | undefined {
   }
 }
 
-// P131 Part 3 §5.3: one AttributeTooltip per list container, covering the anchor warning span's
-// data-kira-tip — MountRoot.vue's own TooltipProvider (Part 2 §3.5) covers every real
-// Tooltip/TooltipTrigger trio this file also uses.
+// One AttributeTooltip per list container for the anchor warning span's `data-kira-tip`.
 const listEl = useTemplateRef<HTMLElement>('list');
 keptScrollIf(() => props.keepScroll ?? null, listEl, { ready: () => groups.value.length > 0 });
 </script>

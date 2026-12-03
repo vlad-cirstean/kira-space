@@ -6,10 +6,7 @@ import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { expectNoLeak } from './support/e2eLeak';
 
-// Contract e2e-concurrency. Backend half: dbmcpflow TestE2EConcurrency. Five cards from three clients queue
-// in arrival order: the dialog shows them one at a time, oldest first, and the card that needs a typed value
-// blocks Approve until it has one. Deny all sends every id. The backend-only steps (script slots, the commit
-// race, a mixed Answer for everything) have no UI surface: the dialog has no approve-all.
+// Contract e2e-concurrency. Backend-only steps (commit race, mixed Answer) have no UI surface.
 
 const SC = 'e2e-concurrency';
 const TYPED = 'e13-typed-value-4K8';
@@ -20,7 +17,6 @@ const held = (round: 'five' | 'all') => ({
 const list = (round: 'five' | 'all') =>
   contract<ApprovalItem[]>(SC, `ApprovalsService.List#${round}`);
 
-/** The queue as the dialog receives it: kept times live, creation order as recorded. */
 function queue(round: 'five' | 'all'): ApprovalItem[] {
   const base = Date.now();
   return list(round).map((it, i) => {
@@ -32,7 +28,7 @@ function queue(round: 'five' | 'all'): ApprovalItem[] {
         expiresAt: new Date(base + 59 * 60_000).toISOString(),
       }));
     }
-    // The five cards come from several agent sessions; this spec covers one queue, so they share one client and no session.
+    // The five cards share one client and no session; this spec covers one queue.
     return liveItem(
       { ...it, payload, origin: { ...it.origin, client: 'Claude Code 2.1.318', session: '' } },
       600,
@@ -54,7 +50,6 @@ test('contract: five cards show one at a time in arrival order and the typed-val
   });
   const logs: string[] = [];
   page.on('console', (m) => logs.push(m.text()));
-  // Pushed newest first: the dialog still lists by creation time.
   await pushApprovals(page, [...items].reverse());
   for (const [i, it] of items.entries()) {
     const left = items.slice(i);

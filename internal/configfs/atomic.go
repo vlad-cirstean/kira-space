@@ -1,6 +1,5 @@
-// Package configfs is the shared config-as-files foundation: a folder of plain files under an app
-// home, atomic writes, a debounced watch, last good state kept in a DB projection, JSON Schema
-// validation with file lines, ${ENV} and ${secret:name} references, and a generated AGENTS.md.
+// Package configfs is config-as-files: atomic writes, a debounced watch, a last-good DB projection,
+// schema validation and ${ENV}/${secret:name} references.
 package configfs
 
 import (
@@ -9,10 +8,10 @@ import (
 	"errors"
 )
 
-// MaxFileBytes caps one config file, refused on read and write. Readers pass it to fileservice.Read.
+// MaxFileBytes caps one config file, refused on read and write; readers pass it to
+// fileservice.Read.
 const MaxFileBytes = 1 << 20
 
-// ErrTooLarge marks a file over MaxFileBytes.
 var ErrTooLarge = errors.New("file is larger than 1 MiB")
 
 // TextHash identifies a file's text for conflict checks; "" for no file.

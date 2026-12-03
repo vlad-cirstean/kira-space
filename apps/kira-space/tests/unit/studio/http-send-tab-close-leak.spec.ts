@@ -1,10 +1,3 @@
-// Closing an HTTP tab mid-send leaked both the in-flight op and a history runtime entry.
-// Unlike gRPC's own cleanup (views/grpcrequest/state.ts, stopOp before delete), HTTP's cleanup was
-// only `delete runtime[tabId]` — the send kept running in Go and recording history, and on
-// completion `rt.opId !== opId` still passed (rt is a captured reference cleanup never mutates),
-// so noteSendRecorded ran for the closed tab, recreating a history UI entry
-// (api/state/history.ts) nothing ever cleans up again. This pins both halves: the op is cancelled
-// on close, and the post-await path is a no-op once the tab is gone.
 import '@workbench/testing/unit/window';
 
 import { beforeEach, describe, expect, test } from 'bun:test';
@@ -19,21 +12,10 @@ setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
 const { queryClient } = await import('@workbench/state/queryClient');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — a real (never-settling in this harness) control.tabsSave triggered
-// incidentally by opening a tab below would otherwise wedge every later spec's own tabsSave
-// assertions for the rest of the process. This spec doesn't test persistence, so give it a
-// benign default -- set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed
-// via stream-count-honors-filter.spec.ts's identical hazard: only reproduces with ~90+ other
-// spec files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the
-// chain back onto the hanging default and wedges it permanently for every later spec in the
-// process.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();
 beforeEach(() => {
-  // send()'s pre-flight loads the tree and environments; unstubbed they never settle in this harness.
   void queryClient.invalidateQueries({ refetchType: 'none' });
   (control as unknown as { collectionsList: typeof control.collectionsList }).collectionsList =
     async () => ({ collections: [], items: [] });
@@ -91,14 +73,12 @@ describe('closing an HTTP tab mid-send stops the op and leaks no history runtime
     httpSend.resolve(response());
     await sendPromise;
 
-    // Neither runtime was resurrected by the post-await path.
     expect(httpRequestViewStore.runtime[tabId]).toBeUndefined();
     expect(useHttpHistoryStore().ui[tabId]).toBeUndefined();
   });
 });
 
-// P168 Part 10 F15: the variable/tree load ran outside send()'s try, so a rejection wedged the tab
-// in 'running', Stop cancelled an op Go never saw, and a tab closed mid-load still sent.
+// The variable/tree load ran outside send()'s try, so a rejection wedged the tab in 'running'.
 describe('send() pre-flight (P168 Part 10 F15)', () => {
   function stubSend() {
     const sent: string[] = [];

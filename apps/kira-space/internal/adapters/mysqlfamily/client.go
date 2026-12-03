@@ -20,42 +20,33 @@ import (
 const (
 	connectTimeout = 10 * time.Second
 	maxConns       = 8
-	// closeGrace bounds how long a Close waits for an op still holding the connection before it
-	// closes the socket under that op.
+	// closeGrace bounds Close's wait for an op holding the connection before the socket closes.
 	closeGrace = 10 * time.Second
-	// cancelTimeout bounds one server-side cancel (side dial plus KILL QUERY): the op's connection
-	// waits on it before release.
+	// cancelTimeout bounds one server-side cancel (side dial plus KILL QUERY); the op's connection
+	// waits on it.
 	cancelTimeout = 10 * time.Second
 	// primaryKey is a key no real database name can collide with.
 	primaryKey = "\x00primary"
 )
 
-// applyFixedDefaults sets BuildConfig's fixed field block — every option that never varies by
-// connection config.
+// applyFixedDefaults sets the options that never vary by connection config.
 func applyFixedDefaults(mc *mysql.Config) {
 	mc.Net = "tcp"
-	// B2: the text protocol, matching pgx.QueryExecModeSimpleProtocol's own reasoning — the driver
-	// hands back the server's own bytes, not a re-typed Go value.
+	// Client-side interpolation uses the text protocol: the driver returns the server's own bytes,
+	// not re-typed values.
 	mc.InterpolateParams = true
 	mc.ParseTime = false
 	mc.MultiStatements = false
 	mc.AllowNativePasswords = true
-	// Without CLIENT_FOUND_ROWS, MySQL/MariaDB report "rows changed" from an UPDATE, not
-	// "rows matched" — so editing a cell back to the value it already had returns affectedRows=0,
-	// which mutate()'s AssertAffectedExactlyOne(kind, 0) then rejects as a failed update, rolling
-	// back the whole batch even though the row was found and the statement succeeded. Postgres and
-	// SQLite both report rows matched natively; this flag is what makes MySQL/MariaDB consistent
-	// with them (the old TS client got this for free — the mariadb connector's own foundRows option
-	// defaults to true).
+	// Without CLIENT_FOUND_ROWS an unchanged UPDATE reports 0 rows, which AssertAffectedExactlyOne
+	// rejects, rolling the batch back.
 	mc.ClientFoundRows = true
-	// B23: the Go analogue of connectAttributes: { program_name: 'kira-studio' }.
+	// Names this client in the server's session connect attributes.
 	mc.ConnectionAttributes = "program_name:kira-studio"
 	mc.Timeout = connectTimeout
 }
 
-// applyURIOptions fills mc's address/credentials from the connection URI and layers its own known
-// query keys into options — never handed to the driver as literal session-variable text (see
-// below).
+// applyURIOptions fills address/credentials from the URI and maps known query keys into options.
 func applyURIOptions(mc *mysql.Config, options map[string]any, uri string, log LogFunc) error {
 	parsed, err := url.Parse(uri)
 	if err != nil {
@@ -74,13 +65,8 @@ func applyURIOptions(mc *mysql.Config, options map[string]any, uri string, log L
 		}
 	}
 	mc.DBName = strings.TrimPrefix(parsed.Path, "/")
-	// The driver's own Params field is not a bag of DSN options: go-sql-driver concatenates every
-	// entry into a literal `SET <k> = <v>, ...` and executes it verbatim at connect time
-	// (handleParams). Splicing an arbitrary URI query string into that would both break the only
-	// documented TLS path for these two engines (?sslmode=... would try `SET sslmode = ...` and
-	// fail with "Unknown system variable") and run unescaped user text as SQL. So only translate
-	// known keys into real config; everything else is dropped with a warn log rather than
-	// forwarded to the driver.
+	// Params become `SET <k> = <v>` at connect: translate known URI keys, drop and warn on the
+	// rest.
 	for key, values := range parsed.Query() {
 		if len(values) == 0 {
 			continue
@@ -119,13 +105,10 @@ func applyFieldsOptions(mc *mysql.Config, cfg model.ResolvedConnectionConfig) {
 	}
 }
 
-// resolveOptions fills mc's address/credentials from either the URI or the fields form and
-// returns the options map the sslmode switch below reads from — cfg.Options plus, in URI mode,
-// whatever known keys the URI's own query string names.
+// resolveOptions fills address/credentials from URI or fields and returns cfg.Options plus known
+// URI query keys.
 func resolveOptions(mc *mysql.Config, cfg model.ResolvedConnectionConfig, database string, log LogFunc) (map[string]any, error) {
-	// options is what applyTLS reads from. In fields mode it's exactly cfg.Options (populated by
-	// the renderer). In URI mode we start from cfg.Options too (for parity, though the renderer
-	// only populates it on a fields<->URI flip) and layer in the URI's own query string.
+	// options is what applyTLS reads: cfg.Options, plus the URI query string in URI mode.
 	options := map[string]any{}
 	for k, v := range cfg.Options {
 		options[k] = v
@@ -144,9 +127,7 @@ func resolveOptions(mc *mysql.Config, cfg model.ResolvedConnectionConfig, databa
 	return options, nil
 }
 
-// applyTLS sets mc.TLSConfig from options' sslmode, registering a shared, idempotent TLS config
-// under a fixed name per mode (P21 round 2 architecture/security finding 8: never a fresh registry
-// entry per connection id, which would never be deregistered).
+// applyTLS sets mc.TLSConfig from sslmode, registering one idempotent shared config per mode.
 func applyTLS(mc *mysql.Config, options map[string]any) error {
 	sslmode, sslEnabled, err := adapters.ParseSSLMode(options, "mysql-family", "require", "prefer", "verify-full")
 	if err != nil {
@@ -157,21 +138,15 @@ func applyTLS(mc *mysql.Config, options map[string]any) error {
 	}
 	switch sslmode {
 	case "require", "prefer":
-		// The tls.Config for "require"/"prefer" is identical for every connection that uses it
-		// (InsecureSkipVerify, nothing host-specific), so registering it once under one fixed,
-		// shared name makes every such BuildConfig call idempotent instead of leaking a new entry
-		// per connection.
+		// The "require"/"prefer" tls.Config is connection-independent; one fixed name keeps
+		// BuildConfig leak-free.
 		const tlsName = "kira-mysql-insecure-skip-verify"
 		if err := mysql.RegisterTLSConfig(tlsName, &tls.Config{InsecureSkipVerify: true}); err != nil { //nolint:gosec // matches client.ts's own rejectUnauthorized:false for these two modes
 			return err
 		}
 		mc.TLSConfig = tlsName
 	case "verify-full":
-		// Same reasoning, keyed on the effective ServerName instead of the connection id: every
-		// connection to the same host reuses one registration, so the registry's size is bounded
-		// by the number of distinct hosts this process has ever connected to (typically small and
-		// stable), not by how many connection records the user has created and deleted over the
-		// app's lifetime.
+		// Keyed on ServerName: registry size is bounded by distinct hosts, not connection records.
 		serverName := parseHost(mc.Addr)
 		tlsName := "kira-mysql-verify-full:" + serverName
 		if err := mysql.RegisterTLSConfig(tlsName, &tls.Config{ServerName: serverName}); err != nil {
@@ -182,8 +157,8 @@ func applyTLS(mc *mysql.Config, options map[string]any) error {
 	return nil
 }
 
-// BuildConfig is client.ts's buildConnectionOptions. database overrides cfg's own database when
-// non-empty (a side database Get() call).
+// BuildConfig builds the driver config; a non-empty database overrides cfg's (side database Get()
+// call).
 func BuildConfig(cfg model.ResolvedConnectionConfig, database string, profile Profile, log LogFunc) (*mysql.Config, error) {
 	mc := mysql.NewConfig()
 	applyFixedDefaults(mc)
@@ -202,53 +177,28 @@ func BuildConfig(cfg model.ResolvedConnectionConfig, database string, profile Pr
 	return mc, nil
 }
 
-// parseHost extracts the bare host from a "host:port" address for use as a TLS ServerName.
-// A hand-rolled strings.LastIndex split used to be
-// used here instead of the standard library's net.SplitHostPort — for a URI-mode IPv6 address
-// (net/url.Parse's own Host field, e.g. "[::1]:3306"), that returned ServerName = "[::1]",
-// brackets included, which cannot match any certificate (a real server's certificate names the
-// bare address, "::1", never the bracketed literal). net.SplitHostPort strips the brackets
-// correctly, matching how every other Go TLS ServerName in this codebase is derived.
+// parseHost extracts the bare host from "host:port" for a TLS ServerName.
 func parseHost(addr string) string {
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
-		// A port-less address (net.SplitHostPort's own "missing port in address") is passed
-		// through unchanged, matching this function's original tolerant behaviour.
+		// A port-less address passes through unchanged.
 		return addr
 	}
 	return host
 }
 
-// connEntry pairs one database's pinned *sql.Conn with the mutex that serializes every use of it
-// (mirroring postgres/client.go's own connEntry): a *sql.Conn
-// is not safe for concurrent use by multiple goroutines any more than a *pgx.Conn is, but nothing
-// above this package serializes ops against the same Adapter — adapterhost dispatches each inbound
-// frame on its own goroutine (bounded only by the session's own in-flight cap), so two Reads on two
-// tabs, or a Read racing a console Execute, can and do reach the same pinned connection
-// concurrently without this lock, which go-sql-driver on a single-conn *sql.DB (SetMaxOpenConns(1))
-// surfaces as a busy-buffer/bad-connection error rather than silently corrupting anything — still a
-// real, user-visible failure with no cause the error message names.
-//
-// inFlight is this entry's own count of still-running
-// adapters.RunWithAbortRace background goroutines — see postgres/client.go's own connEntry doc
-// comment for the full reasoning (identical here): RunWithAbortRace can return to its own caller
-// (on a Stop/cancel) well before the goroutine it spawned stops calling
-// conn.QueryContext/conn.ExecContext, so Acquire's release and a detached ROLLBACK/COMMIT cleanup
-// must both wait for every such goroutine this acquisition spawned before touching the connection
-// again. database/sql serializes concurrent use of one *sql.Conn rather than racing it the way
-// *pgx.Conn would, so this is a correctness/hang fix here (a cleanup statement can otherwise queue
-// behind a still-running query and blow its own 5s cleanupCtx deadline) rather than a data race.
+// connEntry serializes a pinned *sql.Conn; cleanup waits on inFlight or exceeds the 5s cleanupCtx.
 type connEntry struct {
 	db       *sql.DB
 	conn     *sql.Conn
 	threadID uint32
-	// netConn is the socket under conn, captured at dial so Close can unblock a stuck reader.
+	// netConn is the socket under conn, kept so Close can unblock a stuck reader.
 	netConn net.Conn
 	guard   adapters.ConnGuard
 }
 
-// alive reports whether the driver still considers the pinned connection usable. A test entry with
-// no connection counts as alive.
+// alive reports whether the driver still deems the pinned connection usable; a test entry without
+// one is alive.
 func (e *connEntry) alive() bool {
 	if e.conn == nil {
 		return true
@@ -262,12 +212,8 @@ func (e *connEntry) alive() bool {
 	return err == nil
 }
 
-// ConnSet is client.ts's ConnectionSet (mirrors postgres/client.go's ConnSet): one *sql.DB per
-// (connection, database), each bounded to a single open connection (SetMaxOpenConns(1)) so a
-// pinned *sql.Conn — never a pool — is what every query in this package runs against.
-// KILL QUERY needs a known thread id, which a pool does not reliably give you. The LRU pool with
-// single-flight dial is adapters.ConnSet — only Dial and the
-// eviction Close stay dialect-specific here.
+// ConnSet holds one *sql.DB per (connection, database), SetMaxOpenConns(1); LRU and single-flight
+// come from adapters.ConnSet.
 type ConnSet struct {
 	cfg     model.ResolvedConnectionConfig
 	profile Profile
@@ -280,8 +226,8 @@ type ConnSet struct {
 func NewConnSet(cfg model.ResolvedConnectionConfig, profile Profile, log LogFunc) *ConnSet {
 	s := &ConnSet{cfg: cfg, profile: profile, log: log}
 	s.inner = adapters.NewConnSet(adapters.ConnSetOptions[string, *connEntry]{
-		// key normalizes "" (the primary) to primaryKey for the pool's own map/lru; dial itself
-		// always wants the original, possibly-empty database argument.
+		// key maps "" (primary) to primaryKey for the LRU map; dial wants the original, possibly
+		// empty database.
 		Dial: func(ctx context.Context, key string) (*connEntry, error) {
 			database := key
 			if database == primaryKey {
@@ -289,8 +235,7 @@ func NewConnSet(cfg model.ResolvedConnectionConfig, profile Profile, log LogFunc
 			}
 			return s.dial(ctx, database)
 		},
-		// F6: the wait for an op still holding the connection is bounded; a holder stuck on a
-		// dead socket gets the socket closed under it instead.
+		// The wait is bounded; a holder stuck on a dead socket gets the socket closed.
 		Close: func(ctx context.Context, e *connEntry) {
 			e.guard.CloseWithin(ctx, closeGrace, func() {
 				_ = e.conn.Close()
@@ -307,10 +252,7 @@ func NewConnSet(cfg model.ResolvedConnectionConfig, profile Profile, log LogFunc
 	return s
 }
 
-// Entry is one pinned connection plus its own server-assigned thread id, cached at Acquire time
-// (the Go-only addition query.ts's own RunningQuery gets for free from the driver's own
-// conn.threadId). Conn is embedded so every existing conn.QueryContext/conn.ExecContext call site
-// stays unchanged; track/waitInFlight expose the entry's own inFlight WaitGroup.
+// Entry is a pinned connection plus its server thread id, cached at Acquire.
 type Entry struct {
 	*sql.Conn
 	ThreadID uint32
@@ -318,9 +260,6 @@ type Entry struct {
 }
 
 // track registers one RunWithAbortRace background goroutine against this connection's own entry.
-// Call synchronously, at the same point a TrackQuery closure is called — before
-// adapters.RunWithAbortRace's own goroutine starts — and compose the returned done into whatever
-// release RunWithAbortRace already calls once that goroutine finishes.
 func (e Entry) track() (done func()) {
 	return e.entry.guard.Track()
 }
@@ -330,25 +269,16 @@ func (e Entry) running() RunningQuery {
 	return RunningQuery{ThreadID: e.ThreadID, Guard: &e.entry.guard}
 }
 
-// waitInFlight blocks until every RunWithAbortRace goroutine track() has registered against this
-// connection has finished touching it. A detached cleanup statement (mutate's own
-// ROLLBACK, console's read-only-wrap COMMIT) calls this immediately before its own
-// conn.ExecContext, so it never races — or queues, on this dialect, possibly past its own 5s
-// deadline — a just-aborted op's background goroutine still using the same *sql.Conn.
+// waitInFlight blocks until RunWithAbortRace goroutines stop using the connection; detached cleanup
+// calls it first.
 func (e Entry) waitInFlight() {
 	e.entry.guard.WaitInFlight()
 }
 
-// mysqlNewConnector — the exact function dial calls to produce the driver.Connector db.Conn then
-// dials through — is a package-level var (the same seam-by-var shape postgres/client.go's
-// own pgxConnect establishes) so a test can substitute a fake with a controlled delay and outcome,
-// with no real network dial needed, to observe get()'s own single-flight behavior under genuine
-// goroutine concurrency.
+// mysqlNewConnector is a seam so a test can fake the dial.
 var mysqlNewConnector = mysql.NewConnector
 
-// dial is get()'s own single-attempt dial, split out so get() can call it with no lock held — the
-// driver's own network round trip (db.Conn, then SELECT CONNECTION_ID()) is the whole point of the
-// dialing placeholder above being able to run unlocked.
+// dial is the single-attempt dial, called with no lock held (network round trip).
 func (s *ConnSet) dial(ctx context.Context, database string) (*connEntry, error) {
 	mc, err := BuildConfig(s.cfg, database, s.profile, s.log)
 	if err != nil {
@@ -383,10 +313,8 @@ func (s *ConnSet) dial(ctx context.Context, database string) (*connEntry, error)
 		return nil, mapError(err)
 	}
 
-	// A read-only connection is enforced by the server itself, not just Mutate's own app-level
-	// AssertWritable check — matching ClickHouse's readonly=2 and SQLite's mode=ro precedent, and
-	// closing the gap the console's Execute() would otherwise leave (it has no per-statement
-	// write/read classifier of its own, unlike Redis/Mongo's console).
+	// The server enforces read-only too, covering console Execute, which has no per-statement
+	// classifier.
 	if s.cfg.ReadOnly {
 		if _, err := conn.ExecContext(ctx, "SET SESSION TRANSACTION READ ONLY"); err != nil {
 			_ = conn.Close()
@@ -398,13 +326,8 @@ func (s *ConnSet) dial(ctx context.Context, database string) (*connEntry, error)
 	return &connEntry{db: db, conn: conn, threadID: threadID, netConn: captured}, nil
 }
 
-// Acquire returns database's connection (empty string means the primary) together with a release
-// func that must be called exactly once, however the caller's own use of it ends — it holds the
-// per-connection lock connEntry's own doc comment describes, for the caller's own entire op, not
-// just one statement: a Mutate's several sequential statements or a console Execute's "run all"
-// must keep any concurrent op off this same conn for its whole duration, not just between
-// individual statements, or a racing Read could execute between two of them (mirroring
-// postgres/client.go's own Acquire and its identical reasoning).
+// Acquire returns database's connection ("" is primary) and a release to call once; the lock spans
+// the op.
 func (s *ConnSet) Acquire(ctx context.Context, database string) (Entry, func(), error) {
 	key := database
 	if key == "" {
@@ -418,25 +341,22 @@ func (s *ConnSet) Acquire(ctx context.Context, database string) (Entry, func(), 
 		if err := entry.guard.Lock(ctx); err != nil {
 			return Entry{}, nil, err
 		}
-		// An LRU eviction's own Close (adapters.ConnSet.Get's own doc comment) contends for this
-		// same entry.mu, so it may already have closed entry.conn by the time this Lock succeeds.
-		// Re-check that entry is still the set's own live entry for key before trusting it — retry
-		// from the top rather than hand back a connection that was just closed out from under it.
+		// An eviction's Close contends for entry.mu, so entry.conn may already be closed once Lock
+		// succeeds.
 		if current, ok := s.inner.Current(key); !ok || current != entry {
 			entry.guard.Unlock()
 			continue
 		}
-		// F5: a dead connection (the driver closed it after a cancelled or broken query) stays this
-		// key's entry forever otherwise; drop it and dial a fresh one.
+		// A dead connection (driver-closed after a cancelled or broken query) is dropped and
+		// redialed.
 		if !entry.alive() {
 			entry.guard.Unlock()
 			s.inner.Drop(ctx, key, entry)
 			continue
 		}
 		return Entry{Conn: entry.conn, ThreadID: entry.threadID, entry: entry}, func() {
-			// F2: hold this connection's lock until every RunWithAbortRace goroutine started under this
-			// acquisition has actually finished touching entry.conn, and a Cancel aimed at it has been
-			// delivered (F7).
+			// Hold the lock until RunWithAbortRace goroutines finish with entry.conn and its Cancel
+			// is delivered.
 			entry.guard.Release()
 		}, nil
 	}
@@ -447,8 +367,7 @@ func (s *ConnSet) Primary(ctx context.Context) (Entry, func(), error) {
 	return s.Acquire(ctx, "")
 }
 
-// CloseAll closes every open connection, taking each one's own lock first (P21 round 2 performance
-// finding 3 — see the Close closure NewConnSet builds above).
+// CloseAll closes every open connection, taking each one's own lock first.
 func (s *ConnSet) CloseAll(ctx context.Context) {
 	s.inner.CloseAll(ctx)
 }

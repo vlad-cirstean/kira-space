@@ -3,14 +3,12 @@ import { computed, nextTick, type Ref, shallowRef, watch } from 'vue';
 import { useDraggable } from 'vue-draggable-plus';
 import { shortcutFor } from '../shortcuts/keys';
 
-/** The one drag-ghost class; Sortable toggles a single class name. */
 export const SORTABLE_GHOST_CLASS = 'opacity-50';
 
-/** Pointer travel before a press becomes a drag; shared by Sortable and the virtualized tree. */
+/** Shared by Sortable and the virtualized tree. */
 export const DRAG_TOLERANCE_PX = 4;
 
-/** Moves fromId to toId's pre-splice index — createTabsStore.moveTab's own rule, so a drop onto a
- *  later item lands after it and onto an earlier one lands before it. */
+/** Moves to toId's pre-splice index, createTabsStore.moveTab's rule. */
 export function moveId(ids: readonly string[], fromId: string, toId: string): string[] {
   const from = ids.indexOf(fromId);
   const to = ids.indexOf(toId);
@@ -21,9 +19,8 @@ export function moveId(ids: readonly string[], fromId: string, toId: string): st
   return next;
 }
 
-/** Moves the `moving` ids as one block (kept in `ids` order) to `toId`'s slot: after it when `toId`
- *  sits past the block's first item, else before it. A drop onto a block member or an unknown id
- *  changes nothing. A block of one equals `moveId`. */
+/** Moves `moving` as one block to `toId`'s slot: after it when `toId` is past the block's first
+ * item, else before. */
 export function moveBlock(
   ids: readonly string[],
   moving: readonly string[],
@@ -40,8 +37,7 @@ export function moveBlock(
   return rest;
 }
 
-// One drag at a time. Shared, not per list: the list a cross-list drop lands in never saw the
-// drag start, yet must honour an Esc pressed during it.
+// Shared, not per list: a cross-list drop's target never saw the drag start, yet must honour Esc.
 let dragCancelled = false;
 
 const VERTICAL_IDS = ['list.moveUp', 'list.moveDown'] as const;
@@ -51,31 +47,24 @@ interface SortableReorderOptions {
   /** Sortable `draggable` selector for items. */
   draggable: string;
   handle?: string;
-  /** Presses here never start a drag; their click still fires. */
   filter?: string;
   direction?: 'horizontal' | 'vertical';
-  /** Default true. False keeps the drag clone inside a portalled layer (popover). */
+  /** Default true; false keeps the clone inside a portalled layer. */
   fallbackOnBody?: boolean;
   disabled?: () => boolean;
-  /** Alt+arrow moves the focused item one place (`list.move*`); items must be focusable. */
+  /** Items must be focusable. */
   keyboard?: boolean;
-  /** With `keyboard`: a move fires only when focus sits in this selector's element inside the
-   *  item. For items that nest other focusable rows (a collection holds script rows). */
+  /** Move only when focus sits in this selector's element, for items nesting other focusable
+   * rows. */
   keyboardHandle?: string;
-  /** Lists sharing a name exchange items. Omitted keeps the list isolated. */
   group?: string;
-  /** With `group`: the id of a dragged element, read on the list it lands in. */
   itemId?: (el: HTMLElement) => string | null;
-  /** With `group`: an item from another list was dropped here, before `beforeId` (null = last). */
   onAdd?: (id: string, beforeId: string | null) => void;
-  /** Whether a drop outside the viewport hands the item to `onDropOutside` (tab tear-off). */
   canDropOutside?: (id: string) => boolean;
-  /** The item was released outside the viewport. `grab*` is where the press that started the drag
-   *  landed; both points are client coordinates. */
+  /** `grab*` is where the press landed; both points are client coordinates. */
   onDropOutside?: (id: string, drop: OutsideDrop) => void;
 }
 
-/** A release outside the viewport: client coordinates (CSS px), possibly negative. */
 export interface OutsideDrop {
   clientX: number;
   clientY: number;
@@ -87,8 +76,8 @@ function isOutside(x: number, y: number): boolean {
   return x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight;
 }
 
-/** P137's TabStrip pattern, shared: vue-draggable-plus in forceFallback mode bound to an id mirror
- *  (the library reverts its own DOM move only when a list is bound), one onMove per drop. */
+/** vue-draggable-plus in forceFallback mode on an id mirror: the library reverts its DOM move
+ * only when a list is bound. */
 export function useSortableReorder(
   container: Ref<HTMLElement | null>,
   ids: () => readonly string[],
@@ -97,7 +86,6 @@ export function useSortableReorder(
 ): {
   dragging: Readonly<Ref<boolean>>;
   outside: Readonly<Ref<boolean>>;
-  /** Id of the item being dragged, null between drags. */
   draggedId: Readonly<Ref<string | null>>;
 } {
   const rowIds = shallowRef<string[]>([]);
@@ -109,7 +97,6 @@ export function useSortableReorder(
     { immediate: true },
   );
   const dragging = shallowRef(false);
-  // True while a drag that may leave the window (canDropOutside) has its pointer outside the viewport.
   const outside = shallowRef(false);
   let grab = { x: 0, y: 0, pointerId: 0 };
   let last = { x: 0, y: 0 };
@@ -123,7 +110,7 @@ export function useSortableReorder(
     container,
     rowIds,
     computed(() => ({
-      // Bound below once the element exists: a portalled container is absent at mount.
+      // A portalled container is absent at mount.
       immediate: false,
       draggable: options.draggable,
       handle: options.handle,
@@ -143,11 +130,11 @@ export function useSortableReorder(
         dragCancelled = false;
         draggedId.value = idOf(evt.item);
         last = { x: grab.x, y: grab.y };
-        // Keeps pointermove/pointerup flowing once the pointer leaves the viewport, so a drag always ends.
+        // So a drag always ends once the pointer leaves the viewport.
         try {
           evt.item.setPointerCapture(grab.pointerId);
         } catch {
-          // The pointer is already gone, or the element cannot capture; the drag still ends.
+          // Pointer gone or uncapturable; the drag still ends.
         }
       },
       onEnd: (evt) => {
@@ -155,8 +142,8 @@ export function useSortableReorder(
         dragging.value = false;
         outside.value = false;
         draggedId.value = null;
-        // Sortable swallows the click after a fallback drag; a release outside the viewport makes
-        // none, so spend it here or the next real click is eaten.
+        // Sortable swallows the click after a drag; an outside release makes none, so spend it or
+        // the next click is eaten.
         if (isOutside(last.x, last.y))
           document.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
         const id = idOf(evt.item);
@@ -169,8 +156,8 @@ export function useSortableReorder(
           grabY: grab.y,
         });
       },
-      // The library has already moved its id mirror and DOM; the real order only changes when the
-      // backend snapshot lands, so put both back and let that snapshot re-render.
+      // Put the id mirror and DOM back: the real order changes only when the backend snapshot
+      // lands.
       onAdd: (evt) => {
         const id = options.itemId?.(evt.item);
         const beforeId = ids()[evt.newDraggableIndex ?? -1] ?? null;
@@ -201,7 +188,7 @@ export function useSortableReorder(
     last = { x: e.clientX, y: e.clientY };
     outside.value = tearing() && isOutside(e.clientX, e.clientY);
   });
-  // The release itself may land past the last move; its coordinates win.
+  // The release may land past the last move; its coordinates win.
   useEventListener(
     document,
     'pointerup',
@@ -213,7 +200,6 @@ export function useSortableReorder(
     { capture: true },
   );
 
-  // Esc during a drag drops the item back where it started.
   useEventListener(document, 'keydown', (e: KeyboardEvent) => {
     if (dragging.value && e.key === 'Escape') dragCancelled = true;
   });
@@ -237,8 +223,8 @@ export function useSortableReorder(
       if (!from || !to) return;
       e.preventDefault();
       onMove(from, to);
-      // A keyed row keeps its element across the reorder; the move can drop its focus. Refocus the
-      // element that held it (a chip's inner button, not the unfocusable chip).
+      // A keyed row keeps its element across reorder but can lose focus; refocus the element that
+      // held it.
       const focused = e.target as HTMLElement;
       void nextTick().then(() => {
         if (focused.isConnected) focused.focus();

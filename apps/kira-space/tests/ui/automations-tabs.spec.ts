@@ -6,7 +6,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P380: one tab per script, play-only start. Backend half: termflow TestScriptRunTwice.
+// One tab per script, play-only start. Backend half: termflow TestScriptRunTwice.
 
 registerTabScenarios(
   { test, contract, ipc: IPC },
@@ -16,8 +16,8 @@ registerTabScenarios(
   },
 );
 
-// ADE: the key includes the task, so two tasks run one script side by side; a repeat for a task
-// whose run is live focuses its tab.
+// The key includes the task, so two tasks run one script side by side; a repeat focuses the live
+// tab.
 const t = (id: string) => `[data-testid="${id}"]`;
 const START = { scriptId: 'smart-1', params: {}, branchId: '', listTasks: false, hash: 'h1' };
 

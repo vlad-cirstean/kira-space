@@ -2,8 +2,8 @@
 -- Run: docker exec -i kira-mysql mysql -ukira -pkira kira < scripts/demo-dbs/mysql/seed.sql
 --
 -- A port of ../mariadb/seed.sql, not a copy: every row-generating SELECT below is the same shape,
--- substituting a `WITH RECURSIVE` numbers CTE for MariaDB's seq_1_to_N pseudo-table (P34 F13 —
--- MySQL has no SEQUENCE storage engine) and UUID() results into CHAR(36) columns instead of a
+-- substituting a `WITH RECURSIVE` numbers CTE for MariaDB's seq_1_to_N pseudo-table (MySQL has
+-- no SEQUENCE storage engine) and UUID() results into CHAR(36) columns instead of a
 -- native UUID type (same substitution as mysql/init.sql).
 
 SET NAMES utf8mb4;

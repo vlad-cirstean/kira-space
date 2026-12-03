@@ -1,6 +1,5 @@
-// Package llmprompts is the one place every LLM prompt and LLM-facing instruction both apps send
-// is declared (registry.go). Callers read the effective text through a typed handle. Not to be
-// confused with internal/prompts, the popup router.
+// Package llmprompts declares every LLM prompt both apps send (registry.go); callers read the
+// effective text through a typed handle. Not internal/prompts, the popup router.
 package llmprompts
 
 import (
@@ -8,22 +7,18 @@ import (
 	"reflect"
 )
 
-// ID names one registry entry.
 type ID string
 
 // App is one of the two apps; an entry lists the apps whose Settings show it.
 type App string
 
-// The apps.
 const (
 	Studio App = "studio"
 	Space  App = "space"
 )
 
-// Kind says what an entry is.
 type Kind string
 
-// The entry kinds.
 const (
 	KindSystem       Kind = "system"
 	KindMessage      Kind = "message"
@@ -35,10 +30,8 @@ const (
 	KindFragment     Kind = "fragment"
 )
 
-// Applies says when an edit reaches a consumer.
 type Applies string
 
-// The freshness classes.
 const (
 	// NextCall: the consumer resolves the text on every call.
 	NextCall Applies = "nextCall"
@@ -49,7 +42,6 @@ const (
 // NoVars is the vars type of an entry without variables.
 type NoVars struct{}
 
-// Entry is the declaration of one prompt. Vars type and example come from define.
 type Entry struct {
 	ID   ID
 	Kind Kind
@@ -57,8 +49,7 @@ type Entry struct {
 	// Parent and Field tie an argument entry to its tool and JSON property.
 	Parent ID
 	Field  string
-	// Name is the tool or MCP prompt name shown for tool entries.
-	Name string
+	Name   string
 	// Catalog keys of the Settings copy; empty for tool and argument entries.
 	TitleKey, PurposeKey, UsedByKey string
 	Applies                         Applies
@@ -72,10 +63,8 @@ type Entry struct {
 // Prompt is the typed handle of one entry; V is its variables type.
 type Prompt[V any] struct{ id ID }
 
-// ID is the entry id.
 func (p Prompt[V]) ID() ID { return p.id }
 
-// Schema is the fixed JSON output schema of a schema-bound prompt.
 func (p Prompt[V]) Schema() []byte { return []byte(mustEntry(p.id).Entry.Schema) }
 
 // Text is the effective text for v: the valid override rendered, else the default.
@@ -144,7 +133,6 @@ func (e *entry) hasApp(a App) bool {
 	return false
 }
 
-// Info is the registry data of one entry that other packages read.
 type Info struct {
 	ID      ID
 	Kind    Kind
@@ -154,7 +142,6 @@ type Info struct {
 	Default string
 }
 
-// All lists every entry in registry order.
 func All() []Info {
 	out := make([]Info, len(registry))
 	for i, e := range registry {
@@ -163,13 +150,11 @@ func All() []Info {
 	return out
 }
 
-// Resolved is what a call sends for one entry.
 type Resolved struct {
 	Text       string
 	Overridden bool
 }
 
-// Source resolves effective prompt text. Revision changes whenever any override changes.
 type Source interface {
 	Resolve(id ID) Resolved
 	Revision() uint64

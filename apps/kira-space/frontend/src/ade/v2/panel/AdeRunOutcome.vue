@@ -24,14 +24,11 @@ import AdeRunLog from './AdeRunLog.vue';
 import AdeRunSandboxBadge from './AdeRunSandboxBadge.vue';
 import { outcomeText } from './outcomeText';
 
-// How one run ended: the agent's own report, then what git showed. Used for a branch's last
-// rebase and for the report of a failed step run.
+// Used for a branch's last rebase and the report of a failed step run.
 const props = defineProps<{
   run: Run;
   title: string;
-  /** The rebase acts that can follow it. */
   acts?: readonly RebaseAct[];
-  /** Opens the log when a See log click asks for it. */
   listen?: boolean;
 }>();
 
@@ -69,7 +66,7 @@ const STATE_TONE: Record<string, StatusTone> = {
 };
 const state = computed(() => runStateLabel(props.run.state));
 
-// A step's own result, shown next to the state; the implicit done and failed say nothing more.
+// A step's own result, shown next to the state; implicit done and failed add nothing.
 const result = computed(() => {
   const id = outcome.value?.result ?? '';
   return id && id !== 'done' && id !== 'failed' ? id : '';

@@ -46,9 +46,8 @@ func fileText(t *testing.T, app *flowharness.App, file string) string {
 	return string(b)
 }
 
-// TestRunsLifecycle: Move, RenameCollection and DeleteCollection are run-file edits that keep
-// comments, order rows follow, a broken member refuses a rename without writing, and a delete takes
-// every member.
+// TestRunsLifecycle: Move, RenameCollection and DeleteCollection are run-file edits keeping
+// comments; a broken member refuses a rename without writing; a delete takes every member.
 func TestRunsLifecycle(t *testing.T) {
 	app := flowharness.New(t)
 	cs := app.W.CustomScripts

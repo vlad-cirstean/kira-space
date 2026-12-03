@@ -14,8 +14,8 @@ import (
 
 const contextShowTimeout = 3 * time.Second
 
-// cliContext asks the docker CLI for its current context instead of reading the docker config file, which can
-// hold registry credentials. The answer is cached until forget.
+// cliContext asks the docker CLI for its context rather than reading the config file, which can
+// hold registry credentials; cached until forget.
 type cliContext struct {
 	home     string
 	lookPath func(string) (string, error)
@@ -45,8 +45,8 @@ func (c *cliContext) forget() {
 	c.mu.Unlock()
 }
 
-// query returns the current context name and whether the answer is definite. A spawn error or timeout is
-// not definite, so the next call asks again.
+// query returns the context name and whether it is definite; a spawn error or timeout is not, so
+// the next call asks again.
 func (c *cliContext) query() (string, bool) {
 	look := c.lookPath
 	if look == nil {

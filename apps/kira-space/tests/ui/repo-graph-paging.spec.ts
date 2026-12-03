@@ -15,8 +15,8 @@ import { buildGraphStreamChunk } from './support/graphStreamFixture';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// P225: outer-lane nodes must not clip, and a second-parent line must keep its own lane, across
-// scroll, row click and Load more. Needs the real layout worker, SlickGrid and paint.
+// Outer-lane nodes must not clip and a second-parent line keeps its own lane, across scroll, row
+// click and Load more.
 
 const REPO = {
   id: 'repo-paging-1',
@@ -114,8 +114,10 @@ async function openRepo(p: Page, errors: string[]): Promise<void> {
   await expect(p.locator(`${GRID} svg[data-testid="graph-svg"]`).first()).toBeVisible();
 }
 
-/** Scrolls inside the page (no actionability waits: SlickGrid recycles row nodes under a scroll),
- *  steering by the rendered rows' own data-row until `row` is rendered and centred. */
+/**
+ * Scrolls inside the page, steering by the rendered rows' data-row until `row` is rendered and
+ * centred.
+ */
 async function scrollToRow(p: Page, row: number, loadedRows: number): Promise<void> {
   await p.locator(VIEWPORT).evaluate(
     async (vp, args) => {
@@ -192,8 +194,10 @@ async function clippedNodes(p: Page): Promise<string[]> {
     .map((r) => `row ${r.row}: cx ${r.clipped.join(',')}`);
 }
 
-/** A lane holds one open edge or one node per row; two runs on one x, or a run on the node's x,
- *  means a line is drawn on top of another. */
+/**
+ * A lane holds one open edge or one node per row; two runs on one x mean a line is drawn over
+ * another.
+ */
 async function stackedRuns(p: Page): Promise<string[]> {
   return (await visibleReports(p))
     .filter((r) => new Set(r.runs).size < r.runs.length || r.runs.some((x) => r.nodes.includes(x)))
@@ -273,7 +277,6 @@ test("a merge's second-parent line keeps its own lane, before and after Load mor
 const handle = (p: Page, name: string) =>
   p.getByRole('separator', { name: `Resize ${name} column`, exact: true });
 
-/** Closes the detail pane. The author and date handles are not rendered while it is open. */
 async function closeDetail(p: Page): Promise<void> {
   await expect(p.locator('[data-testid="detail-region"]')).toBeVisible();
   await p.keyboard.press('Escape');
@@ -290,8 +293,6 @@ async function drag(p: Page, name: string, dx: number): Promise<void> {
   await p.mouse.up();
 }
 
-/** Horizontal overflow signs: canvas wider than the viewport, a scrolled viewport, a graph cell
- *  off the viewport's left edge. Empty when none. */
 async function overflow(p: Page): Promise<string[]> {
   return p.evaluate(
     (sel) => {

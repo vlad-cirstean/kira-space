@@ -37,8 +37,8 @@ export interface PumpOptions {
 const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
 
 /**
- * Applies each chunk in turn, yielding between them. Resolves true when all chunks were applied,
- * false when `signal` aborted first (no further chunk is applied after the abort).
+ * Applies each chunk, yielding between; resolves false if `signal` aborted first (no chunk applies
+ * after), else true.
  */
 export async function pumpChunks(
   chunks: Iterable<string>,

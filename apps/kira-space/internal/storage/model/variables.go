@@ -2,9 +2,7 @@ package model
 
 import "fmt"
 
-// VariableScope discriminates which owner an api_variables row belongs to. It is computed on
-// scan from which foreign key is non-null (P5 D4) — never a stored column, so there is no second
-// source of the same fact to drift from the CHECK the migration already enforces.
+// VariableScope names a row's owner; computed on scan from the non-null foreign key, never stored.
 type VariableScope string
 
 const (
@@ -12,10 +10,8 @@ const (
 	VariableScopeEnvironment VariableScope = "environment"
 )
 
-// Environment is one api_environments row. IsActive is the app-global selection — the repo
-// guarantees at most one row carries it. Description is app-local free text, no Postman round-trip
-// question at all (unlike a variable's). Color is a user-assigned value from the same palette
-// Studio's connections use (palette.Valid), never derived; 'none' is the default.
+// Color is a user-assigned value from Studio's palette (palette.Valid), never derived; 'none' is
+// the default.
 type Environment struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -23,15 +19,12 @@ type Environment struct {
 	IsActive    bool   `json:"isActive"`
 	Description string `json:"description"`
 	Color       string `json:"color"`
-	// File is the environment file's name in the api folder, "" before the file is projected.
+	// File is the environment file's name in the api folder; "" before projection.
 	File string `json:"file"`
 }
 
-// Variable is one api_variables row's **list projection**. Value is the empty string whenever
-// IsSecret, and the row's own encrypted-secret column is not a field of this struct at all, so
-// "the list never returns a secret's plaintext or ciphertext" is a property of this type, not of a
-// per-row branch somewhere that could later be forgotten. Description is not a secret,
-// so it does not weaken that property.
+// Value is empty when IsSecret: the encrypted column is no field here, so lists never return
+// plaintext or ciphertext.
 type Variable struct {
 	ID          string        `json:"id"`
 	Scope       VariableScope `json:"scope"`
@@ -41,13 +34,12 @@ type Variable struct {
 	IsSecret    bool          `json:"isSecret"`
 	SortOrder   int           `json:"sortOrder"`
 	Description string        `json:"description"`
-	// SecretSet is true for a secret row whose sealed value exists; never the value itself.
+	// SecretSet is true when a secret row has a sealed value; never the value.
 	SecretSet bool `json:"secretSet"`
 }
 
-// VariableHistoryEntry is one api_variable_history row's list projection — the same "no secret
-// column here" discipline as Variable above. apivars.Service.RevealHistory is the only path to a
-// secret history entry's plaintext.
+// VariableHistoryEntry is one api_variable_history list row, no secret column;
+// apivars.Service.RevealHistory alone reveals.
 type VariableHistoryEntry struct {
 	ID         string `json:"id"`
 	VariableID string `json:"variableId"`
@@ -56,9 +48,7 @@ type VariableHistoryEntry struct {
 	RecordedAt string `json:"recordedAt"`
 }
 
-// Validate checks what SQL cannot: a non-empty name. D12: a duplicate name within one scope is
-// allowed (resolved first-wins by sort_order in the renderer) — this is the only invariant the
-// repo does not otherwise enforce through a constraint.
+// Validate checks what SQL cannot: a non-empty name.
 func (v Variable) Validate() error {
 	if v.Name == "" {
 		return fmt.Errorf("model: variable: name is required")

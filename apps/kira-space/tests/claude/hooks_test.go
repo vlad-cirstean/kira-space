@@ -54,8 +54,6 @@ func TestTerminalAgentHooks(t *testing.T) {
 // hookEvents copies internal/harness/claude/hooks/config.go's hookEvents for the same reason.
 var hookEvents = []string{"SessionStart", "SessionEnd", "PreToolUse", "PostToolUse", "Notification", "Stop", "UserPromptSubmit", "SubagentStop"}
 
-// captureSettings writes a hooks file whose every event appends its raw stdin payload as one
-// line to capture.
 func captureSettings(t *testing.T, dir, capture string) string {
 	t.Helper()
 	shim := filepath.Join(dir, "capture.sh")
@@ -95,9 +93,8 @@ func readPayloads(t *testing.T, capture string) []map[string]any {
 	return out
 }
 
-// TestHookPayloadContract catches CLI payload drift: the fields internal/harness/claude/hooks/http.go's
-// hookRequest decodes (unexported; the always-present and per-event ones are listed below) must be
-// in what the installed CLI sends, and the CLI must accept every event the hooks file names.
+// TestHookPayloadContract catches CLI payload drift: the fields hookRequest decodes must be in what
+// the CLI sends.
 func TestHookPayloadContract(t *testing.T) {
 	repo := flowRepo(t)
 	app := newRealApp(t, repo)
@@ -148,9 +145,8 @@ func TestHookPayloadContract(t *testing.T) {
 	}
 }
 
-// TestHookBackgroundTasks pins the payload facts the background status relies on: a Stop lists
-// running background tasks (id, type, status), a subagent's SubagentStop carries its agent_id, and
-// the last Stop, after the tasks ended, lists none. claude -p stays alive until they end.
+// TestHookBackgroundTasks pins the payload facts background status relies on: Stop lists running
+// background tasks, SubagentStop carries agent_id.
 func TestHookBackgroundTasks(t *testing.T) {
 	repo := flowRepo(t)
 	app := newRealApp(t, repo)
@@ -218,8 +214,8 @@ func keys[V any](m map[string]V) []string {
 	return out
 }
 
-// TestShimInertForPlainClaude: Kira's own hooks file, passed to a plain claude without the KIRA_*
-// env a Kira terminal sets, reaches no listener and breaks nothing.
+// TestShimInertForPlainClaude: Kira's hooks file, passed to a plain claude without the KIRA_* env,
+// breaks nothing.
 func TestShimInertForPlainClaude(t *testing.T) {
 	repo := flowRepo(t)
 	app := newRealApp(t, repo)

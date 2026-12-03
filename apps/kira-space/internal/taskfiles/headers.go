@@ -1,8 +1,7 @@
 package taskfiles
 
-// Header texts. A Kira-created content file starts with one comment line (YAML `#`, bare Markdown
-// `<!-- -->`); notes and handovers carry none. An agent-created file may omit it and validation never
-// needs it. Kira never rewrites an agent-written file to add one.
+// Header texts: a Kira-created content file starts with one comment line (YAML `#`, Markdown `<!--
+// `); notes and handovers carry none.
 const (
 	headerLinks = "Kira links. Kira applies edits on save; editing another agent's link waits for the user's approval."
 	headerProof = "Kira proof. Kira applies edits on save; editing another agent's older proof waits for the user's approval."
@@ -10,8 +9,8 @@ const (
 	headerTask  = "Read-only. Kira rewrites this file. State changes: call state."
 )
 
-// Header returns the comment line a Kira-created file of kind starts with, newline included, or "".
-// For a proof it belongs inside the frontmatter, right after the opening `---`.
+// Header returns the comment line (newline included, or "") a Kira-created file of kind starts
+// with; a proof's sits inside the frontmatter after `---`.
 func Header(k Kind) string {
 	switch k {
 	case KindLinks:

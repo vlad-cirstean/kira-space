@@ -38,7 +38,6 @@ func (c *pipeConn) Send(frame []byte) error {
 	return nil
 }
 
-// closeOut closes the outbound channel once, after in-flight sends finish.
 func (c *pipeConn) closeOut() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -56,18 +55,15 @@ func (c *pipeConn) Receive() ([]byte, error) {
 	return b, nil
 }
 
-// WireError is a request or stream failure as the wire carries it.
 type WireError struct{ Code, Message string }
 
 func (e *WireError) Error() string { return e.Code + ": " + e.Message }
 
-// Chunk is one graph.stream chunk: the JSON payload plus the out-of-band blob.
 type Chunk struct {
 	JSON json.RawMessage
 	Blob []byte
 }
 
-// GraphMeta is the JSON half of a graph.stream chunk.
 type GraphMeta struct {
 	RepoID    string `json:"repoId"`
 	Seq       int    `json:"seq"`
@@ -80,7 +76,6 @@ type GraphMeta struct {
 
 // GraphRow is one decoded commit row.
 type GraphRow struct {
-	// Sha is hex of the wire sha (full width unless the server abbreviates).
 	Sha     string
 	Parents []string
 	Time    uint32
@@ -88,13 +83,11 @@ type GraphRow struct {
 	Refs    []GraphRef
 }
 
-// GraphRef is a ref decoration on a row.
 type GraphRef struct {
 	Kind, Name string
 	IsHead     bool
 }
 
-// Graph decodes a graph chunk into its metadata and rows (absolute index From+i).
 func (c Chunk) Graph(t testing.TB) (GraphMeta, []GraphRow) {
 	t.Helper()
 	var meta GraphMeta
@@ -148,7 +141,6 @@ func (c Chunk) Graph(t testing.TB) (GraphMeta, []GraphRow) {
 	return meta, rows
 }
 
-// planeFrame is a graph data plane frame without its blob: the header both directions share.
 type planeFrame struct {
 	T         string          `json:"t"`
 	ID        int             `json:"id,omitempty"`
@@ -166,8 +158,8 @@ type frameIn struct {
 	raw  []byte
 }
 
-// GitStream is a client of one window's git connection: the bound GitService for every request,
-// the graph data plane (bridge.ServeGitGraph over an in-memory connection) for graph.stream.
+// GitStream is a client of one window's git connection: bound GitService plus an in-memory graph
+// plane.
 type GitStream struct {
 	t    testing.TB
 	app  *App
@@ -181,19 +173,16 @@ type GitStream struct {
 	plane   *pipeConn
 	nextID  int
 	waiters map[int]chan frameIn
-	// held lists repos opened bound through this stream; Close releases them, as the page's transport does.
-	held []string
+	held    []string
 }
 
 var gitStreamSeq atomic.Int64
 
-// OpenGitStream opens a stream on a window of its own, so each stream keeps its own connection.
 func (a *App) OpenGitStream() *GitStream {
 	return a.OpenGitStreamFor(fmt.Sprintf("flow-git-%d", gitStreamSeq.Add(1)))
 }
 
-// OpenGitStreamFor is OpenGitStream for a connection opened by window windowKey; streams on one
-// key share its connection.
+// OpenGitStreamFor opens a stream on windowKey's connection; streams on one key share it.
 func (a *App) OpenGitStreamFor(windowKey string) *GitStream {
 	a.t.Helper()
 	s := &GitStream{
@@ -208,11 +197,9 @@ func (a *App) OpenGitStreamFor(windowKey string) *GitStream {
 	return s
 }
 
-// Key is the window key the stream's connection belongs to.
 func (s *GitStream) Key() string { return s.key }
 
-// Fire sends a request without waiting for its reply and returns a cancel for it, as a UI abandoning
-// a call would. The reply, if any, is dropped.
+// Fire sends a request without waiting and returns its cancel, as a UI abandoning a call would.
 func (s *GitStream) Fire(method string, params any) (cancel func()) {
 	s.t.Helper()
 	call := s.mustBound(method)
@@ -222,7 +209,6 @@ func (s *GitStream) Fire(method string, params any) (cancel func()) {
 	return stop
 }
 
-// openPlane starts the graph data plane connection on first use.
 func (s *GitStream) openPlane() *pipeConn {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -256,7 +242,6 @@ func (s *GitStream) ClosePlane() {
 	}
 }
 
-// Close releases the stream's holds, ends the plane connection and waits for its loops to return.
 func (s *GitStream) Close() {
 	s.closed.Do(func() {
 		s.mu.Lock()
@@ -327,7 +312,6 @@ func (s *GitStream) unregister(id int) {
 	s.mu.Unlock()
 }
 
-// rawParams marshals params; nil sends an empty object.
 func rawParams(t testing.TB, params any) json.RawMessage {
 	t.Helper()
 	if params == nil {
@@ -342,7 +326,6 @@ func rawParams(t testing.TB, params any) json.RawMessage {
 
 const requestTimeout = 60 * time.Second
 
-// mustBound returns the bound call for method; a method outside GitService fails the test.
 func (s *GitStream) mustBound(method string) boundFn {
 	s.t.Helper()
 	call, ok := s.boundCall(method)
@@ -352,14 +335,13 @@ func (s *GitStream) mustBound(method string) boundFn {
 	return call
 }
 
-// Request sends one request through GitService and decodes the result into out (nil to discard).
-// A server refusal comes back as *WireError.
+// Request sends one request through GitService and decodes into out (nil discards); a refusal
+// returns *WireError.
 func (s *GitStream) Request(method string, params, out any) error {
 	s.t.Helper()
 	return s.requestBound(s.mustBound(method), method, params, out)
 }
 
-// MustRequest is Request failing the test on error.
 func (s *GitStream) MustRequest(method string, params, out any) {
 	s.t.Helper()
 	if err := s.Request(method, params, out); err != nil {
@@ -367,7 +349,6 @@ func (s *GitStream) MustRequest(method string, params, out any) {
 	}
 }
 
-// ErrorCode returns the wire error code of err, or "" when err is not a *WireError.
 func ErrorCode(err error) string {
 	var we *WireError
 	if errors.As(err, &we) {
@@ -383,7 +364,6 @@ type StreamCall struct {
 	ch chan frameIn
 }
 
-// Stream opens a graph.stream on the data plane with an initial credit.
 func (s *GitStream) Stream(method string, params any, credit int) *StreamCall {
 	s.t.Helper()
 	if method != "graph.stream" {
@@ -403,7 +383,7 @@ func (c *StreamCall) Cancel() {
 	c.s.unregister(c.id)
 }
 
-// Next returns the next chunk; ok is false once the stream ended, with err the stream's failure.
+// Next returns the next chunk; ok is false once the stream ended, err its failure.
 func (c *StreamCall) Next() (chunk Chunk, ok bool, err error) {
 	c.s.t.Helper()
 	f, ok, err := c.nextFrame()
@@ -413,7 +393,7 @@ func (c *StreamCall) Next() (chunk Chunk, ok bool, err error) {
 	return Chunk{JSON: f.Chunk, Blob: f.blob}, true, nil
 }
 
-// NextRaw is Next returning the chunk frame exactly as the plane sent it, blob header included.
+// NextRaw is Next returning the frame as sent, blob header included.
 func (c *StreamCall) NextRaw() (raw []byte, ok bool, err error) {
 	c.s.t.Helper()
 	f, ok, err := c.nextFrame()
@@ -441,7 +421,7 @@ func (c *StreamCall) nextFrame() (frameIn, bool, error) {
 	}
 }
 
-// Quiet reports whether no frame arrives within d; any frame that does arrive is left unread.
+// Quiet reports whether no frame arrives within d; arriving frames stay unread.
 func (c *StreamCall) Quiet(d time.Duration) bool {
 	c.s.t.Helper()
 	select {
@@ -453,8 +433,7 @@ func (c *StreamCall) Quiet(d time.Duration) bool {
 	}
 }
 
-// OpenAgain sends a second open with this stream's id and returns the end error the plane answers
-// it with, leaving the first stream live.
+// OpenAgain sends a second open with this stream's id and returns the plane's end error.
 func (c *StreamCall) OpenAgain(params any) error {
 	c.s.t.Helper()
 	c.s.send(planeFrame{T: "open", ID: c.id, WindowKey: c.s.key, Params: rawParams(c.s.t, params), Credit: 1})
@@ -470,7 +449,6 @@ func (c *StreamCall) OpenAgain(params any) error {
 	}
 }
 
-// Drain reads chunks to the end, granting credit as it goes, and returns them.
 func (c *StreamCall) Drain() []Chunk {
 	c.s.t.Helper()
 	var out []Chunk
@@ -487,8 +465,8 @@ func (c *StreamCall) Drain() []Chunk {
 	}
 }
 
-// Events returns the git events pushed to this stream's window since it opened for method
-// (repo.changed, ...); "" returns all. Data is the raw JSON payload.
+// Events returns git events pushed to this stream's window since it opened for method; "" returns
+// all.
 func (s *GitStream) Events(method string) []Event {
 	var out []Event
 	for _, e := range s.app.Events.Since(s.mark, "") {
@@ -515,7 +493,6 @@ func (s *GitStream) rawData(e Event) json.RawMessage {
 	return raw
 }
 
-// WaitEvent blocks until a pushed event of method satisfies pred (nil matches any).
 func (s *GitStream) WaitEvent(method string, pred func(json.RawMessage) bool, timeout time.Duration) json.RawMessage {
 	s.t.Helper()
 	e := s.app.Events.WaitAfter(s.t, s.mark, bridge.GitEventPrefix+method, func(e Event) bool {

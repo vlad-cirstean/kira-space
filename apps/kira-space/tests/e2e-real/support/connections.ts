@@ -10,8 +10,8 @@ interface ConnectionSpec {
   password?: string | null;
 }
 
-// A connection is a file now and the new-connection dialog writes engine defaults only, so the
-// real-backend specs create theirs through the bound call with the full config.
+// A connection is a file and the dialog writes engine defaults only, so specs create theirs through
+// the bound call.
 export async function createConnection(
   kira: Pick<KiraSpaceApp, 'call'>,
   spec: ConnectionSpec,

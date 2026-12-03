@@ -35,10 +35,6 @@ import { repoTab } from '../ui/support/repoRows';
 import type { ControlSnapshot } from '../ui/support/types';
 import { connect, menuOpen, modeTab, pinClock } from './support/ramWorlds';
 
-// P433 heap probe: per tab kind, JS heap per open tab, switch rounds, six minutes away, close all.
-// Chromium only (CDP); report-only. `bunx playwright test -c playwright.perf.config.ts heap-tabs
-// --project heap`. A Finder-opened local file lives in the files window (no modes, so no away step), so it is its own test.
-
 const LARGE_LINES = Number(process.env.KIRA_HEAP_FILE_LINES ?? 40_000);
 const LARGE_TEXT = Array.from(
   { length: LARGE_LINES },
@@ -52,8 +48,7 @@ const LIMIT = 8 * 1024 * 1024;
 
 const CONTROL: ControlSnapshot[] = [
   { channel: IPC.codeWorkspaceListRepos, response: [PORT_REPO] },
-  // Nothing opens a file or diff tab from a project tree any more; they restore and each round
-  // activates them.
+  // File and diff tabs restore, and each round activates them.
   restoredRepoTabs(PORT_REPO.id, [
     { kind: 'repo-file', path: 'a.ts' },
     { kind: 'repo-diff', path: 'c.ts' },
@@ -196,10 +191,6 @@ filesTest('heap: local file', async ({ relaunch }) => {
 });
 
 studioTest.describe('Studio tab kinds', () => {
-  // P433 heap probe: per tab kind, JS heap per open tab, switch rounds, six minutes away, close all.
-  // Chromium only (CDP); report-only. `bunx playwright test -c playwright.perf.config.ts heap-tabs
-  // --project heap`. Each world is one fixture set, so kinds sharing a connection run together.
-
   async function run(app: KiraApp, tabs: HeapTab[], away = false, rounds?: number): Promise<void> {
     const { window: page, control, stream } = app;
     await pinClock(page);

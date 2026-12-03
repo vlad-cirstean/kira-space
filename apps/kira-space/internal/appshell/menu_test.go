@@ -7,9 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// Each global chord is a menu accelerator on an item that emits its channel, so the renderer needs
-// no window keydown. New Connection and New Request keep their items but hold no chord: ⌘N is the
-// contextual New.
+// Each global chord is a menu accelerator on an item emitting its channel, so the renderer needs no
+// keydown.
 func TestBuildTemplateGlobalChordItems(t *testing.T) {
 	want := map[string]string{
 		bridge.ChannelReviewCode:      "ade.reviewCode",
@@ -50,7 +49,6 @@ func TestBuildTemplateGlobalChordItems(t *testing.T) {
 }
 
 // The native menu bar is where a global chord shows (macOS draws the accelerator right-aligned).
-// A global id that loses its item stops showing anywhere.
 func TestBuildTemplateShowsEveryGlobalChord(t *testing.T) {
 	count := map[string]int{}
 	for _, s := range BuildTemplate("Kira Space", false) {

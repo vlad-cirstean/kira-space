@@ -1,28 +1,5 @@
-// C5 §9.4: the extension-to-language map, shared by the tree row icon (AdeFileTreeRow.vue's own
-// small five-bucket lookup is a different, coarser purpose — a glance icon, not a Monaco language
-// id) and RepoFileView.vue's model creation — one file, one vocabulary, so the two can never
-// disagree about what a given path colors as. Deliberately does NOT import codeindex's own Go-side
-// extension table (§9.4's own reasoning: parse coverage and coloring coverage are different sets
-// for different purposes; pretending otherwise would drag one to the other's shape).
-//
-// D3 (P67c §2.3): `monacoEntry.ts` now registers all 84 of monaco-editor's basic languages (up
-// from 19), so this table was rebuilt against every `register.js`'s own `extensions: [...]` list
-// (`node_modules/monaco-editor/esm/vs/languages/definitions/*/register.js`), not memory — a
-// grammar not listed here still opens as 'plaintext' even though Monaco can color it. Two
-// deliberate exceptions D9 already recorded stand: JSON colors via its own tokenizer (D1) rather
-// than a `definitions/json` that doesn't exist in this Monaco version, and `.vue`/`.svelte` color
-// via the HTML grammar (no Monaco grammar exists for either — a `<script>` block therefore colors
-// as HTML text, not TypeScript; a hand-written SFC Monarch is declined per CLAUDE.md's
-// library-first rule). `toml` keeps its own pre-existing override to `ini` for the same reason
-// (no TOML grammar ships). `proto` now maps to Monaco's actual registered id `proto` — the
-// previous `protobuf` was never a registered language id at all (`protobuf/register.js` calls
-// `registerLanguage({ id: "proto", ... })`), so a `.proto` file silently fell back to plaintext.
-//
-// OQ-4: this app never asks Monaco to resolve an ambiguous extension (an explicit id is always
-// looked up here first), so registration order can't affect coloring — the one place order
-// matters is this table itself. Exactly one extension is claimed by two shipped grammars:
-// `.pp` (`pascal/register.js` and `ruby/register.js` both list it) — kept on `pascal`, the far
-// more common real-world use of that extension; Ruby's own convention is `.rb`.
+// Extension-to-language map shared by the tree icon and RepoFileView.vue. Built from
+// monaco-editor's basic-language lists; unlisted grammars open as 'plaintext'.
 const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   ts: 'typescript',
   tsx: 'typescript',
@@ -94,14 +71,14 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   sql: 'sql',
   ini: 'ini',
   cfg: 'ini',
-  toml: 'ini', // deliberate override — no Monaco TOML grammar exists (D9)
+  toml: 'ini', // deliberate override: no Monaco TOML grammar exists
   properties: 'ini',
   gitconfig: 'ini',
   graphql: 'graphql',
   gql: 'graphql',
-  proto: 'proto', // D3 fix — the registered id is `proto`, never `protobuf` (see comment above)
+  proto: 'proto', // the registered id is `proto`, never `protobuf`
 
-  // D3's own 65 newly-reachable grammars, one row per extension in that language's own register.js.
+  // One row per extension, as in that language's register.js.
   abap: 'abap',
   cls: 'apex',
   azcli: 'azcli',
@@ -139,7 +116,7 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   ftlx: 'freemarker2',
   fs: 'fsharp',
   fsi: 'fsharp',
-  ml: 'fsharp', // Monaco's F# grammar also claims OCaml's own extensions — no separate OCaml ships
+  ml: 'fsharp', // Monaco's F# grammar also claims OCaml's extensions; no separate OCaml ships
   mli: 'fsharp',
   fsx: 'fsharp',
   fsscript: 'fsharp',
@@ -164,7 +141,7 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   m: 'objective-c',
   pas: 'pascal',
   p: 'pascal',
-  pp: 'pascal', // OQ-4 — also claimed by ruby's own register.js; see comment above
+  pp: 'pascal', // also claimed by ruby's own register.js; see comment above
   ligo: 'pascaligo',
   pl: 'perl',
   pm: 'perl',
@@ -228,13 +205,13 @@ const EXTENSION_LANGUAGE: Readonly<Record<string, string>> = {
   wgsl: 'wgsl',
 };
 
-// Dockerfile has no extension — matched by basename, mirroring internal/codeworkspace/files.go's
-// own languageFor.
+// Dockerfile has no extension, so it is matched by basename (mirrors
+// internal/codeworkspace/files.go's languageFor).
 const BASENAME_LANGUAGE: Readonly<Record<string, string>> = {
   dockerfile: 'dockerfile',
 };
 
-/** The Monaco language id for `path` — the extension only, never sniffed. */
+/** The Monaco language id for `path`: the extension only, never sniffed. */
 export function monacoLanguageFor(path: string): string {
   const slash = path.lastIndexOf('/');
   const name = (slash < 0 ? path : path.slice(slash + 1)).toLowerCase();

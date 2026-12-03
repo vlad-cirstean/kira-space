@@ -18,7 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// File is the settings file name in the agent folder.
 const File = "settings.yaml"
 
 // MaxBytes caps the settings file: it is read at every launch.
@@ -33,12 +32,12 @@ var agentsIntro string
 //go:embed settings_intro.md
 var settingsIntro string
 
-// Options builds a Store.
 type Options struct {
 	Dir        string              // shared agent folder
 	Projection configfs.Projection // last good settings
 	Providers  *harness.Registry
-	// Secrets holds the credential values the file references; nil means none can be read or saved.
+	// Secrets holds the credential values the file references; nil means none are readable or
+	// savable.
 	Secrets *SecretStore
 	// Env reads ${NAME} references; nil means the login shell, then the process environment.
 	Env func(string) (string, bool)
@@ -47,7 +46,6 @@ type Options struct {
 	Hermetic func() bool
 }
 
-// Store reads and writes the settings file and prepares it for launches.
 type Store struct {
 	o         Options
 	folder    *configfs.Folder[Settings]
@@ -65,7 +63,6 @@ type Store struct {
 	warned    sync.Map // provider id: warned that it takes no settings
 }
 
-// FileView is the editor's state of the file.
 type FileView struct {
 	Folder   string       `json:"folder"`
 	File     string       `json:"file"`
@@ -79,13 +76,12 @@ type FileView struct {
 	MaxBytes int          `json:"maxBytes"`
 }
 
-// ViewProblem is why the file is invalid.
 type ViewProblem struct {
 	Line    int    `json:"line"`
 	Message string `json:"message"`
 }
 
-// New builds a Store with the schema assembled from the registered providers; it creates nothing on disk.
+// New builds a Store with the schema from the registered providers; it creates nothing on disk.
 func New(o Options) (*Store, error) {
 	s := &Store{o: o, runs: map[*runFiles]struct{}{}, probed: map[string]string{}, tried: map[string]bool{}}
 	schema, err := s.assembleSchema()
@@ -112,7 +108,6 @@ func New(o Options) (*Store, error) {
 	return s, nil
 }
 
-// assembleSchema puts each SettingsHost provider's section schema under its id.
 func (s *Store) assembleSchema() ([]byte, error) {
 	var root map[string]any
 	if err := json.Unmarshal(baseSchema, &root); err != nil {
@@ -140,7 +135,7 @@ func (s *Store) assembleSchema() ([]byte, error) {
 
 func (s *Store) path() string { return filepath.Join(s.folder.Dir, File) }
 
-// View returns the file's text, hash and state. It also records a valid file as last good.
+// View returns the file's text, hash and state, also recording a valid file as last good.
 func (s *Store) View() FileView {
 	v := FileView{Folder: agentctx.Folder, File: File, Path: s.path(), MaxBytes: MaxBytes, Editable: true}
 	e, ok := s.folder.Get(File)
@@ -162,8 +157,8 @@ func (s *Store) View() FileView {
 	return v
 }
 
-// Settings is the settings in effect: the file's, or the last good one while the file is invalid. ok
-// is false when there are none (no file, or invalid with no last good).
+// Settings is the file's settings, or the last good ones while the file is invalid; ok is false
+// with none.
 func (s *Store) Settings() (Settings, bool) {
 	e, ok := s.folder.Get(File)
 	if !ok || e.Value == nil {
@@ -172,9 +167,8 @@ func (s *Store) Settings() (Settings, bool) {
 	return *e.Value, true
 }
 
-// Save writes text as the file. baseHash is the hash the editor loaded (configfs.TextHash(nil), "",
-// for no file): a file changed since then is configfs.ErrConflict. Invalid text is saved too; the
-// last good settings stay in use.
+// Save writes text as the file; a file changed since baseHash (TextHash(nil), "", for none) is
+// configfs.ErrConflict.
 func (s *Store) Save(text, baseHash string) (FileView, error) {
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()
@@ -207,8 +201,8 @@ func (s *Store) Check(text []byte) *configfs.Problem {
 	return p
 }
 
-// ForProvider is the settings in effect as one provider's input, references verbatim, as the
-// settings view renders them; ok is false when there are no settings.
+// ForProvider is the settings as one provider's input, references verbatim; ok is false with no
+// settings.
 func (s *Store) ForProvider(provider string) (as harness.AgentSettings, ok bool, err error) {
 	set, ok := s.Settings()
 	if !ok {
@@ -218,7 +212,6 @@ func (s *Store) ForProvider(provider string) (as harness.AgentSettings, ok bool,
 	return as, true, err
 }
 
-// NeutralEvent is the settings.yaml hook event name of a provider event kind.
 func NeutralEvent(kind harness.EventKind) (string, bool) {
 	for name, k := range hookEvents {
 		if k == kind {
@@ -228,7 +221,6 @@ func NeutralEvent(kind harness.EventKind) (string, bool) {
 	return "", false
 }
 
-// HookEventKind is the provider event kind of a settings.yaml hook event name.
 func HookEventKind(neutral string) (harness.EventKind, bool) {
 	k, ok := hookEvents[neutral]
 	return k, ok

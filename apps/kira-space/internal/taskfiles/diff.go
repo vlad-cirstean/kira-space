@@ -8,7 +8,7 @@ import (
 
 const diffContext = 3
 
-// TextDiff is the unified diff of two texts as the approval and the disk banner show it; "" when equal.
+// TextDiff is the unified diff of two texts as approval and disk banner show it; "" when equal.
 func TextDiff(name, before, after string) string {
 	if before == after {
 		return ""
@@ -28,20 +28,17 @@ func TextDiff(name, before, after string) string {
 
 // Change is one semantic difference between the accepted copy of a file and its new content.
 type Change struct {
-	// Op is what the change does to its target.
 	Op Op
-	// Key names the target: a link entry key, a step id, or "" for a whole-file text change.
-	Key string
-	// Slot is true for a Jira or PR slot of links.yaml.
+	// Key names the target: link entry key, step id, or "" for a whole-file text change.
+	Key  string
 	Slot bool
-	// Author is who wrote the target, from the writing session's view; the handler sets it.
+	// Author is the writing session's view of who wrote the target; the handler sets it.
 	Author Author
-	// Latest is true when the target is the newest note or handed handover of the task.
+	// Latest is the newest note or handed handover.
 	Latest bool
-	// Field names a changed top-level field of a keyed target ("name", "summary"); "" for the target itself.
+	// Field names a changed top-level field of a keyed target; "" for the target itself.
 	Field string
-	// Text is the unified diff of a text change, or a one-line label for a keyed one.
-	Text string
+	Text  string
 }
 
 // LinkEntry is one entry of links.yaml in its cleaned form: URL normalized, kinds and caps checked.
@@ -57,7 +54,6 @@ func (e LinkEntry) Key() string {
 	return e.Kind + "\x00" + e.Ref
 }
 
-// Links is the content of links.yaml.
 type Links struct {
 	// Jira is the Jira slot as key and URL; both empty when unset.
 	JiraKey, JiraURL string
@@ -66,9 +62,8 @@ type Links struct {
 	Entries []LinkEntry
 }
 
-// DiffLinks lists the entry and slot changes from before to after, in file order of the new content
-// followed by removals in the order of the old content. An entry whose key stays and whose kind or
-// title or ref changed is an edit.
+// DiffLinks lists entry and slot changes: new content in file order, then removals; a changed kept
+// key is an edit.
 func DiffLinks(before, after Links) []Change {
 	var out []Change
 	out = append(out, diffSlot("jira", before.JiraKey+"\n"+before.JiraURL, after.JiraKey+"\n"+after.JiraURL, before.JiraKey+before.JiraURL == "", after.JiraKey+after.JiraURL == "")...)
@@ -109,21 +104,17 @@ func diffSlot(key, before, after string, emptyBefore, emptyAfter bool) []Change 
 	return []Change{{Op: OpEdit, Key: key, Slot: true, Text: "replace " + key}}
 }
 
-// Step is the identity and content digest of one proof step; the caller hashes the normalized fields.
 type Step struct {
 	ID, Hash string
 }
 
-// ProofHead is the proof-level fields that can change beside its steps.
 type ProofHead struct {
 	Name, Summary string
 	Steps         []Step
 }
 
-// DiffProof compares two proofs by step id: the same id and hash is unchanged, the same id with
-// another hash is an edit, a new id is a create, a missing id is a delete. Name and summary changes
-// come first as edits of the proof itself. A reorder of unchanged steps is a change of the proof
-// ("order"), because the window shows steps in file order.
+// DiffProof compares by step id: same hash unchanged, else edit, create, delete; a reorder changes
+// "order".
 func DiffProof(before, after ProofHead) []Change {
 	var out []Change
 	if before.Name != after.Name {

@@ -4,11 +4,8 @@ import { localTopoOrder } from './displayOrder.ts';
 import type { LayoutInput } from './types.ts';
 
 /**
- * Clears `CLAUDE.md`'s unit-test bar: chain, stack and readiness rules interact, and the
- * paging case is an incremental-arrival behavior invisible in any single call.
- *
- * Fixtures give each commit its store row (date order, children first) and list parent rows;
- * `-1` is an unloaded parent.
+ * Chain, stack and readiness rules interact, and the paging case is incremental-arrival behavior
+ * invisible in any single call.
  */
 
 function inputOf(parents: readonly (readonly number[])[]): LayoutInput {

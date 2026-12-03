@@ -4,13 +4,6 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// TERMINAL_OPEN_OK's shape uses control.log() polling rather than call-count
-// assertions. The mocked DefaultCwd below is '/home/test' — mockRuntime.ts's own boot default
-// (IPC.terminalDefaultCwd) — so an unscoped terminal's title falls out of its basename, 'test'
-// (tabKinds.ts's terminal kind: `s.label || basename(s.cwd) || 'Terminal'`).
-//
-// The panel header `+` is the only add control; it writes a run file and opens it as text.
-
 const SCRIPT = {
   id: 'script-1',
   kind: 'script',
@@ -53,8 +46,6 @@ const RESOLVED_DIR: ControlSnapshot = {
   },
 };
 
-// terminalId is a client-generated UUID — no `args` here, relying on mockRuntime.ts's
-// single-snapshot shortcut so any terminalOpen call resolves.
 const TERMINAL_OPEN_OK: ControlSnapshot = {
   channel: IPC.terminalOpen,
   response: { shell: '/bin/zsh' },
@@ -117,7 +108,6 @@ test('an unscoped terminal opens from the tab strip at the resolved home directo
     )
     .toBe(true);
 
-  // Staying in the Automations module's own workspace the whole time.
   await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
 });
 

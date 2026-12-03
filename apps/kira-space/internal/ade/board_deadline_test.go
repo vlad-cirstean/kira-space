@@ -26,8 +26,7 @@ func repoUpdating(t *testing.T, h *boardHarness, id string) (bool, string) {
 	return false, ""
 }
 
-// boardQuiet reports that no debounced invalidation or push is pending: the repo-changed debounce
-// (adeRepoChangedDebounce) and the push coalescer each bump the gen when they fire.
+// boardQuiet: no debounced invalidation or push is pending.
 func boardQuiet(b *TaskBoard) bool {
 	b.mu.Lock()
 	sched := b.boardSched.any
@@ -38,8 +37,8 @@ func boardQuiet(b *TaskBoard) bool {
 	return !sched && !push
 }
 
-// settleBoard waits until background sources (deferred mark writes, conflict checks and their
-// debounced invalidations) stop moving the board gen, so a later gen bump in the test is its own.
+// settleBoard waits until background sources stop moving the board gen, so a later bump is the
+// test's own.
 func settleBoard(t *testing.T, h *boardHarness) {
 	t.Helper()
 	testx.WaitUntil(t, 10*time.Second, func() bool {
@@ -57,8 +56,8 @@ func settleBoard(t *testing.T, h *boardHarness) {
 	})
 }
 
-// A facts computation held past the deadline shows the last good facts with updating set; its
-// landing pushes once more and clears the flag. A second build of the same gen joins it.
+// A facts build held past the deadline shows last good facts with updating set; landing pushes
+// again; a same-gen build joins.
 func TestBoardFacts_deadlineShowsLastGoodThenLands(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
@@ -72,8 +71,8 @@ func TestBoardFacts_deadlineShowsLastGoodThenLands(t *testing.T) {
 		t.Fatal("first load must wait, not report updating")
 	}
 
-	// Settle the first build's deferred mark writes and conflict checks: they drop the snapshot when
-	// they land. Rebuild once so the checks of the held build are cached.
+	// Settle the first build's deferred writes and conflict checks (they drop the snapshot on
+	// landing), then rebuild once to cache them.
 	h.board.invalidateBoard()
 	settleBoard(t, h)
 
@@ -114,8 +113,8 @@ func TestBoardFacts_deadlineShowsLastGoodThenLands(t *testing.T) {
 	}
 }
 
-// A flight that a build of a newer change counter joined predates a change: its late result is overlay-only
-// and the next build starts a fresh computation instead of taking it as the answer.
+// A flight joined by a newer-counter build predates a change: its late result is overlay-only and
+// the next build starts fresh.
 func TestBoardFacts_staleFlightResultIsNotReused(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
@@ -164,9 +163,7 @@ func TestBoardFacts_staleFlightResultIsNotReused(t *testing.T) {
 	}
 }
 
-// Two repos whose facts both outlast the deadline land close together. Each landing bumps the
-// board gen, but neither repo changed: both late results stay valid, the refetch after every push
-// reuses them, and the computation count settles.
+// Two repos whose facts both outlast the deadline land close together.
 func TestBoardFacts_twoStalledReposSettle(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

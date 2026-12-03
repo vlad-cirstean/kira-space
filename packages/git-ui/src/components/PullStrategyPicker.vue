@@ -1,17 +1,6 @@
 <script setup lang="ts">
-/**
- * The toolbar's Pull control — a split button, `[Pull] [▾]`, mirroring
- * `RefsPopover.vue`'s own trigger/panel shape but at toolbar scale. The main button runs Pull
- * following the resolved default (the ladder, no override); the chevron opens a small popover
- * offering the three explicit strategies plus that same default, each running Pull immediately
- * on selection rather than staging a separate confirm step — a second click to *run* what the
- * user just picked would be friction never asked for (only "show it before it runs", which
- * `OpsState.runPull` already guarantees by resolving-then-announcing before `remote.run`).
- *
- * The popover's own "Default" row previews the ladder's live resolution (`previewPullStrategy`)
- * the moment it opens — a read, not a commitment — so a user who has never run Pull this session
- * still sees "rebase, from your pull.rebase setting" before choosing anything.
- */
+/** Main button follows the resolved default; the chevron lists explicit strategies plus the
+ * default, each running Pull at once. "Default" previews the live resolution. */
 
 import type { PullStrategy, PullStrategySource } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -51,8 +40,6 @@ const mainTitle = computed(() => {
 const STRATEGIES: readonly PullStrategy[] = ['ff-only', 'merge', 'rebase'];
 const DEFAULT_ID = 'pull-strategy-default';
 
-// One section, "Follow your configuration" (the live-resolved preview as its `detail` line) plus
-// the three explicit strategies, rendered by `MenuItems` (testids `menu-item-pull-strategy-*`).
 const menuSections = computed<MenuSection[]>(() => [
   {
     items: [
@@ -105,7 +92,7 @@ async function onOpenChange(value: boolean): Promise<void> {
     const pre = await props.ops.previewPullStrategy(props.branch);
     if (pre) next = { kind: 'ready', strategy: pre.strategy, source: pre.source };
   } catch {
-    // The preview is a hint only; without it the item shows no detail and Pull still works.
+    // The preview is a hint only: without it the item shows no detail and Pull still works.
   }
   if (seq === previewSeq) preview.value = next;
 }
@@ -128,8 +115,8 @@ async function runWith(strategy: PullStrategy): Promise<void> {
   await props.ops.runPull(props.remote, props.branch, strategy);
 }
 
-// G10 D17: forwarded so App.vue's palette dispatcher's `pull` action reaches the same default-
-// strategy path the toolbar's own Pull button click does.
+// Forwarded so the palette's `pull` action reaches the same default-strategy path as the toolbar's
+// Pull button.
 defineExpose({ run: runDefault });
 </script>
 

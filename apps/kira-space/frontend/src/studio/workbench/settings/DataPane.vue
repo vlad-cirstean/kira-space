@@ -6,8 +6,6 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { SettingsPaneProps } from '../../../workbench/settings/types';
 
-// P103 Part 2 (§5.5): extracted verbatim from workbench/SettingsDialog.vue's own
-// `v-else-if="activeSection === 'Data'"` branch.
 const props = defineProps<SettingsPaneProps>();
 
 const PAGE_SIZES = [10, 100, 1000, 10000] as const;

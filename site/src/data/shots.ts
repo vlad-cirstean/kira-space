@@ -10,7 +10,7 @@ export interface ShotDef {
   readonly label: string;
 }
 
-// Site copy per shot. How and where each shot is captured: shotCapture.ts (bun run screenshots).
+// Site copy per shot; capture is in shotCapture.ts (bun run screenshots).
 export const SHOTS: readonly ShotDef[] = [
   {
     id: 'studio-data-grid',

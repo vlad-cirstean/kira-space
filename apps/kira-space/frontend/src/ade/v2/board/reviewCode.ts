@@ -5,11 +5,10 @@ import type { Task } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { branchParts } from './catalogParts';
 
-// One rule for every Review code control: hidden, disabled with a reason, or enabled with a preview.
+// One rule per Review code control: hidden, disabled with reason, or enabled with preview.
 
 export interface ReviewChoice {
   branchId: string;
-  /** `repo · branch`, the row's own menu label. */
   label: string;
   disabled: boolean;
   /** The reason when disabled, else what the click opens. */
@@ -71,7 +70,6 @@ export function reviewChoices(card: CardModel, graph: BranchGraph): ReviewChoice
   return card.rows.flatMap((row) => reviewChoice(row, card.task, graph) ?? []);
 }
 
-/** Tooltip of a task-level control: the branch's own tip when there is one, else a prompt to pick. */
 export function taskReviewTip(choices: readonly ReviewChoice[]): readonly TextPart[] {
   return choices.length === 1
     ? choices[0].tip

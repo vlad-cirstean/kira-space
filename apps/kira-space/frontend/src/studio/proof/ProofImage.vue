@@ -4,10 +4,8 @@ import EmptyState from '@theme/components/EmptyState.vue';
 import { t } from '@theme/i18n';
 import { computed, ref } from 'vue';
 
-// One image step (PNG, JPEG, WebP or SVG): the file's bytes as a data URL (the window CSP allows
-// data:, not blob:), fitted whole into the pane (width and height), never upscaled, so one view and
-// each screenshot show all of it. SVG renders only through <img>, never inline, so its scripts
-// cannot run.
+// One image step (PNG, JPEG, WebP, SVG): data URL (CSP allows data:, not blob:), fitted whole,
+// never upscaled. SVG via <img> only.
 const props = defineProps<{ payload: ProofImagePayload; description: string }>();
 const emit = defineEmits<{ ready: [] }>();
 

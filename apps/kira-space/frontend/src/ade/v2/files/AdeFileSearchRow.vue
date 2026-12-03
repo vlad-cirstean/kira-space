@@ -10,9 +10,8 @@ import { computed, type HTMLAttributes } from 'vue';
 import { fileIconStyle } from '../../../repo/fileIcon';
 import type { FileSearchRowVm } from './state/fileSearch';
 
-// C7 §7.3: one flat row component for both shapes the store's own row fold produces — a file
-// header (path, match count, collapse chevron) or a match (line:column, highlighted preview) —
-// mirroring AdeFileTreeRow.vue's own markup/class conventions so the two panels read as one system.
+// One row component for both row shapes: a file header (path, match count, chevron) or a match
+// (line:column, highlighted preview); markup follows AdeFileTreeRow.vue.
 const props = defineProps<{
   row: FileSearchRowVm;
   selected: boolean;
@@ -21,8 +20,7 @@ const props = defineProps<{
   class?: HTMLAttributes['class'];
 }>();
 
-// P110 I2-14: no sticky branch -- this row is never rendered inside a sticky layer, unlike
-// TreeRow.vue/CollectionRow.vue/AdeFileTreeRow.vue, which all take a `sticky` prop.
+// No sticky branch: this row never renders inside a sticky layer.
 
 const emit = defineEmits<{
   select: [row: FileSearchRowVm];
@@ -35,8 +33,7 @@ const fileName = computed(() => {
   return i < 0 ? props.row.path : props.row.path.slice(i + 1);
 });
 
-// previewMatchStart/End are UTF-16 offsets into preview (packages/shared/domain/repo.ts) — exactly
-// what a JS string index already is, so slicing needs no further conversion.
+// previewMatchStart/End are UTF-16 offsets into preview, so slicing needs no conversion.
 const previewParts = computed(() => {
   const preview = props.row.preview ?? '';
   const start = props.row.previewMatchStart ?? 0;
@@ -53,7 +50,7 @@ function onClick(): void {
   if (props.row.kind === 'file') {
     emit('toggleCollapse', props.row);
   } else {
-    // §7.3: a single click opens a preview tab — the tree's own onSelect/onOpen split.
+    // A single click opens a preview tab, as the tree's onSelect/onOpen split does.
     emit('open', props.row, true);
   }
 }
@@ -77,7 +74,7 @@ function onDblClick(): void {
     :tabindex="tabindex"
     @click="onClick"
   >
-    <!-- The whole row is the click target (onClick), so the twisty's @toggle mirrors that row click. -->
+    <!-- The whole row is the click target, so the twisty's @toggle mirrors that click. -->
     <TreeTwisty :expanded="!row.collapsed" :has-children="true" @toggle="onClick" />
     <span
       class="shrink-0 w-4 h-4 mask-contain mask-no-repeat mask-center"

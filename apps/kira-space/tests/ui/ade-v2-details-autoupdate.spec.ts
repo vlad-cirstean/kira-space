@@ -6,9 +6,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Details auto-update: a board push alone refreshes the disk banner and the task proofs, with no
-// focus, Refresh or proof event. Contract ade-details-autoupdate; backend half: flows/adeflow
-// TestDetailsAutoUpdateIdleSave and TestDetailsAutoUpdateAgentProofEdit (detailsautoupdate_test.go).
+// Contract ade-details-autoupdate; backend half: flows/adeflow TestDetailsAutoUpdateIdleSave and
+// TestDetailsAutoUpdateAgentProofEdit (detailsautoupdate_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
@@ -36,7 +35,7 @@ const oldProofs = () => {
   };
 };
 
-/** The proof after the agent's edit: rev bumped (an accepted edit inserts the next rev), one step. */
+/** The proof after the agent's edit: rev bumped, one step. */
 const editedProofs = () => {
   const fx = contract<{ proofs: ProofFx[] }>(SCENARIO, 'AdeTaskService.TaskProofs#edited');
   return {
@@ -49,7 +48,6 @@ const editedProofs = () => {
   };
 };
 
-// Proofs start collapsed: steps and markdown render only after the toggle opens the entry.
 async function expandProof(page: Page): Promise<void> {
   const toggle = page.locator(t('ade-proof-toggle')).first();
   await toggle.click();

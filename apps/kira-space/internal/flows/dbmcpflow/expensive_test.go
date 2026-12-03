@@ -22,9 +22,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Backend half of tests/ui/connection-mcp-expensive.spec.ts: a read-class SELECT whose plan estimates
-// at least advanced.expensiveQueryRows rows is refused before it runs, the exemption path asks the
-// user, and list reports the check per engine. Contract dbmcp-expensive-query.
+// A read SELECT planned at advanced.expensiveQueryRows rows or more is refused. Contract
+// dbmcp-expensive-query.
 
 const expensiveThreshold = 1000
 
@@ -40,7 +39,6 @@ func (f *fixture) setExpensiveThreshold(t *testing.T, rows int) {
 	}
 }
 
-// mcpCommands records the command of every MCP execute op that ends.
 func (f *fixture) mcpCommands() (get func() []string, stop func()) {
 	events, unsub := f.app.W.Router.Host().Subscribe()
 	var mu sync.Mutex
@@ -81,7 +79,6 @@ func (f *fixture) mcpCommands() (get func() []string, stop func()) {
 		}
 }
 
-// setAutoExplain flips mcp.auto_explain in the connection's file, the way the MCP tab does.
 func (f *fixture) setAutoExplain(t *testing.T, connID string, on bool) {
 	t.Helper()
 	list, err := f.app.W.Connections.List()
@@ -112,8 +109,7 @@ func (f *fixture) setAutoExplain(t *testing.T, connID string, on bool) {
 	}
 }
 
-// setExplainThreshold sets or (rows 0) removes the connection file's explain_threshold_rows, the way the
-// Advanced tab does, and returns the save result so a caller can read its problem.
+// setExplainThreshold sets or removes explain_threshold_rows in the connection file.
 func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) connfiles.ProblemView {
 	t.Helper()
 	list, err := f.app.W.Connections.List()
@@ -213,7 +209,6 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 	}
 	before := len(cmds())
 
-	// 1. Refused before it runs: one op, the EXPLAIN.
 	r := run(big, "read")
 	got := text(r)
 	m := rowsMeasuredRe.FindStringSubmatch(got)
@@ -229,12 +224,10 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 		t.Fatalf("ops of the refused call = %v, want exactly one EXPLAIN", ops)
 	}
 
-	// 2. A read-class statement declared write is checked too.
 	if r := run(big, "write"); !r.IsError || !strings.Contains(text(r), "expensive_query") {
 		t.Fatalf("big read declared write = %q, want the same refusal", text(r))
 	}
 
-	// 3. A selective read passes and reports its plan.
 	r = run("select * from app.big where id = 1", "read")
 	if rows, ok := resultPlan(t, r); r.IsError || !ok || rows >= expensiveThreshold {
 		t.Fatalf("selective read = %q (plan rows %v), want rows with an estimate under the limit", text(r), rows)
@@ -245,7 +238,7 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 		t.Fatalf("select 1 = %q", text(r))
 	}
 
-	// 5. Exemption: a dialog with the measured value and plan evidence; approve runs it; the id is spent.
+	// 5) Exemption dialog shows evidence; approve runs it.
 	id := exemptionID(t, run(big, "read"))
 	exCall := make(chan callOutcome, 1)
 	go func() {
@@ -277,7 +270,6 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 		t.Fatalf("same call without exemption = %q, want refused again", text(r))
 	}
 
-	// 6. EXPLAIN failure: the engine's error, no exemption id, no statement op.
 	before = len(cmds())
 	r = run("select * from app.missing", "read")
 	if !r.IsError || !strings.Contains(text(r), "EXPLAIN failed") || strings.Contains(text(r), "exm_") {
@@ -289,7 +281,6 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 		}
 	}
 
-	// 7. Not a read: a data-modifying CTE is not checked and runs.
 	r = run("with d as (delete from app.big where id = 2 returning 1) select count(*) as n from d", "write")
 	if r.IsError {
 		t.Fatalf("data-modifying CTE = %q, want it unchecked and run", text(r))
@@ -298,8 +289,7 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 		t.Fatalf("row 2 after the delete = %q", text(r))
 	}
 
-	// 8. The connection's own threshold replaces the app default for this connection: above the
-	// 5000-row estimate the same statement runs; removing it restores the refusal.
+	// 8) The connection threshold replaces the app default; removing it restores the refusal.
 	if p := f.setExplainThreshold(t, pg.ID, 10_000); p.Message != "" {
 		t.Fatalf("set explain_threshold_rows: %+v", p)
 	}
@@ -313,14 +303,13 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 		t.Fatalf("big read after clearing the override = %q, want refused at the app default", text(r))
 	}
 
-	// 9. Check off for the connection: the same statement runs.
 	f.setAutoExplain(t, pg.ID, false)
 	if r := run(big, "read"); r.IsError {
 		t.Fatalf("big read with the check off = %q, want rows", text(r))
 	}
 }
 
-// SQLite has no row estimate: nothing is refused and list says so.
+// SQLite has no estimate: nothing refused.
 func TestDbMcpExpensiveQueryNoEstimate(t *testing.T) {
 	f := newFixture(t)
 	f.setExpensiveThreshold(t, expensiveThreshold)
@@ -412,7 +401,7 @@ func TestDbMcpListConnectionsExpensiveQuery(t *testing.T) {
 	for _, s := range specs {
 		want[s.name] = s.want
 	}
-	// The agent sees expensiveRows only while the check plans; the check state itself is pinned from dbmcp for the Studio mirror.
+	// The agent sees expensiveRows only while the check plans.
 	summaries, err := f.app.W.Connections.List()
 	if err != nil {
 		t.Fatal(err)

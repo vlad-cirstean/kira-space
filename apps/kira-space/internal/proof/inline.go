@@ -8,10 +8,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// InlineToJSON converts the YAML node of an inline step value to the raw JSON ValidateStep takes.
-// It walks the node instead of decoding into any, so integers keep every digit, floats keep their
-// written text and mapping keys keep their file order. Aliases, anchors, merge keys and non-string
-// keys are refused; errors carry the node's line.
+// InlineToJSON converts an inline step's YAML node to raw JSON by walking it, keeping integer
+// digits, float text and key order.
 func InlineToJSON(n *yaml.Node) (json.RawMessage, error) {
 	var buf bytes.Buffer
 	if err := writeJSON(&buf, n); err != nil {
@@ -95,7 +93,7 @@ func writeScalar(buf *bytes.Buffer, n *yaml.Node) error {
 		}
 		buf.WriteString(strconv.FormatBool(b))
 	case "!!int":
-		if json.Valid([]byte(n.Value)) { // plain decimal text; hex, octal and underscores fall through
+		if json.Valid([]byte(n.Value)) { // plain decimal; hex, octal, underscores fall through
 			buf.WriteString(n.Value)
 			return nil
 		}

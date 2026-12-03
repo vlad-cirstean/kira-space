@@ -5,7 +5,6 @@ interface Kept {
   kept: Record<string, unknown>[];
 }
 
-/** A recorded item given a live clock, its kept variables created a minute ago and expiring in 59. */
 export function withTimes(it: ApprovalItem): ApprovalItem {
   const payload = structuredClone(it.payload) as Kept & { request?: Kept };
   const holder = payload.request?.kept ? payload.request : payload;

@@ -14,22 +14,18 @@ import (
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
-// ErrCLIMissing means an agent CLI was found nowhere a launch could reach it.
 var ErrCLIMissing = errors.New("agent CLI not found")
 
 const shellProbeTimeout = 5 * time.Second
 
-// CLISpec names the CLI ResolveCLI looks for.
 type CLISpec struct {
 	// Name is the command ("claude").
 	Name string
 	// Candidates are the absolute paths probed after PATH.
 	Candidates []string
-	// Product is the product's full name for the not-found message ("Claude Code").
-	Product string
+	Product    string
 }
 
-// CLIDeps are ResolveCLI's seams; the zero value uses the real process environment.
 type CLIDeps struct {
 	// Bin, when absolute, is the only path considered (a test points it at a fake).
 	Bin      string
@@ -58,10 +54,8 @@ func (d CLIDeps) withDefaults() CLIDeps {
 	return d
 }
 
-// resolved caches successful login-shell probes, keyed by everything the result depends on. The
-// probe can cost seconds and every launch resolves twice; the PATH and candidate lookup costs
-// microseconds and always runs fresh, so a reinstall that puts a binary earlier on PATH wins at the
-// next launch. Only hits are stored, so installing a missing CLI and retrying works.
+// resolved caches successful login-shell probes, keyed by everything the result depends on. Only
+// hits are stored, so installing a missing CLI and retrying works.
 var resolved sync.Map // string -> resolvedCLI
 
 type resolvedCLI struct {
@@ -73,9 +67,8 @@ func resolveKey(spec CLISpec) string {
 	return strings.Join([]string{spec.Name, os.Getenv("PATH"), os.Getenv("SHELL"), strings.Join(spec.Candidates, "\x00")}, "\x01")
 }
 
-// ResolveCLI finds spec's CLI: PATH and the candidate install paths first, then the user's login
-// shell, because a launch runs through that shell and a GUI app's own PATH can differ from it.
-// probed lists every place considered. A miss returns ErrCLIMissing.
+// ResolveCLI looks on PATH and install paths, then in the login shell (launches run through it, a
+// GUI PATH differs); a miss is ErrCLIMissing.
 func ResolveCLI(ctx context.Context, spec CLISpec, deps CLIDeps) (path string, probed []string, err error) {
 	if filepath.IsAbs(deps.Bin) {
 		deps = deps.withDefaults()
@@ -129,7 +122,6 @@ func probeLoginShell(ctx context.Context, spec CLISpec, deps CLIDeps, probed []s
 	return "", probed, ErrCLIMissing
 }
 
-// CLIMissing is the user-facing error for a failed ResolveCLI.
 func CLIMissing(spec CLISpec, probed []string) *ipcerr.Error {
 	return ipcerr.T(ipcerr.CodeNotFound, "backend.core.agent.missing.body", map[string]string{"product": spec.Product, "probed": strings.Join(probed, ", ")})
 }

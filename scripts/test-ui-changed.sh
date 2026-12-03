@@ -1,7 +1,5 @@
 #!/bin/sh
-# test-ui-changed.sh [--dry-run] [<base>] — runs the Playwright `ui` suite when a change can affect
-# it (`ui_affects` in scripts/hook-scope.sh). Files: `git diff --name-only <base>` plus untracked.
-# Default base: merge-base with origin/main.
+# Files: `git diff --name-only <base>` plus untracked. Default base: merge-base with origin/main.
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"

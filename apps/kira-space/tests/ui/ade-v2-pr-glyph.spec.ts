@@ -5,8 +5,8 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// One PR glyph per branch row: shape, tone and checks dot from the status the host carries. Contract
-// ade-pr-glyph; backend half: flows/adeflow TestChangeRequestGlyphStatus.
+// One PR glyph per branch row. Contract ade-pr-glyph; backend half: flows/adeflow
+// TestChangeRequestGlyphStatus.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -143,7 +143,6 @@ test('a merged branch with a PR shows one merge glyph, without a PR it keeps the
   await expect(merged.locator(t('ade-branch-pr'))).toHaveAttribute('data-pr-state', 'merged');
   await expect(merged.locator(t('ade-tag'))).toHaveCount(0);
   await expect(merged.locator('[data-icon="git-merge"], .codicon-git-merge')).toHaveCount(1);
-  // An open PR keeps its row's tag.
   await expect(withPr.window.locator(`${row('b_hooks')} ${t('ade-tag')}`)).toHaveCount(1);
 });
 

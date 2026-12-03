@@ -8,17 +8,16 @@ import QueryState from '@workbench/components/QueryState.vue';
 import { computed } from 'vue';
 import { indentJson } from '../beautify';
 import DbRequestView from './DbRequestView.vue';
+import FilterBox from './FilterBox.vue';
 import FlushEditor from './FlushEditor.vue';
-import JsScriptBlock from './JsScriptBlock.vue';
 import PendingResponse from './PendingResponse.vue';
 import { usePendingResponse } from './pendingResponse';
 import ResultReview from './ResultReview.vue';
 import ReviewRequest from './ReviewRequest.vue';
 import StagedKeepList from './StagedKeepList.vue';
 
-// The held run_query result. Without a script: the rows and the exact bytes the agent gets on Send. With one
-// (P680): the result the agent gets and the rows the script read are two views, then the script and the values
-// it keeps. Every byte shown comes from the pending-response query, never from the item payload.
+// Held run_query result: rows and exact bytes the agent gets on Send; with a select, also rows read
+// and filter.
 const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => dbResponsePayloadSchema.parse(props.item.payload));
@@ -27,7 +26,6 @@ const requestId = computed(() => props.item.id.slice(props.item.kind.length + 1)
 const response = usePendingResponse(() => requestId.value);
 
 const text = computed(() => response.data.value?.text ?? '');
-const script = computed(() => response.data.value?.script ?? null);
 const keep = computed(() => response.data.value?.keep ?? []);
 const failed = computed(() => payload.value.isError);
 const views = computed(() => [
@@ -47,7 +45,7 @@ const resultJson = computed(() => (failed.value ? null : indentJson(text.value))
 
 <template>
   <div class="flex flex-col gap-2" data-testid="db-mcp-preview-body">
-    <ReviewRequest v-if="!payload.scripted" testid="db-review-box-request">
+    <ReviewRequest v-if="!payload.filtered" testid="db-review-box-request">
       <DbRequestView
         :kind="item.target.kind"
         :statement="payload.statement"
@@ -56,7 +54,7 @@ const resultJson = computed(() => (failed.value ? null : indentJson(text.value))
         :placeholders="payload.placeholders"
       />
     </ReviewRequest>
-    <ApprovalBox v-if="!payload.scripted" testid="db-review-box-result">
+    <ApprovalBox v-if="!payload.filtered" testid="db-review-box-result">
       <PendingResponse :request-id="requestId" :connection-id="payload.connectionId" />
     </ApprovalBox>
     <ApprovalBox v-else-if="!response.isSuccess.value" testid="db-review-box-state">
@@ -101,13 +99,7 @@ const resultJson = computed(() => (failed.value ? null : indentJson(text.value))
           </ApprovalBox>
         </template>
         <template #script>
-          <ApprovalBox v-if="script" testid="db-review-box-script">
-            <JsScriptBlock
-              :label="t('studio.dbMcp.approval.query.scriptResult.label')"
-              :source="script.source"
-              testid="db-review-script"
-            />
-          </ApprovalBox>
+          <FilterBox :select="payload.select" :keeps="payload.keeps" testid-prefix="db-review" />
         </template>
       </ResultReview>
     </QueryState>

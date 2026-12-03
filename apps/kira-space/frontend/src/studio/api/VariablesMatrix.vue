@@ -38,9 +38,8 @@ import VariableCell from './VariableCell.vue';
 import VariableHistoryMenu from './VariableHistoryMenu.vue';
 import { defaultAgentHosts } from './variablesForm';
 
-// The grid: a row per name, a column per file. The collection's default column, then each
-// environment in saved order; narrow mode shows one. Every commit is an EditVariables call; the file
-// is the draft.
+// A row per name, a column per file (collection default, then each environment). Every commit is an
+// EditVariables call; the file is the draft.
 const props = defineProps<{ model: MatrixModel; narrow: boolean }>();
 
 const matrix = useVariablesMatrixStore();
@@ -66,12 +65,12 @@ const MENU_COL_REM = 2.5;
 const tableMinWidth = computed(
   () => `${NAME_COL_REM + columns.value.length * ENV_COL_MIN_REM + MENU_COL_REM}rem`,
 );
-// Name column pinned while the rest scrolls: opaque fill, divider as a pseudo-element because
+// Name column pinned while the rest scrolls: opaque fill, divider as pseudo-element since
 // border-collapse drops a sticky cell's border.
 const pinnedName =
   'sticky left-0 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border';
 
-// Where a new row's value lands: the active environment's column when shown, else the first column.
+// Where a new row's value lands: the active environment's column when shown, else the first.
 const target = computed<MatrixOwner | null>(
   () => columns.value.find((c) => c.isActive) ?? columns.value[0] ?? null,
 );
@@ -189,7 +188,7 @@ async function share(envId: string, name: string, on: boolean): Promise<void> {
   const hosts =
     on && v.isSecret ? defaultAgentHosts(rows.map((r) => ({ name: r.name, value: r.value }))) : [];
   if (on && v.isSecret && hosts.length === 0) {
-    // A secret may only go to hosts the user names: the Agent access dialog asks for them.
+    // A secret may only go to hosts the user names: the Agent access dialog asks.
     dialogStore.open(owner.file, 'agent');
     return;
   }
@@ -281,7 +280,7 @@ const ARROW: Record<string, [number, number]> = {
   ArrowRight: [0, 1],
 };
 
-// Only the cell itself handles keys: a button or input inside it keeps its own.
+// Only the cell handles keys: a button or input inside keeps its own.
 function onCellKeydown(e: KeyboardEvent): void {
   if (e.target !== e.currentTarget) return;
   const move = ARROW[e.key];

@@ -1,26 +1,21 @@
 /**
- * The one predicate every half of search — the loaded-row scan, the streamed git tail, and the
- * mock bridge's fixture-backed stand-in — runs, so there is exactly one place the
- * six-field-OR-plus-sha-prefix semantics is implemented and one place the semantics table is
- * asserted against.
- *
- * The Go tail scan (`apps/kira-space/internal/gitsearch`) matches the same pattern source with
- * regexp2 in ECMAScript mode, so both halves share one dialect; no shared corpus exists.
+ * The one predicate every half of search runs (loaded-row scan, streamed git tail, mock bridge), so
+ * the field-OR-plus-sha-prefix semantics has one implementation.
  */
 
 import type { RefRecord } from '../model/ref.ts';
 import type { CommitStore } from '../store/commitStore.ts';
 import type { CompiledQuery } from './query.ts';
 
-/** Exactly what `matchRef` reads off a ref — `RefRecord` (core, `refs.list`'s own fixture-free
- *  shape) satisfies this structurally, and so does `RefRow` (`@kira/git-ipc`'s wire mirror,
- *  identical but for the `objectType` field `matchRef` never touches), so `ui/src/state/
- *  search.ts` (W10) can call this directly against `RefsState`'s own `RefRow[]` with no adapter
- *  or cast. */
+/**
+ * What `matchRef` reads off a ref: `RefRecord` and git-ipc's `RefRow` satisfy it structurally, so
+ * `state/search.ts` needs no adapter.
+ */
 export type MatchableRef = Pick<RefRecord, 'shortName' | 'annotation'>;
 
-/** What a hit matched on — the dropdown labels a hit with this, and it is why body-only hits
- *  (hard part 1) are visible as something other than a mystery row. */
+/**
+ * What a hit matched on; the dropdown labels hits with it, so body-only hits are not a mystery row.
+ */
 export type SearchField =
   | 'subject'
   | 'body'
@@ -31,14 +26,15 @@ export type SearchField =
   | 'sha'
   | 'refName'
   | 'tagAnnotation'
-  // G24 D11: matchRef's own `pr` arm — a ref's associated PR number/title, client-side only (F9:
-  // the wire's SearchMatchField union is commits-only; these two never cross the wire).
+  // A ref's PR number or title, client-side only: the wire's SearchMatchField union is
+  // commits-only.
   | 'changeRequestNumber'
   | 'changeRequestTitle';
 
-/** Every field a commit can be searched on. `body` is `""` for a loaded row — the column store
- *  holds no commit body at all (hard part 1); only the streamed git tail (`ScanRecord`) ever
- *  supplies a real one. */
+/**
+ * Every field a commit is searched on; `body` is `""` for a loaded row, only the streamed tail has
+ * one.
+ */
 export interface CommitFields {
   readonly sha: string;
   readonly subject: string;
@@ -52,12 +48,7 @@ export interface CommitFields {
 const NO_FIELDS: readonly SearchField[] = Object.freeze([]);
 
 /**
- * A straight OR over seven tests — the AND-across-categories semantics `git log --grep --author`
- * would give is exactly what is ruled out. Returns every field that matched, not a boolean:
- * a hit's `fields` is what the dropdown labels it with, and what the loaded/tail de-duplicator
- * merges on. Allocation-light on the miss path (the common case): `NO_FIELDS`, not
- * a fresh `[]`, when nothing matches. Its spec pins the toggle-semantics table; it is not an
- * oracle for another engine.
+ * A straight OR over seven tests; `git log --grep --author`'s AND across categories is ruled out.
  */
 export function matchCommitFields(
   fields: CommitFields,
@@ -77,9 +68,9 @@ export function matchCommitFields(
 }
 
 export interface LoadedScanOptions {
-  /** Hits collected before the scan stops adding to `hits` — `total` keeps counting past it. */
+  /** Hits collected before the scan stops adding; `total` keeps counting. */
   readonly limit: number;
-  /** §5.1's 120 ms client-side ceiling, checked every 1,024 rows (hard part 4). */
+  /** the 120 ms client-side ceiling, checked every 1,024 rows (hard part 4). */
   readonly budgetMs: number;
 }
 
@@ -92,9 +83,10 @@ export interface LoadedScanResult {
   readonly scannedRows: number;
 }
 
-/** Bytes-per-row of `prefixBytes`, plus the optional trailing half-nibble an odd-length hex
- *  prefix leaves over (probe: a 5-hex-digit prefix is two whole bytes plus the high nibble of a
- *  third). `null` when there is no sha-prefix arm to test at all. */
+/**
+ * Bytes per row of `prefixBytes` plus the trailing half-nibble of an odd-length hex prefix; `null`
+ * without a sha-prefix arm.
+ */
 interface PrefixMatcher {
   readonly bytes: Uint8Array;
   readonly oddNibble: number | undefined;
@@ -126,13 +118,7 @@ function matchesPrefix(matcher: PrefixMatcher, shas: Uint8Array, rowStart: numbe
 
 const rowDecoder = new TextDecoder('utf-8', { fatal: false });
 
-/**
- * Cheapest-first per row: the four identity columns as integer `Set.has` checks (the
- * once-per-query dictionary match turns a per-row string compare into this), then the sha prefix
- * (byte compares, only when the query has one), then the subject — the one per-row decode this
- * function performs. `body` is always `""` here (the store holds no bodies at all),
- * so a body-only match can only ever come from the streamed tail, never from this scan.
- */
+/** `body` is always `""` here, so a body-only match comes only from the streamed tail. */
 function matchLoadedRow(
   row: number,
   matchedIds: ReadonlySet<number>,
@@ -162,12 +148,8 @@ function matchLoadedRow(
 }
 
 /**
- * The strategy: a once-per-query dictionary pre-match into a `Set<number>` (single-digit
- * ms over ~40k distinct identity strings), then an integer scan of the four identity columns plus
- * a byte-compare sha-prefix test and one subject decode per row — 13-38 ms at 100k rows against
- * the 120 ms client-side budget. Every column view this reads is valid only until the store's
- * next `append*` call; this function acquires them once at the top and never awaits, so that
- * invariant always holds across one call.
+ * Column views are valid only until the store's next `append*`; this acquires them once and never
+ * awaits.
  */
 export function searchLoadedCommits(
   store: CommitStore,
@@ -192,7 +174,7 @@ export function searchLoadedCommits(
   let total = 0;
   let row = 0;
   for (; row < rows; row++) {
-    // Time box, checked on a power-of-two row boundary so the check itself is not the cost.
+    // Time box on a power-of-two row boundary so the check is not the cost.
     if ((row & 1023) === 0 && performance.now() > deadline) break;
     const fields = matchLoadedRow(
       row,
@@ -222,14 +204,8 @@ export function searchLoadedCommits(
 }
 
 /**
- * `shortName` first (the common case), then an annotated tag's own message — `subject` and
- * `body` — never a lightweight tag's borrowed commit subject (`ref.annotation` is already
- * `undefined` there; see `parse/refs.ts`). `pr` is the activation of the seam: when the branch
- * this ref names has an associated change request (`ChangeRequestState.byBranch`), its number and
- * title are matched too — a `#123`-or-bare-`123` two-form number test (upstream verbatim) and a
- * plain title match. `pr === undefined` (every caller, and a branch with no resolved PR) is
- * byte-identical to this seam's inert behaviour — a strict addition, never a change to the
- * refName/tagAnnotation arms above it.
+ * `shortName` first, then an annotated tag's message, never a lightweight tag's borrowed commit
+ * subject.
  */
 export function matchRef(
   ref: MatchableRef,

@@ -115,9 +115,6 @@ func TestConn_CloseReleasesEveryHoldAndUnsubscribes(t *testing.T) {
 	}
 }
 
-// TestConn_ConcurrentOpenSameRepoTakesOneRef exercises the race D15's own second held-check exists
-// for: every request runs on its own goroutine, so two repo.open calls for the same
-// path from one connection can race each other.
 func TestConn_ConcurrentOpenSameRepoTakesOneRef(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
@@ -159,8 +156,6 @@ func TestConn_ConcurrentOpenSameRepoTakesOneRef(t *testing.T) {
 	}
 }
 
-// revListShas returns `git rev-list --reverse HEAD`'s own shas, oldest first — used to build a
-// real <base>..<branch> range against a real repository.
 func revListShas(t *testing.T, dir string) []string {
 	t.Helper()
 	cmd := exec.Command("git", "rev-list", "--reverse", "HEAD")
@@ -172,10 +167,6 @@ func revListShas(t *testing.T, dir string) []string {
 	return strings.Fields(string(out))
 }
 
-// TestConn_ReviewWalkDoesNotDisturbTheGraphWalk is the whole correctness claim: build both walks
-// on one Conn against one repository, page and stream each, and assert the graph's store row
-// count, nextSeq (observed via Status/Stream chunk seq) and log session are untouched across the
-// review walk's whole life, including its replacement by a second range.
 func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -187,7 +178,6 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 	conn, _, repoID := newWalkTestConn(t, repoDir)
 	defer conn.Close()
 
-	// Build and fully page the graph walk first.
 	graphWalk, err := conn.Walk(repoID, "git", porcelain.WalkSpec{Scope: "all"}, 0, nil)
 	if err != nil {
 		t.Fatalf("graph Walk: %v", err)
@@ -221,7 +211,6 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 		}
 	}
 
-	// Open a review walk (shas[0]..main), stream and page it.
 	reviewSpec := porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: shas[0], Branch: "main"}}
 	reviewWalk, err := conn.Walk(repoID, "git", reviewSpec, 0, nil)
 	if err != nil {
@@ -238,7 +227,7 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 		t.Fatalf("review Status: %v", err)
 	}
 	if reviewLoaded != 5 || !reviewExhausted {
-		// shas[0]..main is 5 commits (every commit but the range's own base).
+		// shas[0]..main is 5 commits (all but the range's base).
 		t.Fatalf("review walk = {loaded:%d exhausted:%v}, want {5 true}", reviewLoaded, reviewExhausted)
 	}
 	assertGraphUnchanged("after the review walk's own stream")
@@ -247,8 +236,8 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 		t.Fatal("ReviewWalkFor does not return the review walk just built")
 	}
 
-	// Replace the review walk with a second range -- must not touch the graph, and must not reuse
-	// the first review walk (there is never more than one per (connection, repository)).
+	// Replacing the review walk with a second range must not touch the graph or reuse the first
+	// review walk.
 	secondSpec := porcelain.WalkSpec{Range: &porcelain.RangeSpec{Base: shas[1], Branch: "main"}}
 	secondReviewWalk, err := conn.Walk(repoID, "git", secondSpec, 0, nil)
 	if err != nil {
@@ -274,16 +263,8 @@ func TestConn_ReviewWalkDoesNotDisturbTheGraphWalk(t *testing.T) {
 	}
 }
 
-// TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild is the regression proof.
-// Walk's own `*slot = w` / `(*slot).dispose(); *slot = nil` (rebuilding pair.graph/pair.review on
-// a spec change) only ever runs under c.mu — but markWalksStale used to read those same two fields
-// AFTER releasing c.mu, exactly the "in the real system" scenario Open's own entry.Subscribe
-// callback creates: refsChanged fires on the watcher's notification goroutine, concurrently with
-// an RPC handler goroutine rebuilding a walk via graph.stream/review.stream. One goroutine
-// repeatedly alternates the graph slot between two specs (forcing repeated dispose-and-replace,
-// exactly Walk's own mutation path) while a second concurrently calls markWalksStale
-// — go test -race is what proves this, by flagging the unsynchronized read/write pre-fix and
-// staying silent post-fix.
+// One goroutine alternates the graph slot between two specs while another calls markWalksStale; go
+// test -race flags the pre-fix access.
 func TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -320,14 +301,6 @@ func TestConn_MarkWalksStaleRacesSafelyWithWalkRebuild(t *testing.T) {
 	wg.Wait()
 }
 
-// TestConn_DisableAutoFetch_OptsThisConnOutOfArming: the native git-graph mount's own
-// Conn (bridge/gitwindows.go's GitWindows) calls DisableAutoFetch before serving any request,
-// so its own repo.open must never be what arms a RepoEntry's background auto-fetch timer —
-// docs/ARCHITECTURE.md's "Git graph in the native workspace (C10)" section documents that
-// surface as read-only, and a real `git fetch --prune` is a write.
-// An ordinary Conn (no DisableAutoFetch call) opening the identical scenario
-// DOES arm it, proving this test's own assertion distinguishes the two rather than being
-// vacuously true regardless of the fix.
 func TestConn_DisableAutoFetch_OptsThisConnOutOfArming(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
@@ -365,10 +338,6 @@ func TestConn_DisableAutoFetch_OptsThisConnOutOfArming(t *testing.T) {
 		t.Fatal("an ordinary Conn's own Open must still arm the auto-fetch timer -- this test would pass even broken otherwise")
 	}
 
-	// An ordinary Conn later opening the SAME repository the native Conn opened quietly (reusing
-	// that already-constructed, still-unarmed entry) must still arm it -- EnsureAutoFetch's own
-	// existing off→on path, untouched by AcquireQuiet, which only ever affects the one
-	// moment a brand-new entry is constructed.
 	ordinary2 := NewConn("ordinary-2", "client", "Some editor", nil)
 	summary3, err := ordinary2.Open(context.Background(), reg, "/usr/bin/git", "/repo-native")
 	if err != nil {
@@ -385,16 +354,8 @@ func TestConn_DisableAutoFetch_OptsThisConnOutOfArming(t *testing.T) {
 	}
 }
 
-// TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry is a real gap in the fix.
-// DisableAutoFetch/AcquireQuiet correctly stopped the native mount's own repo.open from arming
-// a brand-new entry directly, but ReconcileAutoFetch (called from bridge/settings.go whenever the
-// user changes fetch.autoIntervalMinutes in Settings) called EnsureAutoFetch on EVERY constructed
-// entry with no memory of how each was acquired — so a repository opened ONLY through the native
-// git-graph/review UI still got armed the moment the user set a positive interval in Settings,
-// defeating the "provably read-only" guarantee for that surface. This proves: (1) a quiet-only
-// entry stays unarmed across a ReconcileAutoFetch call, and (2) once a real (non-quiet) Conn also
-// opens that same repository, ReconcileAutoFetch can arm it correctly — the "starts quiet-only,
-// later gets a real paired connection" case the fix has to handle without over-correcting.
+// ReconcileAutoFetch armed every entry regardless of acquirer, breaking the native UI's read-only
+// guarantee; quiet-only stays unarmed until a non-quiet Conn opens it.
 func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 	t.Parallel()
 	reg := newTestRegistry()
@@ -412,7 +373,6 @@ func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 	entry := reg.entries[summary.RepoID].entry
 	reg.mu.Unlock()
 
-	// The user sets a positive fetch interval in Settings — bridge/settings.go's own call.
 	minutes = 5
 	reg.ReconcileAutoFetch()
 
@@ -423,8 +383,8 @@ func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 		t.Fatal("ReconcileAutoFetch armed a repository the native (quiet-only) UI alone has ever opened")
 	}
 
-	// An ordinary connection (not quiet-only) now also opens the SAME repository —
-	// the entry becomes eligible for arming from this point on.
+	// An ordinary (not quiet-only) connection now opens the same repository; the entry becomes
+	// eligible for arming.
 	paired := NewConn("ordinary", "client", "Some editor", nil)
 	summary2, err := paired.Open(context.Background(), reg, "/usr/bin/git", "/repo-quiet-only")
 	if err != nil {
@@ -434,9 +394,6 @@ func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 		t.Fatalf("expected the paired Conn to join the same entry, got a different RepoID")
 	}
 
-	// The paired Conn's own Open already calls EnsureAutoFetch (line 257) with minutes already
-	// positive, so a ReconcileAutoFetch here is deliberately redundant -- checking it anyway proves
-	// the entry is now durably eligible, not just armed once by coincidence of Open's own call.
 	reg.ReconcileAutoFetch()
 
 	entry.autoFetch.mu.Lock()
@@ -447,14 +404,8 @@ func TestRegistry_ReconcileAutoFetch_NeverArmsAQuietOnlyEntry(t *testing.T) {
 	}
 }
 
-// TestConn_EmitSetEmitConcurrentAccessIsRace_Free is the regression guard: bridge's GitWindows
-// constructs a Conn with no Emit yet,
-// start a goroutine that can call Emit (gitrpc.Router.ForConn's own repoSettings.changed
-// forwarding goroutine, started as soon as ForConn is called) before its own SetEmit call
-// installs the real function moments later — an unguarded bare field there is a genuine read/write
-// data race under the Go memory model, caught here directly rather than via the much harder to
-// reproduce cross-connection timing `go test -race` would otherwise need. Confirmed to fail (race
-// detected) against the pre-fix bare-field version of Conn.Emit.
+// Regression: GitWindows builds a Conn with no Emit; ForConn's repoSettings.changed goroutine can
+// call Emit before SetEmit installs it, a data race.
 func TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T) {
 	c := NewConn("race-conn", "client-1", "label", nil)
 
@@ -462,9 +413,8 @@ func TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T) {
 	start := make(chan struct{})
 	stop := make(chan struct{})
 
-	// The forwarding goroutine's own read — a tight loop, started concurrently with (not before)
-	// the SetEmit write below, so the two genuinely overlap rather than one finishing first by
-	// scheduling luck.
+	// The forwarding goroutine's read runs a tight loop concurrent with the SetEmit write below, so
+	// the two genuinely overlap.
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
@@ -479,10 +429,6 @@ func TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T) {
 		}
 	}()
 
-	// The "sess exists now" write, on its own goroutine too — bridge's GitWindows
-	// calls SetEmit from a different point in the same connection's own setup, not
-	// from whatever goroutine ForConn's forwarding loop runs on, so this mirrors that separation
-	// rather than serializing the two through the test's own single goroutine.
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
@@ -491,7 +437,7 @@ func TestConn_EmitSetEmitConcurrentAccessIsRaceFree(t *testing.T) {
 	}()
 
 	close(start)
-	time.Sleep(5 * time.Millisecond) // let both goroutines actually race for a bit.
+	time.Sleep(5 * time.Millisecond) // let both goroutines race a bit
 	close(stop)
 	wg.Wait()
 }

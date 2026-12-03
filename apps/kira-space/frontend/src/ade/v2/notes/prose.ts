@@ -1,4 +1,4 @@
-/** Prose styling of a note, editable or read-only: one class string, so the two never drift. */
+/** One class string, so the editable and read-only styles never drift. */
 export function noteProse(flush: boolean | undefined): string {
   return [
     `ade-notes-prose kira-prose min-h-full ${flush ? 'p-0' : 'px-3 py-2'} outline-none`,

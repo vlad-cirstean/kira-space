@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto';
 import { shortSha } from '../lib/sha.ts';
 import { ShaTable } from './shaTable.ts';
 
-/** A deterministic, genuinely unique-per-seed hex string — sha1 (40 hex) or sha256-truncated
- *  (up to 64 hex) of the seed, so 100k seeds never collide. */
+/**
+ * A unique-per-seed hex string (sha1, or sha256 truncated to 64 hex) so 100k seeds never collide.
+ */
 function hexOfLength(seed: number, chars: number): string {
   const algo = chars <= 40 ? 'sha1' : 'sha256';
   const hex = createHash(algo).update(`shaTable-fixture:${seed}`).digest('hex');
@@ -57,8 +58,7 @@ describe('ShaTable', () => {
 
   test('a deliberate first-four-bytes collision still resolves to the right row', () => {
     const table = new ShaTable();
-    // Two distinct 20-byte shas sharing the same leading 4 bytes (the hash input) but
-    // differing later — the hash table must fall through to a full compare, not the hash.
+    // Two shas sharing the leading 4 hashed bytes: the table must fall back to a full compare.
     const shaA = `${'aa'.repeat(4)}${'11'.repeat(16)}`;
     const shaB = `${'aa'.repeat(4)}${'22'.repeat(16)}`;
     expect(shaA).not.toBe(shaB);

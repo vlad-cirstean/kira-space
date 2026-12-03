@@ -1,12 +1,12 @@
 package model
 
-// PanelProject is the repo-tree panel's own persisted state. Operations dock visibility is not
+// PanelProject is the repo-tree panel's persisted state; Operations dock visibility is not
 // persisted.
 type PanelProject struct {
 	Visible bool `json:"visible"`
 }
 
-// PanelSizes is one module's own panel geometry (P312); visibility stays app-wide in Layout.Panel.
+// PanelSizes is one module's own panel geometry; visibility stays app-wide in Layout.Panel.
 type PanelSizes struct {
 	Project    ProjectSize    `json:"project"`
 	Operations OperationsSize `json:"operations"`
@@ -22,7 +22,7 @@ type OperationsSize struct {
 	Height float64 `json:"height"`
 }
 
-// PanelAde is the ADE side panel's own width in px; 0 means "half the window", not a zero-width panel.
+// PanelAde is the ADE side panel's width in px; 0 means half the window, not zero width.
 type PanelAde struct {
 	Width float64 `json:"width"`
 }
@@ -56,7 +56,7 @@ func ValidCellEditorHeight(v float64) bool {
 	return v >= 120 && v <= 480
 }
 
-// DefaultLayout mirrors Kira Studio's own DefaultLayout, minus the two dropped panels.
+// DefaultLayout mirrors Studio's DefaultLayout.
 func DefaultLayout() Layout {
 	var l Layout
 	l.Panel.Project = PanelProject{Visible: true}
@@ -68,7 +68,7 @@ func DefaultLayout() Layout {
 	return l
 }
 
-// PanelProjectPatch mirrors Kira Studio's own PanelProjectPatch — the `.partial()` patch shape.
+// PanelProjectPatch mirrors Studio's PanelProjectPatch (the `.partial()` shape).
 type PanelProjectPatch struct {
 	Visible *bool `json:"visible,omitempty"`
 }

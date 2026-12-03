@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// P399. Contract ade-archived: tests/ui/ade-v2-archived.spec.ts reads these.
+// Contract ade-archived: tests/ui/ade-v2-archived.spec.ts reads these.
 
 const archivedBranch = "feat/api-keep"
 
@@ -156,8 +156,8 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	}
 }
 
-// Resume of an archived task's session: Restore brings the task back, then Take over continues the
-// conversation in a recreated worktree. Contract ade-archived: tests/ui/ade-v2-archived.spec.ts.
+// Resume of an archived task's session: Restore brings the task back, Take over continues the
+// conversation in a recreated worktree; contract ade-archived: tests/ui/ade-v2-archived.spec.ts.
 func TestResumeArchivedSession(t *testing.T) {
 	f := newRunFixtureWith(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""),
 		flowharness.WithTrackerGrace(time.Second))

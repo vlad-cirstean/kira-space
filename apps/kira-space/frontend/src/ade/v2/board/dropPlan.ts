@@ -2,9 +2,8 @@ import type { Plan, SetPlanArgs } from '../wire';
 import { LATER, offsetToIso } from './calendar';
 import type { TimelineBand, TimelineEntry } from './timeline';
 
-// Plan writes for a dropped or shifted task, ported from mockup v2 `moveTask` / `shiftTasks`
-// (lines 1271-1285) on the wire `SetPlanArgs`: `order` is always the full order, `days` only the
-// touched tasks (`null` = Later).
+// Plan writes for a dropped or shifted task on wire `SetPlanArgs`: `order` is the full order,
+// `days` only touched tasks (`null` = Later).
 
 /** What the pointer is over when a task card is released. */
 export type DropTarget = { kind: 'card'; taskId: string } | { kind: 'band'; day: number };
@@ -30,7 +29,7 @@ export function movePlanArgs(
   return { order, days: { [taskId]: isoOf(today, day) } };
 }
 
-/** `ids` move together, in the given order, to just before the first remaining task already on `toDay`. */
+/** `ids` move together, in order, to just before the first remaining task already on `toDay`. */
 export function shiftPlanArgs(
   plan: Plan,
   today: string,
@@ -47,9 +46,8 @@ export function shiftPlanArgs(
   return { order: [...rest.slice(0, at), ...ids, ...rest.slice(at)], days };
 }
 
-/** Mockup `dropOn` / band `drop`: a card is never dropped on itself, a card dropped on an
- *  auto-placed review item counts as a drop on its band, and a band takes a drop only when it is neither past, a day off nor the
- *  tail band (it no longer means "no day"). */
+/** No self-drops; a drop on an auto-placed review item lands on its band; a band refuses past days,
+ * days off and the tail band. */
 export function dropVerdict(
   view: {
     bands: readonly Pick<TimelineBand, 'key' | 'isPast' | 'dayOff'>[];

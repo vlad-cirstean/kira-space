@@ -13,7 +13,7 @@ export const KIND_LABEL: Record<ConnectionKind, string> = {
   s3: 'S3',
 };
 
-// Each engine owns a hue distinct from the engines it most often sits beside in the list.
+// Each engine gets a hue distinct from engines it often sits beside.
 export const KIND_ACCENT_CLASS: Record<ConnectionKind, string> = {
   postgres: 'text-cat-cyan',
   mariadb: 'text-cat-blue',

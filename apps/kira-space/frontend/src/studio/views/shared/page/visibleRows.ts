@@ -1,19 +1,13 @@
 import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 
-// A tab's currently-visible page-row window, reported by whichever view renders it through
-// reportVisibleWindow and read by that same view's runSearch as the scan's priority window
-// (scan.ts's opts.priority) — the rows a search should highlight first, since they're the ones
-// already on screen.
-//
-// The decode-cache prune is the caller's own page-module setVisibleWindow: that prunes a decode
-// cache keyed by *page*; this is search priority keyed by *tab*. A plain object (not `reactive`) —
-// nothing here needs to trigger a re-render on its own, it is only ever read at the moment a scan
-// starts.
+// A tab's visible page-row window, reported by the rendering view and read by runSearch as the scan
+// priority window.
 const visibleRows: Record<string, { from: number; to: number }> = {};
 
-/** First and one-past-last page row of the rendered virtual items over `rowIndices`; null when
- *  nothing is rendered or an index is out of range. `rowIndices` is ascending but may be
- *  non-contiguous (filtering), so item indices are mapped through it. */
+/**
+ * First and one-past-last page row of the rendered virtual items, or null when none or out of
+ * range. `rowIndices` may be non-contiguous (filtering).
+ */
 export function pageRowWindow(
   items: readonly { index: number }[],
   rowIndices: readonly number[],
@@ -43,7 +37,7 @@ export function visibleRowsOf(scope: string): { from: number; to: number } | nul
 
 function clearVisibleRows(scope: string): void {
   delete visibleRows[scope];
-  // P63: widens the same way shared/page/search.ts's own clearSearchState does — see its comment.
+  // Also drops the browse split's preview entry, as clearSearchState does.
   delete visibleRows[`${scope}::preview`];
 }
 

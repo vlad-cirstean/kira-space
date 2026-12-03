@@ -2,11 +2,8 @@ import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// P31 D16: hoisted out of views/grid/search.ts, whose own P24 D2 toggle four other search
-// modules (documents/keyvalue/stream) were about to duplicate verbatim — the exact drift P24's
-// F5 already documented in these same four files. One module, one cleanup registration, one
-// semantic. P375: also holds each tab's find-bar input (query + option toggles), so a tab switch
-// that unmounts the bar can restore it.
+// Find-bar toggle state shared by grid/documents/keyvalue/stream, one cleanup registration. Also
+// holds each tab's query and toggles, restored after a tab switch.
 export interface FindInput {
   query: string;
   matchCase: boolean;
@@ -49,7 +46,7 @@ export const usePageSearchFilterStore = defineStore('pageSearchFilter', () => {
 
   function clearSearchFilterState(tabId: string): void {
     delete state[tabId];
-    // P63: widens the same way search.ts's own clearSearchState does — see its comment.
+    // Also drops the browse split's preview entry, as clearSearchState does.
     delete state[`${tabId}::preview`];
     delete find[tabId];
     delete find[`${tabId}::preview`];
@@ -57,10 +54,8 @@ export const usePageSearchFilterStore = defineStore('pageSearchFilter', () => {
 
   registerTabRuntimeCleanup(clearSearchFilterState);
 
-  // Ascending, de-duplicated page-row indices with at least one match, or `null` when
-  // the filter is off or there's no completed scan to filter by (an empty query shows every
-  // row). Every scanner emits matches in ascending row order (the outer loop is always `row`), so
-  // this is one de-duplicating pass with no sort and no Set.
+  // Ascending, de-duplicated matching page rows, or `null` when filter is off or no scan completed.
+  // Scanners emit ascending rows: no sort, no Set.
   function matchedRowsOf(
     tabId: string,
     matches: ReadonlyArray<{ row: number }> | undefined,

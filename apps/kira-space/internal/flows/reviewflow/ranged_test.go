@@ -11,9 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 )
 
-// reviewTopology is main (base, main2) plus: feature (1 commit, same-name upstream), topic (2
-// commits, upstream origin/develop), merged (at main's tip), unrelated (orphan root), master and
-// release (candidates). baseSha is the shared root.
 func reviewTopology(app *flowharness.App) (repo *flowharness.Repo, baseSha string) {
 	repo = app.NewRepo("proj")
 	baseSha = repo.Commit("base commit", map[string]string{"base.txt": "base\n"})
@@ -188,7 +185,8 @@ func TestRangedWalkLeavesTheGraphAlone(t *testing.T) {
 	}
 }
 
-// Guards ranged paging: the stored page size is fixed at walk creation and exhaustion shows only after a read hits EOF.
+// Guards ranged paging: page size is fixed at walk creation, exhaustion shows only after a read
+// hits EOF.
 func TestRangedLoadMoreAndStatus(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -217,7 +215,8 @@ func TestRangedLoadMoreAndStatus(t *testing.T) {
 	}
 }
 
-// Guards the reset: a branch move under a live review walk re-walks instead of replaying a stale store.
+// Guards the reset: a branch move under a live review walk re-walks instead of replaying a stale
+// store.
 func TestReviewWalkResetsAfterRefsChange(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()

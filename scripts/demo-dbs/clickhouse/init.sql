@@ -2,7 +2,7 @@
 -- Database: kira  (user: kira / password: kira)
 --
 -- The same e-commerce model every other relational demo uses, re-expressed in MergeTree terms
--- (P36 D38): PRIMARY KEY/FOREIGN KEY/UNIQUE/AUTO_INCREMENT all become an explicit id column plus
+-- PRIMARY KEY/FOREIGN KEY/UNIQUE/AUTO_INCREMENT all become an explicit id column plus
 -- ORDER BY — ClickHouse has none of the first three (F16/F17), and every id below is a
 -- hand-assigned value, not a generated one. data_types_demo shows ClickHouse's own type
 -- vocabulary rather than a literal port of the others' columns, the same call
@@ -159,7 +159,8 @@ CREATE TABLE reviews (
 
 -- ---------------------------------------------------------------------------
 -- order_summary — a view, and a materialized view, so the tree's Views/Materialized views
--- folders both have something in this demo too (mirrors packages/db-fixtures/fixtures/0010's own pair).
+-- folders both have something in this demo too (mirrors packages/db-fixtures/fixtures/0010's own
+-- pair).
 -- ---------------------------------------------------------------------------
 CREATE VIEW order_summary AS
     SELECT o.id AS order_id, o.customer_id, count(oi.id) AS item_count, sum(oi.line_total) AS total

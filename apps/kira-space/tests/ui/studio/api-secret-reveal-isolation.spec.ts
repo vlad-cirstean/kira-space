@@ -10,20 +10,6 @@ import {
   openVariablesTab,
 } from './support/apiRows';
 
-// revealedValues (state/variables.ts) is shared between the Variables
-// tab and the Copy-as-curl dialog's own revealSecretValues loop (curl.ts), but only
-// closeVariablesDialog used to clear it — closeCopyAsCurlDialog cleared only its own, separate
-// revealedSecretValues map. A secret revealed via Copy-as-curl left a stale entry that the
-// Variables tab trusted in place of its own re-auth gate, showing the secret with no reveal call
-// — no re-auth — at all. Separately,
-// revealedHistoryValues (the Variables grid's own per-row history popover) leaked across rows for the
-// same reason: switching from one row's popover to another's unmounts the first via `v-if` without
-// ever firing its own `@close`.
-//
-// Both are fixed by clearing the shared map at every point that can populate it (or supersede it),
-// not only its own dialog's clean-close path — this pins that a reveal from one dialog/popover
-// never lets a *different*, later one skip a real reveal call.
-
 const NOW = '2026-01-01T00:00:00.000Z';
 
 const TREE = {
@@ -106,8 +92,6 @@ test('a secret revealed via Copy as curl does not skip re-auth in the later-open
   await firstHeaderRow.locator('[data-testid="http-header-name"]').fill('Authorization');
   await firstHeaderRow.locator('[data-testid="http-header-value"]').fill('Bearer {{apiKey}}');
 
-  // Reveal the secret through Copy as curl, then close it — the shared revealedValues map now
-  // holds var-apikey's plaintext, populated by a dialog other than the one about to check it.
   await page.click('[data-testid="http-copy-as-curl"]');
   await expect(page.locator('[data-testid="copy-as-curl-dialog"]')).toBeVisible();
   await page.click('[data-testid="copy-as-curl-reveal"]');
@@ -116,8 +100,6 @@ test('a secret revealed via Copy as curl does not skip re-auth in the later-open
   await page.click('[data-testid="copy-as-curl-dialog-close"]');
   await expect(page.locator('[data-testid="copy-as-curl-dialog"]')).toBeHidden();
 
-  // Open the Variables tab for the same variable and reveal it — this must run its own real reveal
-  // call, not silently trust the stale entry left by Copy as curl.
   await openVariablesTab(page);
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
 
@@ -186,13 +168,11 @@ test("switching the history popover to a different row clears the previous row's
   await openVariablesTab(page);
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
 
-  // Reveal row A's one history entry.
   await openVariableHistory(page, 'tokenA');
   await expect(page.locator('[data-testid="variable-history-entry"]')).toBeVisible();
   await page.click('[data-testid="variable-history-reveal"]');
   await expect(page.locator('[data-testid="variable-history-value"]')).toHaveText('old-a-secret');
 
-  // The eye stays and re-masks client-side: no second reveal call, no prompt.
   await page.click('[data-testid="variable-history-reveal"]');
   await expect(page.locator('[data-testid="variable-history-masked"]')).toBeVisible();
   await expect(page.locator('[data-testid="variable-history-value"]')).toHaveCount(0);
@@ -200,23 +180,17 @@ test("switching the history popover to a different row clears the previous row's
   await expect(page.locator('[data-testid="variable-history-value"]')).toHaveText('old-a-secret');
   expect(control.log().filter((e) => e.channel === IPC.variablesRevealHistory)).toHaveLength(1);
 
-  // Switch to row B's popover: row A's own is replaced, not closed on its own.
   await page.keyboard.press('Escape');
   await openVariableHistory(page, 'tokenB');
   await expect(page.locator('[data-testid="variable-history-entry"]')).toBeVisible();
   await expect(page.locator('[data-testid="variable-history-masked"]')).toBeVisible();
 
-  // Reopening row A must show its entry masked again — the earlier reveal must not have survived
-  // the switch away and back.
   await page.keyboard.press('Escape');
   await openVariableHistory(page, 'tokenA');
   await expect(page.locator('[data-testid="variable-history-masked"]')).toBeVisible();
   await expect(page.locator('[data-testid="variable-history-value"]')).toHaveCount(0);
 });
 
-// P16 §5: the variables filter matches the row's `name` and nothing else — this is the test
-// that pins §5's own invariant, that a filter box can never become an oracle a user probes a
-// masked secret's plaintext with.
 test('the variables filter matches a secret’s name, never its plaintext', async ({ relaunch }) => {
   const SECRET_VAR = {
     id: 'var-apikey',
@@ -238,9 +212,6 @@ test('the variables filter matches a secret’s name, never its plaintext', asyn
     secretSet: false,
     sortOrder: 1,
   };
-  // The mock backend's own record of what this secret decrypts to — never sent to the renderer
-  // for an unrevealed row (D5's projection guarantee, SECRET_VAR.value above is ''), so this
-  // string exists in this test only to prove the filter can't be used to guess it.
   const SECRET_PLAINTEXT = 's3cr3t-key';
 
   const CONTROL: ControlSnapshot[] = [
@@ -260,17 +231,13 @@ test('the variables filter matches a secret’s name, never its plaintext', asyn
   const realRows = page.locator('[data-testid^="matrix-row-"][data-lock]');
   await expect(realRows).toHaveCount(2);
 
-  // Typing the secret's own plaintext into the filter matches nothing — not the secret row (whose
-  // name is "apiKey", not this string) and not the other row either.
   await page.fill('[data-testid="variables-filter"]', SECRET_PLAINTEXT);
   await expect(realRows).toHaveCount(0);
 
-  // The variable's own *name* matches, as a name filter should.
   await page.fill('[data-testid="variables-filter"]', 'apiKey');
   await expect(realRows).toHaveCount(1);
   await expect(matrixRow(page, 'apiKey')).toBeVisible();
 
-  // Clearing the filter restores every row.
   await page.fill('[data-testid="variables-filter"]', '');
   await expect(realRows).toHaveCount(2);
 });

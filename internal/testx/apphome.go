@@ -7,10 +7,8 @@ import (
 	"testing"
 )
 
-// RunWithTempHomes points KIRA_SPACE_HOME at a fresh dir under one temp root for the whole test
-// binary, runs m, then removes the root. Child processes the tests spawn inherit it.
-// The env var name is hardcoded: this repo-root package must not import app packages.
-// Use: func TestMain(m *testing.M) { os.Exit(testx.RunWithTempHomes(m)) }
+// Child processes the tests spawn inherit it; the env var name is hardcoded because this repo-root
+// package must not import app packages.
 func RunWithTempHomes(m *testing.M) int {
 	return runWithEnv(m, func(root string) map[string]string {
 		return map[string]string{
@@ -19,8 +17,8 @@ func RunWithTempHomes(m *testing.M) int {
 	})
 }
 
-// RunWithTempUserHome points HOME at a fresh temp dir for the whole test binary, for tests whose
-// child processes (an interactive shell) write dotfiles there, then removes it after m runs.
+// RunWithTempUserHome points HOME at a fresh temp dir for the whole test binary, for child
+// processes writing dotfiles; removes it after m runs.
 func RunWithTempUserHome(m *testing.M) int {
 	return runWithEnv(m, func(root string) map[string]string {
 		return map[string]string{"HOME": root}

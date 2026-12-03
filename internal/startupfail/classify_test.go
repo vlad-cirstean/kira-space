@@ -10,10 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/startupfail"
 )
 
-// localSchemaTooNew is a LOCAL fake implementing the same two-int accessor method
-// internal/storage.SchemaTooNewError does — proving Classify recognises the shape structurally,
-// not by importing internal/storage (D1's whole point). This file's import block above has no such
-// import.
 type localSchemaTooNew struct {
 	msg          string
 	found, known int
@@ -22,11 +18,6 @@ type localSchemaTooNew struct {
 func (e *localSchemaTooNew) Error() string            { return e.msg }
 func (e *localSchemaTooNew) SchemaTooNew() (int, int) { return e.found, e.known }
 
-// testInfo is the fixed Info every test in this file threads through Classify — "Kira Studio" and
-// a fake home/logs/db path set, standing in for what apps/kira-space/main.go's real Reporter
-// construction supplies. startupfail was moved to repo-root internal/, so it can no longer
-// read internal/config or internal/buildinfo directly; every call site (real or test) now supplies
-// its own Info.
 func testInfo() startupfail.Info {
 	return startupfail.Info{
 		AppName: "Kira Studio",
@@ -37,9 +28,6 @@ func testInfo() startupfail.Info {
 	}
 }
 
-// allSteps enumerates every Step constant step.go declares — classify_test.go's stand-in for the
-// compile-time exhaustiveness Go's own switch statement cannot provide (classify.go's own doc
-// comment on Classify explains why).
 func allSteps() []startupfail.Step {
 	return []startupfail.Step{
 		startupfail.StepEnsureLayout,
@@ -72,7 +60,7 @@ func TestClassifyCoversEveryStep(t *testing.T) {
 	}
 }
 
-// TestClassifyExpectedColumn pins D5's Expected column so a future edit that silently flips one is
+// TestClassifyExpectedColumn pins the Expected column so a future edit that silently flips one is
 // caught.
 func TestClassifyExpectedColumn(t *testing.T) {
 	want := map[startupfail.Step]bool{
@@ -94,7 +82,7 @@ func TestClassifyExpectedColumn(t *testing.T) {
 	}
 }
 
-// TestClassifyHeadlineNeverContainsRawError proves D5's rule across every step, using a
+// TestClassifyHeadlineNeverContainsRawError proves the rule across every step, using a
 // distinctive, unforgeable-by-accident error string.
 func TestClassifyHeadlineNeverContainsRawError(t *testing.T) {
 	const needle = "sentinel-raw-error-marker-9f3c2"
@@ -120,9 +108,8 @@ func TestClassifyExpectedFalseIsHonest(t *testing.T) {
 	}
 }
 
-// TestClassifySchemaTooNewArm drives StepStorage with a LOCAL fake — not internal/storage's real
-// SchemaTooNewError — proving Classify recognises the refusal via the schemaTooNew interface it
-// defines itself, never by importing internal/storage.
+// TestClassifySchemaTooNewArm drives StepStorage with a local fake, proving Classify finds the
+// refusal via its own schemaTooNew interface and never imports internal/storage.
 func TestClassifySchemaTooNewArm(t *testing.T) {
 	err := &localSchemaTooNew{
 		msg:   "storage: database schema_version (19) is newer than this build knows about (17) — refusing to run against a downgraded app",
@@ -168,9 +155,8 @@ func TestClassifyStorageGenericArm(t *testing.T) {
 	}
 }
 
-// TestCollapseDetail proves D5's Detail cap: a large, multi-line error collapses to one line no
-// longer than detailCap (500 bytes) — probed through Classify's own Detail field, since collapse
-// itself is unexported.
+// TestCollapseDetail: a large multi-line error collapses to one line of at most detailCap (500
+// bytes), probed through Classify's Detail since collapse is unexported.
 func TestCollapseDetail(t *testing.T) {
 	var b strings.Builder
 	for i := 0; i < 200; i++ {
@@ -189,7 +175,8 @@ func TestCollapseDetail(t *testing.T) {
 	}
 }
 
-// TestCollapseDetailKeepsRuneBoundary: a multi-byte rune straddling byte 500 must not leave invalid UTF-8.
+// TestCollapseDetailKeepsRuneBoundary: a multi-byte rune straddling byte 500 must not leave invalid
+// UTF-8.
 func TestCollapseDetailKeepsRuneBoundary(t *testing.T) {
 	msg := startupfail.Classify(startupfail.StepRepos, errors.New(strings.Repeat("a", 499)+"é"+"tail"), testInfo())
 	if !utf8.ValidString(msg.Detail) {

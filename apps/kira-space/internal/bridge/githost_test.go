@@ -11,10 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// fakeGhAuthRunner answers `gh --version`/`gh auth status --hostname <host>` as always-ok for any
-// host — this file's own minimal stand-in for github.Runner (no real `gh` in this
-// container), mirroring gitsession's own countingGhRunner/fakeGhLocator without importing them
-// across the package boundary (they are unexported _test.go fakes of a different package).
 type fakeGhAuthRunner struct{}
 
 func (fakeGhAuthRunner) Run(_ context.Context, _ string, _ github.Spec) (github.Result, error) {
@@ -38,10 +34,6 @@ func (b *fakeBrowser) OpenURL(url string) error {
 	return nil
 }
 
-// registryKnowing returns a *gitsession.Registry whose Gh has already probed every host in hosts
-// successfully (Discovery.Status, called directly — the same seeding gitsession's own gh_test.go
-// achieves indirectly through a full RepoEntry resolve, done here without one since this test only
-// needs the provider's Claims to report them).
 func registryKnowing(hosts ...string) *gitsession.Registry {
 	p := github.New(github.Options{Locator: fakeGhLocator{}, Runner: fakeGhAuthRunner{}})
 	for _, h := range hosts {

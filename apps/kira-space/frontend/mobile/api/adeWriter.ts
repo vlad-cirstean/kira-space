@@ -1,8 +1,6 @@
 import type { Shelf, Task } from '@ade/wire';
 import { postJson } from './http';
 
-// The phone's write routes, one function each. Every call carries the caller's idempotency key.
-
 export interface LaunchResult {
   sessionId: string;
 }

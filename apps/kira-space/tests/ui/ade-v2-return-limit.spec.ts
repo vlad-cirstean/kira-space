@@ -7,8 +7,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// Step return limit: run counter, stop message, review step without a limit, editor field. Contract
-// ade-return-limit; backend half: adeflow TestReturnLimit (returnlimit_test.go).
+// Step return limit: run counter, stop message, limitless review step, editor field. Contract
+// ade-return-limit; backend half adeflow TestReturnLimit.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

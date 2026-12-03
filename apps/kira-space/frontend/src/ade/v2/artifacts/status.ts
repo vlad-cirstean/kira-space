@@ -25,7 +25,6 @@ const LABEL: Record<string, MessageKey> = {
 
 export const artifactStatusTone = (status: string): Tone => TONE[status] ?? 'grey';
 
-/** A known status in words; any other status shows as sent. */
 export function artifactStatusLabel(status: string): string {
   const key = LABEL[status];
   return key ? t(key) : status;

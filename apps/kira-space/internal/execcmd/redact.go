@@ -11,9 +11,8 @@ const Redacted = "<redacted>"
 
 const lastApplied = "kubectl.kubernetes.io/last-applied-configuration"
 
-// RedactSecrets replaces the values of Secret data in kubectl JSON output: data and stringData of any
-// Secret, and of any item of a List read as secrets, plus the last-applied annotation, which holds the
-// values in clear. Keys stay. Output that is not one JSON document is an error: the caller withholds it.
+// RedactSecrets blanks Secret values (data, stringData, last-applied annotation) in kubectl JSON;
+// non-JSON is an error.
 func RedactSecrets(body string) (string, error) {
 	var doc any
 	dec := json.NewDecoder(strings.NewReader(body))
@@ -34,8 +33,8 @@ func RedactSecrets(body string) (string, error) {
 	return out.String(), nil
 }
 
-// redactNode walks every object. top marks the document root and the items of a root List: they are
-// Secrets by the command even without a kind field.
+// redactNode walks every object; top marks the root and a root List's items, Secrets by command
+// even with no kind.
 func redactNode(n any, top bool) {
 	switch v := n.(type) {
 	case map[string]any:

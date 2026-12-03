@@ -1,5 +1,4 @@
-// Package execrules is the one rule model every exec CLI shares: allow, ask or deny a command by
-// tool, verb, target and effect, with a stored default per tool and effect.
+// Package execrules is the rule model every exec CLI shares: allow, ask or deny, plus defaults.
 package execrules
 
 import (
@@ -24,7 +23,7 @@ var reName = regexp.MustCompile(`^[A-Za-z0-9@._:/*-]+$`)
 // ValidUnknown reports whether v is a dbMcp.execUnknown value: ask or deny.
 func ValidUnknown(v string) bool { return v == string(execcmd.Ask) || v == string(execcmd.Deny) }
 
-// Rule is one stored rule. Verbs, Targets and Effects each hold "*" or entries of that tool's vocabulary.
+// Rule is one stored rule; Verbs, Targets and Effects hold "*" or entries of the tool's vocabulary.
 type Rule struct {
 	Action  execcmd.Action `json:"action"`
 	Tool    string         `json:"tool"`
@@ -33,14 +32,14 @@ type Rule struct {
 	Effects []string       `json:"effects"`
 }
 
-// Request is one command to judge. URL serves host-kind tools, Target name-kind tools.
+// Request is one command to judge; URL serves host-kind tools, Target name-kind tools.
 type Request struct {
 	Tool, Verb, Target string
 	URL                *url.URL
 	Effect             execcmd.Effect
 }
 
-// Decision is the outcome of Decide. Rule is the matching rule as text, empty when a default decided.
+// Decision is Decide's outcome; Rule is the matching rule as text, empty when a default decided.
 type Decision struct {
 	Action execcmd.Action
 	Rule   string
@@ -54,13 +53,13 @@ type compiled struct {
 	anyEffect bool
 }
 
-// Set is a validated rule list plus stored defaults. The zero value has no rules and built-in defaults.
+// Set is a validated rule list plus stored defaults; the zero value has none and built-in defaults.
 type Set struct {
 	rules    []compiled
 	defaults map[string]execcmd.Levels
 }
 
-// Compile validates rules and defaults. Errors name the 1-based rule and the bad value.
+// Compile validates rules and defaults; errors name the 1-based rule and the bad value.
 func Compile(rules []Rule, defaults map[string]execcmd.Levels) (Set, error) {
 	if len(rules) > maxRules {
 		return Set{}, fmt.Errorf("at most %d rules, got %d", maxRules, len(rules))
@@ -185,7 +184,7 @@ func (c compiled) matchesTarget(r Request) bool {
 	return false
 }
 
-// String is the rule as shown to the agent and the owner, for example "deny kubectl delete on kind-dev (write)".
+// String renders the rule for the agent and owner, like "deny kubectl delete on kind-dev (write)".
 func (c compiled) String() string {
 	verbs := "any verb"
 	if !c.anyVerb {
@@ -230,8 +229,8 @@ func (s Set) Levels(tool string) execcmd.Levels {
 	return execcmd.Levels{Read: execcmd.Deny, Write: execcmd.Deny, Destructive: execcmd.Deny}
 }
 
-// Decide judges one request: any matching deny refuses, else any matching allow allows, else any
-// matching ask asks, else the default for the tool and effect decides. Rule order never matters.
+// Decide judges a request: a matching deny, then allow, then ask, else the default; order never
+// matters.
 func (s Set) Decide(r Request) Decision {
 	var allow, ask string
 	var haveAllow, haveAsk bool
@@ -266,9 +265,8 @@ func (s Set) HasRules(tool string) bool {
 	return slices.ContainsFunc(s.rules, func(c compiled) bool { return c.rule.Tool == tool })
 }
 
-// DeniesOutside judges a raw command of a registered tool, whose verb and target were read lexically: it is
-// destructive, an empty verb matches any verb, and an unreadable target matches any target. Only a deny
-// counts; an allow or ask never turns a raw command silent, since the raw card always asks.
+// DeniesOutside judges a lexically read raw command as destructive: unknown verb or target matches
+// any; only denies count.
 func (s Set) DeniesOutside(tool, verb, target string, targetKnown bool) (Decision, bool) {
 	req := Request{Tool: tool, Verb: verb, Target: target, Effect: execcmd.Destructive}
 	for _, c := range s.rules {

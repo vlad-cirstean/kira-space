@@ -10,19 +10,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page/wire"
 )
 
-// hostIsLittleEndian is evaluated once at init. Every platform this app ships or is built on
-// (macOS/Linux on amd64 or arm64) is little-endian; createUint32Vector's fast path only applies
-// when this holds, so a hypothetical big-endian host stays correct via the slow path rather than
-// silently miswriting the vector.
+// hostIsLittleEndian is evaluated once at init: createUint32Vector's fast path needs a
+// little-endian host; big-endian stays correct via the slow path.
 var hostIsLittleEndian = func() bool {
 	var x uint16 = 1
 	return *(*byte)(unsafe.Pointer(&x)) == 1
 }()
 
-// EncodePage writes p into b and returns the offset of the wire.Page table wrapping it. Callers
-// must not have a table open on b — building is inner-to-outer, so every Chunk, string,
-// ColumnDescriptor and PagePosition is finished before the page table starts, and the page table
-// before the wire.Page wrapper.
+// EncodePage writes p into b and returns the wire.Page offset; no table may be open on b.
 func EncodePage(b *flatbuffers.Builder, p Page) flatbuffers.UOffsetT {
 	var bodyType wire.PageBody
 	var bodyOff flatbuffers.UOffsetT
@@ -134,9 +129,8 @@ func encodeStreamPage(b *flatbuffers.Builder, p StreamPage) flatbuffers.UOffsetT
 	return wire.StreamPageEnd(b)
 }
 
-// encodeChunk always writes all four vectors, even at length zero: offsets/truncated are
-// `(required)` in the schema, and an omitted vector decodes as `null` on the TypeScript side, not
-// an empty array (P11 schema note).
+// encodeChunk always writes all four vectors: offsets and truncated are `(required)`, and an
+// omitted vector decodes as `null` in TypeScript.
 func encodeChunk(b *flatbuffers.Builder, c Chunk) flatbuffers.UOffsetT {
 	dataOff := b.CreateByteVector(c.Data)
 	offsetsOff := createUint32Vector(b, c.Offsets)
@@ -198,18 +192,8 @@ func encodePagePosition(b *flatbuffers.Builder, p PagePosition) flatbuffers.UOff
 	return wire.PagePositionEnd(b)
 }
 
-// createUint32Vector writes v as a FlatBuffers [uint] vector — 4-byte aligned by construction,
-// which is what lets the generated TypeScript hand back a zero-copy Uint32Array view.
-//
-// docs/PERF.md traced part of the Go-side encode regression to this vector: the generated
-// Go runtime has a bulk CreateByteVector for []byte but nothing equivalent for []uint32, so the
-// original implementation went through one PrependUint32 call per element (~400,000 calls at the
-// widest fixture). On a little-endian host, v's own memory layout is already byte-identical
-// to the wire format's little-endian uint32 vector (confirmed against encode.go's WriteUint32,
-// which always writes least-significant-byte first regardless of host), so the fast path
-// reinterprets v as a []byte with unsafe.Slice and reuses CreateByteVector's own single-copy
-// Prep+copy — then patches CreateByteVector's length prefix, which counts bytes, into an element
-// count, since the wire format's vector length is "how many uint32s" not "how many bytes".
+// createUint32Vector writes a 4-byte-aligned [uint] vector; on little-endian hosts v's memory is
+// already the wire layout, so unsafe.Slice reuses one byte copy.
 func createUint32Vector(b *flatbuffers.Builder, v []uint32) flatbuffers.UOffsetT {
 	if !hostIsLittleEndian || len(v) == 0 {
 		return createUint32VectorSlow(b, v)
@@ -267,10 +251,8 @@ func encodeStrategy(s string) wire.Strategy {
 	}
 }
 
-// encodeRedisType maps this package's plain "string"/"set" literals onto the wire enum's
-// string_/set_ members — the schema suffixes those two (wire.fbs) to dodge the reserved-word
-// collision that the plain names cause in generated TypeScript; the wire values these decode to
-// are unaffected.
+// encodeRedisType maps "string"/"set" onto the wire enum's string_/set_, which wire.fbs suffixes to
+// dodge a reserved word in generated TypeScript.
 func encodeRedisType(s string) wire.RedisType {
 	switch s {
 	case "string":

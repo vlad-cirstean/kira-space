@@ -7,7 +7,7 @@ import { computed } from 'vue';
 import ProofMarkdown from '../../../studio/proof/ProofMarkdown.vue';
 import { useProofStep } from '../../../studio/proof/queries';
 
-// One markdown step drawn inline at full height. `diagramRender.ts` lazy-imports mermaid, so it stays out of the main chunk.
+// `diagramRender.ts` lazy-imports mermaid, so it stays out of the main chunk.
 const props = defineProps<{ proofId: string; rev: number; ordinal: number; description: string }>();
 const step = useProofStep(
   () => props.proofId,

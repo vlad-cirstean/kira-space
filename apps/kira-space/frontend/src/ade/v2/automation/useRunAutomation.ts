@@ -5,7 +5,6 @@ import type { MenuItem } from '@workbench/state/contextMenu';
 import { useCustomScriptsStore } from '../../../state/customScripts';
 import { automationItems } from './automationItems';
 
-/** Starts a saved script for an ADE task, and optionally a branch, through the shared run dialog. */
 export function useRunAutomation() {
   const scripts = useCustomScriptsStore();
   const dialog = useScriptRunDialogStore();
@@ -16,7 +15,6 @@ export function useRunAutomation() {
     dialog.open({ scriptId, taskId, branchId, from: 'ade' });
   }
 
-  /** One item per script, for a menu that targets `taskId` (and `branchId` from a branch). */
   function menuItems(taskId: string, branchId = ''): MenuItem[] {
     return automationItems(scripts.records).map((it) => ({
       type: 'item',

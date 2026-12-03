@@ -13,8 +13,7 @@ import { usePlanModel } from '../plan/usePlanModel';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import AdeShelfSection from './AdeShelfSection.vue';
 
-// The Later tab: tasks taken off the Plan, in two sections. Later is next in line; Backlog holds
-// work that may never be picked up. The task panel opens beside the lists.
+// Later is next in line; Backlog holds work that may never be picked up.
 const ui = useAdeBoardUiStore();
 const { model } = usePlanModel();
 const surface = useTaskAction();
@@ -28,7 +27,7 @@ function cardsOf(shelf: 'later' | 'backlog') {
 const later = computed(() => cardsOf('later'));
 const backlog = computed(() => cardsOf('backlog'));
 
-// A selection that is not on a shelf (a Plan task) gives way to the first shelf task.
+// A selection off the shelves gives way to the first shelf task.
 watch(
   [later, backlog],
   ([l, b]) => {

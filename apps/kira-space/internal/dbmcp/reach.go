@@ -23,10 +23,8 @@ type lostMarker interface {
 	MarkLost(connectionID, detail string)
 }
 
-// ensureReachable probes the connection a statement will run on, right before an approval is
-// raised: an unreachable connection returns its error and raises nothing. Read and masked
-// statements run on the read lane, so the probe covers it; everything else runs on the main adapter.
-// A failed main-adapter probe also drops the stale connected state so the next call reconnects.
+// ensureReachable probes the connection a statement will run on before an approval is raised; an
+// unreachable one returns its error, raising nothing.
 func (s *Server) ensureReachable(ctx context.Context, summary model.ConnectionSummary, mode string) (res *mcp.CallToolResult, out any, err error, done bool) {
 	prober, ok := s.cfg.Query.(reachProber)
 	if !ok {

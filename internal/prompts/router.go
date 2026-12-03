@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Windows is the window registry the router reads.
 type Windows interface {
 	MainKey() (string, bool)
 	Has(key string) bool
@@ -22,12 +21,10 @@ type Windows interface {
 	Focus(key string) bool
 }
 
-// Deps are the seams the Router reads.
 type Deps struct {
 	Windows Windows
 	// Emit broadcasts the full routed list.
-	Emit func([]Routed)
-	// Reveal tells one window to show prompt id first.
+	Emit   func([]Routed)
 	Reveal func(windowKey, id string)
 	// Reopen opens a window when none is; nil in flow tests.
 	Reopen func()
@@ -36,7 +33,8 @@ type Deps struct {
 	// App is "Studio" or "Space".
 	App string
 	Now func() time.Time
-	// RaiseOnOpen reports whether opening a prompt of kind k brings its window to the front; nil means never.
+	// RaiseOnOpen reports whether opening a prompt of kind k brings its window to the front; nil
+	// means never.
 	RaiseOnOpen func(k Kind) bool
 }
 
@@ -59,7 +57,8 @@ type Router struct {
 	shown   map[Kind]bool
 	raised  map[Kind]time.Time
 
-	// sinkMu orders OS calls the way the state changes happened; taken under mu, released after the calls.
+	// sinkMu orders OS calls the way the state changes happened; taken under mu, released after the
+	// calls.
 	sinkMu sync.Mutex
 }
 
@@ -74,20 +73,18 @@ func New(d Deps) *Router {
 	return r
 }
 
-// SetSink installs the OS sink; nil drops every notification.
 func (r *Router) SetSink(s desknotify.Sink) {
 	r.mu.Lock()
 	r.sink = s
 	r.mu.Unlock()
 }
 
-// App is "Studio" or "Space".
 func (r *Router) App() string { return r.d.App }
 
 func (r *Router) enabled() bool { return r.d.Enabled == nil || r.d.Enabled() }
 
-// target is the window that shows e: the claimed one, else the origin, else the main window, each
-// only while registered. "" queues the prompt.
+// target is the window that shows e: the claimed one, else the origin, else main, each only while
+// registered. "" queues it.
 func (r *Router) target(e *entry) string {
 	for _, k := range []string{e.claimed, e.Origin} {
 		if k != "" && r.d.Windows.Has(k) {
@@ -114,14 +111,12 @@ func (r *Router) listLocked() []Routed {
 	return out
 }
 
-// List is every open prompt with its target, oldest first.
 func (r *Router) List() []Routed {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.listLocked()
 }
 
-// note is the OS call a state change needs.
 type note struct {
 	send   *desknotify.Note
 	remove string
@@ -134,7 +129,6 @@ const (
 
 func noteID(k Kind) string { return "prompt:" + string(k) }
 
-// countTitle is the grouped notification title for n open prompts of kind k.
 func countTitle(k Kind, n int) string {
 	count := strconv.Itoa(n)
 	switch k {
@@ -199,7 +193,6 @@ func (r *Router) commit(n note) {
 	}
 }
 
-// Open registers a popup; a repeated id is a no-op.
 func (r *Router) Open(p Prompt) {
 	r.mu.Lock()
 	if _, dup := r.entries[p.ID]; dup {
@@ -232,7 +225,6 @@ func (r *Router) Open(p Prompt) {
 	}
 }
 
-// Close withdraws a popup; an absent id is a no-op.
 func (r *Router) Close(id string) {
 	r.mu.Lock()
 	e, ok := r.entries[id]
@@ -269,7 +261,6 @@ func (r *Router) Claim(id, windowKey string) error {
 	return nil
 }
 
-// Reroute republishes the list after the window set changed.
 func (r *Router) Reroute() {
 	r.mu.Lock()
 	r.commit(note{})
@@ -303,7 +294,6 @@ func (r *Router) RevealKind(k Kind) {
 	}
 }
 
-// SendTest posts a test notification, ignoring focus; the setting still gates it.
 func (r *Router) SendTest() {
 	r.mu.Lock()
 	sink := r.sink

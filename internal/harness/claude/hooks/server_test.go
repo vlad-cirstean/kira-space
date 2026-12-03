@@ -18,9 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// newTestServer starts a real Server (a real mkdtemp dir, a real unix socket, a real http.Server)
-// and registers its own cleanup — every test in this file talks to it exactly as the shim would,
-// over the socket, never by calling Go methods that skip the wire.
 func newTestServer(t *testing.T, onEvent func(harness.AgentEvent)) *Server {
 	t.Helper()
 	s, err := New(harness.HookOptions{OnEvent: onEvent})
@@ -31,9 +28,6 @@ func newTestServer(t *testing.T, onEvent func(harness.AgentEvent)) *Server {
 	return s
 }
 
-// clientFor dials s's own unix socket directly — §19.2's "over a real socket", bypassing the
-// generated shim entirely (that script is covered by shim_test-shaped coverage of buildShim's own
-// refusal rule, exercised below via ShellSingleQuote).
 func clientFor(s *Server) *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{
@@ -87,7 +81,6 @@ func (r *recordingEvents) all() []harness.AgentEvent {
 	return out
 }
 
-// wait polls until n events arrived: OnEvent runs after the reply, so it can trail the response.
 func (r *recordingEvents) wait(t *testing.T, n int) []harness.AgentEvent {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
@@ -97,7 +90,7 @@ func (r *recordingEvents) wait(t *testing.T, n int) []harness.AgentEvent {
 	return r.all()
 }
 
-// TestValidRequestDeliversEvent is §19.2 case 1: a valid POST with a token and X-Kira-Terminal
+// TestValidRequestDeliversEvent: a valid POST with a token and X-Kira-Terminal
 // delivers an Event carrying the header's terminal id and the body's hook_event_name/tool_name.
 func TestValidRequestDeliversEvent(t *testing.T) {
 	rec := &recordingEvents{}
@@ -130,7 +123,6 @@ func TestValidRequestDeliversEvent(t *testing.T) {
 	}
 }
 
-// TestWrongTokenRejected is §19.2 case 2: a wrong token is rejected and OnEvent never fires.
 func TestWrongTokenRejected(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
@@ -146,8 +138,6 @@ func TestWrongTokenRejected(t *testing.T) {
 	}
 }
 
-// TestMissingTerminalHeaderRejected is §19.2 case 3: a missing X-Kira-Terminal is a 400 with no
-// event.
 func TestMissingTerminalHeaderRejected(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
@@ -163,8 +153,6 @@ func TestMissingTerminalHeaderRejected(t *testing.T) {
 	}
 }
 
-// TestOversizedBodyRejected is §19.2 case 4: a body over maxHookPayloadBytes is a 413 with no
-// event.
 func TestOversizedBodyRejected(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
@@ -181,10 +169,9 @@ func TestOversizedBodyRejected(t *testing.T) {
 	}
 }
 
-// TestDroppedFieldsNeverReachEvent: tool_input/tool_response/transcript_path in the body never
-// appear in the delivered Event — Event has no field for any of the three, so this documents the
-// guarantee encoding/json's own unknown-field skip already provides, over a payload that carries
-// all three.
+// TestDroppedFieldsNeverReachEvent: tool_input, tool_response and transcript_path in the body never
+// reach the delivered Event (it has no field for them); documents encoding/json's unknown-field
+// skip.
 func TestDroppedFieldsNeverReachEvent(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
@@ -214,11 +201,10 @@ func TestDroppedFieldsNeverReachEvent(t *testing.T) {
 	if got.ToolName != "Write" || got.ToolUseID != "tu-2" {
 		t.Fatalf("expected fields did not survive: %+v", got)
 	}
-	// Event has no TranscriptPath/ToolInput/ToolResponse field at all — this call over the real
-	// struct is the guarantee itself, not a string search over the response.
+	// Event has no TranscriptPath/ToolInput/ToolResponse field: this call over the real struct is
+	// the guarantee, not a string search.
 }
 
-// TestCloseRemovesDirectoryAndSocket is §19.2 case 6.
 func TestCloseRemovesDirectoryAndSocket(t *testing.T) {
 	s := newTestServer(t, nil)
 	dir := s.ln.Dir
@@ -237,9 +223,6 @@ func TestCloseRemovesDirectoryAndSocket(t *testing.T) {
 	}
 }
 
-// TestShellSingleQuoteRefusesUnquotable is config.go's own non-HTTP case (§19.2's closing note):
-// shellSingleQuote refuses a path holding a single quote or a newline, a hard error rather than a
-// best-effort escape.
 func TestShellSingleQuoteRefusesUnquotable(t *testing.T) {
 	if _, err := shellSingleQuote("/tmp/kira-agent-abc/hook"); err != nil {
 		t.Fatalf("ordinary path should not be refused: %v", err)
@@ -252,7 +235,7 @@ func TestShellSingleQuoteRefusesUnquotable(t *testing.T) {
 	}
 }
 
-// TestMessageTruncatedOnRuneBoundary guards §6.1's own bound: a Notification message over
+// TestMessageTruncatedOnRuneBoundary guards bound: a Notification message over
 // maxHookMessageBytes is truncated on a rune boundary, never splitting a multi-byte character.
 func TestMessageTruncatedOnRuneBoundary(t *testing.T) {
 	rec := &recordingEvents{}
@@ -307,8 +290,8 @@ func isValidUTF8(s string) bool {
 	return utf8.ValidString(s)
 }
 
-// TestShimInertWithoutSessionEnv guards that a loaded hooks.json outside a Kira session reaches
-// nothing: without the session env the shim exits before any request; with it, one arrives.
+// TestShimInertWithoutSessionEnv: outside a Kira session hooks.json reaches nothing, as the shim
+// exits before any request; with the session env, one arrives.
 func TestShimInertWithoutSessionEnv(t *testing.T) {
 	curl, err := exec.LookPath("curl")
 	if err != nil {

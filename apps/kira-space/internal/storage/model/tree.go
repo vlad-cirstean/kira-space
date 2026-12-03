@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// nodeKinds mirrors domain/tree.ts's nodeKindSchema — every project-tree level across all eleven
-// adapters, confirmed against that file for P55 §4.6.
+// nodeKinds mirrors domain/tree.ts's nodeKindSchema, every project-tree level across all eleven
+// adapters.
 var nodeKinds = map[string]bool{
 	"connection": true, "database": true, "schema": true, "table": true, "view": true,
 	"matview": true, "function": true, "sequence": true, "column": true, "collection": true,
@@ -32,7 +32,7 @@ type NodePath struct {
 // TreeNode mirrors domain/tree.ts's treeNodeSchema.
 type TreeNode struct {
 	Kind        string   `json:"kind"`
-	Name        string   `json:"name"` // the raw identifier, used to build SQL and to copy
+	Name        string   `json:"name"` // raw identifier for SQL and copying
 	Path        string   `json:"path"` // encoded, relative to the connection
 	HasChildren bool     `json:"hasChildren"`
 	Detail      *string  `json:"detail,omitempty"`
@@ -86,12 +86,7 @@ type ObjectMeta struct {
 	Comment       *string          `json:"comment"`
 }
 
-// RelationColumns is SchemaColumns' own element. One relation's columns, reusing
-// ColumnMeta verbatim (never a second, parallel column shape) so a completion source built from
-// this can never disagree with Describe about the same column's type. Deliberately smaller than
-// ObjectMeta: no PrimaryKey/ForeignKeys/ReferencedBy/Indexes/RowEstimate/object-level Comment —
-// SchemaColumns exists to spell a column name and its type across a whole container in one round
-// trip, not to fetch a schema's entire constraint graph.
+// One relation's columns reuse ColumnMeta so a completion source cannot disagree with Describe.
 type RelationColumns struct {
 	Name    string       `json:"name"`
 	Kind    string       `json:"kind"` // "table" | "view" | "matview"
@@ -100,10 +95,8 @@ type RelationColumns struct {
 
 var relationColumnsKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// ValidateRelationColumns mirrors ValidateObjectMeta's discipline for the metadata_cache's
-// "columns" payload kind: every relation's Kind must be one that has columns,
-// and Name/Columns must be well-formed. A nil Columns list normalizes to [] first, the same
-// json.Unmarshal-leaves-an-absent-array-nil reason ValidateObjectMeta already documents.
+// ValidateRelationColumns checks the metadata_cache columns payload: relation Kinds have columns,
+// Name/Columns are well-formed.
 func ValidateRelationColumns(rels []RelationColumns) bool {
 	for i := range rels {
 		if rels[i].Columns == nil {
@@ -117,7 +110,7 @@ func ValidateRelationColumns(rels []RelationColumns) bool {
 }
 
 // EncodePath mirrors tree.ts:33-35's encodePath: 'schema:public/table:order%2Fitems' — the
-// connection id is not part of the string (D6).
+// connection id is not part of the string.
 func EncodePath(segments []PathSegment) string {
 	parts := make([]string, len(segments))
 	for i, s := range segments {
@@ -126,9 +119,8 @@ func EncodePath(segments []PathSegment) string {
 	return strings.Join(parts, "/")
 }
 
-// DecodePath ports tree.ts:37-49 exactly: "" -> no segments; split on '/'; each segment is
-// <kind>:<encodeURIComponent(name)>; an unknown kind or a missing ':' is an error (the TS
-// throws).
+// DecodePath splits on '/'; segments are <kind>:<encodeURIComponent(name)>; an unknown kind or
+// missing ':' errors.
 func DecodePath(connectionID, encoded string) (NodePath, error) {
 	if encoded == "" {
 		return NodePath{ConnectionID: connectionID, Segments: []PathSegment{}}, nil
@@ -149,8 +141,8 @@ func DecodePath(connectionID, encoded string) (NodePath, error) {
 	return NodePath{ConnectionID: connectionID, Segments: segments}, nil
 }
 
-// ValidateTreeNodes is the explicit check that replaces zod's safeParse for a cached []TreeNode
-// row (P55 §1.6): every element's Kind must be a real NodeKind, and Name/Path non-empty.
+// ValidateTreeNodes replaces zod's safeParse for cached []TreeNode: valid Kind, non-empty
+// Name/Path.
 func ValidateTreeNodes(nodes []TreeNode) bool {
 	for _, n := range nodes {
 		if !ValidNodeKind(n.Kind) || n.Name == "" || n.Path == "" {
@@ -160,9 +152,8 @@ func ValidateTreeNodes(nodes []TreeNode) bool {
 	return true
 }
 
-// ValidateObjectMeta reports whether meta is well-formed, normalizing its four list fields from
-// nil to [] first — json.Unmarshal leaves an absent JSON array as nil, not zod's own
-// always-an-array guarantee, so a valid meta with an empty list must still come back usable.
+// ValidateObjectMeta normalizes the four list fields from nil to [] first; json.Unmarshal leaves
+// absent arrays nil.
 func ValidateObjectMeta(meta *ObjectMeta) bool {
 	if meta.Columns == nil {
 		meta.Columns = []ColumnMeta{}

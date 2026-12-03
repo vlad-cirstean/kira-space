@@ -1,5 +1,5 @@
-// Package textloss lists the protected tokens a rewrite dropped: numbers, quoted and backtick spans,
-// identifiers, negation counts, and for prose text paths and names. Pure; no I/O.
+// Package textloss lists protected tokens (numbers, quoted spans, identifiers, negations; for prose
+// also paths and names) a rewrite dropped. Pure.
 package textloss
 
 import (
@@ -21,12 +21,12 @@ var (
 	capsRe     = regexp.MustCompile(`\b[A-Z]{2,}\b`)
 )
 
-// Lost lists the protected tokens of old that cur dropped, for prompt text: template actions,
-// numbers, backtick and double-quoted spans, identifiers, schema fields and negation counts.
+// Lost lists the protected tokens of old that cur dropped, for prompt text (template actions,
+// spans, numbers, identifiers, schema fields, negations).
 func Lost(old, cur string, fields []string) []string { return lost(old, cur, fields, false) }
 
-// LostText is Lost for prose text: also file paths (tokens holding "/") and names
-// (capitalized words other than the first word of old, and all-caps words of 2+ letters).
+// LostText is Lost for prose: also file paths (tokens holding "/") and names (capitalized words
+// except old's first, and all-caps words of 2+ letters).
 func LostText(old, cur string) []string { return lost(old, cur, nil, true) }
 
 func lost(old, cur string, fields []string, prose bool) []string {

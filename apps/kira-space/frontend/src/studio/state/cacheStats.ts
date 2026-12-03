@@ -5,8 +5,8 @@ import { data } from '../bridge/data';
 
 export const useCacheStatsStore = defineStore('cacheStats', () => {
   const state = reactive({
-    // Stays null until the first event arrives — the status bar readout is hidden until then, so
-    // a fresh launch never flashes a misleading "0 B / 0%" before the engine has reported anything.
+    // Null until the first event: the status bar readout stays hidden, so a fresh launch never
+    // flashes "0 B / 0%".
     stats: null as CacheStats | null,
   });
 

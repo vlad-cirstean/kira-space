@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// logFlushInterval batches log writes and pushes (gitprepare's batch cadence is 100 ms; this
-// store-bound cadence is 250 ms).
+// logFlushInterval batches log writes and pushes (gitprepare's cadence is 100 ms; this one is 250
+// ms).
 const logFlushInterval = 250 * time.Millisecond
 
 // Log streams on the wire.
@@ -22,16 +22,16 @@ const (
 	logEvent  = "event"
 )
 
-// logSink buffers one log's lines, stores them as a batch and pushes the stored chunks on
-// kira:adetask:log. Safe for concurrent add.
+// logSink buffers one log's lines, stores them as a batch and pushes chunks on kira:adetask:log;
+// safe for concurrent add.
 type logSink struct {
 	b                *TaskBoard
 	kind, id, taskID string
 
-	// mask hides the secret values of the app's agent settings in stored lines; nil masks nothing.
+	// mask hides the app's agent-setting secrets in stored lines; nil masks nothing.
 	mask *secrets.Masker
 
-	flushMu sync.Mutex // keeps stored seq order equal to push order
+	flushMu sync.Mutex
 	mu      sync.Mutex
 	pending []repos.AdeLogChunk
 	timer   *time.Timer
@@ -42,7 +42,7 @@ func (b *TaskBoard) newLogSink(kind, id, taskID string) *logSink {
 	return &logSink{b: b, kind: kind, id: id, taskID: taskID}
 }
 
-// setMask sets the mask lines pass through, before the run starts.
+// setMask sets the line mask before the run starts.
 func (s *logSink) setMask(m *secrets.Masker) {
 	s.mu.Lock()
 	s.mask = m
@@ -69,7 +69,7 @@ func (s *logSink) lastStderr() string {
 	return s.lastErr
 }
 
-// flush stores and pushes what is pending; also the final flush when a run ends.
+// flush stores and pushes what is pending; also the final flush.
 func (s *logSink) flush() {
 	s.flushMu.Lock()
 	defer s.flushMu.Unlock()

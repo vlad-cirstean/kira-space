@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// An agent names one of several branches of one repo (P762). Contract ade-agent-multi-worktree:
-// tests/ui/ade-v2-agent-multi-worktree.spec.ts reads these.
+// An agent names one of several branches of one repo; contract ade-agent-multi-worktree:
+// tests/ui/ade-v2-agent-multi-worktree.spec.ts.
 
 const multiScenario = "ade-agent-multi-worktree"
 

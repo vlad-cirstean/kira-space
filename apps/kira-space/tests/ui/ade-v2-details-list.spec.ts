@@ -4,9 +4,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// Details list: notes, handovers and proof, plus task events behind the Timeline toggle, one list
-// newest first. Contract ade-details-list; backend half: flows/adeflow TestDetailsList. The
-// contract masks times, so the specs inject them.
+// The contract masks times, so the specs inject them.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const HOUR = 3_600_000;

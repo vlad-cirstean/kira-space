@@ -3,10 +3,6 @@ import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './sqs.fixture';
 
-// P50 §4.4 — sqs's frontend half. The connectionsCreate (uri mode) flow is left to
-// tests/e2e/connections.spec.ts (kept, unchanged) — this spec starts from an already-listed
-// connection.
-
 interface TreeNodeLike {
   name: string;
   path: string;
@@ -44,7 +40,6 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
     timeout: 10_000,
   });
 
-  // --- tree: a flat queue list, no nested level under any queue ---------------------------
   await expandRow(page, '');
   const drainRow = await findRow(page, DRAIN_QUEUE_PATH);
   await expect(drainRow).toBeVisible();
@@ -55,7 +50,6 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   const ordersQueueRow = await findRow(page, ORDERS_QUEUE_PATH);
   await expect(ordersQueueRow).toBeVisible();
 
-  // --- open the orders queue: batch pagination never auto-loads --------------------------
   await ordersQueueRow.dblclick();
   const view = page.locator(`[data-testid="stream-view"][data-path="${ORDERS_QUEUE_PATH}"]`);
   await expect(view).toBeVisible();
@@ -67,22 +61,18 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   await expect(view.locator('.no-rows')).toContainText('Poll to fetch messages');
   await expect(view.locator('[data-testid="stream-row"]')).toHaveCount(0);
 
-  // --- P2 R1 regression: refresh must never itself consume from the queue — a batch tab's
-  //     Refresh affordance is inert (disabled), unlike every other view kind ---------------
   await expect(view.locator('[data-testid="stream-refresh"]')).toBeDisabled();
   const opsBeforeRefresh = await stream.ops();
   await view.locator('[data-testid="stream-refresh"]').click({ force: true });
   await expect(view.locator('[data-testid="stream-row"]')).toHaveCount(0);
   expect(await stream.ops()).toEqual(opsBeforeRefresh);
 
-  // sqs has no caps.maxPageSize — all four sizes stay present (the guard that would otherwise
-  // filter them down applies only to an adapter that actually exposes a real cap, P50 §4.4).
+  // sqs has no caps.maxPageSize, so all four sizes stay present.
   await expect(view.locator('[data-testid="stream-page-size-10"]')).toBeVisible();
   await expect(view.locator('[data-testid="stream-page-size-100"]')).toBeVisible();
   await expect(view.locator('[data-testid="stream-page-size-1000"]')).toBeVisible();
   await expect(view.locator('[data-testid="stream-page-size-10000"]')).toBeVisible();
 
-  // --- Poll: fetches a batch, populates the visibility-timeout badge and rows ---------------
   await view.locator('[data-testid="stream-poll"]').click();
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({
     timeout: 15_000,
@@ -95,17 +85,14 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   await expect(firstRow.locator('[data-testid="stream-headers"]')).toContainText('seed');
   await expect(firstRow.locator('[data-testid="stream-body"]')).toContainText('seq');
 
-  // --- a Poll clears the cell editor (frontend-only, P43 iter2 F20/D27) --------------------
   await firstRow.locator('[data-testid="stream-body"]').click();
   const streamCellEditorPanel = page.locator('[data-testid="cell-editor-panel"]');
   await expect(streamCellEditorPanel).toBeVisible();
   await view.locator('[data-testid="stream-poll"]').click();
   await expect(streamCellEditorPanel).toHaveCount(0);
 
-  // --- Regression: SQS has no addressable cursor, so a second Poll's data:read carries
-  //     the identical connectionId/path/pageSize/cursor as the first — without invalidating the
-  //     cache first, the second Poll would silently be served the first Poll's now-stale page
-  //     instead of ever reaching a fresh ReceiveMessage --------------------------------------
+  // Regression: SQS has no addressable cursor, so a second Poll repeats the first's request; it
+  // must invalidate the cache first.
   const opsSoFar = await stream.ops();
   expect(opsSoFar.filter((o) => o.op === 'data:read').length).toBeGreaterThanOrEqual(2);
   expect(opsSoFar).toContainEqual({
@@ -113,7 +100,6 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
     payload: { connectionId: 'test-sqs', path: ORDERS_QUEUE_PATH },
   });
 
-  // --- row context menu: copy-key + copy-body, read-only -----------------------------------
   await firstRow.click({ button: 'right' });
   const menu = page.locator('[data-testid="context-menu"]');
   await expect(menu).toBeVisible();
@@ -121,7 +107,6 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   await expect(menu.locator('[data-testid="menu-item-copy-body"]')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // --- approximate count carries a "~" -----------------------------------------------------
   await emptyQueueRow.dblclick();
   const emptyView = page.locator(`[data-testid="stream-view"][data-path="${EMPTY_QUEUE_PATH}"]`);
   await expect(emptyView).toBeVisible();
@@ -130,13 +115,10 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
     timeout: 10_000,
   });
 
-  // --- sqs is read-only with no console; Open definition is offered instead ----------------
   await openRowMenu(page, ORDERS_QUEUE_PATH);
   await expect(page.locator('[data-testid="menu-item-open-console"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="menu-item-open-definition"]')).toBeVisible();
 
-  // --- the queue's definition shows its attributes, no console button, and a Refresh reuses
-  //     the same request shape --------------------------------------------------------------
   await page.click('[data-testid="menu-item-open-definition"]');
   const queueDef = page.locator('[data-testid="definition-view"]');
   await expect(queueDef).toBeVisible();

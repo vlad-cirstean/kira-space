@@ -25,7 +25,6 @@ import {
 import { useWorkflows } from '../../queries';
 import type { SandboxAccess, StepKind, StepSandbox } from '../../wire';
 
-// A step's sandbox, for its agent or script: access level, extra folders, network.
 const props = defineProps<{ sandbox: StepSandbox; stepId: string; kind: StepKind }>();
 const script = computed(() => props.kind === 'script');
 const manual = computed(() => props.kind === 'manual');

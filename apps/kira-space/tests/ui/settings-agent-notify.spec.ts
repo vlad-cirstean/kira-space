@@ -4,8 +4,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P238: the Notifications group in Settings > Claude Code, and the window's answer to a
-// notification click.
+// The Notifications group in Settings > Claude Code, and the window's answer to a click.
 
 const LEAVES = ['finished', 'needs-input', 'run-ended', 'include-message'] as const;
 

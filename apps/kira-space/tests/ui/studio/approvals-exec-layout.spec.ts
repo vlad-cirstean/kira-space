@@ -4,11 +4,7 @@ import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 
-// Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Backend half: the cardOrder* flow checks pin the field
-// order and notes, TestOutsideNotes and the dbmcp-exec-cli outsideShortFlag scenario pin Note.Arg. The exec card
-// is one three-column grid: every line starts at one value edge, every note at one notes edge right of the widest
-// value, on the line of its flag, and every row and pill block shows its label. Geometry and testids only, never
-// note text.
+// Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Geometry and testids only, never note text.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const item = (file: string, key: string) => contract<ApprovalItem>(file, key);
@@ -24,7 +20,6 @@ const left = async (page: Page, selector: string): Promise<number> => {
 
 type NoteGeometry = { left: number; centreInside: boolean; line: string };
 const VALUE_CELL = `${t('exec-approval-line')} > :first-child`;
-// Per note: its left edge and whether its first line sits inside the value cell of its own line.
 const noteGeometry = (page: Page): Promise<NoteGeometry[]> =>
   page.locator(t('exec-approval-field-note')).evaluateAll((notes) =>
     notes.map((note) => {
@@ -41,7 +36,6 @@ const noteGeometry = (page: Page): Promise<NoteGeometry[]> =>
       };
     }),
   );
-// Right edge of the widest value cell of the card.
 const valueRight = (page: Page): Promise<number> =>
   page
     .locator(VALUE_CELL)
@@ -169,13 +163,11 @@ test('contract: below the container width a note is a popover trigger at the end
   await expect(triggers).toHaveCount(4);
   const text = (await notes.first().textContent())?.trim() ?? '';
   expect(text).not.toBe('');
-  // Click opens the popover with the same text; Escape closes it.
   await triggers.first().click();
   const popover = page.locator(t('exec-approval-note-popover'));
   await expect(popover).toHaveText(text);
   await page.keyboard.press('Escape');
   await expect(popover).toHaveCount(0);
-  // The keyboard opens it too.
   await triggers.nth(1).focus();
   await page.keyboard.press('Enter');
   await expect(popover).toBeVisible();

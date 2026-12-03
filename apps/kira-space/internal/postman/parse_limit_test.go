@@ -1,6 +1,3 @@
-// parse_limit_test.go is P21 round 1 architecture/security finding 11: Parse read a user-chosen
-// file whole into memory with no bound. This pins that an implausibly large collection is refused
-// with a named error rather than read in full.
 package postman_test
 
 import (
@@ -14,9 +11,6 @@ import (
 )
 
 func TestParse_RefusesAnImplausiblyLargeFile(t *testing.T) {
-	// One real "info" object followed by padding well past the 64 MiB bound, inside a JSON string
-	// so it stays a single well-formed (if oversized) document — Parse must refuse before decoding
-	// it, not fail on malformed JSON for an unrelated reason.
 	const oneMiB = 1 << 20
 	padding := strings.Repeat("x", 65*oneMiB)
 	var buf bytes.Buffer
@@ -56,8 +50,8 @@ func nestedCollection(depth int, payload string) string {
 	return b.String()
 }
 
-// P168 Part 7 F12: nesting past the cap is refused with a named error; nesting at the cap decodes
-// in one pass, so allocation stays near the payload size instead of payload x depth.
+// nesting past the cap is refused with a named error; at the cap it decodes in one pass, so
+// allocation stays near payload size.
 func TestParse_FolderDepthCapAndSinglePassDecode(t *testing.T) {
 	_, err := postman.Parse(strings.NewReader(nestedCollection(65, "x")))
 	if err == nil || !strings.Contains(err.Error(), "nested deeper than 64") {
@@ -81,8 +75,8 @@ func TestParse_FolderDepthCapAndSinglePassDecode(t *testing.T) {
 	}
 }
 
-// P168 Part 7 F13: a saved example's originalRequest repeats the request's auth block; it must not
-// reach origin like request.auth does not.
+// a saved example's originalRequest repeats the request's auth block; it must not reach origin
+// like request.auth does not.
 func TestParse_StripsAuthFromSavedExamples(t *testing.T) {
 	const doc = `{"info":{"name":"c"},"item":[{"name":"r","request":{"method":"GET","url":"https://x.test",
 "auth":{"type":"bearer","bearer":[{"key":"token","value":"REQSECRET"}]}},

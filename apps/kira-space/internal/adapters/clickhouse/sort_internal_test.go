@@ -1,8 +1,5 @@
-// sort_internal_test.go: listTablesAndViews' sort used to be a hand-rolled O(n²) insertion sort,
-// justified only by "sort.SliceStable would need the `sort`
-// import" — already wrong, since sqlite/catalog.go imports it for exactly this. Rewritten to
-// sort.SliceStable over a precomputed lowercased-name slice; this pins the rewrite as behavior-
-// preserving (tables before views/matviews, then a case-insensitive name compare, stable on ties).
+// Pins listTablesAndViews' sort as behavior-preserving: tables before views, case-insensitive,
+// stable on ties.
 package clickhouse
 
 import (
@@ -27,8 +24,7 @@ func sortedNames(rows []systemTableRow) []string {
 	return out
 }
 
-// toLowerASCII avoids importing strings just for this test file's own helper — the production
-// path already lowercases via strings.ToLower in listTablesAndViews.
+// toLowerASCII avoids importing strings here; production uses strings.ToLower.
 func toLowerASCII(s string) string {
 	b := []byte(s)
 	for i, c := range b {
@@ -61,9 +57,7 @@ func TestSortedTables_TablesBeforeViewsThenCaseInsensitiveName(t *testing.T) {
 }
 
 func TestSortedTables_StableOnEqualKeys(t *testing.T) {
-	// Two tables that compare equal under the case-insensitive name rule (same name, different
-	// case) must keep their original relative order — sort.SliceStable's own contract, which the
-	// old insertion sort also happened to honour.
+	// Names equal case-insensitively keep their original order (sort.SliceStable).
 	rows := []systemTableRow{
 		{Name: "Users", Engine: "MergeTree"},
 		{Name: "users", Engine: "MergeTree"},

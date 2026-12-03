@@ -13,8 +13,8 @@ import (
 )
 
 // Backend half of re-review on edit: a reviewed file edited afterwards reports changedSinceReview
-// (uncommitted: content hash, committed: blob oid), and the stat stamp of the listed files moves
-// with the edit. Frontend half: tests/ui/ade-v2-review-rereview.spec.ts reads the ade-review-rereview contract.
+// (uncommitted: content hash, committed: blob oid); UI half:
+// tests/ui/ade-v2-review-rereview.spec.ts.
 func TestReviewRereviewOnEdit(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-rereview")
 	app, wt := f.app, br.Worktree

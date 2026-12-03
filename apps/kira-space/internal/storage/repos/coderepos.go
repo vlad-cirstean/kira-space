@@ -19,7 +19,7 @@ var codeReposSelectColumns = []string{
 	kiraschema.CodeRepos.Hidden, kiraschema.CodeRepos.HiddenRev,
 }
 
-// CodeReposRepo reads and writes the `code_repos` table (C5 §3.1) — the repo-import store.
+// CodeReposRepo reads and writes the `code_repos` table — the repo-import store.
 type CodeReposRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -46,8 +46,7 @@ func (r *CodeReposRepo) List() ([]model.CodeRepo, error) {
 	})
 }
 
-// Get reads one row by id, (nil, nil) when not found — CodeWorkspaceService's own callers
-// distinguish "not found" from a real error rather than getting sql.ErrNoRows leaking upward.
+// Get reads one row by id; (nil, nil) when absent, so callers tell "not found" from errors.
 func (r *CodeReposRepo) Get(id string) (*model.CodeRepo, error) {
 	c := kiraschema.CodeRepos
 	sb := r.Dialect.Select(codeReposSelectColumns...).From(c.Table)
@@ -65,10 +64,8 @@ func (r *CodeReposRepo) Get(id string) (*model.CodeRepo, error) {
 // ErrCodeRepoExists reports a Create that hit the unique repo_id index (a concurrent import).
 var ErrCodeRepoExists = errors.New("repos: code repo already exists")
 
-// Create inserts a new row, sort_order set to one past the current max — repo_id's UNIQUE index is
-// what actually refuses importing the same checkout twice; the caller
-// (CodeWorkspaceService.ImportRepo) checks first only to return a friendlier error than a raw
-// constraint violation.
+// Create inserts one past the max sort_order; repo_id's UNIQUE index refuses duplicate checkouts,
+// so callers check first.
 func (r *CodeReposRepo) Create(rec model.CodeRepo) (model.CodeRepo, error) {
 	c := kiraschema.CodeRepos
 	sortOrder, err := sqlb.NextSortOrder(r.DB, r.Dialect, c.Table, c.SortOrder, nil)
@@ -156,9 +153,7 @@ func (r *CodeReposRepo) SetHidden(id string, hidden bool) (model.CodeRepo, error
 	return *rec, nil
 }
 
-// Reorder rewrites sort_order dense in the order ids gives, in one transaction. An id with no row
-// (removed in another window) is skipped; a row ids omits (imported in another window) keeps its
-// relative order after the listed ones. Returns List().
+// Reorder rewrites sort_order dense in ids' order, in one transaction; returns List().
 func (r *CodeReposRepo) Reorder(ids []string) ([]model.CodeRepo, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -212,10 +207,7 @@ func (r *CodeReposRepo) Reorder(ids []string) ([]model.CodeRepo, error) {
 	return r.List()
 }
 
-// Remove deletes the repo row. Kira Studio's own Remove also deletes every `tabs` row scoped to
-// the repo's workspace in the same transaction — Kira Space has no `tabs` table yet (this
-// package's own migrations/0001_init.sql header comment: deferred; this method picks that
-// cascade back up once the table exists to cascade into).
+// Remove deletes the repo row.
 func (r *CodeReposRepo) Remove(id string) error {
 	c := kiraschema.CodeRepos
 	db := r.Dialect.DeleteFrom(c.Table)

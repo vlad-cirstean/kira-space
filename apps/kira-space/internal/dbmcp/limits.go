@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Limit names. P529 and P530 implement them.
+// LimitStatementTimeout and LimitExpensiveQuery name the built-in limits.
 const (
 	LimitStatementTimeout = "statement_timeout"
 	LimitExpensiveQuery   = "expensive_query"
@@ -25,7 +25,7 @@ const (
 	UnitRows   = "rows"
 )
 
-// LimitHit is one limit a statement went over. Numbers only: never row data, never adapter text.
+// LimitHit is one limit a statement went over: numbers only, never row data or adapter text.
 type LimitHit struct {
 	Limit    string
 	Measured float64
@@ -33,8 +33,7 @@ type LimitHit struct {
 	Unit     string
 }
 
-// LimitCall is what a limit sees of one run_query call. Exempt is true when the user approved lifting this
-// limit for this call.
+// LimitCall is what a limit sees of one run_query call; Exempt means the user approved lifting it.
 type LimitCall struct {
 	Summary model.ConnectionSummary
 	Mode    string
@@ -42,33 +41,31 @@ type LimitCall struct {
 	SQL     string
 	Path    string
 	Exempt  bool
-	// Plan, PlanErr and Threshold are filled once per call by the server; limits never run statements.
-	// Plan is nil when the call was not planned or the plan has no estimate source.
+	// The server fills Plan, PlanErr and Threshold once per call; Plan is nil when unplanned or
+	// without an estimate.
 	Plan      *queryplan.Plan
 	PlanErr   error
 	Threshold int
 }
 
-// Limit is one enforced run_query limit. Implement PreLimit, ExecLimit or both.
+// Limit is one enforced run_query limit; implement PreLimit, ExecLimit or both.
 type Limit interface{ Name() string }
 
-// PreLimit checks before any approval or execution. The server never calls Check for an exempt limit.
-// A nil hit passes. An error fails the call (toolError, masked on a masked connection).
+// PreLimit checks before approval or execution; nil passes, an error fails the call.
 type PreLimit interface {
 	Limit
 	Check(ctx context.Context, c LimitCall) (*LimitHit, error)
 }
 
-// ExecLimit acts at execution. Apply runs just before Execute/ExecuteRead, for exempt calls too (c.Exempt
-// set), and may change req and derive ctx; done releases the derived ctx. Hit maps an Execute error to this
-// limit; the server calls it only when the limit is not exempt.
+// ExecLimit acts at execution: Hit maps an Execute error to this limit, called only when not
+// exempt.
 type ExecLimit interface {
 	Limit
 	Apply(ctx context.Context, c LimitCall, req *adapterhost.ExecuteRequestWire) (context.Context, func())
 	Hit(c LimitCall, err error, elapsed time.Duration) *LimitHit
 }
 
-// LimitError is a run_query call refused by limits. Error() is the agent-facing text.
+// LimitError is a run_query call refused by limits; Error() is the agent-facing text.
 type LimitError struct {
 	ConnectionName string
 	Hits           []LimitHit
@@ -83,8 +80,8 @@ func (h LimitHit) describe() string {
 
 func fmtLimitNumber(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
 
-// Error words the refusal for the agent: no statement echo, no data. It names the `exemption` field so
-// the agent learns the path exists.
+// Error words the refusal for the agent with no statement echo or data, naming the `exemption`
+// field.
 func (e *LimitError) Error() string {
 	names := make([]string, len(e.Hits))
 	for i, h := range e.Hits {

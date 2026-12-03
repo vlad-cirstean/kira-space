@@ -10,12 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// TestEnsureKeyConcurrentFirstMintConverges: two callers resolving a connection's key for the
-// first time at once (the MCP render path's MaskSetFor and the grid preview's
-// CorrelationKeyHex, per maskrules.Service) must never both persist — the loser overwriting the
-// winner's already-in-use key would leave whichever caller cached the winner's key tagging with
-// bytes the database no longer agrees are the key. Every concurrent caller must converge on the
-// exact same key, and it must be the one stored.
+// Every concurrent caller must converge on the exact same key, and it must be the one stored.
 func TestEnsureKeyConcurrentFirstMintConverges(t *testing.T) {
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	db := newRepos(t).DB
@@ -59,9 +54,8 @@ func TestEnsureKeyConcurrentFirstMintConverges(t *testing.T) {
 	}
 }
 
-// TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey pins the fail-closed direction of the
-// RowsAffected check: EnsureKey against an id with no connections row must never hand back a key
-// it generated but could not actually store.
+// EnsureKey on an id with no connections row must fail closed, never returning a key it could not
+// store.
 func TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey(t *testing.T) {
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	db := newRepos(t).DB
@@ -76,8 +70,7 @@ func TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey(t *testing.T) {
 	}
 }
 
-// TestRegenerateNoSuchConnectionErrors pins setKey's own RowsAffected guard: Regenerate against a
-// missing connection must report failure rather than silently no-op'ing (M7 finding).
+// Regenerate against a missing connection must fail, not no-op (setKey's RowsAffected guard).
 func TestRegenerateNoSuchConnectionErrors(t *testing.T) {
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	db := newRepos(t).DB

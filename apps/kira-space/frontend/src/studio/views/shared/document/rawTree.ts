@@ -1,9 +1,6 @@
 import type { BeautifyMode, BeautifyResult } from '../../../beautify';
-// Support module for ejson.ts's Mongo-shell-literal scanner: object/array node shape, the
-// container parse loop (open bracket, empty check, key/value/comma loop, close bracket) and the
-// indented/compact renderer. The shell grammar tolerates a trailing comma and normalizes an
-// unquoted/single-quoted key through JSON.stringify (the caller's keyText). A spelling-preserving
-// raw-slice re-encoder: plain JSON no longer goes through here (P797: jsonc-parser).
+// Support for ejson.ts's shell-literal scanner: node shape, container parse loop, renderer. The
+// shell grammar tolerates a trailing comma and unquoted/single-quoted keys.
 
 export type RawNode =
   | { kind: 'literal'; raw: string }
@@ -24,18 +21,20 @@ export function skipWs(c: Cursor): void {
 }
 
 export interface ContainerGrammar<C extends { text: string; i: number }> {
-  /** Present for an object container, absent for an array — parseContainer reads which shape to
-   *  parse (and which bracket pair) from this alone. Owns its own leading whitespace skip. */
+  /**
+   * Present for an object container, absent for an array: parseContainer reads shape and brackets
+   * from this alone.
+   */
   parseKey?: (c: C) => string;
   parseValue: (c: C) => RawNode;
   skipWs: (c: C) => void;
   error: (offset: number) => Error;
 }
 
-/** After one member/item, consumes its trailing separator: `,` (continuing the loop, or closing
- *  right there if a close bracket follows: trailing comma allowed), the close bracket
- *  itself (`done: true`), or neither (a scan error). Shared by the object and array loops below,
- *  which differ only in what they parse before calling this. */
+/**
+ * Consumes the separator after an item: `,` (trailing comma allowed before a close bracket), the
+ * close bracket (`done: true`), or neither (scan error).
+ */
 function consumeSeparator<C extends { text: string; i: number }>(
   c: C,
   close: string,
@@ -95,20 +94,18 @@ function parseArrayContainer<C extends { text: string; i: number }>(
   return { kind: 'array', items };
 }
 
-/** Parses an object (`grammar.parseKey` present) or array (absent) from `c`, positioned at its
- *  opening bracket, over the grammar's own key/value/error primitives. */
+/** Object when `grammar.parseKey` is present, else array; `c` is at the opening bracket. */
 export function parseContainer<C extends { text: string; i: number }>(
   c: C,
   grammar: ContainerGrammar<C>,
 ): RawNode {
-  c.i++; // opening bracket
+  c.i++;
   grammar.skipWs(c);
   return grammar.parseKey
     ? parseObjectContainer(c, grammar.parseKey, grammar)
     : parseArrayContainer(c, grammar);
 }
 
-/** Reindented, one member/item per line. `keyText` formats an object member's raw key text. */
 function renderIndented(node: RawNode, keyText: (raw: string) => string): string {
   const out: string[] = [];
   build(node, 0);
@@ -151,7 +148,6 @@ function renderIndented(node: RawNode, keyText: (raw: string) => string): string
   }
 }
 
-/** Single line, no whitespace. Same `keyText` contract as renderIndented. */
 function renderCompact(node: RawNode, keyText: (raw: string) => string): string {
   const out: string[] = [];
   build(node);
@@ -181,17 +177,12 @@ function renderCompact(node: RawNode, keyText: (raw: string) => string): string 
   }
 }
 
-// ---------------------------------------------------------------------------------------------
-// ejson.ts's tryParseShellText/beautifyShellText: parse, then reindent or flatten.
-// ---------------------------------------------------------------------------------------------
-
 export type ParseResult = { ok: true; node: RawNode } | { ok: false; offset: number };
 
-/** Parses `text` in full: one value via `parseValue`, trailing whitespace via `skipWs`, then
- *  requires every remaining character consumed — anything left over is `new ErrorClass(offset)` at
- *  that final position, the same "trailing content" error `parseValue`'s own grammar throws for a
- *  mid-parse defect. Catches `ErrorClass` and stack-overflow `RangeError` only (never a stray bug
- *  in `parseValue`, which still throws through). */
+/**
+ * Parses `text` in full: one value, then every character consumed or `new ErrorClass(offset)`.
+ * Catches `ErrorClass` and stack-overflow `RangeError` only; a `parseValue` bug still throws.
+ */
 export function tryParse<C extends Cursor, E extends Error & { offset: number }>(
   text: string,
   parseValue: (c: C) => RawNode,
@@ -212,8 +203,6 @@ export function tryParse<C extends Cursor, E extends Error & { offset: number }>
   }
 }
 
-/** Beautify/Minify for a `tryParse`-shaped scanner: parse, then reindent (`indented`) or flatten
- *  (`compact`) the result with `keyText`. */
 export function beautifyWith(
   text: string,
   mode: BeautifyMode,

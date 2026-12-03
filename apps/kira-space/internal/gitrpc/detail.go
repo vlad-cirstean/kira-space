@@ -11,10 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// mapDetailError maps gitsession's own closed error vocabulary for the four queries into
-// ipcerr — every one of these is a caller mistake the webview cannot have made from data it read
-// out of a previous result (the validation rules), so all three are E_BAD_REQUEST; any
-// other error falls through to mapGitError, same as every other repo-touching handler.
+// mapDetailError maps gitsession's four-query errors to ipcerr E_BAD_REQUEST (caller mistakes);
+// others fall to mapGitError.
 func mapDetailError(err error) error {
 	switch {
 	case errors.Is(err, gitsession.ErrParentIndexOutOfRange):
@@ -38,14 +36,10 @@ func mapDetailError(err error) error {
 	}
 }
 
-// entryFor resolves c's held RepoEntry for repoID, or ErrRepoNotHeld mapped the same way graph.*
-// already maps it — repo.open must precede every one of these four methods, exactly as it
-// must for every other per-repo request. repoID is normalized to NFC here, at the layer
-// that owns wire ingestion — Registry.Entry stays a pure map lookup with no opinion about string
-// forms, and a persisted client's un-normalized repoId resolves against the registry rather
-// than erroring.
+// entryFor resolves c's held RepoEntry for repoID, or ErrRepoNotHeld as graph.* maps it; repoID is
+// NFC-normalized here, at wire ingestion.
 func entryFor(c *gitsession.Conn, repoID string) (*gitsession.RepoEntry, error) {
-	entry, ok := c.Entry(gitpath.CleanNFC(repoID)) // G27 D6
+	entry, ok := c.Entry(gitpath.CleanNFC(repoID))
 	if !ok {
 		return nil, mapGitError(gitsession.ErrRepoNotHeld)
 	}
@@ -87,10 +81,8 @@ func (r *Router) handleCommitDetail(ctx context.Context, c *gitsession.Conn, par
 	)
 }
 
-// handleCommitFileDiff is one of the two size-sensitive handlers: it measures its own encoded result
-// and, only if that exceeds MaxResultBytes, replaces the body with FileDiffBody's own "tooLarge" arm
-// (carrying the real raw patch size, gitsession.FileDiffResult's own RawPatchBytes — never re-derived
-// from the encoded bytes). It returns the typed result, so the bound call decodes nothing.
+// handleCommitFileDiff replaces an over-MaxResultBytes body with FileDiffBody's "tooLarge" arm
+// carrying the real RawPatchBytes.
 func (r *Router) handleCommitFileDiff(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p CommitFileDiffParams
 	if err := json.Unmarshal(params, &p); err != nil {
@@ -125,7 +117,6 @@ type countWriter int
 
 func (c *countWriter) Write(p []byte) (int, error) { *c += countWriter(len(p)); return len(p), nil }
 
-// encodedSize is v's JSON size without keeping the encoding.
 func encodedSize(v any) (int, error) {
 	var n countWriter
 	if err := json.NewEncoder(&n).Encode(v); err != nil {
@@ -134,8 +125,7 @@ func encodedSize(v any) (int, error) {
 	return int(n), nil
 }
 
-// handleFileRead is D2(b)'s other size-sensitive handler — the same measure-then-replace shape as
-// commit.fileDiff, over file.read's own result union.
+// handleFileRead is the other size-sensitive handler: measure then replace, as commit.fileDiff.
 func (r *Router) handleFileRead(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	var p FileReadParams
 	if err := json.Unmarshal(params, &p); err != nil {
@@ -144,8 +134,7 @@ func (r *Router) handleFileRead(ctx context.Context, c *gitsession.Conn, params 
 	if p.RepoID == "" || p.Rev == "" || p.Path == "" {
 		return nil, ipcerr.Contract("gitrpc: file.read: repoId, rev and path are required")
 	}
-	// D8 (see validRefArg, review.go): Rev reaches `git show <rev>:<path>` as a bare argv token
-	// (gitclient/catfile) — unguarded, a rev beginning with "-" would be read as an option.
+	// validRefArg: a rev beginning with "-" would read as an option in `git show <rev>:<path>`.
 	if err := validRefArg("rev", p.Rev); err != nil {
 		return nil, err
 	}
@@ -176,9 +165,7 @@ func (r *Router) handleFileGoToTarget(ctx context.Context, c *gitsession.Conn, p
 	if p.RepoID == "" || p.Rev == "" || p.Path == "" {
 		return nil, ipcerr.Contract("gitrpc: file.goToTarget: repoId, rev and path are required")
 	}
-	// D8 (see validRefArg, review.go): Rev reaches `git diff <rev> -- <path>` as a bare argv token
-	// in an option-consuming position (gitclient/porcelain.WorktreeDiffArgs) — unguarded, a rev of
-	// "--output=<path>" makes `git diff` write to an arbitrary file instead of erroring.
+	// validRefArg: a rev "--output=<path>" would make `git diff` write an arbitrary file.
 	if err := validRefArg("rev", p.Rev); err != nil {
 		return nil, err
 	}
@@ -193,8 +180,7 @@ func (r *Router) handleFileGoToTarget(ctx context.Context, c *gitsession.Conn, p
 	return result, nil
 }
 
-// handleBlameLine is P5's own handler — no size guard needed (unlike commit.fileDiff/file.read):
-// a BlameLine result is a handful of short fields, nowhere near MaxResultBytes.
+// handleBlameLine needs no size guard: BlameLine is a few short fields.
 func (r *Router) handleBlameLine(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "blame.line", params,
 		func(p BlameLineParams) (string, error) {
@@ -211,8 +197,8 @@ func (r *Router) handleBlameLine(ctx context.Context, c *gitsession.Conn, params
 		func(ctx context.Context, entry *gitsession.RepoEntry, p BlameLineParams) (porcelain.BlameLine, error) {
 			line, err := entry.BlameLine(ctx, p.Rev, p.Path, p.Line)
 			if err != nil {
-				// ErrPathEscapesRoot is already mapped by mapDetailError; everything else (an
-				// untracked path, a line past EOF) falls to mapGitError's default arm.
+				// ErrPathEscapesRoot is mapped by mapDetailError; anything else falls to
+				// mapGitError.
 				return porcelain.BlameLine{}, mapDetailError(err)
 			}
 			return line, nil
@@ -220,9 +206,7 @@ func (r *Router) handleBlameLine(ctx context.Context, c *gitsession.Conn, params
 	)
 }
 
-// handleWorkingDetail is working.detail's own handler (P7, item 2) — no size guard needed
-// (unlike commit.fileDiff/file.read): a FileChange list is bounded by the working tree's own dirty
-// set, the same order of magnitude status.get already returns uncapped-and-unguarded today.
+// handleWorkingDetail needs no size guard: the FileChange list is bounded by the dirty set.
 func (r *Router) handleWorkingDetail(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "working.detail", params,
 		func(p WorkingDetailParams) (string, error) {

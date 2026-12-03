@@ -5,9 +5,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
 // Contract approvals-exemption. Backend half: dbmcpflow TestDbMcpExemptionApproved and
-// TestDbMcpExemptionUnion. An agent asks to lift a limit for one statement: the dialog names each limit
-// with the measured value, shows the agent's reason and the statement, and approves only on a click on
-// that item.
+// TestDbMcpExemptionUnion.
 
 const item = (key = 'ApprovalsService.List') => {
   const found =

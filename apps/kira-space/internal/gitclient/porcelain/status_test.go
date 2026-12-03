@@ -6,9 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// splitStatusRecords frames raw -z stdout into records exactly as gitsession will — status.go's
-// own parser takes an already-split []byte slice (the same convention difftree.go's parsers use),
-// never raw bytes.
+// splitStatusRecords frames raw -z stdout into records as gitsession will.
 func splitStatusRecords(t *testing.T, raw []byte) [][]byte {
 	t.Helper()
 	splitter := porcelain.NewRecordSplitter(0)
@@ -39,8 +37,8 @@ func TestParseStatus_Clean(t *testing.T) {
 	}
 }
 
-// TestParseStatus_Mixed proves the '1' (ordinary) and '?' (untracked) markers, and that a
-// no-upstream repo leaves HasAheadBehind false rather than zero-valued.
+// TestParseStatus_Mixed proves '1' and '?' markers, and that a no-upstream repo leaves
+// HasAheadBehind false.
 func TestParseStatus_Mixed(t *testing.T) {
 	t.Parallel()
 	result, err := porcelain.ParseStatus(splitStatusRecords(t, readDiffFixture(t, "status/mixed.bin")))
@@ -69,8 +67,7 @@ func TestParseStatus_Mixed(t *testing.T) {
 	}
 }
 
-// TestParseStatus_Renamed proves the '2' record's own two-NUL-chunk framing: originalPath is a
-// SEPARATE following record, and a following record (were there one) would still parse correctly.
+// TestParseStatus_Renamed: the '2' record's originalPath is a separate following record.
 func TestParseStatus_Renamed(t *testing.T) {
 	t.Parallel()
 	result, err := porcelain.ParseStatus(splitStatusRecords(t, readDiffFixture(t, "status/renamed.bin")))
@@ -113,7 +110,7 @@ func TestParseStatus_Unmerged(t *testing.T) {
 	}
 }
 
-// TestParseStatus_Unborn proves probe P11: "(initial)" is the unborn signal, not an error.
+// TestParseStatus_Unborn: probe "(initial)" is the unborn signal, not an error.
 func TestParseStatus_Unborn(t *testing.T) {
 	t.Parallel()
 	result, err := porcelain.ParseStatus(splitStatusRecords(t, readDiffFixture(t, "status/unborn.bin")))
@@ -131,8 +128,8 @@ func TestParseStatus_Unborn(t *testing.T) {
 	}
 }
 
-// TestParseStatus_PathWithSpace proves the space-limited field split absorbs a path's own spaces
-// into the final field rather than truncating at the first one.
+// TestParseStatus_PathWithSpace proves the space-limited split keeps a path's spaces in the final
+// field.
 func TestParseStatus_PathWithSpace(t *testing.T) {
 	t.Parallel()
 	rec := []byte("1 .M N... 100644 100644 100644 " +
@@ -153,10 +150,6 @@ func TestParseStatus_UnrecognisedMarker(t *testing.T) {
 	}
 }
 
-// TestParseStatus_UntrackedPathStaysDecomposed is the tier-2 negative: a status record's
-// Path is repository-relative (handed straight back to git as a pathspec), so it must
-// stay byte-exact even when git's own readdir-sourced bytes are decomposed. This is the test that
-// stops a future contributor from "finishing the job" by normalizing this field too.
 func TestParseStatus_UntrackedPathStaysDecomposed(t *testing.T) {
 	t.Parallel()
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"

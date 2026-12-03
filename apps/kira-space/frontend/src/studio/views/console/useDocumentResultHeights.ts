@@ -16,9 +16,8 @@ interface Options {
 }
 
 /**
- * Row heights for a console document result. Collapsed rows are `HEAD_H` with no per-row work.
- * Expanded rows are exact for the rendered window (`fillWindow`), counted by the parse worker for
- * the rest of the page, and estimated until it answers: never a whole-page parse on this thread.
+ * Console document row heights: collapsed `HEAD_H`; expanded exact for the rendered window
+ * (`fillWindow`), worker-counted for the rest, estimated until it answers.
  */
 export function useDocumentResultHeights({ tabId, pageKey, page, rowIndices, scrollEl }: Options) {
   const rowsStore = useDocumentRowsStore();

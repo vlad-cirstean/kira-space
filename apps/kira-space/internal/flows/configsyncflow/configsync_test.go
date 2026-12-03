@@ -100,7 +100,6 @@ func TestConfigSync(t *testing.T) {
 		t.Fatal("SetFetchMinutes(3) accepted, want rejection below the 5 minute floor")
 	}
 
-	// Review window: one window, the second call focuses it.
 	if err := svc.OpenReview(); err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +117,6 @@ func TestConfigSync(t *testing.T) {
 		t.Fatal("review key not recognised")
 	}
 
-	// Preview: two adds, diffs carry the text after the pull.
 	pv, err := svc.Preview()
 	if err != nil {
 		t.Fatal(err)
@@ -128,7 +126,6 @@ func TestConfigSync(t *testing.T) {
 		t.Fatalf("preview = %+v", pv)
 	}
 
-	// Deactivate one unit; the next preview drops its pull.
 	if _, err := svc.SetDeactivated(bridge.ConfigSyncDeactivateArgs{Module: "connections", Unit: "extra.yaml", Off: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +154,7 @@ func TestConfigSync(t *testing.T) {
 		t.Fatal("preview token reused")
 	}
 
-	// Conflict: both sides change team.yaml. Default keeps mine and files stay untouched.
+	// Conflict: both sides change the same file; the default keeps mine, files untouched.
 	write(t, configPath(app, "team.yaml"), "name: team\nhost: mine.example.com\n")
 	repo.Commit("shared host", map[string]string{"connections/team.yaml": "name: team\nhost: shared.example.com\n"})
 	if _, err := svc.FetchNow(bridge.ConfigSyncFetchArgs{WindowKey: "w1"}); err != nil {
@@ -170,7 +167,7 @@ func TestConfigSync(t *testing.T) {
 	if row(t, pv, "connections/team.yaml").Kind != configsync.KindConflict {
 		t.Fatalf("rows = %+v", pv.Rows)
 	}
-	// A second Preview (another window) and a no-change fetch leave the first token valid.
+	// A second Preview and a no-change fetch keep the first token valid.
 	first := pv.Token
 	if pv, err = svc.Preview(); err != nil || pv.Token == first {
 		t.Fatalf("second preview = %+v, %v", pv, err)
@@ -186,7 +183,7 @@ func TestConfigSync(t *testing.T) {
 	if read(t, configPath(app, "team.yaml")) != "name: team\nhost: mine.example.com\n" {
 		t.Fatal("keep mine changed the file")
 	}
-	// Keeping mine settles that shared change; the next shared change conflicts again.
+	// Keeping mine settles that shared change; the next one conflicts again.
 	repo.Commit("shared host again", map[string]string{"connections/team.yaml": "name: team\nhost: shared2.example.com\n"})
 	if _, err := svc.FetchNow(bridge.ConfigSyncFetchArgs{WindowKey: "w1"}); err != nil {
 		t.Fatal(err)
@@ -209,7 +206,6 @@ func TestConfigSync(t *testing.T) {
 		t.Fatalf("backup holds %q", got)
 	}
 
-	// Gate: a literal credential is blocked and never offered.
 	repo.Commit("leak", map[string]string{"connections/leaky.yaml": "name: leaky\ntoken: sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789\n",
 		"connections/plain.yaml": "name: plain\npassword: hunter2\n"})
 	if _, err := svc.FetchNow(bridge.ConfigSyncFetchArgs{WindowKey: "w1"}); err != nil {
@@ -236,7 +232,6 @@ func TestConfigSync(t *testing.T) {
 		}
 	}
 
-	// Dismiss hides the toast for this commit.
 	st = mustStatus(t, svc)
 	if st, err = svc.Dismiss(bridge.ConfigSyncDismissArgs{Sha: st.Fetched}); err != nil || st.ShowToast {
 		t.Fatalf("dismiss = %+v, %v", st, err)
@@ -245,7 +240,6 @@ func TestConfigSync(t *testing.T) {
 		t.Fatalf("close review: %v, closed %v", err, app.WindowMgr.Closed)
 	}
 
-	// Remove drops the sync data; applied files stay.
 	if st, err = svc.RemoveRepo(); err != nil || st.Configured {
 		t.Fatalf("remove = %+v, %v", st, err)
 	}
@@ -263,7 +257,7 @@ func mustStatus(t *testing.T, svc *bridge.ConfigSyncService) configsync.Status {
 	return st
 }
 
-// standalone builds a second service over its own home, with a Write seam to inject faults.
+// standalone builds a second service over its own home, with a Write seam for faults.
 func standalone(t *testing.T, write func(path string, data []byte) error, mods ...func(*configsync.Options)) (*configsync.Service, string, *flowharness.Repo) {
 	t.Helper()
 	gitBin, err := exec.LookPath("git")
@@ -303,7 +297,6 @@ func journalPath(home string) string {
 	return filepath.Join(home, "config", ".sync", "apply.json")
 }
 
-// A failed write rolls every file back and removes the journal.
 func TestApplyRollsBackOnWriteFailure(t *testing.T) {
 	writes := 0
 	svc, home, _ := standalone(t, func(path string, data []byte) error {
@@ -332,7 +325,7 @@ func TestApplyRollsBackOnWriteFailure(t *testing.T) {
 	}
 }
 
-// A crash between two writes leaves an applying journal; Recover rolls the files back.
+// A crash between two writes leaves an applying journal; Recover rolls files back.
 func TestRecoverRollsBackInterruptedApply(t *testing.T) {
 	writes := 0
 	svc, home, _ := standalone(t, func(path string, data []byte) error {
@@ -394,7 +387,7 @@ func plainWrite(path string, data []byte) error {
 	return fileservice.Host().WriteFile(path, data, 0o644)
 }
 
-// J-CFG-010: two applies in one second keep both backups, each with its own bytes.
+// Two applies in one second keep both backups, each with its own bytes.
 func TestSameSecondBackupsStayDistinct(t *testing.T) {
 	fixed := time.Date(2026, 5, 1, 10, 0, 0, 0, time.UTC)
 	svc, home, repo := standalone(t, plainWrite, func(o *configsync.Options) { o.Now = func() time.Time { return fixed } })
@@ -417,7 +410,7 @@ func TestSameSecondBackupsStayDistinct(t *testing.T) {
 	if read(t, one) != "name: one\nshared: 2\n" {
 		t.Fatalf("one.yaml = %q", read(t, one))
 	}
-	// First apply replaced nothing; the second backs up the local edit under a fresh dir.
+	// The second apply backs up the local edit under a fresh dir.
 	if got := read(t, filepath.Join(res.Backup, "connections", "one.yaml")); got != "name: one\nlocal: 1\n" {
 		t.Fatalf("backup = %q", got)
 	}
@@ -444,14 +437,13 @@ func TestSameSecondBackupsStayDistinct(t *testing.T) {
 	}
 }
 
-// J-CFG-012: a write that fails after earlier files landed restores them byte for byte.
+// A write failing after earlier files landed restores them byte for byte.
 func TestMidApplyFailureRestoresReplacedFiles(t *testing.T) {
 	writes, failAt := 0, 0
 	var home string
 	svc, h, repo := standalone(t, func(path string, data []byte) error {
 		writes++
 		if failAt != 0 && writes == failAt {
-			// A directory at the target makes the atomic rename fail even as root.
 			_ = fileservice.Host().MkdirAll(path)
 		}
 		return fileservice.Host().WriteFile(path, data, 0o644)
@@ -479,7 +471,6 @@ func TestMidApplyFailureRestoresReplacedFiles(t *testing.T) {
 	for name, want := range map[string]string{"one.yaml": "name: one\nmine: 1\n", "two.yaml": "name: two\nmine: 2\n"} {
 		fi, err := fileservice.Host().Stat(filepath.Join(conn, name))
 		if err != nil || fi.Dir {
-			// Our injected directory is the failing target; remove it before comparing.
 			_ = fileservice.Host().RemoveAll(filepath.Join(conn, name))
 			continue
 		}
@@ -495,7 +486,6 @@ func TestMidApplyFailureRestoresReplacedFiles(t *testing.T) {
 	}
 }
 
-// J-CFG-013: a crash after the journal reaches committed finishes on Recover.
 func TestRecoverFinishesCommittedJournal(t *testing.T) {
 	writes := 0
 	svc, home, _ := standalone(t, func(path string, data []byte) error {
@@ -521,7 +511,7 @@ func TestRecoverFinishesCommittedJournal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Finish the writes by hand, then mark the journal committed as the crashed apply would have.
+	// Finish the writes by hand, then mark the journal committed as the crashed apply would.
 	conn := filepath.Join(home, "config", "connections")
 	for name, text := range map[string]string{"one.yaml": "name: one\n", "two.yaml": "name: two\n", "three.yaml": "name: three\n"} {
 		write(t, filepath.Join(conn, name), text)
@@ -550,7 +540,7 @@ func TestRecoverFinishesCommittedJournal(t *testing.T) {
 	}
 }
 
-// J-CFG-011: an edit to a target after the preview fails the apply and writes nothing.
+// An edit to a target after the preview fails the apply and writes nothing.
 func TestStalePreviewWritesNothing(t *testing.T) {
 	svc, home, repo := standalone(t, plainWrite)
 	pv := preview(t, svc)
@@ -565,7 +555,6 @@ func TestStalePreviewWritesNothing(t *testing.T) {
 	if got := read(t, filepath.Join(conn, "one.yaml")); got != "name: edited\n" {
 		t.Fatalf("one.yaml = %q", got)
 	}
-	// A newer fetch also stales the token.
 	pv = preview(t, svc)
 	repo.Commit("more", map[string]string{"connections/four.yaml": "name: four\n"})
 	if _, err := svc.FetchNow(ctx, ""); err != nil {
@@ -579,8 +568,8 @@ func TestStalePreviewWritesNothing(t *testing.T) {
 	}
 }
 
-// J-CFG-002: a shared agent settings file keeps ${NAME} and ${secret:NAME} as text. Apply writes the
-// reference, never a value, and the preview flags the secret that has no local value.
+// A shared agent settings file keeps ${NAME} and ${secret:NAME} as text; the preview flags a secret
+// with no local value.
 func TestAgentSettingsReferencesStayText(t *testing.T) {
 	app := flowharness.New(t)
 	repo := app.NewRepo("shared-agent")

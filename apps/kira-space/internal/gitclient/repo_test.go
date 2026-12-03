@@ -14,10 +14,6 @@ import (
 	"time"
 )
 
-// --- Repo.Write / Repo.Read: ordering, bounded concurrency, cancellation ----------------------
-// CLAUDE.md's own bar for a dedicated unit test ("concurrency: ordering, backpressure,
-// cancellation, races") is exactly what this section is for.
-
 func newTestRepo() *Repo {
 	return NewRepo(RepoSummary{RepoID: "test"}, &fakeRunner{}, "/usr/bin/git")
 }
@@ -53,11 +49,7 @@ func TestRepo_WriteSerialises(t *testing.T) {
 	}
 }
 
-// TestRepo_WriteQueuesWithoutLossOrOverlap: N concurrent Writes queued behind one already in
-// flight all eventually run, exactly once each, never overlapping. Strict FIFO order is
-// deliberately not asserted (Repo's own doc comment on why: a broadcast-and-recheck gate, not a
-// single ordered channel, is what avoids the N-token deadlock a naive "Write grabs every Read slot"
-// design would have).
+// Queued Writes each run once without overlap; FIFO is not asserted.
 func TestRepo_WriteQueuesWithoutLossOrOverlap(t *testing.T) {
 	r := newTestRepo()
 	const n = 20
@@ -125,17 +117,11 @@ func TestRepo_ReadBoundsConcurrency(t *testing.T) {
 	}
 }
 
-// TestRepo_PendingWriteBlocksNewReadAdmission is the regression guard: before it, Read's own
-// admission check was only !writing && readers < maxConcurrentReads, so a steady stream of new,
-// overlapping Reads — one finishing and another starting continuously, never letting readers hit
-// zero all at once — could keep a Write waiting forever. Tested at the state level (deterministic,
-// not a wall-clock race against goroutine scheduling): once a Write is registered as pending, a
-// brand-new Read must queue behind it even though a read slot is still free, not sneak in ahead of
-// it.
+// Regression: continuous overlapping Reads starved a Write; once a Write is pending, a new Read
+// must queue even with a free slot.
 func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 	r := newTestRepo()
 
-	// Hold one Read open so the Write below has something to wait for.
 	readHolding := make(chan struct{})
 	readRelease := make(chan struct{})
 	go func() {
@@ -151,12 +137,10 @@ func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 	go func() {
 		writeDone <- r.Write(context.Background(), func(context.Context) error { return nil })
 	}()
-	// No synchronous signal for "the Write is now pending" — a short, generous sleep is the
-	// simplest wait for that goroutine to reach its own blocking wait loop.
+	// A short sleep waits for the Write goroutine to block; no synchronous signal exists.
 	time.Sleep(50 * time.Millisecond)
 
-	// F17: a NEW Read must be refused admission (blocked) while that Write is pending, even
-	// though a read slot is still free under maxConcurrentReads.
+	// A new Read must block while the Write is pending.
 	newReadAdmitted := make(chan struct{})
 	go func() {
 		_ = r.Read(context.Background(), func(context.Context) error {
@@ -169,10 +153,9 @@ func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 	case <-newReadAdmitted:
 		t.Fatal("a new Read was admitted while a Write was pending — it should have queued behind the Write instead")
 	case <-time.After(150 * time.Millisecond):
-		// Expected: still blocked.
 	}
 
-	// Release the original Read — the pending Write must proceed, and only afterward the new Read.
+	// Release the original Read: the pending Write proceeds first, then the new Read.
 	close(readRelease)
 	select {
 	case err := <-writeDone:
@@ -191,7 +174,7 @@ func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 
 func TestRepo_WriteCancelledWhileQueued(t *testing.T) {
 	r := newTestRepo()
-	// Hold the gate open with a real in-flight Write so the next one genuinely has to queue.
+	// Hold the gate with a real in-flight Write so the next must queue.
 	holding := make(chan struct{})
 	release := make(chan struct{})
 	go func() {
@@ -254,14 +237,6 @@ func TestRepo_ReadAndWriteAreMutuallyExclusive(t *testing.T) {
 		t.Fatal("a Read and a Write observed each other active at the same time")
 	}
 }
-
-// Registry's own tests moved to gitsession/registry_test.go, rewritten around Acquire (D18) —
-// gitclient.Registry no longer exists; refcounted lifecycle is gitsession's job now.
-
-// --- Identify() against a real repository --------------------------------------------------
-// Skipped when no git is on PATH — this package's own binary discovery is exercised elsewhere
-// (discovery_test.go, entirely faked); this is the one place a real `git init`-produced repo
-// proves rev-parse's own output is read correctly.
 
 func requireRealGit(t *testing.T) string {
 	t.Helper()
@@ -366,15 +341,10 @@ func TestIdentify_DetachedHead(t *testing.T) {
 	}
 }
 
-// TestIdentify_BranchNameSharedWithATag is the regression guard: `symbolic-ref --short`
-// shortens AMBIGUOUSLY when a tag shares the current branch's own name, returning "heads/<b>"
-// instead of "<b>" (verified against real git 2.43) — desyncing every later comparison against
-// status/refs.list's own plain "<b>" answer (gitsession's own pull lookups among
-// them). ResolveHead now reads the plain, unshortened symbolic-ref and strips "refs/heads/" itself.
 func TestIdentify_BranchNameSharedWithATag(t *testing.T) {
 	dir := initFixtureRepo(t)
 	gitPath := requireRealGit(t)
-	runGit(t, dir, "tag", "main") // a tag with the SAME name as the checked-out branch.
+	runGit(t, dir, "tag", "main") // tag named like the checked-out branch
 
 	summary, err := Identify(context.Background(), NewExecRunner(), gitPath, dir)
 	if err != nil {
@@ -454,17 +424,8 @@ func TestIdentify_NotARepository(t *testing.T) {
 	}
 }
 
-// Client.OpenRepo/CloseRepo no longer exist (D18): repo lifecycle is gitrpc+gitsession's job now.
-// The equivalent behaviour (gitUnavailable short-circuit, ok, notARepository) is proven end to end
-// by the gitflow flow tests.
-
-// --- G27 D5a: Identify normalizes Root/GitDir/CommonDir (and therefore RepoID) to NFC ----------
-
-// argvScriptedRunner scripts a distinct Result per rev-parse/symbolic-ref invocation, keyed on the
-// joined Args — Identify makes several rev-parse calls in sequence (is-bare-repository, the two
-// absolute-dir queries, show-toplevel, and ResolveHead's own symbolic-ref/rev-parse pair), each
-// needing different scripted output, which the single-Result fakeRunner in discovery_test.go
-// cannot express.
+// argvScriptedRunner scripts one Result per joined Args; Identify's several rev-parse and
+// symbolic-ref calls exceed the single-Result fakeRunner.
 type argvScriptedRunner struct {
 	byArgs map[string]Result
 }
@@ -479,8 +440,7 @@ func (r *argvScriptedRunner) Start(_ context.Context, _ string, spec Spec) (Proc
 }
 
 func TestIdentify_DecomposedRevParseOutputComposesEverything(t *testing.T) {
-	// The "e" + U+0301 COMBINING ACUTE ACCENT spelling of "é" (P3), used throughout so the fake
-	// rev-parse output looks like what an NFD-producing filesystem would actually hand back.
+	// NFD-style "e" + U+0301 spelling mimics an NFD filesystem's rev-parse output.
 	decomposedE := string([]byte{0x65, 0xcc, 0x81})
 	composedE := string([]byte{0xc3, 0xa9})
 
@@ -514,9 +474,6 @@ func TestIdentify_DecomposedRevParseOutputComposesEverything(t *testing.T) {
 	if summary.RepoID != composedRoot {
 		t.Errorf("RepoID = %q, want composed %q", summary.RepoID, composedRoot)
 	}
-	// GitDir == CommonDir here (a main, non-linked worktree) — IsLinkedWorktree's own
-	// gitDir != commonDir comparison must still land on "not linked" once both are composed the
-	// same way, not "linked" because one composed and the other didn't.
 	if summary.IsLinkedWorktree {
 		t.Error("IsLinkedWorktree = true, want false — GitDir and CommonDir compose to the same string")
 	}

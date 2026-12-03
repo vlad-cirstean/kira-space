@@ -3,8 +3,8 @@ import SecondaryTabs, { type SecondaryTabItem } from '@theme/components/Secondar
 import { computed } from 'vue';
 import { useCodeLineHeight } from './codeLine';
 
-// Content with text tabs in their own right column, so code never runs under them. The tab row is
-// one code line tall, so the tab words centre on the content's first line.
+// Content with text tabs in their own right column, so code never runs under them. Tab words centre
+// on the first code line.
 const props = defineProps<{
   items: readonly SecondaryTabItem[];
   label: string;

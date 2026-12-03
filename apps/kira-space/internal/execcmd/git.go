@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// git.go: plain git in exec. The table is a hand-written classifier, not the generic verb table: a
-// git verb's effect and legality depend on its flags (branch -d, push --delete, stash drop).
+// git.go: plain git in exec; a hand-written classifier, since a git verb's effect and legality
+// depend on its flags (branch -d, push --delete).
 
 var (
 	reGitRev   = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9._/@^~{}:+*-]*$`)
@@ -47,25 +47,25 @@ type GitCmd struct {
 	Sub    string
 	Op     string
 	Effect Effect
-	// Branch is the branch the command creates, switches to, renames to or pushes; From the rename source
-	// or the start point; Path the worktree path; Remote the remote; Names the branches or tags deleted.
+	// Branch is the branch created, switched to, renamed to or pushed; From the rename source or
+	// start point; Names deleted refs.
 	Branch, From, Path, Remote string
 	Names                      []string
-	// preVerb counts the argv elements before the verb (git, -C DIR, pager flags); flags records how the parse
-	// read each flag element, for the card's command view.
+	// preVerb counts argv elements before the verb (git, -C DIR, pager flags); flags records how
+	// each flag element parsed, for the card.
 	preVerb int
 	flags   map[string]gitFlagRec
-	// Argv is what Kira runs after `git` and `--no-pager`: the verb and its arguments, without -C.
+	// Argv is what Kira runs after `git` and `--no-pager`: the verb and arguments, without -C.
 	Argv []string
 }
 
 // Tree reports whether the command touches HEAD, the index or the files of the folder it runs in.
 func (g GitCmd) Tree() bool { return g.Op == GitTree || g.Op == GitSwitch || g.Op == GitPull }
 
-// gitFlagRec is one flag element as parsed: its canonical name and whether it took the next element.
+// gitFlagRec is one parsed flag element: its canonical name and whether it took the next element.
 type gitFlagRec struct {
 	Canon string
-	// Next: the value is the next element; Attached: it is part of this one (--x=v, -mfoo).
+	// Next: value is the next element; Attached: part of this one (--x=v, -mfoo).
 	Next, Attached bool
 }
 
@@ -84,21 +84,22 @@ func gitHistory(what string) *Refusal {
 	return gitRefuse("git %s rewrites history; history on a branch is never rewritten", what)
 }
 
-// gitFlags is one verb's flag table: aliases map to a canonical name; repeat names the flags that may repeat.
+// gitFlags is one verb's flag table: aliases map to a canonical name; repeat lists flags that may
+// repeat.
 type gitFlags struct {
 	bools, vals map[string]string
 	repeat      map[string]bool
 	groups      []gitGroup // declaration order, for the grammar text
 }
 
-// gitGroup is one flag of a table: its aliases and whether it takes a value.
+// gitGroup is one table flag: its aliases and whether it takes a value.
 type gitGroup struct {
 	canon string
 	names []string
 	val   bool
 }
 
-// gf builds a table from "--long/-s" groups; a trailing + marks a flag that may repeat.
+// gf builds a table from "--long/-s" groups; a trailing + marks a repeatable flag.
 func gf(bools, vals string) gitFlags {
 	t := gitFlags{bools: map[string]string{}, vals: map[string]string{}, repeat: map[string]bool{}}
 	for dst, src := range map[*map[string]string]string{&t.bools: bools, &t.vals: vals} {
@@ -116,7 +117,6 @@ func gf(bools, vals string) gitFlags {
 	return t
 }
 
-// gitArgs is a verb's arguments split by its flag table.
 type gitArgs struct {
 	pos, after []string
 	f          map[string][]string
@@ -124,7 +124,6 @@ type gitArgs struct {
 
 func (a gitArgs) has(n string) bool { _, ok := a.f[n]; return ok }
 
-// hasAny reports whether any of names is set.
 func (a gitArgs) hasAny(names ...string) bool { return slices.ContainsFunc(names, a.has) }
 
 func (a gitArgs) val(n string) string {
@@ -134,7 +133,8 @@ func (a gitArgs) val(n string) string {
 	return ""
 }
 
-// splitHint spells a short cluster or attached value (`-fdx`, `-mfix`) as separate words; empty when it is not one.
+// splitHint spells a short cluster or attached value (`-fdx`, `-mfix`) as separate words; empty
+// otherwise.
 func (t gitFlags) splitHint(s string) string {
 	if strings.HasPrefix(s, "--") || len(s) < 3 {
 		return ""
@@ -211,8 +211,8 @@ func (t gitFlags) parse(g *GitCmd, verb string, args []string) (gitArgs, error) 
 	return a, nil
 }
 
-// gitVerbFlags is every flag a git verb accepts, keyed by verb key ("commit", "worktree add"). A flag not in
-// its verb's table is refused; the grammar the agent sees is built from the same entries.
+// gitVerbFlags maps each git verb key ("commit", "worktree add") to its accepted flags; others are
+// refused, and the agent grammar derives from it.
 var gitVerbFlags = map[string]gitFlags{
 	"status":      gf("--short/-s --branch/-b --porcelain", ""),
 	"diff":        gf("--stat --name-only --cached/--staged --word-diff", "--unified/-U"),
@@ -257,14 +257,13 @@ var gitVerbFlags = map[string]gitFlags{
 	"push":            gf("--set-upstream/-u --delete/-d", ""),
 }
 
-// gitReadArgs is the positional text of each read verb in the grammar.
 var gitReadArgs = map[string]string{
 	"status": "", "diff": "[REV] [-- PATH...]", "log": "[REV] [-- PATH...]", "show": "REV [-- PATH...]",
 	"grep": "PATTERN [-- PATH...]", "rev-parse": "REV", "merge-base": "REV REV", "ls-files": "", "ls-tree": "REV [PATH]",
 	"describe": "[REV]", "rev-list": "REV", "shortlog": "[REV]", "blame": "PATH",
 }
 
-// gitReadPos is the card field of each positional of the read verbs; verbs not listed take none.
+// gitReadPos is the card field of each read verb's positionals; unlisted verbs take none.
 var gitReadPos = map[string][]string{
 	"diff": {"revision"}, "log": {"revision"}, "show": {"revision"}, "grep": {"pattern"}, "rev-parse": {"revision"},
 	"merge-base": {"revision"}, "ls-tree": {"revision", "path"}, "describe": {"revision"}, "rev-list": {"revision"},
@@ -437,7 +436,6 @@ func (g *GitCmd) set(op string, e Effect) {
 	g.Op, g.Effect = op, e
 }
 
-// gitName checks what names a branch, tag or remote.
 func gitName(what, s string) error {
 	if !reGitName.MatchString(s) || strings.Contains(s, "..") || strings.HasSuffix(s, "/") || strings.HasSuffix(s, ".lock") {
 		return gitRefuse("%s %q is not a valid name", what, s)
@@ -686,7 +684,6 @@ func gitBranch(g *GitCmd, rest []string) error {
 	return gitBranchNew(g, a)
 }
 
-// gitNames validates every name of kind.
 func gitNames(kind string, names []string) error {
 	for _, n := range names {
 		if err := gitName(kind, n); err != nil {
@@ -1070,8 +1067,8 @@ func gitPull(g *GitCmd, rest []string) error {
 	return nil
 }
 
-// branchShort drops one refs/heads/ or heads/ qualifier: git reads `refs/heads/main` and `heads/main` as the
-// branch main, so a reserved-branch check must see the short name. The command still runs as written.
+// branchShort drops one refs/heads/ or heads/ qualifier: git reads both as the same branch, so a
+// reserved-branch check needs the short name.
 func branchShort(name string) string {
 	if n, ok := strings.CutPrefix(name, "refs/heads/"); ok {
 		return n
@@ -1111,7 +1108,7 @@ func gitPush(g *GitCmd, rest []string) error {
 	return nil
 }
 
-// gitMeta names the value of a value flag in the grammar; the default is VAL.
+// gitMeta names a value flag's value in the grammar; the default is VAL.
 var gitMeta = map[string]string{
 	"message": "MSG", "max-count": "N", "since": "DATE", "author": "A", "grep": "P", "format": "FMT", "unified": "N",
 	"L": "N,M", "create": "B", "b": "B", "source": "REV", "e": "P", "contains": "REV", "merged": "REV", "set-upstream-to": "UP",

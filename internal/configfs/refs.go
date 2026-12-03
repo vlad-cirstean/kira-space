@@ -8,9 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Ref is one reference inside a string: ${NAME} reads an environment variable, ${secret:name} an app
-// secret. Start and End are byte offsets of the whole ${...} in the text, End exclusive. $${ is a
-// literal ${ and yields no Ref.
+// Ref is one `${NAME}` (environment variable) or `${secret:name}` (app secret) reference in a
+// string.
 type Ref struct {
 	Kind       string // "env" | "secret"
 	Name       string
@@ -29,8 +28,8 @@ var (
 	secretNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,63}$`)
 )
 
-// Refs parses the references in text. Anything malformed inside ${...} is a Problem (no line: the
-// caller adds it) naming the byte column, never the content.
+// Refs parses the references in text; a malformed `${...}` is a Problem naming the byte column,
+// never the content (the caller adds the line).
 func Refs(text string) ([]Ref, *Problem) {
 	var out []Ref
 	for i := 0; i < len(text); {
@@ -75,7 +74,7 @@ func wholeSecret(text string) bool {
 	return p == nil && len(refs) == 1 && refs[0].Kind == RefSecret && refs[0].Start == 0 && refs[0].End == len(text)
 }
 
-// Unescape turns $${ into ${ in the literal parts of a resolved string.
+// unescape turns `$${` into `${` in the literal parts of a resolved string.
 func unescape(s string) string { return strings.ReplaceAll(s, "$${", "${") }
 
 const secretSyntax = "${secret:name}"

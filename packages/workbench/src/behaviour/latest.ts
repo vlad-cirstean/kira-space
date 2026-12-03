@@ -5,16 +5,8 @@ export type LatestRequestOutcome<T> =
   | { readonly status: 'stale' }
   | { readonly status: 'error'; readonly message: string };
 
-/**
- * "One request in flight, latest wins" — `DetailState`/`WorkingDetailState`'s shared sequencing:
- * a new `run()` aborts whatever is still in flight before starting. Aborting alone is not enough
- * (an abort racing a resolution can still resolve, and nothing here guarantees every state change
- * that should invalidate a request also calls `run()` again) — `isStillCurrent` re-checked right
- * before a response is committed is the caller's own identity check (e.g. "is this still the
- * selected sha, for this repo"). `abort()` is exposed separately
- * for the "cancel with nothing new to show" case (closing the pane, disposing the state) where no
- * replacement request follows.
- */
+/** Latest request wins: `run()` aborts the previous; re-check `isStillCurrent` before commit, since
+ * an abort can race a resolution. */
 export function createLatestRequest<T>(isCancelled: (error: unknown) => boolean = () => false): {
   run(
     request: (signal: AbortSignal) => Promise<T>,
@@ -49,14 +41,8 @@ export function createLatestRequest<T>(isCancelled: (error: unknown) => boolean 
 
 export type LatestRequest<T> = ReturnType<typeof createLatestRequest<T>>;
 
-/**
- * `reviewFiles.ts`'s `#loadFiles`/`#loadDiff` and `reviewComments.ts`'s `#load` each
- * repeated the same frame around their own ad-hoc `AbortController` field — abort previous, new
- * controller, `loading = true`, request, apply-or-set-error, `finally` reset — instead of using
- * `latest` here. `setLoading` mirrors the original `finally` exactly: only the run that is still
- * current when it settles gets to flip loading back off, so a superseded run's late `finally`
- * never clobbers the loading flag a newer run already set.
- */
+/** Shared abort-previous request frame: `setLoading` clears loading only for the current run, so a
+ * late `finally` never clobbers a newer flag. */
 export async function runLatest<T>(
   latest: LatestRequest<T>,
   opts: {

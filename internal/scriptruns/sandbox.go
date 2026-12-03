@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// sandbox.go confines a smart run in dir mode worktree: the default write policy on its worktree.
-// Studio and the other folder modes leave Service.Sandbox nil or are not confined.
+// sandbox.go confines a smart run in a dir-mode worktree with the default write policy; Studio and
+// other folder modes leave Sandbox nil.
 
 type smartSandbox struct {
 	policy  agentsandbox.Policy
@@ -86,7 +86,6 @@ func (s *Service) applySandbox(spec harness.HeadlessSpec, sb *smartSandbox, agen
 	return spec
 }
 
-// noticeSandbox writes the not-enforced line first in the run log.
 func (s *Service) noticeSandbox(sink *logSink, sb *smartSandbox) {
 	if sb == nil {
 		return
@@ -96,7 +95,6 @@ func (s *Service) noticeSandbox(sink *logSink, sb *smartSandbox) {
 	}
 }
 
-// watchSandbox logs each new denial as a run log line.
 func (s *Service) watchSandbox(sb *smartSandbox, runID string, sink *logSink, pid int) func() {
 	if sb == nil {
 		return func() {}

@@ -5,13 +5,8 @@ import { type CollectionChoice, moveToCollectionMenu } from '@workbench/lib/coll
 import type { MenuItem } from '@workbench/state/contextMenu';
 import type { CollectionRowVm } from './state/collections';
 
-// The row and background context menus, built with the existing MenuItem type from
-// state/contextMenu.ts. The collections are config files: each action here is an edit of the
-// collection file.
-//
-// The actions themselves are injected rather than imported, so this module stays free of both the
-// store's mutation half and the request-view's open path — the menu is a description, and
-// CollectionsTree.vue is the one place that knows how to perform any of it.
+// Row and background context menus. Collections are config files, so each action edits one. Actions
+// are injected: CollectionsTree.vue performs the menu.
 export interface CollectionMenuActions {
   open(row: CollectionRowVm): void;
   newRequest(row: CollectionRowVm): void;
@@ -29,21 +24,22 @@ export interface CollectionMenuActions {
   moveToNewCollection(rows: readonly CollectionRowVm[]): void;
   copyUrl(row: CollectionRowVm): void;
   importPostman(): void;
-  /** The background menu's own "Import from curl…" item — opens the paste-a-curl-command
-   *  dialog, always into a fresh tab (never row-scoped, unlike importPostman above). */
+  /**
+   * The background menu's "Import from curl…": paste dialog, always a fresh tab (not row-scoped,
+   * unlike importPostman).
+   */
   importCurl(): void;
   exportCollection(row: CollectionRowVm): void;
-  /** The collection row's own "Variables" item: the Variables tab on its default column. */
+  /** The collection row's "Variables": the Variables tab on its default column. */
   variables(row: CollectionRowVm): void;
   /** The background menu's own "Variables" item. */
   environments(): void;
-  /** The background menu's own "Dynamic values…" item — opens the read-only reference
-   *  dialog. Not row-scoped, same as environments() above. */
+  /** The background menu's "Dynamic values…": read-only reference dialog, not row-scoped. */
   dynamicValues(): void;
 }
 
-// Request and folder rows only: a move lands at a collection's root, so a collection is a valid
-// target unless every row already sits at its root.
+// Request and folder rows only: a move lands at a collection's root, a valid target unless every
+// row already sits there.
 function moveMenu(rows: readonly CollectionRowVm[], actions: CollectionMenuActions): MenuItem {
   const home = rows.every((r) => r.collectionId === rows[0].collectionId)
     ? rows[0].collectionId
@@ -60,8 +56,10 @@ function moveMenu(rows: readonly CollectionRowVm[], actions: CollectionMenuActio
   });
 }
 
-/** The menu for two or more selected rows: the actions that apply to a set. `deleteCount` is the
- *  topmost rows a delete removes, so the label matches the confirm prompt. */
+/**
+ * Menu for two or more selected rows. `deleteCount` is the topmost rows a delete removes, matching
+ * the confirm prompt.
+ */
 export function menuForSelection(
   rows: readonly CollectionRowVm[],
   deleteCount: number,
@@ -171,8 +169,8 @@ export function menuForRow(row: CollectionRowVm, actions: CollectionMenuActions)
   ];
 
   if (row.kind === 'collection') {
-    // Variables and Export are both collection-level actions: a collection is the unit of export
-    // and owns the default column of the Variables tab.
+    // Variables and Export are collection-level: a collection is the unit of export and owns the
+    // default Variables column.
     items.push(
       { type: 'separator' },
       {
@@ -251,9 +249,8 @@ export function backgroundMenu(actions: CollectionMenuActions): MenuItem[] {
   ];
 }
 
-// ---- the Variables tab's menus ----
-// Built here, run by VariablesMatrix.vue: the printed chord and the keydown it binds reach the same
-// item (runMenuShortcut).
+// ---- the Variables tab's menus ---- Run by VariablesMatrix.vue: the printed chord and the keydown
+// reach the same item.
 
 export interface VariableCellMenuActions {
   edit(): void;
@@ -263,7 +260,7 @@ export interface VariableCellMenuActions {
   history(): void;
 }
 
-/** One cell. `canCopy` is false for a secret (its value is not in the renderer). */
+/** One cell; `canCopy` is false for a secret (its value is not in the renderer). */
 export function variableCellMenu(
   actions: VariableCellMenuActions,
   state: { editable: boolean; canCopy: boolean; canClear: boolean; canHistory: boolean },

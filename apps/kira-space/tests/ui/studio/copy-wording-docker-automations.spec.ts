@@ -7,8 +7,6 @@ import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import { containerDetailBare } from './support/dockerFixture';
 
-// P265 Stream C: pins the unified wording of the Docker and Automations surfaces.
-
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const OLD_ID = 'c-wording-0001';
 
@@ -119,8 +117,7 @@ test('empty container list says what to do next', async ({ relaunch }) => {
   await expect(empty).toContainText('Start one with docker run or docker compose up.');
 });
 
-// Deviation: the planned "delete container" confirm has no flow in the app. The destructive
-// container confirm is the recreate confirm, so that one is pinned instead.
+// No "delete container" confirm exists; the destructive container confirm is the recreate confirm.
 test('recreate confirm: title, body and buttons', async ({ relaunch }) => {
   const page = await setupDocker(relaunch, [row(OLD_ID, 'solo', 'running')]);
 

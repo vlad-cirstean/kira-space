@@ -7,13 +7,12 @@ import { computed } from 'vue';
 import { useAgentsModel } from './state/useAgentsModel';
 import { runNeedsYou, usePhoneRuns } from './state/usePhoneStatus';
 
-// Need You, Later, Plan and Activity. Plain links: each tab is its own route, so back and reload work.
+// Plain links: each tab is its own route, so back and reload work.
 const { model, nowMs } = useAgentsModel();
 const runs = usePhoneRuns();
 const { data: approvals } = useApprovals();
 const needsBadge = computed(() => (model.value?.needs.badge ?? 0) + (approvals.value?.length ?? 0));
-// Activity dot: pulses green while an agent works; amber when a session finished unseen or a
-// script run wants you.
+// Green pulse: an agent works. Amber: a session finished unseen or a run wants you.
 const working = computed(() => model.value?.agents.summary.byKind.working ?? 0);
 const activityAlert = computed(
   () =>

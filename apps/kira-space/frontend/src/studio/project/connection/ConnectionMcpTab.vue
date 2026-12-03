@@ -36,7 +36,7 @@ import ConnectionMcpTables from './ConnectionMcpTables.vue';
 const connectionMcpEnabledId = useId();
 const connectionMcpAutoExplainId = useId();
 
-// What an AI client may do through the database MCP server. A key left out takes its default.
+// What an AI client may do via the database MCP server. A missing key takes its default.
 const props = defineProps<{
   errorFor: (pointer: string) => string | undefined;
   connectionId?: string;
@@ -80,7 +80,7 @@ const accessSummary = computed(() =>
 const writeOrDdlOpen = computed(
   () => (mcp.value.write ?? 'prompt') !== 'deny' || (mcp.value.ddl ?? 'deny') !== 'deny',
 );
-// The known-limit note under each class: reads name their lane, write names the DDL blind spot.
+// Known-limit note per class: reads name their lane, write names the DDL blind spot.
 function classNote(cls: 'read' | 'write' | 'ddl'): { name: string; key: MessageKey } | undefined {
   if (cls === 'read' && enforcement.value === 'app')
     return { name: 'limitApp', key: 'studio.project.connectionDialog.mcp.limitApp.body' };

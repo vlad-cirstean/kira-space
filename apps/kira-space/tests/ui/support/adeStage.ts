@@ -18,7 +18,6 @@ const recorded = contract<{ sessions: SessionFx[] }>(
   'AdeTaskService.Sessions#stage-open',
 ).sessions;
 
-/** A recorded running terminal session placed on `taskId` and `stepId` ('' = a branch session). */
 export function stageSession(id: string, taskId: string, stepId: string): SessionFx {
   const base = recorded[0];
   if (!base) throw new Error('contract has no sessions');

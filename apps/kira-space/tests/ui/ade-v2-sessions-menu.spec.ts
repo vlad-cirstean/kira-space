@@ -5,8 +5,8 @@ import { emitOpenSession, openPlan, openSessions } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The Sessions dropdown of a task: every session in scope, Running then Finished or stopped, with
-// a filter from 6 rows, keyboard, a row menu and a reveal. UI half of P437: no backend change.
+// The Sessions dropdown of a task: sessions in scope, Running then Finished, a filter from 6 rows,
+// keyboard, row menu. UI only.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const rowOf = (id: string) => `${t('ade-sessions-row')}[data-session-id="${id}"]`;

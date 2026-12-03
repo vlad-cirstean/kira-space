@@ -17,9 +17,8 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// The frontend half of flows/gitflow/bound_writes_test.go: remote ops, cancel and stash reads go
-// through the bound GitService with this page's window key, and kira:git:remote.progress reaches
-// only the repo this page opened. Answers come from the flow test's contract file.
+// Frontend half of flows/gitflow/bound_writes_test.go: bound GitService calls carry this page's
+// window key.
 
 const STASHES = contract<{ entries: { message: string }[] }>(
   'git-bound-writes',

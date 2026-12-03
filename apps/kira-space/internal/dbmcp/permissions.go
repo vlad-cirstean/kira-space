@@ -7,12 +7,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// modes is one connection's MCP permission words (M2 §4.1), each one of deny/allow/prompt. masked is
-// browse_table's, with inherit already resolved to read's value.
+// modes is one connection's MCP permission words, each deny/allow/prompt; masked is browse_table's,
+// inherit resolved to read's.
 type modes struct{ read, write, ddl, masked string }
 
-// reviewResolver maps a review setting to held or not. inherit follows the app setting appLeaf reads, at
-// most once per resolver.
+// reviewResolver maps a review setting to held or not; inherit follows the app setting once per
+// resolver.
 func reviewResolver(appLeaf func() bool) func(string) bool {
 	var app, read bool
 	return func(v string) bool {
@@ -29,13 +29,10 @@ func reviewResolver(appLeaf func() bool) func(string) bool {
 	}
 }
 
-// dbReviewResolver is reviewResolver over the databases app setting.
 func (s *Server) dbReviewResolver() func(string) bool { return reviewResolver(s.cfg.PreviewResponses) }
 
-// reviewFor reports whether a call's result is held: the setting of the declared mode or of the
-// detected class. Either one holds, so declaring a weaker mode than the statement looks like never
-// skips review (tightenByClass accepts a weaker statement than its mode). An unknown class holds when
-// any mode does.
+// reviewFor reports whether a result is held: the declared mode's or the detected class's setting,
+// so a weaker declared mode never skips review.
 func (s *Server) reviewFor(c model.ConnectionSummary, mode string, class adapters.OpClass) bool {
 	if mode == modeMasked {
 		return s.reviewForMode(c, mode)
@@ -50,8 +47,8 @@ func (s *Server) reviewFor(c model.ConnectionSummary, mode string, class adapter
 	return held(c.McpReview.For(classMode(class)))
 }
 
-// reviewForMode reports whether mode's own setting holds its results. browse_table uses it alone: it has
-// no agent SQL that could look stronger than its mode, so read's setting never forces review on it.
+// reviewForMode reports whether mode's own setting holds its results; browse_table uses it alone,
+// having no agent SQL that could look stronger.
 func (s *Server) reviewForMode(c model.ConnectionSummary, mode string) bool {
 	return s.dbReviewResolver()(c.McpReview.For(mode))
 }
@@ -82,12 +79,12 @@ func modesOf(c model.ConnectionSummary) modes {
 	return m
 }
 
-// strictnessRank orders the three modes from least to most permissive: deny beats prompt beats
-// allow, so the strictest of several modes is the one with the lowest rank.
+// strictnessRank orders modes by permissiveness: deny, then prompt, then allow, so the strictest
+// has the lowest rank.
 var strictnessRank = map[string]int{"deny": 0, "prompt": 1, "allow": 2}
 
-// strictestOf returns the strictest (lowest-ranked) of the three configured modes — an
-// unclassifiable statement must never be easier to run than the statement it might be.
+// strictestOf returns the strictest of the three modes: an unclassifiable statement must never be
+// easier to run than its worst case.
 func (m modes) strictestOf() string {
 	strictest := m.read
 	for _, other := range []string{m.write, m.ddl} {
@@ -98,8 +95,7 @@ func (m modes) strictestOf() string {
 	return strictest
 }
 
-// verdictFor returns the mode governing class: the named one for read/write/ddl, and for
-// ClassUnknown the strictest of the three.
+// verdictFor returns the mode governing class; ClassUnknown gets the strictest of the three.
 func verdictFor(m modes, class adapters.OpClass) string {
 	switch class {
 	case adapters.ClassRead:
@@ -113,8 +109,7 @@ func verdictFor(m modes, class adapters.OpClass) string {
 	}
 }
 
-// Declared run_query modes, plus browse_table's masked read. masked is no run_query mode or statement
-// class: it gates only browse_table.
+// Declared run_query modes plus browse_table's masked read; masked gates only browse_table.
 const (
 	modeRead   = "read"
 	modeWrite  = "write"
@@ -122,8 +117,8 @@ const (
 	modeMasked = "masked"
 )
 
-// browseKinds have a structured browse: the shared relational builder plus ClickHouse's. Mirrors
-// BROWSE_KINDS in packages/shared/domain/dbmcp.ts.
+// browseKinds have a structured browse: the shared relational builder plus ClickHouse's; mirrors
+// the shared BROWSE_KINDS.
 var browseKinds = map[string]bool{"postgres": true, "mysql": true, "mariadb": true, "sqlite": true, "clickhouse": true}
 
 // HasBrowse reports whether kind supports browse_table.
@@ -131,10 +126,9 @@ func HasBrowse(kind string) bool { return browseKinds[kind] }
 
 var queryModes = []string{modeRead, modeWrite, modeDDL}
 
-// modeRank orders the declared modes and the classes a statement can look like.
 var modeRank = map[string]int{modeRead: 0, modeWrite: 1, modeDDL: 2}
 
-// classRank is the rank of a statement class; unknown sits above write, so it passes only under ddl.
+// classRank is a statement class's rank; unknown sits above write, so it passes only under ddl.
 func classRank(class adapters.OpClass) int {
 	switch class {
 	case adapters.ClassRead:
@@ -160,8 +154,7 @@ func classMode(class adapters.OpClass) string {
 	}
 }
 
-// writeConsoleKinds are the kinds with a console that can change data or schema. The rest have no
-// write path: kafka, s3 and sqs have no console.
+// writeConsoleKinds have a console that can change data or schema; kafka, s3 and sqs have none.
 var writeConsoleKinds = map[string]bool{
 	"postgres": true, "mysql": true, "mariadb": true, "sqlite": true,
 	"clickhouse": true, "mongodb": true, "redis": true,
@@ -170,8 +163,8 @@ var writeConsoleKinds = map[string]bool{
 // HasWriteConsole reports whether kind can run write or ddl statements.
 func HasWriteConsole(kind string) bool { return writeConsoleKinds[kind] }
 
-// enforcementOf names what backs mode read for kind: session (the engine refuses writes on the read
-// lane), app (Kira's own check; the engine has no read-only session) or none.
+// enforcementOf names what backs mode read for kind: session (the engine refuses writes on the
+// lane), app (Kira's own check) or none.
 func enforcementOf(kind string) string {
 	switch kind {
 	case "postgres", "mysql", "mariadb", "sqlite", "clickhouse":
@@ -182,14 +175,12 @@ func enforcementOf(kind string) string {
 	return "none"
 }
 
-// modeAccess is one mode's answer for a connection.
 type modeAccess struct {
 	Allowed  bool   `json:"allowed"`
 	Approval bool   `json:"approval"`
 	Reason   string `json:"reason,omitempty"`
 }
 
-// connectionAccess is what a connection lets an MCP client do per declared mode.
 type connectionAccess struct {
 	Read  modeAccess `json:"read"`
 	Write modeAccess `json:"write"`
@@ -211,8 +202,8 @@ func (a connectionAccess) of(mode string) modeAccess {
 	return a.Read
 }
 
-// accessOf is the one place a connection's permissions, read-only flag and kind become per-mode
-// access. list reports it and every gate and refusal text reads it.
+// accessOf is the one place permissions, read-only flag and kind become per-mode access; list and
+// every gate read it.
 func accessOf(c model.ConnectionSummary) connectionAccess {
 	m := modesOf(c)
 	one := func(mode, configured string) modeAccess {
@@ -231,13 +222,14 @@ func accessOf(c model.ConnectionSummary) connectionAccess {
 		return modeAccess{Reason: "permission denied"}
 	}
 	a := connectionAccess{Read: one(modeRead, m.read), Write: one(modeWrite, m.write), DDL: one(modeDDL, m.ddl)}
-	// A read: neither read_only nor the write console matters. Only the kind's browse support does.
+	// A read: neither read_only nor the write console matters, only the kind's browse support.
 	if HasBrowse(c.Kind) {
 		a.Masked = one(modeRead, m.masked)
 	} else {
 		a.Masked = modeAccess{Reason: "no structured browse"}
 	}
-	// The agent reads this payload before any tool schema, so a bare denial reads as "no reads at all".
+	// The agent reads this payload before any tool schema, so a bare denial reads as "no reads at
+	// all".
 	if !a.Read.Allowed && a.Read.Reason == "permission denied" && a.Masked.Allowed {
 		a.Read.Reason = "permission denied; read rows with browse_table (access.masked)"
 	}
@@ -258,8 +250,8 @@ func accessOf(c model.ConnectionSummary) connectionAccess {
 	return a
 }
 
-// modeVerdict is the gate for a declared mode: deny, prompt or allow. Only the declared mode's own
-// permission decides; the statement text never does.
+// modeVerdict gates a declared mode: only the mode's own permission decides, never the statement
+// text.
 func modeVerdict(c model.ConnectionSummary, mode string) string {
 	ma := accessOf(c).of(mode)
 	switch {

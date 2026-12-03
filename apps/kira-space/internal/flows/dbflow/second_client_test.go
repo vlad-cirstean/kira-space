@@ -15,8 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Second clients: connections opened outside the app, so a write is proved by the far end and never
-// by app state.
+// Second clients: connections opened outside the app, so the far end proves a write, never app
+// state.
 
 // sqliteRows runs query on its own connection to path; NULL is nil, other values their text form.
 func sqliteRows(t *testing.T, path, query string, args ...any) [][]any {
@@ -65,7 +65,6 @@ func scanRows(t *testing.T, query string, run func() (*sql.Rows, error)) [][]any
 	return out
 }
 
-// sqliteExec runs statements on a second connection to path.
 func sqliteExec(t *testing.T, path string, stmts ...string) {
 	t.Helper()
 	db, err := sql.Open("sqlite", path)
@@ -117,7 +116,6 @@ func pgRows(t *testing.T, uri, query string, args ...any) [][]any {
 	return out
 }
 
-// pgExec runs statements on a pgx connection of its own.
 func pgExec(t *testing.T, uri string, stmts ...string) {
 	t.Helper()
 	conn, err := pgx.Connect(ctx, uri)
@@ -132,7 +130,6 @@ func pgExec(t *testing.T, uri string, stmts ...string) {
 	}
 }
 
-// pgFixtureConn creates and connects an app connection to the shared Postgres fixture.
 func pgFixtureConn(t *testing.T, app *flowharness.App, fx *testsupport.PgFixture) model.ConnectionSummary {
 	t.Helper()
 	in := startPgInput(fx)
@@ -143,7 +140,6 @@ func pgFixtureConn(t *testing.T, app *flowharness.App, fx *testsupport.PgFixture
 	return c
 }
 
-// tableNodePath walks the tree to the table called name and returns its encoded path.
 func tableNodePath(t *testing.T, app *flowharness.App, connID, name string) string {
 	t.Helper()
 	var found string
@@ -186,7 +182,6 @@ func vals(kv ...any) model.RowValues {
 	return out
 }
 
-// startPgInput turns the shared fixture's resolved config into an app connection input.
 func startPgInput(fx *testsupport.PgFixture) connections.Input {
 	return pgInputFor(fx.Config)
 }
@@ -194,7 +189,6 @@ func startPgInput(fx *testsupport.PgFixture) connections.Input {
 // pgInputFor is startPgInput for any resolved config, such as one re-pointed at a proxy.
 func pgInputFor(c model.ResolvedConnectionConfig) connections.Input { return inputFromConfig(c) }
 
-// inputFromConfig turns a fixture's resolved config into an app connection input.
 func inputFromConfig(c model.ResolvedConnectionConfig) connections.Input {
 	opts := map[string]any{}
 	for k, v := range c.Options {

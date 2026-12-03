@@ -1,8 +1,7 @@
 import { expect, test } from './fixtures';
 import { adeBoardSnapshot, openPlan } from './support/adeV2';
 
-// A pair whose conflict check failed all retries reads as unknown, never clean or conflicting; a
-// pair still checking reads as checking. The backend flags are covered by the ade facts tests.
+// A pair whose conflict check failed all retries reads as unknown, never clean or conflicting.
 
 type PairFx = { a: string; b: string; checking?: boolean; checkFailed?: boolean };
 
@@ -11,10 +10,8 @@ const kinds = (page: import('@playwright/test').Page) =>
     .locator('[data-testid="ade-tag"]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')));
 
-// Pairs are (own branch, review branch); the unknown tag shows on each own branch of the failed pairs.
 const FAILED = ['b_bill', 'b_billdash'];
 
-// The pair shares files (fixture): a failed check must outrank "merges after it", which reads as resolved.
 test('a pair whose check failed shows unknown on every own branch, not clean or ordered', async ({
   relaunch,
 }) => {

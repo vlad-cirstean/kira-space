@@ -1,23 +1,6 @@
 <script setup lang="ts">
-/**
- * The toolbar: `[repo ▾] [branch ▾] │ ⟳ │ Fetch Pull Push │ Stash ▾ │ ⚙`. The second group — the
- * branch/tag picker — is there since it needs the ref list and op executor. The trailing `⚙` is a settings gear: the gear opens
- * `App.vue`'s own `RepoSettingsDialog.vue`, this toolbar owning no dialog state of its own
- * (`openRepoSettings` emit), the same shape `stashChanges` already follows.
- *
- * `SearchBox.vue` is out of this row entirely — a row of its own, below the toolbar,
- * toggled rather than always rendered (`App.vue` owns it now, alongside `AppToolbar`, not this
- * component).
- *
- * Chrome: `ViewToolbar` (the app's bar height, border and padding), Kira's radius and shadow tiers.
- *
- * There is no `remotes.list` endpoint (per `rowMenuModel.ts`'s own
- * `remoteNamesFrom` doc comment) and remote *management* is out of scope entirely, so this
- * toolbar reads remote names from whatever remote-tracking branches already
- * loaded and targets the current branch's upstream remote, else `origin`, else the first name —
- * `defaultRemote` below. Fetch/Pull/Push are absent (not disabled) when no remote is
- * known at all: there is nothing to name in the tooltip and no useful default to pick.
- */
+/** No `remotes.list` endpoint: remotes come from loaded remote-tracking branches (upstream, else
+ * `origin`, else first). Fetch/Pull/Push are absent, not disabled, with no remote. */
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import Spinner from '@theme/components/Spinner.vue';
@@ -47,14 +30,8 @@ import type { StashState } from '../state/stash.ts';
 import type { WorktreeCreateSeed, WorktreeState } from '../state/worktrees.ts';
 import PullStrategyPicker from './PullStrategyPicker.vue';
 import RefreshButton from './RefreshButton.vue';
-// Plain (not `import type`) imports, for two different reasons. RefsPopover: vue-tsc needs the
-// real import to infer the template's inline @branchFromStash handler's parameter type from
-// RefsPopover's own emits declaration — a type-only import here breaks that inference (TS7006).
-// PullStrategyPicker and RefreshButton: a .vue default export is a *value* — the component object
-// the template instantiates. `import type` erases it, and Vue then renders the tag as an unknown
-// element with nothing inside it. The script's only reference to RefreshButton is
-// `InstanceType<typeof …>`, so biome's useImportType cannot tell (it is off for `**/*.vue` in
-// `biome.json` for exactly this class of false positive); the template is the real caller.
+// Plain imports: vue-tsc needs the real import to infer the inline handler type; `import type`
+// renders an unknown element for a .vue default export.
 import RefsPopover from './RefsPopover.vue';
 
 const props = defineProps<{
@@ -65,45 +42,26 @@ const props = defineProps<{
   stashState: StashState;
   worktreeState: WorktreeState;
   actions: DetailActions | undefined;
-  /** G24 D9: `RefsPopover.vue`'s own `#123` branch-tip badge source — optional, mirrors every
-   *  other G24 prop threaded through this toolbar's own children. */
+  /** Optional badge source for `RefsPopover.vue`'s branch tips. */
   changeRequestState?: ChangeRequestState;
-  /** Whether `App.vue`'s own search row is currently open — drives the toggle button's `active`
-   *  state, the same `active` = "revealed" convention `ReviewView.vue`'s own filter toggle uses. */
+  /** Drives the toggle's `active` state. */
   searchOpen: boolean;
-  /** P93 §4.4/§7: whether every non-checked-out branch group collapses by default — drives the
-   *  collapse-toggle button's own `active` state, same convention as `searchOpen` above. */
   collapseBranches: boolean;
-  /** Routes a rejected refresh to the shared live region (`App.vue`'s `reportAsyncError`). */
   reportError: (err: unknown, failure: AsyncFailure) => void;
 }>();
 const emit = defineEmits<{
-  /** `docs/plans/P9.md` W14: opens `StashDialog.vue`'s create mode — owned by `App.vue`, exactly
-   *  like `createBranchHere`/`createTagHere`'s own dialog state, since this button has no
-   *  pre-flight endpoint of its own to preview first (the dialog IS the confirm step). */
+  /** `App.vue` owns the dialog: no pre-flight endpoint, the dialog is the confirm step. */
   (event: 'stashChanges'): void;
-  /** Forwarded straight from `RefsPopover.vue`'s own emit — see `StashList.vue`'s doc comment. */
   (event: 'branchFromStash', entry: StashEntry): void;
-  /** G25: forwarded straight from `RefsPopover.vue` -> `WorktreeList.vue`'s own emits — see
-   *  `WorktreeList.vue`'s own doc comment on why this toolbar does not act on them itself. */
+  /** Forwarded from RefsPopover; the toolbar does not act on them (see `WorktreeList.vue`). */
   (event: 'switchWorktree', path: string): void;
   (event: 'createWorktree', seed?: WorktreeCreateSeed): void;
-  /** G18 D13: the settings gear (`⚙`) this toolbar's own ascii layout has named since §6.2 but no
-   *  phase implemented until now — opens `App.vue`'s own `RepoSettingsDialog.vue`, the same
-   *  "toolbar owns no dialog state itself" shape `stashChanges` above already follows. */
   (event: 'openRepoSettings'): void;
-  /** Toggles `App.vue`'s own search row (`toggleSearchRow`) — the toolbar owns no search state of
-   *  its own, the same "emit, don't own" shape every other dialog/panel-toggling emit above
-   *  already follows. */
   (event: 'toggleSearch'): void;
-  /** P93 §4.4/§7: toggles `App.vue`'s own `collapseBranches` preference — the toolbar owns no
-   *  collapse state of its own, same "emit, don't own" shape as `toggleSearch` above. */
+  /** The toolbar owns no collapse state: emit, don't own. */
   (event: 'toggleCollapseBranches'): void;
 }>();
 
-// P74 §3.3: RefsPopover.vue's own branch-row badge opens
-// a PR the same way CommitMeta.vue's facts-row icon/change request row do — one action, threaded
-// down rather than reimplemented at either call site.
 function openChangeRequest(number: number): void {
   void props.actions?.openChangeRequest({ number });
 }
@@ -111,10 +69,6 @@ function openChangeRequest(number: number): void {
 const refreshButtonRef = ref<InstanceType<typeof RefreshButton> | null>(null);
 const refsPopoverRef = ref<InstanceType<typeof RefsPopover> | null>(null);
 const pullStrategyPickerRef = ref<InstanceType<typeof PullStrategyPicker> | null>(null);
-
-// ---------------------------------------------------------------------------------------
-// P8 W17: fetch/pull/push
-// ---------------------------------------------------------------------------------------
 
 const defaultRemote = computed(() =>
   defaultRemoteFor(
@@ -124,9 +78,7 @@ const defaultRemote = computed(() =>
 );
 const currentBranch = computed(() => props.refsState.currentBranchName.value);
 const hasRemote = computed(() => defaultRemote.value !== undefined);
-/** A conflicting merge/rebase (or anything else in P6's in-progress banner) blocks Pull/Push —
- *  both would touch a worktree or history that is mid-operation — but never blocks Fetch, which
- *  touches neither (§4.3/D50's own distinction, read forward into the toolbar's own gate). */
+/** A conflicting merge/rebase blocks Pull/Push but never Fetch. */
 const inConflict = computed(() => props.opsState.statusSummary.value?.inProgress !== null);
 const remoteBusy = computed(() => props.opsState.activeRemoteOp.value !== undefined);
 
@@ -152,7 +104,6 @@ async function onAutoFetchMarkerClick(): Promise<void> {
 
 const isForcePushMenuOpen = ref(false);
 
-// One item through `sectionsToMenuItems`/`MenuItems`. `danger: true` renders the error tone.
 const pushMenuSections = computed<readonly MenuSection[]>(() => [
   {
     items: [
@@ -215,11 +166,8 @@ const progressText = computed(() => {
   return progress.remote ? t('git.toolbar.progressRemote.status', { phase }) : phase;
 });
 
-/** The cancellability table, read into the toolbar's own affordance: only fetch and pull's own
- *  fetch phase are killable, so the button is disabled-with-reason for the other three kinds
- *  rather than hidden — clicking it while, say, a push is in flight is a legitimate thing to try,
- *  and `remote.cancel` answers honestly (`cancelled: false`) either way (the "cancel is
- *  refused mid-push" criterion). */
+/** Only fetch and pull's fetch phase are killable; `remote.cancel` answers honestly (`cancelled:
+ * false`). */
 const cancelDisabledReason = computed(() => {
   switch (props.opsState.activeRemoteOp.value) {
     case 'fetch':
@@ -241,10 +189,6 @@ async function doCancel(): Promise<void> {
   await props.opsState.cancelRemote();
 }
 
-// Forwarded so App.vue's palette dispatcher can drive the same affordances a click
-// already does — one implementation, reached from two inputs, exactly like `refresh` above. Each
-// is a one-line delegation to a handler this file already has, or to a nested component's own
-// `defineExpose`.
 defineExpose({
   refresh: () => refreshButtonRef.value?.refresh(),
   openBranchPicker: (tab?: PickerTab) => refsPopoverRef.value?.open(tab),
@@ -255,18 +199,16 @@ defineExpose({
   cancelRemote: doCancel,
 });
 
-/** §7.6/W14: "enabled from `StatusSummary`'s dirty flag" — `isClean` rather than a `dirtyPaths`
- *  length check, since the summary is the same object every other toolbar gate already reads. */
+/** `isClean` rather than a `dirtyPaths` length check: the summary is the object every other
+ * toolbar gate reads. */
 const stashDisabled = computed(
   () => (props.opsState.statusSummary.value?.isClean ?? true) || props.opsState.busy.value,
 );
 </script>
 
 <template>
-  <!-- (axe `aria-allowed-role`): `role="toolbar"` is not among the roles the ARIA spec
-       allows overriding a `<header>`'s own implicit "banner" role with — a plain `<div>` carries
-       no implicit role of its own to conflict with the explicit one, which is all this element
-       ever wanted (the layout, not a page banner). -->
+  <!-- axe `aria-allowed-role`: `role="toolbar"` may not override a `<header>`'s implicit banner
+       role. -->
   <ViewToolbar role="toolbar" :aria-label="t('git.toolbar.region.aria')">
     <RefsPopover
       ref="refsPopoverRef"

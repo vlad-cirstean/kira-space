@@ -21,20 +21,12 @@ import { useEditRawStore } from './state/raw';
 
 const editRawStore = useEditRawStore();
 
-// A raw HTTP/1.1 text buffer the user hand-edits, parsed back into the structured model
-// on Apply — never a second send path (there is exactly one, and it takes tab state). MonacoHost
-// editable (RequestBodyPane.vue's own `:readonly="false"` shape), not a plain <textarea>: unlike a
-// single-line curl command, a raw request is genuinely multi-line and benefits from real line
-// numbers (no new primitive, no new dependency).
+// Raw HTTP/1.1 text the user hand-edits, parsed back on Apply; never a second send path. Editable
+// MonacoHost for line numbers.
 const text = ref('');
 
-// (the same class ImportCurlDialog.vue fixed for curl import, worse here since this buffer is
-// always the full generated request, not something typically hand-pasted small): re-parsing the
-// whole buffer on every single keystroke just to update a preview has no business running that
-// often — the editor itself (`text`) stays bound immediately so typing never stutters; the
-// preview below reads a debounced copy instead (TIMING.preview). useDebounceFn over
-// refDebounced(text) — an external open must write debouncedText immediately (below), not a
-// debounce later, matching project/SchemaDialog.vue's own identical-shape precedent.
+// Preview reads a debounced copy (TIMING.preview), not per keystroke. useDebounceFn over
+// refDebounced: an external open must write debouncedText at once.
 const debouncedText = ref('');
 const setDebouncedText = useDebounceFn((value: string) => {
   debouncedText.value = value;
@@ -57,9 +49,8 @@ watch(text, (value) => {
 
 const preview = computed(() => editRawStore.previewRaw(debouncedText.value));
 
-// Built in script rather than the template: a literal '{{variables}}' inside a template mustache
-// would be misread by the Vue compiler as the interpolation's own closing '}}' — CopyAsCurlDialog.vue's
-// own dynamicNote hit the identical parse error and states the same fix.
+// Built in script, not the template: a literal '{{variables}}' would be misread by the Vue compiler
+// as the interpolation's closing '}}'.
 const hint = t('studio.api.editRaw.hint', { variables: '{{variables}}' });
 
 const dirty = computed(() => text.value !== editRawStore.initialText);

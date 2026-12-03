@@ -8,13 +8,12 @@ import { useBoard } from '../../queries';
 import { useAdeWorkflowsUiStore } from '../../state/adeWorkflowsUi';
 import type { WorkflowStep } from '../../wire';
 
-// The task status while a step runs: the default of its kind, or one of the user's statuses.
 const props = defineProps<{ step: WorkflowStep }>();
 const emit = defineEmits<{ patch: [p: Partial<WorkflowStep>] }>();
 const board = useBoard();
 const wfUi = useAdeWorkflowsUiStore();
 const statuses = computed(() => board.data.value?.statuses ?? []);
-// A step with no status uses the default of its kind; a deleted status falls back to it too.
+// A step with no status, or a deleted one, uses its kind's default.
 const defaultName = computed(() => {
   const d = board.data.value?.statusDefaults;
   const id = props.step.kind === 'review' ? d?.review : d?.step;

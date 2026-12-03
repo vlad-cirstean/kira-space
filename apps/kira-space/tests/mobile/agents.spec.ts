@@ -26,7 +26,6 @@ const ASK = {
   background: 0,
 };
 
-// Hook events sent before the app subscribed are lost, so send again until the question shows.
 const waitForQuestion = (server: MobileServer, item: Locator) =>
   expect(async () => {
     server.emit('kira:agent:event', ASK);
@@ -88,8 +87,8 @@ test('without agent input a waiting agent shows the hint, not Reply', async ({
   await expect(page.locator(t('needs-reply'))).toHaveCount(0);
 });
 
-// Contract ade-session-status, backend half: adeflow TestSessionStatusBackgroundAndUnseen. The
-// terminal button of a finished session nobody viewed carries the unseen glyph.
+// Contract ade-session-status, backend half: adeflow TestSessionStatusBackgroundAndUnseen. Finished
+// unviewed sessions show the unseen glyph.
 test('contract: a finished session nobody viewed shows the unseen glyph on its terminal button', async ({
   page,
   server,

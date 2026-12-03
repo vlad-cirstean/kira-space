@@ -12,8 +12,8 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 
-// A malformed op id is refused with E_QUERY and leaves no row; a reused id keeps the first op's
-// history row. Contract op-id-guard. Backend half: dbmcpflow TestOpIDGuard.
+// A malformed op id is refused with E_QUERY and leaves no row. Contract op-id-guard; backend half
+// dbmcpflow TestOpIDGuard.
 
 const [recorded] = contract<Record<string, unknown>[]>('op-id-guard', 'OpsService.Recent');
 const ID = 'conn-op-guard';

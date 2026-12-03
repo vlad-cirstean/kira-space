@@ -13,20 +13,8 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// Ported from tests/e2e/definition.spec.ts, against real captured
-// treeDefinition responses (scripts/capture-postgres-tree.ts). Scenario 10 ("session restore")
-// is dropped — real cross-relaunch persistence, no backing store in this tier, same category as
-// workbench.spec.ts's five. Scenario 11 (MariaDB) was already explicitly skipped in the original
-// (the renderer path is engine-agnostic; mariadb.spec.ts covers that engine's definition()
-// directly).
-//
-// The original's op-count bookkeeping (`window.kira.opsRecent`, dead — no window.kira any more)
-// tracked whether a definition open was a real backend round trip or a tree-service cache hit.
-// That distinction is already fully visible through `data-source` ('server'/'cache'), which every
-// relevant scenario already asserts directly — the op-count checks were redundant with it, not an
-// independent fact, so they're dropped rather than rebuilt on a different counting mechanism
-// (`kira.control.log()`) that wouldn't mean the same thing anyway (it logs every call this tier's
-// mock answers, hit or miss, since the mock doesn't implement real caching).
+// `kira.control.log()` logs every call the mock answers, hit or miss, since the mock has no real
+// caching.
 
 const CONNECTION_ID = 'conn-definition';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Definition DB', 'blue');
@@ -113,19 +101,16 @@ const CONTROL: ControlSnapshot[] = [
     response: CONNECTION_SUMMARY,
   },
   ...FIXTURE.control,
-  // Open #1 — real.
   {
     channel: IPC.treeDefinition,
     args: { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
     response: { definition: ORDER_ITEMS_DEFINITION, source: 'server' },
   },
-  // Reopen after close — a tree-service cache hit.
   {
     channel: IPC.treeDefinition,
     args: { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
     response: { definition: ORDER_ITEMS_DEFINITION, source: 'cache' },
   },
-  // Explicit refresh click.
   {
     channel: IPC.treeDefinition,
     args: { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH, refresh: true, tabId: null },
@@ -153,7 +138,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndExpand(page, 'Definition DB', 'blue');
 
-  // --- scenario 1: open from the menu, Structure is the default pane ----------------------
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   const orderItemsTab = page.locator('[data-testid="tab"][data-active="true"]');
@@ -171,7 +155,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   );
   await expect(definitionView.locator('.monaco-host')).toHaveCount(0);
 
-  // --- scenario 2: Structure sections, and the relocated Columns menu ---------------------
   const columnsSection = definitionView.locator('[data-testid="definition-columns"]');
   await expect(columnsSection).toBeVisible();
   await expect(columnsSection).toContainText('id');
@@ -202,7 +185,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await page.locator(`[data-testid="tab"][data-tab-id="${orderItemsTabId}"]`).click();
   await expect(definitionView).toBeVisible();
 
-  // --- scenario 3: menu coverage ------------------------------------------------------------
   await expandRow(page, VIEWS_FOLDER_PATH);
   await expandRow(page, MATVIEWS_FOLDER_PATH);
   await expandRow(page, SEQUENCES_FOLDER_PATH);
@@ -228,7 +210,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await expect(page.locator('[data-testid="menu-item-open-definition"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  // --- scenario 4: highlighting is live (Source pane) ---------------------------------------
   await switchToSource(definitionView);
   await expect(definitionView.locator('[data-testid="definition-pane-source"]')).toHaveAttribute(
     'data-state',
@@ -237,8 +218,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   expect(await editorText(definitionView)).toContain('CREATE TABLE app.order_items');
   expect(await definitionView.locator('.view-lines span').count()).toBeGreaterThan(0);
 
-  // --- scenario 4b: search (item U, D14) — find-in-document over Source, a plain substring
-  // filter over Structure's own columns/indexes/constraints rows ----------------------------
   await page.click('[data-testid="definition-search-toggle"]');
   const findBar = definitionView.locator('[data-testid="http-find-bar"]');
   await expect(findBar).toBeVisible();
@@ -258,17 +237,14 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await expect(columnsSection).toContainText('order_id');
   await switchToSource(definitionView);
 
-  // --- scenario 5: read-only (Source pane) --------------------------------------------------
   const beforeType = await editorText(definitionView);
   await definitionView.locator('.view-lines').click();
   await page.keyboard.type('DROP TABLE x;');
   expect(await editorText(definitionView)).toBe(beforeType);
   await expect(definitionView).toHaveAttribute('data-read-only-reason', 'definition-not-editable');
 
-  // --- scenario 6: notes (Source pane) -------------------------------------------------------
   await expect(page.locator('[data-testid="definition-notes"]')).toContainText(/trigger/i);
 
-  // --- scenario 7: cache and refresh -----------------------------------------------------------
   await openRowMenu(page, WIDE_TABLE_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   await expect(page.locator('[data-testid="definition-view"]')).toHaveAttribute(
@@ -288,7 +264,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await page.click('[data-testid="definition-refresh"]');
   await expect(definitionView).toHaveAttribute('data-source', 'server');
 
-  // --- scenario 8: two tabs, one target -------------------------------------------------------
   const tabsBefore = await page.locator('[data-testid="tab"]').count();
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
@@ -298,7 +273,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
     'definition',
   );
 
-  // --- scenario 9: data and definition side by side -------------------------------------------
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-data-new-tab"]');
   const dataTab = page.locator('[data-testid="tab"][data-active="true"]');
@@ -344,7 +318,6 @@ test('Definition tab — tree grouping: folders collapsed by default, zero-IPC e
   });
   await connectAndExpand(page, 'Grouping DB', 'green');
 
-  // Tables render first, ungrouped, ahead of any folder.
   const wideTableRow = await findRow(page, WIDE_TABLE_PATH);
   await expect(wideTableRow).toBeVisible();
   await expect(wideTableRow.locator('[data-testid="tree-twisty"]')).not.toBeVisible();
@@ -360,18 +333,12 @@ test('Definition tab — tree grouping: folders collapsed by default, zero-IPC e
     await expect(folder).toHaveAttribute('data-kind', 'group');
   }
 
-  // Collapsed by default — the Sequences folder's own member isn't rendered until toggled,
-  // and toggling costs zero network calls: a pure render over the schema's already-fetched
-  // children (no treeChildren fixture entry exists for the folder path itself — a real call here
-  // would 422 as E_FIXTURE_MISS, so a passing test already proves the claim).
   expect(await page.locator(`[data-path="${INVOICE_SEQ_PATH}"]`).count()).toBe(0);
   await (await findRow(page, SEQUENCES_FOLDER_PATH)).locator('[data-testid="tree-twisty"]').click();
   await expect(await findRow(page, INVOICE_SEQ_PATH)).toBeVisible();
 });
 
-// J-DEF-010, UI half. The Go half (dbflow TestDefinitionDDLRecreatesTablePostgres) runs the DDL in an
-// empty database and checks it recreates the table; contract studio-definition holds that
-// definition and the text Copy must write. This replays the definition and compares the bytes.
+// J-DEF-010, UI half: this replays the definition and compares the bytes Copy writes.
 test('Definition tab — Copy writes the contract DDL bytes', async ({ relaunch }) => {
   const DEFINITION = {
     ...contract<Record<string, unknown>>('studio-definition', 'pg#definition'),

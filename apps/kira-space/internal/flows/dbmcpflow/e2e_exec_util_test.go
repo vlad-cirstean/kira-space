@@ -20,22 +20,19 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Helpers of the exec-side scenarios: curl through exec in place of api_request.
+// Exec-side helpers: curl through exec instead of api_request.
 
-// sq single-quotes s for the exec command line.
 func sq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-// curlCmd is a curl command line: flags are raw fragments (-L, -H 'X: y', --data '{}').
+// curlCmd builds a curl command line from raw flag fragments.
 func curlCmd(method, url string, flags ...string) string {
 	parts := append([]string{"curl", "-X", method, sq(url)}, flags...)
 	return strings.Join(parts, " ")
 }
 
-// hdr is one -H fragment.
 func hdr(name, value string) string { return "-H " + sq(name+": "+value) }
 
-// execCurlArgs is the exec call for one curl command through environment envID; the declared effect follows
-// the method.
+// execCurlArgs builds the exec call for one curl command; the declared effect follows the method.
 func execCurlArgs(envID, command string) map[string]any {
 	effect := "write"
 	switch {
@@ -51,19 +48,17 @@ func execCurlArgs(envID, command string) map[string]any {
 	return a
 }
 
-// execJSONPost is an exec call that POSTs a JSON body.
 func execJSONPost(envID, url, body string) map[string]any {
 	return execCurlArgs(envID, curlCmd("POST", url, hdr("Content-Type", "application/json"), "--data "+sq(body)))
 }
 
-// execInputGet is an exec call whose URL reads the typed value apikey.
 func execInputGet(envID, url string) map[string]any {
 	args := execCurlArgs(envID, curlCmd("GET", url))
 	args["inputs"] = []string{"apikey"}
 	return args
 }
 
-// setExecTool switches the exec tool on or off as the Settings pane does.
+// setExecTool toggles the exec tool as the Settings pane does.
 func (f *fixture) setExecTool(t *testing.T, on bool) {
 	t.Helper()
 	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecTool: &on}}}); err != nil {
@@ -71,7 +66,7 @@ func (f *fixture) setExecTool(t *testing.T, on bool) {
 	}
 }
 
-// execSetup writes the Dev environment, turns exec on and opens an agent session. Curl asks by default.
+// execSetup writes the Dev environment, turns exec on and opens a session; curl asks by default.
 func (f *fixture) execSetup(t *testing.T, hosts string, autoReads bool) (*servers.HTTPServer, *mcp.ClientSession, string) {
 	t.Helper()
 	srv := flowharness.HTTP(t)
@@ -95,13 +90,12 @@ func (f *fixture) execSetup(t *testing.T, hosts string, autoReads bool) (*server
 	return srv, sess, envs[0].ID
 }
 
-// allowCurl lets every curl request through without a card, as an allow rule on every host does.
+// allowCurl lets every curl request through without a card.
 func (f *fixture) allowCurl(t *testing.T) {
 	t.Helper()
 	f.patchRules(t, []execrules.Rule{curlRule("allow", []string{"*"}, []string{"*"})})
 }
 
-// setExecReview applies dbMcp.execReview as the Exec pane does.
 func (f *fixture) setExecReview(t *testing.T, tool string, c execcmd.ReviewClasses) {
 	t.Helper()
 	m := map[string]execcmd.ReviewClasses{tool: c}
@@ -121,12 +115,11 @@ func (f *fixture) startExecHeld(t *testing.T, sess *mcp.ClientSession, args map[
 
 const execUsersJSON = `{"users":[{"id":9007199254740993,"email":"a@x.test","name":"Ann"},{"id":2,"email":"b@y.test","name":"Bob"}],"total":2}`
 
-// execUsersURL is a /raw route answering execUsersJSON as application/json, whatever the method.
+// execUsersURL is a /raw route answering execUsersJSON as application/json.
 func execUsersURL(base string) string {
 	return base + "/raw?ct=" + url.QueryEscape("application/json") + "&hex=" + hex.EncodeToString([]byte(execUsersJSON))
 }
 
-// execReviewItem is the exec.response payload facts the flow tests read.
 type execReviewItem struct {
 	Tool      string
 	Effect    string
@@ -159,7 +152,7 @@ func (f *fixture) startExecHeldFromQueue(t *testing.T) heldCall {
 	return heldCall{req: req, held: f.pendingResponse(t, req.RequestID)}
 }
 
-// urlMasks replace the test server's address, with and without its scheme, so a contract holds no port.
+// urlMasks replace the test server's address, so a contract holds no port.
 func urlMasks(u string) []flowharness.ContractOption {
 	return []flowharness.ContractOption{
 		flowharness.Replace(u, "http://127.0.0.1:<port>"), flowharness.Replace(strings.TrimPrefix(u, "http://"), "127.0.0.1:<port>"),

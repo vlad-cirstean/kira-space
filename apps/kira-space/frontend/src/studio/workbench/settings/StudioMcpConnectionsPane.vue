@@ -14,8 +14,8 @@ import { useConnectionDialogStore } from '../../state/connectionDialogs';
 import { useConnectionsStore } from '../../state/connections';
 import { loadMaskRuleCounts, maskRuleCountsQueryKey } from '../../state/maskRules';
 
-// Studio MCP settings: which connections the server exposes. Exposure and the permission modes live
-// in the connection's file; this list is a glance plus the way into the file.
+// Which connections the server exposes. Exposure and permission modes live in the connection file;
+// this list is a glance plus the way in.
 defineProps<SettingsPaneProps>();
 
 const connectionsStore = useConnectionsStore();
@@ -85,9 +85,7 @@ function mcpDescriptionFirstLine(conn: ConnectionSummary): string {
               <FieldDescription v-if="mcpDescriptionFirstLine(conn)">{{
                 mcpDescriptionFirstLine(conn)
               }}</FieldDescription>
-              <!-- M5 §7.5: extends this existing read-only glance — no second full editor
-               here (M2's own established split); editing lives in the connection's own
-               Privacy tab. -->
+              <!-- Extends the read-only glance; editing lives in the connection's Privacy tab. -->
               <FieldDescription
                 v-if="maskRuleCountsQuery.data.value?.[conn.id]"
                 :data-testid="`db-mcp-connection-masked-${conn.id}`"

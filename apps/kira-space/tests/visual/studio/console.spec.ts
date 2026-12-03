@@ -12,10 +12,6 @@ import { connectionRow, expandRow, openRowMenu } from '../../ui/studio/support/t
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
 
-// v1.4 P6 (docs/HISTORY.md (v1.4 P6)): the SQL console at rest with
-// syntax-highlighted content — CodeMirror's own decoration/theme layer has no existing pixel guard;
-// console.spec.ts/console-format.spec.ts/console-explain.spec.ts all assert *behaviour* only.
-
 const CONNECTION_ID = 'conn-visual-console';
 const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'VisualConsole', 'blue');
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -65,8 +61,8 @@ test('SQL console at rest with syntax-highlighted content (P6)', async ({ relaun
   await page.keyboard.type(SAMPLE_QUERY);
   await expect(view.locator('.view-lines')).toContainText('order by total desc');
 
-  // Monaco's caret blink and its vertical scrollbar fade are JS-driven, so two captures of the same
-  // state differ and never form a stable pair. Blur the editor (no caret) and mask the scrollbar.
+  // Monaco's caret blink and scrollbar fade are JS-driven, so captures never pair. Blur the editor
+  // and mask the scrollbar.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(view.locator('.monaco-editor.focused')).toHaveCount(0);
   await settleFonts(page);

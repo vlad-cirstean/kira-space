@@ -8,19 +8,18 @@ import (
 	"strings"
 )
 
-// Setting values besides a provider id.
 const (
 	SettingAuto = "auto" // detect from the origin remote's host
 	SettingOff  = "off"
 )
 
-// Registry holds the registered providers in registration order.
+// Registry holds the providers.
 type Registry struct {
 	byID map[string]Provider
 	ids  []string
 }
 
-// NewRegistry registers ps in order. A duplicate ID panics.
+// NewRegistry registers ps; a duplicate ID panics.
 func NewRegistry(ps ...Provider) *Registry {
 	r := &Registry{byID: make(map[string]Provider, len(ps))}
 	for _, p := range ps {
@@ -54,7 +53,7 @@ func (r *Registry) All() []Provider {
 	return out
 }
 
-// Labels joins the providers' labels with " or ", in registration order.
+// Labels joins the providers' labels with " or ".
 func (r *Registry) Labels() string {
 	all := r.All()
 	labels := make([]string, 0, len(all))
@@ -64,8 +63,7 @@ func (r *Registry) Labels() string {
 	return strings.Join(labels, " or ")
 }
 
-// ChangeRequestLabels joins "<label> <change request noun>" per provider with " or ", in
-// registration order: "GitHub pull request".
+// ChangeRequestLabels joins per-provider noun labels with " or ".
 func (r *Registry) ChangeRequestLabels() string {
 	all := r.All()
 	labels := make([]string, 0, len(all))
@@ -76,8 +74,7 @@ func (r *Registry) ChangeRequestLabels() string {
 	return strings.Join(labels, " or ")
 }
 
-// LinkLabels joins "<label> <short> or issue link" per provider with " or ", in registration order:
-// "GitHub PR or issue link".
+// LinkLabels joins per-provider issue-link labels with " or ".
 func (r *Registry) LinkLabels() string {
 	all := r.All()
 	labels := make([]string, 0, len(all))
@@ -88,7 +85,7 @@ func (r *Registry) LinkLabels() string {
 	return strings.Join(labels, " or ")
 }
 
-// Infos describes every provider in registration order.
+// Infos describes every provider.
 func (r *Registry) Infos() []Info {
 	all := r.All()
 	out := make([]Info, 0, len(all))
@@ -108,7 +105,7 @@ func (r *Registry) ParseLink(raw string) (Link, bool) {
 	return Link{}, false
 }
 
-// ParseBranchLink asks each provider in order that resolves branch links.
+// ParseBranchLink asks each branch-link provider in order.
 func (r *Registry) ParseBranchLink(ctx context.Context, raw string) (Provider, BranchLinks, BranchLink, bool) {
 	for _, p := range r.All() {
 		bl, ok := p.(BranchLinks)
@@ -122,8 +119,7 @@ func (r *Registry) ParseBranchLink(ctx context.Context, raw string) (Provider, B
 	return nil, nil, BranchLink{}, false
 }
 
-// BranchLinkLabels joins "<label> <short> or branch link" per branch-link provider with " or ", in
-// registration order: "GitHub PR or branch link".
+// BranchLinkLabels joins per-provider branch-link labels with " or ".
 func (r *Registry) BranchLinkLabels() string {
 	var labels []string
 	for _, p := range r.All() {
@@ -136,7 +132,7 @@ func (r *Registry) BranchLinkLabels() string {
 	return strings.Join(labels, " or ")
 }
 
-// ParseChangeRequestLink asks each provider in order that recognises change request links.
+// ParseChangeRequestLink asks each change-request provider in order.
 func (r *Registry) ParseChangeRequestLink(ctx context.Context, raw string) (Provider, Repo, int, bool) {
 	for _, p := range r.All() {
 		cl, ok := p.(ChangeRequestLinks)
@@ -163,9 +159,7 @@ func (r *Registry) IsChangeRequestURL(ctx context.Context, u *url.URL) bool {
 // Selector picks the host for one repository.
 type Selector struct{ Registry *Registry }
 
-// Resolve picks the host for one repository. off yields none. A registered id yields that provider
-// when it parses remoteURL. auto, "" or an unknown id (warned) yields the first provider, in
-// registration order, that parses remoteURL and claims its host.
+// Resolve picks the host for one repository; off yields none.
 func (s Selector) Resolve(ctx context.Context, setting, remoteURL string) (Provider, Repo, bool) {
 	if s.Registry == nil || setting == SettingOff {
 		return nil, Repo{}, false

@@ -45,7 +45,6 @@ func setProvider(t *testing.T, app *flowharness.App, id string) {
 	}
 }
 
-// claudeCalls counts the calls the fake claude recorded; the generic persona's own are not.
 func claudeCalls(t *testing.T, app *flowharness.App) int {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(app.FakeDir, "*.args"))
@@ -69,17 +68,14 @@ func wantGone(t *testing.T, err error) {
 	}
 }
 
-// TestSecondProviderRegistered: a provider registered next to claude, and chosen through
-// agent.provider, runs a smart script and the ADE with no caller change; a stored
-// conversation keeps its provider; an unknown id falls back; an unregistered provider is reported.
-// Frontend half: agent-provider.spec.ts.
+// TestSecondProviderRegistered: a second provider chosen via agent.provider runs a smart script and
+// the ADE unchanged; stored conversations keep theirs.
 func TestSecondProviderRegistered(t *testing.T) {
 	fake := fakeprovider.New()
 	app := flowharness.New(t, flowharness.WithProvider(fake), flowharness.WithTrackerGrace(time.Second))
-	app.SetHermetic(t, true) // the fake's --hermetic flag is judged below; off by default since P588
+	app.SetHermetic(t, true) // the fake's --hermetic flag is judged below; hermetic is off by default
 	usage := app.W.AgentUsage.Get()
 
-	// 1. The provider's facts reach the display call.
 	setProvider(t, app, fakeprovider.ID)
 	info, err := app.W.AgentSvc.Info()
 	if err != nil {
@@ -92,7 +88,7 @@ func TestSecondProviderRegistered(t *testing.T) {
 
 	app.Contract(t, "agent", "AgentService.Info#fake", info)
 
-	// 2. A smart script runs headless on the fake with its own model; the run keeps the provider.
+	// 2) A smart script runs headless on the fake with its own model; the run keeps the provider.
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "ask", Kind: scripts.KindSmart, Command: "Say hi", Color: "blue", Smart: &scripts.Smart{Model: "deep"},
 	}})
@@ -121,12 +117,11 @@ func TestSecondProviderRegistered(t *testing.T) {
 		t.Fatalf("fake headless calls = %+v, want one at model deep", head)
 	}
 
-	// A restart-interrupted run keeps its session as the resume point.
 	if _, err := app.DB().Exec(`UPDATE script_runs SET resume_id = session_id WHERE id = ?`, smart.ID); err != nil {
 		t.Fatal(err)
 	}
 
-	// 3. The ADE: a headless step run, then an interactive session, with no hooks to compose.
+	// 3) The ADE: a headless step run, then an interactive session, with no hooks to compose.
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
@@ -185,7 +180,7 @@ func TestSecondProviderRegistered(t *testing.T) {
 		t.Fatalf("fake claude saw %d calls while the fake provider was active", n)
 	}
 
-	// 4. Back on claude, stored conversations still resume on the fake; new work runs on claude.
+	// 4) Back on claude, stored conversations still resume on the fake; new work runs on claude.
 	setProvider(t, app, "claude")
 	launch, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: headless.ID})
 	if err != nil {
@@ -198,7 +193,7 @@ func TestSecondProviderRegistered(t *testing.T) {
 	if err != nil || resume.Command != fakeagent.Persona+" --resume "+smart.SessionID+" --hermetic" || resume.Token != "" {
 		t.Fatalf("ResumeCommand = %+v, %v, want the fake's", resume, err)
 	}
-	// A resumed smart run keeps its provider: the grant config is rendered by the fake, not the active claude.
+	// A resumed smart run keeps its provider: the fake renders the grant config.
 	renders := fake.MCPConfigs()
 	resumed, err := app.W.ScriptRuns.Resume(scriptruns.IDArgs{ID: smart.ID})
 	if err != nil {
@@ -212,7 +207,7 @@ func TestSecondProviderRegistered(t *testing.T) {
 		t.Fatalf("headless = %+v, renders = %d (was %d), want the resume on the fake, rendered by it", h, fake.MCPConfigs(), renders)
 	}
 
-	// 5. An unknown id falls back to claude; a stored provider that is gone is reported.
+	// 5) An unknown id falls back to claude; a gone stored provider is reported.
 	setProvider(t, app, "nope")
 	info, err = app.W.AgentSvc.Info()
 	if err != nil || info.ID != "claude" {
@@ -230,7 +225,7 @@ func TestSecondProviderRegistered(t *testing.T) {
 	wantGone(t, err)
 }
 
-// cloneWithMain returns a clone at dir of a fresh bare remote holding one commit on main.
+// cloneWithMain returns a clone of a fresh bare remote holding one commit on main.
 func cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowharness.Bare) {
 	name := filepath.Base(dir)
 	bare := app.NewBare(name + "-remote")
@@ -255,7 +250,6 @@ func branchOf(t *testing.T, app *flowharness.App, taskID, repoID string) adewire
 	return adewire.Branch{}
 }
 
-// latestRun is the newest run of the task's step, from the board.
 func latestRun(t *testing.T, app *flowharness.App, taskID, stepID string) adewire.Run {
 	t.Helper()
 	b, err := app.W.AdeTask.Board(ctx)
@@ -290,7 +284,6 @@ func sessionByID(t *testing.T, app *flowharness.App, id string) adewire.Session 
 	return adewire.Session{}
 }
 
-// task creates a task on repoID under the workflow in yaml.
 func task(t *testing.T, app *flowharness.App, repoID, flowID, yaml string) adewire.Task {
 	t.Helper()
 	if entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: flowID + ".yaml", Yaml: yaml}); err != nil || entry.Error != nil {
@@ -303,7 +296,6 @@ func task(t *testing.T, app *flowharness.App, repoID, flowID, yaml string) adewi
 	return tk
 }
 
-// personaArgs is the newest args record of the generic persona.
 func personaArgs(t *testing.T, app *flowharness.App) string {
 	t.Helper()
 	files, _ := filepath.Glob(filepath.Join(app.FakeDir, fakeagent.Persona+"-*.args"))
@@ -322,10 +314,7 @@ func personaArgs(t *testing.T, app *flowharness.App) string {
 	return string(b)
 }
 
-// TestLeanProviderSeams: a provider with only the roles a minimal agent needs. Launch env reaches
-// the agent process (and a Continue in terminal sends it through a single-use token), the session
-// id the agent assigns itself is learned after launch and gates resume until known, and a missing
-// optional role falls back or refuses per caller.
+// TestLeanProviderSeams: a provider with only the roles a minimal agent needs.
 func TestLeanProviderSeams(t *testing.T) {
 	lean := fakeprovider.NewLean()
 	full := fakeprovider.New()
@@ -371,7 +360,7 @@ func TestLeanProviderSeams(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Late session id: unknown at stop, resume refused; known once the agent has reported it.
+	// Late session id: unknown at stop, resume refused; known once the agent reports it.
 	if err := os.Remove(sessions); err != nil {
 		t.Fatal(err)
 	}
@@ -400,7 +389,6 @@ func TestLeanProviderSeams(t *testing.T) {
 		t.Fatalf("stored session id = %q, want %q", s.AgentSessionID, learned.ID)
 	}
 
-	// Continue in terminal sends the env through a single-use token.
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "ask", Kind: scripts.KindSmart, Command: "Say hi", Color: "blue", Smart: &scripts.Smart{Model: "fast"},
 	}})
@@ -442,7 +430,8 @@ func TestLeanProviderSeams(t *testing.T) {
 		t.Fatalf("second open with the token = %v, want the expired conflict", err)
 	}
 
-	// Missing optional roles. Headless: a smart script is blocked, an ADE step run fails with the same refusal.
+	// Missing optional roles, headless: a smart script is blocked and an ADE step run fails with
+	// the same refusal.
 	setProvider(t, app, fakeprovider.LeanID)
 	refusal := (&harness.MissingRole{Agent: lean.Label(), Role: "smart scripts"}).Error()
 	if pv, err := app.W.ScriptRuns.Preview(args); err != nil || pv.Blocker != refusal {
@@ -466,9 +455,7 @@ func TestLeanProviderSeams(t *testing.T) {
 	}
 }
 
-// J-HAR-001, J-X-015. Toggling hermetic mid-day reaches every launch site at its next launch: the
-// headless smart script, the headless ADE step and the interactive step command. Earlier launches
-// keep what they got.
+// Earlier launches keep what they got.
 func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 	fake := fakeprovider.New()
 	app := flowharness.New(t, flowharness.WithProvider(fake), flowharness.WithTrackerGrace(time.Second))
@@ -515,7 +502,6 @@ func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 		if got := strings.HasSuffix(step.Command, " --hermetic"); got != on {
 			t.Fatalf("round %d interactive command %q: hermetic flag = %v, want %v", round, step.Command, got, on)
 		}
-		// Two headless launches per round: the smart script, then the ADE step.
 		head := fake.Headless()
 		if len(head) != 2*(round+1) {
 			t.Fatalf("round %d: fake headless calls = %d, want %d", round, len(head), 2*(round+1))
@@ -526,7 +512,6 @@ func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 			}
 		}
 	}
-	// Earlier rounds kept what they got.
 	head := fake.Headless()
 	for i, want := range []bool{false, false, true, true, false, false} {
 		if head[i].Hermetic != want {
@@ -537,5 +522,5 @@ func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 
 var folderDenies = regexp.MustCompile(` --disallowed '(?:Edit|Write)\(//[^']*/(?:README\.md|task\.yaml|state\.yaml)\)'`)
 
-// sansFolderDenies drops the task folder's deny flags every launch carries, which these tests do not compare.
+// sansFolderDenies drops the task folder's deny flags every launch carries.
 func sansFolderDenies(cmd string) string { return folderDenies.ReplaceAllString(cmd, "") }

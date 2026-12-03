@@ -26,50 +26,38 @@ import { useGrpcCallHistoryStore } from './history';
 import { resolveGrpcTabState } from './resolve';
 import { grpcSchemaKey, grpcSchemaSourceFor } from './schemaQuery';
 
-// D15: the live view's own ceiling — an infinite stream must not grow the renderer without bound.
-// The oldest messages are dropped once this is exceeded; trueMessageCount (below) keeps the real
-// total so D17's "showing the most recent 10,000 of N" sentence can still name it.
+// The live view's ceiling: an infinite stream must not grow the renderer unbounded. Oldest messages
+// drop; trueMessageCount keeps the real total.
 const MAX_LIVE_MESSAGES = 10_000;
-// First tried trimming back to 90% of the cap instead of the cap itself, to amortize the splice
-// cost once the ceiling is first reached — but the live view keeps exactly the most recent
-// MAX_LIVE_MESSAGES, and grpc-request.spec.ts's own "caps at 10,000 and shows the true total"
-// test asserts that count right after a single batch crosses the ceiling. Trimming to 90% left
-// it at 9,000 there, so the amortized target was reverted — every push over the cap still trims
-// back to exactly MAX_LIVE_MESSAGES.
+// Every push over the cap trims to exactly MAX_LIVE_MESSAGES: grpc-request.spec.ts asserts the
+// count right after one batch crosses the ceiling.
 
-// D6: the response is runtime-only, never persisted.
+// The response is runtime-only, never persisted.
 interface GrpcRequestViewRuntime extends RequestViewRuntime {
-  /** The streaming event subscriber's own key, set alongside `opId` when a call
-   *  starts and never cleared early the way `opId` is. Messages arrive over the event channel
-   *  while the call's own CallResult returns over the control plane — a separate HTTP request —
-   *  with nothing ordering the two. If the control-plane response lands first, the return path
-   *  below clears `opId` (its own "am I still the call in flight" guard) before the terminal
-   *  event — carrying up to grpcCoalesceMaxBatch (64) trailing messages plus the terminal status —
-   *  has necessarily been delivered; matching the event against `opId` then drops that terminal
-   *  event outright. Matching against `lastCallId` instead keeps the event subscriber correct
-   *  regardless of which side finishes first, since only a *new* call ever changes it. */
+  /**
+   * The streaming subscriber's key, set with `opId` at call start but not cleared early. Events and
+   * the CallResult arrive unordered: if the response lands first, the return path clears `opId`
+   * before the terminal event (up to 64 trailing messages plus status) arrives. `lastCallId`
+   * changes only on a new call, so matching on it is right either way.
+   */
   lastCallId: string | null;
-  /** The callId `noteGrpcCallRecorded` has already fired for. For a server-streaming call,
-   *  both the control-plane return (`call`'s own success path) and the terminal streaming event
-   *  (`applyGrpcEvent`'s `done` branch) observe "this call finished" — whichever lands first.
-   *  Both used to call `noteGrpcCallRecorded` unconditionally, recording the same call twice and
-   *  feeding history's own `load()` two overlapping refreshes close enough together to retry-loop
-   *  forever. Guarding on this field records once per callId regardless of which side notices
-   *  completion first — unary (no streaming events) still records once, from the return path, same
-   *  as before. */
+  /**
+   * The callId `noteGrpcCallRecorded` already fired for: a streaming call's return and terminal
+   * event both see "finished", and recording twice looped history's `load()`.
+   */
   notifiedCallId: string | null;
   streaming: boolean;
   result: GrpcCallResultWire | null;
-  /** Capped at MAX_LIVE_MESSAGES (D15) — the oldest are spliced off the head as new ones arrive. */
   messages: GrpcMessageWire[];
-  /** The true count of every message this call has produced so far — kept incrementally
-   *  (never re-derived from messages.length, which is capped) so D17's "showing the most recent
-   *  10,000 of N" sentence can name the real N once messages.length has hit the ceiling. */
+  /**
+   * Every message this call has produced, kept incrementally (messages.length is capped) for the
+   * "most recent 10,000 of N" sentence.
+   */
   trueMessageCount: number;
-  /** Running total of wireBytes across every message received so far, updated once per push
-   *  rather than re-`reduce`d over `messages` on every read — the same reasoning as
-   *  trueMessageCount, and what makes the response pane's own byte total O(1) per message instead
-   *  of O(N) per push. */
+  /**
+   * Running total of wireBytes, updated per push rather than re-reduced on every read: O(1) per
+   * message.
+   */
   messageBytes: number;
   schemaFilter: string;
 }
@@ -100,18 +88,11 @@ export function findMethod(
   return m ?? null;
 }
 
-// The event handler's own per-call apply step, lifted out so
-// ensureGrpcCallSubscription's callback only finds the matching tab and delegates. `rt` is the
-// same reactive runtime object the caller already found — mutated here exactly as it was inline,
-// so this carries no reactive-dependency-tracking risk (unlike a computed, a plain event handler
-// has no active effect to preserve; Vue only needs the write to happen, not where it's written
-// from).
+// Per-call apply step: the subscription callback only finds the tab and delegates. `rt` is the
+// reactive runtime the caller found.
 function applyGrpcEvent(tabId: string, rt: GrpcRequestViewRuntime, event: GrpcCallEvent): void {
-  // markRaw on each incoming message before it ever
-  // touches the reactive rt.messages array — a GrpcMessageWire is an immutable wire value
-  // (this view never mutates a field of one in place), so nothing here needs Vue to wrap it
-  // in its own per-field reactive Proxy. Without this, every pushed message was itself
-  // deep-proxied on the way in, on top of the array's own reactivity.
+  // markRaw each message before it touches the reactive array: a GrpcMessageWire is immutable, so
+  // Vue need not deep-proxy it.
   rt.messages.push(...event.messages.map((m) => markRaw(m)));
   rt.trueMessageCount += event.messages.length;
   for (const m of event.messages) rt.messageBytes += m.wireBytes;
@@ -128,8 +109,8 @@ function applyGrpcEvent(tabId: string, rt: GrpcRequestViewRuntime, event: GrpcCa
       rt.status = 'idle';
       rt.result = event.status ?? rt.result;
     }
-    // P108 F1: dedupe against call()'s own return-path notify (see `notifiedCallId` doc) —
-    // whichever of the two observes this call's completion first wins.
+    // Dedupe against call()'s return-path notify (`notifiedCallId`): whichever observes completion
+    // first wins.
     if (rt.notifiedCallId !== event.callId) {
       rt.notifiedCallId = event.callId;
       useGrpcCallHistoryStore().noteGrpcCallRecorded(tabId);
@@ -138,13 +119,11 @@ function applyGrpcEvent(tabId: string, rt: GrpcRequestViewRuntime, event: GrpcCa
 }
 
 export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
-  // dropResources is noDrop (the registry entry) — the runtime lives here, and a still-running
-  // call must be cancelled through this hook rather than through dropResources.
+  // dropResources is noDrop: the runtime lives here, so a still-running call is cancelled through
+  // this hook.
   const { runtime, ensureRuntime } = createRuntimeStore<GrpcRequestViewRuntime>(defaultRuntime, {
     onClose: (_tabId, rt) => stopOp(rt),
   });
-
-  // ---- D7/D8: the call itself ----
 
   let subscribedToGrpcCall = false;
   function ensureGrpcCallSubscription(): void {
@@ -160,9 +139,10 @@ export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
     });
   }
 
-  /** D7/D8: one Call op, run through GrpcService.Call → the existing op scheduler. Unary and
-   *  server-streaming both go through this one function — Go is told which (`streaming`) from the
-   *  method the schema already resolved. */
+  /**
+   * One Call op via GrpcService.Call and the op scheduler, unary or streaming; `streaming` comes
+   * from the resolved method.
+   */
   async function call(tabId: string): Promise<void> {
     const tab = findGrpcRequestTab(tabId);
     if (!tab) return;
@@ -173,13 +153,8 @@ export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
     const schema =
       queryClient.getQueryData<GrpcSchemaWire>(grpcSchemaKey(grpcSchemaSourceFor(tab))) ?? null;
     const method = findMethod(schema, tab.state.service, tab.state.method);
-    // This used to default `streaming` to false whenever the schema wasn't loaded
-    // yet (a Call issued right after mount, or right after switching method, before its own
-    // schema query round trip resolved) — a genuinely server-streaming method
-    // then went out over the wire as a one-shot unary call, silently wrong rather than merely
-    // delayed. GrpcRequestView.vue's own Call button now disables until findMethod can resolve
-    // too, but Enter/the command palette reach this function directly, so the real guard belongs
-    // here: bail with a clear error instead of guessing.
+    // `streaming` must not default to false while the schema is unloaded: a streaming method went
+    // out as unary. Enter and the palette bypass the disabled Call button.
     if (!method) {
       rt.status = 'error';
       rt.error = {
@@ -206,7 +181,6 @@ export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
       const resolved = await resolveWithDynamic((dynamic) =>
         resolveGrpcTabState(tab.state, values, secretNames, dynamic),
       );
-      // Tab closed or Stop pressed during pre-flight: Go never saw this op, so never call it.
       if (!findGrpcRequestTab(tabId) || rt.opId !== opId) return;
       rt.preflight = false;
 
@@ -241,8 +215,8 @@ export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
         rt.trueMessageCount = result.messages.length;
         rt.messageBytes = result.messages.reduce((n, m) => n + m.wireBytes, 0);
       }
-      // P108 F1: dedupe against applyGrpcEvent's own terminal-event notify (see `notifiedCallId`
-      // doc) — for a streaming call the terminal event may already have recorded this callId.
+      // Dedupe against applyGrpcEvent's terminal-event notify (`notifiedCallId`): the terminal
+      // event may already have recorded this callId.
       if (rt.notifiedCallId !== opId) {
         rt.notifiedCallId = opId;
         useGrpcCallHistoryStore().noteGrpcCallRecorded(tabId);

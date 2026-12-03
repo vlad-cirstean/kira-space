@@ -9,11 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// base.go: the base of a task branch (P241). A base is stored on the branch row; baseCtxFor and
-// resolveChoice turn a caller's choice into what to store, validated the same way on every write.
+// A base is stored on the branch row; resolveChoice validates a choice alike on every write.
 
-// baseCtxFor builds the git inputs the base resolver needs for one repo, with every live branch of
-// that repo indexed.
 func (b *TaskBoard) baseCtxFor(ctx context.Context, entry *gitsession.RepoEntry, codeRepoID string) (*boardCtx, error) {
 	inv, err := entry.BranchInventory(ctx)
 	if err != nil {
@@ -48,7 +45,6 @@ func (b *TaskBoard) baseCtxFor(ctx context.Context, entry *gitsession.RepoEntry,
 	return sc, nil
 }
 
-// baseTarget is a validated base choice: what to store and what git sees.
 type baseTarget struct {
 	base         string // stored ref name, '' = main
 	baseBranchID string // stored planner parent
@@ -66,7 +62,7 @@ func (t baseTarget) display(mainName string) string {
 	return mainName
 }
 
-// resolveChoice validates c as the base of self (nil for a branch not stored yet) and resolves it.
+// resolveChoice validates c as self's base (nil for an unstored branch) and resolves it.
 func (b *TaskBoard) resolveChoice(sc *boardCtx, self *model.AdeTaskBranch, nick string, c adewire.BaseChoice) (baseTarget, error) {
 	if c.BranchID != "" {
 		other, ok := sc.byID[c.BranchID]
@@ -110,7 +106,7 @@ func (b *TaskBoard) plannerChoice(sc *boardCtx, self *model.AdeTaskBranch, other
 	return baseTarget{base: other.Name, baseBranchID: other.ID, name: other.Name, ref: br.ref, tip: br.tip, ok: true}, nil
 }
 
-// storedBase resolves each repo's choice for a branch about to be stored, "" base for no choice.
+// storedBase resolves each repo's choice for a branch about to be stored; "" base for no choice.
 func (b *TaskBoard) storedBase(ctx context.Context, codeRepoID, nick string, c adewire.BaseChoice) (base, baseBranchID string, err error) {
 	if c.Ref == "" && c.BranchID == "" {
 		return "", "", nil
@@ -143,8 +139,8 @@ func (b *TaskBoard) repoNickOf(codeRepoID string) string {
 	return codeRepoID
 }
 
-// SetBranchBase changes the base of a branch that does not exist in git yet. A created branch
-// changes base only through Rebase.
+// SetBranchBase changes the base of a branch not yet in git; a created branch changes base only
+// through Rebase.
 func (b *TaskBoard) SetBranchBase(ctx context.Context, args adewire.SetBranchBaseArgs) error {
 	sb, err := b.deps.Tasks.GetBranch(args.BranchID)
 	if err != nil {
@@ -186,7 +182,6 @@ func (b *TaskBoard) SetBranchBase(ctx context.Context, args adewire.SetBranchBas
 	return nil
 }
 
-// descendants returns the ids of every live branch stacked, directly or not, on id.
 func descendants(byID map[string]model.AdeTaskBranch, id string) map[string]bool {
 	out := map[string]bool{}
 	for _, br := range byID {
@@ -197,8 +192,8 @@ func descendants(byID map[string]model.AdeTaskBranch, id string) map[string]bool
 	return out
 }
 
-// RepoBranches lists what the base picker offers for a repo: its main, the planner branches and the
-// git branches, each excluded with a reason when it cannot be the base of branchID.
+// RepoBranches lists the base picker's offers, each excluded with a reason when it cannot be
+// branchID's base.
 func (b *TaskBoard) RepoBranches(ctx context.Context, args adewire.RepoBranchesArgs) (adewire.RepoBranches, error) {
 	entry, err := b.openRepo(ctx, args.CodeRepoID)
 	if err != nil {

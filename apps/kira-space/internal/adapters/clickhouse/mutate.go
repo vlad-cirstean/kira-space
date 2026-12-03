@@ -8,9 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// assertInsertOnly is mutate.ts's own — D24/D25: MergeTree's PRIMARY KEY is a sparse index, not a
-// unique key (F16) — there is no way to address "this one row" for an UPDATE or DELETE, so
-// canUpdate/canDelete are permanently false (caps.go) and every non-insert op is refused.
+// assertInsertOnly: a MergeTree PRIMARY KEY cannot address one row, so canUpdate/canDelete are
+// false and non-insert ops are refused.
 func assertInsertOnly(op model.MutationRowOp) error {
 	if op.Kind != "insert" {
 		return adapters.New(adapters.CodeUnsupported,
@@ -20,9 +19,8 @@ func assertInsertOnly(op model.MutationRowOp) error {
 	return nil
 }
 
-// literalFor is mutate.ts's own — D6/F27: backslash-then-quote, ClickHouse's own string-literal
-// escaping (not SQL's standard doubled-quote convention every other adapter in this codebase
-// renders with).
+// literalFor escapes with backslash-then-quote, ClickHouse's literal rule, not other adapters'
+// doubled quote.
 func literalFor(value *string) string {
 	if value == nil {
 		return "NULL"
@@ -32,11 +30,7 @@ func literalFor(value *string) string {
 	return "'" + escaped + "'"
 }
 
-// renderInsert is mutate.ts's own — every insert op in one plan renders as a single multi-row
-// INSERT statement, cheaper than one round trip per row, and what mutate() executes, so
-// preview() must render the same shape it would run. Columns are the union across every op, not
-// assumed uniform: an op missing a given column pads that row's tuple with NULL rather than
-// silently misaligning.
+// renderInsert renders all inserts as one multi-row INSERT; the preview must match mutate().
 func renderInsert(relationSQL string, ops []model.MutationRowOp, render func(*string) string) string {
 	var columns []string
 	seen := make(map[string]bool)
@@ -67,7 +61,7 @@ func renderInsert(relationSQL string, ops []model.MutationRowOp, render func(*st
 	return "INSERT INTO " + relationSQL + " (" + strings.Join(quotedColumns, ", ") + ") VALUES " + strings.Join(rows, ", ")
 }
 
-// preview is mutate.ts's own — synchronous (Adapter rule 3/§8.13): no catalog lookup, no network.
+// preview is synchronous: no catalog lookup, no network.
 func preview(plan model.MutationPlan) ([]string, error) {
 	database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
 	if err != nil {
@@ -85,7 +79,7 @@ func preview(plan model.MutationPlan) ([]string, error) {
 	return []string{renderInsert(relationSQL, plan.Ops, literalFor)}, nil
 }
 
-// mutate is mutate.ts's own.
+// mutate applies the plan's row ops.
 func mutate(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, readOnly bool, plan model.MutationPlan) (model.MutationResult, error) {
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
@@ -104,8 +98,7 @@ func mutate(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, 
 		return model.MutationResult{AffectedRows: 0}, nil
 	}
 
-	// Fresh in this same op (D7, mirrors resolveProjection's own discipline) — never trusts a
-	// column name the renderer sent without re-checking it against the catalog right now.
+	// Fresh in this op: re-check every renderer-sent column name against the catalog.
 	target, err := getReadTarget(ctx, h, queryID, op, track, database, table)
 	if err != nil {
 		return model.MutationResult{}, err

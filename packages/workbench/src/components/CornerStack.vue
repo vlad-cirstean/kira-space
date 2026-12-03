@@ -6,7 +6,7 @@ import { computed, useTemplateRef } from 'vue';
 const GAP_PX = 8;
 const EDGE_PX = 16;
 
-// Chips stay their own surfaces: Sonner's deck collapses and drops toasts, but chips must stay visible and actionable.
+// Chips stay their own surfaces: Sonner's deck would collapse and drop them.
 const el = useTemplateRef<HTMLElement>('stack');
 const { height } = useElementSize(el, undefined, { box: 'border-box' });
 

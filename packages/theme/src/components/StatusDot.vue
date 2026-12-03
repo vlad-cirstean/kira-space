@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-// P263 §2.2: one 8px status dot. `colorClass` is a literal background class from a class map in
-// colour.ts (e.g. STATUS_DOT_CLASS for a task status) and wins over `tone`; `pulse` marks a transitional
-// state; `label` exposes it to assistive tech.
+// One 8px status dot. `colorClass` (a literal class, e.g. STATUS_DOT_CLASS) wins over `tone`;
+// `pulse` marks a transitional state; `label` serves assistive tech.
 const props = withDefaults(
   defineProps<{
     tone?: 'ok' | 'warn' | 'error' | 'info' | 'muted' | 'state-on';

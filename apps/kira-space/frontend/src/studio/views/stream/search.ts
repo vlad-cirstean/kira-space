@@ -6,14 +6,8 @@ import { reactive } from 'vue';
 import { usePageSearchFilterStore } from '../shared/page/searchFilter';
 import { getPage } from './page';
 
-// The precedent (grid/search.ts): filters purely client-side against the already-fetched
-// page, never a fresh server call — `getPage`'s rowCount is the only thing this ever iterates.
-// Kept deliberately simpler than grid/search.ts's own module: one case-insensitive substring
-// match across all five columns (no whole-word/regex toggles, no requestAnimationFrame chunking)
-// — a stream page's five fixed short-text columns are a much smaller, much more uniform search
-// surface than a SQL grid's arbitrary N-column, arbitrary-width page, so the extra machinery grid/
-// search.ts needs to stay off the frame budget for a big page isn't earning its keep here. Applies
-// identically to Kafka and SQS pages (search is read-only, no protocol difference).
+// Client-side filter over the fetched page, as grid/search.ts but simpler: one case-insensitive
+// substring match across five columns; Kafka and SQS alike.
 interface StreamSearchState {
   query: string;
   matches: number[]; // row indices, ascending
@@ -28,23 +22,11 @@ export const useStreamSearchStore = defineStore('streamSearch', () => {
     delete searchState[tabId];
   }
 
-  // D4: closeTab has no way to import this leaf module directly (reality 18) — registers here,
-  // mirrors grid/search.ts's own registration.
+  // closeTab cannot import this leaf, so it registers here like grid/search.ts.
   registerTabRuntimeCleanup(clearSearchState);
 
-  // rowMatches used to be `streamRow(tabId, row)` — every field
-  // read that way, page.ts's own comment explains, goes through store.cachedView/store.cached (the
-  // same memoizing decode/view cache the grid/documents/console hosts use), so the very first
-  // search keystroke on a page permanently decoded and cached *every* row, undoing the visible-
-  // window pruning that otherwise only re-runs on a scroll event (setVisibleWindow). This reads
-  // straight off the page's own chunks with a plain TextDecoder instead, the same way scan.ts's own
-  // tabularRowScanner/keyValueRowScanner do for every other paged view's search — nothing here is
-  // retained past this one call.
-  //
-  // Each column is checked independently rather than concatenated into one
-  // haystack string first: a hit in an early, typically-short column (key/headers) skips decoding
-  // and lowering the row's own body at all, and a miss lowercases only that one column's own
-  // text rather than the whole row's five fields joined together.
+  // Not `streamRow`: its cached reads decoded every row on the first keystroke, undoing window
+  // pruning. Each column is checked alone.
   function rowMatches(
     page: StreamPage,
     row: number,
@@ -87,9 +69,7 @@ export const useStreamSearchStore = defineStore('streamSearch', () => {
     };
   }
 
-  // P31 D16: this module's own matches are already ascending, distinct row indices (one entry
-  // per matching row, built by a single `row` loop) — filtering just gates them on the toggle,
-  // with no de-dup pass needed the way matchedRowsOf's Match[]-shaped callers need one.
+  // Matches are already ascending distinct row indices; the toggle only gates them.
   function matchedRows(tabId: string): number[] | null {
     if (!usePageSearchFilterStore().isSearchFiltering(tabId)) return null;
     return searchState[tabId]?.matches ?? null;

@@ -1,19 +1,6 @@
 <script setup lang="ts">
-/**
- * The normative tree names exactly one `StashDialog.vue`, unlike
- * `BranchDialog.vue`/`TagDialog.vue`'s one-dialog-per-file precedent (all three
- * of its "collect input" moments live in this one file rather than being split further to match
- * that precedent):
- *
- * - **create** — `runStashPush`'s own confirm step (no pre-flight endpoint exists for it).
- * - **branch** — name entry plus `previewStashBranch`'s live pre-flight, re-run on every keystroke.
- *
- * At most one mode is ever active — `mode` below picks in that order.
- *
- * The modal shell is shadcn's `Dialog`/`DialogContent` now, `title` feeds
- * `DialogTitle`'s default slot, and the four modes' own controls are Input/Checkbox/SecondaryTabs —
- * `mode`/`onClose`'s own dispatch is otherwise unchanged.
- */
+/** Stash input dialog: **create** confirms `runStashPush`; **branch** names it, pre-flighted per
+ * keystroke by `previewStashBranch`. */
 import { validateRefName } from '@kira/git-core';
 import type { StashBranchPreflight, StashEntry } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
@@ -41,12 +28,10 @@ const props = defineProps<{
   ops: OpsState;
   /** Toggled by `AppToolbar.vue`'s "Stash" button, via `App.vue`. */
   createOpen: boolean;
-  /** `kiraSpace.stash.includeUntracked`'s current value — the create form's own default,
-   *  re-read fresh every time the dialog opens (a setting change mid-session should be seen the
-   *  next time this opens, not only after a reload). */
+  /** `kiraSpace.stash.includeUntracked`, the create form's default, re-read on every open. */
   includeUntrackedDefault: boolean;
-  /** Set by `StashList.vue`'s "Create branch from stash…" row action, via `RefsPopover.vue` →
-   *  `App.vue`; `undefined` when branch mode is not open. */
+  /** Set by `StashList.vue`'s "Create branch from stash…" action; `undefined` when branch mode is
+   * closed. */
   branchTarget: StashEntry | undefined;
 }>();
 
@@ -62,9 +47,7 @@ const mode = computed<Mode>(() => {
 
 const active = computed(() => mode.value !== undefined);
 
-// ---------------------------------------------------------------------------------------
 // create mode
-// ---------------------------------------------------------------------------------------
 
 const message = ref('');
 const includeUntracked = ref(props.includeUntrackedDefault);
@@ -72,10 +55,7 @@ const keepIndex = ref(false);
 const messageId = useId();
 const untrackedId = useId();
 const keepIndexId = useId();
-/** Wired from the caller's current changed-files selection when non-empty (`App.vue` passes
- *  it through `createOpen`'s own open call — see that wiring's own comment); empty means "whole
- *  worktree", never a half-wired guess. Shown here as a read-only summary, not an editable field —
- *  there is no staging UI in this app to pick a *different* subset from. */
+/** From the changed-files selection; empty means whole worktree. Read-only: no staging UI. */
 const pathspec = ref<readonly string[]>([]);
 
 watch(
@@ -97,21 +77,14 @@ async function submitCreate(): Promise<void> {
     message: message.value.trim() === '' ? undefined : message.value.trim(),
     includeUntracked: includeUntracked.value,
     keepIndex: keepIndex.value,
-    // `[...pathspec.value]` (not `pathspec.value` itself): `ref<readonly string[]>`'s own value is
-    // a reactive `Proxy`-wrapped array (Vue's `toReactive`), and `mockBridge.ts`'s in-memory pipe
-    // genuinely `structuredClone`s every request to mimic real `postMessage` — Chromium's
-    // structured-clone algorithm rejects a `Proxy` outright ("[object Object] could not be
-    // cloned"), even an empty one, regardless of what it wraps. A plain array copy is the one this
-    // request needs; nothing here relies on the reactive wrapper past this call.
+    // Plain copy: a `ref` Proxy fails `structuredClone` in the mock bridge.
     paths: [...pathspec.value],
   });
   if (!result.ok) return;
   emit('close');
 }
 
-// ---------------------------------------------------------------------------------------
 // branch mode
-// ---------------------------------------------------------------------------------------
 
 const branchName = ref('');
 const branchPreflight = ref<StashBranchPreflight | undefined>(undefined);
@@ -137,8 +110,7 @@ watch(branchName, async (name) => {
   }
   const token = ++previewToken;
   const result = await props.ops.previewStashBranch(entry, trimmed);
-  // A later keystroke's own preview may have already resolved and been rendered by the time this
-  // one comes back — a slow, stale response must not clobber a newer one, so guard it.
+  // Guard: a slow, stale response must not clobber a newer preview.
   if (token === previewToken) branchPreflight.value = result;
 });
 
@@ -155,10 +127,8 @@ const form = useFormErrors({
   },
 });
 
-/** Only a genuinely invalid/taken name (or nothing typed yet) blocks the button — a `blocked`
- *  checkout half still lets the user create the branch; the point is that the branch creation
- *  always succeeds, only the pop half can fail, and the recommendation is to say so plainly
- *  afterward rather than refuse the attempt up front. */
+/** Only an invalid, taken or empty name blocks submit; a `blocked` checkout still lets the branch
+ * be created. */
 const canSubmitBranch = computed(
   () =>
     branchName.value.trim() !== '' &&
@@ -179,9 +149,7 @@ async function submitBranch(): Promise<void> {
   emit('close');
 }
 
-// ---------------------------------------------------------------------------------------
-// mode-dispatched title / close, for the one shared dialog shell
-// ---------------------------------------------------------------------------------------
+// mode-dispatched title / close for the shared dialog shell
 
 const title = computed(() => {
   if (mode.value === 'create') return t('git.toolbar.stash.tooltip');
@@ -189,8 +157,7 @@ const title = computed(() => {
   return '';
 });
 
-// A template literal would put two closing braces back to back, which the Vue parser reads as a
-// mustache delimiter in templates; building it here keeps the template clean.
+// Template literal braces would read as a Vue mustache delimiter; build it here.
 function stashRef(index: number | string): string {
   return `stash@{${index}}`;
 }

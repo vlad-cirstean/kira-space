@@ -5,10 +5,6 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// The Agent access line, known-limit notes and per-setting enforcement lines in the connection
-// MCP tab. Backend half: dbmcpflow
-// TestDbMcpListConnectionsAccess, whose dbmcp-list-access contract pins the summaries below.
-
 const FILE = 'local.yaml';
 const dlg = '[data-testid="connection-file-dialog"]';
 

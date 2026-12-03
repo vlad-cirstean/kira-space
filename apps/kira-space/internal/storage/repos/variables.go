@@ -16,9 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// VariablesRepo reads api_environments, api_variables and api_variable_history. The rows are a
-// projection of the api config files, written only by apifiles.Store; the repo itself writes the
-// active environment alone. Secret values live in secret_values, named by api_variables.secret_ref.
+// The rows project the api config files, written only by apifiles.Store; the repo writes just the
+// active environment.
 type VariablesRepo struct {
 	db      *sql.DB
 	cipher  Cipher
@@ -30,7 +29,6 @@ func NewVariables(db *sql.DB, cipher Cipher) *VariablesRepo {
 	return &VariablesRepo{db: db, cipher: cipher}
 }
 
-// ---- environments ----
 func coerceEnvironmentColor(id, color string) string {
 	if palette.Valid(color) {
 		return color
@@ -68,8 +66,8 @@ func (r *VariablesRepo) ListEnvironments() ([]model.Environment, error) {
 	return out, nil
 }
 
-// SetActiveEnvironment enforces D3's invariant — at most one active row — in one transaction.
-// id == "" selects "No environment": the first statement alone.
+// SetActiveEnvironment keeps at most one active row in one transaction; id "" selects "No
+// environment".
 func (r *VariablesRepo) SetActiveEnvironment(id string) error {
 	tx, err := r.db.Begin()
 	if err != nil {
@@ -100,10 +98,7 @@ func (r *VariablesRepo) SetActiveEnvironment(id string) error {
 	return nil
 }
 
-// ---- variables ----
-
-// apiSecretOwner is apifiles.SecretOwner, the owner of every Api secret (apifiles imports this package's
-// model, so the constant is repeated here).
+// apiSecretOwner repeats apifiles.SecretOwner, since apifiles imports this package's model.
 const apiSecretOwner = "api"
 
 func scopeColumn(scope model.VariableScope) (string, error) {
@@ -116,9 +111,7 @@ func scopeColumn(scope model.VariableScope) (string, error) {
 	return "", fmt.Errorf("repos/variables: unrecognised scope %q", scope)
 }
 
-// List returns one scope's variables, ordered dense by sort_order. Never selects secret_value —
-// D4/D5's whole security property is a fact about this SQL projection, not a Go branch. A
-// collection's own list is promoted first (D15/F5), one-shot, if it has not been already.
+// List returns one scope's variables, ordered dense by sort_order.
 func (r *VariablesRepo) List(scope model.VariableScope, ownerID string) ([]model.Variable, error) {
 	column, err := scopeColumn(scope)
 	if err != nil {
@@ -156,21 +149,10 @@ func (r *VariablesRepo) List(scope model.VariableScope, ownerID string) ([]model
 	return out, nil
 }
 
-// Upsert creates (id == "") or updates one variable. value is a three-state pointer — nil = leave
-// the stored value untouched, matching connections.Input.Password's own "nil = unchanged" contract
-// (connections/input.go). F2 (P108 Part 3): a secret's list projection is always "" (D4/D5), so a
-// caller that reads a row, edits only its name or description, and writes it back without ever
-// revealing the secret has no real plaintext to send — a plain string parameter forced every such
-// edit to send "" and Upsert unconditionally re-encrypted it, silently wiping the secret. nil closes
-// that: only a genuine edit (the frontend's own "value touched" flag) sends a non-nil value, and
-// "" is still a real, explicit clear when a caller does send it. Required for a create (id == "").
-// When non-nil, it is always the plaintext — a secret's plaintext crosses the bridge here
-// deliberately, in the one direction D5 never restricts: the user just typed it into a revealed,
-// editable field, the same as ConnectionDialog's password field. D13: an update that actually
-// changes the stored value records the value it replaced, inside the same transaction, before
+// Upsert creates (id "") or updates one variable; nil value keeps the stored value.
 
-// History returns one variable's prior values, newest first — never a secret's plaintext or
-// ciphertext (the same list-projection discipline as List above). Reveal is the gated path to one.
+// History returns a variable's prior values, newest first, never a secret's plaintext or
+// ciphertext.
 func (r *VariablesRepo) History(variableID string) ([]model.VariableHistoryEntry, error) {
 	c := kiraschema.APIVariableHistory
 	sb := r.Dialect.Select(c.ID, c.VariableID, c.Value, c.IsSecret, c.RecordedAt).From(c.Table)
@@ -199,16 +181,9 @@ func (r *VariablesRepo) History(variableID string) ([]model.VariableHistoryEntry
 	return out, nil
 }
 
-// ---- the gated reveal's own accessors (D8) — called only after apivars.Service has already
-// authorized the reveal; neither method gates anything itself. ----
+// Reveal accessors: called only after apivars.Service authorized; neither gates itself.
 
-// revealSecret is RevealValue's and RevealHistoryValue's own shared shape: read
-// is_secret/secret_value off table by id, refuse a missing row or a non-secret one, decrypt under
-// scope. noun names the row in every error string ("variable" / "history entry") — RevealValue's
-// own decrypt error previously omitted it ("decrypt %s: %w") where RevealHistoryValue's included
-// it; unified to always include it here (a log-string-only difference no caller or test ever
-
-// SecretRefOf names the secret a variable row points at. A row that is not a secret is an error.
+// SecretRefOf names the secret a variable row points at; a non-secret row is an error.
 func (r *VariablesRepo) SecretRefOf(variableID string) (string, error) {
 	var isSecret int
 	var ref sql.NullString
@@ -252,8 +227,8 @@ func (r *VariablesRepo) RevealHistoryValue(historyID string) (string, error) {
 	return plain, nil
 }
 
-// SecretRefsFor maps each secret variable name reachable from a send to its secret ref. The
-// environment wins over the collection, and within one scope the first row by sort order wins.
+// SecretRefsFor maps reachable secret variable names to refs: environment beats collection, first
+// row by sort order wins.
 func (r *VariablesRepo) SecretRefsFor(collectionID, environmentID string) (map[string]string, error) {
 	out := map[string]string{}
 	for _, owner := range []struct{ column, id string }{{kiraschema.APIVariables.CollectionID, collectionID}, {kiraschema.APIVariables.EnvironmentID, environmentID}} {

@@ -8,31 +8,19 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// headerHelperScriptName is the fixed script name every DB MCP registration's own headersHelper
-// points at. Its content is a fixed template with no secret embedded — only the
-// helper token file's own path, which is not itself sensitive — so it is written once and then
-// left alone; EnsureHeaderHelperScript rewrites it unconditionally anyway (idempotent, cheap) so it
-// self-heals if it is ever missing or a future version changes the template.
+// headerHelperScriptName is the fixed headersHelper script of every DB MCP registration; it embeds
+// only the token path and is rewritten per call.
 const headerHelperScriptName = "mcp-header-helper.sh"
 
-// HeaderHelperScriptPath is EnsureHeaderHelperScript's own path, computed with no file I/O — a
-// caller that already knows the script exists (statusFn's own repeated reads, once startFn has
-// ensured it) can build the same path this way rather than re-writing the file on every read.
+// HeaderHelperScriptPath is EnsureHeaderHelperScript's path with no file I/O, for callers that know
+// it exists.
 func HeaderHelperScriptPath(home string) string {
 	return filepath.Join(home, headerHelperScriptName)
 }
 
-// EnsureHeaderHelperScript writes (or rewrites) the headersHelper script every DB MCP registration
-// names — a plain shell script that reads tokenPath's own live plaintext at connection time and
-// emits it as the `{"Authorization": "Bearer ..."}` JSON object Claude Code's headersHelper
-// mechanism expects on stdout (verified against the installed CLI, 2.1.280: it runs the named
-// command and parses its stdout as a JSON object of header name to string value — undocumented in
-// `--help`, but real, and it re-runs the command on every connection attempt, so a token rotation
-// that only rewrites tokenPath's own content needs no re-registration at all). 0700 (owner rwx
-// only): this script's own path is what an add-json call names, never a secret itself, but only
-// this file's owner should be able to run or read it. Called once per embedded server start
-// (bridge/dbmcp.go's own startFn) — idempotent and cheap, so a repeat call (a second enable within
-// the same app run) just rewrites the identical content.
+// EnsureHeaderHelperScript writes the headersHelper script, which reads tokenPath at connection
+// time and prints `{"Authorization": "Bearer ..."}` (verified on CLI 2.1.280), so rotation needs no
+// re-registration; mode 0700.
 func EnsureHeaderHelperScript(home, tokenPath string) (string, error) {
 	if err := fileservice.HostPrivate().MkdirAll(home); err != nil {
 		return "", fmt.Errorf("mcpauth: mkdir %s: %w", home, err)

@@ -13,11 +13,6 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// P725: column search lives in the Columns menu (filters the menu rows only) and each row has a
-// button that scrolls the grid to its column. Both are display-only, so the backend half of the
-// feature is nothing: this spec asserts that searching and scrolling send no `data:read`. Fixture is
-// the real 60-column `app.wide_table` capture.
-
 const CONNECTION_ID = 'conn-column-search';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);
 const NAMES = WIDE_TABLE_COLUMNS.map((c) => c.name);
@@ -148,17 +143,14 @@ test('contract: Columns menu search and scroll to column, display-only', async (
   const wideReads = async () =>
     (await stream.ops()).filter((o) => o.op === DATA_OP.read).filter(isWideRead);
 
-  // 1. the toolbar field is gone
   await expect(headerCell(page, 'id')).toBeVisible();
   await expect(page.locator('[data-testid="column-filter-input"]')).toHaveCount(0);
   const readsBefore = (await wideReads()).length;
 
-  // 2. opening the menu focuses the search box
   await page.click('[data-testid="toolbar-columns"]');
   await expect(search).toBeFocused();
   await expect(rows).toHaveCount(NAMES.length);
 
-  // 3. search narrows the menu rows, terms OR-ed, no match says so
   await search.fill('text_');
   await expect.poll(names).toEqual(NAMES.filter((n) => n.includes('text_')));
   await search.fill('bool uuid');
@@ -169,7 +161,6 @@ test('contract: Columns menu search and scroll to column, display-only', async (
   await search.fill('');
   await expect(rows).toHaveCount(NAMES.length);
 
-  // 4. reveal scrolls the grid to the column; the menu stays open, the checkbox stays checked
   const grid = page.locator(GRID);
   const inGrid = async () => {
     const [g, h] = await Promise.all([grid.boundingBox(), headerCell(page, LAST).boundingBox()]);
@@ -186,7 +177,6 @@ test('contract: Columns menu search and scroll to column, display-only', async (
     'checked',
   );
 
-  // 5. drag while filtered swaps the two rows in the full order
   const [a, b] = ['text_a', 'text_b'];
   await search.fill('text_');
   const src = await rows.locator(`xpath=self::*[@data-name="${a}"]`).boundingBox();
@@ -200,7 +190,6 @@ test('contract: Columns menu search and scroll to column, display-only', async (
   await page.keyboard.press('Escape'); // clears the search text first
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="columns-menu"]')).toHaveCount(0);
-  // The grid applies the new order at once; the menu keeps the swap relative to the full list.
   await expect
     .poll(async () => {
       const order = await headerNames(page);
@@ -214,7 +203,6 @@ test('contract: Columns menu search and scroll to column, display-only', async (
   await page.keyboard.press('Escape');
   expect((await wideReads()).length).toBe(readsBefore);
 
-  // 6. a column the grid does not render has a disabled reveal button
   await page.click('[data-testid="toolbar-columns"]');
   await search.fill(HIDDEN);
   await row(HIDDEN).locator('[data-testid="columns-menu-item"]').click();
@@ -232,13 +220,11 @@ test('contract: Columns menu search and scroll to column, display-only', async (
   await page.keyboard.press('Escape');
   await expect(headerCell(page, HIDDEN)).toHaveCount(1);
 
-  // 7. the chord opens the menu with the search box focused
   await page.locator('[data-testid="grid-cell"]').first().click();
   await expect(search).toHaveCount(0);
   await page.keyboard.press('Meta+Shift+F');
   await expect(search).toBeFocused();
 
-  // 8. nothing reached the backend before the projection change; those reads are unprojected
   const reads = await wideReads();
   expect(reads.length).toBeGreaterThanOrEqual(readsBefore);
   expect((reads[0].payload as { projection: unknown }).projection).toBeNull();

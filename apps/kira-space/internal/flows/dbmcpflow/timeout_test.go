@@ -21,10 +21,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/connection-mcp-timeout.spec.ts: a connection's statement timeout stops an
-// agent's statement, names the exemption path, and an approved exemption runs with no timeout.
+// Backend half of tests/ui/connection-mcp-timeout.spec.ts: the statement timeout stops an agent's
+// statement, names the exemption path, and an approved exemption runs unbounded.
 
-// cte returns SQLite work scaling with n (about 0.4 s per million rows on a quiet machine).
+// cte returns SQLite work scaling with n (about 0.4 s per million rows).
 func cte(n int) string {
 	return `WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c) SELECT count(*) FROM (SELECT x FROM c LIMIT ` + strconv.Itoa(n) + `)`
 }
@@ -270,7 +270,8 @@ func TestDbMcpListConnectionsStatementTimeout(t *testing.T) {
 		"t-redis":      {10, `{"ddl":"app","read":"app","write":"app"}`},
 		"t-kafka":      {10, `{"ddl":"none","read":"none","write":"none"}`},
 	}
-	// The agent sees only timeoutSeconds; the per-mode split is pinned from dbmcp itself, for the Studio mirror.
+	// The agent sees only timeoutSeconds; the per-mode split is pinned from dbmcp for the Studio
+	// mirror.
 	type pinned struct {
 		Kind             string `json:"kind"`
 		StatementTimeout struct {

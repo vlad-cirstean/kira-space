@@ -31,8 +31,8 @@ import { useScriptTabs } from '../scriptTabs';
 import SmartBadge from '../smart/SmartBadge.vue';
 import { clockText } from './scheduleText';
 
-// Asks before a scheduled run: a waiting run (`runId`) or a Run now request. Shows the resolved run
-// (every variable through VarText) and the secret params the schedule never stores.
+// Asks before a scheduled run: shows the resolved run (variables through VarText) and the secret
+// params the schedule never stores.
 const props = defineProps<{ scriptId: string; runId: string | null; more: number }>();
 const emit = defineEmits<{ close: [] }>();
 const ctx = useAutomationsModule();

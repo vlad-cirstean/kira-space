@@ -5,9 +5,6 @@ import {
   createPageSearch,
 } from '../../../frontend/src/studio/views/shared/page/search';
 
-// countingMatches wraps a real array in a Proxy that counts how many times it is actually
-// iterated (createMatchIndex's own `for (const m of entry.matches)`) — the only way to observe
-// "was byRow rebuilt" from outside the module without exposing internals just for a test.
 function countingMatches<T>(items: T[]): { array: T[]; iterations: () => number } {
   let count = 0;
   const proxy = new Proxy(items, {
@@ -19,20 +16,8 @@ function countingMatches<T>(items: T[]): { array: T[]; iterations: () => number 
   return { array: proxy, iterations: () => count };
 }
 
-// P2 R1 regression: two related fixes to shared/page/search.ts (and SearchToolbar.vue's own
-// goNext/goPrev, which this file can't reach directly since it's a .vue SFC — covered by their own
-// "whole entry, never a nested mutation" comment instead).
-//
-// 1. searchState used to be a deep reactive() — every match object in every tab's `matches` array
-//    (potentially thousands, for a large scan) got recursively wrapped in a reactivity Proxy for no
-//    reason, since every writer replaces a tab's entry wholesale rather than mutating a field of an
-//    existing one. It's shallowReactive now — test 1 confirms that directly, and test 2 confirms the
-//    reactive contract that actually matters (a whole-entry replacement is still tracked) survived
-//    the change.
-// 2. createMatchIndex used to rebuild a Set<string> of `${row}:${col}` template-literal keys on every
-//    recompute — a string allocation per match purely to fake an O(1) lookup a nested Map<number,
-//    Set<C>> gets for free with native keys. Tests 3-5 exercise has()/isCurrent() against the new
-//    Map-based implementation, including the string-typed `col` a key/value row uses.
+// Two properties of shared/page/search.ts: searchState is a shallowReactive, and createMatchIndex
+// uses a nested Map, not per-match strings.
 
 describe('searchState reactivity (P2 R1)', () => {
   test('1. createPageSearch builds a shallow-reactive searchState, not a deep one', () => {
@@ -131,12 +116,6 @@ describe('createMatchIndex (P2 R1: Map-based, no string-key allocation)', () => 
     expect(index.value).toBeNull();
   });
 
-  // byRow used to rebuild from scratch on every access,
-  // including a bare Next/Prev — SearchToolbar.vue's goNext/goPrev replace the whole entry with
-  // `{ ...e, index }`, the same array reference for `matches`, only `index` genuinely different.
-  // This fails against the pre-fix createMatchIndex (each access below re-iterates `matches`, so
-  // `iterations()` would read 2 by the end) and passes once byRow is memoized on `entry.matches`'
-  // own identity.
   test('7. a Next/Prev-shaped update (same matches array, only index changes) does not rebuild byRow', () => {
     const matches = countingMatches([
       { row: 0, col: 0 },
@@ -155,9 +134,8 @@ describe('createMatchIndex (P2 R1: Map-based, no string-key allocation)', () => 
     // The exact shape goNext/goPrev use: spread the previous entry, override only index.
     state.tab1 = { ...state.tab1, index: 1 };
     expect(index.value?.isCurrent(1, 0)).toBe(true); // would force a rebuild pre-fix
-    expect(matches.iterations()).toBe(1); // still 1 — no rebuild for an index-only change
+    expect(matches.iterations()).toBe(1);
 
-    // A genuinely new matches array (a fresh scan tick, or a completed scan) must still rebuild.
     const matches2 = countingMatches([{ row: 2, col: 0 }]);
     state.tab1 = { matches: matches2.array, index: 0 };
     expect(index.value?.has(2, 0)).toBe(true);

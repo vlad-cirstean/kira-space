@@ -1,7 +1,7 @@
 package adewire
 
-// DiskChange is one file under a task folder whose content differs from what the app accepted.
-// State is new, edited or missing; Diff is the unified text diff for a text file.
+// DiskChange is one task-folder file differing from what the app accepted; State is new, edited or
+// missing.
 type DiskChange struct {
 	Path    string `json:"path"`
 	Kind    string `json:"kind"`

@@ -7,8 +7,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { execBase, openExecPane, settingsWith } from './support/execPane';
 
-// Contract dbmcp-exec-cli. Backend half: dbmcpflow TestExecCLI. docker and gh commands that need the owner park as
-// exec.run items with their rendered facts; the Exec pane lists both CLIs and takes rules on their own targets.
+// Contract dbmcp-exec-cli. Backend half: dbmcpflow TestExecCLI. docker and gh commands needing the
+// owner park as exec.run items.
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec-cli', key);
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -26,7 +26,6 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   await expect(field('action')).toContainText('run');
   await expect(page.locator(t('exec-approval-headline'))).toContainText('alpine');
   await expect(field('image')).toContainText('alpine');
-  // Mounts: source, an arrow, target and a mode badge (green ro, amber rw); only the rw mount carries a note.
   const mounts = field('mounts');
   await expect(mounts.locator('[data-shape="mount"]')).toHaveCount(2);
   await expect(mounts.locator('[data-shape="mount"]').first()).toContainText('./data');
@@ -41,12 +40,10 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   await expect(mounts.locator(t('exec-approval-field-note'))).toHaveText([
     'The container can change these host files.',
   ]);
-  // Ports: host, an arrow, container; the environment as a KEY=VALUE pill.
   const ports = field('ports').locator('[data-shape="port"]');
   await expect(ports.locator('[data-token="number"]')).toHaveText(['8080', '80']);
   await expect(ports.locator('.codicon-arrow-right')).toHaveCount(1);
   await expect(field('env').locator('[data-shape="kv"]')).toContainText('LOG=debug');
-  // --rm is an option pill in the caution tone; its hint shares the line and never repeats the label.
   const options = page.locator(t('exec-approval-options'));
   const rm = options.locator(t('exec-approval-field-autoRemove'));
   await expect(rm).toHaveAttribute('data-tone', 'warn');
@@ -89,12 +86,10 @@ test('contract: a gh merge card is destructive and names the repository and host
   await expect(
     page.locator(t('exec-approval-field-mergeMethod')).locator(t('exec-approval-field-note')),
   ).toContainText('become one commit');
-  // --delete-branch is an option pill in the caution tone.
   await expect(page.locator(t('exec-approval-field-deleteBranch'))).toHaveAttribute(
     'data-tone',
     'warn',
   );
-  // The repository sits in the header, not a field.
   await expect(page.locator(t('exec-approval-field-repo'))).toHaveCount(0);
   await page.locator(t('exec-approval-raw-toggle')).click();
   await expect(page.locator(t('exec-approval-raw-line'))).toHaveText([
@@ -148,7 +143,6 @@ test('contract: the exec pane lists docker and gh next to curl and kubectl', asy
   await expect(page.locator(t('settings-exec-tool-status-kubectl'))).toBeVisible();
 });
 
-// Backend half: dbmcpflow TestExecCLI/ghAllowRule, which applies the same list and runs the command unasked.
 test('contract: a gh rule takes repository targets and sends the list the backend enforces', async ({
   relaunch,
 }) => {

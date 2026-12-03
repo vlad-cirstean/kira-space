@@ -49,14 +49,14 @@ import { useConsoleUiStore } from './viewState';
 
 const consoleViewStore = useConsoleViewStore();
 
-// MainView.vue keys this component by tab.id — same discipline as DefinitionView.vue/DataView.vue.
+// MainView.vue keys this component by tab.id, as DefinitionView.vue and DataView.vue.
 const props = defineProps<{ tab: ConsoleTabRecord }>();
 const tabRef = computed(() => props.tab);
 
-// A console tab hydrates without loading anything, so no onLoad is passed.
+// A console tab hydrates without loading, so no onLoad.
 const { needsReconnect, reconnecting, onReconnectAndLoad } = useConnectionGate(() => props.tab);
 
-// Results are read-only output: reconnecting only restores the session, never reruns a statement.
+// Results are read-only output: reconnecting restores the session, never reruns a statement.
 async function onStaleReconnect(): Promise<void> {
   if (await onReconnectAndLoad()) consoleViewStore.restamp(props.tab.id);
 }
@@ -81,7 +81,7 @@ const {
   hoverSource,
 } = useConsoleLanguage(tabRef);
 
-// Caret and scroll outlive the component: a tab switch unmounts it.
+// Caret and scroll outlive the component; a tab switch unmounts it.
 const uiState = useConsoleUiStore().ui(props.tab.id);
 const restored = { cursor: uiState.cursor, scrollTop: uiState.scrollTop };
 const cursorPos = ref(restored.cursor);
@@ -92,7 +92,7 @@ const savedMenuOpen = ref(false);
 const savedMenuTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 const canFormat = computed(() => canFormatConsole(connectionKind.value));
 
-// Typed as the bare exposed shape so the ref does not read as a type-only use of the MonacoHost import.
+// Typed as the bare exposed shape so the ref is not a type-only use of the MonacoHost import.
 const editorHost = ref<{
   focus: () => void;
   setCursor: (pos: number) => void;
@@ -154,7 +154,7 @@ function onShowAutoExplainPlan(): void {
   consoleViewStore.showAutoExplainPlan(props.tab.id);
 }
 
-// The popover unmounts its focused entry on close; without this focus falls to <body>.
+// The popover unmounts its focused entry on close; without this focus falls to body.
 function onSavedMenuClose(): void {
   savedMenuOpen.value = false;
   void nextTick().then(() => editorHost.value?.focus());
@@ -222,8 +222,8 @@ function onGoToMatch(match: Match): void {
 }
 
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
-// Capture: Monaco holds focus while typing. Same guard as the Explain button (shown with a
-// dialect, disabled while a run is blocked).
+// Capture: Monaco holds focus while typing. Same guard as the Explain button (needs a dialect,
+// disabled while a run is blocked).
 useShortcut(
   rootEl,
   ['view.explain'],

@@ -42,7 +42,8 @@ function tabKey(tab: ScriptTabLike): ScriptTabKey | null {
 
 const LIVE_RUN: readonly ScriptRunState[] = ['running', 'waiting'];
 
-/** Live: a terminal whose session has not ended and whose run is not over; a run still running or waiting. */
+/** Live: a terminal with an unended session and unfinished run, or a run still running or waiting.
+ */
 export function isLiveTab(
   tab: ScriptTabLike,
   terminalStatus: (tabId: string) => string | undefined,

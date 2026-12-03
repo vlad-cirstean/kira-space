@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Clock is the scheduler's time source; a flow test supplies a fake.
 type Clock interface {
 	Now() time.Time
 	After(d time.Duration) <-chan time.Time
@@ -18,15 +17,17 @@ type Clock interface {
 
 type realClock struct{}
 
-// Now drops the monotonic reading: it stops during system sleep on some platforms, wall time does not.
+// Now drops the monotonic reading: it stops during system sleep on some platforms, wall time does
+// not.
 func (realClock) Now() time.Time                         { return time.Now().Round(0) }
 func (realClock) After(d time.Duration) <-chan time.Time { return time.After(d) }
 
 const (
-	// defaultLate is how late a timer may fire before its fire is treated as missed (sleep, clock jump).
+	// defaultLate is how late a timer may fire before its fire is treated as missed (sleep, clock
+	// jump).
 	defaultLate = 60 * time.Second
-	// maxWait caps one timer. Runtime timers can stall during system sleep, so the loop re-reads
-	// wall-clock time at least this often instead of trusting one long timer.
+	// maxWait caps one timer: timers can stall during system sleep, so the loop re-reads wall-clock
+	// time this often.
 	maxWait = 30 * time.Second
 )
 
@@ -36,14 +37,13 @@ type entry struct {
 	tz   string
 }
 
-// Scheduler fires scripts with a schedule. Runs only while the app is open: a missed fire is
-// skipped, never caught up. One goroutine owns every entry.
+// Scheduler fires scheduled scripts only while the app is open: a missed fire is skipped, never
+// caught up.
 type Scheduler struct {
 	Svc   *Service
 	Clock Clock // nil = the real clock
 	Late  time.Duration
 
-	// fire, list and retire default to the Service paths; the unit test replaces them (no DB).
 	fire   func(scriptID string, due time.Time)
 	list   func() ([]scripts.CustomScript, error)
 	retire func(scriptID, reason string)
@@ -62,7 +62,6 @@ func (s *Scheduler) clock() Clock {
 	return s.Clock
 }
 
-// Start loads the schedules and runs the loop.
 func (s *Scheduler) Start() {
 	s.once.Do(func() {
 		if s.Late <= 0 {
@@ -83,7 +82,6 @@ func (s *Scheduler) Start() {
 	})
 }
 
-// Reload re-reads the schedules; call it after any script change.
 func (s *Scheduler) Reload() {
 	if s.wake == nil {
 		return
@@ -94,7 +92,6 @@ func (s *Scheduler) Reload() {
 	}
 }
 
-// Close stops the loop and waits for a fire in progress.
 func (s *Scheduler) Close() {
 	if s.stop == nil {
 		return
@@ -116,7 +113,6 @@ func (s *Scheduler) loop() {
 		earliest, ok := s.earliest()
 		if ok {
 			timer = clk.After(min(max(earliest.Sub(clk.Now()), 0), maxWait))
-			// The clock may have moved between the two reads above.
 			if !clk.Now().Before(earliest) {
 				s.tick(clk.Now())
 				continue
@@ -143,8 +139,8 @@ func (s *Scheduler) earliest() (time.Time, bool) {
 	return first, !first.IsZero()
 }
 
-// reload syncs entries with the stored schedules: a changed cron or zone re-arms from now, a
-// removed or disabled one drops and ends its waiting runs.
+// reload syncs entries with stored schedules: a changed cron or zone re-arms from now; a removed or
+// disabled one drops with its waiting runs.
 func (s *Scheduler) reload(now time.Time) {
 	list, err := s.list()
 	if err != nil {

@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// ApprovalExec is what an exec.run item shows: the classified plan, what the agent declared, the
-// kube server of the --context and, for a curl stage, the planned request (headers masked).
+// ApprovalExec is what an exec.run card shows: plan, declared intent, kube server, and the masked
+// curl request.
 type ApprovalExec struct {
 	Plan     execcmd.Plan
 	Declared string
@@ -30,7 +30,7 @@ func (e *ApprovalExec) first() execcmd.Result {
 	return e.Plan.Stages[0][0]
 }
 
-// title is the router title: the command's own title, with the cluster or repository it targets.
+// title is the command's title plus the cluster or repository it targets.
 func (e *ApprovalExec) title() string {
 	if r := e.first(); !e.Plan.Outside && r.RuleTarget() != "" {
 		return e.Plan.Title() + " (" + r.RuleTarget() + ")"
@@ -38,17 +38,15 @@ func (e *ApprovalExec) title() string {
 	return e.Plan.Title()
 }
 
-// execCommandPayload is the one command a card shows. Raw is the command as one shell-quoted line and View
-// its tokens; both are built from the argv that runs, with credential-shaped curl values masked. View is null
-// when the walk refuses the argv.
+// execCommandPayload is the card's command: masked Raw line plus token View, null if refused.
 type execCommandPayload struct {
 	Binary string        `json:"binary"`
 	Raw    string        `json:"raw"`
 	View   *execcmd.View `json:"view"`
 }
 
-// commandView builds the raw line and view of a command's final argv and redirects. A curl command without a
-// view has no raw line: its literal header values could be a token.
+// commandView builds the raw line and view; a viewless curl has no raw line, as headers could hold
+// a token.
 func commandView(res execcmd.Result) (string, *execcmd.View) {
 	if v, ok := execcmd.ViewOf(res); ok {
 		return v.Raw, &v
@@ -68,14 +66,14 @@ type execPayload struct {
 	Declared string `json:"declared"`
 	Outside  bool   `json:"outside"`
 	Raw      string `json:"raw"`
-	// View is an outside command's argv formatted for the card; null otherwise. Raw stays the verbatim text.
+	// View is an outside command's argv formatted for the card; null otherwise.
 	View *execcmd.View `json:"view"`
 	// Notes are the consequence notes of an outside command, by lexical match.
 	Notes []execcmd.Note `json:"notes"`
-	// Facts are consequences derived from the command's inputs, such as the kinds an apply creates.
+	// Facts are consequences derived from the command's inputs, such as kinds an apply creates.
 	Facts  []execcmd.Note `json:"facts"`
 	Server string         `json:"server"`
-	// Stage is the one command; null for an outside command. A curl card shows its raw line only: the request box is the typed view.
+	// Stage is the one command, null if outside; a curl card shows only its raw line.
 	Stage   *execCommandPayload `json:"stage"`
 	Request *apiPayload         `json:"request"`
 	Select  string              `json:"select,omitempty"`
@@ -85,13 +83,12 @@ type execPayload struct {
 	ReviewResult  bool `json:"reviewResult"`
 }
 
-// execResponsePayload is the review item's snapshot payload. It fans out to every Studio window, so it
-// carries no output text, body or raw response.
+// execResponsePayload goes to every Studio window: no output text, body or raw response.
 type execResponsePayload struct {
 	Tool   string `json:"tool"`
 	Effect string `json:"effect"`
 	Server string `json:"server"`
-	// View is the command as the card shows it; null for curl, whose request is in Response.
+	// View is the card's command view; null for curl, whose request is in Response.
 	View      *execcmd.View `json:"view"`
 	Select    string        `json:"select,omitempty"`
 	Keeps     []string      `json:"keeps,omitempty"`

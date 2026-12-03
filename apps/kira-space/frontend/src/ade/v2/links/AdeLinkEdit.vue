@@ -6,8 +6,7 @@ import { useFocus } from '@vueuse/core';
 import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
 import { computed, useTemplateRef } from 'vue';
 
-// One link's inline edit: Enter or blur commits, Escape cancels, an empty commit removes. Mounted
-// only while editing, so every edit starts from fresh state.
+// Mounted only while editing, so every edit starts from fresh state.
 const props = defineProps<{ text: string; commit: (text: string) => Promise<void> }>();
 const emit = defineEmits<{ done: [] }>();
 

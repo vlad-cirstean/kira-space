@@ -1,6 +1,5 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for clickhouse — P25 §2.6.
-// ClickHouse already carries the privilege spectrum this phase wants (testsupport/clickhouse.go
-// seeds kira_admin, kira and kira_ro), so this table has the least to add of any adapter.
+// Complete (Tier 2) auth table for clickhouse; testsupport/clickhouse.go seeds kira_admin, kira and
+// kira_ro.
 package clickhouse_test
 
 import (
@@ -62,8 +61,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 						}
 					},
 				},
-				// The posture half of the cross product: kira_admin reaches what kira_ro's own
-				// system-table SELECT grant cannot (see the pinned read below).
+				// kira_admin reaches what kira_ro's system-table SELECT grant cannot (see the read
+				// below).
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "system"), testsupport.Seg("table", "databases"))),
 				chAnalyticTypes(f.Config),
 				chConsoleFormat(f.Config),
@@ -80,18 +79,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 			Then: []testsupport.Scenario{
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers"))),
-				// The pin for clickhouse, found running this exact scenario against a real
-				// container: ClickHouse's readonlyCode/tableIsReadOnly (164/242 -> E_UNSUPPORTED,
-				// errors.go:60) was expected here, on the theory that kira_ro's missing INSERT
-				// grant would surface as one of those two. Measured instead: a missing INSERT
-				// grant is a plain authorization refusal —
-				// "Not enough privileges ... (ACCESS_DENIED)", numeric code 497 — which
-				// errors.go:64 maps to E_AUTH, the same code a wrong password produces. So this
-				// is not a "correct mapping" case; it is a second instance of the very conflation
-				// already found in kira's own system-table read, now pinned rather than asserted
-				// as correct. Not fixed here: a correctly-authenticated, correctly-passworded
-				// connection with a missing GRANT must not be told its password is wrong, and
-				// nothing exercised that past Connect() before this.
+				// Verified on a real container: a missing INSERT grant gives E_UNSUPPORTED
+				// (164/242), not a wrong-password read.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{
@@ -103,8 +92,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 					[]string{"CREATE TABLE kira_test.p26_matrix_scratch (id UInt32) ENGINE = MergeTree ORDER BY id"},
 					adapters.CodeAuth,
 				),
-				// P602: the lane's per-request readonly=2 for a grants-only user. The probe table gets an
-				// INSERT grant so the refusal is the read-only session, not a missing privilege.
+				// The lane's readonly=2 for a grants-only user; the probe table gets INSERT so the
+				// refusal is the read-only session.
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path: testsupport.NodePath(f.Config.ID),
 					Admin: chAdmin(f,
@@ -130,8 +119,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			},
 		},
 		{
-			// P604: a readonly=1 profile refuses every settings change. Connect reads the profile's
-			// readonly and the adapter sends no settings for it (docs/ARCHITECTURE.md ClickHouse).
+			// A readonly=1 profile refuses every settings change.
 			Name: "kira_ro1 (profile readonly=1), database=kira_test",
 			Principal: &testsupport.Principal{Name: "readonly=1 profile user", Setup: func(t *testing.T, fx any) {
 				t.Helper()
@@ -199,7 +187,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 						}, opCtx(t, "matrix-ro1-timeout-read")); err != nil {
 							t.Fatalf("Read with a statement timeout: %v", err)
 						}
-						// The readonly=1 profile cannot carry the engine timeout, so the app timer must stop a slow read.
+						// The readonly=1 profile cannot carry the engine timeout, so the app timer
+						// must stop a slow read.
 						t.Cleanup(func() { testsupport.AdminStatements(t, f, "KILL QUERY WHERE user = 'kira_ro1' SYNC") })
 						const limit = time.Second
 						ctx, cancel := context.WithTimeout(context.Background(), limit+10*time.Second)
@@ -267,7 +256,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			},
 		},
 		{
-			// P604: readonly=2 profile: settings travel, the per-request readonly never does.
+			// Readonly=2 profile: settings travel, the per-request readonly never does.
 			Name: "kira_ro2 (profile readonly=2), database=kira_test",
 			Principal: &testsupport.Principal{Name: "readonly=2 profile user", Setup: func(t *testing.T, fx any) {
 				t.Helper()

@@ -7,13 +7,14 @@ import AdeDetailsDiskBanner from './AdeDetailsDiskBanner.vue';
 import AdeTaskChain from './AdeTaskChain.vue';
 import type { TimelineBranch } from './taskTimeline';
 
-// Details tab: the links, one list of notes, handovers and proof (task events with the Timeline toggle). Archived tasks open it read-only.
+// Archived tasks open it read-only.
 const props = withDefaults(
   defineProps<{
     task: Task;
     branches: readonly TimelineBranch[];
     readonly?: boolean;
-    /** False while the tab is mounted but hidden: the disk and artifacts queries pause and refetch when shown again. */
+    /** False while mounted but hidden: the disk and artifacts queries pause, then refetch when
+     * shown. */
     active?: boolean;
   }>(),
   { active: true },

@@ -2,8 +2,8 @@ package adeflow
 
 import "testing"
 
-// TestRuleDocsEnforced binds each documented rule to the validator: its example is rejected (or, for
-// a rule about what is accepted, loads).
+// TestRuleDocsEnforced binds each documented rule to the validator: its example is rejected, or for
+// an accept rule loads.
 func TestRuleDocsEnforced(t *testing.T) {
 	const head = "id: w\nname: W\nsteps:\n"
 	const agent = "  - id: a\n    name: A\n    kind: agent\n    runs_on: once\n    timeout: 5m\n    prompt: p\n"
@@ -11,7 +11,7 @@ func TestRuleDocsEnforced(t *testing.T) {
 	type fixture struct {
 		file, src string
 		accepted  bool
-		ref       bool // parse with a step library holding the agent step `lib`
+		ref       bool
 	}
 	const ref = head + "  - step: lib\n"
 	fix := map[string]fixture{

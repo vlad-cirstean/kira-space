@@ -8,19 +8,12 @@ import (
 	"github.com/twmb/franz-go/pkg/kadm"
 )
 
-// TestMain is this package's own — none of the other testsupport fixtures need one, since
-// localstack_test.go terminates its container inline rather than through the fixture[T] memo.
-// KafkaFixture is the first testsupport fixture whose own package test exercises the memo
-// directly, so this is where StopKafka's call site lands (after m.Run(), never t.Cleanup).
 func TestMain(m *testing.M) {
 	code := m.Run()
 	StopKafka()
 	os.Exit(code)
 }
 
-// TestKafkaFixtureSeed is M9.1's own acceptance check (§4.6): confirms the seed matches its
-// checklist using only the raw franz-go/kadm client — no Kafka adapter is involved, so this test
-// passes before the adapter package (M9.2) exists at all.
 func TestKafkaFixtureSeed(t *testing.T) {
 	f := StartKafka(t)
 	ctx := context.Background()

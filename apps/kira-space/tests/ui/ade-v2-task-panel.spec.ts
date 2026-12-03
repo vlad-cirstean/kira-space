@@ -13,9 +13,7 @@ import { IPC } from './support/ipcChannels';
 import { openCard, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// Task panel: Main, Details and Sessions tabs, link groups and session links. Link adding
-// and editing: ade-v2-details-links.spec.ts. Contract ade-task-panel; backend half: flows/adeflow
-// TestTaskPanelOrigins.
+// Contract ade-task-panel; backend half: flows/adeflow TestTaskPanelOrigins.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -36,7 +34,6 @@ interface ArtifactFx {
   createdAt: number;
 }
 
-// The contract's session ids hydrate to <id:N> uuids; map them to sessions the fixtures know.
 const SESSION = {
   '00000000-0000-4000-8000-000000000001': 'sp22',
   '00000000-0000-4000-8000-000000000002': 't2',
@@ -100,7 +97,6 @@ async function expectBandUnderTitle(page: import('@playwright/test').Page): Prom
   );
   expect((tabBox?.y ?? 0) - ((bandBox?.y ?? 0) + (bandBox?.height ?? 0))).toBeLessThanOrEqual(5);
   await expect(page.locator(`${t('ade-panel-head')} ${t('ade-task-line')}`)).toHaveCount(0);
-  // The details head wears one of the 10 task bands.
   const bg = await band.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(BAND_RGB).toContain(bg);
   return bg;
@@ -168,7 +164,6 @@ test('Details groups links under Tickets, Pull requests and Other', async ({ rel
   await expect(
     section(page, 'other').locator(t('ade-links-row'), { hasText: 'Runbook' }),
   ).toHaveCount(1);
-  // Rows show a title or ref, never a bare number; the card title is the link.
   const labels = page.locator(t('ade-links-row-primary'));
   const count = await labels.count();
   for (let i = 0; i < count; i++) {
@@ -213,7 +208,6 @@ test('an archived task opens Details read-only', async ({ relaunch }) => {
 // Layout only, no IPC: the backend half has nothing to assert.
 test('Main tab rows share one grid', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, panel());
-  // Field responsive: label column beside the control once the panel is past 24rem, so widen.
   await page.setViewportSize({ width: 2200, height: 960 });
   await openTask(page, 'T_bill');
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();

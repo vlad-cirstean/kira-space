@@ -20,7 +20,6 @@ import (
 	"github.com/moby/moby/client"
 )
 
-// Endpoint source values.
 const (
 	sourceSelected = "selected"
 	sourceEnv      = "env"
@@ -34,7 +33,6 @@ const (
 	defaultSocket  = "unix:///var/run/docker.sock"
 )
 
-// Endpoint is the engine address a client dials and how it was found.
 type Endpoint struct {
 	Context string `json:"context"`
 	Host    string `json:"host"`
@@ -43,7 +41,6 @@ type Endpoint struct {
 	Remote  bool   `json:"remote"`
 }
 
-// ContextInfo is one docker context.
 type ContextInfo struct {
 	Name        string `json:"name"`
 	Host        string `json:"host"`
@@ -60,7 +57,8 @@ type resolveEnv struct {
 	Current currentContexter
 }
 
-// currentContexter names the docker CLI's current context ("" when unknown) and forgets a cached answer.
+// currentContexter names the docker CLI's current context ("" when unknown) and forgets a cached
+// answer.
 type currentContexter interface {
 	name() string
 	forget()
@@ -128,7 +126,6 @@ func (e resolveEnv) currentContextName() string {
 	return e.Current.name()
 }
 
-// tlsFiles are the three PEM paths of one TLS material directory.
 type tlsFiles struct{ ca, cert, key string }
 
 func (t tlsFiles) any() bool { return t.ca != "" || t.cert != "" || t.key != "" }

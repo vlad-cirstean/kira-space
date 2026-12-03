@@ -11,27 +11,19 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// GitHostService opens a change request in the OS browser, never in place: a bare `<a href>` under
-// Wails would navigate the app's own window away. The renderer never supplies or receives a raw
-// URL here: it names a change request by number, gitrpc's changeRequest URL call composes the URL
-// server-side (gitsession.RepoEntry.ChangeRequestURL), and this service re-validates that URL
-// before Browser.OpenURL ever sees it — scheme, host and path all checked again, server-side trust
-// notwithstanding. Two validations, on both sides of the process boundary, because the boundary is
-// the thing being defended. The host check is each registered provider's own (githost.URLs), so a
-// self-hosted instance the user authenticated against is accepted, and nothing else is.
+// GitHostService opens a change request in the OS browser, re-validating scheme, host and path
+// first.
 type GitHostService struct {
 	Deps    appcore.Deps
 	Browser Browser
 }
 
-// OpenChangeRequestURLArgs is OpenChangeRequestURL's own request.
+// OpenChangeRequestURLArgs is OpenChangeRequestURL's request.
 type OpenChangeRequestURLArgs struct {
 	URL string `json:"url"`
 }
 
-// OpenChangeRequestURL opens args.URL in the OS browser, refusing anything that no registered
-// provider accepts as a change-request URL — BrowserManager.OpenURL (pkg/application) validates
-// nothing at all, and macOS `open` will act on any scheme it recognises.
+// OpenChangeRequestURL refuses any URL no provider accepts: macOS `open` acts on any scheme.
 func (s *GitHostService) OpenChangeRequestURL(args OpenChangeRequestURLArgs) error {
 	var hosts *githost.Registry
 	if s.Deps.GitRegistry != nil {
@@ -54,8 +46,7 @@ func (s *GitHostService) Providers() githost.Providers {
 	return githost.Providers{Providers: hosts.Infos()}
 }
 
-// Tools probes every code host CLI, concurrently, and returns each with its setup steps. Refresh
-// bypasses the cached probes.
+// Tools probes every code host CLI concurrently; Refresh bypasses the cache.
 func (s *GitHostService) Tools(ctx context.Context, args ToolsArgs) (ToolsResult, error) {
 	var hosts *githost.Registry
 	if s.Deps.GitRegistry != nil {

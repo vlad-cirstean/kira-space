@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// MCPInstaller shows the config snippet to add by hand: no non-interactive `mcp add` form is
-// known (U11), and Kira never writes the user's config.
+// MCPInstaller shows the config snippet to add by hand: no non-interactive `mcp add` is known (U11)
+// and Kira never writes the user's config.
 func (p *Provider) MCPInstaller() harness.MCPInstaller { return installer{p} }
 
 type installer struct{ p *Provider }
@@ -34,8 +34,8 @@ func (i installer) manual() harness.InstallResult {
 	}
 }
 
-// Command is the `mcp` block to paste into the user's opencode.json. The token lives behind the
-// helper; the snippet carries a placeholder, never a secret.
+// Command is the `mcp` block to paste into opencode.json, with a placeholder where the helper-held
+// token would go, never a secret.
 func (installer) Command(name, url, helperPath string) string {
 	return snippet(name, map[string]any{
 		"type": "remote", "url": url, "enabled": true,

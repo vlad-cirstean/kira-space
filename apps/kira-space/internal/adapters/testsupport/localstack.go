@@ -14,8 +14,7 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-// LocalStackImage mirrors packages/db-fixtures/support/{sqs,s3}.ts's own IMAGE — already namespaced (no
-// library/ prefix), per CLAUDE.md's Docker section.
+// LocalStackImage is already namespaced (no library/ prefix), per CLAUDE.md's Docker section.
 const (
 	LocalStackImage           = "localstack/localstack:4.14.0"
 	localStackPort            = "4566/tcp"
@@ -25,12 +24,8 @@ const (
 	LocalStackRegion          = "us-east-1"
 )
 
-// startLocalStack is a bare GenericContainer, never testcontainers-go/modules/localstack
-// — that module's Run bind-mounts the Docker socket (a Lambda-only feature neither sqs nor s3
-// needs) behind a Must* that panics, and pulls in aws-sdk-go v1 alongside v2 for its own tests.
-// A bare container starts here with no Docker socket bind at all. services is a
-// comma-separated SERVICES value (e.g. "s3,sqs"); there is also no measurable startup
-// difference in this sandbox, but restricting it is still the right default.
+// startLocalStack is a bare GenericContainer, not testcontainers-go's localstack module, which
+// mounts the Docker socket and pulls in aws-sdk-go v1.
 func startLocalStack(ctx context.Context, services string) (testcontainers.Container, string, error) {
 	req := testcontainers.ContainerRequest{
 		Image:        ImageFor("localstack", LocalStackImage),
@@ -56,14 +51,10 @@ func startLocalStack(ctx context.Context, services string) (testcontainers.Conta
 	return c, fmt.Sprintf("http://%s:%s", host, port.Port()), nil
 }
 
-// OperationCountingProxy is a reverse proxy in front of LocalStack that counts requests carrying
-// a given X-Amz-Target header value, keyed exactly (the header is "AmazonSQS.<Operation>" on the
-// wire). Go has no spyOn/prototype-patch equivalent to intercept an
-// adapter's own SDK client, and adding a test hook to production code for two scenarios is worse
-// than a small proxy in testsupport — this is the only injection point an adapter's own
-// options.endpoint already exposes.
+// OperationCountingProxy fronts LocalStack, counting requests by X-Amz-Target; Go cannot spy on an
+// SDK client, so options.endpoint is the injection point.
 type OperationCountingProxy struct {
-	Endpoint string // hand this to a fixture's options.endpoint in place of the container's own
+	Endpoint string // use as a fixture's options.endpoint
 
 	server *httptest.Server
 	target string
@@ -71,8 +62,8 @@ type OperationCountingProxy struct {
 	count  int
 }
 
-// NewOperationCountingProxy starts a reverse proxy in front of backendEndpoint that counts every
-// request whose X-Amz-Target header equals target.
+// NewOperationCountingProxy fronts backendEndpoint, counting requests whose X-Amz-Target equals
+// target.
 func NewOperationCountingProxy(backendEndpoint, target string) (*OperationCountingProxy, error) {
 	backend, err := url.Parse(backendEndpoint)
 	if err != nil {
@@ -108,5 +99,5 @@ func (p *OperationCountingProxy) Reset() {
 	p.mu.Unlock()
 }
 
-// Close shuts the proxy down. Call from the owning fixture's own stop function.
+// Close shuts the proxy down; call it from the owning fixture's stop function.
 func (p *OperationCountingProxy) Close() { p.server.Close() }

@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// An approval raises the window once per burst, for both stages, until dbMcp.focusOnApproval is off.
-// Contract dbmcp-focus: tests/ui/dbmcp-focus.spec.ts drives the setting switch.
+// An approval raises the window once per burst, for both stages, until dbMcp.focusOnApproval is
+// off; contract dbmcp-focus: tests/ui/dbmcp-focus.spec.ts.
 func TestDbMcpApprovalFocus(t *testing.T) {
 	clock := fakeclock.New(time.Date(2030, 1, 7, 9, 0, 0, 0, time.UTC))
 	f := newFixture(t, flowharness.WithClock(clock), flowharness.WithWindowFocus())
@@ -87,7 +87,7 @@ func TestDbMcpApprovalFocus(t *testing.T) {
 	fourth := callAsync(sess, f.connID, write)
 	f.dbmcpEntries(t, 1)
 	testx.WaitUntil(t, 10*time.Second, func() bool { _, ok := sink.Shown("prompt:approval"); return ok })
-	// Nothing to wait on for a call that must not happen; give a stray goroutine time to show itself.
+	// Nothing to wait on when a call must not happen; give a stray goroutine time to show itself.
 	time.Sleep(300 * time.Millisecond)
 	if keys := f.app.Focus.Keys(); len(keys) != 3 {
 		t.Fatalf("raised %v with the setting off, want no new raise", keys)

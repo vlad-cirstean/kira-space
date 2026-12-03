@@ -19,8 +19,8 @@ import (
 // ErrSavedQueryNotFound is a read or patch of a saved-query id that has no row.
 var ErrSavedQueryNotFound = errors.New("repos/saved_queries: not found")
 
-// ErrSavedQueryChanged is a guarded write whose expected stored value no longer holds: another
-// window changed the query since the caller read it.
+// ErrSavedQueryChanged is a guarded write whose expected value no longer holds: another window
+// changed the query.
 var ErrSavedQueryChanged = errors.New("repos/saved_queries: changed since read")
 
 var savedQuerySelectColumns = func() []string {
@@ -42,9 +42,6 @@ func (r *SavedQueriesRepo) savedQueryList(connectionID string, conds func(sb *sq
 	return sb
 }
 
-// scanSavedQueryRow scans one row and validates it the same way saved-queries.ts's
-// parseSavedQueryRow does: an unparseable body, or one that doesn't match its own kind's shape,
-// drops the row (nil, nil) rather than propagating it.
 func scanSavedQueryRow(row rowScanner) (*model.SavedQuery, error) {
 	var (
 		q         model.SavedQuery
@@ -69,10 +66,6 @@ func scanSavedQueryRow(row rowScanner) (*model.SavedQuery, error) {
 	}
 	switch q.Kind {
 	case "filter":
-		// decodeStrict's DisallowUnknownFields is what actually distinguishes a filter body from
-		// a console body: FilterBody/ConsoleBody's fields don't overlap, and json.Unmarshal alone
-		// silently ignores a console body's "text" key when decoding into FilterBody instead of
-		// rejecting it.
 		if _, err := decodeStrict[model.FilterBody](body); err != nil {
 			slog.Warn("dropping saved query: body does not match filter shape", "scope", "storage/saved-queries", "id", q.ID)
 			return nil, nil
@@ -90,8 +83,8 @@ func scanSavedQueryRow(row rowScanner) (*model.SavedQuery, error) {
 	return &q, nil
 }
 
-// decodeStrict decodes body into T, rejecting unknown fields — the same check scanSavedQueryRow
-// uses to tell a filter body from a console body (see comment above).
+// decodeStrict decodes body into T rejecting unknown fields, telling a filter body from a console
+// body.
 func decodeStrict[T any](body string) (T, error) {
 	var v T
 	dec := json.NewDecoder(strings.NewReader(body))
@@ -178,8 +171,8 @@ func (r *SavedQueriesRepo) mustGet(queryID string) (model.SavedQuery, error) {
 	return *q, nil
 }
 
-// save encodes body, inserts it under kind, and applies pinned — SaveFilter/SaveConsole's shared
-// shape (P113 G6).
+// save encodes body, inserts it under kind and applies pinned: SaveFilter/SaveConsole's shared
+// shape.
 func (r *SavedQueriesRepo) save(connectionID, path, name, kind string, body any, pinned bool) (model.SavedQuery, error) {
 	encoded, err := json.Marshal(body)
 	if err != nil {
@@ -206,7 +199,7 @@ func (r *SavedQueriesRepo) SaveConsole(connectionID, path, name string, body mod
 	return r.save(connectionID, path, name, "console", body, pinned)
 }
 
-// missOrChanged names why a guarded update touched no row: the row is gone, or the guard failed.
+// missOrChanged says why a guarded update touched no row: gone, or the guard failed.
 func (r *SavedQueriesRepo) missOrChanged(queryID string, guarded bool) (model.SavedQuery, error) {
 	if _, err := r.mustGet(queryID); err != nil {
 		return model.SavedQuery{}, err
@@ -227,9 +220,8 @@ func (r *SavedQueriesRepo) setPinned(queryID string, pinned bool) error {
 	return nil
 }
 
-// Update is kind-agnostic (queries.ts's own updateSavedQuery): id alone identifies the row, and
-// neither field touches body/kind. A non-nil expect writes only while each field it names still
-// holds that stored value, else ErrSavedQueryChanged; both fields land in one statement.
+// Update patches queryID; a non-nil expect writes only while its fields still hold, else
+// ErrSavedQueryChanged.
 func (r *SavedQueriesRepo) Update(queryID string, patch model.SavedQueryPatch, expect *model.SavedQueryPatch) (model.SavedQuery, error) {
 	if patch.Name != nil {
 		if err := model.ValidSavedQueryName(*patch.Name); err != nil {

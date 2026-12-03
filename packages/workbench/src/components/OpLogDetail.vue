@@ -20,7 +20,7 @@ import type { MenuItem } from '../state/contextMenu';
 import CopyIconButton from './CopyIconButton.vue';
 import OpLogCodeBlock from './OpLogCodeBlock.vue';
 
-// The expanded body of one op row: fields, command, error, steps, extra lines and an action bar.
+// Expanded body of one op row: fields, command, error, steps, extra lines, actions.
 const props = defineProps<{
   record: R;
   fields: readonly OpLogField[];

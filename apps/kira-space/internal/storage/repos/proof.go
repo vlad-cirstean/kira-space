@@ -41,9 +41,7 @@ func proofErr(code ProofCode, format string, args ...any) error {
 	return &ProofError{Code: code, Msg: fmt.Sprintf(format, args...)}
 }
 
-// ProofRepo reads and writes the proof_* tables (P420). Every multi-row change is one transaction;
-// the pool holds one connection with foreign_keys ON (internal/sqlitex), so cascades fire and no
-// query runs while a transaction is open.
+// ProofRepo reads and writes the proof_* tables.
 type ProofRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -66,7 +64,7 @@ type ProofRevisionRow struct {
 	ClosedAt      *int64
 }
 
-// ProofStepRow is one proof_steps row. Payload is nil in listings.
+// ProofStepRow is one proof_steps row; Payload is nil in listings.
 type ProofStepRow struct {
 	SessionID                                  string
 	Rev, Ordinal                               int
@@ -229,7 +227,7 @@ func (r *ProofRepo) ViewStates(id string, rev int) ([]ProofViewStateRow, error) 
 	})
 }
 
-// SetViewState upserts one step's view state. The step must belong to a closed or pending revision.
+// SetViewState upserts one step's view state; the step must be in a closed or pending revision.
 func (r *ProofRepo) SetViewState(id string, rev, ordinal int, state string, now time.Time) error {
 	return r.tx(func(tx *sql.Tx) error {
 		var one int
@@ -249,8 +247,8 @@ func (r *ProofRepo) SetViewState(id string, rev, ordinal int, state string, now 
 	})
 }
 
-// AcceptEdit makes the pending revision current, copies the view state of unchanged steps onto
-// it and deletes the old revision.
+// AcceptEdit makes the pending revision current, carrying unchanged steps' view state and deleting
+// the old revision.
 func (r *ProofRepo) AcceptEdit(id string, now time.Time) error {
 	return r.tx(func(tx *sql.Tx) error { return ProofCache{r.Dialect}.Accept(tx, id, now) })
 }
@@ -281,7 +279,7 @@ func (c ProofCache) Accept(tx sqlb.Querier, id string, now time.Time) error {
 	if _, err := sqlb.Exec(tx, promote); err != nil {
 		return err
 	}
-	// A pending edit carries the proposed name and summary; empty means the edit kept them.
+	// A pending edit carries the proposed name and summary; empty means kept.
 	var name, summary string
 	rq := c.Dialect.Select(pr.Name, pr.Summary).From(pr.Table)
 	rq.Where(rq.Equal(pr.SessionID, id), rq.Equal(pr.Rev, pend))
@@ -305,7 +303,7 @@ func (c ProofCache) Accept(tx sqlb.Querier, id string, now time.Time) error {
 	return err
 }
 
-// ProofNameKey is the uniqueness key of a proof name: names are unique per task, case-insensitively.
+// ProofNameKey is a proof name's uniqueness key: names are unique per task, case-insensitively.
 func ProofNameKey(taskID, name string) string { return taskID + "\x00" + strings.ToLower(name) }
 
 // RejectEdit drops the pending revision.
@@ -359,8 +357,8 @@ func (r *ProofRepo) Delete(id string) (bool, error) {
 	return n > 0, nil
 }
 
-// PendingReviews lists closed sessions holding a pending edit, oldest first: the ones whose review a
-// restart re-raises.
+// PendingReviews lists closed sessions with a pending edit, oldest first, for a restart to
+// re-raise.
 func (r *ProofRepo) PendingReviews() ([]ProofSummary, error) {
 	ps := kiraschema.ProofSessions
 	sb := r.Dialect.Select(ps.ID, ps.Name).From(ps.Table)
@@ -407,8 +405,8 @@ type ProofTaskSession struct {
 	Steps    []ProofStepRow
 }
 
-// TaskSessions lists the sessions attached to a task, newest closed first, each with its current
-// revision's steps. Two queries, grouped in Go.
+// TaskSessions lists a task's sessions, newest closed first, with current revision steps, in two
+// queries.
 func (r *ProofRepo) TaskSessions(taskID string) ([]ProofTaskSession, error) {
 	ps, tl, st := kiraschema.ProofSessions, kiraschema.ProofTaskLinks, kiraschema.ProofSteps
 	sb := r.Dialect.Select(append(proofAlias("s", proofSessionCols...),
@@ -457,7 +455,7 @@ func (r *ProofRepo) TaskSessions(taskID string) ([]ProofTaskSession, error) {
 	return list, nil
 }
 
-// stepOfFinishedRevision selects cols (aliases st = proof_steps, rv = proof_revisions) of one step whose revision is not a draft.
+// stepOfFinishedRevision selects cols (st = proof_steps, rv = proof_revisions) of a non-draft step.
 func (r *ProofRepo) stepOfFinishedRevision(id string, rev, ordinal int, cols ...string) *sqlbuilder.SelectBuilder {
 	st, pr := kiraschema.ProofSteps, kiraschema.ProofRevisions
 	sb := r.Dialect.Select(cols...).From(st.Table + " st")

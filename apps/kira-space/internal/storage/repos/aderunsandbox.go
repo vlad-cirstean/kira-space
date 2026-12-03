@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// AdeRunSandbox is one row of `ade_run_sandbox`: the policy a headless run started with. DenialsJSON
-// is a JSON array of the first denials; DenialCount counts every one.
+// AdeRunSandbox is one `ade_run_sandbox` row: the policy a headless run started with; DenialsJSON
+// holds the first denials, DenialCount all.
 type AdeRunSandbox struct {
 	RunID       string
 	Access      string
@@ -27,7 +27,7 @@ type AdeRunSandboxRepo struct {
 	Dialect sqlb.Dialect
 }
 
-// Insert stores a run's sandbox. The run row exists already.
+// Insert stores a run's sandbox; the run row exists already.
 func (r *AdeRunSandboxRepo) Insert(s AdeRunSandbox) error {
 	c := kiraschema.AdeRunSandbox
 	ib := r.Dialect.InsertInto(c.Table).Cols(c.RunID, c.Access, c.Enforced, c.Reason, c.PolicyJSON, c.Profile).

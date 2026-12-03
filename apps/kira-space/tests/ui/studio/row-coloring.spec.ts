@@ -15,11 +15,6 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// appearance.rowColoring, and the string/uuid colour drop from icons.ts's CATEGORY_COLOR
-// (verified by scenario 1 below — before that change `hash` read #d29a7e, not --kira-fg).
-// bigRowsFixture's page is the minimal shape that distinguishes all three states: `id` is
-// typeClass 'number' (colours), `hash` is typeClass 'text' (plain).
-
 const CONNECTION_ID = 'conn-row-coloring';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Row Coloring DB', 'blue');
 const FIXTURE = bigRowsFixture(CONNECTION_ID);
@@ -90,7 +85,6 @@ test('colouring on (default boot) — a number column is coloured, a text column
   });
   await connectAndOpenBigRows(page);
   await expect.poll(() => computedColor(page, 'id')).toBe(NUMBER_COLOR);
-  // The C1 guard: before C1 this read rgb(210, 154, 126) (--kira-syntax-string, #d29a7e).
   await expect.poll(() => computedColor(page, 'hash')).toBe(PLAIN_COLOR);
 });
 
@@ -119,8 +113,8 @@ test('colouring off at boot — both columns plain, no inline colour at all', as
 });
 
 test('saving the toggle repaints the open grid', async ({ relaunch }) => {
-  // Must supply its own settingsSet snapshot (mockRuntime.ts:154's wildcard otherwise echoes the
-  // untouched defaults back, and patchSettings would revert the flag right after Save).
+  // Supply its own settingsSet snapshot: mockRuntime's wildcard echoes defaults and patchSettings
+  // would revert the flag.
   const flippedSettings = {
     ...defaultSettings,
     appearance: { ...spaceDefaults.appearance, rowColoring: false },

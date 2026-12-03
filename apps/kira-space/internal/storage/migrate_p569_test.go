@@ -8,9 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0092 rebuilds proof_steps to admit 'image'. Dropping the parent with foreign keys on would
-// cascade away proof_view_state, so the rebuild must carry both tables across byte for byte. The test
-// stops at 0092: later migrations rewrite chart and diagram rows.
+// Dropping the parent with foreign keys on would cascade away proof_view_state; the rebuild must
+// carry both tables over byte for byte.
 func TestMigration0092KeepsProofRows(t *testing.T) {
 	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
 	if err != nil {

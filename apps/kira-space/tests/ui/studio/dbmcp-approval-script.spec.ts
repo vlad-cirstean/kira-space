@@ -4,9 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract dbmcp-approval-script. Backend half: dbmcpflow TestDbMcpScriptApproval. An agent's
-// run_script in prompt mode parks in the approvals dialog as a script.run item: the script, who
-// asked, the command and every value it would see, with the secret masked.
+// Contract dbmcp-approval-script. Backend half: dbmcpflow TestDbMcpScriptApproval.
 
 type Payload = { command: string; description: string };
 

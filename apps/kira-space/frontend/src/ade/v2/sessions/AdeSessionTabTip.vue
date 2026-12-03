@@ -6,7 +6,7 @@ import { activityLabel } from '../activity';
 import { runStateLabel } from '../runState';
 import type { SessionView } from './sessionView';
 
-// Tooltip body of a session tab: state and age. Mounted only while the tooltip is open.
+// Mounted only while the tooltip is open.
 const props = defineProps<{ view: SessionView }>();
 
 const ago = useRelativeTime(() => props.view.session.lastActiveAt);

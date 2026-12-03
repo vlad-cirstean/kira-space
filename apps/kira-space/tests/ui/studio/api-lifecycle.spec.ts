@@ -8,10 +8,6 @@ import { collectionRow } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { dragRow, settleFrames } from './support/tree';
 
-// Rename, move, delete and duplicate on the Api tree and the Variables tab, each an edit of a
-// collection or environment file. The Go half is apiflow TestApiLifecycle; contract api-lifecycle
-// fixes the call shapes, the trees and the answers.
-
 const KEY = 'api-lifecycle';
 
 interface Row {
@@ -40,7 +36,6 @@ const twisty = (page: Page, id: string) =>
 const list = (...trees: Tree[]): ControlSnapshot[] =>
   trees.map((response) => ({ channel: IPC.collectionsList, response }));
 
-// The app reads the platform chord from the page's user agent.
 const primary = (page: Page) =>
   page.evaluate(() =>
     navigator.userAgent.includes('Mac') ? ('Meta' as const) : ('Control' as const),
@@ -182,7 +177,6 @@ test('a folder moves to another collection from its menu, and its open request t
     beforeId: null,
   });
 
-  // The moved request is a new row; opening it reuses the tab instead of making a second one.
   await twisty(page, map[folder]).click();
   await expect(collectionRow(page, newRequest)).toBeVisible();
   await collectionRow(page, newRequest).dblclick();

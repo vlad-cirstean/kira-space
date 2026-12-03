@@ -64,9 +64,8 @@ func answer(t *testing.T, app *flowharness.App, secret string) bridge.GitCredent
 	return prompt
 }
 
-// answerLogin answers the prompts of one fetch against a remote whose URL names the user: git
-// before 2.55 asks the password only, newer git asks the user name first. Prompts in skip are
-// ignored.
+// answerLogin answers one fetch's prompts: git before 2.55 asks only the password, newer git the
+// user name first; skip prompts are ignored.
 func answerLogin(t *testing.T, app *flowharness.App, user, secret string, skip ...string) bridge.GitCredentialPrompt {
 	t.Helper()
 	seen := map[string]bool{}

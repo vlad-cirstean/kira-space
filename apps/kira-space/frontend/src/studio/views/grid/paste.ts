@@ -1,6 +1,4 @@
-// SlickGridHost.vue's onPaste's pure target-resolution and cell-staging logic, lifted out with
-// everything it needs passed in explicitly — never reaching back into the SFC's own reactive scope.
-// The SFC keeps the guard clauses, the clipboard read, and these two calls.
+// Target resolution and cell staging for SlickGridHost.vue's `onPaste`.
 import type { TabularPage } from '@shared/protocol/page';
 import type { Selection } from '../shared/slick/selection';
 import { usePendingChangesStore } from './pendingChanges';
@@ -8,27 +6,14 @@ import { pasteTargetRows } from './slick/rowValues';
 
 export interface PasteTarget {
   startCol: number;
-  /** The page row a pasted row `ri` (0-based, within the clipboard's own rows) lands on, or
-   *  `undefined`/negative to skip it (a `range` paste's own target list can run out before the
-   *  clipboard does, `pasteTargetRows`'s own contract). */
+  /** Page row for pasted row `ri`; `undefined` or negative skips (a `range` list can run out). */
   rowAt: (ri: number) => number | undefined;
 }
 
-/** Target resolution: every kind now goes through the same filter/selection-aware mapping `range`
- *  already used — `row` and `cell` used to fall back to plain `startRow + ri` arithmetic, which is
- *  wrong on two counts: for `row`, it ignored which rows were selected (a ctrl-click selection of
- *  rows 2, 7, 9 pasted into 2, 3, 4); for both, `startRow + ri` can land on a row the active
- *  search filter hides, staging an invisible write the user never saw until the filter cleared.
- *
- *  `row` kind: clipboard row `ri` maps onto the `ri`-th selected row in ascending order. When the
- *  clipboard has fewer rows than the selection, later selected rows are never reached (the
- *  caller's own loop only ever calls `rowAt` for `ri < pastedRowCount`) — nothing to explicitly
- *  stop. When the clipboard has *more* rows than the selection, the remainder continues into the
- *  insert region right after the last real row, exactly like `range`'s own overflow.
- *
- *  `cell` kind: same filtered walk as `range`, starting from the one anchor cell/row — a multi-row
- *  clipboard pasted from a single cell must skip hidden rows the same way a range paste already
- *  does, not walk past them. */
+/**
+ * Every kind uses `range`'s filter-aware mapping: plain `startRow + ri` could write a row the
+ * search filter hides.
+ */
 export function resolvePasteTarget(
   sel: Extract<Selection, { kind: 'cell' | 'range' | 'row' }>,
   page: TabularPage,
@@ -59,15 +44,19 @@ function columnIsGenerated(page: TabularPage, name: string): boolean {
   return page.columns.find((c) => c.name === name)?.generated ?? false;
 }
 
-/** An empty pasted field is NULL in a nullable column (OQ-GRID-1), `''` where NULL is refused.
- *  A pasted TSV cannot spell NULL, and `''` breaks a nullable int or timestamp at commit. */
+/**
+ * Empty pasted field is NULL in a nullable column, `''` where NULL is refused: TSV cannot spell
+ * NULL.
+ */
 function pastedValue(page: TabularPage, name: string, text: string): string | null {
   if (text !== '') return text;
   return page.columns.find((c) => c.name === name)?.nullable ? null : text;
 }
 
-/** One clipboard row's own cells, staged at `startCol..` — an existing page row via `stageEdit`,
- *  a new one (`isNewRow`) via `stageInsertValue`, skipping a generated column either way. */
+/**
+ * Stages one clipboard row from `startCol`: `stageEdit` for page rows, `stageInsertValue` for new
+ * ones.
+ */
 function stagePastedRow(
   tabId: string,
   page: TabularPage,
@@ -92,10 +81,7 @@ function stagePastedRow(
         );
       }
     } else if (!columnIsGenerated(page, name)) {
-      // This branch used to stage unconditionally — the server computes a
-      // generated column's value, so an existing-row paste into one staged an UPDATE the engine
-      // refuses at commit, the one paste path the doc comment above already (wrongly) claimed
-      // skipped it.
+      // Generated columns are server-computed; staging an UPDATE into one is refused at commit.
       const value = pastedValue(page, name, cols[ci] as string);
       if (value === null) pendingChangesStore.stageNull(tabId, row, name);
       else pendingChangesStore.stageEdit(tabId, row, name, value);
@@ -103,13 +89,10 @@ function stagePastedRow(
   }
 }
 
-/** Stages every pasted cell (`parsed`, one string[] per clipboard row) at `target`'s rows/
- *  columns — an existing page row via `stageEdit`, a new row (`row >= page.rowCount`) via
- *  `addInsertRow`/`stageInsertValue`. A paste landing on a display row that already has a
- *  staged insert updates that insert's `values` in place rather than always appending a sibling
- *  — `pending.inserts` is positional (`inserts[row - page.rowCount]`). Returns every display row
- *  whose insert (new or already-staged) this call touched — the caller's own render/invalidate
- *  pass needs both (a reused insert's `<input>` needs invalidating too). */
+/**
+ * Stages every pasted cell at `target`, adding rows past `page.rowCount`; returns touched display
+ * rows.
+ */
 export function applyPastedCells(
   tabId: string,
   page: TabularPage,
@@ -117,8 +100,7 @@ export function applyPastedCells(
   target: PasteTarget,
   parsed: readonly (readonly string[])[],
 ): ReadonlySet<number> {
-  // P36 D28: the server computes a generated column's value — an explicit paste into one is
-  // silently dropped rather than staged into an insert the server would then reject outright.
+  // Same rule for inserts: drop generated columns.
   const insertColumns = columns.filter((name) => !columnIsGenerated(page, name));
   const insertIds = new Map<number, string>();
   const pendingChangesStore = usePendingChangesStore();

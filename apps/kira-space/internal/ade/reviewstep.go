@@ -19,10 +19,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// reviewstep.go: the review step. A review step run has no process: it waits in state `review`
-// while the user comments in the review window. "Send to agent" queues a round, a headless run
-// (purpose `review`) that answers the open comments through state review.reply. Finish routes the
-// step on a result the user picks.
+// Review step: the run has no process and waits in state `review` while the user comments. Finish
+// routes the step.
 
 const noteReviewRound = "review round"
 
@@ -47,7 +45,6 @@ func roundSpec(run model.AdeRun) (model.AdeReviewSpec, error) {
 	return spec, nil
 }
 
-// latestRoundOf is the newest round row of a review run among runs, nil when it has none.
 func latestRoundOf(runs []model.AdeRun, reviewRunID string) *model.AdeRun {
 	var best *model.AdeRun
 	for i := range runs {
@@ -66,7 +63,6 @@ func latestRoundOf(runs []model.AdeRun, reviewRunID string) *model.AdeRun {
 	return best
 }
 
-// reviewWire is the phase a review run shows on the wire.
 func reviewWire(run model.AdeRun, rev model.AdeReview, round *model.AdeRun) *adewire.RunReview {
 	out := &adewire.RunReview{Phase: adewire.ReviewPhaseWaiting, Round: rev.Rounds, Route: rev.Route}
 	switch run.State {
@@ -95,12 +91,10 @@ func reviewWire(run model.AdeRun, rev model.AdeReview, round *model.AdeRun) *ade
 	return out
 }
 
-// wireBatch holds what wireRun reads per task and per run, loaded once for a batch of runs.
 type wireBatch struct {
-	b      *TaskBoard
-	badges map[string]repos.AdeRunSandbox
-	rounds map[string][]model.AdeRun
-	// reviews memoizes GetReview per run id (nil = no review).
+	b       *TaskBoard
+	badges  map[string]repos.AdeRunSandbox
+	rounds  map[string][]model.AdeRun
 	reviews map[string]*model.AdeReview
 }
 
@@ -146,7 +140,6 @@ func (w *wireBatch) taskRounds(taskID string) ([]model.AdeRun, bool) {
 	return rounds, true
 }
 
-// wireRun is the run as it goes on the wire, with the review state of a review step run.
 func (w *wireBatch) wireRun(r model.AdeRun) adewire.Run {
 	out := toWireRun(r)
 	if row, ok := w.badges[r.ID]; ok {
@@ -170,10 +163,8 @@ func (w *wireBatch) wireRun(r model.AdeRun) adewire.Run {
 	return out
 }
 
-// --- entering the step ---------------------------------------------------------------------------
-
-// enterReview starts a review step run: no process, the run waits for the user. The branch's review
-// session is pinned so its comments survive until the task is archived.
+// enterReview starts a review step run: no process; the branch's review session is pinned until the
+// task is archived.
 func (b *TaskBoard) enterReview(ctx context.Context, tc *taskCtx, def stepDef, run model.AdeRun, sb model.AdeTaskBranch) (model.AdeRun, error) {
 	store, err := b.reviewStore()
 	if err != nil {
@@ -199,16 +190,14 @@ func (b *TaskBoard) enterReview(ctx context.Context, tc *taskCtx, def stepDef, r
 	return updated, nil
 }
 
-// --- candidates ----------------------------------------------------------------------------------
-
 type reviewCandidate struct {
 	run     model.AdeRun
 	step    string
 	allowed []string
 }
 
-// reviewCandidates lists the agent runs on the review run's branch that can take the comments:
-// earlier agent steps of the current pass, nearest first.
+// reviewCandidates lists agent runs on the branch that can take comments: earlier agent steps of
+// this pass, nearest first.
 func (b *TaskBoard) reviewCandidates(tc *taskCtx, review model.AdeRun) ([]reviewCandidate, error) {
 	if tc.wf == nil {
 		return nil, nil
@@ -240,7 +229,6 @@ func (b *TaskBoard) reviewCandidates(tc *taskCtx, review model.AdeRun) ([]review
 	return out, nil
 }
 
-// defaultCandidate is the step the review block names, else the nearest candidate; -1 when none.
 func defaultCandidate(cands []reviewCandidate, def stepDef) int {
 	if def.Review != nil && def.Review.Implementer != "" {
 		if i := slices.IndexFunc(cands, func(c reviewCandidate) bool {
@@ -255,9 +243,6 @@ func defaultCandidate(cands []reviewCandidate, def stepDef) int {
 	return -1
 }
 
-// --- context -------------------------------------------------------------------------------------
-
-// reviewCtx is a review step run with what a send or finish needs.
 type reviewCtx struct {
 	tc   *taskCtx
 	plan []stepView
@@ -268,7 +253,7 @@ type reviewCtx struct {
 	def  stepDef
 }
 
-// reviewRun loads a review step run that is the latest of the current pass. The task mutex is held.
+// reviewRun loads a review step run that is the latest of the current pass; task mutex held.
 func (b *TaskBoard) reviewRun(runID string) (*reviewCtx, error) {
 	run, err := b.deps.Tasks.GetRun(runID)
 	if err != nil {
@@ -318,10 +303,8 @@ func (b *TaskBoard) liveRound(taskID, reviewRunID string) (*model.AdeRun, error)
 	return nil, nil
 }
 
-// --- ReviewStep ----------------------------------------------------------------------------------
-
-// ReviewStep describes the review step of a branch for the review window; Run is nil when the
-// current pass has no review step run there.
+// ReviewStep describes a branch's review step for the review window; Run is nil with no review step
+// run.
 func (b *TaskBoard) ReviewStep(_ context.Context, branchID string) (adewire.ReviewStepState, error) {
 	out := adewire.ReviewStepState{Results: []adewire.StepResult{}, Candidates: []adewire.ReviewCandidate{}}
 	sb, err := b.deps.Tasks.GetBranch(branchID)
@@ -395,7 +378,6 @@ func (b *TaskBoard) ReviewStep(_ context.Context, branchID string) (adewire.Revi
 	return out, nil
 }
 
-// roundCommits counts the commits a round added; nil when git cannot say.
 func (b *TaskBoard) roundCommits(tc *taskCtx, sb model.AdeTaskBranch, spec model.AdeReviewSpec) *int {
 	entry, err := b.openRepo(b.ctx, sb.CodeRepoID)
 	if err != nil {
@@ -408,8 +390,6 @@ func (b *TaskBoard) roundCommits(tc *taskCtx, sb model.AdeTaskBranch, spec model
 	}
 	return &n
 }
-
-// --- SendReview ----------------------------------------------------------------------------------
 
 func commentVars(comments []gitreview.Comment) []llmprompts.ReviewCommentVar {
 	out := make([]llmprompts.ReviewCommentVar, len(comments))
@@ -424,7 +404,7 @@ func commentVars(comments []gitreview.Comment) []llmprompts.ReviewCommentVar {
 	return out
 }
 
-// roundMessage is the first message of a dedicated review round, with the branch's change request link.
+// roundMessage is the first message of a dedicated review round, with the change request link.
 func (b *TaskBoard) roundMessage(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment, changeRequestURL string) string {
 	v := b.roundVars(rc, tgt, round, comments)
 	v.ChangeRequestURL = changeRequestURL
@@ -439,13 +419,11 @@ func (b *TaskBoard) roundVars(rc *reviewCtx, tgt adewire.ReviewWindowTarget, rou
 	}
 }
 
-// SendReview sends the open comments of a waiting review run to an agent as a new round.
 func (b *TaskBoard) SendReview(ctx context.Context, args adewire.SendReviewArgs) error {
 	_, err := joinOp(ctx, b, opKey("sendReview", args), func(ctx context.Context) (struct{}, error) { return struct{}{}, b.sendReview(ctx, args) })
 	return err
 }
 
-// reviewSendGather is what SendReview reads from git and the host before it takes the task lock.
 type reviewSendGather struct {
 	rc               *reviewCtx
 	tgt              adewire.ReviewWindowTarget
@@ -453,8 +431,8 @@ type reviewSendGather struct {
 	headBefore       string
 }
 
-// sendReview gathers outside the task lock (git and host calls can be slow), then takes it, checks
-// nothing moved and applies. A move between the two phases retries the gather once.
+// sendReview gathers outside the task lock (git and host calls are slow), then locks, checks
+// nothing moved, applies; one retry on a move.
 func (b *TaskBoard) sendReview(ctx context.Context, args adewire.SendReviewArgs) error {
 	for attempt := 0; ; attempt++ {
 		g, err := b.gatherReviewSend(ctx, args)
@@ -495,20 +473,20 @@ func (b *TaskBoard) gatherReviewSend(ctx context.Context, args adewire.SendRevie
 	return g, nil
 }
 
-// reviewMoved reports whether the run, its round count, branch, base, worktree folder or the task
-// link differ between SendReview's gather (was) and its locked phase (rc).
+// reviewMoved reports whether run, round count, branch, base, worktree or task link differ since
+// the gather.
 func reviewMoved(args adewire.SendReviewArgs, rc, was *reviewCtx) bool {
 	return rc.rev.Rounds != was.rev.Rounds || rc.sb.Name != was.sb.Name || rc.sb.ID != was.sb.ID || rc.run.ID != was.run.ID ||
 		cmpNonEmpty(args.Route, rc.rev.Route) != cmpNonEmpty(args.Route, was.rev.Route) ||
 		rc.rev.DedicatedClaudeID != was.rev.DedicatedClaudeID ||
-		// Inputs of g.tgt and the change request link, read outside the lock: worktree (worktreeOf),
-		// base (reviewSpellings), task link (linkedChangeRequest, changeRequestURL).
+		// Inputs read outside the lock: worktree (worktreeOf), base (reviewSpellings), task link
+		// (linkedChangeRequest).
 		rc.sb.WorktreeDir != was.sb.WorktreeDir || rc.sb.Base != was.sb.Base || rc.sb.BaseBranchID != was.sb.BaseBranchID ||
 		rc.tc.task.HostURL != was.tc.task.HostURL
 }
 
-// applyReviewSend is SendReview's locked phase. It returns errReviewMoved when the run, its round
-// count, its branch, base, worktree folder or the task link changed since the gather.
+// applyReviewSend is SendReview's locked phase; errReviewMoved when anything changed since the
+// gather.
 func (b *TaskBoard) applyReviewSend(ctx context.Context, args adewire.SendReviewArgs, g *reviewSendGather) error {
 	mu := b.taskMu(g.rc.run.TaskID)
 	mu.Lock()
@@ -603,7 +581,6 @@ func (b *TaskBoard) applyReviewSend(ctx context.Context, args adewire.SendReview
 	return err
 }
 
-// agentBusy says a running session already uses the agent conversation.
 func (b *TaskBoard) agentBusy(agentSessionID string) (bool, error) {
 	rows, err := b.deps.Sessions.ListTask()
 	if err != nil {
@@ -614,8 +591,8 @@ func (b *TaskBoard) agentBusy(agentSessionID string) (bool, error) {
 	}), nil
 }
 
-// queueRound inserts a round run and launches it, or leaves it pending behind a gate. The task
-// mutex is held.
+// queueRound inserts a round run and launches it, or leaves it pending behind a gate; task mutex
+// held.
 func (b *TaskBoard) queueRound(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch, path string, spec model.AdeReviewSpec, launch model.AdeRunLaunch) (model.AdeRun, error) {
 	if err := b.checkNotArchiving(tc.task.ID); err != nil {
 		return model.AdeRun{}, err
@@ -646,7 +623,6 @@ func (b *TaskBoard) queueRound(ctx context.Context, tc *taskCtx, sb model.AdeTas
 	return b.launchRound(ctx, tc, run, sb, path)
 }
 
-// launchRound starts a round, or holds it while a rebase or smart script works in the worktree.
 func (b *TaskBoard) launchRound(ctx context.Context, tc *taskCtx, run model.AdeRun, sb model.AdeTaskBranch, path string) (model.AdeRun, error) {
 	if err := b.checkNotArchiving(run.TaskID); err != nil {
 		return run, err
@@ -747,7 +723,6 @@ func (b *TaskBoard) startRound(ctx context.Context, tc *taskCtx, run model.AdeRu
 			def.Name, def.Timeout, def.Sandbox, def.Settings, def.DbMcp = s.Name, s.Timeout, s.Sandbox, s.Settings, s.DbMcp
 		}
 	}
-	// A round has no Space grant: its prompt carries no task files fragment.
 	prompt := composeResumePrompt(b.prompts(), launch.Prompt, llmprompts.FilesVars{}, nil, false)
 	runCtx, endRun := b.beginLive(b.live, run.ID)
 	started = true
@@ -762,9 +737,6 @@ func (b *TaskBoard) startRound(ctx context.Context, tc *taskCtx, run model.AdeRu
 	return updated, nil
 }
 
-// --- round end -----------------------------------------------------------------------------------
-
-// completeReviewRound records how a round ended; the review run stays waiting.
 func (b *TaskBoard) completeReviewRound(run model.AdeRun, sessionID string, out outcome) {
 	mu := b.taskMu(run.TaskID)
 	mu.Lock()
@@ -800,7 +772,6 @@ func (b *TaskBoard) completeReviewRound(run model.AdeRun, sessionID string, out 
 	}
 }
 
-// worktreeTip is the HEAD of the branch's worktree, "" when git cannot say.
 func (b *TaskBoard) worktreeTip(sb model.AdeTaskBranch) string {
 	path, err := b.worktreeOf(b.ctx, sb)
 	if err != nil || path == "" {
@@ -818,7 +789,7 @@ func (b *TaskBoard) worktreeTip(sb model.AdeTaskBranch) string {
 }
 
 // queueFallback sends the same comments to a fresh review agent after the target conversation was
-// lost. One fallback per send. The task mutex is held.
+// lost; once per send.
 func (b *TaskBoard) queueFallback(lost model.AdeRun, spec model.AdeReviewSpec) {
 	tc, err := b.loadTaskCtx(lost.TaskID)
 	if err != nil || tc.wf == nil || !tc.inPass(lost) {
@@ -875,8 +846,7 @@ func (b *TaskBoard) queueFallback(lost model.AdeRun, spec model.AdeReviewSpec) {
 	b.emitReview(tc.task.ID, sb.ID)
 }
 
-// resumeReviewRound continues the conversation of a round a restart stopped, as a new attempt. The
-// task mutex is held.
+// resumeReviewRound continues a restart-stopped round as a new attempt; task mutex held.
 func (b *TaskBoard) resumeReviewRound(ctx context.Context, run model.AdeRun) error {
 	spec, err := roundSpec(run)
 	if err != nil {
@@ -943,9 +913,6 @@ func (b *TaskBoard) resumeReviewRound(ctx context.Context, run model.AdeRun) err
 	return nil
 }
 
-// --- reply and finish ----------------------------------------------------------------------------
-
-// Reply stores an agent's answer to one comment of its round (agentmcp.ReviewReplier).
 func (b *TaskBoard) Reply(runID string, id string, reply string, resolved bool) error {
 	run, err := b.deps.Tasks.GetRun(runID)
 	if err != nil {
@@ -976,7 +943,7 @@ func (b *TaskBoard) Reply(runID string, id string, reply string, resolved bool) 
 	return nil
 }
 
-// FinishReview ends a waiting review run on a result the user picks; the step then routes on it.
+// FinishReview ends a waiting review run on the user's result; the step then routes on it.
 func (b *TaskBoard) FinishReview(ctx context.Context, args adewire.FinishReviewArgs) error {
 	_, err := joinOp(ctx, b, opKey("finishReview", args), func(context.Context) (struct{}, error) { return struct{}{}, b.finishReview(args) })
 	return err
@@ -1017,7 +984,6 @@ func (b *TaskBoard) finishReview(args adewire.FinishReviewArgs) error {
 	return nil
 }
 
-// releaseHeldRounds launches the round runs a branch's gate was holding. The task mutex is held.
 func (b *TaskBoard) releaseHeldRounds(tc *taskCtx, sb model.AdeTaskBranch, path string) {
 	held, err := b.deps.Tasks.PendingOnBranch(sb.ID, model.AdeRunPurposeReview)
 	if err != nil {
@@ -1031,7 +997,6 @@ func (b *TaskBoard) releaseHeldRounds(tc *taskCtx, sb model.AdeTaskBranch, path 
 	}
 }
 
-// errReviewWaits is the refusal for an action a waiting review run does not take.
 func errReviewWaits() error {
 	return invalid("%s", i18n.T("backend.space.ade.reviewStep.waits.body", nil))
 }

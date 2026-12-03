@@ -54,8 +54,8 @@ const READ_ONLY_TOOLTIP: Record<string, MessageKey> = {
   none: 'studio.dbMcp.approval.readOnly.none.hint',
 };
 
-// Every read runs on the read lane, and a read-only connection never reaches a write prompt (the
-// permission check refuses write and ddl first), so a read prompt is read-only by enforcement.
+// Every read runs on the read lane and a read-only connection never reaches a write prompt, so a
+// read prompt is read-only by enforcement.
 function readOnlyWording(enforcement: string, connReadOnly: boolean): string {
   return joinSentences(
     t(READ_ONLY_TOOLTIP[enforcement] ?? READ_ONLY_TOOLTIP.none),
@@ -68,11 +68,12 @@ function dbVerdict(item: ApprovalItem): ApprovalVerdict {
     item.payload,
   );
   const facts: Fact[] = [];
-  facts.push(...keptFacts(p.kept, 'script' in p ? p.script : null, 'db-approval'));
+  facts.push(...keptFacts(p.kept, p.keeps ?? [], 'db-approval'));
   const cls = item.operation.class;
   if (cls === 'read') {
     const wording = readOnlyWording(p.enforcement, item.target.readOnly);
-    // Kira's own check is not the database's, so it earns a badge and the kind badge carries no lock.
+    // Kira's own check is not the database's, so it earns a badge and the kind badge carries no
+    // lock.
     const lock = p.enforcement === 'app' ? {} : { lock: true, tooltip: wording };
     if (p.enforcement === 'app') {
       facts.unshift({
@@ -151,8 +152,7 @@ function exemptionVerdict(item: ApprovalItem): ApprovalVerdict {
   };
 }
 
-// The held result: one badge naming what produced it. The table and the Send / Withhold buttons
-// already say the rest.
+// The held result: one badge naming what produced it; the table and buttons say the rest.
 function resultVerdict(read: boolean, ranTooltip: MessageKey): ApprovalVerdict {
   return read
     ? {
@@ -286,15 +286,9 @@ function exemptionRisks(item: ApprovalItem): ApprovalRisk[] {
   ];
 }
 
-// A name the script may save, marked when it is written as secret.<name>.
-const mayKeepName = (m: { name: string; secret: boolean }): string =>
-  m.secret ? t('studio.kept.risk.secretName.label', { name: m.name }) : m.name;
-
-type MayKeep = { mayKeep: readonly { name: string; secret: boolean }[] } | null | undefined;
-
-// The chips for the kept variables a request uses and the ones its transform script may keep; the testids
-// carry the surface's prefix.
-function keptFacts(kept: readonly KeptUse[], script: MayKeep, prefix: string): Fact[] {
+// Chips for the kept variables a request uses and the names its keep stores; testids carry the
+// surface's prefix.
+function keptFacts(kept: readonly KeptUse[], keeps: readonly string[], prefix: string): Fact[] {
   const out: Fact[] = [];
   if (kept.length > 0) {
     out.push({
@@ -307,11 +301,9 @@ function keptFacts(kept: readonly KeptUse[], script: MayKeep, prefix: string): F
         .join('\n'),
     });
   }
-  if (script?.mayKeep.length) {
+  if (keeps.length) {
     out.push({
-      text: t('studio.kept.chip.keeps.status', {
-        names: script.mayKeep.map(mayKeepName).join(', '),
-      }),
+      text: t('studio.kept.chip.keeps.status', { names: keeps.join(', ') }),
       tone: 'neutral',
       icon: 'symbol-variable',
       testid: `${prefix}-kept-writes`,
@@ -334,7 +326,7 @@ function keptRisks(kept: readonly KeptUse[], expiresAt: number, prefix: string):
   return [];
 }
 
-// The kept variables a curl request reads; a pending one (a value still to type) has no stored row.
+// The kept variables a curl request reads; a pending one has no stored row.
 const execKept = (p: ReturnType<typeof execPayloadSchema.parse>): KeptUse[] =>
   (p.request?.kept ?? []).filter((u) => !u.pending);
 
@@ -346,11 +338,11 @@ function execRisks(item: ApprovalItem): ApprovalRisk[] {
   );
 }
 
-// Read is green, write amber, destructive red (the delete hue); a command outside the supported subset
-// is amber whatever it declared, since Kira cannot classify it.
+// Read is green, write amber, destructive red; a command outside the supported subset is amber, as
+// Kira cannot classify it.
 function execVerdict(item: ApprovalItem): ApprovalVerdict {
   const p = execPayloadSchema.parse(item.payload);
-  const facts: Fact[] = keptFacts(execKept(p), null, 'exec-approval');
+  const facts: Fact[] = keptFacts(execKept(p), [], 'exec-approval');
   if (p.outside) {
     facts.push({
       text: t('studio.dbMcp.approval.exec.outside.label'),
@@ -396,9 +388,8 @@ function execVerdict(item: ApprovalItem): ApprovalVerdict {
   };
 }
 
-// The CLI chip (the body names no binary), then the docker endpoint or gh host; the request host for curl. The
-// target name in the header already says the context or repository, so a part equal to it is dropped (curl's
-// target is its host).
+// The CLI chip, then the docker endpoint or gh host, or curl's request host; a part equal to the
+// header's target name is dropped.
 function execWhere(item: ApprovalItem): ApprovalWherePart[] {
   const p = execPayloadSchema.parse(item.payload);
   if (p.request) return notTarget(item, [{ text: p.request.host, label: 'host', data: true }]);
@@ -415,8 +406,8 @@ function execTool(binary: string | undefined, server: string): ApprovalWherePart
   return out;
 }
 
-// P520: Studio's approval kinds (internal/approvals Kind* constants). Each maps a subject to its
-// renderers; the shared surface supplies the chrome.
+// Studio's approval kinds (internal/approvals Kind* constants), each mapping a subject to
+// renderers; the shared surface supplies chrome.
 export function studioApprovalKinds(): ApprovalKinds {
   return {
     'db.query': {

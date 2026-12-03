@@ -4,11 +4,11 @@ import { adeBoard, openDetails, openPlan, openTask } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 import { settleFonts } from './studio/support/settle';
 
-// Links redesign visuals: a realistic task with 14 links, plus a 24-link case with 10 PRs, at
-// deviceScaleFactor 2. Category and face are sent on every link, as the backend sends them.
+// Links redesign visuals: a task with 14 links, plus a 24-link case with 10 PRs, at
+// deviceScaleFactor 2.
 
-// The relaunch fixture reads the scale from its options, not from test.use, and a viewport set later
-// resets it; both go in at launch.
+// The relaunch fixture reads the scale from its options, and a viewport set later resets it; both
+// go in at launch.
 const open = (
   relaunch: Parameters<typeof openPlan>[0],
   extra: Parameters<typeof openPlan>[1],
@@ -182,7 +182,6 @@ const ROWS: Row[] = [
   },
 ];
 
-// Eight more merged and open PRs on top of the two in ROWS: ten in all.
 const MORE_PRS: Row[] = Array.from({ length: 8 }, (_, i) => ({
   kind: 'changeRequest',
   category: 'changeRequest',

@@ -15,20 +15,18 @@ import { parseWithLineBreaks } from './notesDoc';
 import { notesExtensions } from './notesExtensions';
 import { noteProse } from './prose';
 
-// Notes editor: TipTap + `@tiptap/markdown`. Takes and emits Markdown only; ProseMirror JSON never
-// reaches the wire. It emits only after a user edit: Markdown parse and serialize normalizes text,
-// so an untouched editor must not report a changed string.
+// Notes editor: TipTap + `@tiptap/markdown`, Markdown only (no ProseMirror JSON on the wire); emits
+// only after a user edit, since parse/serialize normalizes text.
 const props = defineProps<{
   /** No toolbar, no edits. */
   readonly?: boolean;
-  /** Single newlines stay line breaks: agent text is plain text, not Markdown paragraphs. Fixed at mount. */
+  /** Single newlines stay line breaks: agent text is plain text, not Markdown. Fixed at mount. */
   hardBreaks?: boolean;
   /** Aria label and toolbar caption. */
   label?: string;
   placeholder?: string;
   /** Smaller minimum height, for popovers and dialogs. */
   compact?: boolean;
-  /** Focus the end of the text when it mounts. */
   focusOnMount?: boolean;
   /** No inner padding: text starts at the surrounding content edge. Fixed at mount. */
   flush?: boolean;
@@ -94,8 +92,8 @@ const editor = shallowRef(
   }),
 );
 
-// Outside changes (a prefill that loads late, a saved body) replace the text, never mid-edit: a
-// focused editor keeps its text unless it is still empty.
+// Outside changes (late prefill, saved body) replace the text, never mid-edit: a focused editor
+// keeps its text unless empty.
 watch(model, (next) => {
   const ed = editor.value;
   if (next === lastEmitted || (ed.isFocused && !props.readonly && !ed.isEmpty)) return;

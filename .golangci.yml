@@ -15,7 +15,7 @@ linters:
     - ineffassign    # dead stores — dead code, statement level. 1.
     - makezero       # make([]T, n) then append. 0 findings — keeps it so.
     - prealloc       # perf: a growable slice with a known length. 4 (non-test).
-    - sloglint       # P266: static messages, camelCase keys, errors under "err" (scope presence: internal/conventiontest).
+    - sloglint       # static messages, camelCase keys, errors under "err" (scope presence: internal/conventiontest).
     - unconvert      # redundant conversions. 1.
     - unused         # SPEC's Go dead-code answer, staticcheck-based. 11.
   settings:
@@ -39,23 +39,22 @@ linters:
     rules:
       - path: _test\.go
         linters: [gocognit, gocyclo, prealloc]
-      # gocritic reads cgo's rewritten `_Cgo_ptr(p) == _Cgo_ptr(p)` nil guards as identical operands.
+      # gocritic reads cgo's rewritten `_Cgo_ptr(p) == _Cgo_ptr(p)` nil guards as identical
+      # operands.
       - path: (registry|processlist)_darwin\.go
         text: dupSubExpr
         linters: [gocritic]
 
-# Guard for P139: gofmt drift landed silently until pre-push began running this.
+# Guard: gofmt drift otherwise lands silently until pre-push runs it.
 formatters:
   enable:
     - gofmt
 
 issues:
-  # golangci-lint truncates at 50 per linter / 3 per message by default and still
-  # prints a tidy total. That hid 507 of gocritic's 541 findings on the first run
-  # for this plan. Never leave these at their defaults.
+  # The defaults truncate at 50 findings per linter and 3 per message yet print a tidy total, which
+  # hid 507 of gocritic's 541 findings.
   max-issues-per-linter: 0
   max-same-issues: 0
-  # Same trap, second mechanism: the default drops a finding whose file+line another
-  # linter already reported, which hid 28 of gocyclo's 32 behind gocognit's own
-  # finding on the same func line. Both metrics must always report independently.
+  # Second trap: a finding on a file and line another linter reported is dropped, hiding 28 of
+  # gocyclo's 32 behind gocognit; both must report.
   uniq-by-line: false

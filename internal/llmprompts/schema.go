@@ -9,13 +9,7 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
-// InputSchema is the MCP input schema of tool's argument type T with each property described by
-// its argument entry. A templated argument takes its vars from vars, keyed by field name. A
-// property without an entry, or an entry without a property, panics: both are programming errors.
-//
-// A nested property of an array or object property is described by an entry whose field is
-// "parent.child" (for example "items.fact"). Once a parent has any nested entry, every property of
-// its item object needs one, under the same panic rule.
+// A property without an entry, or an entry without a property, panics: both are programming errors.
 func InputSchema[T any](src Source, tool ID, vars map[string]any) *jsonschema.Schema {
 	sch, err := jsonschema.For[T](nil)
 	if err != nil {
@@ -57,8 +51,8 @@ func InputSchema[T any](src Source, tool ID, vars map[string]any) *jsonschema.Sc
 	return sch
 }
 
-// RequireNonEmpty sets minLength 1 (string) or minItems 1 (array) on each named top-level property.
-// A name not in sch.Required, or not a string/array, panics: both are programming errors.
+// RequireNonEmpty sets minLength 1 (string) or minItems 1 (array) on each named top-level property;
+// a name not required or not string/array panics.
 func RequireNonEmpty(sch *jsonschema.Schema, props ...string) *jsonschema.Schema {
 	for _, name := range props {
 		prop := sch.Properties[name]
@@ -68,7 +62,8 @@ func RequireNonEmpty(sch *jsonschema.Schema, props ...string) *jsonschema.Schema
 		if !slices.Contains(sch.Required, name) {
 			panic(fmt.Sprintf("llmprompts: RequireNonEmpty: property %q is not required", name))
 		}
-		// jsonschema-go types a slice ["null","array"]; null would skip minItems, so pin it to array.
+		// jsonschema-go types a slice ["null","array"]; null would skip minItems, so pin it to
+		// array.
 		if prop.Type == "" && len(prop.Types) == 2 && slices.Contains(prop.Types, "null") && slices.Contains(prop.Types, "array") {
 			prop.Type, prop.Types = "array", nil
 		}
@@ -84,7 +79,8 @@ func RequireNonEmpty(sch *jsonschema.Schema, props ...string) *jsonschema.Schema
 	return sch
 }
 
-// itemSchema is the object schema a nested entry describes: an array's item schema, else prop itself.
+// itemSchema is the object schema a nested entry describes: an array's item schema, else prop
+// itself.
 func itemSchema(prop *jsonschema.Schema) *jsonschema.Schema {
 	if prop.Items != nil {
 		return prop.Items

@@ -23,7 +23,7 @@ type ChangedEvent struct {
 	Kinds []string `json:"kinds"`
 }
 
-// noisyActions fire constantly while a terminal or log view is open and change nothing listed.
+// noisyActions fire constantly while a terminal or log view is open, changing nothing listed.
 func noisyAction(action string) bool {
 	return strings.HasPrefix(action, "exec_") || action == "attach" || action == "detach" ||
 		action == "resize" || action == "top" || action == "copy" || action == "export"

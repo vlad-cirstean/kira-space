@@ -7,8 +7,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// The Later tab: Later and Backlog sections of tasks taken off the Plan; drag to reorder or to
-// the other section. Contract ade-shelf. Backend half: adeflow TestShelves.
+// The Later tab: Later and Backlog sections; drag to reorder or switch. Contract ade-shelf. Backend
+// half: adeflow TestShelves.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

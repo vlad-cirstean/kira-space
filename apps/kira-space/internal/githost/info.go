@@ -2,11 +2,11 @@ package githost
 
 // Terms is a provider's display text.
 type Terms struct {
-	Label              string `json:"label"`              // "GitHub"
-	ChangeRequest      string `json:"changeRequest"`      // "Pull request" (sentence start)
-	ChangeRequestNoun  string `json:"changeRequestNoun"`  // "pull request" (mid-sentence)
-	ChangeRequestShort string `json:"changeRequestShort"` // "PR"
-	CLI                string `json:"cli"`                // "GitHub CLI (gh)"; "" when the host needs no CLI
+	Label              string `json:"label"`
+	ChangeRequest      string `json:"changeRequest"`
+	ChangeRequestNoun  string `json:"changeRequestNoun"`
+	ChangeRequestShort string `json:"changeRequestShort"`
+	CLI                string `json:"cli"`
 }
 
 // Info is what the UI needs to name one provider.

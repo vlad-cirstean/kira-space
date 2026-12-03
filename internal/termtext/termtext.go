@@ -8,13 +8,8 @@ import (
 	"unicode/utf8"
 )
 
-// SanitizeLine is the output sanitizer, applied to one already-newline-split line (never
-// applied across a line boundary, so a multi-byte UTF-8 sequence or an ANSI escape sequence split
-// across two Write calls is always whole by the time this runs, since the caller only calls this
-// once a full '\n'-terminated line — or the final unterminated remainder at EOF — has been
-// assembled): ANSI CSI/OSC sequences are stripped first (pure ASCII, so stripping them first can
-// neither create nor destroy a multi-byte UTF-8 sequence elsewhere in the line), then invalid UTF-8
-// is replaced with U+FFFD, and every C0 control byte other than tab (plus DEL) is dropped.
+// SanitizeLine cleans one split line: ANSI CSI/OSC sequences go first, then invalid UTF-8 becomes
+// U+FFFD, then C0 control bytes except tab, plus DEL, are dropped.
 func SanitizeLine(raw string) string {
 	stripped := stripANSI(raw)
 
@@ -38,8 +33,7 @@ func SanitizeLine(raw string) string {
 }
 
 // stripANSI removes every ANSI CSI ("\x1b[" ... a final byte in 0x40-0x7E) and OSC ("\x1b]" ...
-// terminated by BEL or "\x1b\\") sequence from s. An unterminated sequence at the end of s (the
-// process was killed mid-escape-sequence) is dropped entirely rather than left dangling.
+// terminated by BEL or "\x1b\\") sequence from s.
 func stripANSI(s string) string {
 	if !strings.ContainsRune(s, 0x1b) {
 		return s
@@ -66,8 +60,8 @@ func stripANSI(s string) string {
 	return b.String()
 }
 
-// consumeCSI returns the index just past one ANSI CSI sequence ("\x1b[" ... a final byte in
-// 0x40-0x7e) starting at s[i], or -1 if it runs off the end of s unterminated.
+// consumeCSI returns the index just past the ANSI CSI sequence ("\x1b[" ... final byte 0x40-0x7e)
+// at s[i], or -1 if unterminated.
 func consumeCSI(s string, i int) int {
 	j := i + 2
 	for j < len(s) && !(s[j] >= 0x40 && s[j] <= 0x7e) {
@@ -79,8 +73,8 @@ func consumeCSI(s string, i int) int {
 	return j + 1
 }
 
-// consumeOSC returns the index just past one ANSI OSC sequence ("\x1b]" ... terminated by BEL or
-// "\x1b\\") starting at s[i], or -1 if it runs off the end of s unterminated.
+// consumeOSC returns the index just past the ANSI OSC sequence ("\x1b]" ... BEL or "\x1b\\") at
+// s[i], or -1 if unterminated.
 func consumeOSC(s string, i int) int {
 	j := i + 2
 	for j < len(s) {
@@ -95,8 +89,8 @@ func consumeOSC(s string, i int) int {
 	return -1
 }
 
-// Tail keeps the last maxBytes of raw process output and renders its final lines.
-// Safe for concurrent use.
+// Tail keeps the last maxBytes of raw process output and renders its final lines, safe for
+// concurrent use.
 type Tail struct {
 	mu      sync.Mutex
 	max     int
@@ -104,10 +98,9 @@ type Tail struct {
 	wrapped bool
 }
 
-// NewTail returns a Tail that retains at most maxBytes.
 func NewTail(maxBytes int) *Tail { return &Tail{max: maxBytes} }
 
-// Write appends b, dropping the oldest bytes past the cap. It never fails.
+// Write appends b, dropping the oldest bytes past the cap; it never fails.
 func (t *Tail) Write(b []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -119,9 +112,8 @@ func (t *Tail) Write(b []byte) (int, error) {
 	return len(b), nil
 }
 
-// Lines returns the last n non-empty sanitized lines joined by newline. A trailing "\r" is
-// ignored and a "\r" inside a line keeps only the text after it (progress redraws). Once the ring
-// has dropped bytes, the first line is partial and is omitted.
+// A trailing "\r" is ignored and a "\r" inside a line keeps only the text after it (progress
+// redraws).
 func (t *Tail) Lines(n int) string {
 	t.mu.Lock()
 	raw := append([]byte(nil), t.buf...)

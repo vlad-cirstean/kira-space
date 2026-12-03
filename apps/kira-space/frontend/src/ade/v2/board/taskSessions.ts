@@ -5,12 +5,10 @@ type TaskSessionState = 'input' | 'running' | 'unseen' | 'finished';
 
 export interface TaskSessions {
   state: TaskSessionState;
-  /** Sessions with `state === 'running'`. */
   running: number;
 }
 
-/** One state for a task's agent sessions on its card; `null` when it has none. Review sessions
- *  belong to the review agent and never count. */
+/** Review sessions belong to the review agent and never count. */
 export function taskSessionsOf(sessions: readonly Session[]): TaskSessions | null {
   const own = sessions.filter((s) => s.purpose !== 'review');
   if (own.length === 0) return null;

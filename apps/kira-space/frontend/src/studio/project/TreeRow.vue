@@ -21,10 +21,8 @@ import { columnTypeIcon, nodeIcon } from '../theme/icons';
 import ErrorPopover from './ErrorPopover.vue';
 import { type TreeRowVm, useTreeStore } from './state/tree';
 
-// `sticky` is the only difference between a normal row and a band-pinned one — a
-// different testid (so it can never double-count a `tree-row` locator) and a forced -1 tabindex
-// (so the tree keeps its single roving tab stop). Every emit, every child element, the colour
-// band and the twisty behave identically either way — a pinned row is a real row, not a decoration.
+// `sticky` is the only difference between a normal and a band-pinned row: a different testid and a
+// forced -1 tabindex (one roving tab stop).
 const props = withDefaults(
   defineProps<{
     row: TreeRowVm;
@@ -39,8 +37,7 @@ const props = withDefaults(
   { sticky: false, dragging: false, dropEdge: null },
 );
 
-// A pinned row needs an opaque background; selected still wins (rowVariants selected). A banded
-// row is already opaque.
+// A pinned row needs an opaque background; selected still wins. A banded row is already opaque.
 const stickyClass = computed(() =>
   props.sticky && !props.selected && !hue.value ? 'bg-bg' : undefined,
 );
@@ -55,7 +52,7 @@ const connectionsStore = useConnectionsStore();
 const treeStore = useTreeStore();
 const config = useConnectionConfig();
 
-// The file behind a connection row has an error: the row keeps its last valid name and color.
+// The file behind a connection row has an error: keep its last valid name and color.
 const fileProblem = computed(() => {
   if (props.row.kind !== 'connection') return null;
   const file = config.data.value?.files.find((f) => f.id === props.row.connectionId);
@@ -65,7 +62,7 @@ const fileProblem = computed(() => {
 });
 
 const icon = computed(() => {
-  // P19: a group folder's icon reflects its own expand state, unlike every other kind.
+  // A group folder's icon reflects its own expand state, unlike every other kind.
   if (props.row.kind === 'group') return props.row.expanded ? 'folder-opened' : 'folder';
   if (props.row.kind === 'column' && props.row.detail) return columnTypeIcon(props.row.detail);
   return nodeIcon(props.row.kind === 'connection' ? 'connection' : props.row.kind);
@@ -82,15 +79,13 @@ const statusTitle = computed(() => {
   return props.row.statusDetail ?? undefined;
 });
 
-// Every row under a connection (groups, schemas, tables, columns) takes the connection's colour: the
-// band ground behind the row, so an expanded connection reads as one tinted block. Looked up per row
-// from the connection record (row.color is only set on the connection row itself).
+// Rows under a connection take its colour as band ground, read from the connection record
+// (row.color is set only on the connection row).
 const hue = computed(() =>
   hueOfName(connectionsStore.connectionRecord(props.row.connectionId)?.color),
 );
 
-// The connection row's own kind ("postgres", "mongodb", ...), shown as a badge
-// instead of a second icon — the state dot already occupies the icon slot.
+// The connection row's kind shown as a badge, since the state dot occupies the icon slot.
 const connectionKind = computed(() => {
   if (props.row.kind !== 'connection') return undefined;
   return connectionsStore.connectionRecord(props.row.connectionId)?.kind;
@@ -111,9 +106,8 @@ function onClick(): void {
 }
 
 function onDblClick(): void {
-  // Not gated on hasChildren: a redis 'key' leaf (P9) is childless by design (D14) but still
-  // needs double-click to open its keyvalue tab. onOpen() itself gates the expand/collapse
-  // fallback on hasChildren, so a childless non-openable row (column, index) still no-ops.
+  // Not gated on hasChildren: a childless redis 'key' leaf needs double-click to open; onOpen()
+  // gates expand/collapse on hasChildren.
   emit('open', props.row);
 }
 
@@ -125,9 +119,7 @@ function onContextMenu(e: MouseEvent): void {
   emit('contextmenu', props.row, e);
 }
 
-// P105 §5.2(c): the container's own onTreeKeydown (ProjectPanel.vue) already claims Enter for
-// the row's primary action (the same one dblclick fires) — Space mirrors a single click instead,
-// a genuine non-conflicting keyboard equivalent, not a no-op stand-in.
+// The container's onTreeKeydown claims Enter for the primary action; Space mirrors a single click.
 function onKeydown(e: KeyboardEvent): void {
   if (e.key === ' ') {
     e.preventDefault();
@@ -176,11 +168,8 @@ function onKeydown(e: KeyboardEvent): void {
       :class="cn(dropIndicator, dropEdge === 'top' ? 'top-0' : 'bottom-0')"
     />
 
-    <!-- The twisty is the one control in the app whose entire meaning is already
-         drawn by the chevron direction, and it fires on the single most-hovered control in the
-         panel — no tooltip. :aria-label stays: every icon-only control sets its own explicit
-         aria-label by hand (no more directive mirroring it in automatically), so dropping it
-         here would leave this button nameless. -->
+    <!-- The chevron already shows the twisty's meaning and it is the most-hovered control: no -->
+    <!-- tooltip. Keep `:aria-label`, or the button is nameless. -->
     <TreeTwisty :expanded="row.expanded" :has-children="row.hasChildren" @toggle="onTwistyClick">
       <Spinner v-if="row.loading" label="" data-testid="tree-row-spinner" />
       <CodiconIcon v-else :name="row.expanded ? 'chevron-down' : 'chevron-right'" :size="13" />

@@ -20,30 +20,26 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// ErrInvalidInput marks a caller mistake (bad id, bad value); the bridge maps it to E_BAD_REQUEST.
+// ErrInvalidInput marks a caller mistake; the bridge maps it to E_BAD_REQUEST.
 var ErrInvalidInput = errors.New("ade: invalid input")
 
-// ErrStale marks a write built from a board the caller saw before the task moved on; the bridge
-// maps it to E_CONFLICT.
+// ErrStale marks a write built from a board seen before the task moved on; maps to E_CONFLICT.
 var ErrStale = errors.New("ade: task moved on")
 
-// ErrWorkingChanged marks a working-review write built from file content that has since changed;
-// the bridge maps it to E_CONFLICT.
+// ErrWorkingChanged marks a working-review write built from since-changed file content; maps to
+// E_CONFLICT.
 var ErrWorkingChanged = errors.New("ade: working file changed")
 
-// ErrTaskNoRepo marks a work start on a task with no repo; the bridge maps it to E_TASK_NO_REPO.
+// ErrTaskNoRepo marks a work start on a task with no repo; maps to E_TASK_NO_REPO.
 var ErrTaskNoRepo = errors.New("ade: the task has no repo")
 
 func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalidInput, fmt.Sprintf(format, args...))
 }
 
-// trimInvalid is err's text without the ErrInvalidInput prefix.
 func trimInvalid(err error) string {
 	return strings.TrimPrefix(err.Error(), ErrInvalidInput.Error()+": ")
 }
-
-// --- helpers -----------------------------------------------------------------------------------
 
 func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	branches, err := b.deps.Tasks.BranchesLive()
@@ -77,7 +73,6 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	return one[0], nil
 }
 
-// firstStepID is the id of the step a workflow's new task enters, "" when every step is skipped.
 func firstStepID(wf adewire.Workflow) string {
 	if i, ok := firstStep(wf); ok {
 		return wf.Steps[i].ID
@@ -103,7 +98,6 @@ func (b *TaskBoard) requireRepos(ids []string) error {
 	return nil
 }
 
-// mainShortName is the repo's main branch short name, "" when it cannot be read.
 func (b *TaskBoard) mainShortName(ctx context.Context, codeRepoID string) string {
 	entry, err := b.openRepo(ctx, codeRepoID)
 	if err != nil {
@@ -124,17 +118,12 @@ func jiraFields(j *adewire.Jira) (key, url string) {
 	return j.Key, j.URL
 }
 
-// --- tasks -------------------------------------------------------------------------------------
-
-// newTask is a task ready to insert: its row, one not-created branch per repo and the name of its first step.
 type newTask struct {
 	task      model.AdeTask
 	branches  []model.AdeTaskBranch
 	entryName string
 }
 
-// buildNewTask validates args and builds the task of kind (parentID set for an orchestrator's child), without
-// writing it.
 func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArgs, kind, parentID string) (newTask, error) {
 	jiraKey, jiraURL := jiraFields(args.Jira)
 	title := strings.TrimSpace(args.Title)
@@ -183,8 +172,7 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 	return newTask{task: task, branches: branches, entryName: entryName}, nil
 }
 
-// CreateTask creates a task with one not-created branch per repo, appended to the plan on `Day` (Later when nil).
-// Kind is task, or orchestrator for a task that spawns children.
+// CreateTask creates a task with one not-created branch per repo, on `Day` (Later when nil).
 func (b *TaskBoard) CreateTask(ctx context.Context, args adewire.CreateTaskArgs) (adewire.Task, error) {
 	kind := model.AdeTaskKindTask
 	switch args.Kind {
@@ -213,8 +201,8 @@ func (b *TaskBoard) CreateTask(ctx context.Context, args adewire.CreateTaskArgs)
 	return b.wireTask(stored)
 }
 
-// UpdateTask applies a patch; kind moves between task and parked, or task and orchestrator. A review task that becomes
-// a task gets a worktree and prepare script on each branch, as an attached own branch does.
+// UpdateTask applies a patch; a review task becoming a task gets a worktree and prepare script per
+// branch.
 func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs) (adewire.Task, error) {
 	p := args.Patch
 	if p.Jira != nil && p.ClearJira {
@@ -272,7 +260,6 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 	return b.wireTask(task)
 }
 
-// AddTaskRepo adds a not-created branch in another repo to a live task.
 func (b *TaskBoard) AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArgs) (adewire.Branch, error) {
 	if err := b.requireRepos([]string{args.CodeRepoID}); err != nil {
 		return adewire.Branch{}, err
@@ -295,8 +282,8 @@ func (b *TaskBoard) AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArg
 	return zeroBranch(sb, cmpNonEmpty(sb.Base, b.mainShortName(ctx, sb.CodeRepoID)), nil), nil
 }
 
-// CandidateBranches lists local and remote-only branches that are not on a live task and not the
-// repo's main, newest commit first. An empty codeRepoID covers every repo.
+// CandidateBranches lists local and remote-only branches on no live task, newest commit first;
+// empty codeRepoID covers every repo.
 func (b *TaskBoard) CandidateBranches(ctx context.Context, codeRepoID string) (adewire.CandidateBranchesResult, error) {
 	repoList, err := b.deps.CodeRepos.List()
 	if err != nil {
@@ -376,10 +363,8 @@ func (b *TaskBoard) repoCandidates(ctx context.Context, codeRepoID string, taken
 	return out, nil
 }
 
-// AddExistingBranch attaches an existing git branch to a live task, or (taskId "") to a new task:
-// a review task when the tip author is not the user, else a plain task. A mine or parked branch that
-// is not checked out anywhere gets a worktree and its prepare script (R19); a review branch gets
-// none until Start or Take over.
+// AddExistingBranch attaches a git branch to a live task or (taskId "") a new one: review if the
+// tip author is not the user.
 func (b *TaskBoard) AddExistingBranch(ctx context.Context, args adewire.AddExistingBranchArgs) (adewire.AddExistingBranchResult, error) {
 	return joinOp(ctx, b, opKey("attachBranch", args), func(ctx context.Context) (adewire.AddExistingBranchResult, error) {
 		return b.addExistingBranch(ctx, args)
@@ -398,8 +383,8 @@ func (b *TaskBoard) addExistingBranch(ctx context.Context, args adewire.AddExist
 	return res, nil
 }
 
-// prepareAttached gives an attached branch its worktree and setup. A failure leaves the branch
-// attached: the next Start or Take over retries through the launch gate.
+// prepareAttached gives an attached branch its worktree and setup; a failure retries at the next
+// Start through the launch gate.
 func (b *TaskBoard) prepareAttached(ctx context.Context, sb model.AdeTaskBranch) {
 	rec, err := b.deps.CodeRepos.Get(sb.CodeRepoID)
 	if err != nil || rec == nil {
@@ -422,21 +407,20 @@ func (b *TaskBoard) prepareAttached(ctx context.Context, sb model.AdeTaskBranch)
 	b.notifyBoard()
 }
 
-// newTaskFields are the task fields an attach sets when it creates the task.
 type newTaskFields struct {
 	Title, HostURL string
-	// ForceReview attaches the branch as review whatever its author email says; fork code is untrusted.
+	// ForceReview attaches the branch as review whatever its author email says; fork code is
+	// untrusted.
 	ForceReview bool
 }
 
-// existingBranch is a git branch an attach resolved: its inventory row and the kind it attaches as.
 type existingBranch struct {
 	row  porcelain.InventoryRef
 	kind string
 }
 
-// resolveExisting finds the branch in the repo's inventory and refuses one already on a live task.
-// taskKind is the target task's kind ("" for a task not created yet). The caller holds the repo mutex.
+// resolveExisting finds the branch in the repo inventory and refuses one already on a live task.
+// Caller holds the repo mutex.
 func (b *TaskBoard) resolveExisting(ctx context.Context, codeRepoID, name, taskKind string, forceReview bool) (existingBranch, error) {
 	entry, err := b.openRepo(ctx, codeRepoID)
 	if err != nil {
@@ -474,7 +458,6 @@ func (b *TaskBoard) resolveExisting(ctx context.Context, codeRepoID, name, taskK
 	return existingBranch{row: row, kind: kind}, nil
 }
 
-// draftOf is the task's live not-created branch in the repo, nil when it has none.
 func (b *TaskBoard) draftOf(taskID, codeRepoID string) (*model.AdeTaskBranch, error) {
 	live, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
@@ -493,7 +476,7 @@ func (b *TaskBoard) attachExistingBranch(ctx context.Context, args adewire.AddEx
 		return adewire.AddExistingBranchResult{}, err
 	}
 	if args.TaskID != "" {
-		// Task lock before repo lock, the order every task write takes them in.
+		// Task lock before repo lock, the order every task write takes.
 		tmu := b.taskMu(args.TaskID)
 		tmu.Lock()
 		defer tmu.Unlock()
@@ -533,7 +516,6 @@ func (b *TaskBoard) attachExistingBranch(ctx context.Context, args adewire.AddEx
 			return adewire.AddExistingBranchResult{}, err
 		}
 		if draft != nil {
-			// A repo added without a branch gets this one in the same row.
 			if _, _, err := b.editableRow(ctx, draft.TaskID, draft.ID); err != nil {
 				return adewire.AddExistingBranchResult{}, err
 			}
@@ -556,7 +538,6 @@ func (b *TaskBoard) attachExistingBranch(ctx context.Context, args adewire.AddEx
 	return adewire.AddExistingBranchResult{Task: wt, Branch: facts.branches[sb.ID]}, nil
 }
 
-// SetPlan reorders tasks and sets their days; every id must be a live task.
 func (b *TaskBoard) SetPlan(_ context.Context, args adewire.SetPlanArgs) error {
 	tasks, err := b.deps.Tasks.ListLive()
 	if err != nil {
@@ -585,7 +566,7 @@ func (b *TaskBoard) SetPlan(_ context.Context, args adewire.SetPlanArgs) error {
 	return nil
 }
 
-// ShelveTask moves a task onto the Later or Backlog shelf, dropping its day. A review item stays on the Plan.
+// ShelveTask moves a task onto the Later or Backlog shelf, dropping its day.
 func (b *TaskBoard) ShelveTask(_ context.Context, args adewire.ShelveTaskArgs) error {
 	if args.Shelf != adewire.ShelfLater && args.Shelf != adewire.ShelfBacklog {
 		return invalid("shelf must be %q or %q", adewire.ShelfLater, adewire.ShelfBacklog)
@@ -616,7 +597,6 @@ func (b *TaskBoard) ShelveTask(_ context.Context, args adewire.ShelveTaskArgs) e
 	return nil
 }
 
-// CaptureTask adds a repo-less, workflow-less task at the top of Later, or of Day.
 func (b *TaskBoard) CaptureTask(_ context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error) {
 	title := strings.TrimSpace(args.Title)
 	if title == "" {
@@ -632,7 +612,6 @@ func (b *TaskBoard) CaptureTask(_ context.Context, args adewire.CaptureTaskArgs)
 	return b.wireTask(task)
 }
 
-// SetQueuedAfter orders a branch after another branch of the same repo; "" clears it.
 func (b *TaskBoard) SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfterArgs) error {
 	live, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
@@ -667,9 +646,6 @@ func (b *TaskBoard) SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfte
 	return nil
 }
 
-// --- workflows and repos -----------------------------------------------------------------------
-
-// Workflows lists the workflow files with how many live tasks use each.
 func (b *TaskBoard) Workflows(_ context.Context) (adewire.WorkflowsResult, error) {
 	usedBy, err := b.workflowUsage()
 	if err != nil {
@@ -685,7 +661,6 @@ func (b *TaskBoard) Workflows(_ context.Context) (adewire.WorkflowsResult, error
 	return res, nil
 }
 
-// Repos lists every code repo with its ade config and the folders it was imported from.
 func (b *TaskBoard) Repos(_ context.Context) (adewire.ReposResult, error) {
 	configs, err := b.deps.RepoConfig.List()
 	if err != nil {
@@ -732,8 +707,8 @@ func (b *TaskBoard) Repos(_ context.Context) (adewire.ReposResult, error) {
 	return out, nil
 }
 
-// queueCycle reports whether walking parents from start reaches selfID. A branch's parent is its
-// base branch, else its queue link, else the live branch of its repo that its base names.
+// queueCycle reports whether walking parents from start reaches selfID; parent is base branch, else
+// queue link, else base name.
 func queueCycle(byID map[string]model.AdeTaskBranch, selfID string, start model.AdeTaskBranch) bool {
 	byName := make(map[[2]string]string, len(byID))
 	for _, br := range byID {
@@ -741,7 +716,7 @@ func queueCycle(byID map[string]model.AdeTaskBranch, selfID string, start model.
 		if br.Name == "" || (br.Adopted && byName[key] != "") {
 			continue
 		}
-		byName[key] = br.ID // the owner row of a shared name wins over adopted rows
+		byName[key] = br.ID // an owner row beats adopted rows
 	}
 	cur := start
 	for range len(byID) + 1 {
@@ -767,7 +742,6 @@ func queueCycle(byID map[string]model.AdeTaskBranch, selfID string, start model.
 	return true
 }
 
-// hostRegistry is the code host registry, nil when none is wired.
 func (b *TaskBoard) hostRegistry() *githost.Registry {
 	if b.deps.Registry == nil {
 		return nil
@@ -775,7 +749,6 @@ func (b *TaskBoard) hostRegistry() *githost.Registry {
 	return b.deps.Registry.Hosts.Registry
 }
 
-// hostLink is the issue or change-request link a pasted URL names, nil when none matches.
 func (b *TaskBoard) hostLink(raw string) *githost.Link {
 	if raw == "" || b.deps.Registry == nil {
 		return nil

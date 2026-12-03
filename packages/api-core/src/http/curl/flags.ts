@@ -1,25 +1,17 @@
-// The flag table is data. One entry per known spelling (long and short alike); the only thing the
-// argv walk needs to stay in step is `arity` — a flag whose arity we get wrong swallows the URL,
-// which is the exact failure mode in every published parser. Two deliberately separate
-// "not represented" categories (`ignored` vs `warned`) rather than one, because conflating them is
-// how an importer becomes either noisy (flagging things that change nothing) or dishonest (staying
-// silent about things that do).
+// Two separate "not represented" categories (`ignored` vs `warned`): conflating them makes an
+// importer noisy (flagging no-ops) or dishonest (silent about real changes).
 
 type CurlFlagArity = 0 | 1;
 type CurlFlagCategory = 'known' | 'ignored' | 'warned';
 
-// D5/D8/D9: the semantic id a 'known' flag feeds — parse.ts switches on this rather than on the
-// raw spelling, so `-H`/`--header` and `-X`/`--request` are indistinguishable once looked up.
+// The semantic id a 'known' flag feeds: parse.ts switches on it, so `-H`/`--header` and
+// `-X`/`--request` are indistinguishable once looked up.
 export type CurlFlagId =
   | 'request'
   | 'head'
   | 'upload-file'
   | 'get'
   | 'url'
-  // The four -d-family spellings differ in their @-handling and are kept as distinct ids
-  // rather than one shared 'data' — 'data' is -d/--data/--data-ascii (an @file is inlined with
-  // newlines stripped), 'data-raw' never gives @ special meaning, 'data-binary' inlines an @file
-  // without stripping newlines, and 'data-urlencode' has its own @/=@/name@ forms.
   | 'data'
   | 'data-raw'
   | 'data-binary'
@@ -51,10 +43,9 @@ function warned(arity: CurlFlagArity): FlagSpec {
   return { category: 'warned', arity };
 }
 
-// One record per spelling — long and short forms of the same flag are separate keys pointing at
-// equal specs, not aliases resolved at lookup time, so the table stays a plain object literal.
+// One record per spelling: long and short forms are separate keys with equal specs, so the table
+// stays a plain object literal.
 const FLAG_TABLE: Readonly<Record<string, FlagSpec>> = {
-  // ---- D5: method, URL, headers, credential sugar ----
   '-X': known('request', 1),
   '--request': known('request', 1),
   '-I': known('head', 0),
@@ -77,7 +68,6 @@ const FLAG_TABLE: Readonly<Record<string, FlagSpec>> = {
   '--oauth2-bearer': known('oauth2-bearer', 1),
   '--json': known('json', 1),
 
-  // ---- D7/D8: the -d family and -F/--form-string (D10/F10) ----
   '-d': known('data', 1),
   '--data': known('data', 1),
   '--data-ascii': known('data', 1),
@@ -86,12 +76,8 @@ const FLAG_TABLE: Readonly<Record<string, FlagSpec>> = {
   '--data-urlencode': known('data-urlencode', 1),
   '-F': known('form', 1),
   '--form': known('form', 1),
-  // F10: --form-string is what D15 generates for a text row, so parse.ts (D17's round trip) must
-  // recognise it on the way back in too — it behaves like -F but never gives @ or < special
-  // meaning (curl's own documented contract for the flag).
   '--form-string': known('form-string', 1),
 
-  // ---- D6: ignored silently — flags that change nothing about the request as the server sees it ----
   '-s': ignored(0),
   '--silent': ignored(0),
   '-S': ignored(0),
@@ -128,7 +114,7 @@ const FLAG_TABLE: Readonly<Record<string, FlagSpec>> = {
   '-6': ignored(0),
   '--ipv6': ignored(0),
 
-  // ---- D6: warned (unsupported-flag) — flags that would have changed the request and cannot be
+  // ---: warned (unsupported-flag) — flags that would have changed the request and cannot be
   //          represented ----
   '-k': warned(0),
   '--insecure': warned(0),
@@ -165,13 +151,7 @@ export function lookupFlag(token: string): FlagSpec | undefined {
   return FLAG_TABLE[token];
 }
 
-/**
- * "short-flag clustering (`-sSL`) is expanded". Only ever expands a cluster whose every character
- * is a *known, arity-0* short flag — the same safety margin the "an unknown flag is assumed to
- * take no value" rule uses: a cluster that might end in a value-taking flag (getopt's own
- * `-o file` glued as `-Xo`) is deliberately left alone rather than guessed at, and falls
- * through to an ordinary (likely `unknown-flag`) lookup instead.
- */
+/** "short-flag clustering (`-sSL`) is expanded". */
 export function expandShortCluster(token: string): string[] | null {
   if (token.length < 3 || token[0] !== '-' || token[1] === '-') return null;
   const chars = [...token.slice(1)];

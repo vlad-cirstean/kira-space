@@ -1,18 +1,8 @@
 import type { Page, Route } from '@playwright/test';
 import { CHANNEL_TO_FQN } from '../../ui/support/mockRuntime';
 
-// The inverse of tests/ui/support/mockRuntime.ts: that module
-// fakes every bound call by default and answers from a fixture; this one leaves every bound call
-// alone by default (`route.continue()` — the real Go backend answers) and fakes only a named
-// allowlist. Server mode has no dialogs (`FilesService.ChooseSave`/`ChooseOpen` answer a real HTTP
-// 422, "file dialogs not available in server mode") — a spec that needs one stubs exactly that
-// method and nothing else, losing nothing `tests/e2e/s3.spec.ts`'s own dialog stub hadn't already
-// given up.
-//
-// CHANNEL_TO_FQN is reused rather than re-derived — its values are the literal
-// `$Call.ByName("…")` strings the generated bindings send over the wire; the short "Service.Method"
-// names an allowlist is keyed by are recovered from those same
-// values, not retyped from memory.
+// Server mode has no dialogs (`FilesService.ChooseSave`/`ChooseOpen` answer HTTP 422); a spec that
+// needs one stubs that method.
 const FQN_BY_SHORT_NAME: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(
     Object.values(CHANNEL_TO_FQN).map((fqn) => [fqn.split('.').slice(-2).join('.'), fqn]),
@@ -22,12 +12,13 @@ const FQN_BY_SHORT_NAME: Readonly<Record<string, string>> = Object.freeze(
 export interface FakeCall {
   /** Answered verbatim as the bound call's JSON response (HTTP 200) when `error` is unset. */
   response?: unknown;
-  /** Answered as a real bound-call error (HTTP 422) — the shape transport_http.go writes. */
+  /** Answered as a real bound-call error (HTTP 422). */
   error?: { code: string; message: string };
 }
 
-/** Keyed by the short "Service.Method" name (e.g. `"FilesService.ChooseSave"`), matching how
- *  P57-e2e-revisit.md §3.6/§8 name them — not the full FQN the wire actually carries. */
+/**
+ * Keyed by the short "Service.Method" name, matching the scenarios, not the full FQN on the wire.
+ */
 export type PassthroughFakes = Readonly<Record<string, FakeCall>>;
 
 interface CallRequestBody {
@@ -41,10 +32,6 @@ interface CallRequestBody {
 }
 
 function runtimeErrorBody(code: string, message: string): string {
-  // Mirrors tests/ui/support/mockRuntime.ts's own runtimeErrorBody byte-for-byte: the exact shape
-  // apps/kira-space/internal/bridge/transport_http.go's httpError writes for a bound-call error, so
-  // bridge/control.ts's `unwrap` reads it the same way it would a real one — which, from this
-  // route's perspective, it is (§8: server mode really does answer FilesService.* this way).
   return JSON.stringify({
     kind: 'RuntimeError',
     message: JSON.stringify({ code, message }),
@@ -52,13 +39,6 @@ function runtimeErrorBody(code: string, message: string): string {
   });
 }
 
-/**
- * Installs the one route this tier needs: `/wails/runtime` defaults to `route.continue()` — the
- * real backend answers — except for methods named in `fakes` (short "Service.Method" names),
- * which are answered locally instead. Every other request (`/wails/runtime.js`,
- * `/wails/stream/ws`, `/wails/custom.js`, the built app's own static assets) is never routed at
- * all, since the pattern below matches only the one RPC path — it always reaches the real server.
- */
 export async function installPassthrough(page: Page, fakes: PassthroughFakes = {}): Promise<void> {
   const fakesByFqn = new Map<string, FakeCall>();
   for (const [shortName, fake] of Object.entries(fakes)) {

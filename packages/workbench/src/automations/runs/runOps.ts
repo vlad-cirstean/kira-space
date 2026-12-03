@@ -2,8 +2,8 @@ import type { OpLogRecord, OpStatus } from '@shared/domain/ops';
 import type { ScriptRun, ScriptRunState } from '@shared/domain/scriptRuns';
 import { runElapsedMs } from './runText';
 
-// A finished or live Automations run as an Operations panel row. A projection of `script_runs`,
-// never a row in `op_log`.
+// A finished or live Automations run as an Operations panel row: a projection of `script_runs`,
+// never an `op_log` row.
 export interface AutomationOp extends OpLogRecord {
   kind: 'automation';
   run: ScriptRun;

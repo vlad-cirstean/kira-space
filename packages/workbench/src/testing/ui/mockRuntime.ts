@@ -3,27 +3,18 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Page, Route } from '@playwright/test';
 
-/**
- * The `/wails/` mock core. The app's `tests/ui/support/mockRuntime.ts` supplies its bound-call
- * table (`FQN_SUFFIX_BY_IPC_KEY`), wildcard defaults, and two app-specific behaviors kept out of
- * this file: the Studio `refresh:true` → `refresh:false` fixture fallback and its inferred
- * `windowsEnsure` boot mode (hooks below, `resolveSnapshotFallback`/`resolveMissingBody`). Path
- * resolution is a parameter (see `@workbench/testing/ui/server`), not computed from `__dirname`
- * here.
- */
+/** The `/wails/` mock core; the app's `tests/ui/support/mockRuntime.ts` adds the bound-call
+ * table, wildcard defaults and two app hooks. Path resolution is a parameter. */
 
-/** One control-channel snapshot — the shape of the app's `tests/ui/support/types.ts`
- *  `ControlSnapshot`, which declares it structurally rather than importing this one, so a
- *  fixture-authoring type does not come from a test-infra package. */
+/** One control-channel snapshot, structurally the app's `ControlSnapshot`, so a fixture type
+ * does not come from a test-infra package. */
 export interface ControlSnapshot<T = unknown> {
   channel: string;
   args?: unknown;
   response?: T;
   error?: { code: string; message: string; details?: unknown };
-  /** Holds this call's reply until the spec calls the handle's own `release()`
-   *  for this channel — a deterministic alternative to a fixed delay for staging an ordering race
-   *  (e.g. another action completing while this call is still in flight), one call this mock
-   *  intercepts at a time. Never set by a committed `tests/ipc/**` capture. */
+  /** Holds this call's reply until the spec calls `release()`, to stage an ordering race. Never
+   * set by a `tests/ipc/**` capture. */
   hold?: boolean;
 }
 
@@ -35,14 +26,11 @@ export interface ControlLogEntry {
 export interface ControlMockHandle {
   /** Every Call this mock actually answered, in order. */
   log(): ControlLogEntry[];
-  /** Releases one call on `channel` that was intercepted with `hold: true` and is
-   *  waiting to be answered — lets its `route.fulfill` proceed. Safe to call before the held
-   *  request has even reached this mock yet: the release is then banked and consumed by the
-   *  next hold on that channel instead of being lost, so a spec's own action-then-release ordering
-   *  never has to race the network round trip itself. */
+  /** Releases one call on `channel` held with `hold: true`; safe before the request arrives,
+   * since the release is banked. */
   release(channel: string): void;
-  /** From now on answers every call on `channel` with `response`, whatever its snapshots say; a spec
-   *  uses it to change what a polled channel returns mid-test. */
+  /** From now on answers every call on `channel` with `response`, whatever its snapshots say, to
+   * change a polled channel mid-test. */
   respond(channel: string, response: unknown): void;
 }
 
@@ -56,11 +44,8 @@ interface CallRequestBody {
   };
 }
 
-/** `go list` resolves the on-disk path for whatever version go.mod pins, rather than
- *  hand-writing a GOPATH-shaped path that would silently go stale on a version bump. `cwd` is each
- *  app's own root (`resolve(__dirname, '../../../')` from its own
- *  `tests/ui/support/mockRuntime.ts`) — passed in rather than computed here for the same reason
- *  `server.ts`'s `distDir` is. */
+/** `go list` resolves the path of the version go.mod pins, not a GOPATH path that goes stale;
+ * `cwd` is the app root. */
 export function resolveWailsRuntimeJsPath(cwd: string): string {
   const wailsModuleDir = execFileSync(
     'go',
@@ -70,8 +55,8 @@ export function resolveWailsRuntimeJsPath(cwd: string): string {
   return resolve(wailsModuleDir, 'internal/assetserver/bundledassets/runtime.js');
 }
 
-/** `FQN_SUFFIX_BY_IPC_KEY`'s IPC-key -> legacy-channel-string, bridge-package-qualified FQN pair,
- *  both directions — the app's `mockRuntime.ts` calls this once with its service table. */
+/** `FQN_SUFFIX_BY_IPC_KEY`'s pairs of IPC key and legacy channel string with bridge-qualified
+ * FQN, both directions. */
 export function buildChannelMaps(
   ipc: Readonly<Record<string, string>>,
   fqnSuffixByIpcKey: Readonly<Record<string, string>>,
@@ -95,18 +80,15 @@ export function buildChannelMaps(
 }
 
 export interface CanonicalOptions {
-  /** A key excluded outright regardless of value — a per-window/per-tab/per-terminal id generated
-   *  at runtime, never reproducible from a committed fixture. */
+  /** A key excluded outright: a per-window/tab/terminal id generated at runtime, never
+   * reproducible from a committed fixture. */
   excludeKeys: readonly string[];
-  /** Called for a key that survived `excludeKeys` and is not `undefined` — return true to drop it
-   *  too. The Studio `refresh:false` normalisation (a live call always sends it explicitly;
-   *  an older capture may predate the field and omit it) is the one user of this today. */
+  /** True drops a key that survived `excludeKeys` and is not `undefined`. */
   dropKey?: (key: string, value: unknown) => boolean;
 }
 
-// Structured clone preserves a key whose value is `undefined`; the wire format here is JSON, which
-// drops it outright — both are normalised the same way before comparing, so a fixture recorded from
-// either transport matches.
+// Structured clone keeps a key whose value is `undefined`, JSON drops it: normalise both before
+// comparing.
 export function canonical(value: unknown, options: CanonicalOptions): string {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     const out: Record<string, unknown> = {};
@@ -132,10 +114,8 @@ function sortNested(v: unknown): unknown {
   );
 }
 
-/** The exact shape the app's `internal/bridge` transport writes for a bound method's error —
- *  `.message` is `ipcerr.Error`'s own JSON encoding, `.cause` is that same `{code, message}` as a
- *  real object. `control.ts`'s `unwrap` reads `.cause` first, so a fixture miss surfaces as a
- *  diagnosable `E_FIXTURE_MISS`, not a raw network failure. */
+/** Shape `internal/bridge` writes for a bound method's error: `.message` is `ipcerr.Error`'s
+ * JSON, `.cause` the same; `unwrap` reads `.cause` first. */
 export function runtimeErrorBody(code: string, message: string, details?: unknown): string {
   const body: Record<string, unknown> = { code, message };
   if (details !== undefined) body.details = details;
@@ -158,33 +138,23 @@ export interface InstallControlMocksConfig {
   wildcardDefaults: Readonly<Record<string, string>>;
   runtimeJsPath: string;
   canonicalOptions: CanonicalOptions;
-  /** Called with the live call's own args when the direct (channel, canonical-args) lookup finds
-   *  no snapshot — a hook for app-specific fallback matching (the Studio `refresh:true` retried
-   *  as `refresh:false`). Receives `findSnap` so it can re-run the same lookup against rewritten
-   *  args. Undefined (the default) falls straight through to `resolveMissingBody`/the wildcard
-   *  table below. */
+  /** Called with the live args when the direct lookup finds no snapshot; receives `findSnap` to
+   * re-run the lookup against rewritten args. */
   resolveSnapshotFallback?: (
     channel: string,
     callArgs: unknown,
     findSnap: (args: unknown) => ControlSnapshot | undefined,
   ) => ControlSnapshot | undefined;
-  /** Called when no snapshot (direct or fallback) answers a channel, before `wildcardDefaults` is
-   *  consulted — a hook for a fully custom miss response (the Studio inferred `windowsEnsure`
-   *  boot mode, read off whatever `tabsList` snapshot the spec did provide). Returns the JSON
-   *  response body to answer with, or undefined to fall through. */
+  /** Called when no snapshot answers a channel, before `wildcardDefaults`; returns the JSON
+   * response body, or undefined to fall through. */
   resolveMissingBody?: (
     channel: string,
     byChannel: ReadonlyMap<string, ControlSnapshot[]>,
   ) => string | undefined;
 }
 
-/**
- * Replaces the control channel's answers at the network layer — `page.route` intercepts every
- * request under `/wails/`: the real runtime bundle itself (served for real, off disk) and the one
- * RPC endpoint bound calls POST to. The mocked HTTP response is exactly what `unwrap`/`trust` in
- * the app's `bridge/rpc.ts` are written to consume, so a frontend spec still exercises that
- * code for real.
- */
+/** Replaces control-channel answers at the network layer: `page.route` serves the real runtime
+ * bundle and bound-call endpoint, so specs still exercise `unwrap`/`trust`. */
 export async function installControlMocks(
   page: Page,
   snapshots: readonly ControlSnapshot[],
@@ -212,9 +182,8 @@ export async function installControlMocks(
   const cursors = new Map<string, number>();
   const responders = new Map<string, unknown>();
 
-  // P108 Part 12 F4: a rendezvous per channel, order-independent — whichever of "a hold arrived"
-  // or "release() was called" happens second resolves the wait; the other case banks its own
-  // event (a waiting resolver, or a spent credit) for the next one to consume.
+  // Rendezvous per channel, order-independent: whichever of "hold arrived" or "release() called"
+  // comes second resolves the wait.
   const heldResolvers = new Map<string, Array<() => void>>();
   const releaseCredits = new Map<string, number>();
 
@@ -241,11 +210,8 @@ export async function installControlMocks(
     });
   }
 
-  // Split out of the route handler below (the hold/release addition pushed it one point past
-  // biome's cognitive-complexity cap) — the three-way "no snapshot at all" fallback (app-specific
-  // miss hook, then the wildcard table, then a diagnosable fixture-miss error) is a self-contained
-  // decision, not entangled with the request-routing above it or the hold/error/ok response-writing
-  // below it.
+  // Split out to keep the route handler under biome's cognitive-complexity cap: the "no snapshot"
+  // fallback.
   async function fulfillMissingSnapshot(
     route: Route,
     channel: string,
@@ -280,11 +246,8 @@ export async function installControlMocks(
       return;
     }
 
-    // The runtime bundle's own last line (runtime.js's `loadOptionalScript`) HEADs this once per
-    // page load, unconditionally — a 200 with a non-JavaScript content type is what a real Wails
-    // backend's own custom-asset-not-configured path looks like at the HTTP level, avoiding a
-    // spurious devtools "Failed to load resource" line a bare 404 would otherwise leave in every
-    // spec's console-errors collection.
+    // runtime.js HEADs this once per page load; a 200 with a non-JavaScript content type mimics a
+    // Wails backend without custom assets.
     if (url.pathname === '/wails/custom.js') {
       await route.fulfill({ status: 200, contentType: 'text/plain', body: '' });
       return;
@@ -325,8 +288,8 @@ export async function installControlMocks(
 
     const grouped = byKey.get(channel);
     const list = byChannel.get(channel) ?? [];
-    // A channel called with the same args every time (connectionsList, connectionsStates) has
-    // exactly one snapshot and answers regardless of the exact args it was called with.
+    // A channel called with the same args every time has exactly one snapshot and answers
+    // regardless of the exact args.
     function findSnap(args: unknown): ControlSnapshot | undefined {
       if (!grouped) return undefined;
       const key = canonical(args, config.canonicalOptions);
@@ -364,13 +327,8 @@ export async function installControlMocks(
   };
 }
 
-/**
- * Delivers a pushed Wails event into a page that has real runtime.js loaded — the piece
- * `installControlMocks` above deliberately does not cover (it intercepts only the `Call` RPC
- * endpoint). The bundle exposes `window._wails.dispatchWailsEvent({name, data})` for exactly this
- * shape: `name` is the same channel string the app's `bridge/rpc.ts`'s `on(...)` subscribes
- * `Events.On` to, `data` is whatever that channel's own `cb(ev.data)` expects.
- */
+/** Delivers a pushed Wails event into a page running real runtime.js, which
+ * `installControlMocks` does not cover (it intercepts only `Call`). */
 export async function emitWailsEvent(page: Page, name: string, data: unknown): Promise<void> {
   await page.evaluate(
     ({ name, data }) => {

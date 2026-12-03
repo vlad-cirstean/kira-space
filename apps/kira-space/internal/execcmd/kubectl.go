@@ -120,8 +120,7 @@ func kubectlGuards(r Renderer, p Parsed, v Verb, remote []string) (ctxName strin
 	return ctxName, nil
 }
 
-// guessVerb finds the verb in args that failed flag parsing: the first words that name one, so the refusal can
-// quote its form.
+// guessVerb finds the verb in args that failed flag parsing, to quote its form.
 func guessVerb(r Renderer, args []string) (Verb, bool) {
 	var words []string
 	for _, a := range args {
@@ -167,7 +166,7 @@ func renderKubectl(argv []string, rc RenderCtx) (Result, error) {
 	return res, r.withForm(v, err)
 }
 
-// renderKubectlCall renders the call after its verb matched, so every refusal can quote that verb.
+// renderKubectlCall renders the call after its verb matched, so refusals can quote the verb.
 func renderKubectlCall(r Renderer, p Parsed, v Verb, rest, remote, argv []string, rc RenderCtx) (Result, error) {
 	if err := r.checkFlags(p, v, kubectlKey(p.Pos, v)); err != nil {
 		return Result{}, err
@@ -276,7 +275,7 @@ func renderApply(r Renderer, p Parsed, rc RenderCtx, res *Result) error {
 	return nil
 }
 
-// fileArg checks a -f/-k path is a plain path inside the worktree and returns it resolved.
+// fileArg checks a -f/-k path is plain and in the worktree; returns it resolved.
 func fileArg(r Renderer, path string, rc RenderCtx) (string, error) {
 	if path == "-" || strings.Contains(path, "://") {
 		return "", r.deny("-f/-k must name a file or directory in the worktree, not stdin or a URL")
@@ -291,7 +290,7 @@ func fileArg(r Renderer, path string, rc RenderCtx) (string, error) {
 	return abs, nil
 }
 
-// manifestKinds lists the distinct kinds of the documents in a small manifest file, in order; nil on any problem.
+// manifestKinds lists a small manifest's distinct kinds in order; nil on any problem.
 func manifestKinds(abs string) []string {
 	st, err := fileservice.Host().Stat(abs)
 	if err != nil || !st.Mode.IsRegular() || st.Size > applyManifestMax {
@@ -360,8 +359,8 @@ func contains(l []string, s string) bool {
 	return false
 }
 
-// WithJSONOutput appends -o json to a kubectl get that names no output format, so a select filter gets parsed JSON.
-// Other verbs and an agent-chosen format stay as sent.
+// WithJSONOutput appends -o json to a kubectl get with no output format, so select gets parsed
+// JSON.
 func WithJSONOutput(argv []string) ([]string, bool) {
 	if len(argv) < 2 || argv[0] != "kubectl" || argv[1] != "get" {
 		return argv, false
@@ -372,8 +371,7 @@ func WithJSONOutput(argv []string) ([]string, bool) {
 	return withOutputJSON(argv), true
 }
 
-// kubectlOutput is the -o format the renderer's own flag parser reads from argv, so every spelling
-// (-o yaml, --output yaml, --output=yaml) counts. ok is false when the argv does not parse.
+// kubectlOutput reads the -o format, any spelling; ok is false when argv fails to parse.
 func kubectlOutput(argv []string) (format string, ok bool) {
 	args, _ := splitRemote(argv[1:])
 	p, err := kubectlRenderer.parseFlags(args)
@@ -384,7 +382,7 @@ func kubectlOutput(argv []string) (format string, ok bool) {
 	return format, true
 }
 
-// withOutputJSON adds a final -o json (last value wins in kubectl), placed before any `--`.
+// withOutputJSON adds a final -o json (last value wins), before any `--`.
 func withOutputJSON(argv []string) []string {
 	at := len(argv)
 	for i, a := range argv {
@@ -398,8 +396,7 @@ func withOutputJSON(argv []string) []string {
 	return append(out, argv[at:]...)
 }
 
-// secretKinds reports whether a get/describe kind argument names Secrets: secret, secrets, secret/NAME,
-// secrets.v1 or a comma list holding one.
+// secretKinds reports whether a get/describe kind argument names Secrets in any spelling.
 func secretKinds(arg string) bool {
 	for _, k := range strings.Split(arg, ",") {
 		k, _, _ = strings.Cut(k, "/")
@@ -411,10 +408,8 @@ func secretKinds(arg string) bool {
 	return false
 }
 
-// SecretOutput rewrites a kubectl get of Secrets so values can be redacted: -o yaml becomes -o json in
-// place (kubectl refuses a repeated -o), and force (a select or keep filter reads the output) adds it when no format is
-// given. The bool says the output is JSON that RedactSecrets must clean; false leaves a table, which holds
-// no values. An argv the parser rejects fails closed as JSON.
+// SecretOutput rewrites a Secrets get to -o json for redaction; unparsable argv fails closed as
+// JSON.
 func SecretOutput(argv []string, force bool) ([]string, bool) {
 	f, ok := kubectlOutput(argv)
 	switch {
@@ -428,7 +423,7 @@ func SecretOutput(argv []string, force bool) ([]string, bool) {
 	return append([]string(nil), argv...), false
 }
 
-// replaceOutput sets the value of the -o flag in place, in whichever spelling argv holds it.
+// replaceOutput sets the -o flag's value in place, in whichever spelling argv holds.
 func replaceOutput(argv []string, format string) []string {
 	out := append([]string(nil), argv...)
 	for i, a := range out {

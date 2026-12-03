@@ -4,10 +4,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/extension"
-	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
 )
 
 // Markdown limits. The window lays the text out, so these bound its cost.
@@ -30,8 +29,8 @@ type mermaidBlock struct {
 	src  string
 }
 
-// checkMarkdown validates a markdown step: CommonMark plus GFM tables, mermaid fences at the left
-// margin, and none of raw HTML, images or links (the window shows none of them).
+// checkMarkdown validates a markdown step: CommonMark plus GFM tables and left-margin mermaid
+// fences; no raw HTML, images or links, which the window omits.
 func checkMarkdown(data []byte) (any, error) {
 	var in markdownIn
 	if err := decodeStrict(data, &in); err != nil {
@@ -57,15 +56,15 @@ func checkMarkdown(data []byte) (any, error) {
 		}
 	}
 	src := []byte(t)
-	doc := goldmark.New(goldmark.WithExtensions(extension.Table)).Parser().Parse(text.NewReader(src))
+	doc := parser.New(parser.WithExtensions(extension.NewTableParser())).Parse(src)
 	var blocks []mermaidBlock
 	var problem error
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
 		}
-		fb, isFence := n.(*ast.FencedCodeBlock)
-		mermaid := isFence && isMermaid(fb, src)
+		fb, isCode := n.(*ast.CodeBlock)
+		mermaid := isCode && isMermaid(fb, src)
 		msg := ""
 		switch {
 		case isHTML(n):
@@ -78,11 +77,11 @@ func checkMarkdown(data []byte) (any, error) {
 			msg = "a mermaid block must start at the left margin, outside lists and quotes"
 		}
 		if msg != "" {
-			problem = invalid("data.text line %d: %s", lineAt(t, nodeOffset(n)), msg)
+			problem = invalid("data.text line %d: %s", lineAt(t, n.Pos()), msg)
 			return ast.WalkStop, nil
 		}
 		if mermaid {
-			blocks = append(blocks, mermaidBlock{line: lineAt(t, nodeOffset(n)), src: fenceBody(fb, src)})
+			blocks = append(blocks, mermaidBlock{line: lineAt(t, n.Pos()), src: fenceBody(fb, src)})
 		}
 		return ast.WalkContinue, nil
 	})
@@ -104,60 +103,19 @@ func isHTML(n ast.Node) bool {
 	return n.Kind() == ast.KindHTMLBlock || n.Kind() == ast.KindRawHTML
 }
 
-func isMermaid(fb *ast.FencedCodeBlock, src []byte) bool {
-	if fb.Info == nil {
+func isMermaid(fb *ast.CodeBlock, src []byte) bool {
+	if fb.CodeBlockKind != ast.CodeBlockKindFenced {
 		return false
 	}
-	f := strings.Fields(string(fb.Info.Value(src)))
-	return len(f) > 0 && f[0] == "mermaid"
+	lang, ok := fb.Language(src)
+	return ok && lang == "mermaid"
 }
 
-func fenceBody(fb *ast.FencedCodeBlock, src []byte) string {
-	var sb strings.Builder
-	ls := fb.Lines()
-	for i := 0; i < ls.Len(); i++ {
-		s := ls.At(i)
-		sb.Write(s.Value(src))
-	}
-	return sb.String()
+func fenceBody(fb *ast.CodeBlock, src []byte) string {
+	return fb.Value.Str(src)
 }
 
 // lineAt is the 1-based line of byte offset off in s.
 func lineAt(s string, off int) int {
 	return 1 + strings.Count(s[:max(0, min(off, len(s)))], "\n")
-}
-
-// nodeOffset is a byte offset on the node's source line. Goldmark keeps no position on some inline
-// nodes (autolinks), so those fall back to a neighbouring text, then the enclosing block.
-func nodeOffset(n ast.Node) int {
-	if fb, ok := n.(*ast.FencedCodeBlock); ok && fb.Info != nil {
-		return fb.Info.Segment.Start
-	}
-	if raw, ok := n.(*ast.RawHTML); ok && raw.Segments.Len() > 0 {
-		return raw.Segments.At(0).Start
-	}
-	if n.Type() == ast.TypeBlock {
-		if ls := n.Lines(); ls != nil && ls.Len() > 0 {
-			return ls.At(0).Start
-		}
-	}
-	for c := n.FirstChild(); c != nil; c = c.NextSibling() {
-		if t, ok := c.(*ast.Text); ok {
-			return t.Segment.Start
-		}
-	}
-	for s := n.PreviousSibling(); s != nil; s = s.PreviousSibling() {
-		if t, ok := s.(*ast.Text); ok {
-			return t.Segment.Stop
-		}
-	}
-	for s := n.NextSibling(); s != nil; s = s.NextSibling() {
-		if t, ok := s.(*ast.Text); ok {
-			return t.Segment.Start
-		}
-	}
-	if p := n.Parent(); p != nil {
-		return nodeOffset(p)
-	}
-	return 0
 }

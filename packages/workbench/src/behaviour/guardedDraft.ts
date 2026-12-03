@@ -11,16 +11,14 @@ import {
 import { isConflict } from '../bridge/codedError';
 import { useAsyncAction } from './asyncAction';
 
-// One hash-guarded draft: the value being edited, the hash it was built on, a dirty flag and a
-// save that sends both. A write refused with E_CONFLICT (the source moved) offers Reload and
-// Overwrite. A clean draft follows its source; a dirty one never loses typed work to a push.
+// Hash-guarded draft: E_CONFLICT offers Reload and Overwrite; a dirty draft keeps typed work.
 
 export interface DraftSource<T> {
   value: T;
   hash: string;
 }
 
-/** Draft value, base hash and dirty flag; a store that owns them passes them as `state`. */
+/** Draft value, base hash and dirty flag; an owning store passes them as `state`. */
 export interface GuardedDraftState<T> {
   draft: Ref<T>;
   baseHash: Ref<string>;
@@ -32,30 +30,27 @@ export function guardedDraftState<T>(initial: T): GuardedDraftState<T> {
 }
 
 export interface GuardedDraftOptions<T> {
-  /** The saved value as the query or prop holds it; undefined while loading. Followed while clean. */
+  /** Saved value as the query or prop holds it; undefined while loading. */
   source: MaybeRefOrGetter<DraftSource<T> | undefined>;
   /** Fresh read for Reload and Overwrite. Default: `toValue(source)`. */
   refetch?: () => Promise<DraftSource<T> | undefined>;
-  /** Writes `value` built on `baseHash`; resolves the new hash. */
   write: (value: T, baseHash: string) => Promise<{ hash: string }>;
-  /** Initial draft when no `state` is passed. */
   initial?: T;
   state?: GuardedDraftState<T>;
-  /** Copy taken from the source (default: identity; workflows: `cloneWorkflow`). */
+  /** Default: identity; workflows: `cloneWorkflow`. */
   clone?: (v: T) => T;
-  /** Compare key for "unchanged while the write ran" (default: the value; workflows: JSON). */
+  /** Compare key for "unchanged while the write ran". Default: the value. */
   key?: (v: T) => unknown;
-  /** Discard and Reload: replaces the default state writes (store `open` resets its selection). */
+  /** Discard and Reload; replaces the default state writes. */
   adopt?: (src: DraftSource<T> | undefined) => void;
-  /** Runs before a save; false stops it (config: apply the form, refuse on a problem). */
+  /** Runs before a save; false stops it. */
   beforeSave?: () => Promise<boolean>;
-  /** Writes riding the same Save after the file (typed secrets). Save runs when either is pending. */
+  /** Writes riding the same Save (typed secrets); Save runs when either is pending. */
   side?: { pending: () => boolean; flush: () => Promise<void> };
-  /** After a successful file write (store clears its fresh-step set). */
   onSaved?: () => void;
-  /** After follow and after resetTo wrote the state (config: decode the new text). */
+  /** After follow and after resetTo wrote the state. */
   afterLoad?: () => void;
-  /** Only a unit spec without an app. */
+  /** Unit specs without an app only. */
   queryClient?: QueryClient;
 }
 
@@ -93,7 +88,7 @@ export function useGuardedDraft<T>(opts: GuardedDraftOptions<T>): GuardedDraftSt
     { queryClient: opts.queryClient },
   );
 
-  // Set before `beforeSave` awaits, so a second Save during it is refused (it would write on the same base hash).
+  // Set before `beforeSave` awaits: a second Save during it is refused (same base hash).
   const starting = ref(false);
   const saving = computed(() => action.pending.value || starting.value);
   const saveError = action.error;

@@ -1,10 +1,10 @@
 import type { DecorationRef } from '../model/commit.ts';
 import type { PackedCommitChunk } from '../store/commitStore.ts';
 
-/** A fixture-only sample instant — `packages/git-ui`'s own `dateFormat.ts` renders it as
- *  `"2024-12-30 22:48"`, the widest absolute-date rendering that module's own tests exercise. Kept
- *  as a literal here (not imported: not exported there, and this file lives outside
- *  `packages/git-ui`) so every fixture built from it agrees on one instant. */
+/**
+ * Fixture-only sample instant, rendered as `"2024-12-30 22:48"`, the widest absolute date git-ui's
+ * tests use; a literal here so every fixture agrees.
+ */
 export const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
 
 export function toArrayBuffer(buffer: Buffer): ArrayBuffer {
@@ -28,28 +28,15 @@ export interface BuildPackedChunkOptions {
   readonly from?: number;
   /** Author/committer time for every row — default `WIDEST_SAMPLE_TIMESTAMP`. */
   readonly timestamp?: number;
-  /** Identity dictionary — default one shared author/committer identity. Pass `[]` with a
-   *  `dictionaryBase` matching an earlier chunk's own dictionary size for a second chunk in the
-   *  same stream that reuses it without re-declaring it (`CommitStore.appendPacked`'s
-   *  delta-encoding contract: `dictionary` holds only strings interned since `dictionaryBase`). */
+  /**
+   * Identity dictionary, one shared author/committer by default; pass `[]` with a `dictionaryBase`
+   * equal to an earlier chunk's dictionary size to reuse it.
+   */
   readonly dictionary?: readonly string[];
   readonly dictionaryBase?: number;
 }
 
-/**
- * Builds a `PackedCommitChunk` test fixture from `rows` — Space's UI suite's own shared shape,
- * each of which previously hand-rolled its own copy of this packing logic (a single-row root
- * commit, or a whole multi-branch chunk whose every parent link resolves within it). A row with no
- * `parents` is a root commit; a later row naming an earlier row's own `sha` as a parent resolves
- * within this same chunk, same as `CommitStore.appendPacked`'s own pending-parent pass does for
- * a real one.
- *
- * Returns `packages/git-core`'s own `PackedCommitChunk` (this package may not import
- * `@kira/git-ipc`'s copy) — structurally identical, so it drops straight into any caller's own
- * `PackedCommitChunk`-typed slot. This repo carries no `wireConformance.spec.ts`
- * (`@kira/git-ipc`'s own `contract.ts` doc comment says why) — the two shapes are kept in step
- * by hand instead.
- */
+/** Builds a `PackedCommitChunk` test fixture from `rows`, the shared shape of Space's UI suite. */
 export function buildPackedChunk(
   rows: readonly PackedChunkRow[],
   options: BuildPackedChunkOptions = {},

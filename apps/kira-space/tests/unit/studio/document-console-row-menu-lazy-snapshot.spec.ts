@@ -1,14 +1,3 @@
-// P21 round 2 performance finding 2: the exact eager-row-menu-snapshot pattern round 1 fixed in
-// views/grid/menu.ts (grid-row-menu-lazy-snapshot.spec.ts) existed unfixed in two sibling menus —
-// documents/menu.ts's rowMenu (a whole-page `_id` decode built at right-click time, even though
-// setAllExpanded's own `true`/Expand-all branch never reads it at all) and
-// console/menu.ts's rowAsJsonMenu (a whole-page decode/JSON.stringify built at right-click
-// time for ConsoleResultGrid.vue's document/key-value branches). Both `allIds`/`allJson` are
-// thunks now, invoked only inside the "all" item's own run().
-//
-// menu.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope, so this has
-// to be a dynamic import() after @workbench/testing/unit/window's mock.module registration has run (the same
-// pattern grid-row-menu-lazy-snapshot.spec.ts already uses).
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -20,8 +9,7 @@ setActivePinia(createPinia());
 const { rowMenu } = await import('../../../frontend/src/studio/views/documents/menu');
 const { rowAsJsonMenu } = await import('../../../frontend/src/studio/views/console/menu');
 
-// The Copy items' own run() calls copyText() -> navigator.clipboard.writeText, which Bun's
-// runtime does not implement — stubbed so run() can actually execute in these tests.
+// The Copy items' run() calls navigator.clipboard.writeText, which Bun lacks; stubbed.
 (globalThis.navigator as unknown as { clipboard: { writeText: (t: string) => Promise<void> } }) = {
   ...globalThis.navigator,
   clipboard: { writeText: async () => {} },
@@ -87,9 +75,6 @@ describe('documents/menu.ts rowMenu — lazy allIds (P21 round 2 performance fin
     expect(getCalls()).toBe(0);
   });
 
-  // P108 Part 11 F17: the Delete item now carries the same editable/label gate editGate already
-  // gives Edit — a row whose Delete button DocumentView.vue disables (read-only connection, no
-  // canDelete cap) must offer no working Delete in the context menu either.
   test('Delete is enabled and labelled "Delete" when deleteGate.deletable is true', () => {
     const items = rowMenu(
       'tab-1',

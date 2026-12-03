@@ -18,8 +18,6 @@ import { useAuthStore } from '../state/auth';
 import { useAgentsModel } from '../state/useAgentsModel';
 import { useComputer, usePhoneRuns } from '../state/usePhoneStatus';
 
-// What is happening now: running agents and how long ago each moved, script runs, and the
-// computer behind the app (connection, repos, Docker).
 const { model, boardQuery, nowMs, repoLabel } = useAgentsModel();
 const { permissions } = storeToRefs(useAuthStore());
 const runsQuery = usePhoneRuns();

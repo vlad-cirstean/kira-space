@@ -7,8 +7,8 @@ import (
 	"os"
 )
 
-// statTarget returns the info of the resolved leaf: Refuse reads the Lstat taken while resolving,
-// the others follow.
+// statLeaf returns the info of the resolved leaf: Refuse reads the Lstat taken while resolving, the
+// others follow.
 func (t *target) statLeaf(refuseLeaf bool) (fs.FileInfo, error) {
 	if refuseLeaf {
 		if t.leaf == nil {
@@ -21,7 +21,7 @@ func (t *target) statLeaf(refuseLeaf bool) (fs.FileInfo, error) {
 
 func (s *Service) follows() bool { return s.root == "" || s.p.Symlinks == Contain }
 
-// Stat returns the entry's info without reading it. A refused entry (rule 4) is ErrUnsafe.
+// Stat returns the entry's info without reading it; a refused entry (rule 4) is ErrUnsafe.
 func (s *Service) Stat(name string) (Info, error) {
 	t, err := s.resolve(name, true, true)
 	if err != nil {
@@ -38,7 +38,7 @@ func (s *Service) Stat(name string) (Info, error) {
 	return s.infoOf(fi), nil
 }
 
-// Lstat returns the entry's own info, a leaf symlink included. Refusals show in Info.Refused.
+// Lstat returns the entry's own info, a leaf symlink included; refusals show in Info.Refused.
 func (s *Service) Lstat(name string) (Info, error) {
 	t, err := s.resolve(name, true, false)
 	if err != nil {
@@ -137,7 +137,8 @@ func (s *Service) Read(name string, max int64) ([]byte, Info, error) {
 	return data, s.infoOf(fi), nil
 }
 
-// Open returns the file for streaming, read-only, under the same checks as Read. The caller closes it.
+// Open returns the file for streaming, read-only, under the same checks as Read; the caller closes
+// it.
 func (s *Service) Open(name string) (*os.File, Info, error) {
 	t, err := s.resolve(name, false, true)
 	if err != nil {

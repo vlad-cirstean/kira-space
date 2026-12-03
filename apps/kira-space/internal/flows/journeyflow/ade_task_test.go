@@ -16,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// adeBranchRun is the newest run of the branch with purpose ("" = a step run).
+// adeBranchRun is the branch's newest run with purpose ("" = step run).
 func adeBranchRun(t *testing.T, app *flowharness.App, branchID, purpose string) (adewire.Run, bool) {
 	t.Helper()
 	var best adewire.Run
@@ -50,10 +50,8 @@ func waitBranchRun(t *testing.T, app *flowharness.App, branchID, purpose string,
 	return got
 }
 
-// J-ADE-071 (J-ADE-010, J-ADE-040). One task on two repos goes from idea to merged and archived with
-// one failure injected per stage: an agent that fails, a restart, a push the remote refuses, a rebase
-// conflict and a rate-limited host. Each recovers through the product's own path; at the end both
-// remotes hold the work on main, the task is archived, its worktrees are gone and nothing still runs.
+// One task on two repos goes from idea to merged and archived with one failure injected per
+// stage.
 func TestADETaskEveryFailure(t *testing.T) {
 	forge := fakehost.New()
 	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
@@ -63,7 +61,7 @@ func TestADETaskEveryFailure(t *testing.T) {
 		return "echo " + file + " > " + file + " && git add -A && git commit -q -m " + file
 	}
 	finish := fakeagent.MCPCall{Server: agentmcp.ServerName, Tool: "finish_step", Args: map[string]any{"status": "done"}}
-	// api calls: 1 the step (fails), 2 its retry, 3 the conflicting rebase, 4 the rebase that resolves it.
+	// api calls: 1 the step (fails), 2 its retry, 3 conflicting rebase, 4 resolving rebase.
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{
 		"api": {
 			{Name: "failed"},
@@ -94,7 +92,7 @@ func TestADETaskEveryFailure(t *testing.T) {
 		t.Fatalf("retry attempt %d, was %d", retried.Attempt, failed.Attempt)
 	}
 
-	// 2. A restart between stages loses nothing: both runs stay done, both worktrees stay.
+	// 2. A restart between stages loses nothing: runs and worktrees stay.
 	app.Restart()
 	apiBr, webBr = branchOf(t, board(t, app), task.ID, api.ID), branchOf(t, board(t, app), task.ID, web.ID)
 	for _, br := range []adewire.Branch{apiBr, webBr} {
@@ -103,9 +101,7 @@ func TestADETaskEveryFailure(t *testing.T) {
 		}
 	}
 
-	// 3. A teammate pushed web's branch while it was amended here: the push is refused and keeps the
-	// teammate's commit; integrating their tip lets it through.
-	// The branch is published from the terminal first (it tracks main until then, which a force push refuses).
+	// 3. Publish from the terminal first; a branch tracking main refuses a force push.
 	gitOut(t, webBr.Worktree, "push", "-q", "-u", "origin", "feat/web-j")
 	gitOut(t, webBr.Worktree, "commit", "-q", "--amend", "-m", "web amended")
 	mate := filepath.Join(app.Work, "web-mate")
@@ -136,8 +132,8 @@ func TestADETaskEveryFailure(t *testing.T) {
 	}
 	gitOut(t, webBr.Worktree, "push", "-q", "origin", "HEAD:main")
 
-	// 4. Main moves under api with a clashing change: the rebase run conflicts and fails, the abort
-	// restores the tip, and a second run resolves it.
+	// 4. A clashing change on main fails api's rebase run; abort restores the tip, a second run
+	// resolves it.
 	apiRepo.Checkout("main")
 	apiRepo.Commit("main api", map[string]string{"api.txt": "from main\n"})
 	apiRepo.Git("push", "-q", "origin", "main")
@@ -169,8 +165,8 @@ func TestADETaskEveryFailure(t *testing.T) {
 	gitOut(t, apiBr.Worktree, "push", "-q", "origin", "HEAD:main")
 	gitOut(t, apiBr.Worktree, "push", "-q", "origin", "HEAD:refs/heads/feat/api-j")
 
-	// 5. The host is rate limited: a change request read never errors, the board and the task stay usable,
-	// and the request shows once the limit lifts.
+	// 5. Rate limited host: change request reads never error, the board stays usable, the request
+	// shows once it lifts.
 	apiRepo.Git("remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	forge.AddChangeRequest(githost.ChangeRequest{Number: 3, Title: "Ship it", State: "open", HeadRef: "feat/api-j", HeadOwner: "acme", BaseRef: "main", URL: "https://forge.test/acme/api/-/merge_requests/3"})
 	forge.SetRateLimited(time.Now().Add(time.Hour))
@@ -186,7 +182,6 @@ func TestADETaskEveryFailure(t *testing.T) {
 		return err == nil && prs.Branches[apiBr.ID].Number == 3
 	})
 
-	// Both remotes hold the work on main.
 	for name, w := range map[string]struct {
 		bare *flowharness.Bare
 		tip  string
@@ -196,7 +191,7 @@ func TestADETaskEveryFailure(t *testing.T) {
 		}
 	}
 
-	// Archive: worktrees go, the task moves to history, nothing keeps running.
+	// Archive: worktrees go, the task moves to history.
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: task.ID}); err != nil {
 		t.Fatalf("ArchiveTask: %v", err)
 	}

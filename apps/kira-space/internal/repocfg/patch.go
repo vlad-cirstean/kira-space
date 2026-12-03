@@ -17,7 +17,7 @@ import (
 
 const header = "Kira repo settings. Options: AGENTS.md in this folder."
 
-// leafSets is the one table of patch leaves and their key paths in the file.
+// leafSets is the one table of patch leaves and their key paths.
 func leafSets(p model.GitRepoSettingsPatch) []configfs.NodeSet {
 	var out []configfs.NodeSet
 	add := func(v any, path ...string) { out = append(out, configfs.NodeSet{Path: path, Value: v}) }
@@ -61,9 +61,8 @@ func leafSets(p model.GitRepoSettingsPatch) []configfs.NodeSet {
 	return out
 }
 
-// Patch writes the patched leaves into the repo's file, creating the file when the repo has none, and
-// returns the settings now in effect. A file with an error is refused and left untouched. Comments
-// and key order in the file stay.
+// Patch writes the patched leaves into the repo's file (created if absent) and returns the
+// effective settings; an errored file is refused.
 func (s *Store) Patch(repoID string, p model.GitRepoSettingsPatch) (model.GitRepoSettings, error) {
 	if err := p.Validate(); err != nil {
 		return model.GitRepoSettings{}, err
@@ -130,7 +129,7 @@ func (s *Store) patchLocked(id string, p model.GitRepoSettingsPatch) (loaded, er
 
 var slugRuns = regexp.MustCompile(`[^a-z0-9]+`)
 
-// slug is a readable file stem for a repo path: its base name, lowercase, letters and digits joined by dashes.
+// slug is a repo path's base name as lowercase letters and digits joined by dashes.
 func slug(path string) string {
 	s := strings.Trim(slugRuns.ReplaceAllString(strings.ToLower(filepath.Base(path)), "-"), "-")
 	if len(s) > 60 {
@@ -142,7 +141,7 @@ func slug(path string) string {
 	return s
 }
 
-// freeName is the first of stem.yaml, stem-2.yaml, ... with no file of that name and not in taken.
+// freeName is the first of stem.yaml, stem-2.yaml, ... not on disk or in taken.
 func (s *Store) freeName(stem string, taken map[string]bool) (string, error) {
 	for n := 1; n < 10000; n++ {
 		name := stem + ".yaml"

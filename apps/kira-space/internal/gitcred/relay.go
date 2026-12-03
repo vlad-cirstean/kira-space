@@ -1,5 +1,5 @@
-// Package gitcred holds every git credential prompt until a Kira Space window answers it (P178 D2,
-// P246 D13): the ADE board's carry no origin window, a native stream's carry the window it serves.
+// Package gitcred holds git credential prompts until a Kira Space window answers; ADE board prompts
+// carry no origin window.
 package gitcred
 
 import (
@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Prompt is one pending prompt as a window renders it. Never logged: Prompt can carry a username
-// the user just typed (gitaskpass.Request's own rule).
+// Prompt is one pending prompt as a window renders it; never logged, as it can carry a just-typed
+// username.
 type Prompt struct {
 	RequestID string `json:"requestId"`
 	// Source is the asking connection's client label.
@@ -22,7 +22,7 @@ type Prompt struct {
 	RepoLabel string `json:"repoLabel"`
 	Prompt    string `json:"prompt"`
 	Masked    bool   `json:"masked"`
-	// Origin is the window key the git op came from; "" for a background op.
+	// Origin is the window key the git op came from, "" for a background op.
 	Origin string `json:"origin"`
 }
 
@@ -34,9 +34,9 @@ type entry struct {
 	answer chan string // buffered 1; at most one send or close over the entry's lifetime.
 }
 
-// Relay is a FIFO of pending prompts fanned out as ordered snapshots (notify.OrderedEmitter).
+// Relay is a FIFO of pending prompts fanned out as ordered snapshots.
 type Relay struct {
-	// Prompts routes each pending prompt to a window and an OS notification (P246); nil routes none.
+	// Prompts routes each prompt to a window and an OS notification; nil routes none.
 	Prompts prompts.Sink
 
 	mu      sync.Mutex
@@ -52,7 +52,6 @@ func (r *Relay) Subscribe(fn func(Snapshot)) (unsubscribe func()) {
 	return r.emitter.Subscribe(fn)
 }
 
-// Pending is the snapshot a newly opened window fetches on mount.
 func (r *Relay) Pending() Snapshot {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -68,15 +67,12 @@ func (r *Relay) snapshotLocked() Snapshot {
 	return out
 }
 
-// Ask is AskFrom for a prompt with no origin window.
 func (r *Relay) Ask(ctx context.Context, source string, req gitaskpass.Request) (string, bool) {
 	return r.AskFrom(ctx, "", source, req)
 }
 
-// AskFrom enqueues req, publishes it and blocks until a window answers or ctx ends. origin is the
-// window the git op came from, "" for none. It returns ("", false) for every unanswered outcome
-// (gitaskpass.Prompter's contract). Every exit removes the entry and publishes, so every window
-// closes a stale dialog.
+// AskFrom enqueues req, publishes it and blocks until a window answers or ctx ends; every
+// unanswered outcome returns ("", false).
 func (r *Relay) AskFrom(ctx context.Context, origin, source string, req gitaskpass.Request) (string, bool) {
 	e := &entry{
 		prompt: Prompt{
@@ -89,7 +85,6 @@ func (r *Relay) AskFrom(ctx context.Context, origin, source string, req gitaskpa
 
 	r.mu.Lock()
 	r.queue.Add(id, e)
-	// Under mu so a fast answer cannot Close before this Open.
 	r.openPromptLocked(e.prompt)
 	seq, snap := r.emitter.NextSeq(), r.snapshotLocked()
 	r.mu.Unlock()
@@ -118,9 +113,8 @@ func (r *Relay) withdraw(id string) {
 	}
 }
 
-// Provide answers requestID with secret (nil dismisses). The entry leaves the queue under the lock
-// before its channel is touched, so a second answer, or an id nothing is waiting on, finds nothing
-// and reports false, never an error.
+// Provide answers requestID (nil dismisses); the entry leaves the queue first, so a second answer
+// or unknown id reports false, never an error.
 func (r *Relay) Provide(requestID string, secret *string) bool {
 	r.mu.Lock()
 	e, ok := r.queue.Remove(requestID)
@@ -139,7 +133,7 @@ func (r *Relay) Provide(requestID string, secret *string) bool {
 	return true
 }
 
-// openPromptLocked registers the prompt with the router. The title carries the repository only,
+// openPromptLocked registers the prompt with the router; the title carries the repository only,
 // never the prompt text.
 func (r *Relay) openPromptLocked(p Prompt) {
 	if r.Prompts == nil {

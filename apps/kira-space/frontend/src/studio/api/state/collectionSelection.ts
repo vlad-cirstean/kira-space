@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { computed, ref, shallowRef } from 'vue';
 
-// Which tree rows are selected. The store never knows row order: callers pass the visible key
-// order, so a range or select-all can only ever cover rows the user can see.
+// Which tree rows are selected. Callers pass the visible key order, so a range or select-all covers
+// only rows the user can see.
 export const useCollectionSelectionStore = defineStore('collectionSelection', () => {
   /** The roving stop: single-target actions and the Variables… palette command read it. */
   const focusKey = ref<string | null>(null);

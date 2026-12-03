@@ -19,7 +19,7 @@ import type { CardModel } from '../plan/usePlanModel';
 import { usePlanModel } from '../plan/usePlanModel';
 import { useUpdateTask } from '../queries';
 
-// Moves the task to any status of the set, in either direction. A manual move holds until the next step change.
+// A manual move holds until the next step change.
 const props = defineProps<{ card: CardModel }>();
 const { model } = usePlanModel();
 const update = useUpdateTask();

@@ -26,8 +26,8 @@ const (
 	variableHistoryLimit = 20
 )
 
-// projection is a configfs.Projection for one file kind: it keeps the last good JSON and writes the
-// domain rows of each recorded file in the same transaction.
+// projection is a configfs.Projection for one file kind: keeps the last good JSON and writes each
+// file's domain rows in one transaction.
 type projection struct {
 	s      *Store
 	folder string
@@ -71,7 +71,7 @@ func (p *projection) Forget(file string) error {
 	})
 }
 
-// tx runs fn in a transaction and, once it commits, adds the changes it reported to the store's pending set.
+// tx runs fn in a transaction and, on commit, adds its reported changes to the pending set.
 func (s *Store) tx(fn func(tx *sql.Tx, ch *Changes) error) error {
 	tx, err := s.o.DB.Begin()
 	if err != nil {
@@ -178,8 +178,8 @@ type flatItem struct {
 	requestJSON    string
 }
 
-// flatten walks the valid items; an item's order is its index in the file, so it steps over the
-// indices skippedAt lists for the same parent.
+// flatten walks valid items; an item's order is its file index, skipping the indices skippedAt
+// lists.
 func flatten(items []Item, parentKey string, skippedAt map[string][]int, out *[]flatItem) error {
 	pos := 0
 	for _, it := range items {
@@ -251,7 +251,6 @@ func (s *Store) syncItems(tx *sql.Tx, collectionID, stem string, items []Item, s
 	return deleteStaleItems(tx, d, existing, unkeyed, kept, ch)
 }
 
-// upsertItems inserts or updates every flat item and returns the ids of the rows it touched.
 func (s *Store) upsertItems(tx *sql.Tx, collectionID, stem string, flat []flatItem, existing map[string]itemRow, ch *Changes) (map[string]bool, error) {
 	kept := map[string]bool{}
 	ids := map[string]string{}
@@ -277,8 +276,8 @@ func (s *Store) upsertItems(tx *sql.Tx, collectionID, stem string, flat []flatIt
 	return kept, nil
 }
 
-// keepSkippedItems marks a skipped item's last good rows kept: deleting them would cascade the
-// response history. The skipped item's own row also takes its file index as order.
+// keepSkippedItems keeps a skipped item's last good rows, as deleting them would cascade response
+// history; its own row takes its file index as order.
 func keepSkippedItems(tx *sql.Tx, d sqlb.Dialect, skipped []SkippedItem, existing map[string]itemRow, kept map[string]bool, ch *Changes) error {
 	c := kiraschema.APIItems
 	for _, sk := range skipped {
@@ -302,7 +301,6 @@ func keepSkippedItems(tx *sql.Tx, d sqlb.Dialect, skipped []SkippedItem, existin
 	return nil
 }
 
-// deleteStaleItems deletes rows no longer in the file and rows with no key.
 func deleteStaleItems(tx *sql.Tx, d sqlb.Dialect, existing map[string]itemRow, unkeyed []string, kept map[string]bool, ch *Changes) error {
 	c := kiraschema.APIItems
 	del := func(id, what string) error {
@@ -329,7 +327,6 @@ func deleteStaleItems(tx *sql.Tx, d sqlb.Dialect, existing map[string]itemRow, u
 	return nil
 }
 
-// loadItemRows returns the collection's rows by item key and the ids of rows with no key.
 func loadItemRows(tx *sql.Tx, d sqlb.Dialect, collectionID, stem string) (map[string]itemRow, []string, error) {
 	c := kiraschema.APIItems
 	sel := d.Select(c.ID, "COALESCE("+c.ItemKey+", '')", "COALESCE("+c.ParentID+", '')", c.Kind, c.Name, c.SortOrder, c.Method, c.URL,
@@ -425,7 +422,6 @@ func updateItem(tx *sql.Tx, d sqlb.Dialect, old itemRow, parent string, f flatIt
 	return nil
 }
 
-// shedOrigin drops the members of an item's Postman origin the edited request now overrides.
 func shedOrigin(originJSON string, req model.SavedRequest) string {
 	origin := map[string]json.RawMessage{}
 	if originJSON != "" {
@@ -509,7 +505,6 @@ func (s *Store) forgetEnvironment(tx *sql.Tx, stem string, ch *Changes) error {
 	return reindex(tx, d, c.Table, c.ID, c.SortOrder, c.Name, c.Stem)
 }
 
-// reindex keeps table's sort_order dense after a delete, in the order the rows already have.
 func reindex(tx *sql.Tx, d sqlb.Dialect, table, key, order string, orderBy ...string) error {
 	return sqlb.ReindexSortOrder(tx, d, sqlb.SortSet{
 		Table: table, Key: key, Order: order,
@@ -525,7 +520,6 @@ type varRow struct {
 	order                       int
 }
 
-// secretRef returns the secret name of a `${secret:name}` reference, "" for no reference.
 func secretRef(ref string) string {
 	refs, p := configfs.Refs(ref)
 	if p != nil || len(refs) != 1 || refs[0].Kind != configfs.RefSecret {
@@ -598,7 +592,6 @@ func syncVariables(tx *sql.Tx, d sqlb.Dialect, scope, ownerID string, vars []Var
 	return nil
 }
 
-// loadVariableRows returns the owner's rows by name (first wins) and every row id.
 func loadVariableRows(tx *sql.Tx, d sqlb.Dialect, column, ownerID string) (map[string]varRow, []string, error) {
 	c := kiraschema.APIVariables
 	sel := d.Select(c.ID, c.Name, c.Value, c.IsSecret, "COALESCE("+c.SecretRef+", '')", c.Description, c.SortOrder).From(c.Table)
@@ -661,7 +654,6 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// recordHistory keeps the value a plain variable had before an edit, then trims to the limit.
 func recordHistory(tx *sql.Tx, d sqlb.Dialect, variableID, old string, now int64) error {
 	h := kiraschema.APIVariableHistory
 	ib := d.InsertInto(h.Table).Cols(h.ID, h.VariableID, h.Value, h.IsSecret, h.SecretValue, h.RecordedAt).

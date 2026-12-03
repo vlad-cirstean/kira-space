@@ -13,7 +13,6 @@ type QuitGate struct {
 	LiveFn func() int
 }
 
-// Live is the count of work a quit would stop.
 func (g QuitGate) Live() int { return g.LiveFn() }
 
 // Ask opens the quit popup and reveals it, reopening a window when none is open.
@@ -23,5 +22,4 @@ func (g QuitGate) Ask(int) {
 	g.R.RevealKind(KindQuit)
 }
 
-// Withdraw drops the quit popup.
 func (g QuitGate) Withdraw() { g.R.Close(ID(KindQuit, quitRef)) }

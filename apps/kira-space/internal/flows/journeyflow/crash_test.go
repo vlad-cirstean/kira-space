@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/windowsvc"
 )
 
-// J-BC-071: a relaunch after a crash opens a sound database holding exactly the state at the crash
-// moment. The crash is a byte snapshot of the home (database, WAL, shm, config) taken between two writes
-// and put back after a quit, so the relaunch sees what a SIGKILL would leave.
+// The crash is a byte snapshot of the home (database, WAL, shm, config) taken between two writes,
+// restored after a quit as after SIGKILL.
 func TestCrashRecovery(t *testing.T) {
 	app := flowharness.New(t)
 	ws := "ws"

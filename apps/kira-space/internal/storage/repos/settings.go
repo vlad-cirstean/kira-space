@@ -16,9 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// SettingsRepo reads and writes the `settings` table, one JSON-valued row per leaf
-// (`${section}.${key}`), never a blob per section — same shape as Kira Studio's own SettingsRepo,
-// trimmed to the three sections model.Settings actually has here (appearance/advanced/git).
 var settingsLeaves = sqlb.LeafTable{Table: kiraschema.Settings.Table, Key: kiraschema.Settings.Key, Value: kiraschema.Settings.Value}
 
 // settingsSelectAllSQL is the "every stored leaf" query repos.New prepares once.
@@ -31,8 +28,8 @@ type SettingsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 
-	// selectAll is prepared once by repos.New. nil when a SettingsRepo is constructed directly
-	// (e.g. in tests), which falls back to an ad-hoc query with identical SQL.
+	// selectAll is prepared once by repos.New; nil in direct construction (tests), which queries ad
+	// hoc.
 	selectAll *sql.Stmt
 }
 
@@ -66,7 +63,6 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	appsettings.Leaf(stored, "dbMcp.serverEnabled", &result.DbMcp.ServerEnabled)
 	appsettings.Leaf(stored, "dbMcp.previewResponses", &result.DbMcp.PreviewResponses)
 	appsettings.Leaf(stored, "dbMcp.focusOnApproval", &result.DbMcp.FocusOnApproval)
-	appsettings.Leaf(stored, "dbMcp.scripts", &result.DbMcp.Scripts)
 	appsettings.Leaf(stored, "dbMcp.execTool", &result.DbMcp.ExecTool)
 	appsettings.LeafValid(stored, "dbMcp.keptRetentionMinutes", &result.DbMcp.KeptRetentionMinutes, model.ValidKeptRetentionMinutes)
 	readExecRules(stored, &result.DbMcp)
@@ -76,8 +72,8 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	return result, nil
 }
 
-// readExecRules fails closed: stored rules or defaults that cannot decode or compile would otherwise fall
-// back to the empty default, which allows every request under built-in defaults.
+// readExecRules fails closed: undecodable rules would fall back to an empty default, allowing
+// everything.
 func readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 	dm.ExecRules = []execrules.Rule{}
 	dm.ExecDefaults = map[string]execcmd.Levels{}
@@ -106,7 +102,7 @@ func readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 	}
 }
 
-// readExecUnknown fails closed: an unreadable stored value reads as deny, an absent one as ask.
+// readExecUnknown fails closed: unreadable reads as deny, absent as ask.
 func readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 	dm.ExecUnknown = string(execcmd.Ask)
 	raw, ok := stored["dbMcp.execUnknown"]
@@ -122,10 +118,6 @@ func readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings)
 	dm.ExecUnknown = v
 }
 
-// readAppearance reads the shared appearance.* leaves plus this app's own two (inlineBlame/
-// dateFormat) on top of model.DefaultSettings().Appearance, mirroring the former
-// appsettings.ReadAppearance's own inlineBlame/dateFormat block (P120: only this app's git module
-// uses either leaf).
 func readAppearance(stored map[string]json.RawMessage) model.Appearance {
 	result := model.DefaultSettings().Appearance
 	result.Appearance = appsettings.ReadAppearance(stored)
@@ -134,9 +126,6 @@ func readAppearance(stored map[string]json.RawMessage) model.Appearance {
 	return result
 }
 
-// readGit reads every git.* leaf from stored on top of model.DefaultGitSettings(), mirroring the
-// former appsettings.ReadGit verbatim (P120: Git is this app's own model, the only app with a git
-// module).
 func readGit(stored map[string]json.RawMessage) model.GitSettings {
 	result := model.DefaultGitSettings()
 	appsettings.Leaf(stored, "git.protectedBranches", &result.ProtectedBranches)
@@ -146,7 +135,7 @@ func readGit(stored map[string]json.RawMessage) model.GitSettings {
 	return result
 }
 
-// readAde reads every ade.* leaf from stored on top of model.DefaultAdeSettings() (P129 Part 2 §7).
+// readAde reads every ade.* leaf from stored on top of model.DefaultAdeSettings().
 func readAde(stored map[string]json.RawMessage) model.AdeSettings {
 	result := model.DefaultAdeSettings()
 	appsettings.LeafValid(stored, "ade.historyDays", &result.HistoryDays, model.ValidAdeHistoryDays)
@@ -224,7 +213,6 @@ func upsertMobile(tx *sql.Tx, m *model.MobilePatch) error {
 	return appsettings.UpsertOptional(tx, "mobile.agentInput", m.AgentInput)
 }
 
-// upsertAde mirrors upsertGit's own shape.
 func upsertAde(tx *sql.Tx, a *model.AdePatch) error {
 	if a == nil {
 		return nil
@@ -247,8 +235,7 @@ func upsertAde(tx *sql.Tx, a *model.AdePatch) error {
 	return appsettings.UpsertOptional(tx, "ade.headlessSettingSources", a.HeadlessSettingSources)
 }
 
-// upsertGit mirrors the former appsettings.UpsertGit verbatim — "git.path" (not "git.gitPath") is
-// the stored key for GitPath, matching this app's pre-existing row shape.
+// upsertGit stores GitPath under "git.path" (not "git.gitPath"), the pre-existing row key.
 func upsertGit(tx *sql.Tx, g *model.GitPatch) error {
 	if g == nil {
 		return nil
@@ -265,8 +252,8 @@ func upsertGit(tx *sql.Tx, g *model.GitPatch) error {
 	return appsettings.UpsertOptional(tx, "git.graphFontSize", g.GraphFontSize)
 }
 
-// upsertAppearance upserts the shared appearance.* leaves plus this app's own two (inlineBlame/
-// dateFormat) — mirrors the former appsettings.UpsertAppearance's own inlineBlame/dateFormat block.
+// upsertAppearance upserts the shared appearance.* leaves plus this app's inlineBlame and
+// dateFormat.
 func upsertAppearance(tx *sql.Tx, a *model.AppearancePatch) error {
 	if a == nil {
 		return nil
@@ -348,9 +335,6 @@ func upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error {
 	if err := appsettings.UpsertOptional(tx, "dbMcp.focusOnApproval", dm.FocusOnApproval); err != nil {
 		return err
 	}
-	if err := appsettings.UpsertOptional(tx, "dbMcp.scripts", dm.Scripts); err != nil {
-		return err
-	}
 	if err := appsettings.UpsertOptional(tx, "dbMcp.execTool", dm.ExecTool); err != nil {
 		return err
 	}
@@ -369,8 +353,7 @@ func upsertDbMcpSection(tx *sql.Tx, dm *model.DbMcpPatch) error {
 	return appsettings.UpsertOptional(tx, "dbMcp.execRules", dm.ExecRules)
 }
 
-// Set validates the patch, writes only the leaves the caller actually patched in one transaction,
-// and returns GetAll() afterwards.
+// Set validates the patch, writes only patched leaves in one transaction, and returns GetAll().
 func (r *SettingsRepo) Set(patch model.SettingsPatch) (model.Settings, error) {
 	if err := patch.Validate(); err != nil {
 		return model.Settings{}, fmt.Errorf("repos: %w", err)
@@ -437,7 +420,7 @@ func agentLeaves(c *model.AgentSettings, p model.AgentPatch) []agentLeaf {
 	}
 }
 
-// readAgent reads the shared agent.provider leaf and this app's bool leaves on top of dst.
+// readAgent reads the shared agent.provider leaf and this app's bool leaves over dst.
 func readAgent(stored map[string]json.RawMessage, dst *model.AgentSettings) {
 	dst.Agent = appsettings.ReadAgent(stored)
 	for _, l := range agentLeaves(dst, model.AgentPatch{}) {

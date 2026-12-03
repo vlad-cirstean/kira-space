@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeprovider"
 )
 
-// P431 stage settings. Contract ade-stage-settings: tests/ui/ade-v2-stage-settings.spec.ts reads these.
+// stage settings. Contract ade-stage-settings: tests/ui/ade-v2-stage-settings.spec.ts reads these.
 
 const ssScenario = "ade-stage-settings"
 

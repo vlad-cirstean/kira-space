@@ -18,8 +18,7 @@ type progressReporter struct {
 }
 
 // withProgress returns ctx carrying a reporter when the client sent a progress token with the call;
-// otherwise ctx unchanged. Stateless streamable HTTP delivers the notifications on that call's own
-// response stream.
+// otherwise ctx unchanged.
 func withProgress(ctx context.Context, req *mcp.CallToolRequest) context.Context {
 	if req == nil || req.Params == nil || req.Session == nil {
 		return ctx
@@ -31,8 +30,8 @@ func withProgress(ctx context.Context, req *mcp.CallToolRequest) context.Context
 	return context.WithValue(ctx, progressKey{}, &progressReporter{token: tok, session: req.Session})
 }
 
-// ReportProgress tells the caller of the running tool call how it is going. A no-op when the client
-// asked for no progress; a delivery failure is logged at debug level and ignored.
+// ReportProgress tells the tool call's caller how it is going; a no-op when the client asked for
+// none, delivery failure is logged at debug.
 func ReportProgress(ctx context.Context, msg string) {
 	r, _ := ctx.Value(progressKey{}).(*progressReporter)
 	if r == nil {

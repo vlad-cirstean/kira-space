@@ -20,19 +20,18 @@ const readScanCount = 1000
 var knownTypes = map[string]bool{"string": true, "hash": true, "list": true, "set": true, "zset": true, "stream": true}
 
 type keyMeta struct {
-	redisType   string // one of knownTypes, or "" if none applies (checked before use)
+	redisType   string // one of knownTypes, or "" if none applies
 	ttlMs       *int64
 	memoryBytes *int64
 }
 
-// readMeta ports read.ts's readMeta.
+// readMeta reads a key's type, TTL and best-effort memory usage.
 func readMeta(ctx context.Context, conn *goredis.Client, key string) (keyMeta, error) {
 	rawType, err := conn.Type(ctx, key).Result()
 	if err != nil {
 		return keyMeta{}, mapError(err)
 	}
-	// A key gone at read time is an ordinary query-time condition (expired/deleted concurrently),
-	// not a connection failure — E_QUERY, deliberately not E_NOT_FOUND (P9's D10).
+	// A key gone at read time is a query-time condition: E_QUERY, not E_NOT_FOUND.
 	if rawType == "none" {
 		return keyMeta{}, adapters.New(adapters.CodeQuery, "key no longer exists: "+key, nil)
 	}
@@ -43,12 +42,7 @@ func readMeta(ctx context.Context, conn *goredis.Client, key string) (keyMeta, e
 	if err != nil {
 		return keyMeta{}, mapError(err)
 	}
-	// go-redis's PTTL reply carries the -1 ("no expiry") and -2 ("key gone") sentinels as raw
-	// nanosecond Durations (time.Duration(-1), time.Duration(-2)), not millisecond-scaled ones —
-	// checking pttl itself (not pttl.Milliseconds()) for negativity is required, since integer
-	// division truncates both -1ns and -2ns to 0ms and would otherwise report a real TTL of zero
-	// for every non-expiring key (read.ts's own PTTL check compared the
-	// already-millisecond-scaled ioredis reply, which carries no such sub-millisecond sentinel).
+	// Test pttl for negativity: Milliseconds() truncates -1 (no expiry) and -2 (gone) to 0.
 	var ttlMs *int64
 	if pttl >= 0 {
 		ms := pttl.Milliseconds()
@@ -57,7 +51,7 @@ func readMeta(ctx context.Context, conn *goredis.Client, key string) (keyMeta, e
 	var memoryBytes *int64
 	if usage, err := conn.MemoryUsage(ctx, key).Result(); err == nil {
 		memoryBytes = &usage
-	} // best-effort (§8.8)
+	} // best-effort
 	return keyMeta{redisType: rawType, ttlMs: ttlMs, memoryBytes: memoryBytes}, nil
 }
 
@@ -73,13 +67,10 @@ func readString(ctx context.Context, conn *goredis.Client, key string, meta keyM
 	return builder.Finish(page.UnpagedPosition(1)), nil
 }
 
-// scanRoundFn runs one SCAN-family round: cursor in, (elements, nextCursor) out. pairSize is 1
-// (set) or 2 (hash/zset) — elements alternate field/value for pairSize 2.
+// scanRoundFn runs one SCAN round; pairSize is 1 (set) or 2 (field/value pairs).
 type scanRoundFn func(ctx context.Context, cursor uint64) (elements []string, nextCursor uint64, err error)
 
-// decodeScanCursor decodes readScanFamily's page token for an "after" cursor into the SCAN cursor
-// and (pairSize==1 only) the running display-index offset carried from prior pages. A zero-value
-// (mode other than "after") is the ordinary fresh-scan start.
+// decodeScanCursor turns a page token into the SCAN cursor and set index offset.
 func decodeScanCursor(req readReq, pairSize int, fingerprint string) (cursor uint64, rowOffset int, err error) {
 	if req.Cursor.Mode != "after" {
 		return 0, 0, nil
@@ -110,9 +101,7 @@ func decodeScanCursor(req readReq, pairSize int, fingerprint string) (cursor uin
 	return cursor, rowOffset, nil
 }
 
-// scanFamilyRound runs one round of readScanFamily's SCAN-family loop: fetches one batch via
-// scanOnce and pushes every element (or field/value pair) into builder, returning the next cursor
-// and how many rows this round pushed.
+// scanFamilyRound fetches one batch, pushes its elements and returns the next cursor and count.
 func scanFamilyRound(ctx context.Context, scanOnce scanRoundFn, cursor uint64, pairSize, rowOffset, rowCount int, builder *page.KeyValuePageBuilder) (nextCursor uint64, pushed int, err error) {
 	elements, nextCursor, err := scanOnce(ctx, cursor)
 	if err != nil {
@@ -129,16 +118,8 @@ func scanFamilyRound(ctx context.Context, scanOnce scanRoundFn, cursor uint64, p
 	return nextCursor, pushed, nil
 }
 
-// readScanFamily is read.ts's own shared cursor-loop body for hash/set/zset: accumulates whole SCAN
-// rounds without slicing mid-round, so a round's remaining elements are never dropped — the page
-// can overshoot req.pageSize by up to one round. An offset cursor on a cursor-paged key silently
-// restarts the scan from 0 rather than seeking or erroring
-// (views/keyvalue/state.ts depends on this).
-//
-// pairSize==1 (set) has no natural per-row key, so it synthesizes one as a running display index
-// (readList's own strconv.Itoa(offset+i) pattern) — the running total is carried across pages in
-// the token itself, alongside the SSCAN cursor, since nothing else here is a page-spanning
-// counter: without it every page's index restarted at 0, relabelling page 2's rows over page 1's.
+// readScanFamily keeps whole SCAN rounds; sets carry a display index in the token, or page 2
+// restarts.
 func readScanFamily(ctx context.Context, scanOnce scanRoundFn, pairSize int, redisType string, meta keyMeta, req readReq, fingerprint string) (page.KeyValuePage, error) {
 	if req.Cursor.Mode == "before" {
 		return page.KeyValuePage{}, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisCursorForwardOnly.body", nil, nil)
@@ -150,8 +131,7 @@ func readScanFamily(ctx context.Context, scanOnce scanRoundFn, pairSize int, red
 
 	builder := page.NewKeyValuePageBuilder(redisType, meta.ttlMs, meta.memoryBytes, false)
 	if pairSize == 1 {
-		// A set has no natural per-row key (readScanFamily's own doc comment above) — Field here is
-		// a synthetic running display index, never a genuine identifier a mask rule could match.
+		// Set Field is a synthetic display index, never matched by a mask rule.
 		builder.SetFieldsAreColumns(false)
 	}
 	rowCount := 0
@@ -210,8 +190,7 @@ func readZSet(ctx context.Context, conn *goredis.Client, key string, meta keyMet
 	}, 2, "zset", meta, req, fingerprint)
 }
 
-// readList is read.ts's readList: offset-only, LRANGE offset..offset+pageSize-1 honouring the
-// requested page size in full (P43 iter2 D25/F18 — no LIST_WINDOW clamp).
+// readList is offset-only: LRANGE offset..offset+pageSize-1.
 func readList(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq) (page.KeyValuePage, error) {
 	if req.Cursor.Mode != "offset" {
 		return page.KeyValuePage{}, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisListOffsetOnly.body", nil, nil)
@@ -230,7 +209,7 @@ func readList(ctx context.Context, conn *goredis.Client, key string, meta keyMet
 	}
 
 	builder := page.NewKeyValuePageBuilder("list", meta.ttlMs, meta.memoryBytes, false)
-	builder.SetFieldsAreColumns(false) // a list index is positional, never a genuine field identifier
+	builder.SetFieldsAreColumns(false) // list index is positional, not a field identifier
 	for i, value := range elements {
 		builder.Push(strconv.Itoa(offset+i), value)
 	}
@@ -250,11 +229,7 @@ type streamFieldValue struct {
 	Value string
 }
 
-// streamFields is a stream entry's field/value pairs, marshaled as a JSON object in the order
-// XADD received them: go-redis's own XMessage.Values is a map[string]interface{}, which
-// discards that order both on assignment and again were it re-marshaled through encoding/json
-// (map keys sort alphabetically) — so this type is built straight from XRANGE's own raw reply
-// (still an ordered array on the wire, RESP2 or RESP3 alike) rather than through XMessage at all.
+// streamFields keeps XADD order from XRANGE's raw reply, as XMessage.Values is a map.
 type streamFields []streamFieldValue
 
 func (f streamFields) MarshalJSON() ([]byte, error) {
@@ -265,8 +240,7 @@ func (f streamFields) MarshalJSON() ([]byte, error) {
 	return jsonx.MarshalOrderedObject(pairs)
 }
 
-// parseStreamEntry reads one [id, [field, value, field, value, ...]] tuple off a raw XRANGE
-// reply — the shape every element of that reply's own top-level array takes.
+// parseStreamEntry reads one [id, [field, value, ...]] tuple off a raw XRANGE reply.
 func parseStreamEntry(raw any) (id string, fields streamFields, err error) {
 	tuple, ok := raw.([]interface{})
 	if !ok || len(tuple) != 2 {
@@ -295,9 +269,7 @@ func parseStreamEntry(raw any) (id string, fields streamFields, err error) {
 	return id, fields, nil
 }
 
-// readStream is read.ts's readStream: XRANGE key <start> + COUNT pageSize+1, issued via the raw
-// command path (not XRangeN) so the reply's own field order survives into the page (see
-// streamFields above).
+// readStream issues raw XRANGE with COUNT pageSize+1 so field order survives (see streamFields).
 func readStream(ctx context.Context, conn *goredis.Client, key string, meta keyMeta, req readReq, fingerprint string) (page.KeyValuePage, error) {
 	if req.Cursor.Mode == "before" {
 		return page.KeyValuePage{}, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisStreamForwardOnly.body", nil, nil)
@@ -314,7 +286,7 @@ func readStream(ctx context.Context, conn *goredis.Client, key string, meta keyM
 		startID = "(" + keyValues[0] // exclusive lower bound, per XRANGE syntax
 	}
 
-	limit := req.PageSize + 1 // D24's +1 probe, mirroring the SQL adapters
+	limit := req.PageSize + 1 // +1 row probes for a next page
 	raw, err := conn.Do(ctx, "xrange", key, startID, "+", "count", limit).Result()
 	if err != nil {
 		return page.KeyValuePage{}, mapError(err)
@@ -334,9 +306,7 @@ func readStream(ctx context.Context, conn *goredis.Client, key string, meta keyM
 	}
 
 	builder := page.NewKeyValuePageBuilder("stream", meta.ttlMs, meta.memoryBytes, false)
-	// Field here is the entry id, not a real field identifier, and Value is a JSON blob of every
-	// field/value pair in the entry together — a single column_name rule can't address one field
-	// inside it, the same reason a genuine DocumentPage refuses outright when rules exist.
+	// Value is a JSON blob: column rules cannot address fields, so rules are refused.
 	builder.SetFieldsAreColumns(false)
 	var lastID string
 	for _, rawEntry := range kept {
@@ -371,8 +341,7 @@ type readReq struct {
 	Cursor   model.PageCursor
 }
 
-// readKey is read.ts's readKey (D6): per-type dispatch after TYPE + PTTL + best-effort MEMORY
-// USAGE classification.
+// readKey dispatches per type after TYPE, PTTL and best-effort MEMORY USAGE.
 func readKey(ctx context.Context, conn *goredis.Client, key string, req readReq, op *adapters.OpCtx) (page.KeyValuePage, error) {
 	meta, err := readMeta(ctx, conn, key)
 	if err != nil {
@@ -403,7 +372,7 @@ func readKey(ctx context.Context, conn *goredis.Client, key string, req readReq,
 	}
 }
 
-// countKey is read.ts's countKey (D6): exact via O(1) type-length commands.
+// countKey counts exactly via O(1) type-length commands.
 func countKey(ctx context.Context, conn *goredis.Client, key string) (adapters.CountResult, error) {
 	rawType, err := conn.Type(ctx, key).Result()
 	if err != nil {

@@ -6,11 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TestPkIsKeysetEligible covers: SQLite is the one dialect here where PRIMARY KEY does
-// not imply NOT NULL, so a nullable PK column would otherwise be trusted as a keyset tiebreaker and
-// silently drop a NULL-keyed row from every keyset page (or hard-fail keysetValueAt on one). Two
-// shapes SQLite itself guarantees can never hold NULL are exempted even though
-// table_xinfo's own notnull flag is not rewritten to say so.
+// SQLite PRIMARY KEY does not imply NOT NULL: a nullable PK would drop NULL-keyed rows from
+// keyset pages.
 func TestPkIsKeysetEligible(t *testing.T) {
 	col := func(name, dataType string, nullable bool) model.ColumnMeta {
 		return model.ColumnMeta{Name: name, DataType: dataType, Nullable: nullable}

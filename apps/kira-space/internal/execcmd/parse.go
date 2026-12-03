@@ -1,6 +1,5 @@
-// Package execcmd reduces an agent shell command to a list of known commands and renders each
-// through a per-binary table. It never evaluates a shell: anything the parser cannot reduce to
-// literal argv is refused.
+// Package execcmd reduces an agent shell command to known commands; it never evaluates a shell and
+// refuses non-literal argv.
 package execcmd
 
 import (
@@ -13,13 +12,13 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-// Refusal is a typed refusal. Reduction refusals (Escapable false) cannot be bypassed with
-// outsideSubset; grammar refusals (Escapable true) can. Error text lives in grammar.go.
+// Refusal is a typed refusal: reduction refusals (Escapable false) cannot be bypassed by
+// outsideSubset, grammar ones can.
 type Refusal struct {
 	Code      string
 	Msg       string
 	Binary    string
-	Form      string // what an escapable refusal quotes: the refused verb's grammar or the binary's verbs
+	Form      string // what an escapable refusal quotes: grammar or verbs
 	Escapable bool
 }
 
@@ -78,7 +77,6 @@ type walker struct {
 	worktree string
 }
 
-// stmt reduces the one statement to its command.
 func (w *walker) stmt(s *syntax.Stmt) (Cmd, error) {
 	if s.Background {
 		return Cmd{}, reduce("background", "exec refused: background jobs (&) are not allowed")
@@ -169,8 +167,7 @@ func (w *walker) redirect(r *syntax.Redirect) (Redirect, error) {
 	return Redirect{Op: op, Path: abs, As: p}, nil
 }
 
-// inGitDir says abs, inside worktree, has a .git component: the pointer file of a linked worktree or a
-// checkout's git dir. A write there is a sandbox escape.
+// inGitDir says abs has a .git component, where writes escape the sandbox.
 func inGitDir(worktree, abs string) bool {
 	root, err := fileservice.Host().Resolve(worktree)
 	if err != nil {
@@ -183,8 +180,8 @@ func inGitDir(worktree, abs string) bool {
 	return slices.ContainsFunc(strings.Split(filepath.ToSlash(rel), "/"), func(c string) bool { return strings.EqualFold(c, ".git") })
 }
 
-// InsideWorktree resolves p against worktree and returns the absolute, symlink-resolved path, or
-// an error when it escapes the worktree. Empty worktree refuses everything.
+// InsideWorktree resolves p inside worktree to a symlink-resolved absolute path, else errors; empty
+// worktree refuses.
 func InsideWorktree(worktree, p string) (string, error) {
 	if worktree == "" {
 		return "", fmt.Errorf("no worktree, file paths are not allowed")
@@ -309,7 +306,7 @@ func unquotedLit(v string, first bool) (string, error) {
 	return s, nil
 }
 
-// dblLit unescapes a literal inside double quotes: backslash only escapes $ ` " \ and newline.
+// dblLit unescapes a double-quoted literal: backslash only escapes $ ` " \ and newline.
 func dblLit(v string) string {
 	var b strings.Builder
 	for i := 0; i < len(v); i++ {

@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-approvals-sessions.spec.ts (contract e2e-approvals-sessions): two agent
-// sessions with two pending cards each. Every queue item names its session, so the dialog groups by it; denying
-// one session's ids answers its agents and leaves the other session's cards pending.
+// Every queue item names its session, so the dialog groups by it; denying one session's ids leaves
+// the other's cards pending.
 
 const sessionsKey = "e2e-approvals-sessions"
 

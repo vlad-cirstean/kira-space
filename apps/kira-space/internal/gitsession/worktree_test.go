@@ -7,16 +7,14 @@ import (
 	"testing"
 )
 
-// --- test fixtures ---------------------------------------------------------------------------
-
-// newWorktreeTestEntry opens repoDir exactly like newQueriesTestEntry.
+// newWorktreeTestEntry opens repoDir like newQueriesTestEntry.
 func newWorktreeTestEntry(t *testing.T, repoDir string) *RepoEntry {
 	t.Helper()
 	_, entry := newTestEntry(t, ConnID("worktree-test-conn"), repoDir, testEntryOpts{})
 	return entry
 }
 
-// initWorktreeTestRepo builds a bare-minimum one-commit repo on branch "main".
+// initWorktreeTestRepo builds a one-commit repo on "main".
 func initWorktreeTestRepo(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -28,8 +26,6 @@ func initWorktreeTestRepo(t *testing.T) string {
 	runGitQ(t, dir, "commit", "-q", "-m", "base")
 	return dir
 }
-
-// --- Worktrees (worktree.list, D1) ------------------------------------------------------------
 
 func TestWorktrees_MainAndLinked(t *testing.T) {
 	t.Parallel()
@@ -56,8 +52,6 @@ func TestWorktrees_MainAndLinked(t *testing.T) {
 		t.Fatalf("second entry branch = %v, want refs/heads/feature", list[1].Branch)
 	}
 }
-
-// --- WorktreeAddPreflight (D4) -----------------------------------------------------------------
 
 func TestWorktreeAddPreflight_Clean(t *testing.T) {
 	t.Parallel()
@@ -94,8 +88,6 @@ func TestWorktreeAddPreflight_BranchCheckedOutElsewhere(t *testing.T) {
 	}
 }
 
-// --- WorktreeRemovePreflight / RunOp worktreeRemove (D8/F7/F8) ----------------------------------
-
 func TestWorktreeRemovePreflight_MainAndCurrentBlocked(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -117,9 +109,6 @@ func TestWorktreeRemovePreflight_MainAndCurrentBlocked(t *testing.T) {
 	}
 }
 
-// TestRunOp_WorktreeRemove_DirtyRequiresConfirmation is the "confirmation-refusal test" ("a dirty
-// forced removal requires a typed token re-checked against a freshly-read status"): no token ->
-// refused; wrong token -> refused; stale token (set changed since) -> refused; the fresh token succeeds.
 func TestRunOp_WorktreeRemove_DirtyRequiresConfirmation(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -133,7 +122,6 @@ func TestRunOp_WorktreeRemove_DirtyRequiresConfirmation(t *testing.T) {
 	entry := newWorktreeTestEntry(t, dir)
 	ctx := context.Background()
 
-	// No token at all.
 	result, err := entry.RunOp(ctx, ConnID("c"), "label", OpRequest{Kind: "worktreeRemove", Path: wtPath})
 	if err != nil {
 		t.Fatalf("RunOp (no token): %v", err)
@@ -142,7 +130,6 @@ func TestRunOp_WorktreeRemove_DirtyRequiresConfirmation(t *testing.T) {
 		t.Fatalf("got %+v, want ConfirmationRequired", result)
 	}
 
-	// Wrong token.
 	wrong := "not-the-basename"
 	result, err = entry.RunOp(ctx, ConnID("c"), "label", OpRequest{Kind: "worktreeRemove", Path: wtPath, ConfirmToken: &wrong})
 	if err != nil {
@@ -152,7 +139,7 @@ func TestRunOp_WorktreeRemove_DirtyRequiresConfirmation(t *testing.T) {
 		t.Fatalf("got %+v, want ConfirmationRequired", result)
 	}
 
-	// The worktree must still exist after both refusals.
+	// The worktree still exists after both refusals.
 	records, err := entry.rawWorktreeList(ctx)
 	if err != nil {
 		t.Fatalf("rawWorktreeList: %v", err)
@@ -161,7 +148,7 @@ func TestRunOp_WorktreeRemove_DirtyRequiresConfirmation(t *testing.T) {
 		t.Fatal("worktree was removed despite both confirmations being refused")
 	}
 
-	// A token fingerprinting an earlier dirty set is refused after the set changes.
+	// A token for an earlier dirty set is refused after the set changes.
 	pf, err := entry.WorktreeRemovePreflight(ctx, wtPath)
 	if err != nil || pf.ConfirmToken == "" {
 		t.Fatalf("preflight = %+v, %v", pf, err)
@@ -175,7 +162,6 @@ func TestRunOp_WorktreeRemove_DirtyRequiresConfirmation(t *testing.T) {
 		t.Fatalf("stale token: %+v, %v, want ConfirmationRequired", result, err)
 	}
 
-	// The fresh token succeeds.
 	fresh, err := entry.WorktreeRemovePreflight(ctx, wtPath)
 	if err != nil {
 		t.Fatalf("preflight: %v", err)
@@ -237,8 +223,7 @@ func TestRunOp_WorktreeAdd_NewBranch(t *testing.T) {
 	}
 }
 
-// TestRunOp_WorktreeAdd_BlockedNeverSpawns proves a blocked preflight never reaches git at all —
-// an unresolvable start point must leave no worktree behind.
+// TestRunOp_WorktreeAdd_BlockedNeverSpawns: a blocked preflight never reaches git.
 func TestRunOp_WorktreeAdd_BlockedNeverSpawns(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

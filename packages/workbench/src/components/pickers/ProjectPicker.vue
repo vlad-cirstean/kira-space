@@ -3,7 +3,7 @@ import { t } from '@theme/i18n';
 import type { PickerOption } from '../../lib/pickerOptions';
 import PickerPopover from './PickerPopover.vue';
 
-// The one project picker: a git repository. Options come from the caller's own data source.
+// The one project picker (a git repository); options come from the caller's data source.
 withDefaults(
   defineProps<{
     projects: readonly PickerOption[];

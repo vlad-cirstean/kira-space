@@ -6,8 +6,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The Kira database tools option of a workflow step. Backend half: adeflow TestDbMcpStep (contract
-// ade-db-mcp-step) saves the same option and reads it back.
+// The Kira database tools option of a workflow step. Backend half adeflow TestDbMcpStep (contract
+// ade-db-mcp-step).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

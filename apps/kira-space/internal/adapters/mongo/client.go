@@ -16,22 +16,18 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-const connectTimeout = 10 * time.Second // client.ts's own CONNECT_TIMEOUT_MS
+const connectTimeout = 10 * time.Second
 
-// ClientHandle is client.ts's MongoClientHandle.
+// ClientHandle is the connected client plus its default database.
 type ClientHandle struct {
 	Client *mongodriver.Client
-	// DefaultDatabase is the database named by the connection's own config, if any — the
-	// console's fallback target.
+	// DefaultDatabase is the config's database, if any; the console's fallback target.
 	DefaultDatabase *string
 }
 
-// Connect is client.ts's connectMongo. D8: one pooled *mongo.Client per adapter instance — the
-// driver's own internal pool handles concurrency, so there is no ConnSet/LRU analog to MariaDB's.
+// Connect opens one pooled *mongo.Client per adapter instance; the driver pool handles concurrency.
 func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*ClientHandle, error) {
-	// The connection dialog's own uri builder already spells the mongodb scheme literally for
-	// kind === "mongodb", and the config's own URI is re-injected with its secret before this
-	// ever runs — the URI is driver-ready as-is (client.ts:22-24).
+	// The dialog's URI already has the mongodb scheme and the secret is re-injected: driver-ready.
 	uri := ""
 	if cfg.Mode == "uri" && cfg.URI != nil && *cfg.URI != "" {
 		uri = *cfg.URI
@@ -61,10 +57,7 @@ func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 		clientOpts.SetTLSConfig(tlsConfig)
 	}
 
-	// mongo.Connect (v2) is lazy — it validates and parses options but opens no socket. The real
-	// connectivity check is adapter.go's own admin().buildInfo() probe immediately after this
-	// returns (mirroring client.ts's structure, where a v1 driver's blocking client.connect()
-	// call and the TS adapter's own buildInfo() probe were two separate steps too).
+	// mongo.Connect (v2) is lazy — it validates and parses options but opens no socket.
 	client, err := mongodriver.Connect(clientOpts)
 	if err != nil {
 		return nil, mapError(err)
@@ -80,12 +73,9 @@ func Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 	return &ClientHandle{Client: client, DefaultDatabase: defaultDatabase}, nil
 }
 
-// tlsConfigForSslmode is the pure half of the sslmode switch, split out for unit testing. Unlike
-// Postgres's "require" (encrypt only, no verification — a libpq convention this app has no reason
-// to inherit for MongoDB, which has no such precedent of its own), require/prefer/verify-full all
-// verify here, matching the Kafka adapter's reasoning: "require" without verification accepts any
-// certificate, including an attacker's, with no indication anywhere in the UI. verify-none/insecure
-// is the explicit opt-out for anyone who genuinely needs the old behaviour.
+// tlsConfigForSslmode: require, prefer and verify-full all verify, unlike Postgres "require";
+// verify-none opts out. Unverified TLS accepts any certificate, an attacker's included, with no
+// UI sign.
 func tlsConfigForSslmode(sslmode string) (*tls.Config, error) {
 	switch sslmode {
 	case "require", "prefer", "verify-full":
@@ -93,9 +83,7 @@ func tlsConfigForSslmode(sslmode string) (*tls.Config, error) {
 	case "verify-none", "insecure":
 		return &tls.Config{InsecureSkipVerify: true}, nil //nolint:gosec // explicit opt-out, not the default
 	default:
-		// An unrecognized sslmode must fail loudly rather than silently fall back to a plaintext
-		// connection — a typo here would otherwise send credentials and data unencrypted while the
-		// user believes TLS is configured.
+		// An unrecognized sslmode must fail loudly, not fall back to plaintext.
 		return nil, adapters.New(adapters.CodeConnect, `mongodb: unknown sslmode "`+sslmode+`"`, nil)
 	}
 }
@@ -111,12 +99,8 @@ func buildURIFromFields(cfg model.ResolvedConnectionConfig) string {
 	}
 	auth := ""
 	if cfg.Username != nil && *cfg.Username != "" {
-		// The driver decodes URI userinfo with url.PathUnescape (connstring.go), not the
-		// url.QueryEscape scheme this used to hand-roll with — the two diverge on a space
-		// (QueryEscape
-		// writes "+", which PathUnescape never turns back into one), breaking auth for any password
-		// containing one. url.UserPassword builds userinfo exactly the way net/url's own URI writer
-		// does, matching what PathUnescape expects on the way back in.
+		// The driver decodes userinfo with url.PathUnescape; QueryEscape writes "+" for a space,
+		// breaking auth.
 		var userinfo *url.Userinfo
 		if cfg.Password != nil && *cfg.Password != "" {
 			userinfo = url.UserPassword(*cfg.Username, *cfg.Password)
@@ -129,21 +113,16 @@ func buildURIFromFields(cfg model.ResolvedConnectionConfig) string {
 	if cfg.Database != nil && *cfg.Database != "" {
 		db = "/" + url.QueryEscape(*cfg.Database)
 	}
-	// The URI path is MongoDB's own *defaultauthdb* — it sets authSource as well as the
-	// default database. A user created in `admin` with roles on the application database (the most
-	// common real posture) therefore cannot authenticate in fields mode at all, and fails with a
-	// bare "Authentication failed" that names nothing the user could act on. authSource has to be
-	// separately expressible; URI mode already supports it via its own query string, fields mode
-	// did not.
+	// The path is defaultauthdb and sets authSource: an `admin` user could not authenticate in
+	// fields mode.
 	if src, ok := cfg.Options["authSource"].(string); ok && src != "" {
 		db += "?authSource=" + url.QueryEscape(src)
 	}
-	// F13b: net.JoinHostPort brackets an IPv6 literal correctly — a bare "%s:%d" produces an invalid
-	// address for one (Kafka's own adapter already does this correctly).
+	// net.JoinHostPort brackets an IPv6 literal; a bare "%s:%d" produces an invalid address.
 	return "mongodb://" + auth + net.JoinHostPort(host, strconv.Itoa(port)) + db
 }
 
-// databaseFromURI is the one field of uri.ts's parseConnectionUri this package needs.
+// databaseFromURI returns the database named in the URI path.
 func databaseFromURI(uri string) *string {
 	u, err := url.Parse(uri)
 	if err != nil {

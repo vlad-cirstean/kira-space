@@ -8,14 +8,8 @@ import { formatBytes } from '@workbench/behaviour/format';
 import TreeTwisty from '@workbench/components/TreeTwisty.vue';
 import type { DocumentRowView } from './rows';
 
-// The Mongo document row's head — down to its five shared data-testids — duplicated
-// between DocumentView.vue and ConsoleResultGrid.vue's own read-only copy. The expansion *state*
-// behind `expanded` stays genuinely different per caller (documents: persisted, default-expanded;
-// console: runtime-only, default-collapsed) — this component only renders the
-// row that reads it. `rowScope` names the tab id or console result key the caller resolved `view`
-// against (rows.ts's own registered-source key), for a caller that needs it alongside `view.id`.
-// Named `rowScope`, not `scope` — the HTML global `scope` attribute name collides with
-// Biome's `noHeaderScope`, which reads the attribute name off every call site that binds it.
+// Mongo document row head shared by DocumentView.vue and ConsoleResultGrid.vue; `expanded` differs
+// per caller. `rowScope` names tab id or result key; `scope` trips Biome noHeaderScope.
 defineProps<{
   navProps?: { 'data-nav-key': string; tabindex: number; onFocus: () => void };
   view: DocumentRowView;
@@ -28,8 +22,8 @@ defineProps<{
 
 const emit = defineEmits<{ toggle: []; select: [] }>();
 
-// The container's list navigation claims Enter and the arrows; Space mirrors a single click. The
-// expand-toggle button and the #actions slot's controls stay their own tab stops.
+// Container list navigation claims Enter and arrows; Space mirrors a click. The expand button and
+// #actions controls keep their own tab stops.
 function onHeadKeydown(e: KeyboardEvent): void {
   if (e.key !== ' ') return;
   e.preventDefault();

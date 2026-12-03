@@ -8,30 +8,24 @@ import (
 	"sync"
 )
 
-// ContentKind is one review_file row's own discriminant for what (if anything) its content column
-// holds (D9).
+// ContentKind is what a review_file row's content column holds.
 type ContentKind string
 
 const (
-	// ContentText is the only kind that actually stores bytes.
+	// ContentText is the only kind that stores bytes.
 	ContentText ContentKind = "text"
-	// ContentBinary — looksBinary at mark time; change detection is exact through tier 0 (blob-oid
-	// equality) regardless, so storing the bytes buys nothing.
+	// ContentBinary: looksBinary at mark time; blob-oid equality detects changes anyway.
 	ContentBinary ContentKind = "binary"
-	// ContentTooLarge — over MaxSnapshotBytes, or catfile.ErrTooLarge from the session's own gate.
+	// ContentTooLarge: over MaxSnapshotBytes or catfile.ErrTooLarge.
 	ContentTooLarge ContentKind = "tooLarge"
-	// ContentAbsent — the path did not exist at reviewed_at_sha (reviewed as deleted).
+	// ContentAbsent: the path did not exist at reviewed_at_sha.
 	ContentAbsent ContentKind = "absent"
 )
 
-// MaxSnapshotBytes caps how large a file's UNCOMPRESSED content this package will ever store —
-// gitsession.MaxPatchBytes's own sibling (D9/F15): a file whose content exceeds the size at which
-// this chapter already refuses to render a patch is a file whose snapshot buys nothing.
+// MaxSnapshotBytes caps stored content; larger files gain nothing from a snapshot.
 const MaxSnapshotBytes = 1 << 20
 
-// Compress flate-encodes raw at BestCompression — chosen over gzip (D9) because git's own blob oid
-// (stored alongside every snapshot regardless) is already a stronger integrity check than gzip's
-// CRC32 would add.
+// Compress flate-encodes raw at BestCompression; git's blob oid already checks integrity.
 func Compress(raw []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	w, err := getFlateWriter(&buf)
@@ -48,8 +42,7 @@ func Compress(raw []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// flateWriters reuses BestCompression writers: allocating one costs ~0.3 ms and dominated a
-// many-file review.markMany (P739). Reset yields the same output as a fresh writer.
+// flateWriters reuses BestCompression writers; allocating one costs ~0.3 ms.
 var flateWriters sync.Pool
 
 func getFlateWriter(dst io.Writer) (*flate.Writer, error) {
@@ -64,9 +57,8 @@ func getFlateWriter(dst io.Writer) (*flate.Writer, error) {
 	return w, nil
 }
 
-// Decompress flate-decodes compressed and checks the result's length against want (the row's own
-// content_bytes column) — a corrupt or truncated BLOB is detected here (length mismatch) rather
-// than silently producing a shorter file (D9).
+// Decompress flate-decodes compressed and checks its length against want, so corruption is
+// detected.
 func Decompress(compressed []byte, want int) ([]byte, error) {
 	if want < 0 || want > MaxSnapshotBytes {
 		return nil, fmt.Errorf("gitreview: stored length %d outside 0..%d", want, MaxSnapshotBytes)

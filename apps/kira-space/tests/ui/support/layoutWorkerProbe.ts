@@ -1,8 +1,5 @@
 import type { Page } from '@playwright/test';
 
-// Wraps `Worker.prototype.onmessage` so each layout worker reply bumps a counter and, when armed,
-// runs a fixed user action `depth` microtasks after the app's own handler. Depth 1 lands between
-// the plan publish and the Vue flush, a gap input events cannot reach but a same-task caller can.
 // Test support only; the app has no hook for it.
 
 export interface RaceAction {
@@ -16,7 +13,6 @@ interface ProbeWindow {
   __kiraRaceSubject?: string | null;
 }
 
-/** Call after the page has booted and before the repo graph opens (the worker is made then). */
 export async function installLayoutWorkerProbe(page: Page): Promise<void> {
   await page.evaluate(() => {
     const w = window as unknown as ProbeWindow;
@@ -90,7 +86,6 @@ export async function armAfterLayout(page: Page, depth: number, action: RaceActi
   );
 }
 
-/** The subject of the row the armed action clicked; `null` when it found no commit row. */
 export async function raceSubject(page: Page): Promise<string | null | undefined> {
   return page.evaluate(() => (window as unknown as ProbeWindow).__kiraRaceSubject);
 }

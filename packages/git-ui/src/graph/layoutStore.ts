@@ -1,12 +1,5 @@
-/**
- * The `graph/types.ts` names the missing piece: "the reassembler (the consumer holding
- * every chunk) maps a global index back to (chunk, local offset)". This is that consumer
- * — the main-thread, UI-only, pure accumulator that owns every
- * `LayoutChunk` a repo's session has produced (one per appended page) and answers
- * the two queries the renderer needs: a row's lane/colour, and every edge segment crossing a
- * given row's band. No Vue, no DOM, no SlickGrid — unit-testable in `bun test` without a
- * browser, and the type of thing worth keeping that way.
- */
+/** Main-thread accumulator ("the reassembler"): owns every `LayoutChunk`, answers a row's
+ * lane/colour and crossing edge segments. No Vue, DOM or SlickGrid. */
 import {
   AssertionError,
   assert,
@@ -31,12 +24,8 @@ export interface RowVisual {
   readonly color: number;
 }
 
-/** One edge's crossing of a row's band, in the same absolute-row coordinates the edge is stored
- *  in — `fromRow`/`toRow` name the edge's own full extent (`toRow` may be `UNRESOLVED_ROW`, a
- *  parent not loaded yet), not a value relative to the queried row. A consumer building a row's
- *  SVG derives "does this row start/end/merely cross the edge" itself by comparing its own
- *  row number against these two fields — trivial once both are in hand, and what keeps
- *  `segmentsInRow`'s results a plain per-row shape. */
+/** One edge's crossing of a row's band; `fromRow`/`toRow` are absolute (`toRow` may be
+ * `UNRESOLVED_ROW`). */
 export interface EdgeSegment {
   readonly fromRow: number;
   readonly toRow: number;
@@ -47,26 +36,20 @@ export interface EdgeSegment {
   readonly color: number;
 }
 
-/** Edges whose span exceeds this many rows — or whose target has not resolved yet, treated as
- *  unboundedly long until a later chunk's patch says otherwise — are indexed separately rather
- *  than relied on to be found by a nearby row's CSR scan: a resolved long edge sits in the
- *  `#longBlocks` bucket of every `LONG_EDGE_ROWS`-row block it covers (a row query reads one
- *  bucket), an unresolved one in `#openLongEdges`. An edge merely unresolved *at append time*
- *  (every open lane at a chunk boundary) is demoted back out the moment its own patch resolves
- *  it to a genuinely short span (`#resolveLong`). */
+/** Edges longer than this many rows, or unresolved, are indexed apart: resolved in `#longBlocks`
+ * per covered block, unresolved in `#openLongEdges`. */
 const LONG_EDGE_ROWS = 64;
 
-/** A reference into an owning chunk's own `edges` buffer, not a copy of the segment itself: a
- *  patch mutates that buffer in place (see `#applyPatches`), so re-reading through the
- *  reference always observes the current value with nothing here to go stale. */
+/** Reference into the owning chunk's `edges` buffer, not a copy: patches mutate it in place, so
+ * re-reads stay current. */
 interface LongEdgeRef {
   readonly chunkIndex: number;
   readonly localIndex: number;
   readonly fromRow: number;
 }
 
-/** Orders `out[from, to)` by `fromRow`, stably — insertion sort: the slice is a row's few long
- *  edges, already almost in order. */
+/** Orders `out[from, to)` by `fromRow`, stably, by insertion sort: the slice is a row's few long
+ * edges, almost in order. */
 function sortByFromRow(out: EdgeSegment[], from: number, to: number): void {
   for (let i = from + 1; i < to; i++) {
     const item = out[i] as EdgeSegment;
@@ -95,23 +78,15 @@ function readSegment(chunk: LayoutChunk, localIndex: number): EdgeSegment {
   };
 }
 
-/** Whether `segment` paints inside `row`'s band at all — the vertical run of its lane crossing
- *  the row, or the arc at either endpoint. Inclusive of both `fromRow` and `toRow`: the edge's
- *  owning commit (`fromRow`) is where the diagonal into its lane starts, and the parent's row
- *  (`toRow`) is where it arrives, both real paint, not just the rows strictly between. */
+/** Whether `segment` paints in `row`'s band: the lane's vertical run or the arc at either
+ * endpoint, inclusive of `fromRow` and `toRow`. */
 function coversRow(segment: EdgeSegment, row: number): boolean {
   if (row < segment.fromRow) return false;
   return segment.toRow === UNRESOLVED_ROW || row <= segment.toRow;
 }
 
-/** Decides `#longEdges` membership at the moment a chunk is first appended — an edge still
- *  `UNRESOLVED_ROW` at that point is unconditionally long, exactly because its eventual span is
- *  not known yet. This is *not* safe to recompute later: a patch can resolve such an edge to a
- *  `toRow` whose span turns out to be short (a merge with a nearby parent, discovered only once
- *  that page loads), and re-deriving membership from the live, now-patched buffer would then
- *  disagree with the frozen decision `#append` already made — the exact bug that produced a
- *  double-reported segment (once via the CSR window, once via `#longEdges`) before this
- *  function's result was captured once, in `#longIndices`, rather than re-asked on every read. */
+/** Decides `#longEdges` membership at first append (unresolved is long); not recomputable, since
+ * a patch can shorten it and re-deriving would double-report. */
 function isLongAtAppendTime(segment: EdgeSegment): boolean {
   return segment.toRow === UNRESOLVED_ROW || segment.toRow - segment.fromRow > LONG_EDGE_ROWS;
 }
@@ -123,36 +98,23 @@ interface ChunkSlice {
   readonly localToExclusive: number;
 }
 
-/**
- * Accumulates every `LayoutChunk` a repo's session has produced into the two queries the graph
- * column needs, without ever flattening chunks into one array (the whole reason chunks
- * are transferred rather than copied). `laneOf`/`colorOf` are a binary search over chunk starts
- * plus one typed-array read. `segmentsInRow` partitions an edge into exactly one of two disjoint
- * scans: a bounded CSR window over the `LONG_EDGE_ROWS` rows just above the query row catches
- * every *short* edge that could possibly cover it (a short edge starting further back than that
- * cannot still be open — its own span bound rules it out), and the row's own block bucket of long
- * edges (plus the still-unresolved ones) catches everything else. Neither is a walk over history.
- */
+/** Accumulates `LayoutChunk`s unflattened. `segmentsInRow` scans a CSR window over the rows
+ * above, then the row's long-edge bucket plus unresolved edges. */
 export class LayoutStore {
   readonly #chunks: LayoutChunk[] = [];
-  /** `#chunkEdgeStart[i]` is the first global edge index `#chunks[i]` owns — parallel to
-   *  `#chunks`, strictly increasing, and exactly what a patch's `globalEdgeIndex` is resolved
-   *  against. */
+  /** First global edge index of each chunk, parallel to `#chunks` and strictly increasing;
+   * patches resolve `globalEdgeIndex` against it. */
   readonly #chunkEdgeStart: number[] = [];
   #nextGlobalEdgeIndex = 0;
-  /** `#longBlocks[b]` holds every resolved long edge covering any row of block `b` (rows
-   *  `[b * LONG_EDGE_ROWS, (b + 1) * LONG_EDGE_ROWS)`), so a row query reads one bucket instead of
-   *  every long edge above it. */
+  /** Resolved long edges covering any row of block `b` (`LONG_EDGE_ROWS` rows each), so a row
+   * query reads one bucket. */
   readonly #longBlocks: Array<LongEdgeRef[] | undefined> = [];
-  /** Long edges whose target is still `UNRESOLVED_ROW`: they cover every row from `fromRow` down
-   *  to the end of the loaded rows, so no bucket can hold them. Moved into `#longBlocks` (or
-   *  dropped, when short) by `#resolveLong`. */
+  /** Long edges still `UNRESOLVED_ROW` cover every row down to the loaded end, so no bucket
+   * holds them. */
   readonly #openLongEdges: LongEdgeRef[] = [];
   #longEdgeTotal = 0;
-  /** `#longLocalIndices[chunkIndex]` is the set of that chunk's own local edge indices decided
-   *  long *at append time* (see `isLongAtAppendTime`'s doc comment for why this must be frozen,
-   *  not recomputed) — what the CSR window scan excludes, so an edge is reported by exactly one
-   *  of the two scans for its whole life, never both and never neither. Parallel to `#chunks`. */
+  /** Per chunk: local edge indices decided long at append time (frozen); the CSR scan excludes
+   * them so each edge is reported once. */
   readonly #longLocalIndices: Array<Set<number>> = [];
   #rowCount = 0;
   #laneCount = 0;
@@ -165,10 +127,7 @@ export class LayoutStore {
     return this.#laneCount;
   }
 
-  /** Test-observable count of indexed long edges — exposed so `#resolveLong`'s bound ("stays
-   *  close to the genuinely-long edge count, not the total number ever appended") is provable from
-   *  outside the class, not just inferable from `segmentsInRow`'s output. Not read by any
-   *  renderer. */
+  /** Count of indexed long edges, exposed so tests can prove `#resolveLong`'s bound. */
   get longEdgeCount(): number {
     return this.#longEdgeTotal;
   }
@@ -192,10 +151,7 @@ export class LayoutStore {
         `${this.#rowCount} loaded rows — chunks must be appended contiguously and in order`,
     );
 
-    // Patches name edges in *earlier* chunks (edges.ts's own `patchTarget`: a same-chunk target
-    // is patched in place before packing and never appears in `patches`), so this always runs
-    // before the new chunk is registered below — the search space is exactly the chunks that
-    // can legally be named.
+    // Patches name edges in earlier chunks only, so this runs before the new chunk is registered.
     this.#applyPatches(chunk);
 
     const chunkIndex = this.#chunks.length;
@@ -231,9 +187,8 @@ export class LayoutStore {
     return chunk.colorOf[localRow] as number;
   }
 
-  /** Every segment that paints inside this one row's band. Allocation-free in the sense that
-   *  matters here: it never grows `out` itself (writes by index and returns the count, so a
-   *  caller reusing the same array across many rows never reallocates its backing storage). */
+  /** Every segment painting in this row's band; writes `out` by index and returns the count so a
+   * reused array never reallocates. */
   segmentsInRow(row: number, out: EdgeSegment[]): number {
     assert(
       row >= 0 && row < this.#rowCount,
@@ -244,18 +199,8 @@ export class LayoutStore {
     return count;
   }
 
-  // ---------------------------------------------------------------------------------------
-  // Internals
-  // ---------------------------------------------------------------------------------------
-
-  /** Patches name edges an *earlier* chunk left dangling that this chunk's own page resolved —
-   *  either a `toRow` an `UNRESOLVED_ROW` parent just resolved to, or a `toLane`
-   *  a lane just discovered to converge into another. Each `PATCH_STRIDE`-wide record carries
-   *  `PATCH_UNCHANGED` in whichever of `toRow`/`toLane` it is not setting, so one loop
-   *  applies both kinds of patch without needing to know which it is. Writes directly into the
-   *  owning chunk's `edges` buffer — legal (it is ours, it was transferred to us, nothing else
-   *  holds a reference) and exactly what keeps every later read (the CSR scan, `#longEdges`)
-   *  automatically current with no separate bookkeeping. */
+  /** Patches resolve a `toRow` or converge a `toLane` of an earlier chunk's dangling edge; each
+   * `PATCH_STRIDE` record holds `PATCH_UNCHANGED` in the field it leaves. */
   #applyPatches(chunk: LayoutChunk): void {
     for (let i = 0; i < chunk.patches.length; i += PATCH_STRIDE) {
       const globalEdgeIndex = chunk.patches[i + PATCH_EDGE_INDEX] as number;
@@ -272,18 +217,8 @@ export class LayoutStore {
     }
   }
 
-  /** `isLongAtAppendTime` unconditionally classifies
-   *  any still-`UNRESOLVED_ROW` edge as long — every open lane at a chunk boundary, not just a
-   *  genuine long-lived merge. Most of those resolve in the very next chunk to a genuinely SHORT
-   *  span; the frozen-at-append-time membership (`isLongAtAppendTime`'s own doc comment, to avoid
-   *  a double-reported segment) must not keep them indexed forever.
-   *
-   *  Called the moment a patch resolves an edge's `toRow` (`patchTarget`'s own doc comment: at
-   *  most once per edge, `UNRESOLVED_ROW` → a real row). The edge leaves `#openLongEdges`; a span
-   *  that is genuinely long moves into `#longBlocks`, a short one is un-frozen — dropped from
-   *  `#longLocalIndices` towards the *same* answer `isLongAtAppendTime` would have given had it
-   *  known the real span, so `#collectShortSegments`' CSR window picks it up and nothing is
-   *  double-reported. */
+  /** Most `UNRESOLVED_ROW` edges resolve next chunk: long ones move to `#longBlocks`, short ones
+   * leave `#longLocalIndices` for the CSR window. */
   #resolveLong(chunkIndex: number, localIndex: number, toRow: number): void {
     const longLocalIndices = this.#longLocalIndices[chunkIndex] as Set<number>;
     if (!longLocalIndices.has(localIndex)) return; // wasn't long-at-append-time; nothing to do.
@@ -350,8 +285,8 @@ export class LayoutStore {
     return { chunk, localRow: row - chunk.from };
   }
 
-  /** Every chunk slice overlapping `[fromRow, toRowInclusive]`, clipped to each chunk's own
-   *  range — a lookback window can span a chunk boundary, so this may yield more than one. */
+  /** Every chunk slice overlapping `[fromRow, toRowInclusive]`, clipped to each chunk's range; a
+   * lookback window can span a chunk boundary. */
   *#chunkSlices(fromRow: number, toRowInclusive: number): Generator<ChunkSlice> {
     if (this.#chunks.length === 0) return;
     let chunkIndex = this.#chunkIndexAt(Math.max(0, fromRow));
@@ -378,10 +313,8 @@ export class LayoutStore {
     throw new AssertionError(`LayoutStore: row ${row} not covered by any appended chunk`);
   }
 
-  /** The CSR window scan: every *short* edge (§module doc comment) starting in
-   *  `[row - LONG_EDGE_ROWS, row]` that covers `row`. A short edge starting further back than
-   *  that cannot still be open (its own span bound rules it out), so this window is exact, not
-   *  a heuristic. */
+  /** The CSR window scan: every short edge starting in `[row - LONG_EDGE_ROWS, row]` that covers
+   * `row`; one starting further back cannot still be open. */
   #collectShortSegments(row: number, out: EdgeSegment[], countIn: number): number {
     let count = countIn;
     const windowStart = Math.max(0, row - LONG_EDGE_ROWS);
@@ -404,10 +337,8 @@ export class LayoutStore {
     return count;
   }
 
-  /** The long-edge scan: the row's own `#longBlocks` bucket plus the still-unresolved edges, so
-   *  cost follows the long edges that touch this block, not every long edge above it
-   *  (only a covering edge is read into an object). Edges come out ordered by `fromRow`, as the
-   *  segment painter expects. */
+  /** Long-edge scan: the row's `#longBlocks` bucket plus unresolved edges, ordered by `fromRow`
+   * as the painter expects. */
   #collectLongSegments(row: number, out: EdgeSegment[], countIn: number): number {
     let count = countIn;
     const bucket = this.#longBlocks[Math.floor(row / LONG_EDGE_ROWS)];

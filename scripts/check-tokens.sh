@@ -1,14 +1,6 @@
 #!/bin/sh
-# P13 D3/OQ-1: every var(--prefix-...) reference in a layer's own source tree must resolve to a
-# real definition in that layer's own definition files. A grep-and-comm guard, not a dependency (stylelint is not in this repo's
-# toolchain) — its one known blind spot is a var() carrying a fallback (var(--x, red)), which is
-# legitimate and is skipped by construction (the pattern below only matches a var() whose closing
-# paren directly follows the property name).
-#
-# P131 Part 3 §6.5: the --kui-* layer (both copies of the retired kira-ui package's token-bridge file, and every
-# Kui* consumer that referenced them) is gone — check_layer's own "resolves to a real definition" shape
-# no longer applies (there is nothing left to define), so the kui- pass below is a zero-use guard
-# instead: any --kui- reference anywhere is a regression, full stop.
+# Every var(--prefix-...) in a layer's source must resolve to a definition in that layer's
+# definition files. Grep-and-comm guard; no stylelint here.
 set -e
 
 cd "$(dirname "$0")/.."
@@ -47,14 +39,8 @@ WORKBENCH_SRC=packages/workbench/src
 GIT_UI_SRC=packages/git-ui/src
 DOCKER_UI_SRC=packages/docker-ui/src
 
-# P103 (byte-identical tier, folded into P100 Part 2): tokens.css/base.css/primitives.css moved
-# out of apps/kira-space/frontend/src/studio/theme into packages/theme/src, shared verbatim by both
-# apps — definitions read from their real new location. Usage now scans both apps' own src (kira-
-# space is a real --kira-* consumer, not just Studio) plus packages/theme/src itself, whose own
-# components/primitives reference the same tokens.
-#
-# P103 Part 1: packages/workbench/src added to the usage scan too — its own moved ContextMenu.vue/
-# AppTooltip.vue/ConfirmDialog.vue reference --kira-* tokens the same way they did inside each app.
+# tokens.css/base.css/primitives.css live in packages/theme/src, shared by both apps: definitions
+# are read from there.
 check_layer 'kira-' "$SPACE_SRC $THEME_SRC $WORKBENCH_SRC $DOCKER_UI_SRC $GIT_UI_SRC" \
   "$THEME_SRC/tokens.css $THEME_SRC/base.css $THEME_SRC/primitives.css $GIT_UI_SRC/theme/git.css" kira
 

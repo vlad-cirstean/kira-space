@@ -47,15 +47,15 @@ func waitWorkflowsEvent(t *testing.T, app *flowharness.App, mark int) {
 	app.Events.WaitAfter(t, mark, adewire.ChannelWorkflows, nil, waitFor)
 }
 
-// TestWorkflowFilesSync: an external edit of a workflow file reaches the DB projection and the
-// workflows channel, a broken edit keeps the last good version, and a deleted file is forgotten.
+// TestWorkflowFilesSync: an external edit reaches the DB projection and channel, a broken edit
+// keeps the last good version, a deleted file is forgotten.
 func TestWorkflowFilesSync(t *testing.T) {
 	app := flowharness.New(t)
 	dir := app.ConfigDir("workflows")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// Give the watcher a moment to arm on the new dir before the first external write.
+	// Let the watcher arm on the new dir before the first external write.
 	time.Sleep(300 * time.Millisecond)
 	path := filepath.Join(dir, "ext.yaml")
 	good := flowYAML("ext", manualStep)
@@ -107,7 +107,7 @@ func TestWorkflowFilesSync(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { _, ok := lastValidRow(t, app, "ext.yaml"); return !ok })
 }
 
-// TestWorkflowSaveWritesAtomicallyOnce: an app save leaves no hidden temp file and one channel event.
+// TestWorkflowSaveWritesAtomicallyOnce: an app save leaves no temp file and one channel event.
 func TestWorkflowSaveWritesAtomicallyOnce(t *testing.T) {
 	app := flowharness.New(t)
 	mark := app.Events.Mark()

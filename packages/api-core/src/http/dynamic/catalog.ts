@@ -1,21 +1,5 @@
-// The eager half of the dynamic-value vocabulary — names only, imports nothing from
-// `@faker-js/faker`, so nothing about this module being statically imported (by the live-preview
-// chip) pulls faker or its generators into the boot bundle. `generators.ts` is the lazy half.
-//
-// 58 names, Postman's own `$name` spellings — verified against the installed
-// `@faker-js/faker@10.6.0` before being written down, not invented. Adopting Postman's
-// spellings is what makes a `{{$randomEmail}}` reference imported from a real Postman collection
-// keep working here, for the same reason it works there. Case-sensitive, exact match:
-// `{{$randomemail}}` is not `{{$randomEmail}}` and is reported as an unknown dynamic value —
-// a case-insensitive lookup would make `{{$RANDOMEMAIL}}` work here and fail in Postman.
-//
-// What is deliberately excluded: the ~17-name image family (faker only has two image calls), the
-// `$randomBs*`/word-fragment families (faker 10 removed `company.bs*`),
-// `$randomArrayElement`/`$randomObjectElement` (meaningless without argument syntax), names
-// with no single-call faker mapping (`$randomStreetName`, `$randomAirport`), names that fail the
-// "plausibly useful in a request" half of the inclusion rule rather than the "faker can produce it"
-// half, and `$randomCreditCardMask` (faker's nearest call returns a full number, not a masked tail
-// — a name that quietly means something else is worse than a missing name).
+// The eager half of the dynamic-value vocabulary: names only, so a static import pulls no faker
+// code into the boot bundle.
 export const DYNAMIC_NAMES = [
   '$guid',
   '$randomUUID',
@@ -79,28 +63,15 @@ export const DYNAMIC_NAMES = [
 
 export type DynamicName = (typeof DYNAMIC_NAMES)[number];
 
-// The compiler-checked half of the exhaustiveness guarantee — `generators.ts`'s
-// `Record<DynamicName, ...>` is the other half. A name added here with no entry there fails
-// `tsc` with a missing-property error; an entry there with a key not here fails with an
-// excess-property error. Neither drift is a test's job.
+// A name here with no entry there, or an entry there with no name here, fails `tsc`.
 const DYNAMIC_NAME_SET: ReadonlySet<string> = new Set(DYNAMIC_NAMES);
 
 export function isDynamicName(name: string): name is DynamicName {
   return DYNAMIC_NAME_SET.has(name);
 }
 
-// The `fake.` namespace — faker's own module.method paths, additive and permanent
-// alongside the `$name` spellings above (never migrated, never rewritten in a stored request —
-// see the doc comment below). This is not a new vocabulary invented for this app: it is the
-// literal `GeneratorId` spelling `views/grid/fakeData/recipes.ts` already uses one directory over,
-// prefixed with `fake.`.
-//
-// 57 entries, one per DYNAMIC_NAMES entry except `$guid`/`$randomUUID`, which both alias
-// `fake.string.uuid` — a single faker call reached by two Postman spellings collapses to one
-// `fake.` spelling, not two. `$timestamp`/`$isoTimestamp` are the namespace's only two non-faker
-// entries (`fake.date.timestamp`/`fake.date.iso`) — they read the clock, not the RNG, and
-// faker has no path for them, but a user reaching for date/time generators would look for them
-// here regardless.
+// `$timestamp` and `$isoTimestamp` are only non-faker entries: they read the clock, which faker has
+// no path for, but users seeking date generators look here.
 export const FAKE_NAMES = [
   'fake.string.uuid',
   'fake.date.timestamp',
@@ -169,9 +140,6 @@ export function isFakeName(name: string): name is FakeName {
   return FAKE_NAME_SET.has(name);
 }
 
-// D12: every $name mapped onto the fake. name that produces the identical value — the compiler
-// (not a test) proves this exhaustive: a DynamicName with no entry here, or an entry whose value
-// is not a real FakeName, is a tsc error (F5's own exhaustiveness guarantee, extended).
 export const ALIAS_TO_FAKE: Record<DynamicName, FakeName> = {
   $guid: 'fake.string.uuid',
   $randomUUID: 'fake.string.uuid',
@@ -233,24 +201,18 @@ export const ALIAS_TO_FAKE: Record<DynamicName, FakeName> = {
   $randomMimeType: 'fake.system.mimeType',
 };
 
-// Memoised at module scope, exactly `views/grid/fakeData/generate.ts`'s `getFaker()`
-// technique — a dynamic `import('./generators')`, so nothing about this module being eager pulls
-// the generators, or faker, into the boot bundle. Only the first call in a session (a send that
-// references a dynamic value, or the reference dialog's own open) pays the parse.
+// Only the first call in a session (a send that references a dynamic value, or the reference
+// dialog's own open) pays the parse.
 let generatorPromise: Promise<(name: string) => string | null> | null = null;
 
 async function loadGenerators(): Promise<(name: string) => string | null> {
   const { generate } = await import('./generators');
-  // A name outside the catalogue — a typo, an excluded Postman name, or an argument form that
-  // is not parsed — returns null rather than throwing. resolve()'s caller treats that exactly
-  // like having supplied no callback at all: the reference is left verbatim and classified
-  // 'dynamic', and the send proceeds. `generate` itself accepts both spellings — a `$name`
-  // (resolved through ALIAS_TO_FAKE) and a `fake.` name directly — so this wrapper needs no
-  // branch of its own beyond what `generate` already returns.
+  // `generate` accepts both spellings (a `$name` via ALIAS_TO_FAKE, and a `fake.` name), so this
+  // wrapper needs no branch of its own.
   return (name: string): string | null => generate(name);
 }
 
-/** D2's callback, resolved once per session and reused thereafter. */
+/** the callback, resolved once per session and reused thereafter. */
 export function loadDynamicGenerator(): Promise<(name: string) => string | null> {
   generatorPromise ??= loadGenerators().catch((e: unknown) => {
     generatorPromise = null;

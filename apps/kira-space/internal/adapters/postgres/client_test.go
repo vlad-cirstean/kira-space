@@ -1,4 +1,3 @@
-// client_test.go is a pure unit test (no server) for buildConfig's sslmode handling.
 package postgres
 
 import (
@@ -25,10 +24,8 @@ func cfgWithSslmode(sslmode string) model.ResolvedConnectionConfig {
 	}
 }
 
-// pgx.ParseConfig already resolves verify-ca correctly from a URI's own ?sslmode=, but this
-// Options-driven override re-read the same value and hit its default: branch, refusing with
-// "unknown sslmode" a config pgx had already gotten right — verify-ca is a standard libpq value
-// (verify the CA chain, not the hostname), common for an internal CA or an IP-addressed host.
+// pgx resolves verify-ca from a URI's ?sslmode=; the Options override must not refuse it (libpq
+// verify-CA, common for internal CAs).
 func TestBuildConfig_VerifyCA(t *testing.T) {
 	cfg, err := buildConfig(cfgWithSslmode("verify-ca"), "", nil)
 	if err != nil {
@@ -45,7 +42,7 @@ func TestBuildConfig_VerifyCA(t *testing.T) {
 	}
 }
 
-// The other libpq sslmode values must keep behaving exactly as before this change.
+// The other libpq sslmode values keep their behaviour.
 func TestBuildConfig_ExistingSslmodesUnaffected(t *testing.T) {
 	t.Run("disable leaves TLSConfig nil", func(t *testing.T) {
 		cfg, err := buildConfig(cfgWithSslmode("disable"), "", nil)
@@ -86,12 +83,8 @@ func TestBuildConfig_ExistingSslmodesUnaffected(t *testing.T) {
 	})
 }
 
-// TestBuildConfig_FallbacksClearedOnOverride: pgx.ParseConfig("")'s own default
-// sslmode=prefer builds a TLS-primary + plaintext-fallback pair, each carrying its own Host/Port —
-// buildConfig only ever overrides the primary, so pgconn.ConnectConfig's own retry-on-any-non-auth-
-// error could otherwise silently fall through to an environment-derived host/port or a plaintext
-// TLSConfig this override was never meant to allow. Every path that overrides Host/Port or
-// TLSConfig must leave Fallbacks nil.
+// pgx.ParseConfig("")'s default sslmode=prefer builds a TLS plus plaintext fallback pair; every
+// Host/Port/TLSConfig override must leave Fallbacks nil.
 func TestBuildConfig_FallbacksClearedOnOverride(t *testing.T) {
 	t.Run("fields mode with no sslmode override still clears Fallbacks (Host/Port overridden)", func(t *testing.T) {
 		host := "pg.example.com"
@@ -133,9 +126,7 @@ func TestBuildConfig_FallbacksClearedOnOverride(t *testing.T) {
 	})
 }
 
-// selfSignedCA mints a CA cert plus one leaf certificate it actually signed, so
-// VerifyPeerCertificate's chain-building can be exercised against a real (if tiny) PKI rather
-// than asserting only that the field is non-nil.
+// selfSignedCA mints a CA plus one leaf it signed, for real chain building.
 func selfSignedCA(t *testing.T) (caDER, leafDER []byte) {
 	t.Helper()
 	caKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -178,10 +169,8 @@ func selfSignedCA(t *testing.T) (caDER, leafDER []byte) {
 	return caDER, leafDER
 }
 
-// TestVerifyChainSkipHostname exercises the real chain-building logic (not only that the field is
-// non-nil) against a controlled root pool — buildConfig's own VerifyPeerCertificate always passes
-// nil (the live system trust store), which a test cannot add a throwaway CA to, so this drives
-// verifyChainSkipHostname directly with a pool containing the test CA instead.
+// Drives verifyChainSkipHostname directly with a pool holding the test CA, as buildConfig uses the
+// system store.
 func TestVerifyChainSkipHostname(t *testing.T) {
 	t.Run("a leaf signed by a trusted CA chains successfully, hostname unchecked", func(t *testing.T) {
 		caDER, leafDER := selfSignedCA(t)
@@ -192,15 +181,15 @@ func TestVerifyChainSkipHostname(t *testing.T) {
 		roots := x509.NewCertPool()
 		roots.AddCert(caCert)
 
-		// The leaf's CommonName ("some-unrelated-hostname.internal") deliberately does not match
-		// any name buildConfig's host would carry — proving the hostname really isn't checked.
+		// The leaf's CommonName deliberately matches no host buildConfig could carry, proving
+		// hostname is unchecked.
 		if err := verifyChainSkipHostname([][]byte{leafDER}, roots); err != nil {
 			t.Fatalf("verifyChainSkipHostname(trusted chain) = %v, want nil", err)
 		}
 	})
 
 	t.Run("a certificate not signed by any trusted root fails to chain", func(t *testing.T) {
-		untrustedRoots := x509.NewCertPool() // a real CA the leaf below was never signed by
+		untrustedRoots := x509.NewCertPool() // CA that never signed the leaf below
 		otherCADER, _ := selfSignedCA(t)
 		otherCACert, err := x509.ParseCertificate(otherCADER)
 		if err != nil {

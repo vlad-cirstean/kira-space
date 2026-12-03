@@ -10,38 +10,21 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
 )
 
-// RefsFormat is refs.list's own eleven-field for-each-ref format, %00-delimited (not %1f):
-// %(taggername) is attacker-controlled (a tag's tagger identity) and CAN carry a literal
-// 0x1f — verified against real git 2.43 — which would silently shift %(taggerdate:unix) and, on
-// TagRefsFormat's own extension, the annotation's subject/body after it. NUL is the one byte git
-// guarantees can never appear inside any of its own field values, so it is the only delimiter safe
-// in any position. Every field, the last included, is NUL-terminated: %(worktreepath) can carry a
-// raw newline, so records are framed by field count, not by the \n for-each-ref appends.
-// Probed against real git 2.43: both %1f and %00 expand under for-each-ref's own %NN escape syntax
-// (distinct from `git log --pretty`'s %x1f/%x00, which LogFormat uses instead).
+// RefsFormat is refs.list's NUL-delimited for-each-ref format; %(taggername) can carry 0x1f, so NUL
+// is the only safe delimiter.
 const RefsFormat = "%(refname)%00%(objectname)%00%(objecttype)%00%(upstream)%00%(upstream:track)%00" +
 	"%(committerdate:unix)%00%(HEAD)%00%(*objectname)%00%(worktreepath)%00%(taggername)%00%(taggerdate:unix)%00"
 
-// refsFieldCount is RefsFormat's own field count.
 const refsFieldCount = 11
 
-// TagRefsFormat is the tags-only scope's own format — RefsFormat plus the annotation's
-// subject/body, %00-delimited same as every other field and NUL-terminated: an annotation
-// body legally contains raw newlines, so this one spawn is NUL-framed rather than LF-framed.
-// git still appends its own trailing "\n" after the literal %00 — parseRefRowsNUL's
-// own doc comment covers the resulting byte layout in detail.
+// TagRefsFormat adds NUL-framed annotation subject and body; git still appends "\n" after the last
+// %00.
 const TagRefsFormat = RefsFormat + "%(contents:subject)%00%(contents:body)%00"
 
-// tagRefsFieldCount is TagRefsFormat's own field count.
 const tagRefsFieldCount = 13
 
-// HeadsRefsArgs is refs.list's branches+remote-branches spawn — committer-date order, upstream's
-// own sort for the branch picker. --exclude drops refs/remotes/<remote>/HEAD, the symbolic pointer
-// every `git clone`d repo carries — left in, it showed as a phantom third badge alongside the real
-// default branch's own remote tracking badge, appeared in the branch picker as a checkout-able row,
-// and attempting that checkout failed outright ("HEAD" is not a legal branch name). Verified
-// against real git 2.43: --exclude combines with the positive refs/heads/refs/remotes patterns
-// rather than replacing them.
+// HeadsRefsArgs lists branches in committer-date order; --exclude drops refs/remotes/<remote>/HEAD,
+// a phantom row.
 func HeadsRefsArgs() []string {
 	return []string{
 		"for-each-ref", "--format=" + RefsFormat, "--sort=-committerdate",
@@ -49,21 +32,19 @@ func HeadsRefsArgs() []string {
 	}
 }
 
-// TagRefsArgs is refs.list's tags-only spawn — version-aware sort (§7.9: v10 after v9, which git
-// does correctly and no client-side sort should reimplement).
+// TagRefsArgs lists tags with git's version-aware sort (v10 after v9).
 func TagRefsArgs() []string {
 	return []string{"for-each-ref", "--format=" + TagRefsFormat, "--sort=-v:refname", "refs/tags"}
 }
 
-// RefTrack mirrors @kira/git-ipc's own RefTrack — ahead/behind counts against an upstream.
+// RefTrack mirrors @kira/git-ipc's RefTrack: ahead/behind counts.
 type RefTrack struct {
 	Ahead  int `json:"ahead"`
 	Behind int `json:"behind"`
 }
 
-// TagAnnotation mirrors @kira/git-ipc's own TagAnnotation — present only for an annotated tag
-// (probe P3: a lightweight tag's %(contents:subject) borrows the pointed-at commit's subject,
-// which this type must never store).
+// TagAnnotation mirrors @kira/git-ipc's, only for annotated tags: a lightweight tag's subject is
+// the commit's.
 type TagAnnotation struct {
 	Tagger  string `json:"tagger"`
 	Date    int64  `json:"date"`
@@ -71,8 +52,8 @@ type TagAnnotation struct {
 	Body    string `json:"body"`
 }
 
-// RefRow mirrors @kira/git-ipc's own RefRow field for field (D5's encoding rule: undefined fields
-// are omitted, never present-and-null). ObjectType is parsed but never crosses the wire (json:"-").
+// RefRow mirrors @kira/git-ipc's RefRow; undefined fields are omitted, ObjectType never crosses the
+// wire.
 type RefRow struct {
 	Refname        string  `json:"refname"`
 	Kind           string  `json:"kind"` // "branch" | "remoteBranch" | "tag"
@@ -80,9 +61,7 @@ type RefRow struct {
 	ObjectID       string  `json:"objectId"`
 	PeeledObjectID *string `json:"peeledObjectId,omitempty"`
 	Upstream       *string `json:"upstream,omitempty"`
-	// Track is RefTrack{...}, the string "gone", or nil (omitted) — a three-way union Go has no
-	// direct equivalent for; `any` reproduces the wire shape byte-identically at the cost of a
-	// caller-visible type switch, which this field's one caller (refs.list's handler) already does.
+	// Track is RefTrack, the string "gone", or nil: a union, so `any` matches the wire shape.
 	Track         any            `json:"track,omitempty"`
 	CommitterDate int64          `json:"committerDate"`
 	IsHead        bool           `json:"isHead"`
@@ -131,9 +110,7 @@ func nonEmptyPtr(s string) *string {
 	return &v
 }
 
-// parseRefRow parses one already-split for-each-ref record — fields must be exactly refsFieldCount
-// (withSubject false) or tagRefsFieldCount (true) entries long, one per RefsFormat/TagRefsFormat
-// field in order (F3: NUL-delimited fields arrive pre-split, never re-split here).
+// parseRefRow parses one split for-each-ref record in RefsFormat/TagRefsFormat order.
 func parseRefRow(fields [][]byte, withSubject bool) (RefRow, error) {
 	n := refsFieldCount
 	if withSubject {
@@ -151,9 +128,8 @@ func parseRefRow(fields [][]byte, withSubject bool) (RefRow, error) {
 	committerDate, _ := strconv.ParseInt(string(fields[5]), 10, 64)
 	headMarker := string(fields[6])
 	peeled := string(fields[7])
-	// G27 D5c: %(worktreepath) is an absolute worktree directory (D2 tier 1), not a repository-
-	// relative file path -- normalized to NFC so it agrees with Identify's own already-composed
-	// Root (D5a) when gitsession's subtractOwnWorktree compares the two (F4).
+	// %(worktreepath) is an absolute directory; NFC-normalized to match Identify's Root in
+	// gitsession.
 	worktreePath := gitpath.NFC(string(fields[8]))
 	taggerName := string(fields[9])
 	taggerDate := string(fields[10])
@@ -182,9 +158,7 @@ func parseRefRow(fields [][]byte, withSubject bool) (RefRow, error) {
 	}, nil
 }
 
-// ParseRefRows parses HeadsRefsArgs' own stream (withSubject=false) or TagRefsArgs'
-// (withSubject=true). Both are NUL-framed: an annotation body or a worktree path can contain a raw
-// newline.
+// ParseRefRows parses HeadsRefsArgs' or TagRefsArgs' stream.
 func ParseRefRows(raw []byte, withSubject bool) ([]RefRow, error) {
 	n := refsFieldCount
 	if withSubject {
@@ -208,12 +182,7 @@ func ParseRefRows(raw []byte, withSubject bool) ([]RefRow, error) {
 	return rows, nil
 }
 
-// splitNULRecords groups a for-each-ref stream whose format ends every field with %00. git still
-// appends its own "\n" after each formatted record, so the raw stream is
-// `<f1>\0...<fN>\0\n<f1>\0...<fN>\0\n`: splitting the whole stream on NUL yields a flat token list
-// where every n-th token after the first record carries that "\n" glued on its front, and the last
-// split part is exactly "\n". Grouping n tokens per record finds each boundary, the same principle
-// FieldGrouper applies to LogFormat/ScanFormat. Empty input is zero records.
+// splitNULRecords groups %00-terminated fields; git's per-record "\n" starts every n-th token.
 func splitNULRecords(raw []byte, n int) ([][][]byte, error) {
 	if len(raw) == 0 {
 		return nil, nil

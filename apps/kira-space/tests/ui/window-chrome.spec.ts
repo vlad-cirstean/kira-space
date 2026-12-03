@@ -5,12 +5,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
 
-// The sandbox-runnable proof of window-chrome parity — mirroring Kira Studio's own
-// tests/ui/workbench.spec.ts:62-140 (New window button, keep-awake toggle, both directions) plus
-// the app-metrics readout and the five menu-pushed commands this app's own Go menu now emits
-// (internal/appshell/menu.go). Two unscoped terminal tabs stand in for "the tab set on screen" —
-// GENERAL_WORKSPACE's own shared slot (state/workspace.ts), the cheapest tab kind that needs no
-// imported repository and isn't pinned (state/tabKinds.ts has no `pinned: true` for 'terminal').
 const TAB_A = {
   id: 'tab-a',
   connectionId: null,
@@ -58,8 +52,6 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect(newWindow).toHaveAttribute('aria-label', 'New window');
   await expect(newWindow).toHaveText('');
 
-  // DOM order: Repositories, Operations, Settings, keep-awake, New window (TitleBar.vue's own
-  // render order).
   const testIds = await window
     .locator(
       '[data-testid="toggle-project-panel"], [data-testid="toggle-operations-panel"], ' +
@@ -102,7 +94,6 @@ test('the title bar shows Kira Space right after the window controls, inside the
   expect(info.offset).toBe(info.inset);
   expect(info.drag).toBe('drag');
 
-  // Window floor: title, mode switcher and action row must not overlap or clip the title.
   await window.setViewportSize({ width: 1024, height: 640 });
   const box = async (sel: string, parent: boolean) =>
     window
@@ -222,7 +213,6 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
     'CPU is a share of total capacity. Agents and scripts include their subprocesses. Updates every 5 seconds.',
   );
 
-  // The tooltip sits on the elevated ground, draws no arrow and keeps off its trigger.
   const tipSel = '[data-slot="tooltip-content"][data-variant="default"]';
   const ground = await window.evaluate((sel) => {
     const probe = document.createElement('div');
@@ -241,7 +231,6 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
   ]);
   if (!(tip && box)) throw new Error('tooltip or trigger not laid out');
   const gap = Math.max(box.y - (tip.y + tip.height), tip.y - (box.y + box.height));
-  // sideOffset is 4; the tooltip's position rounds to whole device pixels, so 3.75 is a gap of 4.
   expect(gap).toBeGreaterThanOrEqual(3.5);
 });
 
@@ -254,9 +243,6 @@ test('kira:menu:openSettings opens the Settings dialog', async ({ relaunch }) =>
   await expect(window.locator('[data-testid="settings-dialog"]')).toBeVisible();
 });
 
-// P117 S2: same NativeSelect binding fix as Kira Studio's own settings-apply-on-save.spec.ts --
-// this app's own DateFormatField.vue used the identical pattern (P120: this field moved from the
-// former shared packages/workbench into this app), so the regression and its guard both apply here.
 test('the date-format choice shows its real value on open (P117 S2)', async ({ relaunch }) => {
   const { window } = await relaunch();
   await window.click('[data-testid="open-settings"]');

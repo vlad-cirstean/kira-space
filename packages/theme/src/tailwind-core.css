@@ -1,28 +1,18 @@
-/* The host-neutral Tailwind core, imported by base.css below.
-
-   No `@import "tailwindcss"`, no --kira-* token definitions and no host rule (html/body/#app,
-   scrollbars, dark-mode variant) live here -- each host's own root supplies those, since a token
-   value and a dark-mode selector are host-specific (Studio/Space define them directly in tokens.css) while everything below is not. */
+/* Host-neutral Tailwind core, imported by base.css. Each host's root supplies tailwindcss,
+ * tokens and host rules. */
 @import "@theme/shadcn-bridge.css";
 
-/* P100 Part 2 (P103's byte-identical tier, folded in): a shadcn primitive under
-   packages/theme/src/components/** needs its own utility classes scanned too -- Tailwind v4's
-   automatic content detection roots itself at each host's own frontend/ directory, which never
-   sees this package. Relative to this file, so it resolves the same regardless of which host
-   imports it. */
+/* Tailwind v4 content detection never sees this package, so scan the shadcn primitives here. */
 @source "./components";
 
-/* Maps the token set into Tailwind v4's CSS-first config, so utilities like
-   `bg-chrome` / `text-muted-foreground` exist alongside the raw custom properties. */
+/* Maps tokens into Tailwind v4's CSS-first config. */
 @theme {
   --color-bg: var(--kira-bg);
   --color-elevated: var(--kira-bg-elevated);
   --color-dialog: var(--kira-bg-dialog);
   --color-chrome: var(--kira-bg-chrome);
-  /* P110 B5: --color-input/-muted/-border are NOT redeclared here any more. shadcn-bridge.css's
-     own @theme inline already owns those three names (--input/--muted/--border, shadcn's own
-     meaning); this file redeclaring them used to win (later @theme wins) and silently shadow
-     shadcn's intended colour with a same-named but different one. See P110 plan §3. */
+  /* --color-input/-muted/-border are owned by shadcn-bridge.css; redeclaring in @theme would
+   * shadow them. */
   --color-field: var(--kira-bg-input);
   --color-fg: var(--kira-fg);
   --color-subtle: var(--kira-fg-subtle);
@@ -46,20 +36,17 @@
   --color-ok: var(--kira-ok);
   --color-info: var(--kira-info);
   --color-agent: var(--kira-agent);
-  /* P104 completion pass: the "is this filtered/active?" indicator dot's own colour -- §1.4's
-     "existing colour utilities" disposition, missing an actual @theme entry until now. */
+  /* Colour of the "is this filtered/active?" indicator dot. */
   --color-state-on: var(--kira-state-on);
   --color-warn-text: var(--kira-warn-text);
   --color-note-text: var(--kira-note-text);
-  /* P110 B6: the grid/document/keyvalue/stream search toolbars' match tint, promoted to real
-     utilities ahead of their scoped-block conversions (B34+). 7 and 5 recurring uses. */
+  /* Search toolbars' match tint, promoted ahead of their scoped-block conversions (B34+). */
   --color-search-match: var(--kira-search-match);
   --color-search-match-current: var(--kira-search-match-current);
   --color-kept-mark: var(--kira-kept-mark);
-  /* P110 B6: "this {{reference}} will produce a value" -- 4 recurring uses. */
+  /* "this {{reference}} will produce a value" -- 4 recurring uses. */
   --color-var-resolved: var(--kira-var-resolved);
-  /* P110 B6: the CodeMirror/Monaco syntax palette, shared across MonacoHost, AutocompleteField and
-     DocumentTree/slickTheme -- one set of names instead of each file's own literal var(). */
+  /* Syntax palette shared across MonacoHost, AutocompleteField and DocumentTree/slickTheme. */
   --color-syntax-property: var(--kira-syntax-property);
   --color-syntax-string: var(--kira-syntax-string);
   --color-syntax-number: var(--kira-syntax-number);
@@ -129,10 +116,7 @@
   --radius-kira-sm: var(--kira-radius-sm);
   --radius-kira: var(--kira-radius);
 
-  /* P104 §7.2: runtime-settable (Appearance) or a deliberate one-edit design seam -- must stay
-     indirect, so a static Tailwind scale step is never an option for these (unlike the raw
-     --kira-s-* / --kira-h-* tokens, which map onto the default scale with zero @theme entries,
-     per §7.1). */
+  /* Runtime-settable or a one-edit seam: stays indirect, so no static Tailwind scale step. */
   --spacing-control: var(--kira-control-h);
   --spacing-control-lg: var(--kira-control-h-lg);
   --spacing-control-sm: var(--kira-control-h-sm);
@@ -140,22 +124,20 @@
   --spacing-control-inline: var(--kira-control-inline-h);
   --spacing-board-row: var(--kira-board-row-h);
   --spacing-bar: var(--kira-bar-h);
-  /* P110 B6: deliberate per-bar seams (tokens.css:94-105) -- a plain h-bar would collapse them onto
-     one measurement and lose the ability for a single bar to diverge later. */
+  /* Deliberate per-bar seams (tokens.css:94-105): a plain h-bar would collapse them onto one
+   * measurement. */
   --spacing-titlebar: var(--kira-titlebar-h);
   --spacing-tabbar: var(--kira-tabbar-h);
   --spacing-statusbar: var(--kira-statusbar-h);
   --spacing-titlebar-inset: var(--kira-titlebar-inset-left);
-  /* P110 B30: AutocompleteField's own completion popup width cap -- rung 3, matches
-     --kira-z-autocomplete's existing precedent for this same, single popup. */
+  /* Popup width cap, rung 3, matching --kira-z-autocomplete's precedent. */
   --spacing-completion-max-w: var(--kira-completion-max-w);
   --spacing-touch: var(--kira-touch-target);
   --default-transition-duration: var(--kira-motion);
   --default-transition-timing-function: var(--kira-ease);
 
-  /* P123: removes Tailwind's stock text-xs...text-9xl from the host root -- chrome speaks only the
-     four sizes below. The retired xs step, right below, stays: the data anchors (§3.8) still use
-     it. Git data surfaces add text-graph-* (packages/git-ui/src/theme/git.css). */
+  /* Removes Tailwind's stock text-xs...text-9xl: chrome speaks only these sizes. The retired xs
+   * step stays for data anchors. */
   --text-*: initial;
   --text-kira-xs: var(--kira-t-xs);
   --text-kira-sm: var(--kira-t-sm);
@@ -170,8 +152,8 @@
   --shadow-kira: var(--kira-shadow);
 }
 
-/* P110 B6: recurring multi-declaration patterns, promoted to @utility ahead of the scoped-block
-   conversions that use them (B32-B37). Each replaces an identical block copied across 3+ files. */
+/* Recurring multi-declaration patterns promoted ahead of the scoped-block conversions (B32-B37);
+ * each replaces a block copied across 3+ files. */
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -179,8 +161,7 @@
   }
 }
 
-/* ColorPicker's "no colour" swatch: a diagonal slash, never a 13th hue standing in for "nothing
-   chosen". Copied byte-identical across ConnectionDialog/ScriptDialog/VariableSetView. */
+/* ColorPicker's "no colour" swatch: a diagonal slash, never a 13th hue. */
 @utility swatch-none {
   border: 1.5px solid var(--kira-fg-muted);
   background: linear-gradient(
@@ -192,8 +173,8 @@
   );
 }
 
-/* Wails' own drag-region contract: an element (or its --wails-draggable-inheriting descendant)
-   becomes part of the native title bar when this custom property is `drag`, never when `none`. */
+/* Wails' drag-region contract: an element or `--wails-draggable`-inheriting descendant joins the
+ * native title bar when this property is `drag`. */
 @utility wails-drag {
   --wails-draggable: drag;
 }
@@ -201,50 +182,18 @@
   --wails-draggable: none;
 }
 
-/* P110 I2-15: `virtual-row`/`sticky-row` (the 9+3 file scoped-copy duplicate B34 tried and
-   reverted here, see git history) now live as plain exported string constants --
-   VIRTUAL_ROW_CLASS/STICKY_ROW_CLASS (packages/workbench/src/lib/virtualRows.ts) -- bound
-   directly on each row's own `class`/`:class`, never as a `@utility`. I2-14 already dropped every
-   row component's own unlayered `.tree-row { position: relative }` in favour of a plain `relative`
-   Tailwind utility merged through `cn()`/`tailwind-merge`, which resolves the position conflict
-   itself (last one wins on the same property) -- the layering problem B34 hit no longer exists. */
+/* `columns-menu-*` live inline as plain utilities; check-theme-classes.sh guards them. */
 
-/* P110 I2-10/11: `.empty-state`/`-icon`/`-title` (the 15-file duplicate above) retired -- every
-   consumer now uses the shared `Empty`/`EmptyMedia`/`EmptyTitle`/`EmptyDescription` components
-   (packages/theme/src/components/ui/empty/, a shadcn-vue registry fetch). Guarded in
-   check-theme-classes.sh so neither name comes back. */
-
-/* P110 I2-14: `tree-row` (this file's own `@utility tree-row`) retired -- TreeRow.vue/
-   CollectionRow.vue/AdeFileTreeRow.vue/AdeFileSearchRow.vue now bind the equivalent literal utility
-   string (`relative flex items-center gap-1 pr-2 h-row text-kira-md whitespace-nowrap select-none
-   cursor-default`, AdeFileSearchRow.vue's own two roots minus `relative`, each keeping its own
-   distinct leading padding) directly via `cn()`, folding in a `stateClass` computed for the
-   hover/selected/sticky ternary that used to live in each file's own `<style scoped>` block
-   (selected beats hover pre-phase on specificity -- the ternary reproduces that exactly). Every
-   consumer's `<style scoped>` block for this is gone. */
-
-/* P110 I2-13: `twisty` (this file's own `@utility twisty`) retired in favour of the shared
-   TreeTwisty component (packages/workbench/src/components/TreeTwisty.vue) -- TreeRow.vue/
-   CollectionRow.vue/AdeFileTreeRow.vue/GitPanel.vue's own repo-row expand/AdeFileSearchRow.vue (the one
-   consumer that deliberately keeps no cursor-pointer, passed through via `class`) all take it now.
-   Every `.twisty` test locator became `[data-testid="tree-twisty"]`. */
-
-/* P110 I2-12: `columns-menu-inner`/`-header`/`-loading`/`-list`/`-footer` (below the 4+-component
-   extraction bar, only ColumnsMenu.vue and ProjectionMenu.vue) inlined at both call sites as plain
-   utilities -- `max-h-80 flex flex-col`, `flex border-b border-border gap-1 p-1`, `p-2`,
-   `overflow-y-auto p-0.5`, `px-1.5 pb-1.5`. Guarded in check-theme-classes.sh. `.columns-menu-item`
-   (ColumnsMenu.vue's own local scoped marker, never a `@utility` here) is unaffected. */
-
-/* P122: the one focus ring — the SQL filter field's own value (FilterToolbar/AutocompleteField):
-   1px of --kira-focus laid over the element's own 1px edge. */
+/* The one focus ring, the SQL filter field's: 1px of --kira-focus over the element's own 1px
+ * edge. */
 @utility focus-ring {
   outline: var(--kira-border-width) solid var(--kira-focus);
   outline-offset: calc(var(--kira-border-width) * -1);
 }
 
 @layer base {
-  /* P130: focus-ring's colour, width and offset, held at rest, so focus flips only the discrete
-     outline-style -- transition-colors/-all never animate the ring from currentcolor/medium. */
+  /* Held at rest so focus flips only the discrete outline-style; transition-colors/-all never
+   * animate the ring from currentcolor. */
   * {
     outline-color: var(--kira-focus);
     outline-width: var(--kira-border-width);

@@ -14,9 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// mobileSupervisor holds what the network supervisor decided. stateMu guards the fields and is
-// never held across a call into the embedded service (whose StatusFn and StartFn read them);
-// runMu serializes reconcile passes.
+// mobileSupervisor holds the network supervisor's decisions: stateMu guards fields and is never
+// held across calls into the embedded service; runMu serializes reconcile passes.
 type mobileSupervisor struct {
 	runMu sync.Mutex
 
@@ -45,7 +44,6 @@ func toMobileNetwork(n lannet.Network) *MobileNetwork {
 	}
 }
 
-// fillNetwork adds the supervisor's view and the stored trusted network to st.
 func (s *MobileAccessService) fillNetwork(st *MobileStatus) {
 	s.sup.stateMu.Lock()
 	st.StopReason, st.StopDetail, st.Current = s.sup.reason, s.sup.detail, s.sup.current
@@ -100,7 +98,7 @@ func (s *MobileAccessService) startSupervisor() {
 	}()
 }
 
-// stopSupervisor ends polling and waits for an in-flight pass. The caller stops the server after.
+// stopSupervisor ends polling and waits for an in-flight pass.
 func (s *MobileAccessService) stopSupervisor() {
 	s.sup.stateMu.Lock()
 	stop, done := s.sup.stop, s.sup.done
@@ -117,8 +115,8 @@ func (s *MobileAccessService) stopSupervisor() {
 	s.sup.runMu.Unlock()
 }
 
-// reconcile makes the server match the machine's network: stopped unless the trusted network is
-// present, rebound when its interface address changed. A no-op once the supervisor is off.
+// reconcile stops the server unless the trusted network is present, and rebinds when its address
+// changed.
 func (s *MobileAccessService) reconcile() {
 	s.sup.runMu.Lock()
 	defer s.sup.runMu.Unlock()
@@ -164,7 +162,7 @@ func (s *MobileAccessService) reconcile() {
 	s.emitIfChanged()
 }
 
-// evaluate decides whether the server may run: a nil network means stopped, with the reason.
+// evaluate decides whether the server may run; a nil network means stopped.
 func (s *MobileAccessService) evaluate() (reason, detail string, match *lannet.Network) {
 	trusted, ok, err := s.Deps.Repos.MobileNetwork.Get()
 	if err != nil {
@@ -201,7 +199,7 @@ func (s *MobileAccessService) emitIfChanged() {
 	}
 }
 
-// TrustCurrentNetwork stores the network behind the default route as the only trusted one.
+// TrustCurrentNetwork stores the default-route network as the only trusted one.
 func (s *MobileAccessService) TrustCurrentNetwork() (MobileStatus, error) {
 	n, err := s.Detect()
 	if err != nil {
@@ -217,7 +215,6 @@ func (s *MobileAccessService) TrustCurrentNetwork() (MobileStatus, error) {
 	return s.afterNetworkChange(), nil
 }
 
-// ForgetNetwork clears the trusted network; the server stops.
 func (s *MobileAccessService) ForgetNetwork() (MobileStatus, error) {
 	if err := s.Deps.Repos.MobileNetwork.Clear(); err != nil {
 		return MobileStatus{}, ipcerr.InternalErr(err)

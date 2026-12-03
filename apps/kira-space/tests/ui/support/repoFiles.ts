@@ -3,10 +3,6 @@ import { IPC } from './ipcChannels';
 import { type ControlMockHandle, emitWailsEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
 
-// A repo file tab no longer opens from a project tree: the files window opens it from the opened
-// files the app was asked to show (flows/windowflow TestOpenedFilesWindow). These helpers boot a
-// files window with repo files already pending, and add more later.
-
 export interface RepoFx {
   id: string;
   root: string;
@@ -18,8 +14,7 @@ const target = (repo: RepoFx, relPath: string) => ({
   relPath,
 });
 
-/** Snapshots for a files window whose first opens are `relPaths` of `repo`. `repo` itself must be
- *  among the `extra` codeWorkspaceListRepos response, or it is added with `repoRecord`. */
+/** Snapshots for a files window whose first opens are `relPaths` of `repo`. */
 export function filesWindowControl(
   repo: RepoFx & Record<string, unknown>,
   relPaths: readonly string[],
@@ -34,7 +29,6 @@ export function filesWindowControl(
   return [...base.filter((s) => !overridden.has(s.channel)), ...extra];
 }
 
-/** A later open: the files window drains the next pending targets, the last one becoming active. */
 export async function openMoreFiles(
   page: Page,
   control: ControlMockHandle,
@@ -77,8 +71,7 @@ const EMPTY_STATE = {
   },
 } as const;
 
-/** The persisted tabs of workspace `workspaceId`: the pinned graph, then `tabs`. Nothing opens a
- *  file or diff tab from a project tree any more, so a spec about those tabs restores them. */
+/** The persisted tabs of workspace `workspaceId`: the pinned graph, then `tabs`. */
 export function restoredRepoTabs(
   workspaceId: string,
   tabs: readonly RestoredTab[],

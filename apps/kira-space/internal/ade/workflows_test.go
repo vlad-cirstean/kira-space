@@ -30,8 +30,8 @@ func waitUntil(t *testing.T, what string, ok func() bool) {
 	}
 }
 
-// Workflow files: app writes and external edits both reach Workflows and the channel; a broken
-// edit keeps the last valid copy.
+// Workflow files: app writes and external edits reach Workflows and the channel; a broken edit
+// keeps the last valid copy.
 func TestWorkflows_writesAndExternalEdits(t *testing.T) {
 	db, err := storage.OpenAt(t.TempDir())
 	if err != nil {

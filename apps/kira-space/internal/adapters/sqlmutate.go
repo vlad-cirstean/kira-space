@@ -11,14 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// This file is the Go analogue of sql-mutate.ts: the mutation-plan ordering rule and the
-// dialect-agnostic renderer four adapters share for UPDATE/DELETE/INSERT text.
-
 var kindRank = map[string]int{"delete": 0, "update": 1, "insert": 2}
 
-// OrderedOps ports sql-mutate.ts's orderedOps: delete, then update, then insert, regardless of the
-// plan's own array order — a P5 semantic rule, not a dialect one. sort.SliceStable, not sort.Slice:
-// Array.prototype.sort is stable and two ops of the same kind must keep their plan order.
+// OrderedOps orders delete, update, insert; a stable sort keeps same-kind plan order.
 func OrderedOps(ops []model.MutationRowOp) []model.MutationRowOp {
 	out := append([]model.MutationRowOp{}, ops...)
 	sort.SliceStable(out, func(i, j int) bool {
@@ -27,9 +22,8 @@ func OrderedOps(ops []model.MutationRowOp) []model.MutationRowOp {
 	return out
 }
 
-// AssertColumnsKnown ports sql-mutate.ts's assertColumnsKnown. A generated column is deliberately
-// NOT blocked here (P36 D28) — an explicit mutate() call that targets one is left for the server
-// to refuse in its own words.
+// AssertColumnsKnown refuses unknown column names; a generated column passes, as the server refuses
+// it itself.
 func AssertColumnsKnown(columns []model.ColumnMeta, names []string) error {
 	known := make(map[string]struct{}, len(columns))
 	for _, c := range columns {
@@ -43,7 +37,7 @@ func AssertColumnsKnown(columns []model.ColumnMeta, names []string) error {
 	return nil
 }
 
-// AssertAffectedExactlyOne ports sql-mutate.ts's assertAffectedExactlyOne.
+// AssertAffectedExactlyOne errors unless the statement of kind affected exactly one row.
 func AssertAffectedExactlyOne(kind string, n int64) error {
 	if n != 1 {
 		return New(CodeQuery, "expected "+kind+" to affect exactly one row, affected "+strconv.FormatInt(n, 10), nil)
@@ -51,9 +45,8 @@ func AssertAffectedExactlyOne(kind string, n int64) error {
 	return nil
 }
 
-// AssertKeyIsPrimaryKey ports sql-mutate.ts's assertKeyIsPrimaryKey — a partial or missing primary
-// key is not a safe row identifier (P5 D1/D2). qualifiedName is the already-built display string
-// each adapter spells its own way.
+// AssertKeyIsPrimaryKey refuses a partial or missing primary key as row identifier; qualifiedName
+// is each adapter's display spelling.
 func AssertKeyIsPrimaryKey(primaryKey []string, key model.RowValues, qualifiedName string) error {
 	if len(primaryKey) == 0 {
 		return New(CodeUnsupported, qualifiedName+" has no primary key", nil)
@@ -73,15 +66,11 @@ func AssertKeyIsPrimaryKey(primaryKey []string, key model.RowValues, qualifiedNa
 	return nil
 }
 
-// ValueRenderer is the Go analogue of sql-mutate.ts's ValueRenderer<P> — the one thing the three
-// SQL dialects disagree on is the placeholder each renderer emits ($n vs ?), which
-// BuildKeysetPredicate already takes as a parameter for the same reason. It also takes the column
-// name (NewParamRenderer's own binary-decoding gate below needs it) and can fail: a malformed
-// edited value must be reported, not silently mis-encoded.
+// ValueRenderer renders a placeholder ($n or ?), decoding binary by column name; it can fail on a
+// malformed value.
 type ValueRenderer func(name string, value *string, params *[]any) (string, error)
 
-// LiteralRenderer is preview()'s renderer (never executes): an escaped SQL literal, no params
-// touched, no decoding — preview text is cosmetic only and never reaches a driver.
+// LiteralRenderer renders preview text: an escaped SQL literal, never reaching a driver.
 func LiteralRenderer(_ string, value *string) (string, error) {
 	if value == nil {
 		return "NULL", nil
@@ -89,8 +78,7 @@ func LiteralRenderer(_ string, value *string) (string, error) {
 	return "'" + strings.ReplaceAll(*value, "'", "''") + "'", nil
 }
 
-// DecodeBinaryCellText decodes the app-wide "0x<hex>" binary-cell display convention (each SQL
-// adapter's own read.go cellText/normalizeCellText) back into raw bytes.
+// DecodeBinaryCellText decodes the app-wide "0x<hex>" binary-cell display text back into raw bytes.
 func DecodeBinaryCellText(text string) ([]byte, error) {
 	trimmed := strings.TrimPrefix(strings.TrimPrefix(text, "0x"), "0X")
 	decoded, err := hex.DecodeString(trimmed)
@@ -100,12 +88,8 @@ func DecodeBinaryCellText(text string) ([]byte, error) {
 	return decoded, nil
 }
 
-// NewParamRenderer is mutate()'s renderer — pushes onto params and returns the dialect's
-// placeholder for the position it landed at. isBinary reports whether name is a binary-typed
-// column: such a column's value arrives here still spelled in the "0x<hex>" display convention
-// (read unchanged, or hand-edited) and must be decoded into raw bytes before being bound — handing
-// the driver that display string as-is silently corrupts the column's real bytes on every edit,
-// since it is the ASCII text "0x4142" that gets stored, not the two bytes it denotes.
+// NewParamRenderer pushes onto params and returns the placeholder; isBinary "0x<hex>" text is
+// decoded to raw bytes first.
 func NewParamRenderer(placeholder func(int) string, isBinary func(name string) bool) ValueRenderer {
 	return func(name string, value *string, params *[]any) (string, error) {
 		if value != nil && isBinary(name) {
@@ -121,12 +105,11 @@ func NewParamRenderer(placeholder func(int) string, isBinary func(name string) b
 	}
 }
 
-// ExpectColumn spells one guarded column in a WHERE: the column text from quote, wrapped as the
-// dialect needs so the comparison matches the text the grid displays. ok false leaves the column
-// unguarded (no reliable equality for its type).
+// ExpectColumn spells one guarded WHERE column to match the displayed text; ok false leaves it
+// unguarded.
 type ExpectColumn func(c model.ColumnMeta, quoted string) (expr string, ok bool)
 
-// exprFor is whereFromKey's column spelling for an expect entry; nil means the plain quoted name.
+// exprFor spells an expect entry's column in whereFromKey; nil means the plain quoted name.
 type exprFor func(name, quoted string) string
 
 func whereFromKey(key, expect model.RowValues, render ValueRenderer, params *[]any, quote func(string) string, expr exprFor) (string, error) {
@@ -142,7 +125,7 @@ func whereFromKey(key, expect model.RowValues, render ValueRenderer, params *[]a
 			parts[i] = quote(kv.Name) + " = " + rendered
 		}
 	}
-	// A guarded column must still hold the value the caller loaded, else the row matches nothing.
+	// A guarded column must still hold the loaded value, else the row matches nothing.
 	for _, kv := range expect {
 		if kv.Value == nil {
 			parts = append(parts, quote(kv.Name)+" IS NULL")
@@ -164,8 +147,8 @@ func guardExpr(expr exprFor, name string, quote func(string) string) string {
 	return expr(name, quote(name))
 }
 
-// RenderRowOp ports sql-mutate.ts's renderRowOp: UPDATE/DELETE/INSERT text for one row op, with
-// the WHERE built from the row key. quote is the caller's own quoteIdent.
+// RenderRowOp renders UPDATE/DELETE/INSERT text for one row op, WHERE from the row key; quote is
+// the caller's quoteIdent.
 func RenderRowOp(relationSQL string, op model.MutationRowOp, render ValueRenderer, params *[]any, quote func(string) string) (string, error) {
 	return renderRowOp(relationSQL, op, render, params, quote, nil)
 }
@@ -208,10 +191,8 @@ func renderRowOp(relationSQL string, op model.MutationRowOp, render ValueRendere
 	}
 }
 
-// ValidateMutationOps ports the per-op validation loop postgres/mysqlfamily/sqlite's mutate() each
-// wrote out verbatim: an update or delete's key must name exactly the primary key, and every
-// touched column must be known to the catalog. qualifiedName is the already-built display string
-// each adapter spells its own way.
+// ValidateMutationOps checks keys name exactly the primary key and touched columns exist;
+// qualifiedName labels errors.
 func ValidateMutationOps(ops []model.MutationRowOp, columns []model.ColumnMeta, primaryKey []string, qualifiedName string) error {
 	for _, rowOp := range ops {
 		switch rowOp.Kind {
@@ -238,14 +219,14 @@ func ValidateMutationOps(ops []model.MutationRowOp, columns []model.ColumnMeta, 
 	return nil
 }
 
-// CompiledOp is one ordered mutation op rendered for execution: the SQL text, its bound params
-// (already dialect-placeholdered by paramRenderer) and the op's kind (for AssertAffectedExactlyOne).
+// CompiledOp is one ordered mutation op rendered for execution: SQL text, bound params and kind
+// (for AssertAffectedExactlyOne).
 type CompiledOp struct {
 	SQL    string
 	Params []any
 	Kind   string
-	// Guarded marks an op whose WHERE carries expected values; zero affected rows then means the row
-	// changed on the server (E_CONFLICT), and KeyLabel names it.
+	// Guarded marks an op whose WHERE carries expected values: zero affected rows then means the
+	// row changed (E_CONFLICT); KeyLabel names it.
 	Guarded  bool
 	KeyLabel string
 }
@@ -262,9 +243,7 @@ func keyLabel(key model.RowValues) string {
 	return strings.Join(parts, ", ")
 }
 
-// CompileMutationOps ports the render loop postgres/mysqlfamily/sqlite's mutate() each wrote out
-// verbatim: one executable statement (via paramRenderer) and one literal preview statement (via
-// literalRenderer) per ordered op.
+// CompileMutationOps renders one executable and one literal preview statement per ordered op.
 func CompileMutationOps(relationSQL string, ordered []model.MutationRowOp, paramRenderer, literalRenderer ValueRenderer, quote func(string) string, expr exprFor) (compiled []CompiledOp, previewParts []string, err error) {
 	compiled = make([]CompiledOp, len(ordered))
 	previewParts = make([]string, len(ordered))
@@ -285,10 +264,8 @@ func CompileMutationOps(relationSQL string, ordered []model.MutationRowOp, param
 	return compiled, previewParts, nil
 }
 
-// BinaryColumnsOf builds the isBinary lookup NewParamRenderer needs from a read target's own
-// resolved column types — a binary column's edited value is still spelled in the "0x<hex>" display
-// convention and must be decoded to raw bytes before it reaches the driver. typeClassFor is
-// the caller's own dialect-specific mapping.
+// BinaryColumnsOf builds NewParamRenderer's isBinary lookup from resolved column types via the
+// caller's typeClassFor.
 func BinaryColumnsOf(columns []model.ColumnMeta, typeClassFor func(dataType string) page.TypeClass) func(name string) bool {
 	binary := make(map[string]bool, len(columns))
 	for _, c := range columns {
@@ -299,8 +276,8 @@ func BinaryColumnsOf(columns []model.ColumnMeta, typeClassFor func(dataType stri
 	return func(name string) bool { return binary[name] }
 }
 
-// PreviewSQLMutation is mutate.ts's preview — synchronous (D6): no catalog lookup, no network,
-// trusts the plan's column names as given.
+// PreviewSQLMutation previews synchronously: no catalog lookup, no network, trusts the plan's
+// column names.
 func PreviewSQLMutation(plan model.MutationPlan, relationSQL string, literalRenderer ValueRenderer, quote func(string) string) ([]string, error) {
 	ordered := OrderedOps(plan.Ops)
 	statements := make([]string, len(ordered))
@@ -315,17 +292,12 @@ func PreviewSQLMutation(plan model.MutationPlan, relationSQL string, literalRend
 	return statements, nil
 }
 
-// RunSQLMutation is mutate.ts's own transaction wrapper: begin, exec every compiled op in order
-// while asserting each affects exactly one row, commit — with a deferred rollback (never skipped
-// on an early return) that only fires when commit never happened. exec is the caller's own
-// SuppressCommand-style command executor; rollback runs on its own detached, timeout-bounded ctx so
-// it always reaches the server regardless of the caller's own ctx state (common to all three
-// adapters' mutate()).
+// RunSQLMutation begins, execs each op asserting one row affected, commits; deferred rollback uses
+// a detached, bounded ctx.
 func RunSQLMutation(ctx context.Context, beginSQL string, exec func(sqlText string, params []any) (int64, error), rollback func(context.Context), compiled []CompiledOp) (model.MutationResult, error) {
 	committed := false
-	// Armed before BEGIN: a ctx cancelled mid-BEGIN can return an error after the engine already
-	// opened the transaction (driver interrupt races statement completion), and the pooled conn
-	// would then reject the next op's BEGIN. ROLLBACK with no open transaction is a harmless no-op.
+	// Armed before BEGIN, since a ctx cancelled mid-BEGIN can still open a transaction; a spare
+	// ROLLBACK is a no-op.
 	defer func() {
 		if committed {
 			return
@@ -356,13 +328,10 @@ func RunSQLMutation(ctx context.Context, beginSQL string, exec func(sqlText stri
 	return model.MutationResult{AffectedRows: int(affectedRows)}, nil
 }
 
-// RelationalMutateDeps is mutate.ts's own mutate body, beyond CompileMutationOps/RunSQLMutation
-// above: what postgres/mysqlfamily/sqlite's own mutate() functions still differ on (P107 I2-11).
+// RelationalMutateDeps is what postgres, mysqlfamily and sqlite mutate() still differ on.
 type RelationalMutateDeps struct {
-	// Resolve parses plan.Path, re-fetches the target's live columns/primary key against the
-	// catalog (never trusts a stale value the caller sent — same discipline the read path's
-	// resolveProjection uses), and reports the fully-qualified relation text mutate's SQL is built
-	// against, plus the qualifiedName ValidateMutationOps reports errors against.
+	// Resolve parses plan.Path and re-fetches live columns and primary key, never trusting caller
+	// values; returns relation text and qualifiedName.
 	Resolve      func() (relationSQL, qualifiedName string, columns []model.ColumnMeta, primaryKey []string, err error)
 	Quote        func(string) string
 	Placeholder  func(int) string
@@ -375,9 +344,8 @@ type RelationalMutateDeps struct {
 	Rollback        func(context.Context)
 }
 
-// applyExpectColumn drops the expect entries of columns the dialect cannot compare reliably and
-// returns the spelling for the rest. An op left with no expect is unguarded, so a missing row stays
-// the plain "affected 0" failure rather than a conflict.
+// applyExpectColumn drops expect entries of columns the dialect cannot compare reliably; returns
+// the spelling for the rest.
 func applyExpectColumn(ops []model.MutationRowOp, columns []model.ColumnMeta, rule ExpectColumn) ([]model.MutationRowOp, exprFor) {
 	if rule == nil {
 		return ops, nil
@@ -409,11 +377,8 @@ func applyExpectColumn(ops []model.MutationRowOp, columns []model.ColumnMeta, ru
 	return out, expr
 }
 
-// RunRelationalMutate is mutate.ts's own mutate, shared verbatim across postgres/mysqlfamily/
-// sqlite: AssertWritable, resolve+validate, compile, one SetCommand call, then
-// RunSQLMutation. deps.Resolve, deps.Exec and deps.Rollback stay adapter-owned because their own
-// driver calls (execFor/getReadTarget/runCommand signatures, the rollback statement itself) differ
-// per package.
+// RunRelationalMutate is the mutate shared by postgres, mysqlfamily and sqlite: AssertWritable,
+// resolve, validate, compile, one SetCommand, RunSQLMutation.
 func RunRelationalMutate(ctx context.Context, op *OpCtx, readOnly bool, plan model.MutationPlan, deps RelationalMutateDeps) (model.MutationResult, error) {
 	if err := AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
@@ -434,15 +399,14 @@ func RunRelationalMutate(ctx context.Context, op *OpCtx, readOnly bool, plan mod
 	if err != nil {
 		return model.MutationResult{}, err
 	}
-	// One op-log row, one setCommand call, before anything executes (Adapter rule 3, P5 D9).
+	// One op-log row, one setCommand call, before anything executes (Adapter rule 3).
 	op.SetCommand(strings.Join(previewParts, ";\n"))
 
 	return RunSQLMutation(ctx, deps.BeginSQL, deps.Exec, deps.Rollback, compiled)
 }
 
-// ResolveDatabaseTablePath ports sql-mutate.ts's resolveDatabaseTablePath — the two-segment
-// database/table path check clickhouse/mysql-family/sqlite's mutate.ts each wrote out; postgres
-// keeps its own three-segment resolveTablePath.
+// ResolveDatabaseTablePath checks the two-segment database/table path (postgres keeps
+// resolveTablePath).
 func ResolveDatabaseTablePath(path model.NodePath) (database, table string, err error) {
 	segs, err := RequirePath(path, "mutate", Seg("database"), Seg("table"))
 	if err != nil {
@@ -451,9 +415,7 @@ func ResolveDatabaseTablePath(path model.NodePath) (database, table string, err 
 	return segs[0].Name, segs[1].Name, nil
 }
 
-// commitFailure words a failed COMMIT. The client cannot tell a server refusal from a connection
-// lost after the server applied the commit, so the message says the outcome is unknown and carries
-// the cause.
+// commitFailure words a failed COMMIT; outcome is unknown (refusal vs connection lost after apply).
 func commitFailure(err error) error {
 	e := T(CodeQuery, "backend.studio.adapter.commitOutcomeUnknown.body", map[string]string{"cause": err.Error()}, err)
 	return e.WithDetails(`{"outcomeUnknown":true}`)

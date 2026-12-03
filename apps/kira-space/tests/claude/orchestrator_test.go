@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// TestAdeOrchestrator runs a headless step of an orchestrator task. The agent must ask for a child task
-// through create_task, wait for the approval, then read state.yaml in its task folder.
+// TestAdeOrchestrator runs a headless orchestrator step: create_task, wait for approval, then read
+// state.yaml.
 func TestAdeOrchestrator(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	const brief = "Create hello.txt containing hi, commit it and hand back the file name."

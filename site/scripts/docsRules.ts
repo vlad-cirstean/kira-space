@@ -1,6 +1,5 @@
 /**
- * P284: docs style rules D1-D9 for site/src/content/docs. Mirrors docs/WORKING_AGREEMENT.md "Communication style".
- * Each rule is a pure function over prose text; `checkDocument` parses Markdown and applies them.
+ * Rules are pure functions over prose text; `checkDocument` parses Markdown and applies them.
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -136,7 +135,7 @@ function markerHits(text: string): string[] {
   );
 }
 
-/** D6: `rows` is every table row (header first) as cell texts. */
+/** `rows` is every table row (header first) as cell texts. */
 function tableHit(rows: readonly (readonly string[])[]): string | undefined {
   const cols = rows[0]?.length ?? 0;
   const body = rows.length - 1;

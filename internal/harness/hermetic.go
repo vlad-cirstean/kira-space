@@ -6,17 +6,16 @@ import (
 	"path/filepath"
 )
 
-// Isolator is a provider whose hermetic TUI launch needs files on disk. Optional role.
 type Isolator interface {
-	// Isolate fills dir (empty, Kira-owned) for one hermetic launch; environ is the launch's base env.
+	// Isolate fills dir (empty, Kira-owned) for one hermetic launch; environ is the launch's base
+	// env.
 	Isolate(dir string, environ []string) error
 }
 
-// IsolationGlob is the leftover pattern a start-up sweep removes.
 const IsolationGlob = "*-iso"
 
-// PrepareIsolation makes <parent>/<stem>-iso (0700) and has p fill it; dir "" and a no-op release
-// when p is no Isolator. Release removes the dir; safe twice.
+// PrepareIsolation makes <parent>/<stem>-iso (0700) and has p fill it, returning "" and a no-op
+// release when p is no Isolator; Release is safe twice.
 func PrepareIsolation(p Provider, parent, stem string, environ []string) (dir string, release func(), err error) {
 	iso, ok := p.(Isolator)
 	if !ok {

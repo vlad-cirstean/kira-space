@@ -1,11 +1,5 @@
-/**
- * `TagDialog.vue`'s pure half. There is no `preflight.tagCreate` wire entry (only checkout and
- * revert get one — see `contract.ts`'s own comment), so this is a structural adaptation of
- * `core`'s `classifyTagCreate` over the wire's `RefRow` rather than a `RefRecord`: a `RefRow`
- * already carries `annotation` directly, so there is nothing here that needs
- * `objectType`/`isAnnotated` at all. `validateRefName` itself IS imported from `core` — it takes
- * no `RefRecord`, so there is no reason to duplicate the `@{`/leading-`-`/empty rules.
- */
+/** No `preflight.tagCreate` wire entry exists, so this adapts `core`'s `classifyTagCreate`
+ * over the wire's `RefRow`. */
 import { type TextRef, validateRefName } from '@kira/git-core';
 import type { RefRow } from '@kira/git-ipc';
 
@@ -16,8 +10,8 @@ export interface TagCreateState {
   readonly nameError: TextRef | undefined;
   readonly exists: boolean;
   readonly existingIsAnnotated: boolean;
-  /** Probe P3: `git tag -f <name> <sha>` on an existing ANNOTATED tag silently downgrades it to
-   *  lightweight unless `-a -m` is re-supplied — true only on the force path over such a tag. */
+  /** `git tag -f <name> <sha>` silently downgrades an annotated tag to lightweight unless `-a -m`
+   * is re-supplied (force only). */
   readonly requiresAnnotationToPreserve: boolean;
   readonly verdict: TagCreateVerdict;
 }
@@ -57,9 +51,6 @@ export function classifyTagName(
   };
 }
 
-/** Whether the dialog's own Create button may be pressed — separate from `TagCreateState` itself
- *  so the "annotated needs a non-empty message" and "force-over-annotated needs one too" rules
- *  are each one named branch here rather than folded into a template `v-if` chain. */
 export function canSubmitTagCreate(
   state: TagCreateState,
   annotated: boolean,

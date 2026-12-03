@@ -15,8 +15,8 @@ func findByUUID(sources []DataSource, uuid string) (DataSource, bool) {
 	return DataSource{}, false
 }
 
-// TestParseProjectSixSourcesRoundTrip is §4.2 case 1: uuid, name, driver-ref, jdbc-url, and the
-// local file's user-name/secret-storage/dbms all pull across correctly, correlated by uuid.
+// TestParseProjectSixSourcesRoundTrip: uuid, name, driver-ref, jdbc-url and the local file's fields
+// all pull across, correlated by uuid.
 func TestParseProjectSixSourcesRoundTrip(t *testing.T) {
 	project, err := ParseProject("testdata/project-six")
 	if err != nil {
@@ -50,8 +50,8 @@ func TestParseProjectSixSourcesRoundTrip(t *testing.T) {
 	}
 }
 
-// TestParseProjectAbsentLocalFile is case 2: dataSources.local.xml absent → every source still
-// parses, with no username, an unknown secret-storage, and no error.
+// TestParseProjectAbsentLocalFile: without dataSources.local.xml every source still parses, with no
+// username and no error.
 func TestParseProjectAbsentLocalFile(t *testing.T) {
 	project, err := ParseProject("testdata/project-no-local")
 	if err != nil {
@@ -70,8 +70,8 @@ func TestParseProjectAbsentLocalFile(t *testing.T) {
 	}
 }
 
-// TestParseProjectIgnoresLocalOnlyEntry is case 3: "ghost" exists only in dataSources.local.xml
-// (project-six's own fixture) and must never produce a phantom row.
+// TestParseProjectIgnoresLocalOnlyEntry: "ghost" exists only in dataSources.local.xml and yields no
+// phantom row.
 func TestParseProjectIgnoresLocalOnlyEntry(t *testing.T) {
 	project, err := ParseProject("testdata/project-six")
 	if err != nil {
@@ -82,8 +82,8 @@ func TestParseProjectIgnoresLocalOnlyEntry(t *testing.T) {
 	}
 }
 
-// TestParseProjectIDELevelRootShape is case 4: the <application><component
-// name="dataSourceStorage"> root shape parses identically to the per-project one.
+// TestParseProjectIDELevelRootShape: the <application><component name="dataSourceStorage"> root
+// parses like the per-project one.
 func TestParseProjectIDELevelRootShape(t *testing.T) {
 	project, err := ParseProject("testdata/project-ide-level")
 	if err != nil {
@@ -98,7 +98,7 @@ func TestParseProjectIDELevelRootShape(t *testing.T) {
 	}
 }
 
-// TestParseProjectAcceptsIdeaDirDirectly is D13: a caller may point at the .idea folder itself.
+// TestParseProjectAcceptsIdeaDirDirectly: a caller may point at the .idea folder itself.
 func TestParseProjectAcceptsIdeaDirDirectly(t *testing.T) {
 	project, err := ParseProject("testdata/project-six/.idea")
 	if err != nil {
@@ -109,10 +109,6 @@ func TestParseProjectAcceptsIdeaDirDirectly(t *testing.T) {
 	}
 }
 
-// TestParseProjectDirResolvesToParentOfIdea: whichever of the project folder or its .idea folder
-// the caller passed in, Project.Dir must always be the project's own root (the .idea folder's
-// parent) — never the .idea folder itself — since jdbc.go's expandMacros resolves
-// $PROJECT_DIR$/$ProjectFileDir$ against it directly.
 func TestParseProjectDirResolvesToParentOfIdea(t *testing.T) {
 	viaRoot, err := ParseProject("testdata/project-six")
 	if err != nil {
@@ -134,7 +130,7 @@ func TestParseProjectDirResolvesToParentOfIdea(t *testing.T) {
 	}
 }
 
-// TestParseProjectRejectsFolderWithNoIdea is the negative case for D13's validation.
+// TestParseProjectRejectsFolderWithNoIdea is the negative case for validation.
 func TestParseProjectRejectsFolderWithNoIdea(t *testing.T) {
 	if _, err := ParseProject(t.TempDir()); err == nil {
 		t.Fatalf("expected an error for a folder with no .idea/dataSources.xml")

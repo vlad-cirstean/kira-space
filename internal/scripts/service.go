@@ -7,9 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Service holds every method body once. Each app's bridge.CustomScriptsService is a wrapper struct
-// with forwarding methods, so Wails builds binding names from the app's own package. Every change
-// reaches the panel through the Loader's snapshot broadcast.
+// Service holds every method body once; every change reaches the panel through the Loader's
+// snapshot broadcast.
 type Service struct {
 	Loader *Loader
 }
@@ -40,7 +39,6 @@ type CreateArgs struct {
 	SecretValues map[string]*string `json:"secretValues"`
 }
 
-// Create writes a new run file from fields.
 func (s *Service) Create(args CreateArgs) (CustomScript, error) {
 	rec, err := s.Loader.Create(args.Fields, args.SecretValues)
 	if err != nil {
@@ -67,7 +65,6 @@ type FileArgs struct {
 	File string `json:"file"`
 }
 
-// File returns one run file's text and state.
 func (s *Service) File(args FileArgs) (FileView, error) {
 	if args.File == "" {
 		return FileView{}, ipcerr.Required("file")
@@ -83,9 +80,8 @@ func (s *Service) File(args FileArgs) (FileView, error) {
 }
 
 type SaveFileArgs struct {
-	File string `json:"file"`
-	Text string `json:"text"`
-	// BaseHash is the hash of the text the editor loaded.
+	File     string `json:"file"`
+	Text     string `json:"text"`
 	BaseHash string `json:"baseHash"`
 }
 

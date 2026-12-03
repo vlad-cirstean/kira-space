@@ -4,12 +4,6 @@ import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { diffEditorText, editorText } from './support/editorText';
 
-// P8 §6.3: three tests, each seeding historyList (and historyGet where needed) rather than
-// sending twice — F12's whole point (P2 §8 OQ-8's predicted one-snapshot-per-channel limitation
-// does not bite here, because history never arrives through a second httpSend).
-
-// A minimal, always-present request half for a snapshot's own `request` field — no test below
-// asserts on it, only on the response side.
 const EMPTY_REQUEST = {
   method: 'GET',
   url: 'https://api.example.com/orders',
@@ -91,7 +85,6 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
   };
 
   const CONTROL: ControlSnapshot[] = [
-    // Newest first — the same order Record's own per-scope trim/List orders by.
     { channel: IPC.historyList, response: [NEWEST, MIDDLE, OLDEST] },
     { channel: IPC.historyGet, response: MIDDLE_SNAPSHOT },
   ];
@@ -109,8 +102,6 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
   await expect(rows.nth(2)).toContainText('200');
   await expect(rows.nth(2)).toContainText('100ms');
 
-  // P22b D1: a secondary status surface (the history list) now carries the code's meaning too —
-  // not as a bare chip, since a dense list row has no room for a full sentence on its own line.
   await rows.nth(1).locator('[data-testid="http-history-status-chip"]').hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     'The server has no resource at this URL',
@@ -126,9 +117,6 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
   const status = page.locator('[data-testid="http-status"]');
   await expect(status).toContainText('404');
   await expect(status).toHaveClass(/err/);
-  // P28 D1 reverses D1/F1's "the hint stays an inline line": the standing caption is gone and the
-  // meaning is the chip's own tooltip, the same way ResponseHistoryList/ResponseDiffDialog
-  // have always shown it.
   await status.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /no resource at this URL/,
@@ -158,8 +146,6 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
       bodyMode: 'none',
       body: '',
       requestPane: 'params',
-      // A restored tab that last had the History pane open (P8 D10/D11: a pane choice persists
-      // exactly like the two that already did).
       responsePane: 'history',
       responseView: 'pretty',
       requestPaneHeight: 0,
@@ -206,8 +192,6 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
       body: 'x'.repeat(10),
       bodyEncoding: 'utf8',
       bodyBytes: 10 * 1024 * 1024,
-      // F9: two independent booleans — the transfer was ALSO truncated (a genuinely huge
-      // response), so both notices must render together, not one instead of the other.
       bodyTruncated: true,
       elapsedMs: 300,
       finalUrl: 'https://api.example.com/export',
@@ -247,20 +231,16 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  // hydrateTabs derives the boot mode from the restored active tab's own kind.
   await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  // D6/P2's own property, still true: no reconnect gate (nothing to reconnect), and no live
-  // response — a restored tab never had a send in this session.
   await expect(view).not.toContainText('Reconnect');
   await expect(page.locator('[data-testid="http-status"]')).toHaveCount(0);
 
   const rows = page.locator('[data-testid="http-history-row"]');
   await expect(rows).toHaveCount(2);
 
-  // View the binary entry: the dedicated note renders, and no editor is mounted for it.
   await rows.nth(1).click();
   await expect(page.locator('[data-testid="http-history-binary-note"]')).toBeVisible();
   await expect(page.locator('[data-testid="http-history-fields-elided"]')).toHaveCount(0);
@@ -268,7 +248,6 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
     page.locator('[data-testid="http-response-pane"] .response-body .monaco-host'),
   ).toHaveCount(0);
 
-  // Back to History, then the storage-truncated entry: both notices render together (F9).
   await page.click('[data-testid="http-response-pane-history"]');
   await rows.nth(0).click();
   await expect(page.locator('[data-testid="http-history-truncated"]')).toBeVisible();
@@ -378,7 +357,6 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   const dialog = page.locator('[data-testid="http-diff-dialog"]');
   await expect(dialog).toBeVisible();
 
-  // A is fixed as the older entry by sentAt regardless of click/check order (D12).
   const statusA = page.locator('[data-testid="http-diff-status-a"]');
   const statusB = page.locator('[data-testid="http-diff-status-b"]');
   await expect(statusA).toContainText('200');
@@ -386,23 +364,17 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   await expect(statusB).toContainText('404');
   await expect(statusB).toHaveClass(/err/);
 
-  // One changed header (X-Total) and one added header (X-New) — Content-Type is unchanged and
-  // collapsed behind the disclosure by default.
   const headerRows = dialog.locator('[data-testid="http-diff-header-row"]');
   await expect(headerRows).toHaveCount(2);
   await expect(headerRows.filter({ hasText: 'x-total' })).toContainText('Changed');
   await expect(headerRows.filter({ hasText: 'x-new' })).toContainText('Added');
 
-  // Both bodies are pretty-printed (indented) before diffing, since both are JSON — the seeded
-  // bodies above are minified, so an unindented render here is a failing assertion (D12).
   const mergeHost = page.locator('[data-testid="http-diff-merge"]');
   await expect(mergeHost.locator('.monaco-diff-editor')).toBeVisible({ timeout: 10_000 });
   const diffText = await diffEditorText(mergeHost);
   expect(diffText.original).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
   expect(diffText.modified).toBe('{\n  "id": 1,\n  "name": "Ada",\n  "active": true\n}');
 });
-
-// ---- P18 D1: the live-update bug, and its exact repro ----
 
 const SEND_RESPONSE = {
   status: 200,
@@ -451,17 +423,10 @@ test('Http history — the list refreshes after a send made while another pane w
   };
 
   const CONTROL: ControlSnapshot[] = [
-    // Two historyList answers for the same (itemId: '') scope, consumed in order (mockRuntime.ts
-    // strips tabId from the match key, so a scratch tab's own random id never has to be
-    // predicted): the first is ResponsePane.vue's own "does this tab have any history at all"
-    // mount-time probe, before either send — empty. The second is what a real reopen of
-    // the History pane fetches after both sends. Pre-fix, this second answer is never asked for
-    // at all: `entries` is already non-null (from the first, empty answer) and `stale` has no
-    // reader, so ensureLoaded's own guard silently returns without refetching.
+    // Regression: the second answer was never asked for: ensureLoaded's guard returned without
+    // refetching.
     { channel: IPC.historyList, args: { itemId: '' }, response: [] },
     { channel: IPC.historyList, args: { itemId: '' }, response: [NEWEST, OLDEST] },
-    // One snapshot only (F16's own rule in this file's header comment): a send's opId is
-    // renderer-minted, so two sends in one test can only share one httpSend answer.
     { channel: IPC.httpSend, response: SEND_RESPONSE },
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -469,8 +434,6 @@ test('Http history — the list refreshes after a send made while another pane w
   await openHttpModeAndNewRequest(page);
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/orders');
 
-  // Both sends happen with the Body pane showing (the default, and where a user is after every
-  // send) — never opening History in between, so both take the lazy branch (F3's exact repro).
   await expect(page.locator('[data-testid="http-response-pane-body"]')).toHaveAttribute(
     'data-state',
     'on',
@@ -480,14 +443,10 @@ test('Http history — the list refreshes after a send made while another pane w
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
 
-  // Only now does the pane switch to History — this is the one call site (ResponseHistoryList's
-  // own onMounted) the bug lived in.
   await page.click('[data-testid="http-response-pane-history"]');
 
   const rows = page.locator('[data-testid="http-history-row"]');
   await expect(rows).toHaveCount(2);
-  // Newest first — the same order Record's own per-scope trim/List orders by (and the order this
-  // test's own List answer above is already sorted in, matching every other test in this file).
   await expect(rows.nth(0)).toContainText('5ms');
   await expect(rows.nth(1)).toContainText('50ms');
 });
@@ -546,8 +505,6 @@ test('Http history — sending while viewing a stored response shows the new one
   await expect(band).toBeVisible();
   await expect(page.locator('[data-testid="http-status"]')).toContainText('404');
 
-  // D10's own click also switches the pane back to Body — send from there, the same place a user
-  // actually is after clicking a history row.
   await page.click('[data-testid="http-send"]');
 
   await expect(band).toHaveCount(0);
@@ -599,8 +556,6 @@ test('Http history — a full list says only the last thirty are kept (P18 D6)',
     await expect(page.locator('[data-testid="http-history-cap-note"]')).toHaveCount(0);
   }
 });
-
-// ---- P18 D8: a stored entry's Raw pane shows what was sent ----
 
 test('Http history — a stored entry’s Raw view shows what was sent (P18 D8)', async ({
   relaunch,

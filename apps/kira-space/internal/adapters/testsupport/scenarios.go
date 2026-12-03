@@ -1,8 +1,5 @@
-// scenarios.go is the shared scenario library: the functional assertions genuinely common
-// across adapters, once the not-shareable half (a plan's own sentinel vocabulary, dialect SQL, the
-// expected code for a permission refusal, read-back after a write) is kept out. Every constructor
-// here returns a Scenario whose Run drives an already-connected adapters.Adapter; RunMatrix
-// (Tier 2) and RunScenarios (Tier 1) are its only two callers.
+// Shared scenario library: adapter-common assertions run by RunMatrix (Tier 2) and RunScenarios
+// (Tier 1).
 package testsupport
 
 import (
@@ -16,18 +13,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// firstPageCursor is the "offset 0" convention every adapter's own suite already uses for "give me
-// whatever the first page looks like", regardless of Caps().Pagination — confirmed against every
-// package's own first-page Read call (postgres, mongo, kafka, redis, sqs alike).
+// firstPageCursor is the "offset 0" convention for the first page, regardless of Caps().Pagination.
 func firstPageCursor() model.PageCursor { return model.PageCursor{Mode: "offset", Offset: 0} }
 
-// bigPageSize is large enough that every scratch/seeded object this phase's scenarios touch fits in
-// one page — CountMatchesRead and FilterNarrowsResult both read this way rather than walking a real
-// pagination loop, which the not-shareable list (§2.2) already rules out as adapter-specific.
+// bigPageSize fits every seeded object in one page, so scenarios skip a pagination loop.
 const bigPageSize = 1000
 
-// ReadFirstPage asserts Read returns a page with at least one row — page.Page's own Rows() is what
-// makes this work across tabular, document, key-value and stream pages alike (page/builder.go).
+// ReadFirstPage asserts Read returns a page with at least one row, across all page kinds.
 func ReadFirstPage(path model.NodePath) Scenario {
 	return Scenario{
 		Name: "read: first page has rows",
@@ -66,8 +58,7 @@ func ReadIsRefused(path model.NodePath, wantCode adapters.ErrorCode) Scenario {
 	}
 }
 
-// CountMatchesRead asserts Count agrees with a single-page Read's own row total — gated on
-// c.ExactCount, which auto-skips mongo and sqs (§2.2).
+// CountMatchesRead asserts Count agrees with a single-page Read's row total, gated on c.ExactCount.
 func CountMatchesRead(path model.NodePath) Scenario {
 	return Scenario{
 		Name:     "count matches a full read",
@@ -94,9 +85,8 @@ func CountMatchesRead(path model.NodePath) Scenario {
 	}
 }
 
-// FilterNarrowsResult asserts a server-side filter narrows the result to wantRows — gated on
-// c.ServerFilter, which auto-skips redis, kafka, sqs, s3 (§2.2). filter is dialect text, a
-// parameter never a constant in this library.
+// FilterNarrowsResult asserts a server-side filter narrows the result to wantRows, gated on
+// c.ServerFilter.
 func FilterNarrowsResult(path model.NodePath, filter string, wantRows int) Scenario {
 	return Scenario{
 		Name:     "read: filter narrows the result",
@@ -116,10 +106,8 @@ func FilterNarrowsResult(path model.NodePath, filter string, wantRows int) Scena
 	}
 }
 
-// ProjectionLimitsColumns asserts a column projection is honoured — gated on c.Projection, same
-// skip set as FilterNarrowsResult. TabularPage only: every adapter that declares Projection true
-// today is SQL-shaped (the not-shareable note keeps document/key-value read-back out of this
-// library).
+// ProjectionLimitsColumns asserts a column projection is honoured, gated on c.Projection;
+// TabularPage only.
 func ProjectionLimitsColumns(path model.NodePath, cols []string) Scenario {
 	return Scenario{
 		Name:     "read: projection limits the columns",
@@ -149,8 +137,6 @@ func ProjectionLimitsColumns(path model.NodePath, cols []string) Scenario {
 }
 
 // MutateSucceeds asserts Mutate commits plan and reports wantAffected — gated on c.Writable.
-// Read-back after the write stays in the adapter's own file (§2.2): the page shape to read it back
-// with differs by DefaultPageKind, and the right reader is already in scope there.
 func MutateSucceeds(plan model.MutationPlan, wantAffected int) Scenario {
 	return Scenario{
 		Name:     "mutate: succeeds",
@@ -168,9 +154,7 @@ func MutateSucceeds(plan model.MutationPlan, wantAffected int) Scenario {
 	}
 }
 
-// MutateIsRefused asserts Mutate fails with exactly wantCode — gated on c.Writable. Every
-// permission-refusal pin is this constructor attached to a least-privilege matrix row, with a
-// comment at the call site naming what the code means today.
+// MutateIsRefused asserts Mutate fails with exactly wantCode, gated on c.Writable.
 func MutateIsRefused(plan model.MutationPlan, wantCode adapters.ErrorCode) Scenario {
 	return Scenario{
 		Name:     "mutate: refused with " + string(wantCode),
@@ -210,8 +194,7 @@ func ExecuteIsRefused(path model.NodePath, statements []string, wantCode adapter
 	}
 }
 
-// DownloadRoundTrips asserts DownloadObject streams at least one real byte to a fresh temp file —
-// s3 only, automatically, via the c.FileTransfer gate (§2.2).
+// DownloadRoundTrips asserts DownloadObject streams a real byte to a temp file; s3 only.
 func DownloadRoundTrips(path model.NodePath) Scenario {
 	return Scenario{
 		Name:     "downloadObject round-trips",
@@ -239,8 +222,8 @@ func DownloadRoundTrips(path model.NodePath) Scenario {
 	}
 }
 
-// ReadOnlyRequestRefusesWrite asserts ConsoleRequest.ReadOnly makes Execute reject writeSQL on a
-// connection that is not read-only, and still runs a read afterward — gated on c.SQL.
+// ReadOnlyRequestRefusesWrite asserts a ReadOnly request rejects writeSQL on a writable connection,
+// yet still reads.
 func ReadOnlyRequestRefusesWrite(path model.NodePath, writeSQL, readSQL string) Scenario {
 	return Scenario{
 		Name:     "execute: per-request read-only refuses a write",
@@ -261,10 +244,8 @@ func ReadOnlyRequestRefusesWrite(path model.NodePath, writeSQL, readSQL string) 
 	}
 }
 
-// ReadOnlyRequestKeepsOpenTransaction asserts a ReadOnly request on a writable connection refuses
-// while the shared connection holds a user transaction, and leaves that transaction's write pending
-// (rolled back only by the user's own ROLLBACK). setupSQL creates the connection-scoped table
-// countSQL counts; beginSQL opens the transaction, writeSQL adds one row. Gated on c.SQL.
+// ReadOnlyRequestKeepsOpenTransaction asserts a ReadOnly request refuses while the connection holds
+// a user transaction.
 func ReadOnlyRequestKeepsOpenTransaction(path model.NodePath, setupSQL, beginSQL, writeSQL, countSQL string) Scenario {
 	return Scenario{
 		Name:     "execute: per-request read-only refuses inside an open transaction",
@@ -307,8 +288,8 @@ func ReadOnlyRequestKeepsOpenTransaction(path model.NodePath, setupSQL, beginSQL
 	}
 }
 
-// ReadOnlyRequestAllowsBackslashRead asserts an ordinary read whose text holds a backslash or
-// READ WRITE literal passes under ReadOnly on a writable connection — gated on c.SQL.
+// ReadOnlyRequestAllowsBackslashRead asserts a read holding a backslash or READ WRITE literal
+// passes under ReadOnly.
 func ReadOnlyRequestAllowsBackslashRead(path model.NodePath, readSQLs ...string) Scenario {
 	return Scenario{
 		Name:     "execute: per-request read-only allows reads with backslash literals",
@@ -326,8 +307,8 @@ func ReadOnlyRequestAllowsBackslashRead(path model.NodePath, readSQLs ...string)
 	}
 }
 
-// PingAnswers asserts the connected adapter's Ping succeeds and a fresh, never-connected adapter of
-// the same kind reports an error. Skipped for a kind without adapters.Pinger.
+// PingAnswers asserts a connected adapter's Ping succeeds and a never-connected one errors; kinds
+// without Pinger skip.
 func PingAnswers() Scenario {
 	return Scenario{
 		Name: "ping: connected answers, unconnected errors",

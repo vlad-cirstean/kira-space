@@ -1,6 +1,3 @@
-// P5 D18: the shared corpus, Go side. packages/api-core/src/http/substitute.ts's own resolve() runs the
-// identical cases (tests/unit/http-substitution.spec.ts) — a case added to testdata/
-// substitution.json must pass on both sides or one of them fails.
 package apivars_test
 
 import (
@@ -63,9 +60,6 @@ func TestResolveAgainstTheSharedCorpus(t *testing.T) {
 				if ref.Name != want.Name || string(ref.Kind) != want.Kind {
 					t.Errorf("Refs[%d] = {%s %s}, want {%s %s}", i, ref.Name, ref.Kind, want.Name, want.Kind)
 				}
-				// P17 D4: Pipeline is nil (omitted from the JSON) for every case that predates the
-				// pipe grammar — normalize both sides to a same-length comparison so a corpus entry
-				// with no "pipeline" key (unmarshalled as a nil slice) compares equal to Go's own nil.
 				if len(ref.Pipeline) != len(want.Pipeline) {
 					t.Errorf("Refs[%d].Pipeline = %v, want %v", i, ref.Pipeline, want.Pipeline)
 					continue
@@ -80,9 +74,8 @@ func TestResolveAgainstTheSharedCorpus(t *testing.T) {
 	}
 }
 
-// newResolveService opens a real (tmpfile-backed) SQLite database through the real migrations and
-// loads one collection file; addSecret saves a secret and rewrites that file to reference it. Auth is
-// nil: ResolveRequest never calls it (only Reveal/RevealHistory do).
+// newResolveService opens a real migrated SQLite database and one collection file; addSecret saves
+// a secret and references it.
 func newResolveService(t *testing.T) (svc *apivars.Service, collectionID string, addSecret func(name, value string)) {
 	t.Helper()
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
@@ -108,9 +101,7 @@ func newResolveService(t *testing.T) (svc *apivars.Service, collectionID string,
 	return apivars.New(repos.NewVariables(db.DB, cipher), nil, fx.Secrets), cols[0].ID, addSecret
 }
 
-// findUsed is resolve_test.go's own small lookup over ResolveRequest/Resolver.Used()'s
-// []UsedSecret (P17 D9) — a test still wants "is this name in there, and what did it render to",
-// without caring about entry order.
+// findUsed reports whether name is in used and what it rendered to, ignoring order.
 func findUsed(used []apivars.UsedSecret, name string) (apivars.UsedSecret, bool) {
 	for _, u := range used {
 		if u.Name == name {
@@ -120,9 +111,6 @@ func findUsed(used []apivars.UsedSecret, name string) (apivars.UsedSecret, bool)
 	return apivars.UsedSecret{}, false
 }
 
-// P9 §6.2, widened by P17 D9: ResolveRequest's fourth return is exactly the secret spans it
-// actually substituted — the (Rendered, Placeholder) pairs P9 D6's masking replacer needs — and
-// empty when the request references none.
 func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 	svc, collectionID, addSecret := newResolveService(t)
 
@@ -166,9 +154,7 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 		}
 	})
 
-	// OQ-API-2: a reference that names no secret reaches stage 2 only when no variable defines it
-	// (the renderer resolved every plain one). The send fails listing the names, so no request
-	// line is ever built from a literal {{name}}.
+	// OQ-API-2: a reference naming no secret reaches stage 2 only when no variable defines it.
 	t.Run("an unresolved reference fails the send and is listed once", func(t *testing.T) {
 		_, _, _, used, err := svc.ResolveRequest(
 			"https://api.example.com/orders?a={{base url}}&b={{missing | upper}}&c={{base url}}",
@@ -187,10 +173,8 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 		}
 	})
 
-	// A piped secret's UsedSecret.Rendered is the *transformed* form, not the
-	// plaintext — the property apivars.Replacer is built on. This is the Go-level
-	// proof that the resolver itself hands out the right text; bridge/http_test.go proves the
-	// masking replacer built from it.
+	// A piped secret's UsedSecret.Rendered is the transformed form, not the plaintext: what
+	// apivars.Replacer relies on.
 	t.Run("a piped secret's Rendered is the transformed form, not the plaintext", func(t *testing.T) {
 		addSecret("piped", "hunter2")
 
@@ -215,8 +199,8 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 		}
 	})
 
-	// D9(d): a secret used both plainly and piped in one request produces two entries, one per
-	// distinct (Name, Placeholder) — the case a name-keyed model could not represent at all.
+	// A secret used plainly and piped in one request gives two entries, one per (Name,
+	// Placeholder).
 	t.Run("a secret used both plainly and piped records two distinct entries", func(t *testing.T) {
 		addSecret("dual", "s3cr3t")
 

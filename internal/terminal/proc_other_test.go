@@ -9,7 +9,8 @@ import (
 	"strings"
 )
 
-// procInfo returns pid's command name, ps state letter and raw ps output; all empty when pid is gone.
+// procInfo returns pid's command name, ps state letter and raw ps output; all empty when pid is
+// gone.
 func procInfo(pid int) (comm, state, line string) {
 	out, _ := exec.Command("ps", "-o", "stat=,comm=", "-p", strconv.Itoa(pid)).Output()
 	line = strings.TrimSpace(string(out))

@@ -1,12 +1,6 @@
 /**
- * Where `blameLine.ts`'s controller gets one line's blame from. Two backends, one controller (one
- * copy of the debounce, cache, dedupe and abort rules):
- *  - `git`: the bound `blame.line` against a held repo, at the working tree or at `rev`
- *    (`RepoFileView.vue`, `useDiffEditor.ts`).
- *  - `task`: `AdeTaskService.TaskFileBlame`, a task branch's worktree addressed by branch id and a
- *    relative path (`useDiffEditor.ts` for an uncommitted task file, `AdeFileViewer.vue`).
- * Callers pass a spec, never a source: a re-attach (`RepoFileView`'s `restoreBlame`) must build a
- * fresh source after `dispose()` released the old one.
+ * Blame source for `blameLine.ts`: `git` or `task`. Callers pass a spec; re-attach needs a fresh
+ * source after `dispose()`.
  */
 import type { ResultOf } from '@kira/git-ipc';
 import { control } from '../../bridge/control';
@@ -16,10 +10,8 @@ import { holdGitRepo } from '../../repo/git/repoHolds';
 export type BlameResult = ResultOf<'blame.line'>;
 
 export interface BlameSource {
-  /** Settles before the first request; a rejection paints `none` without caching. */
   readonly ready: Promise<unknown>;
   line(line: number, signal: AbortSignal): Promise<BlameResult>;
-  /** Fires when blame may have moved; returns the unsubscribe. */
   onStale(cb: () => void): () => void;
   dispose(): void;
 }
@@ -30,12 +22,13 @@ export type BlameSourceSpec =
       kind: 'task';
       branchId: string;
       path: string;
-      /** A commit in the task's linked worktree moves the shared refs; with the repo id the source
-       *  re-resolves on `repo.changed`. Absent: no staleness signal. */
+      /**
+       * A commit in the task's linked worktree moves shared refs; with the repo id the source
+       * re-resolves on `repo.changed`. Absent: no staleness signal.
+       */
       gitRepoId?: string;
     };
 
-/** `repo.changed` for one repo, minus host data that cannot change blame. */
 function onRepoStale(gitRepoId: string, cb: () => void): () => void {
   return onGitRepoEvent('repo.changed', gitRepoId, (event) => {
     if (event.kind === 'changeRequestsChanged') return;
@@ -59,7 +52,8 @@ export function blameSourceFor(spec: BlameSourceSpec): BlameSource {
   const { branchId, path, gitRepoId } = spec;
   return {
     ready: Promise.resolve(),
-    // The bound promise has no abort: a result landing after the cursor moved is cached, not painted.
+    // The bound promise has no abort: a result landing after the cursor moved is cached, not
+    // painted.
     line: (line) => control.adeTaskFileBlame(branchId, path, line),
     onStale: (cb) => (gitRepoId ? onRepoStale(gitRepoId, cb) : () => {}),
     dispose: () => hold?.release(),

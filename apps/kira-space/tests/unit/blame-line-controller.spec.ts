@@ -1,12 +1,4 @@
-// The one earned unit test: blameLine.ts's controller (extracted from
-// blameAnnotation.ts) holds two rules that have each already produced a real bug once (the file's
-// own comments at the fix sites record both): the `line === lastLine` early return must precede
-// `cancelPending` (otherwise a same-line cursor move cancels its own in-flight request and
-// nothing restarts it), and an ABORTED request must never be cached as a miss (otherwise fast
-// arrowing through lines accumulates permanently blame-less lines). `repo.changed` invalidation
-// interacts with both. Drives the controller end to end with a plain fake cursor and the Wails
-// call/event stubs the bound `GitService` calls go through — no Monaco import, per the controller's
-// own `BlameCursorSource` narrowing.
+// `repo.changed` invalidation interacts with both.
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -30,8 +22,8 @@ function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-// Retries an assertion until it holds. Fixed sleeps raced the controller's 150 ms debounce on a
-// loaded CI runner; waiting on the observable outcome has no timing margin to lose.
+// Retries an assertion until it holds; fixed sleeps raced the controller's 150 ms debounce on
+// loaded CI.
 async function eventually(assertion: () => void, timeoutMs = 3000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
@@ -51,9 +43,6 @@ function fakeCursor() {
   let position: { lineNumber: number } | null = null;
   let listener: (() => void) | undefined;
   return {
-    // Structurally satisfies `BlameCursorSource` (getPosition/onDidChangeCursorPosition) without
-    // importing monaco-editor — the controller only ever reads `.lineNumber` and calls the
-    // listener with no arguments of its own.
     source: {
       getPosition: () => position,
       onDidChangeCursorPosition: (cb: () => void) => {
@@ -74,9 +63,10 @@ interface PendingCall {
   reject(err: unknown): void;
 }
 
-/** Answers the bound `RepoOpen`/`RepoClose` immediately and `BlameLine` per call, left to the test
- *  to resolve/reject. `repo.changed` is a real Wails event so the controller's own subscription can
- *  be driven directly. */
+/**
+ * Answers `RepoOpen`/`RepoClose` at once and `BlameLine` per call; `repo.changed` is a real Wails
+ * event.
+ */
 function fakeBlameCalls(): {
   calls: PendingCall[];
   emitRepoChanged: (repoId: string) => void;
@@ -87,10 +77,6 @@ function fakeBlameCalls(): {
     let promise: Promise<unknown> & { cancel(): void };
     if (method === 'BlameLine') {
       const { line } = (arg as { params: { line: number } }).params;
-      // No automatic abort -> reject wiring here, deliberately: the test drives
-      // resolve()/reject() itself, including resolving an already-cancelled request
-      // successfully (the real-world race `if (line === lastLine)` guards against on the
-      // success path, not only via a transport that rejects on abort).
       promise = new Promise<BlameResult>((resolve, reject) => {
         calls.push({ line, resolve, reject });
       }) as typeof promise;
@@ -98,8 +84,8 @@ function fakeBlameCalls(): {
       const { path } = (arg as { params: { path: string } }).params;
       promise = Promise.resolve({ kind: 'ok', repo: { repoId: path } }) as typeof promise;
     } else if (method === 'ResetWindow') {
-      // The window reset is memoized per module graph; whether it already ran depends on which
-      // specs ran earlier, so the fake must answer it rather than rely on that order.
+      // The window reset is memoized per module graph, so the fake must answer it rather than rely
+      // on spec order.
       promise = Promise.resolve({}) as typeof promise;
     } else if (method === 'RepoClose') {
       promise = Promise.resolve({}) as typeof promise;
@@ -133,7 +119,7 @@ describe('blameLine.ts createBlameLineController', () => {
     cursor.moveTo(5);
     await eventually(callCount(calls, 1));
     expect(calls).toHaveLength(1);
-    cursor.moveTo(5); // same line, request already in flight — must not cancel it (5a)
+    cursor.moveTo(5);
 
     calls[0]?.resolve(result('aaa'));
     await eventually(() =>
@@ -154,7 +140,7 @@ describe('blameLine.ts createBlameLineController', () => {
     cursor.moveTo(1);
     await eventually(callCount(calls, 1));
     expect(calls).toHaveLength(1);
-    cursor.moveTo(2); // cancels line 1's in-flight request
+    cursor.moveTo(2);
     await eventually(callCount(calls, 2));
     expect(calls).toHaveLength(2);
 
@@ -162,8 +148,8 @@ describe('blameLine.ts createBlameLineController', () => {
     await eventually(() =>
       expect(controller.state.value).toEqual({ kind: 'resolved', line: 2, ...result('bbb') }),
     );
-    calls[0]?.resolve(result('aaa')); // line 1's late response arrives after
-    await sleep(20); // absence check: the stale response must change nothing
+    calls[0]?.resolve(result('aaa'));
+    await sleep(20);
 
     expect(controller.state.value).toEqual({ kind: 'resolved', line: 2, ...result('bbb') });
     controller.dispose();
@@ -180,9 +166,9 @@ describe('blameLine.ts createBlameLineController', () => {
     cursor.moveTo(3);
     await eventually(callCount(calls, 1));
     expect(calls).toHaveLength(1);
-    cursor.moveTo(4); // aborts line 3's request (its AbortController.signal.aborted is now true)
-    // The transport eventually reports the cancellation as a rejection — 5b: since the request
-    // was aborted, this must NOT be cached as a resolved miss.
+    cursor.moveTo(4);
+    // The transport reports the cancellation as a rejection: it must not be cached as a resolved
+    // miss (5b).
     calls[0]?.reject(new DOMException('aborted', 'AbortError'));
     await eventually(callCount(calls, 2));
     calls[1]?.resolve(result('ddd'));
@@ -190,7 +176,7 @@ describe('blameLine.ts createBlameLineController', () => {
       expect(controller.state.value).toEqual({ kind: 'resolved', line: 4, ...result('ddd') }),
     );
 
-    cursor.moveTo(3); // revisit — a cached null would skip this silently
+    cursor.moveTo(3);
     await eventually(callCount(calls, 3));
 
     expect(calls).toHaveLength(3);
@@ -213,16 +199,16 @@ describe('blameLine.ts createBlameLineController', () => {
     cursor.moveTo(6);
     await eventually(callCount(calls, 1));
     expect(calls).toHaveLength(1);
-    calls[0]?.reject(new Error('boom')); // a real failure, not an abort
-    await sleep(20); // state is 'none' before and after: only the cache effect below is observable
+    calls[0]?.reject(new Error('boom'));
+    await sleep(20);
     expect(controller.state.value).toEqual({ kind: 'none' });
 
     cursor.moveTo(7);
     await eventually(callCount(calls, 2));
-    cursor.moveTo(6); // revisit — cached miss, no new request
+    cursor.moveTo(6);
     await sleep(10);
 
-    expect(calls).toHaveLength(2); // only line 7's own call, never a second line-6 call
+    expect(calls).toHaveLength(2);
     expect(controller.state.value).toEqual({ kind: 'none' });
     controller.dispose();
   });
@@ -244,11 +230,11 @@ describe('blameLine.ts createBlameLineController', () => {
 
     emitRepoChanged('some-other-repo');
     await sleep(10);
-    expect(calls).toHaveLength(1); // untouched — a different repo's event is a no-op
+    expect(calls).toHaveLength(1);
 
     emitRepoChanged('repo-e');
     await eventually(callCount(calls, 2));
-    expect(calls).toHaveLength(2); // cache cleared, cursor's own line re-resolved
+    expect(calls).toHaveLength(2);
     calls[1]?.resolve(result('eee2'));
     await eventually(() =>
       expect(controller.state.value).toEqual({ kind: 'resolved', line: 9, ...result('eee2') }),

@@ -2,8 +2,8 @@
 import KeyValueList from '@theme/components/KeyValueList.vue';
 import { FieldDescription } from '@theme/components/ui/field';
 
-// Body for any tooltip with more than one fact: a title, label/value rows, a closing hint. Never
-// join facts into one line with a dash or a dot.
+// Body for a tooltip with several facts: title, label/value rows, closing hint. Never join facts
+// with a dash or dot.
 defineProps<{
   title?: string;
   rows?: readonly { label: string; value: string; class?: string }[];

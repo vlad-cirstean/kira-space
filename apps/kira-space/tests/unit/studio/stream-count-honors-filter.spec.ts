@@ -1,10 +1,3 @@
-// load() encodes the partition/offset/timestamp filter a Kafka
-// stream tab is browsing under and sends it with every data.read, but runCount used to hard-code
-// `filter: null` — the toolbar's own "<N> total" therefore answered the high/low watermark summed
-// across *every* partition, a different question than the "<n> rows on this page" printed beside
-// it. This pins two things: runCount now sends the exact same encoded filter load() would send for
-// the tab's current filter state, and applying a new filter clears the previous (now
-// differently-scoped) count rather than leaving a stale total on screen under the new filter.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -20,15 +13,6 @@ setActivePinia(pinia);
 const { data } = await import('../../../frontend/src/studio/bridge/data');
 restoreAfterEach(data);
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// createTabsStore's saveIfChanged now serialises every save through one
-// persistent chain — a real (never-settling in this harness) control.tabsSave triggered
-// incidentally by opening a tab below would otherwise wedge every later spec's own tabsSave
-// assertions for the rest of the process. This spec doesn't test persistence, so give it a
-// benign default -- set *before* restoreAfterEach snapshots control, not in beforeEach: the
-// enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed:
-// only reproduces with ~90+ other spec files loaded, never in isolation), so a beforeEach/
-// afterEach-scoped override races the chain back onto the hanging default and wedges it
-// permanently for every later spec in the process.
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();

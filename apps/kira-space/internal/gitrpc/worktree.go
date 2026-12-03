@@ -10,9 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// G25 — worktree support (D1-D14). worktree.list/preflight.worktreeAdd/preflight.worktreeRemove
-// are reads and stay on the request ctx, matching refs.go/reset.go's own shape for this category of
-// handler.
+// worktree.list and the worktree preflights are reads on the request ctx, as in refs.go.
 
 func (r *Router) handleWorktreeList(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "worktree.list", params,
@@ -41,7 +39,7 @@ func (r *Router) handlePreflightWorktreeAdd(ctx context.Context, c *gitsession.C
 			return p.RepoID, nil
 		},
 		func(ctx context.Context, entry *gitsession.RepoEntry, p PreflightWorktreeAddParams) (gitpreflight.WorktreeAddPreflight, error) {
-			path := gitpath.CleanNFC(p.Path) // G27 D5d: a client-supplied directory param (D2 tier 1).
+			path := gitpath.CleanNFC(p.Path)
 			result, err := entry.WorktreeAddPreflight(ctx, gitsession.WorktreeAddParams{
 				Path: path, Mode: p.Mode, Branch: p.Branch, StartPoint: p.StartPoint,
 			})
@@ -62,7 +60,7 @@ func (r *Router) handlePreflightWorktreeRemove(ctx context.Context, c *gitsessio
 			return p.RepoID, nil
 		},
 		func(ctx context.Context, entry *gitsession.RepoEntry, p PreflightWorktreeRemoveParams) (gitpreflight.WorktreeRemovePreflight, error) {
-			path := gitpath.CleanNFC(p.Path) // G27 D5d: a client-supplied directory param (D2 tier 1).
+			path := gitpath.CleanNFC(p.Path)
 			result, err := entry.WorktreeRemovePreflight(ctx, path)
 			if err != nil {
 				return gitpreflight.WorktreeRemovePreflight{}, mapGitError(err)

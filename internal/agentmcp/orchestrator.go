@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// orchestrator.go: create_task, the tool only an orchestrator task carries (P571). Children never get
-// it, so spawn depth is 1. Children are read through state.yaml and their folders.
+// orchestrator.go: create_task, carried only by an orchestrator task, so spawn depth is 1; children
+// are read through state.yaml and their folders.
 
 // Bounds on create_task's input.
 const (
@@ -27,15 +27,15 @@ const (
 	TaskFailed  = "failed"
 )
 
-// CreateTaskRepo is one repo of a child task: a nickname, name or code repo id, and optionally the ref the
-// child's branch starts from.
+// CreateTaskRepo is one repo of a child task: a nickname, name or code repo id, and optionally the
+// ref the child's branch starts from.
 type CreateTaskRepo struct {
 	Repo string `json:"repo"`
 	Base string `json:"base,omitempty"`
 }
 
-// CreateTaskArgs asks the user to create a child task. Workflow is an id or name. Brief becomes the child's
-// first handover.
+// CreateTaskArgs asks the user to create a child task: Workflow is an id or name; Brief becomes the
+// child's first handover.
 type CreateTaskArgs struct {
 	Title    string           `json:"title"`
 	Workflow string           `json:"workflow"`
@@ -51,13 +51,12 @@ type CreateTaskResult struct {
 	Next    string `json:"next"`
 }
 
-// OrchestratorTools is what the orchestrator tools call; *ade.TaskBoard implements it. Each method acts for
-// the calling task only. SpawnTask blocks until the user answers; ctx ends when the caller is gone.
+// OrchestratorTools is what the orchestrator tools call (*ade.TaskBoard implements it), each method
+// acting for the calling task; SpawnTask blocks until answered or ctx ends.
 type OrchestratorTools interface {
 	SpawnTask(ctx context.Context, call SpaceCall, args CreateTaskArgs) (CreateTaskResult, error)
 }
 
-// orchestratorCall resolves the orchestrator grant behind a call.
 func (s *Server) orchestratorCall(req *mcp.CallToolRequest) (SpaceCall, *mcp.CallToolResult) {
 	var g Grant
 	var ok bool

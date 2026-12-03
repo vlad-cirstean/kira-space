@@ -14,21 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// downloadObject is transfer.ts's downloadObject — the only code that writes to a user's
-// filesystem. Every step is transfer.ts translated, in the same order, for the same reasons:
-//
-//  1. CheckNotStarted: an already-cancelled op never creates a file.
-//  2. op.SetCommand before any call (Adapter rule 3).
-//  3. HeadObject first — a real "no such object" error before any local file exists.
-//  4. fileservice Create opens an atomic write: a temp sibling of destPath, so the rename is atomic.
-//  5. GetObject.
-//  6. io.Copy streams the body in — ctx cancellation surfaces here, mid-stream, since the op's own
-//     ctx goes directly to the SDK call (never adapters.RunWithAbortRace, which would let
-//     a cancelled download keep writing after the caller's cleanup already ran).
-//  7. Commit syncs, renames and syncs the folder — the last step, never retried.
-//
-// On any error before Commit the temp file is discarded (error ignored) before the mapped error
-// is returned.
+// downloadObject alone writes the user's filesystem: atomic temp file, Commit never retried.
 func downloadObject(ctx context.Context, client *s3.Client, bucket, key, destPath string, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return model.ObjectTransferResult{}, err
@@ -73,12 +59,7 @@ func (e queryError) Error() string { return string(e) }
 
 func errNoBody(key string) error { return queryError(key + " has no body to download") }
 
-// openUploadBody is transfer.ts's openUploadBody — stat()s the file before any network call, so a
-// missing/unreadable source or an over-limit file fails before PutObject ever starts. The file is
-// seekable and its length known, which lets the SDK checksum by seeking rather than
-// falling into the aws-chunked path a non-seekable body would need. Closed by the caller with a
-// defer (mutate.go's applyInsert) — the TypeScript never closes its createReadStream because the
-// SDK consumes it and Node's GC finishes the job, but a leaked fd in Go is real.
+// openUploadBody stats the file before any network call; a seekable body lets the SDK checksum.
 func openUploadBody(sourcePath string) (*os.File, int64, error) {
 	info, err := fileservice.Host().Stat(sourcePath)
 	if err != nil {

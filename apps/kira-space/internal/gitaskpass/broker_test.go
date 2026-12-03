@@ -15,12 +15,6 @@ import (
 	"time"
 )
 
-// TestAskpassHelperProcess is the stdlib os/exec "helper process" idiom (os/exec's own
-// TestHelperProcess): a no-op unless KIRA_ASKPASS_HELPER_PROCESS=1 is set, which only this
-// package's own tests ever set — so this test contributes nothing when the suite runs normally,
-// and becomes the real askpass helper when the shim execs this same test binary with
-// "-test.run=TestAskpassHelperProcess --" (helperCommand, below). This is the test seam: the
-// whole broker is provable with no app binary at all.
 func TestAskpassHelperProcess(t *testing.T) {
 	if os.Getenv("KIRA_ASKPASS_HELPER_PROCESS") != "1" {
 		return
@@ -36,7 +30,6 @@ func TestAskpassHelperProcess(t *testing.T) {
 	os.Exit(RunHelper(args, os.Environ(), os.Stdout))
 }
 
-// helperCommand is every test in this file's own Options.HelperCommand.
 func helperCommand(t *testing.T) []string {
 	t.Helper()
 	self, err := os.Executable()
@@ -56,9 +49,6 @@ func newTestBroker(t *testing.T, timeout time.Duration) *Broker {
 	return b
 }
 
-// runShim execs the broker's shim exactly as a git child would (argv0 = the shim's own path, argv1
-// = git's prompt text), with env = the broker's own Env() plus opEnv plus the sentinel that turns
-// TestAskpassHelperProcess into the real helper for this one subprocess.
 func runShim(t *testing.T, b *Broker, opEnv []string, prompt string) (stdout string, exitCode int) {
 	t.Helper()
 	env := append([]string{"KIRA_ASKPASS_HELPER_PROCESS=1"}, b.Env()...)
@@ -80,16 +70,12 @@ func runShim(t *testing.T, b *Broker, opEnv []string, prompt string) (stdout str
 type fakePrompter struct {
 	answer   string
 	answered bool
-	// connDone, when non-nil, models D4's "the owning Conn's disconnect signal" bound —
-	// independent of ctx, exactly as gitsession.Conn.AskCredential selects on both.
+	// connDone models the owning Conn's disconnect, independent of ctx.
 	connDone <-chan struct{}
-	// block, when true, never returns on its own — only ctx.Done()/connDone ends the wait, proving
-	// the broker's/helper's own timeouts are what end it, not the prompter cooperating.
+	// block never returns alone: only ctx.Done()/connDone ends it, proving the broker's and
+	// helper's timeouts.
 	block bool
 
-	// called/lastReq (F19) record whether Ask was invoked at all, and with what Request — used to
-	// prove SSH_ASKPASS_PROMPT=none never contacts the broker at all, and that =confirm's own
-	// Request.Confirm/Masked flags reach the Prompter correctly.
 	called  bool
 	lastReq Request
 }
@@ -149,11 +135,6 @@ func TestBroker_DismissalExitsNonZeroPromptly(t *testing.T) {
 	}
 }
 
-// TestRunHelper_SSHAskPassPromptNone_NeverContactsTheBroker is the regression guard: OpenSSH
-// sets SSH_ASKPASS_PROMPT=none for a FIDO/security-key touch notification, where no text answer is
-// ever expected — the old design still relayed this through the broker as an ordinary masked text
-// prompt, leaving a stale, meaningless prompt on screen. The helper must exit 0 without ever
-// reaching the Prompter at all.
 func TestRunHelper_SSHAskPassPromptNone_NeverContactsTheBroker(t *testing.T) {
 	b := newTestBroker(t, 5*time.Second)
 	prompter := &fakePrompter{answer: "should never be used", answered: true}
@@ -178,11 +159,6 @@ func TestRunHelper_SSHAskPassPromptNone_NeverContactsTheBroker(t *testing.T) {
 	}
 }
 
-// TestRunHelper_SSHAskPassPromptConfirm_AnswerNeverPrintedExitCodeCarriesTheDecision is the
-// regression guard for OpenSSH's yes/no variant: the Request reaching the Prompter must say
-// Confirm (so a real UI shows Yes/No, not a masked text field) and Masked=false (a yes/no question
-// is not itself a secret), and the helper's own exit code — never printed stdout — must carry the
-// decision: 0 for confirmed, non-zero for declined/unanswered.
 func TestRunHelper_SSHAskPassPromptConfirm_AnswerNeverPrintedExitCodeCarriesTheDecision(t *testing.T) {
 	t.Run("confirmed", func(t *testing.T) {
 		b := newTestBroker(t, 5*time.Second)
@@ -230,12 +206,9 @@ func TestRunHelper_SSHAskPassPromptConfirm_AnswerNeverPrintedExitCodeCarriesTheD
 	})
 }
 
-// TestBroker_BrokerTimeoutEndsTheWait is the exit criterion's own headline case: a prompter that
-// never answers on its own still ends with the helper exiting non-zero, bounded by the broker's own
-// (millisecond) timeout rather than the helper's much longer fallback.
 func TestBroker_BrokerTimeoutEndsTheWait(t *testing.T) {
 	b := newTestBroker(t, 100*time.Millisecond)
-	blocked := make(chan struct{}) // never closed — this prompter answers only via ctx.
+	blocked := make(chan struct{})
 	prompter := &fakePrompter{block: true, connDone: blocked}
 
 	start := time.Now()
@@ -256,9 +229,6 @@ func TestBroker_BrokerTimeoutEndsTheWait(t *testing.T) {
 	}
 }
 
-// TestBroker_OwningConnectionDiesEndsTheWait models D4's third bound directly: the prompter's own
-// connDone closing (Conn.Close(), on this package's terms) ends the wait even though ctx itself is
-// never cancelled and the broker's timeout is generous.
 func TestBroker_OwningConnectionDiesEndsTheWait(t *testing.T) {
 	b := newTestBroker(t, 30*time.Second)
 	connDone := make(chan struct{})
@@ -276,7 +246,7 @@ func TestBroker_OwningConnectionDiesEndsTheWait(t *testing.T) {
 		})
 	}()
 	<-started
-	time.Sleep(50 * time.Millisecond) // let the shim actually connect and register its request.
+	time.Sleep(50 * time.Millisecond)
 	close(connDone)
 
 	select {
@@ -289,8 +259,7 @@ func TestBroker_OwningConnectionDiesEndsTheWait(t *testing.T) {
 	}
 }
 
-// TestBroker_OpCancellationEndsTheWait is D4's fourth bound: the op's own ctx (remote.cancel, on
-// gitsession's terms) ending the wait.
+// TestBroker_OpCancellationEndsTheWait: the op's ctx (remote.cancel) ends the wait.
 func TestBroker_OpCancellationEndsTheWait(t *testing.T) {
 	b := newTestBroker(t, 30*time.Second)
 	prompter := &fakePrompter{block: true, connDone: make(chan struct{})}
@@ -351,9 +320,6 @@ func TestBroker_StaleOpIDIsRefused(t *testing.T) {
 	}
 }
 
-// dialAndRequest speaks D8's socket protocol directly, bypassing the shim/helper entirely — the
-// seam TestBroker_WrongTokenIsRefused/TestBroker_StaleOpIDIsRefused need to send a request the real
-// helper would never construct.
 func dialAndRequest(t *testing.T, b *Broker, token, opID, prompt string) socketResponse {
 	t.Helper()
 	conn, err := net.Dial("unix", b.ln.SockPath)
@@ -396,9 +362,6 @@ func TestRunHelper_MissingPromptArgExitsOne(t *testing.T) {
 	}
 }
 
-// TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout is the helper's own independent
-// bound (D4's last row: "the broker never answers at all" -> the helper's OWN timeout, not the
-// broker's, since a broken broker cannot be trusted to honour its own).
 func TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout(t *testing.T) {
 	dir := t.TempDir()
 	sockPath := dir + "/s"
@@ -417,7 +380,7 @@ func TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout(t *testing.T) {
 			return
 		}
 		defer conn.Close()
-		// Accept the connection, read the request, then never answer at all.
+		// Accept the connection, read the request, never answer.
 		_, _ = bufio.NewReader(conn).ReadString('\n')
 		<-time.After(5 * time.Second)
 	}()
@@ -437,10 +400,6 @@ func TestRunHelper_BrokerNeverAnswersExitsOneWithinItsOwnTimeout(t *testing.T) {
 	}
 }
 
-// TestBuildShim_NoCharacterNeedsRefusing is the regression guard for the OLD design's own
-// refusal list: single-quoting (below) has no special character at all except the quote itself,
-// so none of these — a double quote, a newline, or any of the shell metacharacters double-quoting
-// used to leave live ($, backtick, \) — needs erroring out any more.
 func TestBuildShim_NoCharacterNeedsRefusing(t *testing.T) {
 	args := []string{
 		`has a "quote"`,
@@ -453,13 +412,6 @@ func TestBuildShim_NoCharacterNeedsRefusing(t *testing.T) {
 	}
 }
 
-// TestBuildShim_ShellMetacharactersDoNotExpand is the security regression guard: the OLD
-// design double-quoted each helper-command element, and double quotes still let the shell expand
-// $var, $(...) and backticks inside them — an executable path containing one of these ran
-// arbitrary commands, or resolved to the wrong path, before the shim ever execed anything.
-// Single-quoting closes this: proven here by planting a canary file inside a command
-// substitution and confirming it is never created (the shim's own exec necessarily fails, since
-// the literal string is not a real executable — that failure is expected, only the canary matters).
 func TestBuildShim_ShellMetacharactersDoNotExpand(t *testing.T) {
 	cases := []string{"dollar-paren", "backtick"}
 	for _, kind := range cases {
@@ -481,7 +433,7 @@ func TestBuildShim_ShellMetacharactersDoNotExpand(t *testing.T) {
 			if err := os.WriteFile(shimPath, []byte(shimBody), 0o700); err != nil {
 				t.Fatalf("write shim: %v", err)
 			}
-			_ = exec.Command(shimPath, "prompt").Run() // expected to fail; the canary is what matters.
+			_ = exec.Command(shimPath, "prompt").Run()
 			if _, statErr := os.Stat(canary); statErr == nil {
 				t.Fatalf("shell metacharacters in %q were expanded — command substitution ran and created the canary file", evil)
 			}
@@ -495,10 +447,10 @@ func TestDeriveMasked(t *testing.T) {
 		masked bool
 	}{
 		{"Username for 'https://github.com': ", false},
-		{"username for 'https://github.com': ", false}, // case-insensitive.
+		{"username for 'https://github.com': ", false},
 		{"Password for 'https://alice@github.com': ", true},
 		{"Enter passphrase for /home/kira/.ssh/id_ed25519: ", true},
-		{"", true}, // unrecognised -> masked, never the reverse.
+		{"", true},
 	}
 	for _, c := range cases {
 		if got := DeriveMasked(c.prompt); got != c.masked {

@@ -7,8 +7,7 @@ import { type MessageKey, t } from '@theme/i18n';
 import { computed, ref, watch } from 'vue';
 import { detailsEditPayloadSchema } from './payload';
 
-// One approvals item for a task's pending file edits. Every file starts approved; unchecking one restores
-// its held copy.
+// Every file starts approved; unchecking one restores its held copy.
 const props = defineProps<{ item: ApprovalItem }>();
 const emit = defineEmits<{ options: [{ approved: string[] }] }>();
 

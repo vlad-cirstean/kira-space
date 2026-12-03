@@ -5,8 +5,6 @@ import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
 
-// P715: a data review row resized taller.
-
 const mask = (page: import('@playwright/test').Page) => [
   page.locator('[data-testid="approval-countdown"]'),
 ];

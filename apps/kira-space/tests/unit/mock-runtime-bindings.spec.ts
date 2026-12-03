@@ -2,17 +2,15 @@ import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Every bound method needs a mock entry (an unmapped one answers E_FIXTURE_MISS) and every mapped
-// entry must name a real method (a renamed binding silently strands its fixtures). GitService rides
-// the git stream wire, not the control wire, so it has no entries.
+// GitService rides the git stream wire, so it has no entries.
 const STREAM_WIRE_SERVICES = new Set(['GitService']);
 const BINDINGS_DIR = join(
   import.meta.dir,
   '../../frontend/bindings/github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge',
 );
 
-// Read as text: the module itself pulls in the Playwright-only `@workbench/testing` alias, which
-// bun's test resolver does not carry.
+// Read as text: the module pulls in the Playwright-only `@workbench/testing` alias, which bun does
+// not resolve.
 function mappedMethods(file: string): Set<string> {
   const source = readFileSync(join(import.meta.dir, file), 'utf8');
   const start = source.indexOf('const FQN_SUFFIX_BY_IPC_KEY');

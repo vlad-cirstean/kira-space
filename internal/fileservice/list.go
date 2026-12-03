@@ -8,7 +8,7 @@ import (
 	"sort"
 )
 
-// readDir lists the dir at name on fsys, sorted by name, skipping entries that vanish.
+// readDir lists name on fsys sorted by name, skipping entries that vanish.
 func readDir(f fsys, name string) ([]fs.DirEntry, error) {
 	d, err := f.OpenFile(name, os.O_RDONLY, 0)
 	if err != nil {
@@ -63,9 +63,7 @@ func (s *Service) ReadDir(name string) ([]Entry, error) {
 	return out, nil
 }
 
-// Walk calls fn for every entry under name, depth first in name order: files and dirs, never the
-// walked dir itself. Symlinks are listed, never followed. fn may return fs.SkipDir (do not enter this
-// dir, or skip the rest of this dir for a file) or fs.SkipAll; any other error stops the walk.
+// Walk calls fn for every entry under name, depth first in name order, never the walked dir itself.
 func (s *Service) Walk(name string, o WalkOptions, fn func(Entry) error) error {
 	t, err := s.resolve(name, true, true)
 	if err != nil {

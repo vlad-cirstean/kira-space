@@ -5,7 +5,7 @@ import { withTimes } from '../../ui/studio/support/keptTimes';
 import { contract } from '../../ui/support/contract';
 import { settleFonts } from './support/settle';
 
-// P520: the approvals dialog with three queued writes, then minimised to the toast.
+// The approvals dialog with three queued writes, then minimised to the toast.
 
 test('approvals dialog and toast', async ({ relaunch }) => {
   const items = contract<ApprovalItem[]>('approvals-studio', 'ApprovalsService.List').map(
@@ -31,7 +31,7 @@ test('approvals dialog and toast', async ({ relaunch }) => {
   });
 });
 
-// P728: API request with one value still needed and one stored, and the Kept for line.
+// API request with one value needed, one stored, and the Kept for line.
 
 test('curl approval with a needed and a stored value row', async ({ relaunch }) => {
   const [stored] = contract<ApprovalItem[]>('e2e-user-value', 'ApprovalsService.List#stored');
@@ -64,8 +64,7 @@ test('curl approval with a needed and a stored value row', async ({ relaunch }) 
   });
 });
 
-// P773: kubectl select and keep, then the curl that reads the kept value. Contract e2e-exec-kube-select;
-// behaviour in ui/studio/e2e-exec-kube-select.spec.ts.
+// Kubectl select and keep, then the curl reading the kept value. Contract e2e-exec-kube-select.
 
 const KUBE = 'e2e-exec-kube-select';
 const kubeItem = (key: string) =>

@@ -41,9 +41,8 @@ import {
 } from './filterTree';
 import { useFiltersDialogStore, useTreeStore } from './state/tree';
 
-// P28 D10-D19: checkboxes, not rules. Two sections over the same cached-node model — Object
-// types (kind, flat) and Objects (path, expandable) — plus a live-consequence strip. Nothing here
-// fetches; the dialog offers exactly what the tree has already cached (D21).
+// Checkboxes over the cached tree: Object types (flat) and Objects (expandable), plus a
+// live-consequence strip. Nothing fetches.
 
 const connectionsStore = useConnectionsStore();
 const filtersDialogStore = useFiltersDialogStore();
@@ -58,8 +57,8 @@ const sig = (v: TreeVisibility): string =>
   ]);
 const baseline = ref(sig(EMPTY_VISIBILITY));
 const dirty = computed(() => sig(draft.value) !== baseline.value);
-// Saving replaces the whole persisted set, so the draft must seed from the loaded set, never from
-// an empty default: Filters... is offered on connections that were never expanded.
+// Saving replaces the whole set, so the draft seeds from the loaded set: Filters... is offered on
+// never-expanded connections.
 const {
   run: runLoad,
   pending: loading,
@@ -81,8 +80,7 @@ const {
   filtersDialogStore.closeFiltersDialog();
 });
 
-// D20: every ancestor segment of `path`, outermost first — mirrors state/tree.ts's own
-// revealPath() accumulation, since a dialog row and a tree row share the same path encoding.
+// Every ancestor segment of `path`, outermost first, as state/tree.ts's revealPath() accumulates.
 function ancestorsOf(path: string): Set<string> {
   const segments = path.split('/');
   const out = new Set<string>();
@@ -133,13 +131,13 @@ const objectRows = computed(() =>
     ? nodeRows(filtersDialogStore.connectionId, draft.value, expandedPaths.value, nameFilter.value)
     : [],
 );
-// A Redis namespace with 20 000 cached keys must not render 20 000 checkboxes (D18); the name
-// filter is the intended way through such a level.
+// A Redis namespace with 20 000 cached keys must not render 20 000 checkboxes; the name filter
+// narrows.
 const objects = useCappedList(objectRows, 500);
 watch(nameFilter, objects.reset);
 
-// A live preview computed from the same filterTree.ts previewCounts() the tree itself is
-// evaluated with, so this dialog cannot disagree with what the tree will actually show.
+// Preview from filterTree.ts previewCounts(), the same evaluation the tree uses, so they cannot
+// disagree.
 const preview = computed(() => {
   const connectionId = filtersDialogStore.connectionId;
   if (!connectionId) return { shown: 0, total: 0 };
@@ -163,8 +161,8 @@ function onToggleExpand(path: string): void {
   expandedPaths.value = next;
 }
 
-// D18: All/None act on the currently listed subset only — under a name filter, that is just the
-// matching rows and their ancestors, not the whole cached tree.
+// All/None act on the currently listed subset only, so under a name filter just matching rows and
+// ancestors.
 function allObjects(): void {
   if (loading.value) return;
   let v = draft.value;
@@ -199,8 +197,7 @@ async function onSave(): Promise<void> {
   await runSave(connectionId);
 }
 
-// Title identity (FiltersDialog.html: "Tree filters — prod-analytics") — reads the name off
-// the store that already has it; adds no new state.
+// Title reads the name off the store that already has it.
 const connectionName = computed(
   () => connectionsStore.connectionRecord(filtersDialogStore.connectionId)?.name ?? '',
 );

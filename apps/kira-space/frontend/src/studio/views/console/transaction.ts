@@ -2,20 +2,13 @@ import type { ConnectionKind } from '@shared/domain/connection';
 import { toCodedError } from '@workbench/bridge/codedError';
 import { reactive } from 'vue';
 
-// Decision 8: closing a console tab that leaves a transaction open asks first, and confirming
-// rolls it back. A transaction lives on the connection's session, not on a tab: every console tab
-// on one connection and database shares it, so it is keyed by that session and ended only when the
-// last of those tabs closes.
-//
-// Where the engine reports its transaction state (Postgres, MariaDB, SQLite: the execute response
-// and a failed run's error details carry it) that state is the truth. MySQL 8.4 reports none, so
-// there the console reads it off the statements a run executed; the lexer below also runs for the
-// others as the fallback for a run that carries no state.
+// Closing a console tab that leaves a transaction open asks first; confirming rolls back. A
+// transaction lives on the connection's session, shared by every console tab on one connection and
+// database, so it ends when the last tab closes.
 
 const SQL_KINDS = new Set<ConnectionKind>(['postgres', 'mysql', 'mariadb', 'sqlite']);
 const MYSQL_KINDS = new Set<ConnectionKind>(['mysql', 'mariadb']);
 
-/** The server error number of a statement the parser rejected: no implicit commit ran for it. */
 const ER_PARSE_ERROR = 1064;
 
 export interface OpenTransaction {
@@ -23,15 +16,15 @@ export interface OpenTransaction {
   path: string;
 }
 
-/** What a run reported back. `failed` is present for a failed run: `index` is the statement the
- *  engine stopped at (absent when none ran), `errno` the server error number of MySQL. */
+/**
+ * What a run reported. `failed` marks a failed run: `index` is the statement the engine stopped at
+ * (absent when none ran), `errno` MySQL's server error number.
+ */
 export interface RunOutcome {
   failed?: { index?: number; errno?: number };
-  /** The engine's own transaction state after the run, when it reports one. */
   transaction?: 'idle' | 'open';
 }
 
-/** What closing a session's transaction runs: the statements, on the session's own connection. */
 export interface SessionEnd extends OpenTransaction {
   statements: string[];
 }
@@ -40,24 +33,23 @@ interface SessionState {
   target: OpenTransaction;
   kind: ConnectionKind;
   open: boolean;
-  /** MySQL family: `SET autocommit=0` is on, so the next statement opens a transaction and a
-   *  closing ROLLBACK must switch it back on. */
+  /**
+   * MySQL family: `SET autocommit=0` is on, so the next statement opens a transaction and the
+   * closing ROLLBACK must switch it back on.
+   */
   autocommitOff: boolean;
   /** MySQL family: an XA transaction started and not yet committed, rolled back or prepared. */
   xa: { id: string; ended: boolean } | null;
 }
 
-/** The session a run used: the connection and its database (the path's first segment). */
 function sessionKey(target: OpenTransaction): string {
   return `${target.connectionId}\n${target.path.split('/')[0]}`;
 }
 
 const sessions = reactive(new Map<string, SessionState>());
-// The session each console tab last ran on, so a tab knows who it shares a transaction with.
+// The session each console tab last ran on, so a tab knows who shares its transaction.
 const sessionOfTab = reactive(new Map<string, string>());
 
-/** The failed run's details: the statement it stopped at, the server error number and the engine's
- *  transaction state. */
 export function failureOutcome(err: unknown): RunOutcome {
   const details = toCodedError(err).details;
   const d = (typeof details === 'object' && details !== null ? details : {}) as {
@@ -75,8 +67,10 @@ export function failureOutcome(err: unknown): RunOutcome {
   };
 }
 
-/** Drops the comments and blanks in front of a statement: `--` and, for the MySQL family, `#` line
- *  comments; `/* *\/` block comments, which nest on Postgres only. */
+/**
+ * Drops comments and blanks before a statement: `--`, MySQL-family `#`, and `/* *\/` blocks (nested
+ * on Postgres only).
+ */
 export function stripLeadingComments(sql: string, kind: ConnectionKind = 'postgres'): string {
   const mysql = MYSQL_KINDS.has(kind);
   let s = sql.trimStart();
@@ -91,7 +85,6 @@ export function stripLeadingComments(sql: string, kind: ConnectionKind = 'postgr
   }
 }
 
-/** The index just past the block comment `s` starts with, or -1 when it never closes. */
 function blockCommentEnd(s: string, nested: boolean): number {
   let depth = 0;
   let i = 0;
@@ -109,8 +102,8 @@ function blockCommentEnd(s: string, nested: boolean): number {
   return -1;
 }
 
-// MySQL and MariaDB commit an open transaction before running these (DDL, account and table
-// maintenance, replication control, table locks), whether or not the statement then succeeds.
+// MySQL and MariaDB commit an open transaction before these (DDL, account and table maintenance,
+// replication control, table locks), whether or not the statement succeeds.
 const IMPLICIT_COMMIT =
   /^(create|alter|drop|truncate|rename|grant|revoke|analyze|optimize|repair|check\s+table|checksum|flush|reset|lock|unlock|install|uninstall|cache\s+index|load\s+index|set\s+password|(start|stop)\s+(replica|slave|group_replication)|change\s+(master|replication)|purge\s+(binary|master)|(create|alter|drop)\s+user)\b/;
 const TEMPORARY_TABLE = /^(create|drop)\s+temporary\b/;
@@ -119,15 +112,13 @@ function commitsImplicitly(s: string): boolean {
   return IMPLICIT_COMMIT.test(s) && !TEMPORARY_TABLE.test(s);
 }
 
-// With autocommit off the first statement that reads or writes a table opens a transaction.
-// `CALL` is counted too: a procedure can leave one open and the statement text cannot say.
+// With autocommit off the first statement touching a table opens a transaction. `CALL` counts too:
+// a procedure can leave one open and the text cannot say.
 const TOUCHES_TABLES =
   /^(insert|update|delete|replace|table|values|load\s+data|call|handler|do)\b|^(select|with)\b[\s\S]*\bfrom\b/;
 
-// The XA id keeps its case: `XA END` and `XA ROLLBACK` must name it exactly.
 const XA_START = /^xa\s+(?:start|begin)\s+([\s\S]*?)(?:\s+(?:join|resume))?\s*;?\s*$/i;
 
-/** What one statement does to the session's transaction state. */
 function applyStatement(st: SessionState, statement: string, kind: ConnectionKind): void {
   const s = stripLeadingComments(statement, kind).toLowerCase().trimEnd();
   if (/^(begin|start\s+transaction)\b/.test(s)) {
@@ -135,7 +126,7 @@ function applyStatement(st: SessionState, statement: string, kind: ConnectionKin
     return;
   }
   if (/^rollback\b/.test(s) && /\bto\b/.test(s)) return; // savepoint rollback keeps it open
-  // `AND CHAIN` starts the next transaction at once; `AND NO CHAIN` ends it like a plain COMMIT.
+  // `AND CHAIN` starts the next transaction at once; `AND NO CHAIN` ends it like COMMIT.
   if (/^(commit|rollback)\b.*\band\s+chain\b/.test(s)) return;
   if (/^(commit|rollback|end|abort)\b/.test(s)) {
     st.open = false;
@@ -184,9 +175,8 @@ function liveSession(target: OpenTransaction, kind: ConnectionKind): SessionStat
 
 /**
  * Applies a run to the session's transaction state. A failed run applied the statements before the
- * one the engine stopped at; that statement changes nothing, but for the implicit commit a MySQL
- * DDL statement makes before it runs (not when the parser rejected it). The engine's own state,
- * when the run carries it, overrides what the statements imply.
+ * failing one, except MySQL DDL's implicit commit when the parser rejected it. Engine state, when
+ * present, overrides.
  */
 export function trackTransaction(
   tabId: string,
@@ -220,13 +210,14 @@ export function trackTransaction(
   else sessions.delete(key);
 }
 
-/** Another console tab still runs on the session, so closing this one leaves the transaction to it. */
+/**
+ * Another console tab still runs on the session, so closing this one leaves the transaction to it.
+ */
 function sharedWithAnotherTab(tabId: string, key: string): boolean {
   for (const [id, k] of sessionOfTab) if (id !== tabId && k === key) return true;
   return false;
 }
 
-/** Whether closing the tab ends an open transaction: the last console tab on its session does. */
 export function hasOpenTransaction(tabId: string): boolean {
   const key = sessionOfTab.get(tabId);
   if (key === undefined) return false;
@@ -234,7 +225,6 @@ export function hasOpenTransaction(tabId: string): boolean {
   return Boolean(st && (st.open || st.xa) && !sharedWithAnotherTab(tabId, key));
 }
 
-/** The statements that end a session's transaction and restore what the console changed. */
 function endStatements(st: SessionState): string[] {
   const out: string[] = [];
   if (st.xa) {
@@ -243,14 +233,13 @@ function endStatements(st: SessionState): string[] {
   } else if (st.open) {
     out.push('ROLLBACK');
   }
-  // The rollback leaves `autocommit=0` on the pinned session: later grid commits on it would
-  // never commit.
+  // The rollback leaves `autocommit=0` on the pinned session: later grid commits would never
+  // commit.
   if (st.autocommitOff) out.push('SET autocommit=1');
   return out;
 }
 
-/** Forgets the tab, and returns what ends the session's transaction when closing the tab ends it
- *  so the caller can run it. */
+/** Forgets the tab; returns what ends the session's transaction when closing the tab ends it. */
 export function takeOpenTransaction(tabId: string): SessionEnd | null {
   const key = sessionOfTab.get(tabId);
   sessionOfTab.delete(tabId);
@@ -262,7 +251,6 @@ export function takeOpenTransaction(tabId: string): SessionEnd | null {
   return statements.length > 0 ? { ...st.target, statements } : null;
 }
 
-/** The connection dropped: the server ended its session and any transaction on it. */
 export function forgetConnectionTransactions(connectionId: string): void {
   for (const [key, st] of [...sessions])
     if (st.target.connectionId === connectionId) sessions.delete(key);

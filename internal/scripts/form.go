@@ -11,8 +11,8 @@ type FormArgs struct {
 	Edits []configfs.Edit `json:"edits"`
 }
 
-// Form applies the form's edits to the draft text and decodes the result. Stateless: nothing is
-// written; the dialog saves the returned text with SaveFile.
+// Form applies the form's edits to the draft text and decodes the result, statelessly; the dialog
+// saves it with SaveFile.
 func (s *Service) Form(args FormArgs) (configfs.FormResult, error) {
 	if args.File == "" {
 		return configfs.FormResult{}, ipcerr.Required("file")

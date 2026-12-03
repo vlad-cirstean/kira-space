@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// Renders workbench MenuItem[] as DropdownMenu entries: the one renderer behind the point-anchored
-// context menu and every anchored action dropdown. The caller owns the surrounding
-// DropdownMenu/DropdownMenuContent.
+// Renders MenuItem[] as DropdownMenu entries for the context menu and action dropdowns; the caller
+// owns the surrounding DropdownMenu/Content.
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { colorMarkClass } from '@theme/colour';
 import {
@@ -28,7 +27,7 @@ import MenuRowLabel from './MenuRowLabel.vue';
 
 defineProps<{ items: readonly MenuItem[] }>();
 
-// A disabled item takes no pointer events, so its hint needs them back to show on hover.
+// A disabled item takes no pointer events; its hint needs them back for hover.
 const HINT_WHEN_DISABLED = 'data-disabled:pointer-events-auto';
 // A two-line (detail) item outgrows the fixed item height.
 const DETAIL_ROW = 'h-auto py-1';

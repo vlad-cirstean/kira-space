@@ -1,9 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // `go` is the system Go toolchain, invoked by five scripts in this file's own package.json
-  // (`dev`, `lint:go`, `package`, `test:go`, `typecheck` via `go env`).
-  // It is not an npm bin and never will be. Gated only from pass 3, when `lint:dead` dropped
-  // its `--include` filter and turned the `binaries` rule on.
+  // `go` is the system toolchain run by five scripts, not an npm bin; the `binaries` rule flags it
+  // since `lint:dead` dropped `--include`.
   "ignoreBinaries": ["go"],
   "ignoreDependencies": [
     // CSS class-name references only (`codicon-*`), never imported as a JS/TS module — used in
@@ -12,16 +10,13 @@
     // Consumed transitively through @tailwindcss/vite's plugin and `@tailwind` CSS directives —
     // never imported by name in TS.
     "tailwindcss",
-    // tw-animate-css only ever reaches a consumer through shadcn-bridge.css's own `@import
-    // "tw-animate-css"` — a CSS-only reference knip's dependency-usage scan can't see (it traces
-    // JS/TS imports, not CSS `@import`), so it stays ignored regardless of real usage.
-    // @lucide/vue/clsx/tailwind-merge dropped from here (P103, folded into P100 Part 2): now that
-    // packages/theme is its own scanned knip workspace, real usage
-    // (lib/utils.ts/components/ui/**/theme/primitives/*) resolves fine without the ignore.
+    // tw-animate-css reaches a consumer only through shadcn-bridge.css's `@import
+    // "tw-animate-css"`, a CSS reference knip's dependency scan (JS/TS imports) cannot see, so it
+    // stays ignored.
     "tw-animate-css"
-    // @tanstack/vue-virtual dropped (P104 A-final, §3.4/§7.3/§8.3): VirtualList/TreeHost's own
-    // Stream A conversion (behaviour/virtualRows.ts, behaviour/treeVirtualRows.ts) now imports it for real —
-    // knip resolves that usage fine without the ignore.
+    // No ignore for @tanstack/vue-virtual: VirtualList/TreeHost's conversion
+    // (behaviour/virtualRows.ts, behaviour/treeVirtualRows.ts) imports it, and knip resolves that
+    // usage.
   ],
   "workspaces": {
     ".": {
@@ -33,63 +28,47 @@
         "packages/db-fixtures/fixtures/*.ts",
         "packages/db-fixtures/support/*.ts"
       ],
-      // Project holds no SFC or CSS: drop root's Vue and Tailwind compilers.
       "vue": false,
       "tailwind": false,
       "project": ["scripts/**/*.ts", "packages/db-fixtures/**/*.ts"]
     },
     "apps/kira-space/frontend": {
-      // src/main.ts dropped (P94 pass 3 §3.2): knip already reaches it through package.json's
-      // own field for this workspace — a redundant entry pattern, not a second real entry point.
-      // src/lib/utils.ts and src/components/ui/** both moved out to packages/theme (P103's
-      // byte-identical tier, folded into P100 Part 2) — that workspace's own block below now
-      // carries the equivalent ignore.
+      // src/main.ts is reached through package.json's own field; the moved src/lib/utils.ts and
+      // src/components/ui/** are ignored in packages/theme's block.
       "entry": ["index.html", "mobile/index.html"],
       "project": ["src/**/*.{ts,vue}", "mobile/**/*.{ts,vue}"]
     },
     "packages/shared": { "entry": ["**/*.ts"], "project": ["**/*.ts"] },
     "packages/theme": {
-      // Consumed only through each app's own `@theme/*` alias (vite.config.ts/tsconfig.json),
-      // the same alias-boundary knip can't trace that packages/shared's own block above works
-      // around — every file here is its own entry, not just index.ts, or a component used from
-      // only one app (most of these) reads as unused. Unlike the two apps' own former block
-      // (dropped: P98's shadcn-vue set had no consumer outside components/ui/** itself at the
-      // time), knip resolves real cross-workspace `@theme/lib/utils`/`@theme/components/ui/*`
-      // usage here fine — no ignore needed.
+      // Reached only via each app's `@theme/*` alias, which knip cannot trace, so every file is its
+      // own entry.
       "entry": ["src/**/*.{ts,vue}"],
       "project": ["src/**/*.{ts,vue}"]
     },
     "packages/workbench": {
-      // Same alias-boundary reasoning as packages/theme above (`@workbench/*`, P103 Part 1) —
-      // every file here is its own entry. `formatBytes` (behaviour/format.ts) and `runMenuShortcut`
-      // (state/contextMenu.ts) each have exactly one real consumer today (the Studio modules only) — an
-      // expected, not-a-finding shape per the plan's own §9 gate, not an unused export.
+      // Same alias boundary as packages/theme (`@workbench/*`): every file is its own entry;
+      // `formatBytes` and `runMenuShortcut` have one consumer, not unused.
       "entry": ["src/**/*.{ts,vue}"],
       "project": ["src/**/*.{ts,vue}"]
     },
     "packages/api-core": {
-      // src/index.ts dropped (P94 pass 3 §3.2): knip already reaches it through package.json's
-      // own `main`/`exports` field — a redundant entry pattern. test/**/*.test.ts corrected to
-      // test/**/*.spec.ts (P94 pass 3 §3.2): this directory holds *.spec.ts, not *.test.ts — the
-      // original pattern matched nothing since the day it landed.
+      // src/index.ts is not listed: knip reaches it through package.json's `main`/`exports`. The
+      // test glob is `test/**.spec.ts`; this directory holds specs, and `*.test.ts` matched
+      // nothing.
       "entry": ["test/**/*.spec.ts"],
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "packages/git-ipc": {
-      // src/index.ts dropped (P94 pass 3 §3.2) — see apps/kira-space/frontend's own note above.
       "entry": ["src/**/*.spec.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/git-core": {
-      "entry": [
-        // src/index.ts dropped (P94 pass 3 §3.2) — see apps/kira-space/frontend's own note above.
-        "src/**/*.spec.ts"
-      ],
+      "entry": ["src/**/*.spec.ts"],
       "project": ["src/**/*.ts"]
     },
     "packages/git-ui": {
-      // src/index.ts and src/icons/setiFileIcon.ts both dropped (P94 pass 3 §3.2) — knip already
-      // reaches both through package.json's own `main`/`exports` field.
+      // src/index.ts and src/icons/setiFileIcon.ts are not listed: knip reaches both through
+      // package.json's `main`/`exports`.
       "entry": ["src/**/*.spec.ts"],
       "project": ["src/**/*.{ts,vue,css}"]
     },
@@ -103,11 +82,8 @@
         "src/pages/**/*.ts",
         "tests/**/*.spec.ts",
         "scripts/**/*.spec.ts",
-        "scripts/check-docs.ts",
         "scripts/check-icons.ts",
-        "scripts/check-share-image.ts",
-        "scripts/share-image.ts",
-        "scripts/shots-fill.ts"
+        "scripts/check-share-image.ts"
       ],
       "project": ["src/**/*.{ts,astro,mdx}", "tests/**/*.ts", "scripts/**/*.ts"]
     }

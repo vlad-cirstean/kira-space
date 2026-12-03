@@ -9,13 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// literalRenderer is a MySQL/MariaDB-specific override of sql-mutate.go's shared LiteralRenderer
-// (P2 R1): unlike Postgres under standard_conforming_strings=on (the default) and SQLite, both of
-// which treat backslash as a plain literal character, MySQL and MariaDB treat it as a
-// string-literal escape character by default, so a value containing one needs its own backslash
-// doubled before the surrounding quotes are escaped, or the preview text would mis-render the
-// statement that dialect would actually parse. This is a preview()-only (display) fix — mutate()'s
-// executed path uses paramRenderer/NewParamRenderer with real placeholders and is unaffected.
+// MySQL/MariaDB escape backslash in strings (Postgres, SQLite do not), so the preview literal
+// doubles it; mutate() binds placeholders.
 func literalRenderer(name string, value *string, _ *[]any) (string, error) {
 	if value == nil {
 		return adapters.LiteralRenderer(name, value)
@@ -24,16 +19,15 @@ func literalRenderer(name string, value *string, _ *[]any) (string, error) {
 	return adapters.LiteralRenderer(name, &escaped)
 }
 
-// singlePrecision matches FLOAT: the server prints a single-precision value with fewer digits than
-// it compares, so `WHERE f = '0.1'` matches no row holding 0.1 and the guard would always raise a
-// conflict. Such a column is left out of the guard.
+// singlePrecision matches FLOAT: the server prints fewer digits than it compares, so `WHERE f =
+// '0.1'` never matches; left out of the guard.
 var singlePrecision = regexp.MustCompile(`^float\b`)
 
 func expectColumn(c model.ColumnMeta, quoted string) (string, bool) {
 	return quoted, !singlePrecision.MatchString(strings.ToLower(c.DataType))
 }
 
-// preview is mutate.ts's preview — synchronous (D6): no catalog lookup, no network.
+// preview is synchronous: no catalog lookup, no network.
 func preview(plan model.MutationPlan) ([]string, error) {
 	database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
 	if err != nil {
@@ -43,7 +37,7 @@ func preview(plan model.MutationPlan) ([]string, error) {
 	return adapters.PreviewSQLMutation(plan, relationSQL, literalRenderer, quoteIdent)
 }
 
-// mutate is mutate.ts's mutate.
+// mutate runs the plan through RunRelationalMutate on the pinned connection.
 func mutate(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, readOnly bool, plan model.MutationPlan) (model.MutationResult, error) {
 	resolve := func() (relationSQL, qualifiedName string, columns []model.ColumnMeta, primaryKey []string, err error) {
 		database, table, err := adapters.ResolveDatabaseTablePath(plan.Path)
@@ -64,14 +58,10 @@ func mutate(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuer
 		return runCommand(ctx, conn, sql, params, op, track, CommandOptions{SuppressCommand: true})
 	}
 
-	// Rollback runs on its own detached, timeout-bounded ctx (RunSQLMutation's own rule) so it
-	// always reaches the server even when the caller's own ctx is already cancelled — the ad-hoc
-	// `_, _ = execCommand("ROLLBACK", nil)` this replaced ran through runCommand's CheckNotStarted,
-	// which refuses outright on an already-cancelled ctx, leaving conn (pinned for this adapter's
-	// lifetime) stuck inside a stale, still-open transaction for whatever op runs on it next.
+	// Rollback uses a detached, timeout-bounded ctx: runCommand's CheckNotStarted refuses a
+	// cancelled ctx, leaving the conn in a stale transaction.
 	rollback := func(ctx context.Context) {
-		// F2: wait for every RunWithAbortRace goroutine this mutate's own statements spawned to
-		// actually finish touching conn before issuing ROLLBACK on it.
+		// Wait for this mutate's RunWithAbortRace goroutines to stop touching conn before ROLLBACK.
 		conn.waitInFlight()
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTransactionTimeout)
 		defer cancel()

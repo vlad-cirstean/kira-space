@@ -10,13 +10,13 @@
     "./testing/dockerMock": "./src/testing/ui/dockerMock.ts"
   },
   "dependencies": {
-    "@vueuse/core": "15.0.0",
-    "vue": "3.5.44"
+    "@vueuse/core": "15.1.0",
+    "vue": "3.5.46"
   },
   "devDependencies": {
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
-    "vite": "8.3.5",
+    "vite": "8.4.1",
     "vue-tsc": "3.3.14"
   },
   "scripts": {

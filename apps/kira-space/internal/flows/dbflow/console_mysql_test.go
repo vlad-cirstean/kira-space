@@ -16,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// mysqlRows runs query on a client of its own against the fixture.
 func mysqlRows(t *testing.T, fx *testsupport.MysqlFixture, query string) [][]any {
 	t.Helper()
 	cfg := sqldriver.NewConfig()
@@ -33,11 +32,8 @@ func mysqlRows(t *testing.T, fx *testsupport.MysqlFixture, query string) [][]any
 	return scanRows(t, query, func() (*sql.Rows, error) { return db.Query(query) })
 }
 
-// J-CONS-021 (contract studio-console-script): the MySQL console's script behaviour, pinned. A
-// compound CREATE PROCEDURE runs as one statement. DELIMITER is a client directive the engine
-// rejects; the console splitter consumes it (P636). A CALL that returns several result sets shows
-// the first only (follow-up F-A13). Session variables live on the pooled connection and are gone
-// after a reconnect (strip note: F-A3).
+// A compound CREATE PROCEDURE is one statement; a multi-result CALL shows the first set (follow-up
+// F-A13).
 func TestConsoleMySQLScript(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartMysql(t)
@@ -89,7 +85,6 @@ func TestConsoleMySQLScript(t *testing.T) {
 	}
 }
 
-// errnoOf reads the server error number a failed console run carries in its details.
 func errnoOf(t *testing.T, err error) (errno, index int) {
 	t.Helper()
 	var de *flowharness.DataError
@@ -106,12 +101,8 @@ func errnoOf(t *testing.T, err error) (errno, index int) {
 	return d.SqlErrno, d.StatementIndex
 }
 
-// Decision 8 (contract studio-console-script): what ends a MySQL transaction, pinned on the real
-// server because MySQL 8.4 reports no transaction state and the console reads it off the statements
-// it ran. DDL commits implicitly unless the parser rejects it (1064), COMMIT AND CHAIN keeps the
-// next transaction open, autocommit=0 reopens one after every COMMIT, XA ends through XA END and
-// XA ROLLBACK, and a failed statement leaves the transaction open with its index (and the server
-// error number) in the error details. The engine reports no state here, which the test asserts.
+// Decision 8 (contract studio-console-script): what ends a MySQL transaction, pinned live since 8.4
+// reports no state.
 func TestConsoleMySQLTransactionEnds(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartMysql(t)
@@ -129,7 +120,7 @@ func TestConsoleMySQLTransactionEnds(t *testing.T) {
 			t.Fatalf("MySQL reported transaction state %v, want none (8.4 has no in_transaction)", tx)
 		}
 	}
-	// count is the session's own view (inside its transaction); other is what a second client sees.
+	// count is the session's own view; other is what a second client sees.
 	count := func() string {
 		t.Helper()
 		p, err := ds.Execute(conn.ID, "", "SELECT count(*) FROM kira_tx")
@@ -184,7 +175,7 @@ func TestConsoleMySQLTransactionEnds(t *testing.T) {
 		t.Fatalf("rows after ROLLBACK = %s, want 2", got)
 	}
 
-	// A syntax error never reaches the implicit commit; a DDL that parses and then fails does.
+	// A syntax error never reaches the implicit commit; a DDL that parses then fails does.
 	parseErr := []string{"BEGIN", "INSERT INTO kira_tx VALUES (5)", "CREATE TABL kira_tx_x (i INT)"}
 	app.Contract(t, consoleScriptScenario, "mysql#parseErrorDDL", parseErr)
 	_, err = ds.Execute(conn.ID, "", parseErr...)
@@ -209,9 +200,7 @@ func TestConsoleMySQLTransactionEnds(t *testing.T) {
 	}
 	exec("ROLLBACK")
 
-	// Statements that commit implicitly beyond DDL. RESET needs the RELOAD privilege the fixture user
-	// lacks: it fails with 1227 and has committed all the same, since the commit runs before the
-	// privilege check.
+	// Statements that commit implicitly beyond DDL.
 	for key, c := range map[string]struct {
 		stmt  string
 		errno int
@@ -237,7 +226,7 @@ func TestConsoleMySQLTransactionEnds(t *testing.T) {
 		exec("ROLLBACK")
 	}
 
-	// A procedure may commit or leave a transaction open; the statement text cannot say.
+	// A procedure may commit or leave a transaction open; the text cannot say.
 	exec("CREATE PROCEDURE kira_commit() BEGIN COMMIT; END")
 	call := []string{"BEGIN", "INSERT INTO kira_tx VALUES (8)", "CALL kira_commit()"}
 	app.Contract(t, consoleScriptScenario, "mysql#call", call)
@@ -247,7 +236,7 @@ func TestConsoleMySQLTransactionEnds(t *testing.T) {
 		t.Fatalf("a second client still sees %s rows, want the insert committed by the procedure", after)
 	}
 
-	// autocommit=0 keeps a transaction open after COMMIT; the close must switch autocommit back on.
+	// autocommit=0 keeps a transaction open after COMMIT; the close must restore autocommit.
 	off := []string{"SET autocommit=0", "COMMIT", "INSERT INTO kira_tx VALUES (9)"}
 	app.Contract(t, consoleScriptScenario, "mysql#autocommitOff", off)
 	before = other()
@@ -267,7 +256,7 @@ func TestConsoleMySQLTransactionEnds(t *testing.T) {
 	}
 	exec("SET autocommit=1")
 
-	// XA: ROLLBACK is refused inside an active XA transaction; XA END then XA ROLLBACK ends it.
+	// XA: ROLLBACK is refused in an active XA transaction; XA END then XA ROLLBACK ends it.
 	xa := []string{"XA START 'kira_xa'", "INSERT INTO kira_tx VALUES (10)"}
 	app.Contract(t, consoleScriptScenario, "mysql#xa", xa)
 	exec(xa...)

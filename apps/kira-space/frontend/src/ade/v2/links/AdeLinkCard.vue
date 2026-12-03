@@ -23,10 +23,8 @@ import { KINDS, type LinkItem } from './linkGroups';
 import { sourceLabel } from './sourceLabel';
 import type { TaskLinks } from './useTaskLinks';
 
-// The open card of one pill: full title, url, status, repo, source, kind toggles, open, session, edit and
-// remove. Edit mode shows the kind toggles and the actions that change the link; detected and found links
-// never edit. A found link lists where it appears and can be added to the links (any mode but view) or
-// dismissed (edit only).
+// Open card of one link pill: edit mode toggles kind and changes actions; detected and found links
+// never edit.
 const props = defineProps<{
   task: Task;
   item: LinkItem;

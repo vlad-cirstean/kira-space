@@ -1,23 +1,19 @@
 import { z } from 'zod';
 import { type ConnectionKind, ROW_ESTIMATE_KINDS } from './connection';
-import { keptSiteSchema, keptStagedSchema, keptUseSchema } from './kept';
+import { keptStagedSchema, keptUseSchema } from './kept';
 
-// M1 §6.2: the Database MCP section's own domain — bridge/dbmcp.go's DbMcpStatus/
-// DbMcpInstallResult wire projections. command is the copy-paste registration text naming the
-// headersHelper script path; it holds no secret.
 export const dbMcpStatusSchema = /*#__PURE__*/ z.object({
   running: z.boolean(),
   command: z.string(),
   agentAvailable: z.boolean(),
   probed: z.array(z.string()),
-  // The current token's own expiry, RFC 3339, "" when nothing is running or the record has not
-  // yet been stamped.
+  // Token expiry, RFC 3339; "" when nothing is running or not yet stamped.
   expiresAt: z.string(),
   error: z.string(),
 });
 export type DbMcpStatus = z.infer<typeof dbMcpStatusSchema>;
 
-// "installed" | "notFound" | "installFailed" — mcpinstall.Install's own outcome vocabulary.
+// mcpinstall.Install's outcome vocabulary.
 export const dbMcpInstallResultSchema = /*#__PURE__*/ z.object({
   outcome: /*#__PURE__*/ z.enum(['installed', 'notFound', 'installFailed']),
   detail: z.string(),
@@ -25,8 +21,8 @@ export const dbMcpInstallResultSchema = /*#__PURE__*/ z.object({
 });
 export type DbMcpInstallResult = z.infer<typeof dbMcpInstallResultSchema>;
 
-// P520: the payloads of the dbmcp approval kinds (internal/dbmcp/approval_item.go). The common item
-// fields (target, operation, origin) are approvals.ts's.
+// Payloads of the dbmcp approval kinds (internal/dbmcp/approval_item.go); common item fields are
+// approvals.ts's.
 export const dbMcpApprovalPlanIssueSchema = /*#__PURE__*/ z.object({
   severity: /*#__PURE__*/ z.enum(['warn', 'info']),
   code: z.string(),
@@ -43,11 +39,11 @@ export type DbMcpApprovalPlan = z.infer<typeof dbMcpApprovalPlanSchema>;
 
 export const dbMcpModeSchema = /*#__PURE__*/ z.enum(['read', 'write', 'ddl']);
 export type DbMcpMode = z.infer<typeof dbMcpModeSchema>;
-// The mode an approval payload names: a run_query mode, or masked for a browse_table read.
+// A run_query mode, or masked for a browse_table read.
 export const dbMcpPayloadModeSchema = /*#__PURE__*/ z.enum(['read', 'write', 'ddl', 'masked']);
 export type DbMcpEnforcement = 'session' | 'app' | 'none';
 
-// Mirror of internal/dbmcp/permissions.go: writeConsoleKinds, enforcementOf and accessOf. The flow
+// Mirror of internal/dbmcp/permissions.go: writeConsoleKinds, enforcementOf, accessOf; the flow
 // test's list contract pins both sides.
 const WRITE_CONSOLE_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'postgres',
@@ -69,7 +65,7 @@ export function enforcementOf(kind: string): DbMcpEnforcement {
 }
 
 // Mirror of internal/dbmcp/timeout.go timeoutEnforcementOf: what stops a statement past the
-// connection's statement timeout, per mode. The flow test's list contract pins both sides.
+// statement timeout, per mode. Pinned by the flow test.
 export function statementTimeoutEnforcementOf(kind: string): Record<DbMcpMode, DbMcpEnforcement> {
   const all = (e: DbMcpEnforcement): Record<DbMcpMode, DbMcpEnforcement> => ({
     read: e,
@@ -95,8 +91,8 @@ export function statementTimeoutEnforcementOf(kind: string): Record<DbMcpMode, D
 
 export type ExpensiveQueryCheck = 'plan' | 'off' | 'none';
 
-// Mirror of internal/dbmcp/expensive.go expensiveCheckOf: none (no row estimate), off (the connection's
-// MCP auto_explain switch is off) or plan. The flow test's list contract pins both sides.
+// Mirror of internal/dbmcp/expensive.go expensiveCheckOf: none, off (MCP auto_explain switch off)
+// or plan. Pinned by the flow test.
 export function expensiveQueryCheckOf(kind: string, autoExplain: boolean): ExpensiveQueryCheck {
   if (!ROW_ESTIMATE_KINDS.has(kind as ConnectionKind)) return 'none';
   return autoExplain ? 'plan' : 'off';
@@ -110,7 +106,6 @@ export interface DbMcpAccessInput {
   ddl: string;
 }
 
-// The summary, e.g. "read, write (approval)", or "none".
 export function accessSummaryOf(c: DbMcpAccessInput): string {
   const parts: string[] = [];
   for (const mode of dbMcpModeSchema.options) {
@@ -122,29 +117,13 @@ export function accessSummaryOf(c: DbMcpAccessInput): string {
   return parts.length > 0 ? parts.join(', ') : 'none';
 }
 
-// The result script of a run_query item (P680): the source the user approves, its hash and the kept names it
-// may write. Also the transform of an api.request item.
-const transformViewSchema = /*#__PURE__*/ z.object({
-  source: z.string(),
-  hash: z.string(),
-  // Kept variables the script may write (P678), with their calls in the source.
-  mayKeep: z
-    .array(
-      z.object({
-        name: z.string(),
-        secret: z.boolean().default(false),
-        sites: z.array(keptSiteSchema),
-      }),
-    )
-    .nullish()
-    .transform((v) => v ?? []),
-});
-export type TransformView = z.infer<typeof transformViewSchema>;
+// jq filters a run_query or exec call carries: the select the agent gets back and the names the
+// keep stores; absent when none.
+const filterFields = {
+  select: z.string().optional(),
+  keeps: z.array(z.string()).optional(),
+};
 
-// Kept variables bound to the statement: the names as the agent listed them, how each placeholder shows,
-// and the variables as they stood when the statement was checked; the result script, if any (P680).
-// Older items carry none.
-// Where the connection lives, split for the card header (host, then database or path).
 const dbLocationShape = {
   host: z.string().default(''),
   path: z.string().default(''),
@@ -154,20 +133,19 @@ const dbKeptShape = {
   params: z.array(z.string()).default([]),
   placeholders: z.array(z.string()).default([]),
   kept: z.array(keptUseSchema).default([]),
-  script: transformViewSchema.nullish().transform((v) => v ?? null),
+  ...filterFields,
 };
 
 export const dbQueryPayloadSchema = /*#__PURE__*/ z.object({
   connectionId: z.string(),
   statement: z.string(),
-  // Declared mode, what the statement looks like, and (read items) what backs mode read.
+  // Declared mode, statement shape and, for read items, what backs mode read.
   mode: dbMcpPayloadModeSchema,
   detected: z.string(),
   enforcement: z.string(),
-  // A plan request: the statement is the agent SQL, shown as an explain.
   explain: z.boolean().default(false),
   plan: dbMcpApprovalPlanSchema.nullable(),
-  // The item offers "review the result"; reviewResult says the connection's settings already do.
+  // Offers "review the result"; reviewResult says settings already do.
   reviewOffered: z.boolean().default(false),
   reviewResult: z.boolean().default(false),
   ...dbKeptShape,
@@ -205,13 +183,13 @@ export const dbResponsePayloadSchema = /*#__PURE__*/ z.object({
   isError: z.boolean(),
   bytes: z.number(),
   alreadyRan: z.boolean(),
-  // The declared mode; requested says the approver asked for this review rather than a setting.
+  // Declared mode; requested says the approver asked for this review, not a setting.
   mode: dbMcpPayloadModeSchema.optional(),
   requested: z.boolean().default(false),
-  // A script produced the held text from the raw result (P680); rawBytes sizes that raw result.
-  scripted: z.boolean().default(false),
+  // A select or keep ran on the held result; rawBytes sizes the raw result read.
+  filtered: z.boolean().default(false),
+  ...filterFields,
   rawBytes: z.number().default(0),
-  // What the prompt bound to the statement, for the review's Request section.
   params: z.array(z.string()).default([]),
   placeholders: z.array(z.string()).default([]),
   kept: z.array(keptUseSchema).default([]),
@@ -219,23 +197,8 @@ export const dbResponsePayloadSchema = /*#__PURE__*/ z.object({
 });
 export type DbResponsePayload = z.infer<typeof dbResponsePayloadSchema>;
 
-// Scripts an agent attached to an api.request (P676): the source the user approves, with its hash.
-const apiScriptPayloadSchema = /*#__PURE__*/ z.object({
-  prepare: z
-    .object({
-      source: z.string(),
-      hash: z.string(),
-      changed: z.array(z.string()),
-      input: z.string(),
-      inputTruncated: z.boolean(),
-      // Values the prepare script saves: this request interpolates them, the store takes them after the result.
-      writes: z.array(keptStagedSchema),
-    })
-    .nullable(),
-  transform: transformViewSchema.nullable(),
-});
-// One param or env entry of a script request. A secret's value is always empty; saved says its value
-// comes from the script's saved secret values.
+// One param or env entry of a script request. A secret's value is always empty; saved says it comes
+// from the script's saved secrets.
 export const scriptValueSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   value: z.string(),
@@ -245,7 +208,6 @@ export const scriptValueSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptValue = z.infer<typeof scriptValueSchema>;
 
-// script.run item payload (dbmcp scriptPayload).
 export const scriptRunPayloadSchema = /*#__PURE__*/ z.object({
   scriptId: z.string(),
   description: z.string(),
@@ -256,16 +218,14 @@ export const scriptRunPayloadSchema = /*#__PURE__*/ z.object({
 });
 export type ScriptRunPayload = z.infer<typeof scriptRunPayloadSchema>;
 
-// api.request item payload (dbmcp apiPayload). Values are as the agent sent them: a credential stays
-// {{name}}, and a secret variable's value is "••••".
+// api.request item payload (dbmcp apiPayload). Values as the agent sent them: a credential stays
+// {{name}}, a secret variable is "••••".
 const apiPairSchema = /*#__PURE__*/ z.object({ name: z.string(), value: z.string() });
-// A declared input of an api.request item (dbmcp apiInputPayload). Never a value.
 export const apiInputSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   state: z.enum(['needed', 'stored']),
   origin: z.string(),
   keptId: z.string().optional(),
-  // How long Kira keeps a typed value.
   keepMinutes: z.number().default(60),
 });
 export type ApiInput = z.infer<typeof apiInputSchema>;
@@ -290,22 +250,20 @@ export const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
   credentials: z.array(z.object({ name: z.string(), hosts: z.array(z.string()) })),
   followRedirects: z.boolean(),
   timeoutSeconds: z.number(),
-  // Kept variables the request uses (P678), with where each is read.
   kept: z
     .array(keptUseSchema)
     .nullish()
     .transform((v) => v ?? []),
-  // Values the agent asked the user for (P679): typed on the card (needed) or already held (stored).
+  // Values asked of the user: typed (needed) or already held (stored).
   inputs: z.array(apiInputSchema).default([]),
-  script: apiScriptPayloadSchema.nullish().transform((v) => v ?? null),
-  // "Review the response" on the card (P677): offered, and already on by settings.
+  // "Review the response": offered, and already on by settings.
   reviewOffered: z.boolean().default(false),
   reviewResult: z.boolean().default(false),
 });
 export type ApiRequestPayload = z.infer<typeof apiRequestPayloadSchema>;
 
-// One display token of the raw command, or of a field value (execcmd.Token). `join` glues a token to the previous
-// one; `wrap` starts a new line of the raw view before it; `number` appears in fields only.
+// One display token (execcmd.Token). `join` glues to the previous token; `wrap` starts a new
+// raw-view line before it; `number` is fields only.
 const execTokenSchema = /*#__PURE__*/ z.object({
   text: z.string(),
   kind: z.enum([
@@ -326,18 +284,15 @@ const execTokenSchema = /*#__PURE__*/ z.object({
   wrap: z.boolean().default(false),
 });
 export type ExecToken = z.infer<typeof execTokenSchema>;
-// How serious a note's consequence is (execcmd.Tone); omitted on the wire for neutral.
 const execToneSchema = /*#__PURE__*/ z.enum(['ok', 'warn', 'error', 'neutral']).default('neutral');
-// One value of a field: its tokens (none for a boolean that is on), a note on its consequence and the note's tone.
+// One field value: its tokens (none for a boolean on), a consequence note and the note's tone.
 const execFieldValueSchema = /*#__PURE__*/ z.object({
   parts: z.array(execTokenSchema).default([]),
   note: z.string().default(''),
   tone: execToneSchema,
 });
 export type ExecFieldValue = z.infer<typeof execFieldValueSchema>;
-// One labelled fact of a command in card order (execcmd.Field). `group` is its rank band: the card renders the
-// fields in wire order and never sorts. `shape` is the structure of its values ('' plain; path, kv, mount, header,
-// body, port, kind).
+// `group` is its rank band: the card renders fields in wire order, never sorts.
 const execFieldSchema = /*#__PURE__*/ z.object({
   field: z.string(),
   label: z.string(),
@@ -356,7 +311,7 @@ const execFieldSchema = /*#__PURE__*/ z.object({
   values: z.array(execFieldValueSchema),
 });
 export type ExecField = z.infer<typeof execFieldSchema>;
-// The command as the card shows it (execcmd.View): typed fields, and the raw one-line command as tokens.
+// execcmd.View: typed fields plus the raw one-line command as tokens.
 export const execViewSchema = /*#__PURE__*/ z.object({
   fields: z.array(execFieldSchema).default([]),
   tokens: z.array(execTokenSchema),
@@ -364,29 +319,26 @@ export const execViewSchema = /*#__PURE__*/ z.object({
 });
 export type ExecView = z.infer<typeof execViewSchema>;
 
-// exec.run item payload (dbmcp execPayload). `stage` is the one command as `view` (null when the walk
-// refuses it) and `raw`, its one-line shell text; curl values that look like credentials are masked in both.
-// It is null for an outside command, whose text is `raw` (the agent's verbatim text, what copy writes); its `view`
-// is that command's argv formatted and highlighted like a table command's raw lines.
+// exec.run payload (dbmcp execPayload): `stage` is the command as `view` (null when refused), `raw`
+// its one-line text. Outside commands: `stage` null, `raw` verbatim.
 export const execPayloadSchema = /*#__PURE__*/ z.object({
   effect: z.enum(['read', 'write', 'destructive']),
   declared: z.string(),
   outside: z.boolean(),
   raw: z.string(),
   view: execViewSchema.nullish().transform((v) => v ?? null),
-  // Consequence notes found on an outside command, by flag.
   notes: z
     .array(
       z.object({
         flag: z.string(),
         text: z.string(),
         tone: execToneSchema,
-        // The flag as written in argv, so the card can put the note on its raw line.
+        // Flag as written in argv, so the card can mark its raw line.
         arg: z.string().optional(),
       }),
     )
     .default([]),
-  // Consequences derived from the command's inputs, such as the kinds an apply creates.
+  // Consequences derived from the command's inputs.
   facts: z
     .array(z.object({ flag: z.string(), text: z.string(), tone: execToneSchema }))
     .default([]),
@@ -400,23 +352,23 @@ export const execPayloadSchema = /*#__PURE__*/ z.object({
     .nullish()
     .transform((v) => v ?? null),
   request: apiRequestPayloadSchema.nullish().transform((v) => v ?? null),
-  select: z.string().optional(),
-  keeps: z.array(z.string()).optional(),
-  // "Review the result" on the card: offered, and already on by settings.
+  ...filterFields,
+  // "Review the result": offered, and already on by settings.
   reviewOffered: z.boolean().default(false),
   reviewResult: z.boolean().default(false),
 });
 export type ExecPayload = z.infer<typeof execPayloadSchema>;
 
-// The review fields every pre-run kind carries (db.query, db.exemption, api.request); the db kinds add a mode.
+// Review fields every pre-run kind carries (db.query, db.exemption, api.request); db kinds add a
+// mode.
 export const reviewOptionPayloadSchema = /*#__PURE__*/ z.object({
   reviewOffered: z.boolean().default(false),
   reviewResult: z.boolean().default(false),
   mode: z.string().default(''),
 });
 
-// api.response item payload (dbmcp apiResponsePayload): no body, text, raw or script; those come from
-// the pending-response query.
+// api.response payload (dbmcp apiResponsePayload): no body, text or raw; those come from the
+// pending-response query.
 export const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
   method: z.string(),
   url: z.string(),
@@ -425,14 +377,11 @@ export const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
   status: z.number(),
   statusText: z.string(),
   isError: z.boolean(),
-  scripted: z.boolean(),
   bytes: z.number(),
   rawBytes: z.number(),
   class: z.enum(['read', 'write']),
   reason: z.string(),
-  // Secret variables the request masker hid in the held text, by name.
   masked: z.array(z.string()).default([]),
-  // The request as the prompt showed it, for the review's Request section.
   request: z
     .object({
       headers: z.array(apiPairSchema.extend({ masked: z.boolean() })),
@@ -447,15 +396,14 @@ export const apiResponsePayloadSchema = /*#__PURE__*/ z.object({
 });
 export type ApiResponsePayload = z.infer<typeof apiResponsePayloadSchema>;
 
-// exec.response item payload (dbmcp execResponsePayload): no output text; that comes from the
-// pending-response query. curl carries the api.response facts, the other binaries their command view.
+// exec.response payload (dbmcp execResponsePayload): no output text, it comes from the
+// pending-response query. curl carries api.response facts, other binaries their command view.
 export const execResponsePayloadSchema = /*#__PURE__*/ z.object({
   tool: z.string(),
   effect: z.enum(['read', 'write', 'destructive']),
   server: z.string(),
   view: execViewSchema.nullish().transform((v) => v ?? null),
-  select: z.string().optional(),
-  keeps: z.array(z.string()).optional(),
+  ...filterFields,
   isError: z.boolean(),
   bytes: z.number(),
   requested: z.boolean(),
@@ -486,18 +434,16 @@ export const agentApiResultSchema = /*#__PURE__*/ z.object({
 });
 export type AgentApiResult = z.infer<typeof agentApiResultSchema>;
 
-// bridge/dbmcp.go's DbMcpPendingResponse: the exact text the AI client receives if the user sends.
+// bridge/dbmcp.go's DbMcpPendingResponse: the exact text the AI client receives on send.
 export const dbMcpPendingResponseSchema = /*#__PURE__*/ z.object({
   requestId: z.string(),
   text: z.string(),
   isError: z.boolean(),
-  // The response a script read, and the script that turned it into text (P677); empty without one.
   raw: z.string().default(''),
   script: z
     .object({ source: z.string(), hash: z.string() })
     .nullish()
     .transform((v) => v ?? null),
-  // Values the script keeps once the result is sent (P678).
   keep: z
     .array(keptStagedSchema)
     .nullish()
@@ -505,9 +451,8 @@ export const dbMcpPendingResponseSchema = /*#__PURE__*/ z.object({
 });
 export type DbMcpPendingResponse = z.infer<typeof dbMcpPendingResponseSchema>;
 
-// run_query's JSON result as the AI client receives it: internal/dbmcp/render.go's tabularResult,
-// documentResult, keyValueResult, streamResult and the "empty" object. A parser for the response
-// preview, not a second renderer; unknown fields are dropped, never re-serialised.
+// A parser for the response preview, not a second renderer; unknown fields are dropped, never
+// re-serialised.
 const nullableText = /*#__PURE__*/ z.string().nullable();
 const runQueryEnvelope = {
   rowCount: z.number(),
@@ -556,7 +501,6 @@ export const dbMcpRunQueryResultSchema = /*#__PURE__*/ z.discriminatedUnion('kin
 ]);
 export type DbMcpRunQueryResult = z.infer<typeof dbMcpRunQueryResultSchema>;
 
-// P535: kinds with a structured browse (internal/dbmcp browseKinds).
 export const BROWSE_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'postgres',
   'mysql',
@@ -565,7 +509,7 @@ export const BROWSE_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'clickhouse',
 ]);
 
-// P532: kinds the per-connection table allow list applies to (internal/tableref Levels > 0).
+// Kinds the per-connection table allow list applies to (internal/tableref Levels > 0).
 export const TABLE_LIST_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'postgres',
   'mysql',
@@ -575,7 +519,6 @@ export const TABLE_LIST_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'sqlite',
 ]);
 
-// bridge/dbmcp_tables.go's DbMcpService.Tables: the live relations the MCP tab can list.
 export const dbMcpTablesListingSchema = /*#__PURE__*/ z.object({
   tables: /*#__PURE__*/ z.array(/*#__PURE__*/ z.object({ ref: z.string(), kind: z.string() })),
   truncated: z.boolean(),

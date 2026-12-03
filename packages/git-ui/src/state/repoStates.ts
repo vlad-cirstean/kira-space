@@ -4,8 +4,8 @@ import { OpsState } from './ops.ts';
 import { RefsState } from './refs.ts';
 import { RepoSettingsState } from './repoSettings.ts';
 
-/** App.vue's repo-scoped state cluster. One construction site, so a test exercises the same
- *  wiring (OpsState reads `repoSettingsState`) production uses. */
+/** One construction site, so a test exercises the wiring production uses (OpsState reads
+ * `repoSettingsState`). */
 export function createRepoStates(bridge: BridgeClient) {
   const refsState = new RefsState(bridge);
   const changeRequestState = new ChangeRequestState(bridge);

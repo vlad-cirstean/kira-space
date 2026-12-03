@@ -1,7 +1,5 @@
 // Package claude runs Kira Space's Claude Code integrations against the real `claude` CLI. Own Go
-// module, so no default command (`go test ./...`, lint, CI) compiles or runs it. Every test spends
-// real tokens (haiku, tiny prompts, a budget cap). See docs/DEV_ENVIRONMENT.md "Real `claude`
-// tests" for the area-to-command table.
+// module; every test spends real tokens.
 package claude
 
 import (
@@ -12,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// TestMain runs flowharness.Main (askpass, js-worker and the fake gh re-executions), then reports the spend.
+// TestMain runs flowharness.Main (askpass and the fake gh re-executions), then reports the spend.
 func TestMain(m *testing.M) {
 	code := flowharness.Main(m)
 	// Re-executed helper processes (fake gh) spend nothing and must keep stdout clean.

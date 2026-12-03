@@ -33,8 +33,10 @@ interface StepIds {
   ordinal: () => number;
 }
 
-/** One step's saved view: loaded once as the restore seed, then kept in the query cache on every
- *  change and written to the backend after a quiet moment (and on unmount). */
+/**
+ * Step saved view: loaded once as restore seed, cached on change, written to backend after a quiet
+ * moment and on unmount.
+ */
 export function useStepViewState(ids: StepIds) {
   const query = useProofViewStates(ids.sessionId, ids.rev);
   const seed = shallowRef<ProofViewState | null>(null);

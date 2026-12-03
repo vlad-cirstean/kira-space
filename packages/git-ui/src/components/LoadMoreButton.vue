@@ -1,16 +1,8 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
-/**
- * §5.1.1's explicit "load more" affordance — pages of `pageSize` rows, never infinite scroll.
- * A plain click calls `graphView.loadMore()`; an Alt/Option-click ("do the bigger thing", the
- * workbench's own modifier convention) calls `graphView.loadAll()` instead. Both share one
- * `loading` state on `GraphViewState`, so a second press while either is in flight is a no-op —
- * the native `disabled` attribute plus the `loading` guard in `handlePress` cover it twice.
- *
- * Deliberately has no live region of its own: W14 owns "one polite live region" announcing both
- * load-more and refresh outcomes, and a second region here would fight it (plan lines ~1325-6).
- */
+/** Click calls `loadMore()`, Alt/Option-click `loadAll()`; a shared `loading` makes a second press
+ * a no-op. */
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
@@ -53,10 +45,8 @@ function handleCancel(): void {
 </script>
 
 <template>
-  <!-- `remaining > 0` guards against the zero-chunk hole — a re-stream that emits no
-       chunk leaves no server-side signal to correct, so this is the one place that hole can be
-       closed. Kept visible while a load is in flight (`isLoading`) so Cancel does not vanish
-       mid-load. -->
+  <!-- `remaining > 0` closes the zero-chunk hole (a re-stream emitting no chunk leaves no signal);
+       visible while `isLoading` so Cancel stays. -->
   <div
     v-if="!graphView.exhausted.value && (isLoading || graphView.remaining.value > 0)"
     class="flex items-center justify-center gap-1 py-1 px-2 shrink-0"

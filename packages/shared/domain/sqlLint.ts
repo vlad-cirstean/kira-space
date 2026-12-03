@@ -1,14 +1,5 @@
-// Lexical-only SQL diagnostics — no grammar, no server round trip, and no
-// dependency on anything renderer-only (this file is shared/domain, imported by main and engine
-// too). Sibling of sql-split.ts: same lexical states (quotes, dollar-quotes, comments), reused
-// here to find exactly the two defects a broken statement can have before it ever reaches the
-// adapter — an unterminated quote/comment, and unbalanced parentheses. Deliberately not a real
-// SQL grammar's error nodes: one lexer serves every dialect, so it never flags valid
-// dialect-specific syntax a narrower grammar wouldn't model.
-//
-// The quote/comment/dollar-quote scanning itself is `sql-lex.ts`'s `scanSqlSpan` —
-// hoisted out of here (and `sql-split.ts`) into one shared scanner both now call. No behaviour
-// change: this file keeps its own paren-balance/issue-reporting logic exactly.
+// Lexical-only SQL diagnostics: no grammar, no server round trip, nothing renderer-only (shared by
+// main and engine too).
 import { t } from '@theme/i18n';
 import { resolveLexOptions, type SqlScanOptions, scanSqlSpan } from './sqlLex';
 
@@ -19,8 +10,7 @@ export interface LintIssue {
   message: string;
 }
 
-/** See `sql-lex.ts`'s own `SqlLexOptions` field doc comments (P115 H5: this used to carry its own
- *  copy of them) — kept under this file's historical name for its own callers. */
+/** Option docs live on `SqlLexOptions` in `sqlLex.ts`. */
 export type LintSqlOptions = SqlScanOptions;
 
 function spanMessage(
@@ -87,8 +77,7 @@ export function lintSql(source: string, options?: LintSqlOptions): LintIssue[] {
       i++;
       continue;
     }
-    // A statement boundary resets paren tracking — an unbalanced `(` in one statement is that
-    // statement's own defect, not carried into the next.
+    // A statement boundary resets paren tracking: an unbalanced `(` is that statement's defect.
     if (c === ';') {
       flushParens();
       i++;

@@ -10,7 +10,6 @@ import (
 	"github.com/google/renameio/v2"
 )
 
-// Pending is a streamed atomic write: Write the bytes, then Commit or Discard.
 type Pending struct {
 	pf   *renameio.PendingFile
 	sub  *os.Root // rooted: the target's dir as a root
@@ -19,25 +18,25 @@ type Pending struct {
 	disp string
 	s    *Service
 	done bool
-	// exclusive: Commit links the temp file to the name (ErrExist if taken) instead of renaming over it.
+	// exclusive: Commit links the temp file to the name (ErrExist if taken) instead of renaming
+	// over it.
 	exclusive bool
 }
 
-// Write appends to the temp file; the target is untouched until Commit.
 func (p *Pending) Write(b []byte) (int, error) {
 	n, err := p.pf.Write(b)
 	return n, wrapErr("write", p.disp, err)
 }
 
-// Commit fsyncs the temp file, renames it over the target and fsyncs the parent dir (rule 5). A
-// dir-fsync error is returned with the new content already in place.
+// Commit fsyncs, renames the temp file over the target and fsyncs the parent; a dir-fsync error is
+// returned with the content already in place.
 func (p *Pending) Commit() (Info, error) {
 	if p.done {
 		return Info{}, wrapErr("commit", p.disp, os.ErrClosed)
 	}
 	defer p.release()
-	// Stat the temp file before the rename: it is the same inode afterwards, and a write racing in
-	// after the rename must not be taken for what this commit wrote.
+	// Stat the temp file before the rename: same inode afterwards, so a write racing in after the
+	// rename is not taken for this commit's.
 	fi, err := p.pf.File.Stat()
 	if err != nil {
 		_ = p.pf.Cleanup()
@@ -62,8 +61,8 @@ func (p *Pending) Commit() (Info, error) {
 	return p.s.infoOf(fi), nil
 }
 
-// linkExclusive fsyncs and closes the temp file, hard-links it to the target (EEXIST when taken) and
-// removes the temp name.
+// linkExclusive fsyncs and closes the temp file, hard-links it to the target (EEXIST when taken)
+// and removes the temp name.
 func (p *Pending) linkExclusive() error {
 	if err := p.pf.Sync(); err != nil {
 		return err
@@ -86,7 +85,6 @@ func (p *Pending) linkExclusive() error {
 	return nil
 }
 
-// Discard removes the temp file; idempotent and safe after Commit.
 func (p *Pending) Discard() error {
 	if p.done {
 		return nil
@@ -114,8 +112,8 @@ func syncDir(open func() (*os.File, error)) error {
 	return err
 }
 
-// Create starts a streamed atomic write of name (rules 5 and 6): parents are created, IfVersion is
-// checked now, and the write lands on Commit.
+// Create starts a streamed atomic write of name (rules 5 and 6): parents created, IfVersion checked
+// now, the write lands on Commit.
 func (s *Service) Create(name string, o WriteOptions) (*Pending, error) {
 	t, err := s.resolve(name, false, true)
 	if err != nil {
@@ -149,7 +147,6 @@ func (s *Service) Create(name string, o WriteOptions) (*Pending, error) {
 	return p, err
 }
 
-// permOptions maps the write's permission flags to renameio options.
 func permOptions(o WriteOptions, perm fs.FileMode) []renameio.Option {
 	switch {
 	case o.Static:
@@ -160,8 +157,8 @@ func permOptions(o WriteOptions, perm fs.FileMode) []renameio.Option {
 	return []renameio.Option{renameio.WithPermissions(perm)}
 }
 
-// existingTarget is the Lstat of the write target: nil when absent. A host-wide leaf symlink is
-// followed so the link survives the write. A folder or a refused file is an error.
+// existingTarget Lstats the write target, nil when absent; a host-wide leaf symlink is followed so
+// the link survives the write.
 func (s *Service) existingTarget(t *target, name string) (fs.FileInfo, error) {
 	existing := t.leaf
 	if s.follows() {
@@ -193,7 +190,6 @@ func (s *Service) existingTarget(t *target, name string) (fs.FileInfo, error) {
 	return existing, nil
 }
 
-// openPending creates the target's parents and its temp file.
 func (s *Service) openPending(t *target, name string, opts []renameio.Option) (*Pending, error) {
 	var err error
 	p := &Pending{disp: name, s: s}
@@ -225,7 +221,6 @@ func (s *Service) openPending(t *target, name string, opts []renameio.Option) (*
 	return p, nil
 }
 
-// Write replaces name atomically with data (rule 5).
 func (s *Service) Write(name string, data []byte, o WriteOptions) (Info, error) {
 	p, err := s.Create(name, o)
 	if err != nil {
@@ -249,8 +244,7 @@ func (s *Service) tempBase(dir string) (string, error) {
 	return s.Path(dir)
 }
 
-// TempFile writes data to a new 0600 file in dir and returns its absolute path and a cleanup that
-// removes it. A rooted Service checks dir; the file itself is host-created.
+// TempFile writes data to a new 0600 file in dir, returning its path and a cleanup that removes it.
 func (s *Service) TempFile(dir, pattern string, data []byte) (string, func(), error) {
 	base, err := s.tempBase(dir)
 	if err != nil {
@@ -287,7 +281,6 @@ func (s *Service) TempDir(dir, pattern string) (string, func(), error) {
 	return p, func() { _ = os.RemoveAll(p) }, nil
 }
 
-// Mkdir makes one dir; ErrExist when it is there.
 func (s *Service) Mkdir(name string) error {
 	t, err := s.resolve(name, false, true)
 	if err != nil {
@@ -297,7 +290,6 @@ func (s *Service) Mkdir(name string) error {
 	return t.fail("mkdir", t.fsys.Mkdir(t.name, s.dirPerm()))
 }
 
-// MkdirAll makes a dir and its parents.
 func (s *Service) MkdirAll(name string) error {
 	t, err := s.resolve(name, true, true)
 	if err != nil {
@@ -307,7 +299,6 @@ func (s *Service) MkdirAll(name string) error {
 	return t.fail("mkdir", t.fsys.MkdirAll(t.name, s.dirPerm()))
 }
 
-// Chtimes sets the access and modification time of name.
 func (s *Service) Chtimes(name string, at time.Time) error {
 	t, err := s.resolve(name, false, true)
 	if err != nil {
@@ -317,7 +308,8 @@ func (s *Service) Chtimes(name string, at time.Time) error {
 	return t.fail("chtimes", t.fsys.Chtimes(t.name, at, at))
 }
 
-// WriteFile is Write with a mode and no Info, the shape of os.WriteFile: perm 0 means the policy default.
+// WriteFile is Write with a mode and no Info, the shape of os.WriteFile: perm 0 means the policy
+// default.
 func (s *Service) WriteFile(name string, data []byte, perm fs.FileMode) error {
 	_, err := s.Write(name, data, WriteOptions{Perm: perm})
 	return err

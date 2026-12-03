@@ -13,8 +13,8 @@ import {
 } from './postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu, settleFrames } from './tree';
 
-// Shared by copy-wording.spec.ts and copy-coverage.spec.ts: one connected Postgres connection with
-// app.composite_pk's three rows, so both specs reach the same grid and menus.
+// Shared by copy-wording.spec.ts and copy-coverage.spec.ts: one Postgres connection with
+// app.composite_pk's three rows.
 
 export const PG_CONN = postgresConnectionSummary('conn-copy', 'Copy DB', 'blue');
 const FIXTURE = compositePkConnectAndOpen(PG_CONN.id);
@@ -52,7 +52,6 @@ export async function openCompositeTable(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
 }
 
-/** Right-clicks and waits for the menu to stay open; SlickGrid can re-render under the click. */
 export async function openContextMenu(target: Locator): Promise<Locator> {
   const page = target.page();
   const menu = page.locator('[data-testid="context-menu"]');
@@ -72,7 +71,6 @@ export async function openContextMenu(target: Locator): Promise<Locator> {
   return menu;
 }
 
-/** Visible item labels of the open context menu, in order. */
 export async function menuLabels(page: Page): Promise<string[]> {
   return page
     .locator(
@@ -82,8 +80,6 @@ export async function menuLabels(page: Page): Promise<string[]> {
       els.map((el) => (el.querySelector('.flex-1') ?? el).textContent?.trim() ?? ''),
     );
 }
-
-// order_items scenario: console with saved queries and an Explain result, plus the definition tab.
 
 export const ITEMS_CONN = postgresConnectionSummary('conn-copy-items', 'Items DB', 'green');
 const ITEMS = orderItemsFixture(ITEMS_CONN.id);
@@ -150,7 +146,6 @@ export const ITEMS_ALLOW: RegExp[] = [
   /Items DB|order_items|Big orders|SELECT|184,153/,
 ];
 
-/** Opens a connected connection's own tree root, expanded to the schema holding `path`'s table. */
 export async function openItemsConsole(page: Page): Promise<void> {
   await connectPostgres(page);
   await openRowMenu(page, ORDER_ITEMS_PATH);

@@ -1,6 +1,3 @@
-// query_internal_test.go covers firstTopLevelSemicolon directly (P94 pass 2, CLAUDE.md §9): its
-// quote/comment/backtick states interact (an escaped quote, a comment containing a quote character,
-// a semicolon inside each), which assertSingleStatement's own callers exercise only indirectly.
 package sqlite
 
 import "testing"

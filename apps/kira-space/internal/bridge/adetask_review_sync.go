@@ -6,8 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// adetask_review_sync.go: freshness of a review's branch and base against their remotes (P581).
-
 // ReviewSync reports how far the review's local branch and base are behind their remote twins.
 func (s *AdeTaskService) ReviewSync(ctx context.Context, args adewire.BranchArgs) (adewire.ReviewSync, error) {
 	ctx = adeUserCtx(ctx)

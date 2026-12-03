@@ -18,10 +18,8 @@ type StandaloneEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
 type EditorOptions = import('monaco-editor').editor.IEditorOptions &
   import('monaco-editor').editor.IGlobalEditorOptions;
 
-// A tab switch destroys and remounts the view (MainView's own v-if), which would re-run
-// markdown-it and rebuild the DOM every time. Cached by tab id at module level so it survives the
-// remount, and by the exact source text so a file that changed on disk between mounts misses.
-// Dropped with the tab through registerTabRuntimeCleanup.
+// Cached by tab id and exact source text: a tab switch remounts the view and would re-run
+// markdown-it. Dropped with the tab.
 const markdownHtmlByTabId = new Map<string, { content: string; html: string }>();
 registerTabRuntimeCleanup((tabId) => {
   markdownHtmlByTabId.delete(tabId);
@@ -30,8 +28,10 @@ registerTabRuntimeCleanup((tabId) => {
 /** Options for the default read-only state. */
 export const READ_OPTIONS: EditorOptions = { readOnly: true, domReadOnly: true };
 
-/** Options for edit mode: writable, with every editor extra off (no completion, hints, hover,
- *  auto-closing, formatting or validation). Plain indentation, undo/redo and find stay. */
+/**
+ * Edit-mode options: writable with every editor extra off (completion, hints, hover, auto-closing,
+ * formatting, validation).
+ */
 export const EDIT_OPTIONS: EditorOptions = {
   readOnly: false,
   domReadOnly: false,
@@ -70,9 +70,10 @@ export interface ReadonlyViewerOptions {
   testidPrefix: string;
 }
 
-/** The read-only Monaco viewer both file views share: the editor option block, the model hook, the
- *  find command and the markdown Source/Reading toggle with its render cache. The views keep their
- *  own file reads and extras (blame, reveal). */
+/**
+ * The read-only Monaco viewer both file views share: option block, model hook, find command,
+ * markdown Source/Reading toggle with render cache.
+ */
 export function useReadonlyFileViewer(o: ReadonlyViewerOptions) {
   const settingsStore = useSettingsStore();
   const container = ref<HTMLElement | null>(null);
@@ -96,8 +97,8 @@ export function useReadonlyFileViewer(o: ReadonlyViewerOptions) {
   let editor: StandaloneEditor | null = null;
   let unregisterFind: (() => void) | null = null;
 
-  // Rendered lazily on the first switch to Reading: a markdown file opened and never toggled never
-  // pays markdown-it's import cost.
+  // Rendered on the first switch to Reading, so a markdown file never toggled never pays
+  // markdown-it's import.
   async function ensureMarkdownRendered(): Promise<void> {
     if (renderedHtml.value !== null || !fileText.value) return;
     const cached = markdownHtmlByTabId.get(o.tabId);
@@ -116,16 +117,14 @@ export function useReadonlyFileViewer(o: ReadonlyViewerOptions) {
     if (next === 'reading') {
       void ensureMarkdownRendered();
     } else {
-      // automaticLayout re-measures off a ResizeObserver, which fires when v-show brings the
-      // container back from display: none; the explicit call is a cheap safeguard on the one
-      // action that toggles it.
+      // automaticLayout relies on a ResizeObserver; an explicit call is a cheap safeguard for the
+      // v-show toggle.
       editor?.layout();
     }
   }
 
-  // Every anchor click is neutralised: the webview has no back button, so an accidental navigation
-  // would strand the user. A same-page #anchor still scrolls to a heading renderMarkdownReading
-  // gave an id; any other target stays inert, surfaced through the link's own title.
+  // Every anchor click is neutralised: the webview has no back button. A same-page #anchor still
+  // scrolls; other targets stay inert, shown in the title.
   function onReadingClick(event: MouseEvent): void {
     const anchor = (event.target as HTMLElement).closest('a');
     if (!anchor) return;
@@ -146,9 +145,10 @@ export function useReadonlyFileViewer(o: ReadonlyViewerOptions) {
     if (isMarkdown.value && view.value === 'reading') void ensureMarkdownRendered();
   }
 
-  /** Mounts a read-only editor in `container` over the model at `uri`. Every instance is
-   *  readOnly/domReadOnly: neither the keyboard nor a paste can mutate a model. No minimap,
-   *  suggestions, codeLens or validation decorations; this is a viewer, not an editing surface. */
+  /**
+   * Mounts a read-only editor over the model at `uri`: neither keyboard nor paste can mutate it. No
+   * minimap, suggestions, codeLens or validation: a viewer.
+   */
   function createEditor(mod: MonacoModule, uri: string, text: string): StandaloneEditor | null {
     if (!container.value) return null;
     const model = getOrCreateModel(mod, uri, text, monacoLanguageFor(o.path));
@@ -166,14 +166,14 @@ export function useReadonlyFileViewer(o: ReadonlyViewerOptions) {
       scrollBeyondLastLine: false,
       fontFamily: settingsStore.appearance.fontFamily,
       fontSize: settingsStore.appearance.fontSize,
-      // Keeps the hover and find widgets inside the shared overflow container under document.body
-      // rather than this tab's possibly clipped panel.
+      // Keeps hover and find widgets in the shared overflow container, not this tab's possibly
+      // clipped panel.
       fixedOverflowWidgets: true,
       overflowWidgetsDomNode: overflowWidgetsContainer(),
     });
     editor = created;
-    // Monaco ships its own find widget; the view's whole in-file search is binding the app-wide
-    // view.find command to it.
+    // Monaco ships its own find widget; in-file search is binding the app-wide view.find command to
+    // it.
     unregisterFind = registerCommand('view.find', () => {
       created.focus();
       void created.getAction('actions.find')?.run();
@@ -181,7 +181,7 @@ export function useReadonlyFileViewer(o: ReadonlyViewerOptions) {
     return created;
   }
 
-  /** Releases the find binding and the editor reference; the view drops the widget itself. */
+  /** Releases the find binding and editor reference; the view drops the widget. */
   function dispose(): void {
     unregisterFind?.();
     unregisterFind = null;

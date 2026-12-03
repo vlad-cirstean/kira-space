@@ -7,11 +7,6 @@ import { openHttpMode } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { dragRow, settleFrames } from './support/tree';
 
-// Collections and environments keep a manual order (drag; Move left and Move right for
-// environment columns); items
-// still reorder inside a collection. The Go half is apiflow TestApiOrder; contract api-order fixes
-// the call shapes and the trees. Seed order is file-load order: Zeta, Alpha, Mid.
-
 const KEY = 'api-order';
 
 interface Row {
@@ -36,7 +31,6 @@ const R1 = idOf(seed.items, 'r1');
 const R2 = idOf(seed.items, 'r2');
 const F = idOf(seed.items, 'f');
 
-/** The tree with the collections in `order`, the answer to the refetch after a reorder. */
 function treeIn(order: string[]): Tree {
   return {
     ...seed,
@@ -176,7 +170,6 @@ test('collection and request menus have no Move items; Alt+ArrowDown moves nothi
   await page.keyboard.press('Alt+ArrowDown');
   await collectionRow(page, R1).focus();
   await page.keyboard.press('Alt+ArrowDown');
-  // Barrier: one drag lands exactly one call, so the chords sent none.
   await dragRow(page, collectionRow(page, M), collectionRow(page, Z), 0.25);
   await page.mouse.up();
   await expect.poll(() => calls(control, IPC.collectionsReorderCollections)).toHaveLength(1);

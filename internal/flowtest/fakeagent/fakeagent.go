@@ -1,23 +1,5 @@
-// Package fakeagent is the stand-in for the claude and gh CLIs in flow tests. A flow runs it as a
-// re-executed test binary (flowharness.Main) or as the cmd/fakeclaude binary; the behaviour comes
-// from scenario data in KIRA_FAKE_SCEN (JSON, or the path of a JSON file), so a stream extends it
-// with testdata, not code.
-//
-// Every call writes its argv (last, atomically: it marks the call as fully recorded), cwd and stdin
-// under KIRA_FAKE_DIR as <repo>-<n>.args/.cwd/.prompt
-// (claude, where <repo> is the worktree's parent directory name) or gh-<n>.args. A claude call also
-// keeps the agent context file it was given as <repo>-<n>.context, its KIRA_* environment (one Go-quoted entry per line) as <repo>-<n>.env and a copy of each
-// --mcp-config file as
-// <repo>-<n>.mcp<i>. Run as "fake-mcp" it is a stdio MCP server with tools echo and ping. A
-// scripted Action.MCP
-// call also keeps its result as mcp-<tool>-<n>.json.
-//
-// `claude mcp list` prints the servers of the user's own claude config ($CLAUDE_CONFIG_DIR or $HOME
-// .claude.json) in the real CLI's format and keeps its argv as mcp-list-<n>.args. `claude mcp add-json`
-// and `claude mcp remove` edit that file's mcpServers (argv mcp-add-json-<n>.args, mcp-remove-<n>.args).
-// A headless call with
-// --setting-sources user and no --strict-mcp-config also finds tools on those servers, limited to the
-// allowedMcpServers of --settings (kept as <repo>-<n>.settings). Reading that file is the CLI's job.
+// Fake agent CLI for flows, run as a re-executed test binary or cmd/fakeclaude; KIRA_FAKE_SCEN
+// scenario data drives it, so streams extend testdata, not code.
 package fakeagent
 
 import (
@@ -44,31 +26,28 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Environment variables the fake reads.
 const (
 	EnvScenario = "KIRA_FAKE_SCEN"
 	EnvDir      = "KIRA_FAKE_DIR"
 )
 
-// Scenario is the KIRA_FAKE_SCEN document.
 type Scenario struct {
-	// Claude maps a repo name (the worktree's parent directory, "*" as fallback) to one Action per
-	// attempt; the last Action repeats.
+	// Claude maps a repo name (worktree parent directory, "*" fallback) to one Action per attempt;
+	// the last repeats.
 	Claude map[string][]Action `json:"claude,omitempty"`
 	// OpenCode is Claude's counterpart for the fake opencode's `run` calls, keyed the same way.
 	OpenCode map[string][]Action `json:"opencode,omitempty"`
-	// Prompts answer headless calls by their --system-prompt before any Claude action runs; the
-	// first rule that matches answers (the call still counts as an attempt for Claude).
+	// Prompts answer headless calls by --system-prompt before any Claude action; first match wins
+	// and still counts as an attempt.
 	Prompts []PromptRule `json:"prompts,omitempty"`
-	// Gh rules are tried in order; the first whose Match is a substring of the joined args answers.
+	// Gh rules are tried in order; first whose Match is a substring of the joined args answers.
 	Gh []GhRule `json:"gh,omitempty"`
-	// Kubectl rules answer the fake kubectl the same way: first whose Match is a substring of the joined args.
+	// Kubectl rules answer the fake kubectl the same way.
 	Kubectl []KubectlRule `json:"kubectl,omitempty"`
 	// Docker rules answer the fake docker (flowharness.WithFakeDocker) like Kubectl rules.
 	Docker []KubectlRule `json:"docker,omitempty"`
 }
 
-// Encode returns the KIRA_FAKE_SCEN value.
 func (s Scenario) Encode() string {
 	b, err := json.Marshal(s)
 	if err != nil {
@@ -77,39 +56,30 @@ func (s Scenario) Encode() string {
 	return string(b)
 }
 
-// Action is one claude attempt. A bare JSON string is shorthand for Action{Name: s}.
-//
-// Named behaviours: "done", "needs_input" and "failed" call finish_step with that status (done also
-// prints one tool_use); "result:<id>" calls it with the step result id <id>; "fail" exits 1 with a
-// message on stderr; "nofinish" ends without finish_step; "lost" exits 1 with the CLI's
-// no-conversation error for the --resume id; "sleep" blocks for an hour. The generic fields run
-// first, in the order below, and compose with a name.
+// Action names: "done", "needs_input", "failed" call finish_step with that status; "result:<id>"
+// with that result id; "fail" exits 1 with stderr; "nofinish" ends without finish_step; "lost"
+// exits 1 with no-conversation for --resume; "sleep" blocks an hour.
 type Action struct {
 	Name string `json:"name,omitempty"`
-	// Sh runs a snippet through sh in the agent's cwd (an agent commit: git commit ...).
-	Sh string `json:"sh,omitempty"`
-	// MCP calls tools on servers from the --mcp-config file.
+	// Sh runs a snippet through sh in the agent's cwd (an agent commit).
+	Sh  string    `json:"sh,omitempty"`
 	MCP []MCPCall `json:"mcp,omitempty"`
-	// Parallel runs the MCP calls at once, waits for all and records the results in call order.
-	Parallel bool `json:"parallel,omitempty"`
-	// Emit prints the file to stdout.
-	Emit string `json:"emit,omitempty"`
-	// WaitFile blocks until the path exists.
+	// Parallel runs the MCP calls at once and records results in call order.
+	Parallel bool   `json:"parallel,omitempty"`
+	Emit     string `json:"emit,omitempty"`
 	WaitFile string `json:"waitFile,omitempty"`
-	// MCPAfter calls tools once WaitFile exists, as a session that acts again later in its life.
+	// MCPAfter calls tools once WaitFile exists: a session acting again later.
 	MCPAfter []MCPCall `json:"mcpAfter,omitempty"`
 	// WaitBefore blocks until the path exists, before the shell and MCP calls run.
 	WaitBefore string `json:"waitBefore,omitempty"`
-	// TaskFiles are written under the task folder the prompt names (rel path to content, "" deletes)
-	// after WaitBefore and before the shell, in sorted order: an agent saving task files with no call.
+	// TaskFiles are written under the prompt's task folder after WaitBefore and before the shell
+	// ("" deletes).
 	TaskFiles map[string]string `json:"taskFiles,omitempty"`
-	// Stderr replaces the "fail" behaviour's message (a CLI error line such as a sign-in failure).
+	// Stderr replaces the "fail" message.
 	Stderr string `json:"stderr,omitempty"`
-	// Exit, when set, ends the run with that code instead of the named behaviour.
-	Exit *int `json:"exit,omitempty"`
+	Exit   *int   `json:"exit,omitempty"`
 }
 
-// UnmarshalJSON accepts the string shorthand.
 func (a *Action) UnmarshalJSON(b []byte) error {
 	var name string
 	if json.Unmarshal(b, &name) == nil {
@@ -125,25 +95,19 @@ func (a *Action) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// MCPCall is one tool call on a server named in --mcp-config. An empty Tool only writes Files: an
-// agent saving task files with no call.
+// MCPCall is one tool call on a server in --mcp-config; an empty Tool only writes Files.
 type MCPCall struct {
 	Server string         `json:"server"`
 	Tool   string         `json:"tool"`
 	Args   map[string]any `json:"args,omitempty"`
-	// Tolerate records a tool error as the result and carries on instead of ending the run.
+	// Tolerate records a tool error as the result and carries on.
 	Tolerate bool `json:"tolerate,omitempty"`
-	// Files are written under the task folder the prompt names (path relative to it) before the call.
+	// Files are written under the prompt's task folder before the call.
 	Files map[string]string `json:"files,omitempty"`
 }
 
-// PromptRule answers a headless call whose --system-prompt contains System. Doc narrows it to one
-// document: the basename of the first "path" (else "source") in the prompt, or of KIRA_DOC, which
-// the fake exports to
-// the MCP servers it starts so a nested call keeps the document it belongs to.
-// Fail makes the first N matching calls end with a budget error; the rule's calls are counted in
-// <KIRA_FAKE_DIR>/rule-<index>.count. WaitFile blocks until the path exists,
-// then Emit prints the file.
+// Doc narrows the rule to one document: the prompt's first "path" (else "source") basename, or
+// KIRA_DOC for nested calls.
 type PromptRule struct {
 	System   string `json:"system"`
 	Doc      string `json:"doc,omitempty"`
@@ -152,10 +116,8 @@ type PromptRule struct {
 	Emit     string `json:"emit,omitempty"`
 }
 
-// GhRule answers a gh invocation.
 type GhRule struct {
-	Match string `json:"match"`
-	// Stdout is written as is, before Emit's file.
+	Match  string `json:"match"`
 	Stdout string `json:"stdout,omitempty"`
 	Emit   string `json:"emit,omitempty"`
 	Stderr string `json:"stderr,omitempty"`
@@ -178,28 +140,24 @@ type KubectlRule struct {
 	IgnoreTerm bool `json:"ignoreTerm,omitempty"`
 }
 
-// Persona is the name of the generic agent CLI that interactive sessions of a test-only provider
-// run (internal/flowtest/fakeprovider): it records its argv and idles until stdin closes.
+// Persona is the generic agent CLI that interactive sessions of a test-only provider run: it
+// records argv and idles until stdin closes.
 const Persona = "kira-fake-agent"
 
-// PersonaContextFlag carries the agent context path on the persona's command line.
 const PersonaContextFlag = "--context"
 
-// LeanArg is the persona's first argument when a lean provider starts it: the persona then assigns
-// the session its own id, as an agent that takes none up front does.
+// LeanArg is the persona's first argument for a lean provider: the persona then assigns the session
+// its own id.
 const LeanArg = "lean"
 
-// LeanSessions is the file in the fake dir holding one LeanSession JSON per line.
 const LeanSessions = "sessions.jsonl"
 
-// PersonaAppConfigFlag carries the path of the app's agent settings file on the persona's command line.
 const PersonaAppConfigFlag = "--app-config"
 
-// EnvRecordEnv lists, comma separated, the environment variables a call keeps as NAME=value lines in
-// <stem>.appenv: the agent settings env a test follows through a launch.
+// EnvRecordEnv lists, comma separated, the env variables a call records as NAME=value lines in
+// <stem>.appenv.
 const EnvRecordEnv = "KIRA_FAKE_RECORD_ENV"
 
-// EnvPersonaConfig is a variable the persona records in its args file when set.
 const EnvPersonaConfig = "KIRA_FAKE_CONFIG"
 
 // LeanSession is one session a lean persona assigned itself; StartedAt is Unix milliseconds.
@@ -209,11 +167,12 @@ type LeanSession struct {
 	StartedAt int64  `json:"startedAt"`
 }
 
-// Run plays the named tool ("claude", "opencode", "gh", "kubectl", "fake-mcp" or Persona) for one invocation and returns its exit code.
+// Run plays the named tool for one invocation and returns its exit code.
 func Run(name string, args []string) int {
 	var scen Scenario
 	if (name == "kubectl" || name == "docker" || name == "gh") && os.Getenv(EnvDir) == "" {
-		// Kira runs kubectl, docker and exec's gh with a minimal environment, so find the harness files next to the bin dir.
+		// Kira runs these with a minimal environment, so find the harness files next to the bin
+		// dir.
 		fake := filepath.Join(filepath.Dir(filepath.Dir(os.Args[0])), "fake")
 		os.Setenv(EnvDir, fake)
 		os.Setenv(EnvScenario, filepath.Join(fake, "scenario.json"))
@@ -244,8 +203,8 @@ func Run(name string, args []string) int {
 	return 127
 }
 
-// nextCount claims the next call number for stem. O_EXCL on <stem>-<n>.claim makes concurrent fake
-// processes take distinct numbers; <stem>.count mirrors the claimed number for tests that read it.
+// nextCount claims the next call number: O_EXCL on <stem>-<n>.claim gives concurrent processes
+// distinct numbers.
 func nextCount(dir, stem string) int {
 	n := 1
 	for ; ; n++ {
@@ -262,7 +221,6 @@ func nextCount(dir, stem string) int {
 	return n
 }
 
-// writeFile writes atomically: a reader sees the whole file or none.
 func writeFile(path string, data []byte) {
 	_ = renameio.WriteFile(path, data, 0o644)
 }
@@ -301,7 +259,6 @@ func runDocker(scen Scenario, dir string, args []string) int {
 	return runRuled("docker", scen.Docker, dir, args)
 }
 
-// runRuled records the argv (one per line) in <tool>-<n>.args and plays the first matching rule.
 func runRuled(tool string, rules []KubectlRule, dir string, args []string) int {
 	n := nextCount(dir, tool)
 	writeFile(filepath.Join(dir, fmt.Sprintf("%s-%d.args", tool, n)), []byte(strings.Join(args, "\n")))
@@ -368,7 +325,7 @@ type pickedAction struct {
 	stem string
 }
 
-// pickAction selects this call's scripted action and records the call's args, cwd, env and MCP configs.
+// pickAction selects this call's scripted action and records args, cwd, env and MCP configs.
 func pickAction(scen Scenario, dir, repo, cwd string, args []string) pickedAction {
 	actions := scen.Claude[repo]
 	if len(actions) == 0 {
@@ -398,7 +355,8 @@ func pickAction(scen Scenario, dir, repo, cwd string, args []string) pickedActio
 	return pickedAction{Action: action, stem: stem}
 }
 
-// runSideEffects plays the action's shell, MCP calls, emit and wait; done reports an early exit code.
+// runSideEffects plays the action's shell, MCP calls, emit and wait; done reports an early exit
+// code.
 func runSideEffects(action Action, dir, cwd string, args []string) (code int, done bool) {
 	for action.WaitBefore != "" {
 		if _, err := os.Stat(action.WaitBefore); err == nil {
@@ -443,7 +401,7 @@ func runSideEffects(action Action, dir, cwd string, args []string) (code int, do
 	return 0, false
 }
 
-// runMCPCalls plays the action's MCP calls, one after another or all at once for a Parallel action.
+// runMCPCalls plays the MCP calls in order, or at once for a Parallel action.
 func runMCPCalls(action Action, dir string, args []string) (code int, done bool) {
 	type outcome struct {
 		res *mcp.CallToolResult
@@ -488,7 +446,7 @@ func runMCPCalls(action Action, dir string, args []string) (code int, done bool)
 	return 0, false
 }
 
-// finishAction ends the run per the action's name, calling finish_step where the name asks for it.
+// finishAction ends the run per the action's name, calling finish_step where the name asks.
 func finishAction(action Action, args []string, headless bool) int {
 	cfg := argAfter(args, "--mcp-config")
 	finish := func(status string) int {
@@ -534,7 +492,6 @@ var (
 	draftAsked  = regexp.MustCompile(`write (handovers/draft-[^ ,]+?\.md), then call state step\.finish`)
 )
 
-// writeTaskFiles writes files under the task folder the files prompt names.
 func writeTaskFiles(files map[string]string) {
 	m := promptFiles.FindSubmatch(lastPrompt)
 	if m == nil {
@@ -547,8 +504,7 @@ func writeTaskFiles(files map[string]string) {
 	}
 }
 
-// changeTaskFiles writes or, for an empty body, deletes files under the task folder the files prompt
-// names, one at a time in path order.
+// changeTaskFiles writes files under the prompt's task folder in path order; an empty body deletes.
 func changeTaskFiles(files map[string]string) {
 	m := promptFiles.FindSubmatch(lastPrompt)
 	if m == nil {
@@ -570,8 +526,8 @@ func changeTaskFiles(files map[string]string) {
 	}
 }
 
-// writeDraftAsked writes the draft a refused done finish names, in the task folder the files prompt
-// names, as the agent would on that refusal. It reports whether it wrote one.
+// writeDraftAsked writes the draft a refused done finish names, as the agent would; it reports
+// whether it wrote one.
 func writeDraftAsked(prompt []byte, refusal, body string) bool {
 	d := draftAsked.FindStringSubmatch(refusal)
 	m := promptFiles.FindSubmatch(prompt)
@@ -579,7 +535,7 @@ func writeDraftAsked(prompt []byte, refusal, body string) bool {
 		return false
 	}
 	path := filepath.Join(string(m[1]), d[1])
-	if _, err := os.Stat(path); err != nil { // a parallel branch's run may have written it since the refusal
+	if _, err := os.Stat(path); err != nil { // a parallel branch may have written it since the refusal
 		_ = os.MkdirAll(filepath.Dir(path), 0o755)
 		_ = os.WriteFile(path, []byte(body), 0o644)
 	}
@@ -588,7 +544,7 @@ func writeDraftAsked(prompt []byte, refusal, body string) bool {
 
 var promptPath = regexp.MustCompile(`"path":"([^"]*)"`)
 
-// promptDoc is the basename of the first "path" the prompt names, or KIRA_DOC when it names none.
+// promptDoc is the basename of the prompt's first "path", or KIRA_DOC when none.
 func promptDoc(prompt []byte) string {
 	if m := promptPath.FindSubmatch(prompt); m != nil {
 		return filepath.Base(string(m[1]))
@@ -596,7 +552,6 @@ func promptDoc(prompt []byte) string {
 	return os.Getenv("KIRA_DOC")
 }
 
-// answerPrompt plays the first PromptRule matching the call's system prompt.
 func answerPrompt(scen Scenario, dir string, args []string) (code int, answered bool) {
 	system, doc := argAfter(args, "--system-prompt"), os.Getenv("KIRA_DOC")
 	for i, r := range scen.Prompts {
@@ -630,7 +585,7 @@ func answerPrompt(scen Scenario, dir string, args []string) (code int, answered 
 }
 
 // startHeadless records the prompt and plays a matching PromptRule; done is true when the rule
-// answered the whole call.
+// answered the call.
 func startHeadless(scen Scenario, dir, stem string, args []string) (code int, done bool) {
 	prompt, _ := io.ReadAll(os.Stdin)
 	lastPrompt = prompt
@@ -641,15 +596,15 @@ func startHeadless(scen Scenario, dir, stem string, args []string) (code int, do
 	if code, answered := answerPrompt(scen, dir, args); answered {
 		return code, true
 	}
-	// A one-document json caller parses stdout as a single value, so it gets no stream.
+	// A one-document json caller parses stdout as one value, so it gets no stream.
 	if argAfter(args, "--output-format") != "json" {
 		emitJSON(map[string]any{"type": "system", "subtype": "init", "session_id": "fake"})
 	}
 	return 0, false
 }
 
-// runPersona writes the call's argv to <dir>/kira-fake-agent-<n>.args and what the app types into
-// the PTY to .prompt, then idles until stdin closes.
+// runPersona writes argv to <dir>/kira-fake-agent-<n>.args and PTY input to .prompt, then idles
+// until stdin closes.
 func runPersona(dir string, args []string) int {
 	stem := filepath.Join(dir, fmt.Sprintf("%s-%d", Persona, nextCount(dir, Persona)))
 	record := strings.Join(args, "\n")
@@ -675,8 +630,7 @@ func runPersona(dir string, args []string) int {
 	return 0
 }
 
-// settingsBytes is what --settings holds: the file's bytes when the value names a file, else the value
-// itself (inline JSON).
+// settingsBytes is what --settings holds: the file's bytes for a file name, else the inline JSON.
 func settingsBytes(arg string) []byte {
 	if !strings.HasPrefix(arg, "{") {
 		if raw, err := os.ReadFile(arg); err == nil {
@@ -686,7 +640,6 @@ func settingsBytes(arg string) []byte {
 	return []byte(arg)
 }
 
-// recordAppEnv keeps the variables named by EnvRecordEnv that the call has, as <stem>.appenv.
 func recordAppEnv(stem string) {
 	var lines []string
 	for _, name := range strings.Split(os.Getenv(EnvRecordEnv), ",") {
@@ -708,8 +661,8 @@ func recordContext(stem string, args []string, flag string) {
 	}
 }
 
-// recordLeanSession appends the session a lean provider's agent assigned itself to
-// <dir>/sessions.jsonl, the shape a real agent's session list has: id, folder, start time.
+// recordLeanSession appends the lean agent's self-assigned session to <dir>/sessions.jsonl: id,
+// folder, start time.
 func recordLeanSession(dir string) {
 	cwd, _ := os.Getwd()
 	now := time.Now()
@@ -722,7 +675,7 @@ func recordLeanSession(dir string) {
 	_, _ = f.Write(append(line, '\n'))
 }
 
-// recordTUIInput keeps what the app types into an interactive TUI session, whose stdin is a PTY.
+// recordTUIInput keeps what the app types into an interactive TUI session (stdin is a PTY).
 func recordTUIInput(stem string) {
 	go func() {
 		f, err := os.OpenFile(stem+".prompt", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
@@ -739,7 +692,7 @@ func emitJSON(v any) {
 	fmt.Println(string(raw))
 }
 
-// argsAfter returns the values after every occurrence of flag, up to the next flag (--mcp-config takes several).
+// argsAfter returns the values after every occurrence of flag, up to the next flag.
 func argsAfter(args []string, flag string) []string {
 	var out []string
 	for i, a := range args {
@@ -756,8 +709,8 @@ func argsAfter(args []string, flag string) []string {
 	return out
 }
 
-// recordEnv keeps the KIRA_* variables the call was started with, and in <stem>.sandbox-env the
-// variables a sandbox launch sets (kept apart so host values never reach the KIRA_* record).
+// recordEnv keeps the KIRA_* variables, and a sandbox launch's variables in <stem>.sandbox-env so
+// host values never reach the KIRA_* record.
 func recordEnv(stem string) {
 	var lines, sandbox []string
 	for _, kv := range os.Environ() {
@@ -798,7 +751,6 @@ func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
-// callTool connects to server from the --mcp-config file (HTTP or stdio entry) and calls one tool.
 type serverEntry struct {
 	Type    string            `json:"type"`
 	URL     string            `json:"url"`
@@ -808,7 +760,6 @@ type serverEntry struct {
 	Env     map[string]string `json:"env"`
 }
 
-// userConfigPath is the user-scope claude config the real CLI reads.
 func userConfigPath() string {
 	if d := os.Getenv("CLAUDE_CONFIG_DIR"); d != "" {
 		return filepath.Join(d, ".claude.json")
@@ -845,15 +796,12 @@ func allowedServers(argv []string) (allowed map[string]bool, limited bool) {
 	return allowed, true
 }
 
-// loadsUserSettings reports whether the call makes claude load the user's own servers.
 func loadsUserSettings(argv []string) bool {
 	return slices.Contains(strings.Split(argAfter(argv, "--setting-sources"), ","), "user") && !slices.Contains(argv, "--strict-mcp-config")
 }
 
-// runMCPEdit plays `claude mcp add-json -s user <name> <json>` and `claude mcp remove -s user <name>`
-// against the user config file: add-json refuses an existing name and remove an absent one, both with
-// exit 1 and the real CLI's message. Every other key of the file is kept. Argv is kept as
-// mcp-add-json-<n>.args or mcp-remove-<n>.args, n counting both verbs in call order.
+// runMCPEdit plays `claude mcp add-json` and `mcp remove` on the user config: add refuses an
+// existing name, remove an absent one.
 func runMCPEdit(dir string, args []string) int {
 	verb := args[1]
 	n := nextCount(dir, "mcp-edit")
@@ -904,7 +852,6 @@ func runMCPEdit(dir string, args []string) int {
 	return 0
 }
 
-// runMCPList plays `claude mcp list`.
 func runMCPList(dir string, args []string) int {
 	n := nextCount(dir, "mcp-list")
 	writeFile(filepath.Join(dir, fmt.Sprintf("mcp-list-%d.args", n)), []byte(strings.Join(args, "\n")))
@@ -954,8 +901,8 @@ func listStatus(ok bool) string {
 	return "✗ Failed to connect"
 }
 
-// callTool connects to server from the --mcp-config files (HTTP or stdio entry) or, when argv makes
-// claude load the user's servers, from the user's config, and calls one tool.
+// callTool connects to server from the --mcp-config files or, when argv loads user servers, the
+// user config, and calls one tool.
 func callTool(prompt []byte, cfgPaths, argv []string, server, tool string, args map[string]any) (*mcp.CallToolResult, error) {
 	res, err := callToolOnce(cfgPaths, argv, server, tool, args)
 	if status, ok := finishStatus(tool, args); ok && writeDraftAsked(prompt, refusalText(res, err), "summary-"+status) {
@@ -967,8 +914,8 @@ func callTool(prompt []byte, cfgPaths, argv []string, server, tool string, args 
 	return res, err
 }
 
-// refusalText is where a refused finish says what it wants: the error, or the reply of a state call,
-// which reports a refusal as an invalid item.
+// refusalText is where a refused finish says what it wants: the error, or a state call's
+// invalid-item reply.
 func refusalText(res *mcp.CallToolResult, err error) string {
 	if err != nil {
 		return err.Error()
@@ -1045,9 +992,7 @@ func callToolOnce(cfgPaths, argv []string, server, tool string, args map[string]
 	return res, nil
 }
 
-// CallTool calls one tool on a server named in the MCP config files (paths or inline JSON), as the
-// fake claude does for finish_step; a test provider's headless role uses it with HeadlessSpec.MCPConfigs.
-// A done finish the server refuses for a missing draft writes the draft it names, as the agent would.
+// CallTool writes the draft a refused done finish names, as the agent would.
 func CallTool(prompt string, cfgPaths []string, server, tool string, args map[string]any) error {
 	_, err := callTool([]byte(prompt), cfgPaths, nil, server, tool, args)
 	return err
@@ -1063,7 +1008,6 @@ func toolText(res *mcp.CallToolResult) string {
 	return strings.Join(parts, " ")
 }
 
-// finishStatus is the status of a finish_step call or a state step.finish call, which end a step.
 func finishStatus(tool string, args map[string]any) (string, bool) {
 	if tool == "state" {
 		if action, _ := args["action"].(string); action != "step.finish" {
@@ -1078,8 +1022,8 @@ func finishStatus(tool string, args map[string]any) (string, bool) {
 	return status, true
 }
 
-// recordMCPResult keeps what a scripted tool call returned, as <dir>/mcp-<tool>-<n>.json. A state call
-// is named by its action, mcp-repo.declare-<n>.json, so each action counts on its own.
+// recordMCPResult keeps a scripted tool call's result as <dir>/mcp-<tool>-<n>.json, named by action
+// for state calls.
 func recordMCPResult(dir, tool string, args map[string]any, res *mcp.CallToolResult) {
 	if action, _ := args["action"].(string); tool == "state" && action != "" {
 		tool = action
@@ -1088,7 +1032,7 @@ func recordMCPResult(dir, tool string, args map[string]any, res *mcp.CallToolRes
 	if res.IsError {
 		v = map[string]any{"isError": true, "text": toolText(res)}
 	} else if v == nil || len(res.Content) > 1 {
-		v = res.Content // extra blocks (finish artifacts) carry what the structured reply does not
+		v = res.Content // extra blocks carry what the structured reply does not
 	}
 	raw, err := json.Marshal(v)
 	if err != nil {
@@ -1104,7 +1048,7 @@ type echoArgs struct {
 
 type noArgs struct{}
 
-// runFakeMCP serves a stdio MCP server with two tools, for tests of user MCP servers.
+// runFakeMCP serves a stdio MCP server with two tools, for user MCP server tests.
 func runFakeMCP() int {
 	srv := mcp.NewServer(&mcp.Implementation{Name: "fake-mcp", Version: "1"}, nil)
 	mcp.AddTool(srv, &mcp.Tool{Name: "echo", Description: "Echo the text back.\nSecond line."},

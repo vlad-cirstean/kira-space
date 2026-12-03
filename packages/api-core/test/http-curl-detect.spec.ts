@@ -1,9 +1,3 @@
-// looksLikeCurlCommand earns a dedicated test where the rest of the batch does not. It is
-// a recogniser with several interacting rules (prompt prefixes, quoting, a path-qualified command
-// name, a whole-token match, a required argument) guarding a destructive action: a false positive
-// silently replaces the user's entire request with whatever parseCurl makes of text that was never
-// a curl command. parseCurl itself is already covered by http-curl.spec.ts; the guard was not.
-
 import { describe, expect, test } from 'bun:test';
 import { looksLikeCurlCommand } from '../src/http/curl/detect';
 
@@ -40,8 +34,6 @@ describe('looksLikeCurlCommand', () => {
   test('case-insensitive on the command name only', () => {
     expect(looksLikeCurlCommand('CURL https://x.dev')).toBe(true);
   });
-
-  // --- everything below must paste literally, never replace the request ------------------------
 
   test('a bare URL that merely contains the word curl', () => {
     expect(looksLikeCurlCommand('https://api.example.com/curl')).toBe(false);

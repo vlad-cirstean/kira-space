@@ -16,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// 0006_sqs_seed.ts's own constants, re-expressed in Go (P58d D24).
 const (
 	SQSOrdersQueue        = "orders-queue"
 	SQSOrdersMessageCount = 5
@@ -25,28 +24,26 @@ const (
 	SQSEmptyQueue         = "empty-queue"
 )
 
-// SqsFixture is support/sqs.ts's SqsFixture, plus the counting proxy P58d D10 needs and a side
-// client for P58d D23's per-test queue creation (every SQS test that sends or deletes a message
-// creates its own queue rather than touching the three seeded ones above).
+// SqsFixture adds the counting proxy and a side client, so each sending or deleting test makes its
+// own queue.
 type SqsFixture struct {
-	Config    model.ResolvedConnectionConfig // points at the proxy — every adapter request is counted
+	Config    model.ResolvedConnectionConfig // the proxy, so every request is counted
 	Client    *sqs.Client                    // a side client, for per-test queue setup only
 	Proxy     *OperationCountingProxy
 	container testcontainers.Container
 }
 
-// ConnectionID satisfies hasConnectionID (P107 I2-28, FixtureNodePath's own constraint).
+// ConnectionID satisfies hasConnectionID.
 func (f SqsFixture) ConnectionID() string { return f.Config.ID }
 
 var sqsMemo = fixture[SqsFixture]{reset: resetSqs}
 
-// StartSqs is support/sqs.ts's startSqs. Skips the test when Docker is unreachable.
+// StartSqs starts or reuses the SQS fixture; it skips the test when Docker is unreachable.
 func StartSqs(t *testing.T) *SqsFixture {
 	return sqsMemo.start(t, "sqs container", startSqs)
 }
 
-// StopSqs terminates the memoized container and proxy, if ever started. Call once, from the test
-// binary's own TestMain, after m.Run() returns.
+// StopSqs terminates the memoized container and proxy; call once from TestMain after m.Run().
 func StopSqs() {
 	sqsMemo.stop(func(f *SqsFixture) {
 		f.Proxy.Close()
@@ -83,7 +80,7 @@ func startSqs() (*SqsFixture, error) {
 		_ = c.Terminate(ctx)
 		return nil, err
 	}
-	proxy.Reset() // the seed itself calls GetQueueUrl-adjacent operations; tests start from zero
+	proxy.Reset() // seed calls GetQueueUrl-adjacent ops; tests start at zero
 
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	cfg := model.ResolvedConnectionConfig{

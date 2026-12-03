@@ -1,5 +1,5 @@
-// Package repocfg is the repo settings config folder of Kira Space: one YAML file per repository,
-// keyed by its path, read into an in-memory index and written back by git-ui's settings dialog.
+// Package repocfg is Kira Space's repo settings folder: one YAML file per repository, keyed by path
+// and indexed in memory.
 package repocfg
 
 import (
@@ -9,10 +9,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Folder is the config folder's name under the Space home and in config_last_valid.
+// Folder is the config folder name.
 const Folder = "repos"
 
-// Limits shared by the schema, the rules and the board.
+// Limits shared by the schema, rules and board.
 const (
 	MaxNicknameRunes  = 40
 	MaxIntegration    = 10
@@ -22,7 +22,7 @@ const (
 	MaxPrepareBytes   = 64 << 10
 )
 
-// File is one repo file as written. A nil leaf is absent: the default applies.
+// File is one repo file; a nil leaf means default.
 type File struct {
 	Path                string            `json:"path"`
 	Nickname            string            `json:"nickname,omitempty"`
@@ -38,7 +38,7 @@ type File struct {
 	Checkout            *Checkout         `json:"checkout,omitempty"`
 }
 
-// Environment is one deploy target.
+// Environment is a deploy target.
 type Environment struct {
 	Name              string           `json:"name"`
 	DeployedSHAScript string           `json:"deployed_sha_script,omitempty"`
@@ -75,7 +75,7 @@ type Pull struct {
 	Strategy *string `json:"strategy,omitempty"`
 }
 
-// GitHost holds the Git host leaves.
+// GitHost holds the host leaves.
 type GitHost struct {
 	Provider *string `json:"provider,omitempty"`
 }
@@ -85,7 +85,7 @@ type Checkout struct {
 	AutoStash *bool `json:"auto_stash,omitempty"`
 }
 
-// Config is a repo's effective config: the file's values over the defaults.
+// Config is the effective config.
 type Config struct {
 	Path                string
 	Settings            model.GitRepoSettings
@@ -95,15 +95,15 @@ type Config struct {
 	Services            []model.ScriptRef
 }
 
-// Key is the path as the index keys it.
+// Key is the index key.
 func Key(path string) string { return gitpath.CleanNFC(path) }
 
-// Defaults is the config of a repo without a file.
+// Defaults is a file-less repo's config.
 func Defaults(path string) Config {
 	return Config{Path: path, Settings: model.DefaultGitRepoSettings(), IntegrationBranches: []string{}, Environments: []model.AdeRepoEnv{}, Services: []model.ScriptRef{}}
 }
 
-// Config fills the defaults under the file's values.
+// Config fills defaults under the file.
 func (f File) Config() Config {
 	c := Defaults(Key(f.Path))
 	c.Nickname = strings.TrimSpace(f.Nickname)
@@ -154,7 +154,7 @@ func set[T any](dst *T, v *T) {
 	}
 }
 
-// FileOf is the file of c, holding only the leaves that differ from the defaults.
+// FileOf is c's file of non-default leaves.
 func FileOf(c Config) File {
 	f := File{Path: c.Path, Nickname: c.Nickname, IntegrationBranches: c.IntegrationBranches}
 	for _, e := range c.Environments {

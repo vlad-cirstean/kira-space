@@ -14,12 +14,10 @@ import {
 } from './fileTreeModel.ts';
 import { keptScrollIf } from './reviewKeep.ts';
 
-/** A row plus what `useTreeVirtualRows` needs: a stable `key` and the sticky-band row shape. */
 export type KeyedRow = FileTreeRow & { key: string; hasChildren: boolean; expanded: boolean };
 
 export interface RenderRow {
   row: KeyedRow;
-  /** Index in the full row list: the capped page is a prefix, so it holds there too. */
   index: number;
   style: StyleValue;
 }
@@ -31,7 +29,6 @@ interface RowListInput {
   isExpanded: (path: string) => boolean;
 }
 
-/** The flat keyed row list of the filtered tree (or flat list). */
 export function useFileTreeRowList(input: RowListInput) {
   return computed<KeyedRow[]>(() => {
     const raw: readonly FileTreeRow[] =
@@ -53,7 +50,6 @@ export function useFileTreeRowList(input: RowListInput) {
 
 interface WindowInput {
   rows: Readonly<Ref<readonly KeyedRow[]>>;
-  /** The capped page over `rows` (`useCappedList`), used only when `capped`. */
   cap: ReturnType<typeof useCappedList<KeyedRow>>;
   /** No bounded parent (an expanded review commit row): first page plus "Show more", no window. */
   capped: () => boolean;
@@ -61,7 +57,6 @@ interface WindowInput {
   treeEl: Ref<HTMLElement | null>;
 }
 
-/** Either the virtual window over `rows` or the capped page, whichever the mount asks for. */
 export function useFileTreeWindow(input: WindowInput) {
   const { rows, cap } = input;
   const cappedRows = cap.visible;
@@ -80,12 +75,10 @@ export function useFileTreeWindow(input: WindowInput) {
     keptScrollIf(input.keepScroll, input.treeEl, { ready: () => cappedRows.value.length > 0 });
   }
 
-  /** What keyboard navigation and the cursor see: every row when virtual, the shown page when capped. */
   const navRows = computed<readonly KeyedRow[]>(() =>
     input.capped() ? cappedRows.value : rows.value,
   );
 
-  /** What the template paints: the virtual window, or the capped page in normal flow. */
   const renderRows = computed<RenderRow[]>(() => {
     if (input.capped()) {
       return cappedRows.value.map((row, index) => ({ row, index, style: rowIndent(row.depth) }));
@@ -107,7 +100,8 @@ export function useFileTreeWindow(input: WindowInput) {
     return out;
   });
 
-  /** Virtual mode scrolls the window to the row; capped mode raises the cap past it, then scrolls. */
+  /** Virtual mode scrolls the window to the row; capped mode raises the cap past it, then scrolls.
+   */
   async function revealRow(key: string): Promise<void> {
     if (!input.capped()) return revealKey(key);
     const at = rows.value.findIndex((row) => row.key === key);

@@ -1,7 +1,5 @@
-// Package agentusage keeps the latest agent rate-limit windows (5-hour and weekly) that
-// Kira-started sessions report, for providers that implement harness.UsageReporter. Two feeds, no
-// credential and no network call: an interactive session's report and a headless run's. The
-// newest reading wins per window. Only the numbers are persisted, never a payload.
+// Package agentusage keeps the latest 5-hour and weekly agent rate-limit windows from sessions of
+// harness.UsageReporter providers; newest reading wins, only numbers persist.
 package agentusage
 
 import (
@@ -26,16 +24,13 @@ const (
 	SourceRun     = "run"
 )
 
-// emitInterval bounds OnChange to one call per interval.
 const emitInterval = 10 * time.Second
 
-// Window is one rate-limit window; ResetsAt is Unix milliseconds.
 type Window struct {
 	UsedPercent float64 `json:"usedPercent"`
 	ResetsAt    int64   `json:"resetsAt"`
 }
 
-// Snapshot is the wire shape of the status-bar item.
 type Snapshot struct {
 	State     string  `json:"state"`
 	Source    string  `json:"source"`
@@ -53,7 +48,6 @@ func clamp(p float64) float64 {
 	return min(max(p, 0), 100)
 }
 
-// Deps wires the Service.
 type Deps struct {
 	// Enabled reads the usage setting fresh on every call.
 	Enabled func() bool
@@ -64,7 +58,6 @@ type Deps struct {
 	OnChange func()
 }
 
-// Service holds the last known windows.
 type Service struct {
 	deps Deps
 
@@ -76,7 +69,6 @@ type Service struct {
 	lastEmit time.Time
 }
 
-// New loads the persisted snapshot, if any.
 func New(deps Deps) *Service {
 	if deps.Now == nil {
 		deps.Now = time.Now
@@ -89,7 +81,7 @@ func New(deps Deps) *Service {
 	return s
 }
 
-// Ingest merges a reading: a non-nil window replaces the stored one, a nil window keeps it.
+// Ingest merges a reading: a non-nil window replaces the stored one.
 func (s *Service) Ingest(source string, five, seven *Window) {
 	if !s.deps.Enabled() || (five == nil && seven == nil) {
 		return
@@ -119,7 +111,7 @@ func (s *Service) Ingest(source string, five, seven *Window) {
 	}
 }
 
-// Get returns the current snapshot; a window whose reset time passed is dropped, as the CLI does.
+// Get returns the snapshot minus windows whose reset time passed, as the CLI does.
 func (s *Service) Get() Snapshot {
 	if !s.deps.Enabled() {
 		return Snapshot{State: StateOff}

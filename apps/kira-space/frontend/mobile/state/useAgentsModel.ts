@@ -44,13 +44,11 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { computed, ref } from 'vue';
 import { useAgentSessionsStore } from './agentSessions';
 
-/** One branch of a task as the phone's expanded card lists it. */
 export interface PhoneBranch {
   id: string;
   name: string;
   repo: string;
   tag: BranchTag;
-  /** The tag's label with a running setup's elapsed time applied. */
   tagText: string;
   ahead: number;
   behind: number;
@@ -58,13 +56,11 @@ export interface PhoneBranch {
   pr: ChangeRequest | null;
 }
 
-/** The task's newest step run, for the card's run line. */
 export interface PhoneRunLine {
   state: Run['state'];
   label: string;
   startedAt: number | null;
   finishedAt: number | null;
-  /** Why a failed or stuck run ended; '' otherwise. */
   reason: string;
 }
 
@@ -74,22 +70,14 @@ export interface PlanCard {
   hue: Hue;
   progress: TaskProgress;
   status: TaskStatusDef;
-  /** A stuck or failed run or setup, shown beside the status. */
   blocked: boolean;
   blocks: StepBlock[];
-  /** Needs-you headline for this task, '' when none. */
   attention: string;
-  /** Repo nicknames of the task's branches. */
   repos: string[];
-  /** The desktop's step action for the task (Run, Step session, Take over, ...), if any. */
   action: TaskAction | null;
-  /** Where the step buttons can go from here. */
   moves: StepMoves;
-  /** Running interactive Claude Code sessions of the task. */
   tuiSessions: Session[];
-  /** One state for the task's agent sessions; null when it has none. */
   sessions: TaskSessions | null;
-  /** Every session of the task, running first. */
   sessionViews: SessionView[];
   run: PhoneRunLine | null;
   jira: string;
@@ -131,7 +119,7 @@ function runLine(runs: readonly Run[]): PhoneRunLine | null {
   };
 }
 
-/** The tabs' data, derived from the cached read queries. One instance serves every screen. */
+/** Derived from the cached read queries; one instance serves every screen. */
 export const useAgentsModel = createSharedComposable(() => {
   const board = useBoard();
   const sessionsQuery = useSessions();
@@ -232,7 +220,7 @@ export const useAgentsModel = createSharedComposable(() => {
             branch: br,
             graph,
             plan: b.plan,
-            // The shared-files tag needs the timeline's merge order, which the phone has no view of.
+            // The shared-files tag needs the timeline's merge order, which the phone lacks.
             after: new Map(),
             nowMs: nowMs.value,
             hadSession: sessions.value.some((x) => x.branchId === br.id),
@@ -275,7 +263,7 @@ export const useAgentsModel = createSharedComposable(() => {
       .sort(([a], [c]) => (a === '' ? 1 : c === '' ? -1 : compareNatural(a, c)))
       .map(([, g]) => g);
 
-    // Every running session and every finished one not yet viewed: the Activity tab's agent list.
+    // Running sessions and finished ones not yet viewed: the Activity tab's agent list.
     const live = sessions.value
       .filter((s) => s.state === 'running' || s.unseen)
       .map((s) => sessionView(s, lookup));

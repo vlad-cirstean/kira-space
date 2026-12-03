@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// InteractiveCommand picks the session id up front (`--session-id`) so no round trip learns it;
-// a resume uses `--resume`. Each extra word is single-quoted, in a fixed order.
+// InteractiveCommand picks the session id up front (`--session-id`, or `--resume`), single-quoting
+// each extra word in fixed order.
 func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch {
 	bin := s.Bin
 	if bin == "" {

@@ -1,6 +1,3 @@
-// P15b D3(b): wholeFieldToken and templateToken are pure, DOM-free tokenizers behind
-// AutocompleteField.vue — fieldCompletion.ts is exercised from this app's tests, so this lives here rather
-// than in packages/api-core/test.
 import { describe, expect, test } from 'bun:test';
 import {
   braceToken,
@@ -53,9 +50,6 @@ describe('templateToken (item 10 — the {{variable}} completion popup only open
   });
 
   test('the caret inside a closed reference IS still inside it — only text after the caret matters', () => {
-    // "Unclosed" is decided from the text *before* the caret only (substitute.ts's own grammar
-    // reads forward from `{{`, but this tokenizer's job is "what should the popup match right
-    // now", which only cares what has been typed so far).
     expect(templateToken('{{na', 4)).toEqual({ from: 2, to: 4, word: 'na' });
   });
 
@@ -68,9 +62,6 @@ describe('templateToken (item 10 — the {{variable}} completion popup only open
   });
 });
 
-// P17 D13(a): once a `|` has been typed inside the reference, the token is the run *after the
-// last `|`*, not the whole `name | ...` text — this is what lets AutocompleteField offer a
-// transform name without splicing over the variable name that precedes it.
 describe('templateToken with a pipe (P17 D13(a))', () => {
   test('{{token | b — the word is "b", starting right after the pipe and its space', () => {
     expect(templateToken('{{token | b', 11)).toEqual({ from: 10, to: 11, word: 'b' });

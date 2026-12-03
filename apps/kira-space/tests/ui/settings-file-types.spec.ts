@@ -7,8 +7,7 @@ import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // The File types settings pane. Contract file-handlers; backend half: appflow
-// TestFileHandlersSetAndRestore and TestFileHandlersUnsupportedByDefault. The fixture machine has
-// json and yaml opened by Example Editor, go by nobody, toml unknown to the system.
+// TestFileHandlersSetAndRestore and TestFileHandlersUnsupportedByDefault.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

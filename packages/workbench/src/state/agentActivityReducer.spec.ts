@@ -1,15 +1,5 @@
-// The one earned unit test for the frontend half: reduceAgentActivity is a
-// decision structure fed by an out-of-order external producer (each hook is its own `curl`
-// process, so a PostToolUse can legitimately arrive before its own PreToolUse), with several
-// interacting rules — exactly what CLAUDE.md's narrow unit-test bar names. Pure: (prev, event,
-// now) =&gt; next; createAgentSessionsStore applies it, this spec calls it directly.
-//
-// Colocated with the reducer (packages/git-core/src's own precedent) — a plain
-// static import now, since agentActivity.ts reaches no bridge binding at all.
-//
-// `now` is injected and every case below passes a fixed NOW, so `at` is
-// deterministic; new cases cover UserPromptSubmit, the wakeArmed/'waiting' rule, idle_prompt/
-// auth_success leaving phase unchanged, and PostToolUse clearing 'attention'.
+// reduceAgentActivity is a pure decision structure fed out of order (each hook is its own `curl`,
+// so PostToolUse can precede PreToolUse).
 import { describe, expect, test } from 'bun:test';
 import type { AgentEvent } from '@shared/domain/agent';
 import { MAX_RUNNING_TOOLS, reduceAgentActivity } from './agentActivity';

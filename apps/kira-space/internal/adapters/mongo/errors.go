@@ -9,11 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// mapError mirrors errors.ts's mapError. Ordered: a genuine context cancellation first (this only
-// ever fires for Connect's own real ctx — every data-plane call runs on RunWithAbortRace's
-// detached context, which never surfaces context.Canceled here); then a network/server-selection
-// failure; then the two auth command codes (18 = AuthenticationFailed, 13 = Unauthorized); else
-// E_QUERY, same as errors.ts's own fallback.
+// mapError order: cancellation (only Connect's real ctx; data-plane calls run detached),
+// network/server-selection failure, auth codes (18, 13), else E_QUERY.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

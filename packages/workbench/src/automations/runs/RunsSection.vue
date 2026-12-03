@@ -28,7 +28,7 @@ const rows = computed(() =>
 );
 
 function show(run: ScriptRun): void {
-  // A run without a terminal (smart or headless) lives in its own tab; a terminal run focuses its tab.
+  // Smart or headless runs have their own tab; a terminal run focuses its tab.
   if (run.kind === 'smart' || run.terminalId === '') {
     tabs.openRun({ ...keyOf(run), runId: run.id, label: run.scriptName });
     return;

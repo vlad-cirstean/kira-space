@@ -1,6 +1,5 @@
-// Package agentsandbox confines headless workflow agents with a Kira-generated macOS Seatbelt
-// profile. It builds the policy, renders the SBPL text, enforces it on darwin and only declares it
-// elsewhere.
+// Package agentsandbox confines headless workflow agents with a generated macOS Seatbelt profile:
+// builds the policy, renders SBPL, enforces on darwin, only declares elsewhere.
 package agentsandbox
 
 import (
@@ -14,7 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Access is how much a run may write.
 type Access string
 
 const (
@@ -23,26 +21,19 @@ const (
 	AccessOff   Access = "off"
 )
 
-// GeneratorVersion tags every profile header.
 const GeneratorVersion = "kira-sbpl/1"
 
-// Policy is what one run may do, resolved to real paths.
 type Policy struct {
 	RunID  string
 	Access Access
 	// Write are the delegated worktrees (write access); a rebase run lists its whole stack.
-	Write []string
-	// RunDir is the cwd; Write[0] for worktree runs.
-	RunDir string
-	// Read are the step's read folders plus the worktree for read access.
-	Read []string
-	// Allow are the step's extra read-write paths.
-	Allow []string
-	// DenyWrite are files inside an allowed folder that stay read-only: literal write denies.
+	Write     []string
+	RunDir    string
+	Read      []string
+	Allow     []string
 	DenyWrite []string
 	Network   bool
-	// Git is one layout per worktree that is a git checkout.
-	Git []GitLayout
+	Git       []GitLayout
 	// Scratch is TMPDIR's parent: <AgentDir>/sandbox/<runID>.
 	Scratch string
 	// Cache is the shared build-cache root, <AgentDir>/sandbox-cache.
@@ -51,23 +42,21 @@ type Policy struct {
 	ConfigDir string
 	// ContextDir is the folder holding the run's agent context file; readable, never an --add-dir.
 	ContextDir string
-	// ReadFiles are single files the run reads (an interactive launch's MCP config and app settings).
+	// ReadFiles are single files the run reads (an interactive launch's MCP config and app
+	// settings).
 	ReadFiles []string
 	// Ports are the loopback ports the run reaches: the kira-space MCP server, the allowlist proxy.
-	Ports []int
-	// Branch maps a worktree to the branch it may advance.
+	Ports  []int
 	Branch map[string]string
 }
 
-// GitLayout locates a worktree's git directories. GitDir equals CommonDir for a main worktree.
+// GitLayout locates a worktree's git directories; GitDir equals CommonDir for a main worktree.
 type GitLayout struct {
 	Worktree, GitDir, CommonDir string
 }
 
-// Linked reports whether the worktree has its own gitdir apart from the common one.
 func (g GitLayout) Linked() bool { return g.GitDir != g.CommonDir }
 
-// Input is what the caller knows before paths are resolved.
 type Input struct {
 	RunID  string
 	Access Access
@@ -79,22 +68,23 @@ type Input struct {
 	// RunDir is the cwd; empty means Worktrees[0].
 	RunDir      string
 	Read, Allow []string
-	// DenyWrite are files (they need not exist yet) the profile denies writes to, after every allow.
+	// DenyWrite are files (they need not exist yet) the profile denies writes to, after every
+	// allow.
 	DenyWrite []string
 	Network   bool
 	Scratch   string
 	Cache     string
-	// ConfigDir is the folder the run's MCP config files are written to: <run>-<n>.mcp.json and the app settings files <run>-app.<role>.json.
-	ConfigDir string
-	// ContextDir is the folder of the run's agent context file ("" = none).
+	// ConfigDir is the folder the run's MCP config files are written to: <run>-<n>.mcp.json and the
+	// app settings files <run>-app.<role>.json.
+	ConfigDir  string
 	ContextDir string
-	// ReadFiles are launch files outside ConfigDir's run-keyed names; each becomes a literal read allow.
+	// ReadFiles are launch files outside ConfigDir's run-keyed names; each becomes a literal read
+	// allow.
 	ReadFiles []string
 	Ports     []int
 	Branch    map[string]string
 }
 
-// Denial is one blocked operation.
 type Denial struct {
 	At      time.Time `json:"at"`
 	Op      string    `json:"op"`
@@ -104,7 +94,6 @@ type Denial struct {
 	Count int `json:"count"`
 }
 
-// ExpandHome turns "~/x" into home/x; any other path must already be absolute.
 func ExpandHome(p, home string) (string, error) {
 	switch {
 	case p == "~":
@@ -118,8 +107,7 @@ func ExpandHome(p, home string) (string, error) {
 }
 
 // ResolvePolicy expands "~/", canonicalizes with EvalSymlinks (Seatbelt matches real paths: /var is
-// /private/var) and probes each worktree's git layout. A missing read or allow path is skipped with
-// a note; a missing worktree is an error. It creates Scratch/tmp and Cache.
+// /private/var) and probes each worktree's git layout.
 func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 	if in.Access != AccessWrite && in.Access != AccessRead {
 		return Policy{}, nil, fmt.Errorf("agentsandbox: no policy for access %q", in.Access)
@@ -223,9 +211,7 @@ func resolveDenyWrite(files []string, home string) ([]string, error) {
 }
 
 // guard holds the paths no read or allow entry may cover: the keychain directory, and the agent's
-// config directories, whose hooks run unsandboxed. An entry may not equal or contain either; the
-// keychain directory also rejects an entry inside it. The profile denies writes inside the agent
-// configs itself.
+// config directories, whose hooks run unsandboxed.
 type guard struct{ keychain, config []string }
 
 func newGuard(rt Runtime) guard {
@@ -261,8 +247,8 @@ func (g guard) covers(path string) bool {
 	return false
 }
 
-// extraPaths canonicalizes user paths. A missing one is skipped with a note; one that covers a
-// guarded path (home, ~/Library, the agent config directory, the keychain directory) is an error.
+// extraPaths canonicalizes user paths: a missing one is skipped with a note, one covering a guarded
+// path (home, ~/Library, agent config, keychain) errors.
 func extraPaths(real func(string) (string, error), list []string, g guard) ([]string, []string, error) {
 	var out, notes []string
 	for _, e := range list {
@@ -292,7 +278,6 @@ func realAll(real func(string) (string, error), list []string) ([]string, error)
 	return out, nil
 }
 
-// ensureDirs creates the scratch tmp and cache directories and records their real paths.
 func ensureDirs(in Input, p *Policy) error {
 	for _, d := range []struct {
 		src string
@@ -345,7 +330,7 @@ func appendUnique(list []string, add ...string) []string {
 }
 
 // ProbeGit reads a worktree's .git: a file points at the linked gitdir, a directory marks a main
-// worktree. ok is false for a folder that is no checkout.
+// worktree; ok is false for a non-checkout.
 func ProbeGit(worktree string) (GitLayout, bool, error) {
 	dotGit := filepath.Join(worktree, ".git")
 	fi, err := os.Lstat(dotGit)

@@ -1,5 +1,5 @@
-// Package lannet identifies the trusted local network: subnet, router IP and router MAC. It reads
-// the kernel routing and ARP tables only; it sends no probe traffic and needs no OS permission.
+// Package lannet identifies the trusted local network (subnet, router IP, MAC) from kernel routing
+// and ARP tables, sending no probes.
 package lannet
 
 import (
@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// Identity names a network. Interface names are not part of it: Wi-Fi and Ethernet on one LAN match.
+// Identity names a network without interface names, so Wi-Fi and Ethernet on one LAN match.
 type Identity struct {
 	Subnet    netip.Prefix // masked, e.g. 192.168.1.0/24
 	RouterIP  netip.Addr
@@ -76,8 +76,8 @@ func Detect() (Network, error) {
 	}, nil
 }
 
-// Find reports whether the identified network exists on this machine now. It ignores the default
-// route, so a VPN owning it does not hide a directly attached LAN.
+// Find reports whether the identified network exists now, ignoring the default route, which a VPN
+// may own.
 func Find(id Identity) (Network, error) {
 	ifaces, err := net.Interfaces()
 	if err != nil {

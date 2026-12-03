@@ -16,10 +16,8 @@ import {
 } from './support/postgresFixture';
 import { findRow, openRowMenu } from './support/tree';
 
-// J-MASK-001 / J-BC-007, UI half. The Go half (dbmcpflow TestMaskRuleHoldsAcrossGridCopyAndAgentRead)
-// commits the rule, the rows, the masked clipboard text and what the agent reads. This half replays
-// them: with the preview on every copy format holds masked text only, a stale (disconnected) grid
-// copies the same masked text, and turning the preview off is the one way to copy real values.
+// J-MASK-001 / J-BC-007, UI half of dbmcpflow TestMaskRuleHoldsAcrossGridCopyAndAgentRead: replays
+// it across every copy format.
 
 const CONNECTION_ID = 'conn-mask-copy';
 const RULES = contract<Record<string, unknown>[]>('studio-mask', 'rules').map((r) => ({
@@ -77,7 +75,7 @@ async function copyRows(page: Page, browserName: string, id: string): Promise<st
 async function keyboardCopy(page: Page, browserName: string): Promise<string> {
   await clipboardReset(page, browserName);
   await page
-    .locator('[data-testid="data-grid"] .grid-canvas')
+    .locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]')
     .first()
     .evaluate((el) => (el as HTMLElement).focus());
   await page.keyboard.press(await primaryChord(page, 'c'));
@@ -108,12 +106,10 @@ test('mask preview copies masked text in every format, stale included; only prev
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(gridCell(page, 0, 'name')).toHaveText('Ada Lovelace');
 
-  // Preview off: the grid shows real values, so a copy holds them.
   await gutterCell(page, 0).click();
   await gutterCell(page, ROWS.length - 1).click({ modifiers: ['Shift'] });
   expect(await keyboardCopy(page, browserName)).toBe(RAW_TSV);
 
-  // Preview on: display, keyboard copy and every menu format hold masked text only.
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(gridCell(page, 0, 'name')).toHaveClass(/cell-masked/);
@@ -128,11 +124,9 @@ test('mask preview copies masked text in every format, stale included; only prev
   expect(formats[1]).toBe(MASKED_TSV);
   for (const text of formats) expectNoRealName(text);
 
-  // Single cell and column values follow the display too.
   await gridCell(page, 0, 'name').click();
   expectNoRealName(await keyboardCopy(page, browserName));
 
-  // A dropped connection keeps the page; the stale grid copies the same masked text.
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-disconnect"]');
   await expect(page.locator('[data-testid="grid-stale"]')).toBeVisible();
@@ -144,7 +138,6 @@ test('mask preview copies masked text in every format, stale included; only prev
     expectNoRealName(await copyRows(page, browserName, id));
   }
 
-  // Explicit reveal: preview off copies the real values again, even stale.
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await gutterCell(page, 0).click();

@@ -1,16 +1,12 @@
 #!/bin/sh
-# Kira Space pre-push — P94 §5, scoped by P294. Branch names (scripts/check-push-refs.sh) first; then the heavier checks, run where a cold
-# multi-minute wait is acceptable and a per-commit one is not. Scoped to the pushed range: Go lint
-# and tests only for changed Go packages (nested modules lint in their own dir, no tests), knip only when frontend code or package config changed;
-# `go build ./...` always runs (a link error can sit in an unchanged dependent). Config, lockfile or
-# script changes fall back to the full run.
-# Bypass mid-investigation only: git push --no-verify
+# Scoped to the pushed range: Go lint and tests for changed Go packages only, knip only when
+# frontend code or package config changed.
 set -e
 
 # A linked worktree push exports GIT_DIR/GIT_INDEX_FILE; tests that run git in temp repos then fail.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
 
-# Branch names first (P330): cheap, and needs no node_modules.
+# Branch names first: cheap, and needs no node_modules.
 REFS="$(cat)"
 printf '%s\n' "$REFS" | sh scripts/check-push-refs.sh
 

@@ -12,8 +12,8 @@ import { control } from '../../bridge/control';
 import type { Settings } from '../../state/settingsDomain';
 import type { SettingsPaneProps } from './types';
 
-// P188: independent of the title bar's own keep-awake button: either source is enough to hold the
-// assertion. Edited through the dialog's draft/Save flow like every other leaf here.
+// Independent of the title bar's keep-awake button: either source holds the assertion; edits go
+// through the draft/Save flow.
 const props = defineProps<SettingsPaneProps>();
 const switchId = useId();
 const { info } = useAgentInfo();
@@ -25,7 +25,7 @@ type NotifyLeaf = Exclude<
   'provider' | 'hermetic' | 'keepAwakeWithAgents' | 'usageEnabled'
 >;
 
-// P238: master first; the rest are disabled while it is off.
+// Master first; the rest are disabled while it is off.
 const notifyLeaves = computed<{ leaf: NotifyLeaf; testid: string; label: string }[]>(() => [
   {
     leaf: 'notifyEnabled',

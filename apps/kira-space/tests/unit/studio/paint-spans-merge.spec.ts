@@ -1,9 +1,3 @@
-// mergeHighlightRanges is the one pure boundary-merge function this migration adds a
-// dedicated unit test for — two sorted interval lists (syntax-colour "base" runs, which tile
-// [0, textLength) with no gaps, and possibly-overlapping {{variable}}/find-match "highlight"
-// ranges), including the degenerate inputs (zero-width, out-of-range) real callers can hand it a
-// keystroke stale. parseColorizedLine's own HTML-shape parsing is exercised alongside it since both
-// live in editor/paintSpans.ts and both are pure, DOM-free functions.
 import { describe, expect, test } from 'bun:test';
 import { mergeHighlightRanges, parseColorizedLine } from '@workbench/editor/paintSpans';
 
@@ -80,12 +74,8 @@ describe('mergeHighlightRanges', () => {
     ]);
   });
 
-  // A real case colorize() produces (verified against the pinned 0.56.0): it can split one token's
-  // text across two adjacent `mtkN` spans for reasons unrelated to tokenization (an internal render
-  // chunk boundary). A highlight range spanning that boundary must come out as one run, not two
-  // adjacent ones with identical classes — the caller renders one `<span>` per output run, and two
-  // side-by-side `.kira-ed-var-unknown` spans instead of one is a real, user-visible difference to
-  // anything counting or measuring them (`api-ui-consistency.spec.ts`'s own test).
+  // A real colorize() case (pinned 0.56.0): one token split across two adjacent `mtkN` spans at a
+  // render chunk boundary.
   test('a highlight spanning a same-class base-run boundary coalesces into one run', () => {
     const base = [
       { from: 0, to: 6, classes: ['mtk1'] },

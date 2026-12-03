@@ -17,8 +17,8 @@ import { trackErrors } from './support/pageErrors';
 import { repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
-// The pinned graph tab stays mounted (hidden) while another tab is active: opening a file and
-// returning must not re-walk the graph or lose scroll/selection.
+// The pinned graph tab stays mounted while hidden: returning must not re-walk the graph or lose
+// scroll or selection.
 
 const grid = '[data-testid="commit-grid"]';
 const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);

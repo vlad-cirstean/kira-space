@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 )
 
-// Proof file format limits.
 const (
 	MaxProofSteps = 100
 	maxStepIDLen  = 40
@@ -24,8 +23,7 @@ var stepIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
 var proofViews = []string{proof.ViewTable, proof.ViewDocument, proof.ViewKeyValue, proof.ViewMarkdown, proof.ViewImage}
 
-// problem is one finding in a proof unit: the file it is in, the line (0 unknown) and the text, which
-// ends in the fix.
+// problem is one proof unit finding: file, line (0 unknown) and text ending in the fix.
 type problem struct {
 	File string
 	Line int
@@ -40,7 +38,6 @@ func (p problem) text(folder string) string {
 	return f + ": " + p.Msg
 }
 
-// proofStep is one validated step of proof.md.
 type proofStep struct {
 	ID, Description, View, Query, Language, Source string
 	// Payload is the stored payload: validated JSON, or the image metadata JSON.
@@ -55,7 +52,6 @@ func (s proofStep) hash() string {
 	return h
 }
 
-// proofDoc is a validated proof.md.
 type proofDoc struct {
 	Name, Summary string
 	Steps         []proofStep
@@ -69,7 +65,7 @@ func (d proofDoc) head() ProofHead {
 	return h
 }
 
-// ProofFolderFiles holds the bytes of the side files of a proof folder, by name.
+// proofFiles holds the bytes of the side files of a proof folder, by name.
 type proofFiles map[string][]byte
 
 var (
@@ -135,7 +131,8 @@ func leadingSpace(s string) string {
 	return s[:len(s)-len(strings.TrimLeft(s, " \t"))]
 }
 
-// parseProofMD validates proof.md against the side files and returns the document, or every problem found.
+// parseProofMD validates proof.md against the side files and returns the document, or every problem
+// found.
 func parseProofMD(raw []byte, files proofFiles, used map[string]bool) (proofDoc, []problem) {
 	const f = "proof.md"
 	fm, ok := splitFrontmatter(raw)
@@ -166,7 +163,6 @@ type proofParser struct {
 	out   proofDoc
 }
 
-// add records a problem at a frontmatter line (file line = yaml line + 1).
 func (p *proofParser) add(line int, format string, args ...any) {
 	if line > 0 {
 		line++

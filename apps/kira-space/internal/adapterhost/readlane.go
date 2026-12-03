@@ -12,8 +12,7 @@ import (
 // laneIdleTimeout closes a read lane that served no op for this long.
 const laneIdleTimeout = 10 * time.Minute
 
-// laneKinds are the kinds whose read statements run on a second adapter. The rest have no console
-// (kafka, s3, sqs): they run on the main adapter.
+// laneKinds run read statements on a second adapter; console-less kafka, s3 and sqs do not.
 var laneKinds = map[string]bool{
 	"postgres": true, "mysql": true, "mariadb": true, "sqlite": true,
 	"clickhouse": true, "mongodb": true, "redis": true,
@@ -63,8 +62,8 @@ func (l *readLanes) config(connectionID string) (model.ResolvedConnectionConfig,
 	return cfg, ok
 }
 
-// checkout returns the open lane beside primary with its in-flight count raised. A lane opened
-// beside an older primary is removed and returned as stale for the caller to close.
+// checkout returns the open lane with its in-flight count raised; a lane beside an older primary
+// returns stale.
 func (l *readLanes) checkout(connectionID string, primary adapters.Adapter) (lane, stale *readLane) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -83,7 +82,7 @@ func (l *readLanes) checkout(connectionID string, primary adapters.Adapter) (lan
 	return cur, nil
 }
 
-// release drops one in-flight use and arms the idle timer once the lane is unused.
+// release drops one in-flight use and arms the idle timer when unused.
 func (l *readLanes) release(connectionID string, lane *readLane, closeIdle func(string, *readLane)) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -108,7 +107,6 @@ func (l *readLanes) release(connectionID string, lane *readLane, closeIdle func(
 	lane.idle.Reset(l.idleAfter)
 }
 
-// take removes and returns connectionID's lane, if any.
 func (l *readLanes) take(connectionID string) *readLane {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -125,9 +123,7 @@ func (l *readLanes) takeAll() map[string]*readLane {
 	return all
 }
 
-// ExecuteRead runs req on connectionID's read lane: a second adapter with the same credentials
-// opened in the engine's read-only session mode. It never falls back to the main adapter when the
-// lane cannot open. Kinds without a lane run on the main adapter (they have no write path).
+// ExecuteRead runs req on the read lane; it never falls back to the main adapter.
 func (r *Router) ExecuteRead(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error) {
 	primary, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {
@@ -163,7 +159,7 @@ func (r *Router) acquireLane(ctx context.Context, connectionID string, primary a
 	return r.openLane(ctx, connectionID, primary, cfg)
 }
 
-// openLane connects a fresh adapter with adapters.LaneConfig(cfg) and registers it, counted as in use.
+// openLane opens and registers a fresh lane, counted as in use.
 func (r *Router) openLane(ctx context.Context, connectionID string, primary adapters.Adapter, cfg model.ResolvedConnectionConfig) (*readLane, error) {
 	adapter, err := adapters.CreateAdapter(cfg.Kind, r.deps)
 	if err != nil {
@@ -184,9 +180,7 @@ func (r *Router) openLane(ctx context.Context, connectionID string, primary adap
 	r.lanes.mu.Lock()
 	r.lanes.byID[connectionID] = lane
 	r.lanes.mu.Unlock()
-	// The primary can be torn down between the caller's lookup and the insert above. Teardown
-	// takes the primary before it closes lanes, so a primary still live here means the close is
-	// still to come and will see this lane.
+	// A live primary means teardown, which takes it before closing lanes, will still see this lane.
 	if cur, ok := adapters.GetLiveAdapter(connectionID); !ok || cur != primary {
 		if r.lanes.discard(connectionID, lane) {
 			r.teardownLane(ctx, connectionID, lane)
@@ -204,7 +198,6 @@ func (l *readLanes) stopIdle(lane *readLane) {
 	}
 }
 
-// discard removes lane from the registry if it is still the registered one.
 func (l *readLanes) discard(connectionID string, lane *readLane) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()

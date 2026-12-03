@@ -16,14 +16,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Folder is the runs module folder name under <home>/config.
 const Folder = "runs"
 
-// LoaderOptions builds a Loader.
 type LoaderOptions struct {
 	Repo *Repo
-	// Dir is the runs folder, <home>/config/runs.
-	Dir string
+	Dir  string
 	// Home is the app data folder; a deleted run loses its automations folder under it.
 	Home string
 	App  string // "Space" or "Studio", AGENTS.md header
@@ -35,7 +32,7 @@ type LoaderOptions struct {
 	OnChange func()
 }
 
-// Loader keeps scripts in step with the run files: files to the DB only. It is long-lived.
+// Loader keeps scripts in step with the run files, files to the DB only, and is long-lived.
 type Loader struct {
 	o      LoaderOptions
 	folder *configfs.Folder[File]
@@ -63,11 +60,10 @@ func NewLoader(o LoaderOptions) (*Loader, error) {
 	return l, nil
 }
 
-// Dir is the runs folder.
 func (l *Loader) Dir() string { return l.o.Dir }
 
-// Start loads the folder, writes AGENTS.md and watches the folder. A failure of the docs or the
-// watch is logged and never fatal.
+// Start loads the folder, writes AGENTS.md and watches the folder; a failed docs write or watch is
+// logged, never fatal.
 func (l *Loader) Start() {
 	l.Reload()
 	if err := l.folder.WriteDocs(l.docs); err != nil {
@@ -83,7 +79,6 @@ func (l *Loader) Start() {
 	l.mu.Unlock()
 }
 
-// Close stops the watch.
 func (l *Loader) Close() {
 	l.mu.Lock()
 	stop := l.stop
@@ -94,7 +89,6 @@ func (l *Loader) Close() {
 	}
 }
 
-// Reload reads the folder into the DB and publishes the snapshot when it changed.
 func (l *Loader) Reload() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -145,13 +139,11 @@ func (l *Loader) publishLocked(force bool) {
 	}
 }
 
-// Has reports whether a run with this id is stored.
 func (l *Loader) Has(id string) bool {
 	rec, err := l.o.Repo.Get(id)
 	return err == nil && rec != nil
 }
 
-// Snapshot is the whole panel state.
 func (l *Loader) Snapshot() (Snapshot, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -176,8 +168,8 @@ func (l *Loader) snapshotLocked() (Snapshot, error) {
 	}, nil
 }
 
-// Create validates fields, writes a new run file named after the run and loads it. SecretValues
-// seal after the file lands; a Space schedule target goes to the state columns.
+// Create validates, writes the run file and loads it; secrets seal after the file lands, a Space
+// schedule target goes to state columns.
 func (l *Loader) Create(fields CustomScriptFields, secretValues map[string]*string) (CustomScript, error) {
 	if err := fields.Validate(l.o.Repo.models()); err != nil {
 		return CustomScript{}, fmt.Errorf("scripts: %w", err)
@@ -271,7 +263,6 @@ func (l *Loader) Delete(id string) error {
 	return nil
 }
 
-// FileView is the editor's state of one run file.
 type FileView struct {
 	File string `json:"file"`
 	// ID is "" when the file name is not a valid id.
@@ -285,13 +276,11 @@ type FileView struct {
 	Editable bool `json:"editable"`
 }
 
-// FileViewProblem is why the file is invalid.
 type FileViewProblem struct {
 	Line    int    `json:"line"`
 	Message string `json:"message"`
 }
 
-// View returns one file's text, hash and state. A missing file is sql.ErrNoRows.
 func (l *Loader) View(file string) (FileView, error) {
 	e, ok := l.folder.Get(file)
 	if !ok {
@@ -322,8 +311,8 @@ func (l *Loader) View(file string) (FileView, error) {
 // ErrConflict marks a save built on a file text that changed since it was loaded.
 var ErrConflict = configfs.ErrConflict
 
-// SaveFile writes text as the file, valid or not: the user's text is never refused and the last good
-// value keeps running while the file is invalid. baseHash must match the file's current text.
+// SaveFile writes text as the file, valid or not, keeping the last good value running; baseHash
+// must match the current text.
 func (l *Loader) SaveFile(file, text, baseHash string) (FileView, error) {
 	if _, ok := l.folder.Get(file); !ok {
 		return FileView{}, fmt.Errorf("scripts: file %s: %w", file, sql.ErrNoRows)

@@ -2,14 +2,12 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, studioTest as test } from '../fixtures';
 import { openProofWindow, proofControl, threeSteps } from './support/proof';
 
-// P748: the proof window grids draw cell and row lines in --kira-grid-line. The backend half is the
-// existing proof flow tests: nothing about the payload changes, only how it renders.
+// The proof window grids draw cell and row lines in --kira-grid-line; rendering only.
 
 const result = (page: Page) => page.locator('[data-testid="proof-step-result"]');
 const openTab = (page: Page, title: string) =>
   page.locator('[data-testid="tab"]', { hasText: title }).click();
 
-// The token resolved to a computed colour, via a probe element.
 const gridLine = (page: Page) =>
   page.evaluate(() => {
     const probe = document.createElement('span');

@@ -1,9 +1,3 @@
-// parseIso8601Shaped/fromEditableText built the instant via
-// Date.UTC(Number(y), ...) / new Date(y, ...), which apply ECMAScript's legacy rule mapping a
-// `year` argument in 0..99 to 1900 + year — silently remapping a common sentinel like
-// `0001-01-01` (Postgres's own "unknown date" convention) to 1901-01-01. encodeTimestamp's own
-// unpadded year also broke the round trip for any real year under 1000 (901-01-01 instead of the
-// ISO-8601-required 0901-01-01).
 import { describe, expect, test } from 'bun:test';
 import {
   encodeTimestamp,
@@ -46,16 +40,12 @@ describe('two-digit and sub-1000 years are not remapped or truncated (finding 10
     if (!parsed) return;
     const text = encodeTimestamp(parsed.shape, parsed.date);
     expect(text).toBe('0901-03-15');
-    // The round trip must itself be a no-op: re-parsing the encoded text recovers the same year.
+    // The round trip must be a no-op: re-parsing the encoded text recovers the same year.
     const reparsed = parseTimestamp('iso8601', text);
     expect(reparsed?.date.getUTCFullYear()).toBe(901);
   });
 
   test('opening the cell editor on a sub-100-year sentinel and committing with no edit must not change the value', () => {
-    // Simulates the Translate pane: parse the stored value, then re-encode it unchanged — the
-    // failure scenario ("if the user touches anything in that pane and commits,
-    // the cell is written back as 1901-01-01 — a silent data change caused purely by opening the
-    // editor").
     for (const original of ['0001-01-01', '0050-06-15T10:20:30Z', '0099-12-31']) {
       const parsed = parseTimestamp('iso8601', original);
       expect(parsed).not.toBeNull();

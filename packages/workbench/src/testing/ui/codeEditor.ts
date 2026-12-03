@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-// Shared steps for specs that type into a CodeTextEditor. Monaco virtualises its lines, so the
-// full text is read from the debug attribute on the editor root.
+// Shared steps for specs typing into a CodeTextEditor; Monaco virtualises lines, so full text is
+// read from the debug attribute on the editor root.
 
 /** `host` is the config file's `data-testid` locator, which is the editor root itself. */
 function editorRoot(host: Locator): Locator {

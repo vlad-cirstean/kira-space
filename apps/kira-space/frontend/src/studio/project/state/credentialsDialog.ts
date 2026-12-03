@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
-// Holds only which connection the Update-credentials dialog targets. The pasted text and any
-// secret stay inside the dialog's own panel and are never put here.
+// Holds only which connection the Update-credentials dialog targets. Pasted text and secrets stay
+// in the dialog panel.
 export const useCredentialsDialogStore = defineStore('credentialsDialog', () => {
   const open = ref(false);
   const connectionId = ref<string | null>(null);

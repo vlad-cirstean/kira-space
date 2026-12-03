@@ -3,8 +3,8 @@ import { type QueryClient, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { setMessageDefaults, t } from '@theme/i18n';
 import { computed, type InjectionKey, inject, type MaybeRefOrGetter, toValue, watch } from 'vue';
 
-// Client side of the bound AgentService: the names, models and optional roles of the agent
-// provider. Server state; a settings save that can change the provider invalidates it.
+// Client side of the bound AgentService: provider names, models and optional roles. Server state; a
+// settings save that can change the provider invalidates it.
 
 /** The calls the app bridge provides. */
 export interface AgentControl {
@@ -80,9 +80,8 @@ export function useAgentInfoFor(id: MaybeRefOrGetter<string>) {
   return { info, query };
 }
 
-/** Feeds the active provider's names to every catalog message; call once in the app root.
- *  The app root passes its control: it provides it, so cannot inject it. `provider` is the agent.provider
- *  setting: a change refetches the facts. */
+/** Feeds the active provider's names to every catalog message; call once in the app root. A
+ * `provider` change refetches. */
 export function useAgentMessageDefaults(
   provider: () => string | undefined,
   control: AgentControl = useAgentControl(),

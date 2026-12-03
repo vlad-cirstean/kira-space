@@ -15,7 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// startPostgres runs a throwaway Postgres on a random port; the journey seeds it through the app.
+// startPostgres runs a throwaway Postgres on a random port, which the journey seeds through the
+// app.
 func startPostgres(t *testing.T) connections.Input {
 	t.Helper()
 	flowharness.RequireDocker(t)
@@ -64,8 +65,8 @@ func TestPostgresJourney(t *testing.T) {
 	j.run()
 }
 
-// Contract paste-credentials: tests/ui/connection-paste-credentials.spec.ts "Update credentials with a
-// password only reconnects a live connection" answers its connect calls with these states.
+// Contract paste-credentials: tests/ui/connection-paste-credentials.spec.ts "Update credentials
+// with a password only reconnects a live connection" answers connects with these states.
 func TestPostgresUpdateCredentials(t *testing.T) {
 	flowharness.Complete(t)
 	in := startPostgres(t)

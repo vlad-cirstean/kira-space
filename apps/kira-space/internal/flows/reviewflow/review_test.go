@@ -27,8 +27,8 @@ func openRepo(t *testing.T, gs *flowharness.GitStream, dir string) string {
 	return res.Repo.RepoID
 }
 
-// A reviewer's work on one branch: diff, mark, snapshot, comment, relaunch, clear. review.session.*
-// and review.open are answered by the renderer, not the Go router, so they are not here.
+// A reviewer's work on one branch: diff, mark, snapshot, comment, relaunch, clear; review.session.*
+// and review.open are renderer-answered.
 func TestReviewSessionRoundTrip(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -53,7 +53,8 @@ func TestReviewSessionRoundTrip(t *testing.T) {
 		t.Fatalf("snapshot after mark = %+v, want the reviewed text at %s", snap, tip)
 	}
 
-	// The author keeps working; the snapshot still holds what was reviewed, and sinceReview shows only the new change.
+	// The author keeps working; the snapshot holds what was reviewed, sinceReview only the new
+	// change.
 	repo.Checkout("feat")
 	newTip := repo.Commit("more", map[string]string{"edit.txt": "one\nTWO\nthree\nfour\n"})
 	repo.Checkout("main")
@@ -101,7 +102,7 @@ func TestReviewSessionRoundTrip(t *testing.T) {
 	}
 }
 
-// A one-line edit in a 200-line file: the diff carries one hunk, not the file; the UI shows only that hunk.
+// A one-line edit in a 200-line file: the diff carries one hunk, not the file.
 func TestReviewDiffLargeFileHunks(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -138,7 +139,7 @@ func wireErrCode(gs *flowharness.GitStream, method string, params any) string {
 	return flowharness.ErrorCode(gs.Request(method, params, nil))
 }
 
-// Folder mark: one batch call marks every distinct path at one tip; an unmark touches only its paths.
+// Folder mark: one batch marks every distinct path at one tip; unmark touches only its paths.
 func TestReviewMarkFolder(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()

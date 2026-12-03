@@ -2,7 +2,6 @@ package claude
 
 import "github.com/kirathecat/kira-studio/internal/harness"
 
-// SettingAutoCompactWindow is the stage setting mapped onto --autocompact.
 const SettingAutoCompactWindow = "auto_compact_window"
 
 // Bounds of --autocompact in tokens (Claude Code 2.1.316).

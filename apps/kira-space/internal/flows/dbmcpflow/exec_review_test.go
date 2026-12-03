@@ -26,8 +26,8 @@ func (f *fixture) recordExecReview(t *testing.T, key, srvURL string, req pending
 	f.app.Contract(t, execReviewScenario, "args:ApprovalsService.Answer#"+key, approvals.AnswerArgs{IDs: []string{req.Item.ID}, Approve: true})
 }
 
-// TestExecReview: a held exec output raises one exec.response item without its text; Send returns the exact
-// text the user saw. UI half: tests/ui/studio/approvals-exec-review.spec.ts (contract exec-review).
+// TestExecReview: a held exec output raises one exec.response item without its text; Send returns
+// the text the user saw; UI half: tests/ui/studio/approvals-exec-review.spec.ts.
 func TestExecReview(t *testing.T) {
 	reviewAll := execcmd.ReviewClasses{Read: true, Write: true, Destructive: true}
 
@@ -186,7 +186,8 @@ func TestExecReview(t *testing.T) {
 			t.Fatalf("unticked = %q, queue %d, want no response item", text(res), f.queueLen(t))
 		}
 
-		// The agent's own review argument holds the output with no tick; an allow rule still reviews.
+		// The agent's own review argument holds the output with no tick; an allow rule still
+		// reviews.
 		f.allowCurl(t)
 		args["review"] = true
 		h := f.startExecHeld(t, sess, args)
@@ -265,7 +266,8 @@ func testxWaitResponse(t *testing.T, f *fixture) {
 	}
 }
 
-// TestExecReviewKube: a kubectl result is held, withheld, or refused when its context is denied meanwhile.
+// TestExecReviewKube: a kubectl result is held, withheld, or refused when its context is denied
+// meanwhile.
 func TestExecReviewKube(t *testing.T) {
 	k := newExecFixture(t)
 	k.app.Scenario(fakeagentScenario())

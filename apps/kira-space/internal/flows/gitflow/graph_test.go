@@ -53,10 +53,6 @@ func TestGraphFirstPage(t *testing.T) {
 	}
 
 	decor := map[string][]string{}
-	// --exclude=refs/remotes/*/HEAD mirrors porcelain.HeadsRefsArgs' own exclusion:
-	// the graph deliberately drops this symbolic pointer from decorations, so the
-	// expected set built here must drop it too, or a git version/config that auto-creates it on
-	// fetch (this one does) makes the comparison fail over a ref the app excludes on purpose.
 	for _, l := range lines(repo.Git("for-each-ref", "--format=%(objectname) %(*objectname) %(refname)", "--exclude=refs/remotes/*/HEAD")) {
 		f := strings.Fields(l)
 		target := f[0]
@@ -94,7 +90,7 @@ func TestGraphFirstPage(t *testing.T) {
 	}
 }
 
-// Guards the P225 class: paging by Show more yields exactly git's order, no gaps, no duplicates.
+// Guards: paging by Show more yields exactly git's order, no gaps, no duplicates.
 func TestGraphPagesToEnd(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -139,7 +135,7 @@ func TestGraphPagesToEnd(t *testing.T) {
 	}
 }
 
-// Guards P225's open item: Refresh after Show more must keep every row already loaded.
+// Guards the open item: Refresh after Show more must keep every row already loaded.
 func TestGraphRefreshAfterExternalCommit(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewHistory("hist", flowharness.HistorySpec{Commits: 600, Branches: 3, MergeEvery: 5})
@@ -192,8 +188,8 @@ func TestGraphRefreshAfterExternalCommit(t *testing.T) {
 	})
 }
 
-// Guards the date-ordered walk: sibling branches forking from one commit interleave in git's
-// order, and every branch lists the fork commit as parent with that commit present in the rows.
+// Guards the date-ordered walk: sibling branches forking from one commit interleave in git's order,
+// each listing the fork commit as parent.
 func TestGraphForkInterleaveDateOrder(t *testing.T) {
 	r := newRig(t)
 	repo := r.app.NewRepo("fork")

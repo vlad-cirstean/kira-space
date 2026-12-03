@@ -5,9 +5,8 @@ import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import StarterKit from '@tiptap/starter-kit';
 
-// Shared by the Notes editor and the headless Markdown round-trip spec, so the two never drift.
-// `underline: false`: Markdown has no underline, so saving would drop it. `link.openOnClick:
-// false`: the editor opens links itself, through the OS.
+// Shared with the Markdown round-trip spec. `underline: false`: Markdown has none.
+// `link.openOnClick: false`: the editor opens links through the OS.
 export function notesExtensions(opts: { placeholder?: string } = {}): AnyExtension[] {
   return [
     StarterKit.configure({

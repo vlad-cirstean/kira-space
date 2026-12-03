@@ -7,8 +7,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// The repo form picks a Run script for the prepare hook and a deployed-SHA row. Backend half:
-// repoflow TestRepoScriptPicker writes the repo-script-picker contract.
+// The repo form picks a Run script for the prepare hook. Backend half: repoflow
+// TestRepoScriptPicker.
 
 interface FileFx {
   file: string;
@@ -54,7 +54,7 @@ async function open(
   return app;
 }
 
-// Waits until the draft holds `text`: the form call has answered and the next edit diffs against it.
+// Waits until the draft holds `text`, so the next edit diffs against it.
 async function expectDraft(page: Page, text: string): Promise<void> {
   await page.locator(t('repo-file-tab-yaml')).click();
   await expect.poll(() => codeEditorText(page.locator(t('repo-file-text')))).toBe(text);

@@ -20,8 +20,7 @@ import { useConfirmCapture, useDismissCapture } from './queries';
 import { useCaptureWindowStore } from './state';
 import type { CaptureItem } from './wire';
 
-// The quick-capture popup: what the clipboard held. Enter adds it to Later, CmdOrCtrl+Enter to
-// Today; Esc or losing focus closes.
+// Enter adds the clipboard text to Later, CmdOrCtrl+Enter to Today; Esc or blur closes.
 const store = useCaptureWindowStore();
 const item = computed(() => store.item as CaptureItem);
 
@@ -30,10 +29,9 @@ const notice = ref('');
 const confirm = useConfirmCapture();
 const dismiss = useDismissCapture();
 
-// A second hotkey press pushes its item here; it replaces the content.
+// A second hotkey press pushes its item here and replaces the content.
 tryOnScopeDispose(control.onCaptureItem((next) => (store.item = next)));
 
-// A pushed item replaces the content and clears the last error.
 watch(
   item,
   (next) => {
@@ -70,13 +68,13 @@ useEventListener(window, 'keydown', (e) => {
   e.preventDefault();
 });
 
-// Losing focus after having it dismisses; a panel that never got focus stays.
+// A panel that never got focus stays.
 const focused = useWindowFocus();
 watch(focused, (now, before) => {
   if (before && !now && !confirm.isPending.value) close();
 });
 
-// A file dropped on the popup must not navigate the webview to it.
+// A file dropped on the popup must not navigate the webview.
 useEventListener(window, ['dragover', 'drop'], (e) => e.preventDefault());
 
 const titleInput = useTemplateRef<ComponentPublicInstance>('titleInput');

@@ -1,6 +1,5 @@
-// Package agentctx is the app's one agent context: a Markdown file in the shared agent folder that
-// every launched agent receives, rendered per provider. Kira Space hosts the folder and its editor;
-// Kira Studio reads it for its own launches.
+// Package agentctx is the app's one agent context: a shared Markdown file every launched agent
+// receives, rendered per provider.
 package agentctx
 
 import (
@@ -17,19 +16,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// File is the context file name in the agent folder.
 const File = "context.md"
 
 // MaxBytes caps the context: it is added to every launch.
 const MaxBytes = 32 << 10
 
-// Folder is the config folder name, the key of its last good row.
 const Folder = "agent"
 
 //go:embed agents_intro.md
 var agentsIntro string
 
-// Options builds a Store.
 type Options struct {
 	Dir         string              // shared agent folder
 	SnapshotDir string              // <own home>/agent-context
@@ -39,7 +35,6 @@ type Options struct {
 	KeepsOnResume func() []string
 }
 
-// Store reads and writes the agent context file and renders it for launches.
 type Store struct {
 	o      Options
 	folder *configfs.Folder[string]
@@ -49,13 +44,11 @@ type Store struct {
 	saveMu sync.Mutex
 }
 
-// ViewProblem is why the file is invalid.
 type ViewProblem struct {
 	Line    int    `json:"line"`
 	Message string `json:"message"`
 }
 
-// View is the editor's state of the file.
 type View struct {
 	Folder        string       `json:"folder"`
 	File          string       `json:"file"`
@@ -81,7 +74,7 @@ func New(o Options) *Store {
 	}}
 }
 
-// View returns the file's text, hash and state. It also records a valid file as last good.
+// View returns the file's text, hash and state, also recording a valid file as last good.
 func (s *Store) View() View {
 	v := View{Folder: Folder, File: File, Path: s.path(), MaxBytes: MaxBytes, Editable: true, KeepsOnResume: []string{}}
 	if s.o.KeepsOnResume != nil {
@@ -110,9 +103,8 @@ func (s *Store) View() View {
 
 func (s *Store) path() string { return filepath.Join(s.folder.Dir, File) }
 
-// Save writes text as the file. baseHash is the hash the editor loaded (configfs.TextHash(nil), "",
-// for no file): a file changed since then is configfs.ErrConflict, a concurrent create included.
-// Invalid text is saved too; the last good text stays in use.
+// Save writes text as the file; a file changed since baseHash (TextHash(nil), "", for none) is
+// configfs.ErrConflict.
 func (s *Store) Save(text, baseHash string) (View, error) {
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()
@@ -132,8 +124,8 @@ func (s *Store) Save(text, baseHash string) (View, error) {
 // Watch calls onChange (debounced) when the folder's Markdown files change.
 func (s *Store) Watch(onChange func()) (stop func(), err error) { return s.folder.Watch(onChange) }
 
-// DocModel is the AGENTS.md section of the context file; the folder's owner renders it with the
-// sections of the other files in the folder.
+// DocModel is the AGENTS.md section of the context file, rendered by the folder's owner with the
+// other files' sections.
 func (s *Store) DocModel() configfs.DocModel {
 	return configfs.DocModel{
 		App: s.o.App, Title: "Kira agent folder", Intro: agentsIntro,

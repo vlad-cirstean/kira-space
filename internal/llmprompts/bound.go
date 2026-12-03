@@ -21,15 +21,14 @@ type Bound struct {
 	Changed func(revision uint64)
 }
 
-// VarView is one declared template variable.
 type VarView struct {
 	Name     string `json:"name"`
 	Required bool   `json:"required"`
 	Example  string `json:"example"`
 }
 
-// PromptView is one entry for Settings. Text is the editor's starting text: the stored override,
-// valid or not, else the default; Hash is its hash, echoed back as a change's baseHash.
+// PromptView is one entry for Settings: Text is the editor's start (the stored override, else the
+// default); Hash is echoed as baseHash.
 type PromptView struct {
 	ID             ID        `json:"id"`
 	Kind           Kind      `json:"kind"`
@@ -52,7 +51,6 @@ type PromptView struct {
 	UpdatedAt      int64     `json:"updatedAt"`
 }
 
-// PromptList is this app's entries plus the store state.
 type PromptList struct {
 	Prompts []PromptView `json:"prompts"`
 	// StoreError is why the overrides file was ignored, "" when it is fine.
@@ -60,12 +58,11 @@ type PromptList struct {
 	Revision   uint64 `json:"revision"`
 }
 
-// SaveArgs is a batch of changes saved all or nothing.
 type SaveArgs struct {
 	Changes []Change `json:"changes"`
 }
 
-// PreviewArgs asks for a render. Text defaults to the effective text, Vars to the example values.
+// PreviewArgs asks for a render; Text defaults to the effective text, Vars to the example values.
 type PreviewArgs struct {
 	ID   ID              `json:"id"`
 	Text *string         `json:"text,omitempty"`
@@ -78,7 +75,6 @@ type PromptPreview struct {
 	Parts  []Part    `json:"parts"`
 }
 
-// List returns this app's entries.
 func (b *Bound) List() (PromptList, error) { return b.list(b.Store.Snapshot()), nil }
 
 func (b *Bound) list(snap Snapshot) PromptList {
@@ -132,7 +128,6 @@ func exampleText(v reflect.Value) string {
 	return string(b)
 }
 
-// Save applies the changes all or nothing and returns the new list.
 func (b *Bound) Save(args SaveArgs) (PromptList, error) {
 	for _, c := range args.Changes {
 		if e := byID[c.ID]; e == nil || !e.hasApp(b.App) {

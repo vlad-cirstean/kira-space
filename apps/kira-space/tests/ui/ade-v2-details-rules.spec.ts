@@ -5,9 +5,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Edit approvals by author: an agent's edit asks the user only for another agent's content, with no
-// reason, and a save from outside the app is a disk banner row, not an approval. Contract
-// ade-details-rules; backend half: flows/adeflow TestDetailsEditRules (detailsrules_test.go).
+// Edit approvals by author: an agent edit asks only for another agent's content; an outside save is
+// a disk banner row.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';

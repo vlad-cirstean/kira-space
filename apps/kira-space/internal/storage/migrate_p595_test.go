@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0096 pins "deny" for installs that had rules, so requests no rule matches stay refused. An install
-// without rules, or with an unreadable stored value, must not silently become ask.
+// 0096 pins "deny" for installs with rules; installs without rules or with an unreadable value
+// must not become ask.
 func TestMigration0096APIDefault(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -60,7 +60,8 @@ func TestMigration0096APIDefault(t *testing.T) {
 				}
 				return
 			}
-			// Absent means the built-in curl default, ask. The old rules are rewritten by 0116 and the old leaf is gone.
+			// Absent means the built-in curl default, ask; 0116 rewrites the old rules and the old
+			// leaf is gone.
 			want := execcmd.Action(c.wants)
 			if l, ok := got.DbMcp.ExecDefaults["curl"]; ok && l.Read != want {
 				t.Errorf("curl default = %q, want %q", l.Read, want)

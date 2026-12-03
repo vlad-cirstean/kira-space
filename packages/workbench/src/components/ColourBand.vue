@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { BAND, BAND_INTERACTIVE, bandStyle, type Hue } from '@theme/colour';
 
-// Faint hue ground behind a head: sets `--band` / `--band-hover` for it and its children. `hue` null
-// is a plain wrapper (the parent chrome shows). `banded` tells the slot which of the two it got.
+// Faint hue ground behind a head: sets `--band` / `--band-hover`; null `hue` is a plain wrapper.
+// `banded` tells the slot which it got.
 const props = defineProps<{ hue: Hue | null; interactive?: boolean }>();
 </script>
 

@@ -5,10 +5,8 @@ import (
 	"fmt"
 )
 
-// postgres.go parses Postgres's `EXPLAIN (FORMAT JSON, COSTS
-// TRUE, ...)` returns one row, one column QUERY PLAN, whose text is a JSON array of one
-// `{ Plan: {...} }`. Only fields available *without* ANALYZE are read — this app never issues
-// ANALYZE.
+// postgres.go parses `EXPLAIN (FORMAT JSON, COSTS TRUE, ...)`: one QUERY PLAN column holding a JSON
+// array of one `{ Plan }`; no ANALYZE fields.
 
 type pgRawNode struct {
 	NodeType     *string           `json:"Node Type"`
@@ -23,15 +21,14 @@ type pgRawNode struct {
 	Plans        []json.RawMessage `json:"Plans"`
 }
 
-// pgScanNodeTypes are the node types a full/partial *read* actually happens at — the ones whose
-// own Plan Rows is what estimatedRowsRead is the max over (D14).
+// pgScanNodeTypes are the nodes that read rows; estimatedRowsRead is the max of their Plan Rows.
 var pgScanNodeTypes = map[string]bool{
 	"Seq Scan": true, "Index Scan": true, "Index Only Scan": true, "Bitmap Heap Scan": true,
 	"CTE Scan": true, "Function Scan": true, "Foreign Scan": true,
 }
 
-// pgTypedKeys are every raw field this parser reads into a typed slot — the rest fall through to
-// Metrics verbatim, so a field Postgres adds later still shows up rather than vanishing silently.
+// pgTypedKeys are the typed slots; other fields fall into Metrics, so a new Postgres field still
+// shows.
 var pgTypedKeys = map[string]bool{
 	"Node Type": true, "Relation Name": true, "Startup Cost": true, "Total Cost": true,
 	"Plan Rows": true, "Filter": true, "Index Cond": true, "Hash Cond": true, "Plans": true,
@@ -96,22 +93,21 @@ func pgBuildNode(raw json.RawMessage, thresholdRows int, scans *[]float64) Node 
 		relationOrPlaceholder = *typed.RelationName
 	}
 
-	// D15: full scan with a predicate — a Seq Scan that still carries a Filter means the planner
-	// read every row and then discarded most of them client-side.
+	// full scan with a predicate: a Seq Scan with a Filter read every row, then discarded most.
 	if nodeType == "Seq Scan" && typed.Filter != nil {
 		node.Issues = append(node.Issues, Issue{
 			Severity: "warn", Code: "full-scan",
 			Message: fmt.Sprintf("Full table scan on “%s” with a filter. No index was used.", relationOrPlaceholder),
 		})
 	}
-	// D15 (info): index-only scan is a good sign, not a problem.
+	// Info: an index-only scan is a good sign, not a problem.
 	if nodeType == "Index Only Scan" {
 		node.Issues = append(node.Issues, Issue{
 			Severity: "info", Code: "index-only-scan",
 			Message: fmt.Sprintf("“%s” is read entirely from its index. No heap access needed.", relationOrPlaceholder),
 		})
 	}
-	// D15: a nested loop whose inner side is wide re-executes that inner scan once per outer row.
+	// a nested loop with a wide inner side re-runs that scan per outer row.
 	if nodeType == "Nested Loop" {
 		for _, c := range node.Children {
 			rows := 0.0
@@ -128,9 +124,8 @@ func pgBuildNode(raw json.RawMessage, thresholdRows int, scans *[]float64) Node 
 		}
 	}
 
-	// D15/D14: the "wide scan" issue is pushed here, before node's value is copied into its
-	// parent's Children slice (plan.go's own note on why this cannot be deferred to a later pass
-	// split between node building and the wide-scan issue).
+	// The "wide scan" issue is pushed here, before node is copied into its parent's Children (see
+	// plan.go).
 	if pgScanNodeTypes[nodeType] && typed.PlanRows != nil {
 		*scans = append(*scans, *typed.PlanRows)
 		pushWideScanIssue(&node, *typed.PlanRows, thresholdRows)

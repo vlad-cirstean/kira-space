@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// Variable edit ops.
 const (
 	OpSet      = "set"
 	OpUnset    = "unset"
@@ -22,7 +21,6 @@ const (
 	OpMove     = "move"
 )
 
-// Variable edit errors, matched with errors.Is.
 var (
 	ErrVariableGone = errors.New("apifiles: the variable is not in the file")
 	ErrVariableKind = errors.New("apifiles: the variable holds the other kind of value")
@@ -30,50 +28,45 @@ var (
 	ErrEditInvalid  = errors.New("apifiles: invalid variable edit")
 )
 
-// VariableEdit is one change to one variable of one collection or environment file. Pointer fields
-// tell "not sent" from an empty value. Scope is collection or environment, OwnerID the row id of that
-// owner.
+// VariableEdit is one change to one variable; pointer fields tell "not sent" from empty.
 type VariableEdit struct {
 	Scope   string `json:"scope"`
 	OwnerID string `json:"ownerId"`
 	Op      string `json:"op"`
 	Name    string `json:"name"`
-	// NewName is the new name of a rename.
 	NewName string `json:"newName,omitempty"`
 	// Value is a plain variable's value (set).
 	Value *string `json:"value,omitempty"`
-	// SecretValue is a secret variable's value (set); it is sealed and never written to the file.
+	// SecretValue is sealed, never written to the file.
 	SecretValue *string `json:"secretValue,omitempty"`
-	// Description is the new description (describe); empty removes it.
+	// Description is the new description; empty removes it.
 	Description *string `json:"description,omitempty"`
-	// Agent and AgentHosts are the sharing state (share).
+	// Agent and AgentHosts are the share state.
 	Agent      *bool    `json:"agent,omitempty"`
 	AgentHosts []string `json:"agentHosts,omitempty"`
-	// Before names the variable a move puts the row in front of; empty moves it last.
+	// Before names the variable a move precedes; empty moves last.
 	Before string `json:"before,omitempty"`
 	// Confirmed is the user's go-ahead after the reveal gate (unlock).
 	Confirmed bool `json:"confirmed,omitempty"`
 }
 
-// editRun is the state of one EditVariables call: the secret writes and releases its edits queue.
+// editRun is one EditVariables call's state.
 type editRun struct {
 	s *Store
 	// taken holds every secret name in use or queued, for freeName.
 	taken map[string]bool
 	// puts are the secret values to seal, in order.
 	puts []secretPut
-	// release lists secret names a removed or unlocked variable named; each is deleted when nothing
-	// references it any more.
+	// release lists secrets a removed or unlocked variable named; each is deleted once
+	// unreferenced.
 	release []string
 	owners  map[OwnerKey]bool
 }
 
 type secretPut struct{ name, value string }
 
-// EditVariables applies the edits to the variable lists of the files they name, as YAML node edits
-// (comments and key order stay). Edits are grouped by file and applied in order. Secret values are
-// sealed first, every file is validated before the first is written, and one change event fires at
-// the end. A file with a problem is refused with BrokenError and nothing is written.
+// EditVariables applies edits as YAML node edits per file in order, keeping comments; a broken file
+// gives BrokenError and writes nothing.
 func (s *Store) EditVariables(edits []VariableEdit) error {
 	if len(edits) == 0 {
 		return nil
@@ -160,8 +153,8 @@ func (s *Store) editVariablesLocked(n int, next func(i int, run *editRun) (kind,
 	if len(run.puts) > 0 && !s.o.Secrets.Status().Available {
 		return ErrSecretStoreOff
 	}
-	// A failed call leaves nothing behind: files already written go back to their text, a secret
-	// that existed gets its old value back, and a new one is deleted unless a file still names it.
+	// A failed call restores written files and old secret values, and deletes a new secret unless a
+	// file still names it.
 	j := &secretJournal{s: s, existing: existing, olds: map[string]string{}}
 	if err := j.seal(run.puts); err != nil {
 		return err
@@ -191,7 +184,6 @@ type pendingWrite struct {
 	out        []byte
 }
 
-// secretJournal records the secrets one edit call sealed so a failure can roll them back.
 type secretJournal struct {
 	s        *Store
 	existing map[string]bool
@@ -199,7 +191,6 @@ type secretJournal struct {
 	sealed   []string
 }
 
-// seal writes each put, undoing every earlier one when a write fails.
 func (j *secretJournal) seal(puts []secretPut) error {
 	for _, p := range puts {
 		if j.existing[p.name] {
@@ -230,7 +221,7 @@ func (j *secretJournal) undo(saved []pendingWrite, hashes []string) {
 	}
 	_, referenced, err := s.secretNames()
 	if err != nil {
-		// References unknown: keep every new secret rather than drop one a file may name.
+		// References unknown: keep every new secret.
 		referenced = map[string]bool{}
 		for _, name := range j.sealed {
 			referenced[name] = true
@@ -253,7 +244,6 @@ func (s *Store) readLocked(kind, file string) ([]byte, string, error) {
 	return s.environments.Read(file)
 }
 
-// releaseUnused deletes each queued secret that no variable references after the writes.
 func (r *editRun) releaseUnused() error {
 	if len(r.release) == 0 {
 		return nil
@@ -272,7 +262,7 @@ func (r *editRun) releaseUnused() error {
 	return nil
 }
 
-// applyFile applies one file's edits to its current text and validates the result.
+// applyFile applies one file's edits and validates the result.
 func (r *editRun) applyFile(kind, file string, key OwnerKey, edits []VariableEdit) ([]byte, error) {
 	s := r.s
 	if kind == kindCollection {
@@ -332,7 +322,6 @@ func (r *editRun) applyFile(kind, file string, key OwnerKey, edits []VariableEdi
 	return out, nil
 }
 
-// variablesSeq returns the `variables` sequence of a file's root, creating it when create is set.
 func variablesSeq(root *yaml.Node, create bool) *yaml.Node {
 	if i := mapIndex(root, "variables"); i >= 0 {
 		n := root.Content[i]
@@ -355,7 +344,6 @@ func variablesSeq(root *yaml.Node, create bool) *yaml.Node {
 	return seq
 }
 
-// findVariable returns the first variable mapping named name and its index in seq.
 func findVariable(seq *yaml.Node, name string) (*yaml.Node, int) {
 	if seq == nil {
 		return nil, -1
@@ -471,7 +459,7 @@ func (r *editRun) opLock(v *yaml.Node, stem string, e VariableEdit) error {
 		r.put(name, val)
 	}
 	removeKey(v, "value")
-	// A shared secret needs allowed hosts the lock cannot invent; the user shares it again.
+	// A shared secret needs hosts the lock cannot invent; the user shares it again.
 	removeKey(v, "agent")
 	removeKey(v, "agentHosts")
 	return setValueKey(v, "secret", "${secret:"+name+"}")
@@ -495,7 +483,7 @@ func (r *editRun) opUnlock(v *yaml.Node, e VariableEdit) error {
 		r.release = append(r.release, ref)
 	}
 	removeKey(v, "secret")
-	// A plain shared value reaches every host; the user shares it again on purpose.
+	// A plain shared value reaches every host; the user shares it again.
 	removeKey(v, "agent")
 	removeKey(v, "agentHosts")
 	if val != "" {
@@ -595,7 +583,6 @@ func (r *editRun) opSet(seq, v *yaml.Node, stem string, e VariableEdit) error {
 	return nil
 }
 
-// UnsetSecrets lists the names of the variables of one file whose secret has no saved value.
 func (s *Store) UnsetSecrets(file string) ([]string, error) {
 	kind, err := kindOf(file)
 	if err != nil {

@@ -17,14 +17,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// StepsFolder is the library module folder name under <home>/config and its config_last_valid folder name.
 const StepsFolder = "steps"
 
-// StepLibrary lists, resolves and writes library steps over a configfs.Folder. A library step is one
-// step with no workflow-only keys; a workflow references it by id (see refs.go).
+// StepLibrary lists, resolves and writes library steps over a configfs.Folder; a workflow
+// references one by id.
 type StepLibrary struct {
 	Dir string
-	// DB holds the last valid version of each file (config_last_valid). Nil keeps it in memory.
+	// DB holds each file's last valid version (config_last_valid); nil keeps it in memory.
 	DB  *sql.DB
 	Now func() time.Time
 
@@ -33,7 +32,6 @@ type StepLibrary struct {
 	f    *configfs.Folder[adewire.WorkflowStep]
 }
 
-// memProjection keeps last-valid values in memory, for a library without a DB.
 type memProjection struct {
 	mu sync.Mutex
 	m  map[string]string
@@ -107,15 +105,13 @@ func stepEntry(e configfs.Entry[adewire.WorkflowStep]) adewire.StepEntry {
 	return out
 }
 
-// Watch calls onChange (debounced) when a library file changes.
 func (l *StepLibrary) Watch(onChange func()) (stop func(), err error) {
 	return l.folder().Watch(onChange)
 }
 
-// WriteDocs writes the folder's AGENTS.md, creating the folder when missing.
 func (l *StepLibrary) WriteDocs() error { return l.folder().WriteDocs(StepDocModel()) }
 
-// List reads every library file, sorted by name. usedBy reports the workflow ids that reference a step id.
+// List reads every library file, sorted by name; usedBy reports workflow ids referencing a step id.
 func (l *StepLibrary) List(usedBy func(id string) []string) []adewire.StepEntry {
 	entries := l.folder().List()
 	out := make([]adewire.StepEntry, 0, len(entries))
@@ -131,8 +127,8 @@ func (l *StepLibrary) List(usedBy func(id string) []string) []adewire.StepEntry 
 	return out
 }
 
-// Get returns the effective library step with the given id: the file's current version when valid,
-// else the last valid one.
+// Get returns the library step with id: the file's current version when valid, else the last valid
+// one.
 func (l *StepLibrary) Get(id string) (adewire.WorkflowStep, bool) {
 	if l == nil || id == "" {
 		return adewire.WorkflowStep{}, false
@@ -143,7 +139,6 @@ func (l *StepLibrary) Get(id string) (adewire.WorkflowStep, bool) {
 	return adewire.WorkflowStep{}, false
 }
 
-// lookup is Lookup as a StepLookup; nil on a nil library, which refuses every reference.
 func (l *StepLibrary) lookup() StepLookup {
 	if l == nil {
 		return nil
@@ -151,8 +146,8 @@ func (l *StepLibrary) lookup() StepLookup {
 	return l.Lookup
 }
 
-// Lookup is the StepLookup over the files' current text: a broken file is an error, never its last
-// valid version, so a workflow that references it falls back as a whole.
+// Lookup is the StepLookup over current file text: a broken file is an error, so a workflow
+// referencing it falls back as a whole.
 func (l *StepLibrary) Lookup(id string) (*yaml.Node, string) {
 	p, err := l.path(id + ".yaml")
 	if err != nil {
@@ -175,7 +170,6 @@ func (l *StepLibrary) Lookup(id string) (*yaml.Node, string) {
 	return node, ""
 }
 
-// ReadYaml returns one library file's raw text.
 func (l *StepLibrary) ReadYaml(file string) (adewire.StepYaml, error) {
 	p, err := l.path(file)
 	if err != nil {
@@ -191,7 +185,6 @@ func (l *StepLibrary) ReadYaml(file string) (adewire.StepYaml, error) {
 	return adewire.StepYaml{FileName: file, Path: p, Yaml: string(src), Hash: configfs.TextHash(src)}, nil
 }
 
-// ValidateStepYaml parses src exactly as the library does.
 func ValidateStepYaml(src string) adewire.StepValidation {
 	step, _, werr := ParseStep([]byte(src))
 	if werr != nil {
@@ -200,7 +193,6 @@ func ValidateStepYaml(src string) adewire.StepValidation {
 	return adewire.StepValidation{Step: &step}
 }
 
-// SaveYaml writes src as the file's content, valid or not.
 func (l *StepLibrary) SaveYaml(file, baseHash, src string) (adewire.StepEntry, error) {
 	if _, err := l.path(file); err != nil {
 		return adewire.StepEntry{}, err
@@ -217,8 +209,8 @@ func (l *StepLibrary) SaveYaml(file, baseHash, src string) (adewire.StepEntry, e
 	return stepEntry(e), nil
 }
 
-// Save rewrites the file from the structured step, keeping comments and key order where the content
-// is unchanged. st.ID must equal the file name stem.
+// Save rewrites the file from the structured step, keeping comments and key order; st.ID must equal
+// the file stem.
 func (l *StepLibrary) Save(file, baseHash string, st adewire.WorkflowStep) (adewire.StepEntry, error) {
 	p, err := l.path(file)
 	if err != nil {
@@ -252,8 +244,8 @@ func (l *StepLibrary) Save(file, baseHash string, st adewire.WorkflowStep) (adew
 	return l.entry(file)
 }
 
-// New creates a library step named name. The file name is the slug of the name, suffixed -2, -3 ...
-// when taken. from set, the step is a copy of that step; else a minimal step of kind.
+// New creates a library step named name (file name the slug, -2, -3 if taken); from set copies that
+// step.
 func (l *StepLibrary) New(name string, kind adewire.StepKind, from *adewire.WorkflowStep) (adewire.StepEntry, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > 80 || strings.ContainsAny(name, "\r\n") {
@@ -278,7 +270,6 @@ func (l *StepLibrary) New(name string, kind adewire.StepKind, from *adewire.Work
 	return l.entry(file)
 }
 
-// newStepBody is the starting content of a new library step.
 func newStepBody(name string, kind adewire.StepKind, from *adewire.WorkflowStep) (adewire.WorkflowStep, error) {
 	if from != nil {
 		return libraryForm(*from), nil
@@ -305,8 +296,8 @@ func withTimeout(st adewire.WorkflowStep, kind adewire.StepKind) adewire.Workflo
 	return st
 }
 
-// libraryForm is st as it reads in a library file: no skip, no review implementer, no workflow
-// reference, and result routes that name a step become the default route.
+// libraryForm is st as a library file holds it: no skip, review implementer or workflow reference;
+// named result routes become default.
 func libraryForm(st adewire.WorkflowStep) adewire.WorkflowStep {
 	st.Skip, st.Use, st.PromptExtra = false, "", ""
 	if st.Review != nil {
@@ -328,7 +319,7 @@ func libraryForm(st adewire.WorkflowStep) adewire.WorkflowStep {
 	return st
 }
 
-// Delete removes one library file. The caller checks that no workflow uses it.
+// Delete removes one library file; the caller checks no workflow uses it.
 func (l *StepLibrary) Delete(file string) error {
 	p, err := l.path(file)
 	if err != nil {
@@ -353,8 +344,8 @@ func (l *StepLibrary) entry(file string) (adewire.StepEntry, error) {
 	return stepEntry(e), nil
 }
 
-// encodeStep applies st onto doc (zero value = new document), encodes it and re-parses the bytes; a
-// result that does not parse is refused.
+// encodeStep applies st onto doc, encodes and re-parses the bytes; a result that does not parse is
+// refused.
 func encodeStep(doc *yaml.Node, st adewire.WorkflowStep) ([]byte, error) {
 	if doc.Kind == 0 || len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
 		*doc = yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}}

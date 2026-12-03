@@ -1,13 +1,9 @@
-// Package flowharness boots Kira Space's real composition root (internal/appwire) over a temporary
-// home (the Space and the Studio home) for flow tests at the IPC boundary. Real: git, SQLite, the
-// git stream, PTYs and login shells, file watchers, the phone HTTP server, the hooks and askpass
-// sockets, the cipher, the adapter host and op log, httpclient, grpcclient, the Docker engine, and
-// local HTTP/HTTPS/gRPC servers (servers.go). Faked, each an OS or third-party seam: the claude and
-// gh CLIs, native dialogs, the browser, the power assertion, the OS authentication prompt, the
-// claude MCP installer, LAN detection and the window manager. Settings stay at their defaults; a
-// test changes one only through SettingsService.Set, the way the UI does.
-//
-// Only _test.go files import this package. A flow test is:
+// Package flowharness boots the real composition root (internal/appwire) over a temporary home for
+// flow tests at the IPC boundary. Only _test.go files import it.
+// Real: git, SQLite, PTYs, file watchers, phone HTTP server, cipher, adapter host, Docker engine,
+// local HTTP/HTTPS/gRPC servers (servers.go). Faked: claude and gh CLIs, native dialogs, browser,
+// power assertion, OS authentication, claude MCP installer, LAN detection, window manager.
+// Settings stay at defaults; a test changes one only through SettingsService.Set, as the UI does.
 //
 //	func TestSomething(t *testing.T) {
 //		app := flowharness.New(t)
@@ -106,19 +102,16 @@ func WithoutSecretStore() Opt { return func(o *options) { o.noSecretStore = true
 // Opt tweaks New.
 type Opt func(*options)
 
-// WithFileHandlers swaps the default-app seam for a fake; without it the build reports default
-// apps as unsupported.
+// WithFileHandlers swaps the default-app seam for a fake; without it default apps are unsupported.
 func WithFileHandlers(r filehandlers.Registry) Opt { return func(o *options) { o.fileHandlers = r } }
 
-// WithFakeDocker links the test binary as `docker`, answered by the scenario's Docker rules. Opt-in: docker
-// module flows run the real CLI.
+// WithFakeDocker links the test binary as `docker`, answered by the scenario's Docker rules.
 func WithFakeDocker() Opt { return func(o *options) { o.fakeDocker = true } }
 
-// WithoutGh leaves gh off PATH entirely, system installs included (claude stays the fake).
+// WithoutGh leaves gh off PATH entirely, system installs included.
 func WithoutGh() Opt { return func(o *options) { o.noGh = true } }
 
-// WithAzure replaces the Azure Repos provider's az seams. Without it the harness finds no az, so a flow
-// never reaches the host's real one.
+// WithAzure replaces the Azure Repos provider's az seams; without it no az is found.
 func WithAzure(o azure.Options) Opt { return func(opts *options) { opts.azure = &o } }
 
 // WithGitHost registers an extra code-host provider after GitHub and Azure Repos.
@@ -126,28 +119,24 @@ func WithGitHost(p githost.Provider) Opt {
 	return func(o *options) { o.gitHosts = append(o.gitHosts, p) }
 }
 
-// WithChangeRequestSync replaces the sync config. Flows default to a manual one: no startup run, no
-// timer, no run on a refs change, a 1 ns min gap and checks interval, and a short backoff, so a
-// test drives each run through branch.syncChangeRequests.
+// WithChangeRequestSync replaces the manual default sync config, so a test drives each run through
+// branch.syncChangeRequests.
 func WithChangeRequestSync(c gitsession.CRSyncConfig) Opt { return func(o *options) { o.crSync = c } }
 
-// WithTrackedUpdates replaces the tracked item watcher config. Flows default to Disabled: no first
-// pass, no timer, no run on a board change, so only Refresh observes.
+// WithTrackedUpdates replaces the tracked item watcher config; default Disabled, so only Refresh
+// observes.
 func WithTrackedUpdates(c ade.UpdatesConfig) Opt { return func(o *options) { o.updates = &c } }
 
-// WithWayland makes the capture hotkey binding report a Wayland session (the portal decides the
-// trigger), whatever the process environment says.
+// WithWayland makes the capture hotkey report a Wayland session.
 func WithWayland() Opt { return func(o *options) { o.wayland = true } }
 
-// WithOpenCode puts the fake opencode on PATH; without it opencode is off PATH and its system
-// installs are ignored, so AgentService.List reports it as not found.
+// WithOpenCode puts the fake opencode on PATH; else AgentService.List reports it not found.
 func WithOpenCode() Opt { return func(o *options) { o.openCode = true } }
 
-// WithoutClaude leaves claude off PATH entirely, system installs included.
+// WithoutClaude leaves claude off PATH, system installs included.
 func WithoutClaude() Opt { return func(o *options) { o.noClaude = true } }
 
-// WithTrackerGrace shortens the ADE tracker's grace window, the wait after a TUI session spawns
-// before a missing process reads as stopped (30s by default).
+// WithTrackerGrace shortens the ADE tracker's grace window after a TUI spawn (30s default).
 func WithTrackerGrace(d time.Duration) Opt { return func(o *options) { o.trackerGrace = d } }
 
 // WithSessionRestoreWindow shortens how long after boot the restore dialog may open itself.
@@ -156,68 +145,61 @@ func WithSessionRestoreWindow(d time.Duration) Opt { return func(o *options) { o
 // WithSandbox swaps the OS sandbox enforcer for a test one.
 func WithSandbox(e agentsandbox.Enforcer) Opt { return func(o *options) { o.sandbox = e } }
 
-// WithSmartTimeout replaces every smart script's own timeout.
 func WithSmartTimeout(d time.Duration) Opt { return func(o *options) { o.smartTimeout = d } }
 
-// WithScheduleTimeout replaces every headless scheduled run's own timeout.
+// WithScheduleTimeout replaces every headless scheduled run's timeout.
 func WithScheduleTimeout(d time.Duration) Opt { return func(o *options) { o.scheduleTimeout = d } }
 
 // WithUpdateChecker replaces the app update checker (a dev build never checks).
 func WithUpdateChecker(c *appupdate.Checker) Opt { return func(o *options) { o.updateChecker = c } }
 
-// WithMobileClock drives the phone server's pairing windows, device expiry and rate limits with now.
+// WithMobileClock drives the phone server's pairing windows, device expiry and rate limits.
 func WithMobileClock(now func() time.Time) Opt { return func(o *options) { o.mobileNow = now } }
 
-// WithClock drives the scheduler and the run times with c.
 func WithClock(c scriptruns.Clock) Opt { return func(o *options) { o.clock = c } }
 
-// WithMobilePoll sets how often the phone server's network supervisor re-checks (10s by default).
+// WithMobilePoll sets the phone network supervisor's re-check interval (10s default).
 func WithMobilePoll(d time.Duration) Opt { return func(o *options) { o.mobilePoll = d } }
 
-// WithTaskRequestWait bounds how long an agent's create_task waits for the user.
+// WithTaskRequestWait bounds how long create_task waits for the user.
 func WithTaskRequestWait(d time.Duration) Opt { return func(o *options) { o.taskWait = d } }
 
 // WithCallWait bounds how long a state call blocks before it answers pending or waiting.
 func WithCallWait(d time.Duration) Opt { return func(o *options) { o.callWait = d } }
 
-// WithRebaseTimeout bounds an ADE rebase run (20 minutes by default).
+// WithRebaseTimeout bounds an ADE rebase run (20 minutes default).
 func WithRebaseTimeout(d time.Duration) Opt { return func(o *options) { o.rebaseTimeout = d } }
 
 // WithProvider registers test-only agent providers next to claude, in order.
 func WithProvider(ps ...harness.Provider) Opt { return func(o *options) { o.providers = ps } }
 
-// WithWindowFocus replaces the window registry's focus state and raise with App.Focus, for prompt
-// raise tests.
+// WithWindowFocus replaces the window registry's focus state and raise with App.Focus.
 func WithWindowFocus() Opt { return func(o *options) { o.windowFocus = true } }
 
-// WithDockerOptions appends options to the Docker service (restore tracker timing and boot probe).
 func WithDockerOptions(opts ...docker.Option) Opt {
 	return func(o *options) { o.dockerExtra = append(o.dockerExtra, opts...) }
 }
 
-// WithDbMcpLimits adds limits to the DB MCP server's run_query, for tests that need a limit no real
-// engine trips deterministically.
+// WithDbMcpLimits adds run_query limits no real engine trips deterministically.
 func WithDbMcpLimits(ls ...dbmcp.Limit) Opt {
 	return func(o *options) { o.dbMcpLimits = append(o.dbMcpLimits, ls...) }
 }
 
-// WithApprovalHeldCaps replaces the DB MCP held result caps (per result, all results), in bytes.
+// WithApprovalHeldCaps replaces the DB MCP held result caps (per result, total), in bytes.
 func WithApprovalHeldCaps(perResult, total int) Opt {
 	return func(o *options) { o.heldCaps = &[2]int{perResult, total} }
 }
 
-// WithApprovalTimeout replaces how long a DB MCP approval waits for an answer.
+// WithApprovalTimeout replaces how long a DB MCP approval waits.
 func WithApprovalTimeout(d time.Duration) Opt { return func(o *options) { o.approvalTimeout = d } }
 
-// execEnv hands exec the test process environment instead of probing the user's login shell.
+// execEnv hands exec the test process environment, not the user's login shell.
 func execEnv() execcmd.Env {
 	return execcmd.Env{Path: os.Getenv("PATH"), Kubeconfig: os.Getenv("KUBECONFIG")}
 }
 
-// noGhLocator finds no gh anywhere, system installs included.
 type noGhLocator struct{}
 
-// noAzLocator finds no az anywhere.
 type noAzLocator struct{}
 
 func (noAzLocator) Locate(string) (string, []string, bool) {
@@ -228,16 +210,11 @@ func (noGhLocator) Locate(string) (string, []string, bool) {
 	return "", []string{"gh (on PATH)"}, false
 }
 
-// App is one booted Kira Space.
 type App struct {
 	t *testing.T
-	// Root is the short temp root (not t.TempDir: macOS paths there exceed the 104-byte unix socket
-	// limit for the hooks and askpass sockets). Home is the isolated HOME, SpaceHome the one app home,
-	// Work the directory test repositories are built in, BinDir the PATH-first fake tool directory,
-	// FakeDir where the fake agent records its calls.
+	// Root is the short temp root: t.TempDir paths on macOS exceed the 104-byte unix socket limit.
 	Root, Home, SpaceHome, Work, BinDir, FakeDir string
-	// dbMcpPort is the port the previous run bound, reused across Restart.
-	dbMcpPort int
+	dbMcpPort                                    int
 
 	W          *appwire.Wired
 	Events     *Events
@@ -250,13 +227,13 @@ type App struct {
 	Dialogs        *Dialogs
 	WindowMgr      *WindowManager
 	KeepAwake      *KeepAwakeDriver
-	// McpInstaller, OSAuth, Focus and ProofWindows fake the DB MCP install, the OS authentication
-	// prompt, the window raise (with WithWindowFocus) and the proof window shell.
+	// McpInstaller, OSAuth, Focus and ProofWindows fake the DB MCP install, OS authentication,
+	// window raise and proof window shell.
 	McpInstaller *McpInstaller
 	OSAuth       *OSAuth
 	Focus        *WindowFocus
 	ProofWindows *ProofShell
-	// Clipboard and Shortcuts fake the capture hotkey's two OS seams.
+	// Clipboard and Shortcuts fake the capture hotkey's OS seams.
 	Clipboard *Clipboard
 	Shortcuts *Shortcuts
 
@@ -270,8 +247,7 @@ type App struct {
 	opts       options
 }
 
-// New boots the app; the test is skipped without git on PATH. Everything is torn down in main's
-// order at cleanup.
+// New boots the app, skipped without git on PATH, and tears down in main's order at cleanup.
 func New(t *testing.T, opts ...Opt) *App {
 	t.Helper()
 	testx.SkipWithoutGit(t)
@@ -337,8 +313,8 @@ func New(t *testing.T, opts ...Opt) *App {
 	return a
 }
 
-// writeHome writes the isolated user config: a git identity and the PTY login-shell PATH fix
-// (login shells reorder PATH, so a prefix set in the environment is lost; P150).
+// writeHome writes a git identity and the PTY login-shell PATH fix: login shells reorder PATH,
+// losing an env prefix.
 func (a *App) writeHome() {
 	gitconfig := "[user]\n\tname = Test Author\n\temail = author@example.com\n[init]\n\tdefaultBranch = main\n" +
 		"[commit]\n\tgpgsign = false\n[protocol \"file\"]\n\tallow = always\n"
@@ -353,8 +329,8 @@ func (a *App) writeHome() {
 	}
 }
 
-// writeBin links the test binary as claude, gh and kubectl: Main plays the fake agent when it runs under
-// either name.
+// writeBin links the test binary as claude, gh and kubectl; Main plays the fake agent under either
+// name.
 func (a *App) writeBin(o options) {
 	self, err := os.Executable()
 	if err != nil {
@@ -380,8 +356,8 @@ func (a *App) writeBin(o options) {
 	}
 }
 
-// pathTail is the inherited PATH, or for WithoutGh and WithoutClaude a directory of wrappers for
-// every inherited executable except gh and claude.
+// pathTail is the inherited PATH, or for WithoutGh/WithoutClaude a wrapper directory for every
+// executable except gh and claude.
 func (a *App) pathTail(o options) string {
 	inherited := os.Getenv("PATH")
 	if _, err := exec.LookPath("opencode"); err != nil || o.openCode {
@@ -429,7 +405,6 @@ func loopbackNetwork() lannet.Network {
 	}
 }
 
-// ConfigDir is the config folder of a module (<space>/config/<module>).
 func (a *App) ConfigDir(module string) string { return configfs.ModuleDir(a.SpaceHome, module) }
 
 func (a *App) build() {
@@ -441,7 +416,7 @@ func (a *App) build() {
 	if err != nil {
 		a.t.Fatalf("storage.Open: %v", err)
 	}
-	// Never the OS keychain: on a macOS runner its first write blocks on a prompt.
+	// Never the OS keychain: on macOS its first write blocks on a prompt.
 	cipher := secrets.NewInsecure(!a.opts.noSecretStore)
 	if !a.opts.noSecretStore && !cipher.Status().Available {
 		a.t.Fatalf("cipher unavailable: %+v", cipher.Status())
@@ -454,8 +429,8 @@ func (a *App) build() {
 	if err != nil {
 		a.t.Fatalf("repos.New: %v", err)
 	}
-	// Packages run in parallel, so they cannot share DefaultPort; a restart keeps its port so
-	// open client sessions reconnect.
+	// Packages run in parallel so they cannot share DefaultPort; a restart keeps its port so client
+	// sessions reconnect.
 	dbMcpPort := dbmcp.EphemeralPort
 	if a.dbMcpPort != 0 {
 		dbMcpPort = a.dbMcpPort
@@ -537,8 +512,8 @@ func (a *App) stop() {
 	a.W.Teardown()
 }
 
-// Quit runs the app-quit sequence: BeforeFlush, Teardown, then ServiceShutdown on every bound
-// service that has one, as Wails does. Services and streams from before are dead afterwards.
+// Quit runs the app-quit sequence: BeforeFlush, Teardown, then ServiceShutdown on each bound
+// service, as Wails does.
 func (a *App) Quit(t testing.TB) {
 	t.Helper()
 	a.stop()
@@ -552,12 +527,11 @@ func (a *App) Quit(t testing.TB) {
 	}
 }
 
-// Restart tears the app down and rebuilds it on the same home, as a relaunch does. Open streams
-// and service references from before are dead.
+// Restart tears the app down and rebuilds it on the same home; earlier streams and services are
+// dead.
 func (a *App) Restart() { a.RestartAfter(nil) }
 
-// RestartAfter is Restart that hands the reopened database to between before anything boots on it.
-// Shutdown has ended every background job by then, so a boot-time job cannot write behind the callback.
+// RestartAfter is Restart running between on the reopened database before anything boots on it.
 func (a *App) RestartAfter(between func(*sql.DB)) {
 	a.t.Helper()
 	if m := dbMcpPortRe.FindStringSubmatch(a.W.DbMcp.Status().Command); m != nil {
@@ -568,8 +542,8 @@ func (a *App) RestartAfter(between func(*sql.DB)) {
 	a.build()
 }
 
-// CloseWindow runs what closing a window runs in the shell: the terminal registry's CloseWindow,
-// then each OnWindowClosing hook (internal/shell/openwindow.go).
+// CloseWindow runs what closing a window runs: terminal registry CloseWindow, then each
+// OnWindowClosing hook.
 func (a *App) CloseWindow(key string) {
 	a.W.TermRegistry.CloseWindow(key)
 	for _, hook := range a.W.OnWindowClosing {
@@ -577,13 +551,13 @@ func (a *App) CloseWindow(key string) {
 	}
 }
 
-// Unregister drops the test provider from the next boot (Restart), as an uninstalled provider is.
+// Unregister drops the test provider from the next boot (Restart).
 func (a *App) Unregister() { a.opts.providers = nil }
 
 // DB is the live application database, for tests that plant or inspect rows no bound call reaches.
 func (a *App) DB() *sql.DB { return a.db.DB }
 
-// Scenario installs the fake agent's scenario; processes started afterwards read it.
+// Scenario installs the fake agent's scenario; later processes read it.
 func (a *App) Scenario(s fakeagent.Scenario) {
 	a.t.Helper()
 	a.scenario = s
@@ -591,26 +565,24 @@ func (a *App) Scenario(s fakeagent.Scenario) {
 	a.writeScenarioFile()
 }
 
-// writeScenarioFile mirrors the scenario for the fake kubectl and docker, which Kira runs without the harness environment.
+// writeScenarioFile mirrors the scenario for the fake kubectl and docker, which run without the
+// harness environment.
 func (a *App) writeScenarioFile() {
 	if err := os.WriteFile(filepath.Join(a.FakeDir, "scenario.json"), []byte(a.scenario.Encode()), 0o644); err != nil {
 		a.t.Fatal(err)
 	}
 }
 
-// NewRepo creates an empty repository under Work.
 func (a *App) NewRepo(name string) *Repo {
 	a.t.Helper()
 	return NewRepo(a.t, filepath.Join(a.Work, name))
 }
 
-// NewBare creates an empty bare remote under Work.
 func (a *App) NewBare(name string) *Bare {
 	a.t.Helper()
 	return BareRemote(a.t, filepath.Join(a.Work, name+".git"))
 }
 
-// NewHistory builds a generated history under Work.
 func (a *App) NewHistory(name string, spec HistorySpec) *Repo {
 	a.t.Helper()
 	return History(a.t, filepath.Join(a.Work, name), spec)

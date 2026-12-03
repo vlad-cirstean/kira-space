@@ -43,7 +43,7 @@ func jpegOf(t *testing.T, w, h int) []byte {
 	return b.Bytes()
 }
 
-// chunk builds one PNG chunk; the CRC is not checked by the animation scan.
+// pngChunk builds one PNG chunk; the animation scan does not check the CRC.
 func pngChunk(typ string, data []byte) []byte {
 	out := binary.BigEndian.AppendUint32(nil, uint32(len(data)))
 	out = append(out, typ...)
@@ -80,7 +80,8 @@ func animatedWebP(flagOnly bool) []byte {
 	return append(out, body...)
 }
 
-// One row per rule: the extension picks the format, the content must agree, caps and animation are refused.
+// One row per rule: the extension picks the format, the content must agree, caps and animation are
+// refused.
 func TestCheckImage(t *testing.T) {
 	cases := []struct {
 		name, file string

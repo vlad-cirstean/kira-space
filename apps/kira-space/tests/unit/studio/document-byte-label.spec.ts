@@ -1,11 +1,3 @@
-// views/shared/document/rows.ts's parseRow() used to compute a document row's
-// byteLabel by re-encoding the already-decoded `body` string with `new TextEncoder()` to read
-// its `.length` — a redundant decode-then-reencode round trip. The fix reads the byte length
-// straight from the wire's own chunk offsets (`cellByteLength`, threaded through documentRow()).
-// This is the regression case that would fail silently under a naive `body.length` shortcut: a
-// multi-byte UTF-8 character's *byte* length differs from its UTF-16 string length, so a body
-// containing one lets a wrong byte count slip through undetected by anything that checks
-// "some number came back".
 import { describe, expect, test } from 'bun:test';
 import { createDocumentPageBuilder, unpagedPosition } from '@shared/protocol/page';
 import { setActivePinia } from 'pinia';
@@ -21,12 +13,8 @@ const documentRowsStore = useDocumentRowsStore();
 
 describe('document byteLabel (P2 R2 #99)', () => {
   test('1. byteLabel reflects the raw UTF-8 byte length, not the UTF-16 string length', () => {
-    // '𝌆' (U+1D306, a 4-byte UTF-8 / 2-UTF-16-code-unit character) repeated so the gap between
-    // "string length" and "byte length" is large enough to catch a wrong formula, not just an
-    // off-by-one.
     const body = `{"v":"${'𝌆'.repeat(50)}"}`;
     const expectedBytes = new TextEncoder().encode(body).length;
-    // Sanity check the fixture actually exercises the gap this test is for.
     expect(expectedBytes).not.toBe(body.length);
 
     const tabId = 'byte-label-test-tab';

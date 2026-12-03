@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// ErrSecretMissing marks a secret that is not set. SecretSource errors wrap it when absent.
+// ErrSecretMissing marks a secret that is not set; SecretSource errors wrap it when absent.
 var ErrSecretMissing = errors.New("configfs: secret not set")
 
 // SecretSource returns the plaintext of one app secret in a namespace (the owning module's).
@@ -15,7 +15,6 @@ type SecretSource interface {
 	Secret(ctx context.Context, namespace, name string) (string, error)
 }
 
-// SecretSourceFunc adapts a function to SecretSource.
 type SecretSourceFunc func(ctx context.Context, namespace, name string) (string, error)
 
 func (f SecretSourceFunc) Secret(ctx context.Context, namespace, name string) (string, error) {
@@ -26,16 +25,16 @@ func (f SecretSourceFunc) Secret(ctx context.Context, namespace, name string) (s
 // Placeholder, never Value.
 type Used struct{ Name, Value, Placeholder string }
 
-// Resolver resolves references at use time. Namespace is the owning module's, fixed by the module and
-// never written in a file. Env is injected: the GUI process env lacks the login shell's variables.
+// Resolver resolves references; Namespace is the owning module's, never in a file; Env is injected,
+// since the GUI env lacks login-shell variables.
 type Resolver struct {
 	Env       func(string) (string, bool)
 	Secrets   SecretSource
 	Namespace string
 }
 
-// Resolve substitutes every reference in text. A missing env var or secret fails with an error naming
-// the reference, never an empty string. Env values are not reported as Used.
+// Resolve substitutes every reference in text; a missing env var or secret fails naming it, never
+// empty; env values are not Used.
 func (r *Resolver) Resolve(ctx context.Context, text string) (string, []Used, error) {
 	refs, p := Refs(text)
 	if p != nil {

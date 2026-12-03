@@ -12,8 +12,8 @@ import (
 // Alphabet is Crockford base32 lowercase: no i, l, o, u look-alikes.
 const Alphabet = "0123456789abcdefghjkmnpqrstvwxyz"
 
-// NewID returns a UUIDv7 string. Use it for every key and machine identifier: it sorts by creation
-// time and fits a Postgres uuid column.
+// NewID returns a UUIDv7 string for every key and machine identifier: it sorts by creation time and
+// fits a Postgres uuid column.
 func NewID() string { return uuid.Must(uuid.NewV7()).String() }
 
 // IsUUID reports whether s is a canonical UUID of any RFC 9562 version, so legacy v4 ids pass.
@@ -25,7 +25,6 @@ func IsUUID(s string) bool {
 	return err == nil
 }
 
-// New returns "<prefix>_<nanoid>" with the registered body length.
 func New(p Prefix) string {
 	return string(p) + "_" + gonanoid.MustGenerate(Alphabet, p.size())
 }
@@ -45,7 +44,6 @@ func Body(s string) string {
 	return body
 }
 
-// MaxClientIDBytes bounds a client-minted opaque id (tab and terminal ids).
 const MaxClientIDBytes = 64
 
 // IsClientID reports whether s is a safe client-minted opaque id: 1 to 64 bytes of [A-Za-z0-9_:-].
@@ -63,7 +61,6 @@ func IsClientID(s string) bool {
 	return true
 }
 
-// Pattern is regexp source matching any registered nanoid inside text.
 var Pattern = buildPattern()
 
 func onlyAlphabet(s string) bool {

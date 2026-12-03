@@ -45,10 +45,8 @@ export function cloneValues<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
 
-/**
- * Three-way merge of plain JSON: a field the draft left alone takes the new base, a field the user
- * edited keeps the draft. Arrays are leaves.
- */
+/** Three-way merge of plain JSON: a field the draft left alone takes the new base, an edited one
+ * keeps the draft; arrays are leaves. */
 export function merge3<T>(oldBase: T, draft: T, newBase: T): T {
   const isObj = (v: unknown): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -337,7 +335,7 @@ export function changes(base: EditValues, draft: EditValues): PendingChange[] {
   ];
 }
 
-/** The in-place section as the engine can take it: edits that need a recreate revert to the base. */
+/** The in-place section as the engine can take it: edits needing a recreate revert to the base. */
 export function inPlaceForApply(
   base: DockerInPlaceSpec,
   draft: DockerInPlaceSpec,
@@ -418,7 +416,7 @@ function mountErrors(mounts: DockerRecreateSpec['mounts'], e: Errors): void {
   }
 }
 
-/** Client-side mirror of Go's validation, keyed by the field paths Go reports. Go stays the authority. */
+/** Client-side mirror of Go's validation, keyed by Go's field paths; Go stays the authority. */
 export function fieldErrors(draft: EditValues): Record<string, string> {
   const e: Errors = {};
   const { inPlace: ip, recreate: rc } = draft;

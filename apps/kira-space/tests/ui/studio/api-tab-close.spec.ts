@@ -1,7 +1,5 @@
-// UI half of apiflow.TestTabCloseSaveOrDiscard (contract api-tab-close): closing an API tab that
-// holds a new request or unsaved edits asks Save, Discard or Cancel, and the tab closes only after
-// Save or Discard. Save writes through the contract's SaveRequest / CreateItem args; Discard and
-// Cancel write nothing.
+// Save writes through the contract's SaveRequest / CreateItem args; Discard and Cancel write
+// nothing.
 import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
@@ -165,14 +163,11 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
   await openHttpModeAndNewRequest(page);
   await page.fill('[data-testid="http-url"]', createArgs.request.url);
 
-  // Ctrl+W reaches the app as the native menu's tabClose event.
-
   await emitWailsEvent(page, IPC.tabClose, undefined);
   await expect(dialog(page).locator('[data-testid="confirm-dialog-message"]')).toContainText(
     'never saved',
   );
 
-  // Dismissing Save as… leaves the tab open.
   await acceptConfirm(page);
   await expect(page.locator('[data-testid="save-request-dialog"]')).toBeVisible();
   await page.click('[data-testid="save-request-close"]');
@@ -180,7 +175,6 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
   await expect(tabs(page)).toHaveCount(1);
   expect(logOf(control, IPC.collectionsCreateItem)).toHaveLength(0);
 
-  // Saving as creates the row, then the tab closes.
   await emitWailsEvent(page, IPC.tabClose, undefined);
   await acceptConfirm(page);
   await page.fill('[data-testid="save-request-name"]', createArgs.name);
@@ -195,7 +189,6 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
     request: { url: createArgs.request.url },
   });
 
-  // Discard on a second new tab: closes, creates nothing more.
   await openHttpModeAndNewRequest(page);
   await page.fill('[data-testid="http-url"]', createArgs.request.url);
   await closeButton(page).click();
@@ -243,7 +236,7 @@ test('Close all with two edited tabs: Cancel closes nothing, Discard closes both
   await expect(tabs(page)).toHaveCount(2);
 
   await closeAll();
-  // The second question follows at once, so the first click cannot wait for the dialog to go.
+  // The second question follows at once; the first click cannot wait for the dialog.
   await expect(dialog(page)).toBeVisible();
   await page.click('[data-testid="confirm-dialog-secondary"]');
   await chooseSecondary(page);

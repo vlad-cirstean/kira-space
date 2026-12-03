@@ -10,11 +10,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// cwdTimeout bounds one process cwd lookup.
 const cwdTimeout = 2 * time.Second
 
-// liveCwd is the working directory of the pty's foreground process group, else the shell's, else
-// the start cwd. A running tool prints paths relative to its own cwd, which `cd` changes.
+// liveCwd is the pty foreground group's working directory, else the shell's, else the start cwd: a
+// running tool prints paths relative to its own.
 func (s *Session) liveCwd() string {
 	ctx, cancel := context.WithTimeout(context.Background(), cwdTimeout)
 	defer cancel()

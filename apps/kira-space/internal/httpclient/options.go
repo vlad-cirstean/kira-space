@@ -10,11 +10,8 @@ import (
 	"time"
 )
 
-// Options is one send's resolved client configuration. Every field is a pointer and
-// nil means "this package's own default" — never the type's zero value, which for SSLVerify would
-// mean "verification off". bridge/http.go always passes a fully-populated Options (resolved
-// against model.ApiSettings, packages/shared/domain/settings.ts's own apiSettingsSchema); the nil
-// handling exists for this package's own tests and for any future direct caller.
+// Options is one send's resolved configuration; nil fields mean the default, never zero (which
+// would turn SSLVerify off).
 type Options struct {
 	HTTPVersion      *string `json:"httpVersion,omitempty"` // "1.1" | "2"
 	RequestTimeoutMs *int    `json:"requestTimeoutMs,omitempty"`
@@ -23,24 +20,16 @@ type Options struct {
 	FollowRedirects  *bool   `json:"followRedirects,omitempty"`
 	MaxRedirects     *int    `json:"maxRedirects,omitempty"`
 	DisableCookieJar *bool   `json:"disableCookieJar,omitempty"`
-	// Ephemeral routes this send's cookies to a throwaway jar instead of the shared one — set by
-	// bridge/http.go for an incognito tab (cookies.go). Never surfaced in Settings.
+	// Ephemeral routes this send's cookies to a throwaway jar (incognito); never in Settings.
 	Ephemeral bool `json:"ephemeral,omitempty"`
-	// WireMask: bridge/http.go builds this from the secrets stage 2 substituted (apivars.UsedSecret
-	// has already been resolved by the time it calls Send) and passes it in so wire.go's
-	// capWireText can mask a body BEFORE truncating it to the cap, never after. Masking only after
-	// capping (the old order — mask the whole already-built WireExchange.Request in
-	// bridge/http.go's maskSecrets) can leave an unmasked secret prefix when the secret straddles
-	// the cut: the kept bytes no longer match the full registered pattern, so the replacer can't
-	// find it. httpclient never sees apivars.UsedSecret directly — only this already-built stdlib
-	// Replacer — so this package takes on no dependency on apivars. Never populated from IPC JSON.
+	// WireMask is built from stage 2 secrets so capWireText masks before truncating, as a cut
+	// secret would leave an unmasked prefix.
 	WireMask *strings.Replacer `json:"-"`
-	// RedirectGuard vets each redirect target before it is followed; an error stops the chain and
-	// fails the send. Only the agent request path sets it. Never populated from IPC JSON.
+	// RedirectGuard vets each redirect target; an error fails the send. Only the agent path sets
+	// it.
 	RedirectGuard func(next *url.URL) error `json:"-"`
 }
 
-// resolved is Options with every field decided and clamped. Nothing below this line reads Options.
 type resolved struct {
 	http1            bool
 	timeout          time.Duration // 0 = none
@@ -53,15 +42,8 @@ type resolved struct {
 	redirectGuard    func(next *url.URL) error
 }
 
-// normalize resolves every field to a concrete value, clamping to the same bounds
-// packages/shared/domain/settings.ts's REQUEST_TIMEOUT_MS_RANGE/MAX_RESPONSE_MB_RANGE/
-// MAX_REDIRECTS_RANGE state — a value out of range reaches here only via a hand-edited or
-// stored tab row, never the dialog's own bounded inputs, so clamping (not rejecting) is
-// what keeps a send working rather than failing on stale local state.
-//
-// Every default below must equal model.DefaultSettings().Api field for field — internal/storage/
-// model/settings.go states the same coupling back at this file, since neither package may import
-// the other.
+// normalize clamps every field to settings.ts's ranges; defaults must equal
+// model.DefaultSettings().Api, as neither package may import the other.
 func (o Options) normalize() resolved {
 	r := resolved{
 		http1:            false,
@@ -108,13 +90,11 @@ func (o Options) normalize() resolved {
 	return r
 }
 
-// transportKey is the only two fields of a send's resolved configuration that change how a
-// *http.Transport itself is built — everything else (redirects, jar, timeout) varies per
-// *http.Client instead, so connection reuse (sharedClient's whole reason to exist) survives
-// per-send Options.
 // maxResponseHeaderBytes bounds one response's header block.
 const maxResponseHeaderBytes = 1 << 20
 
+// transportKey holds the only two fields that change how a *http.Transport is built, so connection
+// reuse survives per-send Options.
 type transportKey struct {
 	http1      bool
 	skipVerify bool
@@ -125,46 +105,34 @@ var (
 	transports   = map[transportKey]*http.Transport{}
 )
 
-// transportFor returns the cached transport for k, building it once lazily — at most four ever
-// exist (2 HTTP-version choices x 2 TLS-verify choices).
 func transportFor(k transportKey) *http.Transport {
 	transportsMu.Lock()
 	defer transportsMu.Unlock()
 	if tr, ok := transports[k]; ok {
 		return tr
 	}
-	// Clone keeps DefaultTransport's dial, TLS-handshake and idle timeouts; a bare Transport has none.
 	tr := http.DefaultTransport.(*http.Transport).Clone()
-	// A hostile endpoint can otherwise stream 10 MiB of headers (Set-Cookie) per hop into the
-	// history snapshot.
 	tr.MaxResponseHeaderBytes = maxResponseHeaderBytes
 	p := new(http.Protocols)
 	p.SetHTTP1(true)
 	if !k.http1 {
 		p.SetHTTP2(true)
 	}
-	// SetUnencryptedHTTP2 stays off deliberately: HTTP/2 negotiates over ALPN on https:// only,
-	// which is today's behaviour and what the setting means — do not "fix" this into h2c.
+	// SetUnencryptedHTTP2 stays off deliberately: HTTP/2 negotiates via ALPN on https:// only; do
+	// not "fix" this into h2c.
 	tr.Protocols = p
 	if k.skipVerify {
-		// The only place in this app that turns certificate verification off. Reachable only from
-		// an explicit per-request or global "SSL certificate verification: off", never a default,
-		// and the request editor shows a warning chip while it is off (RequestSettingsPane.vue).
+		// The only place certificate verification turns off: an explicit "SSL certificate
+		// verification: off", with a warning chip.
 		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec
 	}
 	transports[k] = tr
 	return tr
 }
 
-// checkRedirectFor is checkRedirect (client.go) closed over one send's resolved
-// redirect policy — everything but the two branches below (the follow-redirects gate and the
-// max-redirects bound, both newly variable per-send) is unchanged from before this phase, in the
-// same order: closeHop, then the cross-host header-stripping block.
 func checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error {
 	return func(req *http.Request, via []*http.Request) error {
 		if !r.followRedirects {
-			// Before closeHop below: net/http returns the 3xx itself as the response, so it is the
-			// final hop, not a redirect; closing it would list it in Redirects.
 			return http.ErrUseLastResponse
 		}
 		if len(via) > r.maxRedirects { // via[0] is the original request, not a redirect
@@ -176,26 +144,13 @@ func checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error {
 			}
 		}
 		if hl, _ := req.Context().Value(hopLogCtxKey{}).(*hopLog); hl != nil && req.Response != nil {
-			// req.Response (the redirect that ended this hop) is readable here and nowhere else;
-			// req is the next request about to be issued, so its URL addresses the hop opened.
+			// req.Response is readable only here; req is the next request, so its URL addresses the
+			// hop opened.
 			hl.closeHop(req.Response, req.URL.String())
 		}
 
-		// net/http's redirect machinery re-copies every header from the
-		// *original* request onto each new hop (makeHeadersCopier closes over ireq, not the
-		// previous hop's request), stripping only Authorization/WWW-Authenticate/Cookie/Cookie2
-		// when the host changed from the original. A saved request's own custom headers —
-		// X-Api-Key, PRIVATE-TOKEN, X-Amz-Security-Token and the like are at least as common in
-		// this app's requests as Authorization — would otherwise silently follow a redirect to a
-		// different host, replaying a secret to whatever answered the redirect. Drop every header
-		// the user typed the moment a hop crosses hosts.
-		//
-		// Comparing only against the immediately-previous hop misses A -> B -> B — the second
-		// hop is same-host relative to B, but the headers being carried were re-copied from the
-		// *original* A request, so what matters is whether the current hop differs from the
-		// original, not from the previous one. Since net/http always re-copies from the original,
-		// comparing every hop against via[0] here is both correct and sufficient — no separate
-		// "stay stripped once crossed" state needed.
+		// net/http replays custom headers (X-Api-Key) on each hop; strip on a host change against
+		// via[0], as A -> B -> B carries A's.
 		if len(via) > 0 {
 			stripOnOriginChange(req, via[0].URL)
 		}
@@ -203,8 +158,8 @@ func checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error {
 	}
 }
 
-// stripOnOriginChange drops what must not follow a redirect that leaves origin's host, port or
-// scheme security level.
+// stripOnOriginChange drops what must not follow a redirect leaving origin's host, port or scheme
+// security level.
 func stripOnOriginChange(req *http.Request, origin *url.URL) {
 	crossHost := !sameRedirectHost(origin, req.URL)
 	portChange := isPortChange(origin, req.URL)
@@ -223,9 +178,8 @@ func stripOnOriginChange(req *http.Request, origin *url.URL) {
 		}
 	}
 	if downgrade {
-		// F3: an https -> http downgrade on the same host passes net/http's own
-		// isDomainOrSubdomain check (it never looks at scheme), so Authorization and
-		// Cookie survive onto the plaintext hop unless stripped here explicitly.
+		// An https -> http downgrade on the same host passes net/http's host check, so
+		// Authorization and Cookie would reach the plaintext hop unless stripped.
 		req.Header.Del("Authorization")
 		req.Header.Del("Cookie")
 	}

@@ -36,7 +36,6 @@ type hookGroup struct {
 	Hooks   []hookCmd `json:"hooks"`
 }
 
-// renderedClaude is the interactive launch's settings.json as Kira renders it.
 type renderedClaude struct {
 	Model       string `json:"model"`
 	Permissions *struct {
@@ -102,8 +101,8 @@ func (s *Service) exportClaude(ctx context.Context, ex *exporter, sess *exportSe
 	return s.claudeServers(ctx, ex, sess, p, as.MCP, agentDir), nil
 }
 
-// claudeSettingsPatch computes the merged settings.json: Kira's keys set, lists unioned, nothing of the
-// user's removed.
+// claudeSettingsPatch computes the merged settings.json: Kira's keys set, lists unioned, nothing of
+// the user's removed.
 func (ex *exporter) claudeSettingsPatch(f *exportFile, r renderedClaude, env []string) error {
 	var found map[string]json.RawMessage
 	var others []string
@@ -183,8 +182,8 @@ func (p *patcher) hasHook(event, matcher, command string) bool {
 	return false
 }
 
-// claudeServers computes the add-json document of each enabled server and whether it replaces one. It
-// reports whether the claude CLI is missing.
+// claudeServers computes the add-json document of each enabled server and whether it replaces one.
+// It reports whether the claude CLI is missing.
 func (s *Service) claudeServers(ctx context.Context, ex *exporter, sess *exportSession, p harness.Provider, servers []harness.MCPServer, agentDir string) bool {
 	missing := p.MCPInstaller().Status().Path == ""
 	if len(servers) == 0 {
@@ -252,8 +251,8 @@ func (ex *exporter) claudeServerDoc(srv harness.MCPServer) (claudeServerDoc, Exp
 	return doc, row, ok
 }
 
-// applyServers registers each server through the Claude CLI, stopping at the first failure. The user's
-// .claude.json is backed up before the first call: the CLI rewrites it.
+// applyServers registers each server through the Claude CLI, stopping at the first failure;
+// .claude.json is backed up first since the CLI rewrites it.
 func (s *Service) applyServers(ctx context.Context, exp *exportSession, res *PortResult, now time.Time) {
 	p, _ := s.o.Providers.Get(providerClaude)
 	inst, ok := p.MCPInstaller().(harness.JSONInstaller)

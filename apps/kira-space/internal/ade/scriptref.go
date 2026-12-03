@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// scriptUse says who references a Run script: the kind it must be and the file it is named in.
+// scriptUse says who references a Run script: its kind and file.
 type scriptUse struct{ kind, file string }
 
 var (
@@ -17,16 +17,16 @@ var (
 	repoFileUse = scriptUse{scripts.KindScript, "repo file"}
 )
 
-// resolvedScript is a referenced Run script with its params, env and folder resolved.
+// resolvedScript is a referenced Run script with params, env and folder resolved.
 type resolvedScript struct {
 	script   scripts.CustomScript
-	env      []string          // KIRA_<builtin> then KIRA_PARAM_<name>
-	rendered map[string]string // builtins and non-secret params, the Compose input
-	secrets  []string          // values for the log mask
+	env      []string
+	rendered map[string]string
+	secrets  []string
 	dir      string
 }
 
-// refReason is why a reference cannot resolve; callers prefix it with their own context.
+// refReason is why a reference cannot resolve.
 type refReason string
 
 func (r refReason) Error() string { return string(r) }
@@ -34,8 +34,7 @@ func (r refReason) Error() string { return string(r) }
 func refFail(format string, a ...any) error { return refReason(fmt.Sprintf(format, a...)) }
 
 // resolveScriptRef finds the one script of use.kind named name and resolves its params, env and
-// folder as a workflow step does. adeDir is where a script that runs in the ADE worktree runs. A
-// problem with the reference is a refReason; any other error is a failure to read the scripts.
+// folder as a workflow step does.
 func (b *TaskBoard) resolveScriptRef(all []scripts.CustomScript, use scriptUse, name string, given map[string][]string, vars map[string]string, adeDir string) (*resolvedScript, error) {
 	if b.deps.CustomScripts == nil {
 		return nil, refFail("scripts are not available")
@@ -84,7 +83,7 @@ func (b *TaskBoard) resolveScriptRef(all []scripts.CustomScript, use scriptUse, 
 	return res, nil
 }
 
-// findRefScript finds the one script of use.kind named name. A problem is a refReason.
+// findRefScript finds the one script of use.kind named name; a problem is a refReason.
 func findRefScript(all []scripts.CustomScript, use scriptUse, name string) (scripts.CustomScript, error) {
 	var found []scripts.CustomScript
 	otherKind := false
@@ -111,7 +110,6 @@ func findRefScript(all []scripts.CustomScript, use scriptUse, name string) (scri
 	}
 }
 
-// listScripts reads the Run scripts, once per caller.
 func (b *TaskBoard) listScripts() ([]scripts.CustomScript, error) {
 	if b.deps.CustomScripts == nil {
 		return nil, nil

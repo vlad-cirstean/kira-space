@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Concurrent writes are independent queue items: each answers alone, in any order. Contract
+// Concurrent writes are independent queue items: each answers alone, in any order; contract
 // approvals-studio: tests/ui/approvals.spec.ts renders this queue.
 func TestApprovalsPerItem(t *testing.T) {
 	f := newFixture(t)
@@ -115,8 +115,8 @@ func TestApprovalsAnswerAllMixed(t *testing.T) {
 	}
 }
 
-// J-MCP-001: an agent's write waits for approval. A rejected write never runs, an approved one
-// lands for every client, and the op log names each statement with its source and outcome.
+// J-MCP-001: an agent's write waits for approval; rejected never runs, approved lands for every
+// client; the op log records each.
 func TestMcpWriteJourneyLeavesOpLogTrail(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -175,7 +175,7 @@ func TestMcpWriteJourneyLeavesOpLogTrail(t *testing.T) {
 	}
 }
 
-// stmtOf is the statement text of a database op row: the command when the log keeps one, else the subject.
+// stmtOf is a database op row's statement: the command if logged, else the subject.
 func stmtOf(r oplog.Record) string {
 	if r.Command != nil {
 		return *r.Command

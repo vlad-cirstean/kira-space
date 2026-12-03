@@ -184,8 +184,8 @@ func onlyDir(t *testing.T, dirs map[string]bool) string {
 	return ""
 }
 
-// Eviction past the batch cap removes an abandoned batch; quitting removes the committed one and any
-// open one. Screenshots must not outlive the app in TMPDIR.
+// Eviction past the batch cap removes an abandoned batch; quit removes the rest, so screenshots
+// never outlive the app.
 func TestProofShotClipLeavesNoFiles(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("TMPDIR", tmp)

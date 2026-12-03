@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// "Show more (M remaining)" for any list capped by `useCappedList`; `@click` reaches the caller's
-// own `showMore` through the single-root attrs fallthrough.
+// "Show more (M remaining)" for a list capped by `useCappedList`; `@click` reaches the caller's
+// `showMore` via single-root attrs fallthrough.
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 

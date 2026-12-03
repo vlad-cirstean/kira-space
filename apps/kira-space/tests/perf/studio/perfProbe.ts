@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
-// P160/P161 probe helpers. Opt-in, asserts nothing (docs/DEV_ENVIRONMENT.md).
+// Probe helpers. Opt-in, asserts nothing (docs/DEV_ENVIRONMENT.md).
 
 export interface RunMetrics {
   load1: number;
@@ -33,7 +33,6 @@ function readProc(pid: number): { ppid: number; rssKb: number } | null {
   }
 }
 
-/** Sum of VmRSS (MB) over every descendant of this process (WebKit UI, web and network processes). */
 export function descendantsRssMb(rootPid: number = process.pid): number | null {
   if (process.platform !== 'linux') return null;
   const procs = new Map<number, { ppid: number; rssKb: number }>();
@@ -106,8 +105,10 @@ export function summaryLine(c: string, size: number, runs: RunMetrics[]): string
   );
 }
 
-/** One rAF frame during a scroll gesture: `t` is the rAF timestamp, `uncoveredPx` the viewport
- *  height not covered by a mounted row at that frame. */
+/**
+ * One rAF frame during a scroll gesture: `t` is the timestamp, `uncoveredPx` the viewport height no
+ * mounted row covers.
+ */
 export interface Frame {
   t: number;
   uncoveredPx: number;

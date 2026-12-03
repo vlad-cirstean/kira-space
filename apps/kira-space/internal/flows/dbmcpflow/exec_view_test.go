@@ -45,7 +45,7 @@ func cardNotes(t *testing.T, payload []byte) []execcmd.Note {
 	return p.Notes
 }
 
-// assertNoteArgs checks each outside note carries the flag as written and the view holds a flag token with that text.
+// assertNoteArgs checks each outside note carries the flag as written, in a flag token.
 func assertNoteArgs(t *testing.T, payload []byte, want ...string) {
 	t.Helper()
 	var p viewPayload
@@ -77,7 +77,6 @@ func textOf(toks []execcmd.Token) string {
 	return sb.String()
 }
 
-// field returns the view's field with id.
 func field(t *testing.T, v *execcmd.View, id string) execcmd.Field {
 	t.Helper()
 	for _, f := range v.Fields {
@@ -89,7 +88,6 @@ func field(t *testing.T, v *execcmd.View, id string) execcmd.Field {
 	return execcmd.Field{}
 }
 
-// hasField reports whether the view holds a field with id.
 func hasField(v *execcmd.View, id string) bool {
 	for _, f := range v.Fields {
 		if f.ID == id {
@@ -124,13 +122,10 @@ func rawLines(v *execcmd.View) []string {
 	return append(out, cur.String())
 }
 
-// fieldGroup is the field's layout group and value shape, `group/shape`.
 func fieldGroup(f execcmd.Field) string { return f.Group + "/" + string(f.Shape) }
 
-// valueTone is the tone of the field's i-th value; empty is neutral.
 func valueTone(f execcmd.Field, i int) execcmd.Tone { return f.Values[i].Tone }
 
-// partKinds lists the kinds of the value's parts.
 func partKinds(v execcmd.FieldValue) string {
 	kinds := make([]string, len(v.Parts))
 	for i, p := range v.Parts {
@@ -139,7 +134,6 @@ func partKinds(v execcmd.FieldValue) string {
 	return strings.Join(kinds, " ")
 }
 
-// fieldNote is the note of the field's first value.
 func fieldNote(f execcmd.Field) string { return f.Values[0].Note }
 
 // hasPart reports whether the view holds a field part or token of kind with exactly text.

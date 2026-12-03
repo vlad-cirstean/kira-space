@@ -545,9 +545,8 @@ func TestRecreateRefusals(t *testing.T) {
 	}
 }
 
-// J-DKR-011: in-place steps stop at the first failure and keep what landed (rename, limits); the
-// error names the failed step and the applied ones, and a corrected retry finishes the rest. This is
-// partial by design, each step being valid alone, so no all-or-nothing rollback exists.
+// J-DKR-011: in-place steps stop at the first failure and keep what landed; the error names applied
+// and failed steps; no rollback.
 func TestUpdateContainerStopsMidway(t *testing.T) {
 	app, d := boot(t)
 	box := newEditBox(t, d, true)
@@ -588,8 +587,8 @@ func TestUpdateContainerStopsMidway(t *testing.T) {
 	}
 }
 
-// J-DKR-012: a change made outside the editor after the form loaded makes the save a conflict; a
-// reload carries the outside change and saves.
+// J-DKR-012: an outside change after the form loaded makes save a conflict; a reload carries it and
+// saves.
 func TestUpdateContainerExternalChange(t *testing.T) {
 	app, d := boot(t)
 	box := newEditBox(t, d, true)

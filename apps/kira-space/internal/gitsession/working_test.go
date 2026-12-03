@@ -17,9 +17,6 @@ func byPath(changes []porcelain.FileChange) map[string]porcelain.FileChange {
 	return m
 }
 
-// TestWorkingDetail_StagedUnstagedAndUntracked proves the three-way composition: a staged add, an
-// unstaged modify (both from one `git diff HEAD` spawn) and an untracked file (from status.Entries,
-// which a plain `git diff` never reports at all).
 func TestWorkingDetail_StagedUnstagedAndUntracked(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -63,8 +60,7 @@ func TestWorkingDetail_StagedUnstagedAndUntracked(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_CleanTree proves a clean checkout returns an empty, non-nil-shaped result —
-// never an error.
+// TestWorkingDetail_CleanTree: a clean checkout returns an empty result, no error.
 func TestWorkingDetail_CleanTree(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -86,9 +82,6 @@ func TestWorkingDetail_CleanTree(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_UnbornHead proves the empty-tree hash (EmptyTreeHashArgs, F18) works as the
-// base end to end against a fresh, zero-commit repo — the one case statusAndInProgress's own
-// Branch.Unborn exists to signal.
 func TestWorkingDetail_UnbornHead(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -109,8 +102,7 @@ func TestWorkingDetail_UnbornHead(t *testing.T) {
 	}
 }
 
-// TestWorkingDetail_UnstagedRename proves an unstaged (on-disk-only) rename is detected — the shape
-// commit.detail's own diff-tree path never sees, since a rename there is always already staged.
+// TestWorkingDetail_UnstagedRename: an on-disk-only rename is detected.
 func TestWorkingDetail_UnstagedRename(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

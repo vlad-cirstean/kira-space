@@ -15,39 +15,28 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// envelopePrefix bumps to kira:v2: the cipher genuinely changes (AES-256-GCM under our own key,
-// vs Chromium safeStorage's AES-128-CBC), so reusing kira:v1: would let a v1 value reach a v2
-// decrypt and fail confusingly.
-//
-// It bumps again, to kira:v3:: Encrypt/Decrypt now take a Scope, and that scope becomes AES-GCM's
-// additional authenticated data — a kira:v2: blob would fail to authenticate under the new AAD
-// regardless, so the prefix bump exists to turn that failure into a clear "re-enter it" message
-// instead of a generic tag mismatch. There is no dual-read path: every kira:v2: (and kira:v1:)
-// value is refused, by design — see docs/HISTORY.md.
+// The prefix bump turns a kira:v2: blob's AAD mismatch into a clear "re-enter it" message; no
+// dual-read, kira:v1: and kira:v2: are refused.
 const envelopePrefix = "kira:v3:"
 
-// insecureKeyMaterial is a hardcoded compile-time constant, deliberately: the Linux
-// development fallback has the same threat model and the same honesty as Chromium's
-// basic_text — obfuscation under a key anyone can read, not encryption. A file-backed keyring
-// would look more secure than it is and would need a passphrase prompt in a headless container.
+// Hardcoded on purpose: obfuscation under a key anyone can read, not encryption, as Chromium's
+// basic_text. A file-backed keyring would look more secure than it is and would need a passphrase
+// prompt in a headless container.
 const insecureKeyMaterial = "kira-studio:v2:insecure-development-key"
 
-// Cipher is the Go analogue of secret-cipher.ts's SecretCipher. It never fails to construct: an
-// unavailable backend is a valid Cipher whose Encrypt/Decrypt refuse with E_SECRET_STORE.
 type Cipher struct {
 	status Status
 	aead   cipher.AEAD // nil when status.Available is false
 }
 
-// New probes once and returns a Cipher whose Status never changes for the life of the process
-// (secret-cipher.ts's createSecretCipher, called once after startup with no Electron
-// app.whenReady() analogue needed — P52 §6.5).
+// New probes once and returns a Cipher whose Status never changes for the process lifetime
+// (secret-cipher.ts's createSecretCipher, called once after startup).
 func New() *Cipher {
 	return build(probe(runtime.GOOS, os.Getenv("KIRA_INSECURE_SECRETS"), loadOrCreateKey))
 }
 
-// NewInsecure is the hardcoded-key cipher on every OS, or an unavailable one when available is false.
-// For test harnesses only: it never reads the OS keychain, which blocks on a CI runner's prompt.
+// NewInsecure is for test harnesses only: it never reads the OS keychain, which blocks on a CI
+// runner prompt.
 func NewInsecure(available bool) *Cipher {
 	env := ""
 	if available {
@@ -72,9 +61,6 @@ func build(status Status, key []byte) *Cipher {
 	if status.Available {
 		block, err := aes.NewCipher(key)
 		if err != nil {
-			// The only ways aes.NewCipher can fail are a wrong key length, which both key
-			// sources here always produce (32 bytes) — this is a real invariant violation, not
-			// a recoverable runtime condition.
 			panic(fmt.Sprintf("secrets: invalid key length: %v", err))
 		}
 		aead, err := cipher.NewGCM(block)
@@ -88,27 +74,14 @@ func build(status Status, key []byte) *Cipher {
 
 func (c *Cipher) Status() Status { return c.status }
 
-// Encrypt satisfies repos.Cipher.
+// An attacker who can write ~/.kira-space/kira.db but cannot read the Keychain item cannot move a
+// connections.password ciphertext into an api_variables.secret_value row and get it decrypted
+// through the lower-friction variables Reveal gate.
 //
-// Scope becomes AES-GCM's additional
-// authenticated data (Scope.aad), so a ciphertext sealed for one kind of secret refuses to
-// authenticate anywhere but a column holding that same kind — an attacker who can write
-// ~/.kira-space/kira.db but cannot read the Keychain item can no longer move a
-// connections.password ciphertext into an api_variables.secret_value row and get the user to
-// decrypt it through the lower-friction variables Reveal gate.
-//
-// The AAD is bound to *kind*, not to a row: ConnectionsRepo.InsertDuplicateWithSecret and
-// VariablesRepo.DuplicateEnvironment both copy a raw ciphertext column into a new row of the same
-// kind (connection → connection, variable → variable) without ever touching the cipher, and that
-// must keep working — a per-row AAD would break it outright (would need a decrypt/re-encrypt on
-// every duplicate, requiring the OS key to be available just to copy a row). VariablesRepo's own
-// recordHistory is the one place that copies *across* kinds (a live api_variables.secret_value
-// blob into api_variable_history.secret_value) — it does not use this raw-copy pattern, and instead
-// re-seals under ScopeVariableHistory using the plaintext it already holds, because that copy is
-// genuinely cross-kind.
-//
-// kira:v2: (and kira:v1:) values are refused with no migration, by explicit decision — see
-// docs/HISTORY.md.
+// AAD binds to kind, not row: ConnectionsRepo.InsertDuplicateWithSecret and
+// VariablesRepo.DuplicateEnvironment copy a raw ciphertext between rows of one kind without the
+// cipher, and a per-row AAD would break both. VariablesRepo.recordHistory copies across kinds, so
+// it re-seals under ScopeVariableHistory.
 func (c *Cipher) Encrypt(scope Scope, plain string) (string, error) {
 	if !scope.valid() {
 		return "", ipcerr.Contract("%q is not a known secret scope", scope)
@@ -124,14 +97,13 @@ func (c *Cipher) Encrypt(scope Scope, plain string) (string, error) {
 	return envelopePrefix + base64.StdEncoding.EncodeToString(sealed), nil
 }
 
-// Decrypt satisfies repos.Cipher.
 func (c *Cipher) Decrypt(scope Scope, stored string) (string, error) {
 	if !scope.valid() {
 		return "", ipcerr.Contract("%q is not a known secret scope", scope)
 	}
 	if !strings.HasPrefix(stored, envelopePrefix) {
-		// P52 §6.4 retires the pre-P25 plaintext passthrough: a non-enveloped value is an error
-		// naming the problem, never returned verbatim.
+		// No plaintext passthrough: a non-enveloped value is an error naming the problem, never
+		// returned verbatim.
 		return "", ipcerr.T(ipcerr.CodeSecretStore, "backend.core.secrets.unknownEnvelope.body", nil)
 	}
 	if !c.status.Available {
@@ -158,9 +130,6 @@ func decryptFailure(err error) error {
 	return ipcerr.T(ipcerr.CodeSecretStore, "backend.core.secrets.decryptFailed.error", map[string]string{"detail": err.Error()})
 }
 
-// probe is New's whole platform switch, with the OS key source injected so every branch is
-// testable off its own platform (P55 §2 D3) — the darwin key source itself stays a real Keychain
-// call in production; only this function's caller decides which loadKey to pass.
 func probe(goos, insecureEnv string, loadKey func() ([]byte, error)) (Status, []byte) {
 	switch goos {
 	case "darwin":

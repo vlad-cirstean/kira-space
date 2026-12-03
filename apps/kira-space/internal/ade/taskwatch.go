@@ -18,27 +18,18 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
 
-// taskwatch.go: while an agent holds a Space grant on a task, its folder is watched and each edit
-// saved is applied after a short quiet as that agent's. Only the event paths go in, so an earlier
-// edit of the user stays on the disk banner. A change that touches another agent's content raises
-// the details.edit approval at once; nothing is told to the agent, which reads it in state.yaml
-// pending. With no live grant the board-wide idleWatch (idlewatch.go) pushes the board on a save, and
-// applies nothing. With several grants a save cannot be attributed: board push only, the next finish
-// flush decides.
+// While an agent holds a Space grant, the task folder is watched and saved edits apply as that
+// agent's; several grants: board push only.
 
 const (
-	taskWatchQuiet = 300 * time.Millisecond
-	// taskWatchMaxWait caps how long a steady stream of saves can defer the pass.
+	taskWatchQuiet   = 300 * time.Millisecond
 	taskWatchMaxWait = 2 * time.Second
 	taskWatchEvents  = "ade task watch"
-	// taskWatchDepth is the deepest folder under the task folder that is watched: proofs/<slug>.
-	taskWatchDepth = 2
+	taskWatchDepth   = 2
 )
 
-// watchedTopDirs are the folders of the task folder that hold task files.
 var watchedTopDirs = map[string]bool{"notes": true, "handovers": true, "proofs": true}
 
-// callerRef is one live agent grant on the task; a session that registers twice counts twice.
 type callerRef struct {
 	call agentmcp.SpaceCall
 	n    int
@@ -65,8 +56,8 @@ func spaceCallOf(g agentmcp.Grant) agentmcp.SpaceCall {
 
 func callerKey(c agentmcp.SpaceCall) string { return cmpNonEmpty(c.SessionID, c.RunID) }
 
-// registerSpaceGrant registers an agent grant and, for a Space grant on a task, starts watching the
-// task folder until the grant is released.
+// registerSpaceGrant registers an agent grant and, for a Space grant on a task, watches the task
+// folder until release.
 func (b *TaskBoard) registerSpaceGrant(g agentmcp.Grant) (string, func(), error) {
 	cfg, release, err := b.agent.Register(g)
 	if err != nil || !g.Space || g.TaskID == "" || b.files == nil {
@@ -154,7 +145,8 @@ func (b *TaskBoard) unwatchTask(call agentmcp.SpaceCall) {
 	delete(b.watches, call.TaskID)
 	b.watchWG.Add(1)
 	b.watchMu.Unlock()
-	// A release can run under the task lock (CloseSession), which the final pass takes: run it aside.
+	// A release can run under the task lock (CloseSession), which the final pass takes: run it
+	// aside.
 	go func() {
 		defer b.watchWG.Done()
 		tw.stop(&call)
@@ -167,7 +159,6 @@ func (b *TaskBoard) unwatchTask(call agentmcp.SpaceCall) {
 	}()
 }
 
-// stopTaskWatches ends every watcher at board close; their last edits are not applied.
 func (b *TaskBoard) stopTaskWatches() {
 	b.watchMu.Lock()
 	all := b.watches
@@ -184,7 +175,6 @@ func (b *TaskBoard) stopTaskWatches() {
 	b.watchWG.Wait()
 }
 
-// skipDir is the watch's SkipDir: only task-file folders (notes, handovers, proofs and below) are watched.
 func (t *taskWatch) skipDir(p string) bool {
 	rel := t.slashRel(p)
 	if rel == "" || !watchedTopDirs[strings.SplitN(rel, "/", 2)[0]] {
@@ -202,7 +192,6 @@ func hasHiddenSegment(rel string) bool {
 	return false
 }
 
-// walkFiles returns the task-file rels found at and below dir, using the watch's own folder rules.
 func (t *taskWatch) walkFiles(dir string) []string {
 	base, err := filepath.Rel(t.root, dir)
 	if err != nil {
@@ -234,13 +223,11 @@ func (t *taskWatch) walkFiles(dir string) []string {
 	return files
 }
 
-// skipRel is the walk's folder rule for a slash dir path under the task root.
 func (t *taskWatch) skipRel(rel string) bool {
 	segs := strings.Split(rel, "/")
 	return strings.HasPrefix(segs[len(segs)-1], ".") || len(segs) > taskWatchDepth || !watchedTopDirs[segs[0]]
 }
 
-// slashRel is the task-folder-relative slash path of a reported path, "" outside the folder or for the folder itself.
 func (t *taskWatch) slashRel(name string) string {
 	rel, err := filepath.Rel(t.nroot, name)
 	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
@@ -249,10 +236,8 @@ func (t *taskWatch) slashRel(name string) string {
 	return filepath.ToSlash(rel)
 }
 
-// relOf is the slash path of an event, "" when the event is not about a task file.
 func (t *taskWatch) relOf(name string) string { return keepTaskFile(t.slashRel(name)) }
 
-// keepTaskFile returns rel when it names a task file, else "".
 func keepTaskFile(rel string) string {
 	if rel == "" || hasHiddenSegment(rel) {
 		return ""
@@ -276,8 +261,7 @@ func (t *taskWatch) loop() {
 
 func (t *taskWatch) handle(ev fileservice.Event) {
 	if ev.Rescan {
-		// No path pass: a full walk would apply a user's earlier external edit as the agent's. The banner
-		// refreshes; the finish flush applies the edits.
+		// No path pass: a full walk would apply a user's earlier external edit as the agent's.
 		t.b.notifyBoardNow(taskChanged(t.taskID))
 		return
 	}
@@ -288,7 +272,6 @@ func (t *taskWatch) handle(ev fileservice.Event) {
 		if rel := t.slashRel(ev.Path); rel != "" {
 			dir := filepath.Join(t.root, filepath.FromSlash(rel))
 			if fi, err := fileservice.Host().Lstat(dir); ev.Dir || (err == nil && fi.Dir) {
-				// Files written before the watch covered the dir raise no event.
 				for _, f := range t.walkFiles(dir) {
 					t.queue(keepTaskFile(f))
 				}
@@ -318,7 +301,6 @@ func (t *taskWatch) fire() {
 	t.run(rels, call, one)
 }
 
-// take swaps out the queued paths and names the caller when there is exactly one.
 func (t *taskWatch) take() (rels []string, call agentmcp.SpaceCall, one bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -336,9 +318,8 @@ func (t *taskWatch) take() (rels []string, call agentmcp.SpaceCall, one bool) {
 	return rels, call, one
 }
 
-// run applies the paths as the one live caller and raises the approval for what touches another
-// agent's content. With none or several the edits wait for the finish flush, since a write cannot be
-// attributed; the board push refreshes the banner.
+// run applies the paths as the one live caller; with none or several callers the edits wait for the
+// finish flush.
 func (t *taskWatch) run(rels []string, call agentmcp.SpaceCall, one bool) {
 	if len(rels) == 0 {
 		return
@@ -352,7 +333,7 @@ func (t *taskWatch) run(rels []string, call agentmcp.SpaceCall, one bool) {
 	}
 }
 
-// stop ends the watcher. With last set, edits still queued are applied as that caller first.
+// stop ends the watcher; with last set, queued edits apply as that caller first.
 func (t *taskWatch) stop(last *agentmcp.SpaceCall) {
 	t.mu.Lock()
 	t.stopped = true

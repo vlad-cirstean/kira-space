@@ -4,8 +4,8 @@ import { openAdvanced, openWorkflows, saved } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Stage settings in the step inspector. Contract ade-stage-settings; backend half: adeflow
-// TestStageSettings* (stagesettings_test.go). Catalog, hint and the saved shape are the backend's.
+// Stage settings in the step inspector. Contract ade-stage-settings; backend half adeflow
+// TestStageSettings*.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const SCENARIO = 'ade-stage-settings';

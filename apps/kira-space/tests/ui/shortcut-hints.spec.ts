@@ -20,9 +20,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { repoRowById } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
-// P712: every control that runs a registry chord shows it. Frontend half; the native menu half is
-// `TestBuildTemplateShowsEveryGlobalChord`. The table is the independent truth, written out by
-// hand rather than read from `formatShortcut`: [mac, other].
 const CHIPS: Record<string, readonly [string, string]> = {
   'app.settings': ['⌘,', 'Ctrl+,'],
   'app.new': ['⌘N', 'Ctrl+N'],
@@ -110,7 +107,6 @@ for (const platform of PLATFORMS) {
   };
   const launch = { prepare: platform.prepare };
 
-  // Every chip on the page matches the table: a hint added without a table row fails here.
   async function sweep(page: Page): Promise<void> {
     const found = await page
       .locator('[data-shortcut]')
@@ -120,7 +116,6 @@ for (const platform of PLATFORMS) {
     for (const [id, text] of found) expect(text, id).toBe(expected(id));
   }
 
-  // Hover shows the label then the chip; the chip is the tooltip's last element.
   async function hint(page: Page, trigger: Locator, id: string): Promise<void> {
     // A disabled button hovers through its wrapper span, the tooltip trigger.
     const target = (await trigger.isDisabled())
@@ -257,7 +252,6 @@ for (const platform of PLATFORMS) {
       await (await findRow(page, BIG_ROWS_PATH)).dblclick();
       await hint(page, page.locator('[data-testid="toolbar-refresh"]'), 'view.refresh');
       await hint(page, page.locator('[data-testid="toolbar-search"]'), 'view.find');
-      // Disabled with nothing selected: the tooltip trigger is the wrapper span around the button.
       await hint(
         page,
         page
@@ -368,7 +362,6 @@ for (const platform of PLATFORMS) {
       },
     );
 
-    // Chips sit in one right-aligned column at the menu item's inner right edge.
     async function expectRightAligned(page: Page): Promise<void> {
       const menu = page.locator('[data-testid="context-menu"]');
       await expect(menu.locator('[data-slot="dropdown-menu-shortcut"]').first()).toBeVisible();

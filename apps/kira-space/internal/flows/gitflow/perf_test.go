@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 )
 
-// Opt-in probes over the native git stream: numbers logged, nothing asserted, since a hard
-// threshold would flake on shared hardware.
+// Opt-in probes over the native git stream: numbers logged, nothing asserted, as a threshold would
+// flake on shared hardware.
 
 func skipUnlessPerf(t *testing.T) {
 	t.Helper()
@@ -74,7 +74,8 @@ func meanOf(ds []time.Duration) time.Duration {
 	return sum / time.Duration(len(ds))
 }
 
-// concurrently runs streamOnce on each connection at once and returns per-connection stats and wall time.
+// concurrently runs streamOnce on each connection at once, returning per-connection stats and wall
+// time.
 func concurrently(t *testing.T, conns []*flowharness.GitStream, ids []string, credit int) ([]streamStats, time.Duration) {
 	t.Helper()
 	out := make([]streamStats, len(conns))

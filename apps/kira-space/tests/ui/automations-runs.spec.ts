@@ -3,8 +3,8 @@ import { test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// P242 Part 1: Automations runs on the mocked bridge. A run's push event is emitted by hand; the
-// terminal id is the client-generated tab id, read back from the terminalOpen call.
+// Automations runs on the mocked bridge. A run's push event is emitted by hand; the terminal id is
+// the tab id.
 
 registerRunsScenarios(
   { test, contract, ipc: IPC },

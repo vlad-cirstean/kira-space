@@ -1,7 +1,4 @@
-// The cross-language parity pin — tests/fixtures/studio/mask/*.{input,expected}.json, generated
-// from internal/mask (the queryplan/parse_test.go + explain-plan.spec.ts precedent). Two
-// independent ports of one algorithm drifting silently is the failure this guards, and it is the
-// only thing that can catch it.
+// Guards two independent ports of one algorithm drifting silently; nothing else can catch it.
 
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -43,8 +40,7 @@ function loadExpected(caseName: string): FixtureExpected {
   return JSON.parse(readFileSync(join(DIR, `${caseName}.expected.json`), 'utf8'));
 }
 
-// hexToBytes is a browser-safe decode (no node:buffer) — the same constraint the real renderer
-// runtime has, since Uint8Array is what crypto.subtle.importKey needs everywhere.
+// hexToBytes is browser-safe (no node:buffer), as crypto.subtle.importKey needs.
 function hexToBytes(hex: string): Uint8Array {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < bytes.length; i++) {

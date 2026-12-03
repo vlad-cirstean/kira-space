@@ -11,13 +11,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
-// FileExt is a run file's extension.
 const FileExt = ".yaml"
 
 // idRE is a valid run id and file stem. Lowercase UUIDs fit, so migrated ids keep their stems.
 var idRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,79}$`)
 
-// FileName returns the file name of a run id.
 func FileName(id string) string { return id + FileExt }
 
 // StemOf returns the run id of a file name and whether it is a valid id.
@@ -50,7 +48,7 @@ func (l StringList) MarshalJSON() ([]byte, error) {
 	return json.Marshal([]string(l))
 }
 
-// File is a run file: the config of one run, snake_case in YAML. Id is the file stem.
+// File is a run file, the config of one run, snake_case in YAML; Id is the file stem.
 type File struct {
 	Name       string         `json:"name"`
 	Kind       string         `json:"kind,omitempty"`
@@ -67,7 +65,6 @@ type File struct {
 	MCP        *FileMCPAccess `json:"mcp,omitempty"`
 }
 
-// FileMCPAccess is the MCP access block in a file.
 type FileMCPAccess struct {
 	Enabled     bool   `json:"enabled,omitempty"`
 	Description string `json:"description,omitempty"`
@@ -76,7 +73,6 @@ type FileMCPAccess struct {
 	Timeout     string `json:"timeout,omitempty"`
 }
 
-// FileParam is one param in a file.
 type FileParam struct {
 	Name     string     `json:"name"`
 	Type     string     `json:"type"`
@@ -86,7 +82,6 @@ type FileParam struct {
 	Secret   bool       `json:"secret,omitempty"`
 }
 
-// FileSmart is the smart settings in a file.
 type FileSmart struct {
 	Model        string    `json:"model,omitempty"`
 	MaxBudgetUSD float64   `json:"max_budget_usd,omitempty"`
@@ -97,14 +92,13 @@ type FileSmart struct {
 	MCP          []FileMCP `json:"mcp,omitempty"`
 }
 
-// FileMCP is one MCP server choice in a file.
 type FileMCP struct {
 	Server   string   `json:"server"`
 	AllTools bool     `json:"all_tools,omitempty"`
 	Tools    []string `json:"tools,omitempty"`
 }
 
-// FileSchedule is the schedule in a file. The task and branch of a Space run are state, not config.
+// FileSchedule is the schedule in a file; the task and branch of a Space run are state, not config.
 type FileSchedule struct {
 	Cron     string                `json:"cron"`
 	Timezone string                `json:"timezone,omitempty"`
@@ -114,7 +108,8 @@ type FileSchedule struct {
 	Params   map[string]StringList `json:"params,omitempty"`
 }
 
-// Fields converts the file to the validated shape. Conflicting command and prompt are the rule's job.
+// Fields converts the file to the validated shape; conflicting command and prompt are the rule's
+// job.
 func (f File) Fields() CustomScriptFields {
 	out := CustomScriptFields{
 		Name: f.Name, Command: f.Command, Collection: f.Collection, Color: palette.Normalize(f.Color),
@@ -212,13 +207,10 @@ func nilIfEmpty(s []string) []string {
 	return s
 }
 
-// fileHeader is the comment at the top of a file Kira writes.
 const fileHeader = "Kira run. Options: AGENTS.md in this folder."
 
-// Render returns the YAML text of a file Kira writes.
 func (f File) Render() ([]byte, error) { return configfs.RenderYAML(f, fileHeader) }
 
-// DecodeJSON reads a projected config_json.
 func DecodeJSON(js string) (File, error) {
 	var f File
 	dec := json.NewDecoder(bytes.NewReader([]byte(js)))

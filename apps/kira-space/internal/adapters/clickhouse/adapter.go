@@ -18,27 +18,24 @@ func init() {
 
 var relationKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// connState is handle/readOnly: Connect/Disconnect write them from whatever goroutine
-// adapterhost dispatches them on, concurrently with any in-flight op reading them — Cancel already
-// locked its own read (below); Mutate/Execute/requireHandle did not, a real data race same class as
-// postgres/adapter.go's own. Guarded via adapters.Guarded. The running-query bookkeeping
-// lives in tracker's own lock, unrelated to this state.
+// connState holds handle/readOnly, which Connect/Disconnect write while ops read; guarded via
+// adapters.Guarded.
 type connState struct {
 	handle   *Handle
 	readOnly bool
 }
 
-// Adapter is index.ts's ClickHouseAdapter.
+// Adapter is the ClickHouse adapter over a plain HTTP handle.
 type Adapter struct {
 	deps adapters.Deps
 
 	state adapters.Guarded[connState]
 
-	// tracker's Q is the bare query_id string (D8), not a thread id or backend pid.
+	// tracker's Q is the bare query_id string, not a thread id or backend pid.
 	tracker adapters.QueryTracker[string]
 }
 
-// setConnected is Connect's own locked write (F3).
+// setConnected writes the handle under lock.
 func (a *Adapter) setConnected(handle *Handle) {
 	a.state.Update(func(s *connState) {
 		s.handle = handle
@@ -46,7 +43,7 @@ func (a *Adapter) setConnected(handle *Handle) {
 	})
 }
 
-// clearConnected is Disconnect's own locked write (F3).
+// clearConnected clears the handle under lock.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) { s.handle = nil })
 }
@@ -54,14 +51,13 @@ func (a *Adapter) clearConnected() {
 func (a *Adapter) Kind() string        { return "clickhouse" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// Connect is index.ts's connect.
+// Connect opens the connection and probes it.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	handle, err := OpenClient(cfg, a.deps.Log)
 	if err != nil {
 		return adapters.ConnectInfo{}, err
 	}
-	// P13 D1: assigned before the probe runs, not after it succeeds — Disconnect must reach the
-	// handle from the instant OpenClient returns.
+	// assigned before the probe, so Disconnect reaches the handle once OpenClient returns.
 	a.setConnected(handle)
 
 	rows, err := RunCatalogQuery[struct {
@@ -98,11 +94,9 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}, nil
 }
 
-// Disconnect is index.ts's disconnect.
+// Disconnect closes the connection.
 func (a *Adapter) Disconnect(ctx context.Context) error {
-	// F4: cancel every query this adapter still tracks as running (KILL QUERY, this adapter's
-	// existing Cancel path) before Drain, whose own wait is now bounded by ctx rather than able to
-	// block this call for as long as the longest still-running query.
+	// Cancel every tracked running query (KILL QUERY) before Drain, whose wait ctx bounds.
 	for _, opID := range a.tracker.Snapshot() {
 		_, _ = a.Cancel(ctx, opID)
 	}
@@ -132,17 +126,12 @@ func (a *Adapter) Ping(ctx context.Context) error {
 	return nil
 }
 
-// nextQueryID is index.ts's opRuntime's own per-call closure — this
-// exported-package-level helper is only ever called with a fresh seq per top-level call, matching
-// index.ts's own instance-per-call closure rather than an instance-level map, since every top-level
-// Adapter method call already gets a fresh, unique op.OpID.
+// nextQueryID gives each top-level call a fresh seq, so each gets a unique query_id.
 func (a *Adapter) nextQueryID(opID string, seq int) string {
 	return "kira-" + opID + "-" + strconv.Itoa(seq)
 }
 
-// trackerFor is index.ts's trackerFor (P13 D3): registers the running query_id and hands back its
-// own release. The identity check in the release closure is what makes a multi-statement op
-// (mutate's insert, console's "Run all") correct.
+// trackerFor registers the running query_id and hands back its release.
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	inner := a.tracker.TrackerFor(opID)
 	return func(q RunningQuery) func() {
@@ -150,8 +139,7 @@ func (a *Adapter) trackerFor(opID string) TrackQuery {
 	}
 }
 
-// opSeq hands out a fresh, monotonically increasing query_id sequence per top-level call — a
-// closure captured once per Adapter method invocation, mirroring index.ts's own opRuntime.
+// opSeq hands out a fresh, monotonically increasing query_id sequence per top-level call.
 type opSeq struct {
 	opID string
 	n    int
@@ -164,7 +152,7 @@ func (s *opSeq) next(a *Adapter) string {
 	return id
 }
 
-// Children is index.ts's children.
+// Children lists one tree level.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	handle, err := a.requireHandle()
 	if err != nil {
@@ -196,8 +184,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 
 	objectSegment := segments[1]
 	if len(segments) == 2 {
-		// Adapter rule 5: Children returns [] for a leaf, never an error — a table/view/matview's
-		// columns live in describe()/definition() (P19 D5).
+		// Adapter rule 5: Children returns [] for a leaf, never an error.
 		if relationKinds[objectSegment.Kind] {
 			return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
 		}
@@ -207,9 +194,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)
 }
 
-// requireRelationPath is Describe/Definition/Read/Count's shared database/table path check (P113
-// G2) — the object segment accepts relationKinds's own set (table/view/matview), same as Children's
-// own leaf check above.
+// requireRelationPath is the shared path check; the object segment accepts relationKinds.
 func requireRelationPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error) {
 	segs, err := adapters.RequirePath(path, opName, adapters.Seg("database"), adapters.Seg("table", "table", "view", "matview"))
 	if err != nil {
@@ -218,7 +203,7 @@ func requireRelationPath(path model.NodePath, opName string) (databaseSegment, o
 	return segs[0], segs[1], nil
 }
 
-// Describe is index.ts's describe.
+// Describe returns columns, keys and indexes for one object.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	databaseSegment, objectSegment, err := requireRelationPath(path, "describe")
 	if err != nil {
@@ -235,8 +220,7 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	if err != nil {
 		return model.ObjectMeta{}, err
 	}
-	// Sequential, not concurrent — routes every catalog query for this op through the same tracked
-	// query_id sequence, mirroring every other SQL adapter's own describe() discipline.
+	// Sequential: every catalog query for this op shares one tracked query_id sequence.
 	indexes, err := listIndexes(ctx, handle, seq.next(a), op, track, databaseSegment.Name, objectSegment.Name, target.PrimaryKeyExpression)
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -250,17 +234,14 @@ func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapter
 	return model.ObjectMeta{
 		Path: model.EncodePath(path.Segments), Kind: objectSegment.Kind, Name: objectSegment.Name,
 		QualifiedName: databaseSegment.Name + "." + objectSegment.Name, Columns: target.Columns,
-		// D18: a MergeTree PRIMARY KEY is a sparse index, not a uniqueness constraint (F16) — never
-		// claimed as ObjectMeta.PrimaryKey, even though individual columns still carry their own
-		// IsPrimaryKey badge... which toColumnMeta already always reports false too (D18/D23).
+		// A MergeTree PRIMARY KEY is a sparse index, not uniqueness: ObjectMeta.PrimaryKey stays
+		// nil.
 		PrimaryKey: nil, ForeignKeys: []model.ForeignKeyMeta{}, ReferencedBy: []model.ForeignKeyMeta{},
 		Indexes: indexes, RowEstimate: totalRows, Comment: target.Comment,
 	}, nil
 }
 
-// SchemaColumns is P22c D1's schema-wide sibling of Describe: every relation in the database
-// together with its columns, in one round trip (well, two — relevantTables plus one schema-wide
-// system.columns query — still orders of magnitude cheaper than a listColumnsRaw call per table).
+// SchemaColumns lists every relation with columns in two queries, not one per table.
 func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *adapters.OpCtx) ([]model.RelationColumns, error) {
 	segs, err := adapters.RequirePath(path, "schemaColumns", adapters.Seg("database"))
 	if err != nil {
@@ -276,7 +257,7 @@ func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *ad
 	return listSchemaColumns(ctx, handle, seq.next(a), seq.next(a), op, track, databaseSegment.Name)
 }
 
-// Definition is index.ts's definition.
+// Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
 	databaseSegment, objectSegment, err := requireRelationPath(path, "definition")
 	if err != nil {
@@ -290,7 +271,7 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	return buildDefinition(ctx, handle, seq.next(a), op, a.trackerFor(op.OpID), path.Segments, databaseSegment.Name, objectSegment.Kind, objectSegment.Name)
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
 	databaseSegment, objectSegment, err := requireRelationPath(req.Path, "read")
 	if err != nil {
@@ -318,8 +299,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return result, nil
 }
 
-// Count is index.ts's count — no getReadTarget call (D19/scenario 30): count() needs only the
-// qualified name, not the columns/engine/keys catalog round trips read() genuinely uses.
+// Count needs only the qualified name, so it skips getReadTarget's columns/engine/keys round trips.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	databaseSegment, objectSegment, err := requireRelationPath(req.Path, "count")
 	if err != nil {
@@ -346,12 +326,12 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	})
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
 
-// Mutate is index.ts's mutate.
+// Mutate commits the plan.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	handle, err := a.requireHandle()
 	if err != nil {
@@ -361,7 +341,7 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return mutate(ctx, handle, seq.next(a), op, a.trackerFor(op.OpID), a.state.Load().readOnly, plan)
 }
 
-// Execute is index.ts's execute.
+// Execute runs the console batch.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	handle, err := a.requireHandle()
 	if err != nil {
@@ -371,21 +351,17 @@ func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *ada
 	return execute(ctx, handle, op, a.trackerFor(op.OpID), req.Statements, req.Params, func() string { return seq.next(a) }, adapters.ConsoleCapFor(req), req.StatementTimeout, a.deps.Log)
 }
 
-// DownloadObject is index.ts's downloadObject — caps.FileTransfer is false, so no UI ever offers
-// Download for clickhouse; never reached.
+// DownloadObject is never reached: caps.FileTransfer is false.
 func (a *Adapter) DownloadObject(context.Context, model.ObjectDownloadRequest, *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	return model.ObjectTransferResult{}, adapters.Unsupported("clickhouse", "file transfer")
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. A table's rows have no per-item engine-level
-// "type" the way a redis key does.
+// KeyTypes is unreachable: caps.KeyTypes is false, and table rows have no engine-level type.
 func (a *Adapter) KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported("clickhouse", "key types")
 }
 
-// Cancel is index.ts's cancel — D7/D8: the KILL QUERY request never carries readonly, a second,
-// free HTTP request on the client's own connection pool (F7/F9), never scoped by this connection's
-// own read-only flag.
+// KILL QUERY is a free second HTTP request on the pool, never carrying readonly.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	queryID, ok := a.tracker.PopRunning(opID)
 	handle := a.state.Load().handle

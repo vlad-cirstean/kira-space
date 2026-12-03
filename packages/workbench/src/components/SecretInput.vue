@@ -15,10 +15,9 @@ import {
   watch,
 } from 'vue';
 
-// Secret entry with an eye. It never receives a stored value: `set` only says whether one exists.
-// The eye shows what is typed; a saved value shows only through `reveal` (a gated fetch), is held
-// here alone (never emitted) and re-masks on hide, typing, unmount and after the reveal grace.
-// `class` lands on the group; every other attribute (testid, aria-label, listeners) on the input.
+// Secret entry with an eye; never receives a stored value (`set` only says one exists). A saved
+// value shows only via `reveal` (a gated fetch), is never emitted, and re-masks on hide, typing,
+// unmount and after the grace. `class` lands on the group, other attributes on the input.
 defineOptions({ inheritAttrs: false });
 const props = defineProps<{
   id?: string;

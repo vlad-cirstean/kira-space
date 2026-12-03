@@ -29,7 +29,8 @@ function hunk(partial: Partial<DiffHunk> & Pick<DiffHunk, 'lines'>): DiffHunk {
 }
 
 describe('mapDiffLineToRevision', () => {
-  // A single hunk: context(10/10), del(11/-), del(12/-), add(-/11), add(-/12), add(-/13), add(-/14).
+  // A single hunk: context(10/10), del(11/-), del(12/-), add(-/11), add(-/12), add(-/13),
+  // add(-/14).
   const hunkA: DiffHunk = {
     oldStart: 10,
     oldLines: 3,
@@ -172,8 +173,7 @@ describe('mapLineAcrossDiff', () => {
       line({ kind: 'add', newLine: 14 }),
     ],
   };
-  // Net -1 of its own across old 30-34 -> new 32-35, on top of hunkF's cumulative +2 => final
-  // cumulative delta after both hunks is +1 (not hunkF's +2, and not a summed +1).
+  // Net -1 on top of hunkF's +2: cumulative delta after both hunks is +1.
   const hunkG = hunk({
     oldStart: 30,
     oldLines: 5,
@@ -200,7 +200,6 @@ describe('mapLineAcrossDiff', () => {
   });
 
   test("line below the last hunk: delta from that hunk's own cumulative value", () => {
-    // final cumulative delta after both hunks is +1, not +2 (hunkF alone) nor +2+(-1) summed twice.
     expect(mapLineAcrossDiff([hunkF, hunkG], 100, 'old')).toBe(101);
   });
 
@@ -210,8 +209,6 @@ describe('mapLineAcrossDiff', () => {
   });
 
   test('line deleted on the from side arrives via delegation to mapDiffLineToRevision', () => {
-    // old line 12 is del'd in hunkF; the per-row backwards-scan finds context(10/10) and answers
-    // 10 + 1 = 11, the same value a direct mapDiffLineToRevision call on that row would give.
     expect(mapLineAcrossDiff([hunkF, hunkG], 12, 'old')).toBe(11);
   });
 

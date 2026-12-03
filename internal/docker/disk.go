@@ -13,7 +13,6 @@ import (
 // sizeTimeout covers /system/df and size walks, which take seconds to minutes on large hosts.
 const sizeTimeout = 2 * time.Minute
 
-// DiskCategory is one /system/df bucket.
 type DiskCategory struct {
 	Count       int64 `json:"count"`
 	Active      int64 `json:"active"`
@@ -28,7 +27,6 @@ type VolumeDisk struct {
 	RefCount int64  `json:"refCount"`
 }
 
-// DiskUsage is DiskUsage's wire shape.
 type DiskUsage struct {
 	TakenAt     string       `json:"takenAt"`
 	DurationMs  int64        `json:"durationMs"`
@@ -40,7 +38,6 @@ type DiskUsage struct {
 	VolumeSizes []VolumeDisk `json:"volumeSizes"`
 }
 
-// ContainerSize is ContainerSize's wire shape.
 type ContainerSize struct {
 	SizeRw     int64  `json:"sizeRw"`
 	SizeRootFs int64  `json:"sizeRootFs"`

@@ -7,25 +7,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot is the regression guard.
-// subtractOwnWorktree itself is unchanged by this phase — the fix is (Identify composes
-// Root) plus (ParseRefRows composes %(worktreepath)) making both sides of this comparison
-// NFC by the time they reach here, not a new normalization call inside this function. So this
-// test exercises the real pipeline — ParseRefRows over a decomposed %(worktreepath), exactly as
-// git's own readdir-sourced worktree registry could hand it back, then subtractOwnWorktree
-// against a composed ownRoot (exactly as Identify hands it back) — and asserts the outcome,
-// which is what keeps this test holding if the mechanism ever moves.
-//
-// Byte literals only: no filesystem involved, so the case holds regardless of what this
-// container's own filesystem does with the two forms.
+// Regression: both sides are NFC by now (Identify composes Root, ParseRefRows composes
+// worktreepath); byte literals, no filesystem.
 func TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T) {
 	t.Parallel()
-	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
-	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
+	composedE := string([]byte{0xc3, 0xa9})
+	decomposedE := string([]byte{0x65, 0xcc, 0x81})
 
-	// A hand-built NUL-framed for-each-ref record (RefsFormat's own eleven \x00-delimited fields, F3)
-	// whose %(worktreepath) is spelled NFD — exactly as git's own worktree registry could report
-	// it before D3's core.precomposeunicode=true, or on a pre-G27 client's persisted state.
 	record := "refs/heads/main\x00" + strings.Repeat("a", 40) + "\x00commit\x00\x00\x000\x00*\x00\x00" +
 		"/repo/caf" + decomposedE + "\x00\x00\x00\n"
 	rows, err := porcelain.ParseRefRows([]byte(record), false)
@@ -36,7 +24,6 @@ func TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T) {
 		t.Fatalf("got %d rows, want 1", len(rows))
 	}
 
-	// ownRoot as Identify (D5a) would hand it back: composed.
 	ownRoot := "/repo/caf" + composedE
 
 	out := subtractOwnWorktree(rows, ownRoot)
@@ -48,8 +35,7 @@ func TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T) {
 	}
 }
 
-// TestSubtractOwnWorktree_DifferentWorktreeIsKept is the negative twin: a genuinely different
-// worktree's CheckedOutIn must survive even once both sides are NFC.
+// Negative twin: a genuinely different worktree's CheckedOutIn survives once both sides are NFC.
 func TestSubtractOwnWorktree_DifferentWorktreeIsKept(t *testing.T) {
 	t.Parallel()
 	composedE := string([]byte{0xc3, 0xa9})

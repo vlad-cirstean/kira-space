@@ -27,8 +27,7 @@ import { type FilesMode, useAdeFilesUiStore } from './state/filesUi';
 import { taskFileTabId, useTaskFileLaunch, useTaskFilesListing } from './useTaskFiles';
 import { useTaskFileTargets } from './useTaskFileTargets';
 
-// A task's worktree files: tree or content search on the left, a read-only viewer on the right.
-// One branch at a time; the worktree is the agent's, so nothing here edits. Fills the task Files window.
+// One branch at a time; the worktree is the agent's, so nothing here edits.
 const props = defineProps<{ taskId: string }>();
 const filesUi = useAdeFilesUiStore();
 const searchStore = useAdeFileSearchStore();
@@ -88,8 +87,8 @@ function onSearchOpen(
   requestReveal(taskFileTabId(branchId.value, path), reveal);
 }
 
-// The worktree session on the engine side lives while the window shows it; leaving the branch or
-// closing the window releases it, with the branch's search. A native close is released in Go too.
+// The worktree session lives while the window shows it; leaving the branch or closing releases it;
+// a native close releases it in Go.
 function release(id: string): void {
   if (id === '') return;
   searchStore.cancelSearch(id);
@@ -106,7 +105,6 @@ const MIN_VIEWER = 160;
 const body = useTemplateRef<HTMLElement>('body');
 const { width: bodyWidth } = useElementSize(body);
 const maxPane = computed(() => Math.max(MIN_PANE, bodyWidth.value - MIN_VIEWER));
-// Per device, like the review window's panes.
 const storedPane = usePersistedState('kira.ade.files.paneWidth', 220);
 const pane = useLiveSize(
   () => Math.max(MIN_PANE, Math.min(maxPane.value, storedPane.value)),

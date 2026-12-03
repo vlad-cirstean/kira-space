@@ -2,7 +2,7 @@ package agentsandbox
 
 import "testing"
 
-// WriteProtected is the exec layer's view of the git rules the profile emits: the common dir whole, and a
+// WriteProtected is the exec layer's view of the profile's git rules: the common dir whole, and a
 // linked worktree's pointer and link files.
 func TestGitLayoutWriteProtected(t *testing.T) {
 	main := GitLayout{Worktree: "/w/main", GitDir: "/w/main/.git", CommonDir: "/w/main/.git"}

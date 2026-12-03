@@ -7,10 +7,10 @@ import {
   beautifyXml,
 } from '../../../beautify';
 
-/** The closed vocabulary, decided once. uuid/url dropped (both were inert on selection,
- *  changing nothing but a label and, for uuid, whether one button was enabled);
- *  reordered common-first into three groups the picker separates:
- *  read-it-directly formats, then time, then binary encodings. */
+/**
+ * The closed vocabulary, common-first in three picker groups: read-directly, time, binary
+ * encodings.
+ */
 export const CELL_FORMATS = [
   'text',
   'json',
@@ -38,7 +38,10 @@ const FORMAT_LABEL_KEY: Record<CellFormat, MessageKey> = {
   hex: 'studio.cellEditor.format.hex.label',
 };
 
-/** The key stays `iso8601` (a stored override value and a Playwright attribute); only the label is wording. */
+/**
+ * The key stays `iso8601` (a stored override and a Playwright attribute); only the label is
+ * wording.
+ */
 export function formatLabel(format: CellFormat): string {
   return t(FORMAT_LABEL_KEY[format]);
 }
@@ -47,14 +50,15 @@ export function formatAutoLabel(format: CellFormat): string {
   return t('studio.cellEditor.format.auto.label', { format: formatLabel(format) });
 }
 
-/** One sentence per format: the picker's rows (hover) and its trigger's tooltip read the same
- *  text. Distinct from typeGlossary.ts, which describes column types. */
+/**
+ * One sentence per format, read by picker rows (hover) and the trigger tooltip; distinct from
+ * typeGlossary.ts.
+ */
 export function formatHelp(format: CellFormat): string {
   return t(`studio.cellEditor.format.${format}.description`);
 }
 
-/** P42 D27: where one group ends and the next begins in the picker — read-it-directly formats,
- *  then time, then binary encodings that open a decoded-text pane. */
+/** Where one group ends and the next begins in the picker. */
 export const FORMAT_GROUPS: readonly (readonly CellFormat[])[] = [
   ['text', 'json', 'xml', 'csv', 'sql'],
   ['iso8601', 'epochSeconds', 'epochMillis'],
@@ -75,17 +79,14 @@ export const FORMAT_LANGUAGE: Record<CellFormat, EditorLanguageId> = {
   hex: 'plain',
 };
 
-/** True only where a lossless reformatter exists (D11): json and xml. */
+/** True only where a lossless reformatter exists: json and xml. */
 export function canBeautify(format: CellFormat): boolean {
   return format === 'json' || format === 'xml';
 }
 
 /**
- * Applied to whatever `text` the caller passes in — the current edit buffer, so
- * hand-editing then beautifying formats the edit instead of discarding it. Reversibility
- * (indented <-> compact) comes from both modes being lossless, not from always starting over at
- * the stored value. Offered for `json` and `xml` only; every other format has no lossless
- * formatter and the caller must not invoke this for one (see `canBeautify` above).
+ * Applies to the current edit buffer, so beautifying after a hand-edit formats the edit. `json` and
+ * `xml` only.
  */
 export function beautifyFor(format: CellFormat, text: string, mode: BeautifyMode): BeautifyResult {
   if (format === 'json') return beautifyJson(text, mode);

@@ -5,7 +5,7 @@ import { onScopeDispose, type Ref, watch } from 'vue';
 import { useDocker } from '../context';
 import { useDockerStatsStore } from './dockerStats';
 
-// Live stats are best effort: a failed call logs, and the next visibility or id change subscribes again.
+// Best effort: a failed call logs; the next visibility or id change resubscribes.
 /** Keeps Go's stats stream subscribed to `ids` while mounted and visible. */
 export function useStatsSubscription(ids: Ref<string[]>): void {
   const { control } = useDocker();

@@ -5,9 +5,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract approvals-exec-input. Backend half: dbmcpflow TestExecInput. A curl that declares an input
-// parks with a field for it: Send waits until it is filled, the typed value rides the approve answer
-// only, and the page keeps no copy. A value Kira already holds shows as supplied and may be replaced.
+// Contract approvals-exec-input. Backend half: dbmcpflow TestExecInput.
 
 const TYPED = 'typed-secret-value-42';
 const item = (key = '') =>

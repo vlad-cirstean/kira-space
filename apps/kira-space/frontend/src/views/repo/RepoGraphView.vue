@@ -1,9 +1,6 @@
 <script setup lang="ts">
-// The pinned first tab: the real @kira/git-ui graph mount, read-only — modelled on
-// RepoDiffView.vue's own mount lifecycle: mount() on onMounted, unmount() on onUnmounted. MainView
-// keeps this view mounted, hidden with v-show, from first activation until the tab closes
-// (`keepMounted`); `active` drives git-ui's setVisible. Unmount means tab or workspace closed.
-// Each mount holds its own lease over the per-workspace transport (gitTransportFor).
+// Pinned first tab: read-only git-ui graph mount. MainView keeps it mounted, hidden with v-show;
+// each mount leases the per-workspace transport.
 import type { MountHandle } from '@kira/git-ui';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { t } from '@theme/i18n';
@@ -38,24 +35,23 @@ async function mountGraph(): Promise<void> {
     errorMessage.value = noRepositoryMessage();
     return;
   }
-  if (!container.value) return; // unmounted (tab closed/switched away) before this ran.
+  if (!container.value) return; // unmounted before this ran
 
   const { mount, parsePersistedViewState } = await loadGitUi();
-  if (!container.value) return; // unmounted while the chunk above was in flight.
+  if (!container.value) return; // unmounted while the chunk was in flight
 
-  // P62 §4.5: a blame-annotation click-through that fired while this tab was cold — consumed
-  // exactly once, the same `pendingUiAction` seam G10 D19's palette commands already use.
+  // A blame click-through that fired while cold, consumed once via `pendingUiAction`.
   const pendingReveal = takePendingBlameReveal(repoId);
 
   handle = mount(container.value, {
     transport: gitTransportFor(repoId),
     viewState: new TabViewStateStore(props.tab.id, parsePersistedViewState),
-    view: 'graph', // never 'review' — the C11 boundary (§9): this excludes the whole review layer.
-    // P72 §9.1: app-wide appearance.dateFormat; later changes go through handle.update below.
+    view: 'graph', // never 'review': excludes the review layer
+    // app-wide appearance.dateFormat; later changes go through handle.update below.
     dateFormat: settingsStore.appearance.dateFormat,
     repoHead,
     pendingUiAction: pendingReveal ? { action: 'revealCommit', target: pendingReveal } : null,
-    // P173: the failure banner's "Show in Operations" button.
+    // The failure banner's "Show in Operations" button.
     onShowOperations: () => {
       if (!layoutStore.panel.operations.visible) layoutStore.toggleOperationsPanel();
     },
@@ -68,7 +64,7 @@ async function mountGraph(): Promise<void> {
   );
 }
 
-// Hide reaches git-ui before display:none applies (CommitGrid's resize guard keys off it).
+// Hide reaches git-ui before display:none (CommitGrid's resize guard keys off it).
 watch(
   () => props.active,
   (v) => {
@@ -87,9 +83,8 @@ watch(
 
 onMounted(() => void mountGraph());
 
-// Tab or workspace closed. The transport is cached per repo workspace (gitTransportFor); only
-// closing the workspace disposes it. This mount's own transport is a lease — its dispose(), triggered by App.vue's own
-// teardown chain on unmount, releases only this mount's subscriptions, never the shared socket.
+// Tab or workspace closed. Only closing the workspace disposes the shared transport; dispose()
+// releases this mount's subscriptions only.
 onUnmounted(() => {
   stopSync?.();
   handle?.unmount();

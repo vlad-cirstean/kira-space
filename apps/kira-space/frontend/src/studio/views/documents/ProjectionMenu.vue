@@ -16,38 +16,26 @@ import { fieldNamesOnPage } from './page';
 import { nextDocumentProjectionOnClose } from './projection';
 import { useDocumentViewStore } from './state';
 
-// Mirrors views/grid/ColumnsMenu.vue's UI pattern exactly (same header buttons, same list, same
-// footer line), but a document collection has no catalog to list fields from — so the candidate
-// list is `fieldNamesOnPage()`, the union of the loaded page's own top-level field names, shared
-// with DocumentView.vue's toolbar badge so the two can't drift on how a body is parsed into field
-// names.
+// Same UI as ColumnsMenu.vue, but a collection has no catalog: candidates are `fieldNamesOnPage()`,
+// the loaded page's top-level fields, shared with the DocumentView.vue badge.
 const props = defineProps<{ tabId: string; caps: Caps | null }>();
 const documentViewStore = useDocumentViewStore();
 
-// A snapshot, not a computed: the picker's checkbox list shouldn't reshuffle under the user's
-// cursor if a background refresh lands while the popover is open (ColumnsMenu.vue's own
-// `columnNames` is a computed only because ObjectMeta is comparatively static; a document page's
-// field set is not).
+// A snapshot, not a computed: the list must not reshuffle if a background refresh lands while open.
 const fieldNames = fieldNamesOnPage(props.tabId);
 
 function currentProjection(): string[] | null {
   return useTabsStore().findDocumentTab(props.tabId)?.state.projection ?? null;
 }
 
-// The projection the menu opened with, kept apart from `selected` (which the
-// checkboxes mutate) so an untouched close can tell "nothing changed" from "the user chose the
-// same fields All would" — see onUnmounted below. Note fieldNames is itself the *already
-// projected* page's own field set, so it can legitimately equal the active projection exactly
-// (a projection to [a, b] leaves the page showing only _id, a, b) — that equality is not, on its
-// own, evidence the user wants "everything".
+// Projection at open, apart from `selected`, so close tells "nothing changed" from "chose what All
+// would": fieldNames comes from the projected page.
 const initialProjection = currentProjection();
 const initialSelected = new Set(initialProjection ?? fieldNames);
 const selected = ref<Set<string>>(new Set(initialSelected));
 
-// "everything" is only ever what an explicit All press means, never inferred from `selected`
-// happening to match fieldNames.length by coincidence (the projected-page-equals-its-own-
-// projection case above). Toggling a single checkbox, or None, is never "everything" either, even
-// if a toggle-back-on later makes the set match fieldNames again.
+// "Everything" means an explicit All press only, never `selected` matching fieldNames.length by
+// coincidence.
 let explicitAll = false;
 
 function toggle(name: string): void {
@@ -64,10 +52,8 @@ function selectNone(): void {
   selected.value = new Set();
 }
 
-// PopoverPanel's own close-commits-selection contract, preserved by committing on
-// unmount instead of on a `close` emit -- the caller's Popover (ui/popover) unmounts this
-// component's content on close for every reason (outside click, Escape, or the toolbar toggle
-// button), the same set PopoverPanel's own hand-rolled backdrop+Escape handling covered.
+// Commits on unmount: the Popover unmounts content on every close reason (outside click, Escape,
+// toggle).
 onUnmounted(() => {
   const next = nextDocumentProjectionOnClose(
     selected.value,

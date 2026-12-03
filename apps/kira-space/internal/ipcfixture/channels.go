@@ -1,14 +1,8 @@
 // Package ipcfixture is the Go successor to tests/ipc/'s TypeScript fixture generator.
-// It drives the real app stack — storage, repos, connections.Service, tree.Service, the bridge
-// services, and a real adapterhost.Router/Dispatcher — against a real adapter container, and
-// either asserts the result against a committed fixture (the default) or writes a fresh one
-// (KIRA_IPC_FIXTURES=write). Six per-adapter *_test.go files share the machinery in this
-// file plus decode.go, write.go and frozen.go.
 package ipcfixture
 
-// The six IPC channels every committed fixture needs (P58f §4.3(a)) — grepped verbatim from
-// packages/shared/protocol/ipc.ts's IPC map, never inferred from the TypeScript identifier (CLAUDE.md's
-// P52-P56 finding: ENGINE_OP.configureCache is 'cache:configure', not 'engine:configure-cache').
+// The six IPC channels every committed fixture needs, grepped verbatim from the shared protocol's
+// IPC map, not inferred from the TypeScript identifier.
 const (
 	channelConnectionsList    = "kira:connections:list"
 	channelConnectionsStates  = "kira:connections:states"
@@ -21,7 +15,7 @@ const (
 )
 
 // The two DATA_OP values every committed fixture needs, from packages/shared/protocol/dataOps.ts's
-// DATA_OP map — same discipline as the channel constants above.
+// DATA_OP map, same discipline as above.
 const (
 	dataOpRead       = "data:read"
 	dataOpCount      = "data:count"

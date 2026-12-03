@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Effect ranks what a command can do. Order matters: read < write < destructive.
+// Effect ranks what a command can do, in order read < write < destructive.
 type Effect string
 
 const (
@@ -46,7 +46,7 @@ type Header struct {
 	Value string `json:"value"`
 }
 
-// CurlReq is the request a curl command asks for; the caller sends it, execcmd never does.
+// CurlReq is the request a curl command asks for; execcmd never sends it.
 type CurlReq struct {
 	Method  string   `json:"method"`
 	URL     string   `json:"url"`
@@ -89,8 +89,7 @@ type RenderCtx struct {
 	Worktree string
 }
 
-// Rank is a flag field's band on the approval card, in card order after the action and positionals: what
-// narrows the target, the main input, what changes the outcome or risk, then the quieter options.
+// Rank is a flag's approval-card band: target, main input, outcome or risk, then quieter options.
 type Rank string
 
 const (
@@ -107,12 +106,11 @@ const (
 // rankAction is the band of the verb words; it is not a flag rank.
 const rankAction Rank = "action"
 
-// rankOrder lists the bands in card order.
 var rankOrder = [...]Rank{rankAction, RankSubject, RankTarget, RankInput, RankEffect, RankEnv, RankStorage, RankOutput, RankMisc}
 
 func (r Rank) index() int { return slices.Index(rankOrder[:], r) }
 
-// Shape says how the card splits a flag's value into tokens; the zero value is one plain value.
+// Shape says how the card splits a flag's value into tokens; zero is one plain value.
 type Shape string
 
 const (
@@ -125,7 +123,7 @@ const (
 	ShapeKind   Shape = "kind"   // kubectl kind words and kind/name
 )
 
-// Tone grades a note's consequence for the card: its colour and glyph. Empty is neutral.
+// Tone grades a note's consequence for the card: colour and glyph; empty is neutral.
 type Tone string
 
 const (
@@ -134,7 +132,7 @@ const (
 	ToneError Tone = "error"
 )
 
-// Flag defines one flag of a renderer. Meta empty means boolean.
+// Flag defines one flag of a renderer; empty Meta means boolean.
 type Flag struct {
 	Long, Short string
 	Meta        string
@@ -143,17 +141,15 @@ type Flag struct {
 	Repeat      bool
 	Rank        Rank
 	Shape       Shape
-	// Field is the card field id the flag fills; empty means camelCase of Long, FieldNone means no field (the
-	// header or another view shows it). Flags sharing an id merge into one field.
+	// Field is the card field id the flag fills; empty means camelCase of Long, FieldNone means
+	// none; same ids merge.
 	Field string
-	// Choice: a boolean flag whose value is its long name, in a field shared with its alternatives
-	// (`--squash` in mergeMethod shows `squash`). Needs Field; a Field alone is a rename.
+	// Choice: a boolean flag whose value is its long name, in a field shared with alternatives
+	// (`--squash`). Needs Field.
 	Choice bool
 }
 
-// FlagNote is one consequence note on a flag. Long names the flag (the renderer's, or for an outside-only
-// note any spelling a lexical match finds, with Short as its short letter). Value, when set, must match
-// the flag's value. Verbs limits it to verb keys ("run", "pr merge"). Text is one short sentence.
+// FlagNote notes a flag's consequence; Value must match when set, Verbs limits it to verb keys.
 type FlagNote struct {
 	Long, Short string
 	Value       *regexp.Regexp
@@ -164,7 +160,6 @@ type FlagNote struct {
 
 func (f Flag) isBool() bool { return f.Meta == "" }
 
-// name is the flag as written: the short form when it has one.
 func (f Flag) name() string {
 	if f.Short != "" {
 		return "-" + f.Short
@@ -183,22 +178,22 @@ func (f Flag) display() string {
 	return n + " " + f.Meta
 }
 
-// Verb is one allowed subcommand shape: first positional in Names, then one of Subs when set.
+// Verb is one allowed subcommand shape: first positional in Names, then one of Subs.
 type Verb struct {
 	Names  []string
 	Subs   []string
 	Effect Effect
 	Args   string // grammar text for positionals
-	// Pos names the card field of each positional after the verb words; the last entry repeats.
+	// Pos names the card field of each positional after the verb words; the last repeats.
 	Pos   []string
 	Flags []string // Long names allowed beyond the renderer's Global
-	// Need groups flag longs, exactly one of each group must be given; every member is also in Flags.
+	// Need groups flag longs, one of each required; every member is also in Flags.
 	Need [][]string
 	Min  int // positionals after the verb words
 	Max  int // -1 unlimited
 	// PathArgs: the positionals are paths (the card marks them so).
 	PathArgs bool
-	// Inner: flags stop after the first positional; the rest is a command that runs inside (docker run, exec).
+	// Inner: flags stop after the first positional; the rest runs inside (docker run, exec).
 	Inner bool
 }
 
@@ -209,14 +204,14 @@ type Renderer struct {
 	Flags  []Flag
 	Verbs  []Verb
 	Note   string // grammar text the tables cannot express
-	// Pos is the positional field list of a renderer without verbs (curl: FieldNone for the URL).
+	// Pos is the positional field list of a verbless renderer (curl: FieldNone for the URL).
 	Pos []string
-	// Notes explain consequential flags on the card; OutsideNotes only apply to a command no table covers.
+	// Notes explain consequential flags; OutsideNotes apply only to a command no table covers.
 	Notes, OutsideNotes []FlagNote
-	// Split: global flags, then the verb words, then the verb's own flags (docker, gh), as split parses.
+	// Split: global flags, verb words, then the verb's own flags (docker, gh).
 	Split  bool
 	Render func(argv []string, rc RenderCtx) (Result, error)
-	// onFlag, set only by the command view, sees every accepted flag; args is the slice being scanned.
+	// onFlag, set only by the command view, sees every accepted flag.
 	onFlag func(args []string, at, valAt int, f Flag, val string)
 }
 
@@ -264,14 +259,11 @@ func (p Parsed) All(long string) []string {
 	return out
 }
 
-// parseFlags splits args (without argv[0]) by the renderer's flag table. Values are checked
-// against the flag's enum or pattern; repeated non-Repeat flags are refused.
 func (r Renderer) parseFlags(args []string) (Parsed, error) {
 	p, _, err := r.parseUntil(args, 0)
 	return p, err
 }
 
-// flagScan is the state of one parseUntil run.
 type flagScan struct {
 	r       Renderer
 	p       Parsed
@@ -279,15 +271,15 @@ type flagScan struct {
 	byShort map[string]Flag
 }
 
-// saw reports one accepted flag to the renderer's onFlag hook (the card's command view): at is the arg that
-// holds the flag, valAt the arg that holds its value (at for `--x=v`, -1 for a boolean).
+// saw reports an accepted flag to onFlag: at is the flag arg, valAt its value arg (at for `--x=v`,
+// -1 boolean).
 func (sc *flagScan) saw(args []string, at, valAt int, f Flag, val string) {
 	if sc.r.onFlag != nil {
 		sc.r.onFlag(args, at, valAt, f, val)
 	}
 }
 
-// add records one flag value after checking it against the flag's enum, pattern and repeat rule.
+// add records one flag value after checking its enum, pattern and repeat rule.
 func (sc *flagScan) add(f Flag, v string) error {
 	if !f.isBool() {
 		if len(f.Enum) > 0 && !slices.Contains(f.Enum, v) {
@@ -304,7 +296,7 @@ func (sc *flagScan) add(f Flag, v string) error {
 	return nil
 }
 
-// long handles `--name` or `--name=value` at args[i] and returns the index of the last arg it used.
+// long handles `--name` or `--name=value` at args[i], returning the last index used.
 func (sc *flagScan) long(args []string, i int) (int, error) {
 	at, valAt := i, -1
 	name, val, hasVal := strings.Cut(args[i][2:], "=")
@@ -332,8 +324,7 @@ func (sc *flagScan) long(args []string, i int) (int, error) {
 	return i, nil
 }
 
-// short handles one short flag `-n` at args[i] and returns the last index used. Clusters (`-lA`) and attached
-// values (`-n3`) are refused: each flag is its own word.
+// short handles one short flag `-n` at args[i] and returns the last index used.
 func (sc *flagScan) short(args []string, i int) (int, error) {
 	a := args[i]
 	if len(a) > 2 {
@@ -363,7 +354,7 @@ func (sc *flagScan) short(args []string, i int) (int, error) {
 	return i + 1, nil
 }
 
-// splitHint spells a cluster such as `Aoyaml` as separate words (-A -o yaml); empty when a letter is unknown.
+// splitHint spells a cluster such as `Aoyaml` as separate words; empty when a letter is unknown.
 func (sc *flagScan) splitHint(cluster string) string {
 	var out []string
 	for j := 0; j < len(cluster); j++ {
@@ -383,8 +374,8 @@ func (sc *flagScan) splitHint(cluster string) string {
 	return strings.Join(out, " ")
 }
 
-// parseUntil is parseFlags that stops after the n-th positional and returns the remaining args
-// verbatim (n <= 0 parses everything). `--` is refused.
+// parseUntil is parseFlags stopping after the n-th positional, returning the rest verbatim (n <= 0
+// parses all); `--` is refused.
 func (r Renderer) parseUntil(args []string, n int) (Parsed, []string, error) {
 	sc := &flagScan{r: r, byLong: map[string]Flag{}, byShort: map[string]Flag{}}
 	for _, f := range r.Flags {
@@ -416,12 +407,11 @@ func (r Renderer) parseUntil(args []string, n int) (Parsed, []string, error) {
 	return sc.p, nil, nil
 }
 
-// deny builds a grammar refusal for this binary.
 func (r Renderer) deny(format string, a ...any) *Refusal {
 	return &Refusal{Code: "grammar", Msg: fmt.Sprintf(format, a...), Binary: r.Binary, Escapable: true}
 }
 
-// denyVerb is deny for a refusal that knows the verb: it quotes that verb's grammar.
+// denyVerb is deny quoting the verb's grammar.
 func (r Renderer) denyVerb(v Verb, format string, a ...any) *Refusal {
 	ref := r.deny(format, a...)
 	ref.Form = verbForm(r, v)
@@ -437,7 +427,6 @@ func (r Renderer) withForm(v Verb, err error) error {
 	return err
 }
 
-// withFlags returns r limited to the flags whose Long is in longs.
 func (r Renderer) withFlags(longs ...string) Renderer {
 	rr := r
 	rr.Flags = nil
@@ -449,12 +438,12 @@ func (r Renderer) withFlags(longs ...string) Renderer {
 	return rr
 }
 
-// forVerb returns r limited to the flags v allows, so a short letter may mean different flags per verb.
+// forVerb limits r to the flags v allows, since a short letter may differ per verb.
 func (r Renderer) forVerb(v Verb) Renderer {
 	return r.withFlags(append(slices.Clone(r.Global), v.Flags...)...)
 }
 
-// lookup finds the verb for a first word and, for grouped verbs, a second word; no argument checks.
+// lookup finds the verb for a first word and, for grouped verbs, a second; no argument checks.
 func (r Renderer) lookup(word, sub string) (Verb, bool) {
 	for _, v := range r.Verbs {
 		if slices.Contains(v.Names, word) && (len(v.Subs) == 0 || slices.Contains(v.Subs, sub)) {
@@ -464,12 +453,11 @@ func (r Renderer) lookup(word, sub string) (Verb, bool) {
 	return Verb{}, false
 }
 
-// hasSubs reports whether word starts grouped verbs that need a second word.
 func (r Renderer) hasSubs(word string) bool {
 	return slices.ContainsFunc(r.Verbs, func(v Verb) bool { return len(v.Subs) > 0 && slices.Contains(v.Names, word) })
 }
 
-// verbSplit is argv cut at the verb: the matched Verb, its words, the global flags seen so far and the rest.
+// verbSplit is argv cut at the verb: the Verb, its words, global flags and the rest.
 type verbSplit struct {
 	Verb      Verb
 	Word, Sub string
@@ -477,8 +465,7 @@ type verbSplit struct {
 	Rest      []string
 }
 
-// split finds the verb at the head of args (flags before it must be global). pre may refuse a word or word+sub
-// (sub is "" on its first call) before the verb is looked up.
+// split finds the verb at the head of args; pre may refuse a word or word+sub first.
 func (r Renderer) split(args []string, pre func(word, sub string) error) (verbSplit, error) {
 	global := r.withFlags(r.Global...)
 	gp, rest, err := global.parseUntil(args, 1)
@@ -514,7 +501,8 @@ func (r Renderer) split(args []string, pre func(word, sub string) error) (verbSp
 	return sp, nil
 }
 
-// finish merges the global flags into p, checks the positionals against the verb and returns those after the verb words.
+// finish merges global flags into p, checks positionals against the verb and returns those after
+// its words.
 func (r Renderer) finish(sp verbSplit, p Parsed) (Parsed, []string, error) {
 	p.Flags = append(slices.Clone(sp.Global.Flags), p.Flags...)
 	for _, f := range r.Flags {
@@ -534,8 +522,8 @@ func (r Renderer) finish(sp verbSplit, p Parsed) (Parsed, []string, error) {
 	return p, args, r.checkFlags(p, sp.Verb, key)
 }
 
-// worktreePath checks a path argument is a plain path inside the worktree; stdin, URLs and remote
-// build contexts are refused.
+// worktreePath checks a path argument is plain and inside the worktree; stdin, URLs and remote
+// contexts are refused.
 func worktreePath(r Renderer, what, path string, rc RenderCtx) (string, error) {
 	if path == "-" || strings.Contains(path, "://") || strings.HasPrefix(path, "git@") || strings.HasPrefix(path, "github.com/") {
 		return "", r.deny("%s must be a path in the worktree, not stdin or a URL", what)
@@ -550,7 +538,7 @@ func worktreePath(r Renderer, what, path string, rc RenderCtx) (string, error) {
 	return abs, nil
 }
 
-// noTemplates refuses a token holding {{: variables resolve only in curl.
+// noTemplates refuses a token holding `{{`: variables resolve only in curl.
 func noTemplates(r Renderer, argv []string) error {
 	for _, a := range argv {
 		if strings.Contains(a, "{{") {
@@ -565,8 +553,8 @@ func credential(binary, what string) *Refusal {
 	return &Refusal{Code: "credential", Binary: binary, Msg: fmt.Sprintf("exec refused: %s touches %s's credentials; Kira never runs it. Nothing ran.", what, binary)}
 }
 
-// checkFlags refuses a flag the matched verb does not allow and enforces its Need groups. key names the
-// verb in the refusal text ("pr merge").
+// checkFlags refuses flags the verb does not allow and enforces its Need groups; key names the
+// verb.
 func (r Renderer) checkFlags(p Parsed, v Verb, key string) error {
 	for _, f := range p.Flags {
 		if !slices.Contains(r.Global, f.Flag.Long) && !slices.Contains(v.Flags, f.Flag.Long) {
@@ -595,7 +583,7 @@ func (r Renderer) checkFlags(p Parsed, v Verb, key string) error {
 	return nil
 }
 
-// match finds the verb for the positionals and returns it with the positionals after its words.
+// match finds the verb for the positionals and returns the positionals after its words.
 func (r Renderer) match(pos []string) (Verb, []string, error) {
 	if len(pos) == 0 {
 		return Verb{}, nil, r.deny("missing subcommand")

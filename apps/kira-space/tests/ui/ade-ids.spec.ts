@@ -3,9 +3,7 @@ import { adeFixture, openPlan, openSessions, openWorkflows, saved } from './supp
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// ADE ids are UUIDv7: a session shows the last 4 characters of its id (the head is a timestamp),
-// and a new workflow step gets a prefixed handle. Contract ade-ids.
-// Backend half: adeflow TestAdeIDs.
+// Contract ade-ids. Backend half: adeflow TestAdeIDs.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

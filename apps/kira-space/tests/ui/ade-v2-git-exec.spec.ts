@@ -6,9 +6,8 @@ import { adeBoard, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Git through exec: the task row follows what git did in its folder, and an exec git call that needs
-// the owner parks as an exec.run item. Contract ade-git-exec; backend half: flows/adeflow gitexec_test.go
-// (TestGitExec, TestGitExecExternalChange).
+// Contract ade-git-exec; backend half: flows/adeflow gitexec_test.go (TestGitExec,
+// TestGitExecExternalChange).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -98,7 +97,7 @@ test('contract: a git worktree remove card is destructive and names the reposito
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
-  // The action, the worktree path and the force pill are fields; the folder shows only in the header.
+  // The action, worktree path and force pill are fields; the folder shows only in the header.
   const headline = page.locator(t('exec-approval-headline'));
   await expect(headline).toContainText('worktree remove');
   await expect(page.locator(t('exec-approval-field-action'))).toContainText('worktree remove');

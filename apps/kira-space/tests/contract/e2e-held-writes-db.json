@@ -18,15 +18,19 @@
       },
       "payload": {
         "alreadyRan": false,
-        "bytes": 35,
+        "bytes": 119,
         "connectionId": "<id:2>",
+        "filtered": true,
         "host": "",
         "isError": false,
+        "keeps": [
+          "w"
+        ],
         "mode": "read",
         "path": "/data/mcp.db",
         "rawBytes": 145,
         "requested": false,
-        "scripted": true,
+        "select": "1",
         "statement": "select id, body from notes order by id"
       },
       "reason": "preview",
@@ -44,7 +48,6 @@
     "keep": [
       {
         "bytes": 5,
-        "deleted": false,
         "items": 2,
         "name": "w",
         "preview": "[1,2]",
@@ -55,11 +58,7 @@
     ],
     "raw": "{\"kind\":\"tabular\",\"columns\":[{\"name\":\"id\",\"dataType\":\"INTEGER\"},{\"name\":\"body\",\"dataType\":\"TEXT\"}],\"rows\":[[\"1\",\"one\"],[\"2\",\"two\"]],\"rowCount\":2}",
     "requestId": "<id:1>",
-    "script": {
-      "hash": "a4d07e16b8d3b33deb21bd35f0cb6fc80e45dfb252651563459b42cc11318bc6",
-      "source": "plain.w = [1,2]; return 1;"
-    },
-    "text": "{\"output\":1,\"input\":{\"rowCount\":2}}"
+    "text": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":1,\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2}"
   },
   "KeptVarsService.List#afterSend": {
     "entries": [
@@ -101,8 +100,8 @@
     ],
     "options": null
   },
-  "result#scopeFull": "{\"output\":1,\"input\":{\"rowCount\":2},\"tempNotSet\":[{\"name\":\"w\",\"error\":\"too many temporary variables (64 per session); ask the user to clear some in Settings \\u003e Studio MCP \\u003e Temporary variables\"}]}",
-  "result#send": "{\"output\":1,\"input\":{\"rowCount\":2},\"tempSet\":[{\"name\":\"w\",\"type\":\"array\",\"items\":2,\"secret\":false,\"expiresInSeconds\":3600}]}",
-  "result#tooLarge": "script failed: plain.w is over 1048576 bytes; a saved value is capped at 1048576 bytes. The query ran; its result is not returned.",
-  "result#userEntry": "{\"output\":1,\"input\":{\"rowCount\":2},\"tempNotSet\":[{\"name\":\"w\",\"error\":\"a temporary variable of that name was supplied by the user and cannot be replaced\"}]}"
+  "result#scopeFull": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":1,\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2,\"tempNotSet\":[{\"name\":\"w\",\"error\":\"too many temporary variables (64 per session); ask the user to clear some in Settings \\u003e Studio MCP \\u003e Temporary variables\"}]}",
+  "result#send": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":1,\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2,\"tempSet\":[{\"name\":\"w\",\"type\":\"array\",\"items\":2,\"secret\":false,\"expiresInSeconds\":3600}]}",
+  "result#tooLarge": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":1,\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2,\"tempNotSet\":[{\"name\":\"w\",\"error\":\"select output over 64 KiB; narrow the filter\"}]}",
+  "result#userEntry": "{\"select\":{\"mode\":\"json\",\"inputBytes\":145,\"truncated\":false},\"output\":1,\"note\":\"filter ran on json, 1 KB\",\"rowCount\":2,\"tempNotSet\":[{\"name\":\"w\",\"error\":\"a temporary variable of that name was supplied by the user and cannot be replaced\"}]}"
 }

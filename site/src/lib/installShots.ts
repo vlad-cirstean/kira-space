@@ -11,7 +11,7 @@ export interface InstallShot {
   readonly height: number;
 }
 
-/** Throws on a missing file: the image is committed, so the build never ships without it. */
+/** Throws on a missing file, so the build never ships without the committed image. */
 export function installShot(file: string): InstallShot {
   const hit = Object.entries(files).find(([path]) => path.endsWith(`/install/${file}`));
   if (!hit)

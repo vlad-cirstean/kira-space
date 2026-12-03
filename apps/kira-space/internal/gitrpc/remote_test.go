@@ -13,12 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// `remote.run`'s `remote` field reached `git
-// fetch`/`push` argv as a bare, unguarded token — a remote beginning with "-" is read as an
-// option rather than a remote name, and `git fetch --upload-pack=<cmd> <local-path-remote>`
-// executes `<cmd>` through a shell. This test proves the same exploit the review verified against
-// a real `git` (an `--upload-pack=` remote name spawning an arbitrary command) is now rejected at
-// the RPC boundary, before any git process is spawned, rather than merely happening not to fire.
 func TestRemoteRun_RejectsOptionInjectingRemoteName(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
@@ -31,8 +25,7 @@ func TestRemoteRun_RejectsOptionInjectingRemoteName(t *testing.T) {
 	smokeGitQ(t, dir, "add", "f.txt")
 	smokeGitQ(t, dir, "commit", "-q", "-m", "base")
 
-	// A bare local-path remote — exactly the shape ("worktree mirrors, `git clone /path` copies")
-	// the review flagged as the realistic attack surface for `--upload-pack=`.
+	// A bare local-path remote: the realistic `--upload-pack=` attack surface.
 	upstream := t.TempDir()
 	smokeGitQ(t, upstream, "init", "-q", "--bare")
 	smokeGitQ(t, dir, "remote", "add", "origin", upstream)
@@ -72,9 +65,6 @@ func TestRemoteRun_RejectsOptionInjectingRemoteName(t *testing.T) {
 	}
 }
 
-// The same guard applies to remote.pushPreflight and remote.pullPreflight's own `branch`/`remote`
-// fields — both reach the same class of argv position (pushPreflight calls gitops argv builders
-// directly; pullPreflight's branch feeds gitpreflight's own resolver).
 func TestRemotePreflight_RejectsOptionInjectingBranchOrRemote(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")

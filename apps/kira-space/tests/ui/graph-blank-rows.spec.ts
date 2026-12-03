@@ -28,9 +28,8 @@ import {
 } from './support/layoutWorkerProbe';
 import { trackErrors } from './support/pageErrors';
 
-// Commits must never go blank, and the list must never collapse to a few placeholder rows, while the
-// user scrolls, clicks, loads more, or the graph refreshes behind them. Needs the real layout
-// worker, SlickGrid and paint; the history is branchy so the collapsed plan has many groups.
+// Commits never go blank and the list never collapses to placeholders while the user scrolls,
+// clicks or loads more.
 
 const GRID = '[data-testid="commit-grid"]';
 const HOST = '[data-testid="grid-host"]';
@@ -79,8 +78,6 @@ const frames = (p: Page) =>
       new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
   );
 
-/** Problems with the painted grid, empty when healthy: a viewport row without text or lanes, too
- *  few rows for the viewport, a grid host taller than the SlickGrid viewport, a wrong row count. */
 async function gridProblems(p: Page, rowCount?: number): Promise<string[]> {
   return p.evaluate(
     ({ rows }) => {
@@ -163,8 +160,6 @@ async function setScrollTop(p: Page, top: number | 'end'): Promise<void> {
   await frames(p);
 }
 
-/** Scrolls from the top until a collapsed placeholder is rendered. Collapsed runs sit inside the
- *  history in date order, and a click expands every run of its group. */
 async function scrollToCollapsedRow(p: Page): Promise<void> {
   const collapsed = p.locator(`${GRID} [data-testid="graph-collapsed-row"]`);
   const step = await p.locator(VIEWPORT).evaluate((viewport) => viewport.clientHeight);
@@ -304,8 +299,8 @@ test('a refresh keeps the list until the re-walked history lands', async ({ rela
   const errors = trackErrors(page);
   await loadButton(page).click();
   await expect(loadButton(page)).toHaveCount(0);
-  // The button goes once the last page lands, before its relayout publishes. Snapshotting then
-  // caught the first page's 901-row plan; the full 2000-row history collapses to 1802 rows.
+  // The button goes once the last page lands, before its relayout publishes; snapshotting then
+  // caught the first page's plan.
   await expect(page.locator(HOST)).toHaveAttribute('aria-rowcount', '1802');
   await setScrollTop(page, 4000);
   const before = await snapshot(page);

@@ -1,8 +1,8 @@
 import { expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 
-// Main tab of a multi-branch task: branches first, in the Plan's row look, one place per branch.
-// Frontend only: IPC is unchanged, so no backend half.
+// Main tab of a multi-branch task: branches first, in the Plan's row look. Frontend only; no
+// backend half.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const mine = (id: string) => `${t('ade-task-branch')}[data-branch-id="${id}"]`;

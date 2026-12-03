@@ -2,10 +2,8 @@ package model
 
 import "sort"
 
-// ConnectionFields is the shape both ConnectionsRepo.Insert/Update accept and ConnectionSummary
-// embeds — packages/shared/domain/connection.ts's connectionFieldsSchema, minus `password` (no
-// password field anywhere in this package, enforced by the type itself, same as the TS build's
-// `.omit({password: true})`).
+// ConnectionFields is the shape Insert/Update accept and ConnectionSummary embeds; the type
+// enforces no `password` field.
 type ConnectionFields struct {
 	Name     string  `json:"name"`
 	Kind     string  `json:"kind"`
@@ -16,60 +14,53 @@ type ConnectionFields struct {
 	Port     *int    `json:"port"`
 	Database *string `json:"database"`
 	Username *string `json:"username"`
-	// URI is input-only (P181): the column holds ciphertext ConnectionsRepo never selects, so it is
-	// always nil on output. SecretsRepo.GetURI and Service.Reveal are the only ways to read it.
+	// URI is input-only: the column holds ciphertext never selected, so it is nil on output;
+	// SecretsRepo.GetURI and Service.Reveal read it.
 	URI               *string        `json:"uri"`
 	Options           map[string]any `json:"options"`
 	Preconnect        *string        `json:"preconnect"`
 	PreconnectSidecar bool           `json:"preconnectSidecar"`
-	// P307 Part 2: seconds to wait after the script starts before the first connect attempt; 0 = off.
+	// Seconds to wait after the script starts before the first connect attempt; 0 = off.
 	PreconnectDelaySec int `json:"preconnectDelaySec"`
-	// P18 (v1.1) D18: runs the connection's own EXPLAIN before every SELECT a console run issues
-	// on it, and warns when the threshold or a structural issue fires (never blocks). A first-class
-	// column, not an options_json key — see the migration's own comment for why.
+	// A first-class column, not an options_json key; see the migration comment.
 	AutoExplain bool `json:"autoExplain"`
-	// P28 §5.3: commands per second this connection is paced to; 0 = unlimited (default). A
-	// first-class column, not an options_json key — see the migration's own comment for why.
+	// Commands per second this connection is paced to; 0 = unlimited; first-class column, see the
+	// migration.
 	ThrottlePerSec float64 `json:"throttlePerSec"`
-	// P593: estimated rows read at or above which this connection's explain warns and agent queries
-	// are refused; 0 = the app default (advanced.expensiveQueryRows). A first-class column, not an
-	// options_json key — see the migration's own comment for why.
+	// Estimated row count that triggers an explain warning and refuses agent queries; 0 = app
+	// default (advanced.expensiveQueryRows).
 	ExplainThresholdRows int `json:"explainThresholdRows"`
-	// M1 §6.1: whether this connection is exposed to the local DB MCP server. Deny by default. A
-	// first-class column, not an options_json key — see the migration's own comment for why.
+	// Exposes this connection to the local DB MCP server; deny by default; first-class column, see
+	// the migration.
 	McpEnabled bool `json:"mcpEnabled"`
-	// M2: free-text "what this DB is for", passed to an AI client as connection metadata
-	// (list). Never interpreted by this app.
+	// M2: free-text "what this DB is for", passed to an AI client as connection metadata; never
+	// interpreted by this app.
 	McpDescription string `json:"mcpDescription"`
-	// M2: per-operation MCP permission, one of deny/allow/prompt. Enforced only on the DB MCP
-	// server's run_query path — the human console is governed by ReadOnly, unchanged.
+	// M2: per-operation MCP permission, one of deny/allow/prompt; enforced only on run_query, the
+	// human console follows ReadOnly.
 	McpReadMode  string `json:"mcpReadMode"`
 	McpWriteMode string `json:"mcpWriteMode"`
 	McpDdlMode   string `json:"mcpDdlMode"`
-	// P535: permission for browse_table, one of inherit/deny/allow/prompt; inherit follows McpReadMode.
+	// permission for browse_table, one of inherit/deny/allow/prompt; inherit follows McpReadMode.
 	McpMaskedMode string `json:"mcpMaskedMode"`
-	// Runs this connection's own EXPLAIN before every explainable run_query on the DB MCP path,
-	// and pauses the query for a human decision when the plan crosses the expensive-query row
-	// threshold. Separate from AutoExplain, which governs this app's own console — see the
-	// migration's own comment for why one switch cannot mean both.
+	// Separate from AutoExplain (this app's console): one switch cannot mean both; see the
+	// migration comment.
 	McpAutoExplain bool `json:"mcpAutoExplain"`
-	// Result review on the DB MCP path (P536), per mode: inherit (app setting), review (always hold), send (never).
+	// Result review per mode on the DB MCP path: inherit (app setting), review (hold), send
+	// (never).
 	McpReview McpReview `json:"mcpReview"`
-	// McpStatementTimeoutSec bounds each statement an agent runs (P529): seconds, 0 off. A first-class
-	// column, never options: a safety limit must not be settable through options or a URI.
+	// McpStatementTimeoutSec bounds each agent statement in seconds, 0 off; a column, as options or
+	// a URI must not set a safety limit.
 	McpStatementTimeoutSec int `json:"mcpStatementTimeoutSec"`
-	// P532: tables, views and collections MCP statements may touch, as tableref entries. nil = all,
-	// including ones created later; non-nil (maybe empty) = exactly those. Not applicable to redis, kafka,
-	// s3 or sqs.
+	// MCP-allowed relations as tableref entries: nil = all including later ones; non-nil = exactly
+	// those; unused for redis, kafka, s3, sqs.
 	McpTables []string `json:"mcpTables"`
-	// P534: column review for masking is on. Columns no rule masks and the user has not reviewed are
-	// withheld from MCP results. The reviewed list itself lives in repos.MaskReviewRepo.
+	// Column review is on: unmasked, unreviewed columns are withheld from MCP results; the list
+	// lives in repos.MaskReviewRepo.
 	MaskReviewOn bool `json:"maskReviewOn"`
 }
 
 // ConnectionSummary mirrors packages/shared/domain/connection.ts's connectionSummarySchema.
-// ConnectionFields is embedded (not nested) so its fields JSON-inline into this struct's own
-// object, matching the TS schema's flat shape.
 type ConnectionSummary struct {
 	ID string `json:"id"`
 	ConnectionFields
@@ -80,9 +71,7 @@ type ConnectionSummary struct {
 	UpdatedAt string `json:"updatedAt"`
 }
 
-// ConnectionState mirrors packages/shared/domain/connection.ts's connectionStateSchema. It is kept
-// in-memory by the connections service (not read from a table) — listed here only as the shared
-// wire type the repo's callers also use.
+// ConnectionState is the in-memory connection state the connections service keeps.
 type ConnectionState struct {
 	ConnectionID  string  `json:"connectionId"`
 	Status        string  `json:"status"`
@@ -125,16 +114,17 @@ func ValidMcpPermissionMode(v string) bool { return mcpPermissionModes[v] }
 // McpMaskedInherit is the masked-read value that follows the read permission.
 const McpMaskedInherit = "inherit"
 
-// ValidMcpMaskedMode reports whether v is a masked-read permission (P535): a permission word or inherit.
+// ValidMcpMaskedMode reports whether v is a masked-read permission: a permission word or inherit.
 func ValidMcpMaskedMode(v string) bool { return v == McpMaskedInherit || mcpPermissionModes[v] }
 
-// Statement timeout bounds (P529); mirrors connection.ts's CONNECTION_MCP_STATEMENT_TIMEOUT.
+// Statement timeout bounds; mirrors connection.ts's CONNECTION_MCP_STATEMENT_TIMEOUT.
 const (
 	McpStatementTimeoutDefault = 10
 	McpStatementTimeoutMax     = 3600
 )
 
-// Bounds of an expensive-query row threshold, shared by the app setting and the per-connection override.
+// Bounds of the expensive-query row threshold, shared by the app setting and per-connection
+// override.
 const (
 	ExplainThresholdRowsMin = 1_000
 	ExplainThresholdRowsMax = 1_000_000_000
@@ -156,7 +146,7 @@ type McpReview struct {
 	Read  string `json:"read"`
 	Write string `json:"write"`
 	Ddl   string `json:"ddl"`
-	// Masked is browse_table's review (P535).
+	// Masked is browse_table's review.
 	Masked string `json:"masked"`
 }
 
@@ -175,5 +165,5 @@ func (r McpReview) For(mode string) string {
 	return "inherit"
 }
 
-// ValidMcpReviewResults mirrors connection.ts's mcpReviewResultsSchema (P382).
+// ValidMcpReviewResults mirrors connection.ts's mcpReviewResultsSchema.
 func ValidMcpReviewResults(v string) bool { return mcpReviewResultsValues[v] }

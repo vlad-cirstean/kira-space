@@ -140,8 +140,8 @@ func (r *reviewRig) roundLog(t *testing.T, round adewire.ReviewRound) string {
 	return tail(r.runLog(t, round.Run.ID), 1500)
 }
 
-// TestAdeReviewStep sends review comments to the implementer's resumed session and then to a
-// dedicated agent: the real claude must answer both comments through state review.reply.
+// TestAdeReviewStep sends review comments to the implementer's resumed session, then to a dedicated
+// agent.
 func TestAdeReviewStep(t *testing.T) {
 	r := startReview(t)
 	change := r.comment(t, 1, "Rewrite this line as ONE in capitals and commit the change.", "change")
@@ -171,7 +171,6 @@ func TestAdeReviewStep(t *testing.T) {
 		t.Fatal("question unanswered")
 	}
 	implSession := r.claudeSession(t, round.Run.SessionID)
-	// The resumed implementer sees the schema recorded at its first load: it must list review.reply.
 	if enum := recordedEnum(t, r.Home, implSession, "mcp__kira-space__state", "action"); !slices.Contains(enum, "review.reply") {
 		t.Fatalf("implementer's recorded state schema lacks review.reply: %v", enum)
 	}
@@ -190,8 +189,8 @@ func TestAdeReviewStep(t *testing.T) {
 	r.requireCostUnder(t)
 }
 
-// TestAdeReviewLost deletes the implementer's transcript: the resumed round fails to resume and the
-// engine falls back to a dedicated agent that still answers.
+// TestAdeReviewLost deletes the implementer's transcript: the resumed round fails and the engine
+// falls back to a dedicated agent.
 func TestAdeReviewLost(t *testing.T) {
 	r := startReview(t)
 	st := r.step(t)

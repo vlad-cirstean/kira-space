@@ -273,7 +273,6 @@ test('picking a swatch sends SetRepoColor and the nav dot follows', async ({ rel
   );
 });
 
-// UI half of repoflow TestPaletteHueNames: `lime` is a stored name and paints its own ink.
 test('picking lime sends SetRepoColor and the repo head paints the lime band', async ({
   relaunch,
 }) => {
@@ -308,8 +307,7 @@ test('picking lime sends SetRepoColor and the repo head paints the lime band', a
   );
 });
 
-// Contract repos. Backend half: repoflow TestImportViaFolderPicker. The imported record is what the
-// repo list shows in the nav.
+// Contract repos. Backend half: repoflow TestImportViaFolderPicker.
 test('contract: an imported repo record shows as a nav row with its name and colour', async ({
   relaunch,
 }) => {

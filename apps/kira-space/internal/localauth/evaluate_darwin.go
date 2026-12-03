@@ -1,11 +1,7 @@
 //go:build darwin && cgo
 
-// This file wraps LocalAuthentication.framework's LAContext over cgo. It is mechanical
-// and logic-free by design — Authorize's whole decision table lives in localauth.go, which a
-// plain `go test` on Linux already covers — and it cannot be compiled or exercised outside a
-// real macOS toolchain (CGO_ENABLED=1 GOOS=darwin go build fails here with "clang: error:
-// unsupported option '-arch'"). Read it for structure, not for a compiler's blessing here;
-// §6.3 of docs/HISTORY.md is what a human must still run on a real Mac to confirm it.
+// LocalAuthentication.framework's LAContext over cgo, logic-free (Authorize's decision table is in
+// localauth.go); builds only on macOS.
 package localauth
 
 /*
@@ -16,33 +12,19 @@ package localauth
 #include <dispatch/dispatch.h>
 #include <stdlib.h>
 
-// kira_can_evaluate is the synchronous availability probe (LAContext.canEvaluatePolicy:error:),
-// called from Go's Available() before Authorize ever attempts a real prompt — so a Mac with no
-// Touch ID sensor and no login password (or one in a Screen Sharing session) never sees an
-// evaluatePolicy attempt at all. Returns 1 if LAPolicyDeviceOwnerAuthentication can be evaluated,
-// 0 otherwise.
+// kira_can_evaluate probes availability (canEvaluatePolicy) before any prompt, so a Mac without
+// Touch ID or login password never tries evaluatePolicy; returns 1 if possible.
 static int kira_can_evaluate(void) {
 	LAContext *context = [[LAContext alloc] init];
 	NSError *error = nil;
 	return [context canEvaluatePolicy:LAPolicyDeviceOwnerAuthentication error:&error] ? 1 : 0;
 }
 
-// kira_authorize wraps the asynchronous -[LAContext evaluatePolicy:localizedReason:reply:] behind
-// one blocking call. LAPolicyDeviceOwnerAuthentication (not …WithBiometrics) is Touch ID *or*
-// Apple Watch *or* the account password, whichever the machine and the moment allow — the system
-// presents the password field itself, which is the fallback P14's SPEC row asks for (D4).
-//
-// The wait is a real dispatch_semaphore_t, signalled from inside the reply block once it fires —
-// not a poll. This exists so the Go side is a single synchronous call with no callback lifetime
-// to manage: a Go closure handed to this block could still be invoked long after whichever Go
-// call created it has already returned, which is not a shape this package's caller can safely
-// hold onto. The caller (evaluate(), below) must never be reached through
-// application.InvokeSync — evaluatePolicy's own system sheet is itself modal on the main thread,
-// so dispatching this call there would deadlock the UI against its own prompt.
-//
-// Returns 0 granted, 1 cancelled/denied, 2 unavailable, 3 timed out (the reply never arrived
-// within timeoutSeconds — evaluatePolicy's own contract is to always eventually reply, so this is
-// a defensive bound against a wedged call, not an outcome expected in normal use).
+// kira_authorize blocks on -[LAContext evaluatePolicy:localizedReason:reply:];
+// LAPolicyDeviceOwnerAuthentication allows Touch ID, Apple Watch or password. The wait is a
+// dispatch_semaphore_t signalled from the reply block, since a Go closure could outlive its caller.
+// Never reach it through application.InvokeSync: the modal sheet would deadlock the main thread.
+// Returns 0 granted, 1 cancelled/denied, 2 unavailable, 3 timed out.
 static int kira_authorize(const char *reason, double timeoutSeconds) {
 	LAContext *context = [[LAContext alloc] init];
 
@@ -76,10 +58,8 @@ import (
 	"unsafe"
 )
 
-// authorizeTimeoutSeconds bounds kira_authorize's wait for evaluatePolicy's reply block —
-// generous, since a real Touch ID/password prompt is paced by the person answering it, not by the
-// OS: this exists only so a wedged call can never hang the calling goroutine forever, not to rush
-// the user through it.
+// authorizeTimeoutSeconds is generous, as the person paces the prompt; it only keeps a wedged call
+// from hanging the goroutine.
 const authorizeTimeoutSeconds = 120
 
 // Evaluate is this platform's EvaluateFunc.

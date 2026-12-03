@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// P532 table allow list. UI half: tests/ui/connection-mcp-tables.spec.ts, contract dbmcp-tables.
+// table allow list; UI half: tests/ui/connection-mcp-tables.spec.ts, contract dbmcp-tables.
 func TestDbMcpTableAllowList(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -65,9 +65,10 @@ func TestDbMcpTableAllowList(t *testing.T) {
 	refused("select * from secret_view", "not listed: secret_view")
 	refused("select body from notes where id in (select id from secret)", "not listed: secret")
 	refused("select body from notes n join secret s on s.id = n.id", "not listed: secret")
-	// A CTE named like the real table shadows it only for later references, never for its own body.
+	// A CTE named like the real table shadows it for later references only.
 	refused("with secret as (select * from secret) select * from secret", "not listed: secret")
-	// The classifier refuses a multi-statement call first; the gate checks each statement when it does not.
+	// The classifier refuses a multi-statement call first; otherwise the gate checks each
+	// statement.
 	refused("select 1 from notes; select token from secret", "")
 	refused("select token from temp.secret", "could not be parsed")
 	refused("select body from notes where", "could not be parsed")
@@ -165,8 +166,7 @@ func TestDbMcpTableAllowList(t *testing.T) {
 	allowed("select token from secret")
 }
 
-// J-MCP-002: with the allow list on, no spelling of an unlisted table reaches its rows. Each
-// statement is refused before anything runs, nothing queues an approval, and the data stays put.
+// J-MCP-002: with the allow list on, no spelling of an unlisted table reaches rows.
 func TestDbMcpTableAllowListBypassAttempts(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)

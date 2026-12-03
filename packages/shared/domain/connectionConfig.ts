@@ -1,5 +1,4 @@
-// Mirrors internal/connfiles View and FileDetail: the connection files' status, text and the secret
-// names they reference. Never holds a secret value; SetSecret is write-only.
+// Mirrors internal/connfiles View and FileDetail; never holds a secret value.
 
 export interface ConnectionFileProblem {
   /** 0 when the problem has no single line (a file over the size cap). */
@@ -51,8 +50,6 @@ export interface ConnectionFileDetail {
   secrets: ConnectionSecret[];
 }
 
-/** A connection file in its own key vocabulary (internal/connfiles File). Passwords and URIs are
- *  `${secret:name}` references, never values. */
 export interface ConnectionFileMask {
   table?: string;
   column: string;
@@ -67,7 +64,7 @@ export interface ConnectionFileMcp {
   read?: string;
   write?: string;
   ddl?: string;
-  /** browse_table (P535): inherit (absent) follows read. */
+  /** browse_table: inherit (absent) follows read. */
   masked?: string;
   auto_explain?: boolean;
   review?: { read?: string; write?: string; ddl?: string; masked?: string };
@@ -76,7 +73,7 @@ export interface ConnectionFileMcp {
   tables?: string[];
 }
 
-// Column review (P534). Absent = off; columns are tableref column entries.
+// Column review. Absent = off; columns are tableref column entries.
 export interface ConnectionFileMaskReview {
   columns: string[];
 }

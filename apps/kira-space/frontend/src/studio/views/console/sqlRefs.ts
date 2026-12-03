@@ -10,29 +10,21 @@ import {
   unquotedName,
 } from './sqlNodes';
 
-// A from-scratch re-derivation of lang-sql's own getAliases — a table
-// reference and its optional alias, walked from each statement's FROM/JOIN clause over the exact
-// same flat token stream the DDL extractor (ddl.ts) reads. Shared by sqlDiagnostics.ts (unknown
-// relation / unknown qualified column) and sqlHover.ts (resolving `alias.column` under the
-// cursor), so there is exactly one alias walker in the app, not two that can drift apart.
+// Table ref and optional alias from each statement's FROM/JOIN over the DDL token stream; one alias
+// walker for sqlDiagnostics.ts and sqlHover.ts.
 export interface TableRef {
   schema?: string;
   name: string;
   alias?: string;
-  /** The exact node this ref's own name token came from — used to exclude it from the deep
-   *  CompositeIdentifier scan diagnostics run (a FROM clause's `schema.table` is not a
-   *  `table.column` reference). */
   nodeFrom: number;
 }
 
 export interface StatementRefs {
   statement: LNode;
   refs: TableRef[];
-  /** Names declared by a leading `WITH … AS (…)` clause — exempt from "unknown relation" (D7). */
   cteNames: Set<string>;
 }
 
-// F2: the keywords getAliases stops an alias scan at.
 const END_FROM = new Set([
   'where',
   'group',
@@ -51,7 +43,6 @@ const END_FROM = new Set([
 
 const JOIN_START = new Set(['join', 'left', 'right', 'inner', 'full', 'cross', 'natural']);
 
-// P94 pass 3 §4.3: folds every keyword-set check refsInStatement's own loop made into one lookup.
 function classifyKeyword(t: LNode, source: string): 'end' | 'join' | 'on' | 'using' | undefined {
   if (t.name !== 'Keyword') return undefined;
   const w = text(t, source).toLowerCase();
@@ -62,9 +53,8 @@ function classifyKeyword(t: LNode, source: string): 'end' | 'join' | 'on' | 'usi
   return undefined;
 }
 
-// A join's ON condition, from `toks[i]` (the `on` keyword itself) up to but not including
-// whatever ends it — another join's own start keyword, or END_FROM. Its own qualified
-// identifiers are not table refs, so the caller skips straight over them.
+// A join's ON condition up to the next join keyword or END_FROM; its qualified identifiers are not
+// table refs.
 function skipJoinCondition(toks: readonly LNode[], i: number, source: string): number {
   let j = i + 1;
   while (j < toks.length) {
@@ -99,8 +89,8 @@ function collectCteNames(toks: readonly LNode[], source: string): Set<string> {
   return names;
 }
 
-// One table reference at toks[i]: `[schema.]name [[AS] alias]`, or a table-valued function call
-// (`name(...)`, no ref emitted) — returns the number of tokens consumed, always >= 1.
+// One table reference at toks[i]: `[schema.]name [[AS] alias]`, or a table-valued function call (no
+// ref); returns tokens consumed, at least 1.
 function readOneRef(
   toks: readonly LNode[],
   i: number,
@@ -121,7 +111,6 @@ function readOneRef(
     return { consumed: 1 };
   }
 
-  // A table-valued function call, e.g. `FROM generate_series(1, 10)` — not a relation to resolve.
   if (toks[i + 1]?.name === 'Parens') return { consumed: 2 };
 
   if (isKeyword(toks[i + 1], 'as', source) && toks[i + 2] && isNameNode(toks[i + 2] as LNode)) {
@@ -170,13 +159,10 @@ function refsInStatement(toks: readonly LNode[], source: string): TableRef[] {
   return refs;
 }
 
-/** Every top-level Statement in `source`, with its FROM/JOIN table refs and any WITH-declared CTE
- *  names. Subqueries are not walked — this is a best-effort binder, not a real one (D7's own
- *  false-positive rule: under-detect rather than guess). */
-// `root` lets a caller that has already parsed `source` (sqlHover.ts's resolveHover) pass the tree
-// through instead of paying for a second, redundant parse of the exact same string — measured
-// ~5-13ms per hover on a moderately large script, half of it provably redundant. Omitted, this
-// parses `source` itself, unchanged from before.
+/**
+ * Every top-level Statement with FROM/JOIN refs and CTE names; subqueries are not walked
+ * (under-detect, never guess). `root` takes a parsed tree.
+ */
 export function statementsWithRefs(
   dialect: SqlDialect,
   source: string,
@@ -196,9 +182,6 @@ export function statementsWithRefs(
   return out;
 }
 
-/** Every CompositeIdentifier node anywhere under `node` (including inside nested Parens) —
- *  candidate `alias.column`/`table.column` references for D7's unknown-qualified-column rule and
- *  D8's hover resolution. */
 export function deepCompositeIdentifiers(node: LNode): LNode[] {
   const out: LNode[] = [];
   const walk = (n: LNode): void => {

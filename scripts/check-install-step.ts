@@ -1,7 +1,3 @@
-// Replays internal/releaseline/testdata/next_step_index.json (the Go NextStep table, rendered as
-// release indexes by FormatIndex) through scripts/install.sh's awk index_next_step, and checks the
-// JXA apiToIndex fallback builds the same index text from the API-shaped releases
-// (verify-packaging S16).
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

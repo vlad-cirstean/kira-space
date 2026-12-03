@@ -8,22 +8,8 @@ import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import { type ComponentPublicInstance, nextTick, onUnmounted, type Ref, reactive, ref } from 'vue';
-// One commit's whole changed-file set, one tab — VS Code's own multi-file diff
-// editor's counterpart. A scrolling column of per-file sections; each section's own diff editor
-// mounts only while that section is expanded, so a 60-file commit constructs at most a few live
-// Monaco instances rather than sixty at once. First section expanded on mount, the rest collapsed.
-//
-// Each section reuses RepoDiffView.vue's own loading path verbatim (useDiffEditor.ts), keyed
-// `${tabId}:${path}` — editors.ts's own composite-key convention for this tab kind
-// (dropRepoMultiDiffTab's own doc comment) — rather than a second copy of that five-state
-// classification (CLAUDE.md's "one term per concept").
-//
-// A section's `useDiffEditor` handle (and the container element it mounts into) deliberately live
-// in plain Maps, not inside the `sections` reactive array: a DiffEditorHandle carries its own Refs
-// (`state`/`errorMessage`), and `reactive()`'s deep unwrap would strip that Ref-ness from a nested
-// property, breaking DiffEditorHandle's own type. Only the two plain per-path fields the template
-// reads — `expanded`, and each section's own copied-out state/error strings — need to be
-// reactive.
+// One commit's files as per-file sections; a diff editor mounts only while expanded. Handles live
+// in plain Maps: `reactive()` unwraps Refs.
 import type { RepoMultiDiffTabRecord } from '../../state/tabDomain';
 import { noRepositoryMessage, repoIdOfTab } from '../../state/workspace';
 import { useDiffEditor } from './useDiffEditor';
@@ -39,7 +25,6 @@ interface SectionMeta {
 
 const repoId = repoIdOfTab(props.tab);
 
-// Plan §7.3: first section expanded on mount, the rest collapsed.
 const sections = reactive<SectionMeta[]>(
   props.tab.state.files.map((path, index) => ({ path, expanded: index === 0 })),
 );
@@ -72,7 +57,7 @@ async function mountSection(path: string): Promise<void> {
   if (!repoId || diffEditors.has(path)) return;
   await nextTick();
   const meta = sections.find((s) => s.path === path);
-  if (!meta?.expanded || !containerRef(path).value) return; // Collapsed again before the DOM caught up.
+  if (!meta?.expanded || !containerRef(path).value) return; // collapsed again before the DOM caught up
   const handle: ReturnType<typeof useDiffEditor> = useDiffEditor(containerRef(path), {
     isCurrent: () => diffEditors.get(path) === handle,
     editorKey: `${props.tab.id}:${path}`,
@@ -89,9 +74,8 @@ async function mountSection(path: string): Promise<void> {
   sectionError[path] = handle.errorMessage.value;
 }
 
-// Collapsing a section disposes its editor widget only — the models it loaded stay cached in
-// editors.ts (RepoDiffView.vue's own onUnmounted comment: "the models survive ... until an actual
-// close calls dropResources"), so re-expanding the same section is cheap.
+// Collapsing disposes the editor widget only; models stay cached in editors.ts, so re-expanding is
+// cheap.
 function disposeSection(path: string): void {
   diffEditors.get(path)?.dispose();
   diffEditors.delete(path);
@@ -101,7 +85,7 @@ function disposeSection(path: string): void {
 function toggle(meta: SectionMeta): void {
   meta.expanded = !meta.expanded;
   if (meta.expanded) {
-    // Else: setContainer's own ref callback mounts it once Vue renders the now-expanded template.
+    // Else setContainer's ref callback mounts it once Vue renders the expanded template.
     if (containerRef(meta.path).value) void mountSection(meta.path);
   } else {
     disposeSection(meta.path);

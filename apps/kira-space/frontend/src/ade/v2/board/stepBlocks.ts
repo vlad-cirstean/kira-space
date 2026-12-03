@@ -6,26 +6,22 @@ import type { StepProgress, StepRun, StepState, TaskProgress } from './progress'
 import { defaultRoute } from './stepResults';
 import { runsOnLabel } from './workflowForm';
 
-// Task panel Workflow block (SPEC2 section 7, mockup `phaseBlocks`): one block per step with its
-// per-repo run lines. Pure, so the card model carries it ready to render.
+// Task panel Workflow block: per-step run lines per repo. Pure, so the card model carries it ready.
 
 interface RunLine {
   run: StepRun;
   glyph: string;
   tone: Tone;
   status: string;
-  /** The run's own note, else `fix round n of max` for a fix run (`fix round n` without a budget). */
+  /** The run's own note, else `fix round n of max` for a fix run. */
   note: string;
   /** `↩ 2/3` (`↩ 2` with no limit) once the step went back; '' before. */
   returns: string;
   returnsTip: string;
-  /** The run stopped because the step used all its returns. */
   returnsSpent: boolean;
-  /** Log (agent) / Output (script) opens the run's log: shown once the run started. */
   hasLog: boolean;
   canRetry: boolean;
   canResume: boolean;
-  /** Review step run waiting on or between rounds: the Review button opens the window. */
   canReview: boolean;
 }
 
@@ -39,7 +35,6 @@ export interface StepBlock {
   gated: boolean;
   routeText: string;
   runs: RunLine[];
-  /** Kind line: `Agent · background claude -p`, `Script`, `Review`, `Manual`. */
   mode: string;
 }
 
@@ -77,7 +72,7 @@ function stepStatusText(s: StepProgress, now: boolean): string {
   return runStateLabel(s.state);
 }
 
-/** The step's non-default routes, `changes ↩ Implement`, `trivial → end`; '' when it has none. */
+/** The step's non-default routes (`changes ↩ Implement`); '' when none. */
 function routeText(s: StepProgress, steps: readonly StepProgress[]): string {
   const at = new Map(steps.map((x, i) => [x.id, i]));
   const own = at.get(s.id) ?? -1;
@@ -108,7 +103,7 @@ function runStatus(r: StepRun): string {
   return runStateLabel(r.state);
 }
 
-/** Limit of the steps that send the task back to step `id`: the largest `maxReturns`, 0 when none. */
+/** Limit of steps sending the task back to step `id`: the largest `maxReturns`, 0 if none. */
 function backLimit(steps: readonly StepProgress[], id: string): number {
   let limit = 0;
   for (const s of steps) {
@@ -184,7 +179,6 @@ function modeText(s: StepProgress): string {
   }
 }
 
-/** One block per workflow step; `p` is the task's progress, `workflow` supplies script commands. */
 export function buildStepBlocks(p: TaskProgress, workflow: Workflow | null): StepBlock[] {
   const idx = p.finished ? p.steps.length : p.stepIndex;
   return p.steps.map((s, k): StepBlock => {

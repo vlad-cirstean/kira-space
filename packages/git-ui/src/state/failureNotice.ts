@@ -12,9 +12,8 @@ export interface FailureNotice {
   readonly title: string;
   readonly detail: string | undefined;
   readonly hint: string;
-  /** True when Kira Space's Operations log recorded this failure. */
   readonly logged: boolean;
-  /** True for a graph stream failure: the banner offers Retry (a read, safe to repeat). */
+  /** The banner offers Retry: a read, safe to repeat. */
   readonly retryGraph: boolean;
 }
 
@@ -45,7 +44,6 @@ export function composeFailureNotice(
   };
 }
 
-/** A rejected fire-and-forget call outside the op executors; never in the Operations log. */
 export function composeAsyncFailureNotice(title: string, error: unknown): FailureNotice {
   return {
     title,

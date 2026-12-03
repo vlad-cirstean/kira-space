@@ -5,19 +5,13 @@ import (
 	"strings"
 )
 
-// ProtectedMatch is MatchProtectedBranch's own result — the matched PATTERN, never a bare bool
-// (D17), so a dialog can say "release/1.2 matches your protected pattern release/*".
+// ProtectedMatch is MatchProtectedBranch's result: the matched pattern, so a dialog can name it.
 type ProtectedMatch struct {
 	Pattern string
 }
 
-// MatchProtectedBranch is the glob matcher, ported verbatim from upstream's
-// model/protectedBranch.ts: `*` matches any run of characters except `/` (so `release/*` covers
-// `release/1.2` but not `release/1.2/hotfix` or `releases/1.2`); anything else in the pattern is
-// literal. Case-sensitive — git refnames are. `**` is not a supported glob — it is matched
-// LITERALLY and reported once at warn (the setting is server-owned, so a bad value is entered
-// in Kira Space's own settings dialog, not somewhere upstream's client-side "settings problem"
-// channel could surface it instead). Returns the first pattern branch matches, or nil.
+// MatchProtectedBranch matches a glob: `*` matches any run except `/`, the rest is literal; `**` is
+// matched literally and warned once.
 func MatchProtectedBranch(branch string, patterns []string) *ProtectedMatch {
 	for _, pattern := range patterns {
 		if strings.Contains(pattern, "**") {
@@ -35,11 +29,8 @@ func MatchProtectedBranch(branch string, patterns []string) *ProtectedMatch {
 	return nil
 }
 
-// matchProtectedGlob is an explicit segment walk (D17), not path.Match (whose `*` also stops at
-// `/` but whose `[`/`?`/`\` semantics differ from upstream's) and not a regexp built per call:
-// branch and pattern are split on `/` first — `*` can never cross that boundary anyway, so a
-// per-segment match is exactly equivalent to a whole-string one — then each segment pair is
-// matched with the classic two-pointer wildcard algorithm.
+// matchProtectedGlob walks segments, not path.Match (different `[`/`?`/`\` semantics): `*` never
+// crosses `/`, each pair uses two-pointer wildcard matching.
 func matchProtectedGlob(branch, pattern string) bool {
 	branchSegs := strings.Split(branch, "/")
 	patternSegs := strings.Split(pattern, "/")
@@ -54,8 +45,7 @@ func matchProtectedGlob(branch, pattern string) bool {
 	return true
 }
 
-// matchSegmentGlob matches one path segment against one pattern segment — safe to treat `*` as an
-// ordinary wildcard here since neither side can contain `/` (both already split on it).
+// matchSegmentGlob matches one segment; `*` is an ordinary wildcard since neither side has `/`.
 func matchSegmentGlob(s, pattern string) bool {
 	si, pi := 0, 0
 	starIdx, starMatch := -1, 0
@@ -82,7 +72,7 @@ func matchSegmentGlob(s, pattern string) bool {
 	return pi == len(pattern)
 }
 
-// PushPreflight mirrors @kira/git-ipc's own PushPreflight field for field (D5's encoding rule).
+// PushPreflight mirrors @kira/git-ipc's PushPreflight field for field.
 type PushPreflight struct {
 	Upstream         *string `json:"upstream"`
 	WouldSetUpstream bool    `json:"wouldSetUpstream"`
@@ -91,18 +81,13 @@ type PushPreflight struct {
 	RemoteTip        *string `json:"remoteTip"`
 	ProtectedBy      *string `json:"protectedBy"`
 	FastForward      bool    `json:"fastForward"`
-	// ResolvedBranch is the branch a force-push lands on — the resolved UPSTREAM remote
-	// branch name (gitsession.resolveUpstreamRemoteBranch's own result), which can differ from the
-	// LOCAL branch name a stacked/renamed branch tracks. The dialog that
-	// confirms a protected force-push must gate on and display this name, not the local one, or a
-	// user can never type the name the backend's own ConfirmToken check requires.
+	// ResolvedBranch is the upstream remote branch a force-push lands on, possibly not the local
+	// name; the protected dialog must show it.
 	ResolvedBranch string `json:"resolvedBranch"`
 }
 
-// ClassifyPushInput is ClassifyPush's own input — gitsession gathers these (the remote-tracking
-// ref's own existence and sha stand in for "upstream" here, "a branch with no upstream, or
-// one whose remote-tracking ref has been pruned, is the common case" — both collapse to Upstream/
-// RemoteTip being nil for this specific remote+branch pair).
+// ClassifyPushInput is ClassifyPush's input; the remote-tracking ref stands in for "upstream", and
+// a missing or pruned one leaves Upstream and RemoteTip nil.
 type ClassifyPushInput struct {
 	Branch            string
 	Upstream          *string
@@ -111,7 +96,7 @@ type ClassifyPushInput struct {
 	ProtectedBranches []string
 }
 
-// ClassifyPush is §7.4's push classifier, ported from preflight/push.ts's own classifyPush.
+// ClassifyPush classifies a push preflight.
 func ClassifyPush(in ClassifyPushInput) PushPreflight {
 	var protectedBy *string
 	if match := MatchProtectedBranch(in.Branch, in.ProtectedBranches); match != nil {
@@ -122,9 +107,8 @@ func ClassifyPush(in ClassifyPushInput) PushPreflight {
 		Upstream: in.Upstream, WouldSetUpstream: in.Upstream == nil,
 		Ahead: in.Ahead, Behind: in.Behind, RemoteTip: in.RemoteTip,
 		ProtectedBy: protectedBy, FastForward: in.Behind == 0,
-		// F2 (P108 Part 16 review): in.Branch is already the resolved upstream remote branch name
-		// (gitsession.PushPreflight passes remoteBranch, not the local branch, exactly for this
-		// protectedBy match) — surfacing it is a one-line addition, not a new resolve.
+		// in.Branch is already the resolved upstream remote branch, so surfacing it needs no new
+		// resolve.
 		ResolvedBranch: in.Branch,
 	}
 }

@@ -1,7 +1,9 @@
 import { type Ref, ref, watch } from 'vue';
 
-/** `ready` once every Monaco host the editor mounts has painted. The diff view and the timestamp
- *  pane have no host of their own to wait on. */
+/**
+ * `ready` once every Monaco host the editor mounts has painted. Diff and timestamp panes have no
+ * host to wait on.
+ */
 export function useDockReady(
   diffShown: Ref<boolean>,
   decodedShown: Ref<boolean>,

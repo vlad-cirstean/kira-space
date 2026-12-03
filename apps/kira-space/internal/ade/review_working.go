@@ -16,11 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// review_working.go: review of the uncommitted work in a branch's worktree (P418). The worktree
-// path comes from the branch row, never from the caller. This file reads bytes and hands them to
-// gitsession, which owns the review logic.
+// Review of a branch's uncommitted worktree; the path comes from the branch row, never the caller.
 
-// workingReview is one branch's worktree, resolved.
 type workingReview struct {
 	entry    *gitsession.RepoEntry
 	worktree string
@@ -47,7 +44,6 @@ func (b *TaskBoard) workingReview(ctx context.Context, branchID string) (*workin
 	return &workingReview{entry: entry, worktree: worktree, head: head, branch: branch}, nil
 }
 
-// workingSide maps a diff side to review content: text within the snapshot cap, else its kind.
 func workingSide(s codeworkspace.DiffSide) gitsession.WorkingContent {
 	switch s.Kind {
 	case "found":
@@ -63,8 +59,7 @@ func workingSide(s codeworkspace.DiffSide) gitsession.WorkingContent {
 	return gitsession.NewWorkingContent(gitreview.ContentAbsent, nil, 0)
 }
 
-// wireHash is the content hash the client echoes back. Absent content hashes to a fixed token,
-// so "" always means the client sent none.
+// wireHash is the client-echoed content hash; absent content hashes to a fixed token.
 func wireHash(c gitsession.WorkingContent) string {
 	if c.Hash == "" {
 		return "absent"
@@ -72,7 +67,6 @@ func wireHash(c gitsession.WorkingContent) string {
 	return c.Hash
 }
 
-// read returns path's HEAD side and current worktree content.
 func (w *workingReview) read(ctx context.Context, path string) (head, cur gitsession.WorkingContent, err error) {
 	files, err := codeworkspace.Files(w.worktree)
 	if err != nil {
@@ -97,7 +91,6 @@ func (w *workingReview) current(ctx context.Context, path string) (gitsession.Wo
 	return cur, err
 }
 
-// promote moves uncommitted review state onto commits made since it was taken.
 func (w *workingReview) promote(ctx context.Context) ([]string, error) {
 	paths, err := w.entry.PromoteWorkingReview(ctx, w.branch, w.head)
 	if paths == nil {
@@ -106,7 +99,6 @@ func (w *workingReview) promote(ctx context.Context) ([]string, error) {
 	return paths, err
 }
 
-// promoteBranchReview runs promotion for a branch row; used where a window opens or comments leave.
 func (b *TaskBoard) promoteBranchReview(ctx context.Context, sb model.AdeTaskBranch) error {
 	entry, err := b.openRepo(ctx, sb.CodeRepoID)
 	if err != nil {
@@ -153,11 +145,11 @@ func (b *TaskBoard) ReviewWorkingMark(ctx context.Context, args adewire.ReviewWo
 	if err != nil {
 		return adewire.ReviewWorkingMarkResult{}, err
 	}
-	// A commit since the last refresh must land before this mark rewrites the record's head.
+	// A commit since the last refresh must land before this mark rewrites the head.
 	if _, err := w.promote(ctx); err != nil {
 		return adewire.ReviewWorkingMarkResult{}, err
 	}
-	// Read and check every path before writing any, so a conflict marks nothing.
+	// Check every path before writing any, so a conflict marks nothing.
 	cur := make([]gitsession.WorkingContent, len(args.Paths))
 	for i, path := range args.Paths {
 		c, err := w.current(ctx, path)
@@ -217,13 +209,12 @@ func (b *TaskBoard) ReviewWorkingCommentAdd(ctx context.Context, args adewire.Re
 	return w.entry.AddWorkingComment(ctx, w.branch, args.Path, cur, w.head, args.Range, args.Body, args.Kind)
 }
 
-// warnPromote logs a promotion failure where it must not block the caller.
 func warnPromote(branchID string, err error) {
 	slog.Warn("ade: promote uncommitted review", "scope", "ade", "branch", branchID, "err", err)
 }
 
-// ReviewWorkingStamp digests a stat of the listed worktree files: no git process, no content read.
-// It lets a review window notice an edit no agent hook announced.
+// ReviewWorkingStamp digests a stat of the listed files (no git, no content read), so a window
+// notices edits no agent hook announced.
 func (b *TaskBoard) ReviewWorkingStamp(ctx context.Context, branchID string, paths []string) (string, error) {
 	_, _, worktree, err := b.reviewWorktree(ctx, branchID)
 	if err != nil {

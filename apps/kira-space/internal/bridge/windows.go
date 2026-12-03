@@ -4,10 +4,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/windowsvc"
 )
 
-// WindowsService is Kira Space's own binding-name shim over internal/windowsvc.Service —
-// Wails' binding generator builds a call's FQN from the *registered* type's own package,
-// promoted methods included, so embedding here keeps this app's binding names app-local
-// while every method body lives once in internal/windowsvc.
+// WindowsService is the binding-name shim over windowsvc.Service: Wails builds FQNs from the
+// registered type's package, so embedding keeps names app-local.
 type WindowsService struct {
 	*windowsvc.Service
 }

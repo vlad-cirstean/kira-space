@@ -18,12 +18,8 @@ import {
 import { keyValueHost } from './host';
 import { getPage, setPage } from './page';
 
-// Mirrors views/documents/state.ts's DataViewRuntime shape, narrowed further: no expand/collapse
-// memory (still no nesting to remember — a redis key's rows are always flat). `searchOpen`
-// mirrors grid/state.ts's own field — search toggles a per-tab UI flag, not session state.
-//
-// Keyed by `viewKey`, not `tabId` — a real KeyValue tab's own id, or BrowseView.vue's
-// `${tab.id}::preview` for the split's preview pane (host.ts's own seam).
+// Keyed by `viewKey`: a KeyValue tab id, or `${tab.id}::preview` for the browse preview pane. Flat
+// rows, no expand memory.
 interface KeyValueViewRuntime extends PagedViewRuntime {
   rowCount: number;
   prevToken: string | null;
@@ -43,18 +39,15 @@ function defaultRuntime(): KeyValueViewRuntime {
 export const useKeyValueViewStore = defineStore('keyValueView', () => {
   const { runtime, ensureRuntime, setActionError, toggleSearchOpen, setSearchOpen } =
     createRuntimeStore<KeyValueViewRuntime>(defaultRuntime, {
-      // P63: also drops the browse split's own `${tabId}::preview` entry — that viewKey is not a
-      // real tab id, so it never closes on its own; it dies only when the browse tab that owns it
-      // does.
+      // Also drops the browse split's `${tabId}::preview` entry: that viewKey closes only with its
+      // browse tab.
       onClose: (tabId) => {
         delete runtime[`${tabId}::preview`];
       },
     });
 
-  // Mirrors views/grid/state.ts's own `load()` — `revertPageIndexOnFailure`, when
-  // given, is the pageIndex this tab was showing before its caller optimistically advanced it. A
-  // failed or cancelled load never calls setPage, so without this the pager would show the new page
-  // number while the grid still renders the old page's rows.
+  // `revertPageIndexOnFailure` is the pageIndex before the optimistic advance: a failed load never
+  // calls setPage, so the pager would show the new number.
   async function load(
     viewKey: string,
     cursor?: PageCursor,
@@ -67,15 +60,8 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     if (cursor) {
       effectiveCursor = cursor;
     } else {
-      // A hash/set/zset/stream key's page is cursor-paged (redis/read.ts's
-      // readScanFamily/readStream), and an `offset` cursor is neither honoured nor rejected by
-      // either — it falls through and silently restarts the scan from the beginning. So a
-      // no-cursor load (Refresh, a sibling tab's mutation, a post-Save reload) on any page but the
-      // first of a cursor-paged key must ask for page one honestly, by resetting the tab's own
-      // pager to match, rather than sending an offset the server ignores while the pager keeps
-      // claiming a page further in. A list key's own LRANGE offset strategy is unaffected — this
-      // only fires for a page that was already cursor-paged. Mirrors KeyValuePane's own
-      // prevDisabled, which reads the same `position.strategy` to answer the same question.
+      // Hash/set/zset/stream pages are cursor-paged and an `offset` cursor silently restarts the
+      // scan: a no-cursor load on a later page must ask for page one.
       const currentPage = getPage(viewKey);
       if (currentPage && currentPage.position.strategy !== 'offset') {
         effectiveCursor = firstPageCursor();
@@ -84,13 +70,7 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
         effectiveCursor = pageOffsetCursor(host.pageIndex, host.pageSize);
       }
     }
-    // A load still in flight for this viewKey (the row this preview/tab was
-    // previously showing) must be CANCELLED, not just superseded client-side — runPagedLoad only
-    // stamps a fresh opId, so the stale response gets dropped here (the `rt.opId !== opId` checks),
-    // but the backend read it belongs to (a real Redis/S3 call) kept running to completion
-    // regardless.
-    // Rapidly clicking through N keys used to leave N-1 real backend reads running and discarded.
-    // Mirrors FkPreviewPopover.vue's own opsCancel-on-supersede pattern.
+    // Cancel the in-flight load, not just supersede it: the backend read (Redis/S3) keeps running.
     if (rt.opId) stopOp(rt);
 
     await runPagedLoad({
@@ -140,10 +120,8 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     await runTabCount(rt, { tabId: viewKey, connectionId, path: host.path, filter: null });
   }
 
-  // hash/set/zset/stream's cursor strategy is preferred when available,
-  // falling back to `pageIndex`-tracked offset paging (a list key's LRANGE offset strategy has no
-  // token to advance by). Only stop/goNext/goPrev are exposed — this view has no goFirst/goLast/
-  // goToPage (a key's rows have no addressable position to jump to the way a table's do).
+  // Cursor strategy preferred, else `pageIndex` offset paging (list keys have no token). No jump:
+  // rows have no addressable position.
   const { stop, goNext, goPrev, restart } = createPageNavigation({
     tab: (viewKey) => keyValueHost(viewKey) ?? undefined,
     patch: (viewKey, p) => keyValueHost(viewKey)?.patch(p),
@@ -152,13 +130,15 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     load,
   });
 
-  // Resets to the first page and clears whatever cursor tokens were held for the old page size (a
-  // SCAN cursor from a 100-sized page is not valid against a 1000-sized one).
+  // Resets to page one and drops cursor tokens held for the old size (a SCAN cursor from 100 rows
+  // is invalid at 1000).
   const setPageSize = (viewKey: string, pageSize: PageSize): Promise<void> =>
     restart(viewKey, { pageSize });
 
-  /** Shown page is stale: connection gone, or read under another connection session. A preview
-   *  pane is also stale when its owning browse tab is. */
+  /**
+   * Stale: connection gone or read under another session; a preview pane is also stale when its
+   * browse tab is.
+   */
   function isStale(viewKey: string): boolean {
     const host = keyValueHost(viewKey);
     if (!host?.connectionId) return false;
@@ -188,18 +168,14 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     goNext,
     goPrev,
     setPageSize,
-    // Written by KeyValueView.vue's own catch around onDeleteKey — the popover-local
-    // editError/objectSaveError/addError refs already cover the edit/add surfaces,
-    // this is what was missing: delete has no popover to hold a local ref, so it gets the shared
-    // per-tab field every other immediate-mutation view uses.
+    // Written by KeyValueView.vue's catch around onDeleteKey: delete has no popover to hold an
+    // error ref.
     setActionError,
     toggleSearchOpen,
     setSearchOpen,
   };
 });
 
-// project/ no longer imports this module directly — it reaches reload through
-// state/viewCommands.ts's registry instead. Registered eagerly here (module scope, explicit pinia
-// singleton) since this module is reached via the static import chain before app.use(pinia) runs
-// (state/viewCommands.ts's own comment: an unregistered kind throws here, it does not no-op).
+// Registered eagerly with the explicit pinia singleton: this module loads before app.use(pinia),
+// and an unregistered kind throws in viewCommands.ts.
 registerTabReload('keyvalue', (tabId) => useKeyValueViewStore(pinia).reload(tabId));

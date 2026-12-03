@@ -35,8 +35,7 @@ import (
 )
 
 // The fake claude is this test binary re-executed: with KIRA_FAKE_CLAUDE=1 and "-p" first, TestMain
-// plays one scripted agent run and exits. KIRA_FAKE_SCEN maps a repo name (the worktree's parent
-// directory, "*" as fallback) to one action per attempt; the last action repeats.
+// plays one scripted agent run.
 
 const (
 	fakeEnv  = "KIRA_FAKE_CLAUDE"
@@ -144,7 +143,7 @@ var (
 )
 
 // fakeFinish ends the step as the agent does: a done finish refused for a missing draft gets the
-// draft the refusal names, then finishes again.
+// named draft, then finishes again.
 func fakeFinish(cfgPath, prompt, status, summary string) error {
 	reply, err := fakeFinishOnce(cfgPath, status, summary)
 	d, m := fakeDraftRe.FindStringSubmatch(reply), fakeFilesRe.FindStringSubmatch(prompt)
@@ -164,7 +163,8 @@ func fakeFinish(cfgPath, prompt, status, summary string) error {
 	return err
 }
 
-// fakeFinishOnce returns the reply as JSON: a refused state step.finish is an invalid item, not a tool error.
+// fakeFinishOnce returns the reply as JSON: a refused state step.finish is an invalid item, not a
+// tool error.
 func fakeFinishOnce(cfgPath, status, summary string) (string, error) {
 	raw, err := os.ReadFile(cfgPath)
 	if err != nil {
@@ -189,7 +189,6 @@ func fakeFinishOnce(cfgPath, status, summary string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// A Space grant ends a run with state step.finish; a rebase run or review round keeps finish_step.
 	call := &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "step.finish", "args": map[string]any{"status": status, "reason": summary}}}
 	tools, err := sess.ListTools(ctx, nil)
 	if err != nil {
@@ -210,8 +209,6 @@ func fakeFinishOnce(cfgPath, status, summary string) (string, error) {
 	}
 	return string(reply), nil
 }
-
-// --- harness -----------------------------------------------------------------------------------
 
 type engine struct {
 	t       *testing.T
@@ -291,7 +288,7 @@ func newEngine(t *testing.T, scen map[string][]string) *engine {
 	return e
 }
 
-// repo imports a real checkout named name (the code repo's name decides its worktree directory).
+// repo imports a real checkout named name (the name decides its worktree directory).
 func (e *engine) repo(name string) {
 	e.t.Helper()
 	_, dir := initQueueRepo(e.t)
@@ -336,7 +333,7 @@ func (e *engine) start(taskID string) []string {
 		e.t.Fatal(err)
 	}
 	names := map[string]string{}
-	for _, br := range tc.branches { // the user names each branch at Run; an agent step would leave it to the agent
+	for _, br := range tc.branches { // user names branches at Run
 		if br.Kind == model.AdeBranchKindMine && br.Name == "" {
 			names[br.ID] = "feat/" + slug(taskTitle(tc.task, tc.branches))
 		}
@@ -348,7 +345,6 @@ func (e *engine) start(taskID string) []string {
 	return res.RunIDs
 }
 
-// runs returns the latest run per step id and repo name.
 func (e *engine) runs(taskID string) map[string]model.AdeRun {
 	e.t.Helper()
 	latest, err := e.repos.AdeTasks.LatestRuns(taskID)
@@ -421,19 +417,15 @@ func agentStep(id, extra string) string {
 	return "  - id: " + id + "\n    name: " + id + "\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n" + extra
 }
 
-// backTo routes the failed result to an earlier step.
 func backTo(target string) string {
 	return "    results:\n      - id: done\n        ok: true\n      - id: failed\n        ok: false\n        next: " + target + "\n"
 }
 
-// selfReturn retries the step on failure, up to limit returns.
 func selfReturn(id string, limit int) string {
 	return backTo(id) + "    max_returns: " + strconv.Itoa(limit) + "\n"
 }
 
 const manualStep = "  - id: review\n    name: Review\n    kind: manual\n    status: in-review\n"
-
-// --- tests -------------------------------------------------------------------------------------
 
 func TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone(t *testing.T) {
 	e := newEngine(t, map[string][]string{"*": {"done"}})
@@ -711,7 +703,6 @@ func TestRunEngine_scriptStep(t *testing.T) {
 	})
 }
 
-// branchOf returns the task's branch id for a code repo.
 func branchOf(t *testing.T, e *engine, taskID, repo string) string {
 	t.Helper()
 	branches, err := e.repos.AdeTasks.BranchesLive()
@@ -727,7 +718,7 @@ func branchOf(t *testing.T, e *engine, taskID, repo string) string {
 	return ""
 }
 
-// argAfterJoined reads a flag value out of the newline-joined argv the fake wrote.
+// argAfterJoined reads a flag value from the newline-joined argv the fake wrote.
 func argAfterJoined(args, flag string) string {
 	return argAfter(strings.Split(args, "\n"), flag)
 }
@@ -755,7 +746,7 @@ func TestRunEngine_setTaskWorkflow(t *testing.T) {
 	if !errors.As(err, &loses) {
 		t.Fatalf("unconfirmed switch = %v, want SwitchLosesWorkError", err)
 	}
-	// A confirmation covers only the counts it named: one run more than it counted is refused again.
+	// A confirmation covers only the counts it named: one more run than counted is refused again.
 	if _, err := e.board.SetTaskWorkflow(ctx, adewire.SetTaskWorkflowArgs{TaskID: id, WorkflowID: "other", Confirmed: true, ConfirmedRuns: loses.Runs - 1, ConfirmedLogs: loses.Logs}); !errors.As(err, &loses) {
 		t.Fatalf("switch confirmed for fewer runs than exist = %v, want it refused again", err)
 	}

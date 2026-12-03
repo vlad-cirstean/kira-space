@@ -8,7 +8,7 @@ export interface ResolvedBuildSection extends BuildSection {
 
 const isBuildId = (id: string) => id.startsWith('build-');
 
-/** Resolves the Build page sections; throws at build time when the shot lists break a rule. */
+/** Resolves the Build page sections; throws at build time on a shot-list rule break. */
 export async function resolveBuild(): Promise<ResolvedBuildSection[]> {
   const seen = new Map<string, string>();
   let total = 0;

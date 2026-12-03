@@ -37,14 +37,12 @@ export async function connect(page: Page): Promise<void> {
   await expandRow(page, '');
 }
 
-/** Opens a view from a tree row's context menu. */
 export const menuOpen = (page: Page, path: string, item: string, view: string) => async () => {
   await openRowMenu(page, path);
   await page.click(`[data-testid="menu-item-${item}"]`);
   await expect(page.locator(`[data-testid="${view}"]`)).toBeVisible({ timeout: 15_000 });
 };
 
-/** Duplicates the first tab through its context menu; the copy becomes active. */
 export async function duplicateFirst(page: Page, view: string, kind?: string): Promise<void> {
   const tabs = page.locator('[data-testid="tab"]');
   const before = await tabs.count();
@@ -60,7 +58,6 @@ export async function duplicateFirst(page: Page, view: string, kind?: string): P
   });
 }
 
-/** Unit 0 from `first`, every later unit a duplicate of the first tab. */
 export const duplicateOpen =
   (page: Page, first: () => Promise<void>, view: string, kind?: string) =>
   (i: number): Promise<void> =>
@@ -83,7 +80,6 @@ export interface TabWorldOptions {
   snapshotAt?: readonly string[];
 }
 
-/** `open(i)` opens unit i; close-all keeps `keep` pinned tabs. */
 export function tabWorld(o: TabWorldOptions): Promise<MemSampler> {
   return runMemWorld({
     app: APP,
@@ -145,7 +141,6 @@ export function graphChunks(repoId: string, n: number) {
   return { chunks, tip: sha(0) };
 }
 
-/** The stream id of the most recent `LogsOpen` call. */
 export function lastStreamId(calls: readonly { args?: unknown }[]): string {
   const last = calls[calls.length - 1];
   if (!last) throw new Error('no LogsOpen call');
@@ -182,10 +177,9 @@ export async function feedTerminal(
   }
 }
 
-/** P661 `ade-agents` fixture sizes: archived tasks, stopped session rows, running TUI sessions. */
+/** `ade-agents` fixture sizes: archived tasks, stopped session rows, running TUI sessions. */
 export const AGENTS_WORLD = { history: 200, stopped: 300, running: 4, bytesPerSession: 2_000_000 };
 
-/** ADE board with `AGENTS_WORLD.history` archived tasks and ten active tasks. */
 export function agentsBoard() {
   return adeBoard((b) => {
     b.tasks = b.tasks.slice(0, 10);
@@ -199,7 +193,7 @@ export function agentsBoard() {
   });
 }
 
-/** The first `running` active tasks, each with one running TUI session; plus the stopped rows. */
+/** The first `running` active tasks, each with one running TUI session, plus stopped rows. */
 export function agentsSessions(taskIds: readonly string[]) {
   const base = adeFixture<{ sessions: Record<string, unknown>[] }>('sessions').sessions;
   const stopped = base.find((s) => s.state === 'stopped' && s.mode === 'headless');
@@ -304,12 +298,11 @@ export function browserPss(engine: 'chromium' | 'webkit'): Record<string, number
   return out;
 }
 
-/** Engine of the page's browser, for `PSS` lines. */
 export function engineOf(page: Page): 'chromium' | 'webkit' {
   return page.context().browser()?.browserType().name() === 'webkit' ? 'webkit' : 'chromium';
 }
 
-/** A `MemStep.after` that prints `PSS <app> <world> <engine> <label> {kind: MB}` for the browser. */
+/** A `MemStep.after` printing `PSS <app> <world> <engine> <label> {kind: MB}` for the browser. */
 export const pssAfter = (page: Page, world: string) => {
   const engine = engineOf(page);
   return (label: string) => async (): Promise<void> => {
@@ -317,7 +310,6 @@ export const pssAfter = (page: Page, world: string) => {
   };
 };
 
-/** `agentsSessions` with the first `AGENTS_WORLD.running` rows stopped and their terminal gone. */
 export function agentsSessionsStopped(taskIds: readonly string[]) {
   const { sessions } = agentsSessions(taskIds);
   return {

@@ -5,8 +5,8 @@ import (
 	"sync"
 )
 
-// creditGate is a small counting semaphore: a stream's emit acquires one credit before pushing each
-// chunk, and the client grants more as it consumes them.
+// creditGate is a counting semaphore: emit acquires a credit per chunk and the client grants more
+// as it consumes.
 type creditGate struct {
 	mu        sync.Mutex
 	available int
@@ -27,8 +27,7 @@ func (g *creditGate) grant(n int) {
 	}
 }
 
-// acquire blocks until a credit is available or ctx is done — the latter is how a cancelled
-// stream's own emit loop unblocks rather than hanging forever on a consumer that stopped granting.
+// acquire blocks until a credit is free or ctx is done, so a cancelled stream's emit unblocks.
 func (g *creditGate) acquire(ctx context.Context) error {
 	g.mu.Lock()
 	if g.available > 0 {

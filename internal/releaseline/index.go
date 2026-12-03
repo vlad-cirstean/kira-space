@@ -15,9 +15,6 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-// IndexHeader is the first line of a release index. One line per eligible release follows:
-//
-//	v0.3.3 kira-space-macos-arm64.dmg 43912345 sha256:<64 lowercase hex>
 const IndexHeader = "# kira-release-index 1"
 
 // maxIndexBytes bounds a read; a larger file is rejected, never truncated.
@@ -54,10 +51,8 @@ func DecodeReleases(data []byte) ([]Release, error) {
 	return out, nil
 }
 
-// FormatIndex builds the index text. Candidates are eligible releases with a plain version tag,
-// plus the draft tagged publish (the release being published right now, still a draft while the
-// index is built). Every candidate needs a sha256 digest on asset; one without fails the build
-// rather than vanishing from the list.
+// Every candidate needs a sha256 digest on asset; one without fails the build rather than vanishing
+// from the list.
 func FormatIndex(rels []Release, asset, publish string) (string, error) {
 	type row struct {
 		tag    string
@@ -104,8 +99,8 @@ func FormatIndex(rels []Release, asset, publish string) (string, error) {
 	return b.String(), nil
 }
 
-// ParseIndex is the strict inverse of FormatIndex. Any malformed line rejects the whole file, so a
-// damaged index never drives an install. Order is not trusted: NextStep computes its own.
+// ParseIndex is the strict inverse of FormatIndex; one malformed line rejects the file, so a
+// damaged index never drives an install.
 func ParseIndex(r io.Reader) ([]Release, error) {
 	data, err := io.ReadAll(io.LimitReader(r, maxIndexBytes+1))
 	if err != nil {

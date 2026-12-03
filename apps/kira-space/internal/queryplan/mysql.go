@@ -8,12 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// mysql.go parses MySQL's `EXPLAIN FORMAT=JSON`. Two schemas: schema 1
-// (8.0, 8.4 default) roots at query_block, schema 2.0 (9.x default explain_json_format_version=2)
-// at query_plan, an iterator tree of operation nodes under inputs (mysqlV2Node). Schema 1: one row, one
-// column, a query_block whose real content sits under `table` (single-table), `nested_loop` (a
-// join — same key MariaDB's own JSON uses, but a genuinely different schema underneath), or a
-// wrapping grouping_operation/ordering_operation/duplicates_removal block around either.
+// mysql.go parses MySQL's `EXPLAIN FORMAT=JSON`.
 
 type mysqlRawTable struct {
 	TableName                *string            `json:"table_name"`
@@ -53,8 +48,7 @@ type mysqlCostInfo struct {
 var mysqlTableTypedKeys = map[string]bool{
 	"table_name": true, "access_type": true, "possible_keys": true, "key": true,
 	"rows_examined_per_scan": true, "attached_condition": true, "materialized_from_subquery": true,
-	// cost_info is special-cased below (expanded into cost_info.<subkey> metrics), never emitted
-	// as a single metric of its own.
+	// cost_info is expanded below into cost_info.<subkey> metrics, never one metric.
 	"cost_info": true,
 }
 
@@ -111,17 +105,16 @@ func mysqlTableNode(raw json.RawMessage, thresholdRows int, scans *[]float64) No
 		relationOrPlaceholder = *table.TableName
 	}
 
-	// D15: full scan / unused index.
 	pushIndexIssues(&node, relationOrPlaceholder, table.AccessType, table.PossibleKeys, table.Key)
-	// D15: filesort, when the flag sits on the table itself rather than an ordering_operation
-	// wrapper (both are real shapes).
+	// filesort when the flag sits on the table itself, not an ordering_operation wrapper (both
+	// real).
 	if table.UsingFilesort != nil && *table.UsingFilesort {
 		node.Issues = append(node.Issues, Issue{
 			Severity: "warn", Code: "filesort",
 			Message: fmt.Sprintf("“%s” was sorted with a temporary file (filesort).", relationOrPlaceholder),
 		})
 	}
-	// D15: a derived table materialized into a temp table.
+	// a derived table materialized into a temp table.
 	materializedTemp := table.MaterializedFromSubquery != nil && table.MaterializedFromSubquery.UsingTemporaryTable != nil && *table.MaterializedFromSubquery.UsingTemporaryTable
 	if (table.UsingTemporaryTable != nil && *table.UsingTemporaryTable) || materializedTemp {
 		node.Issues = append(node.Issues, Issue{
@@ -206,8 +199,8 @@ type mysqlV2Raw struct {
 	Inputs             []json.RawMessage `json:"inputs"`
 }
 
-// mysqlV2Node builds a schema 2.0 node. Every leaf with an estimate is a scan (the access paths);
-// wrappers such as Sort or Filter may carry no estimate.
+// mysqlV2Node builds a schema 2.0 node: leaves with an estimate are scans; wrappers like Sort or
+// Filter may have none.
 func mysqlV2Node(raw json.RawMessage, thresholdRows int, scans *[]float64) Node {
 	var n mysqlV2Raw
 	_ = json.Unmarshal(raw, &n)
@@ -272,8 +265,8 @@ func mysqlV2Node(raw json.RawMessage, thresholdRows int, scans *[]float64) Node 
 	return node
 }
 
-// mysqlV2TopCost returns the cost of the topmost node carrying one, breadth-first: MySQL 9 omits
-// estimated_total_cost on Sort and temp-table aggregate nodes.
+// mysqlV2TopCost returns the topmost node's cost, breadth-first: MySQL 9 omits it on Sort and
+// temp-table aggregates.
 func mysqlV2TopCost(top *Node) *float64 {
 	queue := []*Node{top}
 	for len(queue) > 0 {

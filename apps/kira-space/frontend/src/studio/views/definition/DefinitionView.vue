@@ -45,8 +45,6 @@ import { useDefinitionViewStore } from './state';
 import { buildConstraintRows } from './structure';
 import ValidationSection from './ValidationSection.vue';
 
-// MainView.vue keys this component by tab.id, so one instance <-> one tab — same discipline as
-// DataView.vue.
 const props = defineProps<{ tab: DefinitionTabRecord }>();
 const connectionsStore = useConnectionsStore();
 const tabsStore = useTabsStore();
@@ -67,8 +65,8 @@ function onRefresh(): void {
   );
 }
 
-// "Open query console" mirrors project/menus.ts's own consoleMenuItem: the tab's own connection
-// and path, handed straight to openConsoleTab, no new capability involved.
+// "Open query console" mirrors menu.ts's consoleMenuItem: connection and path go straight to
+// openConsoleTab.
 function onOpenConsole(): void {
   if (props.tab.connectionId) tabsStore.openConsoleTab(props.tab.connectionId, props.tab.path);
 }
@@ -112,8 +110,8 @@ useKeptScroll(() => tabViewKey(props.tab.id, 'definition'), bodyEl);
 const meta = computed(() => rt.value?.meta ?? null);
 const document = computed(() => (definition.value ? definitionText(definition.value) : ''));
 
-// D7: Structure (default) vs Source, persisted per tab; `.default('structure')` (tabs.ts) keeps
-// a tab saved under the pre-P19 empty `{}` shape restorable.
+// Structure (default) vs Source, per tab; `.default('structure')` keeps a tab saved under the old
+// `{}` restorable.
 const pane = computed(() => props.tab.state.pane);
 const PANE_OPTIONS = [
   {
@@ -131,8 +129,8 @@ function setPane(value: 'structure' | 'source'): void {
   tabsStore.patchDefinitionTabState(props.tab.id, { pane: value });
 }
 
-// Mongo collections have documents, not columns/constraints (D9/D11's scope is SQL relations);
-// Indexes is the one section every kind shares (P8's D10).
+// Mongo collections have documents, not columns/constraints; Indexes is the one section every kind
+// shares.
 const isCollection = computed(() => definition.value?.kind === 'collection');
 const foreignKeyColumnNames = computed(
   () => new Set(meta.value?.foreignKeys.flatMap((fk) => fk.columns) ?? []),
@@ -141,11 +139,7 @@ const constraintRows = computed(() =>
   definition.value && meta.value ? buildConstraintRows(definition.value, meta.value) : [],
 );
 
-// A whole DDL document plus columns/indexes/constraints sections is the single largest searchable
-// document in Studio, and had no search at all. Structure's own search is a plain substring filter
-// over each section's *rows*, applied here (once, over the arrays every section already receives
-// as props) rather than teaching four section components their own filtering —
-// ColumnsSection/IndexesSection/ConstraintsSection stay unchanged.
+// Structure's search is a substring filter applied once over the arrays every section receives.
 const searchOpen = computed({
   get: () => rt.value?.searchOpen ?? false,
   set: (v: boolean) => definitionViewStore.setSearchOpen(props.tab.id, v),
@@ -156,8 +150,7 @@ const structureFilterQuery = computed({
 });
 function toggleSearch(): void {
   searchOpen.value = !searchOpen.value;
-  // D13's own rule (HttpRequestView.vue's toggleFieldFilter): closing must restore every hidden
-  // row — the find bar's own query lives inside ResponseFindBar and resets for free on unmount.
+  // Closing must restore every hidden row; the find bar's query resets on unmount.
   if (!searchOpen.value) structureFilterQuery.value = '';
 }
 function closeSearch(): void {
@@ -186,9 +179,7 @@ const filteredConstraintRows = computed(() => {
   return constraintRows.value.filter((r) => matchesQuery(r.name, q));
 });
 
-// Source's own search is the same find-in-document ResponseFindBar every other big document in
-// this app uses (HTTP's ResponsePane.vue, gRPC's own ResponsePane.vue) — one target, the whole
-// DDL/JSON text.
+// Source's search is ResponseFindBar over the whole text.
 const docHostRef = ref<FindBarHost | null>(null);
 const findBarRef = ref<{ query: string; currentGlobal: number } | null>(null);
 const findTargets = computed<readonly FindBarTarget[]>(() => {
@@ -213,25 +204,18 @@ const readOnlyLabel = computed(() =>
     : t('studio.definition.readOnlyComposed.status'),
 );
 
-// Open in console was unconditional, which only ever mattered because every kind with a definition
-// tab also had a console (Postgres/MariaDB/Mongo). Kafka and SQS break that coincidence (caps.sql
-// is false for both) — same gate project/menus.ts's own consoleMenuItem() already uses for the
-// tree's context-menu equivalent.
+// Same gate as menu.ts's consoleMenuItem(): Kafka and SQS have no console.
 const canOpenConsole = computed(
   () => connectionsStore.states[props.tab.connectionId ?? '']?.caps?.sql === true,
 );
 
-// P16 design system LAW: connection colour reaches a view as a rail (tree, tab, toolbar
-// cap) or a dot (view header) — the same per-tab lookup Toolbar.vue and TreeRow.vue already
-// use for the rail elsewhere, just aimed at the dot instead.
+// Connection colour reaches a view as a rail or a dot: the same per-tab lookup as the tree rows,
+// aimed at the dot.
 const connRecord = computed(() => connectionsStore.connectionRecord(props.tab.connectionId));
-// P104 §3: ViewChrome/ViewHeader/RunState inlined at this call site (no library counterpart) —
-// railColor mirrors ViewChrome.vue's own `connection ? (connection.color ?? null) : undefined`.
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const runState = useRunState(() => props.tab.id);
-// Produced locally from the path — the same discipline SlickGridHost.vue's own qualifiedName()
-// uses (never round-tripped to the engine for a string join): connection name plus every
-// segment above the target, joined for the view header's breadcrumb.
+// Built locally from the path: connection name plus every segment above the target, for the
+// breadcrumb.
 const breadcrumb = computed(() => {
   if (!props.tab.connectionId) return '';
   const parents = decodePath(props.tab.connectionId, props.tab.path)
@@ -289,8 +273,6 @@ const breadcrumb = computed(() => {
           @update:model-value="(v) => setPane(v as 'structure' | 'source')"
         />
       </div>
-      <!-- P22b D14: the single largest searchable document in Studio (F21) had no search at
-           all — a find-in-document bar for Source, a plain substring filter for Structure. -->
       <TooltipIconButton
         :icon="ICON.search"
         :label="
@@ -307,8 +289,8 @@ const breadcrumb = computed(() => {
       <span class="ml-auto" />
       <RunState :state="runState" />
       <div class="flex items-center gap-1.5 min-w-0">
-        <!-- D7: Copy/notes describe the Source pane's raw text specifically — Structure has its
-             own per-section content and count badges, nothing to copy as one document. -->
+        <!-- Copy/notes describe the Source pane's raw text; Structure has nothing to copy as -->
+        <!-- one document. -->
         <template v-if="pane === 'source'">
           <ToolbarSeparator />
           <TextTooltip :text="t('studio.definition.copy.tooltip')">
@@ -364,10 +346,7 @@ const breadcrumb = computed(() => {
       data-testid="definition-structure-filter"
     />
 
-    <!-- The reconnect gate used to replace this whole view chrome (header, toolbar and
-         all) — every other view but the grid's DataView.vue did the same, the one inconsistency
-         this fixes. The chrome above always renders; only the body — the part that needs
-         a live connection — swaps for the gate. -->
+    <!-- Only the body swaps for the reconnect gate; the chrome always renders. -->
     <StaleDataStrip
       v-if="stale && rt?.definition"
       testid="definition-stale"
@@ -401,11 +380,10 @@ const breadcrumb = computed(() => {
           :range-highlights="docHighlights"
         />
       </div>
-      <!-- The Structure body no longer hard-requires `meta` — Kafka and SQS have no describe(), so
-         a definition can arrive with meta still null. PropertiesSection renders regardless;
-         everything below it stays conditional on the data it needs, exactly as before.
-         Columns/Indexes/Constraints get the filtered arrays (computed above) instead of meta's own
-         raw ones — filtering lives here, once, not in each section. -->
+      <!-- The Structure body does not require `meta`: Kafka and SQS have no describe(), so a
+         definition can arrive with meta null. PropertiesSection renders regardless;
+         Columns/Indexes/Constraints get the filtered arrays computed above, so filtering lives
+         here once. -->
       <div
         v-else-if="definition"
         ref="bodyEl"
@@ -434,8 +412,7 @@ const breadcrumb = computed(() => {
         </template>
         <ValidationSection v-if="isCollection" :document-schema="definition.documentSchema" />
       </div>
-      <!-- P22b D14: docked below the pane it searches (LAW 03), mirroring HTTP's own
-         ResponsePane.vue — only shown over the Source pane's single document. -->
+      <!-- Docked below the pane it searches, only over the Source pane's one document. -->
       <ResponseFindBar
         v-if="searchOpen && pane === 'source'"
         ref="findBarRef"
@@ -443,8 +420,8 @@ const breadcrumb = computed(() => {
         :targets="findTargets"
         @close="closeSearch"
       />
-      <!-- LAW — there is no editor status line: identity moved to the view header above,
-         duration to the toolbar's run-state, and this tab has no pending edits to report. -->
+      <!-- No editor status line: identity is in the header, duration in the run-state, and no -->
+      <!-- pending edits exist. -->
     </template>
   </div>
 </template>

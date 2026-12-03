@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// TestCaffeinateArgvGolden asserts the spawn's exact argv, byte for byte — the same reasoning
-// internal/startupfail's TestAlertArgvGolden states: the spawn is the whole security and
-// correctness surface of this file.
+// TestCaffeinateArgvGolden asserts the spawn's exact argv byte for byte: the spawn is this file's
+// whole security and correctness surface.
 func TestCaffeinateArgvGolden(t *testing.T) {
 	got := caffeinateArgv(4242)
 	want := []string{"-i", "-s", "-w", "4242"}
@@ -27,18 +26,14 @@ func TestCaffeinateArgvGolden(t *testing.T) {
 	}
 }
 
-// processAlive/waitUntil are testx.ProcessAlive/testx.WaitUntil (P107 I2-28).
+// processAlive/waitUntil are testx.ProcessAlive/testx.WaitUntil.
 var (
 	processAlive = testx.ProcessAlive
 	waitUntil    = testx.WaitUntil
 )
 
-// TestCaffeinateDriverLifecycle is the one test that catches "release does not actually kill it",
-// the leak this whole package exists to prevent — runnable on Linux because the driver is pure Go.
-// lookPath is redirected to a tiny injected helper script (ignores the -i -s -w argv caffeinate
-// itself would parse) rather than the real caffeinate, which this sandbox does not have.
-// docs/DEV_ENVIRONMENT.md's own note that this container's minimal init reaps slowly is why this
-// polls for ESRCH instead of asserting it on the first check (internal/preconnect's own precedent).
+// TestCaffeinateDriverLifecycle catches the leak this package prevents, release not killing the
+// child; it polls for ESRCH because the container's init reaps slowly.
 func TestCaffeinateDriverLifecycle(t *testing.T) {
 	helper := writeSleepHelper(t)
 
@@ -62,15 +57,8 @@ func TestCaffeinateDriverLifecycle(t *testing.T) {
 	waitUntil(t, 5*time.Second, func() bool { return !processAlive(pid) })
 }
 
-// TestCaffeinateDriverReapIgnoresSupersededChild deterministically reproduces the Rearm race:
-// Release immediately followed by Acquire, with the old child's reap goroutine still not back to
-// the lock when the new child's state is published. The review's own overlay test only landed this
-// 1/40 runs at default GOMAXPROCS (37/40 at GOMAXPROCS=1) — real OS process-death timing in this
-// sandbox doesn't reproduce it at all (fork/exec for the new child is slower than the kernel
-// reaping a SIGKILLed one, so the old reaper usually wins the lock first). This test forces the
-// exact interleaving instead of hoping for it: it holds d.mu itself across the kill-then-replace
-// window — same critical section Release+Acquire run under, driven from the test — guaranteeing
-// child 2's state is visible before child 1's reap goroutine ever gets the lock.
+// TestCaffeinateDriverReapIgnoresSupersededChild reproduces the Rearm race: Release then Acquire
+// before the old child's reap goroutine reaches the lock.
 func TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T) {
 	helper := writeSleepHelper(t)
 
@@ -80,9 +68,6 @@ func TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T) {
 	var lostErrs []error
 	d.OnLost(func(err error) { lostErrs = append(lostErrs, err) })
 
-	// Child 1 is started by hand, not via Acquire — Acquire spawns its own reap goroutine
-	// internally, and os/exec.Cmd.Wait() must not be called twice concurrently on the same *Cmd.
-	// This test drives exactly one reap(cmd1) call itself, below.
 	path1, err := d.lookPath("caffeinate")
 	if err != nil {
 		path1 = caffeinateFallbackPath
@@ -101,9 +86,6 @@ func TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T) {
 		close(reapDone)
 	}()
 
-	// Everything below runs while still holding d.mu, so reap(cmd1) can finish its Wait() but
-	// cannot reach its own lock-guarded check until this whole block — Release's kill plus
-	// Acquire's publish of child 2 — has already committed and unlocked.
 	d.expected = true
 	if err := cmd1.Process.Kill(); err != nil {
 		d.mu.Unlock()
@@ -144,9 +126,6 @@ func TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T) {
 	}
 }
 
-// writeSleepHelper writes a tiny shell script that sleeps regardless of its own argv (so it
-// tolerates caffeinateArgv's "-i -s -w <pid>", which a real `sleep` binary would reject as
-// unrecognized flags) and returns its absolute path.
 func writeSleepHelper(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()

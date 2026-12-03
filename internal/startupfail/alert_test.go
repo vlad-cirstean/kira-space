@@ -5,7 +5,6 @@ import (
 	"testing"
 )
 
-// TestAlertArgvGolden asserts D3's exact argv, byte for byte.
 func TestAlertArgvGolden(t *testing.T) {
 	got := alertArgv("My Title", "My Body")
 	want := []string{
@@ -28,8 +27,8 @@ func TestAlertArgvGolden(t *testing.T) {
 	}
 }
 
-// TestAlertArgvDashPosition confirms "--" is present and immediately precedes title, body — the
-// two final elements — so a body starting with "-" can never be read as an osascript flag (D4).
+// TestAlertArgvDashPosition checks "--" immediately precedes the final title and body, so a body
+// starting with "-" is never an osascript flag.
 func TestAlertArgvDashPosition(t *testing.T) {
 	got := alertArgv("t", "b")
 	idx := -1
@@ -50,10 +49,8 @@ func TestAlertArgvDashPosition(t *testing.T) {
 	}
 }
 
-// TestAlertArgvHostileBody is the security-critical assertion: a title/body containing a double
-// quote, a backslash, an embedded newline, and a leading "-" (all four in one string) appears ONLY
-// as the final two argv elements — never fragmented into, or appended onto, any of the five "-e"
-// statements.
+// TestAlertArgvHostileBody is the security check: a hostile title or body (quote, backslash,
+// newline, leading "-") appears only as the final two argv elements.
 func TestAlertArgvHostileBody(t *testing.T) {
 	hostileTitle := "-leading-dash \"quoted\" \\backslash\nnewline"
 	hostileBody := "-leading-dash \"quoted\" \\backslash\nnewline\r\nmore \"\"\"\\\\ stuff"
@@ -67,8 +64,8 @@ func TestAlertArgvHostileBody(t *testing.T) {
 		t.Fatalf("hostile title is not the second-to-last argv element: %#v", got)
 	}
 
-	// Every element up to "--" must be one of the five fixed -e statements or the literal
-	// "-e"/"--" flags — none of them may contain any fragment of the hostile strings.
+	// Every element up to "--" must be a fixed -e statement or the literal "-e"/"--", with no
+	// fragment of the hostile strings.
 	fixedPrefix := got[:len(got)-2]
 	needles := []string{"leading-dash", "quoted", "backslash", "newline"}
 	for i, a := range fixedPrefix {
@@ -88,9 +85,8 @@ func TestAlertArgvHostileBody(t *testing.T) {
 	}
 }
 
-// TestAlertArgvNoInterpolation proves the five "-e" statements are byte-identical regardless of
-// what title/body are — the structural sibling of the plan's exit-criterion grep over this file
-// for Sprintf/fmt.Errorf/strings.Join/string concatenation reaching an "-e" statement.
+// TestAlertArgvNoInterpolation: the five "-e" statements are byte-identical whatever title and body
+// are, so nothing is interpolated into them.
 func TestAlertArgvNoInterpolation(t *testing.T) {
 	a := alertArgv("AAAA", "BBBB")
 	b := alertArgv("ZZZZZZZZZZZZZZZZZZZZ", "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY")

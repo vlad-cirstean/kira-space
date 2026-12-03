@@ -28,7 +28,7 @@ import SecretInput from '../../components/SecretInput.vue';
 import { paramEnvName } from '../scriptVars';
 
 const params = defineModel<ScriptParam[]>({ required: true });
-// Write-only draft: name -> new value, or null to clear the saved one. Never read back.
+// Write-only draft: name to new value, null clears the saved one.
 const secretValues = defineModel<SecretValues>('secretValues', { default: () => ({}) });
 const props = defineProps<{
   kind: ScriptKind;

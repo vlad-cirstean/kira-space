@@ -16,18 +16,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 )
 
-// CancelRemote is remote.cancel's own entry point. The "active remote op (≤1)" box is shared
-// across every connection open on this repository: a second remote.run on the same repository,
-// from any connection, is refused rather than queued (a push sitting invisibly behind a
-// ninety-second fetch is worse than being told to wait, and it makes "which op does cancel
-// cancel?" ambiguous). The box itself is opSlot (opslot.go).
+// CancelRemote cancels the repository's one remote op; a second remote.run is refused, not queued.
 func (e *RepoEntry) CancelRemote() bool {
 	return e.remoteOp.tryCancel()
 }
 
-// RemoteOpParams is remote.run's own operation fields — gitrpc's own wire type embeds this
-// alongside RepoID (the same "gitsession owns the flattened decode" precedent OpRequest already
-// established for op.run, D5), since remote.run's own wire params are flat (no nested object).
+// RemoteOpParams holds remote.run's flat operation fields; gitrpc's wire type embeds it with
+// RepoID.
 type RemoteOpParams struct {
 	Kind        string `json:"kind"` // "fetch" | "push" | "pull" | "forcePush" | "deleteRemoteBranch"
 	Remote      string `json:"remote"`
@@ -36,30 +31,27 @@ type RemoteOpParams struct {
 	Prune       bool   `json:"prune,omitempty"`
 	PruneTags   bool   `json:"pruneTags,omitempty"`
 	Strategy    string `json:"strategy,omitempty"`
-	// RebaseMerges (P111): pull + strategy "rebase" only, computed once by remote.pullPreflight
-	// (gitpreflight.ResolveRebaseMerges) and carried through unchanged -- runPullOp no longer
-	// re-derives it from a second git config spawn.
+	// RebaseMerges, rebase pulls only, comes unchanged from remote.pullPreflight.
 	RebaseMerges      bool    `json:"rebaseMerges,omitempty"`
 	ExpectedRemoteTip *string `json:"expectedRemoteTip,omitempty"`
 	PlainForce        bool    `json:"plainForce,omitempty"`
 	ConfirmToken      string  `json:"confirmToken,omitempty"`
-	// RemoteBranch (sandbox MCP push) overrides the upstream-derived remote branch for push and forcePush.
+	// RemoteBranch (sandbox MCP push) overrides the upstream-derived remote branch for pushes.
 	RemoteBranch string `json:"remoteBranch,omitempty"`
-	// Refspecs (fetch only) replaces the whole-remote fetch with exactly these refspecs, no prune.
-	// In-process only, so the wire shape is unchanged.
+	// Refspecs (fetch only) fetches exactly these, no prune; in-process, not on the wire.
 	Refspecs []string `json:"-"`
 }
 
-// RemoteOpError mirrors @kira/git-ipc's own remote.run error shape.
+// RemoteOpError mirrors @kira/git-ipc's remote.run error shape.
 type RemoteOpError struct {
 	Kind    string `json:"kind"`
 	Message string `json:"message"`
-	// RemoteMessage is set only for a HookRejected (D14) — the hook's own remote:-prefixed output,
-	// prefix stripped and right-trimmed.
+	// RemoteMessage is the hook's remote:-prefixed output, prefix stripped; set only for
+	// HookRejected.
 	RemoteMessage *string `json:"remoteMessage,omitempty"`
 }
 
-// RemoteOpResult mirrors @kira/git-ipc's own RemoteOpResult field for field (D5's encoding rule).
+// RemoteOpResult mirrors @kira/git-ipc's RemoteOpResult field for field.
 type RemoteOpResult struct {
 	OK         bool                              `json:"ok"`
 	Error      *RemoteOpError                    `json:"error,omitempty"`
@@ -68,8 +60,7 @@ type RemoteOpResult struct {
 	InProgress *gitpreflight.InProgressOperation `json:"inProgress"`
 }
 
-// RemoteProgress mirrors @kira/git-ipc's own RemoteProgress field for field — RepoID is added
-// here, never carried on gitops.Progress itself (a fact about the wire, not about the parser).
+// RemoteProgress mirrors @kira/git-ipc's RemoteProgress, adding RepoID, a wire fact.
 type RemoteProgress struct {
 	RepoID  string `json:"repoId"`
 	Phase   string `json:"phase"`
@@ -79,16 +70,14 @@ type RemoteProgress struct {
 	Remote  bool   `json:"remote"`
 }
 
-// RemoteDeps is everything RunRemote needs beyond the entry's own state and conn — the askpass
-// broker, nil when it failed to start (D10's own already-supported "no interposition" path, not a
-// new failure mode).
+// RemoteDeps is what RunRemote needs beyond entry state; Askpass is nil when the broker failed to
+// start.
 type RemoteDeps struct {
 	Askpass *gitaskpass.Broker
 }
 
-// repoPrompter adapts gitaskpass.Prompter onto one Conn — the one piece of glue this package needs
-// beyond Conn.AskCredential itself, since the broker has no notion of a repository (D21):
-// gitsession imports gitaskpass (a stdlib-only leaf package) rather than the reverse.
+// repoPrompter adapts gitaskpass.Prompter onto one Conn; gitsession imports gitaskpass, never the
+// reverse.
 type repoPrompter struct {
 	repoID    string
 	repoLabel string
@@ -101,7 +90,7 @@ func (p repoPrompter) Ask(ctx context.Context, req gitaskpass.Request) (string, 
 	return p.conn.AskCredential(ctx, req)
 }
 
-// repoLabel is the folder name a window shows beside a prompt; a bare repo has no worktree root.
+// repoLabel is the folder name shown beside a prompt; a bare repo has none.
 func repoLabel(s gitclient.RepoSummary) string {
 	if s.Root != "" {
 		return filepath.Base(s.Root)
@@ -109,8 +98,7 @@ func repoLabel(s gitclient.RepoSummary) string {
 	return filepath.Base(s.GitDir)
 }
 
-// coreAskPass is D10's own per-entry, lazy, once-per-RepoEntry read of `core.askPass` — cached for
-// the entry's whole life alongside its other caches (entry.go's own pattern).
+// coreAskPass reads `core.askPass` once per RepoEntry and caches it.
 func (e *RepoEntry) coreAskPass(ctx context.Context) string {
 	e.askPassMu.Lock()
 	defer e.askPassMu.Unlock()
@@ -128,10 +116,8 @@ func (e *RepoEntry) coreAskPass(ctx context.Context) string {
 	return e.askPassValue
 }
 
-// withAskpass runs fn with the env the shim needs, or with none at all when a user's own
-// core.askPass or an inherited GIT_ASKPASS should win instead, or when there is no broker, or no
-// connection to relay a prompt to at all (auto-fetch's own ctx: it never prompts, structurally
-// rather than by policy — conn is nil).
+// withAskpass runs fn with the shim env, or none when core.askPass or GIT_ASKPASS wins, no broker
+// exists, or conn is nil.
 func (e *RepoEntry) withAskpass(ctx context.Context, conn *Conn, deps RemoteDeps, fn func(env []string) error) error {
 	if deps.Askpass == nil || conn == nil || !deps.Askpass.ShouldInterpose(e.coreAskPass(ctx)) {
 		return fn(nil)
@@ -145,12 +131,8 @@ func (e *RepoEntry) withAskpass(ctx context.Context, conn *Conn, deps RemoteDeps
 	})
 }
 
-// runRemoteSpawn runs one remote-op argv OUTSIDE the repo's read/write gate: a fetch or a
-// push writes objects and remote-tracking refs under git's own locking, takes no index lock and
-// touches no worktree file, so it is exactly as safe alongside a concurrent read (or a concurrent
-// checkout) as it is from a terminal — the shared slot above is the only serialization a remote op
-// needs against ANOTHER remote op. Setsid (opted in here and nowhere else in this chapter's
-// already-shipped code) keeps the child off any controlling terminal.
+// runRemoteSpawn runs argv outside the read/write gate: fetch and push take no index lock and touch
+// no worktree file.
 func (e *RepoEntry) runRemoteSpawn(ctx context.Context, argv, env []string, onStderr func([]byte)) (gitclient.Result, error) {
 	return gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
 		Dir: repoWorkingDir(e.Summary), Args: argv, Env: env, OnStderr: onStderr, Setsid: true,
@@ -159,7 +141,7 @@ func (e *RepoEntry) runRemoteSpawn(ctx context.Context, argv, env []string, onSt
 
 func sPtr(s string) *string { return &s }
 
-// readRemoteTip resolves refs/remotes/<remote>/<branch>, or nil when it does not exist (F15).
+// readRemoteTip resolves refs/remotes/<remote>/<branch>, or nil when absent.
 func (e *RepoEntry) readRemoteTip(ctx context.Context, remote, branch string) (*string, error) {
 	res, err := e.runAllowingExit(ctx, gitops.RemoteTipArgs(remote, branch), 0, 1)
 	if err != nil {
@@ -179,18 +161,8 @@ func remoteTipsEqual(current, expected *string) bool {
 	return *current == *expected
 }
 
-// resolveUpstreamRemoteBranch is fetch/pull/push's own shared upstream lookup: a branch's
-// already-configured upstream can name
-// ANY branch on the remote, not just one sharing the local branch's own name (`git checkout -b
-// feat origin/main`, or any fork workflow, produces exactly this) — %(upstream) (the SAME
-// for-each-ref field `PullPreflight` already trusts) is the one source of
-// truth for "where does this branch's history already live on <remote>," never a same-name guess.
-// Returns the remote-side branch name to fetch from / push to, and whether an upstream configured
-// for THIS remote specifically was found. When it wasn't (no upstream at all, a purely local
-// upstream, or an upstream on a different remote than the one this call is about), `branch` itself
-// is returned unchanged — the pre-existing same-name behavior for every case outside this bug's
-// actual scope (a branch that has genuinely never been pushed still gets the same "try the
-// same-named ref, fail with a real git error if it's not there" behavior it always has).
+// resolveUpstreamRemoteBranch trusts %(upstream), never a same-name guess, since it may name any
+// remote branch; else branch unchanged.
 func (e *RepoEntry) resolveUpstreamRemoteBranch(ctx context.Context, remote, branch string) (remoteBranch string, hasUpstream bool, err error) {
 	snapshot, err := e.refsSnapshot(ctx)
 	if err != nil {
@@ -218,9 +190,8 @@ func (e *RepoEntry) resolveUpstreamRemoteBranch(ctx context.Context, remote, bra
 	return branch, false, nil
 }
 
-// refSnapshot is D13's own narrow ref->sha map (porcelain.RefSnapshotArgs, through Repo.Read) —
-// deliberately distinct from refs.go's refsSnapshot, which builds the structured, cached RefsResult
-// wire type: this one exists only to be diffed before/after a fetch.
+// refSnapshot is a narrow ref-to-sha map, distinct from refs.go's cached refsSnapshot; diffed
+// around a fetch.
 func (e *RepoEntry) refSnapshot(ctx context.Context) (map[string]string, error) {
 	raw, err := e.runOne(ctx, porcelain.RefSnapshotArgs())
 	if err != nil {
@@ -229,11 +200,8 @@ func (e *RepoEntry) refSnapshot(ctx context.Context) (map[string]string, error) 
 	return porcelain.ParseRefSnapshot(raw)
 }
 
-// diffRefSnapshots is the fetch/pull RefUpdate[] derivation: present-after-only is a created
-// ref (from: nil); present-before-only is a deleted one (to: nil); changed is both, with `forced`
-// resolved by one merge-base --is-ancestor per changed ref that has both endpoints — a set that is
-// empty or tiny in every realistic fetch, and exactly empty for a first clone-shaped one where
-// every ref is new.
+// diffRefSnapshots derives RefUpdates: after-only created, before-only deleted, changed with
+// `forced` from merge-base --is-ancestor.
 func (e *RepoEntry) diffRefSnapshots(ctx context.Context, before, after map[string]string) ([]gitops.RefUpdate, error) {
 	updates := []gitops.RefUpdate{}
 	for ref, afterSha := range after {
@@ -259,8 +227,7 @@ func (e *RepoEntry) diffRefSnapshots(ctx context.Context, before, after map[stri
 	return updates, nil
 }
 
-// wasForced runs `merge-base --is-ancestor <before> <after>` (D13): exit 0 -> before is an
-// ancestor of after (a fast-forward, not forced); exit 1 -> forced.
+// wasForced runs `merge-base --is-ancestor <before> <after>`: exit 0 is fast-forward, 1 forced.
 func (e *RepoEntry) wasForced(ctx context.Context, before, after string) (bool, error) {
 	res, err := e.runAllowingExit(ctx, gitops.IsAncestorArgs(before, after), 0, 1)
 	if err != nil {
@@ -269,9 +236,8 @@ func (e *RepoEntry) wasForced(ctx context.Context, before, after string) (bool, 
 	return res.ExitCode != 0, nil
 }
 
-// remoteResultNoSpawn answers a refusal that never reaches a write at all (step 1/2/3's own early
-// returns, D11) — still reads back head/in-progress (G5's own rule, applied again: always, success
-// or failure), so the UI's banner can never go stale because of a refused op.
+// remoteResultNoSpawn answers a refusal before any write, still reading head and in-progress so the
+// UI banner stays fresh.
 func (e *RepoEntry) remoteResultNoSpawn(ctx context.Context, opErr *RemoteOpError) (RemoteOpResult, error) {
 	_, inProgress, serr := e.statusAndInProgress(ctx)
 	if serr != nil {
@@ -284,20 +250,10 @@ func (e *RepoEntry) remoteResultNoSpawn(ctx context.Context, opErr *RemoteOpErro
 	return RemoteOpResult{OK: false, Error: opErr, Updates: []gitops.RefUpdate{}, Head: head, InProgress: inProgress}, nil
 }
 
-// RunRemote is remote.run's own executor, in this exact order:
-//
-//  0. ctx is already detached from the request by gitrpc — wrapped here in the
-//     entry's own WithCancel, which is what remote.cancel and teardown's forceCancel act on.
-//  1. claim the shared slot; already claimed -> {ok:false, OperationInProgress} with NO write.
-//  2. protected-branch re-check for forcePush/deleteRemoteBranch -> {ok:false, ProtectedBranch}.
-//  3. forcePush only: re-read the remote tip and compare with expectedRemoteTip
-//     -> {ok:false, LeaseViolation} BEFORE any push spawns.
-//  4. askpass: interpose or not, never for a nil conn.
-//     5/6/7: per-kind spawn, below — fetch/push family/pull.
-//  8. read back head + in-progress, ALWAYS — success, failure or cancellation.
-//  9. release the slot (deferred, so it holds across every early return) and return.
+// RunRemote runs one remote op under the shared slot, re-checking protected branches and the
+// force-push lease.
 func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpParams, deps RemoteDeps) (result RemoteOpResult, runErr error) {
-	// A nil conn is auto-fetch: background, never logged here (autoFetchTick logs its own stop).
+	// A nil conn is auto-fetch: background, never logged here (autoFetchTick logs its stop).
 	var logOp *oplog.Op
 	if conn != nil {
 		logOp = e.startOp(ctx, params.Kind, conn.ClientLabel)
@@ -322,18 +278,15 @@ func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpPa
 		e.remoteOp.release()
 		cancel()
 	}()
-	// teardown's forceCancel finds nothing claimed before this point, so a claim made after
-	// teardown would run an uncancellable spawn on a dead entry.
+	// A claim after teardown's forceCancel would run an uncancellable spawn on a dead entry.
 	if err := e.errIfTornDown(); err != nil {
 		return RemoteOpResult{}, err
 	}
 
 	protectedBranches, _, _ := e.settings()
 
-	// Resolve the upstream remote branch name ONCE per RunRemote call for
-	// forcePush — the protected-branch gate, the lease check and runPushFamily's own spawn each
-	// used to re-resolve it separately (three separate git-config-backed reads that can disagree if
-	// config changes mid-flight); forcePushRemoteBranch is empty and unused for every other kind.
+	// Resolved once: the protected-branch gate, lease check and push would otherwise disagree if
+	// config changes mid-flight.
 	var forcePushRemoteBranch string
 	if params.Kind == "forcePush" && params.RemoteBranch != "" {
 		forcePushRemoteBranch = params.RemoteBranch
@@ -346,14 +299,8 @@ func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpPa
 	}
 
 	if params.Kind == "forcePush" || params.Kind == "deleteRemoteBranch" {
-		// This gate must match/confirm against the UPSTREAM's branch name, not
-		// params.Branch's LOCAL one — runPushFamily below force-pushes to
-		// resolveUpstreamRemoteBranch's result, which can differ from params.Branch (a local "feat"
-		// tracking "origin/main"). Checking params.Branch let a force-push to a differently-named
-		// protected upstream skip the typed-confirmation gate entirely: MatchProtectedBranch never
-		// saw the real destination name. deleteRemoteBranch already names the remote branch
-		// directly in params.Branch (runPushFamily's own default case), so only forcePush needs
-		// the resolve.
+		// Check the upstream's branch, not params.Branch: runPushFamily pushes there, so the local
+		// name let force-push skip the confirmation.
 		checkBranch := params.Branch
 		if params.Kind == "forcePush" {
 			checkBranch = forcePushRemoteBranch
@@ -367,10 +314,8 @@ func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpPa
 	}
 
 	if params.Kind == "forcePush" {
-		// The lease re-check must compare against the SAME remote-side ref PushPreflight quoted
-		// expectedRemoteTip from, or a differently-named upstream makes both sides consistently
-		// (and wrongly) nil — passing the lease check trivially right before the push spawns
-		// against the wrong destination anyway.
+		// Compare against the ref PushPreflight quoted expectedRemoteTip from; a differently named
+		// upstream makes both nil and passes the lease.
 		currentTip, err := e.readRemoteTip(ctx, params.Remote, forcePushRemoteBranch)
 		if err != nil {
 			return RemoteOpResult{}, err
@@ -382,10 +327,8 @@ func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpPa
 		}
 	}
 
-	// From here on every remaining path spawns at least one real git process that can touch
-	// refs (fetch/push/pull all can) — drop the shared caches synchronously on every exit below,
-	// success, a classified failure or a genuine spawn error alike, rather than waiting for the
-	// watcher's own debounced signal to notice our own write.
+	// Every remaining path may touch refs: drop shared caches now instead of waiting for the
+	// watcher debounce.
 	defer e.invalidateAfterWrite()
 
 	progressEmit := func(p gitops.Progress) {
@@ -399,10 +342,8 @@ func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpPa
 	parser := gitops.NewProgressParser(gitops.Throttle(progressEmit, 100*time.Millisecond, time.Now))
 	onStderr := func(chunk []byte) { parser.Write(chunk) }
 
-	// ctx (never cancelled by remote.cancel — only opCtx, the spawn's own context, is) is what
-	// every "must still happen even after a cancellation" read below uses: the ref-snapshot reads
-	// bracketing a fetch, and the final read-back after this switch. Only the actual git spawn
-	// inside each helper takes opCtx.
+	// ctx, never cancelled by remote.cancel, serves reads that must survive a cancel: ref snapshots
+	// around a fetch and the final read-back.
 	var updates []gitops.RefUpdate
 	var opErr *RemoteOpError
 	var spawnErr error
@@ -428,10 +369,8 @@ func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpPa
 	return RemoteOpResult{OK: opErr == nil, Error: opErr, Updates: nonNil(updates), Head: head, InProgress: inProgress}, nil
 }
 
-// runFetch executes a plain fetch — killable, no gate. roCtx (never cancelled by
-// remote.cancel) is used for the ref-snapshot reads bracketing the spawn, so "whatever updates had
-// already landed" can still be reported even when spawnCtx was cancelled mid-flight; only the
-// actual git spawn takes spawnCtx.
+// runFetch runs a plain killable fetch outside the gate; roCtx serves ref-snapshot reads so landed
+// updates report after a cancel.
 func (e *RepoEntry) runFetch(roCtx, spawnCtx context.Context, conn *Conn, deps RemoteDeps, params RemoteOpParams, onStderr func([]byte)) ([]gitops.RefUpdate, *RemoteOpError, error) {
 	before, err := e.refSnapshot(roCtx)
 	if err != nil {
@@ -448,7 +387,7 @@ func (e *RepoEntry) runFetch(roCtx, spawnCtx context.Context, conn *Conn, deps R
 		res = r
 		return rerr
 	}); err != nil && spawnCtx.Err() == nil {
-		// A cancel landing before the spawn starts surfaces as a ctx error; it reports as Cancelled below.
+		// A cancel before the spawn surfaces as a ctx error, reported Cancelled below.
 		return nil, nil, err
 	}
 
@@ -471,11 +410,8 @@ func (e *RepoEntry) runFetch(roCtx, spawnCtx context.Context, conn *Conn, deps R
 	return updates, nil, nil
 }
 
-// runPushFamily executes push/forcePush/deleteRemoteBranch — --porcelain always, NEVER
-// killable (the remote may already have accepted it, so a cancelled push has an unknowable
-// outcome). forcePushRemoteBranch is RunRemote's own single resolveUpstreamRemoteBranch call for
-// this RunRemote invocation — used only for the "forcePush" case, empty
-// and unused for "push"/"deleteRemoteBranch".
+// runPushFamily runs push, forcePush and deleteRemoteBranch with --porcelain, never killable since
+// the remote may have accepted it.
 func (e *RepoEntry) runPushFamily(ctx context.Context, conn *Conn, deps RemoteDeps, params RemoteOpParams, forcePushRemoteBranch string, onStderr func([]byte)) ([]gitops.RefUpdate, *RemoteOpError, error) {
 	var argv []string
 	switch params.Kind {
@@ -491,9 +427,7 @@ func (e *RepoEntry) runPushFamily(ctx context.Context, conn *Conn, deps RemoteDe
 		argv = gitops.PushArgs(params.Remote, params.Branch, remoteBranch, params.SetUpstream)
 	case "forcePush":
 		argv = gitops.ForcePushArgs(params.Remote, params.Branch, forcePushRemoteBranch, params.PlainForce)
-	default: // "deleteRemoteBranch": params.Branch already names the remote branch directly (the
-		// UI picks it from the remote-branch list itself, not from a local branch's upstream), so
-		// no resolution applies here.
+	default: // Branch already names the remote branch here
 		argv = gitops.DeleteRemoteBranchArgs(params.Remote, params.Branch)
 	}
 
@@ -536,18 +470,12 @@ func (e *RepoEntry) runPushFamily(ctx context.Context, conn *Conn, deps RemoteDe
 	return updates, opErr, nil
 }
 
-// runPullOp executes the two tracked steps: fetch the one branch (killable), then exactly one of
-// merge --ff-only/merge --no-edit/rebase against the just-fetched remote-tracking ref (NEVER
-// killable — a genuine local write, gated by Repo.Write exactly like the ops). A
-// conflicting merge/rebase lands in the in-progress banner — this adds no detection of its
-// own.
+// runPullOp fetches the branch (killable), then runs one of merge --ff-only, merge --no-edit or
+// rebase, never killable.
 func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps RemoteDeps, params RemoteOpParams, onStderr func([]byte)) ([]gitops.RefUpdate, *RemoteOpError, error) {
 	e.remoteOp.setKillable(true)
 	oplog.OpFrom(roCtx).SetCancel(e.CancelRemote)
 
-	// G32 round-3 functional-correctness review, finding #1: fetch/merge/rebase must target the
-	// branch's OWN upstream-side name (resolveUpstreamRemoteBranch), not assume it shares the local
-	// branch's name — see that helper's own doc comment.
 	remoteBranch, _, uerr := e.resolveUpstreamRemoteBranch(roCtx, params.Remote, params.Branch)
 	if uerr != nil {
 		return nil, nil, uerr
@@ -583,7 +511,7 @@ func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps 
 		return updates, &RemoteOpError{Kind: kind, Message: message}, nil
 	}
 
-	// Past this point the op is a local write and is never killable again (D19).
+	// Past this point the op is a local write and is never killable again.
 	e.remoteOp.setKillable(false)
 	oplog.OpFrom(roCtx).ClearCancel()
 
@@ -600,19 +528,8 @@ func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps 
 
 	var opErr *RemoteOpError
 	writeErr := e.Repo.Write(roCtx, func(wctx context.Context) error {
-		// (originally checked here, but stale and non-atomic): unlike forcePush's own re-check
-		// above (step 3) and every other write in this chapter ("a pre-flight is advice, not a
-		// lock", ops.go's own prepareReset doc comment), this integrate phase must re-verify HEAD
-		// is still params.Branch before merging/rebasing INTO WHATEVER IS CHECKED OUT NOW. The
-		// fetch above can take an arbitrary amount of wall-clock time (network, credential prompt)
-		// during which another window/terminal can check out a different branch — the
-		// merge/rebase below would then silently write onto that branch instead, with no error.
-		// e.Head's own cache is staleness-gated by the watcher's 200ms-debounced update (or a
-		// local write) — a slower concurrent status read's own setHead can clear that staleness
-		// right when this check needs it to still be pending, and checking before Repo.Write is
-		// taken at all leaves a window for another window's checkout to land between the check and
-		// the write. Both close at once by re-resolving fresh (never cached) HERE, inside the same
-		// Repo.Write acquisition the merge/rebase spawns under, immediately before it spawns.
+		// The fetch can run long and another window may switch branches: re-resolve HEAD uncached
+		// inside Repo.Write, since e.Head lags the watcher.
 		head, herr := gitclient.ResolveHead(wctx, e.Repo.Runner(), e.Repo.GitPath(), repoWorkingDir(e.Summary))
 		if herr != nil {
 			return herr
@@ -627,19 +544,16 @@ func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps 
 
 		res, rerr := gitclient.Run(wctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
 			Dir: repoWorkingDir(e.Summary), Args: integrateArgv, ReadOnly: false,
-			// G8 D6 (F6): this is a local write (merge/rebase), not the fetch above — a signing
-			// passphrase prompt or a merge driver here would otherwise hang Repo.Write, blocking
-			// every read in every window sharing this repository (G7 F8).
+			// Local write, not the fetch: a passphrase prompt or merge driver would hang Repo.Write
+			// for all windows.
 			Setsid: true,
 		})
 		if rerr != nil {
 			return rerr
 		}
 		if res.ExitCode != 0 {
-			// Probed here, real git 2.43: a merge conflict's own "CONFLICT (content): …" line is
-			// on STDOUT, while a rebase conflict's "could not apply …" is on stderr — combined so
-			// ClassifyOpError's existing Conflict row (stderr-only, because checkout/revert never
-			// put anything actionable on stdout) sees whichever one fired.
+			// git 2.43 sends a merge CONFLICT line to stdout, a rebase "could not apply" to stderr;
+			// combine so ClassifyOpError sees either.
 			combined := string(res.Stdout) + "\n" + string(res.Stderr)
 			kind, message := gitops.ClassifyRemoteError("", combined, res.ExitCode)
 			opErr = &RemoteOpError{Kind: kind, Message: message}
@@ -652,7 +566,7 @@ func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps 
 	return updates, opErr, nil
 }
 
-// parseAheadBehind parses `rev-list --left-right --count`'s own "A\tB\n" output (probe P11).
+// parseAheadBehind parses `rev-list --left-right --count` output "A\tB\n".
 func parseAheadBehind(raw []byte) (ahead, behind int, err error) {
 	fields := strings.Fields(strings.TrimSpace(string(raw)))
 	if len(fields) != 2 {
@@ -667,14 +581,8 @@ func parseAheadBehind(raw []byte) (ahead, behind int, err error) {
 	return ahead, behind, nil
 }
 
-// PushPreflight is remote.pushPreflight's own orchestration: the remote-tracking ref's
-// own existence/sha stands in for "upstream" here — a branch with no upstream, or one whose
-// remote-tracking ref has been pruned, is the common case wouldSetUpstream exists to describe
-// — and ahead/behind is read ONLY once that ref is confirmed to exist (rev-list dies on a
-// missing ref). The ref checked is the branch's REAL upstream-side name
-// (resolveUpstreamRemoteBranch), not an assumed same-name one — a branch
-// already tracking a differently-named upstream must never be reported as "would set upstream"
-// just because no same-named ref happens to exist yet.
+// PushPreflight takes the remote-tracking ref, found via resolveUpstreamRemoteBranch, as upstream:
+// none or pruned is wouldSetUpstream.
 func (e *RepoEntry) PushPreflight(ctx context.Context, remote, branch string) (gitpreflight.PushPreflight, error) {
 	remoteBranch, _, uerr := e.resolveUpstreamRemoteBranch(ctx, remote, branch)
 	if uerr != nil {
@@ -711,16 +619,14 @@ func (e *RepoEntry) PushPreflightTo(ctx context.Context, remote, branch, remoteB
 	}
 
 	return gitpreflight.ClassifyPush(gitpreflight.ClassifyPushInput{
-		// P108 Part 15 F1 fix (flagged for Part 16's future reviewer, same boundary as the
-		// RunRemote gate above): protected-branch matching must run against the branch this push
-		// actually targets on the remote (remoteBranch), not the local branch's own name.
+		// Protected-branch matching uses the remote-side branch, not the local name.
 		Branch: remoteBranch, Upstream: upstream, Ahead: ahead, Behind: behind,
 		RemoteTip: remoteTip, ProtectedBranches: protectedBranches,
 	}), nil
 }
 
-// parsePullConfig parses gitops.PullConfigArgs' own `--null` output (F16/probe P10):
-// NUL-terminated records, key and value separated by a NEWLINE.
+// parsePullConfig parses PullConfigArgs' `--null` output: NUL-terminated records, key and value
+// split by a newline.
 func parsePullConfig(raw []byte, branch string) gitpreflight.PullConfigValues {
 	var cfg gitpreflight.PullConfigValues
 	branchKey := "branch." + branch + ".rebase"
@@ -748,12 +654,7 @@ func parsePullConfig(raw []byte, branch string) gitpreflight.PullConfigValues {
 	return cfg
 }
 
-// PullPreflight is remote.pullPreflight's own orchestration: one config --null --get-regexp
-// spawn feeds the strategy ladder; upstream/ahead/behind come from the branch's own for-each-ref
-// row (the SAME %(upstream)/%(upstream:track) fields refs.list already computes — no second,
-// hand-rolled resolution of "this branch's own configured upstream"). A "gone" remote-tracking ref
-// (config still points at it, but for-each-ref can no longer resolve it) reports ahead/behind as 0
-// rather than guessing.
+// PullPreflight feeds the strategy ladder from one config spawn and the branch's for-each-ref row.
 func (e *RepoEntry) PullPreflight(ctx context.Context, branch, strategySetting string) (gitpreflight.PullPreflight, error) {
 	cfgRaw, err := e.runAllowingExit(ctx, gitops.PullConfigArgs(branch), 0, 1)
 	if err != nil {

@@ -15,22 +15,20 @@ import type { FindBarHost } from '../shared/ResponseFindBar.vue';
 import { useHttpHistoryViewing } from './history';
 import { useHttpRequestViewStore } from './state';
 
-// P9 D12/D14/D15: the inspector — the SPEC's own "view the exact bytes sent and received", with
-// its fidelity stated rather than assumed. F16: lives here (views/httprequest/), not http/, because
-// it is mounted from inside ResponsePane.vue and needs MonacoHost/theme/primitives.
+// The inspector: the exact bytes sent and received, fidelity stated. Lives here, not http/, since
+// it needs MonacoHost and theme primitives.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** ResponseFindBar's own painted matches for each of this pane's two documents — the
-   *  bar itself has no template access to these editors, since they're this component's own
-   *  children. Absent (no find bar open) paints nothing, same as every other rangeHighlights
-   *  caller when its prop is absent. */
+  /**
+   * ResponseFindBar's painted matches for this pane's two documents; absent when no find bar is
+   * open.
+   */
   requestHighlights?: (doc: string) => readonly RangeHighlight[];
   responseHighlights?: (doc: string) => readonly RangeHighlight[];
 }>();
 
-// P8 D10's own source swap, duplicated here rather than threaded down as props — the same
-// "each pane computes its own runtime over the tab id" shape ResponseHistoryList.vue already
-// uses, so a future pane needs no prop-plumbing change to this component's siblings.
+// The source swap, duplicated rather than passed as props: each pane computes its own runtime over
+// the tab id.
 const httpRequestViewStore = useHttpRequestViewStore();
 const rt = computed(() => httpRequestViewStore.runtime[props.tab.id]);
 const { viewing: viewingStored } = useHttpHistoryViewing(() => props.tab.id);
@@ -39,21 +37,15 @@ const response = computed(
 );
 const wire = computed(() => response.value?.wire ?? null);
 
-// A stored entry never has a `wire` (it is nulled before persisting), which is why the Raw segment
-// used to render nothing at all while viewing one — the stored request/response are sitting right
-// there in the snapshot with nothing rendering either. This reconstructs both documents from the
-// four fields the snapshot carries, generated in the renderer rather than stored (the objection —
-// storing rendered text would double a snapshot — does not apply here: nothing new is stored, only
-// computed from what already is).
+// A stored entry has no `wire`: rebuild both documents from the four snapshot fields, storing
+// nothing new.
 const showReconstructed = computed(() => !wire.value && !!viewingStored.value);
 
 const storedRequestText = computed(() => {
   const req = viewingStored.value?.snapshot.request;
   if (!req) return '';
-  // req.body.codeLanguage is the wire's plain `string` (HttpBodyWire), not the narrow
-  // HttpCodeLanguage union tab state carries — this is this app's own stored data, always one of
-  // the four, so the cast is safe (defaultContentTypeFor's Record falls back to undefined -> ''
-  // for anything else, the same as an unset content type).
+  // req.body.codeLanguage is a plain `string` on the wire, but app-stored data is always one of the
+  // four, so the cast is safe.
   return generateRawRequestFromStored(
     req,
     defaultContentTypeFor(req.body.mode, req.body.codeLanguage as HttpCodeLanguage),
@@ -71,8 +63,7 @@ const storedResponseText = computed(() => {
   return `${buildResponseHead(response.value)}\n\n${response.value.body}`;
 });
 
-// P18 D8: requestBodyStorageTruncated finally gets a reader (F8) — this is the one place a
-// stored entry's request can be seen at all, so it is also the one place this flag can be shown.
+// A stored entry's request is only visible here, so only here can requestBodyStorageTruncated show.
 const requestBodyStorageTruncated = computed(
   () => viewingStored.value?.snapshot.requestBodyStorageTruncated ?? false,
 );
@@ -86,9 +77,8 @@ const FIDELITY_KEYS: Readonly<Record<HttpWireFidelity, MessageKey>> = {
   proxied: 'studio.http.raw.proxied.description',
 };
 const fidelityText = computed(() => (wire.value ? t(FIDELITY_KEYS[wire.value.fidelity]) : ''));
-// D3 calls for an "info" tone on 'exact' — MessageStrip's own vocabulary (warn/err/note, no
-// separate info) makes 'info' its informational tone (the same one the history viewing band uses),
-// so 'exact' reuses it rather than widening a shared primitive for this one caller (§0.2/§3).
+// 'exact' needs an "info" tone; MessageStrip has none, so reuse the history band's rather than
+// widen a shared primitive.
 const fidelityTone = computed<'info' | 'warn'>(() =>
   wire.value?.fidelity === 'exact' ? 'info' : 'warn',
 );
@@ -107,8 +97,8 @@ const elisionNote = computed(() =>
   wire.value?.requestBodyElided ? t('studio.http.raw.elided.description') : '',
 );
 
-// D7/D8: a live dump failure is this send's own — the only case left with no raw view at all,
-// now that a stored entry always gets the reconstruction (F7: the request side is always stored).
+// A live dump failure is this send's own: the only case with no raw view, since stored entries get
+// the reconstruction.
 const emptyLabel = computed(() => {
   if (!response.value || wire.value || showReconstructed.value) return '';
   return t('studio.http.raw.unavailable.empty');
@@ -121,18 +111,15 @@ const requestCaption = computed(() => {
   return r ? t('studio.http.raw.requestPending.label') : '';
 });
 
-// D8: the unified document each editor renders — the live wire's own text, or the reconstruction,
-// so the rest of the template (copy buttons, find-bar targets) reads one source regardless.
+// The one document each editor renders (live wire text or reconstruction).
 const requestText = computed(() => wire.value?.request ?? storedRequestText.value);
 const responseText = computed(() => {
   if (wire.value && response.value) return `${wire.value.responseHead}\n${response.value.body}`;
   return storedResponseText.value;
 });
 
-// The two hosts and their docs, exposed for ResponsePane.vue's own find-bar targets
-// (`targets: { doc, host }[]`) — `getDocs()` rather than exposed computed refs, since it's called
-// from inside ResponsePane's own reactive computed (any reactive state it reads there is tracked
-// exactly as if read directly, regardless of which component's function reads it).
+// Exposed for ResponsePane.vue's find-bar targets as `getDocs()`, not computed refs, since it runs
+// inside a reactive computed.
 const requestHostRef = ref<FindBarHost | null>(null);
 const responseHostRef = ref<FindBarHost | null>(null);
 defineExpose({
@@ -141,9 +128,7 @@ defineExpose({
   getDocs: () => ({ request: requestText.value, response: responseText.value }),
 });
 
-// P107 I2-38: the wire and reconstructed branches rebuilt the same request/response section
-// markup — one v-for over this instead. noteBefore/noteAfter are '' outside the `wire` branch
-// (the reconstructed branch shows neither the elision nor the order note, exactly as before).
+// One v-for serves wire and reconstructed branches; noteBefore/noteAfter are '' outside `wire`.
 interface RawSection {
   key: 'request' | 'response';
   caption: string;
@@ -208,10 +193,9 @@ function setHostRef(key: RawSection['key'], instance: unknown): void {
           <AlertDescription>{{ maskingNote }}</AlertDescription>
         </Alert>
       </template>
-      <!-- A stored entry's Raw pane, reconstructed from the four stage-1 fields the
-           snapshot carries rather than a live `wire` dump (which is never stored). Not claimed
-           as one of the three HttpWireFidelity values — a reconstruction is none of them — so
-           this gets its own honest strip rather than a fourth, misleading fidelity value. -->
+      <!-- A stored entry's Raw pane, reconstructed from the four stage-1 fields the snapshot
+         carries (a live `wire` dump is never stored). Not one of the three HttpWireFidelity
+         values, so it gets its own strip rather than a misleading fourth fidelity value. -->
       <template v-else>
         <Alert variant="info" data-testid="http-raw-reconstructed">
           <AlertDescription>

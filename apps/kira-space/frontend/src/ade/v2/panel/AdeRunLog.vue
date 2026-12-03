@@ -5,8 +5,8 @@ import { computed } from 'vue';
 import { useLog } from '../readQueries';
 import type { LogChunk, LogKind } from '../wire';
 
-// Inline log of one run or worktree setup (R28): the first page, then pushed chunks, following the
-// tail unless the reader scrolled up.
+// Inline log of a run or worktree setup: first page, then pushed chunks, following the tail unless
+// scrolled up.
 const props = defineProps<{ kind: LogKind; id: string; maxHeight?: string }>();
 
 const log = useLog(
@@ -14,8 +14,8 @@ const log = useLog(
   () => props.id,
 );
 
-// One line object per chunk: a push appends chunks and keeps the old ones, so the exit-code regex
-// runs once per chunk and the list keeps the identity of every line it already rendered.
+// One line object per chunk: a push appends chunks, so the exit-code regex runs once per chunk and
+// rendered lines keep identity.
 const lineOf = new WeakMap<LogChunk, LogLine>();
 function toLine(c: LogChunk): LogLine {
   let line = lineOf.get(c);

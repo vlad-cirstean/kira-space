@@ -2,9 +2,7 @@ import type { Page } from '@playwright/test';
 import { openMainWindow } from '@workbench/testing/e2eReal';
 import { expect, test } from './fixtures';
 
-// P246: a due confirm popup shows in the app's main window only. Two pages stand in for two
-// windows: the main window's key and a random one. `Not now` in the main page skips the run, and
-// both pages list it in Operations.
+// A due confirm popup shows in the app's main window only.
 
 async function addRecurring(page: Page, name: string): Promise<void> {
   await page.locator('[data-testid="mode-tab"][data-mode="automations"]').click();
@@ -18,7 +16,6 @@ async function addRecurring(page: Page, name: string): Promise<void> {
   await dialog.locator('[data-testid="schedule-cron"]').fill('* * * * *');
   await expect(dialog.locator('[data-testid="schedule-next"]')).toContainText('Next:');
   await dialog.locator('[data-testid="run-file-save"]').click();
-  // Save keeps the dialog open; the header close leaves once the draft is clean.
   await expect(dialog.locator('[data-testid="run-file-discard"]')).toBeDisabled();
   await dialog.locator('[data-testid="run-file-close"]').click();
   await expect(dialog).toHaveCount(0);

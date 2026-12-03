@@ -15,7 +15,7 @@ var (
 	urlUserinfo = regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.-]*://)[^/\s@]+@`)
 )
 
-// RedactText masks URL credentials in free text (stderr tails, arguments).
+// RedactText masks URL credentials in free text.
 func RedactText(s string) string {
 	if !strings.Contains(s, "://") {
 		return s
@@ -23,8 +23,8 @@ func RedactText(s string) string {
 	return urlUserinfo.ReplaceAllString(s, "${1}"+redacted+"@")
 }
 
-// RedactArgv masks secrets in a git argv: URL userinfo, secret-keyed `-c`/`--config-env` values
-// and `--password=`-style flags. The input is not modified.
+// RedactArgv masks secrets in a git argv: URL userinfo, secret-keyed `-c`/`--config-env` values and
+// `--password=` flags; input unmodified.
 func RedactArgv(argv []string) []string {
 	out := make([]string, len(argv))
 	for i, a := range argv {
@@ -60,8 +60,8 @@ func redactKeyValue(kv string) string {
 	return key + "=" + RedactText(val)
 }
 
-// RedactJSON renders MCP tool arguments for display: values of secret-keyed fields masked, `args`
-// arrays through RedactArgv, URL credentials masked, truncated to maxBytes.
+// RedactJSON renders MCP tool arguments for display: secret-keyed values and URL credentials
+// masked, `args` through RedactArgv, truncated to maxBytes.
 func RedactJSON(raw []byte, maxBytes int) string {
 	var v any
 	dec := json.NewDecoder(bytes.NewReader(raw))
@@ -124,7 +124,7 @@ func allStrings(a []any) bool {
 	return true
 }
 
-// truncateRunes cuts s to at most max bytes on a rune boundary and appends an ellipsis.
+// truncateRunes cuts s to max bytes on a rune boundary plus an ellipsis.
 func truncateRunes(s string, max int) string {
 	if len(s) <= max {
 		return s

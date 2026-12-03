@@ -3,24 +3,8 @@ import type { CommitStore } from '@kira/git-core';
 import type { ReviewDiffMode, ReviewFileStatus } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
-/**
- * The review sidebar's Files pane, and the only new component this phase adds to
- * `packages/git-ui` (which SPEC otherwise freezes). `FileTree` over `ReviewFilesState` instead of
- * `DetailState`: the rebase/squash/amend case SPEC wrote this phase for makes every commit in the
- * Commits tab unfamiliar, so a file-level view of the range is the surface that survives it.
- *
- * Selecting a file no longer opens an in-webview `DiffView` — it opens the host's native
- * diff editor (`ReviewFilesState.selectFile`'s own `editor.openRangeDiff` call). This component
- * keeps the file list on screen throughout and renders only the Since-review/Full-range toggle
- * and the delta status line as feedback, never a diff body.
- *
- * `FileTree`'s merge-parent picker never renders here (`parents` is always `[]` — a branch review
- * has no single "commit" with parents to pick between); `store` is still required by that
- * component's own props, so `ReviewView.vue` passes its own `PackedStreamState.store` down, unused
- * by anything this pane shows. `list-mode`/`filter` are props now — `ReviewView`
- * owns one toolbar for both the Commits and Files panes, so this component's own toolbar is
- * disabled (`show-toolbar="false"`) rather than duplicated.
- */
+/** After a rebase/squash every commit looks unfamiliar, so a file-level range view survives.
+ * Renders only the Since-review/Full-range toggle and delta line. */
 import InlineState from '@theme/components/InlineState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
@@ -41,8 +25,7 @@ import type { ReviewWorkingSection } from '../../state/review.ts';
 import type { ReviewFilesState } from '../../state/reviewFiles.ts';
 import FileTree from '../FileTree.vue';
 
-// P131 Part 3 §5.5: a local option shape for the ToggleGroup below — matches RefsPopover.vue's
-// own PickerTabOption precedent, not a shared package export.
+// Local option shape, as RefsPopover.vue's PickerTabOption.
 interface DiffModeOption {
   readonly id: ReviewDiffMode;
   readonly icon: string;
@@ -54,8 +37,7 @@ const props = withDefaults(
     reviewFiles: ReviewFilesState;
     store: CommitStore;
     actions: DetailActions;
-    // G12 D13: ReviewView.vue's one panel-level toolbar owns these; this pane's own FileTree
-    // renders no toolbar of its own (show-toolbar="false") and so never emits an update to forward.
+    // ReviewView.vue's panel-level toolbar owns these; this pane's FileTree renders no toolbar.
     listMode: FileListMode;
     filter: string;
     /** Uncommitted changes under the committed list; `null` hides the section. */
@@ -122,7 +104,7 @@ const workingChangedCount = computed(
       (f) => reviewAttention(props.working?.reviewStates.get(f.path)) === 'changed',
     ).length,
 );
-// Stepping or a centre-tab follow onto an uncommitted file must not land in a hidden list.
+// Stepping onto an uncommitted file must not land in a hidden list.
 const workingOpen = ref(true);
 watch(
   () => [props.cursor?.section, props.cursor?.path] as const,
@@ -166,8 +148,7 @@ const deltaStatusText = computed(() => {
   }
 });
 
-// G21 D13: pinned comes straight from FileTree's own openFile emit — a click (or arrow-key move)
-// is false, a double click/Enter is true.
+// Pinned comes from FileTree's openFile emit: click or arrow-key is false, double click/Enter true.
 function onOpenFileIndex(index: number, pinned: boolean): void {
   const file = files.value[index];
   if (file) props.reviewFiles.selectFile(file.path, { pinned });
@@ -201,8 +182,7 @@ function onToggleWorkingReviewed(path: string): void {
     />
 
     <template v-else>
-      <!-- G12 D12/D16: which two revisions a click opens in the host's diff editor — the one real
-           capability removing DiffView would otherwise have lost. -->
+      <!-- Which two revisions a click opens in the host's diff editor. -->
       <ViewToolbar class="font-ui">
         <SecondaryTabs
           v-if="committed"
@@ -246,9 +226,7 @@ function onToggleWorkingReviewed(path: string): void {
           t('git.review.files.diffError.error', { error: reviewFiles.diffError.value })
         }}</AlertDescription>
       </Alert>
-      <!-- G30 round-1 functional-correctness review, finding #7: a failed review.mark used to be
-           an unhandled promise rejection with nothing shown here — the checkbox just silently
-           reverted on the next render. Mirrors loadError/diffError's own pattern exactly. -->
+      <!-- Failed `review.mark` shows here; the checkbox would silently revert otherwise. -->
       <Alert v-if="reviewFiles.markError.value" variant="error" strip>
         <AlertDescription>{{
           t('git.review.files.markError.error', { error: reviewFiles.markError.value })

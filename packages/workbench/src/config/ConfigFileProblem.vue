@@ -4,8 +4,8 @@ import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// An invalid config's indicator (P578, P651): says it can't be read, never a path or line. Nothing when
-// the config is valid or the tab already shows this same problem.
+// An invalid config's indicator: says it can't be read, never a path or line; nothing when valid or
+// the tab shows the same problem.
 type Problem = { line: number; message: string };
 const props = defineProps<{
   error?: Problem | null;

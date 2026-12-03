@@ -2,14 +2,8 @@ package mysqlfamily
 
 import "testing"
 
-// White-box (package mysqlfamily) coverage for groupForeignKeys — kept separate from the
-// black-box mysqlfamily_test.go suite because the bug it guards against is
-// hard to reach deterministically over a real connection: MySQL sees it fine, but MariaDB's own
-// information_schema.REFERENTIAL_CONSTRAINTS view does not surface a row for a database the
-// connected user only holds a db-level wildcard GRANT SELECT on (a separate, pre-existing MariaDB
-// limitation, unrelated to this fix — see mysqlfamily_test.go's "referencedBy" test for the live,
-// MySQL-only reproduction). This test instead feeds groupForeignKeys the exact row shape the two
-// engines' queries would have produced, so the grouping logic itself is verified unconditionally.
+// White-box: hard to reach live, as MariaDB's REFERENTIAL_CONSTRAINTS shows no row for a db-level
+// wildcard SELECT grant (MySQL repro: mysqlfamily_test.go "referencedBy").
 
 type fkRow struct {
 	name, col, refDB, refTable, refCol, onDelete, onUpdate string
@@ -42,8 +36,8 @@ func TestGroupForeignKeys_SameNameDifferentSchemaNotMerged(t *testing.T) {
 }
 
 func TestGroupForeignKeys_SameNameSameSchemaCompositeKeyStillMerges(t *testing.T) {
-	// A genuine multi-column constraint: two KEY_COLUMN_USAGE rows, same name/schema/table, one
-	// per column — must still fold into a single ForeignKeyMeta with both columns, not two.
+	// A multi-column constraint (two rows, same name/schema/table) must fold into one
+	// ForeignKeyMeta with both columns.
 	rows := []fkRow{
 		{name: "fk_composite", col: "a", refDB: "kira_test", refTable: "child", refCol: "parent_a", onDelete: "CASCADE", onUpdate: "CASCADE"},
 		{name: "fk_composite", col: "b", refDB: "kira_test", refTable: "child", refCol: "parent_b", onDelete: "CASCADE", onUpdate: "CASCADE"},
@@ -57,10 +51,8 @@ func TestGroupForeignKeys_SameNameSameSchemaCompositeKeyStillMerges(t *testing.T
 	}
 }
 
-// parseHost used to split "host:port" with a hand-rolled strings.LastIndex — for a URI-mode IPv6
-// address (net/url.Parse's own Host field,
-// e.g. "[::1]:3306"), that returned "[::1]", brackets included, which cannot match any
-// certificate's real hostname ("::1"). net.SplitHostPort strips the brackets correctly.
+// A hand-rolled LastIndex split left brackets on URI-mode IPv6 hosts ("[::1]"), matching no
+// certificate; net.SplitHostPort strips them.
 func TestParseHost(t *testing.T) {
 	cases := []struct {
 		name string

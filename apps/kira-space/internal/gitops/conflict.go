@@ -25,23 +25,11 @@ func pathExists(path string) bool {
 	return err == nil
 }
 
-// ReadInProgressStateFiles reads gitDir's per-worktree state files — NEVER commonDir: every
-// one of these lives per-worktree, and in a linked worktree that is <commonDir>/worktrees/<name>/,
-// exactly what gitDir already is. A missing file is the zero value, never an error —
-// os.ReadFile's error is swallowed by design, since "not there" is the answer 99% of the time and
-// ClassifyInProgress has no use for the distinction. AUTO_MERGE is deliberately not read:
-// upstream's probe found it left behind after an aborted cherry-pick, a stale artefact rather
-// than a state signal.
-//
-// The reads run sequentially, not concurrently: stat/read calls on files almost certainly
-// in the page cache, and a goroutine fan-out here would be a JavaScript Promise.all idiom for an
-// I/O model Go does not have.
+// ReadInProgressStateFiles reads gitDir's state files, never commonDir; AUTO_MERGE is skipped, as
+// it lingers after an aborted cherry-pick.
 func ReadInProgressStateFiles(gitDir string) gitpreflight.InProgressStateFiles {
-	// head-name/onto live under rebase-merge/ for a merge-backend rebase, but under
-	// rebase-apply/ for an apply-backend one (or a plain `git am`, which shares the same
-	// directory) — only one of the two directories is ever present at a time, so trying the
-	// rebase-merge/ path first and falling back to rebase-apply/ is exactly equivalent to reading
-	// whichever one exists.
+	// head-name and onto live under rebase-merge/ (merge backend) or rebase-apply/ (apply backend,
+	// `git am`); try rebase-merge/ first.
 	headName := readTrimmed(filepath.Join(gitDir, "rebase-merge", "head-name"))
 	onto := readTrimmed(filepath.Join(gitDir, "rebase-merge", "onto"))
 	if headName == nil {
@@ -66,13 +54,7 @@ func ReadInProgressStateFiles(gitDir string) gitpreflight.InProgressStateFiles {
 	}
 }
 
-// readSequencerTodoKind is the read: sequencer/todo's first non-comment, non-blank line names
-// the pending command for a multi-commit revert or cherry-pick — "revert"/"pick" (git never
-// abbreviates either token in this file, unlike interactive rebase's own todo). Mirrors git's own
-// wt-status.c, which reads exactly this to label a sequencer state once every *_HEAD file is
-// already gone. "" for a missing/empty file, or a first command this isn't (there is no other
-// sequencer op — an interactive rebase's own todo lives in rebase-merge/, checked well before this
-// is ever reached).
+// readSequencerTodoKind reads sequencer/todo's first command: "revert" or "pick".
 func readSequencerTodoKind(gitDir string) gitpreflight.InProgressKind {
 	b, _, err := fileservice.Host().Read(filepath.Join(gitDir, "sequencer", "todo"), 0)
 	if err != nil {
@@ -96,7 +78,7 @@ func readSequencerTodoKind(gitDir string) gitpreflight.InProgressKind {
 	return ""
 }
 
-// abortVerb maps an InProgressKind to its git subcommand; AbortArgs appends `--abort`.
+// abortVerb maps an InProgressKind to its git subcommand.
 var abortVerb = map[gitpreflight.InProgressKind]string{
 	gitpreflight.InProgressMerge:      "merge",
 	gitpreflight.InProgressCherryPick: "cherry-pick",
@@ -104,9 +86,8 @@ var abortVerb = map[gitpreflight.InProgressKind]string{
 	gitpreflight.InProgressRebase:     "rebase",
 }
 
-// AbortArgs is the argv that abandons an in-progress operation: every kind except unmergedOnly
-// (there is no state file for git to abort). bisect has no --abort flag; its abort is
-// `git bisect reset`.
+// AbortArgs is the argv that abandons an in-progress operation, except unmergedOnly; bisect aborts
+// with `git bisect reset`.
 func AbortArgs(kind gitpreflight.InProgressKind) ([]string, bool) {
 	if kind == gitpreflight.InProgressBisect {
 		return []string{"bisect", "reset"}, true

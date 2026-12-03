@@ -15,8 +15,7 @@ import { computed } from 'vue';
 import type { CardModel } from '../plan/usePlanModel';
 import { useStepMoves } from './useStepMoves';
 
-// Moves the task to any step of its workflow, or to Done, in either direction: each move opens the
-// stage dialog, where the handover notes go.
+// Each move opens the stage dialog, where the handover notes go.
 const props = defineProps<{ card: CardModel }>();
 const { options, at, prev, next, live, reason, move } = useStepMoves(() => props.card);
 

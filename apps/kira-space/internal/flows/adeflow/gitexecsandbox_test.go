@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A sandboxed run holds one branch of the task: no remote command runs for the task from any folder, and no
-// repo hook runs, since exec spawns git outside the sandbox.
+// A sandboxed run holds one branch of the task: no remote command or repo hook runs, since exec
+// spawns git outside the sandbox.
 func TestGitExecSandboxedTask(t *testing.T) {
 	app := flowharness.New(t)
 	hold := filepath.Join(app.Work, "release")
@@ -78,7 +78,8 @@ func TestGitExecSandboxedTask(t *testing.T) {
 	})
 }
 
-// A push from any folder names a branch on this task and never a name the repo reserves or another task owns.
+// A push from any folder names a branch on this task, never a name the repo reserves or another
+// task owns.
 func TestGitExecPushScope(t *testing.T) {
 	f := newGateFixture(t)
 	f.repo.Branch("feat/other", "main")

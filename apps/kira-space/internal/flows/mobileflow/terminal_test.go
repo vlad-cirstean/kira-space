@@ -176,8 +176,8 @@ func desktopSaw(app *flowharness.App, terminalID, want string) bool {
 	return strings.Contains(sb.String(), want)
 }
 
-// Replay exists only for output since phone access was turned on: a banner written while access was
-// off is not kept, output after enabling is.
+// Replay covers only output since phone access was turned on; a banner written while off is not
+// kept.
 func TestPhoneTerminalReplayStartsAtAccess(t *testing.T) {
 	f := newFixture(t)
 	app := f.app

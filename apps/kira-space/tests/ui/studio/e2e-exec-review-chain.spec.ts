@@ -4,9 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
-// Contract e2e-exec-review-chain. Backend half: dbmcpflow TestE2EExecReviewChain. An exec call parks
-// for approval, runs, then its result parks for review: the review lists what the run will keep, Send
-// answers by id and Withhold answers deny.
+// Contract e2e-exec-review-chain. Backend half: dbmcpflow TestE2EExecReviewChain.
 
 const SC = 'e2e-exec-review-chain';
 const item = (key: string) =>
@@ -47,6 +45,9 @@ test('contract: the review lists what the run keeps; Send answers by id', async 
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('exec-review-result'))).toContainText('"output"');
   await expect(page.locator(t('exec-review-keep-domains'))).toBeVisible();
+  const filters = it.payload as unknown as { select: string; keeps: string[] };
+  await expect(page.locator(t('exec-review-approval-select'))).toHaveText(filters.select);
+  await expect(page.locator(t('exec-review-approval-keeps'))).toHaveText(filters.keeps.join(', '));
   await page.click(`[data-testid="approval-approve-${it.id}"]`);
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)

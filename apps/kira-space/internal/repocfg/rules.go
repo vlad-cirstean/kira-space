@@ -50,7 +50,7 @@ func absolutePath(p string) bool {
 	return true
 }
 
-// rules are the cross-field checks run after schema validation. Each Doc renders into AGENTS.md.
+// rules are the cross-field checks after schema validation; each Doc renders into AGENTS.md.
 func rules() []configfs.Rule[File] {
 	return []configfs.Rule[File]{
 		pathRule(),

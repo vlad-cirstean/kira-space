@@ -22,46 +22,43 @@ import { overlayOffsetAtPoint, paintOverlayHtml, paintRangesHtml } from '../edit
 import type { RangeHighlight } from '../editor/ranges';
 import { shortcutFor } from '../shortcuts/keys';
 
-// A free-text field with identifier/keyword completion (filter, header and URL inputs). The real
-// <input>/<textarea> keeps DOM focus and its own keydown handling throughout; the popup is a reka
-// Popover anchored to it that never takes focus (`@open-auto-focus.prevent`), with
-// `useActiveDescendant` driving the current option. Attrs (data-testid, ...) land on the real
-// element, not the wrapping box. Multiline grows with its content.
+// Free-text field with identifier/keyword completion. The real input keeps DOM focus; the popup is
+// a reka Popover that never takes focus, driven by `useActiveDescendant`.
 defineOptions({ inheritAttrs: false });
 
 const MULTILINE_CLASS = 'h-auto min-h-control items-start py-1.5 leading-relaxed';
 const props = withDefaults(
   defineProps<{
-    /** A static list, or a function of the current token's context for a list that depends on where
-     *  the caret is (`variableSupport` returns transforms after a `|`, names before one). */
+    /** A static list, or a function of the token's context for lists that depend on the caret
+     * (`variableSupport`: transforms after a `|`, names before). */
     candidates:
       | readonly Completion[]
       | ((ctx: { text: string; from: number; word: string }) => readonly Completion[]);
     prefix?: string;
-    /** Lights the prefix label when the underlying applied (not just typed) value is set. */
+    /** Lights the prefix label when the applied (not just typed) value is set. */
     prefixActive?: boolean;
     placeholder?: string;
     invalid?: boolean;
-    /** A paint-only overlay behind the real input, coloured by Monaco's tokenizer. Never an editor
-     *  instance: `locator.fill()` needs a real `<input>`/`<textarea>`. */
+    /** Paint-only overlay behind the real input, coloured by Monaco's tokenizer; never an editor
+     * instance, since `locator.fill()` needs a real `<input>`. */
     language?: EditorLanguageId;
-    /** Painted onto the overlay verbatim: ranges alone also create the overlay (`{{variable}}`). */
+    /** Painted verbatim; ranges alone also create the overlay (`{{variable}}`). */
     rangeHighlights?: (doc: string) => readonly RangeHighlight[];
-    /** Replaces the default word-run tokenizer. A `null` result clears the word and closes the
-     *  popup, so a variable field only suggests while the caret is inside `{{…}}`. */
+    /** Replaces the default word-run tokenizer; `null` clears the word and closes the popup, so
+     * a variable field suggests only inside `{{…}}`. */
     tokenAt?: (text: string, caret: number) => { from: number; to: number; word: string } | null;
-    /** Text-in lookup for the token under the pointer; no hover machinery exists when absent. */
+    /** Lookup for the token under the pointer; no hover machinery when absent. */
     hoverAt?: (text: string, offset: number) => string[] | null;
-    /** Opt-in auto-grow: the control becomes a `<textarea>` that never inserts a newline. */
+    /** Opt-in auto-grow: a `<textarea>` that never inserts a newline. */
     grow?: boolean;
-    /** A resizable `rows`-tall `<textarea>`: Enter inserts a newline (unless a suggestion was
-     *  arrowed onto) and Mod+Enter bubbles. */
+    /** Resizable `rows`-tall `<textarea>`: Enter inserts a newline (unless a suggestion was
+     * arrowed onto), Mod+Enter bubbles. */
     multiline?: boolean;
     rows?: number;
-    /** Off for prose/shell bodies, where auto-closing `'` and `"` gets in the way. */
+    /** Off for prose/shell bodies, where auto-closing quotes gets in the way. */
     autoClose?: boolean;
-    /** Lists every candidate (capped at `MAX_VISIBLE`) as soon as `tokenAt` returns a non-null,
-     *  empty word, e.g. right after typing `{` or `$`. */
+    /** Lists every candidate (capped at `MAX_VISIBLE`) as soon as `tokenAt` returns an empty
+     * word, e.g. right after typing `{`. */
     openOnEmptyToken?: boolean;
     /** Routed onto the InputGroup box, never the inner `<input>`. */
     class?: HTMLAttributes['class'];
@@ -75,16 +72,15 @@ const emit = defineEmits<{
   enter: [];
   escape: [];
   blur: [event: FocusEvent];
-  /** Fired after a suggestion is inserted, so a caller can re-run its own parser/validator. */
   accept: [completion: Completion];
-  /** The pasted text, plus its event so a host can `preventDefault()` and handle the paste. */
+  /** The pasted text, plus its event so a host can `preventDefault()`. */
   pasteText: [text: string, event: ClipboardEvent];
 }>();
 
 const highlighted = computed(() => !!props.language && props.language !== 'plain');
 const showOverlay = computed(() => highlighted.value || !!props.rangeHighlights);
-// Ranges-only: the native control paints glyphs and caret in one layout; the overlay only tints
-// behind it, so a layout difference can misplace a tint, never the caret.
+// Ranges-only: the native control paints glyphs and caret; the overlay only tints, so a layout
+// difference can misplace a tint, never the caret.
 const underlay = computed(() => !highlighted.value && !!props.rangeHighlights);
 const overlayClass = computed(() =>
   props.grow || props.multiline
@@ -97,10 +93,10 @@ const fieldOverlayClass = computed(() => {
   if (!showOverlay.value) return 'text-fg';
   return underlay.value ? 'relative z-1 text-fg' : 'relative z-1 text-transparent caret-fg';
 });
-// CR and CRLF are line breaks in the control and the overlay, but plain spaces in `data-value`.
+// CR and CRLF are line breaks in the control and overlay, plain spaces in `data-value`.
 const displayText = computed(() => text.value.replace(/\r\n?/g, '\n'));
 
-// Loaded lazily and shared app-wide; until it resolves the overlay paints plain text.
+// Loaded lazily and shared app-wide; the overlay paints plain text until it resolves.
 const monacoMod = shallowRef<MonacoModule | null>(null);
 watch(
   highlighted,
@@ -138,7 +134,7 @@ async function repaintOverlay(): Promise<void> {
     return;
   }
   const ranges = props.rangeHighlights ? props.rangeHighlights(displayText.value) : [];
-  // Only the paint started last may win: a fast retype can outrun colorize()'s async grammar load.
+  // Only the last paint may win: a fast retype can outrun `colorize()`'s async grammar load.
   const generation = ++paintGeneration;
   const html = await paintOverlayHtml(
     mod,
@@ -164,7 +160,6 @@ const inputRef = ref<HTMLInputElement | HTMLTextAreaElement | null>(null);
 const open = ref(false);
 const wordStart = ref(0);
 const currentWord = ref('');
-// Ctrl+Space lists every candidate regardless of the token under the caret.
 const forceAll = ref(false);
 const tokenActive = ref(false);
 
@@ -185,8 +180,8 @@ const wantsOpen = (): boolean =>
   (currentWord.value.length > 0 || (!!props.openOnEmptyToken && tokenActive.value)) &&
   filtered.value.length > 0;
 
-// Enter accepts only after an explicit arrow onto an option, so "finish typing, Enter to submit"
-// is never hijacked by a substring match. Tab accepts the current, possibly un-navigated, match.
+// Enter accepts only after an explicit arrow onto an option, so "type, Enter to submit" is never
+// hijacked; Tab accepts the current match.
 const nav = useActiveDescendant<Completion>({
   items: () => filtered.value,
   optionId: (_, i) => `${listId}-${i}`,
@@ -228,8 +223,8 @@ function onInput(e: Event): void {
   closeHover();
 }
 
-// Cursor-only moves (click, arrow-left/right) still retarget the suggestion window; the keys
-// onKeydown handles never move the text cursor and must not reset what it just set.
+// Cursor-only moves (click, arrow-left/right) still retarget the suggestion window; keys
+// `onKeydown` handles never move the cursor.
 function onClick(e: Event): void {
   if (open.value) recompute(e.target as HTMLInputElement | HTMLTextAreaElement);
 }
@@ -256,8 +251,8 @@ function accept(completion: Completion): void {
 
 function onKeydown(e: KeyboardEvent): void {
   closeHover();
-  // A bracket or quote typed over a selection wraps it; a collapsed caret auto-closes it. Either
-  // edits the text, and onInput picks up the synthetic input event.
+  // A bracket or quote typed over a selection wraps it; a collapsed caret auto-closes it. `onInput`
+  // picks up the synthetic input event.
   const before = (e.target as HTMLInputElement | HTMLTextAreaElement).value;
   wrapSelectionOnType(e);
   if (props.autoClose) autoClosePairsOnType(e);
@@ -279,16 +274,16 @@ function onKeydown(e: KeyboardEvent): void {
   }
   if (e.key === 'Enter') {
     open.value = false;
-    // Multiline: a plain Enter is a newline, Mod+Enter bubbles to the host (dialog save).
+    // Multiline: plain Enter is a newline, Mod+Enter bubbles to the host (dialog save).
     if (props.multiline) return;
-    // `grow` never inserts a newline: growth comes from soft wrapping alone.
+    // `grow` never inserts a newline: growth comes from soft wrapping.
     if (props.grow) e.preventDefault();
     emit('enter');
   } else if (e.key === 'Escape') emit('escape');
 }
 
-// The overlay never scrolls on its own; mirror the input's scroll so the coloured text stays under
-// the invisible real text.
+// The overlay never scrolls on its own: mirror the input's scroll so coloured text stays under the
+// real text.
 const overlayRootRef = ref<HTMLElement | null>(null);
 function onInputScroll(e: Event): void {
   const el = e.target as HTMLInputElement | HTMLTextAreaElement;
@@ -297,11 +292,11 @@ function onInputScroll(e: Event): void {
   overlayRootRef.value.scrollTop = el.scrollTop;
 }
 
-// Hover panel for the token under the pointer. The shared tooltip singleton hit-tests per element,
-// never within one input as the pointer crosses onto a `{{ref}}`, so this field owns its own.
+// Hover panel for the token under the pointer: the shared tooltip singleton never hit-tests within
+// one input, so this field owns its own.
 const hoverLines = ref<string[] | null>(null);
 const hoverAnchor = ref({ x: 0, y: 0 });
-// The same token yields the same lines, so comparing lines detects "a different token".
+// The same token yields the same lines, so comparing lines detects a different token.
 let lastHoverKey: string | null = null;
 
 const { start: startHoverTimer, stop: stopHoverTimer } = useTimeoutFn(
@@ -324,8 +319,8 @@ function onInputMouseMove(e: MouseEvent): void {
   const overlay = overlayRootRef.value;
   const el = inputRef.value;
   if (!overlay || !el) return;
-  // Hit-test the overlay (it paints the same text at the same coordinates) for an exact offset.
-  // The input normally sits on top of it, so pointer events swap for this one synchronous call.
+  // Hit-test the overlay (same text, same coordinates) for an exact offset; the input sits on top,
+  // so pointer events swap for this synchronous call.
   el.style.pointerEvents = 'none';
   overlay.style.pointerEvents = 'auto';
   let offset: number | null;
@@ -352,7 +347,7 @@ function onBlur(e: FocusEvent): void {
 
 // A scroll or resize mid-selection is rare; a closed popup beats one stranded off its anchor.
 function closeOnViewportChange(e?: Event): void {
-  // The list scrolls itself (wheel, arrow onto an overflowed option); only an outer scroll strands it.
+  // The list scrolls itself; only an outer scroll strands it.
   if (e?.target instanceof Element && e.target.closest('.autocomplete-suggestions')) return;
   closeHover();
   if (open.value) close();
@@ -367,8 +362,8 @@ function onInteractOutside(e: CustomEvent<{ originalEvent: Event }>): void {
   else close();
 }
 
-// ARIA roles ride on plain ul/li (specs locate `.autocomplete-suggestions li`); the options are
-// focusable only so the role is valid, DOM focus stays in the input.
+// ARIA roles ride on plain ul/li (specs locate `.autocomplete-suggestions li`); options are
+// focusable only for role validity, DOM focus stays in the input.
 const LISTBOX_ATTRS = { role: 'listbox' } as const;
 function optionAttrs(i: number) {
   return { role: 'option', 'aria-selected': i === nav.activeIndex.value, tabindex: -1 } as const;
@@ -420,8 +415,8 @@ const fieldAttrs = computed(
           :class="multiline ? 'items-stretch' : 'items-center'"
           :data-value="displayText"
         >
-          <!-- Paint-only, aria-hidden, sized to sit exactly under the real input; `overlayHtml` is
-           built entirely by `paintOverlayHtml` (HTML-escaped text in static class names). -->
+          <!-- Paint-only, aria-hidden, sized to sit under the real input; `overlayHtml` comes
+               only from `paintOverlayHtml` (HTML-escaped text). -->
           <div
             v-if="showOverlay"
             ref="overlayRootRef"
@@ -495,8 +490,8 @@ const fieldAttrs = computed(
           :style="{ left: `${hoverAnchor.x}px`, top: `${hoverAnchor.y}px` }"
         />
       </PopoverAnchor>
-      <!-- Above the field: below it the popper wrapper (which has pointer events) covers the
-           pointer, the input gets mouseleave and the panel closes itself. -->
+      <!-- Above the field: below it the popper wrapper (pointer events on) covers the pointer,
+           the input gets mouseleave and the panel closes itself. -->
       <PopoverContent
         side="top"
         align="start"

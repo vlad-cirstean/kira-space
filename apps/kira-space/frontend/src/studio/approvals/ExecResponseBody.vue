@@ -11,13 +11,14 @@ import { indentJson } from '../beautify';
 import ApiRequestView from './ApiRequestView.vue';
 import ExecFields from './ExecFields.vue';
 import ExecRawCommand from './ExecRawCommand.vue';
+import FilterBox from './FilterBox.vue';
 import FlushEditor from './FlushEditor.vue';
 import { usePendingResponse } from './pendingResponse';
 import ResultReview from './ResultReview.vue';
 import StagedKeepList from './StagedKeepList.vue';
 
-// The held exec output: exactly what the agent gets on Send. curl shows its request as the card did,
-// the other binaries their command as fields. Every byte shown comes from the pending-response query, never from the payload.
+// Held exec output: exactly what the agent gets on Send. curl shows its request; other binaries
+// show command fields. Data from the pending-response query.
 const props = defineProps<{ item: ApprovalItem }>();
 
 const payload = computed(() => execResponsePayloadSchema.parse(props.item.payload));
@@ -84,6 +85,9 @@ const views = [
               })
             }}</span
           >
+        </template>
+        <template #script>
+          <FilterBox :select="payload.select" :keeps="payload.keeps" testid-prefix="exec-review" />
         </template>
         <template #after>
           <ApprovalBox v-if="keep.length" testid="exec-review-box-keep">

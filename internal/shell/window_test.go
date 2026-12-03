@@ -10,11 +10,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// fakeWindowStore is a plain in-memory shell.WindowStore — WindowDeps.Windows is an interface
-// (exactly the methods window.go's Attach calls: SetBounds), so a test double replaces the real
-// *repos.WindowsRepo/SQLite round trip this file used before the hoist: Attach's own logic never
-// touches SQL, only calls through the interface, so a fake proves the same debounce/detach
-// behaviour without a per-app storage package the shared package cannot import.
 type fakeWindowStore struct {
 	mu     sync.Mutex
 	bounds map[string]shell.WindowBounds
@@ -38,27 +33,17 @@ func (f *fakeWindowStore) boundsOf(key string) (shell.WindowBounds, bool) {
 	return b, ok
 }
 
-// sentinelBounds lets a test tell "persist() ran and overwrote this" apart from "persist() never
-// ran": win.Bounds() always reports the zero Rect{} in these tests (no native window backs it), so
-// two persisted writes are otherwise indistinguishable by value.
 var sentinelBounds = shell.WindowBounds{X: 111, Y: 222, Width: 333, Height: 444}
 
-// newAttachedWindow builds a fake WindowStore and a real, display-less *application.WebviewWindow
-// (testApp never calls Run(), so its impl stays nil). HandleWindowEvent still dispatches to
-// registered listeners the same way a real resize/move would — WindowClosing is the one event
-// this can't safely exercise here: Wails registers its own internal WindowClosing listener on
-// every window (webview_window.go's NewWindow) that calls InvokeSync against the main thread
-// dispatcher app.Run() would normally be pumping, which panics once nothing is pumping it,
-// regardless of anything this package does.
 func newAttachedWindow(t *testing.T) (*application.WebviewWindow, *fakeWindowStore) {
 	t.Helper()
 	win := testApp.Window.NewWithOptions(application.WebviewWindowOptions{})
 	return win, newFakeWindowStore()
 }
 
-// TestAttach_PersistsResizeAfterDebounce is the positive control for the regression test below: it
-// proves a resize dispatched to an attached window really does reach persist() after the debounce
-// window, so TestAttach_DetachStopsPersisting's negative assertion means what it claims.
+// TestAttach_PersistsResizeAfterDebounce is the positive control for
+// TestAttach_DetachStopsPersisting: a resize reaches persist() after the debounce, so the negative
+// assertion means what it claims.
 func TestAttach_PersistsResizeAfterDebounce(t *testing.T) {
 	win, windows := newAttachedWindow(t)
 	shell.Attach(win, shell.WindowDeps{Windows: windows, StartedAt: time.Now()}, "main")
@@ -71,24 +56,14 @@ func TestAttach_PersistsResizeAfterDebounce(t *testing.T) {
 	}
 }
 
-// TestAttach_DetachStopsPersisting covers the half of the fix that a unit test can:
-// main.go used to discard shell.Attach's returned detach entirely, instead of wiring it into
-// beforeFlush the way Attach's own doc comment says it must be — a resize or move landing during
-// the shutdown flush-wait (after beforeFlush runs but before teardown closes the DB) could still
-// fire persist() against a store whose backing DB was mid-close. main.go's own wiring isn't
-// something a test can exercise (there is no seam short of standing up the whole app), but the
-// invariant it now relies on is: once detach runs, nothing it unsubscribed fires persist() again.
-// This proves that half directly — a WindowDidResize dispatched after detach() no longer calls
-// SetBounds.
+// TestAttach_DetachStopsPersisting: a resize during the shutdown flush-wait must not persist() to a
+// half-closed store, so detach stops SetBounds calls.
 func TestAttach_DetachStopsPersisting(t *testing.T) {
 	win, windows := newAttachedWindow(t)
 	detach := shell.Attach(win, shell.WindowDeps{Windows: windows, StartedAt: time.Now()}, "main")
 
 	detach()
 
-	// Seed a known, distinctive value: if a stray persist() still fires, it overwrites this with
-	// the zero Rect{} win.Bounds() reports in this test, revealing it even though the two values
-	// are otherwise indistinguishable in this environment.
 	if err := windows.SetBounds("main", sentinelBounds); err != nil {
 		t.Fatalf("windows.SetBounds (seed): %v", err)
 	}
@@ -103,11 +78,8 @@ func TestAttach_DetachStopsPersisting(t *testing.T) {
 	}
 }
 
-// TestDefaultBounds covers the clamp arithmetic — a large screen leaves the 1280×800
-// default untouched, a screen exactly that size still shrinks it (the margin, not just an
-// inequality, is what's under test), a small screen floors at the app's own minimum rather than
-// the screen's, and a nil or empty work area — the case this app's own startup order hits today,
-// per Options' doc comment — falls back to exactly today's unclamped default.
+// TestDefaultBounds covers the clamp: large keeps 1280×800, exact size shrinks by the margin, small
+// floors at the minimum, nil or empty gives the default.
 func TestDefaultBounds(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -160,9 +132,8 @@ func TestDefaultBounds(t *testing.T) {
 	}
 }
 
-// TestOptions_CustomTitleBarPosture pins P1 D2/F1-F3: a posture value asserted so a revert to
-// Frameless (which would silently hide the traffic lights, F2) or to the stale #18181B background
-// (F3) is never silent, the same shape TestHarden_DenyByDefaultPosture (security_test.go) uses.
+// TestOptions_CustomTitleBarPosture pins the posture so a revert to Frameless (hides the traffic
+// lights) or the stale #18181B background is never silent, like TestHarden_DenyByDefaultPosture.
 func TestOptions_CustomTitleBarPosture(t *testing.T) {
 	opts := shell.Options(shell.Harden(), shell.WindowRecord{Key: "main"}, nil, shell.Config{WindowTitle: "Shell Test"})
 
@@ -183,9 +154,6 @@ func TestOptions_CustomTitleBarPosture(t *testing.T) {
 	}
 }
 
-// TestOptions_StoredBoundsOverrideTheClamp proves the clamp applies only to the no-stored-
-// rectangle path: a window with a persisted rectangle restores it exactly, regardless of what the
-// primary screen's work area would otherwise clamp the default to.
 func TestOptions_StoredBoundsOverrideTheClamp(t *testing.T) {
 	rec := shell.WindowRecord{
 		Key:    "main",

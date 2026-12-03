@@ -17,8 +17,7 @@ import (
 
 const termMoveScenario = "terminal-move"
 
-// echoScript prints a1, then echoes every stdin line as got:<line> until it reads "quit"; "die"
-// exits 3.
+// echoScript prints a1, then echoes each stdin line as got:<line> until "quit"; "die" exits 3.
 const echoScript = `echo a1; while read l; do if [ "$l" = die ]; then exit 3; fi; echo "got:$l"; done`
 
 func openScript(t *testing.T, app *flowharness.App, window, id string) {
@@ -226,8 +225,8 @@ func TestTerminalMoveCases(t *testing.T) {
 		}
 	})
 
-	// A shell that exited before the move began: Hold reports not live, so the source window sends the
-	// exit it saw, never a running terminal for the target to adopt.
+	// A shell that exited before the move: Hold reports not live, so the source window sends the
+	// exit it saw, never a running terminal.
 	t.Run("exit before hold", func(t *testing.T) {
 		started(t, "t8")
 		typeLine(t, app, "t8", "die")

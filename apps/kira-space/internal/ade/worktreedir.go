@@ -15,15 +15,12 @@ import (
 
 const maxWorktreeDirTry = 5
 
-// WorktreesDir is the visible folder under the user home that holds every task worktree.
 const WorktreesDir = "kira-space-wts"
 
-// WorktreesBase returns <home>/kira-space-wts.
 func WorktreesBase(home string) string { return filepath.Join(home, WorktreesDir) }
 
-// worktreeDirFor returns <home>/kira-space-wts/<repo>/<wt_id> for the row, reserving the folder name on first use.
-// owned is the path where the row's branch is already checked out ("" = none): any other existing
-// path counts as taken and the name is redrawn.
+// worktreeDirFor returns <home>/kira-space-wts/<repo>/<wt_id>, reserving the name on first use; a
+// path owned elsewhere is taken.
 func (b *TaskBoard) worktreeDirFor(sb model.AdeTaskBranch, repoName, owned string) (string, error) {
 	parent := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName))
 	dir := sb.WorktreeDir
@@ -56,7 +53,6 @@ func (b *TaskBoard) worktreeDirFor(sb model.AdeTaskBranch, repoName, owned strin
 	return "", fmt.Errorf("ade: no free worktree folder after %d tries", maxWorktreeDirTry)
 }
 
-// ownWorktreePath is the folder reserved for the row, "" while it has none.
 func (b *TaskBoard) ownWorktreePath(repoName string, sb model.AdeTaskBranch) string {
 	if !ids.Is(ids.Worktree, sb.WorktreeDir) {
 		return ""
@@ -64,7 +60,6 @@ func (b *TaskBoard) ownWorktreePath(repoName string, sb model.AdeTaskBranch) str
 	return filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName), sb.WorktreeDir)
 }
 
-// worktreeOwners maps each own worktree path of the live rows of one repo to its row.
 func (b *TaskBoard) worktreeOwners(repoName string, live []model.AdeTaskBranch, codeRepoID string) map[string]model.AdeTaskBranch {
 	out := map[string]model.AdeTaskBranch{}
 	for _, row := range live {
@@ -78,24 +73,17 @@ func (b *TaskBoard) worktreeOwners(repoName string, live []model.AdeTaskBranch, 
 	return out
 }
 
-// attachment is where a row's branch is checked out, seen from the row.
 type attachment struct {
 	// attached is the path the row works in now: its branch is checked out there and no other live
-	// row owns that folder. "" = detached or not checked out.
+	// row owns the folder.
 	attached string
-	// own is the row's reserved folder ("" = none yet).
-	own string
-	// holder is the path where git has the branch checked out, wherever that is.
-	holder string
-	// detached is true when the row's own folder exists but its branch is held elsewhere or nowhere.
+	own      string
+	holder   string
 	detached bool
-	// owner is the other live row whose own folder holds the branch; nil when none.
-	owner *model.AdeTaskBranch
-	// head is the local branch checked out in the own folder; "" = none or a detached commit.
-	head string
+	owner    *model.AdeTaskBranch
+	head     string
 }
 
-// headIn is the local branch git has checked out in own; "" when none.
 func headIn(inv []porcelain.InventoryRef, own string) string {
 	if own == "" {
 		return ""
@@ -109,9 +97,8 @@ func headIn(inv []porcelain.InventoryRef, own string) string {
 	return ""
 }
 
-// resolveAttachment derives the attach state of sb from git's holder path, the live rows' own
-// folders and whether the row's own folder exists on disk. The row identity is its own folder, never
-// the branch name: two rows can share a name.
+// resolveAttachment derives sb's attach state from git's holder, the rows' folders and disk;
+// identity is the folder, never the branch name.
 func resolveAttachment(sb model.AdeTaskBranch, own, holder string, owners map[string]model.AdeTaskBranch, ownExists bool) attachment {
 	a := attachment{own: own, holder: holder}
 	cleanHolder := ""
@@ -133,16 +120,16 @@ func resolveAttachment(sb model.AdeTaskBranch, own, holder string, owners map[st
 	return a
 }
 
-// attachFacts is what one repo contributes to every row's attach state: git's inventory, the
-// registered repo and the folders live rows own. Loaded once per repo per call.
+// attachFacts is what one repo contributes to every row's attach state; loaded once per repo per
+// call.
 type attachFacts struct {
 	inv    []porcelain.InventoryRef
 	rec    *model.CodeRepo
 	owners map[string]model.AdeTaskBranch
 }
 
-// attachCache loads attachFacts once per repo. It is a snapshot for one call: build a new one after
-// anything that can move a worktree.
+// attachCache loads attachFacts once per repo; it is a snapshot, so build a new one after anything
+// can move a worktree.
 type attachCache struct {
 	mu     sync.Mutex // load only: a cache the state writers share is read concurrently
 	b      *TaskBoard
@@ -154,7 +141,6 @@ func (b *TaskBoard) newAttachCache() *attachCache {
 	return &attachCache{b: b, facts: map[string]*attachFacts{}, seeded: map[string][]porcelain.InventoryRef{}}
 }
 
-// seed hands the cache an inventory the caller just read so load does not read it again.
 func (c *attachCache) seed(codeRepoID string, inv []porcelain.InventoryRef) {
 	c.seeded[codeRepoID] = inv
 }
@@ -191,7 +177,6 @@ func (c *attachCache) load(ctx context.Context, codeRepoID string) (*attachFacts
 	return f, nil
 }
 
-// worktree reads the row's attach state from the cached repo facts.
 func (c *attachCache) worktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error) {
 	if sb.Name == "" {
 		return attachment{}, nil
@@ -218,7 +203,6 @@ func (c *attachCache) worktree(ctx context.Context, sb model.AdeTaskBranch) (att
 	return at, nil
 }
 
-// rowWorktree reads the row's attach state: its repo's inventory, registered name and live rows.
 func (b *TaskBoard) rowWorktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error) {
 	return b.newAttachCache().worktree(ctx, sb)
 }

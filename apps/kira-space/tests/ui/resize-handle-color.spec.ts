@@ -14,8 +14,8 @@ import {
 import { expandRow, findRow, openRowMenu } from './studio/support/tree';
 import { IPC } from './support/ipcChannels';
 
-// P663: every pane/column resize bar is neutral grey (--kira-resize*), never blue (selection and
-// focus are neutral grey too). Idle line = --kira-border, hover and drag one grey step up each.
+// Every pane/column resize bar is neutral grey (--kira-resize*), never blue; idle is --kira-border,
+// hover and drag one step up.
 
 const IDLE_LINE = 'rgb(50, 50, 55)';
 const HOVER = 'rgb(82, 82, 91)';
@@ -31,7 +31,6 @@ function expectNeutral(color: string): void {
 const bg = (el: Locator) => el.evaluate((n) => getComputedStyle(n).backgroundColor);
 const shadow = (el: Locator) => el.evaluate((n) => getComputedStyle(n).boxShadow);
 
-/** Hover, then drag with the pointer still over the bar, asserting each colour via `read`. */
 async function expectHoverAndDrag(
   page: Page,
   handle: Locator,

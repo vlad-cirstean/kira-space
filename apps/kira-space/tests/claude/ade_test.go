@@ -14,14 +14,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// adeFixture is a real-claude app with one imported clone "api" holding one commit on main.
 type adeFixture struct {
 	*realApp
 	repo   *flowharness.Repo
 	repoID string
 }
 
-// newAdeFixture seeds files into the base commit, so a worktree off main carries them.
 func newAdeFixture(t *testing.T, files map[string]string) *adeFixture {
 	return newAdeFixtureWith(t, files)
 }
@@ -71,7 +69,6 @@ const (
 	manualStepYAML = "  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n"
 )
 
-// startRun starts the task's agent step on branch and returns the run once it left running.
 func (f *adeFixture) startRun(t *testing.T, task adewire.Task, branch string) adewire.Run {
 	t.Helper()
 	b, err := f.W.AdeTask.Board(ctx)
@@ -129,16 +126,14 @@ func (f *adeFixture) runLog(t *testing.T, runID string) string {
 	}
 }
 
-// allowShell is a project setting that lets a TUI session run shell commands unasked: the step's
-// first message sends the agent exploring, and these tests have no one to answer a permission prompt.
+// allowShell lets a TUI session run shell commands unasked; the tests have no one to answer a
+// permission prompt.
 var allowShell = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash"]}}` + "\n"}
 
-// poison is a project setting that breaks any run that loads it.
 var poison = map[string]string{".claude/settings.json": `{"permissions":{"deny":["mcp__kira-space__state"]}}` + "\n"}
 
-// TestAdeHeadlessRun runs a one-step workflow through the real claude -p and its kira-space MCP
-// server. The second case poisons the repo's project settings and runs with
-// ade.headlessSettingSources=user: the run passes only if --setting-sources user keeps them out.
+// The second case poisons project settings: it passes only if --setting-sources user keeps them
+// out.
 func TestAdeHeadlessRun(t *testing.T) {
 	cases := []struct {
 		name, sources string
@@ -146,7 +141,6 @@ func TestAdeHeadlessRun(t *testing.T) {
 		wantDone      bool
 	}{
 		{"default sources", "", nil, true},
-		// Control: with every source loaded the poison bites, so the next case proves something.
 		{"default sources load project settings", "", poison, false},
 		{"user sources ignore project settings", "user", poison, true},
 	}
@@ -178,8 +172,8 @@ func TestAdeHeadlessRun(t *testing.T) {
 	}
 }
 
-// TestAdeStepResults runs a step that declares its own results: the real claude must pick one of them
-// from the state schema, and the run keeps the chosen id.
+// TestAdeStepResults runs a step with its own results: the real claude must pick one from the state
+// schema.
 func TestAdeStepResults(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n" +
@@ -196,8 +190,7 @@ func TestAdeStepResults(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// TestAdeManualSession opens a manual step's TUI session in the real claude, drives it with Send and
-// follows it through the hooks.
+// TestAdeManualSession opens a manual step's TUI session in real claude and drives it with Send.
 func TestAdeManualSession(t *testing.T) {
 	f := newAdeFixture(t, allowShell)
 	f.saveWorkflow(t, "flow", manualStepYAML)
@@ -248,7 +241,6 @@ func TestAdeManualSession(t *testing.T) {
 		t.Helper()
 		testx.WaitUntil(t, 90*time.Second, func() bool { return stops() >= want })
 	}
-	// SessionStart fires before the input box accepts keys.
 	time.Sleep(2 * time.Second)
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Reply with the single word one."}); err != nil {
 		t.Fatalf("Send: %v", err)
@@ -272,7 +264,6 @@ func TestAdeManualSession(t *testing.T) {
 		t.Fatalf("third Send: %v", err)
 	}
 	waitStops(3)
-	// The watcher applies the saved draft shortly after the write; the agent calls no tool for it.
 	var res adewire.HandoversResult
 	ok := false
 	testx.WaitUntil(t, 15*time.Second, func() bool {
@@ -288,8 +279,8 @@ func TestAdeManualSession(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// TestAdeAdHocSession opens an agent session with no first message: the agent starts idle, the user's
-// first prompt arrives through Send, and the session holds the Space grant (links.yaml and the state tool).
+// TestAdeAdHocSession opens an agent session with no first message; the first prompt arrives
+// through Send.
 func TestAdeAdHocSession(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	f.saveWorkflow(t, "flow", manualStepYAML)
@@ -327,7 +318,6 @@ func TestAdeAdHocSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// SessionStart fires before the input box accepts keys.
 	time.Sleep(2 * time.Second)
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{
 		SessionID: launch.SessionID,
@@ -343,7 +333,6 @@ func TestAdeAdHocSession(t *testing.T) {
 		}
 		return false
 	})
-	// The watcher files the link shortly after the write; the agent calls no tool for it.
 	testx.WaitUntil(t, 15*time.Second, func() bool {
 		res, err := f.W.AdeTask.Artifacts(ctx, adewire.TaskArgs{TaskID: task.ID})
 		if err != nil {
@@ -359,14 +348,13 @@ func TestAdeAdHocSession(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// TestAdeRebaseRun rebases a pushed task branch in a background run with the real claude: main
-// moved on, the agent rebases and reports through finish_step, and git is the judge.
+// TestAdeRebaseRun rebases a pushed task branch in a background run; git is the judge.
 func TestAdeRebaseRun(t *testing.T) {
 	cases := []struct {
 		name         string
-		mainFile     string // file main adds; the branch adds a.txt
+		mainFile     string
 		mainBody     string
-		branchBody   string // body of mainFile on the branch; "" = no clash
+		branchBody   string
 		mayConflict  bool
 		wantVerified bool
 	}{
@@ -449,9 +437,8 @@ func TestAdeRebaseRun(t *testing.T) {
 	}
 }
 
-// TestAdeDetailsOnSave runs a step that files a link in links.yaml and writes its draft: Kira applies both on
-// save (or at state step.finish, its flush), the link lands as an agent artifact and the draft as the run's
-// handover. The agent calls no tool for it.
+// TestAdeDetailsOnSave runs a step filing a link and a draft: Kira applies both on save, no tool
+// call.
 func TestAdeDetailsOnSave(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 3m\n" +

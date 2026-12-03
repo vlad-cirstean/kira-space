@@ -1,9 +1,3 @@
-/**
- * Edge emission, packing, and the patch mechanism that lets a later chunk fix up a dangling
- * edge left by an earlier one — driven by `lanes.ts`'s forward pass, but a separate
- * concern: the sort invariant, the CSR index and the global-numbering-across-chunks scheme
- * belong here, not in lane bookkeeping.
- */
 import { assert } from '../lib/assert.ts';
 import { growUint32 } from '../lib/typed.ts';
 import {
@@ -23,17 +17,17 @@ export interface BuiltEdges {
   readonly edges: Uint32Array;
   /** CSR into `edges`: length `rowCount + 1`, indexed by `row - from`. */
   readonly edgeIndex: Uint32Array;
-  /** `PATCH_STRIDE`-wide `(globalEdgeIndex, toRow, toLane)` records patching an edge that
-   *  belongs to an earlier chunk — see `LayoutChunk.patches`'s own doc comment for the
-   *  `PATCH_UNCHANGED` sentinel each field carries when this record does not set it. */
+  /**
+   * `PATCH_STRIDE`-wide `(globalEdgeIndex, toRow, toLane)` records patching an earlier chunk's
+   * edge; see `LayoutChunk.patches` for the `PATCH_UNCHANGED` sentinel.
+   */
   readonly patches: Uint32Array;
   readonly maxEdgeSpan: number;
 }
 
 /**
- * One chunk's worth of edges. `startGlobalIndex` is where this chunk's edges continue the
- * cross-chunk numbering a `patchTarget` call needs — see `LayoutFrontier.nextGlobalEdgeIndex`'s
- * doc comment for why that numbering has to be global rather than per-chunk.
+ * One chunk's edges. `startGlobalIndex` continues the cross-chunk numbering `patchTarget` needs
+ * (see `LayoutFrontier.nextGlobalEdgeIndex`).
  */
 export class EdgeBuffer {
   #edges = new Uint32Array(0) as Uint32Array<ArrayBuffer>;
@@ -48,9 +42,10 @@ export class EdgeBuffer {
     this.#startGlobalIndex = startGlobalIndex;
   }
 
-  /** Appends one edge; `fromRow` must be >= every previously appended edge's `fromRow` in this
-   *  chunk (the sort invariant `edgeIndex` depends on) — asserted, never assumed, since a
-   *  future change emitting one out of order would otherwise corrupt every window query. */
+  /**
+   * Appends one edge; `fromRow` must not decrease (the `edgeIndex` sort invariant), asserted since
+   * misorder corrupts window queries.
+   */
   append(fromRow: number, toRow: number, fromLane: number, toLane: number, color: number): number {
     assert(
       fromRow >= this.#lastFromRow,
@@ -78,11 +73,10 @@ export class EdgeBuffer {
     return this.#startGlobalIndex + localIndex;
   }
 
-  /** Sets a previously-`UNRESOLVED_ROW` target now that the parent has resolved. If
-   *  `globalEdgeIndex` belongs to this buffer, the target is patched in place; otherwise it
-   *  belongs to an earlier chunk and a `(globalEdgeIndex, toRow, PATCH_UNCHANGED)`
-   *  record is appended to `#patches` instead — the mechanism a Load more uses to fix up a
-   *  previous page's edges without re-laying it out. */
+  /**
+   * Resolves an `UNRESOLVED_ROW` target in place or via a `#patches` record for an earlier chunk,
+   * so Load more needs no relayout.
+   */
   patchTarget(globalEdgeIndex: number, toRow: number): void {
     if (globalEdgeIndex >= this.#startGlobalIndex) {
       const localIndex = globalEdgeIndex - this.#startGlobalIndex;
@@ -100,16 +94,10 @@ export class EdgeBuffer {
     this.#patches.push(globalEdgeIndex, toRow, PATCH_UNCHANGED);
   }
 
-  /** The counterpart `patchTarget` never had — a lane discovered, at its *target* row's
-   *  own processing (`lanes.ts` step 2), to converge into `toLane` rather than run straight or
-   *  branch out. Sets `EDGE_TO_LANE` on the edge that was
-   *  pointing at this row (`EDGE_RUN_LANE` is untouched: the run lane survives, which keeps a
-   *  branch-out edge in its own lane until its last row), in place if it belongs to this buffer, or
-   *  as a cross-chunk `(globalEdgeIndex, PATCH_UNCHANGED, toLane)` record otherwise — the
-   *  exact same route `patchTarget`'s own cross-chunk case already travels, so a `toRow`
-   *  resolution and a `toLane` convergence for the same edge (a pending parent that resolves and
-   *  is then discovered to converge, both patched from a *later* chunk) become two independent
-   *  records applied by the same loop, never a special merged case. */
+  /**
+   * Counterpart of `patchTarget`: converges a lane into `toLane` at its target row (`lanes.ts` step
+   * 2), in place or as a cross-chunk patch record.
+   */
   patchConvergence(globalEdgeIndex: number, toLane: number): void {
     if (globalEdgeIndex >= this.#startGlobalIndex) {
       const localIndex = globalEdgeIndex - this.#startGlobalIndex;
@@ -136,14 +124,15 @@ export class EdgeBuffer {
     return this.#maxEdgeSpan;
   }
 
-  /** Builds the CSR index and trims every buffer to its exact appended length. `from`/`to` are
-   *  the chunk's row range — `edgeIndex` is sized `(to - from) + 1` regardless of whether every
-   *  row has an outgoing edge. */
+  /**
+   * Builds the CSR index and trims every buffer to its appended length; `edgeIndex` is sized `(to -
+   * from) + 1` always.
+   */
   build(from: number, to: number): BuiltEdges {
     const rowCount = to - from;
     const edgeIndex = new Uint32Array(rowCount + 1);
-    // A single sweep suffices because of the sort invariant: edges are grouped by fromRow in
-    // non-decreasing order, so edgeIndex[r+1] is simply "how many edges have fromRow <= r".
+    // One sweep suffices: edges are grouped by non-decreasing fromRow, so edgeIndex[r+1] is the
+    // count of edges with fromRow <= r.
     let edgeCursor = 0;
     for (let row = from; row < to; row++) {
       while (

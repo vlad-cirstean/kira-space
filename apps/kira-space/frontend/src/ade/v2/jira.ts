@@ -1,6 +1,6 @@
 const JIRA_KEY_RE = /[A-Z][A-Z0-9]+-\d+/;
 
-/** One input takes a bare key or a pasted link; `{key: '', url: ''}` for empty or unrecognised input. */
+/** One input takes a bare key or a pasted link; `{key: '', url: ''}` when empty or unrecognised. */
 export function parseJira(input: string): { key: string; url: string } {
   const trimmed = input.trim();
   const key = trimmed.match(JIRA_KEY_RE)?.[0] ?? '';

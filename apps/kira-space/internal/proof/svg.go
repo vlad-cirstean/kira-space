@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// SVG limits. The validator rejects, never sanitizes: a file that needs cleaning is the agent's to fix.
+// SVG limits. The validator rejects, never sanitizes: the agent fixes the file.
 const (
 	maxSVGElements = 50_000
 	maxSVGDepth    = 64
@@ -38,12 +38,12 @@ func svgError(line int, format string, args ...any) error {
 // svgScan is the state of one pass over a SVG token stream.
 type svgScan struct {
 	raw      []byte
-	stack    []string // RawToken does not match end tags to start tags
+	stack    []string // RawToken does not match end tags
 	elements int
 	root     *xml.StartElement
 	rootLine int
 	inStyle  bool
-	css      strings.Builder // all text of the open <style>, checked once at its end tag
+	css      strings.Builder // open <style> text, checked at its end tag
 	cssLine  int
 }
 
@@ -176,7 +176,7 @@ func checkSVGAttrs(line int, t xml.StartElement) error {
 	return nil
 }
 
-// checkHref allows a #fragment or an embedded raster data URL, which passes the raster checks.
+// checkHref allows a #fragment or an embedded raster data URL passing the raster checks.
 func checkHref(v string) error {
 	v = strings.TrimSpace(v)
 	if strings.HasPrefix(v, "#") {
@@ -196,7 +196,7 @@ func checkHref(v string) error {
 	return nil
 }
 
-// checkCSS refuses @import, @keyframes and url() to anything but a #fragment or an allowed data image.
+// checkCSS refuses @import, @keyframes and url() except a #fragment or allowed data image.
 func checkCSS(css string) error {
 	low := strings.ToLower(css)
 	if strings.Contains(low, "@import") || strings.Contains(low, "@keyframes") {

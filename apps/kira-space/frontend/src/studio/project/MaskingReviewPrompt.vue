@@ -15,8 +15,8 @@ import { control } from '../bridge/control';
 import { useConnectionDialogStore } from '../state/connectionDialogs';
 import { useConnectionsStore } from '../state/connections';
 
-// The routed `masking` popup: columns on a connection await a masking review. Review masking opens the
-// connection's Privacy tab; Later hides it here and the backend keeps it routed until reviewed.
+// Routed `masking` popup: columns await masking review. Review masking opens the Privacy tab; Later
+// hides it, and the backend keeps it routed.
 const props = defineProps<{ entry: RoutedPrompt; more: number }>();
 const emit = defineEmits<{ hide: [] }>();
 const connectionsStore = useConnectionsStore();

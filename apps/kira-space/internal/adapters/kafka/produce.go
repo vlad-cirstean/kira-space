@@ -13,22 +13,17 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinel keys (mirrors mongo/mutate.ts's $document, sqs/mutate.go's $body/$headers): a new
-// message is expressed through the existing relational-shaped MutationRowOp's values rather than
-// widening the shared mutation schema. '$' can never start a real Kafka header name worth
-// round-tripping, so it can't collide with genuine data.
+// Sentinel keys carry a new message through MutationRowOp values; '$' cannot start a header name.
 const (
 	keyField     = "$key"
 	bodyField    = "$body"
 	headersField = "$headers"
 )
 
-// renderOpText renders the produce preview against the real kgo.ProduceSync call this adapter
-// makes (P58f D6) — produce.ts's own renderOpText named node-rdkafka's producer.produce(...), an
-// API with no Go analogue, which stopped being a faithful preview the moment this adapter shipped.
+// renderOpText renders the preview against the real kgo.ProduceSync call.
 func renderOpText(op model.MutationRowOp, topic string) (string, error) {
 	if op.Kind != "insert" {
-		// A topic's log is immutable — no per-message update or delete (caps.go's own comment).
+		// A topic's log is immutable: no per-message update or delete.
 		return "", adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.kafkaInsertOnly.body", nil, nil)
 	}
 	keyText := "<none>"
@@ -38,7 +33,7 @@ func renderOpText(op model.MutationRowOp, topic string) (string, error) {
 	return "ProduceSync " + topic + " key=" + keyText, nil
 }
 
-// preview is produce.ts's preview — synchronous (Adapter rule 3): no network, no catalog lookup.
+// preview is synchronous: no network, no catalog lookup.
 func preview(plan model.MutationPlan, topic string) ([]string, error) {
 	return adapters.PreviewProduce(plan, topic, renderOpText)
 }
@@ -54,14 +49,10 @@ func toRecordHeaders(headers []adapters.HeaderPair) []kgo.RecordHeader {
 	return out
 }
 
-// produce is produce.ts's produce: kgo.ProduceSync on the adapter's own long-lived
-// client, which already carries kgo.DisableIdempotentWrite() (client.go) — matching librdkafka's
-// own default and sidestepping the InitProducerId hang a single-broker cluster's default
-// transaction-log replication factor would otherwise cause. No separate producer client, unlike
-// produce.ts's fresh Producer per mutate: that existed only to dodge a NAN/Electron-sandbox
-// delivery-report crash with no Go analogue whatsoever.
+// produce uses kgo.ProduceSync on the long-lived client, whose DisableIdempotentWrite (client.go)
+// matches librdkafka and avoids the InitProducerId hang.
 func produce(ctx context.Context, client *kgo.Client, topic string, readOnly bool, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
-	// §8.12's standard: enforced here, not only greyed out in the UI (mirrors mongo/sqs).
+	// Read-only is enforced here, not only greyed out in the UI.
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
 	}
@@ -100,9 +91,7 @@ func produce(ctx context.Context, client *kgo.Client, topic string, readOnly boo
 		records = append(records, rec)
 	}
 
-	// A capability gain over produce.ts, whose own comment concedes it can only report "queued
-	// into librdkafka", not "the broker acknowledged this specific message" — ProduceSync reports
-	// exactly that (P58e E14).
+	// ProduceSync reports broker acknowledgement of the specific message.
 	results := client.ProduceSync(ctx, records...)
 	// Results arrive in completion order, so a record's position comes from its identity.
 	position := make(map[*kgo.Record]int, len(records))
@@ -132,8 +121,8 @@ func produce(ctx context.Context, client *kgo.Client, topic string, readOnly boo
 		if landed == 0 {
 			return model.MutationResult{}, mapped
 		}
-		// The host drops a result that travels with an error; the message must say what landed so a
-		// retry does not duplicate it.
+		// The host drops a result that comes with an error; the message must say what landed, so a
+		// retry does not duplicate.
 		return model.MutationResult{AffectedRows: landed}, adapters.T(mapped.Code, "backend.studio.adapter.kafkaPartialProduce.error", map[string]string{"landed": fmt.Sprint(landed), "total": fmt.Sprint(len(records)), "failed": strings.Join(failed, ", "), "detail": mapped.Message}, mapped.Cause)
 	}
 

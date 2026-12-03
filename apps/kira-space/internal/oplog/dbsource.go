@@ -9,27 +9,25 @@ import (
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
 
-// DbEvent is the database host's op event. DbEventSource is consumer-declared, so the payload type
-// lives with the consumer, not the producer.
+// DbEvent is the database host's op event; its type lives with the consumer of DbEventSource.
 type DbEvent struct {
 	Topic   string
 	Payload json.RawMessage
 }
 
-// Topics the consume loop switches on (packages/shared/protocol/engine-ops.ts opStart/opEnd).
+// Topics the consume loop switches on (opStart/opEnd).
 const (
 	DbEventOpStart = "op:start"
 	DbEventOpEnd   = "op:end"
 )
 
-// DbEventSource is the slice of the producer DbSource consumes: adapterhost.Host in production, a
-// fake channel in a test.
+// DbEventSource is DbSource's input: adapterhost.Host, or a fake channel in tests.
 type DbEventSource interface {
 	Subscribe() (<-chan DbEvent, func())
 }
 
 const (
-	// pruneEveryDbOps bounds the database rows between two prunes.
+	// pruneEveryDbOps bounds database rows between prunes.
 	pruneEveryDbOps = 500
 	// DbHardCapRows caps the database rows kept.
 	DbHardCapRows = 20_000
@@ -39,13 +37,12 @@ const (
 	dbStopWait        = 2 * time.Second
 )
 
-// opEndStatuses is op:end's status enum, narrower than a record's: op:end is never "running".
+// opEndStatuses is op:end's status enum, never "running".
 var opEndStatuses = map[string]bool{"ok": true, "error": true, "cancelled": true}
 
 const appExitedError = "app exited"
 
-// DbSource turns the database host's op events into records on a Log. An incognito op shows live
-// and is never stored.
+// DbSource turns database host op events into Log records; incognito ops show live, never stored.
 type DbSource struct {
 	src           DbEventSource
 	log           *Log
@@ -57,13 +54,12 @@ type DbSource struct {
 	done        chan struct{}
 }
 
-// NewDbSource builds the source. connName resolves a connection's display name for the row's
-// subject; retentionDays reads advanced.opLogRetentionDays; prune is the store's PruneCategory.
+// NewDbSource builds the source; prune is the store's PruneCategory.
 func NewDbSource(src DbEventSource, log *Log, prune func(string, time.Time, int) error, connName func(string) string, retentionDays func() int) *DbSource {
 	return &DbSource{src: src, log: log, prune: prune, connName: connName, retentionDays: retentionDays, done: make(chan struct{})}
 }
 
-// Start prunes once, then consumes events on one goroutine until Stop or the source's channel closes.
+// Start prunes once, then consumes on one goroutine until Stop or channel close.
 func (d *DbSource) Start() {
 	d.pruneDb()
 	events, unsubscribe := d.src.Subscribe()
@@ -71,8 +67,7 @@ func (d *DbSource) Start() {
 	go d.consume(events)
 }
 
-// Stop ends the consumer and waits for it to settle in-flight ops, bounded: a wedged consumer must
-// not hang quit.
+// Stop ends the consumer, waiting boundedly for in-flight ops so quit never hangs.
 func (d *DbSource) Stop() {
 	if d.unsubscribe != nil {
 		d.unsubscribe()
@@ -94,15 +89,13 @@ func (d *DbSource) pruneDb() {
 	}
 }
 
-// inFlight is what op:end needs from its op:start. dup marks a reused id: its row in the log stays
-// the first op's, so only live updates go out.
+// inFlight is what op:end needs from op:start; dup marks a reused id, so only live updates go out.
 type inFlight struct {
 	rec       Record
 	incognito bool
 	dup       bool
 }
 
-// consume is the only reader and writer of ops, so the map needs no mutex.
 func (d *DbSource) consume(events <-chan DbEvent) {
 	defer close(d.done)
 	ops := map[string]*inFlight{}
@@ -159,7 +152,6 @@ func (d *DbSource) start(payload json.RawMessage, ops map[string]*inFlight) {
 	ops[evt.OpID] = op
 }
 
-// end reports whether a stored op finished, for the prune counter.
 func (d *DbSource) end(payload json.RawMessage, ops map[string]*inFlight) bool {
 	var evt struct {
 		OpID       string  `json:"opId"`
@@ -176,7 +168,7 @@ func (d *DbSource) end(payload json.RawMessage, ops map[string]*inFlight) bool {
 	op, ok := ops[evt.OpID]
 	delete(ops, evt.OpID)
 	if !ok {
-		// An op:end with no op:start still shows once, as a "test" op, so the panel never loses a result.
+		// An op:end with no op:start shows once as a "test" op so the panel never loses a result.
 		op = &inFlight{rec: Record{
 			ID: evt.OpID, StartedAt: kiratime.NowISO(), Category: CategoryDB, Kind: "test", Module: ModuleDB,
 			Trigger: "user", Source: "user", Repeat: 1, Steps: []Step{}, Status: StatusRunning,
@@ -201,7 +193,7 @@ func (d *DbSource) end(payload json.RawMessage, ops map[string]*inFlight) bool {
 	return settled && !op.incognito
 }
 
-// settleAll finishes whatever never reached op:end when the source closed.
+// settleAll finishes ops that never reached op:end when the source closed.
 func (d *DbSource) settleAll(ops map[string]*inFlight) {
 	now := time.Now()
 	msg := appExitedError

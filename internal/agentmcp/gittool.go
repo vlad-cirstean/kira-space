@@ -20,8 +20,8 @@ const (
 	maxGitOutput = 64 << 10
 )
 
-// GitGrant lets a run call the git tool in the listed worktrees, and only there. Push allows
-// `git push --force-with-lease` of named branches.
+// GitGrant lets a run call the git tool in the listed worktrees only; Push allows `git push
+// --force-with-lease` of named branches.
 type GitGrant struct {
 	Worktrees []string
 	Push      bool
@@ -39,7 +39,6 @@ var (
 	gitRemote = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*$`)
 )
 
-// posKind says what a command's non-option words are.
 type posKind int
 
 const (
@@ -48,10 +47,7 @@ const (
 	posPath         // paths, with or without "--"
 )
 
-// gitCmd is the exact shape of one allowed read or index command. An option is allowed only when it
-// equals a flag or fully matches a pattern: git also accepts abbreviated long options, so a deny
-// list on spellings cannot work, and anything unlisted (--output, --upload-pack, --exec, -c, ...)
-// is refused.
+// gitCmd is the exact shape of one allowed read or index command.
 type gitCmd struct {
 	flags    []string
 	patterns []*regexp.Regexp
@@ -94,8 +90,8 @@ var gitCmds = map[string]gitCmd{
 	"rm":  {flags: []string{"--cached", "-r", "-q", "--quiet", "--ignore-unmatch"}, pos: posPath},
 }
 
-// CheckGitArgs reports why the git tool refuses args (the words after git); nil means they match an
-// allowed shape exactly. push says whether `push --force-with-lease` is allowed.
+// CheckGitArgs reports why the git tool refuses args (words after git); nil means an allowed shape;
+// push says whether `push --force-with-lease` is allowed.
 func CheckGitArgs(args []string, push bool) error {
 	if len(args) == 0 {
 		return errors.New("args is empty")
@@ -282,14 +278,12 @@ func checkPush(rest []string) error {
 	return nil
 }
 
-// GitRunner runs one checked git command in a worktree through the app's shared git runner.
-// argv is the subcommand and its arguments (no -C, no --no-pager: the runner adds them). A non-zero
-// exit is reported through exitCode with a nil err; err means git did not run to completion.
+// GitRunner runs one checked git command in a worktree through the shared runner; argv is the
+// subcommand and arguments (the runner adds -C, --no-pager).
 type GitRunner interface {
 	RunGit(ctx context.Context, dir string, argv []string) (output string, exitCode int, err error)
 }
 
-// gitArgv is the argv after `git` for a checked args.
 func gitArgv(args []string) []string {
 	out := []string{args[0]}
 	if c, ok := gitCmds[args[0]]; ok && c.plain {

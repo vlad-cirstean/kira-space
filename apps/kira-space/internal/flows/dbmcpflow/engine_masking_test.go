@@ -13,8 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// maskTarget names the masked table and column per engine: the seeded customers table, or the fixture's
-// notes table on SQLite.
+// maskTarget names the masked table and column per engine: customers, or notes on SQLite.
 func maskTarget(e engine) (table, column, reviewPrefix string, columns []string) {
 	switch e.kind {
 	case "sqlite":
@@ -37,14 +36,12 @@ func firstCell(t *testing.T, r *mcp.CallToolResult) string {
 	return s
 }
 
-// Masking, plan redaction, withheld errors and column review against every SQL engine. Mongo and Redis
-// have no table columns to mask and stay on the SQLite-free adapter and render tests.
+// Masking, redaction and column review on every SQL engine; Mongo and Redis have no columns to
+// mask.
 func TestDbMcpEngineMasking(t *testing.T) {
 	engineTest(t, []string{"postgres", "mysql", "mariadb", "clickhouse", "sqlite"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		table, column, prefix, all := maskTarget(e)
-		// Column review drops a result column by name on every table the connection lists, so scope
-		// it to the table under test: the fixture schema reuses names like id across many tables.
-		// SQLite's database holds only that table.
+		// Column review drops a column by name on every table, so scope it to the table under test.
 		f.engineConn(t, e, func(c *model.ConnectionFields) {
 			if e.kind != "sqlite" {
 				c.McpTables = []string{strings.TrimSuffix(prefix, ".")}

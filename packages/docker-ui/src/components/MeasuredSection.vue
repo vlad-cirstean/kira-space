@@ -11,9 +11,8 @@ import { ICON } from '@theme/icons';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed } from 'vue';
 
-// A section measured only on demand (`enabled: false` query): the taken-at time and a re-measure
-// button in the actions, then loading, not measured with its Measure button, or the data. A first
-// failure is an InlineState; a failed re-measure keeps the data and adds an Alert.
+// On-demand section (`enabled: false` query): loading, a Measure button, or the data with
+// re-measure; a failed re-measure keeps the data.
 const props = defineProps<{
   title: string;
   /** Test id prefix: `-taken`, `-refresh`, `-error`, `-measuring`, `-measure`. */

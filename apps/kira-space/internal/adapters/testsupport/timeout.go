@@ -11,11 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// StatementTimeoutCase drives the StatementTimeout scenario. Setup and Teardown run on the main
-// adapter. Slow runs with a 1 s StatementTimeout on the lane adapter (Lane) or the main one and
-// must fail with the typed timeout whose cause contains WantCode. After runs on that same adapter
-// next (a ROLLBACK for a user-transaction case), then Baseline must read BaselineWant (the engine
-// setting was restored), then Lifted (a ~2 s statement) must succeed with no timeout.
+// StatementTimeoutCase: Slow must fail with a typed timeout containing WantCode; Baseline then
+// Lifted must succeed.
 type StatementTimeoutCase struct {
 	Name         string
 	Path         model.NodePath
@@ -31,8 +28,8 @@ type StatementTimeoutCase struct {
 	Lifted       string
 }
 
-// StatementTimeout asserts the engine-side statement timeout stops Slow, is gone again for the next
-// statement on the same connection, and is not applied when StatementTimeout is zero.
+// StatementTimeout asserts the engine timeout stops Slow, resets for the next statement, and is off
+// at zero.
 func StatementTimeout(c StatementTimeoutCase) Scenario {
 	return Scenario{
 		Name:     "statement timeout: " + c.Name,
@@ -79,24 +76,22 @@ func StatementTimeout(c StatementTimeoutCase) Scenario {
 	}
 }
 
-// ReadStatementTimeoutCase drives ReadStatementTimeout. Setup creates the slow view and Teardown
-// drops it, on Admin's adapter (nil: the scenario's own adapter), so a least-privilege matrix row
-// can read a view it could not create. Path is that view, Fast a quick table read afterwards.
+// ReadStatementTimeoutCase drives ReadStatementTimeout: Setup/Teardown manage the slow view on
+// Admin's adapter; Path is the view.
 type ReadStatementTimeoutCase struct {
 	Name     string
 	Setup    []string
 	Teardown []string
 	Path     model.NodePath // the slow view
 	Fast     model.NodePath // a table that reads at once
-	SetupOn  model.NodePath // console path the Setup and Teardown statements run under
+	SetupOn  model.NodePath // console path for Setup and Teardown
 	Admin    func(t *testing.T) adapters.Adapter
 	Lane     bool
 	WantCode string
 }
 
-// ReadStatementTimeout asserts a 1 s StatementTimeout on the adapter Read path (the browse page)
-// stops a view whose rows sleep, maps to the typed timeout carrying WantCode, and leaves the
-// session clean: the next Read without a timeout succeeds.
+// ReadStatementTimeout asserts a 1 s Read timeout stops a sleeping view with WantCode and leaves
+// the session clean.
 func ReadStatementTimeout(c ReadStatementTimeoutCase) Scenario {
 	return Scenario{
 		Name:     "read statement timeout: " + c.Name,

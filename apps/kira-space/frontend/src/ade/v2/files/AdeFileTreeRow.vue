@@ -26,13 +26,11 @@ const emit = defineEmits<{
   contextmenu: [row: FileTreeRowVm, event: MouseEvent];
 }>();
 
-// P67b §6.2: directories keep their folder glyph (OQ-3 — the diff tree has no directory-icon rule
-// to port, so none is invented here). A file's own icon comes from fileIconStyle below instead.
+// Directories keep their folder glyph; a file's icon comes from fileIconStyle below.
 const dirIcon = computed(() => (props.row.expanded ? 'folder-opened' : 'folder'));
 
-// The four-value status glyph: 'A' added, 'M' changed, 'D' removed and struck (CHANGE_TONE), '?' muted. data-status stays on the row for tests/
-// styling hooks; the label's own colour is now a direct computed class rather than an
-// attribute-selector CSS rule keyed off it.
+// Status glyph: 'A' added, 'M' changed, 'D' removed and struck (CHANGE_TONE), '?' muted;
+// data-status stays on the row for hooks.
 const statusAttr = computed(() => props.row.status);
 
 const labelStatusClass = computed(() => {
@@ -55,14 +53,14 @@ function onClick(): void {
   if (props.row.isDir) {
     emit('toggle', props.row);
   } else {
-    // §7.2: single click opens a preview tab.
+    // Single click opens a preview tab.
     emit('open', props.row, true);
   }
 }
 
 function onDblClick(): void {
   if (props.row.isDir) return;
-  // §7.2: double click opens a permanent tab.
+  // Double click opens a permanent tab.
   emit('open', props.row, false);
 }
 

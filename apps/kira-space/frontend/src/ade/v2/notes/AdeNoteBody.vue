@@ -9,8 +9,7 @@ import { parseMarkdown, parseWithLineBreaks } from './notesDoc';
 import { notesExtensions } from './notesExtensions';
 import { noteProse } from './prose';
 
-// Read-only note body as static HTML: the same schema and prose styling as the editor, without an
-// editor instance per note. Editing swaps in the async `AdeNotesEditor`.
+// Same schema and prose styling as the editor, without an editor instance per note.
 const props = defineProps<{
   body: string;
   /** Single newlines stay line breaks: agent text is plain text, not Markdown paragraphs. */
@@ -20,8 +19,8 @@ const props = defineProps<{
 
 const extensions = notesExtensions();
 
-// `v-html` is safe here: the HTML is ProseMirror schema serialization, which escapes text, and the
-// Link extension rewrites a disallowed href (such as `javascript:`) to an empty one.
+// `v-html` is safe: the HTML is ProseMirror schema serialization, which escapes text, and the Link
+// extension rewrites a disallowed href (like `javascript:`) to empty.
 const html = computed(() =>
   generateHTML(
     props.hardBreaks ? parseWithLineBreaks(props.body) : parseMarkdown(props.body),

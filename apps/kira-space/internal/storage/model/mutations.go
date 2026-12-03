@@ -8,10 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/jsonx"
 )
 
-// RowValues is domain/mutations.ts's rowValuesSchema (Record<string, string | null>), kept as an
-// order-preserving slice rather than a Go map: sql-mutate.ts's renderRowOp emits columns
-// in the wire's own key order, and a preview/mutate statement's column order is asserted verbatim
-// by packages/db-fixtures/postgres.spec.ts test 21. A map would randomise that order on every run.
+// A map would randomise that order on every run.
 type RowValues []RowValue
 
 // RowValue is one entry of a RowValues, preserving its position in the original JSON object.
@@ -20,8 +17,7 @@ type RowValue struct {
 	Value *string
 }
 
-// Get returns the value for name and whether it was present, mirroring a map lookup for callers
-// that only need to read one column rather than iterate in order.
+// Get returns the value for name and whether it was present, like a map lookup.
 func (r RowValues) Get(name string) (*string, bool) {
 	for _, v := range r {
 		if v.Name == name {
@@ -48,8 +44,8 @@ func (r RowValues) MarshalJSON() ([]byte, error) {
 	return jsonx.MarshalOrderedObject(pairs)
 }
 
-// UnmarshalJSON reads the object through json.Decoder's own token stream to preserve the wire's
-// key order — the whole reason this type exists rather than a map (A4).
+// UnmarshalJSON reads json.Decoder's token stream to keep the wire's key order, why this type
+// exists (A4).
 func (r *RowValues) UnmarshalJSON(data []byte) error {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	tok, err := dec.Token()
@@ -83,15 +79,15 @@ func (r *RowValues) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MutationRowOp is domain/mutations.ts's mutationRowOpSchema discriminated union. Exactly one of
-// Key/Changes (update), Key (delete), or Values (insert) is populated per Kind.
+// MutationRowOp mirrors mutations.ts's discriminated union: Key/Changes (update), Key (delete) or
+// Values (insert) per Kind.
 type MutationRowOp struct {
 	Kind    string // "update" | "insert" | "delete"
 	Key     RowValues
 	Changes RowValues
 	Values  RowValues
-	// Expect (update, delete) holds the values the caller loaded for columns it wants guarded. A relational
-	// adapter adds them to the WHERE; a row that no longer matches fails with E_CONFLICT, not silently.
+	// Expect (update, delete) holds loaded values to guard; relational adapters add them to the
+	// WHERE, a mismatch is E_CONFLICT.
 	Expect RowValues
 }
 

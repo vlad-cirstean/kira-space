@@ -9,8 +9,8 @@ import { repoRowById } from '../ui/support/repoRows';
 import type { ControlSnapshot } from '../ui/support/types';
 import { shoot } from './support/shoot';
 
-// P280: presentation screenshots of Kira Space, from the production bundle against the mocked
-// runtime. Run by `bun run screenshots`; output goes to /screenshots.
+// Presentation screenshots of Kira Space from the production bundle against the mocked runtime;
+// `bun run screenshots`.
 
 test.beforeAll(() => {
   expect(CAPTURE_NOW).toBe(FIXED_NOW);
@@ -38,7 +38,6 @@ const IDENTITY = {
   timestamp: COMMIT_SECONDS,
 };
 
-// Row 0 merges rows 1 and 2, which both fork from row 3; the rest is a straight line.
 const SUBJECTS = [
   "Merge branch 'feature/search' into main",
   'Add search box to the toolbar',
