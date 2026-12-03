@@ -1,6 +1,5 @@
-// Table names at an identifier position, `table.`/`alias.` columns, alias resolution within the statement,
-// `schema.table.column` paths and a `defaultSchema` flattening one level. Built on `statementsWithRefs` so
-// completion, hover and diagnostics share one alias resolver.
+// Table, `table.`/`alias.` column and `schema.table.column` completion, built on `statementsWithRefs`
+// so completion, hover and diagnostics share one alias resolver.
 import type { EditorCompletion, EditorCompletionSource } from '../../editor/completion';
 import { identNeedsQuoting, quoteIdent, type SqlDialect } from '../shared/sqlIdent';
 import type { SchemaNamespace } from './ddl';
@@ -8,12 +7,10 @@ import { sqlKeywordCompletionSource } from './sqlKeywordCompletion';
 import { unquoteIdent } from './sqlNodes';
 import { statementsWithRefs } from './sqlRefs';
 
-// A qualifier before the cursor: `<name-or-"quoted">.<partial>`, plain regex over `doc.slice(0, offset)` as
-// completion.ts.
+// Qualifier before the cursor: `<name-or-"quoted">.<partial>`, a plain regex over `doc.slice(0, offset)` as completion.ts.
 const QUALIFIED_RE =
   /("(?:[^"]|"")*"|`(?:[^`]|``)*`|\[(?:[^\]]|\]\])*\]|[A-Za-z_][\w$]*)\.([\w$]*)$/;
-// Fires only right after FROM/JOIN/UPDATE/INTO/TABLE; a column list or WHERE clause gets no
-// table-name noise.
+// Fires only right after FROM/JOIN/UPDATE/INTO/TABLE, so column lists and WHERE get no table-name noise.
 export const RELATION_POSITION_RE = /\b(from|join|update|into|table)\s+$/i;
 const BARE_WORD_RE = /[\w$]*$/;
 
@@ -37,8 +34,7 @@ function schemaAt(namespace: SchemaNamespace, name: string): SchemaNamespace | u
   return entry !== undefined && !Array.isArray(entry) ? (entry as SchemaNamespace) : undefined;
 }
 
-// Position 1: `<qualifier>.` resolving via `statementsWithRefs` to a table/alias in the statement (not a CTE name:
-// "false positive worse than missing").
+// Position 1: `<qualifier>.` resolved by `statementsWithRefs` to a table or alias (not a CTE name: a false positive is worse than a miss).
 function aliasColumns(
   dialect: SqlDialect,
   namespace: SchemaNamespace,
@@ -62,9 +58,8 @@ function aliasColumns(
   return columnsAt(namespace, ref.name);
 }
 
-/** Merged schema+keyword source. Positions in order: `<qualifier>.` via alias/table ref; `<schema>.`; a bare word
- *  offering tables and keywords together (`MonacoHost.vue` returns the first non-null source rather than merging). No
- *  `defaultSchema` parameter: `toSqlNamespace`/`namespaceFromCached` flatten qualified tables to bare keys. */
+/** Merged schema+keyword source; positions in order: `<qualifier>.`, `<schema>.`, bare word.
+ * MonacoHost.vue returns the first non-null source, so no merging there; no `defaultSchema` parameter because qualified tables flatten to bare keys. */
 export function sqlSchemaCompletionSource(
   dialect: SqlDialect,
   namespace: SchemaNamespace,
@@ -83,8 +78,7 @@ export function sqlSchemaCompletionSource(
       const aliasCols = aliasColumns(dialect, namespace, ctx.doc, ctx.offset, qualifier);
       if (aliasCols) return { from, options: aliasCols.map((c) => toOption(dialect, c)) };
 
-      // Position 2: `<schema>.` offers that schema's tables; the default-schema level is already reachable as flat
-      // bare names.
+      // Position 2: `<schema>.` offers that schema's tables; the default-schema level is reachable as bare names.
       const schemaNs = schemaAt(namespace, qualifier);
       if (schemaNs) {
         const options: EditorCompletion[] = Object.keys(schemaNs).map((name) =>
@@ -95,8 +89,7 @@ export function sqlSchemaCompletionSource(
       return null;
     }
 
-    // Position 4: a bare word — every top-level namespace key (table or nested schema name) plus
-    // the dialect's own keyword/type vocabulary.
+    // Position 4: bare word; every top-level namespace key plus the dialect's keyword/type vocabulary.
     const wordMatch = BARE_WORD_RE.exec(before);
     const word = wordMatch ? wordMatch[0] : '';
     const from = ctx.offset - word.length;
@@ -105,8 +98,7 @@ export function sqlSchemaCompletionSource(
     const tableOptions: EditorCompletion[] = Object.keys(namespace).map((name) =>
       toOption(dialect, { label: name, type: 'class' }),
     );
-    // Tree-cache relations outside the namespace (other containers of a root-opened console): the
-    // first non-null source wins, so they must be merged here, not left to a separate source.
+    // Tree-cache relations outside the namespace (other containers of a root-opened console) merge here because the first non-null source wins.
     if (relations.length > 0 && RELATION_POSITION_RE.test(before.slice(0, from))) {
       const known = new Set(Object.keys(namespace).map((n) => n.toLowerCase()));
       for (const name of relations) {

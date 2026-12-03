@@ -1,12 +1,7 @@
-// The completion shapes `MonacoHost.vue`'s `completionSources` prop carries — pure data
-// in, pure data out, the same discipline `lintSource`/`rangeHighlights` already keep. Replaces
-// `@codemirror/autocomplete`'s `CompletionSource`/`Completion` at this one seam; every source this
-// app registers already produces exactly this shape (a synchronous lookup over a static array or
-// an already-loaded list), so porting a source is a type-only change, never a behavioural one.
+// Completion shapes of MonacoHost.vue's `completionSources` prop: pure data in, pure data out.
+// Replaces `@codemirror/autocomplete` types at this seam; every source is a synchronous lookup, so porting is type-only.
 
-/** `Completion.type` (CodeMirror) -> the six kinds this app's own sources ever produce, mapped to
- *  `CompletionItemKind.Variable/Method/Function/Class/Keyword/Property` at the Monaco boundary
- *  (`MonacoHost.vue`'s own provider glue) rather than at each source. */
+/** The six kinds our sources produce, mapped to Monaco `CompletionItemKind` at the MonacoHost.vue boundary. */
 export type EditorCompletionKind =
   | 'variable'
   | 'method'
@@ -17,22 +12,18 @@ export type EditorCompletionKind =
 
 export interface EditorCompletion {
   label: string;
-  /** Text actually inserted, when it differs from `label` (a quoted identifier, `ddl.ts`'s own
-   *  `Completion.apply`). Defaults to `label`. */
+  /** Inserted text when it differs from `label` (a quoted identifier); defaults to `label`. */
   insert?: string;
   detail?: string;
   type?: EditorCompletionKind;
-  /** Higher sorts first among otherwise-equal matches (PK columns first, `ddl.ts:369`) — mapped to
-   *  a `sortText` prefix at the Monaco boundary rather than compared here. */
+  /** Higher sorts first among equal matches (PK columns first); mapped to a `sortText` prefix at the Monaco boundary. */
   boost?: number;
-  /** A snippet body using `$0` for the final cursor stop (the six BSON constructors,
-   *  `completion.ts:24`) — `insertTextRules: InsertAsSnippet` at the Monaco boundary when set. */
+  /** Snippet body with `$0` as the final cursor stop; sets `insertTextRules: InsertAsSnippet` at the Monaco boundary. */
   snippet?: string;
 }
 
 export interface EditorCompletionResult {
-  /** Offset the replacement range starts at — the option's own `insert`/`label` replaces
-   *  `[from, ctx.offset)`. */
+  /** Offset where the replacement starts; it replaces `[from, ctx.offset)`. */
   from: number;
   options: readonly EditorCompletion[];
   /** The list is partial: Monaco asks the source again as the word grows. */
@@ -45,10 +36,8 @@ interface EditorCompletionContext {
   explicit: boolean;
 }
 
-/** A completion source: pure text + cursor offset in, a replacement range and options out (or
- *  `null` for "no completions here"). `explicit` is true for an explicit trigger (Ctrl+Space) —
- *  every current source ignores it, kept only so a future source can tell the difference without a
- *  signature change. */
+/** Pure text + cursor offset in, replacement range and options out (`null` for none).
+ * `explicit` (Ctrl+Space) is ignored by every current source; kept so a future one can tell without a signature change. */
 export type EditorCompletionSource = (
   ctx: EditorCompletionContext,
 ) => EditorCompletionResult | null;

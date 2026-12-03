@@ -16,19 +16,18 @@ export interface TableRef {
   schema?: string;
   name: string;
   alias?: string;
-  /** The ref's own name token node; excluded from the CompositeIdentifier scan (a FROM `schema.table` is not
-   *  `table.column`). */
+  /** The ref's name token node, excluded from the CompositeIdentifier scan (`schema.table` in FROM is not `table.column`). */
   nodeFrom: number;
 }
 
 export interface StatementRefs {
   statement: LNode;
   refs: TableRef[];
-  /** Names declared by a leading `WITH … AS (…)` clause — exempt from "unknown relation". */
+  /** Names declared by a leading `WITH … AS (…)`; exempt from "unknown relation". */
   cteNames: Set<string>;
 }
 
-// The keywords getAliases stops an alias scan at.
+// Keywords that stop getAliases' alias scan.
 const END_FROM = new Set([
   'where',
   'group',
@@ -47,7 +46,6 @@ const END_FROM = new Set([
 
 const JOIN_START = new Set(['join', 'left', 'right', 'inner', 'full', 'cross', 'natural']);
 
-// Folds every keyword-set check refsInStatement's own loop made into one lookup.
 function classifyKeyword(t: LNode, source: string): 'end' | 'join' | 'on' | 'using' | undefined {
   if (t.name !== 'Keyword') return undefined;
   const w = text(t, source).toLowerCase();
@@ -94,8 +92,7 @@ function collectCteNames(toks: readonly LNode[], source: string): Set<string> {
   return names;
 }
 
-// One table reference at toks[i]: `[schema.]name [[AS] alias]`, or a table-valued function call
-// (`name(...)`, no ref emitted) — returns the number of tokens consumed, always >= 1.
+// One table reference at toks[i]: `[schema.]name [[AS] alias]`, or a table-valued function call (no ref emitted); returns tokens consumed, at least 1.
 function readOneRef(
   toks: readonly LNode[],
   i: number,
@@ -116,7 +113,7 @@ function readOneRef(
     return { consumed: 1 };
   }
 
-  // A table-valued function call, e.g. `FROM generate_series(1, 10)` — not a relation to resolve.
+  // Table-valued function call such as `FROM generate_series(1, 10)`; not a relation.
   if (toks[i + 1]?.name === 'Parens') return { consumed: 2 };
 
   if (isKeyword(toks[i + 1], 'as', source) && toks[i + 2] && isNameNode(toks[i + 2] as LNode)) {
@@ -165,9 +162,8 @@ function refsInStatement(toks: readonly LNode[], source: string): TableRef[] {
   return refs;
 }
 
-/** Every top-level Statement with its FROM/JOIN refs and WITH CTE names. Subqueries are not walked: best-effort
- *  binder, under-detect rather than guess. `root` lets a caller pass an already-parsed tree (~5-13ms per hover
- *  saved). */
+/** Every top-level Statement with FROM/JOIN refs and WITH CTE names; subqueries are not walked (under-detect rather than guess).
+ * `root` takes an already-parsed tree (saves ~5-13ms per hover). */
 export function statementsWithRefs(
   dialect: SqlDialect,
   source: string,

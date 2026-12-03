@@ -28,15 +28,14 @@ function lintSqlConsole(
 
 const MONGO_BRACKET_PAIRS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 
-// A `//` line comment starting at `text[i]` — returns the index just past it (the newline itself,
-// if any, is left for the main loop's own default `i++`, matching the pre-extraction behaviour).
+// A `//` line comment at `text[i]`; returns the index past it, leaving the newline to the main loop's `i++`.
 function skipLineComment(text: string, i: number): number {
   let j = i;
   while (j < text.length && text[j] !== '\n') j++;
   return j;
 }
 
-// A `/* */` block comment starting at `text[i]` — returns the index just past it (EOF if unclosed).
+// A `/* */` block comment at `text[i]`; returns the index past it (EOF if unclosed).
 function skipBlockComment(text: string, i: number): number {
   const end = text.indexOf('*/', i + 2);
   return end === -1 ? text.length : end + 2;
@@ -71,8 +70,7 @@ function scanStringLiteral(text: string, i: number): { next: number; closed: boo
   return { next: n, closed: false };
 }
 
-// Exported for its own direct table-driven test — this function had zero
-// prior coverage, direct or indirect, before that pass's refactor.
+// Exported for its table-driven test.
 export function lintMongoBrackets(text: string): ConsoleDiagnostic[] {
   const issues: ConsoleDiagnostic[] = [];
   const stack: Array<{ ch: string; pos: number }> = [];
@@ -134,10 +132,8 @@ export function lintMongoBrackets(text: string): ConsoleDiagnostic[] {
   return issues;
 }
 
-// Shape and method checks use the same regex and MONGO_CONSOLE_METHODS as mongo/console.ts, with its wording
-// verbatim, so a diagnostic never contradicts the adapter. Each top-level argument is validated by
-// `tryParseShellText` (not JSON.parse: unquoted keys, single quotes, ObjectId(...) are valid shell input). Statements
-// split as Run all/Format, so a later error is never hidden behind an earlier one.
+// Regex, MONGO_CONSOLE_METHODS and wording match mongo/console.ts so a diagnostic never contradicts the adapter.
+// Arguments go through `tryParseShellText`, not JSON.parse (unquoted keys, single quotes, ObjectId(...) are valid).
 function lintMongoConsole(text: string): ConsoleDiagnostic[] {
   if (text.trim().length === 0) return [];
   const statements = splitSqlStatements(text, {
@@ -275,8 +271,7 @@ function lintRedisConsole(text: string): ConsoleDiagnostic[] {
   return issues;
 }
 
-/** undefined for kinds with no console (a mounted ConsoleView never has one: `caps.sql` gates the tab). `schema` is
- *  consulted for SQL only. */
+/** undefined for kinds with no console (`caps.sql` gates the tab). `schema` is used for SQL only. */
 export function consoleLintSource(
   kind: ConnectionKind | undefined,
   schema?: DdlSchema,

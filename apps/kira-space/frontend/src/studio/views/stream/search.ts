@@ -6,11 +6,8 @@ import { reactive } from 'vue';
 import { usePageSearchFilterStore } from '../shared/page/searchFilter';
 import { getPage } from './page';
 
-// As grid/search.ts: filters client-side against the already-fetched page, never a fresh server
-// call. Simpler than grid/search.ts: one case-insensitive substring match across all five columns
-// (no whole-word/regex toggles, no requestAnimationFrame chunking), since a stream page's five
-// short-text columns are a far smaller search surface than a SQL grid's. Identical for Kafka and
-// SQS pages (search is read-only).
+// Client-side filter over the fetched page, as grid/search.ts but simpler: one case-insensitive substring match across the five columns, no toggles or chunking.
+// Same for Kafka and SQS pages.
 interface StreamSearchState {
   query: string;
   matches: number[]; // row indices, ascending
@@ -25,17 +22,11 @@ export const useStreamSearchStore = defineStore('streamSearch', () => {
     delete searchState[tabId];
   }
 
-  // closeTab has no way to import this leaf module directly (reality 18) — registers here,
-  // mirrors grid/search.ts's own registration.
+  // closeTab cannot import this leaf module, so it registers here like grid/search.ts.
   registerTabRuntimeCleanup(clearSearchState);
 
-  // Not `streamRow(tabId, row)`: page.ts's field reads go through store.cachedView/store.cached, so
-  // the first search keystroke permanently decoded and cached every row, undoing the visible-window
-  // pruning (setVisibleWindow). This reads the page's chunks with a plain TextDecoder, as scan.ts's
-  // tabularRowScanner/keyValueRowScanner do; nothing is retained past the call.
-  //
-  // Each column is checked independently, not concatenated first: a hit in an early, short column
-  // (key/headers) skips decoding the body, and a miss lowercases only that column.
+  // Not `streamRow(tabId, row)`: its cached reads made the first keystroke decode and cache every row, undoing setVisibleWindow pruning.
+  // Reads page chunks with a plain TextDecoder (as scan.ts scanners); each column is checked alone so an early short-column hit skips decoding the body.
   function rowMatches(
     page: StreamPage,
     row: number,
@@ -78,9 +69,7 @@ export const useStreamSearchStore = defineStore('streamSearch', () => {
     };
   }
 
-  // This module's own matches are already ascending, distinct row indices (one entry
-  // per matching row, built by a single `row` loop) — filtering just gates them on the toggle,
-  // with no de-dup pass needed the way matchedRowsOf's Match[]-shaped callers need one.
+  // Matches are already ascending distinct row indices; the toggle only gates them, no de-dup pass.
   function matchedRows(tabId: string): number[] | null {
     if (!usePageSearchFilterStore().isSearchFiltering(tabId)) return null;
     return searchState[tabId]?.matches ?? null;
