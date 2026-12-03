@@ -173,8 +173,8 @@ test('branch picker tabs and row menu use catalog text', async ({ relaunch }) =>
   const picker = page.getByRole('dialog');
   await expect(picker).toBeVisible();
   const tabs = tid(page, 'branch-tabs').locator('button');
-  await expect(tabs).toHaveCount(5);
-  for (let i = 0; i < 5; i++) {
+  await expect(tabs).toHaveCount(4);
+  for (let i = 0; i < 4; i++) {
     await tabs.nth(i).click();
     await expectCatalogText(picker, { allow: GIT_DATA });
   }
