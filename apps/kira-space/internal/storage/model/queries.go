@@ -12,9 +12,8 @@ type SortTerm struct {
 	Direction string `json:"direction"` // "asc" | "desc"
 }
 
-// SortSpec is packages/shared/domain/queries.ts's discriminated union (sortSpecSchema). The custom
-// codec is what keeps the two arms honest: marshalling never emits the other arm's key, and
-// unmarshalling rejects a value that carries neither (or a malformed one).
+// The custom codec is what keeps the two arms honest: marshalling never emits the other arm's key,
+// and unmarshalling rejects a value that carries neither (or a malformed one).
 type SortSpec struct {
 	Kind  string     // "structured" | "text"
 	Terms []SortTerm // structured only
@@ -89,10 +88,7 @@ type ConsoleBody struct {
 	Text string `json:"text"`
 }
 
-// SavedQuery mirrors queries.ts's savedQuerySchema. Body stays json.RawMessage rather than a Go
-// sum type: the bytes are the wire value, and the repo validates them against Kind by
-// unmarshalling into FilterBody/ConsoleBody and discarding the result — one struct on the wire,
-// no Go-side union the renderer would have to be taught about.
+// SavedQuery mirrors queries.ts's savedQuerySchema.
 type SavedQuery struct {
 	ID           string          `json:"id"`
 	ConnectionID string          `json:"connectionId"`

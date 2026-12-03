@@ -15,9 +15,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// hook pipes one hook payload through the real shim with the terminal's launch env, as a running
-// claude does. curl returns after the listener answered; Flush waits for the hub worker to handle the event. It
-// returns what the shim printed: the hook reply body, empty when the app has nothing to say.
 func hook(t *testing.T, app *flowharness.App, terminalID, payload string) string {
 	t.Helper()
 	_, env, _ := app.W.AgentHooks.Compose("claude", terminalID, "", "claude", "", nil)

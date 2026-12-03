@@ -20,10 +20,8 @@ func validTabRecord(id string) model.TabRecord {
 	return model.TabRecord{ID: id, Path: "database:app/table:t", Kind: "data", State: json.RawMessage(`{}`)}
 }
 
-// Save previously wrote a record with no validation at all — an invalid row round-tripped
-// silently (write succeeded, then List's own guards dropped it on the very next read, with
-// nothing at the write site to say why). Save must now reject the same shapes List already
-// refuses to return, and it must reject the whole batch rather than partially writing it.
+// Save must now reject the same shapes List already refuses to return, and it must reject the whole
+// batch rather than partially writing it.
 func TestTabsRepoSaveRejectsInvalidRecords(t *testing.T) {
 	r := newTabsRepo(t)
 
@@ -165,13 +163,9 @@ func TestTabsRepoSaveUpsertsAnExistingRecordInPlace(t *testing.T) {
 	}
 }
 
-// The actual point of finding 9: an unrelated tab's own row must never be deleted just because a
-// *different* tab in the same Save call changed. Pre-fix, Save unconditionally ran `DELETE FROM
-// tabs WHERE window_key = ?` before reinserting everything — every row for the window was deleted
-// and recreated, whatever changed. An AFTER DELETE trigger recording which ids were actually
-// deleted is the direct, engine-level way to observe that difference: post-fix, an id that
-// survives into the next Save's own record list is never deleted at all, only ever
-// inserted once (the seed) and updated in place afterward.
+// An AFTER DELETE trigger recording which ids were deleted is the direct, engine-level way to
+// observe that difference: post-fix, an id that survives into the next Save's own record list is
+// never deleted at all, only ever inserted once (the seed) and updated in place afterward.
 func TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow(t *testing.T) {
 	r := newTabsRepo(t)
 

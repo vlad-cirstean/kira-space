@@ -10,17 +10,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// TestFilterHistoryReRecordMovesNotDuplicates pins the dedupe delete's use of SQLite's NULL-safe
-// IS operator: `where_text = NULL` never matches anything, so the obvious `=` form would let an
-// entry with a NULL where_text be re-inserted on every use and fill the history with copies of
-// itself. Re-recording an identical entry must move it, not duplicate it.
+// TestFilterHistoryReRecordMovesNotDuplicates pins the dedupe delete's use of SQLite's NULL-safe IS
+// operator: `where_text = NULL` never matches anything, so the obvious `=` form would let an entry
+// with a NULL where_text be re-inserted on every use and fill the history with copies of itself.
 func TestFilterHistoryReRecordMovesNotDuplicates(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")
 
-	// where=nil, orderBy=nil is a no-op per Record's own rule, so exercise the NULL where_text
-	// path with an orderBy-only entry re-recorded identically — the IS-operator dedupe's actual
-	// target.
 	spec := &model.SortSpec{Kind: "text", Text: "x"}
 	if err := r.Record("c1", "p", nil, spec); err != nil {
 		t.Fatalf("Record 1: %v", err)
@@ -62,10 +58,7 @@ func TestFilterHistoryPerPathCapStillWorks(t *testing.T) {
 
 // Past the per-connection cap (4,000 = metadata_cache's 200 paths/connection x filter_history's own
 // 20 rows/path), the least-recently-used path's rows are evicted and the most-recently-used path's
-// are not — the property a flat per-path cap alone cannot give. 4,000 background rows are seeded
-// directly (one bulk transaction, bypassing Record's own three statements per call) so the
-// boundary is exercised with a single real Record call rather than 4,000 of them, which is both
-// true to what the cap bounds and fast.
+// are not — the property a flat per-path cap alone cannot give.
 func TestFilterHistoryPerConnectionCapEvictsLeastRecentlyUsedPath(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")
@@ -157,11 +150,9 @@ func TestFilterHistoryWhereTextOverCapIsTruncated(t *testing.T) {
 	}
 }
 
-// TestFilterHistoryWhereTextOverCapTruncatesOnRuneBoundary: a raw byte cut can
-// land mid-rune for a where_text made of multi-byte UTF-8 characters, producing an invalid string
-// nothing can safely display. Built from a 2-byte rune ("é") repeated so its 4 KiB cut point falls
-// exactly mid-character under a naive byte truncation (4096 is even, so a 2-byte rune repeated
-// would land clean — 3-byte runes don't divide it evenly, which is the point).
+// Built from a 2-byte rune ("é") repeated so its 4 KiB cut point falls exactly mid-character under
+// a naive byte truncation (4096 is even, so a 2-byte rune repeated would land clean — 3-byte runes
+// don't divide it evenly, which is the point).
 func TestFilterHistoryWhereTextOverCapTruncatesOnRuneBoundary(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")
@@ -191,11 +182,7 @@ func TestFilterHistoryWhereTextOverCapTruncatesOnRuneBoundary(t *testing.T) {
 	}
 }
 
-// TestFilterHistoryOversizedOrderByIsDroppedNotCorrupted: order_by_json is an
-// *encoded JSON* string — truncating it at any byte offset, rune-boundary-safe or not, still
-// leaves invalid JSON, which List's own decode guard then drops the *whole row* over (including a
-// perfectly good where_text sitting right next to it). An oversized orderBy must be dropped
-// instead, keeping the row and its where_text intact.
+// An oversized orderBy must be dropped instead, keeping the row and its where_text intact.
 func TestFilterHistoryOversizedOrderByIsDroppedNotCorrupted(t *testing.T) {
 	r := newFilterHistoryRepo(t)
 	seedConnection(t, r.DB, "c1")

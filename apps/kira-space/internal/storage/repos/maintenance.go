@@ -6,11 +6,9 @@ import (
 	"log/slog"
 )
 
-// reclaimThresholdBytes is the trigger for running incremental_vacuum at startup — not
-// zero, since incremental_vacuum moves pages and doing that for a few hundred kilobytes on every
-// launch is churn with no user-visible benefit. 16 MiB is half op_log's own new table budget
-// and an eighth of api_response_history's — "one of this app's caps fired and released
-// something worth releasing."
+// reclaimThresholdBytes is the trigger for running incremental_vacuum at startup — not zero, since
+// incremental_vacuum moves pages and doing that for a few hundred kilobytes on every launch is
+// churn with no user-visible benefit.
 const reclaimThresholdBytes = 16 * 1024 * 1024
 
 // Maintenance is repository-adjacent housekeeping that acts on the database file as a whole
@@ -20,11 +18,9 @@ type Maintenance struct {
 	DB *sql.DB
 }
 
-// Reclaim, on a database opened with _auto_vacuum=INCREMENTAL (db.go's buildDSN), returns freed
-// pages to the filesystem once the freelist has grown past reclaimThresholdBytes. Run once at
-// startup, beside the two SweepOrphans calls already there (main.go) — quit is when a write must
-// not be the thing that goes wrong, the same reason every other sweep in this app runs at launch
-// rather than at exit.
+// Run once at startup, beside the two SweepOrphans calls already there (main.go) — quit is when a
+// write must not be the thing that goes wrong, the same reason every other sweep in this app runs
+// at launch rather than at exit.
 func (m *Maintenance) Reclaim() error {
 	var autoVacuum int
 	if err := m.DB.QueryRow(`PRAGMA auto_vacuum`).Scan(&autoVacuum); err != nil {

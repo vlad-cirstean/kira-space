@@ -13,11 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-exec-kept.spec.ts (contract e2e-exec-kept): a value kept by one exec
-// call is used by the next across two external clients, stays out of a Studio session's scope, is withdrawn
-// from a waiting card when the session ends or a commit replaces it, and a held result keeps only what the
-// user leaves.
-
 const execKeptKey = "e2e-exec-kept"
 
 func TestE2EExecKept(t *testing.T) {

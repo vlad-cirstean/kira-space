@@ -46,9 +46,7 @@ func CAFile(t testing.TB) string {
 // reaches the same listener as localhost (a second host to a client); Requests lists what it saw.
 type HTTPServer = servers.HTTPServer
 
-// HTTP starts a plain HTTP/1.1 server, closed at cleanup. Routes: /echo, /redirect?n=&code=&to=,
-// /cookie/set, /cookie/echo, /basic (kira:secret), /bearer, /bytes?n=, /gzip, /raw?hex=&ct=, /lines?n=, /login, /slow?ms=,
-// /status?code=.
+// HTTP starts a plain HTTP/1.1 server, closed at cleanup.
 func HTTP(t testing.TB) *HTTPServer {
 	t.Helper()
 	s, err := servers.StartHTTP()

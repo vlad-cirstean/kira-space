@@ -19,16 +19,12 @@ type WindowsRepo struct {
 	Dialect sqlb.Dialect
 }
 
-// shared is this repo's own row against repo-root internal/appstorage.WindowRepo, which owns
-// every method below directly (P107 T2-10, I2-3) — this app's own WindowRecord/WindowBounds are
-// plain aliases of appstorage's own, so nothing here needs its own query or conversion any more.
 func (r *WindowsRepo) shared() *appstorage.WindowRepo {
 	return &appstorage.WindowRepo{DB: r.DB, Dialect: r.Dialect}
 }
 
-// GetMode reads one window's stored mode, normalised against this app's own vocabulary — a thin
-// delegate to appstorage.WindowRepo.GetMode. Used by windowsvc.Service's bound Ensure,
-// the one call the renderer already makes before it asks for anything window-scoped.
+// Used by windowsvc.Service's bound Ensure, the one call the renderer already makes before it asks
+// for anything window-scoped.
 func (r *WindowsRepo) GetMode(key string) (string, error) {
 	return r.shared().GetMode(key, model.WindowModes)
 }
@@ -84,10 +80,8 @@ func (r *WindowsRepo) Create(rec model.WindowRecord) error {
 	return r.shared().Create(rec)
 }
 
-// EnsureExists creates a `windows` row for key if one doesn't already exist, ordered after every
-// row already present, with no stored bounds — idempotent, and a no-op when the row is already
-// there. Runs inside one transaction so two concurrent Ensure calls for the same brand-new key
-// can't both observe "absent" and then race each other's INSERT.
+// Runs inside one transaction so two concurrent Ensure calls for the same brand-new key can't both
+// observe "absent" and then race each other's INSERT.
 func (r *WindowsRepo) EnsureExists(key string) error {
 	return r.shared().EnsureExists(key)
 }
@@ -97,10 +91,9 @@ func (r *WindowsRepo) SetBounds(key string, b model.WindowBounds) error {
 	return r.shared().SetBounds(key, b)
 }
 
-// Delete removes one window's row. Kira Studio's own Delete relies on the same statement's
-// `tabs.window_key ... ON DELETE CASCADE` to clean up that window's tabs too — a DB-level
-// constraint, so this app's own tabs (0002_p100_tabs_layout.sql) cascade the same way regardless
-// of which Go code issues the DELETE.
+// Delete removes one window's row. ON DELETE CASCADE` to clean up that window's tabs too — a
+// DB-level constraint, so this app's own tabs (0002_p100_tabs_layout.sql) cascade the same way
+// regardless of which Go code issues the DELETE.
 func (r *WindowsRepo) Delete(key string) error {
 	return r.shared().Delete(key)
 }

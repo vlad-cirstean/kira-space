@@ -43,11 +43,8 @@ type DbMcpSettings struct {
 	ExecUnknown string `json:"execUnknown"`
 }
 
-// ApiSettings mirrors packages/shared/domain/settings.ts's apiSettingsSchema — the
-// seven request settings that used to be httpclient package constants (internal/httpclient's own
-// options.go states the coupling back at this file: its normalize() defaults must equal
-// DefaultSettings().Api field for field). HTTPVersion is "1.1" | "2"; RequestTimeoutMs is
-// milliseconds, 0 = none; MaxResponseMb is whole MB, 0 = unlimited.
+// HTTPVersion is "1.1" | "2"; RequestTimeoutMs is milliseconds, 0 = none; MaxResponseMb is whole
+// MB, 0 = unlimited.
 type ApiSettings struct {
 	HTTPVersion      string `json:"httpVersion"`
 	RequestTimeoutMs int    `json:"requestTimeoutMs"`
@@ -111,10 +108,6 @@ func ValidPageSize(v int) bool {
 	}
 }
 
-// InRange (settings.ts's z.number().int().min(lo).max(hi)), ValidRowDensity and ValidLogLevel
-// moved to appsettings — this file's own remaining bounds
-// (Data/Cache/Advanced/Api are all per-app-only sections) are built on appsettings.InRange
-// directly rather than a redundant local copy.
 var (
 	validL2BudgetMb = appsettings.InRange(8, 1024)
 	// settings.ts's own REQUEST_TIMEOUT_MS_RANGE/MAX_RESPONSE_MB_RANGE/MAX_REDIRECTS_RANGE.

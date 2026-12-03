@@ -10,8 +10,7 @@ import (
 )
 
 // against the app's own tables: a history entry only opens under its own cipher scope, so a
-// ciphertext sealed for live variables, moved by hand into api_variable_history, is refused. Legacy
-// history rows still carry sealed values, so the gate stays.
+// ciphertext sealed for live variables, moved by hand into api_variable_history, is refused.
 func TestAHistorySecretOpensOnlyUnderItsOwnScope(t *testing.T) {
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	db := newRepos(t).DB

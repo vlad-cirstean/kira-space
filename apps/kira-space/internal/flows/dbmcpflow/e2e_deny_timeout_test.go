@@ -14,9 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-deny-timeout.spec.ts (contract e2e-deny-timeout): every card kind the
-// MCP servers raise is denied once and left to time out once; either way nothing is sent or kept, no typed
-// value is stored and the queue empties. The UI half sends the same denial from each card.
+// The UI half sends the same denial from each card.
 
 const (
 	denyTimeoutKey = "e2e-deny-timeout"

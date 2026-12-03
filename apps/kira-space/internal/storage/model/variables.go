@@ -12,10 +12,8 @@ const (
 	VariableScopeEnvironment VariableScope = "environment"
 )
 
-// Environment is one api_environments row. IsActive is the app-global selection — the repo
-// guarantees at most one row carries it. Description is app-local free text, no Postman round-trip
-// question at all (unlike a variable's). Color is a user-assigned value from the same palette
-// Studio's connections use (palette.Valid), never derived; 'none' is the default.
+// Color is a user-assigned value from the same palette Studio's connections use (palette.Valid),
+// never derived; 'none' is the default.
 type Environment struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -27,11 +25,9 @@ type Environment struct {
 	File string `json:"file"`
 }
 
-// Variable is one api_variables row's **list projection**. Value is the empty string whenever
-// IsSecret, and the row's own encrypted-secret column is not a field of this struct at all, so
-// "the list never returns a secret's plaintext or ciphertext" is a property of this type, not of a
-// per-row branch somewhere that could later be forgotten. Description is not a secret,
-// so it does not weaken that property.
+// Value is the empty string whenever IsSecret, and the row's own encrypted-secret column is not a
+// field of this struct at all, so "the list never returns a secret's plaintext or ciphertext" is a
+// property of this type, not of a per-row branch somewhere that could later be forgotten.
 type Variable struct {
 	ID          string        `json:"id"`
 	Scope       VariableScope `json:"scope"`
@@ -56,9 +52,7 @@ type VariableHistoryEntry struct {
 	RecordedAt string `json:"recordedAt"`
 }
 
-// Validate checks what SQL cannot: a non-empty name. D12: a duplicate name within one scope is
-// allowed (resolved first-wins by sort_order in the renderer) — this is the only invariant the
-// repo does not otherwise enforce through a constraint.
+// Validate checks what SQL cannot: a non-empty name.
 func (v Variable) Validate() error {
 	if v.Name == "" {
 		return fmt.Errorf("model: variable: name is required")

@@ -17,11 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Task file watcher: while an agent run is live, Kira applies its saved free edits, writes the errors
-// into state.yaml fileErrors and asks no approval for the user's notes or the latest note. A save that
-// edits another agent's older note raises the details.edit approval at once, with no error filed
-// against the agent. Contract ade-details-watch: tests/ui/ade-v2-details-watch.spec.ts reads these and
-// runs the same scenario through the UI.
+// Contract ade-details-watch: tests/ui/ade-v2-details-watch.spec.ts reads these and runs the same
+// scenario through the UI.
 
 const dwScenario = "ade-details-watch"
 
@@ -172,9 +169,7 @@ func TestDetailsWatch(t *testing.T) {
 		}
 		return false
 	})
-	// 2. The invalid file is an error in state.yaml and the agent is mid-fix: no banner for it. The older
-	// note of another agent raises the approval at once: no error, the held text stays, and the banner
-	// and state.yaml pending list it.
+	// 2. The invalid file is an error in state.yaml and the agent is mid-fix: no banner for it.
 	links := dwWaitError(t, f, "links.yaml")
 	if links.line == 0 || links.msg == "" {
 		t.Fatalf("links.yaml error = %+v, want a message with a line", links)

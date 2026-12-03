@@ -13,10 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/approvals-db-select.spec.ts (contracts dbmcp-query-select and
-// dbmcp-query-select-kept) and approvals-db-select-review.spec.ts (contract dbmcp-query-select-review): the
-// jq select and keep of run_query, their review and the values keep stores.
-
 const (
 	selectStmt = "select id, body from notes order by id"
 	// pickBodies is the select of the plain scenario: only the bodies reach the agent.
@@ -214,9 +210,8 @@ func TestDbMcpQuerySelectReviewCaps(t *testing.T) {
 	}
 }
 
-// TestDbMcpQuerySelectKeep: keep stores ids from one query as a plain variable, the agent learns the name
-// only, and the next query binds them as params. The source request is the redacted statement. The card of
-// that next query shows the bound ids, the select and the names it keeps.
+// TestDbMcpQuerySelectKeep: keep stores ids from one query as a plain variable, the agent learns
+// the name only, and the next query binds them as params.
 func TestDbMcpQuerySelectKeep(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)

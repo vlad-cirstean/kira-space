@@ -156,9 +156,7 @@ func (r *CodeReposRepo) SetHidden(id string, hidden bool) (model.CodeRepo, error
 	return *rec, nil
 }
 
-// Reorder rewrites sort_order dense in the order ids gives, in one transaction. An id with no row
-// (removed in another window) is skipped; a row ids omits (imported in another window) keeps its
-// relative order after the listed ones. Returns List().
+// Reorder rewrites sort_order dense in the order ids gives, in one transaction. Returns List().
 func (r *CodeReposRepo) Reorder(ids []string) ([]model.CodeRepo, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -212,10 +210,7 @@ func (r *CodeReposRepo) Reorder(ids []string) ([]model.CodeRepo, error) {
 	return r.List()
 }
 
-// Remove deletes the repo row. Kira Studio's own Remove also deletes every `tabs` row scoped to
-// the repo's workspace in the same transaction — Kira Space has no `tabs` table yet (this
-// package's own migrations/0001_init.sql header comment: deferred; this method picks that
-// cascade back up once the table exists to cascade into).
+// Remove deletes the repo row.
 func (r *CodeReposRepo) Remove(id string) error {
 	c := kiraschema.CodeRepos
 	db := r.Dialect.DeleteFrom(c.Table)

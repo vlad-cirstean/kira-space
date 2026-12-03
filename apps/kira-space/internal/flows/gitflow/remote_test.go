@@ -186,9 +186,7 @@ func TestRemoteFetchPullPush(t *testing.T) {
 	})
 }
 
-// J-REM-011: the lease is the tip the user saw. A colleague pushes after the fetch, the force push
-// is refused and the remote keeps the colleague's commit. After a fetch the same push lands, and
-// plain force needs the typed token.
+// J-REM-011: the lease is the tip the user saw.
 func TestForcePushLeaseTipSeen(t *testing.T) {
 	r := newRig(t)
 	p := featPair(r, "seen")

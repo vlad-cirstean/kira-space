@@ -46,9 +46,6 @@ func TestSortSpecUnmarshalRejectsInvalid(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var got model.SortSpec
-			// A JSON null unmarshals into the zero-value probe struct (kind ""), which correctly
-			// falls through UnmarshalJSON's "unknown kind" branch — matching the TS build's own
-			// discriminated union, which also rejects a bare null.
 			if err := json.Unmarshal([]byte(tt.json), &got); err == nil {
 				t.Fatalf("Unmarshal(%s) = nil error, want an error", tt.json)
 			}

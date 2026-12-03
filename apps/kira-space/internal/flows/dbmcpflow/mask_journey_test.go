@@ -14,12 +14,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// J-MASK-001 / J-BC-007 (contract studio-mask). One rule on `name`, one table. The agent reads the
-// table through browse_table and run_query and never sees a real name, through an alias, a quoted
-// alias or an expression. The same values masked here are what the grid must copy: the UI half
-// (tests/ui/studio/mask-copy.spec.ts) replays the page and the rules and compares the clipboard
-// text, with the preview on and again from a stale (disconnected) grid. The rule sits in the
-// connection YAML and survives a restart.
+// The agent reads the table through browse_table and run_query and never sees a real name, through
+// an alias, a quoted alias or an expression. The same values masked here are what the grid must
+// copy: the UI half (tests/ui/studio/mask-copy.spec.ts) replays the page and the rules and compares
+// the clipboard text, with the preview on and again from a stale (disconnected) grid.
 func TestMaskRuleHoldsAcrossGridCopyAndAgentRead(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)

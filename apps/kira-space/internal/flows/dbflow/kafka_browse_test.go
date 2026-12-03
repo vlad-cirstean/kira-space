@@ -94,9 +94,7 @@ func readAll(t *testing.T, ds *flowharness.DataStream, connID, path string, page
 	}
 }
 
-// J-STR-010 (contract studio-kafka-browse): a topic of 6 partitions pages through a frozen window. A
-// second client writes 1,000 records mid-paging: none repeats, none beyond the window shows, and a
-// refresh shows them. Browsing creates no consumer group and leaves a group's committed offsets alone.
+// J-STR-010 (contract studio-kafka-browse): a topic of 6 partitions pages through a frozen window.
 func TestKafkaBrowsePagesAFrozenWindowWithoutAGroup(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartKafka(t)

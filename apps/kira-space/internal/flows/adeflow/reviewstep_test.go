@@ -566,9 +566,7 @@ func TestReviewForwardComments(t *testing.T) {
 	}
 }
 
-// J-REV-030: a rework round rewrites the file under open comments. The comments survive the send-back,
-// anchors follow their lines through the new commit, a deleted line's comment is marked removed, and the
-// returns counter on the implement step counts the round.
+// J-REV-030: a rework round rewrites the file under open comments.
 func TestReviewLoopAnchorsDriftAcrossRework(t *testing.T) {
 	f := newReviewFx(t, "implementer",
 		fakeagent.Action{Name: "done", Sh: rvImplement},

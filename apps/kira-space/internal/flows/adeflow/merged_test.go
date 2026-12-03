@@ -235,9 +235,8 @@ func TestMergedIntoMain(t *testing.T) {
 		f.wantMerged(t, br, false)
 	})
 
-	// A row from before P757: had_commits counted against main (it may hold the base's commits),
-	// merged_at has no tip. The first build recounts against the resolved base and keeps a merge
-	// with evidence of own commits.
+	// The first build recounts against the resolved base and keeps a merge with evidence of own
+	// commits.
 	t.Run("upgraded stacked row", func(t *testing.T) {
 		legacy := func(t *testing.T, f *mergedFx, name string) {
 			t.Helper()

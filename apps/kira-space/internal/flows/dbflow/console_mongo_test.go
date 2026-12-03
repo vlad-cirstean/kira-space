@@ -22,8 +22,7 @@ const consoleMongoScenario = "studio-console-mongo"
 var keepConsoleDate = flowharness.Replace("2001-02-03T04:05:06.000Z", "2001-02-03 04:05:06.000Z")
 
 // The two seeded documents as the console returns them (canonical extended JSON) and as each Copy
-// all format must spell them. Written from the format definitions (Extended JSON v2 relaxed and
-// canonical, mongosh shell literals, plain JSON), never from the UI's own output.
+// all format must spell them.
 const (
 	consoleDoc1 = `{"_id":{"$oid":"65f000000000000000000001"},"status":"open","big":{"$numberLong":"9007199254740993"},"dec":{"$numberDecimal":"1.10"},"when":{"$date":{"$numberLong":"981173106000"}},"bin":{"$binary":{"base64":"MDEyMzQ1Njc4OWFiY2RlZg==","subType":"04"}},"nested":[[{"$numberInt":"1"},[{"$numberInt":"2"}]],[]],"none":null}`
 	consoleDoc2 = `{"_id":{"$oid":"65f000000000000000000002"},"status":"done","a.b":"dot"}`

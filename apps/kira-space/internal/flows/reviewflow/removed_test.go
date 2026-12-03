@@ -14,8 +14,7 @@ import (
 )
 
 // Backend half of the review window's "Removed since review" section: reviewed lines that left the
-// range diff stay listed until dismissed. Frontend half: tests/ui/ade-v2-review-removed.spec.ts
-// reads the git-review-removed contract.
+// range diff stay listed until dismissed.
 func TestReviewRemovedSinceReview(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()

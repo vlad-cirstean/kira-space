@@ -86,12 +86,8 @@ type ObjectMeta struct {
 	Comment       *string          `json:"comment"`
 }
 
-// RelationColumns is SchemaColumns' own element. One relation's columns, reusing
-// ColumnMeta verbatim (never a second, parallel column shape) so a completion source built from
-// this can never disagree with Describe about the same column's type. Deliberately smaller than
-// ObjectMeta: no PrimaryKey/ForeignKeys/ReferencedBy/Indexes/RowEstimate/object-level Comment —
-// SchemaColumns exists to spell a column name and its type across a whole container in one round
-// trip, not to fetch a schema's entire constraint graph.
+// One relation's columns, reusing ColumnMeta verbatim (never a second, parallel column shape) so a
+// completion source built from this can never disagree with Describe about the same column's type.
 type RelationColumns struct {
 	Name    string       `json:"name"`
 	Kind    string       `json:"kind"` // "table" | "view" | "matview"
@@ -101,9 +97,8 @@ type RelationColumns struct {
 var relationColumnsKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
 // ValidateRelationColumns mirrors ValidateObjectMeta's discipline for the metadata_cache's
-// "columns" payload kind: every relation's Kind must be one that has columns,
-// and Name/Columns must be well-formed. A nil Columns list normalizes to [] first, the same
-// json.Unmarshal-leaves-an-absent-array-nil reason ValidateObjectMeta already documents.
+// "columns" payload kind: every relation's Kind must be one that has columns, and Name/Columns must
+// be well-formed.
 func ValidateRelationColumns(rels []RelationColumns) bool {
 	for i := range rels {
 		if rels[i].Columns == nil {

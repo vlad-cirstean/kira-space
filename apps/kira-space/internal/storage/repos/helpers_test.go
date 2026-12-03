@@ -9,9 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// newRepos opens a real (tmpfile-backed) SQLite database through the real migrations — going
-// through storage.Open() rather than hand-restating the schema is what makes every migration
-// covered on every test run.
 func newRepos(t *testing.T) *storage.DB {
 	t.Helper()
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())

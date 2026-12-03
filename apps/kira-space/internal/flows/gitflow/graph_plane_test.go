@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// The graph rows ride the gitgraph data plane; every other graph call is a GitService method on
-// the same window Conn. Covers the bound graph methods, credit, cancel, plane close, ResetWindow
-// and the plane's refusals.
+// The graph rows ride the gitgraph data plane; every other graph call is a GitService method on the
+// same window Conn.
 func TestGitGraphPlane(t *testing.T) {
 	const scenario = "git-graph-plane"
 	app := flowharness.New(t)

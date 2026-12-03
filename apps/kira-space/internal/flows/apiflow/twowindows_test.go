@@ -126,11 +126,9 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 	}
 }
 
-// J-ENV-011. Two windows edit a collection's variables and an environment's at the same time.
-// There is no global scope in the app, so the scopes are the collection, the environment and the
-// app-wide active selection. Saves go through the file hash: a window on a stale hash is refused
-// and writes nothing, re-reads and applies its edit again, and both edits end up in valid files.
-// Every change reaches both windows as a kira:api:dataChanged event.
+// Two windows edit a collection's variables and an environment's at the same time. There is no
+// global scope in the app, so the scopes are the collection, the environment and the app-wide
+// active selection.
 func TestVariablesTwoWindows(t *testing.T) {
 	app := flowharness.New(t)
 	cfg := app.W.ApiConfig
@@ -267,9 +265,7 @@ func itemName(t *testing.T, cs *bridge.CollectionsService, id string) string {
 	return ""
 }
 
-// Decision 3 for a gRPC saved request (contract api-grpc-two-windows, UI half
-// tests/ui/studio/grpc-request-conflict.spec.ts): the same two-window rules as an HTTP request. A
-// save from what the window read is refused after another window saved or renamed the item, and
+// A save from what the window read is refused after another window saved or renamed the item, and
 // only a resend without the guard, after the user confirms, overwrites.
 func TestSavedGrpcRequestTwoWindows(t *testing.T) {
 	app := flowharness.New(t)

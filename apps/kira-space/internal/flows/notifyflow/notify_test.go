@@ -563,9 +563,8 @@ func TestRecurringScriptNotifies(t *testing.T) {
 	})
 }
 
-// J-NOTE-010: the focus matrix. A finished note is dropped while the app is focused or the window
-// shows that very tab; a needs-input note is dropped only when the window shows that tab. Every
-// other cell posts exactly one note.
+// A finished note is dropped while the app is focused or the window shows that very tab; a
+// needs-input note is dropped only when the window shows that tab.
 func TestNotifyFocusMatrix(t *testing.T) {
 	type view struct {
 		name string

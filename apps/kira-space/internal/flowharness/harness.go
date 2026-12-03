@@ -232,9 +232,7 @@ func (noGhLocator) Locate(string) (string, []string, bool) {
 type App struct {
 	t *testing.T
 	// Root is the short temp root (not t.TempDir: macOS paths there exceed the 104-byte unix socket
-	// limit for the hooks and askpass sockets). Home is the isolated HOME, SpaceHome the one app home,
-	// Work the directory test repositories are built in, BinDir the PATH-first fake tool directory,
-	// FakeDir where the fake agent records its calls.
+	// limit for the hooks and askpass sockets).
 	Root, Home, SpaceHome, Work, BinDir, FakeDir string
 	// dbMcpPort is the port the previous run bound, reused across Restart.
 	dbMcpPort int

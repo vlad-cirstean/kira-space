@@ -28,9 +28,6 @@ func rowCountOf(t *testing.T, res *mcp.CallToolResult) int {
 	return out.RowCount
 }
 
-// wantTimeoutRefusal checks a statement_timeout refusal: the measured value reached the 1 s limit
-// (with slack for clock start), it names the exemption field, and the call ended well before the
-// statement's own 5 s.
 func wantTimeoutRefusal(t *testing.T, res *mcp.CallToolResult, took time.Duration) {
 	t.Helper()
 	got := text(res)

@@ -10,17 +10,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// historyTable is the read/adopt/orphan-sweep/single-delete shape grpc_history.go and
-// response_history.go each rebuilt per table: identical SQL, differing only in table
-// name, the timestamp column ORDER BY/tiebreak against (called_at vs. sent_at), the summary
-// column list, and the entry type T decodes into. Record/Get/Clear stay outside this generic:
-// each table's own Record applies a genuinely different cap policy and Get decodes a
-// differently-shaped snapshot_json — folding either in would hide real per-table policy behind a
-// shared shape that does not fit.
+// Record/Get/Clear stay outside this generic: each table's own Record applies a genuinely different
+// cap policy and Get decodes a differently-shaped snapshot_json — folding either in would hide real
+// per-table policy behind a shared shape that does not fit.
 type historyTable[T any] struct {
-	// table is the SQL table name; scope is the shorter name every error string here is already
-	// prefixed with ("grpc_history" / "response_history" — kept distinct from table so error text
-	// stays exactly what it was before this hoist).
 	scope string
 	cols  historyColumns
 	// columns is the summary SELECT list (every column but snapshot_json).
@@ -96,10 +89,6 @@ func (h historyTable[T]) SweepOrphans(db *sql.DB, d sqlb.Dialect) error {
 	return nil
 }
 
-// historyRecordInput is Record's own common envelope — the three fields its shared chain
-// (environment resolution, id minting, scope-key derivation) needs, out of each table's own
-// larger, genuinely different rec type (grpc_history.go's own model.GrpcCallHistoryRecord vs
-// response_history.go's own model.ResponseHistoryRecord).
 type historyRecordInput struct {
 	TabID, ItemID, EnvironmentID string
 }

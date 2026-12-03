@@ -149,8 +149,7 @@ func TestTaskFiles(t *testing.T) {
 }
 
 // Blame of one worktree line: committed lines match git, an edited line answers the all-zero sha, a
-// row without a worktree blames the main worktree. Contract ade-task-files: ade-v2-task-files.spec.ts
-// and ade-v2-review-working.spec.ts read these answers as their mock.
+// row without a worktree blames the main worktree.
 func TestTaskFileBlame(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-blame")
 	app, wt := f.app, br.Worktree

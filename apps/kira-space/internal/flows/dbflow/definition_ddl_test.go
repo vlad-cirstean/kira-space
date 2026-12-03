@@ -15,9 +15,7 @@ import (
 )
 
 // J-DEF-010 / J-DEF-001 (contract studio-definition): the DDL the Definition tab shows recreates
-// the table. Run in an empty database, it yields a table that Describe reports identically:
-// columns, defaults, primary key, foreign keys, unique and check constraints, indexes, comments.
-// The UI half (definition.spec.ts) replays the definition and compares what Copy writes.
+// the table.
 
 // describeOf returns a table's metadata and definition with the fields that name the database
 // (paths, row estimates) blanked, so two databases compare equal.

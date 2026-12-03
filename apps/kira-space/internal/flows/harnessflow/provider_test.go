@@ -322,10 +322,7 @@ func personaArgs(t *testing.T, app *flowharness.App) string {
 	return string(b)
 }
 
-// TestLeanProviderSeams: a provider with only the roles a minimal agent needs. Launch env reaches
-// the agent process (and a Continue in terminal sends it through a single-use token), the session
-// id the agent assigns itself is learned after launch and gates resume until known, and a missing
-// optional role falls back or refuses per caller.
+// TestLeanProviderSeams: a provider with only the roles a minimal agent needs.
 func TestLeanProviderSeams(t *testing.T) {
 	lean := fakeprovider.NewLean()
 	full := fakeprovider.New()
@@ -466,9 +463,7 @@ func TestLeanProviderSeams(t *testing.T) {
 	}
 }
 
-// J-HAR-001, J-X-015. Toggling hermetic mid-day reaches every launch site at its next launch: the
-// headless smart script, the headless ADE step and the interactive step command. Earlier launches
-// keep what they got.
+// J-HAR-001, J-X-015. Earlier launches keep what they got.
 func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 	fake := fakeprovider.New()
 	app := flowharness.New(t, flowharness.WithProvider(fake), flowharness.WithTrackerGrace(time.Second))

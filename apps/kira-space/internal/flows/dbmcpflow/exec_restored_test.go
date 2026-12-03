@@ -140,9 +140,6 @@ func (f *fixture) pendingResponse(t *testing.T, requestID string) bridge.DbMcpPe
 	return held
 }
 
-// studioGrant opens a client on the per-session Studio server and returns release alone: the server side of
-// the session ends (its kept variables are cleared, its parked approvals abandoned) while the client stays
-// open to read the answer of a call that was waiting.
 func (f *fixture) studioGrant(t *testing.T, id string) (*mcp.ClientSession, func()) {
 	t.Helper()
 	entry, release, err := f.app.W.DbMcpSessions.Grant(dbmcp.SessionIdentity{SessionID: id, Cwd: f.app.Work})

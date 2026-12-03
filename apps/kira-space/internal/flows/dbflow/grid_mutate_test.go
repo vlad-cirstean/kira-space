@@ -143,9 +143,7 @@ func TestGridMutateChangeSet(t *testing.T) {
 		[][]any{{"5", "ins", "7", "typed note"}, {"9", `x'y"z`, nil, nil}})
 }
 
-// J-GRID-032: SQLite shapes the grid can meet. A rowid table with no primary key refuses a keyed
-// write (the rowid is not a column the grid shows, D23); a generated column is refused by the
-// engine, never dropped; a file locked by a second client returns a busy error and the retry lands once.
+// J-GRID-032: SQLite shapes the grid can meet.
 func TestGridMutateSQLiteRowid(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "shapes.db")

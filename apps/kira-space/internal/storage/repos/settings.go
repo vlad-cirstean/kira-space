@@ -16,9 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// SettingsRepo reads and writes the `settings` table, one JSON-valued row per leaf
-// (`${section}.${key}`), never a blob per section — same shape as Kira Studio's own SettingsRepo,
-// trimmed to the three sections model.Settings actually has here (appearance/advanced/git).
 var settingsLeaves = sqlb.LeafTable{Table: kiraschema.Settings.Table, Key: kiraschema.Settings.Key, Value: kiraschema.Settings.Value}
 
 // settingsSelectAllSQL is the "every stored leaf" query repos.New prepares once.
@@ -121,10 +118,6 @@ func readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings)
 	dm.ExecUnknown = v
 }
 
-// readAppearance reads the shared appearance.* leaves plus this app's own two (inlineBlame/
-// dateFormat) on top of model.DefaultSettings().Appearance, mirroring the former
-// appsettings.ReadAppearance's own inlineBlame/dateFormat block (P120: only this app's git module
-// uses either leaf).
 func readAppearance(stored map[string]json.RawMessage) model.Appearance {
 	result := model.DefaultSettings().Appearance
 	result.Appearance = appsettings.ReadAppearance(stored)
@@ -133,9 +126,6 @@ func readAppearance(stored map[string]json.RawMessage) model.Appearance {
 	return result
 }
 
-// readGit reads every git.* leaf from stored on top of model.DefaultGitSettings(), mirroring the
-// former appsettings.ReadGit verbatim (P120: Git is this app's own model, the only app with a git
-// module).
 func readGit(stored map[string]json.RawMessage) model.GitSettings {
 	result := model.DefaultGitSettings()
 	appsettings.Leaf(stored, "git.protectedBranches", &result.ProtectedBranches)

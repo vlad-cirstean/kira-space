@@ -55,9 +55,7 @@ type ResponseHistorySnapshot struct {
 
 // ResponseHistoryRecord is Record's one argument — the bridge/http.go call site builds this
 // directly from HttpSendArgs (stage-1, never resolved) and the httpclient.Response the send just
-// produced. ItemID is "" for a scratch tab (never nil — the repo is the one place that decides
-// whether "" becomes a NULL column); EnvironmentID is an id, resolved to a name by Record itself
-// at write time.
+// produced.
 type ResponseHistoryRecord struct {
 	ItemID        string
 	TabID         string

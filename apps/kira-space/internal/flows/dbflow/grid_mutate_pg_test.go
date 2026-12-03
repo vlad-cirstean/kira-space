@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// J-GRID-030: a bulk update staged across pages of a keyset-paged table. The first commit fails on
-// a unique violation and changes nothing; after the fix the retry lands, touching exactly the
-// intended rows once.
+// The first commit fails on a unique violation and changes nothing; after the fix the retry lands,
+// touching exactly the intended rows once.
 func TestGridMutatePgKeysetRetry(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)

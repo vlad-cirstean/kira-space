@@ -13,9 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-review-request.spec.ts (contract e2e-review-request): a held result of
-// a curl call, a database read and a kubectl command carries the request the prompt showed. The UI half
-// opens the Request section of each review and compares it to the card.
+// The UI half opens the Request section of each review and compares it to the card.
 
 const reviewRequestKey = "e2e-review-request"
 

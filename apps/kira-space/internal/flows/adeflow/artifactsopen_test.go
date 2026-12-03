@@ -14,9 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// opening task Details never waits on the host. Artifacts answers from caches, the stored rows
-// and the board snapshot, then one background job asks the host and pushes the task when the answer
-// would differ. Contract ade-artifacts-open: tests/ui/ade-v2-artifacts-open.spec.ts reads these.
+// opening task Details never waits on the host. Contract ade-artifacts-open:
+// tests/ui/ade-v2-artifacts-open.spec.ts reads these.
 
 const (
 	aoScenario = "ade-artifacts-open"
@@ -26,9 +25,7 @@ const (
 
 var aoMask = flowharness.Mask("id", "createdAt", "ref", "taskId", "sessionId", "foundIn")
 
-// aoRefsTask matches a push that tells the task's refs changed. The coalescer merges every change
-// within its window, so under load the confirm job's push can ride with an unscoped one (the
-// board's own fact marking) and name no tasks: that covers the task too.
+// aoRefsTask matches a push that tells the task's refs changed.
 func aoRefsTask(t *testing.T, taskID string) func(flowtest.Event) bool {
 	return func(ev flowtest.Event) bool {
 		var p adewire.BoardChangedEvent
@@ -119,9 +116,6 @@ func TestArtifactsOpen(t *testing.T) {
 
 	// 2. Released: the job finds the PR and pushes the task with refs, once.
 	release()
-	// The cold call's board build marks branch facts and pushes unscoped, in or after the confirm
-	// job's push window, so a covering event alone does not say the job's push landed: wait for the
-	// PR first, then for an event, which the job raises after the PR is cached.
 	testx.WaitUntil(t, waitFor, func() bool {
 		_, ok := findArtifact(aoCall(t, app, task.ID), "changeRequest", "Fix login")
 		return ok

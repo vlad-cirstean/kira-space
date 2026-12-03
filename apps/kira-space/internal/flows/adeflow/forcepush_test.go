@@ -8,9 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
-// J-ADE-057. Force push uses a lease on the remote tip last seen: a remote that moved since the last
-// fetch refuses the push and keeps the other pusher's commit; a fetch lets the second attempt through.
-// Contract ade-force-push: tests/ui/ade-v2-force-push.spec.ts reads the refused result.
+// J-ADE-057. Contract ade-force-push: tests/ui/ade-v2-force-push.spec.ts reads the refused result.
 func TestForcePushLease(t *testing.T) {
 	f, task, br := newRbFx(t)
 	app := f.app

@@ -10,9 +10,8 @@ import (
 )
 
 // Contract api-agent-access, read by tests/ui/api-agent-access.spec.ts: an environment file shares
-// variables with agents through `agent`/`agentHosts`, the overview lists names and hosts only, and a
-// misplaced or missing host list is a file problem with a line. The edits recorded are the ones the
-// Agent access tab sends.
+// variables with agents through `agent`/`agentHosts`, the overview lists names and hosts only, and
+// a misplaced or missing host list is a file problem with a line.
 func TestApiAgentAccess(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "api-agent-access"

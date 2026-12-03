@@ -13,10 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-concurrency.spec.ts (contract e2e-concurrency): cards raised by three
-// clients queue in the order they arrive and each answer reaches only its own caller. The UI half shows the
-// same five cards one at a time and sends the same Deny all. The pressure steps (a commit race, a mixed
-// Answer) have no UI surface and are backend only. Run with -race.
+// The pressure steps (a commit race, a mixed Answer) have no UI surface and are backend only. Run
+// with -race.
 
 const (
 	concurrencyKey = "e2e-concurrency"
@@ -32,9 +30,6 @@ type e13Rig struct {
 	promptConn string
 }
 
-// raiseFive starts one call of each kind and waits until all five cards are queued, oldest first: an exec card
-// that reads a kept list (A), a write that binds it (B), a held filtered result (A), an exec card that asks for a
-// typed value (S) and a filtered read on a prompting connection (S).
 func (r e13Rig) raiseFive(t *testing.T) ([]chan callOutcome, []approvals.Item) {
 	t.Helper()
 	f := r.f

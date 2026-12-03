@@ -41,10 +41,9 @@ var wantTypes = map[string]string{
 	"clickhouse": `[["string","9007199254740993"],["string","12.5"],["null","null"],["string","2026-01-02 03:04:05"]]`,
 }
 
-// TestDbMcpEngineQuerySelect: select and keep of run_query on every engine: they read the rendered result,
-// keep ids a later read binds, leave a write's changes standing when select fails, read masked cells redacted
-// and are held for review with the same raw result an unfiltered read gives.
-// UI half: tests/ui/studio/e2e-db-select-chain.spec.ts (the same scenarios on sqlite).
+// TestDbMcpEngineQuerySelect: select and keep of run_query on every engine: they read the rendered
+// result, keep ids a later read binds, leave a write's changes standing when select fails, read
+// masked cells redacted and are held for review with the same raw result an unfiltered read gives.
 func TestDbMcpEngineQuerySelect(t *testing.T) {
 	engineTest(t, nil, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, nil)

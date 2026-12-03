@@ -9,12 +9,8 @@ import (
 // JSON tags included).
 type WindowBounds = appstorage.WindowBounds
 
-// WindowRecord is one row of the `windows` table's identity/geometry columns: a durable, shell-minted identity for one workbench.
-// Bounds is nil until the window is first moved or resized; a fresh window then inherits its cascade position.
-//
-// The `mode` column (git/automations/ade module registry) goes through WindowsRepo.GetMode/SetMode, not this struct. WindowRecord
-// is a plain alias of appstorage.WindowRecord, Validate() included; internal/shell/window.go's Options()/Attach() read only
-// .Key/.Bounds.
+// WindowRecord is one row of the `windows` table's identity/geometry columns: a durable,
+// shell-minted identity for one workbench.
 type WindowRecord = appstorage.WindowRecord
 
 // WindowModes is this app's own mode vocabulary (workbench/modes.ts's SpaceMode) — an unrecognised

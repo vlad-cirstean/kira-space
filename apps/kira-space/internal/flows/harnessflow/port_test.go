@@ -166,9 +166,8 @@ func selectAll(prev agentport.ImportPreview, skip ...string) agentport.ImportApp
 	return args
 }
 
-// TestAgentPortClaude: Import reads Claude's user files into the shared settings, the secret store and
-// the context; Export renders them back with a diff, backups and CLI-registered servers. Frontend
-// half: ade-agent-port.spec.ts.
+// TestAgentPortClaude: Import reads Claude's user files into the shared settings, the secret store
+// and the context; Export renders them back with a diff, backups and CLI-registered servers.
 func TestAgentPortClaude(t *testing.T) {
 	defer claude.SetMCPListTTL(0)()
 	lit := newPortLiterals("JIRA", "APIKEY", "OAUTH", "GH", "NOTES")

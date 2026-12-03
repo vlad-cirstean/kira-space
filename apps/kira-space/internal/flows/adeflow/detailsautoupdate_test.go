@@ -15,11 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Details auto-update: any save in a task folder pushes the board for that task, so the Details panel
-// and its proofs refetch with no focus or Refresh. With no agent run an idle watcher pushes and
-// applies nothing; an agent's accepted edit of the newest proof raises no proof event, only the board
-// push. Contract ade-details-autoupdate: tests/ui/ade-v2-details-autoupdate.spec.ts reads these and
-// asserts the refresh through the UI.
+// Details auto-update: any save in a task folder pushes the board for that task, so the Details
+// panel and its proofs refetch with no focus or Refresh.
 
 const (
 	duScenario  = "ade-details-autoupdate"

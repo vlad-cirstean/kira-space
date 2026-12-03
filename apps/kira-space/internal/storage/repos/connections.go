@@ -36,11 +36,6 @@ type ConnectionsRepo struct {
 	Dialect sqlb.Dialect
 }
 
-// scanConnectionRow never sets URI: a URI is a secret the file only names, so every summary the repo
-// returns has URI == nil. It scans one row in connectionSelectColumns's
-// order and validates it the same way connections.ts's parseRow does: a hand-mangled row is
-// dropped (nil, nil), not propagated —
-// unlike settings/layout, a bad connection row must not make the whole app unlaunchable.
 func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 	var (
 		c                                                          model.ConnectionSummary
@@ -75,9 +70,6 @@ func scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error) {
 		slog.Warn("dropping connection row: unrecognised mode", "scope", "storage/connections", "id", c.ID, "mode", c.Mode)
 		return nil, nil
 	}
-	// M2: an unreadable permission word coerces to the strictest value (deny) rather than dropping
-	// the row — dropping would hide the connection from the app entirely; coercing keeps it visible
-	// and keeps it safe.
 	if !model.ValidMcpPermissionMode(c.McpReadMode) {
 		slog.Warn("coercing connection row: unrecognised MCP read mode", "scope", "storage/connections", "id", c.ID, "mode", c.McpReadMode)
 		c.McpReadMode = "deny"
@@ -183,11 +175,8 @@ func (r *ConnectionsRepo) List() ([]model.ConnectionSummary, error) {
 	return out, nil
 }
 
-// KindOf satisfies adapterhost.KindLookup — the router's per-connection native/Node-served
-// routing decision. A plain DB read for now, not the connections service's own in-memory state
-// map: main.go constructs the router before connections.Service exists (the router is one of
-// that service's own Deps), so there is no earlier in-memory source to prefer yet. Worth
-// revisiting once nativeKinds is non-empty and this is on every data op's hot path.
+// KindOf satisfies adapterhost.KindLookup — the router's per-connection native/Node-served routing
+// decision.
 func (r *ConnectionsRepo) KindOf(connID string) (string, bool) {
 	summary, err := r.Get(connID)
 	if err != nil || summary == nil {

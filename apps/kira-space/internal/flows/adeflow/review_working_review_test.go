@@ -16,8 +16,7 @@ import (
 )
 
 // Backend half of reviewing uncommitted work: marks and comments on worktree content, projection
-// through later edits, and promotion onto the commit. Frontend half: tests/ui/ade-v2-review-working.spec.ts
-// reads the ade-review-working-review contract.
+// through later edits, and promotion onto the commit.
 func TestReviewWorkingReview(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-working-review")
 	app, wt := f.app, br.Worktree

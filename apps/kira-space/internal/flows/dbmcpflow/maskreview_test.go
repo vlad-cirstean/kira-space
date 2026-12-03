@@ -246,8 +246,7 @@ func TestDbMcpColumnReviewValidation(t *testing.T) {
 }
 
 // a rule masks its column name in every table, so review treats the column as covered whatever
-// table the rule names (the grid once wrote a qualified table that matched no bare table name). UI half:
-// tests/ui/studio/connection-privacy.spec.ts, contract privacy-masking.
+// table the rule names (the grid once wrote a qualified table that matched no bare table name).
 func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)

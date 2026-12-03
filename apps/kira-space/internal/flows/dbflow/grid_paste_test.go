@@ -8,10 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// J-GRID-013, J-GRID-035 (OQ-GRID-1): the ops a pasted TSV block stages. An empty field is NULL in a
-// nullable column and stays ” where NULL is refused; whitespace is kept exactly. The UI half
-// (grid-clipboard-roundtrip.spec.ts) pastes "2\t1\t\n3\t3\t" at row 2 of the same table shape and
-// sends exactly `mutate:ops`. Contract studio-grid-paste.
+// J-GRID-013, J-GRID-035 (OQ-GRID-1): the ops a pasted TSV block stages. Contract
+// studio-grid-paste.
 func TestGridPasteNullAndEmpty(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "paste.db")

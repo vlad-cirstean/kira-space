@@ -617,9 +617,8 @@ func collectionFileItems(t *testing.T, app *flowharness.App) map[string][]string
 	return out
 }
 
-// J-COLL-001 / J-COLL-011. A 200-request collection; three selected requests move to another
-// collection, then three more to a brand-new one. Each request ends in exactly one file, the files
-// stay valid YAML and the rows follow.
+// J-COLL-001 / J-COLL-011. Each request ends in exactly one file, the files stay valid YAML and the
+// rows follow.
 func TestMoveSelectionAcrossCollectionFiles(t *testing.T) {
 	app := flowharness.New(t)
 	cs := app.W.Collections
@@ -833,9 +832,7 @@ func TestReimportKeepsLocalEdits(t *testing.T) {
 	}
 }
 
-// J-COLL-012 (contract api-copy-url, replayed by tests/ui/studio/api-copy-url.spec.ts). The row
-// the tree shows, and so what Copy URL puts on the clipboard, is the template text of the file.
-// Neither the plain variable's value nor the secret's ever replaces its placeholder.
+// J-COLL-012 (contract api-copy-url, replayed by tests/ui/studio/api-copy-url.spec.ts).
 func TestTreeRowURLStaysATemplate(t *testing.T) {
 	app := flowharness.New(t)
 	const secret = "sk-copy-url-5b19"

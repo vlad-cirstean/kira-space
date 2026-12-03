@@ -298,9 +298,6 @@ func (r *AdeTaskRepo) TaskTitles(taskIDs []string) (map[string]TaskTitle, error)
 	return out, rows.Err()
 }
 
-// insertTask writes the task, its branches and a plan row on `day` (Later when nil), in tx: at the end of
-// the order, or at the top when top is set, plus the first user note and the brief (a handed orchestrator row) when given. It assigns the task's color: the first slot no live task uses,
-// else the least-used slot overall.
 func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.AdeTaskBranch, day *string, top bool, note, brief *model.AdeHandover) (model.AdeTask, error) {
 	if err := t.Validate(); err != nil {
 		return model.AdeTask{}, err
@@ -438,9 +435,8 @@ func (r *AdeTaskRepo) CreateTask(t model.AdeTask, branches []model.AdeTaskBranch
 	return out, nil
 }
 
-// CreateChildTask is CreateTask for a task t.ParentID spawned, with brief as its first handover (a handed
-// row from the parent, to its first step). The parent must be a live orchestrator that has no parent
-// itself, checked in the same transaction (ErrOrchestratorKind otherwise): depth stays 1.
+// The parent must be a live orchestrator that has no parent itself, checked in the same transaction
+// (ErrOrchestratorKind otherwise): depth stays 1.
 func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, brief model.AdeHandover) (model.AdeTask, error) {
 	if t.ParentID == "" || !model.IsWorkKind(t.Kind) || t.Kind == model.AdeTaskKindOrchestrator {
 		return model.AdeTask{}, ErrOrchestratorKind
@@ -598,9 +594,8 @@ func patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error {
 	return nil
 }
 
-// moveTaskKind sets cur's kind: task <-> parked, task <-> orchestrator, or review -> task (which clears the
-// owner). An orchestrator never parks and never takes a parent's task (depth stays 1), and turns back into a
-// task only without children, archived ones included.
+// An orchestrator never parks and never takes a parent's task (depth stays 1), and turns back into
+// a task only without children, archived ones included.
 func moveTaskKind(tx *sql.Tx, d sqlb.Dialect, cur *model.AdeTask, to string) error {
 	switch {
 	case cur.Kind == model.AdeTaskKindOrchestrator && to == model.AdeTaskKindTask:
@@ -649,9 +644,7 @@ func moveBranchKinds(tx *sql.Tx, d sqlb.Dialect, id string, prev, to string) err
 	return nil
 }
 
-// AddBranch appends b to its task after the last branch. A task holds at most one not-created
-// (draft) live branch per repo (ErrDraftInRepo); a created branch name is unique among live branches of the repo
-// (ErrBranchOnTask). b.Position is overwritten.
+// AddBranch appends b to its task after the last branch.
 func (r *AdeTaskRepo) AddBranch(b model.AdeTaskBranch) (model.AdeTaskBranch, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -693,12 +686,8 @@ func (r *AdeTaskRepo) AddBranch(b model.AdeTaskBranch) (model.AdeTaskBranch, err
 	return b, nil
 }
 
-// DetachBranch takes a live branch off its live task in one transaction. A branch never created and
-// without runs is deleted; any other is archived, so its runs, reviews and marks stay as history.
-// Without a replacement, live branches stacked on it fall back to its name (its ref stays in git) or,
-// while it is not created, to its own base, and branches queued after it are freed. A non-nil
-// replacement takes the old position (ErrBranchOnTask on a taken name); one filling a not-created row
-// of the same repo also takes the dependents.
+// A branch never created and without runs is deleted; any other is archived, so its runs, reviews
+// and marks stay as history.
 func (r *AdeTaskRepo) DetachBranch(id string, replacement *model.AdeTaskBranch, now int64) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -921,9 +910,8 @@ func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
 }
 
 // Shelve moves the live task onto the Later (backlog false) or Backlog shelf, dropping its day, and
-// places it right before beforeID, or after the last task on that shelf when beforeID is empty (end of
-// the order for an empty shelf). beforeID must be on the same shelf, else ErrShelfTarget. Later holds
-// undated, non-Backlog tasks other than review items. A task with no plan row gets one.
+// places it right before beforeID, or after the last task on that shelf when beforeID is empty (end
+// of the order for an empty shelf). beforeID must be on the same shelf, else ErrShelfTarget.
 func (r *AdeTaskRepo) Shelve(taskID string, backlog bool, beforeID string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -1056,12 +1044,8 @@ func (r *AdeTaskRepo) ClearBasePending(ids []string) error {
 	return nil
 }
 
-// MarkBranchFacts writes the facts a board build or Refresh derived, in one transaction.
-// HadCommits latches had_commits = 1 (never cleared). Recounted sets a recounted had_commits once and
-// clears recount_commits. Merged records merged_at and merged_tip, and
-// overwrites a record held at another tip, so a follow-up commit that is merged again re-records.
-// Unmerged clears a record only while merged_tip still equals the stale tip it saw (compare-and-clear),
-// so a concurrent re-record at a new tip survives.
+// Unmerged clears a record only while merged_tip still equals the stale tip it saw
+// (compare-and-clear), so a concurrent re-record at a new tip survives.
 func (r *AdeTaskRepo) MarkBranchFacts(w model.AdeBranchFactWrites) error {
 	if len(w.HadCommits) == 0 && len(w.Recounted) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 {
 		return nil
@@ -1411,10 +1395,9 @@ func (r *AdeTaskRepo) ReplaceWorktreeDir(branchID, old, next string) error {
 	return nil
 }
 
-// SetEntryStep sets the step the task last entered ("done" when finished). since, when not nil, replaces the
-// pass watermark ({"<stepId>/<branchId>": attempt}); nil keeps it. handoff, when not nil, is applied in the
-// same transaction, so a move and its handover never land apart. A move to done mirrors the finish into the
-// parent's chain (mirrorFinish), unless it carries no handoff and a run's end already mirrored it.
+// SetEntryStep sets the step the task last entered ("done" when finished). since, when not nil,
+// replaces the pass watermark ({"<stepId>/<branchId>": attempt}); nil keeps it. handoff, when not
+// nil, is applied in the same transaction, so a move and its handover never land apart.
 func (r *AdeTaskRepo) SetEntryStep(taskID, stepID string, since map[string]int, handoff *model.AdeHandoff) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -1917,9 +1900,8 @@ func (r *AdeTaskRepo) CountRunning() (int, error) {
 	return n, nil
 }
 
-// RecoverRunning turns every running run stuck, with out as its outcome and its reason as the note,
-// and returns them (boot recovery). A step run with a Claude session keeps that session as its
-// launch spec's ResumeID, so a Resume can continue it; every other launch column is cleared.
+// A step run with a Claude session keeps that session as its launch spec's ResumeID, so a Resume
+// can continue it; every other launch column is cleared.
 func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome) ([]model.AdeRun, error) {
 	outcome, err := encodeOutcome(&out)
 	if err != nil {
@@ -2126,9 +2108,8 @@ func (r *AdeTaskRepo) SetBranchReviewComments(id, json string) error {
 	return nil
 }
 
-// RestoreTask unarchives the task in one transaction: the task and the branch rows archived with
-// it (same archived_at) go live and the task takes a plan row at the end of Later. Rows detached
-// earlier stay detached. A named branch live on another task refuses with *BranchHeldError.
+// RestoreTask unarchives the task in one transaction: the task and the branch rows archived with it
+// (same archived_at) go live and the task takes a plan row at the end of Later.
 func (r *AdeTaskRepo) RestoreTask(taskID string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {

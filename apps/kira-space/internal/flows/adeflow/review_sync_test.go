@@ -24,8 +24,7 @@ func reviewFilePaths(res gitsession.RangeFilesResult) []string {
 }
 
 // Backend half of ade-review-sync: a review whose branch and base trail their remotes reports it,
-// Fetch updates the remote spellings, Update fast-forwards only what is strictly behind. Frontend
-// half: tests/ui/ade-v2-review-sync.spec.ts reads the ade-review-sync contract.
+// Fetch updates the remote spellings, Update fast-forwards only what is strictly behind.
 func TestReviewSync(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-sync")
 	app, wt := f.app, br.Worktree

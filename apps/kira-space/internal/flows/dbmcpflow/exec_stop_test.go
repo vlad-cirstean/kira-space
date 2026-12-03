@@ -18,9 +18,8 @@ import (
 
 const execStopKey = "dbmcp-exec-stop"
 
-// TestExecStop: an exec run shows as a running row in the Operations panel, Stop ends its whole process
-// group, and the agent gets what the command printed so far. UI half: tests/ui/studio/ops-exec-stop.spec.ts
-// (contract dbmcp-exec-stop).
+// TestExecStop: an exec run shows as a running row in the Operations panel, Stop ends its whole
+// process group, and the agent gets what the command printed so far.
 func TestExecStop(t *testing.T) {
 	captureLog(t)
 	k := newExecFixture(t)

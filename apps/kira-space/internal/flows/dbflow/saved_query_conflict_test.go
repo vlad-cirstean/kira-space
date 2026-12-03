@@ -14,9 +14,6 @@ import (
 
 const savedConflictScenario = "saved-query-two-windows"
 
-// TestSavedQueryTwoWindows is J-CONS-027 and decision 3: two windows hold the same saved query.
-// The second window's write names the value it read; a changed query answers E_CONFLICT with the
-// `changed` detail, and only the resent unguarded write lands.
 // Contract saved-query-two-windows: tests/ui/studio/saved-queries-conflict.spec.ts replays it.
 func TestSavedQueryTwoWindows(t *testing.T) {
 	app := flowharness.New(t)

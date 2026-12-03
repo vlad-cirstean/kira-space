@@ -11,24 +11,14 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// Three caps, because three independent things can grow — bytes per entry, count per
-// scope, and bytes across the whole table. maxHistoryBodyBytes applies once to the response body
-// and once to the request body; historyPerScopeLimit mirrors filter_history.go's/
-// variables.go's own per-scope count cap.
 const (
-	maxHistoryBodyBytes = 256 * 1024
-	// historyPerScopeLimit is mirrored into TS as HISTORY_PER_SCOPE_LIMIT
-	// (packages/shared/domain/responseHistory.ts) and pinned equal by
-	// tests/unit/go-ts-vocabulary-parity.spec.ts, so the two numbers cannot drift the way
-	// ResponseHistoryList.vue's own hand-written "20" already had.
+	maxHistoryBodyBytes  = 256 * 1024
 	historyPerScopeLimit = 30
 )
 
-// historyByteBudget is the table-wide ceiling — the same order of magnitude as
-// cache.l2BudgetMb's own budget, deliberately. A var, not a const, only so
-// SetHistoryByteBudgetForTest (response_history_internal_test.go) can shrink it for one test —
-// the cross-scope eviction case, which needs Record's own real sweep to fire without
-// reproducing 128 MiB of real rows. Every real caller only ever reads it.
+// A var, not a const, only so SetHistoryByteBudgetForTest (response_history_internal_test.go) can
+// shrink it for one test — the cross-scope eviction case, which needs Record's own real sweep to
+// fire without reproducing 128 MiB of real rows.
 var historyByteBudget = 128 * 1024 * 1024
 
 type ResponseHistoryRepo struct {
@@ -36,29 +26,17 @@ type ResponseHistoryRepo struct {
 	Dialect sqlb.Dialect
 }
 
-// storedSnapshot is exactly what snapshot_json holds — Entry is deliberately absent (D4's Get
-// rebuilds it from the row's own summary columns instead, so there is no second copy of the same
-// fact to drift from the columns a List projection already reads).
 type storedSnapshot struct {
 	Request                     model.ResponseHistoryRequest `json:"request"`
 	Response                    httpclient.Response          `json:"response"`
 	BodyStored                  bool                         `json:"bodyStored"`
 	BodyStorageTruncated        bool                         `json:"bodyStorageTruncated"`
 	RequestBodyStorageTruncated bool                         `json:"requestBodyStorageTruncated"`
-	// RequestFieldsElided: capBody only caps 'raw'/'code' bodies — urlencoded and
-	// formdata field values have no per-field cap at all, and only stay safe today because the
-	// control plane's 64 MiB ceiling happens to sit below the 128 MiB history budget, a coincidence
-	// of two unrelated numbers rather than an invariant. If a snapshot still ends up past half the
-	// global byte budget after the per-field caps above, the request's field values are dropped
-	// (Body.Mode/structure kept, values cleared) rather than ever storing an oversized row — the
-	// same structural backstop grpc_history.go's own MetadataElided gives the gRPC table.
-	RequestFieldsElided bool `json:"requestFieldsElided,omitempty"`
+	RequestFieldsElided         bool                         `json:"requestFieldsElided,omitempty"`
 }
 
-// Record is the whole storage policy: apply the two body rules, then
-// responseHistoryTable.Record runs the shared transaction/environment-resolve/
-// elide-once/insert/cap/sweep/commit chain. The caps live here, not in bridge/http.go —
-// Record is the only writer, so they cannot be bypassed by a future caller.
+// The caps live here, not in bridge/http.go — Record is the only writer, so they cannot be bypassed
+// by a future caller.
 func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 	if err := rec.Validate(); err != nil {
 		return err
@@ -71,11 +49,8 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 		func() ([]byte, error) {
 			reqBody, requestBodyStorageTruncated := capBody(rec.Body)
 			resp := rec.Response
-			// The rendered exchange is live-only. It is the resolved request in text
-			// form, and even masked it would double a snapshot's size for a pane that
-			// cannot be opened from a stored entry anyway. Wire is a pointer with
-			// json:"wire,omitempty" (httpclient.Response), so nil here means a stored snapshot's
-			// JSON carries no "wire" key at all, not just a null one.
+			// The rendered exchange is live-only. It is the resolved request in text form, and even masked
+			// it would double a snapshot's size for a pane that cannot be opened from a stored entry anyway.
 			resp.Wire = nil
 			bodyStored := resp.BodyEncoding != "base64"
 			bodyStorageTruncated := false
@@ -105,11 +80,6 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 			return json.Marshal(snap)
 		},
 		func() ([]byte, error) {
-			// Cap the snapshot as a whole, not just field by field. capBody only
-			// bounds 'raw'/'code'; a urlencoded/formdata body's field values have no per-field cap
-			// at all and could otherwise push a single row's stored_bytes past the sweep's own
-			// safety margin (the sweep is safe only because no single row can exceed the budget by
-			// itself).
 			snap.Request.Body.URLEncoded = nil
 			snap.Request.Body.FormData = nil
 			snap.Request.Body.Raw = ""
@@ -137,10 +107,6 @@ func (r *ResponseHistoryRepo) Record(rec model.ResponseHistoryRecord) error {
 	return err
 }
 
-// capBody applies the per-entry byte cap to whichever member of Body carries free-form
-// text — 'raw' and 'code' are the only two modes whose single string can be arbitrarily long;
-// urlencoded/formdata are structured field lists (small in practice) and 'file' carries a local
-// path, never bytes, on the wire.
 func capBody(b httpclient.Body) (httpclient.Body, bool) {
 	switch b.Mode {
 	case "raw":
@@ -189,9 +155,6 @@ func scanResponseHistoryEntry(row rowScanner) (model.ResponseHistoryEntry, error
 	return e, nil
 }
 
-// responseHistoryTable is the historyTable[T] instance List/Delete/Adopt/SweepOrphans below
-// delegate to (T2-14) — api_response_history's own table name/scope/order column/summary
-// columns/scan func.
 var responseHistoryTable = historyTable[model.ResponseHistoryEntry]{
 	scope: "response_history", cols: responseHistoryColumns,
 	columns: responseHistoryEntryColumns, scan: scanResponseHistoryEntry,

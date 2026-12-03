@@ -15,9 +15,6 @@ const (
 	MaskKindRedact MaskKind = "redact"
 )
 
-// Six kinds, not seven: an `id` kind (identifier columns, tag-only) was in the original plan draft
-// and dropped before implementation — internal ids are not PII, so no rule should apply to them at
-// all; a column meant to stay untouched carries no rule, rather than one whose kind is a no-op.
 var maskKinds = map[MaskKind]bool{
 	MaskKindName: true, MaskKindEmail: true, MaskKindText: true, MaskKindNumber: true,
 	MaskKindDate: true, MaskKindRedact: true,

@@ -16,9 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// VariablesRepo reads api_environments, api_variables and api_variable_history. The rows are a
-// projection of the api config files, written only by apifiles.Store; the repo itself writes the
-// active environment alone. Secret values live in secret_values, named by api_variables.secret_ref.
+// The rows are a projection of the api config files, written only by apifiles.Store; the repo
+// itself writes the active environment alone.
 type VariablesRepo struct {
 	db      *sql.DB
 	cipher  Cipher
@@ -99,7 +98,6 @@ func (r *VariablesRepo) SetActiveEnvironment(id string) error {
 	return nil
 }
 
-
 // apiSecretOwner is apifiles.SecretOwner, the owner of every Api secret (apifiles imports this package's
 // model, so the constant is repeated here).
 const apiSecretOwner = "api"
@@ -114,9 +112,7 @@ func scopeColumn(scope model.VariableScope) (string, error) {
 	return "", fmt.Errorf("repos/variables: unrecognised scope %q", scope)
 }
 
-// List returns one scope's variables, ordered dense by sort_order. Never selects secret_value —
-// D4/D5's whole security property is a fact about this SQL projection, not a Go branch. A
-// collection's own list is promoted first (D15/F5), one-shot, if it has not been already.
+// List returns one scope's variables, ordered dense by sort_order.
 func (r *VariablesRepo) List(scope model.VariableScope, ownerID string) ([]model.Variable, error) {
 	column, err := scopeColumn(scope)
 	if err != nil {
@@ -156,16 +152,7 @@ func (r *VariablesRepo) List(scope model.VariableScope, ownerID string) ([]model
 
 // Upsert creates (id == "") or updates one variable. value is a three-state pointer — nil = leave
 // the stored value untouched, matching connections.Input.Password's own "nil = unchanged" contract
-// (connections/input.go). F2: a secret's list projection is always "", so a
-// caller that reads a row, edits only its name or description, and writes it back without ever
-// revealing the secret has no real plaintext to send — a plain string parameter forced every such
-// edit to send "" and Upsert unconditionally re-encrypted it, silently wiping the secret. nil closes
-// that: only a genuine edit (the frontend's own "value touched" flag) sends a non-nil value, and
-// "" is still a real, explicit clear when a caller does send it. Required for a create (id == "").
-// When non-nil, it is always the plaintext — a secret's plaintext crosses the bridge here
-// deliberately, in the one direction D5 never restricts: the user just typed it into a revealed,
-// editable field, the same as ConnectionDialog's password field. D13: an update that actually
-// changes the stored value records the value it replaced, inside the same transaction, before
+// (connections/input.go).
 
 // History returns one variable's prior values, newest first — never a secret's plaintext or
 // ciphertext (the same list-projection discipline as List above). Reveal is the gated path to one.
@@ -199,12 +186,6 @@ func (r *VariablesRepo) History(variableID string) ([]model.VariableHistoryEntry
 
 // ---- the gated reveal's own accessors — called only after apivars.Service has already
 // authorized the reveal; neither method gates anything itself. ----
-
-// revealSecret is RevealValue's and RevealHistoryValue's own shared shape: read
-// is_secret/secret_value off table by id, refuse a missing row or a non-secret one, decrypt under
-// scope. noun names the row in every error string ("variable" / "history entry") — RevealValue's
-// own decrypt error previously omitted it ("decrypt %s: %w") where RevealHistoryValue's included
-// it; unified to always include it here (a log-string-only difference no caller or test ever
 
 // SecretRefOf names the secret a variable row points at. A row that is not a secret is an error.
 func (r *VariablesRepo) SecretRefOf(variableID string) (string, error) {

@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of the status bar metrics scenario: a running agent shows in Agents, totals are
-// App + Agents + Scripts, and Agents empties once the run ends. The UI half is window-chrome.spec.ts
-// (shared with TestAppMetricsCountsScripts and TestSQLitePreconnectCountsAsScript).
+// Backend half of the status bar metrics scenario: a running agent shows in Agents, totals are App
+// + Agents + Scripts, and Agents empties once the run ends.
 func TestAppMetricsCountsAgents(t *testing.T) {
 	app := flowharness.New(t)
 	hold := filepath.Join(t.TempDir(), "hold")

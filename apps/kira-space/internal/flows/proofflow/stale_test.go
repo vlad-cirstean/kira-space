@@ -12,9 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 )
 
-// An open proof window learns that its proof changed: every content write raises kira:proof:changed and
-// Detail.Version tells the window whether its copy is stale. Contract proof-stale;
-// tests/ui/studio/proof-stale.spec.ts is the UI half.
+// Contract proof-stale; tests/ui/studio/proof-stale.spec.ts is the UI half.
 
 const (
 	staleScenario = "proof-stale"

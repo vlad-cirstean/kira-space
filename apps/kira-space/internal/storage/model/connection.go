@@ -24,16 +24,13 @@ type ConnectionFields struct {
 	PreconnectSidecar bool           `json:"preconnectSidecar"`
 	// seconds to wait after the script starts before the first connect attempt; 0 = off.
 	PreconnectDelaySec int `json:"preconnectDelaySec"`
-	// P18 (v1.1) D18: runs the connection's own EXPLAIN before every SELECT a console run issues
-	// on it, and warns when the threshold or a structural issue fires (never blocks). A first-class
-	// column, not an options_json key — see the migration's own comment for why.
+	// A first-class column, not an options_json key — see the migration's own comment for why.
 	AutoExplain bool `json:"autoExplain"`
 	// commands per second this connection is paced to; 0 = unlimited (default). A
 	// first-class column, not an options_json key — see the migration's own comment for why.
 	ThrottlePerSec float64 `json:"throttlePerSec"`
-	// estimated rows read at or above which this connection's explain warns and agent queries
-	// are refused; 0 = the app default (advanced.expensiveQueryRows). A first-class column, not an
-	// options_json key — see the migration's own comment for why.
+	// estimated rows read at or above which this connection's explain warns and agent queries are
+	// refused; 0 = the app default (advanced.expensiveQueryRows).
 	ExplainThresholdRows int `json:"explainThresholdRows"`
 	// M1 §6.1: whether this connection is exposed to the local DB MCP server. Deny by default. A
 	// first-class column, not an options_json key — see the migration's own comment for why.
@@ -48,10 +45,8 @@ type ConnectionFields struct {
 	McpDdlMode   string `json:"mcpDdlMode"`
 	// permission for browse_table, one of inherit/deny/allow/prompt; inherit follows McpReadMode.
 	McpMaskedMode string `json:"mcpMaskedMode"`
-	// Runs this connection's own EXPLAIN before every explainable run_query on the DB MCP path,
-	// and pauses the query for a human decision when the plan crosses the expensive-query row
-	// threshold. Separate from AutoExplain, which governs this app's own console — see the
-	// migration's own comment for why one switch cannot mean both.
+	// Separate from AutoExplain, which governs this app's own console — see the migration's own
+	// comment for why one switch cannot mean both.
 	McpAutoExplain bool `json:"mcpAutoExplain"`
 	// Result review on the DB MCP path, per mode: inherit (app setting), review (always hold), send (never).
 	McpReview McpReview `json:"mcpReview"`
@@ -68,8 +63,6 @@ type ConnectionFields struct {
 }
 
 // ConnectionSummary mirrors packages/shared/domain/connection.ts's connectionSummarySchema.
-// ConnectionFields is embedded (not nested) so its fields JSON-inline into this struct's own
-// object, matching the TS schema's flat shape.
 type ConnectionSummary struct {
 	ID string `json:"id"`
 	ConnectionFields

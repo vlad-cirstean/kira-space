@@ -39,15 +39,10 @@ func (r *MetadataCacheRepo) readPayload(q sqlb.Querier, connectionID, path strin
 	return payload
 }
 
-// fetchedAtKey is the reserved payload key holding each kind's own last-write timestamp:
-// { "children": …, "columns": …, "fetchedAt": {"children": "…", "columns": "…"} }. The four kind
-// names are a closed set fixed in internal/tree/service.go, so this can never collide with a
-// payload key.
+// The four kind names are a closed set fixed in internal/tree/service.go, so this can never collide
+// with a payload key.
 const fetchedAtKey = "fetchedAt"
 
-// fetchedAtFor reads kind's own entry out of payload's reserved fetchedAt map — "" when the
-// map or the entry is absent, which is the correct answer for both a pre-P24 row (D2's upgrade
-// path) and a row that has simply never cached this kind.
 func fetchedAtFor(payload map[string]json.RawMessage, kind string) string {
 	raw, ok := payload[fetchedAtKey]
 	if !ok {
@@ -60,20 +55,17 @@ func fetchedAtFor(payload map[string]json.RawMessage, kind string) string {
 	return m[kind]
 }
 
-// Get is JSON.parse'd, NOT further validated here — callers parse through their own domain
-// shape and treat a mismatch as a miss (metadata-cache.ts's own discipline). The second return is
-// the payload's own per-kind fetch time — internal/tree.Service is the sole judge of
-// whether that makes it stale.
+// The second return is the payload's own per-kind fetch time — internal/tree.Service is the sole
+// judge of whether that makes it stale.
 func (r *MetadataCacheRepo) Get(connectionID, path, kind string) (json.RawMessage, string, error) {
 	payload := r.readPayload(r.DB, connectionID, path)
 	return payload[kind], fetchedAtFor(payload, kind), nil
 }
 
 // Put merges payload into the existing row's {children?, describe?, definition?, columns?} object
-// (the unique index is (connection_id, path) — kind is not part of the key, so a 'children'
-// payload and a 'describe' payload for the same path share one row) and stamps this kind's own
-// entry in the reserved fetchedAt map — every other kind's payload AND fetch time is left
-// untouched. Then runs the per-connection eviction — all in one transaction.
+// (the unique index is (connection_id, path) — kind is not part of the key, so a 'children' payload
+// and a 'describe' payload for the same path share one row) and stamps this kind's own entry in the
+// reserved fetchedAt map — every other kind's payload AND fetch time is left untouched.
 func (r *MetadataCacheRepo) Put(connectionID, path, kind string, payload json.RawMessage) error {
 	tx, err := r.DB.Begin()
 	if err != nil {

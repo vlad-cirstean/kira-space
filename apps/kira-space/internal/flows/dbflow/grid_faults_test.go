@@ -16,13 +16,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// J-GRID-038 (decision 2): the connection dies after the commit reached the server and before the
-// acknowledgement. Mutate fails with the unknown-outcome error (details.outcomeUnknown tells the
-// grid to reconcile), the server holds the truth, and a read after the reconnect shows the row
-// exactly once. The server has no memory of the plan: a blind resend of an insert into a serial-key
-// or keyless table lands a second row, which is why the grid reloads and settles its staged set
-// before Commit can run again (UI half tests/ui/studio/grid-lost-ack.spec.ts). Only an explicit
-// key refuses the resend.
+// Mutate fails with the unknown-outcome error (details.outcomeUnknown tells the grid to reconcile),
+// the server holds the truth, and a read after the reconnect shows the row exactly once. Only an
+// explicit key refuses the resend.
 func TestGridLostAck(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
@@ -83,9 +79,7 @@ func TestGridLostAck(t *testing.T) {
 				t.Fatalf("lost-ack details = %q, want the outcomeUnknown flag the grid reconciles on", derr.Details)
 			}
 
-			// Decision 2, UI half tests/ui/studio/grid-lost-ack.spec.ts: the grid shows this text and
-			// settles its staged set against a reload. The driver's cause varies by run, so the
-			// contract holds a placeholder.
+			// The driver's cause varies by run, so the contract holds a placeholder.
 			if c.name == "explicit key" {
 				app.Contract(t, "studio-grid-lost-ack", "mutate:lostAck", map[string]string{
 					"Code": derr.Code, "Details": derr.Details,
@@ -157,13 +151,8 @@ func TestGridCancelCommit(t *testing.T) {
 	wantRows(t, "second client after cancel", pgRows(t, fx.URI, `select id from app.cancel_commit`), nil)
 }
 
-// J-GRID-040 (OQ-GRID-6) + decision 3: a row staged in the app changes or disappears on the server.
 // An update or delete that matches no row fails and names the count; it is never reported as
-// success. A guarded op (the grid sends the loaded values) fails with E_CONFLICT naming the row, and
-// the same plan without the guard, sent after the user confirms the overwrite, lands. A second window
-// reads the committed value after the first window's commit invalidated the cache. The table has the
-// shape of the UI fixture app.composite_pk so grid-stale-row.spec.ts replays the contract ops.
-// Contract studio-grid-stale.
+// success. Contract studio-grid-stale.
 func TestGridStaleRow(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "stale.db")
@@ -233,12 +222,9 @@ func TestGridStaleRow(t *testing.T) {
 	wantRows(t, "w2 after w1 commit", readRows(t, w2, conn.ID, tp), [][]any{{"1", "1", "a1"}, {"2", "30", "tenant 2 / entity 1"}})
 }
 
-// Decision 3 on Postgres: the guard compares the text the grid displays, so every guarded type must
-// match its own displayed value (no false conflict) and still refuse a changed row. The matrix holds
-// types with no `=` operator (xml, point, polygon, path), a padded char(n), an enum, and the usual
-// numeric, temporal and text types. Per column: a guard rebuilt from a fresh read passes, the column
-// then changes on the server, and the same guard fails with E_CONFLICT; the control with only that
-// column refreshed passes, so the conflict is the guard of that column and no other.
+// Per column: a guard rebuilt from a fresh read passes, the column then changes on the server, and
+// the same guard fails with E_CONFLICT; the control with only that column refreshed passes, so the
+// conflict is the guard of that column and no other.
 func TestGridGuardTypesPostgres(t *testing.T) {
 	fx := testsupport.StartPostgres(t)
 	app := flowharness.New(t)

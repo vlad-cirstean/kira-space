@@ -15,9 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/windowsvc"
 )
 
-// Backend half of tests/ui/studio/api-tab-close.spec.ts. Closing an API tab asks Save, Discard or
-// Cancel; the UI drives these backend calls. Save writes the request (bound tab: SaveRequest, new
-// tab: CreateItem) and the tab row goes away; Discard writes nothing and leaves the file as it was.
+// Backend half of tests/ui/studio/api-tab-close.spec.ts.
 func TestTabCloseSaveOrDiscard(t *testing.T) {
 	app := flowharness.New(t)
 	cs := app.W.Collections

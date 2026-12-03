@@ -15,9 +15,7 @@ const (
 	AdeHandoverNote               = "note"
 )
 
-// AdeHandover is one row of ade_task_handovers: the text one stage leaves for the next. A draft
-// (ToStepID "") is open until the task moves; a handed row is one finished stage move. Step names
-// are snapshots taken when the row was written.
+// AdeHandover is one row of ade_task_handovers: the text one stage leaves for the next.
 type AdeHandover struct {
 	ID           string
 	TaskID       string
@@ -43,13 +41,8 @@ type AdeHandover struct {
 	RelPath string
 }
 
-// AdeHandoff turns the open draft of FromStepID into a handed row in the same transaction that moves
-// the task. ID names the row a fresh insert creates.
-//
-// Source user: Notes nil keeps the draft body, "" deletes the draft, other text replaces it (marking it
-// edited when it differs); with no draft, non-empty Notes insert a handed user row.
-// Source run: Notes is the finished body; it replaces any draft and always inserts a handed run row.
-// Source pass: Notes is the pass body; it always inserts a handed pass row and leaves drafts alone.
+// AdeHandoff turns the open draft of FromStepID into a handed row in the same transaction that
+// moves the task.
 type AdeHandoff struct {
 	ID           string
 	FromStepID   string

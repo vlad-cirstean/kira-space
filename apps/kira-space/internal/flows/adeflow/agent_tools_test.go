@@ -54,8 +54,6 @@ func replyItem(t *testing.T, reply map[string]any) map[string]any {
 }
 
 // J-RUN-032, J-ADE-056, OQ-ADE-6. One run calls state with valid and invalid input interleaved.
-// Invalid input is an invalid item with a fix and changes nothing; after the accepted step.finish
-// every call, step.finish included, answers "step already finished" and the outcome stays.
 func TestStateToolInvalidInputAndAfterFinish(t *testing.T) {
 	calls := []fakeagent.MCPCall{
 		stateCall("repo.declare", map[string]any{"repos": []any{"no-such-repo"}}),      // 1 invalid: unknown repo

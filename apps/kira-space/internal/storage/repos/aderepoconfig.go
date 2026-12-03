@@ -18,9 +18,8 @@ type RepoFiles interface {
 	Repo(repoID string) repocfg.Config
 }
 
-// AdeRepoConfigRepo reads the per-repo ade config over code_repos and writes its watched folders and
-// import source. The rest of a repo's config (nickname, integration branches, environments, prepare
-// script) lives in the repo files.
+// AdeRepoConfigRepo reads the per-repo ade config over code_repos and writes its watched folders
+// and import source.
 type AdeRepoConfigRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
@@ -160,10 +159,8 @@ type ImportedRepo struct {
 	Rev int
 }
 
-// ApplyFolderHidden writes the folder's stored hidden flag onto the imported repos whose hidden_rev
-// still equals the one at import, in one transaction. A repo written since (the folder flip's own
-// bulk UPDATE, a per-repo toggle) is skipped. It never writes ade_folders, so a flag changed since
-// the caller read it is not overwritten.
+// A repo written since (the folder flip's own bulk UPDATE, a per-repo toggle) is skipped. It never
+// writes ade_folders, so a flag changed since the caller read it is not overwritten.
 func (r *AdeRepoConfigRepo) ApplyFolderHidden(path string, imported []ImportedRepo) error {
 	if len(imported) == 0 {
 		return nil

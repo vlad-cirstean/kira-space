@@ -6,9 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/appstorage"
 )
 
-// TabRecord's `State` stays raw JSON: packages/shared/domain/tabs.ts's per-kind discriminated
-// union is renderer-side validation logic, not storage shape. Go validates only the envelope it
-// owns: kind is in RenderableTabKinds and State parses as a JSON object.
+// Go validates only the envelope it owns: kind is in RenderableTabKinds and State parses as a JSON
+// object.
 type TabRecord struct {
 	ID string `json:"id"`
 	// ConnectionID scopes a database-module tab to its connection; nil for every other kind.
@@ -23,9 +22,8 @@ type TabRecord struct {
 	WorkspaceID *string `json:"workspaceId"`
 }
 
-// dbTabKinds is the database-module vocabulary (tabs.ts's RENDERABLE_TAB_KINDS minus the
-// workbench kinds). A row of any kind outside RenderableTabKinds is dropped on restore, logged,
-// and not re-saved ('ddl' is deliberately absent: the legacy coercion is gone).
+// dbTabKinds is the database-module vocabulary (tabs.ts's RENDERABLE_TAB_KINDS minus the workbench
+// kinds).
 var dbTabKinds = map[string]bool{
 	"data": true, "definition": true, "console": true, "document": true,
 	"keyvalue": true, "stream": true, "browse": true,
@@ -93,8 +91,7 @@ func IsJSONObject(raw []byte) bool {
 }
 
 // Validate asserts the same envelope repos.TabsRepo.List already enforces on read, plus the
-// non-empty identity fields no SQL constraint covers. WorkspaceID is required for every kind
-// except the database-module ones, which derive their workspace from the kind.
+// non-empty identity fields no SQL constraint covers.
 func (t TabRecord) Validate() error {
 	return appstorage.ValidateTab(appstorage.TabFields{
 		ID: t.ID, Path: t.Path, Kind: t.Kind, State: t.State, WorkspaceID: t.WorkspaceID,

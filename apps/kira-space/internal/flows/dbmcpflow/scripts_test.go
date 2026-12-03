@@ -330,8 +330,7 @@ func TestDbMcpScriptApproval(t *testing.T) {
 }
 
 // TestDbMcpScriptLongRunning: a script with mcp.mode long returns at once with a run id, its output
-// reads while it runs, and its exit state reads once it ends. UI half:
-// tests/ui/studio/dbmcp-script-long.spec.ts (contract dbmcp-script-long).
+// reads while it runs, and its exit state reads once it ends.
 func TestDbMcpScriptLongRunning(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))

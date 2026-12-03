@@ -35,9 +35,6 @@ func modeWidthUserSetKey(mode string) string {
 }
 func modeHeightKey(mode string) string { return "modes." + mode + ".operations.height" }
 
-// decodeLayout builds model.Layout from an already-scanned leaf map — the part of GetAll's read
-// path that Set's own apply callback needs too, reading the same leaves inside its own
-// transaction (P107 I2-1).
 func decodeLayout(stored map[string]json.RawMessage) model.Layout {
 	result := model.DefaultLayout()
 	appsettings.Leaf(stored, "panel.project.visible", &result.Panel.Project.Visible)

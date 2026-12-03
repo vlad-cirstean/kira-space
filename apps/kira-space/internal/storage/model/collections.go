@@ -14,10 +14,8 @@ type Collection struct {
 	File string `json:"file"`
 }
 
-// CollectionItem is one api_items row, minus request_json and origin_json. Method and URL are
-// denormalized out of the saved request so the tree renders a method chip and searches URLs
-// without reading potentially large bodies; both are "" for a folder. Protocol is
-// structural sibling data, not a third Kind value — see the two protocol constants below.
+// Method and URL are denormalized out of the saved request so the tree renders a method chip and
+// searches URLs without reading potentially large bodies; both are "" for a folder.
 type CollectionItem struct {
 	ID           string  `json:"id"`
 	CollectionID string  `json:"collectionId"`
@@ -32,9 +30,8 @@ type CollectionItem struct {
 	UpdatedAt    string  `json:"updatedAt"`
 }
 
-// D12: the two protocols a request item's request_json can hold — 'http' -> SavedRequest,
-// 'grpc' -> SavedGrpcRequest. Meaningless for a folder, which always reads back 'http' (the
-// column's own SQL default) but is never consulted.
+// Meaningless for a folder, which always reads back 'http' (the column's own SQL default) but is
+// never consulted.
 const (
 	ItemProtocolHTTP = "http"
 	ItemProtocolGrpc = "grpc"
@@ -57,13 +54,11 @@ func IsCollectionItemKind(kind string) bool {
 	return kind == CollectionItemFolder || kind == CollectionItemRequest
 }
 
-// model.SavedRequest is a saved collection request, field-identical to the request half of packages/shared/domain/http.ts's
-// httpRequestTabStateSchema, so the renderer can spread it into tab state. It is not tabs.state_json (the four UI-only pane
-// fields stay out: saving them would make scrolling a pane mark a request dirty) and not httpclient.Body (the wire body drops
-// disabled rows, which a saved request must keep).
-//
-// Method is a plain string, not a closed enum: Postman's method list is 15 values plus any custom string, and a value this
-// app's builder cannot show is coerced at one renderer boundary, not rejected at the storage layer.
+// model.SavedRequest is a saved collection request, field-identical to the request half of
+// packages/shared/domain/http.ts's httpRequestTabStateSchema, so the renderer can spread it into
+// tab state. It is not tabs.state_json (the four UI-only pane fields stay out: saving them would
+// make scrolling a pane mark a request dirty) and not httpclient.Body (the wire body drops disabled
+// rows, which a saved request must keep).
 type SavedRequest struct {
 	Method       string           `json:"method"`
 	URL          string           `json:"url"`
@@ -75,17 +70,12 @@ type SavedRequest struct {
 	URLEncoded   []SavedField     `json:"urlEncoded"`
 	FormData     []SavedFormField `json:"formData"`
 	BinaryFile   *SavedFile       `json:"binaryFile"`
-	// ParamDescriptions is a query param's own description, keyed by name. A side-car
-	// map rather than a row on a `params` array: there is no such array (the URL is the single
-	// source of truth for the query string), so this is annotation only, never input to what
-	// gets sent.
+	// ParamDescriptions is a query param's own description, keyed by name.
 	ParamDescriptions map[string]string `json:"paramDescriptions"`
 }
 
-// SavedHeader is one header row. `enabled` has no wire counterpart — it exists so the builder can
-// keep an unchecked row instead of deleting it, which is the whole point of the checkbox.
-// Description is app-local free text, no wire counterpart, the same shape
-// model/variables.go's own Description field already carries.
+// `enabled` has no wire counterpart — it exists so the builder can keep an unchecked row instead of
+// deleting it, which is the whole point of the checkbox.
 type SavedHeader struct {
 	Name        string `json:"name"`
 	Value       string `json:"value"`
@@ -101,9 +91,8 @@ type SavedField struct {
 	Description string `json:"description"`
 }
 
-// SavedFormField is one form-data row. Kind == "file" means Path is a local path (never bytes)
-// and Value is ignored; FileName/FileSize let the builder render `report.csv (1.2 MB)` with no
-// round trip back to disk.
+// Kind == "file" means Path is a local path (never bytes) and Value is ignored; FileName/FileSize
+// let the builder render `report.csv (1.2 MB)` with no round trip back to disk.
 type SavedFormField struct {
 	Name        string `json:"name"`
 	Kind        string `json:"kind"`
@@ -123,10 +112,8 @@ type SavedFile struct {
 	Size int64  `json:"size"`
 }
 
-// savedBodyModes mirrors HTTP_BODY_MODES (packages/shared/domain/http.ts) and
-// httpclient.validBodyModes. Kept here rather than imported so this package keeps its
-// standard-library-only dependency set (internal/postman imports it, and a cycle through
-// httpclient would be gratuitous).
+// Kept here rather than imported so this package keeps its standard-library-only dependency set
+// (internal/postman imports it, and a cycle through httpclient would be gratuitous).
 var savedBodyModes = map[string]bool{
 	"none": true, "raw": true, "code": true, "urlencoded": true, "formdata": true, "file": true,
 }

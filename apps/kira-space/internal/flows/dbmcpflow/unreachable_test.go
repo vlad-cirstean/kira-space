@@ -69,8 +69,7 @@ func (f *fixture) wantUnreachable(t *testing.T, res *mcp.CallToolResult, connID 
 }
 
 // A statement that would prompt returns the connection error and raises no approval when the
-// connection does not answer. Contract dbmcp-unreachable: tests/ui/studio/dbmcp-unreachable.spec.ts
-// renders the empty queue and the lost state.
+// connection does not answer.
 func TestDbMcpUnreachableRaisesNoApproval(t *testing.T) {
 	f := newFixture(t, flowharness.WithWindowFocus())
 	f.app.W.Windows.Add("w1", 0, nil, func() {})

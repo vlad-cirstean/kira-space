@@ -17,9 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-held-writes-exec.spec.ts (contract e2e-held-writes-exec): a value an
-// exec call keeps is staged while its result is held, and reaches the store only on Send. Every other exit
-// (withhold, timeout, exec turned off, client gone, refused write) keeps nothing.
+// Backend half of tests/ui/studio/e2e-held-writes-exec.spec.ts (contract e2e-held-writes-exec): a
+// value an exec call keeps is staged while its result is held, and reaches the store only on Send.
 
 const (
 	heldWritesExecKey = "e2e-held-writes-exec"

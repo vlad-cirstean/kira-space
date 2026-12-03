@@ -127,10 +127,8 @@ func (r *AdeLogsRepo) Append(kind, id string, chunks []AdeLogChunk) ([]AdeLogChu
 	return out, nil
 }
 
-// trimLogTail deletes the shortest oldest prefix of a log's chunks whose bytes reach excess and
-// returns the bytes dropped. Only that prefix is read (the first n chunks by seq, n grown until
-// the prefix fits), so the cost scales with chunks dropped, not with the stored tail. Every chunk
-// goes when none reaches excess.
+// Only that prefix is read (the first n chunks by seq, n grown until the prefix fits), so the cost
+// scales with chunks dropped, not with the stored tail.
 func (r *AdeLogsRepo) trimLogTail(tx *sql.Tx, kind, id string, excess int64) (int64, error) {
 	ch := kiraschema.AdeLogChunks
 	size := "length(CAST(" + ch.Text + " AS BLOB))"
@@ -157,9 +155,6 @@ func (r *AdeLogsRepo) trimLogTail(tx *sql.Tx, kind, id string, excess int64) (in
 	}
 }
 
-// scanPrefix sums chunk sizes in seq order. It returns the seq at which the sum first reaches
-// excess with the bytes up to there (found), or all bytes read when it never does, plus the row
-// count read.
 func scanPrefix(tx *sql.Tx, q sqlb.Builder, excess int64) (cutoff, dropped, rows int64, found bool, err error) {
 	rs, err := sqlb.Query(tx, q)
 	if err != nil {

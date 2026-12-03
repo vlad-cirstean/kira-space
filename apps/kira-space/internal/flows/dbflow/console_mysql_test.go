@@ -33,11 +33,8 @@ func mysqlRows(t *testing.T, fx *testsupport.MysqlFixture, query string) [][]any
 	return scanRows(t, query, func() (*sql.Rows, error) { return db.Query(query) })
 }
 
-// J-CONS-021 (contract studio-console-script): the MySQL console's script behaviour, pinned. A
-// compound CREATE PROCEDURE runs as one statement. DELIMITER is a client directive the engine
-// rejects; the console splitter consumes it. A CALL that returns several result sets shows
-// the first only (follow-up F-A13). Session variables live on the pooled connection and are gone
-// after a reconnect (strip note: F-A3).
+// A compound CREATE PROCEDURE runs as one statement. A CALL that returns several result sets shows
+// the first only (follow-up F-A13).
 func TestConsoleMySQLScript(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartMysql(t)
@@ -108,10 +105,7 @@ func errnoOf(t *testing.T, err error) (errno, index int) {
 
 // Decision 8 (contract studio-console-script): what ends a MySQL transaction, pinned on the real
 // server because MySQL 8.4 reports no transaction state and the console reads it off the statements
-// it ran. DDL commits implicitly unless the parser rejects it (1064), COMMIT AND CHAIN keeps the
-// next transaction open, autocommit=0 reopens one after every COMMIT, XA ends through XA END and
-// XA ROLLBACK, and a failed statement leaves the transaction open with its index (and the server
-// error number) in the error details. The engine reports no state here, which the test asserts.
+// it ran.
 func TestConsoleMySQLTransactionEnds(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartMysql(t)
@@ -209,9 +203,7 @@ func TestConsoleMySQLTransactionEnds(t *testing.T) {
 	}
 	exec("ROLLBACK")
 
-	// Statements that commit implicitly beyond DDL. RESET needs the RELOAD privilege the fixture user
-	// lacks: it fails with 1227 and has committed all the same, since the commit runs before the
-	// privilege check.
+	// Statements that commit implicitly beyond DDL.
 	for key, c := range map[string]struct {
 		stmt  string
 		errno int

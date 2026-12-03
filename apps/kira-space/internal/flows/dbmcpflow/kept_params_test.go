@@ -85,10 +85,7 @@ func (f *fixture) opCommands(t *testing.T) []string {
 	return out
 }
 
-// TestDbMcpKeptParams: a write binds a kept text value, the card names the variable at its placeholder, and the
-// statement runs once approved with the value stored as text (an injection attempt included). A read with
-// a kept list binds without a card. The op log names the variable, never the value.
-// UI half: tests/ui/studio/dbmcp-kept-params.spec.ts.
+// A read with a kept list binds without a card. The op log names the variable, never the value.
 func TestDbMcpKeptParams(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -231,9 +228,7 @@ func TestDbMcpKeptParamsRefusals(t *testing.T) {
 	}
 }
 
-// TestDbMcpKeptParamsExemption: an exemption is bound to its params. Repeating the call with other names is
-// refused as a different call; with the same names the db.exemption card lists the variables.
-// UI half: tests/ui/studio/dbmcp-kept-params.spec.ts.
+// TestDbMcpKeptParamsExemption: an exemption is bound to its params.
 func TestDbMcpKeptParamsExemption(t *testing.T) {
 	f, sess := newExemptionFixture(t)
 	meta := f.keep(t, externalScope, "n", "1")

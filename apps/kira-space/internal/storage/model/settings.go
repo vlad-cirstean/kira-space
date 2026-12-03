@@ -11,17 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// Kira Space's Settings model. Data/Cache/Api/DbMcp are the database module's sections (page sizes,
-// the query cache budget, HTTP client tuning, the embedded DB MCP server). Agent carries the leaves.
-// Appearance/Advanced/Git are this app's own: the only app with a git module, so the two
-// appearance leaves only the git module uses (InlineBlame/DateFormat), its own diagnostic-log leaf
-// (GitLogLevel — Kira Studio's own is a same-shaped but separately named/keyed advanced.logLevel,
-// not a shared struct any more) and the server-owned git leaves all live here rather than
-// in the shared appsettings package.
+// Kira Space's Settings model. Agent carries the leaves.
 type AdvancedSettings struct {
-	// GitLogLevel is P72 §9.2's genuinely app-wide replacement for the per-repo kiraSpace.log.level
-	// (renamed from kiraVersion.log.level, P100 Part 3); internal/logging.SetLevel is its actual
-	// mechanism. Validated against the shared appsettings.ValidLogLevel enum.
+	// Validated against the shared appsettings.ValidLogLevel enum.
 	GitLogLevel string `json:"gitLogLevel"`
 	// NotifyPrompts posts an OS notification when a popup waits for an answer.
 	NotifyPrompts bool `json:"notifyPrompts"`
@@ -32,10 +24,8 @@ type AdvancedSettings struct {
 }
 
 // Appearance embeds appsettings.Appearance for the five leaves both apps share, plus the two only
-// this app's git module uses: InlineBlame (the git-blame annotation toggle in the repo file
-// viewer) and DateFormat (the relative-vs-absolute commit timestamp preference). The
-// embedding flattens on the wire — encoding/json promotes an embedded struct's fields on both
-// marshal and unmarshal.
+// this app's git module uses: InlineBlame (the git-blame annotation toggle in the repo file viewer)
+// and DateFormat (the relative-vs-absolute commit timestamp preference).
 type Appearance struct {
 	appsettings.Appearance
 	InlineBlame bool   `json:"inlineBlame"`
@@ -49,15 +39,9 @@ type GitSettings struct {
 	ProtectedBranches []string `json:"protectedBranches"`
 	// FetchAutoIntervalMinutes is minutes between automatic background fetches; 0 disables it.
 	FetchAutoIntervalMinutes int `json:"fetchAutoIntervalMinutes"`
-	// GitPath: this leaf was always classified server-owned. Empty means
-	// "auto-discover" — gitclient.Discovery's own existing contract, unvalidated beyond "is a
-	// string" (a bad path is tolerated the same way Discovery's own probe already falls through
-	// its classified-error states rather than pre-validating).
-	GitPath string `json:"gitPath"`
-	// GraphFontSize is P92 item 9's git-graph font size, in whole pixels; 0 means "follow
-	// appearance.fontSize" — see settingsDomain.ts's own doc comment for the propagation path
-	// (--kira-graph-font-size, read by git-ui's theme/git.css).
-	GraphFontSize int `json:"graphFontSize"`
+	// GitPath: this leaf was always classified server-owned.
+	GitPath       string `json:"gitPath"`
+	GraphFontSize int    `json:"graphFontSize"`
 }
 
 // AdeSettings is P129 Part 2 §7's own UiPrefs-as-settings-leaves: Part 3's queue-board layout and
@@ -74,15 +58,10 @@ type AdeSettings struct {
 }
 
 // AgentSettings embeds appsettings.Agent (the provider both apps share) plus this app's agent
-// leaves. KeepAwakeWithAgents: on, this Mac stays awake while any agent session runs (a terminal
-// agent tab or a running headless ade session), independent of the title bar's own keep-awake
-// toggle. Off by default — an OS power assertion is opt-in.
+// leaves.
 type AgentSettings struct {
 	appsettings.Agent
-	KeepAwakeWithAgents bool `json:"keepAwakeWithAgents"`
-	// Notify* are P238's desktop-notification leaves, all on by default: NotifyEnabled is the master
-	// switch, the next three pick which events notify, NotifyIncludeMessage puts the reply text in
-	// the body.
+	KeepAwakeWithAgents  bool `json:"keepAwakeWithAgents"`
 	NotifyEnabled        bool `json:"notifyEnabled"`
 	NotifyOnFinished     bool `json:"notifyOnFinished"`
 	NotifyOnNeedsInput   bool `json:"notifyOnNeedsInput"`
@@ -101,9 +80,7 @@ func DefaultAgentSettings() AgentSettings {
 	}
 }
 
-// MobileSettings is P212's mobile agents web server: off until enabled, with its one plain-HTTP
-// listener port. Changed through bridge.MobileAccessService, which restarts the server when it is
-// running.
+// Changed through bridge.MobileAccessService, which restarts the server when it is running.
 type MobileSettings struct {
 	Enabled bool `json:"enabled"`
 	Port    int  `json:"port"`
@@ -231,9 +208,6 @@ func DefaultSettings() Settings {
 		Tracking: DefaultTrackingSettings(),
 		Data:     DataSettings{DefaultPageSize: 100},
 		Cache:    CacheSettings{L2BudgetMb: 64},
-		// three deliberate default changes from pre-P90 httpclient behaviour — timeout
-		// 30s -> none, max response 10 MiB -> 5 MB (large bodies freeze the viewer), max redirects
-		// unchanged at 10. internal/httpclient/options.go's normalize() defaults must equal these.
 		Api: ApiSettings{
 			HTTPVersion:      "2",
 			RequestTimeoutMs: 0,
@@ -364,9 +338,6 @@ func validateAdvancedSection(a *AdvancedPatch) error {
 	return nil
 }
 
-// ValidFetchAutoIntervalMinutes and ValidGraphFontSize are exported (not just used by
-// validateGitSection below): repos/settings.go's own readGit needs the identical bound to filter a
-// stored leaf on read.
 var (
 	ValidFetchAutoIntervalMinutes = appsettings.InRange(0, 1440)
 	// settingsDomain.ts's own FONT_SIZE_RANGE, floored at 0 (the "follow the app"

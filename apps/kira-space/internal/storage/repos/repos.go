@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Repos is every storage repo this app needs that takes no cipher, constructed once at startup.
-// Variables and MaskKeys need one, so they come from NewVariables and NewMaskKeys once the
-// cipher is wired.
+// Variables and MaskKeys need one, so they come from NewVariables and NewMaskKeys once the cipher
+// is wired.
 type Repos struct {
 	Settings              *SettingsRepo
 	Windows               *WindowsRepo

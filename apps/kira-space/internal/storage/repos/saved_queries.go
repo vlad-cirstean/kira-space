@@ -42,9 +42,6 @@ func (r *SavedQueriesRepo) savedQueryList(connectionID string, conds func(sb *sq
 	return sb
 }
 
-// scanSavedQueryRow scans one row and validates it the same way saved-queries.ts's
-// parseSavedQueryRow does: an unparseable body, or one that doesn't match its own kind's shape,
-// drops the row (nil, nil) rather than propagating it.
 func scanSavedQueryRow(row rowScanner) (*model.SavedQuery, error) {
 	var (
 		q         model.SavedQuery
@@ -69,10 +66,6 @@ func scanSavedQueryRow(row rowScanner) (*model.SavedQuery, error) {
 	}
 	switch q.Kind {
 	case "filter":
-		// decodeStrict's DisallowUnknownFields is what actually distinguishes a filter body from
-		// a console body: FilterBody/ConsoleBody's fields don't overlap, and json.Unmarshal alone
-		// silently ignores a console body's "text" key when decoding into FilterBody instead of
-		// rejecting it.
 		if _, err := decodeStrict[model.FilterBody](body); err != nil {
 			slog.Warn("dropping saved query: body does not match filter shape", "scope", "storage/saved-queries", "id", q.ID)
 			return nil, nil
@@ -227,9 +220,8 @@ func (r *SavedQueriesRepo) setPinned(queryID string, pinned bool) error {
 	return nil
 }
 
-// Update is kind-agnostic (queries.ts's own updateSavedQuery): id alone identifies the row, and
-// neither field touches body/kind. A non-nil expect writes only while each field it names still
-// holds that stored value, else ErrSavedQueryChanged; both fields land in one statement.
+// A non-nil expect writes only while each field it names still holds that stored value, else
+// ErrSavedQueryChanged; both fields land in one statement.
 func (r *SavedQueriesRepo) Update(queryID string, patch model.SavedQueryPatch, expect *model.SavedQueryPatch) (model.SavedQuery, error) {
 	if patch.Name != nil {
 		if err := model.ValidSavedQueryName(*patch.Name); err != nil {

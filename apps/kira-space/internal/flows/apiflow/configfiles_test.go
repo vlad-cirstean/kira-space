@@ -260,9 +260,8 @@ func skippedOf(v apifiles.View, file string) []apifiles.SkippedView {
 	return nil
 }
 
-// J-COLL-003. A person hand-edits a collection and leaves one request with no protocol node between
-// two good ones. The good items load, the bad one is reported with its line, an item that loaded
-// before keeps its last good row and history, app edits are refused, and the file is never rewritten.
+// The good items load, the bad one is reported with its line, an item that loaded before keeps its
+// last good row and history, app edits are refused, and the file is never rewritten.
 func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)

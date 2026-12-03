@@ -192,9 +192,8 @@ func TestPhoneIdempotencyKeys(t *testing.T) {
 	}
 }
 
-// J-MOB-014: every write route refuses a device without its permission, with the right status and
-// code, and the board and sessions stay byte for byte as they were. Write rows need the device's
-// write flag; agent rows need the global switch first, then the device flag.
+// Write rows need the device's write flag; agent rows need the global switch first, then the device
+// flag.
 func TestPhonePermissionMatrix(t *testing.T) {
 	f := newFixture(t)
 	app := f.app

@@ -16,9 +16,8 @@ const (
 )
 
 // AdeSession is one row of `ade_sessions` — a Claude Code session of a task, interactive (tui) or a
-// background run (headless), keyed on ID (never AgentSessionID, which can change across a
-// session's own /clear). TerminalID is "" once the session has stopped — a history row outlives its
-// own live terminal.
+// background run (headless), keyed on ID (never AgentSessionID, which can change across a session's
+// own /clear).
 type AdeSession struct {
 	ID             string `json:"id"`
 	AgentSessionID string `json:"agentSessionId"`

@@ -459,9 +459,7 @@ func protoArgs(srv *flowharness.GRPCServer, target, method, msg string) bridge.G
 	return a
 }
 
-// J-GRPC-011. A unary call ends by whichever comes first: its own deadline (E_TIMEOUT), Stop
-// (E_CANCELLED) or the connect wait (E_TIMEOUT naming the target). Each one leaves the server with
-// nothing in flight.
+// J-GRPC-011. Each one leaves the server with nothing in flight.
 func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.GRPC(t)

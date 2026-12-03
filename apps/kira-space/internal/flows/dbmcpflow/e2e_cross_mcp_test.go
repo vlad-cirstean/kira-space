@@ -11,10 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-cross-mcp.spec.ts (contract e2e-cross-mcp): a value kept by one MCP is
-// read by the other (SQL rows into an exec curl body; an exec keep is secret, so it never reaches SQL params) with its source named on the card;
-// a secret or typed value never crosses into SQL, and a SQL keep never replaces one.
-
 const (
 	crossKey   = "e2e-cross-mcp"
 	crossWrite = "update notes set body = 'hit' where id in (select value from json_each(?))"

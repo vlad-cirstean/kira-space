@@ -123,13 +123,8 @@ func TestDbMcpEngineModes(t *testing.T) {
 		}
 		e.wantRows(t, sess, connID, scratch, 1, "after refused tightening")
 
-		// 3. A write hidden behind a read is stopped on the lane. Postgres owns this check in
-		// TestDbMcpReadLanePostgres; ClickHouse has no SQL function that writes; MongoDB and Redis refuse
-		// in Kira's own method check, covered by step 2.
+		// 3. A write hidden behind a read is stopped on the lane.
 		if e.hiddenCall != "" {
-			// Created as root: the compound function body would trip the MCP path's multi-statement
-			// check, and MySQL refuses a data-modifying function from a user without SUPER while the
-			// binary log is on.
 			cfg := e.config(t)
 			rootExec(t, e.kind, cfg, "", "SET GLOBAL log_bin_trust_function_creators = 1")
 			for _, stmt := range e.hiddenSetup {

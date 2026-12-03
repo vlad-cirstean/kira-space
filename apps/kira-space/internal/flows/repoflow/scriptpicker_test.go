@@ -22,10 +22,8 @@ func unsetEdit(path ...string) configfs.Edit {
 	return configfs.Edit{Path: path, Unset: true}
 }
 
-// TestRepoScriptPicker: the repo form picks a Run script for the prepare hook and a deployed-SHA
-// row. The edits are what the form emits (tests/ui/repo-script-picker.spec.ts is the producer, so
-// a mismatch fixes this list). A param keeps its one-or-list shape, and a reference to a smart,
-// missing or unknown-param script still decodes: those are run-time checks.
+// The edits are what the form emits (tests/ui/repo-script-picker.spec.ts is the producer, so a
+// mismatch fixes this list).
 func TestRepoScriptPicker(t *testing.T) {
 	app := flowharness.New(t)
 	r := app.NewRepo("proj")

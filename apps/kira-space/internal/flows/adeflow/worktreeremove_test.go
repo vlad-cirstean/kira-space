@@ -19,8 +19,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// Worktrees without a prompt: an agent creates branches and worktrees and removes its own;
-// the user's remove needs no confirm dialog, only a labelled discard when changes would be lost.
 // Contract ade-worktree-remove: tests/ui/ade-v2-worktree-remove.spec.ts reads these.
 
 const removeScenario = "ade-worktree-remove"

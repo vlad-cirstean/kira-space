@@ -13,8 +13,7 @@ import (
 const consoleScriptScenario = "studio-console-script"
 
 // sqliteScript is the J-CONS-001 script: a `;` in strings and comments, an escaped quote, an empty
-// statement and a trigger whose BEGIN ... END body holds a `;`. consoleScriptStatements is what the
-// console's splitter makes of it (the UI half asserts the same list from the typed text).
+// statement and a trigger whose BEGIN ...
 const sqliteScript = `-- seed; the notes
 CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);
 INSERT INTO notes (body) VALUES ('a;b'), ('it''s; fine');
@@ -52,8 +51,7 @@ func summaries(pages []flowharness.DataPage) []map[string]any {
 }
 
 // J-CONS-001 (contract studio-console-script): a script with splitter traps runs as the statement
-// list the console sends; a second client proves the effects. The UI half types the script and
-// asserts the list it sends equals this one.
+// list the console sends; a second client proves the effects.
 func TestConsoleScriptSQLite(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "script.db")
@@ -79,9 +77,7 @@ func TestConsoleScriptSQLite(t *testing.T) {
 	app.Contract(t, consoleScriptScenario, "sqlite#effects", sqliteRows(t, path, `select id, body from notes order by id`))
 }
 
-// J-CONS-022: ATTACH, a pragma and a second client's write lock. The attached file keeps its rows,
-// the pragma persists on the connection, and a busy file refuses the whole script with nothing
-// written.
+// J-CONS-022: ATTACH, a pragma and a second client's write lock.
 func TestConsoleSQLiteAttachPragmaBusy(t *testing.T) {
 	app := flowharness.New(t)
 	dir := t.TempDir()

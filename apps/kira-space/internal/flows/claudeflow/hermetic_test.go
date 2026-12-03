@@ -40,8 +40,7 @@ func saveAgentSettings(t *testing.T, app *flowharness.App, text string) {
 }
 
 // TestHermeticClaude: a hermetic launch reads project and local settings only, drops user config,
-// claude.ai connectors and auto memory, and ticks MCP servers from the app's agent settings. Hermetic
-// off keeps the P444 path. Frontend half: automations-smart.spec.ts.
+// claude.ai connectors and auto memory, and ticks MCP servers from the app's agent settings.
 func TestHermeticClaude(t *testing.T) {
 	const secret = "hermetic-secret-value"
 	t.Setenv(fakeagent.EnvRecordEnv, "ENABLE_CLAUDEAI_MCP_SERVERS,CLAUDE_CODE_DISABLE_AUTO_MEMORY")

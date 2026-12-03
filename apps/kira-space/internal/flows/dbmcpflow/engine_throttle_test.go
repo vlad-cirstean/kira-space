@@ -13,9 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// The throttle is one paced gate per connection on every engine: with 1 op per second, an MCP lane read
-// starts at least ~1 s after the user console op that took the slot. SQLite has its own tests in
-// throttle_test.go.
+// The throttle is one paced gate per connection on every engine: with 1 op per second, an MCP lane
+// read starts at least ~1 s after the user console op that took the slot.
 func TestDbMcpEngineThrottle(t *testing.T) {
 	engineTest(t, []string{"postgres", "mysql", "mariadb", "clickhouse", "mongodb", "redis"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, func(c *model.ConnectionFields) { c.ThrottlePerSec = 1 })

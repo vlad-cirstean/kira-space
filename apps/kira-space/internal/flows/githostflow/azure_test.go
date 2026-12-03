@@ -50,10 +50,8 @@ type azRig struct {
 	tip    string
 }
 
-// newAzRig boots an app whose only reachable hosts are the fake az, with a clone of acme/Web App/api
-// imported into the ADE workspace. PR 12 is active on feature/login with a required reviewer who
-// approved and a running Build; PR 9 is completed on release; PR 15 is a fork's PR on the same
-// branch name as PR 12.
+// newAzRig boots an app whose only reachable hosts are the fake az, with a clone of acme/Web
+// App/api imported into the ADE workspace.
 func newAzRig(t *testing.T) *azRig {
 	t.Helper()
 	az := fakeaz.New()

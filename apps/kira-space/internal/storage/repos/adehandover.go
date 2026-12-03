@@ -478,9 +478,7 @@ func capMirrorBody(s string) string {
 	return s
 }
 
-// mirrorFinish copies a finished child's final handover into its parent's chain as a note row of source child
-// (kept out of drafts, the latest handed row and the prompts' Notes). A task without a parent does nothing. An
-// empty body is a finish without a handover.
+// A task without a parent does nothing. An empty body is a finish without a handover.
 func mirrorFinish(tx *sql.Tx, d sqlb.Dialect, taskID, fromStepName, body string, now int64) error {
 	tk := kiraschema.AdeTasks
 	var parent sql.NullString

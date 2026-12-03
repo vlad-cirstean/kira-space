@@ -25,9 +25,7 @@ func (f *fixture) execKept(t *testing.T, scope, name, value string) keptvars.Met
 	return m
 }
 
-// TestExecKept: temporary variables through exec curl. A call keeps a value with `keep`; a later call
-// reads it as {{plain.name}} or {{secret.name}}. UI half: tests/ui/studio/approvals-exec-kept.spec.ts
-// (contract approvals-exec-kept).
+// TestExecKept: temporary variables through exec curl.
 func TestExecKept(t *testing.T) {
 	const scenario = "approvals-exec-kept"
 	postKind := func(kind string) func(envID, url string) map[string]any {

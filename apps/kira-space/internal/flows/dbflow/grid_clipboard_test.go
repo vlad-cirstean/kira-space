@@ -60,9 +60,6 @@ func jsonString(t *testing.T, v any) string {
 
 // J-GRID-010 / J-GRID-011 (contract studio-grid-clipboard): the engine hands back every hostile
 // value byte-for-byte, and the contract holds the clipboard text the grid must produce for them.
-// TSV is raw (quoted only when a field holds a quote, tab or line break), CSV neutralizes formula
-// starters with ' and uses CRLF, JSON keeps null. The UI half (grid-clipboard-bytes.spec.ts)
-// replays the same rows and compares what Copy writes.
 func TestGridClipboardBytesContract(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "clip.db")

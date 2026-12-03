@@ -316,8 +316,7 @@ func TestOpenCodeHeadless(t *testing.T) {
 
 // TestAgentContextOpenCode: the agent context reaches OpenCode as `instructions` in
 // OPENCODE_CONFIG_CONTENT, on an interactive launch and a headless step, while the hook plugin
-// rides OPENCODE_CONFIG_DIR. Claude and the fake provider are covered by
-// TestAgentContextReachesEveryLaunch.
+// rides OPENCODE_CONFIG_DIR.
 func TestAgentContextOpenCode(t *testing.T) {
 	const marker = "OPENCODE-CONTEXT-MARKER\n"
 	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))

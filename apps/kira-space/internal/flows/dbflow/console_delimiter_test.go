@@ -12,10 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// delimiterScript is the J-CONS-028 script: trigger and function bodies under custom delimiters, a
-// `;` and `$$` inside quotes and a comment. delimiterStatements is what the console's splitter
-// makes of it (the UI half asserts the same list from the typed text): no DELIMITER line, no `$$`
-// or `//` terminator.
 const delimiterScript = `-- P636: trigger and function bodies under custom delimiters
 DROP TABLE IF EXISTS kira_delim;
 DROP FUNCTION IF EXISTS kira_delim_twice;
@@ -99,8 +95,7 @@ func rootRows(t *testing.T, db *sql.DB, query string) [][]any {
 
 // J-CONS-028 (contract studio-console-script): a script with DELIMITER lines runs as the statement
 // list the console's splitter makes of it, and a second client proves the trigger and function are
-// real. The UI half types the script and asserts the list it sends equals this one. MariaDB runs
-// the same list; its contract keys are MySQL's.
+// real.
 func TestConsoleMySQLDelimiter(t *testing.T) {
 	flowharness.RequireDocker(t)
 	runConsoleDelimiter(t, testsupport.StartMysql(t), true)

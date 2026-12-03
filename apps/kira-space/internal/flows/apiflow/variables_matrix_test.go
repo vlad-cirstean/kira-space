@@ -200,9 +200,6 @@ func TestApiVariablesMatrix(t *testing.T) {
 		t.Errorf("send in the copy = %q", got)
 	}
 
-	// Unlock reveals the value, so it goes through the reveal gate: the plain edit call refuses it, an
-	// unconfirmed call asks for the in-app confirmation, a declined OS prompt changes nothing, and the
-	// renderer's confirmed flag counts only where the OS cannot authenticate.
 	unlock := env(staging, apifiles.OpUnlock, "token")
 	if _, err := cfg.EditVariables(bridge.ApiEditVariablesArgs{Edits: []apifiles.VariableEdit{unlock}}); testx.AsIpcErr(t, err).Code != "E_CONTRACT" {
 		t.Errorf("unlock through EditVariables = %v, want E_CONTRACT", err)

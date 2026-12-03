@@ -37,9 +37,7 @@ const (
 )
 
 // AdeTask is one row of ade_tasks. EntryStepID is the step the task last entered ("done" when
-// finished, "" without a workflow). SinceJSON is the pass watermark, {"<stepId>/<branchId>":
-// attempt}; "" stores NULL. WorkflowJSON is the whole workflow the task began with ("" = not
-// started, follows the live file) and WorkflowHash its content hash.
+// finished, "" without a workflow).
 type AdeTask struct {
 	ID           string
 	Kind         string

@@ -13,9 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0117 turns kube clusters and the api settings into exec rules and exec settings, then drops the table.
-// Exposed allow-read clusters get an allow rule, unexposed ones a deny rule, stored rules are kept in order,
-// and unreadable stored rules stay unreadable.
+// 0117 turns kube clusters and the api settings into exec rules and exec settings, then drops the
+// table.
 func TestMigration0117DropKubeAPI(t *testing.T) {
 	any := []string{"*"}
 	type cluster struct {

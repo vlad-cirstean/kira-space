@@ -11,9 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 )
 
-// reviewTopology is main (base, main2) plus: feature (1 commit, same-name upstream), topic (2
-// commits, upstream origin/develop), merged (at main's tip), unrelated (orphan root), master and
-// release (candidates). baseSha is the shared root.
 func reviewTopology(app *flowharness.App) (repo *flowharness.Repo, baseSha string) {
 	repo = app.NewRepo("proj")
 	baseSha = repo.Commit("base commit", map[string]string{"base.txt": "base\n"})

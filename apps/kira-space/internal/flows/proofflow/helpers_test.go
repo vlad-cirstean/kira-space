@@ -59,10 +59,8 @@ type saved struct {
 // slugOf names the folder of a proof.
 func slugOf(name string) string { return taskfiles.SuggestSlug(name) }
 
-// write renders the proof folder: proof.md from the step maps and a side file per image or data file.
-// A step holds description, view, query, language, source and data (inline YAML); "image" is raw
-// bytes written as a file and "file" a name for a data file; "id" names it (default s<position>);
-// keepOrdinal and replacesOrdinal reuse the id of the previous write's step at that ordinal.
+// write renders the proof folder: proof.md from the step maps and a side file per image or data
+// file.
 func (f *fixture) write(t *testing.T, name string, steps []map[string]any) string {
 	t.Helper()
 	slug := slugOf(name)

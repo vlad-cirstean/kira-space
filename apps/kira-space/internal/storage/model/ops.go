@@ -10,13 +10,7 @@ var opKinds = map[string]bool{
 	// an exec run (kubectl, curl or an unclassified command), connectionless like http.
 	"exec": true,
 	// D7: a gRPC unary or server-streaming call (internal/grpcclient via bridge/grpc.go).
-	"grpc": true,
-	// Router.SchemaColumns/KeyTypes (router.go) were already passing these two
-	// kinds to RunOp, but neither was ever a recognized OpKind — oplog.handleOpStart rejected the
-	// op:start (never Appended), so the matching op:end fell through handleOpEnd's own
-	// no-matching-start fallback and emitted a phantom "test"-kind record with a null
-	// connectionId, which state/ops.ts then prepended as a bogus new row on every SQL-completion
-	// schema fetch and every Redis browse scroll window.
+	"grpc":          true,
 	"schemaColumns": true, "keyTypes": true,
 	// the pre-connect script's startup wait (Router.RunPreconnect).
 	"preconnect": true,

@@ -118,9 +118,8 @@ func TestStageMoveSessions(t *testing.T) {
 	}
 }
 
-// J-RUN-031 (agreed part; refusing while a run is live is pending USER Q9, see stream-b follow-ups):
-// a stage move with a TUI session, a session that already ended and a draft handover. Sessions marked
-// closed are closed, no run row stays pending or running, the draft is kept as the handed row.
+// J-RUN-031 (agreed part; refusing while a run is live is pending USER Q9, see stream-b
+// follow-ups): a stage move with a TUI session, a session that already ended and a draft handover.
 func TestStageMoveMixedSessions(t *testing.T) {
 	dir := t.TempDir()
 	flag := func(n string) string { return filepath.Join(dir, n) }

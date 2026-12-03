@@ -10,8 +10,6 @@ import (
 )
 
 // J-HTTP-048 (OQ-API-2): a {{name}} no variable defines blocks the send before any request leaves.
-// The error text is a contract: tests/ui/studio/http-variables.spec.ts shows the same text when the
-// renderer refuses the send, and asserts no HttpService.Send call.
 func TestUnresolvedVariableBlocksSend(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)

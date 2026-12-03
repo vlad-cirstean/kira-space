@@ -32,14 +32,8 @@ func (a *App) Snapshot() *Snapshot {
 	return s
 }
 
-// CrashTo stops the app, restores the snapshot's files (every other file under SpaceHome is removed) and rebuilds on them, as a
-// relaunch after a crash at the snapshot's moment does. No real kill: that needs the whole app out of process, and the snapshot is
-// exact and deterministic.
-//
-// Modeled: writes after the snapshot are lost, SQLite recovers from main file plus WAL without a checkpoint, each config file is
-// whole as of that point. Not modeled: a torn write of one file and a mid-operation process kill (child processes, sockets).
-// Atomic config writes and the configsync journal are tested in configsyncflow (TestRecoverFinishesCommittedJournal,
-// TestMidApplyFailureRestoresReplacedFiles).
+// Modeled: writes after the snapshot are lost, SQLite recovers from main file plus WAL without a
+// checkpoint, each config file is whole as of that point.
 func (a *App) CrashTo(s *Snapshot) {
 	a.t.Helper()
 	a.Quit(a.t)

@@ -50,10 +50,9 @@ func waitBranchRun(t *testing.T, app *flowharness.App, branchID, purpose string,
 	return got
 }
 
-// J-ADE-071 (J-ADE-010, J-ADE-040). One task on two repos goes from idea to merged and archived with
-// one failure injected per stage: an agent that fails, a restart, a push the remote refuses, a rebase
-// conflict and a rate-limited host. Each recovers through the product's own path; at the end both
-// remotes hold the work on main, the task is archived, its worktrees are gone and nothing still runs.
+// One task on two repos goes from idea to merged and archived with one failure injected per stage:
+// an agent that fails, a restart, a push the remote refuses, a rebase conflict and a rate-limited
+// host.
 func TestADETaskEveryFailure(t *testing.T) {
 	forge := fakehost.New()
 	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
@@ -103,9 +102,8 @@ func TestADETaskEveryFailure(t *testing.T) {
 		}
 	}
 
-	// 3. A teammate pushed web's branch while it was amended here: the push is refused and keeps the
-	// teammate's commit; integrating their tip lets it through.
-	// The branch is published from the terminal first (it tracks main until then, which a force push refuses).
+	// 3. The branch is published from the terminal first (it tracks main until then, which a force
+	// push refuses).
 	gitOut(t, webBr.Worktree, "push", "-q", "-u", "origin", "feat/web-j")
 	gitOut(t, webBr.Worktree, "commit", "-q", "--amend", "-m", "web amended")
 	mate := filepath.Join(app.Work, "web-mate")

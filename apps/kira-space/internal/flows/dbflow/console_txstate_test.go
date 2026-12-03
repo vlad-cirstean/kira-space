@@ -11,10 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// Decision 8, backend half of the console's transaction tracking: where the engine knows whether a
-// transaction is open, the execute response (and a failed run's error details) says so, and the
-// console takes that over reading the statements. One real server per engine. MySQL 8.4 has no
-// such state; TestConsoleMySQLTransactionEnds asserts it reports none.
+// One real server per engine. MySQL 8.4 has no such state; TestConsoleMySQLTransactionEnds asserts
+// it reports none.
 
 type txStep struct {
 	label string

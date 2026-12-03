@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Backend half of tests/ui/studio/e2e-select-failures-db.spec.ts (contract e2e-select-failures-db): a select
-// that fails on run_query. The query ran in every case; the agent gets the failure text, nothing is kept, and
-// the next call runs.
+// Backend half of tests/ui/studio/e2e-select-failures-db.spec.ts (contract e2e-select-failures-db):
+// a select that fails on run_query.
 
 const failuresKey = "e2e-select-failures-db"
 

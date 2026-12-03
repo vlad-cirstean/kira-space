@@ -116,9 +116,8 @@ func (r *TabsRepo) Save(windowKey string, records []model.TabRecord) error {
 	})
 }
 
-// Move re-keys tabs from window src to window dst in one transaction: all or none. A move with
-// Persist false deletes src's row and writes none for dst (incognito or session-only kind). Rows
-// land last in dst in list order, inactive: dst activates the focused one on receive and saves.
+// A move with Persist false deletes src's row and writes none for dst (incognito or session-only
+// kind).
 func (r *TabsRepo) Move(src, dst string, moves []appstorage.TabMove[model.TabRecord]) error {
 	if len(moves) == 0 {
 		return nil

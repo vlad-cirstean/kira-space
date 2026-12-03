@@ -129,10 +129,7 @@ func statusSlug(name string, taken map[string]bool) string {
 	return id
 }
 
-// Save rewrites the set to `set` in order and the defaults to `defaults`, and returns both. Tasks on a
-// removed status move to reassign[removed], which every removed status needs, in the same transaction.
-// A default naming a removed status moves to the same target.
-// A status with an empty ID is new and gets a slug of its name.
+// Save rewrites the set to `set` in order and the defaults to `defaults`, and returns both.
 func (r *AdeStatusRepo) Save(set []model.AdeTaskStatus, defaults model.AdeStatusDefaults, reassign map[string]string) ([]model.AdeTaskStatus, model.AdeStatusDefaults, error) {
 	if len(set) < model.AdeStatusMin || len(set) > model.AdeStatusMax {
 		return nil, model.AdeStatusDefaults{}, setErr("a set holds %d to %d statuses", model.AdeStatusMin, model.AdeStatusMax)

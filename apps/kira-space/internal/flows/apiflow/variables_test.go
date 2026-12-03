@@ -83,9 +83,7 @@ func TestEnvironmentFiles(t *testing.T) {
 	}
 }
 
-// Same scenario as tests/ui/http-variables.spec.ts "the active environment's base variable reaches
-// the wire": both halves read tests/contract/api-boot.json. The renderer substitutes plain
-// variables before sending; the backend only resolves secrets.
+// The renderer substitutes plain variables before sending; the backend only resolves secrets.
 func TestActiveEnvironmentResolvesBase(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)

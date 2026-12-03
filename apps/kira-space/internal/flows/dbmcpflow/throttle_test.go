@@ -140,9 +140,6 @@ func TestThrottleSerialAcrossUserAndMcp(t *testing.T) {
 			if tc.overlap && mcpStart > userEnd {
 				t.Errorf("throttle off: mcp op started after the user op ended, want them side by side: %+v", got)
 			}
-			// The gate frees the slot before op:end is emitted, so event order can't prove serialization:
-			// compare the user op's own start + duration with the mcp op's start instead (3ms covers the
-			// three ms truncations).
 			userStart := got[indexOf(got, oplog.DbEventOpStart, userOp)].startedAt
 			userRanUntil := userStart.Add(time.Duration(got[userEnd].durationMs) * time.Millisecond)
 			if !tc.overlap && got[mcpStart].startedAt.Add(3*time.Millisecond).Before(userRanUntil) {

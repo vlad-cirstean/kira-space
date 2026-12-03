@@ -30,7 +30,6 @@ func grpcRec(itemID, tabID string, messages int) model.GrpcCallHistoryRecord {
 	}
 }
 
-
 func TestGrpcHistoryPerScopeCountCap(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
 	itemID := seedApiItem(t, r.DB, "grpc")
@@ -49,7 +48,6 @@ func TestGrpcHistoryPerScopeCountCap(t *testing.T) {
 		t.Fatalf("List returned %d entries, want 30", len(entries))
 	}
 }
-
 
 func TestGrpcHistoryPerMessageTruncation(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
@@ -176,7 +174,6 @@ func TestGrpcHistoryMessageElision(t *testing.T) {
 	}
 }
 
-
 func TestGrpcHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
 
@@ -194,9 +191,6 @@ func TestGrpcHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 	}
 	oneRowBudget := oldEntries[0].StoredBytes + 200
 
-	// Tight enough for exactly one row this size — the sweep that runs on every subsequent Record
-	// re-evaluates the WHOLE table against the current budget, so recording a second, newer row of
-	// the same size must evict the first (oldest) one, in a genuinely different scope.
 	repos.SetGrpcHistoryByteBudgetForTest(t, oneRowBudget)
 
 	newer := grpcRec("", "tab2", 1)
@@ -219,19 +213,13 @@ func TestGrpcHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 	}
 }
 
-// ---- 5. F9a: an oversized request message must not empty the whole table via the global sweep
-// (the invariant the sweep depends on is that no single row can exceed the budget — D7's cap
-// restores that for the request message, the one free-form field that previously had none) ----
+// ---- 5.
 
 func TestGrpcHistoryOversizedRequestMessageDoesNotEmptyTable(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
 
-	// Shrink the budget far below what even a capped (256 KiB) row costs, reproducing the
-	// hazard: on the old code, an *uncapped* multi-MiB request message would make every
-	// row's running-sum window (newest first) exceed this budget, so the sweep's own
-	// `WHERE running <= ?` would match zero rows and delete the entire table, including the row
-	// just inserted. With the cap in place, the row is bounded at ~256 KiB and the budget below
-	// is set well above that, so the row must survive.
+	// With the cap in place, the row is bounded at ~256 KiB and the budget below is set well above
+	// that, so the row must survive.
 	repos.SetGrpcHistoryByteBudgetForTest(t, 300*1024)
 
 	bigMessage := `{"text":"` + strings.Repeat("x", 2*1024*1024) + `"}` // 2 MiB, far over any per-row budget pre-cap
@@ -250,12 +238,9 @@ func TestGrpcHistoryOversizedRequestMessageDoesNotEmptyTable(t *testing.T) {
 	}
 }
 
-// Metadata crosses the control plane uncapped (up to 64 MiB, twice the gRPC
-// budget) — unlike Message/Messages, which are capped above. A single call carrying enough
-// metadata to push the marshaled snapshot past half the byte budget on its own would otherwise
-// break the sweep's own safety invariant and empty the whole table on insert. Metadata/Header/
-// Trailer are dropped instead, the same structural backstop TestGrpcHistoryOversizedRequestMessage
-// DoesNotEmptyTable proves for the request message.
+// A single call carrying enough metadata to push the marshaled snapshot past half the byte budget
+// on its own would otherwise break the sweep's own safety invariant and empty the whole table on
+// insert.
 func TestGrpcHistoryOversizedMetadataDoesNotEmptyTableAndIsElided(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
 	repos.SetGrpcHistoryByteBudgetForTest(t, 2*1024*1024) // 2 MiB — half of it is the elision threshold
@@ -284,7 +269,6 @@ func TestGrpcHistoryOversizedMetadataDoesNotEmptyTableAndIsElided(t *testing.T) 
 		t.Fatalf("Metadata = %v, want it dropped once the snapshot needed the whole-row safety net", snap.Metadata)
 	}
 }
-
 
 func TestGrpcHistoryAdopt(t *testing.T) {
 	r := newGrpcHistoryRepo(t)

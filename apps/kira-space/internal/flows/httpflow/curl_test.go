@@ -15,9 +15,7 @@ import (
 )
 
 // Same scenario as tests/ui/http-curl.spec.ts "an imported curl sends as written, and copy-as-curl
-// yields the contract command": both halves read tests/contract/api-curl.json. The command is
-// generated in the renderer, so this half owns the expected string and proves it replays as the
-// request the app sends; the UI half proves the generator still produces it.
+// yields the contract command": both halves read tests/contract/api-curl.json.
 func TestCurlReplayMatchesSend(t *testing.T) {
 	if _, err := exec.LookPath("curl"); err != nil {
 		t.Skip("curl binary not installed")
@@ -63,9 +61,7 @@ func TestCurlReplayMatchesSend(t *testing.T) {
 	}
 }
 
-// J-HTTP-065: copy-as-curl for every body mode. The generator runs in the renderer, so this half owns
-// each expected command (contract api-curl, key curl:generated:<mode>; tests/ui/studio/http-curl.spec.ts
-// proves the generator still yields it) and proves real curl replays it as the request the app sends.
+// J-HTTP-065: copy-as-curl for every body mode.
 func TestCurlCopyEveryBodyMode(t *testing.T) {
 	if _, err := exec.LookPath("curl"); err != nil {
 		t.Skip("curl binary not installed")

@@ -64,16 +64,7 @@ func (r *MaskKeysRepo) Get(connectionID string) ([]byte, error) {
 	return []byte(plain), nil
 }
 
-// EnsureKey returns the connection's key, minting and persisting a fresh 32-byte one on first call (lazy: created the first
-// time a connection renders a mask whose rule has correlate: true). A connection with no correlating rule never gets one.
-//
-// Two callers can race on first use (the MCP render path's MaskSetFor and the grid preview's CorrelationKeyHex). The write
-// is guarded by
-//
-// WHERE mask_correlation_key = ”
-//
-// so only the first writer's key is persisted. A losing caller's RowsAffected is 0 and it re-reads the winner's key instead
-// of returning the one it generated but never stored; both callers then build their mask.Set from the same bytes.
+// A connection with no correlating rule never gets one.
 func (r *MaskKeysRepo) EnsureKey(connectionID string) ([]byte, error) {
 	existing, err := r.Get(connectionID)
 	if err != nil {
@@ -102,10 +93,8 @@ func (r *MaskKeysRepo) EnsureKey(connectionID string) ([]byte, error) {
 		return nil, fmt.Errorf("repos/maskkeys: set %s: %w", connectionID, err)
 	}
 	if n == 0 {
-		// Lost the race (another EnsureKey minted first), or connectionID has no row — either way
-		// the key this call generated was never persisted, so it must never be handed out as if it
-		// were. Re-read rather than trust it: nil, nil for a genuinely missing connection, the
-		// winner's key otherwise.
+		// Lost the race (another EnsureKey minted first), or connectionID has no row — either way the key
+		// this call generated was never persisted, so it must never be handed out as if it were.
 		return r.Get(connectionID)
 	}
 	return key, nil
@@ -134,9 +123,6 @@ func (r *MaskKeysRepo) setKey(connectionID string, key []byte) error {
 	if err != nil {
 		return fmt.Errorf("repos/maskkeys: set %s: %w", connectionID, err)
 	}
-	// Regenerate is the only caller — without this check, regenerating against an id with no
-	// matching row (e.g. a connection deleted the moment before) reported success while writing
-	// nothing, silently leaving the request looking honored (M7 finding).
 	n, err := res.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("repos/maskkeys: set %s: %w", connectionID, err)

@@ -364,9 +364,7 @@ func TestConcurrentSendsSharedJar(t *testing.T) {
 	}
 }
 
-// J-BC-070: a send in flight at quit leaves no history entry, and the relaunched app sends again. Quit
-// does not cancel HTTP ops (process exit closes the socket), so cancelling the old call's context after
-// Restart stands in for that exit.
+// J-BC-070: a send in flight at quit leaves no history entry, and the relaunched app sends again.
 func TestRestartDropsInFlightSend(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)

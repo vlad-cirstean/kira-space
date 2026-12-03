@@ -12,10 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-kept-delete.spec.ts (contract e2e-kept-delete): the x on a kept row
-// clears the variable a card waits on and ends the call; the x on a Will set row drops one value of a held
-// result, and the agent is told it was not set.
-
 const keptDeleteKey = "e2e-kept-delete"
 
 func TestE2EKeptDelete(t *testing.T) {

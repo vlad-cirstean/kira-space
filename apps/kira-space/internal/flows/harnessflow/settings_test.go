@@ -138,10 +138,9 @@ func columnsHolding(t *testing.T, db *sql.DB, needle string) []string {
 	return hits
 }
 
-// TestAgentSettingsReachEveryLaunch: the settings saved through the editor's bound service reach every
-// launch that takes them (interactive, Take over, headless ADE steps, Continue in terminal), never an
-// isolated smart script, and no plaintext secret lands anywhere kept. Frontend half:
-// ade-agent-settings.spec.ts.
+// TestAgentSettingsReachEveryLaunch: the settings saved through the editor's bound service reach
+// every launch that takes them (interactive, Take over, headless ADE steps, Continue in terminal),
+// never an isolated smart script, and no plaintext secret lands anywhere kept.
 func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	secret := "p453-" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	t.Setenv(fakeagent.EnvRecordEnv, "P453_MARK")
@@ -399,11 +398,9 @@ func contentDoc(t *testing.T, content string) map[string]json.RawMessage {
 	return doc
 }
 
-// TestAgentSettingsOpenCode: the non-secret settings reach OpenCode through OPENCODE_CONFIG_CONTENT and
-// the MCP servers, with their resolved secret, through a private OPENCODE_CONFIG file that goes with the
-// launch, on a TUI launch and a headless step. No environment variable holds the secret. Claude and
-// the fake provider are covered by TestAgentSettingsReachEveryLaunch. Frontend half:
-// ade-agent-settings.spec.ts.
+// TestAgentSettingsOpenCode: the non-secret settings reach OpenCode through OPENCODE_CONFIG_CONTENT
+// and the MCP servers, with their resolved secret, through a private OPENCODE_CONFIG file that goes
+// with the launch, on a TUI launch and a headless step.
 func TestAgentSettingsOpenCode(t *testing.T) {
 	secret := "p453-" + strings.ReplaceAll(uuid.NewString(), "-", "")
 	t.Setenv(fakeagent.EnvRecordEnv, "P453_MARK")

@@ -2,11 +2,9 @@ package model
 
 import "strings"
 
-// EncodeURIComponent mirrors JS's encodeURIComponent: every byte except A-Za-z0-9 and - _ . ! ~ * ' ( ) is percent-escaped
-// (uppercase hex). Byte-wise, not rune-wise, matches encodeURIComponent on non-ASCII text: each UTF-8 byte is escaped individually.
-//
-// Lives here, not in internal/connections (URI userinfo) or internal/tree (path segment names): tree.go's DecodePath calling into
-// connections would be an import cycle, so both callers share this one implementation.
+// Lives here, not in internal/connections (URI userinfo) or internal/tree (path segment names):
+// tree.go's DecodePath calling into connections would be an import cycle, so both callers share
+// this one implementation.
 func EncodeURIComponent(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {
@@ -41,11 +39,10 @@ func hexDigit(n byte) byte {
 	return 'A' + (n - 10)
 }
 
-// DecodeURIComponent percent-decodes s; '+' is a literal plus, matching JS's decodeURIComponent
-// (unlike application/x-www-form-urlencoded decoding). A malformed %-sequence is left as literal
-// text rather than erroring — every value this ever decodes was produced by EncodeURIComponent
-// above (our own writes) or by a real WHATWG URL implementation (an imported URI or a path
-// segment this app itself encoded), so a malformed sequence never arises for it.
+// A malformed %-sequence is left as literal text rather than erroring — every value this ever
+// decodes was produced by EncodeURIComponent above (our own writes) or by a real WHATWG URL
+// implementation (an imported URI or a path segment this app itself encoded), so a malformed
+// sequence never arises for it.
 func DecodeURIComponent(s string) string {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {

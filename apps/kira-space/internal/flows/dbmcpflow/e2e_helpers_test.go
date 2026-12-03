@@ -166,9 +166,6 @@ func leakForms(t testing.TB, value string) []string {
 	}
 }
 
-// leakHits names every place value shows up in any form: the given agent texts, the audit rows, captured
-// slog, emitted events, the approval queue, prompt entries, the tool list of both servers, kept
-// variables and every file under the space home.
 func (f *fixture) leakHits(t *testing.T, value string, agentTexts ...string) []string {
 	t.Helper()
 	forms := leakForms(t, value)

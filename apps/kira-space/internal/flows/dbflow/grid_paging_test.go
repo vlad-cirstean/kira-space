@@ -73,9 +73,8 @@ func readPage(t *testing.T, ds *flowharness.DataStream, connID, path string, siz
 	return p
 }
 
-// Keyset paging forward and back never repeats or skips a primary key while a second client
-// inserts ahead of and behind the reader and deletes rows. A text sort cannot page by key, so that
-// page says "offset" and the same writes make it repeat a row.
+// A text sort cannot page by key, so that page says "offset" and the same writes make it repeat a
+// row.
 func TestGridPagingStableUnderSecondClientWrites(t *testing.T) {
 	for _, eng := range pagingEngines() {
 		t.Run(eng.name, func(t *testing.T) {
@@ -174,9 +173,7 @@ func qual(engine string) string {
 	return ""
 }
 
-// A page token belongs to the request that made it. Another page size, filter, sort or projection
-// gets a clear E_QUERY instead of rows from the wrong position, and so does a table whose key
-// changed under the token.
+// A page token belongs to the request that made it.
 func TestGridPageTokenFingerprint(t *testing.T) {
 	for _, eng := range pagingEngines() {
 		t.Run(eng.name, func(t *testing.T) {

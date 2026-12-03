@@ -468,8 +468,7 @@ func TestDbMcpResponsePreview(t *testing.T) {
 }
 
 // A connection's mcpReviewResults overrides dbMcp.previewResponses: review always holds, send never
-// does, inherit follows the app setting. Contract dbmcp-review-connection:
-// tests/ui/dbmcp-review-connection.spec.ts renders it.
+// does, inherit follows the app setting.
 func TestDbMcpReviewPerConnection(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))

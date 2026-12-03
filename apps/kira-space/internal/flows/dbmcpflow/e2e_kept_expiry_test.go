@@ -15,9 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend half of tests/ui/studio/e2e-kept-expiry.spec.ts (contract e2e-kept-expiry): a kept variable that
-// expires or is cleared while the chain runs or while cards wait on it ends the waiting call with a text that
-// names it, across both MCPs. The UI half shows the expiry tag and sends the same Clear all.
+// The UI half shows the expiry tag and sends the same Clear all.
 
 const (
 	expiryKey  = "e2e-kept-expiry"

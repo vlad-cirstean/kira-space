@@ -124,8 +124,7 @@ func assertNoItem(t *testing.T, f *fixture) {
 }
 
 // The agent is refused over a limit, asks for an exemption, and the user approves although the
-// connection allows reads without approval. Contract approvals-exemption:
-// tests/ui/approvals-exemption.spec.ts renders this queue.
+// connection allows reads without approval.
 func TestDbMcpExemptionApproved(t *testing.T) {
 	f, sess := newExemptionFixture(t)
 	const stmt = "select * from notes /* big */"

@@ -41,10 +41,9 @@ var keptSQLByKind = map[string]keptSQL{
 
 func init() { keptSQLByKind["mariadb"] = keptSQLByKind["mysql"] }
 
-// TestDbMcpEngineKeptParams: on every SQL engine a kept text value (with a quote and a drop statement in it) and
-// a kept list bind as parameters: the row is stored and found as text, the table survives, and a kept
-// variable on mongodb or redis is refused.
-// UI half: tests/ui/studio/dbmcp-kept-params.spec.ts.
+// TestDbMcpEngineKeptParams: on every SQL engine a kept text value (with a quote and a drop
+// statement in it) and a kept list bind as parameters: the row is stored and found as text, the
+// table survives, and a kept variable on mongodb or redis is refused.
 func TestDbMcpEngineKeptParams(t *testing.T) {
 	engineTest(t, nil, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, nil)

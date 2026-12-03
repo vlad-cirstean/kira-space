@@ -6,10 +6,8 @@ import (
 	"testing"
 )
 
-// J-MCP-005: an agent pages browse_table to the end while a second client keeps inserting. Rows
-// arrive in key order, so the union holds every pre-existing row once and each page is a window of
-// that order. A filter value with a quote and a semicolon is data, not syntax. The offset cap is
-// explicit.
+// Rows arrive in key order, so the union holds every pre-existing row once and each page is a
+// window of that order.
 func TestDbMcpBrowsePagingUnderInserts(t *testing.T) {
 	f := newFixture(t)
 	f.execSQL(t, "create table people (id integer primary key, name text, email text, note text)")
