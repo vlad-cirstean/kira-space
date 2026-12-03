@@ -54,9 +54,8 @@ export function localNameForRemoteBranch(remoteShortName: string): string {
   return slash === -1 ? remoteShortName : remoteShortName.slice(slash + 1);
 }
 
-/** Probe P7's DWIM, stated rather than left silent (W13's own text): checking out a remote branch
- *  either switches to the local branch of the same name (already exists) or creates one tracking
- *  it (does not) — the label says which, before the click, not after. */
+/** Checking out a remote branch either switches to the same-named local branch or creates one tracking it; the label
+ *  says which before the click. */
 export function remoteCheckoutLabel(remoteRow: RefRow, branches: readonly RefRow[]): string {
   const localName = localNameForRemoteBranch(remoteRow.shortName);
   const hasLocal = branches.some((row) => row.shortName === localName);
@@ -65,13 +64,9 @@ export function remoteCheckoutLabel(remoteRow: RefRow, branches: readonly RefRow
     : t('git.picker.createTracking.label', { name: remoteRow.shortName });
 }
 
-/** The `op.run`/`preflight.checkout` `target` string a remote branch row's row-level checkout
- *  should send — `RepoService`'s own `resolveCheckoutTarget` looks the target up in
- *  `branches` *before* `remoteBranches` ("a same-named local branch wins"), so
- *  sending the remote ref's own name when a local counterpart already exists would silently miss
- *  it and fall through to the tracking-creation path instead. Naming the local branch directly
- *  when it exists is what makes `remoteCheckoutLabel`'s "Switch to …" wording true, not merely a
- *  hopeful guess. */
+/** `target` string for a remote branch row's checkout. `RepoService.resolveCheckoutTarget` looks in `branches` before
+ *  `remoteBranches` (same-named local wins), so sending the remote name when a local exists would miss it and fall to
+ *  tracking-creation; naming the local branch makes "Switch to ..." true. */
 export function remoteCheckoutTarget(remoteRow: RefRow, branches: readonly RefRow[]): string {
   const localName = localNameForRemoteBranch(remoteRow.shortName);
   const hasLocal = branches.some((row) => row.shortName === localName);

@@ -62,10 +62,8 @@ describe('buildStashMenu — G28 D5 cross-branch behavior', () => {
   });
 });
 
-// tagPush/tagDeleteRemote are the two OpRequest kinds the server has never served (RunOp's write
-// path has no askpass wiring) — the row menu used to offer them enabled anyway, so a click always
-// rejected silently (no toast, no announcement). Disabled with a visible reason until the
-// server-side move to remote.run lands.
+// tagPush/tagDeleteRemote are OpRequest kinds the server does not serve (no askpass wiring in RunOp's write path):
+// disabled with a reason, not enabled and silently rejected.
 function branchCtx(overrides: Partial<RefMenuContext> = {}): RefMenuContext {
   return {
     kind: 'branch',
@@ -100,10 +98,8 @@ describe('buildRefMenu — tag remote actions are disabled, not silently broken'
   });
 });
 
-// createWorktreeHere is un-gated (plainItem, not gatedItem) — present and enabled on
-// branch/remoteBranch rows and the commit row menu even mid-operation, absent for a tag (a
-// tag is a point, its own commit row already offers the detached item), and absent from every
-// read-only builder (it is a write).
+// createWorktreeHere is un-gated (plainItem): enabled on branch/remoteBranch and commit rows even mid-operation,
+// absent for a tag and every read-only builder.
 describe('createWorktreeHere — un-gated, offered on branch/remoteBranch/commit rows only', () => {
   test('present and enabled on a branch row even with an operation in progress', () => {
     const sections = buildRefMenu(branchCtx({ inProgress: MERGE_IN_PROGRESS }));
@@ -141,10 +137,8 @@ describe('createWorktreeHere — un-gated, offered on branch/remoteBranch/commit
   });
 });
 
-// The three read-only builders must never emit an item whose id maps to
-// an OpRequest kind (or, for a ref, anything the picker/graph would otherwise wire to a write) —
-// UI layer 3 of the read-only boundary. The Go allowlist (gitstream_test.go) is what
-// enforces the boundary; these three cases pin that this layer stays honest with it.
+// Read-only builders must never emit an item whose id maps to an OpRequest kind or a write; the Go allowlist
+// (gitstream_test.go) enforces it, these cases pin that this layer agrees.
 const WRITE_CAPABLE_ROW_IDS = [
   'checkoutDetached',
   'createBranchHere',

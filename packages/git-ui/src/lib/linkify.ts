@@ -1,7 +1,5 @@
 /**
- * Message-body URL linkification. Issue references (`#123`) stay plain text: without repository resolution a link goes nowhere. `linkifySegments` is pure (trailing sentence punctuation is not part of the URL); `appendLinkifiedText` is the DOM layer (elements, never `innerHTML`).
- *
- * A URL is never a real `<a href>`: the Wails app has no anchor-click interception, so a click navigated the whole window away. `onOpenExternal` (`undefined` when the host cannot open URLs) builds a `<button>`, or inert text without it.
+ * Message-body URL linkification; `#123` stays text (no repository resolution). `linkifySegments` is pure; `appendLinkifiedText` builds elements, never `innerHTML`. A URL is never `<a href>`: Wails has no anchor-click interception and navigated the window away. `onOpenExternal` builds a `<button>`; without it, inert text.
  */
 type LinkifiedSegment =
   | { readonly kind: 'text'; readonly text: string }

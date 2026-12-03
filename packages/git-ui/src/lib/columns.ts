@@ -97,9 +97,8 @@ export function collapsedMessageText(hiddenCount: number, label: string | undefi
     : `${hiddenCount} more ${commits} on ${label}`;
 }
 
-/** Message cell: a decorated row is a 2-row grid (badge line over subject), a plain row one flex line; only the
- *  subject ellipsizes. Search uses `splitHighlights` text nodes and `bg-search-match` spans; `textContent`
- *  throughout, so no escaping. */
+/** Message cell: a decorated row is a 2-row grid (badges over subject), a plain row one flex line. Search uses
+ *  `splitHighlights` spans; `textContent` throughout, so no escaping. */
 function messageFormatter(
   ctx: MessageSearchContext,
   changeRequestCtx: ChangeRequestContext = NO_PR_CONTEXT,
@@ -289,9 +288,8 @@ export function buildColumns(
   return columns;
 }
 
-/** `getItemMetadata`'s `cssClasses` (`selected`, `head`/`stash`) and `height` under `enableVariableRowHeight`;
- *  `expandedRowHeight`/`changeRequestsFor` come only from `CommitGrid.vue`. `plan` translates display row to store
- *  row once. */
+/** `getItemMetadata`: `cssClasses` (`selected`, `head`/`stash`) and `height` under `enableVariableRowHeight`. `plan`
+ *  maps display row to store row once. */
 interface RowMetadataContext {
   readonly store: CommitStore;
   readonly plan: () => RowPlan;

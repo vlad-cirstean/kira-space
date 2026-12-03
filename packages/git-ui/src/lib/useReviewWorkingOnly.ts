@@ -2,10 +2,7 @@ import { t } from '@theme/i18n';
 import { computed, type Ref } from 'vue';
 import type { ReviewSessionState, ReviewWorkingSection } from '../state/review.ts';
 
-/**
- * Zero commits on the branch but uncommitted files: the range stays `empty`, and the view shows the
- * Uncommitted section and Comments instead of the bare empty text.
- */
+/** Zero commits but uncommitted files: the range stays `empty`; the view shows the Uncommitted section and Comments. */
 export function useReviewWorkingOnly(
   review: Ref<ReviewSessionState | undefined>,
   working: () => ReviewWorkingSection | null | undefined,

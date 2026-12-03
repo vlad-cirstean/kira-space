@@ -112,8 +112,7 @@ export function handleGridKeyDown(event: KeyboardEvent, deps: GridKeyboardDeps):
   const currentStoreRow = deps.selectionRow.value;
   const selectionDisplayRow = currentStoreRow < 0 ? -1 : deps.plan().displayRowOf(currentStoreRow);
   // Navigation continues from the focused DOM row, not the last selected commit: a collapsed placeholder is focusable
-  // but never selected, so `selection.row` alone would strand navigation. Falls back to the selection-derived row
-  // before any `focusin`.
+  // but never selected. Falls back to the selection row before any `focusin`.
   const focused = deps.focusedRowIndex();
   const currentDisplayRow = focused !== null && focused < length ? focused : selectionDisplayRow;
 

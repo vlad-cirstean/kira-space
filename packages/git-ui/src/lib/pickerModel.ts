@@ -1,9 +1,5 @@
 /**
- * `RefsPopover.vue`'s tab fold: one filter box, a per-tab order/pin/cap pass, and the row-id list for roving focus. Pure; reuses `refListModel.ts`'s `filterRefs`/`sortTags`/`capItems`/`REF_LIST_SECTION_CAP`.
- *
- * The filter scopes to the active tab; every tab's `counts` is a live match count once the query is non-empty, using that tab's field scope.
- *
- * Local branches rank HEAD, worktree-checked-out rows, then `committerDate` descending (ties by name). Remote branches and the global stash bucket rank by recency. Tags and the stash stack keep their order. `capWithPins` never caps out a pinned row or splits a stack group; `capSteps` raises one list's cap for the current panel-open.
+ * `RefsPopover.vue`'s tab fold: one filter, a per-tab order/pin/cap pass, and the row ids for roving focus. Pure. Filter scopes to the active tab; `counts` are live cross-tab match counts. Local branches rank HEAD, worktree rows, then `committerDate` descending; remotes and the stash bucket by recency; tags and the stash stack keep order. `capWithPins` never caps out a pin or splits a stack group.
  */
 import { orderWorktrees, worktreeLabel } from '@kira/git-core';
 import type { RefRow, StashEntry, WorktreeEntry } from '@kira/git-ipc';

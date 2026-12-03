@@ -1,18 +1,13 @@
-/**
- * The pure half of `SearchResults.vue`: grouping (local branches / remote branches / tags /
- * commits), per-section caps and the two honesty footers, out of the template as `refListModel.ts`
- * does for `RefsPopover.vue`. Nothing is Vue-reactive: inputs are unwrapped data.
- */
+/** Pure half of `SearchResults.vue`: grouping (local/remote branches, tags, commits), per-section caps and the two
+ *  honesty footers. Inputs are unwrapped data, nothing reactive. */
 import type { SearchField, SearchScope } from '@kira/git-core';
 import type { RefRow } from '@kira/git-ipc';
 import { type HostWordsSource, hostWords, type MessageKey, t } from '@theme/i18n';
 import type { CommitHit, RefHit, SearchRunResult } from '../state/search.ts';
 import { capItems, REF_LIST_SECTION_CAP } from './refListModel.ts';
 
-/** One dropdown row, tagged by which half of `SearchState` it came from, so
- *  `SearchResults.vue`'s select handler tells `RefHit` from `CommitHit` without a lookup. `id` is
- *  the stable DOM id behind `:id` and `aria-activedescendant` (on `SearchBox.vue`'s input, the
- *  focused element in the ARIA combobox pattern). */
+/** One dropdown row, tagged by its `SearchState` half. `id` is the stable DOM id behind `:id` and
+ *  `aria-activedescendant`. */
 export type SearchOption =
   | { readonly kind: 'ref'; readonly id: string; readonly hit: RefHit }
   | { readonly kind: 'commit'; readonly id: string; readonly hit: CommitHit };
@@ -41,13 +36,11 @@ export interface SearchResultsModel {
   /** "Searched N of M loaded commits" — set only when the client-side time box (hard part 4)
    *  actually fired; a scan that reached every loaded row has nothing to disclose. */
   readonly loadedFooter: string | undefined;
-  /** "N more matches in history", set only when the tail's result cap truncated a larger total.
-   *  `search.run` takes a `limit`, not a cursor, so this is disclosure: narrowing the query is the
-   *  only way past the cap. */
+  /** "N more matches in history", set only when the result cap truncated a larger total. `search.run` takes a
+   *  `limit`, not a cursor: narrowing the query is the only way past it. */
   readonly tailFooter: string | undefined;
-  /** Set for `tail?.kind === 'invalidPattern'` (regexp2 rejected a pattern V8 accepted) and when
-   *  the tail request failed (`tailError`). The loaded-commit half stays complete; this explains
-   *  why the tail (and any body-only match) is missing. */
+  /** Set for `invalidPattern` (regexp2 rejected a pattern V8 accepted) and `tailError`: explains why the tail (and
+   *  body-only matches) are missing. */
   readonly tailNotice: string | undefined;
 }
 

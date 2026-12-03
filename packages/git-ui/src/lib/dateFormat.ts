@@ -7,9 +7,8 @@ const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
 
 let measureCanvas: HTMLCanvasElement | OffscreenCanvas | undefined;
 
-/** Pixel width of the widest `formatAbsoluteUtc` string in `font` (a CSS font shorthand read from a live
- *  `.kira-cell-date` probe). The type scale follows host settings, so measure rather than hard-code. Returns `0`
- *  without a DOM (bun:test); `CommitGrid.vue`'s `Math.max(152, ...)` floor makes that harmless. */
+/** Pixel width of the widest `formatAbsoluteUtc` string in `font`; measured because the type scale follows host
+ *  settings. `0` without a DOM (bun:test); CommitGrid.vue's `Math.max(152, ...)` floor makes that harmless. */
 export function measureAbsoluteDateWidth(font: string): number {
   if (typeof document === 'undefined' && typeof OffscreenCanvas === 'undefined') return 0;
   if (!measureCanvas) {

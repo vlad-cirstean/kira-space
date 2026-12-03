@@ -7,10 +7,8 @@ interface RevealInput {
   reveal: (key: string) => void | Promise<void>;
 }
 
-/** Brings the selected file's row into view however the selection moved: expands its collapsed
- *  parents, then reveals the row. Keyed on the path, so a list refresh that only shifts indexes
- *  never re-expands a folder the user collapsed. A row the filter hides stays hidden. Never moves
- *  focus. */
+/** Brings the selected file into view: expands collapsed parents, then reveals the row. Keyed on path, so a refresh
+ *  that only shifts indexes never re-expands a folder the user collapsed. Hidden rows stay hidden; never moves focus. */
 export function useRevealSelectedFile(
   path: Readonly<Ref<string | null>>,
   input: RevealInput,

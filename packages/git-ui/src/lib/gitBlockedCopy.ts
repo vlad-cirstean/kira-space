@@ -1,6 +1,5 @@
-/**
- * Copy for `GitBlockedPanel.vue`, pure so the text logic is testable without a DOM. `GitStatus` has no platform field (the host OS is UI copy, not wire data), so `navigator.userAgent` is read here for the single upgrade command.
- */
+/** Copy for `GitBlockedPanel.vue`, pure for testing. `GitStatus` has no platform field, so `navigator.userAgent`
+ *  picks the single upgrade command. */
 import type { GitStatus } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
 

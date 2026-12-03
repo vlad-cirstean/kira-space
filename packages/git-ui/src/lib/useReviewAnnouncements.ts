@@ -2,11 +2,8 @@ import { t } from '@theme/i18n';
 import { computed, type Ref, watch } from 'vue';
 import type { ReviewSessionState } from '../state/review.ts';
 
-/**
- * Feeds the review view's polite live region: the session's per-row announcement (copy,
- * open-in-editor, go-to-file outcomes) and one announcement each time a phase is entered, so a
- * screen-reader user learns "nothing to review" rather than meeting silence.
- */
+/** Feeds the review polite live region: per-row announcements (copy, open-in-editor, go-to-file) and one per phase
+ *  entered, so screen readers hear "nothing to review", not silence. */
 export function useReviewAnnouncements(
   review: Readonly<Ref<ReviewSessionState | undefined>>,
   announce: (text: string) => void,

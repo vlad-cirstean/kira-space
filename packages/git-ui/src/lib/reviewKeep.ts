@@ -25,11 +25,8 @@ export function keptScrollIf(
   if (inject(KEPT_VIEW_STATE_KEY, null)) useKeptScroll(key, el, opts);
 }
 
-/**
- * Review view state that survives an unmount: the file filter and its bar, per branch
- * the expanded rows, the selected file and the pane scroll keys. Plain refs and null keys without a
- * host `keep`.
- */
+/** Review view state surviving an unmount: file filter and bar, per-branch expanded rows, selected file, pane scroll
+ *  keys. Plain refs and null keys without a host `keep`. */
 export function useReviewKeep(args: {
   review: ShallowRef<ReviewSessionState | undefined>;
   reviewFiles: ShallowRef<ReviewFilesState | undefined>;
@@ -52,9 +49,8 @@ export function useReviewKeep(args: {
   });
 
   if (prefix && kept) {
-    // Rows arrive in chunks. Per key, `pending` holds kept shas not seen yet: each chunk expands the
-    // ones that loaded, the stream's end drops the rest. Writes wait for the restore to start so
-    // setTarget's clear never lands over the kept value, and carry `pending` so unseen rows survive.
+    // Rows arrive in chunks; `pending` holds kept shas not yet seen: each chunk expands loaded ones, stream end drops
+    // the rest. Writes wait for the restore to start so setTarget's clear never lands over the kept value.
     const pending = new Map<string, Set<string>>();
     // Rows already scanned per key; each chunk scans only the new rows.
     const scanned = new Map<string, number>();

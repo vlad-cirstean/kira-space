@@ -1,7 +1,5 @@
 /**
- * Pure DOM builders for the ref badges at the start of the message cell. Not a Vue SFC: a SlickGrid formatter is synchronous, and a Vue app per badge per row would be created and torn down while scrolling.
- *
- * "Is this row a stash" comes only from `DecorationRef`'s `stash` kind (`store.decorationAt(row)`), never a subject-line heuristic. `badgeSpecFor`/`planBadges` are pure (unit-tested); `buildRefBadges` and the `build*Element` helpers touch `document` and are Playwright-only.
+ * Pure DOM builders for ref badges in the message cell. Not a Vue SFC: a SlickGrid formatter is synchronous and a Vue app per badge per row would churn while scrolling. Stash comes only from `DecorationRef`'s `stash` kind, never a subject heuristic. `badgeSpecFor`/`planBadges` are pure; the `build*` helpers touch `document`.
  */
 import type { DecorationRef } from '@kira/git-core';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
@@ -189,10 +187,9 @@ export function pickBestChangeRequest(
   })[0];
 }
 
-/** Graph indicator badge for one commit's PR(s), or `null` (unresolved, in-flight, `disabled`, `unavailable`, none),
- *  so callers never branch. A `<button data-change-request-number>`, never `<a href>` (Wails navigates the window),
- *  routed via `CommitGrid.vue`'s `onClick` to `DetailActions.openChangeRequest`. State is a border colour class, not
- *  text: width is scarce and the tooltip names it. */
+/** Graph indicator badge for a commit's PR(s), or `null` for any unresolved outcome. A `<button
+ *  data-change-request-number>`, never `<a href>` (Wails navigates), routed via `CommitGrid.vue`'s `onClick`. State
+ *  is a border colour class: width is scarce. */
 export function buildChangeRequestBadge(prs: readonly ChangeRequestRecord[]): HTMLElement | null {
   const best = pickBestChangeRequest(prs);
   if (best === undefined) return null;

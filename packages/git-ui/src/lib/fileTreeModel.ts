@@ -112,9 +112,8 @@ function insertFile(root: DirBuilder, file: FileTreeFileNode): void {
   cursor.files.push(file);
 }
 
-/** Folds one `DirBuilder` into its immutable form: children first (chains collapse bottom-up), then a directory
- *  collapses into its one child iff it has exactly one child and that is a directory (`src/main/java/` is one row,
- *  like VS Code). `pathPrefix` is passed down so a collapsed name keeps the right `path`. */
+/** Folds a `DirBuilder` into its immutable form, children first; a directory with exactly one child that is a
+ *  directory collapses into it (`src/main/java/` is one row). `pathPrefix` keeps a collapsed name's full `path`. */
 function finalize(builder: DirBuilder, pathPrefix: string): FileTreeNode[] {
   const childDirs = [...builder.children.values()]
     .map((child) => finalizeOne(child, joinPath(pathPrefix, child.name)))
@@ -179,10 +178,9 @@ export type FileTreeRow =
     }
   | { readonly kind: 'file'; readonly node: FileTreeFileNode; readonly depth: number };
 
-/** Walks the tree respecting `isExpanded`, producing the flat rows the renderer paints and arrow navigation steps
- *  through; a collapsed directory's descendants are absent from both. */
-// `rows` is an accumulator every level pushes into: a per-level sub-array spread was O(n*depth) and a spread past
-// ~65k elements throws `RangeError`.
+/** Walks the tree respecting `isExpanded`, producing the flat rows painted and arrow-navigated; collapsed descendants
+ *  are absent. */
+// `rows` is a shared accumulator: per-level sub-array spreads were O(n*depth) and overflow the stack past ~65k.
 export function flattenTreeRows(
   nodes: readonly FileTreeNode[],
   isExpanded: (path: string) => boolean,

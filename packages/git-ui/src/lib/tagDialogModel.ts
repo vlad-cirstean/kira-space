@@ -1,11 +1,6 @@
-/**
- * `TagDialog.vue`'s pure half. There is no `preflight.tagCreate` wire entry (only checkout and
- * revert get one — see `contract.ts`'s own comment), so this is a structural adaptation of
- * `core`'s `classifyTagCreate` over the wire's `RefRow` rather than a `RefRecord`: a `RefRow`
- * already carries `annotation` directly, so there is nothing here that needs
- * `objectType`/`isAnnotated` at all. `validateRefName` itself IS imported from `core` — it takes
- * no `RefRecord`, so there is no reason to duplicate the `@{`/leading-`-`/empty rules.
- */
+/** Pure half of `TagDialog.vue`. No `preflight.tagCreate` wire entry exists, so this adapts `core`'s
+ *  `classifyTagCreate` over the wire's `RefRow` (it carries `annotation` directly). `validateRefName` is imported
+ *  from `core`. */
 import { type TextRef, validateRefName } from '@kira/git-core';
 import type { RefRow } from '@kira/git-ipc';
 
@@ -57,9 +52,8 @@ export function classifyTagName(
   };
 }
 
-/** Whether the dialog's own Create button may be pressed — separate from `TagCreateState` itself
- *  so the "annotated needs a non-empty message" and "force-over-annotated needs one too" rules
- *  are each one named branch here rather than folded into a template `v-if` chain. */
+/** Whether Create may be pressed; the annotated and force-over-annotated "needs a message" rules are named branches,
+ *  not a template `v-if` chain. */
 export function canSubmitTagCreate(
   state: TagCreateState,
   annotated: boolean,
