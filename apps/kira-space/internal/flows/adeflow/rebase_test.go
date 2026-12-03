@@ -25,8 +25,8 @@ type rbFx struct {
 	repoID string
 }
 
-// newRbFx is an app with clone "api" holding feat/a (pushed, one commit off main) as a task branch
-// with a worktree, and a main that moved on since.
+// newRbFx is an app with clone "api" holding pushed task branch feat/a with a worktree, and a main
+// that moved on.
 func newRbFx(t *testing.T, opts ...flowharness.Opt) (*rbFx, adewire.Task, adewire.Branch) {
 	t.Helper()
 	app := flowharness.New(t, opts...)
@@ -52,7 +52,7 @@ func (f *rbFx) advanceMain(t *testing.T, file, body string) {
 	f.repo.Git("push", "-q", "origin", "main")
 }
 
-// waitBehind waits until the app's cached refs show main ahead of the branch; the watcher lags a push.
+// waitBehind waits until cached refs show main ahead; the watcher lags a push.
 func waitBehind(t *testing.T, app *flowharness.App, br adewire.Branch) {
 	t.Helper()
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -61,13 +61,13 @@ func waitBehind(t *testing.T, app *flowharness.App, br adewire.Branch) {
 	})
 }
 
-// waitBoardBehind waits until the board's cached refs show the branch n commits behind its base.
+// waitBoardBehind waits until the board shows the branch n commits behind.
 func (f *rbFx) waitBoardBehind(t *testing.T, taskID string, n int) {
 	t.Helper()
 	testx.WaitUntil(t, waitFor, func() bool { return f.branch(t, taskID).Behind == n })
 }
 
-// agent scripts the next rebase attempt: sh runs in the root branch worktree, then finish is called.
+// agent scripts the next rebase attempt: sh in the root worktree, then finish.
 func (f *rbFx) agent(sh string, finish map[string]any) {
 	a := fakeagent.Action{Name: "nofinish", Sh: sh}
 	if finish != nil {
@@ -76,7 +76,6 @@ func (f *rbFx) agent(sh string, finish map[string]any) {
 	claude(f.app, map[string][]fakeagent.Action{"*": {a}})
 }
 
-// rebaseMask hides what changes per run: times, the agent session and commit shas.
 var rebaseMask = flowharness.Mask("startedAt", "finishedAt", "sessionId", "before", "after", "ontoTip", "exitCode", "tip", "createdAt", "sha", "addedAt", "lastCommitAt", "dirtyToken")
 
 const rebaseSh = "git fetch -q origin && git rebase -q origin/main"
@@ -93,7 +92,6 @@ func (f *rbFx) rebase(t *testing.T, br adewire.Branch, args adewire.RebaseArgs) 
 	return res
 }
 
-// waitRebase waits for the run to leave pending/running and returns it.
 func (f *rbFx) waitRebase(t *testing.T, taskID, runID string) adewire.Run {
 	t.Helper()
 	var got adewire.Run
@@ -503,8 +501,7 @@ func derefCmd(r oplog.Record) string {
 	return *r.Command
 }
 
-// stackChild creates a task stacked on parent, runs a fake agent that commits file there and returns
-// its branch.
+// stackChild creates a task stacked on parent whose fake agent commits a file.
 func (f *rbFx) stackChild(t *testing.T, parent adewire.Branch, name, file string) (adewire.Task, adewire.Branch) {
 	t.Helper()
 	task, err := f.app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{
@@ -523,9 +520,8 @@ func (f *rbFx) stackChild(t *testing.T, parent adewire.Branch, name, file string
 	return task, f.branch(t, task.ID)
 }
 
-// J-ADE-050. Stack of three, conflict in the middle branch: abort restores the middle branch to its
-// pre-rebase tip with no rebase left in progress, other branches keep their refs, retry gives a
-// linear stack.
+// Stack of three, conflict in the middle: abort restores its pre-rebase tip, other refs stay, retry
+// gives a linear stack.
 func TestRebaseStackConflictAbortRetry(t *testing.T) {
 	f, task, a := newRbFx(t)
 	_, b := f.stackChild(t, a, "mid", "clash.txt")
@@ -545,7 +541,6 @@ func TestRebaseStackConflictAbortRetry(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(gitDir(b.Worktree), "rebase-merge")); err != nil {
 		t.Fatalf("middle branch has no rebase in progress: %v", err)
 	}
-	// A retry run live: abort refuses until it stops.
 	if err := f.app.W.AdeTask.AbortRebase(ctx, adewire.BranchArgs{BranchID: b.ID}); err != nil {
 		t.Fatalf("AbortRebase: %v", err)
 	}
@@ -564,7 +559,7 @@ func TestRebaseStackConflictAbortRetry(t *testing.T) {
 		t.Errorf("run log lacks the abort note:\n%s", text)
 	}
 
-	// Retry: resolve the conflict by taking the branch's side, then restack the top.
+	// Retry: take the branch's side, then restack the top.
 	rebaseBOk := "git -C " + b.Worktree + " rebase -q -X theirs --onto feat/a " + oldA
 	rebaseC := "git -C " + c.Worktree + " rebase -q --onto feat/mid " + oldB
 	f.agent(rebaseBOk+" && "+rebaseC, done())
@@ -580,11 +575,10 @@ func TestRebaseStackConflictAbortRetry(t *testing.T) {
 	}
 }
 
-// J-ADE-051. Refusals leave every ref untouched and start no run.
+// Refusals leave every ref untouched and start no run.
 func TestRebaseRefusalsLeaveRefs(t *testing.T) {
 	f, task, br := newRbFx(t)
 	f.waitBoardBehind(t, task.ID, 1)
-	// A dirty worktree blocks the rebase.
 	commitIn(t, br.Worktree, "tracked.txt")
 	gitOut(t, br.Worktree, "reset", "-q", "--soft", "HEAD~1")
 	gitOut(t, br.Worktree, "add", "-A")
@@ -604,8 +598,8 @@ func TestRebaseRefusalsLeaveRefs(t *testing.T) {
 	}
 }
 
-// J-ADE-052. A rebase run's tools cannot leave its stack: another repo's worktree, push, checkout of
-// another branch are refused with a reason and execute nothing; rebase inside the stack runs.
+// A rebase run's tools cannot leave its stack: other worktrees, push and other-branch checkout are
+// refused with a reason.
 func TestRebaseRunGitGuard(t *testing.T) {
 	f, task, br := newRbFx(t)
 	other := f.app.NewRepo("elsewhere")
@@ -653,8 +647,7 @@ func TestRebaseRunGitGuard(t *testing.T) {
 	}
 }
 
-// J-ADE-050. Abort refuses while a run works on the branch ("stop the run first"), then restores the
-// pre-rebase tip once it ends.
+// Abort refuses while a run works on the branch, then restores its pre-rebase tip.
 func TestRebaseAbortRefusedWhileRunLive(t *testing.T) {
 	f, task, br := newRbFx(t)
 	hold := filepath.Join(t.TempDir(), "release")
@@ -673,7 +666,7 @@ func TestRebaseAbortRefusedWhileRunLive(t *testing.T) {
 	if first.State != "failed" {
 		t.Fatalf("first run = %+v, want failed on the conflict", first)
 	}
-	// A step run on the branch is live; a second rebase is refused outright, so the live run is a step.
+	// A second rebase is refused while a step run is live.
 	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID}); err != nil {
 		t.Fatalf("StartRun: %v", err)
 	}

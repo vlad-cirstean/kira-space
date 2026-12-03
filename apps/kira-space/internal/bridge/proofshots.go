@@ -23,21 +23,21 @@ const (
 	maxFolderSuffix = 99
 )
 
-// shotFolder is a folder ProofService created. A closed folder takes no more saves but can still be revealed.
+// shotFolder is a folder ProofService created; a closed one takes no saves but can be revealed.
 type shotFolder struct {
 	path   string
 	closed bool
 }
 
-// proofShotFolders maps an opaque id to a folder ProofService created, so the renderer never sends a path.
+// proofShotFolders maps opaque ids to created folders, so the renderer never sends a path.
 type proofShotFolders struct {
 	mu      sync.Mutex
 	folders map[string]*shotFolder
 	order   []string
 }
 
-// add registers path under a fresh id. Past maxShotFolders the oldest id is forgotten and returned,
-// so the caller can clean up what it held.
+// add registers path under a fresh id; past maxShotFolders the oldest id is forgotten and returned
+// for cleanup.
 func (p *proofShotFolders) add(path string) (id string, evicted *shotFolder) {
 	id = ids.New(ids.Shot)
 	p.mu.Lock()
@@ -56,7 +56,6 @@ func (p *proofShotFolders) add(path string) (id string, evicted *shotFolder) {
 	return id, evicted
 }
 
-// unclosed lists the folders no save walk or commit has ended.
 func (p *proofShotFolders) unclosed() []string {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -90,48 +89,42 @@ func (p *proofShotFolders) close(id string) (string, bool) {
 	return f.path, true
 }
 
-// ProofShotLocation is the parent folder screenshot folders are created in.
 type ProofShotLocation struct {
 	Path   string `json:"path"`   // effective parent folder
 	Custom bool   `json:"custom"` // false: the Desktop default
 	Exists bool   `json:"exists"` // false: the custom folder is gone
 }
 
-// ProofChooseShotLocationResult is the outcome of the location picker; canceled leaves the location unchanged.
+// ProofChooseShotLocationResult is the picker outcome; canceled leaves the location unchanged.
 type ProofChooseShotLocationResult struct {
 	Canceled bool              `json:"canceled"`
 	Location ProofShotLocation `json:"location"`
 }
 
-// ProofOpenShotFolderArgs names the session whose tabs are about to be saved.
 type ProofOpenShotFolderArgs struct {
 	SessionName string `json:"sessionName"`
 }
 
-// ProofShotFolderResult is the fresh folder screenshots go into.
 type ProofShotFolderResult struct {
 	ID   string `json:"id"`
 	Path string `json:"path"`
 }
 
-// ProofSaveJpegToArgs saves one screenshot into a folder from OpenShotFolder.
 type ProofSaveJpegToArgs struct {
 	FolderID   string `json:"folderId"`
 	Filename   string `json:"filename"`
 	JpegBase64 string `json:"jpegBase64"`
 }
 
-// ProofSaveJpegToResult is the written file.
 type ProofSaveJpegToResult struct {
 	Path string `json:"path"`
 }
 
-// ProofShotFolderArgs names a folder from OpenShotFolder.
 type ProofShotFolderArgs struct {
 	FolderID string `json:"folderId"`
 }
 
-// desktopDir resolves the default parent on every call, so it follows the current HOME. Never creates ~/Desktop.
+// desktopDir resolves the default parent per call, following HOME; never creates ~/Desktop.
 func desktopDir() (string, error) {
 	if d := os.Getenv("XDG_DESKTOP_DIR"); filepath.IsAbs(d) && isDir(d) {
 		return d, nil
@@ -166,10 +159,9 @@ func (s *ProofService) shotLocation() (ProofShotLocation, error) {
 	return ProofShotLocation{Path: path, Exists: true}, nil
 }
 
-// ShotLocation returns the parent folder screenshots are saved under. It reads the store every call.
 func (s *ProofService) ShotLocation() (ProofShotLocation, error) { return s.shotLocation() }
 
-// ChooseShotLocation asks for a new parent folder and stores it. Cancel and an unusable pick change nothing.
+// ChooseShotLocation stores a new parent folder; cancel and an unusable pick change nothing.
 func (s *ProofService) ChooseShotLocation() (ProofChooseShotLocationResult, error) {
 	picked, err := s.Dialogs.OpenDirectory(OpenDirectoryRequest{Title: i18n.T("backend.studio.proof.shotLocation.title", nil)})
 	if err != nil {
@@ -190,7 +182,6 @@ func (s *ProofService) ChooseShotLocation() (ProofChooseShotLocationResult, erro
 	return ProofChooseShotLocationResult{Location: loc}, err
 }
 
-// checkWritableDir requires an absolute, existing, writable directory.
 func checkWritableDir(path string) error {
 	if !filepath.IsAbs(path) || !isDir(path) {
 		return os.ErrInvalid
@@ -203,7 +194,6 @@ func checkWritableDir(path string) error {
 	return nil
 }
 
-// ResetShotLocation drops the custom folder, back to the Desktop default.
 func (s *ProofService) ResetShotLocation() (ProofShotLocation, error) {
 	if err := s.Locations.SetProofShotLocation(""); err != nil {
 		return ProofShotLocation{}, ipcerr.InternalErr(err)
@@ -211,7 +201,6 @@ func (s *ProofService) ResetShotLocation() (ProofShotLocation, error) {
 	return s.shotLocation()
 }
 
-// OpenShotFolder creates a fresh folder named after the session under the save location. No picker.
 func (s *ProofService) OpenShotFolder(args ProofOpenShotFolderArgs) (ProofShotFolderResult, error) {
 	loc, err := s.shotLocation()
 	if err != nil {
@@ -232,7 +221,8 @@ func missingLocationErr(path string) error {
 	return ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.proof.shotLocationMissing.body", map[string]string{"path": path})
 }
 
-// mkFreshDir creates parent/name, or parent/name-2 ... when taken. Mkdir, never MkdirAll, so nothing is reused.
+// mkFreshDir creates parent/name, or name-2 ... when taken; Mkdir, never MkdirAll, so nothing is
+// reused.
 func mkFreshDir(parent, name string) (string, error) {
 	for i := 1; i <= maxFolderSuffix; i++ {
 		p := filepath.Join(parent, name)
@@ -256,7 +246,8 @@ func mkFreshDir(parent, name string) (string, error) {
 	return "", ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.proof.shotFolderTaken.body", map[string]string{"name": name, "path": parent})
 }
 
-// decodeShot decodes a base64 screenshot, capped in encoded and decoded size, and checks its magic bytes.
+// decodeShot decodes a base64 screenshot, capping encoded and decoded size and checking magic
+// bytes.
 func decodeShot(b64 string, magic []byte, notKey string) ([]byte, error) {
 	if len(b64) > maxShotBase64 {
 		return nil, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.proof.tooLarge.body", nil)
@@ -268,7 +259,7 @@ func decodeShot(b64 string, magic []byte, notKey string) ([]byte, error) {
 	return data, nil
 }
 
-// SaveJpegTo writes one screenshot into a folder from OpenShotFolder, never over an existing file.
+// SaveJpegTo writes one screenshot into an OpenShotFolder folder, never over an existing file.
 func (s *ProofService) SaveJpegTo(args ProofSaveJpegToArgs) (ProofSaveJpegToResult, error) {
 	folder, ok := s.shots.get(args.FolderID)
 	if !ok || folder.closed {
@@ -291,10 +282,9 @@ func (s *ProofService) SaveJpegTo(args ProofSaveJpegToArgs) (ProofSaveJpegToResu
 	return ProofSaveJpegToResult{Path: path}, nil
 }
 
-// CloseShotFolder ends a save walk: no more saves for the id, and the folder is removed when nothing was written.
+// CloseShotFolder ends a save walk and removes the folder when nothing was written.
 func (s *ProofService) CloseShotFolder(args ProofShotFolderArgs) error {
 	if path, ok := s.shots.close(args.FolderID); ok {
-		// os.Remove only succeeds on an empty directory.
 		if err := fileservice.Host().Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			slog.Debug("proof: keep shot folder", "scope", "proof", "path", path, "err", err)
 		}
@@ -302,7 +292,6 @@ func (s *ProofService) CloseShotFolder(args ProofShotFolderArgs) error {
 	return nil
 }
 
-// RevealShotFolder shows a saved folder in the file manager.
 func (s *ProofService) RevealShotFolder(args ProofShotFolderArgs) error {
 	if s.Opener == nil {
 		return ipcerr.T(ipcerr.CodeUnavailable, "backend.studio.proof.unavailable.body", nil)

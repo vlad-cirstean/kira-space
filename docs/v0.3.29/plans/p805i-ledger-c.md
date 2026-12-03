@@ -19,6 +19,7 @@
 - apps/kira-space/internal/sessionrestore/sessionrestore.go:1 (32 words): package doc.
 - apps/kira-space/internal/page/chunk.go:1 (45 words): package doc, wire format.
 - apps/kira-space/internal/page/chunk.go:27 (61 words): wire format, Chunk buffer layout diagram.
+- apps/kira-space/internal/filehandlers/filehandlers.go:1 (27 words): package doc.
 
 ## Cross-stream
 

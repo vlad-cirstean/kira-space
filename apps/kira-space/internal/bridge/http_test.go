@@ -20,8 +20,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// Security assertion: maskSecrets must mask Redirects and FinalURL, and the snapshot_json column read back
-// from a real migrated SQLite after mask-then-Record must hold no plaintext secret.
+// maskSecrets masks Redirects and FinalURL, and snapshot_json read back from real SQLite holds no
+// plaintext secret.
 func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiKey}}"
@@ -83,7 +83,6 @@ func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 		t.Fatalf("stored snapshot_json does not contain the masked placeholder %q at all:\n%s", masked, rawSnapshot)
 	}
 
-	// A history viewer sees the masked values later, not only what was written.
 	snap, err := historyRepo.Get(entries[0].ID)
 	if err != nil {
 		t.Fatalf("Get: %v", err)
@@ -123,8 +122,8 @@ func TestMaskSecrets_MasksResponseHeadAndHeaders(t *testing.T) {
 	}
 }
 
-// classifySendErr (transport) and resolveURL (bad URL) embed the resolved URL in herr.Message via net/http
-// and url.Parse errors; both must be masked since mapHttpError and RunOp.Error() read it verbatim.
+// classifySendErr and resolveURL embed the resolved URL in herr.Message; both must be masked as
+// mapHttpError and RunOp.Error() read it verbatim.
 func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	usedSecrets := []apivars.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
@@ -159,7 +158,8 @@ func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 				t.Fatalf("Message = %q, want it masked to {{apiKey}}", tc.err.Message)
 			}
 
-			// mapHttpError marshals herr.Message straight into ipcerr.Error.Message, which the renderer can copy, so it must never carry the secret.
+			// mapHttpError copies herr.Message into ipcerr.Error.Message, which the renderer can
+			// copy, so it must never carry the secret.
 			mapped := mapHttpError(tc.err)
 			if strings.Contains(mapped.Error(), secret) {
 				t.Fatalf("mapHttpError(...).Error() = %q still contains the raw secret", mapped.Error())
@@ -168,8 +168,8 @@ func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 	}
 }
 
-// RunOp's err.Error() persists verbatim to op_log.error via oplog's Wiring. Runs against a real Host and
-// migrated SQLite (storage.Open()), not maskSendErr alone, so a RunOp refactor is still caught.
+// RunOp's err.Error() persists to op_log.error; runs against a real Host and migrated SQLite so a
+// RunOp refactor is caught.
 func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	usedSecrets := []apivars.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
@@ -241,10 +241,10 @@ func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	}
 }
 
-// apivars.Replacer once matched plaintext, but a urlencoded body's wire text is url.QueryEscape'd (space,
-// '+', '@'), so such secrets leaked. Drives a real httpclient.Send against an httptest server.
+// apivars.Replacer once missed url.QueryEscape'd secrets in a urlencoded body; drives a real
+// httpclient.Send against an httptest server.
 func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
-	// Holds a space, a '+' and an '@', three characters url.QueryEscape rewrites.
+	// Holds a space, '+' and '@', which url.QueryEscape rewrites.
 	const secretName = "apiKey"
 	const secretValue = "p@ss word+token"
 	usedSecrets := []apivars.UsedSecret{{Name: secretName, Rendered: secretValue, Placeholder: "{{" + secretName + "}}"}}
@@ -268,7 +268,8 @@ func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
 	if resp.Wire == nil {
 		t.Fatal("resp.Wire is nil — nothing to mask")
 	}
-	// Guards the fixture: the encoded form must differ from the plaintext, and both must be in the unmasked wire text.
+	// Guards the fixture: the encoded form differs from plaintext and both are in the unmasked wire
+	// text.
 	encoded := url.QueryEscape(secretValue)
 	if encoded == secretValue {
 		t.Fatalf("QueryEscape(%q) = %q did not change — this fixture no longer exercises the bug", secretValue, encoded)
@@ -290,10 +291,9 @@ func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
 	}
 }
 
-// A secret in a URL path segment is percent-encoded by url.PathEscape (space is %20, not '+'), a form the
-// replacer lacked, leaking in FinalURL and the request line. Drives a real httpclient.Send.
+// A secret in a URL path is percent-encoded by url.PathEscape (space is %20), a form the replacer
+// lacked; drives a real httpclient.Send.
 func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
-	// Holds a space: PathEscape rewrites it to %20 and QueryEscape to '+', so the QueryEscape pair does not cover it.
 	const secretName = "apiKey"
 	const secretValue = "p@ss word+token"
 	usedSecrets := []apivars.UsedSecret{{Name: secretName, Rendered: secretValue, Placeholder: "{{" + secretName + "}}"}}
@@ -313,7 +313,8 @@ func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
 	if resp.Wire == nil {
 		t.Fatal("resp.Wire is nil — nothing to mask")
 	}
-	// Guards the fixture: the path-escaped form must differ from the plaintext and the QueryEscape form, and be in the unmasked final URL.
+	// Guards the fixture: the path-escaped form differs from plaintext and the QueryEscape form,
+	// and is in the unmasked final URL.
 	pathEscaped := url.PathEscape(secretValue)
 	queryEscaped := url.QueryEscape(secretValue)
 	if pathEscaped == secretValue || pathEscaped == queryEscaped {
@@ -341,8 +342,7 @@ func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
 	assertMasked(t, "Wire.Request", resp.Wire.Request)
 }
 
-// `{{token | base64}}` never puts plaintext on the wire: UsedSecret.Rendered holds the base64 form, so the
-// replacer must be built over Rendered.
+// `{{token | base64}}` never puts plaintext on the wire: UsedSecret.Rendered holds the base64 form.
 func TestMaskSecrets_MasksPipedSecretsBase64Form(t *testing.T) {
 	const plaintext = "sk_live_super_secret_token"
 	rendered := base64.StdEncoding.EncodeToString([]byte(plaintext))
@@ -404,14 +404,13 @@ func TestMaskSecrets_MasksBothPlainAndPipedFormsOfOneSecret(t *testing.T) {
 	if !strings.Contains(resp.Wire.Request, "{{token | base64}}") {
 		t.Errorf("Wire.Request = %q, want the piped form masked to {{token | base64}}", resp.Wire.Request)
 	}
-	// (e): two spellings of one secret still count as one secret.
 	if resp.Wire.MaskedSecrets != 1 {
 		t.Errorf("Wire.MaskedSecrets = %d, want 1 (distinct names, not distinct entries)", resp.Wire.MaskedSecrets)
 	}
 }
 
-// Entries sort by len(Rendered) descending: strings.Replacer takes the earliest-listed pattern, so a
-// shorter prefix listed first would under-mask the longer form and leak its tail.
+// Entries sort by len(Rendered) descending: strings.Replacer takes the earliest pattern, so a
+// shorter prefix first leaks the longer form's tail.
 func TestSecretReplacer_LongerRenderedFormIsNotShadowedByAShorterOne(t *testing.T) {
 	usedSecrets := []apivars.UsedSecret{
 		{Name: "short", Rendered: "AB", Placeholder: "{{short}}"},

@@ -1,6 +1,5 @@
-// Package filehandlers reads and changes which app opens Kira Space's file types. LaunchServices
-// is the source of truth: every call re-reads it, and the only stored state is the handler an
-// extension had before Kira Space took it, so switching off can give it back.
+// Package filehandlers reads and changes which app opens Kira Space's file types; LaunchServices is
+// the source of truth, the only stored state is the previous handler.
 package filehandlers
 
 import (
@@ -12,29 +11,23 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filetypes"
 )
 
-// App is an application bundle.
 type App struct {
 	Path     string `json:"path"`
 	BundleID string `json:"bundleId"`
 	Name     string `json:"name"`
 }
 
-// ErrUnsupported is what a Registry without OS support reports.
 var ErrUnsupported = errors.New("default apps can be changed only in the installed macOS app")
 
-// Registry is the OS seam over the default-app database.
 type Registry interface {
 	Supported() bool
-	// Resolve maps ext to its content type. dynamic means the system has no declared type for it,
-	// which is what an app never registered with LaunchServices sees.
+	// Resolve maps ext to its content type; dynamic means the system declares none.
 	Resolve(ext string) (uti string, dynamic bool)
-	// Default returns the app that opens uti; the zero App means none.
 	Default(uti string) (App, error)
 	SetDefault(uti, appPath string) error
 	Self() App
 }
 
-// Unsupported is the Registry of a build or platform without default-app control.
 type Unsupported struct{}
 
 func (Unsupported) Supported() bool                 { return false }
@@ -43,7 +36,6 @@ func (Unsupported) Default(string) (App, error)     { return App{}, ErrUnsupport
 func (Unsupported) SetDefault(string, string) error { return ErrUnsupported }
 func (Unsupported) Self() App                       { return App{} }
 
-// Row states.
 const (
 	StateSelf        = "self"
 	StateOther       = "other"
@@ -77,14 +69,12 @@ type SetResult struct {
 	Unrestored []string `json:"unrestored"`
 }
 
-// PreviousStore persists the app an extension had before Kira Space took it.
 type PreviousStore interface {
 	Get(ext string) (appPath string, ok bool, err error)
 	Put(ext, appPath, bundleID string) error
 	Delete(ext string) error
 }
 
-// Service implements the pane's two calls.
 type Service struct {
 	Registry Registry
 	Previous PreviousStore
@@ -100,7 +90,6 @@ func isSelf(self, app App) bool {
 	return self.Path != "" && filepath.Clean(app.Path) == filepath.Clean(self.Path)
 }
 
-// Status reads the live handler of every associated extension.
 func (s *Service) Status() (StatusResult, error) {
 	out := StatusResult{Supported: s.Registry.Supported(), Groups: []Group{}}
 	if !out.Supported {
@@ -131,8 +120,8 @@ func (s *Service) Status() (StatusResult, error) {
 	return out, nil
 }
 
-// Set makes Kira Space (on) or the saved previous app (off) the default for exts. An extension
-// that cannot be given back stays on Kira Space and comes back in Unrestored.
+// Set makes Kira Space (on) or the saved app (off) the default; an extension that cannot be
+// restored stays on Kira Space, in Unrestored.
 func (s *Service) Set(args SetArgs) (SetResult, error) {
 	res := SetResult{Unrestored: []string{}}
 	if !s.Registry.Supported() {
@@ -160,7 +149,7 @@ func (s *Service) Set(args SetArgs) (SetResult, error) {
 	return res, nil
 }
 
-// utiIndex resolves the whole vocabulary once per call; dynamic extensions are left out.
+// utiIndex resolves the vocabulary once per call, leaving out dynamic extensions.
 func (s *Service) utiIndex() map[string]string {
 	idx := map[string]string{}
 	for _, e := range filetypes.All() {
@@ -171,8 +160,8 @@ func (s *Service) utiIndex() map[string]string {
 	return idx
 }
 
-// sharing returns every extension that resolves to uti, ext included. LaunchServices keys the
-// default by type, so a row saved for one of them restores them all.
+// sharing returns every extension resolving to uti, ext included: LaunchServices keys the default
+// by type, so one saved row restores all.
 func sharing(idx map[string]string, ext, uti string) []string {
 	out := []string{ext}
 	for e, u := range idx {
@@ -185,8 +174,8 @@ func sharing(idx map[string]string, ext, uti string) []string {
 }
 
 func (s *Service) turnOn(self App, idx map[string]string, exts []string) error {
-	// Read every current handler before the first write: extensions sharing one type would
-	// otherwise see Kira Space as the handler and skip saving the app it replaced.
+	// Read every handler before the first write: extensions sharing a type would otherwise see Kira
+	// Space as handler and skip saving the replaced app.
 	type target struct {
 		ext, uti string
 		current  App
@@ -205,8 +194,8 @@ func (s *Service) turnOn(self App, idx map[string]string, exts []string) error {
 			targets = append(targets, target{ext: ext, uti: uti, current: cur})
 		}
 	}
-	// A handler that is not Kira Space is the app being replaced, so every saved row for the type
-	// is stale. Clear them all before saving, or a sibling's row would win on restore.
+	// A non-Kira handler is the app being replaced, so clear every saved row for the type first, or
+	// a sibling's row wins on restore.
 	for _, t := range targets {
 		if err := s.deleteRows(sharing(idx, t.ext, t.uti)); err != nil {
 			return err
@@ -225,8 +214,8 @@ func (s *Service) turnOn(self App, idx map[string]string, exts []string) error {
 	return nil
 }
 
-// turnOff reports whether ext is off Kira Space afterwards. It restores from the saved row of ext
-// or, failing that, of an extension sharing its type.
+// turnOff reports whether ext is off Kira Space afterwards, restoring from its row or a
+// type-sharing extension's.
 func (s *Service) turnOff(self App, idx map[string]string, ext string) (bool, error) {
 	uti, ok := idx[ext]
 	if !ok {
