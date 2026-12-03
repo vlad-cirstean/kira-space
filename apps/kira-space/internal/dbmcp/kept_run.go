@@ -63,7 +63,7 @@ func (k *keptRun) drop() {
 	k.order = nil
 }
 
-// dropName forgets one staged write or delete the user chose not to apply. false for an unknown name.
+// dropName forgets one staged value the user chose not to keep. false for an unknown name.
 func (k *keptRun) dropName(name string) bool {
 	if k == nil {
 		return false

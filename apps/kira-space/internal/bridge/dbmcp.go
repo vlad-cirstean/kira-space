@@ -469,7 +469,8 @@ type DbMcpPendingResponse struct {
 	Keep []DbMcpPendingKeep `json:"keep"`
 }
 
-// DbMcpPendingKeep is one value a held result will set, or
+// DbMcpPendingKeep is one value a held result will keep once sent: its name, type and size, and a preview (empty
+// for a secret).
 type DbMcpPendingKeep struct {
 	Name             string `json:"name"`
 	Type             string `json:"type"`
