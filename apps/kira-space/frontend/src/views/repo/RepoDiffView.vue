@@ -15,15 +15,8 @@ import { useHostLineComment } from '../../ade/v2/review/useHostLineComment';
 import { useReviewWorkingDiff } from '../../ade/v2/review/useReviewWorking';
 import { useAdeReviewWindowStore } from '../../ade/v2/state/adeReviewWindow';
 import { gitRepoIdFor } from '../../repo/git/hostHandlers';
-// The diff editor mount, modelled on RepoFileView.vue: same lazy Monaco bootstrap, read-only
-// posture and navigation registration, but a diff editor over two models (HEAD, worktree).
-//
-// The same tab kind serves a commit diff (openRepoCommitDiffTab): repoDiffTabStateSchema's revision
-// pair is null on both sides for HEAD-vs-worktree and non-null for a commit diff.
-//
-// Content resolution and editor construction live in useDiffEditor.ts, shared with
-// RepoMultiDiffView.vue's sections; this view keeps repoId resolution, the view.find and
-// repo.goToFileFromDiff command registrations, and review-decorations wiring.
+// The diff editor mount, modelled on RepoFileView.vue (lazy Monaco bootstrap, read-only posture, navigation registration) but a diff editor over two models. The same tab kind serves a commit diff (openRepoCommitDiffTab): repoDiffTabStateSchema's revision pair is null on both sides for HEAD-vs-worktree, non-null for a commit diff.
+// Content resolution and editor construction live in useDiffEditor.ts (shared with RepoMultiDiffView.vue); this view keeps repoId resolution, the view.find and repo.goToFileFromDiff registrations, and review-decorations wiring.
 import { useReviewNavigationStore } from '../../state/reviewNavigation';
 import type { RepoDiffTabRecord } from '../../state/tabDomain';
 import { noRepositoryMessage, repoIdOfTab } from '../../state/workspace';

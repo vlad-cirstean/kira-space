@@ -1,10 +1,5 @@
-// The tabId -> editor registry. (1) Model lifecycle: a tab switch unmounts the Vue component
-// (MainView's `v-if`) but must not lose the loaded buffer, so the editor widget disposes on unmount
-// while the model stays cached (monaco.ts modelCache) until the tab closes. (2) The seam the live
-// IStandaloneCodeEditor instances, definition/hover providers and gutter decorations attach to.
-//
-// One entry shape covers a repo-file tab's model/editor and a repo-diff tab's pair, so closeTab's
-// single dropResources call has one place to look. editorForTab returns a standalone code editor only.
+// The tabId to editor registry. Model lifecycle: a tab switch unmounts the Vue component but must not lose the loaded buffer, so the widget disposes on unmount while the model stays cached (monaco.ts modelCache) until the tab closes. Also the seam live editors, definition/hover providers and gutter decorations attach to.
+// One entry shape covers a repo-file tab's model/editor and a repo-diff tab's pair, so closeTab's single dropResources call has one place to look; editorForTab returns a standalone code editor only.
 import { disposeModel } from './monaco';
 
 type StandaloneEditor = import('monaco-editor').editor.IStandaloneCodeEditor;
@@ -31,10 +26,8 @@ interface RepoEditorEntry {
 
 const entries = new Map<string, RepoEditorEntry>();
 
-// openRepoCommitDiffTab/openRepoReviewDiffTab keep separate tabs for an identical (path, left,
-// right) revision pair. monaco.ts's repoRevisionDiffUris keys models by revision alone, so two such
-// tabs share cached model objects. Closing one must not dispose models the other still displays:
-// track which open tabs reference each uri and dispose it only when the last one closes.
+// openRepoCommitDiffTab/openRepoReviewDiffTab keep separate tabs for an identical (path, left, right) pair, but monaco.ts's repoRevisionDiffUris keys models by revision alone, so such tabs share cached models.
+// Track which open tabs reference each uri and dispose it only when the last one closes.
 const tabIdsByUri = new Map<string, Set<string>>();
 
 function addRefs(tabId: string, uris: readonly string[]): void {
@@ -92,9 +85,7 @@ export function registerDiffEditor(
   if (viewState) editor.restoreViewState(viewState as DiffViewState);
 }
 
-// A remount recomputes identical uris (pure function of the tab's revision pair/path), so this is
-// normally a no-op. Defensive: re-registering a tabId against a different uri without a close would
-// otherwise never release the stale uri's ref.
+// A remount recomputes identical uris (pure function of the tab's revision pair/path), so this is normally a no-op; re-registering a tabId against a different uri without a close would otherwise never release the stale ref.
 function releaseUnusedPriorRefs(tabId: string, nextUris: readonly string[]): void {
   const prior = entries.get(tabId);
   if (!prior) return;
@@ -153,9 +144,7 @@ export function dropRepoDiffTab(tabId: string): void {
   dropRepoFileTab(tabId);
 }
 
-/** repo-multi-diff's dropResources. Several diff editors register under one tab id, keyed
- *  `${tabId}:${path}` (useDiffEditor.ts editorKey), so every entry belonging to this tab is dropped,
- *  not one exact key. */
+/** repo-multi-diff's dropResources. Several diff editors register under one tab id, keyed `${tabId}:${path}` (useDiffEditor.ts editorKey), so every entry of this tab is dropped, not one exact key. */
 export function dropRepoMultiDiffTab(tabId: string): void {
   const prefix = `${tabId}:`;
   for (const key of [...entries.keys()]) {
@@ -166,6 +155,6 @@ export function dropRepoMultiDiffTab(tabId: string): void {
 export function editorForTab(tabId: string): StandaloneEditor | undefined {
   const entry = entries.get(tabId);
   if (!entry?.editor) return undefined;
-  // A diff editor is never what editorForTab's one caller (C10's future gutter work) means.
+  // A diff editor is never what editorForTab's one caller means.
   return 'getModifiedEditor' in entry.editor ? undefined : entry.editor;
 }

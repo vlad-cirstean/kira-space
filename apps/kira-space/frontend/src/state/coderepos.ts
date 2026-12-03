@@ -11,16 +11,12 @@ import { control } from '../bridge/control';
 import { reposKey } from '../repo/state/reposQueries';
 import { useWorkspaceStore } from './workspace';
 
-// The repo list store, ConnectionsRepo's own shape for a repository entry — hydrate, import,
-// rename, reorder, remove. No connect/disconnect lifecycle (a repository is a path, not a live
-// session) and no secret-storage concept (the "nothing secret, nothing credential-shaped").
+// The repo list store: hydrate, import, rename, reorder, remove. No connect/disconnect lifecycle (a repository is a path, not a live session) and no secret storage.
 export const useCodeReposStore = defineStore('codeRepos', () => {
   const state = reactive({
     records: [] as RepoSummary[],
   });
-  // The outer useCodeReposStore(pinia) call in main.ts's bootstrap() sets the active Pinia
-  // instance before this setup body runs, so this nested call correctly resolves to it without
-  // needing its own explicit instance (state/pinia.ts's own header comment).
+  // The outer useCodeReposStore(pinia) call in main.ts's bootstrap() sets the active Pinia before this setup body runs, so this nested call resolves to it (state/pinia.ts).
   const workspaceStore = useWorkspaceStore();
   const confirmDialogStore = useConfirmDialogStore();
 
@@ -54,9 +50,7 @@ export const useCodeReposStore = defineStore('codeRepos', () => {
   }
 
   let subscribed = false;
-  /** Boot: subscribes before the first read so a push landing mid-await is not lost, and keeps the
-   *  list live in every module and window for the window's lifetime. The push is payload-free, so
-   *  each one re-reads. */
+  /** Boot: subscribes before the first read so a push landing mid-await is not lost, and keeps the list live in every module and window. The push is payload-free, so each one re-reads. */
   async function initCodeRepos(): Promise<void> {
     if (!subscribed) {
       subscribed = true;
@@ -141,20 +135,15 @@ export const useCodeReposStore = defineStore('codeRepos', () => {
     }
   }
 
-  // The Go side already dropped this repo's own tab rows in the same transaction (CodeReposRepo.Remove)
-  // — this is the frontend half of that: the workspace's own in-memory tabs (and its file-tree/
-  // search/quick-open caches, C13-3) would otherwise point at a repository that no longer exists.
-  // closeRepoWorkspace is a no-op when the workspace was never open in the first place, but still
-  // drops those caches unconditionally (state/workspace.ts), so nothing further is needed here.
+  // The Go side already dropped this repo's tab rows in the same transaction (CodeReposRepo.Remove); this is the frontend half: the workspace's in-memory tabs and its file-tree/search/quick-open caches would otherwise point at a removed repository.
+  // closeRepoWorkspace is a no-op for a workspace never opened but still drops those caches (state/workspace.ts).
   async function removeCodeRepo(id: string): Promise<void> {
     await control.codeWorkspaceRemoveRepo(id);
     state.records = state.records.filter((r) => r.id !== id);
     workspaceStore.closeRepoWorkspace(id);
   }
 
-  /** Exported under a name that says what it matches on — the same lookup
-   *  openRepoAtPath uses below, reused by worktrees.ts's switchToWorktree to resolve the record its
-   *  own import just created. */
+  /** Exported under a name saying what it matches on; the same lookup openRepoAtPath uses, reused by worktrees.ts's switchToWorktree to resolve the record its import just created. */
   function codeRepoRecordForPath(path: string): RepoSummary | undefined {
     const target = canonicalPath(path);
     return state.records.find(
@@ -162,10 +151,7 @@ export const useCodeReposStore = defineStore('codeRepos', () => {
     );
   }
 
-  /** "switch to this worktree". A worktree is its own repository root (gitclient.Identify's
-   *  RepoID is the worktree root), so switching to one is opening its own workspace — the same
-   *  premise WorktreeList.vue's own switch rests on, not a second worktree-switching path. Imports
-   *  it first when this app has no row for that root yet. */
+  /** Switch to this worktree. A worktree is its own repository root (gitclient.Identify's RepoID is the worktree root), so switching opens its own workspace, as WorktreeList.vue's switch does. Imports it first when this app has no row for that root. */
   async function openRepoAtPath(path: string): Promise<void> {
     const existing = codeRepoRecordForPath(path);
     if (existing) {

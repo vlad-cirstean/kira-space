@@ -1,6 +1,4 @@
-// URI/model-cache machinery for the repo workspace. The engine-generic bootstrap (`loadMonaco`, `MonacoModule`,
-// theme) is
-// re-exported from `@workbench/editor/monaco`.
+// URI/model-cache machinery for the repo workspace. The engine-generic bootstrap (`loadMonaco`, `MonacoModule`, theme) is re-exported from `@workbench/editor/monaco`.
 export {
   KIRA_EDITOR_THEME,
   loadMonaco,
@@ -10,14 +8,10 @@ export {
 
 import type { MonacoModule } from '@workbench/editor/monaco';
 
-// One model per open file tab, keyed by a stable `kira-repo://<repoId>/<path>` URI —
-// disposed through the tab kind's existing dropResources hook (closeTab already blind-calls it for
-// every registered kind), so model disposal needs no new lifecycle.
+// One model per open file tab, keyed by a stable `kira-repo://<repoId>/<path>` URI, disposed through the tab kind's dropResources hook (closeTab calls it for every kind), so disposal needs no new lifecycle.
 const modelCache = new Map<string, import('monaco-editor').editor.ITextModel>();
 
-// Built with `Uri.from`, not string interpolation — a path containing a space, '#', '?' or
-// '%' does not survive a plain template-literal round trip. `Uri.from` escapes correctly and
-// `uri.authority`/`uri.path` give the decoded values straight back.
+// Built with `Uri.from`, not string interpolation: a path with a space, '#', '?' or '%' does not survive a template-literal round trip, while `Uri.from` escapes correctly and `uri.authority`/`uri.path` give the decoded values back.
 function repoFileUriObject(
   mod: MonacoModule,
   repoId: string,
@@ -41,9 +35,7 @@ export function localFileUri(mod: MonacoModule, path: string): string {
   return mod.Uri.file(path).toString();
 }
 
-// A repo-file tab pinned to a revision (`repoFileTabStateSchema.rev`) — keyed by `rev`
-// exactly as repoRevisionDiffUris keys its own two sides below, so a historical read of `path`
-// never collides with the live worktree model already cached at repoFileUri's own URI.
+// A repo-file tab pinned to a revision (`repoFileTabStateSchema.rev`), keyed by `rev` as repoRevisionDiffUris keys its sides, so a historical read of `path` never collides with the live worktree model at repoFileUri's URI.
 export function repoRevisionFileUri(
   mod: MonacoModule,
   repoId: string,
@@ -58,9 +50,7 @@ export function repoRevisionFileUri(
   }).toString();
 }
 
-// repoDiffUris/repoRevisionDiffUris both build the same two Uri.from calls, differing
-// only in the query strings — shared here, keyed positionally (not by field name) since the two
-// callers return differently-named pairs (head/worktree vs left/right).
+// repoDiffUris/repoRevisionDiffUris build the same two Uri.from calls, differing only in query strings; shared here, keyed positionally since the callers return differently-named pairs (head/worktree vs left/right).
 function repoUriPair(
   mod: MonacoModule,
   repoId: string,
@@ -74,9 +64,7 @@ function repoUriPair(
   ];
 }
 
-// The diff editor's own two sides share one scheme with the file viewer (so navigation's
-// one selector covers both) but need distinct model identities — `query` tells them apart without
-// a second scheme.
+// The diff editor's two sides share one scheme with the file viewer (so navigation's one selector covers both) but need distinct model identities; `query` tells them apart without a second scheme.
 export function repoDiffUris(
   mod: MonacoModule,
   repoId: string,
@@ -86,11 +74,8 @@ export function repoDiffUris(
   return { head, worktree };
 }
 
-// A commit diff's own two sides — keyed by revision, not by "head"/"worktree", since two
-// different commits' diffs of the same path must never collide on one cached model (getOrCreateModel
-// returns whatever is already cached at a URI, ignoring the text it was just handed on a cache
-// hit). `left`/`right` are the tab's own revision-pair fields (repoDiffTabStateSchema, S8) —
-// already the exact strings a commit sha, or (for a root commit) the well-known empty-tree sha.
+// A commit diff's two sides are keyed by revision, not "head"/"worktree": two commits' diffs of one path must never collide on one cached model (getOrCreateModel returns whatever is cached at a URI, ignoring the text it was just handed).
+// `left`/`right` are the tab's revision-pair fields: a commit sha, or for a root commit the empty-tree sha.
 export function repoRevisionDiffUris(
   mod: MonacoModule,
   repoId: string,

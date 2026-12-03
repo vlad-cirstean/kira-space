@@ -45,16 +45,8 @@ import {
 } from './tabDomain';
 import { useTerminalsStore } from './terminals';
 
-// kira-space's own tab-kind registry — the same split-from-workbench/tabViews.ts
-// shape Studio's state/tabKinds.ts uses, trimmed to
-// this app's own five kinds only (repo-graph/repo-file/repo-diff/repo-multi-diff/terminal). Every
-// entry below is Studio's behaviour verbatim; only the workspace-key lookups changed,
-// since this app's TabRecord.workspaceId IS the bare repoId (no `repo:` prefix, no
-// repoIdOfWorkspace indirection — state/workspace.ts's own header comment), and railColor uses
-// PaletteColor directly (there is no Connections concept here to own a ConnectionColor alias).
-// `SpaceTabKind` now lives in state/tabDomain.ts (this app's own kind union,
-// split out of the old shared `packages/shared/domain/tabs.ts`), and `TabKindDef` is
-// `@workbench/tabs/types`'s generic contract, instantiated below via `TabKindRegistry`.
+// kira-space's tab-kind registry, split from workbench/tabViews.ts like Studio's state/tabKinds.ts, trimmed to this app's five kinds (repo-graph/repo-file/repo-diff/repo-multi-diff/terminal). Entries match Studio's except the workspace-key lookups: TabRecord.workspaceId is the bare repoId (no `repo:` prefix), and railColor uses PaletteColor directly.
+// `SpaceTabKind` lives in state/tabDomain.ts; `TabKindDef` is `@workbench/tabs/types`'s generic contract, instantiated via `TabKindRegistry`.
 
 /** A codicon name, or a file path whose icon comes from the shared seti set
  *  (`repo/fileIcon.ts`) — the same rule the repo file tree and the diff tree already use. */
@@ -64,11 +56,8 @@ function noDrop(): void {
   // repo-graph has no page store of its own — nothing to free.
 }
 
-// A repo-file tab's `path` is a plain repository-relative path ('src/main.go'), not an encoded
-// NodePath, so this kind gets its own basename-only title rather than pathTail's "kind:name"
-// parsing. Also used for a repo-diff tab's own title (repoDiffTitle below), which has no `rev`
-// field — asRepoFileTab returns null there, so the suffix only appears for an actual repo-file tab
-// pinned to a revision.
+// A repo-file tab's `path` is a plain repository-relative path, not an encoded NodePath, so it gets a basename-only title rather than pathTail's "kind:name" parsing.
+// Also used for repo-diff titles (repoDiffTitle below); asRepoFileTab returns null there, so the revision suffix appears only on a repo-file tab pinned to a revision.
 function repoFileTitle(tab: TabRecord): string {
   const idx = tab.path.lastIndexOf('/');
   const base = idx < 0 ? tab.path : tab.path.slice(idx + 1);
@@ -76,9 +65,7 @@ function repoFileTitle(tab: TabRecord): string {
   return rev == null ? base : `${base} (${shortSha(rev)})`;
 }
 
-// Same basename-only reasoning as repoFileTitle, plus a suffix distinguishing a diff tab from a
-// file tab open on the identical path. A commit diff (revision pair present) is titled with both
-// short shas instead, so two commits' diffs of the same file read as genuinely different tabs.
+// Basename-only like repoFileTitle, plus a suffix telling a diff tab from a file tab on the same path. A commit diff (revision pair present) is titled with both short shas, so two commits' diffs of one file read as different tabs.
 function repoDiffTitle(tab: TabRecord): string {
   const diff = tab as RepoDiffTabRecord;
   if (diff.state.left !== null && diff.state.right !== null) {
@@ -154,8 +141,7 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     menuExtras: () => [],
     parseState: parseStateWith(localFileTabStateSchema),
   },
-  // A HEAD-vs-worktree diff, opened from "Open changes" — read-only, mirroring 'repo-file''s
-  // shape exactly. No badge, no pinned: a read-only tab.
+  // A HEAD-vs-worktree diff, opened from "Open changes": read-only, same shape as 'repo-file'; no badge, no pinned.
   'repo-diff': {
     mode: SPACE_TAB_KIND_MODE['repo-diff'],
     title: repoDiffTitle,
@@ -169,20 +155,16 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     menuExtras: () => [],
     parseState: parseStateWith(repoDiffTabStateSchema),
   },
-  // One commit's whole changed-file set, one tab (VS Code's multi-file diff) — read-only,
-  // mirroring 'repo-diff''s own shape. No badge, no pinned, same reasoning.
+  // One commit's whole changed-file set, one tab: read-only, same shape as 'repo-diff'; no badge, no pinned.
   'repo-multi-diff': {
     mode: SPACE_TAB_KIND_MODE['repo-multi-diff'],
     title: repoMultiDiffTitle,
     icon: () => 'diff-multiple',
     railColor: repoRailColor,
-    // Never reached through a generic "new tab of this kind" affordance — openRepoMultiDiffTab
-    // always supplies a real files/revision pair. This placeholder only satisfies TabKindDef's own
-    // required member.
+    // Never reached through a generic "new tab of this kind" affordance (openRepoMultiDiffTab supplies a real files/revision pair); this placeholder only satisfies TabKindDef's required member.
     defaultState: (): RepoMultiDiffTabState =>
       defaultRepoMultiDiffTabState([], { left: '', right: '', leftLabel: '', rightLabel: '' }),
-    // files/review are arrays/objects — copied fresh so editing the duplicate's own state (were it
-    // ever mutated in place) can't reach back into the original's.
+    // files/review are copied fresh so editing the duplicate's state cannot reach back into the original's.
     duplicateState: (tab: RepoMultiDiffTabRecord): RepoMultiDiffTabState => ({
       ...tab.state,
       files: [...tab.state.files],
@@ -192,9 +174,7 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     menuExtras: () => [],
     parseState: parseStateWith(repoMultiDiffTabStateSchema),
   },
-  // An embedded shell at one worktree's directory, rendered with @xterm/xterm. A launch's label (script name, 'Claude
-  // Code')
-  // wins over the cwd basename. The descriptor is workbench's shared terminalTabKind.
+  // An embedded shell at one worktree's directory, rendered with @xterm/xterm. A launch's label (script name, 'Claude Code') wins over the cwd basename. The descriptor is workbench's shared terminalTabKind.
   terminal: terminalTabKind<'terminal', TabRecord, TabIcon, PaletteColor, MenuItem>(
     SPACE_TAB_KIND_MODE.terminal,
     (tabId) => useTerminalsStore().closeTerminalSession(tabId),

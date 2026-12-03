@@ -24,16 +24,10 @@ import {
   type WorkspaceKey,
 } from './workspace';
 
-// The store skeleton (persistableTabs/saveIfChanged/openTab/closeTab/…, see that file's header)
-// lives in packages/workbench/src/state/createTabsStore.ts, generic over the workspace key because
-// a package cannot import the app's tab types. This file holds the workspace-key mapping, the
-// persistence rule (a terminal tab is never saved — the factory's default, so no `persistable`
-// override is needed), the post-hydrate `openRepos` derivation, and the extras
-// (`createPinnedRepoGraphTab`, `closeWorkspaceTabs`, the two repo-kind patchers).
+// The store skeleton (openTab/closeTab/saveIfChanged, see its header) lives in packages/workbench/src/state/createTabsStore.ts, generic over the workspace key because a package cannot import the app's tab types.
+// This file holds the workspace-key mapping, the persistence rule (a terminal tab is never saved: the factory default), the post-hydrate `openRepos` derivation and the extras (`createPinnedRepoGraphTab`, `closeWorkspaceTabs`, the two repo-kind patchers).
 
-// A tab's own workspace: its `workspaceId` when a repo or a module (a scoped terminal) set one,
-// else its module for a database or API kind, else the one shared unscoped slot.
-// The files window partitions every tab under FILES_WORKSPACE; `workspaceId` keeps the repo id.
+// A tab's workspace: its `workspaceId` when a repo or module (a scoped terminal) set one, else its module for a database or API kind, else the shared unscoped slot. The files window partitions every tab under FILES_WORKSPACE; `workspaceId` keeps the repo id.
 function workspaceKeyOf(tab: Pick<TabRecord, 'kind' | 'workspaceId'>): WorkspaceKey {
   if (useOpenedFilesWindowStore().active) return FILES_WORKSPACE;
   return tab.workspaceId ?? studioKindWorkspace(tab.kind) ?? GENERAL_WORKSPACE;
@@ -69,10 +63,7 @@ export const useTabsStore = createTabsStore({
   // The module workspaces always exist, even at zero tabs.
   seedWorkspaceKeys: ['studio', 'api'],
   ...studioTabsHooks,
-  // state/workspace.ts imports closeWorkspaceTabs from this file, a two-way call graph — not a
-  // cycle, since neither side reads the other at module-evaluation time, only inside a function
-  // body called after both modules have finished loading (Pinia's own store registry resolves
-  // useWorkspaceStore() lazily regardless).
+  // state/workspace.ts imports closeWorkspaceTabs from this file: a two-way call graph, not a cycle, since neither side reads the other at module-evaluation time, only inside functions called after both modules load.
   onHydrated(tabs) {
     if (useOpenedFilesWindowStore().active) return;
     const openRepos: string[] = [];
@@ -84,19 +75,14 @@ export const useTabsStore = createTabsStore({
     useWorkspaceStore().openRepos = openRepos;
   },
   extend(actions) {
-    // Creates workspace `workspaceId`'s pinned graph tab — a plain push that never activates it
-    // (unlike openTab's own always-active-on-create behavior), so ensureWorkspaceShell
-    // (state/repoTabs.ts) can decide separately whether to activate it (only when the workspace
-    // has no active tab at all) — a restored session's own active tab must never be stolen by
-    // shell creation.
+    // Creates workspace `workspaceId`'s pinned graph tab: a plain push that never activates it, unlike openTab, so ensureWorkspaceShell (state/repoTabs.ts) decides whether to activate it (only when the workspace has no active tab).
+    // Shell creation must never steal a restored session's active tab.
     function createPinnedRepoGraphTab(workspaceId: string): TabRecord {
       const id = newUuid();
       const record = {
         id,
         connectionId: null,
-        // A repo-graph tab has no file behind it, but `path` is a required column and an empty
-        // one aborts the whole window's tab save, not just this row — the workspace key is this
-        // tab's real identity, stable and unique per workspace.
+        // A repo-graph tab has no file behind it, but `path` is a required column and an empty one aborts the whole window's tab save, so the workspace key is its identity, unique per workspace.
         path: workspaceId,
         kind: 'repo-graph',
         state: defaultRepoGraphTabState(),
@@ -109,9 +95,7 @@ export const useTabsStore = createTabsStore({
       return record;
     }
 
-    // Closes every tab of workspace `key`, pinned tabs included — the one path that bypasses
-    // closeTab's own pin guard, since discarding the whole workspace (closeRepoWorkspace,
-    // state/workspace.ts) is a different act from closing one of its tabs.
+    // Closes every tab of workspace `key`, pinned included: the one path bypassing closeTab's pin guard, since discarding the whole workspace (closeRepoWorkspace) differs from closing one tab.
     function closeWorkspaceTabsAction(key: WorkspaceKey): void {
       const ids = actions.tabs.value.filter((t) => workspaceKeyOf(t) === key).map((t) => t.id);
       for (const id of ids) actions.dropAllPagesForTab(id);
@@ -131,19 +115,13 @@ export const useTabsStore = createTabsStore({
       actions.patchTabState(id, 'local-file', patch, { skipUnchanged: true });
     }
 
-    // TabViewStateStore's own write() — git-ui re-serializes its whole PersistedViewState on
-    // nearly every interaction (scroll, selection, column resize), so this skips a save when the
-    // value is reference-unchanged, the same posture patchRepoFileTabState's own revealLine
-    // follows.
+    // TabViewStateStore's write(): git-ui re-serializes its whole PersistedViewState on nearly every interaction (scroll, selection, column resize), so a reference-unchanged value skips the save, like patchRepoFileTabState's revealLine.
     function patchRepoGraphTabState(id: string, patch: Partial<RepoGraphTabState>): void {
       actions.patchTabState(id, 'repo-graph', patch, { skipUnchanged: true });
     }
 
-    // Next/Previous/Close Tab (the Window menu's own three items), scoped to whichever workspace's own
-    // tab strip is on screen right now. That's `visibleWorkspace()` — the open repo (or
-    // GENERAL_WORKSPACE) while `git` mode is active, else the active module's own id — not
-    // `useWorkspaceStore().active` directly, which stays git-only and would keep stepping the
-    // Git module's own tabs even while, say, the Automations module is on screen.
+    // Next/Previous/Close Tab (the Window menu's three items) scope to the workspace whose strip is on screen: `visibleWorkspace()` (the open repo or GENERAL_WORKSPACE in `git` mode, else the active module's id).
+    // Not `useWorkspaceStore().active`, which stays git-only and would keep stepping Git tabs while, say, Automations is on screen.
     function activateNextTab(): void {
       actions.stepTab(visibleWorkspace(), 1);
     }
@@ -182,8 +160,7 @@ export function tabsForWorkspace(key: WorkspaceKey): TabRecord[] {
   return useTabsStore().tabsForWorkspace(key);
 }
 
-// Exported for state/workspace.ts's own closeRepoWorkspace, which must call it without importing
-// useTabsStore's whole surface back — exports the one action state/workspace.ts needs.
+// Exported for state/workspace.ts's closeRepoWorkspace, so it needs only this action, not useTabsStore's whole surface.
 export function closeWorkspaceTabs(key: WorkspaceKey): void {
   useTabsStore().closeWorkspaceTabs(key);
 }
