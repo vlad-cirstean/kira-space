@@ -9,11 +9,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// The reserved sentinels for redis mutations, expressed through the existing relational-shaped
-// MutationRowOp rather than widening the shared mutation schema — mirrors mongo/mutate.go's
-// $document precedent. keySentinel names the target redis key: plan.path only ever resolves to a
-// database, never a specific key, so every op carries its own key name — including insert, which
-// by definition has no existing key a path could point at yet.
+// Redis mutation sentinels ride the relational-shaped MutationRowOp rather than widening the shared schema
+// (as mongo's $document). keySentinel names the target key: plan.path resolves only to a database, and
+// insert has no existing key yet.
 const keySentinel = "_key"
 
 // resolveDatabaseSegment is mutate's own database-rooted path check — the renderer may send a key's

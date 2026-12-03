@@ -50,12 +50,8 @@ func runOneStatement(ctx context.Context, conn *sql.Conn, sqlText string, args [
 		return page.TabularPage{}, mapError(err)
 	}
 	if len(types) == 0 {
-		// A non-row-returning statement is read through QueryContext (never ExecContext) so the
-		// zero-column signal above is what tells the two apart — but database/sql's *sql.Rows
-		// exposes no RowsAffected count at all (that lives only on the driver.Result ExecContext
-		// returns), so unlike node:sqlite's own `${result.changes} row(s) affected`, this reports a
-		// generic "OK" — the same capability loss already documented for mysql-family, for the
-		// same reason: this is a database/sql API shape, not a driver-specific gap.
+		// Non-row statements go through QueryContext (zero columns tells them apart); database/sql Rows has
+		// no RowsAffected, so this reports a generic "OK", as in mysql-family.
 		return adapters.SingleStatusPage("OK", "text"), nil
 	}
 

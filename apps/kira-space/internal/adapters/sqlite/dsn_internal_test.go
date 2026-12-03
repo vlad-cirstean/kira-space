@@ -1,9 +1,6 @@
-// dsn_internal_test.go: buildDSN builds the SQLite URI filename by plain string concatenation
-// ("file:" + path + "?" + query). SQLite's own URI parser splits on the *first* `?` (and treats `#`
-// as starting a fragment), so a path containing either character truncates the filename and lets
-// the remainder be read as query parameters — exactly where mode=ro/_query_only=1 (this adapter's
-// whole read-only enforcement) live. A `database` value like `/data/x.db?mode=rwc&_query_only=0`
-// would quietly defeat the read-only toggle with the UI still showing the connection as read-only.
+// buildDSN concatenates "file:" + path + "?" + query. SQLite splits at the first `?` and starts a fragment
+// at `#`, so such a path truncates the filename and lets `mode=rwc&_query_only=0` override read-only while
+// the UI shows read-only.
 package sqlite
 
 import (
@@ -69,13 +66,8 @@ func TestResolveFilePath_OrdinaryPathsAreUnaffected(t *testing.T) {
 	}
 }
 
-// TestBuildDSN_WithoutTheGuardAQueryCharacterWouldSplitBeforeTheRealMode is P21 round 3 finding 11
-// pinned at the string level: buildDSN splices `path` directly ahead of its own `?query`, so a path
-// already containing `?mode=rwc` produces a DSN whose *first* `?` — the one SQLite's URI parser
-// actually honours — introduces the attacker-supplied `mode=rwc` before this function's own
-// `mode=ro`/`_query_only=1` ever appear. This is the underlying string-splicing hazard
-// rejectDSNMetacharacters (exercised via resolveFilePath above) exists to keep out of buildDSN
-// altogether — pinned directly here so a future change to either function can't silently drop it.
+// Pins the string-level hazard: a path containing `?mode=rwc` puts the attacker's mode before this
+// function's `mode=ro`/`_query_only=1`. rejectDSNMetacharacters keeps it out of buildDSN.
 func TestBuildDSN_WithoutTheGuardAQueryCharacterWouldSplitBeforeTheRealMode(t *testing.T) {
 	dsn := buildDSN("/data/x.db?mode=rwc&_query_only=0", true)
 	firstQuery := strings.Index(dsn, "?")

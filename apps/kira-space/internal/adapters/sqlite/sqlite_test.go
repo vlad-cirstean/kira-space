@@ -1,8 +1,5 @@
-// Package sqlite_test is the Go analogue of packages/db-fixtures/sqlite.spec.ts. Not every one of
-// the spec's 43 scenarios has a Go twin — the ones ported are the load-bearing behaviours the
-// "adapter-first-test-first" rule exists to protect, plus the four new/changed cases (the
-// value-follows-the-value codec, the real modernc.org/sqlite decltype coercion, the real
-// cancellation, and the mattn-regression-class "cancel then reuse" case).
+// SQLite adapter conformance. Load-bearing cases: value-follows-the-value codec, real modernc decltype
+// coercion, real cancellation, and "cancel then reuse" on one connection.
 package sqlite_test
 
 import (
@@ -434,11 +431,8 @@ func TestSqlite(t *testing.T) {
 			t.Errorf("page-before's first id = %v, want 1 (display order preserved)", backFirstID)
 		}
 
-		// Regression: a "before" page is fetched in descending (fetch) order and reversed to
-		// ascending (display) order — the streaming readPage must swap its tracked first/last raw
-		// rows along with builder.Reverse(), or this page's own NextToken (built from
-		// CellAt(rowCount-1,...), the last *displayed* row) would be built from the wrong row's
-		// keyset value entirely.
+		// A "before" page is fetched descending and reversed for display, so readPage must swap its tracked
+		// first/last raw rows along with builder.Reverse(), or NextToken is built from the wrong row.
 		if backPage.Position.NextToken == nil {
 			t.Fatal("expected a NextToken on the page-before result")
 		}
@@ -593,12 +587,8 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// The "cancellation between BEGIN IMMEDIATE and COMMIT" regression test lives in
-	// mutate_internal_test.go (package sqlite): runOnConn never lets Adapter.Mutate's outer ctx reach
-	// mutate()'s internals (work runs on an adapter-owned driverCtx cancelled only by Adapter.Cancel or
-	// goroutine completion; abort.go's "opposite polarity"). A black-box flippingCtx passed to a.Mutate
-	// only races runOnConn's "caller gave up" check and never lands inside the BEGIN IMMEDIATE/COMMIT
-	// sequence. Only a direct same-package call to mutate() can.
+	// The cancel-between-BEGIN-IMMEDIATE-and-COMMIT test is in mutate_internal_test.go: runOnConn keeps
+	// Adapter.Mutate's ctx out of mutate(), so only a same-package direct call lands inside that sequence.
 
 	// no_pk_rowid is a genuine no-PK rowid table already in the seed data — used directly rather
 	// than creating a throwaway probe table, unlike M6.2's own postgres/mysql-family suites (both
@@ -924,11 +914,8 @@ func TestSqlite(t *testing.T) {
 		}
 	})
 
-	// Unlike node:sqlite, this driver silently re-parses a TEXT value into a Go time.Time whenever
-	// the column's declared type is DATE/DATETIME/TIMESTAMP and the text happens to look like a
-	// date — read.go's selectExpr routes around it. This test would fail immediately without that
-	// fix (every datetime_a/date_a cell would render the Go default time.Time string instead of the
-	// server's own stored text).
+	// The driver re-parses date-looking TEXT in DATE/DATETIME/TIMESTAMP columns into time.Time; selectExpr
+	// routes around it. Without it cells render Go's default time string.
 	t.Run("BOOLEAN renders 0/1, DATETIME/DATE render their stored text unmodified", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		p, err := a.Read(context.Background(), adapters.ReadRequest{

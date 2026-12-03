@@ -71,12 +71,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 				testsupport.ReadLaneRefusesWrite(testsupport.ReadLaneCase{
 					Path: testsupport.NodePath(f.Config.ID), Write: "SET kira_lane_probe 1", WantErr: "read-only",
 				}),
-				// The write above left its key behind in the shared container —
-				// mongo's own equivalent write scenario cleans up after itself
-				// (mongo/authmatrix_test.go's "the authSource-fixed connection can actually
-				// write"); mirrored here as a plain delete rather than folded into the write
-				// scenario's own Run, since MutateSucceeds is the shared constructor (also backing
-				// Tier 1 via RunScenarios) and this key's cleanup is redis-specific.
+				// The write leaves its key in the shared container; deleted separately, since
+				// MutateSucceeds is shared with Tier 1 and cleanup is redis-specific.
 				{
 					Name: "cleanup: delete the key the write above left behind",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
@@ -95,12 +91,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 			},
 		},
 		{
-			// Deviation from the plan's own row: it asserts "~* +@read" connects post-fix. Verified
-			// against a real container that it still does not — PING (the "left fatal,
-			// deliberately") is in Redis's @connection/@fast categories, not @read, so a bare
-			// +@read grant was never enough even before this phase, matching the transcript for "~*
-			// +@read +client|setname" (still NOPERM on ping there too, pre-fix). Dropping
-			// ClientName only removed the *first* blocker for a read-only ACL; PING remains one.
+			// "~* +@read" still fails: PING is in @connection/@fast, not @read, so a bare +@read grant
+			// never sufficed. Dropping ClientName removed only the first blocker.
 			Name:      "ACL user ~* +@read (still fails: PING is not in @read)",
 			Principal: testsupport.RedisAclUser("p25_matrix_read_only", "p25_pw", "~*", "+@read"),
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
@@ -119,12 +111,8 @@ func TestRedis_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 			Then: []testsupport.Scenario{
 				{
-					// redis/errors.go's authPrefixRE maps *every* NOPERM (command-category or
-					// key-pattern) to E_AUTH, not merely a credential failure — verified
-					// directly. So a permission refusal from a missing keyspace pattern still
-					// surfaces as E_AUTH today; the fix only concerned Connect's own probe
-					// sequence, not this broader "every NOPERM is E_AUTH" mapping, which is a real
-					// permission/auth conflation of its own.
+					// authPrefixRE maps every NOPERM (command-category or key-pattern) to E_AUTH,
+					// conflating permission refusal with credential failure.
 					Name: "Read of a key fails, and today that is coded E_AUTH (not yet distinguished from a credential failure)",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						_, err := a.Read(context.Background(), adapters.ReadRequest{

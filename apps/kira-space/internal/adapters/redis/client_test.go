@@ -6,11 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// require/prefer used to map to InsecureSkipVerify:true — a connection accepting any certificate,
-// including an attacker's, with no indication anywhere in the UI, and with no native Redis
-// convention (unlike libpq's "require") to justify it. require/prefer/verify-full now all verify,
-// matching the Kafka adapter; an explicit verify-none/insecure value is the new escape hatch for
-// anyone who genuinely needs the old behaviour.
+// require/prefer/verify-full all verify certificates, matching Kafka; an explicit verify-none/insecure
+// value is the escape hatch. Skipping verification silently would accept any certificate.
 func TestResolveFields_TLSModes(t *testing.T) {
 	host := "redis.example.com"
 	cfg := func(sslmode string) model.ResolvedConnectionConfig {
@@ -94,11 +91,8 @@ func TestResolveFields_PlainRedisSchemeStaysPlaintext(t *testing.T) {
 	}
 }
 
-// Every other URI-parsing adapter (clickhouse, mysqlfamily, sqlite, kafka)
-// returns a connect error when url.Parse fails; resolveFields used to silently fall through with
-// every field left at its zero value, which host/port then defaulted to localhost:6379 with no
-// password — a malformed URI silently connected to whatever Redis is running on the user's own
-// machine, unauthenticated, instead of surfacing the parse failure.
+// An unparsable URI must return a connect error, as in the other URI adapters; otherwise zero fields
+// default to localhost:6379 unauthenticated and silently connect to a local Redis.
 func TestResolveFields_UnparsableURIIsConnectError(t *testing.T) {
 	for _, uri := range []string{
 		"redis://host:port/0",  // non-numeric port

@@ -12,11 +12,9 @@ import (
 
 var authPrefixRE = regexp.MustCompile(`(?i)^(NOAUTH|WRONGPASS|NOPERM)\b|invalid password`)
 
-// mapError mirrors errors.ts's mapError — a single place that turns a driver-thrown error
-// into the closed AdapterError code set, preserving the server's own message verbatim. ioredis's
-// two message-text tests ("connection is closed"/"stream isn't writeable") are deleted, not
-// ported: go-redis's own *net.OpError/*net.DNSError and context errors already cover that ground
-// through Go's own error types, not string matching.
+// mapError maps driver errors to the closed AdapterError code set, keeping the server's message verbatim.
+// go-redis's net.OpError, DNSError and context errors cover connection failures, so no message-text
+// matching.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

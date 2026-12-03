@@ -43,12 +43,8 @@ func readMeta(ctx context.Context, conn *goredis.Client, key string) (keyMeta, e
 	if err != nil {
 		return keyMeta{}, mapError(err)
 	}
-	// go-redis's PTTL reply carries the -1 ("no expiry") and -2 ("key gone") sentinels as raw
-	// nanosecond Durations (time.Duration(-1), time.Duration(-2)), not millisecond-scaled ones —
-	// checking pttl itself (not pttl.Milliseconds()) for negativity is required, since integer
-	// division truncates both -1ns and -2ns to 0ms and would otherwise report a real TTL of zero
-	// for every non-expiring key (read.ts's own PTTL check compared the
-	// already-millisecond-scaled ioredis reply, which carries no such sub-millisecond sentinel).
+	// go-redis PTTL carries -1 (no expiry) and -2 (gone) as raw nanosecond Durations. Test pttl itself for
+	// negativity: pttl.Milliseconds() truncates both to 0 and would report TTL zero for non-expiring keys.
 	var ttlMs *int64
 	if pttl >= 0 {
 		ms := pttl.Milliseconds()
@@ -128,13 +124,9 @@ func scanFamilyRound(ctx context.Context, scanOnce scanRoundFn, cursor uint64, p
 	return nextCursor, pushed, nil
 }
 
-// readScanFamily is read.ts's own shared cursor-loop body for hash/set/zset: accumulates whole SCAN
-// rounds without slicing mid-round, so a round's remaining elements are never dropped — the page
-// can overshoot req.pageSize by up to one round. pairSize==1 (set) has no natural per-row key, so
-// it synthesizes one as a running display index (readList's own strconv.Itoa(offset+i) pattern) —
-// the running total is carried across pages in the token itself, alongside the SSCAN cursor, since
-// nothing else here is a page-spanning counter: without it every page's index restarted at 0,
-// relabelling page 2's rows over page 1's.
+// readScanFamily is the shared cursor loop for hash/set/zset. It keeps whole SCAN rounds, so a page can
+// overshoot pageSize by one round. Sets have no row key, so a display index is synthesized and its running
+// total travels in the page token with the SSCAN cursor, else page 2 restarts at 0.
 func readScanFamily(ctx context.Context, scanOnce scanRoundFn, pairSize int, redisType string, meta keyMeta, req readReq, fingerprint string) (page.KeyValuePage, error) {
 	if req.Cursor.Mode == "before" {
 		return page.KeyValuePage{}, adapters.T(adapters.CodeUnsupported, "backend.studio.adapter.redisCursorForwardOnly.body", nil, nil)
@@ -246,11 +238,8 @@ type streamFieldValue struct {
 	Value string
 }
 
-// streamFields is a stream entry's field/value pairs, marshaled as a JSON object in the order
-// XADD received them: go-redis's own XMessage.Values is a map[string]interface{}, which
-// discards that order both on assignment and again were it re-marshaled through encoding/json
-// (map keys sort alphabetically) — so this type is built straight from XRANGE's own raw reply
-// (still an ordered array on the wire, RESP2 or RESP3 alike) rather than through XMessage at all.
+// streamFields marshals a stream entry's pairs as a JSON object in XADD order: go-redis XMessage.Values is
+// a map and loses order, so it is built from XRANGE's raw reply (ordered in RESP2 and RESP3).
 type streamFields []streamFieldValue
 
 func (f streamFields) MarshalJSON() ([]byte, error) {

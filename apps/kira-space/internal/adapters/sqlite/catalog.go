@@ -222,12 +222,9 @@ func scanXInfoRow(r *sql.Rows) (tableXInfoRow, error) {
 	return row, nil
 }
 
-// listColumns is catalog.ts's own — `table_xinfo`, not `table_info` — the latter omits
-// generated columns that `SELECT *` still returns. hidden 1 marks a virtual table's shadow-only
-// column (excluded); hidden 0/2/3 (ordinary / VIRTUAL generated / STORED generated) are all real,
-// selectable columns. schema is passed as the pragma's own second argument — without
-// it, an ATTACHed or TEMP table can shadow a main-schema table of the same name (SQLite's own
-// default resolution order for an unqualified table-valued pragma call, confirmed empirically).
+// listColumns uses `table_xinfo`, not `table_info`, which omits generated columns that `SELECT *` returns.
+// hidden 1 (virtual-table shadow) is excluded; 0/2/3 are real. schema is the pragma's second argument:
+// otherwise an ATTACHed or TEMP table can shadow a main table of the same name.
 func listColumns(exec QueryExecutor, schema, table string) ([]model.ColumnMeta, []tableXInfoRow, error) {
 	var raw []tableXInfoRow
 	err := exec("SELECT * FROM pragma_table_xinfo(?, ?)", []any{table, schema}, func(r *sql.Rows) error {
@@ -352,12 +349,10 @@ func primaryKeyFromColumns(columns []model.ColumnMeta, raw []tableXInfoRow) []st
 	return names
 }
 
-// pkIsKeysetEligible reports whether primaryKey is safe as a keyset tiebreaker. SQLite is the one
-// dialect where PRIMARY KEY does not imply NOT NULL: a composite PK or non-INTEGER single-column PK
-// on a rowid table can hold NULL unless NOT NULL is declared (table_xinfo's notnull flag, resolved
-// into columns' Nullable). Two shapes can never store NULL and are exempt though notnull reports
-// false: a WITHOUT ROWID table's declared primary key (NULL refused at INSERT), and a rowid table's
-// single-column INTEGER PRIMARY KEY (the rowid alias: NULL auto-assigns the next rowid).
+// pkIsKeysetEligible reports whether primaryKey is a safe keyset tiebreaker. SQLite PRIMARY KEY does not
+// imply NOT NULL (composite or non-INTEGER PKs on rowid tables may hold NULL unless declared). Exempt
+// though notnull is false: a WITHOUT ROWID table's PK, and a rowid table's single INTEGER PRIMARY KEY
+// (rowid alias).
 func pkIsKeysetEligible(primaryKey []string, columns []model.ColumnMeta, withoutRowid bool) bool {
 	if len(primaryKey) == 0 {
 		return false
@@ -544,12 +539,9 @@ func fetchReferencingForeignKeys(exec QueryExecutor, schema, target string) ([]r
 	return rows, err
 }
 
-// listReferencedBy: SQLite has no reverse-FK index, so it scans every relevant table's
-// foreign_key_list. allTables includes `table` itself on purpose: a self-referencing FK must
-// appear. fetchReferencingForeignKeys' query already scans every table via the join, so allTables
-// only filters to relevant tables (never a view, which foreign_key_list reports as having no FKs)
-// and orders the result: each source table's group of FKs in allTables position, first-seen id
-// order within it.
+// listReferencedBy scans every relevant table's foreign_key_list, since SQLite has no reverse-FK index.
+// allTables includes `table` itself (self-referencing FKs) and only filters out views and orders results by
+// table position, then first-seen id.
 func listReferencedBy(exec QueryExecutor, schema, table string, allTables []string) ([]model.ForeignKeyMeta, error) {
 	rows, err := fetchReferencingForeignKeys(exec, schema, table)
 	if err != nil {
@@ -693,12 +685,9 @@ func getReadTarget(exec QueryExecutor, schema, table string) (ReadTarget, error)
 		}
 	}
 
-	// Independent of whether a primary key exists: readPage's fallback order (PK, else a unique index,
-	// else rowid) decides when this is consulted; a WITHOUT ROWID table (wr === 1) always has a declared
-	// PK, so this is nil there. pragma_table_list takes one table-name argument and filters by name only
-	// (confirmed empirically; no schema-scoping argument unlike table_xinfo/index_list/foreign_key_list),
-	// so an ATTACHed or TEMP table sharing table's bare name could return more than one row with no way
-	// to ask the pragma to pick.
+	// Consulted per readPage's fallback order (PK, unique index, rowid); nil for WITHOUT ROWID tables,
+	// which always have a PK. pragma_table_list filters by bare name only, so an ATTACHed or TEMP table
+	// with the same name can return several rows.
 	var tableType string
 	var wr int
 	hasRow := false

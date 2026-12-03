@@ -57,11 +57,8 @@ func TestTokenize_EscapeOutsideQuotesNotHonoured(t *testing.T) {
 	}
 }
 
-// TestTokenize_NewlineEscapeInsideDoubleQuotes is the regression: a `\n` inside a
-// double-quoted token must become a real newline byte, matching redis-cli's own sdssplitargs —
-// the previous tokenizer took the escaped rune literally (`\n` became the two-byte text "an"
-// glued to the quote, i.e. "n" itself, not a newline), so `SET k "a\nb"` stored the literal text
-// "anb" instead of a newline.
+// A `\n` inside a double-quoted token must become a newline byte, as in redis-cli's sdssplitargs; `SET k
+// "a\nb"` must not store "anb".
 func TestTokenize_NewlineEscapeInsideDoubleQuotes(t *testing.T) {
 	tokens, err := tokenize(`SET k "a\nb"`)
 	if err != nil {

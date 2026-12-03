@@ -219,12 +219,9 @@ type typer interface {
 	Pipeline() goredis.Pipeliner
 }
 
-// groupByDB partitions parallel dbIndices/keys slices (index i is one path's own resolved db index)
-// into per-db-index batches, each carrying its own indices back into a caller's `out` slice — the
-// shape Adapter.KeyTypes needs to route each db index through its own connection while still
-// writing every result back in the original, caller-given order. `order` is the db indices in
-// first-seen order, so a caller iterating it visits each db index exactly once. A free function so
-// catalog_test.go can verify the routing/ordering discipline without a live dbConnectionSet.
+// groupByDB partitions parallel dbIndices/keys into per-db batches carrying indices back into the caller's
+// `out` slice, so KeyTypes routes each db through its own connection and keeps caller order. `order` is
+// first-seen db order. A free function so catalog_test.go needs no live dbConnectionSet.
 func groupByDB(dbIndices []int) (order []int, byDB map[int][]int) {
 	byDB = map[int][]int{}
 	for i, dbIndex := range dbIndices {

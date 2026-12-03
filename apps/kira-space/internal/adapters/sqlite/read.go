@@ -65,12 +65,9 @@ func resolveKeysetColumnMeta(target ReadTarget, name string) (model.ColumnMeta, 
 	return model.ColumnMeta{}, adapters.New(adapters.CodeQuery, "keyset tiebreaker column not found: "+name, nil)
 }
 
-// selectExpr wraps a quoted identifier in readPage's SELECT list to route around a
-// modernc.org/sqlite behaviour unrelated to SQLite itself: the driver's Next() re-parses a TEXT
-// value into a Go time.Time whenever the column's declared type is DATE/DATETIME/TIMESTAMP and the
-// stored text looks like a date (verified in the driver's rows.go and against a live query: a
-// DATETIME holding '2024-01-01 12:34:56' comes back as time.Time), with no DSN option to disable it
-// (unlike the opt-in _inttotime/_texttotime flags).
+// selectExpr wraps an identifier to avoid a modernc behaviour: Next() re-parses TEXT into time.Time for
+// DATE/DATETIME/TIMESTAMP columns when the text looks like a date (verified in rows.go and live), with no
+// DSN option to disable it.
 func selectExpr(ident string) string {
 	return "CASE WHEN typeof(" + ident + ") = 'text' THEN " + ident + " || '' ELSE " + ident + " END"
 }
@@ -133,12 +130,9 @@ func readPage(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target Re
 	query := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, questionPlaceholder, addParam)
 	params := *paramsPtr
 
-	// Streamed straight into the builder rather than materialized into a [][]any and
-	// transposed afterward: BuildKeysetPosition's CellAt is only ever called for the first and last
-	// displayed row (sqltext.go), so those two full-width fetch rows are the only ones worth
-	// keeping around past the row's own AppendRow call. The SQL's own "LIMIT pageSize+1" guarantees
-	// at most one row ever arrives past req.PageSize, so probing it needs no early cancellation —
-	// the callback declines to push or track it.
+	// Streamed into the builder, not materialized: BuildKeysetPosition's CellAt reads only the first and
+	// last displayed row, the only full-width fetch rows kept. "LIMIT pageSize+1" yields at most one extra
+	// row, which the callback declines to push or track.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []any
@@ -203,12 +197,9 @@ func countRows(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, target Q
 	return adapters.CountResult{Value: value, Exact: true}, nil
 }
 
-// toCellText is the value-to-text codec: it switches on the value's Go type, never the column's
-// declared type, since SQLite is dynamically typed (a TEXT column can hold a BLOB and vice versa).
-// The time.Time case exists only because of the modernc.org/sqlite decltype coercion selectExpr
-// documents: readPage's SELECT list routes around it for the grid, so it is reached only via the
-// query console running a user's raw "SELECT dt FROM t" against a DATE/DATETIME/TIMESTAMP column,
-// which the adapter cannot rewrite.
+// toCellText switches on the value's Go type, not the declared column type (SQLite is dynamically typed).
+// The time.Time case is reached only from the console running raw SQL against a date-typed column, which
+// selectExpr cannot rewrite.
 func toCellText(value any) *string {
 	if value == nil {
 		return nil

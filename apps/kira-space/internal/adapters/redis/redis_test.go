@@ -1,9 +1,7 @@
-// Ported from packages/db-fixtures/redis.spec.ts, case by case where practical — the spec's own
-// numbering is kept in each test's name so the two can be diffed. docs/HISTORY.md names the cases
-// that carry the most weight: hash/set/zset paging asserting "some rows, more to come" rather than
-// an exact count where overshoot is possible, the offset-cursor-restarts-the-scan contract, a
-// vanished key being E_QUERY not E_NOT_FOUND, truncated only when the round cap cut a scan short,
-// children() of a key leaf marshalling as [] not null, and cancel being a permanent, honest no-op.
+// Redis adapter conformance. Cases to keep: hash/set/zset paging asserts "some rows, more to come" (scan
+// rounds overshoot); the offset cursor restarts the scan; a vanished key is E_QUERY not E_NOT_FOUND;
+// truncated only when the round cap cut a scan; children() of a key leaf marshals [] not null; cancel is a
+// permanent no-op.
 package redis_test
 
 import (

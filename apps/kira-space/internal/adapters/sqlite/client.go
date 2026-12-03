@@ -45,13 +45,10 @@ func resolveFilePath(cfg model.ResolvedConnectionConfig) (string, error) {
 	return path, nil
 }
 
-// rejectDSNMetacharacters: buildDSN concatenates "file:" + path + "?" + query, and SQLite's URI
-// parser splits on the first `?` and starts a fragment at `#`. A path with either would truncate
-// the filename and read the remainder as query parameters, where `mode=ro`/`_query_only=1` (the
-// whole read-only enforcement) live: `/data/x.db?mode=rwc&_query_only=0` would silently defeat
-// read-only while assertFileExists, which stats the real path, passes. Rejecting outright, not
-// percent-encoding, keeps it an explicit refusal. `%` is rejected too: SQLite percent-decodes the
-// path, so a path assertFileExists confirmed could open a different file.
+// rejectDSNMetacharacters: buildDSN builds "file:" + path + "?" + query, and SQLite's URI parser splits at
+// the first `?` and `#`, so a path like `/data/x.db?mode=rwc&_query_only=0` would defeat read-only
+// (mode=ro/_query_only=1) while assertFileExists passes. Rejected outright, not encoded. `%` too: SQLite
+// percent-decodes the path.
 func rejectDSNMetacharacters(path string) error {
 	if strings.ContainsAny(path, "?#%") {
 		return adapters.T(adapters.CodeConnect, "backend.studio.adapter.databasePathCharacters.body", nil, nil)
@@ -59,11 +56,8 @@ func rejectDSNMetacharacters(path string) error {
 	return nil
 }
 
-// assertFileExists is client.ts's assertFileExists — Kira never creates a database. A plain
-// DSN open would also silently create an empty file at path when nothing is there (verified: see
-// buildDSN's own mode=ro/mode=rw comment) — the worst failure mode for a tool whose own promise is
-// that DDL is read-only. Checked before the driver ever touches the path, so a typo fails as
-// E_NOT_FOUND rather than "connecting" to a database Kira itself just created.
+// assertFileExists: Kira never creates a database. A plain DSN open silently creates an empty file (see
+// buildDSN), so check first and fail a typo as E_NOT_FOUND.
 func assertFileExists(path string) error {
 	info, err := fileservice.Host().Stat(path)
 	if err != nil {
@@ -75,12 +69,9 @@ func assertFileExists(path string) error {
 	return nil
 }
 
-// buildDSN is client.ts's own DSN construction, minus the options node:sqlite took as a struct —
-// modernc.org/sqlite takes everything through the DSN's query string instead. `mode=ro`/
-// `mode=rw`, never `rwc`: SQLite's own URI filename parsing honours `mode` directly (verified: a
-// missing file under `mode=ro` or `mode=rw` fails immediately as SQLITE_CANTOPEN and creates
-// nothing; the default no-mode DSN silently creates the file, which is exactly why
-// assertFileExists runs first as the primary defence and this is only the second line of it).
+// buildDSN passes every option through the modernc DSN query string. `mode=ro`/`mode=rw`, never `rwc`: a
+// missing file fails SQLITE_CANTOPEN and creates nothing (verified). assertFileExists is the primary
+// defence; this is the second line.
 func buildDSN(path string, readOnly bool) string {
 	q := url.Values{}
 	q.Set("_busy_timeout", busyTimeoutMS)

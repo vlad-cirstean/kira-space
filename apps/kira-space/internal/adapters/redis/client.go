@@ -111,11 +111,9 @@ func resolveFields(cfg model.ResolvedConnectionConfig, log func(level, message s
 	return fields, defaultDbIndex, nil
 }
 
-// dbConnectionSet mirrors client.ts's DbConnectionSet exactly, keyed by logical db index instead
-// of database name: one distinct *redis.Client per db index, each carrying its own DB
-// option baked in at construction rather than sharing one connection and issuing a runtime
-// SELECT. The LRU pool with single-flight dial is
-// adapters.ConnSet — only Dial and the eviction Close stay dialect-specific here.
+// dbConnectionSet mirrors client.ts's DbConnectionSet keyed by db index: one *redis.Client per index with
+// DB baked in, not a runtime SELECT. Pooling and single-flight dial are adapters.ConnSet; only Dial and
+// eviction Close live here.
 type dbConnectionSet struct {
 	fields         connectFields
 	defaultDbIndex int
@@ -185,12 +183,8 @@ func newDbConnectionSet(fields connectFields, defaultDbIndex int, log func(level
 	return s
 }
 
-// redisPing — the exact call dial makes to verify the connection — is a package-level var (the
-// same seam-by-var shape postgres/client.go's own pgxConnect and mysqlfamily/client.go's own
-// mysqlNewConnector establish) so a test can substitute a fake with a controlled delay and outcome,
-// with no real network dial needed, to observe get()'s own single-flight behavior under genuine
-// goroutine concurrency. goredis.NewClient itself never dials — go-redis connects lazily on first
-// use — so Ping is the one real network round trip dial makes.
+// redisPing is a package var (like pgxConnect, mysqlNewConnector) so tests can fake delay and outcome to
+// observe get()'s single-flight. goredis.NewClient dials lazily, so Ping is dial's one network round trip.
 var redisPing = func(ctx context.Context, client *goredis.Client) error {
 	return client.Ping(ctx).Err()
 }
@@ -205,11 +199,9 @@ func (s *dbConnectionSet) dial(ctx context.Context, dbIndex int) (*clientEntry, 
 		Username: s.fields.username,
 		Password: s.fields.password,
 		DB:       dbIndex,
-		// ClientName (CLIENT SETNAME, issued by go-redis on every new pooled connection)
-		// requires a privilege a least-privilege ACL user (~* +@read, or +@all -@dangerous before
-		// the fix above) may not have, and it only labels the connection in CLIENT LIST — go-redis
-		// offers no "tolerate a failed SETNAME" switch, so dropping the option entirely is the
-		// library-supported way to stop requiring the privilege.
+		// ClientName (CLIENT SETNAME on every pooled connection) needs a privilege least-privilege ACL
+		// users may lack and only labels CLIENT LIST. go-redis cannot tolerate a failed SETNAME, so the
+		// option is dropped.
 		DialTimeout: connectTimeout,
 		// C10: RESP2, not the client library's own RESP3 default — HGETALL/CONFIG GET and
 		// friends return a flat array under RESP2 and a map under RESP3, and this adapter's
@@ -257,11 +249,8 @@ func (s *dbConnectionSet) primary(ctx context.Context) (*goredis.Client, func(),
 	return s.get(ctx, s.defaultDbIndex)
 }
 
-// isReadOnlyCommand answers the read-only guard by asking Redis's own COMMAND table rather than
-// hand-maintaining a read/write command list — the server is authoritative, including for Lua
-// scripts (EVAL/EVALSHA/FCALL) and admin commands, which COMMAND INFO already flags as
-// non-readonly. An unrecognized command name is treated as a write (deny by default) rather than
-// assumed safe.
+// isReadOnlyCommand asks Redis's COMMAND table instead of keeping a list: authoritative for Lua
+// (EVAL/EVALSHA/FCALL) and admin commands. Unknown commands count as writes.
 func (s *dbConnectionSet) isReadOnlyCommand(ctx context.Context, client *goredis.Client, name string, args []string) bool {
 	s.cmdMu.Lock()
 	defer s.cmdMu.Unlock()

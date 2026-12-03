@@ -9,12 +9,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// endTransactionTimeout bounds mutate's own cleanup ROLLBACK, mirroring postgres/console.go
-// and mysqlfamily/console.go's identically-named const: it must run even when the op's own ctx is
-// already cancelled (Stop pressed mid-batch, or the op's deadline expired), since database/sql's
-// ExecContext refuses outright on an already-done ctx without ever reaching the driver — skipping
-// this would leave the op's *sql.Conn (returned to runOnConn's pool, not closed) sitting inside a
-// stale, still-open BEGIN IMMEDIATE for whatever op the pool hands that conn to next.
+// endTransactionTimeout bounds the cleanup ROLLBACK (as postgres and mysqlfamily console.go). It must run
+// even on a cancelled ctx, since ExecContext refuses without reaching the driver, which would leave the
+// pooled conn inside a stale BEGIN IMMEDIATE.
 const endTransactionTimeout = 5 * time.Second
 
 // literalRenderer adapts sqlmutate.go's LiteralRenderer to the adapters.ValueRenderer shape
@@ -56,12 +53,8 @@ func mutate(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx, readOnly bo
 	execCommand := func(sqlText string, params []any) (int64, error) {
 		return runCommand(ctx, conn, sqlText, params, op, true)
 	}
-	// P2 R2: rollback runs on its own detached, timeout-bounded ctx (RunSQLMutation's own rule) so it
-	// always runs regardless of the caller's own ctx state — the original ad-hoc rollback ran on the
-	// same ctx as everything else, and database/sql's ExecContext refuses outright on an
-	// already-cancelled one without ever reaching the driver, so a cancellation mid-loop or racing
-	// COMMIT left neither COMMIT nor ROLLBACK executed and conn (returned to runOnConn's pool, not
-	// closed) stuck inside that BEGIN IMMEDIATE for whatever op the pool hands it to next.
+	// rollback runs on its own detached, timeout-bounded ctx (RunSQLMutation's rule): on a cancelled ctx
+	// ExecContext never reaches the driver, leaving the pooled conn stuck inside BEGIN IMMEDIATE.
 	rollback := func(ctx context.Context) {
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTransactionTimeout)
 		defer cancel()

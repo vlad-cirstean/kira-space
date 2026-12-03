@@ -15,15 +15,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// flippingCtx simulates a cancellation landing after exactly `after` ctx.Err() checks:
-// adapters.CheckNotStarted's calls (query.go runRows/runCommand), the only explicit "was this op
-// cancelled" asks in this package. Done() never advances the counter, only Err() does:
-// modernc.org/sqlite calls ctx.Done() on every statement (interruptOnDone), so counting there would
-// advance the count regardless of real cancellation. Once Err() checks cross `after`, the channel
-// closes and the driver interrupts as a real cancel() would, including BEGIN IMMEDIATE/COMMIT; only
-// the cleanup ROLLBACK runs on a detached cleanupCtx and never trips the counter. This forces a
-// cancellation at a deterministic point in mutate()'s ctx-checked calls without sleeps or races;
-// which call lands where is not exported surface, so tests sweep every plausible index.
+// flippingCtx cancels after exactly `after` Err() checks (adapters.CheckNotStarted calls). Only Err()
+// counts: modernc calls Done() on every statement (interruptOnDone). After the threshold the channel closes
+// and the driver interrupts like a real cancel, including BEGIN IMMEDIATE/COMMIT; cleanup ROLLBACK uses a
+// detached cleanupCtx. Deterministic, no sleeps; tests sweep every plausible index.
 type flippingCtx struct {
 	context.Context
 	calls *int32
@@ -64,13 +59,9 @@ func orderItemsQuantityPlan(id, quantity string) model.MutationPlan {
 	}
 }
 
-// TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction calls mutate() directly (same
-// package), not a.Mutate through the exported Adapter: runOnConn wraps every op in
-// adapters.RunWithAbortRace (sqlite's "opposite polarity", see abort.go), running the work on an
-// adapter-owned driverCtx derived from context.Background(), so a caller-side cancellation only
-// races "give up waiting" and never reaches mutate()'s BEGIN IMMEDIATE/COMMIT sequence. A direct
-// call, as the postgres and mysqlfamily equivalents make, is the only way to land a cancellation
-// inside the code under test.
+// Calls mutate() directly, not a.Mutate: runOnConn runs work on an adapter-owned driverCtx (abort.go's
+// "opposite polarity"), so caller cancellation never reaches BEGIN IMMEDIATE/COMMIT. Postgres and
+// mysqlfamily tests do the same.
 func TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 	fixture := testsupport.StartSqlite(t)
 	db, err := sql.Open("sqlite", "file:"+fixture.Path)
@@ -118,13 +109,10 @@ func TestMutateCancelledMidTransactionDoesNotLeakOpenTransaction(t *testing.T) {
 			continue
 		}
 
-		// A cancellation landed at or before COMMIT. What row 1 holds is not determined for sqlite:
-		// modernc.org/sqlite fires sqlite3_interrupt() from a background goroutine racing the statement's
-		// completion (interruptOnDone), the ambiguity database/sql documents for a cancelled Tx.Commit
-		// ("the operation may have succeeded"); reproducible under heavy CPU contention. The deterministic
-		// guarantee is narrower: the transaction is always ended (rolled back or committed), never left
-		// open. An unrelated follow-up mutate on the same pooled connection (SetMaxOpenConns(1)) with a
-		// bounded ctx must complete quickly instead of hanging behind a stale open transaction.
+		// A cancellation at or before COMMIT leaves row 1 undetermined: modernc fires sqlite3_interrupt
+		// from a goroutine racing completion (database/sql documents the Tx.Commit ambiguity). The
+		// guarantee is that the transaction always ends, so a follow-up mutate on the single pooled
+		// connection must finish quickly.
 		followUpCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		err = runMutate(followUpCtx, "op-followup", orderItemsQuantityPlan("2", "55"))
 		cancel()

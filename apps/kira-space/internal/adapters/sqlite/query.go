@@ -116,11 +116,9 @@ func scanBacktickArm(s string, i int) (nextIndex, nextState int) {
 	return scanQuoteArm(s, i, '`', scanBacktick)
 }
 
-// firstTopLevelSemicolon scans sqlText once, tracking comment and string-literal state, and returns
-// the byte index of the first ';' outside a comment or quoted literal, or -1. database/sql exposes
-// no "how much did the driver consume" signal for any driver (modernc.org/sqlite detects a
-// multi-statement string internally via SQLite's pzTail, but that never crosses driver.Stmt), so
-// the boundary is found by parsing the SQL text.
+// firstTopLevelSemicolon returns the byte index of the first ';' outside comments and quoted literals, or
+// -1. database/sql exposes no driver-consumed signal (modernc detects multi-statement via pzTail
+// internally), so the text is parsed.
 func firstTopLevelSemicolon(s string) int {
 	state := scanNormal
 	trigger := createTrigger.MatchString(s)
@@ -160,12 +158,9 @@ func firstTopLevelSemicolon(s string) int {
 	return -1
 }
 
-// assertSingleStatement is query.ts's own guard: whitespace, one trailing ';', and SQL comments
-// after the first top-level ';' are the only things tolerated; anything else means a smuggled
-// second statement — the console's own contract is one page per statement, and modernc.org/sqlite
-// executes a multi-statement string in full rather than silently dropping the tail the way
-// node:sqlite's prepare() did, so the enforcement has to happen here, before the driver ever sees
-// the text.
+// assertSingleStatement tolerates only whitespace, one trailing ';' and comments after the first top-level
+// ';'; anything else is a smuggled second statement. modernc runs a multi-statement string in full, so the
+// check must precede the driver.
 func assertSingleStatement(sqlText string) error {
 	idx := firstTopLevelSemicolon(sqlText)
 	if idx < 0 {
@@ -211,11 +206,9 @@ func runRows(ctx context.Context, conn *sql.Conn, sqlText string, params []any, 
 	return nil
 }
 
-// runArrayQuery is read.ts's runQuery({rowsAsArray: true}) — every row scanned positionally into
-// []any, the driver's own native Go value for each cell (nil/int64/float64/string/[]byte, plus the
-// one coercion the driver performs itself for a DATE/DATETIME/TIMESTAMP-declared column — see
-// read.go's selectExpr and toCellText). The setReadBigInts has no Go analogue to opt into: an
-// int64 is already exact, so there is no equivalent to node:sqlite's ERR_OUT_OF_RANGE to avoid.
+// runArrayQuery scans every row positionally into []any with the driver's native cell value
+// (nil/int64/float64/string/[]byte; DATE/DATETIME/TIMESTAMP columns are coerced, see selectExpr and
+// toCellText). int64 is exact, so no big-int option is needed.
 func runArrayQuery(ctx context.Context, conn *sql.Conn, sqlText string, params []any, op *adapters.OpCtx, logParams bool) ([][]any, error) {
 	var out [][]any
 	// The column count is fixed for the life of rows — rows.Columns() itself allocates a fresh

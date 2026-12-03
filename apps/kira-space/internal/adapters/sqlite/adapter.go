@@ -18,12 +18,9 @@ func init() {
 	})
 }
 
-// connState is db/file/readOnly: Connect/Disconnect wrote them with no lock, racing runOnConn's own
-// reads (a.db == nil, a.db.Conn(ctx)) and Mutate's a.readOnly read — a real data race, same class
-// as postgres/mysqlfamily/clickhouse's own adapter.go. Guarded together via adapters.Guarded,
-// separately from runningByOp below (its own mutex, an unrelated concern: op-cancellation
-// bookkeeping, not connection state, and every access to it was already its own atomic
-// lock/unlock, never combined with a connState field in one critical section).
+// connState (db, file, readOnly) is guarded together via adapters.Guarded, as in postgres, mysqlfamily and
+// clickhouse. runningByOp has its own mutex: it is op-cancellation bookkeeping, never combined with
+// connState in one critical section.
 type connState struct {
 	db       *sql.DB
 	file     string
@@ -44,11 +41,9 @@ type Adapter struct {
 	// inFlight) once it is set, since sync.WaitGroup forbids an Add racing a Wait at zero.
 	draining bool
 
-	// inFlight mirrors postgres's and mysqlfamily's own field of the same name: it counts
-	// runOnConn's own background goroutines that are still touching a *sql.Conn after RunWithAbortRace
-	// has already returned to its caller (a local op abort must not itself kill the query — B8's
-	// own point is the opposite direction of B6/B14, but the underlying race is identical: closing
-	// a connection while a goroutine is still using it is a data race regardless of which adapter).
+	// inFlight counts runOnConn goroutines still using a *sql.Conn after RunWithAbortRace returned (a local
+	// abort must not kill the query), like postgres and mysqlfamily. Closing a connection under a running
+	// goroutine is a data race.
 	inFlight sync.WaitGroup
 }
 
@@ -172,13 +167,9 @@ func connectError(ctx context.Context, err error) error {
 
 // Disconnect is index.ts's disconnect.
 func (a *Adapter) Disconnect(ctx context.Context) error {
-	// Cancel every still-running statement's driverCtx first: a local sqlite3_interrupt via ctx
-	// cancellation (modernc.org/sqlite interruptOnDone), no network round trip unlike the
-	// postgres/mysqlfamily/clickhouse side-connection kill. Then wait, bounded by ctx. Every runOnConn
-	// goroutine touching a connection must stop before the *sql.DB closes (see inFlight): db.Close() and
-	// the rest of cleanup run once inFlight reaches zero, in a goroutine that outlives ctx's deadline if
-	// cancelling did not unblock it, so a connection is never closed under a running goroutine even
-	// after this call returned.
+	// Cancel every running driverCtx first: a local sqlite3_interrupt (modernc interruptOnDone), no network
+	// round trip. Then wait, bounded by ctx. db.Close() and cleanup run once inFlight reaches zero, in a
+	// goroutine that outlives ctx's deadline, so no connection closes under a running goroutine.
 	a.mu.Lock()
 	a.draining = true
 	cancels := make([]context.CancelFunc, 0, len(a.runningByOp))
@@ -212,13 +203,10 @@ func (a *Adapter) Disconnect(ctx context.Context) error {
 	return nil
 }
 
-// runOnConn runs every statement on a context the adapter owns, derived from Background, not the
-// op's ctx. adapterhost.Host.CancelOp cancels the op context first (unblocking the caller) and then
-// calls Cancel(opID); only that second step may reach the statement, or "cancelled" would mean "we
-// stopped waiting", not "the server stopped". Cancelling driverCtx becomes a real sqlite3_interrupt
-// (interruptOnDone) on this op's dedicated *sql.Conn, so it reaches only its own statement:
-// sqlite uses a conn per op, while mysqlfamily and postgres pin one connection per adapter instance
-// because their cancellation goes through a side connection.
+// runOnConn runs statements on an adapter-owned context derived from Background: Host.CancelOp cancels the
+// op ctx first, and only Cancel(opID) may reach the statement, else "cancelled" means "stopped waiting".
+// Cancelling driverCtx interrupts only this op's *sql.Conn (sqlite uses a conn per op; mysqlfamily and
+// postgres pin one and kill through a side connection).
 func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(context.Context, *sql.Conn) (T, error)) (T, error) {
 	var zero T
 	db := a.state.Load().db
@@ -228,11 +216,9 @@ func runOnConn[T any](ctx context.Context, a *Adapter, opID string, fn func(cont
 	conn, err := db.Conn(ctx)
 	if err != nil {
 		a.inFlight.Done()
-		// SetMaxOpenConns(1) means a second op can genuinely queue here waiting for the
-		// sole connection — database/sql's own db.conn() returns exactly ctx.Err() when the wait
-		// is cut short by cancellation, and only then, so this can't misfire on a real connect
-		// failure. Without this check that op:end reported E_QUERY instead of E_CANCELLED — a
-		// generic error toast in the renderer instead of the silent stop Cancel is supposed to be.
+		// SetMaxOpenConns(1) can queue a second op; db.conn() returns exactly ctx.Err() when the wait is
+		// cancelled, so this cannot misfire on a connect failure. Without it op:end reported E_QUERY, not
+		// E_CANCELLED (a toast instead of a silent stop).
 		if cancelErr := adapters.CheckCancelled(ctx); cancelErr != nil {
 			return zero, cancelErr
 		}
