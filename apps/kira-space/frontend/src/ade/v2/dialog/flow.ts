@@ -118,9 +118,8 @@ async function deliverToBranch(
   }
 }
 
-/** Rebase / queue / change base: the server runs the rebase in the background, so the dialog
- *  closes once it accepts and a refusal (dirty worktree, bad `onto`) stays inline with the typed
- *  options; a draft branch only stores its base. */
+/** Rebase / queue / change base: the server runs the rebase in the background, so the dialog closes once it accepts; a refusal (dirty worktree, bad `onto`) stays inline.
+ *  A draft branch only stores its base. */
 async function sendRebase(deps: FlowDeps, spec: DialogSpec, state: DialogState): Promise<void> {
   const branchId = spec.branchId ?? '';
   const key = `rebase:${branchId}`;
@@ -275,8 +274,7 @@ function blockedText(deps: FlowDeps, risk: ArchiveRisk): string {
   return t('space.ade.flow.cantArchive.error', { parts: parts.join('; ') });
 }
 
-/** Reads the risk and archives when clear, after `confirm` asks when set. A blocked branch is an
- *  action error; work at risk opens the dialog, with fresh risk after a send-then-archive turn. */
+/** Reads the risk and archives when clear, after `confirm` asks when set. A blocked branch is an action error; work at risk opens the dialog. */
 async function archiveIfClear(deps: FlowDeps, taskId: string, confirm = false): Promise<void> {
   const risk = await deps.archiveRisk({ taskId });
   if (risk.branches.some((r) => r.blocked !== '')) {

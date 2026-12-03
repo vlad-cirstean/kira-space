@@ -12,9 +12,7 @@ import { type RebaseAct, rebaseActs } from './rebaseActions';
 import type { ReviewChoice } from './reviewCode';
 import { nextStepId } from './stepBlocks';
 
-// ---- Task context menu
-// Task context menu: which entries a task shows and what each does. Pure; `useTaskMenu` maps
-// a command to its call.
+// Task context menu: which entries a task shows and what each does. Pure; `useTaskMenu` maps a command to its call.
 
 export type TaskMenuCmd =
   | { kind: 'action' }
@@ -79,20 +77,16 @@ export type TaskMenuEntry =
 
 export interface TaskMenuInput {
   card: CardModel;
-  /** The task's sessions. */
   sessions: readonly Session[];
   /** Menu text of a running session. */
   sessionLabel: (s: Session) => string;
   plan: Plan;
-  /** The status set, in order. */
   statuses: readonly TaskStatusDef[];
   cal: Calendar;
   archivePending: boolean;
   /** The task's Review code targets; none for a parked task. */
   choices: readonly ReviewChoice[];
-  /** The task's Change base targets. */
   baseChoices: readonly ChangeBaseChoice[];
-  /** The Run automation submenu items. */
   automations: readonly TaskMenuItem[];
   /** Name of the task link's code host, for "Open on …". */
   hostLabel: string;
@@ -510,7 +504,6 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
   return out;
 }
 
-// ---- Day context menu
 export interface DayMenu {
   label: string;
   patch: SettingsPatch['ade'];
@@ -518,7 +511,7 @@ export interface DayMenu {
   confirm: boolean;
 }
 
-/** Day context menu, mockup v2 lines 1315-1332. `null` on Later and past days; off > weekend > weekday. */
+/** Day context menu. `null` on Later and past days; off > weekend > weekday. */
 export function dayMenuFor(
   cal: Calendar,
   settings: Settings['ade'],
@@ -555,9 +548,7 @@ export function dayMenuFor(
   };
 }
 
-// ---- Branch row fix menu
-/** The branch row's right-click menu (mockup `branchMenu`): what can be fixed on a created mine
- *  branch, one item per fix. */
+/** The branch row's right-click menu: what can be fixed on a created mine branch, one item per fix. */
 
 export type FixItem =
   | { id: string; kind: 'merge'; label: string; target: string }

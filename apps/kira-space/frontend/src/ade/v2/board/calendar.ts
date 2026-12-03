@@ -2,17 +2,12 @@ import { t } from '@theme/i18n';
 import { monthNames, weekdayNames } from '@workbench/behaviour/format';
 import type { Settings } from '../../../state/settingsDomain';
 
-// Calendar arithmetic shared by the ADE queue engines: integer day offsets from `today`, via
-// `Date.UTC` / `civilFromDays` (no DST drift, no clock read). Moved verbatim from `useQueue.ts`.
+// Calendar arithmetic for the ADE queue engines: integer day offsets from `today` via `Date.UTC`/`civilFromDays` (no DST drift, no clock read).
 
-/** Mockup line 934: the sentinel "no day assigned yet" offset. */
+/** Sentinel offset for "no day assigned yet". */
 export const LATER = 9999;
 
 const DAY_MS = 86_400_000;
-
-// -------------------------------------------------------------------------------------------------
-// estimates from settings, not constants
-// -------------------------------------------------------------------------------------------------
 
 /** Cap on a task's span; an older stored estimate can exceed the bound the API now enforces. */
 const MAX_SPAN_DAYS = 60;
@@ -43,30 +38,23 @@ export function parseEst(
       days,
     };
   }
-  // 'w'
   const days = Math.min(MAX_SPAN_DAYS, Math.max(1, Math.ceil(n * 5)));
   return { hours: days * workdayHours * spanDayShare, days };
 }
 
-// -------------------------------------------------------------------------------------------------
-// calendar arithmetic, integer day offsets from `today` via `Date.UTC` (no DST drift)
-// -------------------------------------------------------------------------------------------------
-
-/** Days-since-epoch for an ISO `YYYY-MM-DD`, via `Date.UTC` — immune to the local zone's DST. */
+/** Days since epoch for an ISO `YYYY-MM-DD`, via `Date.UTC` (immune to local DST). */
 export function isoToDays(iso: string): number {
   const [y, mo, d] = iso.split('-').map(Number) as [number, number, number];
   return Date.UTC(y, mo - 1, d) / DAY_MS;
 }
 
-/** A day offset from `today` as its own ISO `YYYY-MM-DD` — not defined for
- *  `LATER`. The inverse of `isoToOffset`, both on the same `isoToDays`/`civilFromDays` arithmetic
- *  (no `Date` constructor, Part 3's own clock-read audit grep). */
+/** A day offset from `today` as ISO `YYYY-MM-DD`; undefined for `LATER`. Inverse of `isoToOffset`; builds no `Date` (the clock-read audit greps for it). */
 export function offsetToIso(today: string, k: number): string {
   const { year, month0, date } = civilFromDays(isoToDays(today) + k);
   return `${year}-${String(month0 + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
 }
 
-/** The inverse of `offsetToIso`: an ISO `YYYY-MM-DD`'s own day offset from `today`. */
+/** Inverse of `offsetToIso`: the day offset of an ISO date from `today`. */
 export function isoToOffset(today: string, iso: string): number {
   return isoToDays(iso) - isoToDays(today);
 }
@@ -88,11 +76,8 @@ export function buildCalendar(today: string, settings: Settings['ade']): Calenda
   };
 }
 
-/** Days-since-epoch → proleptic-Gregorian {year, month0 (0-based), date} — Howard Hinnant's
- *  `civil_from_days`, pure integer arithmetic. Deliberately avoids the JS `Date` constructor: the
- *  closing audit's own clock-read grep matches that constructor's name as a plain substring
- *  regardless of arguments, so building one here — even from a fully deterministic offset, never
- *  the live clock — would leave that check non-empty. */
+/** Days since epoch to proleptic-Gregorian {year, month0, date} (Howard Hinnant's `civil_from_days`), integer-only. Avoids the JS `Date` constructor:
+ *  the clock-read audit greps for its name, so even a deterministic one would fail it. */
 function civilFromDays(daysSinceEpoch: number): {
   year: number;
   month0: number;
@@ -138,8 +123,7 @@ export function nextWork(cal: Calendar, k: number): number {
   return n;
 }
 
-/** Mockup `firstWork` (line 944): `k` itself when it's already a work day, else the next one —
- *  `QueueView.firstWorkDay` is `firstWork(cal, 0)` (today, or the next work day). */
+/** `k` itself when it is a work day, else the next one; `firstWork(cal, 0)` is today or the next work day. */
 export function firstWork(cal: Calendar, k: number): number {
   return isOff(cal, k) ? nextWork(cal, k) : k;
 }

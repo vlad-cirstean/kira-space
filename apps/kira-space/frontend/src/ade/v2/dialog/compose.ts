@@ -20,10 +20,8 @@ import type {
   Task,
 } from '../wire';
 
-// Pure templates and view model of the Claude dialog (mockup `dlg`).
-// No Vue, no clock; `AdeAgentDialog.vue` wraps `composeDialog` in a computed. The session and start
-// templates mirror the server defaults (`composeManualMessage`, `composeStartMessage`): an unedited
-// message is sent as `''` and the server composes it, so these only show what it will say.
+// Pure templates and view model of the Claude dialog; no Vue, no clock (`AdeAgentDialog.vue` wraps `composeDialog` in a computed).
+// Session and start templates mirror the server defaults (`composeManualMessage`, `composeStartMessage`): an unedited message is sent as `''` and the server composes it.
 
 type DialogKind = 'rebase' | 'queue' | 'changeBase' | 'merge' | 'session' | 'start' | 'archive';
 
@@ -130,8 +128,6 @@ export interface DialogView {
   sendLabel: string;
 }
 
-// ---- lookups
-
 function branchOf(ctx: DialogCtx, id: string): Branch | undefined {
   return ctx.graph.byBranch.get(id);
 }
@@ -172,8 +168,6 @@ function targetsFor(ctx: DialogCtx, ids: readonly string[]): DialogTarget[] {
     choice: runningTui(ctx, branchId)[0]?.id ?? 'new',
   }));
 }
-
-// ---- openers
 
 /** The dialog behind a `rebase` or `queue` act: the server composes its prompt. */
 export function rebaseSpec(
@@ -253,8 +247,6 @@ export function archiveSpec(ctx: DialogCtx, risk: ArchiveRisk): DialogSpec {
     ),
   };
 }
-
-// ---- templates
 
 const ASK = 'If anything is unclear, ask me before changing anything.';
 
@@ -381,10 +373,7 @@ export function templateFor(ctx: DialogCtx, spec: DialogSpec, state: DialogState
   }
 }
 
-// ---- view
-
-/** The delivery target actually used: a stored session choice that is no longer running falls back
- *  to the first running one, else a new session. The display and the delivery share this. */
+/** The delivery target used: a stored session choice no longer running falls back to the first running one, else a new session; display and delivery share it. */
 export function resolvedChoice(ctx: DialogCtx, tg: DialogTarget): string {
   const running = runningTui(ctx, tg.branchId);
   if (!running.length) return 'new';

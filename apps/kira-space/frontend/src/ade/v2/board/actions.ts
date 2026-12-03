@@ -7,12 +7,9 @@ import { branchParts } from './catalogParts';
 import type { TaskProgress } from './progress';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
 
-// Card tag and actions: task step action and branch tag + action, both first-match tables
-// (SPEC2, mockup v2 lines 1855-1856 and 1934-1957).
+// Card tag and actions: task step action and branch tag + action, both first-match tables.
 
 export type Tone = 'amber' | 'red' | 'green' | 'blue' | 'purple' | 'grey';
-
-// ---- task cell
 
 export type TaskActionKind =
   | 'archive'
@@ -50,9 +47,7 @@ export interface TaskCellInput {
   status: TaskStatusDef;
   /** A stuck or failed run or setup: its tag wins over the status. */
   blocked: boolean;
-  /** The task's branches. */
   branches: readonly Branch[];
-  /** The task's sessions. */
   sessions: readonly Session[];
 }
 
@@ -260,8 +255,6 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
   };
 }
 
-// ---- branch cell
-
 export type BranchActionKind =
   | 'seeError'
   | 'forcePush'
@@ -341,7 +334,6 @@ export interface BranchTagInput {
   hadSession: boolean;
   /** Short name of the repo's main branch, `''` when unresolved. */
   mainName: string;
-  /** Runs of the branch's task. */
   runs: readonly Run[];
 }
 

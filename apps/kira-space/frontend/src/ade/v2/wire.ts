@@ -14,7 +14,6 @@ import type { FileListing } from '@shared/domain/repo';
 import type { RunOutcome } from '@shared/domain/runOutcome';
 import type { StatusColour } from '@theme/colour';
 
-// ---- shared
 /** A branch's file listing, plus the root it lists; main when that root is the repo's main worktree. */
 export interface TaskFileListing extends FileListing {
   root: string;
@@ -38,14 +37,13 @@ export interface RemoteOpError {
   remoteMessage: string | null;
 }
 
-// ---- repos
 interface Environment {
   name: string;
   deployedShaScript: string;
 }
 export interface Repo {
   codeRepoId: string;
-  name: string /* code_repos.name */;
+  name: string;
   nickname: string /* '' = use name */;
   path: string;
   source: string /* 'added' | folder path */;
@@ -78,7 +76,6 @@ export interface FolderImportResult {
   imported: string[] /* codeRepoIds */;
 }
 
-// ---- workflows
 export type StepKind = 'agent' | 'script' | 'review' | 'manual';
 /** A status id from the user's set, such as 'in-progress'. */
 export type TaskStatus = string;
@@ -113,7 +110,7 @@ export interface WorkflowStep {
   timeout: string;
   /** Agent prompt; manual: the session's first message. */
   prompt: string;
-  allowedTools: string[] /* D6, [] = none added */;
+  allowedTools: string[] /* [] = none added */;
   /** The step's agent sessions get the DB MCP tools (agent, review, manual session; not with a smart script). */
   dbMcp: boolean;
   /** Name of the smart script that replaces `prompt`; '' = a prompt step. */
@@ -215,7 +212,6 @@ export interface WorkflowValidation {
   error: WorkflowError | null;
 } // exactly one non-null
 
-// ---- branch facts
 export interface WorktreeSetup {
   state: 'running' | 'ready' | 'failed';
   startedAt: number;
@@ -237,7 +233,7 @@ export interface Integration {
   target: string;
   status: 'merged' | 'stale' | 'not merged';
   note: string;
-  recorded: boolean /* D14: app's merge dialog recorded it */;
+  recorded: boolean /* app's merge dialog recorded it */;
 }
 export interface ChangeRequest {
   number: number;
@@ -302,7 +298,7 @@ export interface Branch {
   setup: WorktreeSetup | null /* null until a worktree exists */;
   integration: Integration[] /* one per configured target */;
   deployments: Deployment[];
-  conflictsIfRebased: string[] /* D1: paths conflicting if rebased onto latest base */;
+  conflictsIfRebased: string[] /* paths conflicting if rebased onto latest base */;
   conflictCheck: 'checking' | 'done' | 'failed';
   conflictCheckReason: string /* '' unless failed */;
   dirty: DirtyEntry[];
@@ -330,13 +326,12 @@ export interface Pair {
   checkFailed?: boolean;
 }
 
-// ---- runs, tasks, plan
 export type RunState = 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review';
 export interface Run {
   id: string;
   taskId: string;
   stepId: string;
-  branchId: string /* once: first branch, D12 */;
+  branchId: string /* once: first branch */;
   attempt: number;
   state: RunState;
   loops: number /* send-back round */;
@@ -495,7 +490,7 @@ export interface Task {
   > /* '<stepId>/<branchId>' -> attempt; runs at or below it are history */;
   workflow: Workflow | null /* the version a started task runs; null until it starts */;
   workflowOutdated: boolean /* the live file differs from `workflow` */;
-  est: string /* '' none; extend-only, D16 */;
+  est: string /* '' none; extend-only */;
   /** Derived, read-only: the task's user notes, newest first, joined by a blank line. */
   notes: string;
   color: number;
@@ -822,7 +817,6 @@ export interface ChangeRequestsResult {
   branchUrls: Record<string, string> /* branchId -> web page; absent without a host */;
 }
 
-// ---- add / refresh / archive results
 export interface CandidateBranch {
   codeRepoId: string;
   name: string;
@@ -873,7 +867,6 @@ export interface ArchiveRisk {
   branches: BranchRisk[];
 }
 
-// ---- required services
 export type RequiredServiceState = 'running' | 'stopped' | 'noWorktree' | 'invalid';
 export interface RequiredService {
   codeRepoId: string;
@@ -891,7 +884,6 @@ export interface RequiredServices {
   items: RequiredService[];
 }
 
-// ---- runs, logs, sessions
 export interface StartRunResult {
   runIds: string[];
 }
@@ -947,7 +939,6 @@ export interface Launch {
   cwd: string;
 }
 
-// ---- review
 export interface WindowKeyArgs {
   windowKey: string;
 }
@@ -1082,12 +1073,10 @@ export interface PanelForwardResult {
   failed: PanelForwardFailure[];
 }
 
-// ---- push payloads
 export interface RunsChangedEvent {
   runs: Run[];
 }
-/** What a board push changed. Optional on the wire: an older backend sends no payload, read as
- *  everything changed (`normalizeBoardEvent`). */
+/** What a board push changed. Optional on the wire: an older backend sends none, read as everything changed (`normalizeBoardEvent`). */
 export interface BoardChangedEvent {
   /** False: no ref, branch fact or change request changed. */
   refs?: boolean;
@@ -1394,7 +1383,7 @@ export interface ReadLogArgs {
 }
 export interface TakeOverArgs {
   sessionId: string;
-  stopIfRunning: boolean /* false on a running run = E_BAD_REQUEST, D3 */;
+  stopIfRunning: boolean /* false on a running run = E_BAD_REQUEST */;
 }
 export interface RestartSessionArgs {
   sessionId: string;
@@ -1464,7 +1453,7 @@ export interface TrackedUpdate {
   branchId: string;
   label: string;
   concepts: string[];
-  /** commentAdded -> new comments. */
+  /** Count per concept, such as `commentAdded` counting new comments. */
   counts: Record<string, number>;
   changedAt: number;
 }

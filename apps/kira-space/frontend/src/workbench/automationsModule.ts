@@ -9,11 +9,8 @@ import { useTabsStore } from '../state/tabs';
 import { terminalFileLinks, useTerminalsStore } from '../state/terminals';
 import { openTerminalTab } from '../state/terminalTabs';
 
-// This app's own Automations-module context, provided once in App.vue (alongside
-// workbenchHostKey) for the shared AutomationsPanel.vue/AutomationsStart.vue/AutomationsNewTab.vue/
-// TerminalTabView.vue to inject. `'automations' is this app's own module workspace
-// (state/workspace.ts's `visibleWorkspace` reads the mode store for it directly; it never reaches
-// `repoIdOfWorkspace`/`GitPanel`).
+// App-owned Automations context, provided once in App.vue for the shared Automations components.
+// The 'automations' workspace reads the mode store directly (`visibleWorkspace`); it never reaches `repoIdOfWorkspace`/`GitPanel`.
 export function createAutomationsModule(): AutomationsModuleContext {
   const customScriptsStore = useCustomScriptsStore();
   const settingsStore = useSettingsStore();

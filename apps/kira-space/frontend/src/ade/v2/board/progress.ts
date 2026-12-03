@@ -15,8 +15,7 @@ import type {
 } from '../wire';
 import { defaultResults } from './stepResults';
 
-// Pure port of mockup v2 `renderVals()` step aggregation (1423-1466), `phasePills` (1672-1702) and
-// `branchProg` (1768-1787). Runs are the backend's: a stuck run arrives as `state: 'stuck'`.
+// Runs are the backend's: a stuck run arrives as `state: 'stuck'`.
 
 /** `skipped`: a route went past the step, or the step is marked skip; it never runs. */
 export type StepState = 'pending' | 'running' | 'review' | 'stuck' | 'failed' | 'done' | 'skipped';
@@ -52,11 +51,9 @@ export interface StepProgress {
   n: number;
   name: string;
   kind: StepKind;
-  /** The step is marked skip. */
   skip: boolean;
   /** Task status while the task is at this step. */
   status: TaskStatus;
-  /** Manual step: opens a Claude Code session. */
   session: boolean;
   /** Script step: the shell command; '' on other kinds. */
   command: string;
@@ -104,7 +101,6 @@ export interface TaskProgress {
   doneSteps: number;
   /** Automatic steps of the workflow, skipped ones not counted. */
   totalSteps: number;
-  /** The current step is stuck or failed. */
   bad: boolean;
   segments: StepSegment[];
   /** `Spec`, `Implement 2/5`, `Done`. */
@@ -126,15 +122,11 @@ export interface ProgressInput {
   repoNick: (codeRepoId: string) => string;
 }
 
-/** The target of an outside-repo step, or of a step on an orchestrator task with no branch: a run
- *  with no branch, in the task folder. */
+/** Target of an outside-repo step, or of a step on an orchestrator task with no branch: a branchless run in the task folder. */
 const TASK_TARGET = '';
 
-/** Branches a step runs on: `once` is the first mine branch, `each repo` every mine branch,
- *  `only <nick>` the mine branches in that repo. An unmatched `only` has no targets. An outside-repo
- *  step runs on `TASK_TARGET`. A task with no mine branch has no targets (the step waits for a repo),
- *  except an orchestrator task, which runs on `TASK_TARGET`; `pinned` (the step already ran without a
- *  branch in this pass) keeps `TASK_TARGET`. Mirrors Go `plan` and `stepTargets`. */
+/** Branches a step runs on: `once` the first mine branch, `each repo` every mine branch, `only <nick>` the mine branches of that repo; `TASK_TARGET` for outside-repo steps,
+ *  orchestrator tasks without a mine branch and `pinned` steps (already ran branchless this pass); else none, the step waits for a repo. Mirrors Go `plan`/`stepTargets`. */
 function stepTargets(
   i: ProgressInput,
   runsOn: RunsOn | '',
@@ -210,8 +202,7 @@ const emptyRun = (branchId: string): StepRun => ({
   sandbox: null,
 });
 
-/** Latest-attempt run of `(step, branch)` in the task's current pass: runs at or below the
- *  watermark are history. */
+/** Latest-attempt run of `(step, branch)` in the current pass; runs at or below the `since` watermark are history. */
 function latestRun(task: Task, stepId: string, branchId: string): StepRun | null {
   const since = task.since[`${stepId}/${branchId}`] ?? 0;
   let best: Task['runs'][number] | null = null;
@@ -239,8 +230,7 @@ function latestRun(task: Task, stepId: string, branchId: string): StepRun | null
   };
 }
 
-/** Index of the step after `i` for a done step: the earliest forward route among its runs. Mirrors Go
- *  `forwardTarget`; a run without a stored route counts as `next`. */
+/** Index after done step `i`: the earliest forward route among its runs; a run without a stored route counts as `next`. Mirrors Go `forwardTarget`. */
 function forwardTarget(ids: readonly string[], i: number, runs: readonly StepRun[]): number {
   let next = ids.length;
   for (const r of runs) {
@@ -255,9 +245,8 @@ function forwardTarget(ids: readonly string[], i: number, runs: readonly StepRun
   return Math.max(next, i + 1);
 }
 
-/** The route path of a task: from the entry step, a skipped step is passed over, a done step moves
- *  to its forward target and the first step not done (a manual step never is) ends the path.
- *  `skipped` marks the steps the route went past. Mirrors Go `walkPath`. */
+/** Route path of a task: from the entry step, skipped steps are passed over, a done step moves to its forward target, the first not-done step (a manual step never is) ends it.
+ *  Marks the steps the route went past `skipped`. Mirrors Go `walkPath`. */
 export function walkPath(
   ids: readonly string[],
   steps: readonly { state: StepState; kind: StepKind; skip: boolean; runs: readonly StepRun[] }[],
@@ -282,9 +271,8 @@ export function walkPath(
   return { path, skipped };
 }
 
-/** The step cannot start until the task has a repo: no branch of any kind. An automatic step on a task
- *  with only non-mine branches has a repo, so no picker; the backend refuses it with its own text. A
- *  review or `only` step shows its own "Needs a repository" instead. */
+/** The step cannot start until the task has a repo: no branch of any kind. Tasks with only non-mine branches have a repo, so no picker; the backend refuses with its own text.
+ *  A review or `only` step shows its own "Needs a repository". */
 function stepNeedsRepo(i: ProgressInput, s: WorkflowStep, runs: readonly StepRun[]): boolean {
   if (s.outsideRepo || i.task.kind === 'orchestrator') return false;
   if (s.kind === 'manual') return s.session && !i.task.branchIds.length;
@@ -292,7 +280,6 @@ function stepNeedsRepo(i: ProgressInput, s: WorkflowStep, runs: readonly StepRun
   return !runs.length && !i.task.branchIds.length;
 }
 
-/** Every step of the workflow with per-branch runs, step state and approval flag. */
 function buildSteps(i: ProgressInput, workflow: Workflow): StepProgress[] {
   const built = workflow.steps.map((s, idx): StepProgress => {
     const def = stepDef(s);

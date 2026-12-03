@@ -94,9 +94,8 @@ export {
   useWorkflows,
 } from './readQueries';
 
-// Board state is push-driven (`kira:adetask:board`, subscribed once in `ade/queries.ts`): the client
-// default keeps data fresh and writes rely on the push. Two exceptions refetch: the candidate list
-// (`staleTime: 0`, opened on demand) and a failed optimistic write.
+// Board state is push-driven (`kira:adetask:board`, subscribed once in `ade/queries.ts`): the client default keeps data fresh and writes rely on the push.
+// Refetching exceptions: the candidate list (`staleTime: 0`, opened on demand) and a failed optimistic write.
 
 export const workflowYamlKey = ['adetask', 'workflowYaml'] as const;
 export const stepYamlKey = ['adetask', 'stepYaml'] as const;
@@ -112,17 +111,13 @@ export const reviewTargetKey = (windowKey: string) =>
 export const filesWindowTargetKey = (windowKey: string) =>
   ['adetask', 'filesWindowTarget', windowKey] as const;
 
-/**
- * Branches that can join the plan, of one repo or ('' ) every repo; refetched on every open so a
- * just-pushed branch shows.
- */
+/** Branches that can join the plan, of one repo or ('') every repo; refetched on every open so a just-pushed branch shows. */
 export function useCandidates(codeRepoId: () => string, enabled: () => boolean) {
   return useQuery(() => ({
     queryKey: candidatesKey(codeRepoId()),
     queryFn: () => control.adeTaskCandidateBranches({ codeRepoId: codeRepoId() }),
     staleTime: 0,
-    // Dropped with its last observer: the query function closes over the caller's getters, and a
-    // cached query would keep that component's scope alive for the 5 min default.
+    // Dropped with its last observer: the query function closes over the caller's getters, so a cached query would keep that scope alive for the 5 min default.
     gcTime: 0,
     enabled: enabled(),
   }));
@@ -263,8 +258,7 @@ export function useSaveStatuses() {
   });
 }
 
-/** Swaps the placeholder id of each new status for the one the backend assigned. Positions line up
- *  only while the cache still holds the optimistic set; any other shape is left to the board push. */
+/** Swaps each new status's placeholder id for the backend's. Positions line up only while the cache holds the optimistic set; other shapes wait for the board push. */
 function withSavedIds(board: Board, args: SaveStatusesArgs, result: SaveStatusesResult): Board {
   const n = args.statuses.length;
   if (board.statuses.length !== n || result.statuses.length !== n) return board;
@@ -276,8 +270,7 @@ function withSavedIds(board: Board, args: SaveStatusesArgs, result: SaveStatuses
   };
 }
 
-/** Applies a plan write to a board snapshot the way the backend does: `order` replaces, a `null`
- *  day sends the task to Later. */
+/** Applies a plan write the way the backend does: `order` replaces, a `null` day sends the task to Later. */
 function withPlan(board: Board, args: SetPlanArgs): Board {
   const day = { ...board.plan.day };
   for (const [id, iso] of Object.entries(args.days)) {
@@ -450,7 +443,6 @@ export function useSetTaskStep() {
   });
 }
 
-/** Starts the next pass of a finished orchestrator. */
 export function useNextPass() {
   return useMutation({
     mutationFn: (args: NextPassArgs) => control.adeTaskNextPass(args),
@@ -531,8 +523,7 @@ export function useArchiveTask() {
   return useMutation({ mutationFn: (args: ArchiveTaskArgs) => control.adeTaskArchiveTask(args) });
 }
 
-/** Unarchives a task; the board and sessions refetch and its archived read is dropped (the task
- *  is live, so the read would fail). */
+/** Unarchives a task; the board and sessions refetch and its archived read is dropped (the task is live, so the read would fail). */
 export function useRestoreTask() {
   return useMutation({
     mutationFn: (args: TaskArgs) => control.adeTaskRestoreTask(args),
@@ -648,7 +639,6 @@ export function useDismissFoundLink() {
   });
 }
 
-/** Appends a user note to the task's chain. */
 export function useAddNote() {
   return useMutation({
     mutationFn: (args: AddNoteArgs) => control.adeTaskAddNote(args),

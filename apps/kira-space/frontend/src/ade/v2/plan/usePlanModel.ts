@@ -77,7 +77,6 @@ export interface BranchRowModel {
   chips: Pick<BranchLine2, 'merged' | 'deployed' | 'divider'>;
   /** Tooltip of the `!` circle; `''` when the branch needs nothing from the user. */
   attention: string;
-  /** What a click on the `!` does. */
   attentionItem: NeedsItem | null;
   /** Detached or shared glyph and its tooltip; `null` for a row that is neither. */
   attach: AttachFact | null;
@@ -342,10 +341,8 @@ function buildPlanModel() {
     { immediate: true },
   );
   const today = computed(() => localIso(now.value));
-  /** Sessions with the TUI activity the server does not report, merged in from the agent hooks. */
-  // Only phase and background are read, but the agent store writes a new activity on every hook
-  // event. A key string compares by value, so `sessions` (and the model behind it) rebuilds on a
-  // phase or background change only. A terminal with no entry yet has an empty phase.
+  // Sessions plus the TUI activity the server does not report, merged from the agent hooks. Only phase and background are read, but the store writes on every hook event;
+  // a value-compared key string rebuilds `sessions` only on a phase or background change. A terminal with no entry yet has an empty phase.
   const phaseKey = computed(() =>
     (sessionsQuery.data.value?.sessions ?? [])
       .filter((s) => s.mode === 'tui' && s.state === 'running')
@@ -518,8 +515,7 @@ function buildPlanModel() {
   };
 }
 
-/** Everything the Plan and the panel render, derived from the four cached queries and the view
- *  state. One instance serves every caller, so the panel never recomputes the Plan's model. */
+/** Everything the Plan and the panel render, derived from the four cached queries and the view state; one shared instance, so the panel never recomputes the Plan's model. */
 export const usePlanModel = createSharedComposable(buildPlanModel);
 
 export type PlanModel = NonNullable<ReturnType<typeof buildPlanModel>['model']['value']>;

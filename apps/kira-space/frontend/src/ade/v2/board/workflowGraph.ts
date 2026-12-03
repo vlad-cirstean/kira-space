@@ -2,11 +2,8 @@ import type { StepKind, StepResult, Workflow, WorkflowStep } from '../wire';
 import { defaultRoute } from './stepResults';
 import { newStep } from './workflowForm';
 
-// Pure model behind the graph workflow editor: the workflow as nodes and edges, the auto-layout,
-// and every edit the canvas and the inspector make. All edits return a new workflow. Routes live in
-// `StepResult.next`; a loop edge is a result with `loop`, which the parser sets exactly when
-// the target is the step itself or an earlier one. The return limit lives on the step
-// (`maxReturns`). A manual step has no results: its one implicit `done` goes to the next step.
+// Pure model behind the graph workflow editor: nodes, edges, auto-layout and every edit; each edit returns a new workflow.
+// Routes live in `StepResult.next`; a result has `loop` exactly when its target is the step itself or an earlier one. A manual step has one implicit `done` to the next step.
 
 type EdgeTone = 'ok' | 'fail' | 'neutral';
 
@@ -158,10 +155,7 @@ function reaches(steps: readonly WorkflowStep[], from: string, to: string): bool
   return walk(from);
 }
 
-/**
- * Order the steps: the first step stays the start, the rest follow a stable topological order of the
- * forward routes, so a forward route always points later. Loop routes are re-derived from the result.
- */
+/** Orders the steps: the first stays the start, the rest follow a stable topological order of the forward routes so a forward route always points later; loop routes are re-derived. */
 export function normalizeOrder(steps: readonly WorkflowStep[]): WorkflowStep[] {
   const out = clone([...steps]);
   expand(out);
@@ -191,10 +185,7 @@ function mapSteps(wf: Workflow, f: (steps: WorkflowStep[]) => WorkflowStep[]): W
   return { ...wf, steps: f(clone(wf.steps)) };
 }
 
-/**
- * Point a result at `target` (`next`, `end`, `stop` or a step id). A step the target already leads
- * back to makes a loop edge; any other earlier target is moved after the source.
- */
+/** Points a result at `target` (`next`, `end`, `stop` or a step id). A target the step already leads back to makes a loop edge; any other earlier target is moved after the source. */
 export function setRoute(wf: Workflow, stepId: string, resultId: string, target: string): Workflow {
   return mapSteps(wf, (steps) => {
     const step = steps.find((s) => s.id === stepId);
@@ -322,8 +313,7 @@ export function removeStep(wf: Workflow, stepId: string): Workflow {
   });
 }
 
-/** Clears a review step's `implementer` once it no longer names an earlier agent prompt step (the
- *  save would refuse it); '' means the nearest one. */
+/** Clears a review step's `implementer` once it no longer names an earlier agent prompt step (the save would refuse it); '' means the nearest one. */
 export function clearStaleImplementers(wf: Workflow): Workflow {
   const stale = (steps: readonly WorkflowStep[], i: number): boolean => {
     const id = steps[i]?.review?.implementer;
@@ -341,7 +331,6 @@ export function clearStaleImplementers(wf: Workflow): Workflow {
   });
 }
 
-/** Makes a step the first one, the workflow's start. */
 export function setStart(wf: Workflow, stepId: string): Workflow {
   return mapSteps(wf, (steps) => {
     const at = steps.findIndex((s) => s.id === stepId);
@@ -375,7 +364,6 @@ export function moveStep(wf: Workflow, stepId: string, delta: -1 | 1): Workflow 
   });
 }
 
-/** What a step node shows. */
 export interface StepNodeData {
   step: WorkflowStep;
   /** 0-based position in the workflow. */

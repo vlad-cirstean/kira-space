@@ -119,8 +119,7 @@ import type { CliToolsResult } from '../state/cliToolsDomain';
 import type { SpaceOpRecord } from '../state/opsDomain';
 import { coreControl } from './coreControl';
 
-// bridge/index.ts is this app's composition root: the core calls (coreControl.ts) plus the
-// calls defined right here (`spaceControl`), combined into the one `control` object.
+// Composition root: the core calls (coreControl.ts) plus the calls defined here (`spaceControl`) become the one `control` object.
 const spaceControl = {
   customScriptsList: (): Promise<ScriptsSnapshot> =>
     unwrap(CustomScriptsService.List()).then((r) => scriptsSnapshotOf(r)),
@@ -322,9 +321,8 @@ const spaceControl = {
   onMobilePairingChanged: (cb: (snap: MobilePairingSnapshot) => void): (() => void) =>
     on(CHANNEL.mobilePairing, cb),
 
-  // The native code-viewing workspace's bound surface — repo import/rename/reorder/remove plus
-  // the two read primitives (ListFiles/ReadFile). A rejected ImportRepo/RenameRepo/ReorderRepos call carries a
-  // structured ipcerr that unwrap() already turns into a rejected promise.
+  // Native code-viewing workspace: repo import/rename/reorder/remove plus the read primitives (ListFiles/ReadFile).
+  // A rejected call carries a structured ipcerr that unwrap() turns into a rejected promise.
   codeWorkspaceListRepos: (): Promise<RepoSummary[]> =>
     unwrap(CodeWorkspaceService.ListRepos()).then((r) => trust<RepoSummary[]>(r ?? [])),
   codeWorkspaceRepoHeads: (
@@ -438,8 +436,7 @@ const spaceControl = {
       trust<FileHandlersSetResult>({ unrestored: r.unrestored ?? [] }),
     ),
 
-  // The index lifecycle (fire-and-forget — a failed start/stop must never block
-  // opening or leaving a workspace) plus the diff read.
+  // Index lifecycle (fire-and-forget: a failed start/stop must never block opening or leaving a workspace) plus the diff read.
   codeWorkspaceOpenWorkspace: (id: string): Promise<void> =>
     unwrap(CodeWorkspaceService.OpenWorkspace({ id })),
   codeWorkspaceCloseWorkspace: (id: string): Promise<void> =>
@@ -453,10 +450,8 @@ const spaceControl = {
 
   onCodeSearch: (cb: (event: CodeSearchEvent) => void): (() => void) => on(CHANNEL.codeSearch, cb),
 
-  // Agent-monitor surface: `terminalAgentSessions`/
-  // `onAgentSessions`/`onAgentEvent` satisfy `AgentSessionsControl` structurally (the shared
-  // store factory, `ade/state.ts`'s own call), the same "no adapter" shape
-  // `createAgentSessionsStore`'s own doc comment states.
+  // Agent-monitor surface: `terminalAgentSessions`/`onAgentSessions`/`onAgentEvent` satisfy `AgentSessionsControl` structurally
+  // (no adapter, as `createAgentSessionsStore` documents).
   terminalAgentSessions: (): Promise<AgentSessionsEvent> =>
     unwrap(TerminalService.AgentSessions()).then((r) => trust<AgentSessionsEvent>(r)),
   onAgentSessions: (cb: (event: AgentSessionsEvent) => void): (() => void) =>
@@ -859,6 +854,5 @@ interface AgentNotifyFocus {
   activeScriptRunId: string;
 }
 
-// The core calls (coreControl.ts) plus Space's own. Studio's Studio-bound methods live in
-// studio/bridge/index.ts, which layers them over this object.
+// Core calls plus Space's own; studio/bridge/index.ts layers its Studio-bound methods over this object.
 export const control = { ...coreControl, ...spaceControl };

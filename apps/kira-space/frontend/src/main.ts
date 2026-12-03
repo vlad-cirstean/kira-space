@@ -47,10 +47,8 @@ import { hydrateStudio, startStudioSync } from './studio/boot';
 import { installStudioDebugHooks } from './studio/debugHooks';
 import { hydrateProofWindow } from './studio/proof/boot';
 import { installTabInbox } from './workbench/tabWindowMove';
-// styles.css re-exports @workbench/workbench.css (itself @theme/base.css) and adds one more @source
-// over packages/git-ui/src, so this app's own unprefixed root scans git-ui's migrated shadcn call
-// sites too. Importing both here would compile base.css as two separate Tailwind roots and double
-// its output — this is the one entry point now.
+// styles.css re-exports @workbench/workbench.css (itself @theme/base.css) and adds one @source over packages/git-ui/src; importing both here
+// would compile base.css as two Tailwind roots and double its output.
 import './styles.css';
 
 const PROOF_WINDOW_PREFIX = 'proof-';
@@ -100,26 +98,19 @@ async function mountShell(): Promise<void> {
     return;
   }
 
-  // Right after the stores are built, before mount() below, so no push (`kira:adetask:*`
-  // channels/agent `Stop`) is missed between mount and this window's first
-  // `useAdeSnapshot`/`useAdeSessions` call. No teardown — the window is the lifetime
-  // (queries.ts's own doc comment).
+  // Right after the stores, before mount(), so no push (`kira:adetask:*`, agent `Stop`) is missed before the first `useAdeSnapshot`/`useAdeSessions`.
+  // No teardown: the window is the lifetime.
   installAdeSignals(queryClient, agentSessionsStore);
 
   // Resets this window's git connection once per page load, ahead of the first git call.
   gitWindowReady().catch((err: unknown) => logError('git', 'window reset failed', err));
 
-  // Studio's initAppMetrics precedent: just subscribes, no data dependency — runs
-  // synchronously before the Promise.all below rather than joining it.
+  // Just subscribes, no data dependency: runs before the Promise.all below instead of joining it.
   appMetricsStore.initAppMetrics();
   startStudioSync();
 
-  // This app now persists a per-window module mode too (internal/windowsvc,
-  // shared with Studio) — hydrated before any other window-scoped state,
-  // mirroring Studio's main.ts:338. The fall-forward onto the first restored repo below
-  // still runs regardless of which mode this resolves to (state/workspace.ts's own
-  // `openRepoWorkspace`/`activateWorkspace` doc comment: that fall-forward must honour a persisted
-  // `terminal`/`ade` mode, not silently override it back to `git`).
+  // Hydrated before any other window-scoped state. The fall-forward onto the first restored repo below runs for any resolved mode and must
+  // honour a persisted `terminal`/`ade` mode, not override it back to `git` (see `openRepoWorkspace`/`activateWorkspace`).
   const [mode, filesWindow] = await Promise.all([
     control.windowsEnsure(),
     queryClient.query({
@@ -144,13 +135,9 @@ async function mountShell(): Promise<void> {
     hydrateStudio(),
   ]);
 
-  // keep-awake hydrate joins the optional group below, not this critical Promise.all — a
-  // stuck/erroring OS power-assertion call must never block this app's own boot the way it's
-  // allowed to gate Studio's (that app's own main.ts keeps it in the critical group).
+  // keep-awake hydrate joins the optional group below: a stuck or erroring OS power-assertion call must never block boot.
 
-  // Git credential prompts, terminals (new-terminal defaults) and the rest are not on
-  // the critical path to a rendered shell — Promise.allSettled so one of these hitting a DB error
-  // never takes down the whole window the way it did bundled into the Promise.all above.
+  // Git credential prompts, terminals and the rest are off the critical path: allSettled so a DB error in one never takes down the window.
   const optional = await Promise.allSettled([
     gitCredentialStore.hydrateRelayPrompts(),
     mobileAccessStore.hydrateMobileAccess(),
@@ -158,9 +145,7 @@ async function mountShell(): Promise<void> {
     terminalsStore.hydrateTerminalDefaults(),
     customScriptsStore.hydrateCustomScripts(),
     keepAwakeStore.initKeepAwake(),
-    // The boot-time hydrate for the ade module's own agent-activity store
-    // (repo tabs' needs-input badge) — a stuck/erroring subscribe must never block the rest
-    // of this app's own boot, same reasoning as every other member of this group.
+    // Boot hydrate of the agent-activity store (repo tabs' needs-input badge); a stuck or erroring subscribe must never block the rest.
     agentSessionsStore.initAgentSessions(),
     // The op log dock's snapshot. A failed hydrate still goes live (createOpLogStore).
     opsStore.hydrateOps(),
@@ -197,15 +182,12 @@ async function mountShell(): Promise<void> {
   });
   if (taskFilesTarget) filesWindowStore.taskId = taskFilesTarget.taskId;
 
-  // hydrateTabs (state/tabs.ts) already derived workspaceStore.openRepos from the restored tabs
-  // themselves — ensureWorkspaceShell's own doc comment calls for running it once per restored repo
-  // right here, after hydrateTabs, since hydrateTabs itself never calls back into it (avoiding a
-  // third link in that module pair's existing two-way call graph).
+  // hydrateTabs already derived workspaceStore.openRepos from the restored tabs; ensureWorkspaceShell runs once per restored repo here, after it,
+  // because hydrateTabs never calls back into it (avoids a third link in that module pair's two-way call graph).
   const workbenchWindow = !reviewTarget && !captureItem && !filesWindow && !taskFilesTarget;
   if (workbenchWindow) for (const repoId of workspaceStore.openRepos) ensureWorkspaceShell(repoId);
-  // Falls forward onto the last active repo (persisted per window), else the first restored one,
-  // so a relaunch with open repositories skips the empty GitStart screen. `activateWorkspace`
-  // never forces the mode back to `git`, so the mode `windowsEnsure` restored stays.
+  // Falls forward onto the last active repo (persisted per window), else the first restored one, so a relaunch skips the empty GitStart screen;
+  // `activateWorkspace` leaves the restored mode alone.
   if (
     workbenchWindow &&
     workspaceStore.active === GENERAL_WORKSPACE &&
@@ -243,8 +225,7 @@ async function mountShell(): Promise<void> {
   );
   // Review windows show no agent sessions, so only a normal window reports focus.
   if (workbenchWindow) installAgentNotifyFocus();
-  // Off the boot critical path — Studio's main.ts precedent (an update check gains
-  // nothing from blocking first paint, and Go's own cache floor decides what actually fetches).
+  // Off the boot critical path: an update check gains nothing from blocking first paint, and Go's cache floor decides what fetches.
   useAppUpdateStore().initAppUpdate();
 }
 
