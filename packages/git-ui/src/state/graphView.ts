@@ -23,20 +23,11 @@ import { AUTO_REFRESH_COALESCE_MS, AUTO_REFRESH_MIN_GAP_MS } from './refreshTimi
 export type { ChunkSource };
 export type LoadingState = 'idle' | 'streaming' | 'loadingMore' | 'refreshing';
 
-/**
- * UI-side half of cache/rehydration; every component reads this. `store` is fed one `graph.stream`
- * chunk at a time via `appendPacked`, which throws if a chunk does not start at the current row
- * count. `store` and `layout` are `markRaw`'d; only the scalars are reactive.
- *
- * `generation` makes a reset visible: rows dropped and re-walked from 0 can land on the same
- * `loadedRows`, and SlickGrid's row cache would keep the old history. Consumers caching derived
- * data invalidate on it.
- *
- * Layout is driven from the append, not the render: after each chunk the whole list is laid out and
- * `#publish` swaps `layout`, `plan` and `laneCount` in one synchronous step. `onPlanPublished` is a
- * plain subscribe callback so `CommitGrid.vue` repaints in that step and this file stays ignorant
- * of SlickGrid. Text first, graph a frame later, keeps the 300 ms first-paint budget reachable.
- */
+/** UI half of cache/rehydration. `appendPacked` throws if a chunk does not start at the current row count.
+ *  `store`/`layout` are `markRaw`'d. `generation` makes a reset visible (same `loadedRows` after a re-walk would keep
+ *  SlickGrid's stale row cache). Layout runs on append: `#publish` swaps `layout`, `plan`, `laneCount` in one step
+ *  and `onPlanPublished` repaints `CommitGrid.vue`; text first, graph a frame later, keeps the 300 ms first-paint
+ *  budget. */
 export class GraphViewState {
   readonly store: CommitStore;
   readonly layout: LayoutStore;
@@ -114,9 +105,8 @@ export class GraphViewState {
       if (event.repoId !== this.#repoId) return;
       this.#scheduleAutoRefresh();
     });
-    // Rule: a signal that arrives while a load-shaped operation is running (loadMore/loadAll/
-    // revealSha/a manual refresh) is never dropped — once `loading` returns to idle, whatever
-    // auto-refresh was deferred runs. This is what makes auto-refresh "always", not "usually".
+    // A signal arriving during loadMore/loadAll/revealSha/manual refresh is never dropped: the deferred auto-refresh
+    // runs once `loading` is idle.
     this.#unsubscribeLoading = watch(this.loading, (state) => {
       if (state !== 'idle' || !this.#autoRefreshPending) return;
       this.#autoRefreshPending = false;
@@ -124,12 +114,9 @@ export class GraphViewState {
     });
   }
 
-  /**
-   * Opens `graph.stream` for `repoId`. `resumeThroughRow` defaults to the store's row count: a fresh
-   * remount starts at 0 and replays every cached row, a same-session reconnect resumes from N.
-   * Supersedes any open stream via `#abortController`. A restart at row 0 streams into a staging
-   * store, swapped in once it holds as many rows as before or the stream ends.
-   */
+  /** Opens `graph.stream`. `resumeThroughRow` defaults to the store's row count (remount replays from 0, reconnect
+   *  resumes at N). Supersedes any open stream; a restart at row 0 streams into a staging store swapped in once as
+   *  large as before or at stream end. */
   async openStream(
     repoId: string,
     resumeThroughRow: number = this.loadedRows.value,
@@ -166,12 +153,9 @@ export class GraphViewState {
     }
   }
 
-  /**
-   * Loads `pages` more pages (default 1) for `LoadMoreButton.vue`. `graph.loadMore` reads pages into
-   * the host's store without pushing rows; rows arrive by re-opening `graph.stream` from
-   * `loadedRows`, answered from cache. Two round trips: a kept-open stream would span a webview
-   * disposal the host cannot observe. Idempotent while loading, including inside `loadAll()`.
-   */
+  /** Loads `pages` more (default 1). `graph.loadMore` reads into the host store; rows arrive by re-opening
+   *  `graph.stream` from `loadedRows`. Two round trips: a kept-open stream would span a webview disposal the host
+   *  cannot observe. Idempotent while loading. */
   async loadMore(pages = 1): Promise<void> {
     const repoId = this.#repoId;
     if (!repoId || this.loading.value !== 'idle') return;
@@ -186,9 +170,7 @@ export class GraphViewState {
     }
   }
 
-  /** Loops `loadMore` until the host reports exhaustion (Alt-click). Appends progressively so the list
-   *  stays live. `cancelLoad()` stops between pages; the page in flight completes and is kept. One
-   *  `AbortController` spans the loop so a cancel reaches the page in flight. */
+  /** Loops `loadMore` until exhaustion (Alt-click). `cancelLoad()` stops between pages; the in-flight page is kept. */
   async loadAll(): Promise<void> {
     const repoId = this.#repoId;
     if (!repoId || this.loading.value !== 'idle') return;
@@ -210,12 +192,8 @@ export class GraphViewState {
     }
   }
 
-  /**
-   * A tail search hit has `row` `-1` until this resolves it into a loaded row: `loadAll()`'s loop,
-   * exiting when the sha appears. Aborting `signal` stops the loop between pages (the page in
-   * flight completes and is kept). Returns `"cancelled"`, not `"notFound"`, when the signal stopped
-   * it (also if another load runs or no repo is open). Announces via `liveAnnouncements.ts`.
-   */
+  /** Resolves a tail search hit (`row` `-1`) into a loaded row via `loadAll()`'s loop. Aborting `signal` stops
+   *  between pages; returns `"cancelled"`, not `"notFound"`, then (also if another load runs or no repo is open). */
   async revealSha(sha: string, signal: AbortSignal): Promise<'found' | 'notFound' | 'cancelled'> {
     if (this.store.rowOfSha(sha) >= 0) return 'found';
     const repoId = this.#repoId;
@@ -244,21 +222,17 @@ export class GraphViewState {
     return found ? 'found' : 'notFound';
   }
 
-  /**
-   * Forces a full re-query bypassing every cache. `graph.refresh` only marks the host session
-   * stale; the re-walk happens on the `graph.stream` re-open, whose first chunk (`from: 0`) starts a
-   * staged restart. The old history stays until `PackedStreamState.commitStaged` replaces it and
-   * bumps `generation`. Idempotent while refreshing; not cancellable (leaves `#loadController`).
-   */
+  /** Full re-query bypassing every cache. `graph.refresh` only marks the host stale; the re-walk is the
+   *  `graph.stream` re-open (`from: 0`, staged restart). Old history stays until `commitStaged` replaces it and bumps
+   *  `generation`. Idempotent while refreshing; not cancellable. */
   async refresh(): Promise<void> {
     const repoId = this.#repoId;
     if (!repoId || this.loading.value !== 'idle') return;
     await this.#runLoad('refreshing', () => this.#bridge.request('graph.refresh', { repoId }));
   }
 
-  /** Runs one load-shaped operation (`graph.loadMore`/`graph.refresh`) then the cache-only stream
-   *  re-open, under one `loading` state. Each caller keeps its own idempotency check. The resync runs
-   *  even on cancellation, so rows already read become visible. */
+  /** One load-shaped operation then the cache-only stream re-open under one `loading` state. The resync runs even on
+   *  cancel, so rows read become visible. */
   async #runLoad(state: LoadingState, request: () => Promise<unknown>): Promise<void> {
     try {
       await this.#runLoadSteps(state, request);
@@ -292,9 +266,8 @@ export class GraphViewState {
       if (generation === this.#loadGeneration) {
         try {
           await this.openStream(repoId, this.loadedRows.value);
-          // A re-stream that emits nothing never calls `#applyChunk`, leaving exhausted/remaining
-          // stale (e.g. "Load the last 0"). `graph.status` answers it. A failed status call must not
-          // mask the load's outcome or leave `loading` stuck, so catch and log.
+          // A re-stream emitting nothing never calls `#applyChunk`, leaving exhausted/remaining stale; `graph.status`
+          // answers. Catch and log so a failure cannot mask the load or stick `loading`.
           try {
             const status = await this.#bridge.request('graph.status', { repoId });
             this.#packed.applyStatus(status.remaining, status.exhausted);
@@ -308,9 +281,7 @@ export class GraphViewState {
     }
   }
 
-  /** Aborts whichever of `loadMore`/`loadAll` is currently in flight. The resync each of them
-   *  always performs in its `finally` (see `#runLoad`) is what keeps this a true
-   *  cancel-and-keep-what-was-read rather than a cancel-and-lose-it. */
+  /** Aborts the in-flight `loadMore`/`loadAll`; the `#runLoad` resync in `finally` keeps what was read. */
   cancelLoad(): void {
     this.#loadController?.abort();
   }
@@ -322,10 +293,9 @@ export class GraphViewState {
     return () => this.#planListeners.delete(handler);
   }
 
-  /** Clears every loaded row. Call before opening a stream for a newly selected repo, not on a fresh
-   *  mount. Aborts in-flight loads and bumps `#loadGeneration` so a superseded `#runLoad` does not
-   *  reopen the old repo's stream over `openStream(newRepoId)`. Forces `loading` to `'idle'`: a
-   *  superseded `#runLoad` leaves it alone, and `openStream` only flips `'idle'` to `'streaming'`. */
+  /** Clears every loaded row; call before streaming a newly selected repo. Aborts loads and bumps `#loadGeneration`
+   *  so a superseded `#runLoad` cannot reopen the old stream. Forces `loading` to `'idle'` (`openStream` only flips
+   *  idle to streaming). */
   reset(): void {
     this.#loadController?.abort();
     this.#loadController = undefined;
@@ -415,9 +385,8 @@ export class GraphViewState {
     this.#publish(identityRowPlan(0), undefined);
   }
 
-  /** The one place `layout`, `#layoutPlan`, `plan` and `laneCount` change; the grid repaints inside it,
-   *  so a click or scroll in the same task meets the new plan. `clear()` and `append()` share a
-   *  synchronous block so `laneCount` never passes through 0. */
+  /** The one place `layout`, `#layoutPlan`, `plan`, `laneCount` change; the grid repaints inside. `clear()` and
+   *  `append()` share a synchronous block so `laneCount` never passes 0. */
   #publish(plan: RowPlan, layoutChunk: LayoutChunk | undefined): void {
     this.layout.clear();
     if (layoutChunk) this.layout.append(layoutChunk);
@@ -427,12 +396,8 @@ export class GraphViewState {
     for (const listener of this.#planListeners) listener(plan);
   }
 
-  /**
-   * Rebuilds `#order`'s plan against the store's rows, projects it into display-row coordinates and
-   * lays out the whole visible list in one worker pass: under display order a new page's rows
-   * scatter into existing groups, so every plan-affecting change relays out from scratch. Called
-   * from `#applyChunk` and `rebuildOrder()`; `#order.rebuild()` is only called from here.
-   */
+  /** Rebuilds `#order`'s plan, projects it to display rows and lays out the whole list in one worker pass: new rows
+   *  scatter into existing groups, so every plan change relays out. Only call site of `#order.rebuild()`. */
   async #rebuildLayout(): Promise<void> {
     const pending = this.#packed.pendingStore;
     const source = pending ?? this.store;
@@ -487,9 +452,7 @@ export class GraphViewState {
         this.#resetLayout();
       },
       onCorrupted: () => {
-        // The re-open aborts this stream's own controller (`openStream`), so nothing else from
-        // the corrupted sequence is applied. It runs detached: awaited here, its failure would
-        // reject into the old stream's already-finished queue and never reach anyone.
+        // Runs detached: awaited, its failure would reject into the old stream's finished queue and reach no one.
         const repoId = this.#repoId;
         if (!repoId) return;
         this.openStream(repoId, 0).catch((error: unknown) => {

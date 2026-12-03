@@ -6,10 +6,8 @@ import { hostWords, type MessageParams, t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
 import { errorText } from '@workbench/bridge/codedError';
-/**
- * The real shell, wiring `AppToolbar.vue`, `CommitGrid.vue` and `LoadMoreButton.vue`.
- * `chunk-source` testid stays on the list region: a real stream-chunk field with no other visible surface.
- */
+/** The shell wiring `AppToolbar.vue`, `CommitGrid.vue`, `LoadMoreButton.vue`; `chunk-source` testid stays on the list
+ *  region. */
 
 import type { CommitRecord, FileChangeKind, TipRef } from '@kira/git-core';
 import { describeInProgress, SETTINGS } from '@kira/git-core';
@@ -95,7 +93,8 @@ const props = defineProps<{
   viewState: ViewStateStore;
   /** Palette command that fired while this webview was cold; `undefined`/`null` means none. */
   pendingUiAction?: { action: UiActionKind; target?: { repoId: string; sha: string } } | null;
-  /** App-wide `appearance.dateFormat`; mount value, then live via `MountHandle.update`. Wins over `app.init` and persisted. */
+  /** App-wide `appearance.dateFormat`; mount value, then live via `MountHandle.update`. Wins over `app.init` and
+   *  persisted. */
   dateFormat?: DateFormat;
   /** Opens the host's Operations log; absent where the host has none. */
   showOperations?: () => void;
@@ -112,7 +111,8 @@ const graphView = new GraphViewState(bridge, undefined, graphOrder);
 watch(useGraphVisible(), (visible) => graphView.setSuspended(!visible), { immediate: true });
 // One store for the component life; a repo switch resets graphView rather than replacing it.
 const selection = new SelectionState(graphView.store);
-// Reset via `setRepoId`, not replaced. `actions` is built in `bootstrap()` after `app.init`; template reads sit under `v-if="repoState"`.
+// Reset via `setRepoId`, not replaced. `actions` is built in `bootstrap()` after `app.init`; template reads sit under
+// `v-if="repoState"`.
 const detailState = new DetailState(bridge);
 const actions = shallowRef<DetailActions | undefined>(undefined);
 
@@ -125,7 +125,8 @@ const worktreeState = new WorktreeState(bridge);
 const searchState = new SearchState(bridge, refsState, graphView, changeRequestState);
 
 const repoState = shallowRef<RepoState | undefined>(undefined);
-// A failed bootstrap renders outside `v-if="repoState"` with a Retry; typical cause is a panel opened before the socket is up.
+// A failed bootstrap renders outside `v-if="repoState"` with a Retry; typical cause is a panel opened before the
+// socket is up.
 let booting = false;
 const boot = useAsyncAction(async () => {
   booting = true;
@@ -152,7 +153,8 @@ const detailWidth = ref(DEFAULT_DETAIL_WIDTH);
 const scrollRow = ref(0);
 /** Graph search row open state; toggled by `/`, `Ctrl+F`, `Ctrl+Alt+F`, persisted. */
 const searchOpen = ref(false);
-/** Collapse-by-default toggle, persisted. Reaches non-reactive `graphOrder` through two explicit call sites, not a watch. */
+/** Collapse-by-default toggle, persisted. Reaches non-reactive `graphOrder` through two explicit call sites, not a
+ *  watch. */
 const collapseBranches = ref(true);
 /** One-shot rehydration target for `CommitGrid` `initialScrollRow`; `undefined` until a persisted value is read. */
 const initialScrollRow = ref<number | undefined>(undefined);
@@ -272,9 +274,8 @@ function resolvePendingSelection(): void {
 
 watch(graphView.loadedRows, resolvePendingSelection);
 
-/** Checked-out branch first, then stashes, then locals+remotes by `committerDate` desc, then tags;
- *  `buildRowPlan`'s `other` group catches the rest. Tip order picks the group owning a shared
- *  commit, not row order. Rebuilt whole on ref/stash change. */
+/** Checked-out branch, stashes, locals+remotes by `committerDate` desc, tags; `other` catches the rest. Tip order
+ *  picks the group owning a shared commit. */
 function buildGraphTips(): TipRef[] {
   const tips: TipRef[] = [];
   const head = refsState.head.value;
@@ -343,11 +344,9 @@ function setCollapseBranches(on: boolean): void {
 // `GraphOrderState` defaults to false; apply the default before the first rebuild. No relayout, store is empty.
 graphOrder.setCollapseEnabled(collapseBranches.value);
 
-// Selection wiring: `DetailState` stays decoupled from `SelectionState`, so this watch joins them.
-// `selection.sha` changes only on a real change, so a refresh re-resolving the same sha does not
-// re-fire it and the pane does not flicker.
-/** A stash node shows its own changes (`StashState`), not a commit diff: a `"stash"` decoration
- *  routes to `stashState.select` and clears the other pane. */
+// `DetailState` stays decoupled from `SelectionState`; this watch joins them. `selection.sha` changes only on a real
+// change, so no flicker.
+/** A stash node shows `StashState` changes, not a commit diff: a `"stash"` decoration routes to `stashState.select`. */
 function isStashSha(sha: string): boolean {
   const row = graphView.store.rowOfSha(sha);
   if (row === -1) return false;
@@ -371,10 +370,10 @@ watch(
   },
 );
 
-/** Re-runs the fan-out on reconnect: the same `repoId` reopens so the `watch` never re-fires, yet
- *  every state must refetch. */
-// First call runs synchronously in setup via `immediate: true`, before the menu/dialog refs below
-// exist (TDZ); everything is closed then, so this flag skips the clearing block once.
+/** Re-runs the fan-out on reconnect: same `repoId` reopens so the `watch` never re-fires, yet every state must
+ *  refetch. */
+// First call runs in setup (`immediate`) before the menu/dialog refs exist (TDZ); this flag skips the clearing block
+// once.
 let repoIdStatesAppliedOnce = false;
 
 function applyRepoIdToStates(repoId: string | undefined): void {
@@ -388,7 +387,8 @@ function applyRepoIdToStates(repoId: string | undefined): void {
   repoSettingsState.setRepoId(repoId);
   changeRequestState.setRepoId(repoId);
   if (repoIdStatesAppliedOnce) {
-    // Menus hold a commit/stash from the old repo; close them. A reconnect never bumps `graphView.generation`, so close here too.
+    // Menus hold a commit/stash from the old repo; close them. A reconnect never bumps `graphView.generation`, so
+    // close here too.
     rowMenu.close();
     // Dialog/menu refs name old-repo targets; same stale hazard.
     forceDeleteRefCandidate.value = undefined;
@@ -455,7 +455,8 @@ async function handleSearchSelect(option: SearchOption): Promise<void> {
   await revealAndSelectSha(sha);
 }
 
-// `next()`/`previous()` only move `activeIndex`; this watcher drives the reveal. `undefined` (not stepped, or empty hits) reveals nothing.
+// `next()`/`previous()` only move `activeIndex`; this watcher drives the reveal. `undefined` (not stepped, or empty
+// hits) reveals nothing.
 watch(searchState.activeHit, (hit) => {
   if (hit === undefined) return;
   revealAndSelectSha(hit.sha).catch((err: unknown) =>
@@ -608,7 +609,8 @@ const stashCreateOpen = ref(false);
 // App.vue owns the boolean, the dialog owns nothing.
 const repoSettingsDialogOpen = ref(false);
 
-// Create-phase seed for `WorktreeDialog`, set by the refs popover, the `createWorktree` palette action and row actions; `undefined` closes it.
+// Create-phase seed for `WorktreeDialog`, set by the refs popover, the `createWorktree` palette action and row
+// actions; `undefined` closes it.
 const worktreeCreateRequest = ref<WorktreeCreateSeed | undefined>(undefined);
 
 /** Worktree row "Switch": same `repo.open` + `handleRepoOpened` path as `revealCommitInGraph`. */
@@ -784,7 +786,8 @@ watch(graphView.loading, (state, previous) => {
   }
 });
 
-// `ui.action` dispatcher; only `revealCommit`. Reached via `bridge.on('ui.action')` when live and `props.pendingUiAction` when cold.
+// `ui.action` dispatcher; only `revealCommit`. Reached via `bridge.on('ui.action')` when live and
+// `props.pendingUiAction` when cold.
 function runUiAction(
   action: UiActionKind,
   target?: { readonly repoId: string; readonly sha: string },
@@ -807,7 +810,8 @@ onMounted(() => {
     performance.measure('kira:first-paint', undefined, 'kira:first-paint');
   });
 
-  // `kira:layout-complete` is marked by `CommitGrid.handleChunkLayout` on the first applied `LayoutChunk`, not here; marking here would measure ~0ms.
+  // `kira:layout-complete` is marked by `CommitGrid.handleChunkLayout` on the first applied `LayoutChunk`, not here;
+  // marking here would measure ~0ms.
   void startBootstrap();
 });
 
@@ -945,13 +949,13 @@ async function bootstrap(): Promise<void> {
       searchState.regex.value = persisted.searchRegex;
       searchState.scope.value = persisted.searchScope;
       searchOpen.value = persisted.searchOpen;
-      // Push to graphOrder directly, not via setCollapseBranches: its relayout would be redone once `openStream` delivers rows.
+      // Push to graphOrder directly, not via setCollapseBranches: its relayout would be redone once `openStream`
+      // delivers rows.
       collapseBranches.value = persisted.collapseBranches;
       graphOrder.setCollapseEnabled(persisted.collapseBranches);
 
-      // Below `wide`, a persisted `detailOpen: true` must not reopen the pane over a narrow mount:
-      // the `breakpoint` watch ran earlier and this restore lands after `bridge.init()`. A real
-      // selection reopens it via the selection watch.
+      // Below `wide`, a persisted `detailOpen: true` must not reopen the pane: the `breakpoint` watch ran before this
+      // restore.
       collapseIfNarrowWithNoSelection();
 
       if (persisted.repoId) {
@@ -969,7 +973,8 @@ async function bootstrap(): Promise<void> {
     // persisted repo B wins over workspace folder A.
     if (!openedFromPersisted) {
       await repo.refreshList();
-      // `NoRepositoryPanel` may let the user pick while this loop awaits; check `repo.activeRepo.value` before each `open()`.
+      // `NoRepositoryPanel` may let the user pick while this loop awaits; check `repo.activeRepo.value` before each
+      // `open()`.
       for (const candidate of repo.candidates.value) {
         if (repo.activeRepo.value) break;
         const outcome = await repo.open(candidate.path);
@@ -987,7 +992,8 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-// Breakpoints use ResizeObserver on the root, not `matchMedia`, which reports window width and is wrong when docked or split.
+// Breakpoints use ResizeObserver on the root, not `matchMedia`, which reports window width and is wrong when docked
+// or split.
 type Breakpoint = 'wide' | 'narrow' | 'overlay';
 
 function breakpointFor(width: number): Breakpoint {
@@ -997,7 +1003,8 @@ function breakpointFor(width: number): Breakpoint {
 }
 
 const rootEl = ref<HTMLDivElement | null>(null);
-// Per-instance, provided by `main.ts` for a graph tab (kept-mounted siblings); `true` elsewhere. Gates keydown, breakpoint sync and overlay click-outside.
+// Per-instance, provided by `main.ts` for a graph tab (kept-mounted siblings); `true` elsewhere. Gates keydown,
+// breakpoint sync and overlay click-outside.
 const graphVisible = useGraphVisible();
 const overlayDetailRegionEl = ref<HTMLElement | null>(null);
 const breakpoint = ref<Breakpoint>('wide');
@@ -1039,9 +1046,8 @@ function openDetail(): void {
   detailOpen.value = true;
 }
 
-/** Esc order: open menu, search dropdown, then detail pane/drawer. The first two `stopPropagation()`,
- *  so this only sees an Esc both declined. Called by the grid's `closeDetail` and by the document
- *  listener when focus is in the pane/drawer, outside the grid's keydown reach. */
+/** Esc order: open menu, search dropdown, then detail pane/drawer; the first two `stopPropagation()`, so this sees
+ *  only an Esc both declined. */
 const selectionIsStash = computed(() => stashState.selected.value !== undefined);
 // The strip's own selection wins over a stale row selection: checked first in the template's
 // v-else-if chain, like selectionIsStash.
@@ -1059,7 +1065,8 @@ function onSelectWorking(): void {
   detailOpen.value = true;
 }
 
-/** Working-tree file open: answered inside the extension, never the Go server, so a direct bridge request rather than a `DetailActions` method. */
+/** Working-tree file open: answered inside the extension, never the Go server, so a direct bridge request rather than
+ *  a `DetailActions` method. */
 async function openWorkingDiff(params: {
   path: string;
   originalPath: string | undefined;
@@ -1122,7 +1129,8 @@ function onDocumentKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape' && detailOpen.value && !escapeClosedMenu) closeDetail();
 }
 
-// Overlay drawer click-outside: only while showing, at the overlay breakpoint. Uses a template ref, since a document query could match another tab's mount.
+// Overlay drawer click-outside: only while showing, at the overlay breakpoint. Uses a template ref, since a document
+// query could match another tab's mount.
 onClickOutside(
   overlayDetailRegionEl,
   () => {
@@ -1147,7 +1155,8 @@ function scheduleBreakpointUpdate(): void {
   });
 }
 
-// Detail pane resize handle (>=900px): same drag-and-clamp as `CommitGrid` columns; not shared because this one persists via `viewState` directly.
+// Detail pane resize handle (>=900px): same drag-and-clamp as `CommitGrid` columns; not shared because this one
+// persists via `viewState` directly.
 const MIN_DETAIL_WIDTH = 240;
 const MAX_DETAIL_WIDTH = 640;
 

@@ -1,10 +1,6 @@
 <script setup lang="ts">
-/**
- * The SlickGrid host: one `<div ref="host">`; every row and cell is built by SlickGrid, never a Vue
- * `v-for`. The grid is `markRaw`'d, not a `ref()`: Vue's proxy would wrap every DOM node it owns.
- * Selection is `SelectionState`, not SlickGrid's `RowSelectionModel`; a change invalidates exactly
- * two rows.
- */
+/** SlickGrid host: rows and cells are built by SlickGrid, never `v-for`. `markRaw`'d, not `ref()`: Vue's proxy would
+ *  wrap its DOM nodes. */
 import type { CommitRecord, RowPlan } from '@kira/git-core';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
 import { ResizeHandle } from '@theme/components/ui/resizable';
@@ -98,9 +94,7 @@ const widths = ref<ColumnWidths>({
   ...props.columnWidths,
   graph: Math.max(MIN_COLUMN_WIDTH, props.columnWidths.graph),
 });
-// Grow-only high-water of the lanes' width for this mount (0 until the first lane-aware layout). The
-// column never renders below it, so no node clips. `graphAuto`: a first-ever mount tracks the floor
-// until the user drags the handle.
+// Grow-only high-water of lane width for this mount; the column never renders below it, so no node clips.
 const laneFloor = ref(0);
 let graphAuto = false;
 
@@ -174,10 +168,8 @@ let pendingRebuildOnVisible = false;
 // set for selection changed elsewhere: those must not steal focus.
 let pendingFocusRow: number | null = null;
 
-// The row holding DOM focus. Any `invalidateRows`/`render()` recreates a row's node, and a removal
-// fires no `focusin`, so focus reverts to `<body>`. `pendingFocusRow` is consumed by the first
-// render and cannot catch that; this persists, is refreshed by every `focusin`, cleared only when
-// focus lands on a non-row, and `applyAccessibility` re-focuses it.
+// Row holding DOM focus: `invalidateRows`/`render()` recreates nodes and removal fires no `focusin`, so focus reverts
+// to `<body>`; `applyAccessibility` re-focuses.
 let focusedRowIndex: number | null = null;
 
 function handleFocusIn(event: FocusEvent): void {
@@ -215,9 +207,8 @@ function groupLabelFor(groupIndex: number): string | undefined {
   return props.order.tips[groupIndex]?.label;
 }
 
-/** The width the column model must sum to: the viewport's `clientWidth`, which excludes the
- *  scrollbar gutter (`host.clientWidth` does not, giving a permanent horizontal scrollbar). Floored
- *  to whole pixels. `host` is the fallback before the grid exists. */
+/** Width the column model sums to: viewport `clientWidth` (excludes the scrollbar gutter; `host.clientWidth` gives a
+ *  permanent h-scrollbar). */
 function availableWidth(): number {
   const viewport = grid?.getViewportNode();
   return Math.floor(viewport?.clientWidth ?? host.value?.clientWidth ?? 0);
@@ -255,9 +246,8 @@ function updateHandlePositions(): void {
   maxDate.value = maxDragWidth('date', fit, input);
 }
 
-// The width `rebuildColumns()` last ran against. `scheduleResize` skips a repeat at the same width:
-// closing the detail pane otherwise ran two full `setColumns()` passes, widening the window where
-// `applyAccessibility`'s focus restore catches a row mid-teardown.
+// Width `rebuildColumns()` last ran against; skipping a repeat avoids a double `setColumns()` that lets focus restore
+// catch a row mid-teardown.
 let lastRebuiltWidth = -1;
 /** The host height SlickGrid's canvas was last sized to: a height-only change needs
  *  `resizeCanvas()`, or rows past the old viewport never render. */
@@ -380,9 +370,8 @@ function pageSize(): number {
   return Math.max(1, bottom - top);
 }
 
-/** `displayRow` walks display rows: navigation moves one row on screen. A collapsed placeholder has
- *  no sha but still takes *focus* (a keyboard user must reach it to `Enter`/`Space`); only
- *  `selection.select` is skipped. */
+/** A collapsed placeholder has no sha but still takes focus (keyboard users must reach it); only `selection.select`
+ *  is skipped. */
 function moveSelection(displayRow: number): void {
   const length = plan().length;
   if (length === 0) return;
@@ -413,11 +402,8 @@ const keyboardDeps: GridKeyboardDeps = {
   emit,
 };
 
-/**
- * The keyboard model via `grid.onKeyDown`: SlickGrid intercepts `PageUp`/`PageDown` unconditionally,
- * so a `host` listener never sees them. Returns whether it acted; only then does the subscription
- * `stopImmediatePropagation()`, since claiming an unhandled key would block `Tab`.
- */
+/** Keyboard model via `grid.onKeyDown` (SlickGrid intercepts `PageUp`/`PageDown`); stops propagation only when it
+ *  acted, or `Tab` would block. */
 function handleKeyDown(event: KeyboardEvent): boolean {
   return handleGridKeyDown(event, keyboardDeps);
 }
@@ -475,10 +461,8 @@ function scheduleResize(): void {
   if (resizeRaf !== 0) return;
   resizeRaf = requestAnimationFrame(() => {
     resizeRaf = 0;
-    // A kept-mounted host (v-show) shrinks to 0x0 on hide and the ResizeObserver fires. Inferring
-    // "hidden" from 0x0 also matched a transient 0x0 during mount, and the observer never refires
-    // once the host settles. `graphVisible` is set `false` synchronously before the 0x0 resize and
-    // stays `true` through plain mount/resize.
+    // Kept-mounted host (v-show) shrinks to 0x0 on hide; 0x0 also occurs transiently on mount, so `graphVisible` is
+    // set `false` synchronously instead.
     if (!graphVisible.value) return;
     // Skip a rebuild that would repeat one already done at this width (see `lastRebuiltWidth`).
     if (availableWidth() === lastRebuiltWidth) {
@@ -493,10 +477,8 @@ function scheduleResize(): void {
   });
 }
 
-/**
- * Called from `onRendered` for the built rows: counts, selection, roving focus and each row's
- * accessible name. Touches only rows SlickGrid just built.
- */
+/** Called from `onRendered`: counts, selection, roving focus, accessible names; touches only rows SlickGrid just
+ *  built. */
 function applyAccessibility(range: { startRow: number; endRow: number }): void {
   if (!grid) return;
   const container = grid.getContainerNode();
@@ -556,10 +538,8 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
     // The graph column adds nothing the row's aria-label lacks: lane colour is decorative.
     rowNode.querySelector('.kira-cell-graph')?.setAttribute('aria-hidden', 'true');
 
-    // Focus a new node when the row was just selected or the user was on it and this render
-    // recreated it. `{ preventScroll: true }` is load-bearing: a re-appended row sits at the end of
-    // the DOM list, positioned by `transform`, so a bare `.focus()` scrolls to its raw layout
-    // position and SlickGrid's `cleanupRows()` then evicts the focused row.
+    // `preventScroll` is load-bearing: a re-appended row sits at the DOM end positioned by `transform`; a bare
+    // `.focus()` scrolls and `cleanupRows()` evicts it.
     const wasPendingFocus = pendingFocusRow === row;
     if (wasPendingFocus) pendingFocusRow = null;
     if (wasPendingFocus) {
@@ -570,9 +550,8 @@ function applyAccessibility(range: { startRow: number; endRow: number }): void {
   }
 }
 
-/** `initialScrollRow` is a persisted *store* row applied once after mount, but the plan can lag it
- *  (cold boot, or a stale plan after a restart-at-zero refresh). `displayRowOf` returns `-1` for
- *  "not covered": wait for a covering plan, or once loading settles clamp to the last row. */
+/** Applies persisted `initialScrollRow` once; `displayRowOf` `-1` means the plan lags: wait for coverage, or clamp to
+ *  the last row once loading settles. */
 function applyInitialScrollRow(row: number): void {
   if (initialScrollApplied || !grid) return;
   const currentPlan = plan();
@@ -581,9 +560,8 @@ function applyInitialScrollRow(row: number): void {
     initialScrollApplied = true;
     return;
   }
-  // Still streaming: more rows may cover `row`. Both signals are required: `#applyChunk` returns
-  // without awaiting relayout, so `loading` can read `'idle'` while the plan lags; only
-  // `storeLength` reaching `store.rowCount` means no relayout is in flight.
+  // Still streaming. `loading` can read `'idle'` while the plan lags; only `storeLength` reaching `store.rowCount`
+  // means no relayout is in flight.
   if (props.graphView.loading.value !== 'idle') return;
   if (currentPlan.storeLength < props.graphView.store.rowCount) return;
   const storeLength = currentPlan.storeLength;
@@ -640,9 +618,8 @@ onMounted(() => {
   // observing the viewport catches that.
   useResizeObserver(instance.getViewportNode(), scheduleResize);
 
-  // SlickGrid's `_focusSink`/`_focusSink2` get a literal `tabindex="0"`; the roving row `tabindex` is
-  // the real tab stop. Remove the attribute (not `.tabIndex = -1`): axe's `aria-required-children`
-  // treats any child with an explicit `tabindex` as non-transparent.
+  // Remove the `tabindex="0"` on SlickGrid's focus sinks (not `.tabIndex = -1`): axe's `aria-required-children`
+  // rejects explicit-tabindex children.
   for (const el of instance.getContainerNode().querySelectorAll<HTMLElement>('[tabindex="0"]')) {
     el.removeAttribute('tabindex');
   }
@@ -814,10 +791,8 @@ onBeforeUnmount(() => {
   grid = undefined;
 });
 
-/** Called once a refresh re-walk re-resolves the selected sha to a row. A hidden `row`
- *  (`displayRowOf` is `-1`) expands its group first and scrolls against the NEW plan. A
- *  `row >= storeLength` (stale plan mid-restart) is guarded before `containingDisplayRow` and
- *  re-checked after the await; either way it bails. */
+/** After a refresh re-walk resolves the selected sha: a hidden row expands its group first; a stale-plan row (`>=
+ *  storeLength`) bails before and after the await. */
 async function scrollToRow(row: number): Promise<void> {
   if (row < 0 || row >= plan().storeLength) return;
   if (plan().displayRowOf(row) < 0) {
@@ -831,9 +806,8 @@ async function scrollToRow(row: number): Promise<void> {
   grid?.scrollRowIntoView(displayRow);
 }
 
-/** An auto-refresh's viewport restore: pins `row` to the viewport top so the user's scroll wins over
- *  the selection's `scrollRowIntoView`. An uncovered `row` falls back to the nearest covered group's
- *  row; entirely uncovered bails. */
+/** Auto-refresh viewport restore: pins `row` to the viewport top so scroll wins over `scrollRowIntoView`; uncovered
+ *  rows fall back to the nearest group, else bail. */
 function scrollToTopRow(row: number): void {
   if (!grid || row < 0 || row >= plan().storeLength) return;
   const displayRow = plan().displayRowOf(row);
@@ -846,10 +820,8 @@ function getViewportTop(): number | undefined {
   return top === undefined || top >= plan().length ? undefined : plan().storeRowAt(top);
 }
 
-/** `SearchBox.vue`'s second-stage `Escape` returns DOM focus to the grid: the roving tab stop
- *  (selected row, or row 0), scrolled into view. A same-value `select` is a no-op, so it
- *  invalidates and renders directly to run `applyAccessibility`. No-op with nothing loaded. A row a
- *  just-reset plan no longer covers falls back to row 0. */
+/** `SearchBox.vue`'s second `Escape` returns focus to the roving tab stop. A same-value `select` no-ops, so
+ *  invalidate and render to run `applyAccessibility`. */
 function focusGrid(): void {
   if (!grid || plan().length === 0) return;
   const selectedStoreRow = props.selection.row.value;
@@ -869,9 +841,8 @@ defineExpose({ scrollToRow, focusGrid, scrollToTopRow, getViewportTop });
     class="kira-commit-grid relative h-full w-full min-h-graph-row-compact overflow-hidden text-graph-md text-fg font-ui"
     data-testid="commit-grid"
   >
-    <!-- SlickGrid's `init()` (`Utils.emptyElement(this._container)`) wipes its container on
-         construction, so `host` is SlickGrid's *exclusive* DOM: the resize handles are its
-         siblings, absolutely positioned over it via `.kira-commit-grid`'s `position: relative`. -->
+    <!-- SlickGrid's `init()` wipes its container, so `host` is its exclusive DOM; resize handles are absolutely
+         positioned siblings. -->
     <div data-testid="grid-host" ref="host" class="h-full w-full"></div>
     <!-- Ref and PR badges (refBadges.ts) write `data-kira-tip` on plain DOM built outside Vue; this
          one hoisted trigger, a sibling of `host`, covers every badge in every cell. -->

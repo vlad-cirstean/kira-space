@@ -140,8 +140,8 @@ const gridViewStore = useGridViewStore();
 // grid, its rowsCache or DOM. Built in onMounted, destroyed in onUnmounted.
 const props = defineProps<{ tabId: string }>();
 
-// `Column<T>`'s `field` is a recursive PathsToStringProps<T> that RowHandle cannot satisfy for
-// arbitrary db column names; widened to `any` like the grid class.
+// `Column<T>.field` is a recursive PathsToStringProps<T> RowHandle cannot satisfy for db column names; widened to
+// `any`.
 // biome-ignore lint/suspicious/noExplicitAny: see comment above.
 type KiraColumn = Column<any>;
 
@@ -173,9 +173,8 @@ function gutterFormatter(
   return String(formatterCtx.rowNumberBase + dataContext.row + 1);
 }
 
-// NULL and truncated fold into the cell className (`FormatterResultWithText.addClasses`), so
-// `.cell-null`/`.cell-truncated` land on `.slick-cell` and `.toolTip` becomes `title`. `value` is the
-// CellView from the decode/cache/staged-edit pipeline; never re-derived here.
+// NULL/truncated fold into the cell className, so `.cell-null`/`.cell-truncated` land on `.slick-cell`; `.toolTip`
+// becomes `title`.
 function cellFormatter(
   _row: number,
   _cell: number,
@@ -184,9 +183,8 @@ function cellFormatter(
   dataContext: RowHandle,
 ): string | FormatterResultWithText | HTMLElement {
   const view = value as { text: string; isNull: boolean; truncated: boolean; masked?: boolean };
-  // Only formatter that returns DOM, bounded to the insert region. Keystrokes stage into
-  // pendingChanges via the root's delegated `input` listener, never back through this formatter, so
-  // a value survives a rebuild.
+  // Only formatter returning DOM. Keystrokes stage via the root's delegated `input` listener, never back through
+  // here, so a value survives a rebuild.
   if (dataContext.insertId !== undefined) {
     const input = document.createElement('input');
     input.className = 'cell-input';
@@ -250,9 +248,8 @@ function maskPreviewOn(): boolean {
   return !!rt()?.maskPreview;
 }
 
-// Gates double-click/Enter inline edit. `!maskPreviewOn()` is the whole edit lockout: committing a
-// masked value is the worst bug here, so every write path routes through this. A stale page locks
-// the same paths via isWritable(); staged edits survive.
+// Gates inline edit. `!maskPreviewOn()` is the whole edit lockout: committing a masked value is the worst bug here. A
+// stale page locks via isWritable(); staged edits survive.
 function canEditTable(): boolean {
   return isWritable() && hasPrimaryKey() && !!caps()?.canUpdate && !maskPreviewOn();
 }
@@ -322,9 +319,7 @@ function displayCell(row: number, displayCol: number): DisplayCellView {
   const masked = maskTransform(view, field);
   return { ...view, text: masked.text, isNull: masked.isNull, truncated: masked.truncated };
 }
-// "Copy follows display": row copy must not paste real values while the preview shows masked ones.
-// `duplicateAsInsert` reads `cell()` directly but never runs while masked (`menu.ts` `disabled:
-// !ctx.canEdit`).
+// Copy follows display: row copy must not paste real values while preview shows masked ones.
 function rowSnapshot(row: number): RowSnapshot {
   const snap = rvRowSnapshot(props.tabId, getPage(props.tabId), currentOrder(), row);
   if (!maskPreviewOn() || maskRulesByColumn.size === 0) return snap;
@@ -392,9 +387,8 @@ function keyLabelFor(
   return null;
 }
 
-// headerCellAttrs is a static attribute bag: `tooltipAttrs` writes the shape AttributeTooltip.vue's
-// bridge reads by hand (`data-kira-tip`, `data-kira-tip-parts`, `aria-label`); no Vue tree mounts
-// over SlickGrid-owned DOM.
+// Static attribute bag in the shape AttributeTooltip.vue's bridge reads by hand; no Vue tree mounts over
+// SlickGrid-owned DOM.
 
 // DESCRIBE-derived dataType (meta.columns) when loaded, else the page's ColumnDescriptor, so the
 // header tooltip never shows two type strings for one column.
@@ -415,9 +409,8 @@ function buildColumns(
   settledWidths: Record<string, number>,
   meta: ObjectMeta | null,
 ): KiraColumn[] {
-  // The gutter must satisfy `canCellBeActive(row, 0)` for row-select-on-gutter; Tab/Left can land
-  // on it (editing vetoed). cellAttrs/headerCellAttrs are static per build; only `data-row` needs a
-  // per-render pass (`tagRenderedRows`).
+  // Gutter must satisfy `canCellBeActive(row, 0)` for row-select; Tab/Left can land on it (editing vetoed). Only
+  // `data-row` needs a per-render pass.
   const cols: KiraColumn[] = [
     gutterColumn(GUTTER_FIELD, gutterFormatter, 'grid-gutter-cell', {
       'data-testid': 'grid-select-all',
@@ -520,9 +513,8 @@ function refreshMaskFolding(): void {
   maskTransform = createMaskPreviewTransform(maskRulesByColumn, maskTagCache);
 }
 
-// Rebuilds the tag cache for the CURRENT page against the CURRENT folding: per page, not per
-// render. Async (key resolve, signing); callers re-render after. A page with nothing to correlate
-// clears the cache.
+// Rebuilds the tag cache per page, against the current folding. Async (key resolve, signing); callers re-render
+// after.
 let maskTagSeq = 0;
 async function refreshMaskTagCache(): Promise<void> {
   const seq = ++maskTagSeq;
@@ -611,9 +603,8 @@ let selectionModel: SlickHybridSelectionModel | null = null;
 // AttributeTooltip.vue's `container` prop: a ref so its `useEventListener` re-binds once set after
 // init()'s synchronous header build. An array because `useEventListener` takes `Arrayable`.
 const headerRowEls = ref<HTMLElement[]>([]);
-// SlickGrid never observes its container size; opening or closing the cell-editor dock would leave
-// `.slick-viewport` stale-height and intercepting clicks. Not `useResizeObserver`: onUnmounted tears
-// down in a hand-ordered sequence a composable cannot slot into.
+// SlickGrid never observes its container size; the cell-editor dock opening would leave `.slick-viewport`
+// stale-height. Not `useResizeObserver`: unmount tears down in a hand-ordered sequence.
 let resizeObserver: ResizeObserver | null = null;
 // One-shot flag set by the header select zone just before it pushes ranges into the model.
 let pendingSelectionKind: 'column' | null = null;
@@ -627,9 +618,8 @@ let colAnchor: number | null = null;
 // (`rebuildAndSetColumns`), never per cell or hover.
 let navColumns: NavColumns = navColumnsFor(null);
 
-// Incremented by every native `scroll` event and read by KiraSlickGrid's per-frame chase gate
-// (`scheduleChase`). A counter, not a timestamp: a wall-clock gate cannot tell "no scroll drives
-// this frame" from "the scroll arrived in the previous, long, frame".
+// Counter, not timestamp: a wall-clock gate cannot tell "no scroll drives this frame" from "scroll arrived in the
+// previous, long, frame". Read by KiraSlickGrid's `scheduleChase`.
 let scrollEventSeq = 0;
 // Gesture-onset fix and dedupe/seed plumbing: views/shared/slick/scrollVelocity.ts, shared with
 // ConsoleSlickGrid.vue.
@@ -662,11 +652,10 @@ function onViewportScrollPersist(): void {
   void persistScroll();
 }
 
-// The visible-window report drives pruning. `lastRenderedRowBounds` is the overscanned range, wider
-// than `grid.onRendered`'s; a row inside the runway keeps its decode cache.
-// The one per-render DOM pass: SlickGrid writes display position to `data-row`, which must become
-// the page row (they differ under a search filter). Idempotent: `data-kira-row-tagged` rows are
-// skipped; a rebuilt row is re-tagged.
+// Visible-window report drives pruning; `lastRenderedRowBounds` is the overscanned range, so a row inside the runway
+// keeps its decode cache.
+// The one per-render DOM pass: rewrites SlickGrid's display `data-row` to the page row (differs under a search
+// filter). Idempotent.
 function tagRenderedRows(): void {
   const root = rootRef.value;
   if (!root || !dataSource) return;
@@ -698,11 +687,8 @@ function fieldAtDisplayCol(displayCol: number): string | undefined {
   return c ? String(c.field) : undefined;
 }
 
-// Live feedback for a cell-range drag: SlickHybridSelectionModel no-ops CELL-mode
-// `onCellRangeSelecting` and `dragToSelect` zeroes the stock decorator, so nothing paints until
-// mouseup. Paints committed-selection layers from the in-progress range, never touching
-// `rt().selection` or the dock (per-tick writes flash the dock). `onSelectedRangesChanged`
-// supersedes on drop.
+// Live feedback for a cell-range drag: CELL-mode `onCellRangeSelecting` no-ops and `dragToSelect` zeroes the stock
+// decorator, so nothing paints until mouseup. Never touches `rt().selection` or the dock (per-tick writes flash it).
 function onCellRangeSelecting(_e: unknown, args: { range: SlickRange }): void {
   selectAllActive.value = false;
   if (!grid || !dataSource || !selectionModel || selectionModel.currentSelectionModeIsRow()) return;
@@ -813,10 +799,8 @@ function navEntryAt(pos: number, cellIdx: number): CellNavEntry | null {
   );
 }
 
-// One real <button> per rendered nav-eligible cell, built once until its row is rebuilt. Uses the
-// cheap column-level precheck (`.fk`/`.has-nav`); `navEntryAt`'s row lookup runs only on click, so a
-// PK cell with no referencing rows gets a no-op button. `:not([data-kira-nav-placed])` makes a
-// sub-row scroll match zero elements.
+// One real <button> per rendered nav-eligible cell, built once per row build. Cheap column-level precheck only;
+// `navEntryAt` runs on click, so a PK cell with no referencing rows gets a no-op button.
 function placeNavButtonsForRenderedCells(): void {
   const root = rootRef.value;
   if (!root) return;
@@ -852,10 +836,8 @@ const NAV_BTN_CLASS = `cell-nav-btn absolute left-1 top-1/2 z-1 size-4 -translat
 const HEADER_KEY_CLASS = 'header-key ml-1 shrink-0 font-data text-warn';
 const HEADER_KEY_FK_CLASS = 'header-key is-fk ml-1 shrink-0 font-data text-info';
 
-// A click on `.cell-nav-btn` resolves via `getCellFromEvent`; `stopImmediatePropagation` keeps it
-// from moving the active cell. FK click opens the preview popover; PK click ("Referenced by") names
-// tables, no single record. `fkEdgesFor` maps each item back to its raw `ForeignKeyMeta` by id (the
-// popover needs the raw edge).
+// `stopImmediatePropagation` keeps a `.cell-nav-btn` click from moving the active cell. PK click names tables, no
+// single record; `fkEdgesFor` recovers the raw edge the popover needs.
 function fkEdgesFor(meta: ObjectMeta | null, columnName: string): ForeignKeyMeta[] {
   return meta?.foreignKeys.filter((fk) => fk.columns.includes(columnName)) ?? [];
 }
@@ -940,9 +922,8 @@ function rebuildAndSetColumns(): void {
   syncSortIndicators();
 }
 
-// The PK/FK badge and header select zone are header DOM SlickGrid's Column shape cannot express (a
-// static `name` string), so they are appended once per header cell BUILD (`onHeaderCellRendered`
-// fires per column per `setColumns`; headers are not virtualized).
+// PK/FK badge and select zone are header DOM Column's static `name` cannot express; appended once per header cell
+// build (`onHeaderCellRendered`).
 function onHeaderCellRendered(_e: unknown, args: OnHeaderCellRenderedEventArgs): void {
   const name = String(args.column.field ?? '');
   if (name === GUTTER_FIELD) return;
@@ -959,10 +940,8 @@ function onHeaderCellRendered(_e: unknown, args: OnHeaderCellRenderedEventArgs):
     badge.textContent = label;
     args.node.appendChild(badge);
   }
-  // Header body click (and right-click) selects the column; sorting is only via the arrow control.
-  // The zone covers the header cell and stops propagation so SlickGrid's native header click never
-  // fires. Not useEventListener: `zone` is created and destroyed per header render, outside
-  // setup()'s effect scope.
+  // Header body click selects the column; sorting only via the arrow control. Zone stops propagation so SlickGrid's
+  // header click never fires. Not useEventListener: `zone` lives outside setup()'s effect scope.
   const zone = document.createElement('span');
   zone.className = 'header-select-zone absolute inset-0 z-0';
   zone.dataset.testid = 'grid-header-select';
@@ -996,9 +975,8 @@ function onHeaderCellRendered(_e: unknown, args: OnHeaderCellRenderedEventArgs):
 // place to land.
 function onBeforeHeaderCellDestroy(_e: unknown, _args: OnBeforeHeaderCellDestroyEventArgs): void {}
 
-// The asc -> desc -> none cycle, mirrored from `sortTerms`/tab.state.sort into SlickGrid's
-// indicator DOM via setSortColumns (redraws only the header). Called from a watch callback, not a
-// computed: it makes an imperative grid call.
+// Mirrors the asc/desc/none cycle into SlickGrid's indicator DOM via setSortColumns. Called from a watch, not a
+// computed: imperative.
 function currentSortTerms(): { column: string; direction: 'asc' | 'desc' }[] {
   const t = tab();
   const sort = t?.state.sort;
@@ -1045,9 +1023,8 @@ function cycleSortFor(name: string): void {
   }
 }
 
-// The corner selects everything as a single `range`, never a `row` selection (`isSelected` is O(rows)
-// `Array.includes`). Pushing the full range cost 80-130 ms on a 1 000 x 61 grid, so `rt().selection`
-// owns the meaning and `.kira-select-all` paints every cell.
+// Corner selects one `range`, never a `row` selection (`isSelected` is O(rows); pushing the full range cost 80-130 ms
+// on 1 000 x 61).
 function onSelectAll(): void {
   if (!grid || !selectionModel) return;
   // Display row count, not the page's: `SlickRange` is position-space, and under a search filter the
@@ -1072,9 +1049,7 @@ function onHeaderClick(_e: unknown, args: OnHeaderClickEventArgs): void {
   if (args.column.id === GUTTER_FIELD) onSelectAll();
 }
 
-// SlickGrid drags the handle and persists nothing; this reads widths off getColumns() and patches
-// tab state. The echo guard stops the columnWidths watch from calling setColumns and rebuilding
-// every header and row mid-drag.
+// Echo guard stops the columnWidths watch from calling setColumns and rebuilding every header and row mid-drag.
 let suppressWidthEcho = false;
 function onColumnsResized(): void {
   if (!grid) return;
@@ -1090,9 +1065,7 @@ function onColumnsResized(): void {
   suppressWidthEcho = false;
 }
 
-// `selectionFromRanges`/`rangesFromSelection` (shared/slick/selection.ts) are row-space-agnostic;
-// these translate between a `SlickRange`'s display-position rows and `Selection`'s page rows
-// (identity while unfiltered).
+// Translate between a `SlickRange`'s display-position rows and `Selection`'s page rows (identity while unfiltered).
 function toPageRowSelection(sel: Selection): Selection {
   if (!dataSource) return sel;
   const idx = {
@@ -1129,11 +1102,9 @@ function toPositionSelection(sel: Selection): Selection {
   }
 }
 
-// `selectedCellCssClass` paints from the model's `SlickRange[]` in DISPLAY-POSITION space, recomputed
-// only in `setSelectedRanges`. After a filter toggle a range built under the old filter points at a
-// different page row: the highlight lies while `rt().selection` is right. Re-push translated ranges.
-// A row/corner that left the filter (`isRowVisible`) drops from a 'row' selection or clears a
-// 'cell'/'range' one; 'column' selections need no check.
+// `selectedCellCssClass` paints from display-position ranges recomputed only in `setSelectedRanges`; after a filter
+// toggle the highlight lies while `rt().selection` is right. Re-push translated ranges. A row/corner outside the
+// filter drops from a 'row' selection or clears 'cell'/'range'.
 function refreshSelectionForFilterChange(): void {
   if (!grid || !selectionModel) return;
   const runtimeEntry = rt();
@@ -1173,9 +1144,8 @@ function refreshSelectionForFilterChange(): void {
   );
 }
 
-// The model owns the geometry, `rt().selection` the meaning. Fires on every `setSelectedRanges`:
-// click, drag frame (cell mode: only drag END), shift/ctrl accumulation, keyboard extension, and the
-// header select zone.
+// Model owns geometry, `rt().selection` the meaning. Fires on every `setSelectedRanges` (click, drag END in cell
+// mode, accumulation, keyboard, header zone).
 function onSelectedRangesChanged(_e: unknown, ranges: SlickRange[]): void {
   const runtimeEntry = rt();
   if (!runtimeEntry) return;
@@ -1187,9 +1157,8 @@ function onSelectedRangesChanged(_e: unknown, ranges: SlickRange[]): void {
   runtimeEntry.selection = posSel ? toPageRowSelection(posSel) : null;
 }
 
-// Header select zone click: shift extends a contiguous range from the last anchor, ctrl/cmd toggles
-// one column into a disjoint set, a plain click replaces the selection. Pushes ranges into the model
-// (via the pendingKind flag) so model and `rt().selection` cannot disagree.
+// Shift extends from the last anchor, ctrl/cmd toggles a column into a disjoint set, plain click replaces. Pushes via
+// pendingKind so model and `rt().selection` cannot disagree.
 function onHeaderSelectClick(displayCol: number, e: MouseEvent): void {
   if (!grid || !selectionModel) return;
   const sel = rt()?.selection;
@@ -1228,9 +1197,8 @@ function startEditCell(row: number, displayCol: number): void {
   grid.editActiveCell();
 }
 
-// Registered in onMounted; called by `requestCellFocus` or the `pageVersion` watch once a filtered
-// page lands. Not `startEditCell`: its `setActiveCell` suppresses `onActiveCellChanged`, but a new
-// tab's first selection must fire it so `rt().selection` populates (else the dock never appears).
+// Not `startEditCell`: its `setActiveCell` suppresses `onActiveCellChanged`, but a new tab's first selection must
+// fire it or the dock never appears.
 function applyCellFocusRequest(req: CellFocusRequest): boolean {
   const p = getPage(props.tabId);
   if (!grid || !p || req.row >= p.rowCount) return false;
@@ -1307,9 +1275,8 @@ function onInsertGridKeydown(e: KeyboardEvent): void {
   wrapSelectionOnType(e);
 }
 
-// Right-clicking a row inside the selection acts on the whole selection; outside, it first replaces
-// it. Pushed via `setActiveCell` on the gutter column, not `setSelectedRanges`, so
-// SlickHybridSelectionModel computes the single-row range and keeps `_activeSelectionIsRow` correct.
+// Right-click inside the selection acts on all of it; outside, replaces it first. Via `setActiveCell` on the gutter,
+// so the model computes the row range and keeps `_activeSelectionIsRow` right.
 function onGutterContextMenu(row: number, e: MouseEvent): void {
   const p = getPage(props.tabId);
   if (!p || row >= p.rowCount) return; // pending insert rows have no row menu yet
@@ -1335,9 +1302,8 @@ function onGutterContextMenu(row: number, e: MouseEvent): void {
   );
 }
 
-// `setActiveCell` below is not cosmetic: `SlickHybridSelectionModel.handleActiveCellChange` turns any
-// active-cell change into `setSelectedRanges([one cell])`, wiping the selection, so toolbar
-// copy/delete would act on one cell instead of the picked rows.
+// `setActiveCell` is not cosmetic: `handleActiveCellChange` turns it into `setSelectedRanges([one cell])`, wiping the
+// selection.
 
 function onCellContextMenu(row: number, displayCol: number, e: MouseEvent): void {
   const order = currentOrder();
@@ -1469,9 +1435,8 @@ function onCopy(): void {
   );
 }
 
-// TSV if tab, else CSV, applied column by column from the selection anchor across the display
-// column order: existing rows become stageEdit calls, rows past the loaded page become pending
-// inserts (reusing one already staged at that row, else a fresh addInsertRow).
+// TSV if tab, else CSV, from the selection anchor across display column order. Rows past the loaded page become
+// pending inserts (reusing one staged at that row).
 async function onPaste(): Promise<void> {
   if (!canEditTable()) return;
   const sel = rt()?.selection;
@@ -1495,10 +1460,8 @@ async function onPaste(): Promise<void> {
   const target = resolvePasteTarget(sel, p, currentDisplayRows(), parsed.length);
   const insertRows = applyPastedCells(props.tabId, p, columns, target, parsed);
 
-  // A paste into an existing staged insert row updates `values` without changing `inserts.length`, so
-  // the insert-count watch misses it and the `<input>` keeps old text. Invalidating is safe: no input
-  // holds focus during paste. `setState` covers a tab's first insert, whose `state.inserts` this
-  // closure captured as a plain `[]`.
+  // Paste into a staged insert row updates `values` without changing `inserts.length`, so the count watch misses it.
+  // Safe: no input holds focus. `setState` covers a tab's first insert (captured as a plain `[]`).
   if (insertRows.size > 0 && grid && dataSource) {
     dataSource.setState(dataSourceState(p, currentOrder()));
     grid.updateRowCount();
@@ -1508,9 +1471,7 @@ async function onPaste(): Promise<void> {
   }
 }
 
-// `handleKeyDown` triggers `onKeyDown` first and honours `stopImmediatePropagation`, so this handler
-// runs before SlickGrid's default key handling and wins by calling it on branches it owns.
-// `enableCellNavigation: true` gives arrow-key/Enter-to-edit for free.
+// `onKeyDown` runs before SlickGrid's default handling and wins via `stopImmediatePropagation` on branches it owns.
 function clearSelectedCells(sel: Selection): void {
   const page = getPage(props.tabId);
   if (!page || !canEditTable()) return;
@@ -1573,9 +1534,8 @@ function onKeydown(e: SlickEventData): void {
   // copy `code`, so letter shortcuts through here never match. `getNativeEvent()` has the real one.
   const nativeLike = e.getNativeEvent<KeyboardEvent>();
 
-  // Dispatched through rowMenu() (the builder the row/gutter context menu uses) so the printed
-  // shortcut and executed action cannot drift, and `disabled: !canEdit` applies. Duplicate stays
-  // row-selection-only: only a gutter/row selection names an unambiguous set of rows.
+  // Via rowMenu() so printed shortcut and action cannot drift; `disabled: !canEdit` applies. Duplicate stays
+  // row-selection-only: only a gutter/row selection names unambiguous rows.
   const duplicateShortcut = shortcutFor(nativeLike, ['grid.duplicateRows']);
   if (duplicateShortcut && runtimeEntry.selection?.kind === 'row') {
     const { rows } = runtimeEntry.selection;
@@ -1599,9 +1559,8 @@ function onKeydown(e: SlickEventData): void {
     return;
   }
 
-  // `rowsForSelection` (slick/rowValues.ts) covers every Selection kind in one place, shared with
-  // `onGridContextMenu`'s routing, so the Delete shortcut and right-click Delete cannot disagree
-  // on the rows acted on. Without it a 'column' selection (header click) reached neither block.
+  // `rowsForSelection` is shared with `onGridContextMenu`, so Delete shortcut and right-click Delete cannot disagree;
+  // a 'column' selection reached neither otherwise.
   const deleteShortcut = shortcutFor(nativeLike, ['grid.deleteRows']);
   const sel = runtimeEntry.selection;
   // Delete on cells (not on whole rows) clears them to NULL, like Set NULL in the cell menu; a NOT
@@ -1656,37 +1615,32 @@ onMounted(() => {
   // change.
   navColumns = navColumnsFor(rt()?.meta ?? null);
 
-  // The component remounts on every tab switch (`:key="activeTab.id"`), resetting the mask state;
-  // without this `dataSourceState()` bakes in `undefined` mask transform under an "on" toggle.
-  // Synchronous re-fold from the in-memory store.
+  // Host remounts on every tab switch, resetting mask state; re-fold synchronously from the store or
+  // `dataSourceState()` bakes in an `undefined` transform under an "on" toggle.
   refreshMaskFolding();
 
   dataSource = createGridDataSource(dataSourceState(p, order));
 
-  // slickTheme.css's `.slick-header-column` reads this custom property for `height`/`line-height`;
-  // set here and in the `rowHeight` watch so the header tracks the 28px/22px density toggle. Set on
-  // `el` (SlickGrid's mount) so CSS custom-property inheritance reaches every header column.
+  // slickTheme.css's `.slick-header-column` reads this property; set on `el` so inheritance reaches every header, and
+  // in the `rowHeight` watch.
   el.style.setProperty('--kira-header-row-height', `${rowHeight.value}px`);
 
-  // editor.ts's reassigned plain object: a grid-constructed `KiraCellEditor` cannot close over
-  // tabId/displayCell. Both callbacks re-resolve state per call, so this is correct for the tab's
-  // lifetime (no captured-closure trap, no pageVersion-watch counterpart).
+  // Reassigned plain object: a grid-constructed `KiraCellEditor` cannot close over tabId/displayCell. Both callbacks
+  // re-resolve state per call.
   editorCtx.readValue = (row, name) => displayCell(row, currentOrder().indexOf(name));
   editorCtx.commit = (row, name, value) =>
     pendingChangesStore.stageEdit(props.tabId, row, name, value);
 
-  // `getCellValue`'s return type is a compatibility shim, never the render path. The extractor binds
-  // to `dataSource.extractValue`, not a closure: the option is fixed at construction, so a closure
-  // would keep reading the original extractor after the first reload.
+  // Compat shim, never the render path. Bind to `dataSource.extractValue`, not a closure: the option is fixed at
+  // construction.
   grid = new KiraSlickGrid(
     el,
     dataSource as CustomDataView<RowHandle>,
     buildColumns(p, order, currentWidths(), settledWidthsFor(p), rt()?.meta ?? null),
     {
       rowHeight: rowHeight.value,
-      // tristateMultiColumnSort + multiColumnSort: false is the header click cycle
-      // (asc -> desc -> none); numberedMultiColumnSort + sortColNumberInSeparateSpan renders the
-      // order badge for the ORDER BY box's multi-term sort.
+      // tristate + multiColumnSort: false is the header click cycle; numbered + separate span renders the ORDER BY
+      // badge.
       tristateMultiColumnSort: true,
       multiColumnSort: false,
       numberedMultiColumnSort: true,
@@ -1705,17 +1659,14 @@ onMounted(() => {
       // Ctrl/shift disjoint *row* selection in SlickHybridSelectionModel's row branch; the default,
       // stated explicitly.
       multiSelect: true,
-      // slickgrid 6 renders large vertical jumps synchronously (0); keep v5's 10 ms throttle
-      // (budgets.spec.ts, debugHooks.ts far-jump behaviour). The sticky row-number gutter is a
-      // per-row `position: sticky` cell (gridHostShared.ts, slickTheme.css), not v6 pinning.
+      // slickgrid 6 renders large jumps synchronously (0); keep v5's 10 ms throttle (budgets.spec.ts). The sticky
+      // gutter is per-row `position: sticky`, not v6 pinning.
       scrollRenderThrottling: 10,
-      // SlickGrid's wheel handler quantizes every tick to `deltaY * rowHeight` in JS, discarding
-      // WebKit's native momentum (the fluid trackpad scroll on macOS). The native `overflow:auto`
-      // plus the native `scroll` listener suffice; velocity/runway logic runs off native scroll.
+      // SlickGrid's wheel handler quantizes ticks to `deltaY * rowHeight`, discarding WebKit's native momentum;
+      // native `overflow:auto` + `scroll` suffice.
       enableMouseWheelScrollHandler: false,
-      // `false`: forcing every large-delta scroll to render() immediately couples main-thread render
-      // work to each native scroll tick and stutters a fling on macOS. The default defers to a 10 ms
-      // throttle; kiraSlickGrid.ts's batch cap bounds a single render(). Construction-time only.
+      // `false`: immediate render per large-delta scroll tick stutters a fling on macOS; the default defers to a 10
+      // ms throttle. Construction-time only.
       forceSyncScrolling: false,
       // Display-position-correct arrows for free: the data source already indexes display
       // positions; navigateUp/Down/Left/Right and Enter -> edit come from this option.
@@ -1774,9 +1725,8 @@ onMounted(() => {
   }
   grid.render();
   syncSortIndicators();
-  // A tab switch can remount this host onto a tab with a completed search from before it was
-  // hidden (searchState clears only on tab close); it needs the same initial sync the other CSS
-  // layers get from `grid.render()` above.
+  // A remounted host may land on a tab with a completed search; it needs the initial sync other CSS layers get from
+  // `grid.render()`.
   refreshSearchLayer();
 
   // Not useEventListener here and below: registration order against SlickGrid's scroll listener is
@@ -1787,9 +1737,8 @@ onMounted(() => {
     viewportEl.addEventListener('scroll', onViewportScrollPersist, { passive: true });
   }
 
-  // The insert region's delegated listeners sit on the grid root (stable across reload; `viewportEl`
-  // is reassigned): an insert `<input>` needs `keydown` at any scroll position. Removal is part of
-  // the hand-ordered teardown.
+  // Delegated listeners on the stable grid root (`viewportEl` is reassigned): an insert `<input>` needs `keydown` at
+  // any scroll position. Removed in the hand-ordered teardown.
   el.addEventListener('input', onInsertGridInput);
   el.addEventListener('keydown', onInsertGridKeydown);
 
@@ -1800,10 +1749,9 @@ onMounted(() => {
   });
   resizeObserver.observe(el);
 
-  // A pending editReferencedRow() request may already wait for this tab: its first load is triggered
-  // by `setFilter`, and DataView.vue's mount `load()` is skipped, so no `pageVersion` change fires the
-  // watch. Consuming it here after the synchronous render closes the gap; if the page is not loaded,
-  // `applyCellFocusRequest` returns false and the request goes back to pending.
+  // A pending editReferencedRow() request may wait for this tab: its first load comes from `setFilter` and
+  // DataView.vue's mount `load()` is skipped, so no `pageVersion` change fires. If the page is not loaded,
+  // `applyCellFocusRequest` returns false and the request stays pending.
   registerGridHost(props.tabId, applyCellFocusRequest);
   registerOpenEditFlush(props.tabId, () => grid?.getEditorLock().commitCurrentEdit());
   const pendingFocus = consumeCellFocus(props.tabId);
@@ -1840,9 +1788,8 @@ onUnmounted(() => {
   // plugin); its `_eventHandler.unsubscribeAll()` needs this call before the grid goes away.
   selectionModel?.destroy();
   selectionModel = null;
-  // `true` also nulls SlickGrid's ~60 internal element references; destroy() unbinds every
-  // listener, unregisters plugins and cancels an in-flight edit. Column rules live in
-  // kiraSlickGrid.ts's shared append-only sheet, so no per-grid <style> leaks.
+  // `true` nulls SlickGrid's ~60 internal element refs; destroy() unbinds listeners, unregisters plugins, cancels an
+  // in-flight edit.
   grid?.destroy(true);
   grid = null;
   dataSource = null;
@@ -1853,9 +1800,8 @@ onUnmounted(() => {
   editorCtx.commit = () => {};
 });
 
-// Rebuild core of the `pageVersion` watch. Returns whether it rebuilt: pageVersion counts every
-// tab's loads and closes, and rebuilding for another tab's would destroy an open inline editor and
-// mis-consume a pending focus request.
+// Returns whether it rebuilt: pageVersion counts every tab's loads and closes; rebuilding for another tab's would
+// destroy an open editor and mis-consume a pending focus request.
 function applyPageAndOrder(): boolean {
   if (!grid || !dataSource) return false;
   const p = getPage(props.tabId);
@@ -1870,9 +1816,8 @@ function applyPageAndOrder(): boolean {
   grid.setColumns(buildColumns(p, order, currentWidths(), settledWidthsFor(p), rt()?.meta ?? null));
   grid.updateRowCount();
   grid.invalidateAllRows();
-  // The rendered band can coincidentally equal the pre-reload band (a reload often lands at
-  // scrollTop 0), fooling onGridRendered's band-change check into skipping a needed refresh; the
-  // sentinel forces it.
+  // The rendered band can equal the pre-reload band (reload often lands at scrollTop 0), fooling onGridRendered's
+  // band check; the sentinel forces a refresh.
   lastCssLayerBand = { start: 0, end: -1 };
   grid.render();
   syncSortIndicators();
@@ -1880,9 +1825,7 @@ function applyPageAndOrder(): boolean {
   return true;
 }
 
-// The Columns menu commits a drag reorder without reloading the page, so columns rebuild here.
-// setColumns destroys an open inline editor (stage it first); display column ranges would point at
-// other columns afterwards.
+// Columns menu commits a reorder without reload. setColumns destroys an open inline editor (stage it first).
 watch(
   () => tab()?.state.columnOrder,
   () => {
@@ -1905,16 +1848,14 @@ watch(
       requestCellFocus(props.tabId, pendingFocus);
     }
 
-    // Every pageVersion bump while preview is on: a new page has different distinct values, so the
-    // old tag cache is stale. The redaction already rendered tag-less; this fills tags after the
-    // async HMAC pass. refreshMaskTagsAndRerender turns preview off on a correlation-key failure.
+    // New page, new distinct values: tag cache stale. Redaction already rendered tag-less; this fills tags after the
+    // async HMAC pass.
     if (maskPreviewOn()) refreshMaskTagsAndRerender();
   },
 );
 
-// The filter is the data source: `matchedRows(tabId)` tracks the search scan and "filter to matches"
-// reactively. The state swap does the rest (`dataSource.ts`). `kira-search` is not band-scoped, so it
-// needs its own refresh: `onGridRendered`'s band-change check would miss shifted positions.
+// `matchedRows(tabId)` tracks the scan and "filter to matches"; the state swap does the rest. `kira-search` is not
+// band-scoped and needs its own refresh.
 watch(
   () => currentDisplayRows(),
   () => {
@@ -1932,9 +1873,8 @@ watch(
   },
 );
 
-// `kira-search` trigger: a scan publishing a result, or goNext/goPrev moving the current match.
-// The signature is result identity + current index + pending, not the matches; rebuilding the hash
-// is `computeSearchHashes`' job.
+// `kira-search` trigger: result identity + current index + pending, not the matches (`computeSearchHashes` rebuilds
+// the hash).
 watch(
   () => {
     const entry = searchState[props.tabId];
@@ -1943,9 +1883,8 @@ watch(
   () => refreshSearchLayer(),
 );
 
-// Insert count changes independent of `pageVersion` (Add Row, discard, bulk paste, duplicate).
-// Full invalidation is safe: `stageInsertValue` mutates `values` in place and never `p.inserts`, so
-// this never fires mid-typing.
+// Insert count changes independent of `pageVersion`. Full invalidation is safe: `stageInsertValue` mutates `values`
+// in place, never `p.inserts`, so this never fires mid-typing.
 let lastInsertCount = 0;
 watch(
   () => pendingChangesStore.pendingFor(props.tabId)?.inserts.length ?? 0,
@@ -1968,9 +1907,8 @@ watch(
 
 subscribeRowHeight(rowHeight, () => grid, rootRef);
 
-// Keeps the grid's `editable` option live across a post-mount writability change (caps probe
-// resolving, connection flipping read-only). No invalidate/render: SlickGrid reads
-// `this._options.editable` fresh per edit attempt.
+// Keeps `editable` live across a post-mount writability change. No invalidate/render: SlickGrid reads
+// `_options.editable` per edit attempt.
 watch(canEditTableReactive, (editable) => {
   grid?.setOptions({ editable });
 });
@@ -1987,11 +1925,9 @@ watch(
   },
 );
 
-// `runtime` is a real `reactive()` map, so `rt()?.maskPreview` needs no `pageVersion.n` read.
-// `setState` swaps the extractor closure; `invalidateAllRows` + `render` must follow. Masking is
-// display-layer only. Also watches `maskRulesQuery.data`: marking a column PII while preview is on
-// would otherwise leave `maskRulesByColumn` stale. `loadMaskRules` writes a fresh array per write, so
-// no deep watch.
+// `runtime` is a reactive() map, so no `pageVersion.n` read. `setState` swaps the extractor; `invalidateAllRows` +
+// `render` must follow. Also watches `maskRulesQuery.data`: marking a column PII during preview would leave
+// `maskRulesByColumn` stale.
 watch([() => rt()?.maskPreview, () => maskRulesQuery.data.value], async () => {
   foldMaskRulesOnly();
   try {
@@ -2009,9 +1945,8 @@ watch([() => rt()?.maskPreview, () => maskRulesQuery.data.value], async () => {
   grid.render();
 });
 
-// The cell editor dock's target. `onSelectedRangesChanged`/`onGridActiveCellChanged` keep
-// `rt().selection` current for the visual layer but never tell the dock
-// (`state/cellSelection.ts`) what is selected. Reads only `rt()?.selection`.
+// Cell editor dock's target: the selection callbacks keep `rt().selection` current but never tell the dock
+// (`state/cellSelection.ts`).
 function selectionTarget(): { row: number; col: number } | null {
   const sel = rt()?.selection;
   if (!sel) return null;
@@ -2022,9 +1957,8 @@ function selectionTarget(): { row: number; col: number } | null {
   return null;
 }
 watch(
-  // `maskPreview` republishes the selection when preview toggles. The pending-delete source
-  // republishes when a selected row is marked for delete without the selection moving; otherwise the
-  // dock keeps offering Save against a refused row.
+  // `maskPreview` republishes on toggle; the pending-delete source on a selected row marked for delete, or the dock
+  // offers Save against a refused row.
   [
     () => rt()?.selection,
     () => pageVersion.n,
@@ -2088,9 +2022,8 @@ watch(
       generated: column.generated,
       pendingDelete: isDeleted(targetRow),
       stale: gridViewStore.isStale(props.tabId),
-      // Same eligibility as inline edit and stages into the same pending set, so panel save and inline
-      // edit cannot disagree. `canEditTable()` folds in `!maskPreviewOn()`; `!column.generated` is
-      // defense in depth beside `readOnlyReasonFor`.
+      // Same eligibility as inline edit, same pending set. `canEditTable()` folds in `!maskPreviewOn()`;
+      // `!column.generated` is defense in depth.
       onEdit:
         canEditTable() && !isDeleted(targetRow) && !column.generated
           ? (newValue: string) => {
@@ -2120,10 +2053,9 @@ watch(
   },
 );
 
-// A columnWidths change not from this host's resize drag rebuilds the width bag; loadMeta resolves
-// after the page, so header tooltip/PK-FK badges need their own watch.
-// `flush: 'sync'` is load-bearing for the echo guard: a default-flush watcher runs after
-// `suppressWidthEcho` resets, so every resize drag would rebuild the grid per echoed patch.
+// Non-drag columnWidths change rebuilds the width bag; loadMeta resolves after the page, so header badges need their
+// own watch.
+// `flush: 'sync'` is load-bearing for the echo guard: a default-flush watcher runs after `suppressWidthEcho` resets.
 watch(
   () => tab()?.state.columnWidths,
   () => {
@@ -2148,10 +2080,8 @@ watch(
 // which rows to invalidate back to page values.
 let lastPendingRows = new Set<number>();
 
-// The `kira-staged` layer trigger: staged or un-staged cells and `p.deletes` (rails/strike-through
-// need the same re-render). `edits`/`deletes` are reactive Map/Set mutated in place. The signature
-// must be value-aware, not a staged-column count: re-editing a staged cell leaves a count unchanged,
-// `watch()` skips, and the grid shows the old value. `JSON.stringify(edit.changes)` makes any change differ.
+// `kira-staged` trigger: staged/un-staged cells and `p.deletes`. Signature must be value-aware, not a count:
+// re-editing a staged cell leaves a count unchanged and the grid shows the old value.
 watch(
   () => {
     const { edits, deletes } = pendingChangesStore.pendingOnPage(props.tabId);
@@ -2162,9 +2092,8 @@ watch(
   },
   () => {
     refreshStagedLayer();
-    // The extractor merges `stagedValue`, so a committed edit renders for free. A discard, delete
-    // toggle or reload-free commit changes `pendingRowClasses` outside any commit path: invalidate the
-    // union of newly and previously staged rows and re-render.
+    // Extractor merges `stagedValue`; discard, delete toggle or reload-free commit changes `pendingRowClasses`
+    // outside any commit path: invalidate newly and previously staged rows.
     if (!grid || !dataSource) return;
     const { edits, deletes } = pendingChangesStore.pendingOnPage(props.tabId);
     const rows = new Set<number>([...edits.keys(), ...deletes]);
@@ -2201,9 +2130,8 @@ defineExpose({
     grid.scrollCellIntoView(displayPositionOf(di, row), idx + 1);
     return true;
   },
-  // `row` is a *page* row index, `col` a *display* column index. SlickGrid's scrollCellIntoView
-  // wants a display *position* and a column index counting the gutter in slot 0.
-  // `displayPositionOf` is identity while unfiltered.
+  // `row` is a page row index, `col` a display column index; scrollCellIntoView wants a display position and a column
+  // index counting the gutter in slot 0.
   scrollCellIntoView(row: number, col: number): void {
     if (!grid) return;
     const idx = {
