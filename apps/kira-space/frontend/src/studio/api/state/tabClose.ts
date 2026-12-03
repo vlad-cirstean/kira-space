@@ -32,13 +32,12 @@ import {
 import { useCollectionsStore } from './collections';
 import { useSaveRequestDialogStore } from './saveRequestDialog';
 
-// Guards closing an API tab (`http-request`, `grpc-request`). Dirty means a bound tab differs from
-// its saved row, or a tab with no row holds more than a blank request. `unknown` is a bound tab
-// whose row was never loaded (a restored background tab): its persisted state may hold edits.
+// Guards closing an API tab (`http-request`, `grpc-request`). Dirty: a bound tab differs from its saved row, or an unbound tab holds more than a blank request.
+// `unknown`: a bound tab whose row was never loaded (a restored background tab), so its persisted state may hold edits.
 type CloseState = 'clean' | 'dirty' | 'unknown';
 
 export const useApiTabCloseStore = defineStore('apiTabClose', () => {
-  // The saved request each mounted view last synced with (Decision 3's `seenSaved`).
+  // The saved request each mounted view last synced with.
   const seen = shallowReactive<Record<string, HttpSavedRequest | GrpcSavedRequest>>({});
 
   function publishSeen(tabId: string, value: HttpSavedRequest | GrpcSavedRequest): void {

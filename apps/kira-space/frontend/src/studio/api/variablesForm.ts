@@ -1,9 +1,8 @@
 import type { ApiFileVariable } from '@shared/domain/apiConfig';
 import type { FieldSpec } from '@workbench/config/configForm';
 
-// Every leaf the variables dialog writes, in the file's own keys. A collection file shares the table:
-// its name and description never change in the dialog, so they produce no edit. The variable list is
-// written whole; keys not listed (a collection's items) are never sent.
+// Every leaf the variables dialog writes, in the file's own keys. A collection file shares the table, but its name and description never change here, so they produce no edit.
+// The variable list is written whole; keys not listed (a collection's items) are never sent.
 export const FILE_FIELDS: readonly FieldSpec[] = [
   { path: ['name'] },
   { path: ['description'], unsetWhenEmpty: true },

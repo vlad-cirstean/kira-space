@@ -20,8 +20,7 @@ import { useConnectionsStore } from '../../state/connections';
 import { useDatagripImportStore } from '../../state/datagripImport';
 import { type RecentTableEntry, useRecentTablesStore } from '../../state/studioTabs';
 
-// Studio's two empty states, extracted verbatim out of MainView.vue's old dispatch
-// chain — the mode's own "nothing open" content, mirroring api/ApiStart.vue.
+// Studio's two empty states, the mode's "nothing open" content, mirroring api/ApiStart.vue.
 
 // design system's FirstRun.html: one door, no vestibule. The engine grid lives only in
 // the New connection dialog, never repeated at the top level.

@@ -33,9 +33,7 @@ interface DetailedEntry extends TypedEntry {
   expiresAt: string;
 }
 
-/** The tooltip lines of a variable's name, empty ones skipped: who set it, the agent session, where the
- *  value may go (Settings), when it was set, when it expires, where a request reads it (the card), what
- *  it holds. */
+/** The tooltip lines of a variable's name, empty ones skipped: who set it, agent session, allowed hosts (Settings), set and expiry times, where a request reads it (the card), what it holds. */
 export function keptDetails(
   e: DetailedEntry,
   extra: { origin?: string; usedIn?: string } = {},

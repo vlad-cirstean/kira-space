@@ -29,9 +29,8 @@ import { useVariableSetStore, useVariablesStore } from './state/variables';
 import { useVariablesMatrixStore } from './state/variablesMatrix';
 import VariablesMatrix from './VariablesMatrix.vue';
 
-// The Variables tab: every variable of the module in one grid, a row per name, a column per file
-// (the collection's defaults, then each environment). Narrower than NARROW_PX it shows one column,
-// picked in the toolbar. Environment values override the collection default.
+// The Variables tab: every variable of the module in one grid, a row per name, a column per file (collection defaults, then each environment).
+// Below NARROW_PX it shows one column, picked in the toolbar. Environment values override the collection default.
 const NARROW_PX = 760;
 
 const matrix = useVariablesMatrixStore();

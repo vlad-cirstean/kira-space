@@ -9,11 +9,8 @@ import { useApprovalsStore } from '@workbench/state/approvals';
 import { computed, ref } from 'vue';
 import { useSettingsStore } from '../../state/settings';
 
-// The values the agent asked the person to type: one row each (name, masked field). Rows share one
-// grid, so the fields line up whatever the label. Every typed value is kept; one line under the rows
-// says for how long and opens the retention setting. Needed ones block Send; stored ones (held from
-// an earlier answer, same origin) sit in one collapsed box and may be replaced. A typed value lives only in the approvals store
-// until the answer goes out.
+// The values the agent asked the person to type: a row each (name, masked field) on one grid so fields line up. Every typed value is kept; a line under the rows says for how long and opens the retention setting.
+// Needed values block Send; stored ones (held from an earlier answer, same origin) sit in one collapsed box and may be replaced. A typed value lives only in the approvals store until the answer goes out.
 const props = defineProps<{ itemId: string; inputs: readonly ApiInput[] }>();
 
 // Trigger spans the box; the content joins the panel grid so every field lines up with the needed ones.
