@@ -17,6 +17,8 @@
 - apps/kira-space/internal/apifiles/lifecycle.go:277 (31 words): multi-step invariant, MoveItems copy-repoint-cut order.
 - apps/kira-space/internal/httpclient/wire.go:1 (35 words): file doc, wire fidelity contract.
 - apps/kira-space/internal/sessionrestore/sessionrestore.go:1 (32 words): package doc.
+- apps/kira-space/internal/page/chunk.go:1 (45 words): package doc, wire format.
+- apps/kira-space/internal/page/chunk.go:27 (61 words): wire format, Chunk buffer layout diagram.
 
 ## Cross-stream
 

@@ -22,16 +22,14 @@ import (
 // CaptureWindowKeyPrefix marks a clipboard capture popup key: never restored.
 const CaptureWindowKeyPrefix = "capture-"
 
-// IsCaptureKey reports whether key names a capture popup.
 func IsCaptureKey(key string) bool { return strings.HasPrefix(key, CaptureWindowKeyPrefix) }
 
-// Capture push channels: the item replaced in an open popup (EmitTo), and the hotkey state (Emit).
+// Capture push channels: the item replaced in an open popup (EmitTo) and the hotkey state (Emit).
 const (
 	ChannelCaptureItem   = "kira:capture:item"
 	ChannelCaptureStatus = "kira:capture:status"
 )
 
-// Capture item kinds.
 const (
 	CaptureKindChangeRequest = "changeRequest"
 	CaptureKindIssue         = "issue"
@@ -45,21 +43,19 @@ const (
 	captureMaxLinkBytes  = 2048
 )
 
-// windowRows is the window table slice capture writes.
 type windowRows interface {
 	List() ([]model.WindowRecord, error)
 	Create(model.WindowRecord) error
 }
 
-// CaptureService is the clipboard capture popup: the global hotkey reads the clipboard once, the
-// popup shows what it holds, Confirm adds it as a task.
+// CaptureService is the clipboard capture popup: the hotkey reads the clipboard once, the popup
+// shows it, Confirm adds a task.
 type CaptureService struct {
 	Deps    appcore.Deps
 	Tasks   *AdeTaskService
 	Windows windowRows
 	Binding *shell.HotkeyBinding
 
-	// Seams filled by appwire.BindShell.
 	Clipboard   func() (string, bool)
 	OpenPopup   func(key string)
 	FocusWindow func(key string) bool
@@ -76,7 +72,6 @@ type captureEntry struct {
 	jira *adewire.Jira
 }
 
-// CaptureItem is what the popup shows.
 type CaptureItem struct {
 	ID        string `json:"id"`
 	Kind      string `json:"kind"`
@@ -86,7 +81,6 @@ type CaptureItem struct {
 	Title     string `json:"title"`
 }
 
-// CaptureWindowArgs names a popup.
 type CaptureWindowArgs struct {
 	WindowKey string `json:"windowKey"`
 }
@@ -96,18 +90,17 @@ type CaptureConfirmArgs struct {
 	WindowKey string `json:"windowKey"`
 	ItemID    string `json:"itemId"`
 	Title     string `json:"title"`
-	// Day is the plan day (YYYY-MM-DD) the task lands on; nil lands at the top of Later.
+	// Day is the plan day (YYYY-MM-DD); nil lands at the top of Later.
 	Day *string `json:"day"`
 }
 
-// CaptureResult is Confirm's result. Notice names what the added task lacks ("" when complete);
-// with a notice the popup stays open to show it.
+// CaptureResult is Confirm's result; a Notice names what the task lacks and keeps the popup open.
 type CaptureResult struct {
 	TaskID string `json:"taskId"`
 	Notice string `json:"notice"`
 }
 
-// WindowItem returns the item a popup shows, null for a non-capture or closed window.
+// WindowItem returns the popup's item, null for a non-capture or closed window.
 func (s *CaptureService) WindowItem(_ context.Context, args CaptureWindowArgs) (*CaptureItem, error) {
 	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
 		return nil, err
@@ -122,7 +115,6 @@ func (s *CaptureService) WindowItem(_ context.Context, args CaptureWindowArgs) (
 	return &item, nil
 }
 
-// Status returns the hotkey binding state.
 func (s *CaptureService) Status(context.Context) (shell.HotkeyState, error) {
 	if s.Binding == nil {
 		return shell.HotkeyState{State: shell.HotkeyOff}, nil
@@ -130,7 +122,6 @@ func (s *CaptureService) Status(context.Context) (shell.HotkeyState, error) {
 	return s.Binding.State(), nil
 }
 
-// Dismiss closes the popup; idempotent.
 func (s *CaptureService) Dismiss(_ context.Context, args CaptureWindowArgs) error {
 	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
 		return err
@@ -142,8 +133,7 @@ func (s *CaptureService) Dismiss(_ context.Context, args CaptureWindowArgs) erro
 	return nil
 }
 
-// Confirm adds the item as a task and closes the popup. An error means no task was added: the popup
-// and its item stay, so a retry is safe.
+// Confirm adds the item as a task and closes the popup; an error keeps both, so a retry is safe.
 func (s *CaptureService) Confirm(ctx context.Context, args CaptureConfirmArgs) (CaptureResult, error) {
 	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
 		return CaptureResult{}, err
@@ -176,8 +166,8 @@ func (s *CaptureService) Confirm(ctx context.Context, args CaptureConfirmArgs) (
 	return res, nil
 }
 
-// add captures a task at the top of Later or of day, adds what the title cannot hold, then fetches
-// a change request's head branch onto the task as a review branch.
+// add captures a task at the top of Later or of day, then fetches a change request's head branch as
+// a review branch.
 func (s *CaptureService) add(ctx context.Context, e captureEntry, title string, day *string) (CaptureResult, error) {
 	title = strings.TrimSpace(title)
 	task, err := s.Tasks.CaptureTask(ctx, adewire.CaptureTaskArgs{Title: title, Day: day})
@@ -234,7 +224,7 @@ func (s *CaptureService) closePopup(key string) {
 	CaptureForget(s, key)
 }
 
-// CaptureForget drops key's item; a window close calls it. A function, not a method: not bound.
+// CaptureForget drops key's item on window close; a function, so it stays unbound.
 func CaptureForget(s *CaptureService, key string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -244,8 +234,8 @@ func CaptureForget(s *CaptureService, key string) {
 	}
 }
 
-// CaptureApply registers (or releases) the global hotkey from settings and pushes the new state.
-// A function, not a method: not bound.
+// CaptureApply registers or releases the hotkey from settings and pushes the state; unbound
+// function.
 func CaptureApply(s *CaptureService, c model.CaptureSettings) shell.HotkeyState {
 	if s.Binding == nil {
 		return shell.HotkeyState{State: shell.HotkeyOff}
@@ -259,7 +249,7 @@ func CaptureApply(s *CaptureService, c model.CaptureSettings) shell.HotkeyState 
 }
 
 // CaptureReportShortcutError turns an asynchronous Wails registration failure into the failed
-// state. A function, not a method: not bound.
+// state; unbound function.
 func CaptureReportShortcutError(s *CaptureService, err error) {
 	if s.Binding == nil {
 		return
@@ -314,8 +304,8 @@ func captureTrigger(s *CaptureService) {
 	s.OpenPopup(key)
 }
 
-// classify builds the item for clipboard text: a change request link, issue key or link, or other
-// text; nothing shows the empty state.
+// classify builds the item for clipboard text: change request link, issue key or link, or other;
+// nothing shows the empty state.
 func (s *CaptureService) classify(ctx context.Context, raw string, ok bool) captureEntry {
 	text := strings.TrimSpace(raw)
 	item := CaptureItem{ID: ids.NewID(), Kind: CaptureKindEmpty}
@@ -357,7 +347,6 @@ func firstLine(text string) string {
 	return ""
 }
 
-// cutUTF8 cuts s to at most n bytes on a rune boundary.
 func cutUTF8(s string, n int) string {
 	if len(s) <= n {
 		return s
