@@ -1,4 +1,4 @@
-// ddl.ts and sqlRefs.ts walk the shallow token tree from `@shared/domain/sqlTokens.ts`; `sql-tokens.ts` yields the same `LNode` shape.
+// ddl.ts and sqlRefs.ts walk the shallow token tree of `@shared/domain/sqlTokens.ts`.
 import { keywordsFor } from '@shared/domain/sqlKeywords';
 import { type LNode, tokenizeSql } from '@shared/domain/sqlTokens';
 import { lexOptionsFor, type SqlDialect } from '../shared/sqlIdent';
@@ -21,12 +21,16 @@ export function text(node: LNode, source: string): string {
 
 const NAME_NODE_KINDS = new Set(['Identifier', 'QuotedIdentifier', 'Keyword']);
 
-// A column named `id`/`name` tokenises as a Keyword under Postgres's 763-word list; name positions must accept Identifier, QuotedIdentifier and Keyword.
+// A column named `id`/`name` tokenises as a Keyword under Postgres's 763-word list; name positions
+// accept Identifier, QuotedIdentifier and Keyword.
 export function isNameNode(node: LNode): boolean {
   return NAME_NODE_KINDS.has(node.name);
 }
 
-/** Strips one level of identifier quoting: `"x"`, `` `x` `` (doubled quote escapes) or SQLite `[x]` (`]]` escapes); anything else is unchanged. */
+/**
+ * Strips one level of identifier quoting: `"x"`, `` `x` `` (doubled quote escapes) or SQLite `[x]`;
+ * else unchanged.
+ */
 export function unquoteIdent(raw: string): string {
   const q = raw[0];
   if ((q === '"' || q === '`') && raw.length >= 2 && raw.endsWith(q)) {
@@ -42,7 +46,8 @@ export function unquotedName(node: LNode, source: string): string {
   return node.name === 'QuotedIdentifier' ? unquoteIdent(raw) : raw;
 }
 
-// A CompositeIdentifier's children alternate name, '.', name: each non-punctuation child is one segment.
+// A CompositeIdentifier's children alternate name, '.', name; each non-punctuation child is a
+// segment.
 export function splitComposite(node: LNode, source: string): string[] {
   return childrenOf(node)
     .filter(isNameNode)
@@ -57,7 +62,8 @@ export function keywordText(node: LNode | undefined, source: string): string | u
   return node?.name === 'Keyword' ? text(node, source).toLowerCase() : undefined;
 }
 
-// Lookahead cursor over one statement's flat tokens: DDL shapes and FROM/JOIN clauses are linear scans with optional keywords, not a grammar.
+// Lookahead cursor over one statement's tokens: DDL shapes and FROM/JOIN are linear scans, not a
+// grammar.
 export class TokenCursor {
   i = 0;
   constructor(
@@ -90,7 +96,8 @@ export class TokenCursor {
   }
 }
 
-// The one place a `SqlDialect` becomes `SqlTokenOptions`. Quotes: Postgres `"` only; MySQL/MariaDB backtick only (double quote is a string); SQLite and ClickHouse either.
+// The one place a `SqlDialect` becomes `SqlTokenOptions`. Quotes: Postgres `"`; MySQL/MariaDB
+// backtick (double quote is a string); SQLite and ClickHouse either.
 const IDENTIFIER_QUOTES: Record<SqlDialect, string> = {
   postgres: '"',
   mysql: '`',
@@ -98,7 +105,8 @@ const IDENTIFIER_QUOTES: Record<SqlDialect, string> = {
   clickhouse: '`"',
 };
 
-// Memoised per dialect: the `sql-tokens.ts` memo compares `options` by reference, so hover, lint and completion share one tokenize.
+// Memoised per dialect: the tokenizer memo compares `options` by reference, so hover, lint and
+// completion share one tokenize.
 const optionsCache = new Map<SqlDialect, ReturnType<typeof buildTokenOptions>>();
 
 function buildTokenOptions(dialect: SqlDialect) {

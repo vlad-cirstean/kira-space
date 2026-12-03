@@ -4,23 +4,25 @@ import { type ComputedRef, computed, type Ref, ref } from 'vue';
 type DiffEditor = editor.IStandaloneDiffEditor;
 
 export interface DiffNavigation {
-  /** False until Monaco has computed the diff; moving before then would read an empty change list. */
+  /** False until Monaco computes the diff; earlier moves would read an empty change list. */
   readonly ready: Ref<boolean>;
   /** Whether a change lies beyond the current one in this file. */
   readonly canNext: ComputedRef<boolean>;
   readonly canPrevious: ComputedRef<boolean>;
-  /** Move to the adjacent change; false when this file has none further that way. */
+  /** Move to the adjacent change; false when none further. */
   next(): boolean;
   previous(): boolean;
-  /** Go to the first or last change once the diff is computed, and again on each recompute until
-   *  `settle()`: other layers move the cursor while they load. */
+  /**
+   * Go to the first or last change once the diff is computed, and on each recompute until
+   * `settle()`; other layers move the cursor.
+   */
   land(at: 'first' | 'last'): void;
   settle(): void;
   dispose(): void;
 }
 
-// Own change index instead of Monaco's goToDiff: that wraps around and cannot report "no further change", which crossing into the next file needs.
-// The index is independent of the cursor, which review comment loading moves through the API.
+// Own change index, not Monaco's goToDiff: that wraps around and cannot report "no further change",
+// which crossing files needs.
 export function attachDiffNavigation(diffEditor: DiffEditor): DiffNavigation {
   const modifiedEditor = diffEditor.getModifiedEditor();
   const anchors = ref<number[]>([]);

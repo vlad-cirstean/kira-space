@@ -6,7 +6,8 @@ import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 import { control } from '../bridge/control';
 
-// Which module a window was in, so it reopens into the same one. `windows.bounds_json` persistence (internal/shell/window.go's Attach) is native-event-driven with no frontend IPC counterpart, so there is no "on close" hook to piggyback on; mode is pushed on every change instead, through the debounced-writer shape of state/layout.ts's patchLayout, never a synchronous IPC per mode click.
+// Module a window was in, so it reopens there; pushed on change via a debounced writer, as native
+// close has no frontend hook.
 export const useModeStore = defineStore('mode', () => {
   const state = reactive<{ active: AppMode }>({ active: 'git' });
 
@@ -16,7 +17,8 @@ export const useModeStore = defineStore('mode', () => {
 
   const scheduleModeWrite = useDebounceFn(writeMode, TIMING.persist);
 
-  // A mode change within TIMING.persist of the window closing must not be lost. control.onFlushBeforeClose/onWindowFlushBeforeClose are the native "about to close/quit" signals Go blocks the close on (internal/shell/closeflush.go), reliable across the quit handshake and per-window close, unlike `beforeunload`, which the Hide()-instead-of-Close() path for the last window never fires.
+  // A mode change within TIMING.persist of closing must not be lost: Go blocks close on
+  // onFlushBeforeClose; `beforeunload` never fires on the last window's Hide().
   function flushModeWrite(): void {
     scheduleModeWrite.cancel();
     writeMode();
@@ -24,7 +26,10 @@ export const useModeStore = defineStore('mode', () => {
   control.onFlushBeforeClose(flushModeWrite);
   control.onWindowFlushBeforeClose(flushModeWrite);
 
-  /** Called once at boot (main.ts's bootstrap) before the app renders. Sets the persisted mode without `setMode`: hydration is not a user action and must not re-schedule a write of the value just read. */
+  /**
+   * Called once at boot before render. Sets the persisted mode without `setMode`: hydration must
+   * not re-schedule a write of the value just read.
+   */
   function hydrateMode(mode: AppMode): void {
     state.active = mode;
   }

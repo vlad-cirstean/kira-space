@@ -1,5 +1,5 @@
-// Per-scope lifecycle of the `doc.pageStats` worker job (line counts for the row-height model, the page's field names), off the main thread
-// so a 10,000-document page costs the renderer only the rows in its window.
+// Per-scope lifecycle of the `doc.pageStats` worker job (line counts, field names), off the main
+// thread so a 10,000-document page costs only the windowed rows.
 
 import type { DocumentPage } from '@shared/protocol/page';
 import { compareNatural } from '@workbench/behaviour/match';
@@ -14,8 +14,8 @@ interface Request {
   ctrl: AbortController;
 }
 
-// A worker message clones the whole buffer behind a typed array, and one 20 MiB clone blocks the renderer for tens of milliseconds.
-// Bodies go in slices of about this size, one job each, so frames land between jobs.
+// A 20 MiB worker clone blocks the renderer for tens of ms; bodies go in slices so frames land
+// between jobs.
 const BATCH_BYTES = 1 << 20;
 
 export const useDocumentPageStatsStore = defineStore('documentPageStats', () => {
@@ -45,7 +45,7 @@ export const useDocumentPageStatsStore = defineStore('documentPageStats', () => 
     fieldNames[scope] = [...names].sort(compareNatural);
   }
 
-  /** Starts the job for `scope`'s current page; a no-op while the same page object is in flight or done. */
+  /** Starts the job for the scope's current page; no-op while that page is in flight or done. */
   function request(scope: string, page: DocumentPage): void {
     if (requests.get(scope)?.page === page) return;
     requests.get(scope)?.ctrl.abort();
@@ -54,13 +54,13 @@ export const useDocumentPageStatsStore = defineStore('documentPageStats', () => 
     requests.set(scope, { page, ctrl });
     compute(scope, page, ctrl.signal).catch((err: unknown) => {
       if (err instanceof DOMException && err.name === 'AbortError') return;
-      // The client already falls back inline when the worker dies, so a rejection is a handler
-      // bug: surface it as an unhandled rejection. The window still counts its own rows.
+      // The client falls back inline when the worker dies, so a rejection is a handler bug: surface
+      // it unhandled.
       throw err;
     });
   }
 
-  /** `null` until the worker has answered for the scope's current page. */
+  /** `null` until the worker answers for the current page. */
   function fieldNamesFor(scope: string): readonly string[] | null {
     return fieldNames[scope] ?? null;
   }

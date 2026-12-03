@@ -28,7 +28,7 @@ import HttpStatusBadge from '../../components/HttpStatusBadge.vue';
 import { useTabIncognitoStore } from '../../state/tabIncognito';
 import { useHttpHistoryList, useHttpHistoryStore, useHttpHistoryViewing } from './history';
 
-// One row per response, capped at HISTORY_PER_SCOPE_LIMIT, so no VirtualList/TreeHost.
+// One row per response, capped at HISTORY_PER_SCOPE_LIMIT, so no virtualization.
 const confirmDialogStore = useConfirmDialogStore();
 const tabIncognitoStore = useTabIncognitoStore();
 const httpHistoryStore = useHttpHistoryStore();
@@ -53,11 +53,11 @@ const emptyDescription = computed(() => {
     ? joinSentences(hint, t('studio.http.history.scratchHint.description'))
     : hint;
 });
-// The list is at most HISTORY_PER_SCOPE_LIMIT (Record's trim), so full is this predicate, not a stored eviction count.
-// Not filtered: the note describes what is stored, not what is shown.
+// At most HISTORY_PER_SCOPE_LIMIT entries (Record's trim), so full is this predicate. Not filtered:
+// the note describes what is stored.
 const atCap = computed(() => entries.value.length >= HISTORY_PER_SCOPE_LIMIT);
 
-// Matches method, URL, status text or environment name, the fields on screen in each row.
+// Matches method, URL, status text or environment name, the fields shown per row.
 const filterQuery = computed({
   get: () => ui.value?.filterQuery ?? '',
   set: (v: string) => httpHistoryStore.setFilterQuery(props.tab.id, v),
@@ -75,18 +75,19 @@ const filteredEntries = computed<ResponseHistoryEntry[]>(() => {
   );
 });
 
-/** URL shows on a second line only when it differs from the row visibly above (`filteredEntries` index, not `entries`). */
+/** URL shows on a second line only when it differs from the visibly preceding row. */
 function showUrl(i: number): boolean {
   return i === 0 || filteredEntries.value[i - 1]?.url !== filteredEntries.value[i]?.url;
 }
 
-// Click swaps the whole response pane back to Body; otherwise the user keeps staring at the list with no sign anything happened.
+// Click swaps the response pane back to Body, else nothing visibly happens.
 function onRowClick(id: string): void {
   void httpHistoryStore.viewHistoryEntry(props.tab.id, id);
   patchHttpRequestTabState(props.tab.id, { responsePane: 'body' });
 }
 
-// List navigation claims Enter and arrows; Space mirrors a click. Nested controls stay their own tab stops.
+// List navigation claims Enter and arrows; Space mirrors a click. Nested controls keep their own
+// tab stops.
 function onRowKeydown(e: KeyboardEvent, id: string): void {
   if (e.key !== ' ' || e.target !== e.currentTarget) return;
   e.preventDefault();
@@ -250,6 +251,5 @@ async function onClear(): Promise<void> {
     >
       {{ t('studio.http.history.capNote.hint', { limit: HISTORY_PER_SCOPE_LIMIT }) }}
     </div>
-    <!-- Hover and is-viewing share one background, so one ternary; http-history-row is the testid. -->
   </div>
 </template>

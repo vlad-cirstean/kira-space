@@ -21,8 +21,8 @@ export function useKeyValueActions(
   const objectStoreStore = useObjectStoreStore();
   const keyValueViewStore = useKeyValueViewStore();
 
-  // S3 PutObject is an immediate write with no undo: the cell editor only stages a draft here
-  // and the explicit Save is the sole caller of saveValueEdit for the object body.
+  // S3 PutObject is an immediate write with no undo: the editor only stages a draft; explicit Save
+  // alone calls saveValueEdit for the body.
   const objectDraft = ref<string | null>(null);
   let declined = false;
   const objectSave = useAsyncAction(async (value: string) => {
@@ -30,7 +30,7 @@ export function useKeyValueActions(
     declined = !(await saveValueEdit(viewKey(), gate.keyName.value, value, openedETag()));
   });
 
-  // The object page lists its ETag as a row; it is the version the draft was edited against.
+  // The object page lists its ETag as a row: the version the draft was edited against.
   function openedETag(): string | undefined {
     const p = gate.page.value;
     if (p?.redisType !== 'object') return undefined;
@@ -41,7 +41,8 @@ export function useKeyValueActions(
     return undefined;
   }
 
-  // A reload leaves a staged draft and the published cell stale: a later Save could overwrite newer data.
+  // A reload leaves a staged draft and the published cell stale; a later Save could overwrite newer
+  // data.
   let selectedRow: number | null = null;
   watch(gate.page, () => {
     selectedRow = null;
@@ -55,7 +56,7 @@ export function useKeyValueActions(
     if ((await objectSave.run(objectDraft.value)) && !declined) objectDraft.value = null;
   }
 
-  // The cell editor panel previews any clicked row read-only; only the S3 Body row can stage an edit.
+  // The cell editor previews any clicked row read-only; only the S3 Body row stages an edit.
   function selectRow(i: number): void {
     const row = gate.rowAt(i);
     const p = gate.page.value;
@@ -97,7 +98,7 @@ export function useKeyValueActions(
     cellSelectionStore.publishSelectedCell(selected);
   }
 
-  // Republish the selected row at a drop or reconnect so the dock's Save follows the stale state.
+  // Republish the selected row at a drop or reconnect so Save follows the stale state.
   watch(gate.stale, () => {
     if (selectedRow !== null) selectRow(selectedRow);
   });
@@ -108,7 +109,7 @@ export function useKeyValueActions(
     if (index !== undefined) selectRow(index);
   }
 
-  // S3 delete rides objectStore.deleteObject: it needs the object's whole path, not just the key name.
+  // S3 delete rides objectStore.deleteObject: it needs the whole object path.
   async function onDeleteKey(): Promise<void> {
     if (!gate.canDelete.value || !gate.keyName.value) return;
     const isObject = gate.isSingleObjectPage.value;
@@ -152,7 +153,7 @@ export function useKeyValueActions(
     }
   }
 
-  // A read: never blocked by read-only, gated only on caps.fileTransfer.
+  // A read: gated only on caps.fileTransfer, never read-only.
   async function onDownload(): Promise<void> {
     const h = gate.host.value;
     if (!gate.canDownload.value || !h?.connectionId) return;

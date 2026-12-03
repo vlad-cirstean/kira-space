@@ -90,7 +90,7 @@ const iconClass = computed(() => inkTextClass(connectionColor.value));
 const railColor = computed(() => (connRecord.value ? (connRecord.value.color ?? null) : undefined));
 const _runState = useRunState(() => props.tab.id);
 
-// Breadcrumb prefix ("connection / database / ") derived from the loaded connection and tab path.
+// Breadcrumb prefix ("connection / database / ") from the loaded connection and tab path.
 const pathPrefix = computed(() => ancestorPathPrefix(props.tab.connectionId, props.tab.path));
 
 const {
@@ -134,7 +134,7 @@ const rows = computed<number[]>(() => {
   return displayRows.value ?? Array.from({ length: rt.value?.rowCount ?? 0 }, (_, i) => i);
 });
 
-/** Resolves one page row: id/body decode plus parsed tree, memoized by the page.ts/rows.ts caches. */
+/** Resolves one page row: id/body decode plus parsed tree, memoized by page.ts/rows.ts caches. */
 function rowAt(row: number): DocumentRowEntry | null {
   const doc = documentRow(props.tab.id, row);
   const view = documentRowsStore.rowView(props.tab.id, row);
@@ -142,7 +142,10 @@ function rowAt(row: number): DocumentRowEntry | null {
   return { view, body: doc.body };
 }
 
-/** Every row's `_id` for Expand all/Collapse all and the row menu's `allIds`, over the current index list (filtered subset while the find filter is on). */
+/**
+ * Every row's `_id` for Expand all/Collapse all and the row menu, over the current index list
+ * (filtered while find is on).
+ */
 function idsOf(indices: readonly number[]): string[] {
   const out: string[] = [];
   for (const i of indices) {
@@ -239,7 +242,8 @@ watch(virtualItems, (items) => {
   if (!win) return;
   reportVisibleWindow(props.tab.id, win.from, win.to, setVisibleWindow);
   documentRowsStore.pruneRows(props.tab.id, win.from, win.to);
-  // After the prune so fill parses stay cached. Window heights are exact; the rest is estimated until worker counts land.
+  // After the prune so fill parses stay cached; window heights are exact, the rest estimated until
+  // worker counts land.
   documentRowsStore.fillLineCounts(
     props.tab.id,
     items.flatMap((item) => rows.value[item.index] ?? []),
@@ -356,7 +360,8 @@ onUnmounted(() => {
       @collapse-all="onCollapseAll"
       @add="onAddDocument"
     />
-    <!-- Mongo filter row: one permanent filter box plus a SORT box (structured sort only, see ./sortDocument.ts), with History and Clear buttons as FilterToolbar.vue. -->
+    <!-- Mongo filter row: one permanent filter box plus a SORT box (structured sort only), -->
+    <!-- History and Clear as in FilterToolbar.vue. -->
     <DocumentFilterRow :tab="tab" />
 
     <StaleDataStrip
@@ -387,7 +392,8 @@ onUnmounted(() => {
       @close="onCloseSearch"
     />
 
-    <!-- Chrome (header, toolbars) always renders; only the body that needs a live connection swaps for the reconnect gate. -->
+    <!-- Chrome always renders; only the body needing a live connection swaps for the reconnect -->
+    <!-- gate. -->
     <EmptyState
       v-if="needsReconnect && !hasPage"
       data-testid="document-reconnect"
@@ -536,7 +542,6 @@ onUnmounted(() => {
                     class="flex-1 min-h-0 flex flex-col overflow-hidden bg-elevated"
                     data-testid="document-body"
                   >
-                    <!-- Same code surface as the definition view and console views; only the language differs. -->
                     <DocumentEditor
                       v-if="editingRow === rows[vi.index]"
                       :buffer="editBuffer"

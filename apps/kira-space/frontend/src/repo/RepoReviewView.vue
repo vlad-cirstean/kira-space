@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The review sidebar's real mount, with RepoGraphView.vue's lifecycle (view: 'graph' there, 'review' here) and two differences: this is not a tab, and the graph-shaped `viewState` stays `NullViewStateStore`.
-// A module switch unmounts the whole panel; the review's filter, selection, expanded rows and scroll survive through `keep` (the view-state store).
+// Review sidebar mount with RepoGraphView.vue's lifecycle, but not a tab. A module switch unmounts
+// the panel; filter, selection and scroll survive via `keep`.
 import type { MountHandle } from '@kira/git-ui';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { t } from '@theme/i18n';
@@ -30,11 +30,12 @@ async function mountReview(): Promise<void> {
   }
   if (!container.value) return; // unmounted (workspace closed) before this ran.
 
-  // `review.open`'s cold-mount hand-off (hostHandlers.ts), consumed once; this component mounts exactly once per workspace, so a stale target is never re-applied.
+  // `review.open`'s cold-mount hand-off (hostHandlers.ts), consumed once; mounts once per
+  // workspace, so a stale target is never re-applied.
   const target = takePendingReviewTarget(props.repoId);
 
   const { mount, NullViewStateStore } = await loadGitUi();
-  if (!container.value) return; // unmounted while the chunk above was in flight.
+  if (!container.value) return; // unmounted while the chunk was in flight
 
   handle = mount(container.value, {
     transport: gitTransportFor(props.repoId),
@@ -52,8 +53,8 @@ async function mountReview(): Promise<void> {
 
 onMounted(() => void mountReview());
 
-// Fires only on workspace close (GitPanel.vue keeps this component alive with v-show for a segment switch); the transport is cached per repo workspace and outlives it (gitTransportFor, disposed by state/workspace.ts's close path).
-// This view's transport is a lease: dispose() on unmount releases only this mount's subscriptions, so it cannot take the graph tab's transport down.
+// Fires only on workspace close. The transport outlives it; dispose() releases only this mount's
+// subscriptions.
 onUnmounted(() => {
   unregisterNavigator?.();
   unregisterNavigator = null;

@@ -5,10 +5,10 @@ import { type DdlSchema, type DdlTable, findTable } from './ddl';
 import { childrenOf, type LNode, unquotedName } from './sqlNodes';
 import { deepCompositeIdentifiers, statementsWithRefs, type TableRef } from './sqlRefs';
 
-// Two warnings, bounded by what DDL can prove (a false positive is worse than a miss).
-// Ambiguous unqualified columns are not implemented: they need a real binder (USING, natural joins, lateral scopes).
+// Two warnings, bounded by what DDL can prove (false positive is worse than a miss). Ambiguous
+// unqualified columns need a real binder.
 
-// A CTE named after a DDL table resolves to the CTE (null, no diagnostic), not the shadowed table.
+// A CTE named after a DDL table resolves to the CTE (null, no diagnostic).
 function resolveAliasMap(
   refs: readonly TableRef[],
   cteNames: ReadonlySet<string>,
@@ -25,7 +25,10 @@ function resolveAliasMap(
   return map;
 }
 
-/** Rule 1: a FROM/JOIN identifier that is not a known table, alias target, CTE or table-valued function call (`readOneRef` emits no ref for one). */
+/**
+ * Rule 1: a FROM/JOIN identifier that is no known table, alias target, CTE or table-valued function
+ * call.
+ */
 function unknownRelationDiagnostics(
   refs: readonly TableRef[],
   cteNames: ReadonlySet<string>,
@@ -46,7 +49,10 @@ function unknownRelationDiagnostics(
   return out;
 }
 
-/** `alias.column`/`table.column` where the alias or table is known and the column is not; bare names need a real binder. */
+/**
+ * `alias.column`/`table.column` with a known alias or table and unknown column; bare names need a
+ * real binder.
+ */
 function unknownColumnDiagnostics(
   aliasMap: ReadonlyMap<string, DdlTable | null>,
   statementNode: LNode,
@@ -67,11 +73,11 @@ function unknownColumnDiagnostics(
     const columnText = unquotedName(columnNode, source);
 
     let table = aliasMap.get(qualifierText.toLowerCase());
-    // Same CTE-shadow guard as resolveAliasMap, for qualifiers the alias map lacks.
+    // Same CTE-shadow guard as resolveAliasMap.
     if (table === undefined && !cteNames.has(qualifierText.toLowerCase())) {
       table = findTable(schema, undefined, qualifierText) ?? undefined;
     }
-    if (!table) continue; // the qualifier itself doesn't resolve — rule 1's job, or not resolvable at all.
+    if (!table) continue; // qualifier does not resolve: rule 1's job, or unresolvable
 
     if (table.columns.some((c) => c.name.toLowerCase() === columnText.toLowerCase())) continue;
     out.push({
@@ -87,7 +93,10 @@ function unknownColumnDiagnostics(
   return out;
 }
 
-/** DDL-driven diagnostics over `text`; empty when `schema` has no tables. `root` is a pre-parsed tree (the one caller, lint.ts, omits it). */
+/**
+ * DDL-driven diagnostics over `text`; empty when `schema` has no tables. `root` is a pre-parsed
+ * tree (lint.ts omits it).
+ */
 export function ddlDiagnostics(
   dialect: SqlDialect,
   text: string,

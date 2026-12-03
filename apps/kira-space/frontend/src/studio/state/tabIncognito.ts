@@ -2,8 +2,8 @@ import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// A per-tab in-memory flag that suppresses every persistence write a request tab can reach: one flag checked at each write site, not a parallel non-persisted store ("suppress, don't mirror"). In-memory only, like tabsState.hydrated (state/tabs.ts): no schema change, and a restored session has nothing to restore (an incognito tab was never saved).
-// Its own module, not a tabsState field: state/tabKinds.ts reads it for the tab menu and state/tabs.ts imports tabKinds.ts, so the flag in tabs.ts would be a cycle; this module imports only tabRuntime.ts. Any new bridge write reachable from a request tab must consult isIncognito first.
+// Per-tab in-memory flag suppressing every persistence write a request tab reaches. Own module:
+// avoids a tabs.ts import cycle. New writes must consult isIncognito.
 export const useTabIncognitoStore = defineStore('tabIncognito', () => {
   const state = reactive({ ids: new Set<string>() });
 
@@ -11,7 +11,8 @@ export const useTabIncognitoStore = defineStore('tabIncognito', () => {
     return state.ids.has(tabId);
   }
 
-  // Turning incognito on must flush the tab's row immediately, not at the next unrelated save; state/tabs.ts registers a listener below (not a direct call, which would recreate the cycle above).
+  // Turning incognito on flushes the tab's row at once; tabs.ts registers a listener below (a
+  // direct call would recreate the cycle).
   const onSetListeners = new Set<(tabId: string, on: boolean) => void>();
 
   function registerIncognitoSetListener(fn: (tabId: string, on: boolean) => void): void {
@@ -24,8 +25,7 @@ export const useTabIncognitoStore = defineStore('tabIncognito', () => {
     for (const fn of onSetListeners) fn(tabId, on);
   }
 
-  // Closing a tab drops its flag through the same cleanup path every other per-tab runtime uses
-  // (dropAllPagesForTab, state/tabs.ts).
+  // Closing a tab drops its flag through the same cleanup as other per-tab runtimes.
   registerTabRuntimeCleanup((tabId) => {
     state.ids.delete(tabId);
   });
