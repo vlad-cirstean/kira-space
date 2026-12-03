@@ -94,8 +94,8 @@ export {
   useWorkflows,
 } from './readQueries';
 
-// Board state is push-driven (`kira:adetask:board`, subscribed once in `ade/queries.ts`): the client default keeps data fresh and writes rely on the push.
-// Refetching exceptions: the candidate list (`staleTime: 0`, opened on demand) and a failed optimistic write.
+// Board state is push-driven (`kira:adetask:board`): the default keeps data fresh. Refetch
+// exceptions: the candidate list (`staleTime: 0`) and a failed optimistic write.
 
 export const workflowYamlKey = ['adetask', 'workflowYaml'] as const;
 export const stepYamlKey = ['adetask', 'stepYaml'] as const;
@@ -111,13 +111,14 @@ export const reviewTargetKey = (windowKey: string) =>
 export const filesWindowTargetKey = (windowKey: string) =>
   ['adetask', 'filesWindowTarget', windowKey] as const;
 
-/** Branches that can join the plan, of one repo or ('') every repo; refetched on every open so a just-pushed branch shows. */
+/** Branches that can join the plan, of one repo or ('') every repo; refetched on every open. */
 export function useCandidates(codeRepoId: () => string, enabled: () => boolean) {
   return useQuery(() => ({
     queryKey: candidatesKey(codeRepoId()),
     queryFn: () => control.adeTaskCandidateBranches({ codeRepoId: codeRepoId() }),
     staleTime: 0,
-    // Dropped with its last observer: the query function closes over the caller's getters, so a cached query would keep that scope alive for the 5 min default.
+    // Dropped with its last observer: the query function closes over the caller's getters, so a
+    // cached query would keep that scope alive.
     gcTime: 0,
     enabled: enabled(),
   }));
@@ -168,7 +169,7 @@ export function useAddTaskRepo() {
 export function useSetTaskBranch() {
   return useMutation({
     mutationFn: (args: SetTaskBranchArgs) => control.adeTaskSetTaskBranch(args),
-    // A refused discard (set changed since shown) reloads the board for the current list and token.
+    // A refused discard (set changed since shown) reloads the board.
     onError: () => queryClient.invalidateQueries({ queryKey: boardKey, exact: true }),
   });
 }
@@ -182,7 +183,7 @@ export function useUpdateTaskRepo() {
 export function useRemoveTaskBranch() {
   return useMutation({
     mutationFn: (args: RemoveTaskRowArgs) => control.adeTaskRemoveTaskBranch(args),
-    // A refused discard (set changed since shown) reloads the board for the current list and token.
+    // A refused discard (set changed since shown) reloads the board.
     onError: () => queryClient.invalidateQueries({ queryKey: boardKey, exact: true }),
   });
 }
@@ -190,7 +191,7 @@ export function useRemoveTaskBranch() {
 export function useRemoveTaskRepo() {
   return useMutation({
     mutationFn: (args: RemoveTaskRowArgs) => control.adeTaskRemoveTaskRepo(args),
-    // A refused discard (set changed since shown) reloads the board for the current list and token.
+    // A refused discard (set changed since shown) reloads the board.
     onError: () => queryClient.invalidateQueries({ queryKey: boardKey, exact: true }),
   });
 }
@@ -203,7 +204,8 @@ function withFace(j: Jira, prev: TaskJira | null): TaskJira {
   };
 }
 
-/** Applies a task patch to a board snapshot: a `null` field is unchanged, `clearJira` drops Jira. */
+/** Applies a task patch to a board snapshot: a `null` field is unchanged, `clearJira` drops
+ * Jira. */
 function withTaskPatch(board: Board, args: UpdateTaskArgs): Board {
   const p = args.patch;
   const tasks = board.tasks.map((t): Task => {
@@ -230,7 +232,7 @@ export function useUpdateTask() {
   });
 }
 
-/** The saved set replaces `board.statuses`; the backend's board push brings the reassigned tasks. */
+/** The saved set replaces `board.statuses`; the board push brings the reassigned tasks. */
 function withSavedStatuses(board: Board, args: SaveStatusesArgs): Board {
   return {
     ...board,
@@ -258,7 +260,8 @@ export function useSaveStatuses() {
   });
 }
 
-/** Swaps each new status's placeholder id for the backend's. Positions line up only while the cache holds the optimistic set; other shapes wait for the board push. */
+/** Swaps each new status's placeholder id for the backend's; positions line up only while the
+ * cache holds the optimistic set. */
 function withSavedIds(board: Board, args: SaveStatusesArgs, result: SaveStatusesResult): Board {
   const n = args.statuses.length;
   if (board.statuses.length !== n || result.statuses.length !== n) return board;
@@ -270,7 +273,8 @@ function withSavedIds(board: Board, args: SaveStatusesArgs, result: SaveStatuses
   };
 }
 
-/** Applies a plan write the way the backend does: `order` replaces, a `null` day sends the task to Later. */
+/** Applies a plan write as the backend does: `order` replaces, a `null` day sends the task to
+ * Later. */
 function withPlan(board: Board, args: SetPlanArgs): Board {
   const day = { ...board.plan.day };
   for (const [id, iso] of Object.entries(args.days)) {
@@ -300,7 +304,7 @@ export function useCaptureTask() {
   return useMutation({ mutationFn: (args: CaptureTaskArgs) => control.adeTaskCaptureTask(args) });
 }
 
-/** The stored sandbox of a run; the badge popover and profile dialog read it. */
+/** The stored sandbox of a run, for the badge popover and profile dialog. */
 export function useRunSandbox(runId: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean>) {
   return useQuery(() => ({
     queryKey: [...runSandboxKey, toValue(runId)] as const,
@@ -309,7 +313,7 @@ export function useRunSandbox(runId: MaybeRefOrGetter<string>, enabled: MaybeRef
   }));
 }
 
-/** The sandbox a manual step session started with; the badge popover reads it. */
+/** The sandbox a manual step session started with. */
 export function useSessionSandbox(
   sessionId: MaybeRefOrGetter<string>,
   enabled: MaybeRefOrGetter<boolean>,
@@ -335,8 +339,8 @@ export function useValidateWorkflowYaml() {
   });
 }
 
-/** Saves run one at a time, in call order: a debounce, a blur and an unmount can overlap, and an
- *  older text landing last would be pushed back into the editor. */
+/** Saves run one at a time, in call order: overlapping saves could land older text last and push
+ * it back into the editor. */
 const workflowSaveScope = { id: 'ade-workflow-save' } as const;
 
 const stepSaveScope = { id: 'ade-step-save' } as const;
@@ -383,7 +387,7 @@ export function useSaveStepYaml() {
   });
 }
 
-/** Creates a library step, or saves `from` (an inline workflow step) to the library. */
+/** Creates a library step, or saves `from` (an inline step) to the library. */
 export function useNewStep() {
   return useMutation({ mutationFn: (args: NewStepArgs) => control.adeTaskNewStep(args) });
 }
@@ -428,7 +432,7 @@ export function useStepDone() {
   return useMutation({ mutationFn: (args: StepDoneArgs) => control.adeTaskStepDone(args) });
 }
 
-/** Applies a step move to a board snapshot; the backend's push reconciles the run-derived fields. */
+/** Applies a step move to a board snapshot; the backend's push reconciles run-derived fields. */
 function withStep(board: Board, args: SetTaskStepArgs): Board {
   const tasks = board.tasks.map(
     (t): Task => (t.id === args.taskId ? { ...t, entryStepId: args.stepId } : t),
@@ -523,7 +527,8 @@ export function useArchiveTask() {
   return useMutation({ mutationFn: (args: ArchiveTaskArgs) => control.adeTaskArchiveTask(args) });
 }
 
-/** Unarchives a task; the board and sessions refetch and its archived read is dropped (the task is live, so the read would fail). */
+/** Unarchives a task; the board and sessions refetch and its archived read is dropped, since it
+ * would fail. */
 export function useRestoreTask() {
   return useMutation({
     mutationFn: (args: TaskArgs) => control.adeTaskRestoreTask(args),
@@ -572,7 +577,7 @@ export function useHandovers(taskId: MaybeRefOrGetter<string>) {
   });
 }
 
-/** The proof sessions attached to a task, newest closed first; a proof or board push refetches it. */
+/** Proof sessions attached to a task, newest closed first; a proof or board push refetches it. */
 export function useTaskProofs(taskId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: [...proofsPrefix, taskId] as const,
@@ -580,7 +585,8 @@ export function useTaskProofs(taskId: MaybeRefOrGetter<string>) {
   });
 }
 
-/** Database calls and approvals of a task's agent sessions, newest first; a dbAudit push refetches it. */
+/** Database calls and approvals of a task's agent sessions, newest first; a dbAudit push
+ * refetches. */
 export function useTaskDbAudit(taskId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: [...dbAuditPrefix, taskId] as const,
@@ -596,8 +602,8 @@ export function useDeleteProof() {
   });
 }
 
-/** The task's artifacts, detected and stored; a board push refetches it while mounted and enabled.
- *  A disabled (hidden) observer skips the push and refetches when enabled again. */
+/** The task's artifacts; a board push refetches while mounted and enabled, a disabled (hidden)
+ * observer refetches when enabled again. */
 export function useTaskArtifacts(
   taskId: MaybeRefOrGetter<string>,
   enabled: MaybeRefOrGetter<boolean> = true,
@@ -657,7 +663,7 @@ export function useDismissHandover() {
   return useMutation({ mutationFn: (args: TaskArgs) => control.adeTaskDismissHandover(args) });
 }
 
-/** A branch's review step for its review window; the review, board and runs pushes refetch it. */
+/** A branch's review step; the review, board and runs pushes refetch it. */
 export function useReviewStep(branchId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: [...reviewStepPrefix, branchId] as const,
@@ -680,7 +686,8 @@ export function useForwardReviewComments() {
   });
 }
 
-/** The task's pending panel edits and the agents that would take them; board and sessions pushes refetch it. */
+/** The task's pending panel edits and the agents that would take them; board and sessions pushes
+ * refetch. */
 export function usePanelForward(taskId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: [...panelForwardPrefix, taskId] as const,
@@ -717,7 +724,7 @@ export function useLaunchReviewAgent() {
   });
 }
 
-/** The bases the picker offers for a repo; read on open (git moves between opens), never pushed. */
+/** Bases the picker offers for a repo; read on open (git moves between opens), never pushed. */
 export function useRepoBranches(args: MaybeRefOrGetter<RepoBranchesArgs | null>) {
   return useQuery(() => {
     const a = toValue(args);
@@ -730,7 +737,7 @@ export function useRepoBranches(args: MaybeRefOrGetter<RepoBranchesArgs | null>)
   });
 }
 
-/** The prompt, stack and blockers a Rebase would use; the key holds the pick, so a pick refetches. */
+/** The prompt, stack and blockers a Rebase would use; the key holds the pick. */
 export function useRebasePreview(args: MaybeRefOrGetter<OntoArgs | null>) {
   return useQuery(() => {
     const a = toValue(args);
@@ -767,8 +774,8 @@ export function useAdePromptPreview(
   return useQuery(() => adePromptPreviewOptions(id, toValue(vars)));
 }
 
-/** Query options of one preview, shared with the Run dialog's hover prefetch. A Settings save
- *  invalidates `['llmPrompts', 'adePreview']`, so a cached text never outlives an edit. */
+/** Query options of one preview, shared with the Run dialog's hover prefetch; a Settings save
+ * invalidates `['llmPrompts', 'adePreview']`. */
 export function adePromptPreviewOptions(id: string, v: Record<string, unknown> | null) {
   return {
     queryKey: ['llmPrompts', 'adePreview', id, v] as const,

@@ -8,7 +8,9 @@ import { createDetailActions, type DetailActions } from './detailActions.ts';
 import { createAnnouncementRef } from './liveAnnouncements.ts';
 import { PackedStreamState } from './packedStream.ts';
 
-/** Review view state machine: `idle`, `resolving`, then `ask`|`unrelated`|`empty`|`listing`; `setBase` moves `ask` to `listing`. Composes `PackedStreamState` without `onReset` (a range walk draws no lanes). Verifies branch/base is still current, as `DetailState`. */
+/** Review view state machine: `idle`, `resolving`, then `ask`|`unrelated`|`empty`|`listing`;
+ * `setBase` moves `ask` to `listing`. Composes `PackedStreamState` without `onReset` (a range
+ * walk draws no lanes). */
 export type ReviewPhase =
   | 'idle'
   | 'resolving'
@@ -23,8 +25,8 @@ export interface ReviewExpansion {
   readonly actions: DetailActions;
 }
 
-/** Cold-bootstrap arm from `MountOptions.target` to `ReviewView.vue`; plain `.ts` because an SFC `<script setup>` has
- *  no named type exports. */
+/** Cold-bootstrap arm from `MountOptions.target` to `ReviewView.vue`; plain `.ts` because an SFC
+ * `<script setup>` has no named type exports. */
 export interface ReviewTarget {
   readonly repoId: string;
   readonly branch: string;
@@ -34,8 +36,8 @@ export interface ReviewTarget {
   readonly pane?: ReviewPane;
 }
 
-/** Whether outcome or count changed (mid-review `refsChanged`): compares base, range shape and, when `ready`, commit
- *  count; `reason` is not banner-worthy. */
+/** Whether outcome or count changed (mid-review `refsChanged`): compares base, range shape and,
+ * when `ready`, commit count. */
 function resolutionsDiffer(a: BaseResolution, b: BaseResolution): boolean {
   if (a.base !== b.base) return true;
   if (a.range.kind !== b.range.kind) return true;
@@ -45,8 +47,7 @@ function resolutionsDiffer(a: BaseResolution, b: BaseResolution): boolean {
   return false;
 }
 
-/** Which of the review sidebar's three panes shows: a segmented control in the header, reset to
- *  'commits' by `setTarget`/`setBase`. */
+/** Which of the review sidebar's three panes shows; reset to 'commits' by `setTarget`/`setBase`. */
 export type ReviewPane = 'commits' | 'files' | 'comments';
 
 export class ReviewSessionState {
@@ -57,16 +58,16 @@ export class ReviewSessionState {
   readonly pane: ShallowRef<ReviewPane> = shallowRef('commits');
   readonly resolveError: ShallowRef<string | undefined> = shallowRef(undefined);
   readonly isLoadingMore: ShallowRef<boolean> = shallowRef(false);
-  /** A row stream is open: its chunks are still arriving. Kept-state restores wait on it. */
+  /** A row stream is open: its chunks are still arriving; kept-state restores wait on it. */
   readonly streaming: ShallowRef<boolean> = shallowRef(false);
-  /** A background re-resolve found the outcome or count changed. Never applied automatically:
-   *  only `acknowledgeStaleReview()` acts on it. */
+  /** A background re-resolve found the outcome or count changed; never applied automatically,
+   * only `acknowledgeStaleReview()` acts on it. */
   readonly staleReview: ShallowRef<boolean> = shallowRef(false);
-  /** One shared announcement feeding one live region (`liveAnnouncements.ts`'s own precedent) —
-   *  every expanded row's `DetailActions` writes here rather than each owning its own region. */
+  /** One shared announcement feeding one live region: every expanded row's `DetailActions`
+   * writes here. */
   readonly announcement: Ref<string> = createAnnouncementRef();
   readonly expandedShas: ShallowRef<ReadonlySet<string>> = shallowRef(new Set());
-  /** Row-level action bundle, one per targeted session; `undefined` until `setTarget`, cleared by `clearTarget`. */
+  /** Row-level action bundle, one per targeted session; `undefined` until `setTarget`. */
   readonly rowActions: ShallowRef<DetailActions | undefined> = shallowRef(undefined);
 
   readonly #packed: PackedStreamState;
@@ -77,18 +78,18 @@ export class ReviewSessionState {
   #streamController: AbortController | undefined;
   #loadController: AbortController | undefined;
   #checkController: AbortController | undefined;
-  /** Bumped by `setTarget`/`setBase`/`dispose` (`swapBaseAndBranch` twice): `#checkForChange`'s session guard, so a
-   *  stale background re-resolve never applies or banners. */
+  /** Bumped by `setTarget`/`setBase`/`dispose`: `#checkForChange`'s session guard, so a stale
+   * background re-resolve never applies or banners. */
   #sessionGeneration = 0;
-  /** Base in effect: `undefined` until a `ready`/`unrelated`/`empty` resolution (never for `reason: "none"`); reused
-   *  by `loadMore`, re-open and the background check so an override survives. */
+  /** Base in effect: `undefined` until a `ready`/`unrelated`/`empty` resolution; reused by
+   * `loadMore`, re-open and the background check so an override survives. */
   #base: string | undefined;
   #pendingResolution: BaseResolution | undefined;
 
   readonly #autoApply: boolean;
 
-  /** `autoApply`: apply a changed background resolution at once instead of raising the banner, for a
-   *  locked window with no Commits pane to show it in. */
+  /** `autoApply`: apply a changed background resolution at once instead of the banner, for a
+   * locked window with no Commits pane. */
   constructor(bridge: BridgeClient, opts: { autoApply?: boolean } = {}) {
     this.#bridge = bridge;
     this.#autoApply = opts.autoApply ?? false;
@@ -121,8 +122,8 @@ export class ReviewSessionState {
     return this.#packed.generation;
   }
 
-  /** Targets a branch: aborts everything in flight, clears rows and expansions, requests `review.resolveBase` with no
-   *  override. Entry for the cold target, `review.target` push and the palette picker. */
+  /** Targets a branch: aborts everything in flight, clears rows and expansions, requests
+   * `review.resolveBase` with no override. */
   async setTarget(
     repoId: string,
     branch: string,
@@ -145,8 +146,7 @@ export class ReviewSessionState {
     await this.#resolve(repoId, branch, open?.base);
   }
 
-  /** Header swap: re-targets through the two existing RPCs. No-op without a `ready` comparison (a `null` base has
-   *  nothing to swap in). */
+  /** Header swap: re-targets through the two existing RPCs; no-op without a `ready` comparison. */
   async swapBaseAndBranch(): Promise<void> {
     const repoId = this.repoId.value;
     const branch = this.branch.value;
@@ -158,7 +158,8 @@ export class ReviewSessionState {
     await this.setBase(branch);
   }
 
-  /** Back to branch selection: as `setTarget`'s resets but `phase` goes `'idle'` and `branch` clears; `repoId` stays. */
+  /** Back to branch selection: as `setTarget`'s resets but `phase` goes `'idle'` and `branch`
+   * clears. */
   clearTarget(): void {
     this.#abortAll();
     this.#clearExpansions();
@@ -174,8 +175,8 @@ export class ReviewSessionState {
     this.rowActions.value = undefined;
   }
 
-  /** The header picker's override: re-resolves with an explicit base, the same request shape a detected
-   *  base gets, so a user-chosen base is checked (`merge-base`, `rev-list --count`), not trusted blind. */
+  /** The header picker's override: re-resolves with an explicit base through the same request
+   * shape, so a user-chosen base is checked, not trusted blind. */
   async setBase(base: string): Promise<void> {
     const repoId = this.repoId.value;
     const branch = this.branch.value;
@@ -200,8 +201,8 @@ export class ReviewSessionState {
     this.pane.value = pane;
   }
 
-  /** "Load more": pages the review walk, then re-opens the stream as `GraphViewState.loadMore` does (the
-   *  same two-round-trip contract, with a `range` param on both requests). */
+  /** "Load more": pages the review walk, then re-opens the stream as `GraphViewState.loadMore`
+   * does, with a `range` param on both requests. */
   async loadMore(pages = 1): Promise<void> {
     const repoId = this.repoId.value;
     const branch = this.branch.value;
@@ -227,8 +228,8 @@ export class ReviewSessionState {
     }
   }
 
-  /** The "comparison has changed" banner's click handler: applies the resolution the background check
-   *  found and re-walks. The only path by which a mid-review `refsChanged` changes the screen. */
+  /** The "comparison has changed" banner's click handler: applies the background resolution and
+   * re-walks; the only path by which a mid-review `refsChanged` changes the screen. */
   async acknowledgeStaleReview(): Promise<void> {
     const repoId = this.repoId.value;
     const branch = this.branch.value;
@@ -254,8 +255,8 @@ export class ReviewSessionState {
     void this.#checkForChange();
   }
 
-  /** Expands a row: first expansion fetches `commit.detail`; later re-expansion reuses the live
-   *  `DetailState` (fetched on first expansion, kept for the session). No-op with no active repo. */
+  /** Expands a row: first expansion fetches `commit.detail`; later ones reuse the live
+   * `DetailState`. No-op with no active repo. */
   expand(sha: string): void {
     const repoId = this.repoId.value;
     const actions = this.rowActions.value;
@@ -333,8 +334,8 @@ export class ReviewSessionState {
     }
   }
 
-  /** `resumeThroughRow` defaults to the loaded row count so `loadMore`'s re-open resumes instead of restarting; a
-   *  fresh open passes the default (0), corrupted-stream recovery passes 0 explicitly. */
+  /** `resumeThroughRow` defaults to the loaded row count so `loadMore`'s re-open resumes instead
+   * of restarting; corrupted-stream recovery passes 0 explicitly. */
   async #open(
     repoId: string,
     branch: string,
@@ -370,8 +371,8 @@ export class ReviewSessionState {
     await this.#packed.applyChunk(chunk, {
       onCorrupted: () => {
         if (this.repoId.value === repoId && this.branch.value === branch && this.#base === base) {
-          // Distrust everything and restart from row 0 (applied rows are what a corrupted chunk doubts). Detached so
-          // a re-open failure is not swallowed by this finished stream's queue.
+          // Distrust everything and restart from row 0; detached so a re-open failure is not
+          // swallowed by this finished stream's queue.
           this.#open(repoId, branch, base, 0).catch((error: unknown) => {
             if (error instanceof TransportError && error.code === 'cancelled') return;
             this.#failStream(repoId, branch, base, error);
@@ -393,8 +394,8 @@ export class ReviewSessionState {
     const branch = this.branch.value;
     const current = this.resolution.value;
     if (!repoId || !branch || !current) return;
-    // A `setTarget`/`setBase` while in flight must not let this stale result banner or apply on click: the session
-    // token catches it, `current`'s identity is the narrower guard.
+    // A `setTarget`/`setBase` in flight must not let this stale result banner or apply on click:
+    // the session token catches it.
     const generation = this.#sessionGeneration;
     this.#checkController?.abort();
     const controller = new AbortController();
@@ -417,15 +418,15 @@ export class ReviewSessionState {
       this.staleReview.value = true;
     } catch (error) {
       if (error instanceof TransportError && error.code === 'cancelled') return;
-      // A background check nobody asked for failing is not itself surfaced — the view stays
-      // exactly as it was, silently, until the next `refsChanged` tries again.
+      // A failing background check nobody asked for stays silent: the view is unchanged until the
+      // next `refsChanged`.
     } finally {
       if (this.#checkController === controller) this.#checkController = undefined;
     }
   }
 
-  // Not a hand-built duplicate of `createDetailActions` (`detailActions.ts`): every method closed over
-  // the same fixed `repoId` and never passed `fallbackSha` (stash-only), so sharing is safe.
+  // Not a duplicate of `createDetailActions`: every method closed over the same fixed `repoId` and
+  // never passed `fallbackSha` (stash-only), so sharing is safe.
   #createRowActions(repoId: string): DetailActions {
     return createDetailActions(
       this.#bridge,
@@ -457,22 +458,23 @@ export class ReviewSessionState {
   }
 }
 
-/** What a host gets from `onReviewApi`: open a file's diff, and walk the list in its shown order. */
+/** What a host gets from `onReviewApi`: open a file's diff, and walk the list in shown order. */
 export interface ReviewApi {
   selectFile(path: string): void;
-  /** Moves the list cursor to a file the host already shows; opens nothing. Unlisted paths are ignored. */
+  /** Moves the list cursor to a file the host already shows; opens nothing, unlisted paths are
+   * ignored. */
   revealFile(section: 'committed' | 'working', path: string): void;
   /** The path after/before `path` in the list as shown (tree order or flat, filter applied), or
-   *  null at either end or when `path` is not listed. */
+   * null at either end or when unlisted. */
   adjacentFile(path: string, dir: 'next' | 'previous'): string | null;
   /** Every committed list path, unfiltered; reactive. */
   committedPaths(): readonly string[];
-  /** Re-reads the file list and re-checks the base: for a host that may have missed a ref event. */
+  /** Re-reads the file list and re-checks the base, for a host that may have missed a ref event. */
   refresh(): void;
 }
 
-/** Uncommitted changes a host shows under the committed list (review window), reviewed apart from
- *  the committed ones. `onOpen` opens the host's own diff for the path. */
+/** Uncommitted changes a host shows under the committed list, reviewed apart from it; `onOpen`
+ * opens the host's own diff. */
 export interface ReviewWorkingSection {
   readonly files: readonly FileChange[];
   readonly reviewStates: ReadonlyMap<string, ReviewFileStatus>;
