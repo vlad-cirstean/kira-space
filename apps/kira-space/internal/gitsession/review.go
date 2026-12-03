@@ -9,11 +9,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// reviewRangeCountSlot is a one-entry per-repo slot: a rev-list --count remembered for exactly one
-// <base>..<branch> pair, computed by ResolveReviewBase and peeked (never blocking) by the ranged
-// graph.* handlers. A miss -- an empty slot, or one for a different range -- is a correct
-// optimisation fallback, never a correctness dependency: logsession runs its own rev-list --count
-// when this misses. One slot, not a map, matching upstream's lastReviewResolution.
+// reviewRangeCountSlot remembers one rev-list --count for one <base>..<branch> pair, computed by
+// ResolveReviewBase and peeked (never blocking) by ranged graph.* handlers. A miss is an optimisation
+// fallback; logsession counts itself. One slot, not a map (as upstream's lastReviewResolution).
 type reviewRangeCountSlot struct {
 	mu           sync.Mutex
 	base, branch string
@@ -59,13 +57,9 @@ func (e *RepoEntry) TakeRangeCount(base, branch string) *int {
 	return e.rangeCount.take(base, branch)
 }
 
-// originHead is `symbolic-ref --short refs/remotes/origin/HEAD` (D7c step 2's one spawn) -- exit
-// 128 (no origin, origin/HEAD unset, or dangling -- probe P1, all indistinguishable and all "not
-// detected") folds into "", never an error the UI would have to render. ctx.Err() is checked
-// before that fold, so a genuinely cancelled read is never mistaken for "no default branch
-// detected" (gitclient.Classify's own discipline, restated here because runAllowingExit's ok-code
-// match happens after Classify would have already caught an in-flight cancellation, not a
-// same-instant race against a process that happened to exit 128 on its own).
+// originHead is `symbolic-ref --short refs/remotes/origin/HEAD`: exit 128 (no origin, unset or dangling)
+// folds into "", not an error. ctx.Err() is checked first so a cancelled read is never taken for "no
+// default branch detected".
 func (e *RepoEntry) originHead(ctx context.Context) (string, error) {
 	return metaGet(e.meta, "originHead", func() (string, error) { return e.readOriginHead(ctx) })
 }

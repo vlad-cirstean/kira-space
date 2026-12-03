@@ -269,11 +269,10 @@ func (e *RepoEntry) remoteResultNoSpawn(ctx context.Context, opErr *RemoteOpErro
 	return RemoteOpResult{OK: false, Error: opErr, Updates: []gitops.RefUpdate{}, Head: head, InProgress: inProgress}, nil
 }
 
-// RunRemote: ctx is detached by gitrpc, wrapped in the entry's WithCancel (remote.cancel, teardown
-// forceCancel). Claim the shared slot (claimed gives OperationInProgress). Protected-branch re-check for
-// forcePush/deleteRemoteBranch (ProtectedBranch). forcePush re-reads the remote tip and compares with
-// expectedRemoteTip before pushing (LeaseViolation). Askpass interposed unless the conn is nil. Per-kind
-// spawn. Always read back head and in-progress. The deferred slot release holds across early returns.
+// RunRemote: claim the shared slot (OperationInProgress), re-check protected branches (ProtectedBranch),
+// forcePush re-reads the remote tip against expectedRemoteTip (LeaseViolation), interpose askpass unless
+// the conn is nil, spawn, always read back head and in-progress. ctx is detached by gitrpc and wrapped in
+// the entry's WithCancel.
 func (e *RepoEntry) RunRemote(ctx context.Context, conn *Conn, params RemoteOpParams, deps RemoteDeps) (result RemoteOpResult, runErr error) {
 	// A nil conn is auto-fetch: background, never logged here (autoFetchTick logs its own stop).
 	var logOp *oplog.Op
@@ -445,11 +444,9 @@ func (e *RepoEntry) runFetch(roCtx, spawnCtx context.Context, conn *Conn, deps R
 	return updates, nil, nil
 }
 
-// runPushFamily executes push/forcePush/deleteRemoteBranch — --porcelain always, NEVER
-// killable (the remote may already have accepted it, so a cancelled push has an unknowable
-// outcome). forcePushRemoteBranch is RunRemote's own single resolveUpstreamRemoteBranch call for
-// this RunRemote invocation — used only for the "forcePush" case, empty
-// and unused for "push"/"deleteRemoteBranch".
+// runPushFamily runs push/forcePush/deleteRemoteBranch with --porcelain, never killable (the remote may
+// have accepted it). forcePushRemoteBranch is RunRemote's one resolveUpstreamRemoteBranch result, used only
+// for "forcePush".
 func (e *RepoEntry) runPushFamily(ctx context.Context, conn *Conn, deps RemoteDeps, params RemoteOpParams, forcePushRemoteBranch string, onStderr func([]byte)) ([]gitops.RefUpdate, *RemoteOpError, error) {
 	var argv []string
 	switch params.Kind {
@@ -569,13 +566,10 @@ func (e *RepoEntry) runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps 
 
 	var opErr *RemoteOpError
 	writeErr := e.Repo.Write(roCtx, func(wctx context.Context) error {
-		// The fetch above can take arbitrary wall-clock time (network, credential prompt), during which
-		// another window or terminal can check out a different branch; the merge/rebase would then write
-		// onto that branch with no error. e.Head's cache is staleness-gated by the watcher's 200ms-debounced
-		// update, and a slower concurrent status read's setHead can clear that staleness exactly when this
-		// check needs it, while checking before Repo.Write leaves a window for a checkout between check and
-		// write. Both close by re-resolving fresh (never cached) here, inside the same Repo.Write
-		// acquisition the merge/rebase spawns under, immediately before it spawns.
+		// The fetch can take arbitrary time; another window may check out a different branch and the
+		// merge/rebase would write onto it. e.Head's cache is staleness-gated by the debounced watcher, and
+		// checking before Repo.Write leaves a window. Re-resolve fresh (uncached) inside the same
+		// Repo.Write, right before the spawn.
 		head, herr := gitclient.ResolveHead(wctx, e.Repo.Runner(), e.Repo.GitPath(), repoWorkingDir(e.Summary))
 		if herr != nil {
 			return herr
@@ -630,13 +624,10 @@ func parseAheadBehind(raw []byte) (ahead, behind int, err error) {
 	return ahead, behind, nil
 }
 
-// PushPreflight is remote.pushPreflight's own orchestration: the remote-tracking ref's own
-// existence/sha stands in for "upstream" here — a branch with no upstream, or one whose
-// remote-tracking ref has been pruned, is the common case wouldSetUpstream exists to describe —
-// and ahead/behind is read ONLY once that ref is confirmed to exist (rev-list dies on a missing
-// ref). The ref checked is the branch's REAL upstream-side name (resolveUpstreamRemoteBranch), not
-// an assumed same-name one — a branch already tracking a differently-named upstream must never be
-// reported as "would set upstream" just because no same-named ref happens to exist yet.
+// PushPreflight uses the remote-tracking ref's existence/sha as "upstream": no upstream or a pruned ref is
+// the wouldSetUpstream case. Read ahead/behind only once the ref exists (rev-list dies on a missing one).
+// Check the real upstream-side name (resolveUpstreamRemoteBranch): a branch tracking a differently-named
+// upstream must not report "would set upstream".
 func (e *RepoEntry) PushPreflight(ctx context.Context, remote, branch string) (gitpreflight.PushPreflight, error) {
 	remoteBranch, _, uerr := e.resolveUpstreamRemoteBranch(ctx, remote, branch)
 	if uerr != nil {

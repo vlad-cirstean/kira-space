@@ -9,11 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// ErrStashNotFound is stash.show/preflight.stashBranch's own answer for a sha
-// that no longer names any entry in the stash list — a caller mistake (the webview only ever passes
-// a sha it read out of a previous stash.list result) or a genuine race (the stack changed between
-// list and this call). gitrpc maps this to E_BAD_REQUEST, same as every other "the caller's own
-// data is now stale" case the neighbours already use (mapDetailError, detail.go).
+// ErrStashNotFound: a sha that no longer names a stash entry (caller mistake or a list-to-call race).
+// gitrpc maps it to E_BAD_REQUEST like other stale-data cases (mapDetailError).
 var ErrStashNotFound = errors.New("gitsession: no stash entry matches this sha")
 
 // distinctBaseShas collects every distinct StashEntry.BaseSha, preserving first-seen order — the
@@ -45,11 +42,8 @@ func (e *RepoEntry) resolveBaseSubjects(ctx context.Context, provisional []porce
 	return porcelain.ParseStashBaseSubjects(subjRaw)
 }
 
-// StashList is stash.list's own query: one spawn (StashListArgs) plus
-// resolveBaseSubjects. Deliberately uncached: every mutating stash op and every stash preflight
-// re-reads this immediately before acting, as its own sha-verification race guard (the contract's
-// own "the service verifies... immediately before writing" convention) — a stale cached value here
-// would be actively wrong, not merely imprecise.
+// StashList is deliberately uncached: every mutating stash op and preflight re-reads it right before acting
+// as its sha-verification race guard; a stale value would be wrong, not imprecise.
 func (e *RepoEntry) StashList(ctx context.Context) ([]porcelain.StashEntry, error) {
 	listRaw, err := e.runOne(ctx, porcelain.StashListArgs())
 	if err != nil {

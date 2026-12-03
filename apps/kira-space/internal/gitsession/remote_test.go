@@ -75,12 +75,9 @@ func TestRemoteOpSlot_ForceCancelIgnoresKillable(t *testing.T) {
 	}
 }
 
-// TestResolveUpstreamRemoteBranch is the regression proof: fetch/pull/push used to assume a
-// branch's remote-side name always matches its
-// local name — real for a first push, false for `git checkout -b feat origin/main` and every fork
-// workflow. %(upstream) doesn't need a reachable remote or an existing remote-tracking ref to
-// resolve (it's computed purely from branch.<name>.{remote,merge} config), so this needs no bare
-// remote repo to exercise the three cases that matter.
+// fetch/pull/push assumed the remote name equals the local one (false for `git checkout -b feat
+// origin/main` and forks). %(upstream) comes from branch.<name>.{remote,merge} config alone, so no bare
+// remote is needed.
 func TestResolveUpstreamRemoteBranch(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -126,12 +123,9 @@ func TestResolveUpstreamRemoteBranch(t *testing.T) {
 	}
 }
 
-// TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream is the regression proof: before
-// the fix, PushPreflight checked refs/remotes/<remote>/<localBranchName> for existence regardless
-// of the branch's real configured upstream, so a branch already tracking a differently-named remote
-// branch was reported as "would set upstream" (and pushed to a brand-new same-named remote branch,
-// silently rebinding the branch's tracking config) purely because no same-named ref happened to
-// exist yet.
+// PushPreflight checked refs/remotes/<remote>/<localBranchName> regardless of the real upstream, reporting
+// "would set upstream" (and pushing to a new same-named branch, rebinding tracking) for a branch tracking a
+// differently-named one.
 func TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -275,11 +269,9 @@ func TestPushPreflight_ProtectedByChecksUpstreamName(t *testing.T) {
 	}
 }
 
-// TestPushPreflight_ResolvedBranchIsUpstreamName is the regression proof: ForcePushDialog.vue can
-// only ever gate on and display the LOCAL branch name unless the wire response also carries the
-// resolved UPSTREAM one -- a local "feat" tracking a differently named "main" must report
-// ResolvedBranch "main", not "feat", or the dialog's own confirm gate can never be satisfied
-// against a backend that (correctly) checks the upstream name.
+// ForcePushDialog.vue gates on the branch name the response carries: a local "feat" tracking "main" must
+// report ResolvedBranch "main", or the dialog's confirm gate can never match the backend's upstream-name
+// check.
 func TestPushPreflight_ResolvedBranchIsUpstreamName(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)

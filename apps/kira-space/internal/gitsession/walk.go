@@ -62,11 +62,9 @@ type Walk struct {
 	searchCancel context.CancelFunc
 	searchGen    uint64
 
-	// disposed is set once, permanently, by dispose(): a handler that
-	// grabbed this *Walk before CloseRepo/a spec-change rebuild disposed it could otherwise still
-	// call ReadPage/Stream/Status/Search after the fact, reopening a fresh logsession and spawning
-	// a brand-new `git log` nothing then closes until the 5-minute idle reclaim — well after the
-	// connection released the repo ref that process's own working directory depends on.
+	// disposed is set once by dispose(): a handler that grabbed this *Walk before CloseRepo or a rebuild
+	// could otherwise reopen a logsession and spawn a `git log` nothing closes until the 5-minute idle
+	// reclaim, after the repo ref is released.
 	disposed bool
 }
 
@@ -231,25 +229,19 @@ func (w *Walk) ReadPage(ctx context.Context, pages int) (started bool, err error
 	return true, nil
 }
 
-// readPageLocked reads exactly one page from the log session into the store, retrying once (against
-// a freshly reset session) if the reclaimed session's own resume found refs had moved — the "the
-// caller resets and retries" contract. Neither caller needs outcome.Exhausted once Stream's emit
-// site reads w.log.Exhausted() directly (see emitRange below), and leaving an ignored return in
-// place invited exactly the bug: trusting a caller-supplied exhaustion flag instead of the walk's
-// own truth.
+// readPageLocked reads one page into the store, retrying once against a reset session if the reclaimed
+// session's resume found refs moved. Callers do not take outcome.Exhausted: Stream reads w.log.Exhausted()
+// directly (trusting a caller flag was the bug).
 func (w *Walk) readPageLocked(ctx context.Context) (appended int, err error) {
 	for attempt := 0; attempt < 2; attempt++ {
 		outcome, rerr := w.log.ReadPage(ctx, func(cr porcelain.CommitRecord) {
 			w.store.Append(cr)
 		})
 		if rerr != nil {
-			// Reset the whole walk only when the log session reports itself permanently failed
-			// (logsession.Session.Failed). A plain client cancel (a `cancel` frame cancels ctx;
-			// logsession.readChunkLocked returns ctx.Err() with readCount exact and resumable) or a transient
-			// spawn/snapshot/read failure must not discard the loaded store: "rows already read are kept". A
-			// split or parse error leaves the session's stream position desynced from readCount, so the next
-			// attempt must open a fresh one; any other error is this read's own problem. This call surfaces
-			// rerr to its caller either way.
+			// Reset the walk only when the log session reports permanent failure (Failed). A client cancel
+			// (resumable, readCount exact) or transient failure must keep the loaded store ("rows already
+			// read are kept"). A split or parse error desyncs the stream from readCount, so the next
+			// attempt opens a fresh session. rerr is surfaced either way.
 			if w.log.Failed() {
 				w.resetLocked()
 			}
@@ -275,14 +267,11 @@ func (w *Walk) readFirstPagesLocked(ctx context.Context, keepRows int) error {
 	return nil
 }
 
-// Stream is the streamGraph transcribed: ensureFresh, clamp resumeThroughRow to the store's
-// row count, resolve the dictionary base from marks (falling back to row 0/base 0 when the
-// clamped row has no mark — a mark only exists for a row a previous Stream call packed
-// up to; a row the store grew past purely via ReadPage/loadMore has none), replay [cursor,
-// cachedThrough) as source:"cache" in chunkRows-sized pieces, read one page from git only when
-// nothing is cached beyond the cursor, then emit the newly-read rows as source:"git". emit runs
-// synchronously while mu is held for the whole call — a stalled emit blocks every other
-// graph.* call this connection makes against this repository until it returns or ctx is done.
+// Stream: ensureFresh, clamp resumeThroughRow to the store, resolve the dictionary base from marks (row
+// 0/base 0 when the clamped row has none: marks exist only for rows a previous Stream packed), replay
+// [cursor, cachedThrough) as source:"cache" in chunkRows pieces, read one page from git only when nothing
+// is cached past the cursor, emit new rows as source:"git". emit runs synchronously under mu for the whole
+// call: a stalled emit blocks every graph.* call on this repository until it returns or ctx is done.
 func (w *Walk) Stream(ctx context.Context, resumeThroughRow *int, chunkRows int, emit func(StreamChunk) error) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -343,11 +332,8 @@ func (w *Walk) Stream(ctx context.Context, resumeThroughRow *int, chunkRows int,
 		if to > cachedThrough {
 			to = cachedThrough
 		}
-		// A non-empty replay is never followed by a git read in the same call — line ~285's
-		// `cachedThrough > 0` guard sees to it, since a page is read here only on a walk's very
-		// first stream. So the last replayed chunk (to == cachedThrough) is the stream's
-		// terminal chunk whenever this loop runs at all, and w.log.Exhausted() here is the same
-		// answer the git loop below would give.
+		// A non-empty replay is never followed by a git read (the `cachedThrough > 0` guard), so the last
+		// replayed chunk is terminal and w.log.Exhausted() equals what the git loop would say.
 		if err := emitRange(cursor, to, "cache", to == cachedThrough); err != nil {
 			return err
 		}
@@ -380,10 +366,8 @@ func (w *Walk) Stream(ctx context.Context, resumeThroughRow *int, chunkRows int,
 			cursor = to
 		}
 	}
-	// A zero-chunk re-stream (cursor == cachedThrough and the walk already exhausted,
-	// or a first stream whose page read yields zero records) emits nothing here — no chunk exists
-	// to carry a terminal flag. That hole is closed client-side (graph.status, packages/git-ui's
-	// GraphViewState#runLoad) rather than by inventing an empty terminal chunk, which would collide
-	// with packedStream.ts's from === 0 restart-and-reset rule.
+	// A zero-chunk re-stream emits nothing, so no chunk carries a terminal flag. Closed client-side
+	// (graph.status, packages/git-ui GraphViewState#runLoad): an empty terminal chunk would collide with
+	// packedStream.ts's from === 0 restart rule.
 	return nil
 }

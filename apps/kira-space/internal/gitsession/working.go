@@ -7,13 +7,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// WorkingDetail is working.detail's own query: the file list behind the uncommitted-
-// changes strip's click-through, composed the same way CommitDetail composes commit.detail's own —
-// a status spawn first (statusAndInProgress, already shared with Status/preflight/RunOp), then the
-// two working-tree diff spawns concurrently. Unlike CommitDetail, never cached: the working tree
-// changes on every save, and entry.go's cache-drop signal (SignalRefsChanged) does not fire on a
-// worktree edit, so a cached answer here would be wrong far more often than CommitDetail's
-// immutable-sha-keyed cache ever is (the same reasoning Status itself already applies).
+// WorkingDetail is working.detail: a status spawn (statusAndInProgress) first, then two working-tree diff
+// spawns concurrently. Never cached: the tree changes on every save and SignalRefsChanged does not fire on
+// a worktree edit.
 func (e *RepoEntry) WorkingDetail(ctx context.Context) ([]porcelain.FileChange, error) {
 	statusResult, _, err := e.statusAndInProgress(ctx)
 	if err != nil {

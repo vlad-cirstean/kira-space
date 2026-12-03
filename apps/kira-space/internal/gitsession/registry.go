@@ -245,11 +245,9 @@ func (reg *Registry) IsOpen(repoID string) bool {
 	return ok && sl.refs > 0
 }
 
-// ReconcileAutoFetch calls EnsureAutoFetch on every constructed entry (held or lingering). Conn.Open is its
-// only other caller; nothing re-arms when fetch.autoInterval changes for an open repository, and this
-// domain package cannot be called from bridge/settings.go (layering_test.go), so main.go's composition
-// calls it. After pauseAutoFetch it is the only restart without a fresh repo.open. Safe over every entry:
-// quiet-only ones no-op.
+// ReconcileAutoFetch calls EnsureAutoFetch on every constructed entry. main.go's composition calls it (this
+// domain package cannot be called from bridge/settings.go, layering_test.go) when fetch.autoInterval
+// changes. After pauseAutoFetch it is the only restart without a repo.open.
 func (reg *Registry) ReconcileAutoFetch() {
 	reg.mu.Lock()
 	entries := make([]*RepoEntry, 0, len(reg.entries))

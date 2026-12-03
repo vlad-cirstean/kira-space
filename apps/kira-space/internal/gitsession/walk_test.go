@@ -171,11 +171,9 @@ func argvEqual(a, b []string) bool {
 	return true
 }
 
-// scriptedWalkRunner delegates everything to a real exec runner EXCEPT the walk's own two exact
-// commands (the ref snapshot and the log session's base/skip spawns), which it answers with
-// pre-captured real git output under full test control — chunk1 (the log session's FIRST spawn)
-// arrives through a still-open pipe (pipeProcess) so a second raw read genuinely blocks, giving a
-// deterministic cancellation race instead of one that depends on OS pipe buffering.
+// scriptedWalkRunner delegates to a real exec runner except the walk's two exact commands (ref snapshot,
+// log session spawns), answered with captured real output. chunk1 arrives through a still-open pipe so a
+// second raw read blocks: a deterministic cancellation race.
 type scriptedWalkRunner struct {
 	real                       gitclient.Runner
 	refArgs, logArgs, skipArgs []string
@@ -213,13 +211,9 @@ func captureGitOutput(t *testing.T, dir string, args []string) []byte {
 	return out
 }
 
-// TestWalk_ReadPageCancelDoesNotDiscardLoadedStore is the regression proof: the fix reset the
-// whole walk on EVERY ReadPage error, not just a permanently-failed session. A client `cancel`
-// frame cancels the host ctx — resumable, readCount left exact — but hit the same resetLocked call
-// and wrongly discarded every row already loaded, breaking the "rows already read are kept"
-// contract; the follow-up re-stream then reloaded from row 0 instead of resuming. Uses
-// scriptedWalkRunner so the cancellation lands on a genuinely in-flight read, deterministically,
-// rather than racing real OS pipe buffering.
+// Regression: every ReadPage error reset the whole walk, so a client cancel (resumable) discarded loaded
+// rows and the re-stream reloaded from row 0. scriptedWalkRunner lands the cancel on a genuinely in-flight
+// read.
 func TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -228,12 +222,9 @@ func TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T) {
 
 	refArgs := porcelain.RefSnapshotArgs()
 	logArgs := porcelain.LogSessionArgs(spec)
-	// logsession's own lookahead: a page never returns after exactly filling
-	// pageSize alone — it keeps reading until one more record parks in pending (definite proof
-	// there is more) or EOF (definite proof there is not). So chunk1 carries pageSize+1 (3)
-	// records: page 1 delivers 2 and queues the 3rd to pending in ONE raw read, with nothing left
-	// to force a second, blocking one — that second, genuinely blocking raw read only happens once
-	// pending drains on the NEXT ReadPage call, which is exactly the one this test cancels.
+	// logsession's lookahead: a page never returns after exactly pageSize; it reads until one more record
+	// parks in pending or EOF. chunk1 carries pageSize+1 (3) records, so page 1 needs one raw read and the
+	// blocking second read happens on the next ReadPage, the one this test cancels.
 	skipArgs := porcelain.LogSessionSkipArgs(spec, 3)
 	rev := porcelain.WalkArgs(spec)
 	base := logArgs[:len(logArgs)-len(rev)]
@@ -585,13 +576,9 @@ func TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo(t *testing.T) {
 	}
 }
 
-// TestConn_WalkReplaceDoesNotBlockOtherConnOps is the regression proof:
-// Conn.Walk used to dispose the OLD walk (rebuilt because its spec no longer matches) while still
-// holding c.mu. dispose() takes the walk's own lock, which a running Stream holds across its own
-// emit call (Stream's own doc comment: "emit runs synchronously while mu is held for the whole
-// call") — so replacing a walk mid-Stream used to stall every other c.mu user on the connection
-// (Entry among them) behind that same blocked emit, breaking the documented "subscriber never
-// blocks behind a page read" rule.
+// Regression: Conn.Walk disposed the old walk under c.mu; dispose() takes the walk's lock, held by a
+// running Stream across emit, so replacing a walk mid-Stream stalled every c.mu user (Entry) and broke
+// "subscriber never blocks behind a page read".
 func TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)
@@ -665,13 +652,9 @@ func TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T) {
 	}
 }
 
-// TestWalk_DisposedRefusesEveryOperation is the regression proof: a
-// disposed walk had no disposed flag at all, so a handler that grabbed the *Walk reference before
-// CloseRepo (or a spec-change rebuild) disposed it could still call ReadPage/Stream/Status/Search,
-// reopening a fresh logsession and spawning a brand-new `git log` nothing then closes until the
-// 5-minute idle reclaim -- well after the connection released the repo ref that process's own
-// working directory depends on. Every one of the five guarded methods must now refuse with
-// ErrRepoNotHeld instead, and (the actual leak this closes) never spawn a new process to do so.
+// Regression: a disposed walk had no flag, so a handler holding the *Walk could call
+// ReadPage/Stream/Status/Search and spawn a `git log` nothing closes until the 5-minute idle reclaim. All
+// five guarded methods must refuse with ErrRepoNotHeld and spawn nothing.
 func TestWalk_DisposedRefusesEveryOperation(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitWalk(t)

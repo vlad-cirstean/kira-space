@@ -7,14 +7,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsearch"
 )
 
-// Search is search.run's server half: gitsearch.Scan over this walk's rev set (w.spec, not a fresh
-// default), so every hit is a row the graph can reveal and ordering identity holds between a loaded
-// page and a scan. It runs inside entry.Repo.Read: a bounded one-shot read belongs in the four-slot
-// reader pool, unlike logsession's direct-spawn exception (a paused process would hold a slot
-// forever; a scan terminates). One in-flight scan per walk: a new call cancels the previous one
-// first, the host-side belt to the client's abort-on-supersede brace. searchGen, not a nil-check on
-// searchCancel, lets a call's cleanup tell "still current" from "superseded", so an older deferred
-// cleanup cannot nil out a newer call's live searchCancel and leave two scans running on one walk.
+// Search runs gitsearch.Scan over this walk's rev set (w.spec) so every hit is a revealable graph row,
+// inside entry.Repo.Read (a scan terminates; unlike logsession's direct spawn it cannot hold a slot
+// forever). A new call cancels the previous scan. searchGen lets an older deferred cleanup tell it is
+// superseded, so it cannot nil a newer call's searchCancel.
 func (w *Walk) Search(ctx context.Context, q gitsearch.Query, limit int) (gitsearch.Result, error) {
 	matcher, err := gitsearch.Compile(q)
 	if err != nil {

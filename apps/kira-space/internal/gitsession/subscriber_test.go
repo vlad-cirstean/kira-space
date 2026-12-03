@@ -8,11 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// TestSubscriber_BurstCoalescesFarBelowSignalCount is the central claim: a burst of many
-// signals, delivered to a subscriber whose first delivery is held (forcing a real backlog to
-// accumulate behind it), produces far fewer deliver calls than signals — the honest assertion,
-// since the exact call count depends on scheduling (how many notes land before the first delivery
-// is even picked up), not just on the coalescing logic itself.
+// A burst delivered to a subscriber whose first delivery is held produces far fewer deliver calls than
+// signals; the exact count depends on scheduling.
 func TestSubscriber_BurstCoalescesFarBelowSignalCount(t *testing.T) {
 	t.Parallel()
 	delivered := make(chan Event, 100)
