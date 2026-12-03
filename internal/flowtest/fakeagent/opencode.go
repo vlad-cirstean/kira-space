@@ -20,7 +20,6 @@ const OpenCode = "opencode"
 // session list --format json`.
 const OpenCodeSessions = "opencode-sessions.json"
 
-// The fake plays the CLI, so it may read it; Kira code never does.
 const OpenCodeMCPFixture = "kira-fixture-mcp.json"
 
 type openCodeSession struct {
@@ -32,7 +31,6 @@ type openCodeSession struct {
 	Directory string `json:"directory"`
 }
 
-// runOpenCode plays opencode: `session list`, `mcp list`, `run --format json` and the TUI.
 func runOpenCode(scen Scenario, dir string, args []string) int {
 	if len(args) >= 2 && args[0] == "session" && args[1] == "list" {
 		return openCodeSessionList(dir, args)
@@ -195,8 +193,6 @@ func openCodeMCPList(dir string, args []string) int {
 	return 0
 }
 
-// openCodeGrant is the OpenCode-shaped MCP config of the call, as a Claude-shaped inline document
-// callTool reads.
 func openCodeGrant() string {
 	raw, err := os.ReadFile(os.Getenv("OPENCODE_CONFIG"))
 	if err != nil {

@@ -13,7 +13,6 @@ import (
 // NotEnforcedKey is the catalog key shown when the OS cannot enforce a profile.
 const NotEnforcedKey = "backend.space.ade.sandbox.notEnforced.body"
 
-// NotEnforcedText is the not-enforced notice in the user's language.
 func NotEnforcedText(a Namer) string {
 	return i18n.T("backend.space.ade.sandbox.notEnforced.body", map[string]string{"agent": a.Label()})
 }
@@ -21,7 +20,6 @@ func NotEnforcedText(a Namer) string {
 // NotEnforcedScriptKey is the catalog key shown when the OS cannot enforce a script's profile.
 const NotEnforcedScriptKey = "backend.space.ade.sandbox.notEnforcedScript.body"
 
-// NotEnforcedScriptText is the not-enforced notice of a script step in the user's language.
 func NotEnforcedScriptText() string {
 	return i18n.T(NotEnforcedScriptKey, nil)
 }
@@ -33,15 +31,13 @@ type Namer interface {
 
 type Support struct {
 	Enforced bool
-	// Reason is a catalog key, set when not enforced.
-	Reason string
+	Reason   string
 }
 
 type Prepared struct {
 	Profile, ProfilePath string
-	// Exec is nil when the OS does not enforce the profile.
-	Exec *harness.SandboxExec
-	Env  []string
+	Exec                 *harness.SandboxExec
+	Env                  []string
 	// AddDirs and Disallowed are the agent permission flags (second layer).
 	AddDirs, Disallowed []string
 }
@@ -57,7 +53,6 @@ type Enforcer interface {
 	Release(runID string)
 }
 
-// System is the real enforcer: Seatbelt on darwin, declared-only elsewhere.
 func System() Enforcer { return newSystem(runtime.GOOS) }
 
 type system struct {

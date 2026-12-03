@@ -66,8 +66,6 @@ func availableCipher(t *testing.T) *Cipher {
 
 var asIpcErr = testx.AsIpcErr
 
-// TestEncryptUsesAFreshNoncePerCall: encrypting the same credential twice must differ, or a reused
-// nonce leaks the relationship between two secrets.
 func TestEncryptUsesAFreshNoncePerCall(t *testing.T) {
 	c := availableCipher(t)
 	const plain = "pässwörd 🔐"
@@ -131,7 +129,6 @@ func TestTamperDetectionFailsAuthentication(t *testing.T) {
 	}
 }
 
-// Every diagonal cell (same scope both sides) round-trips; every off-diagonal cell is refused.
 func TestScopeBindsCiphertextToItsKind(t *testing.T) {
 	c := availableCipher(t)
 	scopes := []Scope{ScopeConnection, ScopeVariable, ScopeVariableHistory}

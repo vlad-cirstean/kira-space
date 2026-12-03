@@ -12,7 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
-// quitEmitter records every Emit call; recording all channels makes a wrong-channel bug visible.
 type quitEmitter struct {
 	mu     sync.Mutex
 	events []string
@@ -24,7 +23,6 @@ func (e *quitEmitter) Emit(name string, _ any) {
 	e.events = append(e.events, name)
 }
 
-// EmitTo and EmitFocused record like Emit; Quitter only calls Broadcast, so no case drives them.
 func (e *quitEmitter) EmitTo(_ string, name string, _ any) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -45,7 +43,6 @@ func (e *quitEmitter) names() []string {
 	return out
 }
 
-// order records the sequence beforeFlush and teardown ran in, from any goroutine.
 type order struct {
 	mu  sync.Mutex
 	seq []string

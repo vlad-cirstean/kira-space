@@ -16,7 +16,6 @@ import (
 // Collections are run files' `collection` names; an order row is pruned when no run names it.
 // Actions edit a file, then reload.
 
-// setCollection edits the `collection` key of one run file ("" removes it).
 func (l *Loader) setCollection(id, name string) error {
 	file := FileName(id)
 	e, ok := l.folder.Get(file)
@@ -72,9 +71,8 @@ type MoveArgs struct {
 	ID string `json:"id"`
 	// Collection is the target set, "" for ungrouped. A name no run uses yet creates the
 	// collection.
-	Collection string `json:"collection"`
-	// BeforeID places the run before this member of the target set; nil appends.
-	BeforeID *string `json:"beforeId"`
+	Collection string  `json:"collection"`
+	BeforeID   *string `json:"beforeId"`
 }
 
 // Move puts a run into a collection (or out of every one) and places it in that set's order.
@@ -165,7 +163,6 @@ func (s *Service) RenameCollection(args RenameCollectionArgs) error {
 			return ipcerr.BadRequest(id + " has a problem; fix it before renaming the collection")
 		}
 	}
-	// Held so a watcher reload cannot prune the renamed order row before a member names it.
 	l.mu.Lock()
 	err = s.renameLocked(args.Name, newName, ids)
 	l.mu.Unlock()

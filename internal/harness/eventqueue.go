@@ -74,7 +74,6 @@ func (q *eventQueue) run(terminalID string, l *lane) {
 	}
 }
 
-// call recovers a panic so one bad event cannot kill the worker.
 func (q *eventQueue) call(ev AgentEvent) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -84,7 +83,6 @@ func (q *eventQueue) call(ev AgentEvent) {
 	q.fn(ev)
 }
 
-// acquire registers a sender; false once the queue is closed.
 func (q *eventQueue) acquire() bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -112,7 +110,6 @@ func (q *eventQueue) enqueue(ev AgentEvent) {
 	}
 }
 
-// barrierAll returns once every event of every terminal enqueued before it has been handled.
 func (q *eventQueue) barrierAll() {
 	if !q.acquire() {
 		return

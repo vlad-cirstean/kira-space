@@ -76,7 +76,6 @@ export interface ShaTableOptions {
   /** 20 for SHA-1 (the common case), 32 for a `--object-format=sha256` repository. Detected
    *  automatically from the first hex string appended if not given. */
   readonly widthBytes?: 20 | 32;
-  /** Row capacity to preallocate for. Grows by doubling regardless. */
   readonly initialCapacity?: number;
 }
 
@@ -105,7 +104,6 @@ export class ShaTable {
     return this.#widthBytes;
   }
 
-  /** Bytes retained by the sha buffer and the hash-table index together. */
   get byteLength(): number {
     return this.#bytes.byteLength + this.#slots.byteLength;
   }
@@ -165,7 +163,6 @@ export class ShaTable {
     return this.hexAt(row).slice(0, chars);
   }
 
-  /** A subarray view into the flat buffer — never a copy. */
   bytesAt(row: number): Uint8Array {
     return this.#rowBytes(row);
   }

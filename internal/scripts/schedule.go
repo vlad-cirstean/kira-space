@@ -13,8 +13,7 @@ const (
 	DefaultScheduleTimeout = "30m"
 	MinScheduleTimeout     = time.Minute
 	MaxScheduleTimeout     = 24 * time.Hour
-	// MaxNextFires caps how many upcoming fires NextFires returns.
-	MaxNextFires = 10
+	MaxNextFires           = 10
 )
 
 // Schedule makes a script recurring; nil on a script that is not.
@@ -23,17 +22,14 @@ type Schedule struct {
 	Timezone string `json:"timezone"`
 	Enabled  bool   `json:"enabled"`
 	// Confirm asks before each run.
-	Confirm bool `json:"confirm"`
-	// Timeout bounds a normal script's headless run; "" means DefaultScheduleTimeout.
+	Confirm bool   `json:"confirm"`
 	Timeout string `json:"timeout"`
 	// Params are fixed non-secret values.
-	Params map[string][]string `json:"params"`
-	// TaskID targets a Kira Space ADE task; "" for none.
-	TaskID   string `json:"taskId"`
-	BranchID string `json:"branchId"`
+	Params   map[string][]string `json:"params"`
+	TaskID   string              `json:"taskId"`
+	BranchID string              `json:"branchId"`
 }
 
-// TimeoutDuration parses Timeout; Validate has already bounded it.
 func (s Schedule) TimeoutDuration() time.Duration {
 	d, err := time.ParseDuration(s.Timeout)
 	if err != nil || d <= 0 {

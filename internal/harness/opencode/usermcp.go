@@ -24,8 +24,7 @@ import (
 const mcpListTimeout = 30 * time.Second
 
 var (
-	mcpListTTL = 30 * time.Second
-	// mcpPresenceTTL is how long the presence check reuses a list: names change rarely.
+	mcpListTTL     = 30 * time.Second
 	mcpPresenceTTL = 5 * time.Minute
 )
 
@@ -37,7 +36,6 @@ func SetMCPListTTL(d time.Duration) (restore func()) {
 	return func() { mcpListTTL, mcpPresenceTTL = prevList, prevPresence }
 }
 
-// errMCPList is the only error a failed listing surfaces; CLI output never reaches it.
 var errMCPList = errors.New("could not list your OpenCode MCP servers")
 
 var (
@@ -46,7 +44,6 @@ var (
 	detailLine = regexp.MustCompile(`^\|\s+(\S.*)$`)
 )
 
-// Keeps only name, transport, URL host or command base name, and a status class.
 func parseMCPList(out string) (servers []harness.UserServer, ok bool) {
 	servers = []harness.UserServer{}
 	out = ansi.ReplaceAllString(out, "")

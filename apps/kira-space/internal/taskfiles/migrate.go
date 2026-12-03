@@ -16,8 +16,7 @@ import (
 
 // Manifest is what an exporter wrote for one task part: the paths, for the verify and record steps.
 type Manifest struct {
-	Paths []string `json:"paths"`
-	// Counts is free-form per-exporter numbers (rows exported) the verify step compares.
+	Paths  []string       `json:"paths"`
 	Counts map[string]int `json:"counts,omitempty"`
 }
 
@@ -34,7 +33,6 @@ type Exporter interface {
 	Record(ctx context.Context, tx Tx, taskID string, m Manifest) error
 }
 
-// Marks stores the per-task per-part marker; *repos.TaskFilesRepo serves it.
 type Marks interface {
 	Migration(taskID, part string) (*model.TaskFilesMigration, error)
 	SetMigration(model.TaskFilesMigration) error
@@ -43,11 +41,9 @@ type Marks interface {
 // Migrator runs the one-time export, resumable via a marker per task and part and a staging folder
 // deleted next run; rename only after verify.
 type Migrator struct {
-	Index Index
-	Marks Marks
-	// Root is the folder of every task folder (<home>/tasks).
-	Root string
-	// Tasks lists the ids to migrate, live and archived.
+	Index     Index
+	Marks     Marks
+	Root      string
 	Tasks     func() ([]string, error)
 	Exporters []Exporter
 	Now       func() time.Time

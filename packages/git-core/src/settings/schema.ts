@@ -5,10 +5,6 @@
 import { assert } from '../lib/assert.ts';
 import type { TextRef } from '../lib/textRef.ts';
 
-/**
- * `"stringArray"`, the first array-valued setting type, added only for
- * `kiraSpace.review.baseCandidates`.
- */
 export type SettingType = 'string' | 'number' | 'boolean' | 'enum' | 'stringArray';
 
 export interface SettingDef<T> {
@@ -21,8 +17,6 @@ export interface SettingDef<T> {
   readonly minimum?: number;
   readonly maximum?: number;
   readonly scope?: 'window' | 'resource';
-  /** `"repo"` is a key stored server-side, per repository, edited from the git-ui
-   *  RepoSettingsDialog. */
   readonly source?: 'repo';
 }
 
@@ -73,7 +67,6 @@ export const SETTINGS = {
     description: { key: 'git.settings.stashIncludeUntracked.description' },
     source: 'repo',
   },
-  // The script is written only by Kira Space; repoSettings.set refuses it from any client.
   'kiraSpace.worktree.prepareScript': {
     key: 'kiraSpace.worktree.prepareScript',
     type: 'string',

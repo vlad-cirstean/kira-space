@@ -31,15 +31,11 @@ export type CompiledQuery =
        * across ~100k `test()` calls is a correctness bug.
        */
       readonly pattern: RegExp;
-      /** Set iff `text` is 4-40 hex digits, in any mode: the sha-prefix arm of the Commits
-       *  scope. Lower-cased. */
       readonly shaPrefix: string | null;
     };
 
 const REGEX_METACHARACTERS = /[.*+?^${}()|[\]\\]/g;
 
-/** Escapes `.*+?^${}()|[]\` — and, deliberately, not `/` or `-`, which are literal outside a
- *  character class. */
 export function escapeRegExp(text: string): string {
   return text.replace(REGEX_METACHARACTERS, '\\$&');
 }
@@ -61,7 +57,6 @@ export function compileQuery(query: SearchQuery): CompiledQuery {
     const last = text[text.length - 1] as string;
     const lead = !query.regex && WORD_EDGE.test(first) ? '\\b' : '(?<!\\w)';
     const trail = !query.regex && WORD_EDGE.test(last) ? '\\b' : '(?!\\w)';
-    // The `(?:…)` wrapper is required: without it, `\bfoo|bar\b` binds the alternation wrong.
     source = `${lead}(?:${source})${trail}`;
   }
   try {
