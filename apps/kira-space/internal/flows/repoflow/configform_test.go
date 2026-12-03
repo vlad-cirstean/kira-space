@@ -9,9 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// TestRepoConfigForm: the form edits a repo file as node edits (comments and key order stay), a
-// YAML-side change re-decodes, a bad draft is a problem with a line, and writing one script form
-// drops its exclusive partner while the other rows keep theirs.
+// TestRepoConfigForm: the form edits a repo file as node edits (comments and key order stay); one
+// script form drops its exclusive partner.
 func TestRepoConfigForm(t *testing.T) {
 	app := flowharness.New(t)
 	r := app.NewRepo("proj")
@@ -71,8 +70,8 @@ func TestRepoConfigForm(t *testing.T) {
 		t.Fatalf("Form of one scalar = %+v", renamed)
 	}
 
-	// Typing a prepare script unsets prepare_run in the same call: once as the field's partner, once
-	// as the form's own change of the ref leaf.
+	// Typing a prepare script unsets prepare_run in the same call: as the field's partner and as
+	// the form's own change of the ref leaf.
 	seam := call("seam", []configfs.Edit{
 		{Path: []string{"worktree", "prepare_script"}, Value: "bun install"},
 		{Path: []string{"worktree", "prepare_run"}, Unset: true},

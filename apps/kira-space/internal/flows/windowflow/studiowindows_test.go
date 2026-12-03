@@ -33,7 +33,7 @@ func openTerm(t *testing.T, app *flowharness.App, window, id string) {
 	}
 }
 
-// termOut is the decoded output, and whether the terminal exited, seen by one window since mark.
+// termOut is the decoded output and exit state one window saw since mark.
 func termOut(app *flowharness.App, mark int, window, id string) (string, bool) {
 	var sb strings.Builder
 	exited := false
@@ -167,8 +167,8 @@ func TestStudioWindows(t *testing.T) {
 	}
 }
 
-// The acks are fire-and-forget: with nothing owed they change nothing, and a quit with no window
-// owing one goes straight through its flush.
+// The acks are fire-and-forget: with nothing owed they change nothing, and a quit with no owing
+// window goes straight through.
 func TestQuitHandshake(t *testing.T) {
 	app := flowharness.New(t)
 	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: "ghost"})

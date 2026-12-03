@@ -29,15 +29,15 @@ func TestDescriptorCachePut_SkipsStaleGenerationAfterInvalidate(t *testing.T) {
 	// Reload happens while that resolution is still in flight.
 	InvalidateCache(src)
 
-	// The in-flight resolution finishes and tries to Put its result under the pre-invalidation
-	// generation it captured — must be dropped, not resurrected into the cache.
+	// The in-flight resolution finishes and Puts its result under the pre-invalidation generation
+	// it captured: dropped, not resurrected.
 	descriptorCachePut(key, gen, &resolved{})
 	if _, ok := descriptorCacheGet(key); ok {
 		t.Fatal("descriptorCachePut stored a result under a generation InvalidateCache had already bumped past")
 	}
 
-	// A Put that captures the CURRENT generation (a resolution started after the invalidation)
-	// must still succeed normally.
+	// A Put that captures the CURRENT generation (resolution started after invalidation) must still
+	// succeed.
 	descriptorCachePut(key, descriptorCacheGeneration(key), &resolved{})
 	if _, ok := descriptorCacheGet(key); !ok {
 		t.Fatal("descriptorCachePut with the current generation was dropped, want stored")
@@ -68,8 +68,8 @@ func TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution(t *tes
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
 	waitEchoServerReady(t, lis.Addr().String())
-	// waitEchoServerReady's own readiness probe issues a real ServerReflectionInfo round trip —
-	// discount it so the count below reflects only the concurrent resolveSource calls under test.
+	// waitEchoServerReady's own readiness probe does a real ServerReflectionInfo round trip;
+	// discount it so the count reflects only the resolveSource calls under test.
 	atomic.StoreInt32(&calls, 0)
 
 	src := Source{Mode: SourceReflection, Target: lis.Addr().String()}

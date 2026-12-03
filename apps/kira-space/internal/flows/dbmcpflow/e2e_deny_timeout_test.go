@@ -25,13 +25,13 @@ const (
 // e12Keep is the keep the db calls carry: a refused call stores nothing.
 var e12Keep = map[string]string{"w": "[1,2]"}
 
-// e12Kind is one card kind: start raises it and returns the waiting call with the card on the queue.
+// e12Kind is one card kind: start raises it, returning the waiting call with the card queued.
 type e12Kind struct {
 	key, name string
 	start     func(t *testing.T) chan callOutcome
 	// deny and expire are the pieces the agent's text holds for each outcome.
 	deny, expire string
-	// sent is how many requests reach the server even though the user refuses (a held API response).
+	// sent is how many requests reach the server though the user refuses (a held API response).
 	sent int
 }
 

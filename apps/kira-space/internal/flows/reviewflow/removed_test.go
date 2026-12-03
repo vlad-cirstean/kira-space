@@ -100,8 +100,8 @@ func TestReviewRemovedSinceReview(t *testing.T) {
 	}
 }
 
-// A reviewed file rewritten past the patch cap has no parsed hunks; every reviewed line still counts
-// as removed. A range error (unrelated base) keeps the stored blocks listed.
+// A reviewed file rewritten past the patch cap has no hunks, yet every reviewed line counts as
+// removed; a range error keeps stored blocks.
 func TestReviewRemovedUnparsedDelta(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()

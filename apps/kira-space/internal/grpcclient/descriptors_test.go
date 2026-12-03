@@ -15,8 +15,8 @@ import (
 	"google.golang.org/protobuf/types/descriptorpb"
 )
 
-// TestDescribe_Proto_WellKnownImport: a.proto with a well-known import compiles and projects the right methods,
-// streaming flags included.
+// TestDescribe_Proto_WellKnownImport: a.proto with a well-known import compiles and projects the
+// methods, streaming flags included.
 func TestDescribe_Proto_WellKnownImport(t *testing.T) {
 	protoPath := writeProto(t, "echo.proto", echoProtoSource)
 	schema, err := Describe(context.Background(), Source{Mode: SourceProto, ProtoPath: protoPath})
@@ -56,8 +56,8 @@ func TestDescribe_Proto_WellKnownImport(t *testing.T) {
 	}
 }
 
-// TestDescribe_Reflection_SameSchemaAsProto: reflection against a real server projects the same Schema as the .proto
-// source for the same file.
+// TestDescribe_Reflection_SameSchemaAsProto: reflection against a real server projects the same
+// Schema as the .proto.
 func TestDescribe_Reflection_SameSchemaAsProto(t *testing.T) {
 	protoPath := writeProto(t, "echo.proto", echoProtoSource)
 	protoSchema, err := Describe(context.Background(), Source{Mode: SourceProto, ProtoPath: protoPath})
@@ -87,8 +87,8 @@ func TestDescribe_Reflection_SameSchemaAsProto(t *testing.T) {
 	}
 }
 
-// TestDescribe_Reflection_NoReflection_YieldsSchemaError: a server without reflection yields E_BAD_REQUEST with an
-// Unimplemented cause.
+// TestDescribe_Reflection_NoReflection_YieldsSchemaError: a server without reflection yields
+// E_BAD_REQUEST, Unimplemented cause.
 func TestDescribe_Reflection_NoReflection_YieldsSchemaError(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{}, false)
 	_, err := Describe(context.Background(), Source{Mode: SourceReflection, Target: server.addr})
@@ -225,8 +225,8 @@ func (s *stubReflectionServer) ServerReflectionInfo(stream grpc_reflection_v1.Se
 	}
 }
 
-// setFileResponse sets resp.MessageResponse directly: its field type is an unexported interface of grpc_reflection_v1,
-// so a helper cannot name it as a return type.
+// setFileResponse sets resp.MessageResponse directly: its field type is an unexported
+// grpc_reflection_v1 interface, so a helper cannot return it.
 func setFileResponse(resp *grpc_reflection_v1.ServerReflectionResponse, fd *descriptorpb.FileDescriptorProto, ok bool) {
 	if !ok {
 		resp.MessageResponse = &grpc_reflection_v1.ServerReflectionResponse_ErrorResponse{
@@ -257,7 +257,8 @@ func startStubReflectionServer(t *testing.T, stub *stubReflectionServer) string 
 	go func() { _ = s.Serve(lis) }()
 	t.Cleanup(s.Stop)
 	addr := lis.Addr().String()
-	// Same net.Listen-returns-before-Serve race waitEchoServerReady closes; this fixture had no readiness wait.
+	// Same net.Listen-returns-before-Serve race waitEchoServerReady closes; this fixture had no
+	// wait.
 	waitEchoServerReady(t, addr)
 	return addr
 }

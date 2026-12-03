@@ -14,8 +14,8 @@ func TestTruncateUTF8ToBoundary_LatinOneStyleRunIsNotTreatedAsContinuationBytes(
 	}
 }
 
-// A genuine multi-byte UTF-8 rune split by the cut must still be dropped entirely, matching
-// page.ts's own boundary rule (and Go's pre-fix behavior for this exact, valid-UTF-8 case).
+// A valid multi-byte UTF-8 rune split by the cut is dropped entirely, matching page.ts's boundary
+// rule.
 func TestTruncateUTF8ToBoundary_DropsAGenuinelySplitMultiByteRune(t *testing.T) {
 	s := "ab€" // 'a', 'b', then '€' (E2 82 AC, a 3-byte rune) — 5 bytes total.
 	b := []byte(s)

@@ -98,7 +98,8 @@ func TestStalledStreamBlocksOnlyItsOwnConnection(t *testing.T) {
 	idB := openOn(t, other, repo.Dir).RepoID
 
 	stalled := r.gs.Stream("graph.stream", m{"repoId": idA}, 0)
-	// No signal says the stream holds its walk yet; a git log plus parse of 3 commits takes a few ms.
+	// No signal says the stream holds its walk yet; a git log plus parse of 3 commits takes a few
+	// ms.
 	time.Sleep(150 * time.Millisecond)
 	loaded := make(chan error, 1)
 	go func() { loaded <- r.gs.Request("graph.loadMore", gitrpc.GraphLoadMoreParams{RepoID: idA}, nil) }()
@@ -121,8 +122,8 @@ func TestStalledStreamBlocksOnlyItsOwnConnection(t *testing.T) {
 	}
 }
 
-// slowFetch makes every fetch from origin in dir run for secs seconds first, and returns the marker
-// file the wrapper creates once it is running.
+// slowFetch delays every fetch from origin in dir by secs seconds, returning the marker file the
+// wrapper creates once running.
 func slowFetch(t *testing.T, root string, repo *flowharness.Repo, secs int) string {
 	t.Helper()
 	started := filepath.Join(root, fmt.Sprintf("fetch-started-%d", secs))
@@ -340,8 +341,8 @@ func TestConnectionCyclesLeakNothing(t *testing.T) {
 	testx.WaitUntil(t, wait, func() bool { return gitProcessesUnder(t, repoA.Dir)+gitProcessesUnder(t, repoB.Dir) == 0 })
 }
 
-// blockCheckouts installs a post-checkout hook that holds every checkout until the returned
-// release function runs, and returns the marker created once a checkout is held.
+// blockCheckouts installs a post-checkout hook holding every checkout until the returned release
+// runs; it returns the marker created once one is held.
 func blockCheckouts(t *testing.T, repo *flowharness.Repo, root string) (started string, release func()) {
 	t.Helper()
 	started = filepath.Join(root, "checkout-started")
@@ -447,7 +448,7 @@ func TestDisconnectDuringCredentialPromptFreesTheSlot(t *testing.T) {
 	})
 	go r.gs.Close()
 
-	// B retries until A's disconnect frees the slot; its attempt then raises its own prompt.
+	// B retries until A's disconnect frees the slot, then raises its own prompt.
 	res := make(chan gitsession.RemoteOpResult, 1)
 	go func() {
 		for {

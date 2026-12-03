@@ -8,8 +8,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// keptSQL is one engine's spelling of the same three calls: write two kept values, read by a kept list,
-// read by a kept text.
+// keptSQL is one engine's spelling of the same three calls: write two kept values, read by kept
+// list, read by kept text.
 type keptSQL struct {
 	insert, byList, byText string
 	// params names the kept variables of each statement, in placeholder order.
@@ -41,9 +41,8 @@ var keptSQLByKind = map[string]keptSQL{
 
 func init() { keptSQLByKind["mariadb"] = keptSQLByKind["mysql"] }
 
-// TestDbMcpEngineKeptParams: on every SQL engine a kept text value (with a quote and a drop
-// statement in it) and a kept list bind as parameters: the row is stored and found as text, the
-// table survives, and a kept variable on mongodb or redis is refused.
+// TestDbMcpEngineKeptParams: on every SQL engine a kept text and a kept list bind as parameters;
+// mongodb and redis refuse kept variables.
 func TestDbMcpEngineKeptParams(t *testing.T) {
 	engineTest(t, nil, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, nil)

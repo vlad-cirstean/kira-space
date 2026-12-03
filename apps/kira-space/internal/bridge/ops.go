@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// DbCanceller cancels a database op: *adapterhost.Router asks its scheduler first (op ownership,
-// not connection kind) and remembers a cancel that arrives before the op starts.
+// DbCanceller cancels a database op: *adapterhost.Router asks its scheduler first and remembers a
+// cancel that arrives before the op starts.
 type DbCanceller interface {
 	Cancel(ctx context.Context, opID string) (bool, error)
 }
@@ -56,7 +56,7 @@ func filesCtx(ctx context.Context) context.Context {
 	return oplog.WithOrigin(ctx, oplog.Origin{Module: oplog.ModuleFiles, Trigger: oplog.TriggerUser, Label: "Kira Space files"})
 }
 
-// adeUserCtx stamps spawns started by an ADE call from the UI (or a phone going through AdeTaskService).
+// adeUserCtx stamps spawns started by an ADE UI call, or a phone via AdeTaskService.
 func adeUserCtx(ctx context.Context) context.Context {
 	return oplog.WithOrigin(ctx, oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerUser, Label: "Kira Space ade board"})
 }

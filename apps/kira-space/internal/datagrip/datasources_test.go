@@ -15,7 +15,7 @@ func findByUUID(sources []DataSource, uuid string) (DataSource, bool) {
 	return DataSource{}, false
 }
 
-// TestParseProjectSixSourcesRoundTrip: uuid, name, driver-ref, jdbc-url and the local file's user-name/secret-storage/dbms
+// TestParseProjectSixSourcesRoundTrip: uuid, name, driver-ref, jdbc-url and the local file's fields
 // all pull across, correlated by uuid.
 func TestParseProjectSixSourcesRoundTrip(t *testing.T) {
 	project, err := ParseProject("testdata/project-six")
@@ -50,8 +50,8 @@ func TestParseProjectSixSourcesRoundTrip(t *testing.T) {
 	}
 }
 
-// TestParseProjectAbsentLocalFile: with dataSources.local.xml absent every source still parses, with no username, an unknown
-// secret-storage and no error.
+// TestParseProjectAbsentLocalFile: without dataSources.local.xml every source still parses, with no
+// username and no error.
 func TestParseProjectAbsentLocalFile(t *testing.T) {
 	project, err := ParseProject("testdata/project-no-local")
 	if err != nil {
@@ -70,7 +70,8 @@ func TestParseProjectAbsentLocalFile(t *testing.T) {
 	}
 }
 
-// TestParseProjectIgnoresLocalOnlyEntry: "ghost" exists only in dataSources.local.xml and must never produce a phantom row.
+// TestParseProjectIgnoresLocalOnlyEntry: "ghost" exists only in dataSources.local.xml and yields no
+// phantom row.
 func TestParseProjectIgnoresLocalOnlyEntry(t *testing.T) {
 	project, err := ParseProject("testdata/project-six")
 	if err != nil {
@@ -81,8 +82,8 @@ func TestParseProjectIgnoresLocalOnlyEntry(t *testing.T) {
 	}
 }
 
-// TestParseProjectIDELevelRootShape: the <application><component name="dataSourceStorage"> root shape parses like the
-// per-project one.
+// TestParseProjectIDELevelRootShape: the <application><component name="dataSourceStorage"> root
+// parses like the per-project one.
 func TestParseProjectIDELevelRootShape(t *testing.T) {
 	project, err := ParseProject("testdata/project-ide-level")
 	if err != nil {

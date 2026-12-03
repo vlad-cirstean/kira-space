@@ -16,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// brFixture: two repos (api, web) and a task on them, for the flows that need a task with branches.
+// brFixture: two repos (api, web) and a task on them, for flows needing a task with branches.
 
 var (
 	brMask      = flowharness.Mask("id", "taskId", "createdAt", "expiresAt", "codeRepoId")

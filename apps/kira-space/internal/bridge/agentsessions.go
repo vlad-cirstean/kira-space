@@ -27,8 +27,8 @@ func toWireAgentSessions(sessions []terminal.AgentSession) []AgentSessionWire {
 	return out
 }
 
-// AgentSessions is the boot-time hydrate: a window opened after sessions started needs a snapshot,
-// since the channel only fires on change.
+// AgentSessions is the boot-time hydrate: a window opened later needs a snapshot, since the channel
+// fires only on change.
 func (s *TerminalService) AgentSessions() AgentSessionsEvent {
 	return AgentSessionsEvent{Sessions: toWireAgentSessions(s.Registry.AgentSessions())}
 }
@@ -36,8 +36,8 @@ func (s *TerminalService) AgentSessions() AgentSessionsEvent {
 // agentSessionsMu orders snapshot and emit together so an older snapshot never lands last.
 var agentSessionsMu sync.Mutex
 
-// AgentSessionsChanged is Registry.OnChange's target. A function, not a method: Wails binds every
-// exported method, and emit must never be renderer-triggerable.
+// AgentSessionsChanged is Registry.OnChange's target, a function not a method: Wails binds exported
+// methods, and emit must not be renderer-triggerable.
 
 func AgentSessionsChanged(e appevent.Emitter, reg *terminal.Registry) {
 	agentSessionsMu.Lock()
@@ -45,7 +45,7 @@ func AgentSessionsChanged(e appevent.Emitter, reg *terminal.Registry) {
 	e.Emit(ChannelAgentSessions, AgentSessionsEvent{Sessions: toWireAgentSessions(reg.AgentSessions())})
 }
 
-// EmitAgentEvent is the HookOptions.OnEvent broadcast half; harness.AgentEvent's JSON tags already match
+// EmitAgentEvent is the HookOptions.OnEvent broadcast half; AgentEvent's JSON tags match
 // ChannelAgentEvent, so it is emitted verbatim.
 func EmitAgentEvent(e appevent.Emitter, ev harness.AgentEvent) {
 	e.Emit(ChannelAgentEvent, ev)
