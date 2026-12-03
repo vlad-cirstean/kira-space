@@ -13,7 +13,8 @@ defineProps<{
   parts?: readonly TextPart[];
   side?: TooltipContentProps['side'];
   contentTestid?: string;
-  /** Registry chord the wrapped control runs: a `ShortcutKbd` after the text, `aria-keyshortcuts` on the trigger. */
+  /** Registry chord the control runs: a `ShortcutKbd` after the text, `aria-keyshortcuts` on the
+   * trigger. */
   shortcut?: ShortcutId;
 }>();
 </script>

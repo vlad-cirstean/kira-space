@@ -120,7 +120,7 @@ async function onRefMenuSelect(row: RefRow, id: string): Promise<void> {
     return;
   }
   if (id === 'createWorktreeHere') {
-    // A remote-tracking branch's local name may not exist yet, so that arm creates it as a new branch.
+    // A remote-tracking branch's local name may not exist, so that arm creates a new branch.
     emit(
       'createWorktree',
       row.kind === 'remoteBranch'

@@ -3,8 +3,8 @@ import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { ICON } from '@theme/icons';
 import { useCopy } from '../behaviour/clipboard';
 
-// Icon-only copy button: `check` for `TIMING.copiedFeedback` after copy, error tone on a rejected
-// write. `text` may be a getter. Stops propagation.
+// Icon-only copy button: `check` for `TIMING.copiedFeedback`, error tone on a rejected write.
+// `text` may be a getter; stops propagation.
 const props = defineProps<{
   text: string | (() => string | Promise<string>);
   label: string;

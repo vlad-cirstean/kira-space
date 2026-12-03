@@ -12,8 +12,7 @@ const { model, nowMs } = useAgentsModel();
 const runs = usePhoneRuns();
 const { data: approvals } = useApprovals();
 const needsBadge = computed(() => (model.value?.needs.badge ?? 0) + (approvals.value?.length ?? 0));
-// Pulses green while an agent works; amber when a session finished unseen or a script run wants
-// you.
+// Green pulse: an agent works. Amber: a session finished unseen or a run wants you.
 const working = computed(() => model.value?.agents.summary.byKind.working ?? 0);
 const activityAlert = computed(
   () =>

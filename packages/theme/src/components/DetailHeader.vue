@@ -3,8 +3,8 @@ import CodiconIcon from '@theme/CodiconIcon.vue';
 import { cn } from '@theme/lib/utils';
 import { computed } from 'vue';
 
-// View or detail pane title strip (RH.2). `wrap` lets a long title wrap instead of truncating;
-// `#control` replaces the heading with an inline-edit input; default slot holds blocks below.
+// Pane title strip. `wrap` wraps a long title; `#control` swaps the heading for an inline-edit
+// input.
 const props = defineProps<{
   title?: string;
   icon?: string;

@@ -21,7 +21,7 @@ import RunOutcomeBlock from './RunOutcomeBlock.vue';
 import RunStatusBadge from './RunStatusBadge.vue';
 import { useScriptRun, useSeenRuns, useStopScriptRun } from './runsQueries';
 
-// The tab of one smart script run: status, result, the prompt sent, and the live log.
+// The tab of one smart script run: status, result, prompt sent, live log.
 const props = defineProps<{ tab: { id: string; state: { runId: string; label?: string } } }>();
 const ctx = useAutomationsModule();
 const { run, query } = useScriptRun(() => props.tab.state.runId);

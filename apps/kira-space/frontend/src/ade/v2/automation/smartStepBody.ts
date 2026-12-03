@@ -3,8 +3,8 @@ import type { TextPart } from '@theme/varText';
 
 const VAR_RE = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
 
-/** A smart script body as chips: a built-in shows its known value, else itself; a param shows its
- *  step values, else itself; any other braces stay text. */
+/** A smart script body as chips: a built-in shows its known value, a param its step values, else
+ * itself; other braces stay text. */
 export function smartBodyParts(
   body: string,
   params: Readonly<Record<string, readonly string[]>>,

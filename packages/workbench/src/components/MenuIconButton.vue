@@ -2,8 +2,8 @@
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { type MenuItem, useContextMenuStore } from '../state/contextMenu';
 
-// A toolbar icon that opens its items in the shared dropdown, anchored under the button.
-// Every other attribute (data-testid, aria-label, pending, class) falls through to the button.
+// A toolbar icon that opens its items in the shared dropdown under the button; other attrs fall
+// through to it.
 defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{ label: string; items: () => MenuItem[]; icon?: string }>(),

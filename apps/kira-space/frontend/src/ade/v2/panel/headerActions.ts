@@ -5,7 +5,8 @@ import type { BranchGraph } from '../board/branchGraph';
 import { type RebaseAct, rebaseActs } from '../board/rebaseActions';
 import type { Branch, Run } from '../wire';
 
-// Branch panel header actions beyond Force push and Retry setup: the rebase acts, re-merge a stale target, start an agent.
+// Branch header actions beyond Force push and Retry setup: rebase, re-merge a stale target, start
+// an agent.
 
 export type HeaderAction =
   | { kind: 'rebase'; label: string; tone: Tone; act: RebaseAct }

@@ -42,7 +42,7 @@ function exclusionText(code: BaseExclusion): string | undefined {
   return undefined;
 }
 
-/** `b:<branchId>` is a planner branch; `r:<ref>` a git ref (`r:` alone = main); `p:<ref>` the previous base. */
+/** `b:<id>` planner branch; `r:<ref>` git ref (`r:` is main); `p:<ref>` previous base. */
 export function baseValue(c: BaseChoice | null): string | null {
   if (c === null) return null;
   return c.branchId ? `b:${c.branchId}` : `r:${c.ref}`;

@@ -93,8 +93,7 @@ function openForm(next: 'branch' | 'repo'): void {
   formOpen.value = true;
 }
 
-// A dirty row's item is the explicit discard; the server refuses a row that turned dirty after the
-// board did.
+// A dirty row's item is the explicit discard; the server refuses rows dirtied after the board.
 function remove(what: 'branch' | 'repo'): void {
   const branchId = props.row.id;
   const taskId = props.row.branch.taskId;

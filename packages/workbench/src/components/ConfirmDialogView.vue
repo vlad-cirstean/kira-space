@@ -10,8 +10,8 @@ import {
   DialogTitle,
 } from '@theme/components/ui/dialog';
 
-// One confirm look. Danger confirms focus the header X (Enter closes); primary ones focus the
-// confirm button. `touch` gives 44px phone buttons; `testids` keeps each host's ids.
+// One confirm look: danger focuses the header X (Enter closes), primary the confirm button. `touch`
+// gives 44px buttons.
 const props = withDefaults(
   defineProps<{
     open: boolean;

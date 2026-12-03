@@ -18,8 +18,7 @@ export function useTaskActions(card: () => PlanCard) {
   let key = newIntentKey();
 
   const stepName = computed(() => card().progress.step?.name ?? '');
-  /** Start maps to the same two calls as the desktop action; other actions stay desktop
-   * only. */
+  /** Start maps to the same two calls as desktop; other actions stay desktop-only. */
   const startKind = computed<'run' | 'launch' | null>(() => {
     const kind = card().action?.kind;
     if (kind === 'run') return 'run';

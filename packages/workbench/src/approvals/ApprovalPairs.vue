@@ -6,8 +6,7 @@ import { Collapsible, CollapsibleTrigger } from '@theme/components/ui/collapsibl
 import { t } from '@theme/i18n';
 import { computed, ref } from 'vue';
 
-// Name/value list in the data font, values as sent; over three rows the rest hides behind "+N
-// more".
+// Name/value list in the data font; past three rows the rest hides behind "+N more".
 const props = withDefaults(
   defineProps<{
     rows: { name: string; value: string }[];

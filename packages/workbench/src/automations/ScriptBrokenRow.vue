@@ -8,7 +8,7 @@ import { rowIndent, rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
 import { configName } from '../config/configName';
 
-// A run file that is invalid and has no earlier valid version: listed so it can be opened and fixed.
+// A run file invalid with no earlier valid version: listed so it can be opened and fixed.
 defineOptions({ inheritAttrs: false });
 defineProps<{ problem: ScriptFileProblem; selected: boolean }>();
 const emit = defineEmits<{ open: [] }>();

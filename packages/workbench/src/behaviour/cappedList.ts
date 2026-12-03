@@ -1,7 +1,7 @@
 import { computed, type MaybeRefOrGetter, type Ref, ref, toValue } from 'vue';
 
-/** A long list shown `step` rows at a time: `visible` is the slice, `hiddenCount` what
- * `ShowMoreButton` reveals. A list outliving its component passes the `cap` ref to keep. */
+/** Shows a long list `step` rows at a time; `hiddenCount` feeds `ShowMoreButton`. Pass a `cap` ref
+ * to outlive the component. */
 export function useCappedList<T>(
   rows: MaybeRefOrGetter<readonly T[]>,
   step: number,

@@ -9,8 +9,7 @@ interface TaskFilesView {
   filter: string;
 }
 
-// In memory only; one window shows one task. Search results live in useAdeFileSearchStore, file
-// lists in TanStack Query.
+// In memory only. Search results live in useAdeFileSearchStore, file lists in TanStack Query.
 export const useAdeFilesUiStore = defineStore('adeFilesUi', () => {
   const view = ref<TaskFilesView>({ branchId: '', mode: 'files', filter: '' });
   /** Per branch: expanded directories, set by the user's toggles; absent means all collapsed. */

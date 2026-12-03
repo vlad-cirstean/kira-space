@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One framed section of an approval card. The card frames a whole body in one; a kind with
-// `sections` frames each of its sections in its own.
+// One framed section of an approval card: the card frames a whole body in one; a kind with
+// `sections` frames each.
 withDefaults(defineProps<{ testid?: string }>(), { testid: undefined });
 </script>
 

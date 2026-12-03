@@ -11,8 +11,7 @@ import { ACTION_ICONS } from '../icons/index.ts';
 import { shaLabel } from '../lib/text.ts';
 import type { FileListMode } from '../state/detail.ts';
 
-// The filter and toggle hide when a panel above owns one toolbar for several trees (`showToolbar`
-// false).
+// Hidden when a panel above owns one toolbar for several trees (`showToolbar` false).
 const props = defineProps<{
   parents: readonly string[];
   store: CommitStore;

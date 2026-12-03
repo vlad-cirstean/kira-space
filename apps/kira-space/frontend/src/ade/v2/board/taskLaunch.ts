@@ -19,8 +19,8 @@ export interface LaunchTarget {
 const OPEN: Gate = { disabled: false, reason: null };
 const off = (reason: MessageKey): Gate => ({ disabled: true, reason });
 
-/** Both kinds need a worktree; the agent also needs setup done and no running TUI on the
- * branch. The terminal stays on during setup, to watch it. */
+/** Both need a worktree; the agent also needs setup done and no TUI on the branch. The terminal
+ * stays on during setup. */
 export function launchTargets(
   rows: readonly { branch: Branch; repo: string }[],
   sessions: readonly Session[],

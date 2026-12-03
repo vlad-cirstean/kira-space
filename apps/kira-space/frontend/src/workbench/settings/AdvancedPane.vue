@@ -64,7 +64,7 @@ const expensiveQueryRowsError = computed<string | null>(() => {
 });
 props.registerFieldError('advanced.expensiveQueryRows', expensiveQueryRowsError);
 
-// `for`/`id` keep the label-wraps-control association (see FontSizeField.vue) now that the field wrapper is a plain <Field> div.
+// `for`/`id` keep the label association now that the wrapper is a plain <Field> div.
 const opLogRetentionDaysId = useId();
 const expensiveQueryRowsId = useId();
 </script>

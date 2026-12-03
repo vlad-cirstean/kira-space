@@ -6,8 +6,8 @@ import { cn } from '@theme/lib/utils';
 import { computed } from 'vue';
 import ViewToolbar from './ViewToolbar.vue';
 
-// View head: kind icon, title, badges, actions. `color` paints the owner's faint band (none: plain
-// chrome); `lead` precedes the kind icon; `title` replaces the text (a picker).
+// View head: kind icon, title, badges, actions. `color` paints the faint band; `lead` precedes the
+// icon; `title` replaces the text.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

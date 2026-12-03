@@ -9,8 +9,8 @@ import {
 } from '@theme/components/ui/tooltip';
 import { computed, useSlots, useTemplateRef } from 'vue';
 
-// Status bar item: icon, label, optional `tip` tooltip. Muted unless toned. Attrs fall through to
-// the Button, exposed as `$el` so a `PopoverTrigger as-child` can anchor on it.
+// Status bar item: icon, label, optional `tip`. Muted unless toned. Attrs reach the Button, exposed
+// as `$el` for `PopoverTrigger as-child`.
 defineOptions({ inheritAttrs: false });
 
 withDefaults(

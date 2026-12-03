@@ -3,8 +3,8 @@ import { Alert, AlertAction, AlertDescription } from '@theme/components/ui/alert
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 
-// A config form's own problem (the form cannot represent the file): its line and message, with a
-// Show YAML action when `showYaml` is set. Attrs (`strip`, class) reach the Alert.
+// A form's own problem (it cannot represent the file): line, message, Show YAML if `showYaml`.
+// Attrs reach the Alert.
 defineProps<{
   problem: { line?: number; message: string };
   testid: string;

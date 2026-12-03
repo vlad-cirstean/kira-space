@@ -98,7 +98,7 @@ function onReview(): void {
   fireAndForget(control.configSyncOpenReview(), 'configSync');
 }
 
-// A pull without conflicts applies in place; with conflicts the choices need the review window.
+// A pull without conflicts applies in place; conflicts need the review window.
 const pull = useAsyncAction(async () => {
   conflictHint.value = false;
   const preview = await control.configSyncPreview();

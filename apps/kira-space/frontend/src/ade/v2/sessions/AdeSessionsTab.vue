@@ -63,7 +63,7 @@ function pick(id: string): void {
 const menuOpen = ref(false);
 const revealed = ref<string | null>(null);
 
-// Re-runs when the lists load, since the event can land before the sessions query resolves.
+// Re-runs when lists load: the event can land before the sessions query resolves.
 watch(
   [() => ui.revealSessionId, stopped, running],
   ([id]) => {

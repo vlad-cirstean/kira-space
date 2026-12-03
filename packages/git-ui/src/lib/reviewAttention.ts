@@ -34,8 +34,8 @@ export interface ReviewSlot {
   readonly attention: ReviewAttention;
 }
 
-/** The next (previous) slot needing attention after (before) the cursor, wrapping; the first (last)
- *  one when the cursor is null or not listed; null when none needs attention. */
+/** Next (previous) slot needing attention after (before) the cursor, wrapping; first (last) if the
+ * cursor is null or unlisted; null when none. */
 export function stepUnreviewed(
   order: readonly ReviewSlot[],
   cursor: { readonly section: ReviewSlot['section']; readonly path: string } | null,

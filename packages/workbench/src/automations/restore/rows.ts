@@ -22,8 +22,7 @@ function badges(it: ScriptRunRestoreItem): string[] {
   return out;
 }
 
-/** Dialog rows for the runs a restart cut; `errors` holds each run's last restore failure by
- * run id. */
+/** Dialog rows for runs a restart cut; `errors` maps run id to last restore failure. */
 export function runRestoreRows(
   items: readonly ScriptRunRestoreItem[],
   errors: ReadonlyMap<string, string>,

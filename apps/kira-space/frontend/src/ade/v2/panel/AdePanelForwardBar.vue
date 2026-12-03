@@ -17,7 +17,7 @@ import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import { computed, ref } from 'vue';
 import { useDismissPanelEdits, useForwardPanelEdits, usePanelForward } from '../queries';
 
-// One offer per task for the panel edits not yet sent to the agents running in its step.
+// One offer per task for panel edits not yet sent to agents running in its step.
 const props = defineProps<{ taskId: string }>();
 
 const offer = usePanelForward(() => props.taskId);
