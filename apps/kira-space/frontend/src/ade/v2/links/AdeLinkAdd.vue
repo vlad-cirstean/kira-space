@@ -7,8 +7,8 @@ import { useAsyncAction } from '@workbench/behaviour/asyncAction';
 import { ref, watch } from 'vue';
 import type { LinkResult } from '../wire';
 
-// The add popover behind the strip's `+`: type or paste a line and press Enter, the backend files it. Pasting into the empty input files at once; with text typed the paste lands in the input, so a title can precede its link.
-// Several pasted lines go in order. The popover stays open after an add so several links go in a row; closing it drops the text.
+// Enter files the typed line; pasting into the empty input files at once, several lines in order.
+// Stays open after an add.
 const props = defineProps<{ add: (line: string) => Promise<LinkResult> }>();
 const open = defineModel<boolean>('open', { default: false });
 

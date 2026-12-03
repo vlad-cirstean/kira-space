@@ -38,7 +38,7 @@ const props = defineProps<{
 /** Ids the person unchecked; a ready row is selected unless listed, so late rows start
  * checked. */
 const excluded = defineModel<string[]>('excluded', { default: () => [] });
-/** What the person set on rows with an option; a row not listed has its option's default. */
+/** Options set on rows; an unlisted row keeps its option's default. */
 const optionChoice = defineModel<Record<string, boolean>>('options', { default: () => ({}) });
 const emit = defineEmits<{ confirm: [choice: RestoreConfirm]; dismiss: []; close: [] }>();
 

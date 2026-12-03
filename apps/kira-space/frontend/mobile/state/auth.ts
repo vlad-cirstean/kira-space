@@ -77,7 +77,7 @@ export const useAuthStore = defineStore('auth', () => {
     state.phase = 'requesting';
     try {
       await postJson('/api/pair', { label, code: state.code }, { signal: pairing.signal });
-      // A fresh pairing has not read its permissions yet; without this the app shows writes off.
+      // A fresh pairing has not read permissions yet; without this, writes show off.
       await refreshMe();
       state.phase = 'paired';
     } catch (err) {

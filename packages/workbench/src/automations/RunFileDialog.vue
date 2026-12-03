@@ -34,8 +34,8 @@ import { newSchedule } from './schedule/scheduleText';
 import SmartBadge from './smart/SmartBadge.vue';
 import { defaultSmart } from './smart/smartSettings';
 
-// One run file as form and YAML over one draft. Form edits become server node edits (comments and
-// key order stay). Save sends the base hash; a changed file is refused with Reload and Overwrite.
+// One run file as form and YAML over one draft. A changed file is refused with Reload and
+// Overwrite.
 const props = defineProps<{ file: string }>();
 const emit = defineEmits<{ close: [] }>();
 

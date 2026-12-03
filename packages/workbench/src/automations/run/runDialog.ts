@@ -8,12 +8,13 @@ export interface RunDialogRequest {
   /** Kira Space: the task, and branch, the run is for; both fixed when set. */
   taskId?: string;
   branchId?: string;
-  /** Where it was opened from; a plain script started from ADE then shows the Automations module. */
+  /** Where it was opened from; a plain script started from ADE then shows the Automations module.
+   */
   from?: 'automations' | 'ade';
 }
 
-// One concern: the single open run-dialog request. Any module opens it; the host in the app's
-// WorkbenchShell renders it.
+// One concern: the single open run-dialog request; any module opens it, the host in WorkbenchShell
+// renders it.
 export const useScriptRunDialogStore = defineStore('scriptRunDialog', () => {
   const request = ref<RunDialogRequest | null>(null);
 

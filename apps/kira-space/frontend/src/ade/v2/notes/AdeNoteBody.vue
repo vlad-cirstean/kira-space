@@ -19,8 +19,8 @@ const props = defineProps<{
 
 const extensions = notesExtensions();
 
-// `v-html` is safe here: the HTML is ProseMirror schema serialization, which escapes text, and the
-// Link extension rewrites a disallowed href (such as `javascript:`) to an empty one.
+// `v-html` is safe: the HTML is ProseMirror schema serialization, which escapes text, and the Link
+// extension rewrites a disallowed href (like `javascript:`) to empty.
 const html = computed(() =>
   generateHTML(
     props.hardBreaks ? parseWithLineBreaks(props.body) : parseMarkdown(props.body),

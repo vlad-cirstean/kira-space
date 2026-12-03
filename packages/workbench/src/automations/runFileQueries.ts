@@ -4,7 +4,7 @@ import { computed, type MaybeRefOrGetter, toValue } from 'vue';
 import type { FormEdit } from '../config/configForm';
 import { type ScriptsSeam, useAutomationsModule } from './module';
 
-// Server state for one run file: its text, hash and validity. Keys are flat [domain, file] tuples.
+// Server state for one run file: text, hash and validity. Keys are flat [domain, file] tuples.
 export const runFileKey = (file: string) => ['runFile', file] as const;
 
 export function useRunFile(file: MaybeRefOrGetter<string>) {
@@ -36,8 +36,8 @@ export function useRunForm(file: MaybeRefOrGetter<string>) {
   return (text: string, edits: FormEdit[]) => mutation.mutateAsync({ text, edits });
 }
 
-/** Edits one run file without its dialog: read, apply the form edits, save on the read hash. A file
- *  with a problem is refused with its message, and nothing is written. */
+/** Edits one run file without its dialog: read, apply form edits, save on the read hash; a bad file
+ * is refused. */
 export async function applyRunFileEdits(
   scripts: Pick<ScriptsSeam, 'readFile' | 'form' | 'saveFile'>,
   file: string,

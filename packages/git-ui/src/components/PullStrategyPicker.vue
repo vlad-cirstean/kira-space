@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** The main button follows the resolved default; the chevron lists the explicit strategies
- * plus the default, each running Pull at once. "Default" previews the live resolution. */
+/** Main button follows the resolved default; the chevron lists explicit strategies plus the
+ * default, each running Pull at once. "Default" previews the live resolution. */
 
 import type { PullStrategy, PullStrategySource } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -92,7 +92,7 @@ async function onOpenChange(value: boolean): Promise<void> {
     const pre = await props.ops.previewPullStrategy(props.branch);
     if (pre) next = { kind: 'ready', strategy: pre.strategy, source: pre.source };
   } catch {
-    // The preview is a hint only; without it the item shows no detail and Pull still works.
+    // The preview is a hint only: without it the item shows no detail and Pull still works.
   }
   if (seq === previewSeq) preview.value = next;
 }

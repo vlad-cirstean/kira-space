@@ -26,10 +26,11 @@ const emit = defineEmits<{
   contextmenu: [row: FileTreeRowVm, event: MouseEvent];
 }>();
 
-// Directories keep their folder glyph (the diff tree has no directory-icon rule to port); a file's icon comes from fileIconStyle below.
+// Directories keep their folder glyph; a file's icon comes from fileIconStyle below.
 const dirIcon = computed(() => (props.row.expanded ? 'folder-opened' : 'folder'));
 
-// Four-value status glyph: 'A' added, 'M' changed, 'D' removed and struck (CHANGE_TONE), '?' muted. data-status stays on the row for test and styling hooks.
+// Status glyph: 'A' added, 'M' changed, 'D' removed and struck (CHANGE_TONE), '?' muted;
+// data-status stays on the row for hooks.
 const statusAttr = computed(() => props.row.status);
 
 const labelStatusClass = computed(() => {

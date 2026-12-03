@@ -94,7 +94,7 @@ export interface AutomationOps {
   menuFor(op: AutomationOp): MenuItem[];
 }
 
-/** Automation runs as Operations panel rows, for an app's panel to merge into its own op list. */
+/** Automation runs as Operations panel rows, for an app's panel to merge into its op list. */
 export function useAutomationOps(filters: OpFilterState): AutomationOps {
   const ctx = useAutomationsModule();
   const { data } = useScriptRuns();

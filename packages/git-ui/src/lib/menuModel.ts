@@ -10,8 +10,8 @@ export interface MenuItem {
   readonly disabledReason: string | undefined;
   readonly icon?: string;
   readonly danger?: boolean;
-  /** Secondary muted line under the label. A second line, not the right-aligned `.shortcut` slot: the text is a
-   *  sentence and would truncate in a 260px panel. */
+  /** Secondary muted line under the label: a second line, not the right-aligned `.shortcut` slot,
+   * since a sentence would truncate in a 260px panel. */
   readonly detail?: string;
 }
 
@@ -39,8 +39,8 @@ export function firstEnabled(items: readonly MenuItem[]): string | undefined {
   return items.find((item) => !item.disabled)?.id;
 }
 
-/** Sections to the shared context menu's item model: a separator between sections, the disabled
- *  reason as the item's hint, `onSelect` called with the git item id. */
+/** Sections to the shared context menu's item model: separator between sections, disabled reason as
+ * hint. */
 export function sectionsToMenuItems(
   sections: readonly MenuSection[],
   onSelect: (id: string) => void | Promise<void>,

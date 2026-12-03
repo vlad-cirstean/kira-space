@@ -36,7 +36,7 @@ const ui = useAdeBoardUiStore();
 function onView(view: unknown): void {
   void switchAdeView(view as AdeView);
 }
-// Reads the needs and the board, not the cards: the full model never builds on a hidden Plan.
+// Reads needs and board, not cards: the full model never builds on a hidden Plan.
 const { model, needs, boardQuery } = usePlanModel();
 /** The panel on the Later tab opens only for a task that sits on a shelf. */
 const shelfSelected = computed(() => {
@@ -93,7 +93,7 @@ function onReviewCode(): void {
 }
 let offReviewCode: (() => void) | undefined;
 onMounted(() => {
-  // Stage dialog and notes open on events, not hover, and need the editor chunk loaded for their
+  // Stage dialog and notes open on events, not hover, so the editor chunk must be loaded for their
   // first frame.
   prefetchNotesEditor();
   offReviewCode = control.onReviewCode(onReviewCode);

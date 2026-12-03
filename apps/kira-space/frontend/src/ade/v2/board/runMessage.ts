@@ -16,8 +16,8 @@ function isImplicit(results: readonly ResultLike[]): boolean {
   );
 }
 
-/** Vars of `headless.finishStep.suffix`; the text renders in Go. Keys stay alphabetical, as
- * the Go flow tests write the UI fixtures. */
+/** Vars of `headless.finishStep.suffix` (text renders in Go); keys stay alphabetical, as the Go
+ * flow tests write the UI fixtures. */
 export function finishVars(results: readonly ResultLike[]): Record<string, unknown> {
   return {
     implicit: isImplicit(results),

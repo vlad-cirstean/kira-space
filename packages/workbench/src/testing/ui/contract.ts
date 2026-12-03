@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Reads a Go-written contract fixture (internal/flowtest/contract.go) and hydrates its
- * placeholders, so a UI spec answers its bridge mock with the real shape. */
+ * placeholders, so a UI spec mocks the bridge with the real shape. */
 
 const BASE_ISO = '2026-01-01T00:00:00.000Z';
 
@@ -16,13 +16,13 @@ const FIXED: Record<string, string> = {
   '<masked>': '',
 };
 
-/** A contract fixture's untyped JSON object, for specs that spread and patch Go-written fixtures. */
+/** A contract fixture's untyped JSON object, for specs that patch Go-written fixtures. */
 // biome-ignore lint/suspicious/noExplicitAny: fixtures are Go-written JSON with no static shape
 export type ContractJson = Record<string, any>;
 
 export interface ContractOptions<T> {
-  /** Parses the hydrated value (a zod schema from packages/shared/domain), so TS type drift
-   * fails the spec too. */
+  /** Parses the hydrated value (a zod schema from packages/shared/domain), so TS type drift fails
+   * the spec too. */
   schema?: { parse(value: unknown): T };
   /** Replaces <http>, <https>, <grpc> with the spec's own fake origins. */
   origins?: { http?: string; https?: string; grpc?: string };

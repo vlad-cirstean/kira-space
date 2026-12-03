@@ -53,7 +53,7 @@ const baseReason = computed(() => {
   const resolution = props.review.resolution.value;
   return resolution && resolution.base !== null ? reasonLabel(resolution.reason) : undefined;
 });
-// `head` stays undefined until the first refs load lands, so an empty list then is not "no match".
+// `head` stays undefined until the first refs load, so an empty list then is not "no match".
 const refsLoading = computed(() => props.refsState.head.value === undefined);
 
 function pickBase(option: PickerOption): void {
@@ -136,7 +136,8 @@ const summaryLabel = computed(() => {
 </script>
 
 <template>
-  <!-- The back button renders whenever a branch is picked, the error phase included: a resumed session pointing at a deleted branch lands there. -->
+  <!-- The back button renders whenever a branch is picked, the error phase included: a resumed
+       session on a deleted branch lands there. -->
   <ViewToolbar>
     <TooltipIconButton
       v-if="!locked"

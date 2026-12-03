@@ -27,8 +27,8 @@ export class RepoState {
 
   readonly #bridge: BridgeClient;
   #changeCount = 0;
-  /** Only the holder of the latest token may touch `activeRepo`/`git`; an earlier call
-   * resolving late returns 'superseded'. */
+  /** Only the holder of the latest token may touch `activeRepo`/`git`; an earlier call resolving
+   * late returns 'superseded'. */
   #openSequence = 0;
   readonly #unsubscribe: () => void;
 
@@ -57,8 +57,7 @@ export class RepoState {
       if (result.kind === 'gitUnavailable') this.git.value = result.git;
       return result;
     } finally {
-      // A newer call owns `opening` now: clearing it here would flip it false under that call still
-      // in flight.
+      // A newer call owns `opening` now: clearing it here would flip it false under that call.
       if (token === this.#openSequence) this.opening.value = false;
     }
   }

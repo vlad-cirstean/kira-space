@@ -6,7 +6,7 @@ import { type BranchGraph, isDraft, shortBranchName } from './branchGraph';
 import { branchParts } from './catalogParts';
 
 export interface BaseMarker {
-  /** `⑂` for a base inside the same task, else `⑂ <base without its first path segment>`. */
+  /** `⑂` for a base inside the same task, else `⑂ <base minus its first path segment>`. */
   label: TextPart[];
   /** Blue when the base is someone else's branch, else grey. */
   tone: 'grey' | 'blue';

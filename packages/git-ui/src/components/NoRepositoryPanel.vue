@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RepoCandidate } from '@kira/git-ipc';
-/** The workspace's folders are the only repository source; when none is a Git repository the
- * panel says so instead of offering a picker. The only repo-switch affordance git-ui ships. */
+/** The workspace's folders are the only repository source; with no Git repository among them, the
+ * panel says so instead of offering a picker. */
 import { TransportError } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import EmptyState from '@theme/components/EmptyState.vue';

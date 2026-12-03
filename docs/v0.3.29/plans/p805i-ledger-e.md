@@ -45,6 +45,8 @@
 - apps/kira-space/frontend/src/ade/v2/readSignals.ts:27 (33 words): state table, push kind to cache action.
 - packages/theme/src/shadcn-bridge.css:1 (55 words): generated-file provenance and the alias rename rule check_alias enforces.
 
+- packages/workbench/src/workbench.css:1 (55 words): upstream behaviour, Tailwind v4 `@source` scan roots and the two-root double compile.
+
 ## Cross-stream
 
 ## False positives

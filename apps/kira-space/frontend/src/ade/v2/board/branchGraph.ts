@@ -1,6 +1,7 @@
 import type { Board, Branch, Pair, Task } from '../wire';
 
-/** Relations between planner branches, derived once per snapshot and shared by the timeline and the action rules. */
+/** Relations between planner branches, derived once per snapshot, shared by the timeline and action
+ * rules. */
 
 interface BranchConflict {
   with: string;

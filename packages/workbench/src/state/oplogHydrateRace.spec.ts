@@ -1,5 +1,5 @@
-// hydrateOps subscribed to onOpUpdate only after the opsRecent snapshot resolved, so an op that
-// started and finished in that gap stayed 'running' forever. Fake OpLogControl, one Pinia per test.
+// hydrateOps subscribed to onOpUpdate after the opsRecent snapshot resolved, so an op started and
+// finished in that gap stayed 'running'.
 import { describe, expect, test } from 'bun:test';
 import type { OpLogRecord } from '@shared/domain/ops';
 import { createPinia, setActivePinia } from 'pinia';
@@ -38,8 +38,7 @@ describe('createOpLogStore hydrateOps subscribe/snapshot race (F7)', () => {
     const hydrating = opsStore.hydrateOps();
     expect(opsStore.hydrated).toBe(false);
 
-    // Snapshot still in flight: the gap the old code had no subscription for. Deliver a start then
-    // a finish for an op the snapshot never saw.
+    // Snapshot in flight: start then finish for an op the snapshot never saw.
     deliver(record({ id: 'op-race', status: 'running' }));
     deliver(record({ id: 'op-race', status: 'ok', durationMs: 5 }));
 

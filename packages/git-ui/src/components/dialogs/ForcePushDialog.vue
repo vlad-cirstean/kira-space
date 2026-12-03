@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Default is the lease (`--force-with-lease --force-if-includes`); a protected branch also
- * requires typing the name. Plain `--force` sits behind its own `Disclosure` confirmation. */
+ * requires typing the name. Plain `--force` sits behind its own `Disclosure`. */
 import { shortSha } from '@kira/git-core';
 import Disclosure from '@theme/components/Disclosure.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
@@ -27,8 +27,8 @@ const props = defineProps<{ ops: OpsState }>();
 
 const pending = computed(() => props.ops.pendingForcePush.value);
 const active = computed(() => pending.value !== undefined);
-// Biome's noLabelWithoutControl cannot see through the nested shadcn `Input` to the native `<input>`; explicit for/id
-// keeps the association.
+// Biome's noLabelWithoutControl cannot see through the shadcn `Input` to the native `<input>`;
+// explicit for/id keeps the association.
 const branchNameId = useId();
 const plainAckId = useId();
 
@@ -42,8 +42,8 @@ watch(pending, () => {
 
 const protectedBy = computed(() => pending.value?.preflight.protectedBy ?? null);
 const isProtected = computed(() => protectedBy.value !== null);
-// The backend's ConfirmToken check gates on the resolved UPSTREAM branch name, not the LOCAL one (a stacked/renamed
-// branch can track a differently-named protected upstream).
+// The backend's ConfirmToken check gates on the resolved UPSTREAM branch name, not the LOCAL one (a
+// renamed branch can track a differently-named protected upstream).
 const resolvedBranch = computed(
   () => pending.value?.preflight.resolvedBranch ?? pending.value?.branch ?? '',
 );

@@ -3,7 +3,7 @@ import { cva } from 'class-variance-authority';
 import { BAND_INTERACTIVE } from '../bandClasses';
 
 // One row recipe for side panels, pickers and in-dialog navs; `nav` is the SettingsShell item,
-// `menu` git-ui's popover-picker row.
+// `menu` git-ui's picker row.
 export const rowVariants = cva('', {
   variants: {
     layout: {
