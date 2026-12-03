@@ -66,8 +66,8 @@ const (
 
 var errTooManyStreams = errors.New("mobileweb: too many event streams")
 
-// Hub fans allowlisted app events out to connected phones. A subscriber that cannot keep up is
-// dropped (it reconnects and refetches) instead of blocking publishers.
+// Hub fans allowlisted app events out to phones, dropping a slow subscriber instead of blocking
+// publishers.
 type Hub struct {
 	mu   sync.Mutex
 	subs map[*Subscription]struct{}
@@ -124,8 +124,8 @@ func (h *Hub) removeLocked(s *Subscription) {
 	})
 }
 
-// Publish matches appevent's Emit signature so a Tap can feed it. Channels outside the allowlist
-// are dropped before any marshalling.
+// Publish matches appevent's Emit signature so a Tap can feed it; channels outside the allowlist
+// drop before marshalling.
 func (h *Hub) Publish(name string, data any) {
 	project, ok := eventChannels[name]
 	if !ok {
@@ -181,8 +181,8 @@ func (h *Hub) CloseAll() {
 	}
 }
 
-// handleEvents is the SSE stream. EventSource sends the device cookie itself and reconnects after
-// `retry`; the client refetches everything on each reconnect, so no replay buffer is kept.
+// handleEvents is the SSE stream; clients refetch everything on each reconnect, so no replay buffer
+// is kept.
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
 	sub, err := s.cfg.Hub.Subscribe(d.ID)
 	if err != nil {

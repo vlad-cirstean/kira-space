@@ -72,8 +72,7 @@ func buildTestRequest(t *testing.T, rawURL, method string, headers []Header, b B
 	return req, formBoundary
 }
 
-// teeConn tees every byte written to it into buf before writing on — probe technique,
-// used only inside this test (shipped code never installs a tee).
+// teeConn copies every byte written into buf before writing on; a probe used only in this test.
 type teeConn struct {
 	net.Conn
 	buf *bytes.Buffer
@@ -84,8 +83,8 @@ func (c *teeConn) Write(p []byte) (int, error) {
 	return c.Conn.Write(p)
 }
 
-// A future Go release changing Request.write is exactly what would break this feature silently, so this is
-// a regression test rather than a one-off measurement.
+// A future Go release changing Request.write would break this feature silently, hence a regression
+// test.
 func TestRenderRequest_ExactnessAgainstTheWire(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -129,8 +128,8 @@ func TestRenderRequest_ExactnessAgainstTheWire(t *testing.T) {
 	if rendered != captured.String() {
 		t.Fatalf("renderRequest did not match the real wire bytes:\nrendered:\n%q\nwire:\n%q", rendered, captured.String())
 	}
-	// headline claims, checked directly rather than only through the byte-for-byte
-	// equality above — a future refactor that broke the comparison itself would still fail here.
+	// Headline claims, checked directly so a refactor breaking the byte-for-byte comparison itself
+	// still fails.
 	if !strings.Contains(rendered, "Host: internal.example\r\n") {
 		t.Errorf("rendered request did not honour the Host: override (F14):\n%s", rendered)
 	}
@@ -188,7 +187,7 @@ func TestRenderRequest_MultipartElision(t *testing.T) {
 	}
 }
 
-// A 300 KiB raw body renders 128 KiB plus the marker while the head still reports the real 300 KiB: elision never lies about size.
+// A 300 KiB raw body renders 128 KiB plus a marker, the head still reporting 300 KiB.
 func TestRenderRequest_128KiBCap(t *testing.T) {
 	raw := strings.Repeat("a", 300*1024)
 	body := Body{Mode: string(BodyRaw), Raw: raw}
@@ -235,7 +234,7 @@ func TestRenderRequestBody_FileBodyReadsNoBytes(t *testing.T) {
 	}
 }
 
-// Fidelity: proto 1.1 + no proxy is exact; proto 2.0 is http2 regardless of proxy; proto 1.1 + a proxy URL is proxied.
+// Fidelity: proto 1.1 without a proxy is exact, 2.0 is http2, 1.1 with a proxy is proxied.
 func TestClassifyFidelity(t *testing.T) {
 	req, err := http.NewRequest("GET", "http://example.invalid/", nil)
 	if err != nil {
@@ -266,7 +265,8 @@ func TestClassifyFidelity(t *testing.T) {
 	})
 }
 
-// A base64 (binary) response body never leaks into WireExchange.ResponseHead; checked against a real send.
+// A base64 (binary) response body never leaks into WireExchange.ResponseHead; checked against a
+// real send.
 func TestSend_WireResponseHeadNeverCarriesTheBinaryBody(t *testing.T) {
 	raw := []byte{0xff, 0xfe, 0x00, 0x01, 'h', 'i', 0x80}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

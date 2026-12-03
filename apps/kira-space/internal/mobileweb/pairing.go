@@ -30,8 +30,8 @@ const (
 
 var pairCodeRe = regexp.MustCompile(`^[0-9]{4}$`)
 
-// MobileMeta is what the desktop approval prompt shows. Label and Code are client-claimed; the
-// phone shows the same Code so the user can tell it apart from another LAN device's request.
+// MobileMeta is the desktop approval prompt's content; Label and Code are client-claimed, the phone
+// shows the same Code.
 type MobileMeta struct {
 	Label     string
 	Code      string
@@ -42,8 +42,7 @@ type MobileMeta struct {
 // Broker is the shared pairing broker specialised for phones.
 type Broker = pairing.Broker[MobileMeta]
 
-// NewBroker builds the broker the desktop approval dialog subscribes to. It outlives the server:
-// restarting the listener must not drop the dialog's subscription.
+// NewBroker builds the dialog's broker; it outlives the server so restarts keep the subscription.
 func NewBroker(now func() time.Time, sink prompts.Sink) *Broker {
 	b := pairing.NewBroker[MobileMeta](pairing.Config{
 		Timeout: pairTimeout, Cooldown: pairCooldown, MaxQueue: pairMaxQueue, Now: now,
@@ -77,8 +76,8 @@ func clampLabel(s string, n int) string {
 	return strings.ToValidUTF8(s[:n], "")
 }
 
-// handlePair parks until the desktop user decides. A phone that already holds a valid cookie is
-// answered with its device and no new request.
+// handlePair parks until the desktop user decides; a phone holding a valid cookie gets its device,
+// no new request.
 func (s *Server) handlePair(w http.ResponseWriter, r *http.Request) {
 	ip := remoteIP(r)
 	if dev, v := s.authenticate(r); v == verdictOK {
@@ -112,7 +111,7 @@ func (s *Server) handlePair(w http.ResponseWriter, r *http.Request) {
 	var stop func() bool
 	outcome := s.cfg.Broker.Request(ip, meta, func(q pairing.Request[MobileMeta]) {
 		requestID = q.RequestID
-		// A phone that goes away mid-wait must not leave a request that Approve could still honour.
+		// A phone leaving mid-wait must not leave a request Approve could still honour.
 		stop = context.AfterFunc(r.Context(), func() { s.cfg.Broker.Cancel(q.RequestID) })
 	})
 	if stop != nil {
@@ -131,8 +130,7 @@ func (s *Server) handlePair(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// finishPairing persists the device row before the cookie is set: the reverse order could hand out
-// a token no row backs.
+// finishPairing persists the device row before setting the cookie, so no token lacks a row.
 func (s *Server) finishPairing(w http.ResponseWriter, requestID string, meta MobileMeta) {
 	tok, ok := s.cfg.Broker.TakeApprovedToken(requestID)
 	if !ok {

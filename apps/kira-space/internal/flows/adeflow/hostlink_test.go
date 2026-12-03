@@ -34,11 +34,11 @@ func pullJSON(number int, title, headRef, headOwner, login, mergedAt, sha string
 		number, title, number, merged, login, headRef, sha, headOwner)
 }
 
-// newHostLinkFixture builds a base repo served at github.com/acme/api over a local ssh stand-in:
-// git reads the GitHub remote URL, the stand-in runs the server side in the hub directory.
+// newHostLinkFixture builds a base repo served at github.com/acme/api over a local ssh stand-in
+// running the server side in the hub directory.
 func newHostLinkFixture(t *testing.T, authFail bool) *hostLinkFixture {
 	t.Helper()
-	// A sandbox may rewrite git@github.com: to https through GIT_CONFIG_* and set its own ssh command.
+	// A sandbox may rewrite git@github.com: to https via GIT_CONFIG_* and set its own ssh command.
 	t.Setenv("GIT_CONFIG_COUNT", "0")
 	app := flowharness.New(t)
 	hub := filepath.Join(app.Work, "hub")
@@ -161,8 +161,8 @@ func TestHostLink(t *testing.T) {
 	if fi, err := os.Stat(br.Worktree); err != nil || !fi.IsDir() {
 		t.Fatalf("worktree %q: %v", br.Worktree, err)
 	}
-	// The host slot's row reads as its ref over the code host until the host cache names the change
-	// request: the face is untitled, mono, with the repo behind the link.
+	// The host slot's row reads as its ref until the host cache names the change request: untitled,
+	// mono, repo behind the link.
 	slot := artifactsOf(t, app, res.Task.ID)
 	app.Contract(t, "ade-host-link", "AdeTaskService.Artifacts#slot", slot, flowharness.Mask("id", "createdAt", "worktree", "ref"))
 	var onSlot []adewire.Artifact
@@ -196,7 +196,6 @@ func TestHostLink(t *testing.T) {
 		t.Fatalf("forker/main = %s, want fork tip %s", tip, f.forkTip)
 	}
 
-	// A fork tip authored with the user's own email stays review and runs no prepare script.
 	spoof, err := app.W.AdeTask.AddHostLink(ctx, adewire.HostLinkArgs{URL: "https://github.com/acme/api/pull/14"})
 	if err != nil {
 		t.Fatal(err)
@@ -227,8 +226,7 @@ func TestHostLink(t *testing.T) {
 	}
 }
 
-// TestReviewAgentLinksPR: the review agent's first message names the PR the task link points at, on a
-// writable branch and on a read-only fork review.
+// TestReviewAgentLinksPR: the review agent's first message names the task link's PR on any branch.
 func TestReviewAgentLinksPR(t *testing.T) {
 	f := newHostLinkFixture(t, false)
 	app := f.app

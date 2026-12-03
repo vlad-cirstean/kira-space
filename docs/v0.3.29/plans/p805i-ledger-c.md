@@ -34,6 +34,12 @@
 
 - apps/kira-space/internal/apivars/transforms.go:36 (28 words): WHATWG forgiving-base64 grammar.
 
+- apps/kira-space/internal/datagrip/errors.go:5 (33 words): reason enum, closed set.
+
+- apps/kira-space/internal/grpcclient/errors.go:5 (33 words): error code ownership and non-OK status contract.
+
+- apps/kira-space/internal/datagrip/errors.go:31 (26 words): nolint directive rides the doc group.
+
 ## Cross-stream
 
 ## False positives

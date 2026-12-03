@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Input is what Create takes: the connection's config plus the secret a file never holds. It lives
-// here, not in internal/storage/model, so that package never carries a password.
+// Input is Create's argument, config plus the secret a file never holds, kept out of
+// internal/storage/model.
 type Input struct {
 	model.ConnectionFields
 	Password *string `json:"password"`
@@ -21,8 +21,8 @@ func (in Input) Validate() error {
 		if in.URI == nil || strings.TrimSpace(*in.URI) == "" {
 			return errURIRequired()
 		}
-		// A password with a raw '/', '?' or '#' defeats findAuthority's delimiter scan, so foldPassword
-		// would misplace it. Reject rather than corrupt it.
+		// A password with a raw '/', '?' or '#' defeats findAuthority's delimiter scan; reject
+		// rather than corrupt it.
 		if uriHasAmbiguousPassword(*in.URI) {
 			return ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.connection.uriPasswordAmbiguous.body", nil)
 		}
@@ -44,8 +44,7 @@ func (in Input) file(stem string) connfiles.File {
 	return f
 }
 
-// normalized drops what the mode does not own: fields mode never carries a URI, URI mode derives
-// its options from the URI in Go, so a stale draft leftover cannot reach a file.
+// normalized drops what the mode does not own, so a stale draft leftover never reaches a file.
 func (in Input) normalized() Input {
 	if in.Mode == "uri" {
 		in.Options = map[string]any{}
@@ -66,8 +65,8 @@ func (in Input) normalized() Input {
 // copySuffix is the suffix of Duplicate's generated name.
 const copySuffix = " copy"
 
-// duplicateName is Duplicate's name generator: name + copySuffix, capped at connfiles.NameMax UTF-16
-// units. The base name is truncated, never the suffix, at a rune boundary so it is never invalid UTF-8.
+// duplicateName is name + copySuffix, capped at connfiles.NameMax UTF-16 units by truncating the
+// base name at a rune boundary, never the suffix.
 func duplicateName(name string) string {
 	if model.UTF16Len(name)+len(copySuffix) <= connfiles.NameMax {
 		return name + copySuffix

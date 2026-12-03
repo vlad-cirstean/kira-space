@@ -1,9 +1,9 @@
-// Package datagrip imports connections (and their saved passwords) from a JetBrains DataGrip project directory: it parses
-// .idea/dataSources.xml and dataSources.local.xml and reads a data source's password from the macOS Keychain, the only backend supported.
+// Package datagrip imports connections from a DataGrip project's .idea/dataSources*.xml, reading
+// passwords from the macOS Keychain, the only backend supported.
 package datagrip
 
-// The closed enum of skip/refusal reasons and warnings, rendered by the UI and counted in the report. Each leaves the connection
-// importable and drops only the password (the four Reason* codes above the line drop the row), never a silent wrong password.
+// Closed enum of skip, refusal and warning reasons, rendered in the UI and counted in the report;
+// each drops at most the password, the four Reason* codes above the line the row.
 const (
 	ReasonUnsupportedEngine          = "unsupported-engine"
 	ReasonUnrepresentableURL         = "unrepresentable-url"
@@ -19,8 +19,8 @@ const (
 	WarnSSHTunnelDropped             = "ssh-tunnel-dropped"
 )
 
-// RefusalError is the "every uncertainty fails loudly" contract: a Code from the enum naming the case plus a Message naming the
-// file/path/version, never a bare fallthrough, an empty password treated as success or a `_ = err`.
+// RefusalError makes uncertainty fail loudly: a Code naming the case, a Message naming the file or
+// version.
 type RefusalError struct {
 	Code    string
 	Message string
@@ -28,8 +28,8 @@ type RefusalError struct {
 
 func (e *RefusalError) Error() string { return e.Message }
 
-// errPasswordNotFound is a clean miss (a readable store with no entry for this uuid, or an empty password), distinct from every
-// decode/decrypt failure, which reports ReasonCredentialStoreUnsupported. Consumed only by keychain_darwin.go (darwin && cgo).
+// errPasswordNotFound is a clean miss (no entry, or an empty password), distinct from decode and
+// decrypt failures; consumed only by keychain_darwin.go.
 //
 //nolint:unused // build-tag-only consumer, see above
 var errPasswordNotFound = &RefusalError{

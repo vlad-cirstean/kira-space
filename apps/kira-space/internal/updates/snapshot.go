@@ -2,11 +2,10 @@ package updates
 
 import "encoding/json"
 
-// Version is the snapshot layout. A stored snapshot of another version is never diffed.
+// Version is the snapshot layout; a stored snapshot of another version is never diffed.
 const Version = 1
 
-// CRSnap is what is observed of a branch's change request. Present false = the branch has none.
-// CommentCount and Assignees are nil when the host does not say.
+// CRSnap is a branch's observed change request; Present false means none, nil fields mean unsaid.
 type CRSnap struct {
 	V              int      `json:"v"`
 	Present        bool     `json:"present"`
@@ -20,8 +19,8 @@ type CRSnap struct {
 	Assignees      []string `json:"assignees,omitempty"`
 }
 
-// BranchSnap is what is observed of a task branch. ConflictsKnown is false until a conflict check
-// has finished.
+// BranchSnap is what is observed of a task branch; ConflictsKnown is false until a conflict check
+// finishes.
 type BranchSnap struct {
 	V              int               `json:"v"`
 	Tip            string            `json:"tip,omitempty"`
@@ -39,13 +38,13 @@ func (s CRSnap) Encode() string { s.V = Version; return marshal(s) }
 // Encode returns the stored form, stamped with the current Version.
 func (s BranchSnap) Encode() string { s.V = Version; return marshal(s) }
 
-// marshal cannot fail: every snapshot field is a string, number, bool, slice or string map.
+// marshal cannot fail: every snapshot field is a plain value type.
 func marshal(v any) string {
 	b, _ := json.Marshal(v)
 	return string(b)
 }
 
-// decode fills v from stored; ok is false when the JSON is unreadable or of another version.
+// decode fills v from stored; ok is false for unreadable JSON or another version.
 func decode[T any](stored string, v *T, version func(T) int) bool {
 	if err := json.Unmarshal([]byte(stored), v); err != nil {
 		return false

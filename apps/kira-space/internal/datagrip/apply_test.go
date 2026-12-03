@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// recordingCreator implements Creator, recording every input it was given and optionally failing on
-// a chosen 1-based call index (e.g. a Creator error on row 2 of 4).
+// recordingCreator implements Creator, recording every input and optionally failing on a chosen
+// 1-based call index.
 type recordingCreator struct {
 	inputs  []CreatorInput
 	failOn  int // 1-based; 0 means never fail
@@ -57,8 +57,8 @@ func fourSourceProject(t *testing.T) (dir string, uuids []string) {
 	return dir, uuids
 }
 
-// TestApplyCreatesOnlySelectedRowsInOrder: selected rows create in order with the right kind/host/port/database/username;
-// an unselected row creates nothing.
+// TestApplyCreatesOnlySelectedRowsInOrder: selected rows create in order with the right fields;
+// unselected create nothing.
 func TestApplyCreatesOnlySelectedRowsInOrder(t *testing.T) {
 	dir, uuids := fourSourceProject(t)
 	creator := &recordingCreator{}
@@ -104,7 +104,8 @@ func TestApplyCreatesOnlySelectedRowsInOrder(t *testing.T) {
 	}
 }
 
-// TestApplyPartialFailureLeavesOtherRowsCreated: a Creator error on row 2 of 4 leaves rows 1, 3, 4 created and row 2 marked failed.
+// TestApplyPartialFailureLeavesOtherRowsCreated: a Creator error on row 2 of 4 leaves rows 1, 3, 4
+// created.
 func TestApplyPartialFailureLeavesOtherRowsCreated(t *testing.T) {
 	dir, uuids := fourSourceProject(t)
 	creator := &recordingCreator{failOn: 2}
@@ -153,8 +154,8 @@ func TestLookupPasswordKeepassConfiguredIsUnsupported(t *testing.T) {
 func TestApplySecretsUnavailableImportsEveryRowWithNoPassword(t *testing.T) {
 	uuid := "cccccccc-0000-0000-0000-000000000001"
 	shared := sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://host:5432/db", false)
-	// master_key (a real saved password) so the only thing suppressing the password is
-	// secretsAvailable=false below, not an upstream password-not-saved skip.
+	// master_key (a real saved password), so only secretsAvailable=false below suppresses the
+	// password.
 	local := `<?xml version="1.0" encoding="UTF-8"?><project version="4"><component name="dataSourceStorageLocal" created-in="DB-243.22562.220"><data-source name="s" uuid="` + uuid + `"><secret-storage>master_key</secret-storage><user-name>u</user-name></data-source></component></project>`
 	dir := writeSyntheticProject(t, shared, local)
 
@@ -186,8 +187,8 @@ func TestApplySecretsUnavailableImportsEveryRowWithNoPassword(t *testing.T) {
 func TestApplySecretsUnavailableNeverLooksUpPassword(t *testing.T) {
 	uuid := "cccccccc-0000-0000-0000-000000000002"
 	shared := sharedSourceXML(uuid, "s", "postgresql", "jdbc:postgresql://host:5432/db", false)
-	// master_key: a real saved password DataGrip claims to hold, so the only thing that could ever
-	// suppress the lookup is secretsAvailable=false below — not an upstream memory/forget skip.
+	// master_key: a real saved password, so only secretsAvailable=false below could suppress the
+	// lookup.
 	local := `<?xml version="1.0" encoding="UTF-8"?><project version="4"><component name="dataSourceStorageLocal" created-in="DB-243.22562.220"><data-source name="s" uuid="` + uuid + `"><secret-storage>master_key</secret-storage><user-name>u</user-name></data-source></component></project>`
 	dir := writeSyntheticProject(t, shared, local)
 

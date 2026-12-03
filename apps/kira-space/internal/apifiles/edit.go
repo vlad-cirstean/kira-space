@@ -18,8 +18,8 @@ var (
 	ErrProtocol  = errors.New("apifiles: the item holds the other protocol")
 )
 
-// valueNode renders v as a YAML node, through the foundation's renderer, so quoting and block scalars
-// match a file Kira writes whole.
+// valueNode renders v as a YAML node through the foundation's renderer, matching files Kira writes
+// whole.
 func valueNode(v any) (*yaml.Node, error) {
 	text, err := configfs.RenderYAML(v, "")
 	if err != nil {
@@ -66,7 +66,6 @@ func mapIndex(m *yaml.Node, key string) int {
 	return -1
 }
 
-// findItem returns the mapping of the item with the given id, searching folders depth first.
 func findItem(seq *yaml.Node, id string) *yaml.Node {
 	if seq == nil || seq.Kind != yaml.SequenceNode {
 		return nil
@@ -94,16 +93,15 @@ func rootItems(root *yaml.Node) *yaml.Node {
 	return nil
 }
 
-// ItemExpect is what the caller last read of one saved request: every non-nil part (name, http node, grpc
-// node) must still hold in the file.
+// ItemExpect is what the caller last read of one saved request: every non-nil part must still hold.
 type ItemExpect struct {
 	Name *string
 	HTTP *HTTP
 	GRPC *GRPC
 }
 
-// itemDiffers reports whether the item no longer holds expect. Nodes compare as the JSON of the file
-// model, so the caller's read and the file's own text agree on defaults.
+// itemDiffers reports whether the item no longer holds expect; nodes compare as file-model JSON so
+// defaults agree.
 func itemDiffers(src []byte, id string, expect ItemExpect) (bool, error) {
 	_, root, err := parseDoc(src)
 	if err != nil {
@@ -150,7 +148,7 @@ func nodeDiffers[T any](item *yaml.Node, key string, expect T) (bool, error) {
 	return !bytes.Equal(a, b), nil
 }
 
-// replaceRequest sets the item's name and swaps its http or grpc node. Comments outside that node stay.
+// replaceRequest swaps the item's name and http or grpc node; comments outside it stay.
 func replaceRequest(src []byte, id, name string, http *HTTP, grpc *GRPC) ([]byte, error) {
 	doc, root, err := parseDoc(src)
 	if err != nil {
@@ -180,7 +178,6 @@ func replaceRequest(src []byte, id, name string, http *HTTP, grpc *GRPC) ([]byte
 	return encodeDoc(doc)
 }
 
-// appendItem adds item as the last child of the folder parentID, or of the collection when parentID is "".
 func appendItem(src []byte, parentID string, item Item) ([]byte, error) {
 	doc, root, err := parseDoc(src)
 	if err != nil {

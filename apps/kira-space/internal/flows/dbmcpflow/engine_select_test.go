@@ -29,21 +29,19 @@ func decodeEnvelope(t *testing.T, kind string, res *mcp.CallToolResult) selectEn
 // inputKind is the rendered result kind each engine's select reads.
 var inputKind = map[string]string{"mongodb": "document", "redis": "keyvalue"}
 
-// wantTypes is what typesRead's four cells look like to a filter: the big int keeps every digit on every
-// engine, and a cell is the engine's text for the value, so a decimal or timestamp keeps the format the
-// engine prints. NULL is the one non-string.
+// wantTypes is how typesRead's cells look to a filter: the big int keeps every digit, other cells
+// are engine text, NULL the one non-string.
 var wantTypes = map[string]string{
 	"sqlite":   `[["string","9007199254740993"],["string","12.50"],["null","null"],["string","2026-01-02 03:04:05"]]`,
 	"postgres": `[["string","9007199254740993"],["string","12.50"],["null","null"],["string","2026-01-02 03:04:05"]]`,
 	"mysql":    `[["string","9007199254740993"],["string","12.50"],["null","null"],["string","2026-01-02 03:04:05"]]`,
 	"mariadb":  `[["string","9007199254740993"],["string","12.50"],["null","null"],["string","2026-01-02 03:04:05"]]`,
-	// clickhouse's JSON output prints Decimal32(2) 12.50 as the number 12.5: the scale goes, no digit of the value does.
+	// clickhouse's JSON prints Decimal32(2) 12.50 as 12.5: the scale goes, no digit does.
 	"clickhouse": `[["string","9007199254740993"],["string","12.5"],["null","null"],["string","2026-01-02 03:04:05"]]`,
 }
 
-// TestDbMcpEngineQuerySelect: select and keep of run_query on every engine: they read the rendered
-// result, keep ids a later read binds, leave a write's changes standing when select fails, read
-// masked cells redacted and are held for review with the same raw result an unfiltered read gives.
+// TestDbMcpEngineQuerySelect: select and keep of run_query on every engine, including failure and
+// review paths.
 func TestDbMcpEngineQuerySelect(t *testing.T) {
 	engineTest(t, nil, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, nil)
@@ -134,7 +132,7 @@ func TestDbMcpEngineQuerySelect(t *testing.T) {
 			return
 		}
 		t.Run("review", func(t *testing.T) {
-			// Two runs compare byte for byte: an unordered read on a multi-part clickhouse table varies between runs.
+			// Two runs compare byte for byte: unordered multi-part clickhouse reads vary.
 			ordered := "select v from {t} order by id"
 			plain := e.run(t, sess, connID, e.sql(ordered, scratch), "read")
 			if plain.IsError {
