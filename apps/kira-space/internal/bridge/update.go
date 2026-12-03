@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// D UpdateStatus carries no URL or error string: the renderer never handles URLs (appupdate
+// UpdateStatus carries no URL or error string: the renderer never handles URLs (appupdate
 // security note).
 type UpdateStatus struct {
 	UpdateAvailable bool   `json:"updateAvailable"`

@@ -50,7 +50,7 @@ func waitBranchRun(t *testing.T, app *flowharness.App, branchID, purpose string,
 	return got
 }
 
-// D One task on two repos goes from idea to merged and archived with one failure injected per
+// One task on two repos goes from idea to merged and archived with one failure injected per
 // stage.
 func TestADETaskEveryFailure(t *testing.T) {
 	forge := fakehost.New()

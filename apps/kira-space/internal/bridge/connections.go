@@ -22,16 +22,16 @@ func (s *ConnectionsService) Create(input ConnectionsCreateArgs) (model.Connecti
 	return s.Deps.Connections.Create(input)
 }
 
-// ConnectionsCredentialsArgs updates the username and password of a fields-mode connection. A nil
-// field stays as it is.
+// ConnectionsCredentialsArgs updates a fields-mode connection's username and password; a nil field
+// stays.
 type ConnectionsCredentialsArgs struct {
 	ID       string  `json:"id"`
 	Username *string `json:"username"`
 	Password *string `json:"password"`
 }
 
-// UpdateCredentials edits the username in the connection's file and seals the password under the
-// secret the file names. A live connection reconnects.
+// UpdateCredentials edits the file's username and seals the password under the secret it names; a
+// live connection reconnects.
 func (s *ConnectionsService) UpdateCredentials(args ConnectionsCredentialsArgs) error {
 	if args.ID == "" {
 		return ipcerr.Required("id")
@@ -39,7 +39,6 @@ func (s *ConnectionsService) UpdateCredentials(args ConnectionsCredentialsArgs) 
 	return s.Deps.Connections.UpdateCredentials(args.ID, args.Username, args.Password)
 }
 
-// ConnectionsIDArgs is shared by every method below that needs nothing but a connection id.
 type ConnectionsIDArgs struct {
 	ID string `json:"id"`
 }
@@ -58,7 +57,6 @@ func (s *ConnectionsService) Delete(args ConnectionsIDArgs) error {
 	return s.Deps.Connections.Remove(args.ID)
 }
 
-// ConnectionsReorderArgs carries the full connection order, top to bottom.
 type ConnectionsReorderArgs struct {
 	IDs []string `json:"ids"`
 }
@@ -70,12 +68,12 @@ func (s *ConnectionsService) Reorder(args ConnectionsReorderArgs) ([]model.Conne
 // ConnectionsRevealArgs adds Confirmed to the id, so Reveal does not share ConnectionsIDArgs.
 type ConnectionsRevealArgs struct {
 	ID string `json:"id"`
-	// Confirmed counts only when the backend finds OS authentication unavailable; connections.Service.Reveal's
-	// Authorizer call enforces that, not this method.
+	// Confirmed counts only when OS authentication is unavailable; connections.Service.Reveal's
+	// Authorizer enforces that.
 	Confirmed bool `json:"confirmed"`
 }
 
-// Reveal never errors: an undecryptable secret, a declined prompt or a required confirmation comes back
+// Reveal never errors: undecryptable secrets, declined prompts and required confirmations come back
 // as RevealResult.Outcome.
 func (s *ConnectionsService) Reveal(args ConnectionsRevealArgs) connections.RevealResult {
 	if args.ID == "" {
@@ -85,7 +83,7 @@ func (s *ConnectionsService) Reveal(args ConnectionsRevealArgs) connections.Reve
 	return s.Deps.Connections.Reveal(args.ID, args.Confirmed)
 }
 
-// Test never errors: failure is reported inside TestResult. It tests the saved file.
+// Test never errors: failure comes back inside TestResult; it tests the saved file.
 func (s *ConnectionsService) Test(args ConnectionsIDArgs) connections.TestResult {
 	if args.ID == "" {
 		msg := "id is required"
@@ -108,12 +106,10 @@ func (s *ConnectionsService) Disconnect(args ConnectionsIDArgs) (model.Connectio
 	return s.Deps.Connections.Disconnect(args.ID)
 }
 
-// States is in-memory, not DB-backed, sorted by connection id.
 func (s *ConnectionsService) States() ([]model.ConnectionState, error) {
 	return s.Deps.Connections.States(), nil
 }
 
-// SecretStorageStatus mirrors secretStorageStatusSchema in packages/shared/domain/secrets.ts.
 type SecretStorageStatus struct {
 	Available        bool    `json:"available"`
 	Backend          string  `json:"backend"`
@@ -121,7 +117,7 @@ type SecretStorageStatus struct {
 	Reason           *string `json:"reason"`
 }
 
-// SecretsStatus reports the Keychain-backed cipher's status; secrets.Status has identical fields, so a plain conversion is exact.
+// SecretsStatus reports the Keychain-backed cipher's status; secrets.Status has identical fields.
 func (s *ConnectionsService) SecretsStatus() (SecretStorageStatus, error) {
 	return SecretStorageStatus(s.Deps.Connections.SecretsStatus()), nil
 }

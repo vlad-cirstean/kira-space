@@ -571,7 +571,7 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 	})
 }
 
-// D J-GRPC-012: the server receives what the metadata table held, with keys lowercased, trimmed,
+// J-GRPC-012: the server receives what the metadata table held, with keys lowercased, trimmed,
 // empties dropped.
 func TestMetadataEdgeCases(t *testing.T) {
 	app := flowharness.New(t)

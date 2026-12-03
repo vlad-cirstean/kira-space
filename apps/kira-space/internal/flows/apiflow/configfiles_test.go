@@ -258,7 +258,7 @@ func skippedOf(v apifiles.View, file string) []apifiles.SkippedView {
 	return nil
 }
 
-// D Good items load, the bad one reports its line, app edits are refused, the file stays.
+// Good items load, the bad one reports its line, app edits are refused, the file stays.
 func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)

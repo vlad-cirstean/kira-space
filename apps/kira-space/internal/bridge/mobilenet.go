@@ -199,7 +199,7 @@ func (s *MobileAccessService) emitIfChanged() {
 	}
 }
 
-// D TrustCurrentNetwork stores the default-route network as the only trusted one.
+// TrustCurrentNetwork stores the default-route network as the only trusted one.
 func (s *MobileAccessService) TrustCurrentNetwork() (MobileStatus, error) {
 	n, err := s.Detect()
 	if err != nil {

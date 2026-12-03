@@ -42,7 +42,7 @@ func wantTimeoutRefusal(t *testing.T, res *mcp.CallToolResult, took time.Duratio
 	}
 }
 
-// D TestDbMcpEngineTimeout is the real-engine half of TestDbMcpStatementTimeout*, on every engine.
+// TestDbMcpEngineTimeout is the real-engine half of TestDbMcpStatementTimeout*, on every engine.
 func TestDbMcpEngineTimeout(t *testing.T) {
 	engineTest(t, nil, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, func(c *model.ConnectionFields) { c.McpStatementTimeoutSec = 1 })
@@ -144,7 +144,7 @@ func slowView(t *testing.T, e engine, sess *mcp.ClientSession, connID string) (s
 	return "", false
 }
 
-// D TestDbMcpEngineTimeoutBrowse: browse_table's page read carries the same limit on SQL engines
+// TestDbMcpEngineTimeoutBrowse: browse_table's page read carries the same limit on SQL engines
 // enforcing in session.
 func TestDbMcpEngineTimeoutBrowse(t *testing.T) {
 	engineTest(t, []string{"postgres", "mysql", "mariadb", "clickhouse"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
@@ -173,7 +173,7 @@ func TestDbMcpEngineTimeoutBrowse(t *testing.T) {
 	})
 }
 
-// D TestDbMcpEngineTimeoutEnforcement pins which layer enforces the limit per engine.
+// TestDbMcpEngineTimeoutEnforcement pins which layer enforces the limit per engine.
 func TestDbMcpEngineTimeoutEnforcement(t *testing.T) {
 	engineTest(t, nil, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, func(c *model.ConnectionFields) { c.McpStatementTimeoutSec = 1 })

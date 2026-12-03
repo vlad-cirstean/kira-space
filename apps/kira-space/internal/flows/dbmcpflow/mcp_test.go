@@ -259,7 +259,7 @@ func noClaude(t *testing.T) harness.MCPInstaller {
 	})
 }
 
-// D an op records who started it: "mcp" for run_query over MCP, "user" for a bridge tree call.
+// an op records who started it: "mcp" for run_query over MCP, "user" for a bridge tree call.
 func TestDbMcpOpsCarrySource(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))
@@ -386,7 +386,7 @@ func wait(t *testing.T, ch chan callOutcome) *mcp.CallToolResult {
 	}
 }
 
-// D With dbMcp.previewResponses on, a result is held for the user; Contract dbmcp-preview:
+// With dbMcp.previewResponses on, a result is held for the user; Contract dbmcp-preview:
 // tests/ui/dbmcp-preview.spec.ts renders it.
 func TestDbMcpResponsePreview(t *testing.T) {
 	f := newFixture(t)
@@ -464,7 +464,7 @@ func TestDbMcpResponsePreview(t *testing.T) {
 	}
 }
 
-// D A connection's mcpReviewResults overrides dbMcp.previewResponses: review holds, send never
+// A connection's mcpReviewResults overrides dbMcp.previewResponses: review holds, send never
 // does, inherit follows.
 func TestDbMcpReviewPerConnection(t *testing.T) {
 	f := newFixture(t)
@@ -551,7 +551,7 @@ func TestDbMcpReviewPerConnection(t *testing.T) {
 	}
 }
 
-// D J-BC-044: after a restart the MCP server keeps its port and agents reconnect; stop leaves no
+// J-BC-044: after a restart the MCP server keeps its port and agents reconnect; stop leaves no
 // listener.
 func TestDbMcpSurvivesRestart(t *testing.T) {
 	f := newFixture(t)

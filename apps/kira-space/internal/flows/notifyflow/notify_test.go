@@ -86,7 +86,7 @@ func TestWakeArmedStopSilent(t *testing.T) {
 	}
 }
 
-// D A Stop leaving background tasks running is not finished; the last Stop is.
+// A Stop leaving background tasks running is not finished; the last Stop is.
 func TestFinishedWaitsForBackground(t *testing.T) {
 	app, sink := newApp(t)
 	setCooldown(t, time.Millisecond)
@@ -561,7 +561,7 @@ func TestRecurringScriptNotifies(t *testing.T) {
 	})
 }
 
-// D Finished notes drop when focused or tab shown; needs-input notes only when the tab is shown.
+// Finished notes drop when focused or tab shown; needs-input notes only when the tab is shown.
 func TestNotifyFocusMatrix(t *testing.T) {
 	type view struct {
 		name string
@@ -604,7 +604,7 @@ func TestNotifyFocusMatrix(t *testing.T) {
 	}
 }
 
-// D J-NOTE-011: a Monitor wait and background tasks hold back the finished note until the real
+// J-NOTE-011: a Monitor wait and background tasks hold back the finished note until the real
 // finish.
 func TestFinishedHeldAcrossMonitorWaits(t *testing.T) {
 	app, sink := newApp(t)
@@ -626,7 +626,7 @@ func TestFinishedHeldAcrossMonitorWaits(t *testing.T) {
 	}
 }
 
-// D J-NOTE-012: a click answers in the window owning the tab; task notes go to main.
+// J-NOTE-012: a click answers in the window owning the tab; task notes go to main.
 func TestClickFocusesOwningWindow(t *testing.T) {
 	app, sink := newApp(t)
 	const other = "w-other"

@@ -17,11 +17,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// Emitter is the Go->renderer push seam, repo-root internal/appevent.Emitter. internal/shell implements it over *application.App, so
-// bridge stays the only real consumer and imports no Wails.
+// Emitter is the push seam to the renderer, implemented by internal/shell so bridge imports no
+// Wails.
 type Emitter = appevent.Emitter
 
-// Deps is embedded by value into every bound service struct.
 type Deps struct {
 	// Prompts resolves the editable LLM prompt texts.
 	Prompts llmprompts.Source
@@ -32,21 +31,19 @@ type Deps struct {
 	Home      string
 	StartedAt int64 // unix millis, for appInfo-style diagnostics
 	Events    Emitter
-	// GitRegistry is internal/gitsession's own Registry — bridge/github.go's GitHubService reads
-	// it to build its own known-GitHub-hosts allowlist. May be nil in a fixture that never wires the git module.
+	// GitRegistry is gitsession's Registry, read by GitHubService for its GitHub-hosts allowlist;
+	// nil when unwired.
 	GitRegistry *gitsession.Registry
 
 	Connections *connections.Service
-	// ConnectionFiles is the connections folder: the source of every connection's config.
+	// ConnectionFiles is the source of every connection's config.
 	ConnectionFiles *connfiles.Loader
 	Tree            *tree.Service
 	Router          *adapterhost.Router
-	// ApiVars (it resolves gRPC targets too) is the gated variable/history reveal and stage 2 of
-	// the two-stage {{name}} substitution.
+	// ApiVars is the gated reveal and stage 2 of {{name}} substitution, gRPC targets included.
 	ApiVars *apivars.Service
-	// MaskRules is the rule-management service — the bridge's own Privacy-tab/header-menu surface,
-	// and (via dbmcp.Config.MaskRules) the DB MCP server's masking seam.
+	// MaskRules is the Privacy-tab surface and the DB MCP server's masking seam.
 	MaskRules *maskrules.Service
-	// MaskReview is the column review state: the MCP gate's withheld columns and the Privacy tab's live list.
+	// MaskReview is the MCP gate's withheld columns and the Privacy tab list.
 	MaskReview *maskreview.Service
 }

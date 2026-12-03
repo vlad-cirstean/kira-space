@@ -32,6 +32,8 @@
 
 - apps/kira-space/internal/filetypes/filetypes.go:1 (52 words): package doc, extension vocabulary and exclusions.
 
+- apps/kira-space/internal/apivars/transforms.go:36 (28 words): WHATWG forgiving-base64 grammar.
+
 ## Cross-stream
 
 ## False positives

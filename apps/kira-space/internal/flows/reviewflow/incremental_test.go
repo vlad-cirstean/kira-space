@@ -61,7 +61,7 @@ func TestUnmarkingPartOfAFullFileDemotesIt(t *testing.T) {
 	}
 }
 
-// D Guards snapshotless files: binary and deleted files mark full, unmark to none; ranged binary
+// Guards snapshotless files: binary and deleted files mark full, unmark to none; ranged binary
 // marks are refused.
 func TestMarkFilesWithoutLines(t *testing.T) {
 	app := flowharness.New(t)
@@ -127,7 +127,7 @@ func TestReviewRefusals(t *testing.T) {
 	}
 }
 
-// D Guards the easy regression: an unrelated ref move fires refsChanged, drops no mark.
+// Guards the easy regression: an unrelated ref move fires refsChanged, drops no mark.
 func TestRefsChangedKeepsReviewState(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -145,7 +145,7 @@ func TestRefsChangedKeepsReviewState(t *testing.T) {
 	}
 }
 
-// D Backend half of the review window's refresh: a commit on the reviewed branch reaches
+// Backend half of the review window's refresh: a commit on the reviewed branch reaches
 // review.files via refsChanged.
 func TestReviewFilesAfterCommit(t *testing.T) {
 	app := flowharness.New(t)
@@ -166,7 +166,7 @@ func TestReviewFilesAfterCommit(t *testing.T) {
 	fileEntry(t, got.Files, "b.txt")
 }
 
-// D J-REV-001: marks follow the diff, not commits; changed content keeps the mark, reads changed
+// J-REV-001: marks follow the diff, not commits; changed content keeps the mark, reads changed
 // since review.
 func TestReviewMarksAcrossRebase(t *testing.T) {
 	app := flowharness.New(t)

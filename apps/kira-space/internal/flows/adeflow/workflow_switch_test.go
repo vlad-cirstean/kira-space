@@ -18,7 +18,7 @@ const authoredFlow = "id: authored\nname: Authored\nsteps:\n" +
 	"  - id: lint\n    name: lint\n    kind: script\n    runs_on: each repo\n    timeout: 1m\n    command: 'echo lint-ran > lint.out'\n" +
 	"  - id: verify\n    name: verify\n    kind: manual\n    status: in-review\n    session: true\n"
 
-// D J-WF-010, J-WF-001: what a workflow author chose is what runs, prompts and script.
+// J-WF-010, J-WF-001: what a workflow author chose is what runs, prompts and script.
 func TestWorkflowAuthoredChoicesReachRuns(t *testing.T) {
 	app := flowharness.New(t)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}, {Name: "done"}}})
@@ -52,7 +52,7 @@ func TestWorkflowAuthoredChoicesReachRuns(t *testing.T) {
 	}
 }
 
-// D J-WF-010: same id is a no-op, a live run refuses the switch, other tasks' runs stay.
+// J-WF-010: same id is a no-op, a live run refuses the switch, other tasks' runs stay.
 func TestWorkflowSwitchKeepsOtherTasksRuns(t *testing.T) {
 	app := flowharness.New(t)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
@@ -123,7 +123,7 @@ func workflowFile(t *testing.T, app *flowharness.App, name string) string {
 	return string(raw)
 }
 
-// D J-WF-011, J-WF-001: a broken YAML save is written, the last valid workflow keeps serving.
+// J-WF-011, J-WF-001: a broken YAML save is written, the last valid workflow keeps serving.
 func TestWorkflowSaveRefusalsKeepLastValid(t *testing.T) {
 	app := flowharness.New(t)
 	good := flowYAML("wf", agentStep("a", "")+agentStep("b", ""))
@@ -163,7 +163,7 @@ func TestWorkflowSaveRefusalsKeepLastValid(t *testing.T) {
 	}
 }
 
-// D J-WF-011 step 1-2: a save on an older file hash is refused; the fresh hash lands whole.
+// J-WF-011 step 1-2: a save on an older file hash is refused; the fresh hash lands whole.
 func TestWorkflowSaveOnStaleBaseRefused(t *testing.T) {
 	app := flowharness.New(t)
 	saveWorkflow(t, app, "wf", flowYAML("wf", agentStep("a", "")))
@@ -196,7 +196,7 @@ func TestWorkflowSaveOnStaleBaseRefused(t *testing.T) {
 	}
 }
 
-// D J-WF-002: a task keeps the workflow it began with, its running step's snapshot surviving an
+// J-WF-002: a task keeps the workflow it began with, its running step's snapshot surviving an
 // edit.
 func TestWorkflowEditWhileTaskRuns(t *testing.T) {
 	app := flowharness.New(t)

@@ -174,7 +174,7 @@ func TestDbMcpReviewDeclaredModeDodge(t *testing.T) {
 	}
 }
 
-// D Withhold gives the agent app text only: no data reaches the op log, queue or a prompt.
+// Withhold gives the agent app text only: no data reaches the op log, queue or a prompt.
 func TestDbMcpReviewWithhold(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -373,7 +373,7 @@ func TestDbMcpReviewAbandon(t *testing.T) {
 	}
 }
 
-// D The review wait is outside the statement timeout and throttle: a held result frees the
+// The review wait is outside the statement timeout and throttle: a held result frees the
 // connection.
 func TestDbMcpReviewTimeoutAndThrottle(t *testing.T) {
 	f := timeoutFixture(t, 1, 1000)

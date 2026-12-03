@@ -10,15 +10,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page/wire"
 )
 
-// hostIsLittleEndian is evaluated once at init: createUint32Vector's fast path needs a little-endian host (every shipped platform),
-// and a hypothetical big-endian host stays correct via the slow path.
+// hostIsLittleEndian is evaluated once at init: createUint32Vector's fast path needs a
+// little-endian host; big-endian stays correct via the slow path.
 var hostIsLittleEndian = func() bool {
 	var x uint16 = 1
 	return *(*byte)(unsafe.Pointer(&x)) == 1
 }()
 
-// EncodePage writes p into b and returns the wire.Page table offset; no table may be open on b, since building is inner-to-outer
-// (chunks, strings, descriptors and positions finish before the page table, which finishes before the wrapper).
+// EncodePage writes p into b and returns the wire.Page offset; no table may be open on b.
 func EncodePage(b *flatbuffers.Builder, p Page) flatbuffers.UOffsetT {
 	var bodyType wire.PageBody
 	var bodyOff flatbuffers.UOffsetT
@@ -130,8 +129,8 @@ func encodeStreamPage(b *flatbuffers.Builder, p StreamPage) flatbuffers.UOffsetT
 	return wire.StreamPageEnd(b)
 }
 
-// encodeChunk always writes all four vectors, even at length zero: offsets/truncated are `(required)` in the schema, and an omitted
-// vector decodes as `null` in TypeScript.
+// encodeChunk always writes all four vectors: offsets and truncated are `(required)`, and an
+// omitted vector decodes as `null` in TypeScript.
 func encodeChunk(b *flatbuffers.Builder, c Chunk) flatbuffers.UOffsetT {
 	dataOff := b.CreateByteVector(c.Data)
 	offsetsOff := createUint32Vector(b, c.Offsets)
@@ -193,9 +192,8 @@ func encodePagePosition(b *flatbuffers.Builder, p PagePosition) flatbuffers.UOff
 	return wire.PagePositionEnd(b)
 }
 
-// createUint32Vector writes v as a 4-byte-aligned FlatBuffers [uint] vector (a zero-copy Uint32Array in TypeScript). On a little-endian
-// host v's memory is already the wire layout, so the fast path reinterprets it as bytes with unsafe.Slice, reuses CreateByteVector's
-// single copy and patches the length prefix to an element count.
+// createUint32Vector writes a 4-byte-aligned [uint] vector; on little-endian hosts v's memory is
+// already the wire layout, so unsafe.Slice reuses one byte copy.
 func createUint32Vector(b *flatbuffers.Builder, v []uint32) flatbuffers.UOffsetT {
 	if !hostIsLittleEndian || len(v) == 0 {
 		return createUint32VectorSlow(b, v)
@@ -253,8 +251,8 @@ func encodeStrategy(s string) wire.Strategy {
 	}
 }
 
-// encodeRedisType maps the plain "string"/"set" literals onto the wire enum's string_/set_ members, which wire.fbs suffixes to dodge a
-// reserved-word collision in generated TypeScript; the wire values are unaffected.
+// encodeRedisType maps "string"/"set" onto the wire enum's string_/set_, which wire.fbs suffixes to
+// dodge a reserved word in generated TypeScript.
 func encodeRedisType(s string) wire.RedisType {
 	switch s {
 	case "string":

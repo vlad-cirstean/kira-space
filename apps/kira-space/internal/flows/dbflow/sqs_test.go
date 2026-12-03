@@ -116,7 +116,7 @@ func asDataError(t *testing.T, err error, what string) *flowharness.DataError {
 	return derr
 }
 
-// D J-STR-012 (contract studio-sqs): only explicit polls raise ApproximateReceiveCount; deleting a
+// J-STR-012 (contract studio-sqs): only explicit polls raise ApproximateReceiveCount; deleting a
 // lapsed or never-received receipt names why.
 func TestSqsPollCountsReceivesAndRefusesStaleDeletes(t *testing.T) {
 	r := newSqsRig(t)
@@ -232,7 +232,7 @@ func TestSqsFifoSendRules(t *testing.T) {
 	}
 }
 
-// D J-STR-012 and decision 7 (OQ-STR-2): a repeated attribute name refuses the compose; unique
+// J-STR-012 and decision 7 (OQ-STR-2): a repeated attribute name refuses the compose; unique
 // names land.
 func TestSqsDuplicateAttributeNameRefusesCompose(t *testing.T) {
 	r := newSqsRig(t)

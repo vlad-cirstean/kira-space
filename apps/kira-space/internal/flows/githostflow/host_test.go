@@ -166,7 +166,7 @@ func (r *rig) branchLookup() gitrpc.ChangeRequestLookup {
 		gitrpc.BranchResolveChangeRequestParams{RepoID: r.gitID, Branch: branch})
 }
 
-// D A second host beside GitHub drives lookups, links and URLs; no step reaches `gh`.
+// A second host beside GitHub drives lookups, links and URLs; no step reaches `gh`.
 func TestSecondGitHostRegistered(t *testing.T) {
 	forge := fakehost.New()
 	r := newRig(t, forge)
@@ -275,7 +275,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 	}
 }
 
-// D A repo whose origin is github.com resolves to GitHub even with forge registered.
+// A repo whose origin is github.com resolves to GitHub even with forge registered.
 func TestOriginPicksTheProvider(t *testing.T) {
 	forge := fakehost.New()
 	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh())

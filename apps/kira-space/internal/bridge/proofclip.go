@@ -71,7 +71,7 @@ func removeClipDir(path string) {
 	}
 }
 
-// D ServiceShutdown removes every batch's files at quit, since screenshots must not outlive it;
+// ServiceShutdown removes every batch's files at quit, since screenshots must not outlive it;
 // Wails calls it, unbound.
 func (s *ProofService) ServiceShutdown() error {
 	for _, path := range s.clips.unclosed() {
@@ -108,7 +108,7 @@ func (s *ProofService) AddShotClip(args ProofAddShotClipArgs) error {
 	return nil
 }
 
-// D CommitShotClip puts a batch's PNGs on the clipboard; the previous batch's files go after the
+// CommitShotClip puts a batch's PNGs on the clipboard; the previous batch's files go after the
 // write succeeds.
 func (s *ProofService) CommitShotClip(args ProofShotClipArgs) (ProofCommitShotClipResult, error) {
 	clip, ok := s.clips.get(args.ClipID)
@@ -145,7 +145,7 @@ func (s *ProofService) CommitShotClip(args ProofShotClipArgs) (ProofCommitShotCl
 	return ProofCommitShotClipResult{Count: len(paths)}, nil
 }
 
-// D CloseShotClip drops an uncommitted batch; committed or unknown ids are no-ops.
+// CloseShotClip drops an uncommitted batch; committed or unknown ids are no-ops.
 func (s *ProofService) CloseShotClip(args ProofShotClipArgs) error {
 	clip, ok := s.clips.get(args.ClipID)
 	if !ok || clip.closed {

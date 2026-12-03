@@ -247,7 +247,7 @@ func TestStageHandover(t *testing.T) {
 	}
 }
 
-// D J-RUN-025: a four-stage chain stores each move's text, edits replace one row's text, and a
+// J-RUN-025: a four-stage chain stores each move's text, edits replace one row's text, and a
 // restart keeps it.
 func TestHandoverChainFourStagesSurvivesRestart(t *testing.T) {
 	app := flowharness.New(t)

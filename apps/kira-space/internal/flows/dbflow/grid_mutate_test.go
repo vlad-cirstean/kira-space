@@ -47,7 +47,7 @@ func wantRows(t *testing.T, label string, got, want [][]any) {
 
 var contractMask = flowharness.Mask("opId", "tabId", "connectionId", "path")
 
-// D J-GRID-020 (+ J-GRID-022, J-GRID-025, J-BC-051): a change set on a quoted table, proved by
+// J-GRID-020 (+ J-GRID-022, J-GRID-025, J-BC-051): a change set on a quoted table, proved by
 // another client.
 func TestGridMutateChangeSet(t *testing.T) {
 	app := flowharness.New(t)

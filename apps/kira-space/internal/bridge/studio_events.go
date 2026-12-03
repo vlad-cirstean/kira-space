@@ -43,7 +43,7 @@ const (
 // ChannelEngineState is declared but never emitted.
 const ChannelEngineState = "kira:engine:state"
 
-// D DbSources are the Studio push producers left as seams; metrics and approvals attach once
+// DbSources are the Studio push producers left as seams; metrics and approvals attach once
 // through Events.
 type DbSources struct {
 	Connections interface {
@@ -53,7 +53,7 @@ type DbSources struct {
 	}
 }
 
-// D AttachDb subscribes to every producer in s and returns one detach; detach it first in quit
+// AttachDb subscribes to every producer in s and returns one detach; detach it first in quit
 // teardown.
 func (ev *Events) AttachDb(s DbSources) (detach func()) {
 	unsubState := s.Connections.OnStateChange(func(st model.ConnectionState) {

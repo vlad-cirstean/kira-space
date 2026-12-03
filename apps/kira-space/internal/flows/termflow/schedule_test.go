@@ -18,7 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A Monday, 30 s before 09:00 UTC.
 var scheduleStart = time.Date(2030, 1, 7, 8, 59, 30, 0, time.UTC)
 
 func clockApp(t *testing.T, opts ...flowharness.Opt) (*flowharness.App, *fakeclock.Clock) {
@@ -27,7 +26,7 @@ func clockApp(t *testing.T, opts ...flowharness.Opt) (*flowharness.App, *fakeclo
 	return flowharness.New(t, append(opts, flowharness.WithClock(clock))...), clock
 }
 
-// advance waits for the scheduler loop to be asleep on its timer, then moves the clock.
+// advance waits for the scheduler loop to sleep, then moves the clock.
 func advance(t *testing.T, clock *fakeclock.Clock, d time.Duration) {
 	t.Helper()
 	if !clock.BlockUntil(1, wait) {
@@ -36,7 +35,6 @@ func advance(t *testing.T, clock *fakeclock.Clock, d time.Duration) {
 	clock.Advance(d)
 }
 
-// rearmed waits for the loop to arm again after an advance that consumed every timer.
 func rearmed(t *testing.T, clock *fakeclock.Clock) {
 	t.Helper()
 	if !clock.BlockUntil(1, wait) {
@@ -85,7 +83,7 @@ func scheduledRuns(t *testing.T, app *flowharness.App, scriptID string) []script
 	return out
 }
 
-// waitSched waits for the oldest scheduled run of a script in state, counting from the n-th (0-based, oldest first).
+// waitSched waits for the oldest scheduled run in state, counting from the n-th (0-based).
 func waitSched(t *testing.T, app *flowharness.App, scriptID string, n int, state string) scriptruns.Run {
 	t.Helper()
 	var got scriptruns.Run
@@ -265,8 +263,8 @@ func TestScheduleConfirm(t *testing.T) {
 		f.Command = "echo hello"
 		f.Schedule.Confirm = true
 	})
-	// Contract schedule-confirm: tests/ui/automations-recurring.spec.ts "contract: a waiting run asks,
-	// Run starts it headless" reads the same fixture.
+	// Contract schedule-confirm: tests/ui/automations-recurring.spec.ts "contract: a waiting run
+	// asks, Run starts it headless" reads the same fixture.
 	const sc = "schedule-confirm"
 	app.Contract(t, sc, "CustomScriptsService.Create", rec)
 	advance(t, clock, 30*time.Second)
@@ -312,7 +310,6 @@ func TestScheduleConfirm(t *testing.T) {
 		t.Fatalf("second accept = %v", err)
 	}
 
-	// An edit since the preview changes the hash.
 	rearmed(t, clock)
 	advance(t, clock, time.Minute)
 	next := waitSched(t, app, rec.ID, 2, "waiting")
@@ -327,7 +324,6 @@ func TestScheduleConfirm(t *testing.T) {
 		t.Fatalf("declined = %+v", r.Outcome)
 	}
 
-	// Turning the schedule off ends the run that waits.
 	rearmed(t, clock)
 	advance(t, clock, time.Minute)
 	last := waitSched(t, app, rec.ID, 3, "waiting")
@@ -395,7 +391,7 @@ func TestScheduleRestart(t *testing.T) {
 	}
 }
 
-// J-BC-070: a fire that already ran is not repeated by a relaunch inside the same minute.
+// J-BC-070: a relaunch inside the same minute does not repeat a fire that ran.
 func TestScheduleNoDuplicateFireAfterRestart(t *testing.T) {
 	app, clock := clockApp(t)
 	rec := recurring(t, app, "0 * * * *", func(f *scripts.CustomScriptFields) { f.Command = "echo hi" })
@@ -404,8 +400,8 @@ func TestScheduleNoDuplicateFireAfterRestart(t *testing.T) {
 	rearmed(t, clock)
 
 	app.Restart()
-	// The fake clock never drops the quit scheduler's timer, so the relaunched loop is armed only
-	// once two timers are pending; one would let the advance below race its startup.
+	// The fake clock keeps the quit scheduler's timer, so the relaunched loop is armed at two
+	// pending timers; one would race the advance.
 	if !clock.BlockUntil(2, wait) {
 		t.Fatal("the relaunched scheduler never armed a timer")
 	}
@@ -432,8 +428,8 @@ func TestRunScheduleNow(t *testing.T) {
 		t.Fatal(err)
 	}
 	args := scriptruns.ScheduleStartArgs{ScheduleArgs: scriptruns.ScheduleArgs{ScriptID: rec.ID}, Hash: pv.Hash}
-	// Contract schedule-now, read by tests/ui/automations-recurring.spec.ts "contract: Run now starts
-	// the schedule run at once".
+	// Contract schedule-now, read by tests/ui/automations-recurring.spec.ts "contract: Run now
+	// starts the schedule run at once".
 	app.Contract(t, "schedule-now", "CustomScriptsService.Create", rec)
 	app.Contract(t, "schedule-now", "ScriptRunsService.SchedulePreview", pv, flowharness.Mask("hash"))
 	app.Contract(t, "schedule-now", "args:ScriptRunsService.RunScheduleNow", args, flowharness.Mask("hash"))

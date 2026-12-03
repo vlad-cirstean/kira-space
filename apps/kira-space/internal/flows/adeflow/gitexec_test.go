@@ -249,7 +249,7 @@ func TestGitExec(t *testing.T) {
 	})
 }
 
-// D Plain git outside exec is followed by the watcher; outside removal of a branch or folder flags
+// Plain git outside exec is followed by the watcher; outside removal of a branch or folder flags
 // the row.
 func TestGitExecExternalChange(t *testing.T) {
 	f := newGitFixture(t)
@@ -283,7 +283,7 @@ func TestGitExecExternalChange(t *testing.T) {
 	})
 }
 
-// D git worktree add's start point sets the row's base; starting from a branch stacks the row.
+// git worktree add's start point sets the row's base; starting from a branch stacks the row.
 func TestGitExecBase(t *testing.T) {
 	f := newGitFixture(t)
 	f.repo.Branch("feat/base", "main")

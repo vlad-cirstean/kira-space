@@ -253,7 +253,7 @@ func TestForcePushLeaseTipSeen(t *testing.T) {
 	}
 }
 
-// D J-REM-010: a branch tracking a differently named remote pushes to that name, never a same-name
+// J-REM-010: a branch tracking a differently named remote pushes to that name, never a same-name
 // one.
 func TestPushUpstreamWithOtherName(t *testing.T) {
 	r := newRig(t)
@@ -291,7 +291,7 @@ func TestPushUpstreamWithOtherName(t *testing.T) {
 	}
 }
 
-// D J-REM-012: pull strategies keep a dirty unrelated file; abort returns HEAD and tree to
+// J-REM-012: pull strategies keep a dirty unrelated file; abort returns HEAD and tree to
 // pre-pull.
 func TestPullStrategiesDirtyTree(t *testing.T) {
 	for _, strategy := range []string{"ff-only", "merge", "rebase"} {
@@ -377,7 +377,7 @@ func TestPullStrategiesDirtyTree(t *testing.T) {
 	})
 }
 
-// D J-REM-014: deleting a credentialed remote branch: cancelling leaves refs alone, the right
+// J-REM-014: deleting a credentialed remote branch: cancelling leaves refs alone, the right
 // answer deletes it.
 func TestDeleteRemoteBranchCredentialCancel(t *testing.T) {
 	app := flowharness.New(t)

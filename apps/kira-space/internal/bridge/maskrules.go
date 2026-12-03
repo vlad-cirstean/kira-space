@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// D MaskRulesService is the Privacy tab and header menu surface; arguments are checked with
+// MaskRulesService is the Privacy tab and header menu surface; arguments are checked with
 // ipcerr.BadRequest here.
 type MaskRulesService struct {
 	Deps appcore.Deps
@@ -29,7 +29,7 @@ func writeErr(err error) error {
 	return ipcerr.InternalErr(err)
 }
 
-// D MaskRulesListArgs serves every method needing only a connection id.
+// MaskRulesListArgs serves every method needing only a connection id.
 type MaskRulesListArgs struct {
 	ConnectionID string `json:"connectionId"`
 }
@@ -41,7 +41,7 @@ func (s *MaskRulesService) List(args MaskRulesListArgs) ([]model.MaskRule, error
 	return ipcerr.InternalResult(s.Deps.MaskRules.List(args.ConnectionID))
 }
 
-// D MaskRulesChangedEvent is ChannelMaskRulesChanged's payload; KeyRegenerated (RegenerateKey only)
+// MaskRulesChangedEvent is ChannelMaskRulesChanged's payload; KeyRegenerated (RegenerateKey only)
 // makes windows drop their cached correlation key.
 type MaskRulesChangedEvent struct {
 	ConnectionID   string           `json:"connectionId"`
@@ -118,12 +118,12 @@ func (s *MaskRulesService) RegenerateKey(args MaskRulesRegenerateKeyArgs) error 
 	return nil
 }
 
-// D Counts maps connection id to rule count, for the Settings glance.
+// Counts maps connection id to rule count, for the Settings glance.
 func (s *MaskRulesService) Counts() (map[string]int, error) {
 	return ipcerr.InternalResult(s.Deps.MaskRules.Counts())
 }
 
-// D CorrelationKey returns connectionID's hex key, "" if none: the only seam sending it raw to the
+// CorrelationKey returns connectionID's hex key, "" if none: the only seam sending it raw to the
 // renderer.
 func (s *MaskRulesService) CorrelationKey(args MaskRulesListArgs) (string, error) {
 	if args.ConnectionID == "" {

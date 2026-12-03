@@ -106,7 +106,7 @@ func TestDetailsAutoUpdateIdleSave(t *testing.T) {
 	}
 }
 
-// D An accepted edit of the newest proof raises one proof event and a board push, bumping rev.
+// An accepted edit of the newest proof raises one proof event and a board push, bumping rev.
 func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	gate := dwHold(t)
 	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, onceStepYML, false)
@@ -148,7 +148,7 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	waitRun(t, app, f.task.ID, "one", "done")
 }
 
-// D a link, note or handover write pushes only its own task, no refs; Contract
+// a link, note or handover write pushes only its own task, no refs; Contract
 // ade-details-autoupdate (#scopedPush).
 func TestDetailsScopedPushes(t *testing.T) {
 	app := flowharness.New(t)

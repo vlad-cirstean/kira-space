@@ -30,7 +30,7 @@ func planRows(t *testing.T, res *mcp.CallToolResult) (float64, bool) {
 	return *out.EstimatedRowsRead, true
 }
 
-// D TestDbMcpEngineExpensive is the real-engine half of TestDbMcpExpensiveQueryPostgres, on MySQL,
+// TestDbMcpEngineExpensive is the real-engine half of TestDbMcpExpensiveQueryPostgres, on MySQL,
 // MariaDB and ClickHouse.
 func TestDbMcpEngineExpensive(t *testing.T) {
 	engineTest(t, []string{"mysql", "mariadb", "clickhouse"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
@@ -133,7 +133,7 @@ func mergeArgs(base, extra map[string]any) map[string]any {
 	return base
 }
 
-// D TestDbMcpEngineNoExplain: MongoDB and Redis have no parseable EXPLAIN; explain:true is refused,
+// TestDbMcpEngineNoExplain: MongoDB and Redis have no parseable EXPLAIN; explain:true is refused,
 // no read is expensive.
 func TestDbMcpEngineNoExplain(t *testing.T) {
 	engineTest(t, []string{"mongodb", "redis"}, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {

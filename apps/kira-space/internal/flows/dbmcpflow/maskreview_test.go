@@ -193,7 +193,7 @@ func TestDbMcpColumnReview(t *testing.T) {
 	f.app.Contract(t, "dbmcp-mask-review", "MaskRulesService.ReviewPending", pending)
 }
 
-// D A column added outside MCP is withheld on the first result carrying it, no Refresh needed.
+// A column added outside MCP is withheld on the first result carrying it, no Refresh needed.
 func TestDbMcpColumnReviewNewColumnWithinFreshness(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -242,7 +242,7 @@ func TestDbMcpColumnReviewValidation(t *testing.T) {
 	}
 }
 
-// D a rule masks its column name in every table, so review counts it covered.
+// a rule masks its column name in every table, so review counts it covered.
 func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
