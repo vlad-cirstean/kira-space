@@ -38,9 +38,8 @@ interface ConsoleResult {
   kind: 'page' | 'plan';
 }
 
-/** Outcome of the pre-run EXPLAIN batch. `'plans'`: `worstIndex` names the plan that triggered the strip (only it is
- *  read). `'truncated'`: a plan exceeded the 64 KiB `MaxCellBytes` parse limit, so whether it would warn is unknown
- *  (not null). */
+/** Outcome of the pre-run EXPLAIN batch. `'plans'`: `worstIndex` names the plan that triggered the strip. `'truncated'`: a plan exceeded the
+ * 64 KiB `MaxCellBytes` parse limit, so whether it would warn is unknown (not null). */
 type AutoExplainPlans = Array<{ statement: string; plan: QueryPlan }>;
 type AutoExplainState =
   | { kind: 'plans'; plans: AutoExplainPlans; worstIndex: number }
@@ -63,9 +62,8 @@ interface ConsoleViewRuntime {
   // Set only after a run whose pre-flight EXPLAIN found something worth a warning; cleared on the next
   // run and the next document edit.
   autoExplain: AutoExplainState | null;
-  // Sticky column widths by name. Every run replaces `activeKey` and remounts ConsoleSlickGrid.vue, which lost
-  // widths; kept on the per-tab runtime so it survives runs. `dropResults` never touches it: a width is not a query
-  // result.
+  // Sticky column widths by name: every run replaces `activeKey` and remounts ConsoleSlickGrid.vue, which lost widths.
+  // `dropResults` never touches it: a width is not a query result.
   columnWidths: Record<string, number>;
 }
 
@@ -166,9 +164,8 @@ function thresholdRowsFor(connectionId: string | null | undefined): number {
   );
 }
 
-// Filters to explainable statements; Go (`ConsoleService.Explain`) composes, runs and parses the EXPLAINs. Null when
-// nothing to warn about (none qualify, too many, or call failed), `{kind: 'truncated'}` when a plan was too large to
-// parse.
+// Filters to explainable statements; Go (`ConsoleService.Explain`) composes, runs and parses the EXPLAINs. Null when there is nothing to warn about
+// (none qualify, too many, call failed), `{kind: 'truncated'}` when a plan was too large to parse.
 async function autoExplainCheck(
   tab: ConsoleTabRecord,
   kind: ConnectionKind,
@@ -189,8 +186,7 @@ async function autoExplainCheck(
       statements: explainable,
       thresholdRows: thresholdRowsFor(tab.connectionId),
     });
-    // Distinct from "nothing to warn about" — whether this statement would have warned is
-    // genuinely unknown, so the strip must say so rather than silently showing nothing.
+    // Not "nothing to warn about": whether this statement would have warned is unknown, so the strip must say so.
     if (result.truncated) return { kind: 'truncated' };
     const plans: AutoExplainPlans = explainable.map((statement, i) => ({
       statement,
@@ -234,8 +230,7 @@ async function runAutoExplainGate(
   }
   // Same identity guard: an overlapping run's `explainOpId` must survive this clear.
   if (rt.explainOpId === explainOpId) rt.explainOpId = null;
-  // Same tab-liveness check as the real execute's guard; status alone would catch a tab close, but this keeps the
-  // guards symmetric.
+  // Same tab-liveness check as the real execute's guard.
   if (!isTabOpen()) return 'stop';
   // Check status too: a Stop press during the batch shows only in status, not in `opId`.
   if (rt.opId !== opId || rt.status !== 'running') return 'stop';
@@ -262,9 +257,8 @@ function endTabTransaction(tabId: string): void {
 }
 
 export const useConsoleViewStore = defineStore('consoleView', () => {
-  // `dropAllPagesForTab` frees `pages`; `dropRows(result.key)` frees the document parse cache
-  // (`unregisterDocumentRows` drops only the source pointer, leaving parsed trees under a key `nextSeq` never
-  // reuses).
+  // `dropAllPagesForTab` frees `pages`; `dropRows(result.key)` frees the document parse cache (`unregisterDocumentRows` drops only the source
+  // pointer, leaving parsed trees under a key `nextSeq` never reuses).
   const { runtime, ensureRuntime, toggleSearchOpen, setSearchOpen } =
     createRuntimeStore<ConsoleViewRuntime>(defaultRuntime, {
       onClose: (tabId, rt) => {
@@ -274,9 +268,8 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
         // Use the shared user-driven release path: calling `unregisterDocumentRows`/`dropRows` directly skipped
         // `dropPage`/`dropPlan`, retaining a closed tab's pages and plans (`QueryPlan.raw` is tens of KB).
         for (const result of rt.results) releaseResult(rt, result);
-        // Deleting the entry detaches `rt`: an in-flight `run()`/`explain()` guard checks identity against the
-        // detached object and would fire server-side after close. Cancel both ops and flip status so each guard sees
-        // the close.
+        // Deleting the entry detaches `rt`: an in-flight `run()`/`explain()` guard checks identity against the detached object and would fire server-side
+        // after close. Cancel both ops and flip status so each guard sees the close.
         if (rt.status === 'running') {
           if (rt.explainOpId) fireAndForget(control.opsCancel(rt.explainOpId), 'cancelExplain');
           if (rt.opId) fireAndForget(control.opsCancel(rt.opId), 'cancelQuery');
@@ -298,8 +291,7 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
     return out;
   }
 
-  // `ConsoleSlickGrid.vue` reads and writes widths through these two, mirroring SlickGridHost.vue's
-  // `currentWidths()`/`onColumnsResized` pair as far as a runtime-only result can.
+  // `ConsoleSlickGrid.vue` reads and writes widths through these two, mirroring SlickGridHost.vue's `currentWidths()`/`onColumnsResized`.
   function consoleColumnWidths(tabId: string): Record<string, number> {
     return runtime[tabId]?.columnWidths ?? {};
   }
@@ -394,8 +386,7 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
     return getPage(rt.activeKey);
   }
 
-  /** Pushes a plan result like `run()` pushes a page result (same append/replace toggle, eviction,
-   *  close machinery). Auto-explain's "Show plan" reuses it to push an already-parsed plan. */
+  /** Pushes a plan result like `run()` pushes a page result (same append/replace toggle, eviction, close machinery). */
   function pushPlanResult(
     tabId: string,
     statement: string,
@@ -413,10 +404,8 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
     rt.activeKey = key;
   }
 
-  // One execute() per run (statement or pre-split Run all): the adapter is all-or-nothing, so one op-log row and
-  // outcome per call.
-  // /** Applies a run to the session's transaction state; a tab that closed mid-run found nothing to end at close, so
-  // what the run left open is ended here. */
+  // One execute() per run (statement or pre-split Run all): the adapter is all-or-nothing, so one op-log row and outcome per call.
+  // Applies a run to the session's transaction state; a tab that closed mid-run found nothing to end at close, so what the run left open is ended here.
   function recordRun(
     tabId: string,
     connectionId: string,
@@ -513,15 +502,13 @@ export const useConsoleViewStore = defineStore('consoleView', () => {
     stopOp(rt);
   }
 
-  /** The strip clears on the next run (inside `run()`) and the next document edit; ConsoleView.vue's
-   *  `onDocChange` calls this beside its formatError/explainError resets. */
+  /** The strip clears on the next run (inside `run()`) and the next document edit; ConsoleView.vue's `onDocChange` calls this. */
   function clearAutoExplain(tabId: string): void {
     const rt = runtime[tabId];
     if (rt) rt.autoExplain = null;
   }
 
-  /** "Show plan": the plan is already parsed (needed to decide whether to warn), so this is
-   *  `pushPlanResult` over the triggering plan, no second round trip. */
+  /** "Show plan": `pushPlanResult` over the already-parsed triggering plan, no second round trip. */
   function showAutoExplainPlan(tabId: string): void {
     const rt = runtime[tabId];
     const state = rt?.autoExplain;

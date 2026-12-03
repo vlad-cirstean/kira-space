@@ -9,20 +9,15 @@ import { useStaleDataStore } from '../../state/staleData';
 import { registerBrowseInvalidate, registerTabReload } from '../../state/viewCommands';
 import { classifyLoadError, createRuntimeStore } from '../shared/viewOp';
 
-// One level at a time, loaded by a single `treeChildren` call — never a second tree.
-// `nodes` holds exactly what `children(level)` returned; there is nothing to page; this is
-// not a cancellable engine op, `kira:tree:children` never has been.
+// One level at a time, loaded by a single `treeChildren` call, never a second tree. `nodes` is exactly what `children(level)` returned; nothing to page,
+// and `kira:tree:children` is not a cancellable engine op.
 interface BrowseViewRuntime {
   status: 'idle' | 'loading' | 'error';
   error: { code: string; message: string } | null;
-  /** The last *action* (a key/object delete from this level) that failed, verbatim
-   *  from the server — sibling to `error` (a failed *load*), never a reuse of it. Cleared by the
-   *  next successful action or load. */
+  /** The last *action* (a key/object delete from this level) that failed, verbatim from the server; sibling to `error` (a failed *load*). Cleared by the next successful action or load. */
   actionError: string | null;
   nodes: TreeNode[];
-  /** This level's own listing stopped at the adapter's own round budget —
-   * BrowseView.vue's own strip is the only surface that renders these levels (cut the
-   *  tree at the container). Refresh is the only affordance that can try again. */
+  /** This level's listing stopped at the adapter's round budget: BrowseView.vue's strip is the only surface rendering these levels. Refresh is the only way to retry. */
   truncated: boolean;
   /** Substring filter over `nodes`, runtime-only — mirrors grid/state.ts's `searchOpen`. */
   filter: string;
@@ -30,22 +25,15 @@ interface BrowseViewRuntime {
   filterOpen: boolean;
   /** The row that holds the list's roving tab stop, by path. */
   selected: string | null;
-  /** Monotonic per tab. `load()` captures it before its own await and drops its
-   *  result on all three exit paths if a newer load has started since — the same supersession
-   *  guard grid/documents/keyvalue/stream all keep as `opId`, expressed as a counter because
-   *  `kira:tree:children` is not a cancellable engine op and has no op id to compare. */
+  /** Monotonic per tab. `load()` captures it before its await and drops its result on all three exit paths if a newer load started: the supersession guard the other views keep as `opId`,
+   * a counter here since `kira:tree:children` has no op id. */
   loadSeq: number;
-  /** The split's value pane: the selected leaf's pager position. Backs the `${tabId}::preview`
-   *  KeyValueHost (BrowseView.vue), so KeyValuePane's pager has somewhere to read/write for a target
-   *  that is not a real tab. Runtime-only like `selected`. Reset to page 0 on every selection
-   *  (`selectRow`); `previewPageSize` persists across selections. */
+  /** The split's value pane: the selected leaf's pager position, backing the `${tabId}::preview` KeyValueHost so KeyValuePane's pager has somewhere to read/write.
+   * Reset to page 0 on every selection (`selectRow`); `previewPageSize` persists. */
   previewPageIndex: number;
   previewPageSize: PageSize;
-  /** Redis key path to its TYPE, filled in windowed (BrowseView.vue's `@visible-range` calls
-   *  ensureKeyTypes with the paths on screen), never the whole level (up to 200 000 keys,
-   *  redis/catalog.go's scanCount x maxScanRounds). `markRaw`'d like `nodes`; templates observe
-   *  `keyTypesVersion`, bumped when entries land. Cleared on every level change (setLevel): a path
-   *  from the previous level must never colour a row in this one. */
+  /** Redis key path to its TYPE, filled in windowed (BrowseView.vue's `@visible-range` calls ensureKeyTypes with on-screen paths), never the whole level (up to 200 000 keys).
+   * `markRaw`'d like `nodes`; templates observe `keyTypesVersion`. Cleared on every level change (setLevel) so a path from the previous level never colours a row. */
   keyTypes: Map<string, string>;
   keyTypesVersion: number;
 }
@@ -78,8 +66,7 @@ export const useBrowseViewStore = defineStore('browseView', () => {
     },
   );
 
-  /** The level a tab is currently showing — `''` in session state means "the tab's own container
-   * path", so a freshly opened tab and one restored at its root agree. */
+  /** The level a tab is showing: `''` in session state means the tab's container path, so a fresh tab and one restored at its root agree. */
   function currentLevel(tabId: string): string | null {
     const tab = useTabsStore().findBrowseTab(tabId);
     if (!tab?.connectionId) return null;
@@ -100,10 +87,8 @@ export const useBrowseViewStore = defineStore('browseView', () => {
     try {
       const result = await control.treeChildren(tab.connectionId, level, opts?.refresh ?? false);
       if (rt.loadSeq !== seq) return; // superseded by a newer load
-      // `runtime` is a deep reactive(), but a Redis/S3 level can hold up to 200 000 TreeNodes
-      // (redis/catalog.go's scanCount x maxScanRounds); a plain array would wrap each in a Proxy for
-      // state nothing mutates in place (`nodes` is replaced wholesale). Same markRaw precedent as
-      // project/state/tree.ts's `children`.
+      // `runtime` is a deep reactive(), but a Redis/S3 level can hold up to 200 000 TreeNodes: a plain array would Proxy each for state nothing mutates in place
+      // (`nodes` is replaced wholesale). Same markRaw precedent as project/state/tree.ts's `children`.
       rt.nodes = markRaw(result.nodes);
       rt.truncated = result.truncated;
       useStaleDataStore().stamp(tabId, tab.connectionId);
@@ -118,10 +103,8 @@ export const useBrowseViewStore = defineStore('browseView', () => {
       }
       rt.status = 'error';
       rt.error = { code: failure.code, message: failure.message };
-      // levelPath has already advanced (setLevel patches it
-      // before calling load) — leaving the *previous* level's nodes in place here attributes a
-      // listing to the wrong level under the new breadcrumb, and a row action (Delete, say) run
-      // against it would target a node under the old level while the header says otherwise.
+      // levelPath has already advanced (setLevel patches it before load): leaving the previous level's nodes would attribute a listing to the wrong level,
+      // and a row action (Delete) would target a node under the old level.
       rt.nodes = [];
     }
   }
@@ -148,7 +131,6 @@ export const useBrowseViewStore = defineStore('browseView', () => {
     await load(tabId);
   }
 
-  /** A container row's own path — one level deeper. */
   async function descend(tabId: string, path: string): Promise<void> {
     await setLevel(tabId, path);
   }
@@ -163,7 +145,6 @@ export const useBrowseViewStore = defineStore('browseView', () => {
     await setLevel(tabId, parent);
   }
 
-  /** The breadcrumb's own jump — to any ancestor level, not just the immediate parent. */
   async function goToLevel(tabId: string, path: string): Promise<void> {
     await setLevel(tabId, path);
   }
@@ -180,26 +161,18 @@ export const useBrowseViewStore = defineStore('browseView', () => {
   function selectRow(tabId: string, path: string | null): void {
     const rt = runtime[tabId];
     if (!rt) return;
-    // A new selection previews a different value — its pager starts at page 0, same as
-    // opening a fresh KeyValue tab would (defaultKeyValueTabState's own `pageIndex: 0`).
+    // A new selection previews a different value: its pager starts at page 0, like opening a fresh KeyValue tab.
     if (rt.selected !== path) rt.previewPageIndex = 0;
     rt.selected = path;
   }
 
-  // Paths a treeKeyTypes call is already in flight for, per tab — module-level (not
-  // runtime state) since it is purely a dedupe guard, never rendered. Cleared alongside `runtime`
-  // itself (createRuntimeStore's onClose above) and on every level change (setLevel above).
+  // Paths a treeKeyTypes call is in flight for, per tab: module-level, not runtime state, since it is only a dedupe guard. Cleared with `runtime` (createRuntimeStore's onClose) and on every level change.
   const pendingKeyTypePaths: Record<string, Set<string>> = {};
 
-  // Well under any viewport — a defensive cap on ensureKeyTypes itself, not
-  // trusted to the caller, so a future caller that hands in more than one screen's worth of paths
-  // still can't turn this into a whole-level fetch.
+  // A defensive cap on ensureKeyTypes itself, not trusted to the caller, so a future caller cannot turn this into a whole-level fetch.
   const KEY_TYPES_BATCH_LIMIT = 200;
 
-  // Fetches redis TYPE for `paths` not already known or in flight, batched and windowed by the
-  // caller (BrowseView.vue's `@visible-range`). Dedupes against `rt.keyTypes` and this tab's
-  // in-flight set; the in-flight set plus loadSeq guard is the interacting-rules case state.spec.ts
-  // covers.
+  // Fetches redis TYPE for `paths` not already known or in flight, batched and windowed by the caller. The in-flight set plus loadSeq guard is the interacting-rules case state.spec.ts covers.
   function ensureKeyTypes(tabId: string, paths: readonly string[]): void {
     const rt = runtime[tabId];
     if (!rt) return;
@@ -213,9 +186,7 @@ export const useBrowseViewStore = defineStore('browseView', () => {
     if (need.length === 0) return;
     const batch = need.slice(0, KEY_TYPES_BATCH_LIMIT);
     for (const p of batch) pending.add(p);
-    // Tagged with the level's own loadSeq (the existing supersession counter, reused rather than
-    // duplicated) — a level change bumps it via load(), so a batch that resolves after the user has
-    // already navigated away writes nothing rather than colouring the wrong level's rows.
+    // Tagged with the level's loadSeq (the supersession counter): a level change bumps it via load(), so a batch resolving after the user navigated away writes nothing.
     void loadKeyTypes(tabId, batch, rt.loadSeq, pending);
   }
 
@@ -245,15 +216,12 @@ export const useBrowseViewStore = defineStore('browseView', () => {
       }
       if (wrote) rt.keyTypesVersion++;
     } catch {
-      // Own rule: a failed batch is silent — rows keep the generic glyph, since a decorative
-      // badge must never raise the error strip a failed *listing* owns.
+      // A failed batch is silent: rows keep the generic glyph, since a decorative badge must never raise the error strip a failed *listing* owns.
       for (const p of batch) pending.delete(p);
     }
   }
 
-  // An upload/delete lands in a level the project tree no longer renders — this
-  // is how UploadObjectDialog.vue (and any future Browse-panel mutation) tells a live Browse tab
-  // its own currently-shown level may be stale, without project/ importing views/ directly.
+  // An upload/delete lands in a level the project tree no longer renders: this is how UploadObjectDialog.vue (and any future Browse-panel mutation) tells a live Browse tab its level may be stale, without project/ importing views/.
   async function invalidateLevel(connectionId: string, path: string): Promise<void> {
     for (const tabId of Object.keys(runtime)) {
       const tab = useTabsStore().findBrowseTab(tabId);

@@ -14,3 +14,7 @@ Kept comment groups over 2 lines. One entry per group.
 - apps/kira-space/frontend/src/studio/views/shared/sqlIdent.ts:1 (4 lines): file doc, trust boundary and dialect decision point
 - apps/kira-space/frontend/src/studio/views/shared/sqlIdent.ts:26 (3 lines): upstream-bug workaround, ClickHouse backslash escape in backtick identifiers and NUL handling
 - apps/kira-space/frontend/src/studio/views/shared/slick/selection.ts:38 (8 lines): state table, SlickRange[] to Selection kind mapping
+- apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:136 (4 lines): real-hardware workaround, WebKit focus check fails for Select All/Undo/Redo (pinned Monaco 0.56.0)
+- apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:758 (4 lines): multi-step invariant, single root keeps `$attrs` fallthrough and the pending preview is its child
+- apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:763 (3 lines): multi-step invariant, no root data-testid because a static attribute wins the fallthrough merge
+- apps/kira-space/frontend/src/studio/views/console/ConsoleSlickGrid.vue:83 (3 lines): file doc, what the grid shares with SlickGridHost.vue and what it omits

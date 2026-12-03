@@ -80,11 +80,9 @@ const contextMenuStore = useContextMenuStore();
 const settingsStore = useSettingsStore();
 const consoleViewStore = useConsoleViewStore();
 
-// Tabular result grid on the KiraSlickGrid layer of `views/grid/SlickGridHost.vue` (data-tab bound, so not reusable).
-// No pager, sort, pending changes or persisted widths: only gutter, cell colour/alignment, search and the
-// decode-window report. Selection matches SlickGridHost.vue except no INSERT copy, no paste/delete/duplicate, and a
-// filter change clears it. Grid/dataSource/viewport/handlers are plain `let`s; every grid call comes from a `watch`
-// or DOM handler.
+// Tabular result grid on the KiraSlickGrid layer of `views/grid/SlickGridHost.vue` (data-tab bound, so not reusable). No pager, sort, pending changes or persisted widths;
+// selection matches SlickGridHost.vue except no INSERT copy, no paste/delete/duplicate, and a filter change clears it.
+// Grid/dataSource/viewport/handlers are plain `let`s; every grid call comes from a `watch` or DOM handler.
 const props = defineProps<{
   pageKey: string;
   tabId: string;
@@ -115,8 +113,7 @@ function colField(index: number): string {
   return `col_${index}`;
 }
 
-// The inverse of colField — parses the page-column index back out of a SlickGrid field/column id.
-// Returns -1 for the gutter or anything else that isn't one of this file's own data-column fields.
+// Inverse of colField: -1 for the gutter or any field that is not one of this file's data columns.
 function colIndexFromField(field: string): number {
   if (!field.startsWith('col_')) return -1;
   const idx = Number(field.slice(4));
@@ -157,9 +154,8 @@ function cellFormatter(
 // `Column` carries no child markup: write header tooltip attributes by hand (`tooltipAttrs`); both `data-kira-tip`
 // and `data-kira-tip-parts` are required.
 
-// Widths key by column name on the tab's runtime record: the first measured width is sticky for the session, a resize
-// commits the same way. All columns `sortable: false` (no re-query). The gutter is focusable because
-// `rowSelectColumnIds` needs it.
+// Widths key by column name on the tab's runtime record: the first measured width is sticky for the session, a resize commits the same way.
+// All columns `sortable: false` (no re-query). The gutter is focusable because `rowSelectColumnIds` needs it.
 function buildColumns(page: TabularPage): KiraColumn[] {
   const cols: KiraColumn[] = [
     gutterColumn(GUTTER_FIELD, gutterFormatter, 'console-result-gutter-cell'),
@@ -177,8 +173,7 @@ function buildColumns(page: TabularPage): KiraColumn[] {
     // Columns are never sortable and show no PK/FK badge, so this is `max(MIN_WIDTH, ceil(headerText + 16))`:
     // header furniture is 16px padding, already covered by `measuredWidths`' `CELL_PADDING`.
     const floor = headerAwareMinWidth(col.name, { padding: 16, sortControl: 0, keyBadge: 0 });
-    // The tab's sticky width for this name wins over a fresh measurement; the first sighting measures
-    // it and commits the result below.
+    // The tab's sticky width for this name wins over a fresh measurement.
     const width = stored[col.name] ?? measured[i] ?? DEFAULT_COLUMN_WIDTH;
     if (stored[col.name] === undefined) {
       nextStored[col.name] = width;
@@ -281,9 +276,8 @@ function fieldAtCol(colIdx: number): string | undefined {
   return c ? String(c.field) : undefined;
 }
 
-// Drag-in-progress twin of the commit fill on the same 'kira-cell-selected' layer. CELL-mode `onCellRangeSelecting`
-// no-ops and `dragToSelect` zeroes the stock border. Never writes `currentSelection`: a drag back over its anchor
-// looks like a completed selection; `onSelectedRangesChanged` supersedes on drop.
+// Drag-in-progress twin of the commit fill on the same 'kira-cell-selected' layer: CELL-mode `onCellRangeSelecting` no-ops and `dragToSelect` zeroes the stock border.
+// Never writes `currentSelection` (a drag back over its anchor looks like a completed selection); `onSelectedRangesChanged` supersedes on drop.
 function onCellRangeSelecting(_e: unknown, args: { range: SlickRange }): void {
   if (!grid || !dataSource || !selectionModel || selectionModel.currentSelectionModeIsRow()) return;
   const posSel = selectionFromRanges([args.range], false, null);
@@ -303,8 +297,7 @@ function onCellRangeSelecting(_e: unknown, args: { range: SlickRange }): void {
 // `currentSelection` is page-row-space (never display position), set by `onSelectedRangesChanged`, read by
 // `onCopy`/`onKeydown`/`onContextMenu`.
 let selectionModel: SlickHybridSelectionModel | null = null;
-// One-shot flag consumed by the next onSelectedRangesChanged call — selection.ts's own documented
-// shape (selectionFromRanges' own `pendingKind` parameter).
+// One-shot flag consumed by the next onSelectedRangesChanged call (selectionFromRanges' `pendingKind`).
 let pendingSelectionKind: 'column' | null = null;
 let currentSelection: Selection | null = null;
 
@@ -325,8 +318,7 @@ function toPageRowSelection(sel: Selection): Selection {
   }
 }
 
-// Fires on every setSelectedRanges call: a click, a drag end, the gutter's own row-select click,
-// this file's own header-click column push (below).
+// Fires on every setSelectedRanges call: a click, a drag end, the gutter's row-select click, this file's header-click column push.
 function onSelectedRangesChanged(_e: unknown, ranges: SlickRange[]): void {
   const rowMode = selectionModel?.currentSelectionModeIsRow() ?? false;
   const kind = pendingSelectionKind;
@@ -432,7 +424,6 @@ function visibleRowsInSpan(r0: number, r1: number): number[] {
   return sharedVisibleRowsInSpan(matchedRows(props.tabId), r0, r1);
 }
 
-// ⌘/Ctrl+C over the current selection.
 function onCopy(): void {
   const sel = currentSelection;
   if (!sel || !page) return;
@@ -579,8 +570,7 @@ onMounted(() => {
   if (!el) return;
 
   const p = getPage(props.pageKey);
-  // The caller only mounts this component for a tabular result (ConsoleResultGrid.vue's own
-  // `page.kind === 'tabular'` gate) — this narrows the type, it never fires in practice.
+  // The caller mounts this only for a tabular result (ConsoleResultGrid.vue's `page.kind === 'tabular'` gate); this narrows the type.
   if (p?.kind !== 'tabular') return;
   page = p;
 
@@ -609,7 +599,6 @@ onMounted(() => {
     // Keyboard cell navigation; data columns' default `focusable`/`selectable` let them hold the active cell.
     enableCellNavigation: true,
     enableAddRow: false,
-    // Read-only: no editor or inline edit trigger.
     editable: false,
     autoEdit: false,
     autoCommitEdit: true,
@@ -705,8 +694,7 @@ onUnmounted(() => {
   selectionModel?.destroy();
   selectionModel = null;
   currentSelection = null;
-  // `true` nulls SlickGrid's element references and unbinds its listeners; forgetting it was the risk.
-  // KiraSlickGrid's `destroy` override also fixes the library's `bindAncestorScrollEvents` capture-flag leak.
+  // `true` nulls SlickGrid's element references and unbinds its listeners. KiraSlickGrid's `destroy` override also fixes the library's `bindAncestorScrollEvents` capture-flag leak.
   grid?.destroy(true);
   grid = null;
   dataSource = null;
