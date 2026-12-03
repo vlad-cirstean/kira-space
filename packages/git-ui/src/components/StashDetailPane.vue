@@ -8,8 +8,8 @@ import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import { formatAbsoluteUtc, formatAgeCompact } from '@workbench/behaviour/format';
-/** A stash lacks `CommitDetail`'s shape, so `CommitMeta.vue` is not reused. Its `-u` files
- * live only in `entry.untrackedSha`, which `fallbackSha` carries to the host retry. */
+/** Not `CommitDetail`-shaped, so `CommitMeta.vue` is not reused; `-u` files live only in
+ * `entry.untrackedSha` (`fallbackSha`). */
 import Identifier from '@workbench/components/Identifier.vue';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import { computed } from 'vue';

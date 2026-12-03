@@ -2,7 +2,7 @@ import { type ClassValue, clsx } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
 // tailwind-merge misreads kira scale steps (`text-kira-sm`) as text colours; register the real
-// groups from base.css's theme block so they merge against their own scale.
+// groups from base.css's theme block.
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {

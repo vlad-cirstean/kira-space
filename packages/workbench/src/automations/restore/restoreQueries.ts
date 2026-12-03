@@ -3,8 +3,8 @@ import { useMutation, useQuery } from '@tanstack/vue-query';
 import { queryClient } from '@workbench/state/queryClient';
 import { useAutomationsModule } from '../module';
 
-// Server state for the restart offer. The Go side pushes nothing for it, so the query refetches on
-// mount, window focus and after each mutation.
+// Server state for the restart offer; Go pushes nothing, so refetch on mount, window focus and
+// after each mutation.
 const RUNS_KEY = ['scriptRuns'] as const;
 const RESTORE_KEY = [...RUNS_KEY, 'restore'] as const;
 

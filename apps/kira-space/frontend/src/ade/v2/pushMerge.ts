@@ -14,8 +14,7 @@ export function mergeRuns(board: Board, event: RunsChangedEvent): Board {
   return { ...board, tasks };
 }
 
-/** A longer run drops its oldest chunks, so a chatty run cannot grow the cache without
- * bound. */
+/** A longer run drops its oldest chunks, bounding the cache. */
 const LOG_RETAIN_CHARS = 2_000_000;
 
 export function appendChunks(page: LogPage, chunks: LogPage['chunks']): LogPage {

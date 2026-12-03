@@ -23,7 +23,7 @@ const props = defineProps<{
   /** The run's file has an error now; the last good version keeps running. */
   problem?: ScriptFileProblem | null;
   selected: boolean;
-  /** The script's own tab is still running: the play button shows it instead of starting. */
+  /** The script's tab is still running: play shows it instead of starting. */
   live: boolean;
 }>();
 const emit = defineEmits<{ run: []; open: []; menu: [event: MouseEvent] }>();

@@ -1,7 +1,7 @@
 import type { StatusTone } from '@theme/lib/statusTone';
 import type { Tone } from './board/actions';
 
-// Class maps over the tones.css tokens. Tailwind emits only literals, so each is spelled in full.
+// Class maps over tones.css tokens, spelled in full since Tailwind emits only literals.
 export const TONE_TEXT_CLASS: Record<Tone, string> = {
   amber: 'text-tone-amber',
   red: 'text-tone-red',

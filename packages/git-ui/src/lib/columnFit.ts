@@ -25,8 +25,7 @@ export function effectiveGraphWidth(stored: number, floor: number, auto: boolean
   return auto ? floor : Math.max(floor, stored);
 }
 
-/** `graph` never shrinks; `author`, then `date`, give way so the message column keeps
- * `minMessage`. Only a narrower viewport still overflows. */
+/** `graph` never shrinks; `author`, then `date`, give way so the message keeps `minMessage`. */
 export function fitColumns(input: ColumnFitInput): ColumnFit {
   const { stored, available, minAuthor, minDate, minMessage } = input;
   const graph = effectiveGraphWidth(stored.graph, input.graphFloor, input.graphAuto);

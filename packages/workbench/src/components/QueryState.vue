@@ -10,8 +10,8 @@ import type { Ref } from 'vue';
 import { computed } from 'vue';
 import { errorText, toCodedError } from '../bridge/codedError';
 
-// Loading / error / empty shell for bridge data: `pane` fills a body, `inline` is one line, with
-// Retry when retryable. `error` slot is for hosts that frame failures themselves.
+// Loading / error / empty shell for bridge data: `pane` fills a body, `inline` is one line, Retry
+// when retryable.
 interface QueryLike {
   data: Ref<T | undefined>;
   isPending: Ref<boolean>;

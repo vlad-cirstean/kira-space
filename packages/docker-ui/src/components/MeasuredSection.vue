@@ -12,7 +12,7 @@ import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed } from 'vue';
 
 // On-demand section (`enabled: false` query): loading, a Measure button, or the data with
-// re-measure. A first failure is an InlineState; a failed re-measure keeps the data.
+// re-measure; a failed re-measure keeps the data.
 const props = defineProps<{
   title: string;
   /** Test id prefix: `-taken`, `-refresh`, `-error`, `-measuring`, `-measure`. */

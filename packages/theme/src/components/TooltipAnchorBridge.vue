@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Bridge onto reka-ui's public `injectTooltipRootContext()` so AttributeTooltip can drive a
-// TooltipRoot by hand. Mounted inside <TooltipRoot>; renders nothing.
+// TooltipRoot by hand; renders nothing.
 import { injectTooltipRootContext, useId } from 'reka-ui';
 
 const rootContext = injectTooltipRootContext();
-// TooltipTrigger normally assigns this id on first mount; there is none here, so assign it by hand.
+// TooltipTrigger normally assigns this id on first mount; none here, so assign it by hand.
 rootContext.contentId ||= useId(undefined, 'reka-tooltip-content');
 
 defineExpose({

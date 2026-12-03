@@ -4,8 +4,8 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { KeepAwakeStatus } from '../bridge/wireTypes';
 
-// Keep-awake toggle and "New window" button. Render and emit only; click logic stays app-side (a
-// package cannot import the app's store or control).
+// Keep-awake toggle and "New window" button; render and emit only, since a package cannot import
+// the app's store or control.
 const props = defineProps<{ keepAwake: KeepAwakeStatus }>();
 const emit = defineEmits<{ toggleKeepAwake: []; newWindow: [] }>();
 

@@ -2,7 +2,8 @@ import type { Session } from '../wire';
 
 const REVIEW = 'review';
 
-/** The task's running terminal sessions a move from `from` to `to` leaves behind: those of another step, plus the review agent when the move leaves the review step; branch sessions stay. Mirrors Go `stageSessions` (`ade/stagesessions.go`). */
+/** Running terminal sessions a move leaves behind: another step's, plus the review agent when
+ * leaving review. Mirrors Go `stageSessions`. */
 export function stageSessions(
   sessions: readonly Session[],
   taskId: string,

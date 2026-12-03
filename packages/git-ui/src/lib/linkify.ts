@@ -1,5 +1,5 @@
-/** `#123` stays text. A URL is never `<a href>`: Wails has no anchor-click interception and
- * navigated the window away. `onOpenExternal` builds a `<button>`. */
+/** `#123` stays text; a URL is never `<a href>` (Wails navigates the window away), so
+ * `onOpenExternal` builds a `<button>`. */
 type LinkifiedSegment =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'link'; readonly url: string };

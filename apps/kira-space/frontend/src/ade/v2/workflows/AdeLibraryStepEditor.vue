@@ -17,8 +17,8 @@ import type { StepEntry } from '../wire';
 import AdeLibraryStepForm from './AdeLibraryStepForm.vue';
 import AdeYamlPane from './AdeYamlPane.vue';
 
-// One library step: Form or YAML mode, the config file bar (YAML mode) or the file's problem (Form mode), Copy YAML and Delete.
-// A step that workflows use cannot be deleted; the workflows are listed instead.
+// One library step: Form or YAML mode, Copy YAML, Delete; a step used by workflows cannot be
+// deleted, so they are listed.
 const props = defineProps<{ entry: StepEntry }>();
 const wfUi = useAdeWorkflowsUiStore();
 const yaml = useStepYaml(() => props.entry.fileName);

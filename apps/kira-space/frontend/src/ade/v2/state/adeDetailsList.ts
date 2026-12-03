@@ -2,8 +2,8 @@ import { usePersistedState } from '@workbench/behaviour/persisted';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// How the Details list renders. Preferences are kept per device; which long entries are expanded
-// stays in memory only.
+// How the Details list renders. Preferences are per device; which long entries are expanded stays
+// in memory only.
 export const useAdeDetailsListStore = defineStore('adeDetailsList', () => {
   const showTimeline = usePersistedState('kira.ade.details.timeline', false);
 
@@ -17,7 +17,7 @@ export const useAdeDetailsListStore = defineStore('adeDetailsList', () => {
     showTimeline.value = on;
   }
 
-  // Survives the Details tab remounting on a tab switch, so kept scroll lands on the same layout.
+  // Survives the Details tab remounting, so kept scroll lands on the same layout.
   const expanded = reactive(new Set<string>());
 
   function isExpanded(key: string): boolean {

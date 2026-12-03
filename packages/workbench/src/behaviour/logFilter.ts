@@ -3,8 +3,8 @@ import { computed, type MaybeRefOrGetter } from 'vue';
 import { plainText } from '../lib/logTail';
 import { useKeptState } from './viewState';
 
-/** The one log find model: a kept, trimmed, case-insensitive (ANSI ignored) filter. `shown`
- * feeds LogLines and CopyLogButton, `needle` marks matches, `status` reads "N of M lines". */
+/** The one log find model: a kept, trimmed, case-insensitive, ANSI-blind filter; `shown`, `needle`
+ * and `status` feed the views. */
 export function useLogFilter<T extends { text: string }>(
   lines: () => readonly T[],
   key: MaybeRefOrGetter<string>,

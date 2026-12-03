@@ -10,8 +10,8 @@ export interface TagCreateState {
   readonly nameError: TextRef | undefined;
   readonly exists: boolean;
   readonly existingIsAnnotated: boolean;
-  /** `git tag -f <name> <sha>` on an existing annotated tag silently downgrades it to
-   * lightweight unless `-a -m` is re-supplied (force path only). */
+  /** `git tag -f <name> <sha>` silently downgrades an annotated tag to lightweight unless `-a -m`
+   * is re-supplied (force only). */
   readonly requiresAnnotationToPreserve: boolean;
   readonly verdict: TagCreateVerdict;
 }

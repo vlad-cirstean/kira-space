@@ -1,5 +1,5 @@
-// The earned unit test: reduceAgentActivity is a pure decision structure fed out of order (each
-// hook is its own `curl`, so PostToolUse can precede PreToolUse). `now` is injected.
+// reduceAgentActivity is a pure decision structure fed out of order (each hook is its own `curl`,
+// so PostToolUse can precede PreToolUse).
 import { describe, expect, test } from 'bun:test';
 import type { AgentEvent } from '@shared/domain/agent';
 import { MAX_RUNNING_TOOLS, reduceAgentActivity } from './agentActivity';

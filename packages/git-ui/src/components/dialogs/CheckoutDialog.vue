@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Only for a `"blocked"` verdict that `runCheckout` cannot auto-resolve via `"detachHere"`
- * or `"autoStash"`: an `inProgressOperation` blocker, or neither route. */
+/** Only for a `"blocked"` verdict `runCheckout` cannot auto-resolve: an `inProgressOperation`
+ * blocker, or neither `"detachHere"` nor `"autoStash"`. */
 import type { CheckoutPreflight } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';

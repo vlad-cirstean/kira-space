@@ -2,14 +2,14 @@
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 
-// The one loading motion. `icon` swaps the glyph for an action's own icon spinning
-// (`sync`, `refresh`). `label=""` marks it decorative (a parent already carries `role="status"`).
+// The one loading motion. `icon` swaps the glyph for an action's icon spinning; `label=""` marks it
+// decorative.
 const props = withDefaults(
   defineProps<{ size?: 12 | 13 | 24; icon?: 'loading' | 'sync' | 'refresh'; label?: string }>(),
   { size: 13, icon: 'loading', label: () => t('common.state.loading.loading') },
 );
 
-// codicon.css is unlayered `.codicon { font }`; a font-size utility would lose to it.
+// The unlayered `.codicon { font }` rule beats a font-size utility, so size is inline.
 const style = computed(() => ({ fontSize: `${props.size}px` }));
 </script>
 

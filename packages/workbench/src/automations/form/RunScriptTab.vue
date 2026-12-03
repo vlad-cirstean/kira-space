@@ -10,8 +10,8 @@ import { useAutomationsModule } from '../module';
 import { paramsOf } from './runForm';
 import ScriptBodyField from './ScriptBodyField.vue';
 
-// Name, collection, colour and the command or prompt. A new collection name is just typed: the
-// collection exists once a run names it.
+// Name, collection, colour and the command or prompt. A new collection name is just typed: it
+// exists once a run names it.
 const props = defineProps<{
   /** Secret params that will have a saved value once the form is saved. */
   saved: readonly string[];

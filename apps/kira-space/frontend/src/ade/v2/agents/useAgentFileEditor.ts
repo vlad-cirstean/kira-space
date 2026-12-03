@@ -13,8 +13,8 @@ interface SaveArgs {
   baseHash: string;
 }
 
-// The draft is the source while unsaved, so a push never resets it. Save sends the hash of the text
-// it was edited from; a file changed elsewhere is refused with Reload and Overwrite.
+// The draft is the source while unsaved; Save sends the hash it was edited from, and a file changed
+// elsewhere is refused.
 export function useAgentFileEditor<V extends FileView>(
   query: { data: Ref<V | undefined>; refetch: () => Promise<{ data: V | undefined }> },
   save: { mutateAsync: (args: SaveArgs) => Promise<V> },

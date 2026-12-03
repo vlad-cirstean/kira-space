@@ -9,7 +9,7 @@ export function liveItem(item: ApprovalItem, seconds = 600, createdAt = Date.now
   return { ...item, createdAt, expiresAt: createdAt + seconds * 1000 };
 }
 
-/** Pushes the queue's whole list and the router entries that target the UI suite's window. */
+/** Pushes the queue's whole list and router entries targeting the UI suite's window. */
 export async function pushApprovals(page: Page, items: ApprovalItem[]): Promise<void> {
   await emitWailsEvent(page, CHANNEL.approvalsChanged, items);
   await emitPrompts(

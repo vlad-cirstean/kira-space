@@ -248,7 +248,7 @@ export function registerRecurringScenarios(
   });
 
   // Contract schedule-confirm and schedule-now. Backend half: termflow TestScheduleConfirm and
-  // TestRunScheduleNow (fake clock) store the same fixtures.
+  // TestRunScheduleNow (fake clock).
   const CONTRACT_TIMES = { createdAt: 2_000, startedAt: 2_000 };
 
   test('contract: a waiting run asks, Run starts it headless and it ends Succeeded', async ({

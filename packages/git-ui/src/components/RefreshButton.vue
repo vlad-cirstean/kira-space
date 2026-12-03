@@ -1,6 +1,5 @@
 <script setup lang="ts">
-/** A `refsChanged` event shows a dot (backup for a missed auto-refresh) until refreshing
- * ends. `CommitGrid.vue` handles `F5` and calls the exposed `refresh()`. */
+/** A `refsChanged` event shows a dot (backup for a missed auto-refresh) until refreshing ends. */
 import StatusDot from '@theme/components/StatusDot.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
@@ -24,7 +23,8 @@ watch(
   },
 );
 
-// Clear on ANY completed refresh (auto-refresh shares the `'refreshing'` state), or the dot becomes permanent noise.
+// Clear on ANY completed refresh (auto-refresh shares `'refreshing'`), or the dot becomes permanent
+// noise.
 watch(
   () => props.graphView.loading.value,
   (state, previous) => {

@@ -26,8 +26,8 @@ function keyOf(code: string): string | null {
 
 type KeyInput = Pick<KeyboardEvent, 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
 
-/** The accelerator, or null while the keydown is not a complete global chord. `mac` decides
- * what Cmd and Ctrl mean. */
+/** The accelerator, or null until the keydown is a complete global chord; `mac` decides what Cmd
+ * and Ctrl mean. */
 export function chordFromEvent(e: KeyInput, mac: boolean): string | null {
   const key = keyOf(e.code);
   if (!key) return null;

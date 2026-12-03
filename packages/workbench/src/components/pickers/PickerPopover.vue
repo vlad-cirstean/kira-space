@@ -7,8 +7,8 @@ import { computed, watch } from 'vue';
 import type { PickerGroup, PickerOption } from '../../lib/pickerOptions';
 import PickerCombobox from './PickerCombobox.vue';
 
-// Internal to `pickers/`: trigger + popover (or the bare list when `inline`) around PickerCombobox.
-// ProjectPicker and BranchPicker differ only in the defaults they pass here.
+// Internal to `pickers/`: trigger + popover (or the bare list when `inline`) around PickerCombobox;
+// ProjectPicker and BranchPicker differ only in passed defaults.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(

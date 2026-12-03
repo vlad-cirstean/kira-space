@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
-/** Inline banner (stays until dismissed, pushes layout, no toast host). `role="region"`
- * replaces `Alert`'s `role="alert"` so the `sr-only` live region stays the only announcer. */
+/** Inline banner (stays until dismissed, pushes layout). `role="region"` replaces `Alert`'s
+ * `role="alert"`: the `sr-only` live region stays the only announcer. */
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
