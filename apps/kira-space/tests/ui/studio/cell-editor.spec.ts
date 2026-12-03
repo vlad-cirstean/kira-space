@@ -33,10 +33,10 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// Zero-ops invariant (scenario 10): editor-only interactions must not grow `control.log()` or `stream.ops()`.
-// Local and UTC readings differ only off a UTC host; `RelaunchOptions.timezoneId` pins a non-UTC zone.
+// Zero-ops invariant (scenario 10): editor-only interactions never grow `control.log()` or
+// `stream.ops()`.
 
-// CodeMirror binds selectAll to "Mod-a"; a literal 'Control+A' no-ops on macOS and typed text inserts instead of replacing.
+// CodeMirror binds selectAll to "Mod-a"; a literal 'Control+A' no-ops on macOS.
 const SELECT_ALL = process.platform === 'darwin' ? 'Meta+A' : 'Control+A';
 
 const FORMATS_PATH = `${APP_PATH}/table:formats`;
@@ -119,7 +119,7 @@ async function selectCell(
   await gridCell(page, row, column).click();
 }
 
-// Poll the data cell: SlickGrid builds every header cell regardless of scroll, so a header count is never 0.
+// SlickGrid builds every header cell regardless of scroll, so poll the data cell.
 async function scrollColumnIntoView(
   page: import('@playwright/test').Page,
   column: string,
@@ -153,7 +153,7 @@ async function scrollColumnIntoView(
   await settleFrames(page);
 }
 
-// Read `data-kira-editor-text` (`sharedEditorText`): Monaco virtualises lines, so `.view-lines` is only a subset.
+// Monaco virtualises lines, so `.view-lines` is only a subset; read `data-kira-editor-text`.
 async function editorText(page: import('@playwright/test').Page): Promise<string> {
   return sharedEditorText(page.locator('[data-testid="cell-editor-panel"]'));
 }
@@ -167,8 +167,10 @@ async function selectFormat(page: import('@playwright/test').Page, format: strin
   await page.click(`[data-testid="menu-item-format-${format}"]`);
 }
 
-/** `json-invalid` is the only fixture kind whose expected detection differs from its own name. */
-// uuid and url are not detected formats: their sample rows detect as plain text.
+/**
+ * `json-invalid` is the only kind whose expected detection differs from its name; uuid and url
+ * detect as plain text.
+ */
 function expectedFormatFor(kind: string): string {
   if (kind === 'json-invalid') return 'json';
   if (kind === 'uuid' || kind === 'url') return 'text';
@@ -179,11 +181,10 @@ async function fillConnectionDialog(
   page: import('@playwright/test').Page,
   opts: { name: string; color: string; readOnly?: boolean },
 ): Promise<void> {
-  // Colour and read-only live in the file: the canned Create response carries them.
   await createConnection(page, 'postgres', opts.name);
 }
 
-/** Connects via the tree's root row and expands to `app`; a second connection needs inline menu handling (two rows share `data-path=""`). */
+/** A second connection needs inline menu handling (two rows share `data-path=""`). */
 async function connectAndExpand(
   page: import('@playwright/test').Page,
   opts: { name: string; color: string; readOnly?: boolean },
@@ -246,9 +247,9 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   relaunch,
   consoleErrors,
 }) => {
-  // One long scenario (~30s idle); the 60s default leaves no headroom under CPU contention.
+  // The 60s default leaves no headroom for this ~30s scenario under CPU contention.
   test.setTimeout(120_000);
-  // Fixed non-UTC zone: the "local reading is not UTC" assertion needs Local and UTC to differ.
+  // Fixed non-UTC zone so Local and UTC readings differ.
   const {
     window: page,
     control,
@@ -327,7 +328,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await scrollColumnIntoView(page, 'ts_a');
   await selectCell(page, 0, 'ts_a');
   await expect(panel).toHaveAttribute('data-detected', 'iso8601');
-  // An iso8601 value gets a row with its UTC and local readings, local first, letter month abbreviations.
   await expect(page.locator('[data-testid="cell-editor-timestamp-utc"]')).toContainText('UTC');
   await expect(page.locator('[data-testid="cell-editor-timestamp-utc"]')).toContainText(
     /[A-Z]{3} \d{2} \d{4}/,
@@ -352,7 +352,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
     'true',
   );
 
-  const jsonRow = 0; // formats row 0 is the 'json' sample (fixture insertion order)
+  const jsonRow = 0; // formats row 0 is the 'json' sample
   expect(await kindOf(page, jsonRow)).toBe('json');
   await selectCell(page, jsonRow, 'sample');
   await expect(panel).toHaveAttribute('data-detected', 'json');
@@ -432,7 +432,8 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   const invalidChip = page.locator('[data-testid="cell-editor-invalid"]');
   await expect(invalidChip).toHaveCount(0);
 
-  // An explicit 'json' override (auto-detect would call broken JSON text) shows a hand-typed syntax error as "invalid at offset N".
+  // An explicit 'json' override shows a hand-typed syntax error as "invalid at offset N";
+  // auto-detect would say text.
   await selectFormat(page, 'json');
   await page.locator('[data-testid="cell-editor-panel"] .view-lines').click();
   await page.keyboard.press(SELECT_ALL);
@@ -443,14 +444,13 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await page.click('[data-testid="cell-editor-beautify-reset"]');
   await expect(invalidChip).toHaveCount(0);
 
-  // Plain text overridden to iso8601 is the "my timestamp is wrong" case: the stored value is not a parseable timestamp.
+  // Plain text overridden to iso8601: the stored value is not a parseable timestamp.
   await selectCell(page, textRowIndex, 'sample');
   await selectFormat(page, 'iso8601');
   await expect(panel).toHaveAttribute('data-format', 'iso8601');
   await expect(invalidChip).toBeVisible();
   await expect(invalidChip).toContainText('Not a valid timestamp for this format.');
 
-  // Each picker row explains itself on hover from FORMAT_HELP, same source as the trigger tooltip.
   await page.click('[data-testid="cell-editor-format"]');
   await page.locator('[data-testid="menu-item-format-iso8601"]').hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
@@ -460,7 +460,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     'A JSON document. Objects and arrays get syntax highlighting and can be beautified.',
   );
-  // The open tooltip popper can overlap the next menu item and intercept its click: move off trigger and content first.
+  // The open tooltip popper can overlap the next menu item and intercept its click.
   await page.mouse.move(0, 0);
   await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
   await page.click('[data-testid="menu-item-format-auto"]');
@@ -482,16 +482,15 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await selectCell(page, 3, 'big_text');
   await expect(page.locator('[data-testid="cell-editor-badge-truncated"]')).toBeVisible();
   await expect(page.locator('[data-testid="cell-editor-status"]')).toContainText('64.0 KB');
-  // A truncated value is read-only; the sibling test covers both editors refusing it.
+  // A truncated value is read-only; the sibling test covers both editors.
   await expect(panel).toHaveAttribute('data-read-only-reason', 'value-truncated');
 
-  // Captured here, not at the top: scenarios 1-7 open several tables.
   const opsBaseline = {
     control: controlOpsFor(control.log(), CONNECTION_ID),
     stream: streamOpsFor(await stream.ops(), CONNECTION_ID),
   };
 
-  // Switch back by tab id, not dblclick: two tabs on (connection, FORMATS_PATH) exist after scenario 6.
+  // Switch back by tab id: scenario 6 leaves two tabs on (connection, FORMATS_PATH).
   await page.locator(`[data-testid="tab"][data-tab-id="${tabId}"]`).click();
   await expect(
     page.locator('[data-testid="grid-header-cell"][data-column="sample"]'),
@@ -499,7 +498,6 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
 
   await selectCell(page, 0, 'sample');
   await panel.waitFor();
-  // Any multi-cell range has no single value to show; only a one-cell range counts as selected.
   await gridCell(page, 2, 'sample').click({
     modifiers: ['Shift'],
   });
@@ -510,13 +508,11 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
 
   await selectCell(page, 0, 'sample');
   await panel.waitFor();
-  // The column-select trigger is a narrow strip at the header cell's left edge, apart from the sort target.
   await page
     .locator('[data-testid="grid-header-cell"][data-column="kind"] .header-select-zone')
     .click();
   await expect(page.locator('[data-testid="cell-editor"]')).toBeHidden();
 
-  // `formats` has a primary key and the connection is writable: no read-only reason.
   await selectCell(page, 0, 'sample');
   await panel.waitFor();
   await expect(panel).not.toHaveAttribute('data-read-only-reason');
@@ -528,17 +524,16 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await page.keyboard.type('"edited from the cell editor"');
   expect(await editorText(page)).not.toBe(beforeType);
 
-  // Blur by moving focus to the format select, still inside the panel but outside the editor.
   await page.locator('[data-testid="cell-editor-format"]').focus();
   await expect(gridCell(page, 0, 'sample')).toHaveClass(/pending-edit/);
   expect(await cellText(page, 0, 'sample')).toBe('"edited from the cell editor"');
 
-  // Discard first: scenario 10 asserts zero DB operations, and a pending edit must not leak into the read-only scenario.
+  // Discard first: scenario 10 asserts zero DB operations; a pending edit must not leak into it.
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(gridCell(page, 0, 'sample')).not.toHaveClass(/pending-edit/);
 
-  // Clicking Revert straight from the editor moves focus, which fires the auto-stage blur and races the click handler.
-  // resetBuffer() un-stages via SelectedCell.onRevert regardless, so the pending edit must be gone, not just the text.
+  // Revert straight from the editor fires the auto-stage blur and races the click; resetBuffer()
+  // un-stages regardless, so the edit must be gone.
   const originalSample = await cellText(page, 0, 'sample');
   await page.locator('[data-testid="cell-editor-panel"] .view-lines').click();
   await page.keyboard.press(SELECT_ALL);
@@ -556,7 +551,8 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(gridCell(page, 0, 'sample')).toHaveClass(/pending-edit/);
   expect(await cellText(page, 0, 'sample')).toBe('"edited via ctrl-enter"');
 
-  // Show changes diffs the buffer against the stored value, also after reselecting a staged cell (base: SelectedCell.original).
+  // Show changes diffs the buffer against the stored value (SelectedCell.original), also after
+  // reselecting a staged cell.
   const diffToggle = page.locator('[data-testid="cell-editor-diff-toggle"]');
   const diffPane = page.locator('[data-testid="cell-editor-diff"]');
   const expectStagedDiff = async (): Promise<void> => {
@@ -581,7 +577,8 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(diffToggle).toBeDisabled();
   expect(await editorText(page)).toBe(originalSample);
 
-  // Collapse connection 1's root first: its descendant rows share connection 2's `data-path` values, and findRow()/expandRow() match on `data-path` alone.
+  // Collapse connection 1's root first: its rows share connection 2's `data-path`, which
+  // findRow()/expandRow() match on.
   const firstConnRow = connectionRow(page);
   await expect(firstConnRow).toHaveCount(1);
   await firstConnRow.locator('[data-testid="tree-twisty"]').click();
@@ -629,7 +626,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
       '[data-testid="cell-editor-encoded"] .monaco-editor[data-kira-p81-instance="pinned"]',
     ),
   ).toHaveCount(1);
-  // Scoped to the encoded pane: row 3 (base64) opens a second MonacoHost, so `editorText(page)` is ambiguous.
+  // Row 3 (base64) opens a second MonacoHost, so scope to the encoded pane.
   expect(await sharedEditorText(panel.locator('[data-testid="cell-editor-encoded"]'))).toBe(
     await cellText(page, 3, 'sample'),
   );
@@ -670,7 +667,6 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   relaunch,
   consoleErrors,
 }) => {
-  // One long scenario (~30s idle); the 60s default leaves no headroom under CPU contention.
   test.setTimeout(120_000);
   const { window: page } = await relaunch({ control: CONTROL_2, stream: PORT_2 });
   await connectAndExpand(page, { name: 'Format Actions DB', color: 'blue' });
@@ -685,8 +681,8 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   const encoded = page.locator('[data-testid="cell-editor-encoded"]');
   const encodedText = () => sharedEditorText(encoded);
 
-  // Fixture row order (0001_seed.sql INSERT order): 3=base64, 4=hex, 5=epochSeconds.
-  // Row 8's 'uuid' sample detects as plain text.
+  // Fixture rows (0001_seed.sql order): 3=base64, 4=hex, 5=epochSeconds; row 8 'uuid' detects as
+  // plain text.
 
   let plainTextRow = -1;
   for (let row = 0; row < 13; row++) {
@@ -700,7 +696,6 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await panel.waitFor();
   await expect(panel).toHaveAttribute('data-detected', 'text');
 
-  // A plain-text cell still has an enabled generate trigger.
   const generateTrigger = page.locator('[data-testid="cell-editor-generate"]');
   await expect(generateTrigger).toBeEnabled();
   const plainTextCell = gridCell(page, plainTextRow, 'sample');
@@ -723,13 +718,12 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   expect(await editorText(page)).toMatch(/^[0-9a-f]{32}$/);
   await page.click('[data-testid="toolbar-discard-changes"]');
 
-  // "Now" is format-aware: effective format 'text' (no override) spells an ISO-8601 timestamp, not an epoch count.
+  // "Now" is format-aware: effective format 'text' spells an ISO-8601 timestamp, not an epoch.
   await generateTrigger.click();
   await page.click('[data-testid="cell-editor-generate-now"]');
   expect(await editorText(page)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   await page.click('[data-testid="toolbar-discard-changes"]');
 
-  // Exactly one byte figure: the status badge above carries it, not EditBufferActions.
   await expect(page.locator('[data-testid="cell-editor-byte-badge"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="cell-editor-status"]')).toContainText(
     /\d+( B|\.\d+ (KB|MB))/,
@@ -756,7 +750,8 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await panel.waitFor();
   await expect(page.locator('[data-testid="cell-editor-timestamp-field"]')).toHaveCount(0);
 
-  // Shape preservation: wide_table.ts_a is a timestamptz in Postgres's space+microseconds+offset shape; an hour edit changes only the hour digits.
+  // Shape preservation: wide_table.ts_a keeps Postgres's space+microseconds+offset shape; an hour
+  // edit changes only the hour digits.
   const wideRow2 = await findRow(page, WIDE_PATH);
   await wideRow2.dblclick();
   await scrollColumnIntoView(page, 'ts_a');
@@ -802,7 +797,6 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await expect(calendarPopover).toHaveCount(0);
   await expect(gridCell(page, 0, 'ts_a')).not.toHaveClass(/pending-edit/);
 
-  // Month/year jump navigation: the label cycles days, months, years; picking a month or year moves only the view.
   await page.click('[data-testid="cell-editor-timestamp-calendar"]');
   await expect(calendarPopover).toBeVisible();
   const dtpMode = page.locator('[data-testid="datetime-picker-mode"]');
@@ -837,7 +831,8 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
     )
     .first()
     .click();
-  // Picking a day does not close the popover (only Escape or click-outside does); its backdrop would intercept later clicks.
+  // Picking a day keeps the popover open (only Escape or click-outside closes it); its backdrop
+  // would intercept later clicks.
   await page.keyboard.press('Escape');
   await page.locator('[data-testid="cell-editor-format"]').focus();
   await expect(gridCell(page, 0, 'ts_a')).toHaveClass(/pending-edit/);
@@ -859,13 +854,14 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await page.keyboard.press(SELECT_ALL);
   await page.keyboard.type('Goodbye!');
   await expect.poll(encodedText).toBe(btoa('Goodbye!'));
-  // Blurring stages the re-encoded value, not the plaintext — the grid must show base64.
+  // Blurring stages the re-encoded value, so the grid must show base64.
   await page.locator('[data-testid="cell-editor-format"]').focus();
   await expect(gridCell(page, 3, 'sample')).toHaveClass(/pending-edit/);
   expect(await cellText(page, 3, 'sample')).toBe(btoa('Goodbye!'));
   await page.click('[data-testid="toolbar-discard-changes"]');
 
-  // Decoded-pane loop guard: retyping identical plaintext is a no-op write and must not leave the guard armed.
+  // Decoded-pane loop guard: retyping identical plaintext is a no-op write and must not leave the
+  // guard armed.
   await decoded.locator('.view-lines').click();
   await page.keyboard.press(SELECT_ALL);
   await page.keyboard.type('Hello, World!'); // re-encodes to the exact same base64 already there
@@ -876,7 +872,6 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await page.locator('[data-testid="cell-editor-format"]').focus();
   await page.click('[data-testid="toolbar-discard-changes"]');
 
-  // hex row: bytes 0xcafebabedeadbeef are not valid UTF-8, so the decoded pane shows a note and no second editor.
   await selectCell(page, 4, 'sample');
   await panel.waitFor();
   await expect(panel).toHaveAttribute('data-detected', 'hex');
@@ -917,7 +912,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await selectCell(page, 3, 'big_text');
   await panel.waitFor();
   await expect(panel).toHaveAttribute('data-read-only-reason', 'value-truncated');
-  // Monaco has no contenteditable surface: read-only is `readonly` on its hidden `textarea.inputarea`.
+  // Monaco has no contenteditable: read-only is `readonly` on its hidden `textarea.inputarea`.
   await expect(
     page.locator('[data-testid="cell-editor-encoded"] textarea.inputarea'),
   ).toHaveAttribute('readonly', 'true');
@@ -1042,7 +1037,8 @@ test('cell editor — timestamp controls stay in view at small dock height', asy
   await insideDock('cell-editor-decoded-empty');
 });
 
-// Contract layout-cell-editor. Backend half: appflow TestLayoutCellEditorHeight. The dock opens at the stored height; a drag writes the new height back inside 120..480.
+// Contract layout-cell-editor; backend half appflow TestLayoutCellEditorHeight. The dock opens at
+// the stored height; a drag persists it within 120..480.
 test('contract: the dock opens at the stored height and a drag persists the new one', async ({
   relaunch,
 }) => {
@@ -1106,16 +1102,17 @@ test("cell editor — owned by the view, never shows another tab's cell", async 
   const dataTabId = (await panel.getAttribute('data-cell-key'))?.split(':')[0] ?? '';
   await expect(panel).toHaveAttribute('data-cell-key', `${dataTabId}:0:sample`);
 
-  // A manual format override, so step (7) can assert it survives the moves ahead (keyed by connection, path, column, not tab).
+  // A manual format override, so step (7) can assert it survives the moves (keyed by connection,
+  // path, column).
   await selectFormat(page, 'text');
   await expect(panel).toHaveAttribute('data-format', 'text');
 
-  // (2) Ownership: the panel lives inside the tab's own view subtree, not beside it (fails against a shell-mounted singleton).
   const dock = page.locator('[data-testid="main-view"] [data-testid="cell-editor"]');
   await expect(dock).toHaveCount(1);
   await expect(dock).toHaveAttribute('data-tab-id', dataTabId);
 
-  // (3) Open a console tab on the same connection, run a query, click a result cell: ConsoleResultGrid publishes but never republishes on mount or clears on unmount.
+  // (3) Console tab on the same connection, run a query, click a result cell: ConsoleResultGrid
+  // never republishes on mount or clears on unmount.
   await openRowMenu(page, FORMATS_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const consoleTabId =
@@ -1146,13 +1143,14 @@ test("cell editor — owned by the view, never shows another tab's cell", async 
   await expect(panel).toHaveAttribute('data-cell-key', `${dataTabId}:0:sample`);
   const dockHeight = await dock.evaluate((el) => el.getBoundingClientRect().height);
 
-  // (5) Switch to the console tab again: its own cell is back unchanged (a backgrounded tab keeps its selection).
+  // (5) Back to the console tab: its own cell is unchanged (a backgrounded tab keeps its
+  // selection).
   await page.locator(`[data-testid="tab"][data-tab-id="${consoleTabId}"]`).click();
   await expect(panel).toHaveAttribute('data-cell-key', new RegExp(`^${consoleTabId}:`));
   const consoleDockHeight = await dock.evaluate((el) => el.getBoundingClientRect().height);
   expect(Math.abs(consoleDockHeight - dockHeight)).toBeLessThan(1);
 
-  // (6) A definition tab mounts no dock: switching from a cell-bearing tab into it must not keep the old cell.
+  // (6) A definition tab mounts no dock: switching into it must not keep the old cell.
   await openRowMenu(page, FORMATS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   await expect(page.locator('[data-testid="definition-view"]')).toBeVisible();
@@ -1162,7 +1160,6 @@ test("cell editor — owned by the view, never shows another tab's cell", async 
   await expect(panel).toHaveAttribute('data-cell-key', `${dataTabId}:0:sample`);
   await expect(panel).toHaveAttribute('data-format', 'text');
 
-  // (8) Closing the tab frees its record: no stale panel, no console error.
   await page
     .locator('[data-testid="tab"][data-tab-kind="definition"] [data-testid="tab-close"]')
     .click();

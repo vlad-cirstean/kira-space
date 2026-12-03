@@ -9,3 +9,10 @@
 - packages/git-ipc/src/contract.ts:1629 (27 words): wire contract, one doc per RPC key or error code
 - packages/git-ipc/src/contract.ts:1664 (26 words): wire contract, one doc per RPC key or error code
 - packages/git-ipc/src/contract.ts:1691 (33 words): wire contract, one doc per RPC key or error code
+- apps/kira-space/internal/flowharness/harness.go:1 (101 words): package doc with usage example.
+- apps/kira-space/internal/flowharness/harness.go budget: package doc with usage example holds 101 words.
+
+## False positives
+
+- apps/kira-space/internal/flowharness/harness.go:1 _test.go
+- packages/shared/domain/http.ts:112 (60 words): Postman body-mode mapping and dropped graphql, upstream format decision.

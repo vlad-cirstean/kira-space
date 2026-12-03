@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// Six kinds: an `id` kind (tag-only) was dropped because internal ids are not PII; a column meant
-// to stay untouched carries no rule.
+// Six kinds; no `id` kind (internal ids are not PII); an untouched column carries no rule.
 export const maskKindSchema = /*#__PURE__*/ z.enum([
   'name',
   'email',
@@ -12,7 +11,7 @@ export const maskKindSchema = /*#__PURE__*/ z.enum([
 ]);
 export type MaskKind = z.infer<typeof maskKindSchema>;
 
-// maskRuleFieldsSchema mirrors model.MaskRuleFields — what the Upsert bridge call accepts.
+// Mirrors model.MaskRuleFields, what the Upsert bridge call accepts.
 export const maskRuleFieldsSchema = /*#__PURE__*/ z.object({
   tableName: z.string(),
   columnName: z.string(),
@@ -22,7 +21,6 @@ export const maskRuleFieldsSchema = /*#__PURE__*/ z.object({
 });
 export type MaskRuleFields = z.infer<typeof maskRuleFieldsSchema>;
 
-// maskRuleSchema mirrors model.MaskRule — one connection_mask_rules row.
 export const maskRuleSchema = /*#__PURE__*/ maskRuleFieldsSchema.extend({
   id: z.string(),
   connectionId: z.string(),
@@ -31,23 +29,23 @@ export const maskRuleSchema = /*#__PURE__*/ maskRuleFieldsSchema.extend({
 });
 export type MaskRule = z.infer<typeof maskRuleSchema>;
 
-// MaskingRule is the bare {kind, keepHint, correlate} triple internal/mask.Rule carries: no
-// table/column name (matching happens before masking).
+// Bare {kind, keepHint, correlate} triple internal/mask.Rule carries; no table/column name
+// (matching happens before masking).
 export interface MaskingRule {
   kind: MaskKind;
   keepHint: boolean;
   correlate: boolean;
 }
 
-// redactLiteral/bullet mirror mask.go's own unexported constants exactly.
+// Mirror mask.go's constants.
 const REDACT_LITERAL = '[redacted]';
-const BULLET = '•'; // U+2022 — not `*`, which reads as SQL/shell syntax.
+const BULLET = '•'; // U+2022, not `*` (SQL/shell syntax)
 
-// graphemeSegmenter is UAX #29 grapheme segmentation via Intl.Segmenter (as github.com/rivo/uniseg in Go): length hints count graphemes, not UTF-16 units, so a masked CJK or emoji value does not misstate its size.
+// UAX #29 grapheme segmentation (as rivo/uniseg in Go): lengths count graphemes, not UTF-16 units,
+// so masked CJK or emoji do not misstate size.
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-// graphemeCount returns s's grapheme-cluster count without materializing every cluster into an
-// array — the shape maskText and maskEmail's domain-hint-off case need (a count alone).
+// Counts grapheme clusters without materializing an array.
 function graphemeCount(s: string): number {
   if (s === '') return 0;
   let n = 0;
@@ -55,8 +53,7 @@ function graphemeCount(s: string): number {
   return n;
 }
 
-// firstGraphemeAndCount returns s's first grapheme cluster (empty when s is empty) and its total count in
-// one segmenter pass, without allocating an array of every cluster.
+// First grapheme (empty for empty s) and total count in one segmenter pass, no array.
 function firstGraphemeAndCount(s: string): { first: string; count: number } {
   if (s === '') return { first: '', count: 0 };
   let first = '';
@@ -68,8 +65,7 @@ function firstGraphemeAndCount(s: string): { first: string; count: number } {
   return { first, count };
 }
 
-// maskWord masks one word: first grapheme + bullet run when keepHint, else an all-bullet run of the
-// same grapheme length.
+// First grapheme plus bullets when keepHint, else all bullets of the same grapheme length.
 function maskWord(word: string, keepHint: boolean): string {
   const { first, count: n } = firstGraphemeAndCount(word);
   if (n === 0) return '';
@@ -77,31 +73,30 @@ function maskWord(word: string, keepHint: boolean): string {
   return first + BULLET.repeat(n - 1);
 }
 
-// GO_SPACE is Go's unicode.IsSpace set: JS `\s` matches U+FEFF (Go does not) and misses U+0085 (Go
-// matches), so a name or number with either would split or trim differently than in Go.
+// Go's unicode.IsSpace set: JS `\s` matches U+FEFF (Go does not) and misses U+0085, so names would
+// split or trim differently than Go.
 const GO_SPACE =
   '[\\t\\n\\v\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]';
 const NAME_WORD_SPLIT_RE = new RegExp(`${GO_SPACE}+`);
 const GO_TRIM_RE = new RegExp(`^${GO_SPACE}+|${GO_SPACE}+$`, 'g');
 
-// maskName keeps each whitespace-separated word's first grapheme (when keepHint) plus its grapheme length,
-// destroying the rest. A value with no words (empty after trimming) falls through to REDACT_LITERAL, not "".
+// Keeps each word's first grapheme (when keepHint) plus its length. A value with no words falls
+// through to REDACT_LITERAL, not "".
 function maskName(value: string, keepHint: boolean): string {
   const words = value.split(NAME_WORD_SPLIT_RE).filter((w) => w.length > 0);
   if (words.length === 0) return REDACT_LITERAL;
   return words.map((w) => maskWord(w, keepHint)).join(' ');
 }
 
-// maskEmail keeps the domain (in full, when keepHint) and the local part's first grapheme + length. A
-// value with no `@` is not an email: it falls through to maskName's shape.
+// Keeps the domain (in full when keepHint) and the local part's first grapheme and length. No `@`:
+// not an email, falls to maskName.
 function maskEmail(value: string, keepHint: boolean): string {
   const i = value.lastIndexOf('@');
   if (i < 0) return maskName(value, keepHint);
   const local = value.slice(0, i);
   const domain = value.slice(i + 1);
   if (local === '') {
-    //     // An empty local part reassembles as `${''}@${domain}`, the input verbatim when keepHint is true. No
-    //     // path may echo the original text; fall through to the universal redaction.
+    // An empty local part would reassemble as the input verbatim when keepHint is true.
     return REDACT_LITERAL;
   }
   const localMasked = maskWord(local, keepHint);
@@ -109,8 +104,8 @@ function maskEmail(value: string, keepHint: boolean): string {
   return `${localMasked}@${domainMasked}`;
 }
 
-// TEXT_BUCKET_EDGES are the fixed, data-independent boundaries: 0 exactly, then
-// doubling from 8. Never derived from the column's own distribution.
+// Fixed, data-independent edges: 0, then doubling from 8; never derived from the column's
+// distribution.
 const TEXT_BUCKET_EDGES = [1, 8, 16, 32, 64, 128, 256, 512];
 
 function lengthBucket(n: number): string {
@@ -126,8 +121,7 @@ function lengthBucket(n: number): string {
 
 const MASK_TEXT_GRAPHEME_CAP = 512;
 
-// boundedGraphemeCount mirrors graphemeCount but stops once the count reaches limit: exact below limit,
-// limit otherwise (lengthBucket treats every n >= limit alike).
+// Like graphemeCount but stops at limit (lengthBucket treats n >= limit alike).
 function boundedGraphemeCount(s: string, limit: number): number {
   if (s === '') return 0;
   let n = 0;
@@ -138,21 +132,22 @@ function boundedGraphemeCount(s: string, limit: number): number {
   return n;
 }
 
-// maskText keeps nothing but a bucketed length — no first character, no exact length.
+// Keeps only a bucketed length: no first character, no exact length.
 function maskText(value: string): string {
   const n = boundedGraphemeCount(value, MASK_TEXT_GRAPHEME_CAP);
   return `${BULLET}${BULLET}${BULLET} (text, ${lengthBucket(n)} chars)`;
 }
 
-// Narrower than strconv.ParseFloat (no `_` separators or hex floats): a DB driver never emits either as numeric text, and widening Go would match a grammar TS's `Number()` is walled off from (hex, "", whitespace coercing to 0).
+// Narrower than strconv.ParseFloat (no `_` or hex floats): drivers never emit them, and TS
+// `Number()` coerces hex, "" and whitespace.
 const NUMERIC_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
-// PLAIN_DECIMAL_RE matches an unsigned plain decimal literal. Anything else (scientific notation,
-// garbage) falls back to the float-based exponent, not exact at a decade boundary.
+// Unsigned plain decimal; anything else (scientific notation, garbage) falls back to the float
+// exponent, inexact at a decade boundary.
 const PLAIN_DECIMAL_RE = /^[0-9]+(\.[0-9]+)?$/;
 
-// decadeExponent returns k such that 10^k <= absVal < 10^(k+1), counting digits of a plain decimal
-// literal: Math.log10 of an exact power of ten can land a hair under the integer and misfile the decade.
+// Counts digits of a plain decimal: Math.log10 of an exact power of ten can land under the integer
+// and misfile the decade.
 function decadeExponent(absStr: string, absVal: number): number {
   if (PLAIN_DECIMAL_RE.test(absStr)) {
     let intPart = absStr;
@@ -175,15 +170,13 @@ function decadeExponent(absStr: string, absVal: number): number {
   return Math.floor(Math.log10(absVal));
 }
 
-// pow10String renders 10^k exactly, as a decimal string — never via floating-point Math.pow, which
-// cannot represent most negative powers of ten exactly.
+// Exact 10^k as a decimal string; Math.pow cannot represent most negative powers of ten.
 function pow10String(k: number): string {
   if (k >= 0) return `1${'0'.repeat(k)}`;
   return `0.${'0'.repeat(-k - 1)}1`;
 }
 
-// decadeRange formats value's own fixed-power-of-ten bucket. ok is false when value does not parse
-// as a real number at all.
+// `ok` is false when value does not parse as a real number.
 function decadeRange(value: string): { range: string; ok: boolean } {
   const trimmed = value.replace(GO_TRIM_RE, '');
   if (!NUMERIC_RE.test(trimmed)) return { range: '', ok: false };
@@ -201,15 +194,14 @@ function decadeRange(value: string): { range: string; ok: boolean } {
     : { range: `[${lower}-${upper})`, ok: true };
 }
 
-// maskNumber keeps the sign and a fixed decade range, never a digit. A value that does not parse falls
-// through to REDACT_LITERAL, never an echo or a tag (apply() enforces "a number never carries a tag").
+// Keeps the sign and a fixed decade range, never a digit. Unparseable falls to REDACT_LITERAL,
+// never an echo or tag.
 function maskNumber(value: string): string {
   const { range, ok } = decadeRange(value);
   return ok ? range : REDACT_LITERAL;
 }
 
-// DATE_LEADING_YEAR_RE recognises a leading ISO-8601 YYYY-MM-DD. Anything else falls through to
-// maskText rather than guessing at a shape to preserve.
+// Leading ISO-8601 YYYY-MM-DD; anything else falls to maskText rather than guessing a shape.
 const DATE_LEADING_YEAR_RE = /^\d{4}-\d{2}-\d{2}/;
 
 function destroyDigits(s: string): string {
@@ -220,16 +212,16 @@ function destroyDigits(s: string): string {
   return out;
 }
 
-// maskDate keeps the year (when keepHint) and destroys every digit after it (month, day, time) while
-// preserving separators, so the output shows the value's granularity.
+// Keeps the year (when keepHint) and destroys later digits while preserving separators, so output
+// shows granularity.
 function maskDate(value: string, keepHint: boolean): string {
   if (!DATE_LEADING_YEAR_RE.test(value)) return maskText(value);
   const year = keepHint ? value.slice(0, 4) : BULLET.repeat(4);
   return year + destroyDigits(value.slice(4));
 }
 
-// applyVisible dispatches by kind and returns the redaction before any tag. Every arm is total: an
-// unrecognised kind gets the same REDACT_LITERAL as `redact` (fail closed).
+// Dispatches by kind, returning the redaction before any tag. Total: an unknown kind gets
+// REDACT_LITERAL (fail closed).
 export function applyVisible(rule: MaskingRule, value: string): string {
   switch (rule.kind) {
     case 'name':
@@ -249,11 +241,12 @@ export function applyVisible(rule: MaskingRule, value: string): string {
   }
 }
 
-// CROCKFORD_ALPHABET excludes I, L, O, U so a tag never reads as a word or confuses 0/O when retyped; the
-// same alphabet as internal/mask's crockfordEncoding. Exported for celleditor/generate.ts's ULID generator.
+// Excludes I, L, O, U so a tag never reads as a word or confuses 0/O; same alphabet as
+// internal/mask.
 export const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-// crockfordBase32 mirrors Go's encoding/base32 bit-packing (5 bits per character, MSB first, no padding), verified byte-for-byte against internal/mask.tag via the parity fixtures' fixed-key-tag-vector case.
+// Mirrors Go's encoding/base32 bit-packing (5 bits per character, MSB first, no padding), checked
+// against internal/mask.tag by the parity fixtures.
 export function crockfordBase32(bytes: Uint8Array): string {
   let bitBuffer = 0;
   let bitCount = 0;
@@ -272,8 +265,7 @@ export function crockfordBase32(bytes: Uint8Array): string {
   return out;
 }
 
-// A WeakMap, not a plain Map: the cache entry disappears on its own once the key bytes it was built
-// from do, nothing here needs to evict it by hand.
+// WeakMap: the entry disappears once its key bytes do, no manual eviction.
 const importedHmacKeys = new WeakMap<Uint8Array, Promise<CryptoKey>>();
 
 function importHmacKey(key: Uint8Array): Promise<CryptoKey> {
@@ -291,8 +283,8 @@ function importHmacKey(key: Uint8Array): Promise<CryptoKey> {
   return imported;
 }
 
-// tag computes "#" + crockfordBase32(HMAC-SHA256(key, value))[0:6] — exactly internal/mask's own
-// formula. The HMAC message is value's raw UTF-8 bytes alone, nothing else.
+// `"#" + crockfordBase32(HMAC-SHA256(key, value))[0:6]`, internal/mask's formula; the HMAC message
+// is value's raw UTF-8 bytes alone.
 export async function tag(key: Uint8Array, value: string): Promise<string> {
   const cryptoKey = await importHmacKey(key);
   const signature = await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(value));
@@ -313,8 +305,7 @@ export async function apply(
   return visible + (await tag(key, value));
 }
 
-// maskNullable applies apply() to value's own content when value is non-null, and passes NULL
-// through unchanged otherwise — masking a NULL would invent a value that is not there.
+// Masks content when non-null; NULL passes through, since masking it would invent a value.
 export async function maskNullable(
   rule: MaskingRule,
   key: Uint8Array | null,
@@ -324,8 +315,8 @@ export async function maskNullable(
   return apply(rule, key, value);
 }
 
-// KIND_STRICTNESS ranks the six kinds from most to least redacting (the conflict-folding order):
-// redact > text > date > number > name > email. Lower rank wins a conflict.
+// Most to least redacting (conflict-folding order): redact > text > date > number > name > email;
+// lower rank wins.
 const KIND_STRICTNESS: Record<MaskKind, number> = {
   redact: 0,
   text: 1,
@@ -335,8 +326,8 @@ const KIND_STRICTNESS: Record<MaskKind, number> = {
   email: 5,
 };
 
-// An ambiguity between two rules matching the same column name (under different table names) must
-// never resolve to the more permissive option on any axis.
+// Two rules matching the same column name (under different tables) must never resolve to the more
+// permissive option on any axis.
 export function stricter(a: MaskingRule, b: MaskingRule): MaskingRule {
   const ra = KIND_STRICTNESS[a.kind] ?? KIND_STRICTNESS.redact;
   const rb = KIND_STRICTNESS[b.kind] ?? KIND_STRICTNESS.redact;
