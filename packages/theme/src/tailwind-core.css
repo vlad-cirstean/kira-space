@@ -1,15 +1,9 @@
-/* The host-neutral Tailwind core, imported by base.css below.
-
-   No `@import "tailwindcss"`, no --kira-* token definitions and no host rule (html/body/#app,
-   scrollbars, dark-mode variant) live here -- each host's own root supplies those, since a token
-   value and a dark-mode selector are host-specific (Studio/Space define them directly in tokens.css) while everything below is not. */
+/* The host-neutral Tailwind core, imported by base.css. No tailwindcss import, token definitions
+   or host rule (html/body, scrollbars, dark variant) live here: each host's root supplies those. */
 @import "@theme/shadcn-bridge.css";
 
-/* Part 2: a shadcn primitive under
-   packages/theme/src/components/** needs its own utility classes scanned too -- Tailwind v4's
-   automatic content detection roots itself at each host's own frontend/ directory, which never
-   sees this package. Relative to this file, so it resolves the same regardless of which host
-   imports it. */
+/* Tailwind v4's content detection roots at each host's frontend/ and never sees this package, so
+   scan the shadcn primitives here (relative, so it resolves for any host). */
 @source "./components";
 
 /* Maps the token set into Tailwind v4's CSS-first config, so utilities like
@@ -19,10 +13,8 @@
   --color-elevated: var(--kira-bg-elevated);
   --color-dialog: var(--kira-bg-dialog);
   --color-chrome: var(--kira-bg-chrome);
-  /* --color-input/-muted/-border are NOT redeclared here any more. shadcn-bridge.css's
-     own @theme inline already owns those three names (--input/--muted/--border, shadcn's own
-     meaning); this file redeclaring them used to win (later @theme wins) and silently shadow
-     shadcn's intended colour with a same-named but different one. See P110 plan §3. */
+  /* --color-input/-muted/-border are not redeclared: shadcn-bridge.css owns them, and a later
+     @theme here would silently shadow shadcn's colour. See P110 plan §3. */
   --color-field: var(--kira-bg-input);
   --color-fg: var(--kira-fg);
   --color-subtle: var(--kira-fg-subtle);
@@ -128,10 +120,8 @@
   --radius-kira-sm: var(--kira-radius-sm);
   --radius-kira: var(--kira-radius);
 
-  /* runtime-settable (Appearance) or a deliberate one-edit design seam -- must stay
-     indirect, so a static Tailwind scale step is never an option for these (unlike the raw
-     --kira-s-* / --kira-h-* tokens, which map onto the default scale with zero @theme entries,
-     per §7.1). */
+  /* Runtime-settable (Appearance) or a deliberate one-edit seam: must stay indirect, so no static
+     Tailwind scale step (unlike the raw --kira-s and --kira-h tokens, §7.1). */
   --spacing-control: var(--kira-control-h);
   --spacing-control-lg: var(--kira-control-h-lg);
   --spacing-control-sm: var(--kira-control-h-sm);
@@ -152,9 +142,8 @@
   --default-transition-duration: var(--kira-motion);
   --default-transition-timing-function: var(--kira-ease);
 
-  /* Removes Tailwind's stock text-xs...text-9xl from the host root -- chrome speaks only the
-     four sizes below. The retired xs step, right below, stays: the data anchors (§3.8) still use
-     it. Git data surfaces add text-graph-* (packages/git-ui/src/theme/git.css). */
+  /* Removes Tailwind's stock text-xs...text-9xl: chrome speaks only the four sizes below. The retired
+     xs step stays for data anchors (§3.8). Git data surfaces add text-graph-*. */
   --text-*: initial;
   --text-kira-xs: var(--kira-t-xs);
   --text-kira-sm: var(--kira-t-sm);
@@ -200,17 +189,8 @@
   --wails-draggable: none;
 }
 
-/* `twisty` (this file's own `@utility twisty`) retired in favour of the shared
-   TreeTwisty component (packages/workbench/src/components/TreeTwisty.vue) -- TreeRow.vue/
-   CollectionRow.vue/AdeFileTreeRow.vue/GitPanel.vue's own repo-row expand/AdeFileSearchRow.vue (the one
-   consumer that deliberately keeps no cursor-pointer, passed through via `class`) all take it now.
-   Every `.twisty` test locator became `[data-testid="tree-twisty"]`. */
-
-/* `columns-menu-inner`/`-header`/`-loading`/`-list`/`-footer` (below the 4+-component
-   extraction bar, only ColumnsMenu.vue and ProjectionMenu.vue) inlined at both call sites as plain
-   utilities -- `max-h-80 flex flex-col`, `flex border-b border-border gap-1 p-1`, `p-2`,
-   `overflow-y-auto p-0.5`, `px-1.5 pb-1.5`. Guarded in check-theme-classes.sh. `.columns-menu-item`
-   (ColumnsMenu.vue's own local scoped marker, never a `@utility` here) is unaffected. */
+/* `columns-menu-*` classes live inline as plain utilities in the two menus; check-theme-classes.sh
+   guards them. */
 
 /* The one focus ring — the SQL filter field's own value (FilterToolbar/AutocompleteField):
    1px of --kira-focus laid over the element's own 1px edge. */

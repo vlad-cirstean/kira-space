@@ -4,24 +4,16 @@
 @import "@theme/primitives.css";
 @import "@theme/review-decorations.css";
 @import "@theme/blame-annotation.css";
-/* The host-neutral Tailwind core (shadcn-bridge's tokens, the @theme mapping,
-   @utility helpers, the at-rest focus ring) -- split out of this file so a host root can import
-   the mapping without this app's own --kira-* token definitions or host rules.
-   Must come after every other @import -- CSS requires @import rules to precede all other at-rules
-   (noInvalidPositionAtImportRule) -- and before @source below. */
+/* The host-neutral core, split out so a host root can import the mapping without this app's tokens
+   or host rules. Must follow every other @import (noInvalidPositionAtImportRule), before @source. */
 @import "@theme/tailwind-core.css";
 
-/* This package sits outside the app's
-   frontend/ tree, which is where Tailwind v4's automatic content detection roots itself when
-   driven by @tailwindcss/vite -- so a utility class used only inside a packages/theme/src file
-   (e.g. VirtualList.vue's z-2) silently generated no CSS at all until this directive named the
-   directory explicitly. Path is relative to this file. Must come after every @import -- CSS
-   requires @import rules to precede all other at-rules (noInvalidPositionAtImportRule). */
+/* Outside the app's frontend/ (where Tailwind v4's detection roots), so a utility used only here
+   (e.g. VirtualList.vue's z-2) generated no CSS until this named the directory. */
 @source "./";
 
-/* shadcn-bridge.css's own dark-mode variant -- host-specific (this app renders
-   `.dark` on <html>; the webview instead branches on VS Code's own body classes), so it stays
-   here rather than moving into the host-neutral core. */
+/* The dark variant is host-specific (this app renders `.dark` on <html>; the webview branches on VS
+   Code body classes), so it stays here, not in the core. */
 @custom-variant dark (&:is(.dark *));
 
 /* Kept CSS: element-type baseline over every field, third-party editors included. */
@@ -41,10 +33,9 @@ textarea,
 
 /* Touch devices (mobile, iPad) keep native overlay scrollbars. */
 @media (pointer: fine) {
-  /* Thumb hidden until the pointer is inside its scroller. WebKit repaints the thumb only
-     when the owner's own style changes, so the colour rides a custom property set by :hover on the
-     scroller (a :hover::-webkit-scrollbar-thumb rule never repaints). Reset on every element so a
-     scroller inside a hovered panel stays hidden. :active keeps a dragged thumb shown outside. */
+  /* Thumb shows only while the pointer is in its scroller. WebKit repaints the thumb only when the
+     owner's style changes, so the colour rides a custom property set by :hover; :active keeps a
+     dragged thumb shown. */
   :where(*) {
     --kira-scrollbar-thumb: transparent;
   }
@@ -109,8 +100,7 @@ textarea,
 }
 
 /* Kept CSS: must beat every descendant's own cursor-* utility, so it stays unlayered. */
-/* While a pane-resize drag runs, usePaneResize marks <html> so the resize cursor shows
-   everywhere, over every surface the pointer crosses. */
+/* While a pane-resize drag runs, usePaneResize marks <html> so the cursor shows everywhere. */
 html.kira-resizing-x,
 html.kira-resizing-x * {
   cursor: ew-resize;
@@ -124,10 +114,9 @@ html.kira-resizing-y * {
 }
 
 /* Kept CSS: rendered markdown (v-html); no template exists per node. */
-/* The one rendered-prose layer (markdown reading view, notes editor). Headings scale in em, so
-   the scale follows the Appearance font size. Uses @layer components so utility classes on the
-   host still win. Tailwind's preflight zeroes margins, heading sizes and list styles, so each block
-   restates its own. */
+/* The rendered-prose layer (markdown reading view, notes editor): headings scale in em with the
+   Appearance font size; `@layer components` lets host utilities win. Preflight zeroes margins,
+   sizes and lists, so each block restates its own. */
 @layer components {
   .kira-prose :is(h1, h2, h3, h4, h5, h6) {
     @apply font-medium leading-tight mt-4 mx-0 mb-1.5;
