@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
 
-// connection_mask_rules(connection_id) must cascade on delete, so a deleted connection leaves no orphaned rules.
+// connection_mask_rules(connection_id) must cascade on delete, leaving no orphaned rules.
 func TestMaskRulesCascadeOnConnectionDelete(t *testing.T) {
 	db := newRepos(t).DB
 	r := &repos.MaskRulesRepo{DB: db}

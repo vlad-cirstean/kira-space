@@ -7,8 +7,8 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 )
 
-// seedMysqlFamilyDatabase runs seedSQL (a packages/db-fixtures/fixtures/*.sql file, unmodified) against dsn for StartMariadb
-// and StartMysql.
+// seedMysqlFamilyDatabase runs seedSQL (an unmodified db-fixtures *.sql file) against dsn for
+// StartMariadb and StartMysql.
 func seedMysqlFamilyDatabase(ctx context.Context, dsn, seedSQL string) error {
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {

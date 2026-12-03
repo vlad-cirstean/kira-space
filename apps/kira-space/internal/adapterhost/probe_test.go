@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// probeFake is a primary or lane adapter whose Connect and Ping outcomes a test controls.
+// probeFake is a primary or lane adapter whose Connect and Ping outcomes a test sets.
 type probeFake struct {
 	adapters.Adapter
 	mu          sync.Mutex

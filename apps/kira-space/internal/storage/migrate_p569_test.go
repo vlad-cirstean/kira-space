@@ -8,8 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// Dropping the parent with foreign keys on would cascade away proof_view_state, so the rebuild must
-// carry both tables across byte for byte.
+// Dropping the parent with foreign keys on would cascade away proof_view_state; the rebuild must
+// carry both tables over byte for byte.
 func TestMigration0092KeepsProofRows(t *testing.T) {
 	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
 	if err != nil {
