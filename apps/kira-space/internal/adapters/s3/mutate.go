@@ -15,9 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// sentinels, mirrored from packages/shared/domain/objectStore.ts — edit, delete and upload ride
-// the existing mutate path with the same sentinel-through-RowValues technique redis/mutate.go
-// established.
+// Sentinels from packages/shared/domain/objectStore.ts: edit, delete and upload ride the mutate path through RowValues.
 const (
 	objectKeySentinel  = "_key"
 	objectFileSentinel = "$file"
@@ -27,9 +25,7 @@ const (
 	objectContentTypeSentinel = "$contentType"
 )
 
-// resolveBucketSegment is mutate's own bucket-rooted path check, same shape as redis's
-// resolveDatabaseSegment: the renderer sends an object's own path (delete) or a prefix path (upload),
-// so only the leading bucket segment is checked, at any depth.
+// resolveBucketSegment checks only the leading bucket segment at any depth: the renderer sends an object path (delete) or a prefix path (upload).
 func resolveBucketSegment(path model.NodePath) (string, error) {
 	segs, err := adapters.RequirePathPrefix(path, "mutate", adapters.Seg("bucket"))
 	if err != nil {
@@ -62,7 +58,7 @@ func contentTypeFrom(values model.RowValues) *string {
 	return raw
 }
 
-// preview is mutate.ts's preview — synchronous (Adapter rule 3), no network call.
+// preview is synchronous: no network call.
 func preview(plan model.MutationPlan) ([]string, error) {
 	bucket, err := resolveBucketSegment(plan.Path)
 	if err != nil {
@@ -110,9 +106,8 @@ func renderOpText(bucket string, op model.MutationRowOp) (string, error) {
 	}
 }
 
-// preservedAttributes carries over every HeadObject attribute PutObject accepts: a replace drops
-// Content-Type/Encoding and downgrades SSE to the bucket default (also Expires, WebsiteRedirectLocation,
-// object lock).
+// preservedAttributes carries over every HeadObject attribute PutObject accepts: a replace drops Content-Type/Encoding,
+// Expires, WebsiteRedirectLocation and object lock, and downgrades SSE to the bucket default.
 func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) {
 	if head.ContentType != nil {
 		in.ContentType = head.ContentType
@@ -165,9 +160,8 @@ func applyPreservedAttributes(in *s3.PutObjectInput, head *s3.HeadObjectOutput) 
 // the object holds nothing beyond its owner's FULL_CONTROL.
 type grantHeaders struct{ read, readACP, writeACP, fullControl *string }
 
-// aclGrantHeaders re-sends the object's ACL, since PutObject resets it to owner-only (a public-read object
-// would go private). If the ACL cannot be read, edit only after the caller confirmed the loss (readable
-// false); a cancelled op or unrepresentable grant fails.
+// aclGrantHeaders re-sends the object's ACL, since PutObject resets it to owner-only; if unreadable, edit only after the
+// caller confirmed the loss, and a cancelled op or unrepresentable grant fails.
 func aclGrantHeaders(ctx context.Context, client *s3.Client, bucket, key string, log func(level, message string)) (grants grantHeaders, readable bool, err error) {
 	acl, err := client.GetObjectAcl(ctx, &s3.GetObjectAclInput{Bucket: aws.String(bucket), Key: aws.String(key)})
 	if err != nil {
@@ -245,8 +239,7 @@ func applyUpdate(ctx context.Context, client *s3.Client, bucket string, op model
 	if err != nil {
 		return 0, mapError(err)
 	}
-	// OQ-KV-1: the editor sends the ETag of the body it opened. A different ETag now means someone
-	// replaced the object since, and the save is refused rather than overwriting their change.
+	// The editor sends the ETag of the body it opened; a different ETag means someone replaced the object, so the save is refused.
 	if expected, ok := op.Key.Get(objectETagSentinel); ok && expected != nil && (head.ETag == nil || *head.ETag != *expected) {
 		return 0, adapters.T(adapters.CodeQuery, "backend.studio.adapter.s3ObjectChanged.body", nil, nil)
 	}
@@ -259,7 +252,7 @@ func applyUpdate(ctx context.Context, client *s3.Client, bucket string, op model
 	if err != nil {
 		return 0, err
 	}
-	// Decision 6: PutObject resets an ACL this edit could not read; the save waits for a confirm.
+	// PutObject resets an ACL this edit could not read; the save waits for a confirm.
 	if _, confirmed := op.Key.Get(objectACLResetSentinel); !aclReadable && !confirmed {
 		return 0, adapters.T(adapters.CodeConflict, "backend.studio.adapter.s3AclUnreadable.body", nil, nil).
 			WithDetails(`{"aclUnreadable":true}`)
@@ -267,8 +260,7 @@ func applyUpdate(ctx context.Context, client *s3.Client, bucket string, op model
 	in := &s3.PutObjectInput{
 		Bucket: aws.String(bucket), Key: aws.String(key), Body: strings.NewReader(value),
 		GrantRead: grants.read, GrantReadACP: grants.readACP, GrantWriteACP: grants.writeACP, GrantFullControl: grants.fullControl,
-		// IfMatch closes the lost-update race — a concurrent writer's own change between this
-		// HeadObject and the PutObject below is refused rather than silently overwritten.
+		// IfMatch closes the lost-update race: a concurrent change between HeadObject and PutObject is refused, not overwritten.
 		IfMatch: head.ETag,
 	}
 	applyPreservedAttributes(in, head)
@@ -323,8 +315,7 @@ func applyInsert(ctx context.Context, client *s3.Client, bucket string, op model
 	if !isConditionalPutUnsupported(err) {
 		return 0, mapError(err)
 	}
-	// Fallback for an S3-compatible endpoint that rejects the conditional header outright: the
-	// the old HeadObject-then-Put shape, logged so the safety check being skipped is visible.
+	// Fallback for an S3-compatible endpoint that rejects the conditional header: the HeadObject-then-Put shape, logged so the skipped check is visible.
 	log("warn", "s3: endpoint rejected the conditional If-None-Match insert; falling back to a HeadObject-then-Put race for s3://"+bucket+"/"+key)
 	_, headErr := client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(bucket), Key: aws.String(key)})
 	if headErr == nil {
@@ -358,7 +349,7 @@ func applyDelete(ctx context.Context, client *s3.Client, bucket string, op model
 	return 1, nil
 }
 
-// mutate is mutate.ts's mutate.
+// mutate applies the plan's row ops.
 func mutate(ctx context.Context, client *s3.Client, op *adapters.OpCtx, readOnly bool, scopedBucket string, plan model.MutationPlan, log func(level, message string)) (model.MutationResult, error) {
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err

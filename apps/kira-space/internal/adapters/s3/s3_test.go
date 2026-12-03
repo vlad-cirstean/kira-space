@@ -47,8 +47,7 @@ func bucketPath(fixture *testsupport.S3Fixture, name string) model.NodePath {
 	return nodePath(fixture, testsupport.Seg("bucket", name))
 }
 
-// objectPath mirrors s3.spec.ts's own objectPath: resolveObjectTarget only ever reads the first
-// (bucket) and last (object) segment.
+// objectPath builds a path; resolveObjectTarget only reads the first (bucket) and last (object) segment.
 func objectPath(fixture *testsupport.S3Fixture, bucket, key string) model.NodePath {
 	return nodePath(fixture, testsupport.Seg("bucket", bucket), testsupport.Seg("object", key))
 }
@@ -57,8 +56,7 @@ func offsetRead(path model.NodePath) adapters.ReadRequest {
 	return testsupport.OffsetRead(path, 10)
 }
 
-// fieldsOf is s3.spec.ts's fieldsOf, via testsupport.KVPairs — a KeyValuePage's field/value pairs
-// as a map, order-independent (the same reader mongo's/redis's own acceptance suites use).
+// fieldsOf returns a KeyValuePage's field/value pairs as an order-independent map.
 func fieldsOf(t *testing.T, p page.KeyValuePage) map[string]string {
 	t.Helper()
 	return testsupport.KVPairs(t, p)
@@ -86,9 +84,7 @@ func TestS3_ConnectDisconnect(t *testing.T) {
 	}
 }
 
-// 2. an unparseable URI is rejected at connect time.
-// this is a pre-connect configuration failure, not an ordinary query-time
-// condition — E_CONNECT, not E_QUERY.
+// An unparseable URI is E_CONNECT, not E_QUERY: a pre-connect configuration failure.
 func TestS3_Connect_UnparseableURI(t *testing.T) {
 	fixture := testsupport.StartS3(t)
 	badCfg := fixture.Config

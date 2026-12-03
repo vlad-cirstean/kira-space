@@ -1,5 +1,4 @@
-// authmatrix_test.go is the complete (Tier 2) suite's own table for s3. Rows 1-6 mirror
-// sqs's own table (both share awscfg); rows 7-9 are s3-only, exercising options.bucket.
+// Complete-suite auth matrix for s3: rows 1-6 mirror sqs's table (both share awscfg); rows 7-9 exercise options.bucket.
 package s3_test
 
 import (
@@ -153,7 +152,7 @@ func TestS3_AuthMatrix(t *testing.T) {
 		},
 	})
 
-	// row 7, declined — see sqs/authmatrix_test.go's own identical row for the reasoning.
+	// Row 7 is declined; see sqs/authmatrix_test.go's identical row for the reasoning.
 	t.Run("uri mode, valid credentials, options.endpoint absent (declined: needs real AWS network access)", func(t *testing.T) {
 		testsupport.RequireMatrix(t)
 		t.Skip("declined: reaching real AWS with no endpoint override depends on outbound network this sandbox does not have")

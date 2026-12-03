@@ -39,9 +39,7 @@ func formatBytes(n int64) string {
 	return text + " " + byteUnits[unit]
 }
 
-// headObjectLike is the subset of HeadObjectOutput/GetObjectOutput pushMetadataFields needs — the
-// two SDK output types share these fields but are not the same Go type, so a single function
-// takes the values directly rather than duplicating the field list per caller.
+// headObjectLike is the subset of HeadObjectOutput/GetObjectOutput pushMetadataFields needs; the two SDK types share these fields but not a Go type.
 type headObjectLike struct {
 	ContentType   *string
 	ContentLength *int64
@@ -51,8 +49,7 @@ type headObjectLike struct {
 	Metadata      map[string]string
 }
 
-// pushMetadataFields is read.ts's pushMetadataFields — pushed once so the oversized/normal
-// branches below can't drift apart.
+// pushMetadataFields pushes the metadata once so the oversized and normal branches cannot drift apart.
 func pushMetadataFields(builder *page.KeyValuePageBuilder, meta headObjectLike) {
 	if meta.ContentType != nil {
 		builder.Push("ContentType", *meta.ContentType)
@@ -74,9 +71,7 @@ func pushMetadataFields(builder *page.KeyValuePageBuilder, meta headObjectLike) 
 	}
 }
 
-// sortedMetadata returns meta's entries in a fixed order (S3 metadata keys are lowercased by the
-// service — confirmed against a real container, M8.0's AWS-3(d) — so a stable sort is also an
-// alphabetical one).
+// sortedMetadata orders meta alphabetically; S3 lowercases metadata keys, so a stable sort is deterministic.
 func sortedMetadata(meta map[string]string) []mapEntry {
 	out := make([]mapEntry, 0, len(meta))
 	for k, v := range meta {
@@ -107,8 +102,7 @@ func isoOrNil(t *time.Time) *string {
 
 var errObjectChanged = adapters.T(adapters.CodeQuery, "backend.studio.adapter.s3ObjectChanged.body", nil, nil)
 
-// readObject is read.ts's readObject. HeadObject first, always — it answers "is this too large to
-// preview" without ever opening a body stream. Every SDK call takes ctx directly.
+// readObject calls HeadObject first, always: it answers "too large to preview" without opening a body stream.
 func readObject(ctx context.Context, client *s3.Client, bucket, key string, op *adapters.OpCtx) (page.KeyValuePage, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return page.KeyValuePage{}, err
@@ -174,8 +168,7 @@ func headFromGet(res *s3.GetObjectOutput) headObjectLike {
 	}
 }
 
-// countObject is read.ts's countObject — a HeadObjectCommand (no body transfer), cheap enough to
-// answer an exact field-row count without duplicating readObject's own field-selection logic.
+// countObject uses HeadObject (no body transfer) to count field rows without duplicating readObject's field selection.
 func countObject(ctx context.Context, client *s3.Client, bucket, key string, op *adapters.OpCtx) (adapters.CountResult, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return adapters.CountResult{}, err
@@ -185,9 +178,7 @@ func countObject(ctx context.Context, client *s3.Client, bucket, key string, op 
 	if err != nil {
 		return adapters.CountResult{}, mapError(err)
 	}
-	// ContentType/ContentLength/LastModified/ETag are always present; only StorageClass may be skipped. The
-	// Body row is pushed only when readObject would fetch it (length at or under SingleRowMaxBytes), so
-	// Count matches the rows.
+	// ContentType, ContentLength, LastModified and ETag are always present; the Body row is pushed only when readObject would fetch it, so Count matches the rows.
 	value := int64(4 + len(res.Metadata))
 	if res.StorageClass != "" {
 		value++

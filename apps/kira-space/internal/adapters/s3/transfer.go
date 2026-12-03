@@ -14,9 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// downloadObject is the only code writing to the user's filesystem: HeadObject first (a real "no such
-// object" before any file), atomic temp file, io.Copy on the op's ctx (never RunWithAbortRace, so cancel
-// stops writing), then Commit (never retried); errors before Commit discard the temp file.
+// downloadObject is the only code writing to the user's filesystem: HeadObject first, atomic temp file, io.Copy on the op's
+// ctx so cancel stops writing, then Commit (never retried); errors before Commit discard the temp file.
 func downloadObject(ctx context.Context, client *s3.Client, bucket, key, destPath string, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return model.ObjectTransferResult{}, err
@@ -61,9 +60,8 @@ func (e queryError) Error() string { return string(e) }
 
 func errNoBody(key string) error { return queryError(key + " has no body to download") }
 
-// openUploadBody stats the file before any network call, so a missing, unreadable or over-limit file fails
-// before PutObject. A seekable body of known length lets the SDK checksum by seeking (no aws-chunked path).
-// The caller closes it (applyInsert): a leaked fd is real in Go.
+// openUploadBody stats the file before any network call so a bad file fails before PutObject; a seekable body lets the SDK checksum by seeking.
+// The caller closes it: a leaked fd is real in Go.
 func openUploadBody(sourcePath string) (*os.File, int64, error) {
 	info, err := fileservice.Host().Stat(sourcePath)
 	if err != nil {

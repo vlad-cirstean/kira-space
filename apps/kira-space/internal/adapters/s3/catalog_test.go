@@ -11,8 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// fakePrefixLister ports catalog-listing.spec.ts's fakeS3: a scripted page per call, driving the
-// truncation conjunction without a live server.
+// fakePrefixLister scripts a page per call, driving the truncation conjunction without a live server.
 type fakePrefixLister struct {
 	page   func(call int) *s3.ListObjectsV2Output
 	inputs []*s3.ListObjectsV2Input

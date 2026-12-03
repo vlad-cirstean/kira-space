@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// connect is client.ts's connectS3.
+// connect builds the S3 client from the config.
 func connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(level, message string)) (*s3.Client, error) {
 	resolved, err := awscfg.Resolve(ctx, cfg, "s3", log)
 	if err != nil {

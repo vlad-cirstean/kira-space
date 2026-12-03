@@ -5,16 +5,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is caps.ts's s3Caps, literally. Reuses the keyvalue shape — a single object's
-// metadata+body is exactly a flat field/value listing, same as a redis hash.
+// caps reuses the keyvalue shape: one object's metadata and body is a flat field/value listing, like a redis hash.
 var caps = adapters.Caps{
 	Tabular:    false,
 	Documents:  false,
 	KeyValue:   true,
 	Stream:     false,
 	KeyBrowser: true, // a bucket's prefix/object space is unbounded — browsed in a Browse tab
-	// An S3 object has no per-item type; every object is "a file". Size in the list would be free
-	// (ListObjectsV2), but the type-badge work is scoped to Redis.
+	// Every S3 object is "a file" with no per-item type; the type-badge work is scoped to Redis.
 	KeyTypes:        false,
 	DefaultPageKind: page.PageKindKeyValue,
 	SQL:             false,
@@ -32,15 +30,13 @@ var caps = adapters.Caps{
 	ExactCount:  true,
 	Pagination:  adapters.PaginationToken, // ListObjectsV2's own ContinuationToken
 	ForeignKeys: false,
-	// An object's body is replaced wholesale via PutObject (CanUpdate), a new object is created via
-	// a local-file upload (CanInsert), and DeleteObject removes one (CanDelete) — see mutate.go.
+	// An object's body is replaced via PutObject (CanUpdate), created by local-file upload (CanInsert) and removed by DeleteObject (CanDelete).
 	CanInsert:    true,
 	CanUpdate:    true,
 	CanDelete:    true,
 	Writable:     true,
 	Transactions: false,
 	Cancel:       true, // the op's own ctx aborting the in-flight SDK call is fully effective
-	// Gates Download outright and Upload together with CanInsert — the only engine whose items are
-	// files with an OS dialog to move them through.
+	// Gates Download outright and Upload with CanInsert: the only engine whose items are files moved through an OS dialog.
 	FileTransfer: true,
 }

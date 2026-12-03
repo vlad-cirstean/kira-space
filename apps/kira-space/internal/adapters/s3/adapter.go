@@ -34,7 +34,7 @@ type Adapter struct {
 	state adapters.Guarded[connState]
 }
 
-// setConnected is Connect's own locked write of every field a successful connect fills in.
+// setConnected writes, under lock, every field a successful connect fills in.
 func (a *Adapter) setConnected(client *awss3.Client, scopedBucket string, readOnly bool) {
 	a.state.Update(func(s *connState) {
 		s.client = client
@@ -43,7 +43,7 @@ func (a *Adapter) setConnected(client *awss3.Client, scopedBucket string, readOn
 	})
 }
 
-// clearConnected is Disconnect's own locked write.
+// clearConnected clears the connected fields under lock.
 func (a *Adapter) clearConnected() {
 	a.state.Update(func(s *connState) {
 		s.client = nil
@@ -54,7 +54,7 @@ func (a *Adapter) clearConnected() {
 func (a *Adapter) Kind() string        { return "s3" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// Connect is index.ts's connect.
+// Connect opens the connection and probes it.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	client, err := connect(ctx, cfg, a.deps.Log)
 	if err != nil {
@@ -73,7 +73,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	return adapters.ConnectInfo{ServerVersion: "Amazon S3"}, nil
 }
 
-// Disconnect is index.ts's disconnect.
+// Disconnect closes the connection.
 func (a *Adapter) Disconnect(ctx context.Context) error {
 	a.clearConnected()
 	return nil
@@ -92,7 +92,7 @@ func (a *Adapter) requireClient() (*awss3.Client, error) {
 	return adapters.RequireConnected(a.state.Load().client)
 }
 
-// Children is index.ts's children.
+// Children lists one tree level.
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	client, err := a.requireClient()
 	if err != nil {
@@ -115,8 +115,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 		return adapters.TreeChildren{}, err
 	}
 	rest := segments[1:]
-	// Rule 5 (Adapter doc comment): Children returns [] for a leaf, never an error — an 'object'
-	// node never has children.
+	// Children returns [] for a leaf, never an error: an 'object' node never has children.
 	if len(rest) > 0 && rest[len(rest)-1].Kind == "object" {
 		return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
 	}
@@ -131,13 +130,12 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return listPrefixChildren(ctx, client, bucketSegment.Name, prefixSegments, op)
 }
 
-// Describe is index.ts's describe — caps.Describe is false; unreachable while that flag gates
-// every caller.
+// Describe is unreachable: caps.Describe is false.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	return model.ObjectMeta{}, adapters.Unsupported("s3", "describe")
 }
 
-// Definition is index.ts's definition — caps.Definition is false; unreachable.
+// Definition is unreachable: caps.Definition is false.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
 	return model.ObjectDefinition{}, adapters.Unsupported("s3", "definition")
 }
@@ -170,7 +168,7 @@ func (a *Adapter) resolveObjectTarget(path model.NodePath) (bucket, key string, 
 	return bucketSegment.Name, objectSegment.Name, nil
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
 	if err := adapters.RejectConditions("s3", req.Conditions); err != nil {
 		return nil, err
@@ -186,7 +184,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return readObject(ctx, client, bucket, key, op)
 }
 
-// Count is index.ts's count.
+// Count returns a row count.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	if err := adapters.RejectConditions("s3", req.Conditions); err != nil {
 		return adapters.CountResult{}, err
@@ -202,7 +200,7 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	return countObject(ctx, client, bucket, key, op)
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan)
 }
@@ -217,7 +215,7 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return mutate(ctx, client, op, st.readOnly, st.scopedBucket, plan, a.deps.Log)
 }
 
-// Execute is index.ts's execute — caps.SQL is false; never reached.
+// Execute is never reached: caps.SQL is false.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	return nil, adapters.NoQueryConsole("s3")
 }
@@ -235,15 +233,12 @@ func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRe
 	return downloadObject(ctx, client, bucket, key, req.DestPath, op)
 }
 
-// KeyTypes — caps.KeyTypes is false; unreachable. An S3 object has no per-item engine-level
-// "type" the way a redis key's TYPE command reports one (caps.go's own comment).
+// KeyTypes is unreachable: caps.KeyTypes is false, and an S3 object has no per-item type.
 func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error) {
 	return nil, adapters.Unsupported("s3", "key types")
 }
 
-// Cancel is a permanent no-op (as sqs): no server-side kill exists, so the op's ctx passed to every SDK
-// call (never RunWithAbortRace) is the whole mechanism, and orders DownloadObject's temp-file cleanup
-// (transfer.go).
+// Cancel is a permanent no-op: no server-side kill exists, so the op's ctx passed to every SDK call is the whole mechanism.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }
