@@ -116,3 +116,9 @@
 - apps/kira-space/frontend/src/studio/bridge/apiControl.ts:58 (38 words): wire contract, Send arguments
 - apps/kira-space/frontend/src/studio/views/shared/fields/FieldRowsTable.vue:251 (27 words): multi-line template comment, continuation line frozen by hunks proof
 - apps/kira-space/frontend/src/studio/views/shared/celleditor/timestamp.ts budget: wire format, timestamp spelling round-trip invariants
+- apps/kira-space/frontend/src/repo/RepoList.vue:56 (47 words): multi-step invariant, open-state rules
+- apps/kira-space/frontend/src/studio/views/console/ConsoleResultGrid.vue:49 (30 words): multi-step invariant, branch contract
+- apps/kira-space/frontend/src/studio/views/console/ConsoleResultGrid.vue:90 (26 words): multi-step invariant, render bound
+- apps/kira-space/frontend/src/studio/views/shared/document/rows.ts:1 (30 words): multi-step invariant, cache lifetimes
+- apps/kira-space/frontend/src/studio/views/shared/document/rows.ts:53 (30 words): multi-step invariant, cache lifetimes
+- apps/kira-space/frontend/src/studio/views/shared/document/rows.ts:242 (30 words): multi-step invariant, cache lifetimes

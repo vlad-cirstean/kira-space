@@ -1,6 +1,6 @@
-// Row model of the virtualized document list: one memoized parse per page row, the per-path expansion set and the
-// exact row height. Plain Maps/Sets keyed by row and path with `rowsVersion` the one reactive surface: a `reactive()`
-// tree would Proxy every node of every page document, the frame budget this protects.
+// Row model of the virtualized document list: memoized parse per row, per-path expansion set, exact
+// row height. `rowsVersion` is the one reactive surface: `reactive()` would Proxy every node of
+// every page document.
 
 import { formatBytes } from '@workbench/behaviour/format';
 import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
@@ -8,7 +8,8 @@ import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 import { type BsonType, type DocNode, parseDocument, parseIdLabel } from './ejson';
 
-// Registered by the scope's owner: views/console/ may not import views/documents/page.ts directly (biome.json views/<kind>/* rule).
+// Registered by the scope's owner: views/console/ may not import views/documents/page.ts
+// (biome.json).
 type RowSource = (
   row: number,
 ) => { id: string; body: string; isTruncated?: boolean; bodyByteLength: number } | null;
@@ -44,23 +45,28 @@ interface Parsed {
 
 interface TabRows {
   parseCache: Map<number, Parsed>;
-  /** Paths toggled from the scope's default: opened when the scope is closed by default, closed
-   *  when it opens nested fields by default. */
+  /**
+   * Paths toggled from the scope's default: opened when it is closed by default, closed when it
+   * opens by default.
+   */
   expandedPaths: Map<number, Set<string>>;
-  // One integer per expanded row, not a DocNode tree like `parseCache`: deriving it from `parseCache` re-parsed documents after `pruneRows`.
-  // Invalidated only by `togglePath` and a full `resetRows`/`dropRows`; `null` caches "no root, raw fallback".
+  // One integer per expanded row, not a DocNode tree: deriving it from `parseCache` re-parsed
+  // documents after `pruneRows`. Invalidated by toggle, reset and drop; `null` caches "raw
+  // fallback".
   lineCounts: Map<number, number | null>;
-  /** Changes on every reset, never reused by a recreated entry: an off-thread result carries the
-   * generation it was requested for and is dropped when it no longer matches. */
+  /**
+   * Changes on every reset: an off-thread result carries its requested generation and is dropped on
+   * mismatch.
+   */
   generation: number;
-  /** Sum and count of the non-null `lineCounts`, for the estimate `knownRowHeight` gives uncounted rows. */
+  /** Sum and count of non-null `lineCounts`, for `knownRowHeight`'s estimate of uncounted rows. */
   knownSum: number;
   knownCount: number;
 }
 
 const HEAD_H = 26; // --kira-h-md
 const LINE_H = 18; // --kira-h-xs
-const BODY_PADDING_V = 8; // --kira-s-2 top + bottom, DocumentTree.vue's own body padding
+const BODY_PADDING_V = 8; // top + bottom of DocumentTree.vue's body padding
 const EDITING_H = 220; // the fixed editor panel height
 const ESTIMATE_LINES = 8; // an expanded row's line count before any row on the page is counted
 
@@ -73,18 +79,22 @@ function countNodes(node: DocNode): number {
 export const useDocumentRowsStore = defineStore('documentRows', () => {
   const rowSources = new Map<string, RowSource>();
   const tabRows = new Map<string, TabRows>();
-  /** Scopes whose documents open with every nested field expanded (proof window). */
+  /** Scopes whose documents open fully expanded (proof window). */
   const openScopes = new Set<string>();
   let nextGeneration = 0;
 
-  /** The only reactive thing in this module — bumped on every parse-cache/expansion-set change. */
+  /** The only reactive thing here: bumped on every parse-cache or expansion change. */
   const rowsVersion = reactive({ n: 0 });
 
-  /** Bumped when line counts are added (window fill, worker prime). Separate from `rowsVersion` so
-   *  a count fill does not re-run every mounted tree's visible lines. */
+  /**
+   * Bumped when line counts are added. Separate from `rowsVersion` so a count fill does not re-run
+   * every tree's visible lines.
+   */
   const lineCountsVersion = reactive({ n: 0 });
 
-  /** Where `scope`'s rows come from: a document tab (documents/page.ts) or console result set (console/resultPages.ts), registered per mount. */
+  /**
+   * Where `scope`'s rows come from, registered per mount: a document tab or a console result set.
+   */
   function registerDocumentRows(
     scope: string,
     source: RowSource,
@@ -149,7 +159,6 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
       root: parseDocument(doc.body),
       idLabel: idLabel.text,
       idType: idLabel.bsonType,
-      // `bodyByteLength` comes from the wire's chunk offsets (see `RowSource`), avoiding a re-encode of `doc.body` to UTF-8.
       byteLabel: formatBytes(doc.bodyByteLength),
     };
     entry.parseCache.set(row, parsed);
@@ -190,7 +199,6 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     const set = expandedPathsFor(tabId, row);
     if (set.has(path)) set.delete(path);
     else set.add(path);
-    // This row's visible-line count just changed: the one cached answer that must not survive this call.
     const entry = ensureTabRows(tabId);
     const old = entry.lineCounts.get(row);
     if (typeof old === 'number') {
@@ -210,7 +218,6 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     }
   }
 
-  /** Exactly what the expanded body renders, ascending: the first layer plus descendants of every expanded path. */
   function visibleLines(tabId: string, row: number): readonly DocLine[] {
     const parsed = parseRow(tabId, row);
     if (!parsed?.root) return [];
@@ -219,7 +226,6 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     return out;
   }
 
-  /** Called from `state.ts`'s `load()` after `setPage`: a new page has new rows, so every parse and path is stale. */
   function resetRows(tabId: string): void {
     const entry = tabRows.get(tabId);
     if (entry) {
@@ -233,8 +239,10 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     rowsVersion.n++;
   }
 
-  /** Prunes `parseCache` to the visible window (VirtualList overscan included). `expandedPaths` is pruned only for a row
-   * whose set is empty. `lineCounts` is never pruned: `rowHeight` needs every row's. */
+  /**
+   * Prunes `parseCache` to the visible window. `expandedPaths` is pruned only for rows with an
+   * empty set. `lineCounts` is never pruned: `rowHeight` needs every row's.
+   */
   function pruneRows(scope: string, start: number, end: number): void {
     const entry = tabRows.get(scope);
     if (!entry) return;
@@ -246,8 +254,10 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     }
   }
 
-  /** Releases everything held for a scope whose key nothing can match again; unlike `resetRows`, the scope never returns.
-   * console/state.ts drops console result scopes. */
+  /**
+   * Releases everything for a scope no key can match again; unlike `resetRows`, it never returns.
+   * console/state.ts drops console result scopes.
+   */
   function dropRows(scope: string): void {
     tabRows.delete(scope);
     openScopes.delete(scope);
@@ -256,8 +266,10 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
 
   registerTabRuntimeCleanup(dropRows);
 
-  /** Playwright-only (`window.__kiraRetention`): `parseCache`'s row count and the total `DocNode` count across cached trees,
-   * neither visible to `totalRetainedBytes()`. */
+  /**
+   * Playwright-only (`window.__kiraRetention`): `parseCache` rows and total cached `DocNode`s,
+   * which `totalRetainedBytes()` cannot see.
+   */
   function retentionSnapshot(): {
     tabScopes: number;
     parseCacheRows: number;
@@ -274,8 +286,10 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     return { tabScopes: tabRows.size, parseCacheRows, docNodeCount };
   }
 
-  /** Exact pixel height of row `i`. `isExpanded` is caller-supplied (state.ts and this module would otherwise import each other).
-   * A collapsed unedited row returns `HEAD_H` without parsing; expanded counts come from `lineCounts`. */
+  /**
+   * Exact pixel height of row `i`. `isExpanded` is caller-supplied (state.ts and this module would
+   * otherwise import each other). Collapsed unedited rows return `HEAD_H` unparsed.
+   */
   function rowHeight(
     tabId: string,
     row: number,
@@ -296,7 +310,10 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     return HEAD_H + lines * LINE_H + BODY_PADDING_V;
   }
 
-  /** `rowHeight` for a whole page: an uncounted expanded row gets the running mean of counted rows instead of a decode and parse. */
+  /**
+   * `rowHeight` for a page: an uncounted expanded row gets the mean of counted rows, not a decode
+   * and parse.
+   */
   function knownRowHeight(
     tabId: string,
     row: number,
@@ -315,7 +332,6 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     return HEAD_H + count * LINE_H + BODY_PADDING_V;
   }
 
-  /** Counts `rows` (the rendered window) exactly, on this thread; rows already counted are skipped. */
   function fillLineCounts(tabId: string, rows: Iterable<number>): void {
     const entry = ensureTabRows(tabId);
     let added = false;
@@ -328,13 +344,14 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     if (added) lineCountsVersion.n++;
   }
 
-  /** The generation a `primeLineCounts` request must carry for the page `tabId` holds now. */
   function generationOf(tabId: string): number {
     return ensureTabRows(tabId).generation;
   }
 
-  /** Fills line counts from the worker for rows from `from` on (`-1` is the raw-fallback `null`), one batch at a time.
-   * A counted row, or one with nested paths expanded, keeps its answer. No-op when the page was replaced or the scope dropped. */
+  /**
+   * Fills line counts from the worker for rows from `from` on (`-1` is the raw-fallback `null`).
+   * Counted or nested-expanded rows keep their answer; no-op if the page or scope is gone.
+   */
   function primeLineCounts(
     tabId: string,
     generation: number,

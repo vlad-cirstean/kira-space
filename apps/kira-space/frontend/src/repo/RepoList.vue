@@ -37,8 +37,6 @@ import { useWorktreesStore, worktreeLabel } from './state/worktrees';
 
 type ColourName = Parameters<typeof colourLabel>[0];
 
-// The Repos tab of the Git panel: every listed repository with its worktrees, rename, menus and
-// keyboard navigation.
 const props = defineProps<{ search: string }>();
 
 const contextMenuStore = useContextMenuStore();
@@ -52,11 +50,12 @@ const visibility = useRepoVisibilityStore();
 const terminalsStore = useTerminalsStore();
 const reposUi = useAdeReposUiStore();
 
-// Every top-level repo hidden and Show hidden off: the list is empty by choice, not for lack of imports.
+// Every top-level repo hidden and Show hidden off: empty by choice, not for lack of imports.
 const allHidden = computed(() => visibility.listed.length === 0 && visibility.hasHidden);
 
-// A single click opens (if not yet open) or activates (if open): this panel's whole subject is repositories, so a click that only paints a highlight is a dead control; double-click still works.
-// An anchor row whose worktree is the open workspace must not read as closed: "open" also means "some row parented to me is open". Guarded on `id` since worktreeRecordId returns '' for a worktree never opened here, and '' would match every open top-level repo.
+// A click opens or activates: a highlight-only click is a dead control. An anchor row must read as
+// open when any child row is open. Guard on `id`: worktreeRecordId returns '' for a never-opened
+// worktree, matching every open repo.
 function isOpen(id: string): boolean {
   if (!id) return false;
   return (
@@ -72,19 +71,21 @@ function onRowClick(id: string): void {
   else workspaceStore.openRepoWorkspace(id);
 }
 
-/** The code_repos id backing a worktree path once opened in this app; '' before that. */
+/** The code_repos id of a once-opened worktree path; '' before. */
 function worktreeRecordId(path: string): string {
   return codeReposStore.codeRepoRecordForPath(path)?.id ?? '';
 }
 
-// A row with a non-empty parentId never renders at the top level, only nested under its anchor (`worktreeEntries` below). Reads this panel's PanelShell search box (`props.search`), not the Studio tree's `treeState.search`.
+// A row with a parentId renders only nested under its anchor (`worktreeEntries`). Reads this
+// panel's search box (`props.search`), not the Studio tree's.
 const filteredRepos = computed<RepoSummary[]>(() => {
   const topLevel = visibility.listed;
   return topLevel.filter((r) => matchesQuery(r.name, props.search));
 });
 const hueById = computed(() => new Map(filteredRepos.value.map((r) => [r.id, hueOfName(r.color)])));
 
-// Shared in-app substitute for window.prompt() (the Electron renderer lacks it): packages/workbench/src/prompt/useTextPrompt.ts.
+// In-app substitute for window.prompt(), which the Electron renderer lacks:
+// packages/workbench/src/prompt/useTextPrompt.ts.
 const {
   prompt: textPrompt,
   open: promptText,
@@ -92,8 +93,8 @@ const {
   cancel: cancelPrompt,
 } = useTextPrompt();
 
-// A repo row renames inline; a worktree's record name is not shown in its row, so that rename keeps
-// the prompt.
+// A repo row renames inline; a worktree's record name is not shown in its row, so it keeps the
+// prompt.
 const renamingRepoId = ref<string | null>(null);
 
 function startRepoRename(id: string): void {
@@ -117,7 +118,6 @@ async function onRemoveRepo(id: string, name: string): Promise<void> {
   await codeReposStore.confirmRemoveCodeRepo(id, name);
 }
 
-// Same calls as the row's Close; collapse first so the lease release is synchronous.
 function closeRepo(id: string): void {
   worktreesStore.collapseRepoWorktrees(id);
   workspaceStore.closeRepoWorkspace(id);
@@ -128,7 +128,8 @@ async function onHideRepo(id: string): Promise<void> {
   closeRepo(id);
 }
 
-// The Rename…/Close/Remove triple both context-menu builders share; only "which record" differs. Close renders only while `id` isOpen; Rename/Remove always render, since callers gate whether to offer the triple (onWorktreeContextMenu only for a worktree with its own code_repos record).
+// The Rename…/Close/Remove triple both context menus share. Close renders only while `id` isOpen;
+// callers gate whether to offer the triple at all.
 function recordMenuItems(
   record: { id: string; name: string },
   handlers: { rename: () => void; close: () => void; remove: () => void },
@@ -238,19 +239,20 @@ function repoMenuItems(repo: RepoSummary): MenuItem[] {
     { type: 'separator' as const },
     ...recordMenuItems(repo, {
       rename: () => startRepoRename(repo.id),
-      // Collapse first, so the lease release is synchronous with the close instead of a watch flush later (as quickOpen.ts exposes dropQuickOpen beside its watch).
       close: () => closeRepo(repo.id),
       remove: () => onRemoveRepo(repo.id, repo.name),
     }),
   ];
 }
 
-// The indicator's tooltip text: terminalCountAtPath (the terminal registry, keyed by canonical cwd) is the whole signal, so opening or exiting a terminal repaints the row with no event plumbing here.
+// Tooltip text: terminalCountAtPath (keyed by canonical cwd) is the whole signal, so terminals
+// repaint the row without event plumbing.
 function terminalTooltip(n: number): string {
   return t('space.repo.panel.terminalOpen.tooltip', { count: n });
 }
 
-// A worktree row's context menu: without it no terminal could be opened at a worktree that is not the active workspace. "Copy path" rides along because a one-item menu reads like an accident.
+// A worktree row's context menu: otherwise no terminal opens at a non-active worktree. "Copy path"
+// avoids a one-item menu.
 function worktreeMenuItems(repo: RepoSummary, wt: WorktreeEntry): MenuItem[] {
   const items: MenuItem[] = [
     {
@@ -268,7 +270,8 @@ function worktreeMenuItems(repo: RepoSummary, wt: WorktreeEntry): MenuItem[] {
       run: () => void copyAndAnnounce(wt.path, t('common.copy.copiedPath.announce')),
     },
   ];
-  // Once the flat top-level row is gone, Rename/Close/Remove are reachable nowhere else: same three items and handlers as onRepoContextMenu. Offered only once the worktree has its own code_repos row; one never opened here has nothing to rename or remove.
+  // The flat top-level row is gone, so Rename/Close/Remove live here: same items as
+  // onRepoContextMenu, once the worktree has a code_repos row.
   const record = codeReposStore.codeRepoRecordForPath(wt.path);
   if (record) {
     items.push({ type: 'separator' as const });
@@ -276,8 +279,8 @@ function worktreeMenuItems(repo: RepoSummary, wt: WorktreeEntry): MenuItem[] {
       ...recordMenuItems(record, {
         rename: () => onRenameWorktreeRecord(record.id, record.name),
         close: () => closeRepo(record.id),
-        // Removes the code_repos record, never the worktree on disk — the nested row survives it,
-        // since it comes from `git worktree list`, not from codeReposState.
+        // Removes the code_repos record, never the worktree on disk: the nested row comes from `git
+        // worktree list` and survives.
         remove: () => onRemoveRepo(record.id, record.name),
       }),
     );
@@ -285,7 +288,6 @@ function worktreeMenuItems(repo: RepoSummary, wt: WorktreeEntry): MenuItem[] {
   return items;
 }
 
-// Flat row list for keyboard navigation: each repo followed by its worktrees while expanded.
 type NavRow =
   | { key: string; kind: 'repo'; repo: RepoSummary }
   | { key: string; kind: 'worktree'; repo: RepoSummary; wt: WorktreeEntry };
@@ -302,7 +304,7 @@ const navRows = computed<NavRow[]>(() =>
 );
 const listEl = useTemplateRef<HTMLElement>('listEl');
 const activeNavKey = ref<string | null>(null);
-// The roving stop follows the active workspace when it changes from elsewhere.
+// The roving stop follows the active workspace when it changes elsewhere.
 watch(
   () => workspaceStore.active,
   () => {
@@ -327,8 +329,8 @@ function onRowContextMenu(e: MouseEvent, row: NavRow): void {
   });
 }
 
-// Arrows, Home/End, Right/Left (worktrees), Enter and Space (open or switch), Shift+F10 come from
-// the shared list navigation. No type-ahead: the panel's own type-to-search redirect owns printable keys.
+// Shared list navigation covers arrows, Home/End, Enter, Space, Shift+F10. No type-ahead: the
+// panel's type-to-search owns printable keys.
 const nav = useListNavigation<NavRow>({
   container: listEl,
   items: () => navRows.value,
@@ -349,7 +351,7 @@ const nav = useListNavigation<NavRow>({
     }),
 });
 
-// Drag reorders top-level repos; a search shows a subset, so it pauses it.
+// Drag reorders top-level repos; a search shows a subset, so it pauses.
 useSortableReorder(
   listEl,
   () => filteredRepos.value.map((r) => r.id),
@@ -364,7 +366,7 @@ useSortableReorder(
   },
 );
 
-// F2 renames, Delete removes, Ctrl/Cmd+C copies the name of the focused row.
+// F2 renames, Delete removes, Ctrl/Cmd+C copies the focused row's name.
 const rowRecord = (row: NavRow): { id: string; name: string } | undefined =>
   row.kind === 'repo' ? row.repo : codeReposStore.codeRepoRecordForPath(row.wt.path);
 useTreeShortcuts(nav, {
@@ -461,7 +463,8 @@ useTreeShortcuts(nav, {
         <span v-else class="min-w-0 flex-1"
           ><TruncatedText :text="repo.root">{{ repo.name }}</TruncatedText></span
         >
-        <!-- A repo row's checked-out branch. The name span's `flex-1` above makes it yield first, so this survives on a narrow panel; same size and colour as `.worktree-badge` below, so a collapsed row's branch and its expanded children's read alike. -->
+        <!-- A repo row's checked-out branch. The name's `flex-1` makes it yield first; same -->
+        <!-- size and colour as `.worktree-badge`. -->
         <TextTooltip v-if="repo.hidden" :text="t('space.common.hidden.status')"
           ><CodiconIcon
             name="eye-closed"

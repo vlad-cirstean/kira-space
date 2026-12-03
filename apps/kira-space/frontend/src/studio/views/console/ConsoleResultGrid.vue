@@ -46,16 +46,19 @@ const parse = useParseWorker();
 const documentRowsStore = useDocumentRowsStore();
 const consoleViewStore = useConsoleViewStore();
 
-// Switch over a result's kind. Tabular renders via ConsoleSlickGrid.vue; document and key-value stay on VirtualList (no column axis).
-// tabId/connectionId/path only publish into cellSelection.ts; there is no write-back target, so `onEdit` is unset and the cell editor is read-only.
+// Switch over a result's kind. Tabular uses ConsoleSlickGrid.vue; document and key-value use
+// VirtualList. No write-back target, so `onEdit` is unset and the editor is read-only.
 const props = defineProps<{
   pageKey: string;
   tabId: string;
   connectionId: string | null;
   path: string;
-  /** Opt-in view-state persistence (the proof window): restored on mount, reported on every scroll, click and expansion. `undefined` for the console. */
+  /**
+   * Opt-in view-state persistence (proof window): restored on mount, reported on scroll, click and
+   * expansion. `undefined` for the console.
+   */
   viewState?: ResultViewState | null;
-  /** Proof window: every document opens expanded on mount, key-value rows grow to their content. */
+  /** Proof window: documents open expanded on mount, key-value rows grow to content. */
   autoExpand?: boolean;
   /** Proof window: visible row and cell lines. */
   lined?: boolean;
@@ -68,15 +71,14 @@ const emit = defineEmits<{
 const { single: rowHeight } = useRowHeight();
 
 const page = computed(() => {
-  // Establishes the reactive dependency — the page object itself is frozen and non-reactive.
+  // Establishes the reactive dependency: the page object is frozen and non-reactive.
   void pageVersion.n;
   return getPage(props.pageKey);
 });
 
-// ConsoleSlickGrid.vue's expose contract, separate from the virtualizers (not virtualized, no `scrollToIndex`).
+// ConsoleSlickGrid.vue's expose contract: not virtualized, no `scrollToIndex`.
 const tabularGridRef = ref<{ goToMatch: (match: Match) => void } | null>(null);
 
-// The same "hide non-matching rows" toggle as grid/documents/keyvalue; a filtered row keeps its real page-row number in the gutter.
 const displayRows = computed<number[] | null>(() => matchedRows(props.tabId));
 const rowIndices = computed(() => {
   void pageVersion.n;
@@ -84,8 +86,8 @@ const rowIndices = computed(() => {
   return Array.from({ length: page.value?.rowCount ?? 0 }, (_, i) => i);
 });
 
-// Head-row/DocumentTree pair as the Mongo data tab (`rows.ts`), collapsed by default, expansion state in the console
-// runtime. Bounded by the rendered window: parsing every body of a 10 000-document result froze the renderer.
+// Head-row/DocumentTree pair as the Mongo data tab, collapsed by default. Bounded by the rendered
+// window: parsing a 10 000-document result froze the renderer.
 const visibleDocRows = computed(() => {
   void pageVersion.n;
   void documentRowsStore.rowsVersion.n;
@@ -103,8 +105,6 @@ function onToggleDocExpanded(id: string): void {
   emitViewState();
 }
 
-// One useVirtualRows instance per branch (document/key-value): each needs its own scroll element, count and
-// row-height source.
 const docScrollEl = ref<HTMLElement | null>(null);
 const {
   heights: documentRowHeights,
@@ -173,8 +173,8 @@ const kvNav = useListNavigation<number>({
   rendered: () => kvVirtual.virtualItems.value,
 });
 
-// Search state keyed by tabId. Virtualizers report positions within `rowIndices` (ascending, non-contiguous while
-// filtering); the same bounds prune resultPages.ts's decode cache, so it needs no watch.
+// Search state keyed by tabId. Virtualizer positions index `rowIndices` (ascending, non-contiguous
+// while filtering); the same bounds prune resultPages.ts's decode cache.
 watch(kvVirtual.virtualItems, (items) => {
   const win = pageRowWindow(items, rowIndices.value);
   if (win) reportVisibleWindow(props.tabId, win.from, win.to, setVisibleWindow, props.pageKey);
@@ -190,8 +190,8 @@ watch(docVirtual.virtualItems, (items) => {
 });
 watch(hasExpandedDocs, () => fillWindowLineCounts(docVirtual.virtualItems.value));
 
-// Expand-all/collapse-all, exposed like goToMatch; ConsoleView.vue's toolbar decides whether the active result is
-// document-shaped.
+// Expand-all/collapse-all, exposed like goToMatch; ConsoleView.vue's toolbar decides if the result
+// is document-shaped.
 function openAllDocs(): void {
   consoleViewStore.setAllResultDocsExpanded(
     props.tabId,
@@ -217,12 +217,10 @@ function kvRowAt(row: number) {
   return keyValueRow(props.pageKey, row) ?? { field: '', value: '' };
 }
 
-// Local highlight only: the cross-view selection lives in cellSelectionState.current
-// (cellSelection.ts), which this publishes into; the latest publisher feeds the cell editor panel.
 const selected = ref<{ row: number; col: number } | null>(null);
 
-// Restore saved state: expansion into the console store before the first row renders, the
-// highlighted row into the local ref. Scroll is applied once mounted (below).
+// Restore saved state: expansion into the store before the first row renders, highlight into the
+// local ref. Scroll applies once mounted.
 const saved = props.viewState;
 if (props.autoExpand && page.value?.kind === 'document') openAllDocs();
 if (saved) {
@@ -259,14 +257,13 @@ function isSelected(row: number, col: number): boolean {
   return selected.value?.row === row && selected.value?.col === col;
 }
 
-// `selected` is only the last click: a row index into a replaced page identifies nothing, so clear it.
-// Page identity, not the counter every console tab's load/close bumps.
+// `selected` is only the last click: an index into a replaced page identifies nothing. Clear on
+// page identity, not the counter every console tab bumps.
 watch([() => props.pageKey, page], () => {
   selected.value = null;
   cellSelectionStore.clearSelectedCellFor(props.tabId);
 });
 
-// Rebuilt only when the search result changes (a completed scan or prev/next), not per cell; mirrors KeyValueView.vue's matchIndex.
 const matchIndex = createMatchIndex(searchState, () => props.tabId);
 function isSearchMatch(row: number, col: number): boolean {
   return matchIndex.value?.has(row, col) ?? false;
@@ -275,10 +272,9 @@ function isCurrentSearchMatch(row: number, col: number): boolean {
   return matchIndex.value?.isCurrent(row, col) ?? false;
 }
 
-// Go-to-match: `rowIndices` is the filtered array under the filter toggle, so look the page row up by position.
+// Go-to-match: `rowIndices` is the filtered array under the filter toggle, so look up the page row
+// by position.
 function goToMatch(match: Match): void {
-  // The tabular branch delegates to ConsoleSlickGrid.vue's own contract; it
-  // addresses a row by display *position*, not by an index into this file's own `rowIndices`.
   if (page.value?.kind === 'tabular') {
     tabularGridRef.value?.goToMatch(match);
     return;
@@ -299,8 +295,6 @@ function publish(selectedCell: Omit<SelectedCell, 'tabId' | 'connectionId' | 'pa
   });
 }
 
-// A document row does not publish into cellSelection: the expanded DocumentTree already shows the body. `selected`
-// still tracks the last click.
 function selectDocumentRow(row: number): void {
   selected.value = { row, col: 0 };
   emitViewState();
@@ -329,13 +323,13 @@ function selectKeyValueRow(row: number): void {
 }
 
 // Reads the row index from a data-* attribute so the template binds a stable module-scope handler
-// (a v-for closure is never cached by Vue's compiler). DocumentRow's emits carry no native Event.
+// (a v-for closure is never cached).
 function selectKeyValueRowFromEvent(e: MouseEvent): void {
   const r = datasetNumber(e.currentTarget, 'row');
   if (r !== null) selectKeyValueRow(r);
 }
 
-// The list navigation claims Enter and the arrows; Space mirrors a single click.
+// List navigation claims Enter and arrows; Space mirrors a click.
 function selectKeyValueRowFromKeydown(e: KeyboardEvent): void {
   if (e.key !== ' ') return;
   e.preventDefault();
@@ -343,21 +337,21 @@ function selectKeyValueRowFromKeydown(e: KeyboardEvent): void {
   if (r !== null) selectKeyValueRow(r);
 }
 
-// Row menu for document and key-value: documents get the Shell/Canonical/Relaxed submenus (`mongoDocumentRowMenu`); key-value has no EJSON format (`rowAsJsonMenu`).
-// Copy failures land in a local ref (no `actionError` here).
+// Row menu: documents get the Shell/Canonical/Relaxed submenus (`mongoDocumentRowMenu`); key-value
+// has no EJSON format (`rowAsJsonMenu`). Copy failures land in a local ref.
 const copyError = ref<string | null>(null);
 function onCopyError(message: string): void {
   copyError.value = message;
 }
 
-// Copy-all bodies are thunks, run only inside "Copy all as JSON": a right-click must not decode the
-// whole page or undo the visible-window cache pruning.
+// Copy-all bodies are thunks run only on "Copy all as JSON": a right-click must not decode the page
+// or undo cache pruning.
 function documentRowMenu(index: number) {
   const body = documentRow(props.pageKey, index)?.body ?? '';
   const allBodies = () =>
     rowIndices.value.map((row) => documentRow(props.pageKey, row)?.body ?? '');
   // Over the inline threshold the encode runs in the shared parse worker: a 10 000-document page
-  // otherwise blocks the main thread for hundreds of ms.
+  // blocks the main thread for hundreds of ms.
   const allText = (format: CopyAllFormat): Promise<string> => {
     const bodies = allBodies();
     const chars = bodies.reduce((n, b) => n + b.length, 0);
