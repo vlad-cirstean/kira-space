@@ -95,7 +95,7 @@ func TestParseBlameLine_UnknownAttributeIgnored(t *testing.T) {
 	}
 }
 
-// TestParseBlameLine_EmptyInput: a killed/empty spawn must not panic.
+// TestParseBlameLine_EmptyInput: an empty spawn must not panic.
 func TestParseBlameLine_EmptyInput(t *testing.T) {
 	t.Parallel()
 	if _, err := porcelain.ParseBlameLine(nil); err == nil {
@@ -103,19 +103,19 @@ func TestParseBlameLine_EmptyInput(t *testing.T) {
 	}
 }
 
-// The uncommitted sentinel is 40 zeros (SHA-1) or 64 (SHA-256); IsUncommittedBlameSHA must accept both and
-// reject near misses.
+// The uncommitted sentinel is 40 zeros (SHA-1) or 64 (SHA-256); IsUncommittedBlameSHA accepts both,
+// rejecting near misses.
 func TestIsUncommittedBlameSHA(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		sha  string
 		want bool
 	}{
-		{porcelain.UncommittedBlameSHA, true},             // 40 zeros (SHA-1).
-		{strings.Repeat("0", 64), true},                   // 64 zeros (SHA-256).
-		{strings.Repeat("0", 39), false},                  // one short of SHA-1 width.
-		{strings.Repeat("0", 41), false},                  // one over SHA-1 width, not 64 either.
-		{"0000000000000000000000000000000000000a", false}, // 40 chars, not all zero.
+		{porcelain.UncommittedBlameSHA, true},
+		{strings.Repeat("0", 64), true},
+		{strings.Repeat("0", 39), false},
+		{strings.Repeat("0", 41), false},
+		{"0000000000000000000000000000000000000a", false},
 		{"", false},
 	}
 	for _, c := range cases {

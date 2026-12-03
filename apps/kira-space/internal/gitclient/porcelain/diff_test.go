@@ -154,8 +154,8 @@ func TestParseFileDiffBody_NoNewlineAtEof(t *testing.T) {
 	}
 }
 
-// A user's diff.suppressBlankEmpty=true yields a bare empty context line; the fixture splices it ahead of
-// the runner override to prove parseOneHunk tolerates it.
+// A user's diff.suppressBlankEmpty=true yields a bare empty context line; the fixture splices it in
+// to prove parseOneHunk tolerates it.
 func TestParseFileDiffBody_BlankContextLineSuppressed(t *testing.T) {
 	t.Parallel()
 	body, err := porcelain.ParseFileDiffBody(readDiffFixture(t, "diff/blankContextSuppressed.bin"))
@@ -181,8 +181,8 @@ func TestParseFileDiffBody_BlankContextLineSuppressed(t *testing.T) {
 	}
 }
 
-// TestParseFileDiffBody_LFSPointer proves the LFS sniff: a single-hunk, pure-addition new file
-// whose reconstructed content matches the pointer spec is classified lfsPointer, not text.
+// TestParseFileDiffBody_LFSPointer proves the LFS sniff: a single-hunk pure-addition new file
+// matching the pointer spec is lfsPointer, not text.
 func TestParseFileDiffBody_LFSPointer(t *testing.T) {
 	t.Parallel()
 	body, err := porcelain.ParseFileDiffBody(readDiffFixture(t, "diff/lfsPointer.bin"))

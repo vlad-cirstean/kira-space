@@ -23,6 +23,8 @@
 
 - apps/kira-space/internal/gitsearch/doc.go:1 (70 words): package doc, regex divergence
 
+- apps/kira-space/internal/gitrpc/contract.go:1 (45 words): package doc, two sentences
+
 ## Cross-stream
 
 ## False positives

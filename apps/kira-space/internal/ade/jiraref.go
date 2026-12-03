@@ -8,9 +8,9 @@ import (
 
 // JiraRef names one Jira issue found in pasted text.
 type JiraRef struct {
-	Key  string // PROJ-12
-	URL  string // the pasted URL; "" for a bare key
-	Site string // lowercase host of a pasted URL; "" for a bare key
+	Key  string
+	URL  string
+	Site string
 }
 
 const jiraKeyPattern = `[A-Z][A-Z0-9]+-\d+`
@@ -21,7 +21,7 @@ var (
 )
 
 // ParseJiraRef accepts a bare key (PROJ-12), /browse/KEY, /jira/.../issues/KEY and any URL with
-// selectedIssue=KEY. It does not check the host.
+// selectedIssue=KEY; the host is unchecked.
 func ParseJiraRef(raw string) (JiraRef, bool) {
 	raw = strings.TrimSpace(raw)
 	if jiraKeyRe.MatchString(raw) {

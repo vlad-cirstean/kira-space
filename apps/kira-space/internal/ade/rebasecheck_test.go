@@ -120,11 +120,11 @@ func TestRebaseChecker_realRepos(t *testing.T) {
 	}
 }
 
-// A failed pair check reads as checking while a retry is pending, retries after the backoff and
-// settles as failed only once the retries ran out.
+// A failed pair check reads as checking while a retry is pending, retries after backoff, and
+// settles failed only when retries run out.
 func TestRebaseChecker_pairRetryThenFailed(t *testing.T) {
 	var spawns atomic.Int32
-	var fails atomic.Int32 // failures left to hand out
+	var fails atomic.Int32
 	fails.Store(2)
 	run := func(context.Context, string, string) ([]string, error) {
 		spawns.Add(1)
@@ -148,7 +148,7 @@ func TestRebaseChecker_pairRetryThenFailed(t *testing.T) {
 	if st := settle(); st.Check != conflictChecking {
 		t.Fatalf("first failure with a retry pending must read checking, got %+v", st)
 	}
-	time.Sleep(60 * time.Millisecond) // retry due: peek reports unknown so the caller requests again
+	time.Sleep(60 * time.Millisecond)
 	if _, known := c.peek("pair:r", cache, key); known {
 		t.Fatal("due retry must read unknown")
 	}

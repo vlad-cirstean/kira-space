@@ -16,8 +16,8 @@ const appName = "Space"
 
 var restartOutcome = model.AdeRunOutcome{Outcome: runoutcome.ForProcess(runoutcome.Process{End: runoutcome.EndRestart, App: appName})}
 
-// Recover settles what the previous process life left: running runs become stuck, running setups failed, session
-// rows stopped, orphaned MCP configs go. Runs and TUI sessions a restart cut become the restore offer (restore.go).
+// Recover settles the last process life's leftovers: running runs become stuck, setups failed,
+// sessions stopped; cut runs become the restore offer.
 func (b *TaskBoard) Recover() error {
 	now := b.deps.Now().UnixMilli()
 	runs, err := b.deps.Tasks.RecoverRunning(now, restartOutcome)
@@ -59,8 +59,8 @@ func (b *TaskBoard) Recover() error {
 	return nil
 }
 
-// syncLiveStatuses applies the status of every live task's position once; it corrects the coarse
-// backfill of migration 0051.
+// syncLiveStatuses applies each live task's position status once, correcting migration 0051's
+// coarse backfill.
 func (b *TaskBoard) syncLiveStatuses() {
 	tasks, err := b.deps.Tasks.ListLive()
 	if err != nil {

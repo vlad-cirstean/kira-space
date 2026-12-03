@@ -1,7 +1,7 @@
 package gitops
 
-// TagCreateArgs builds `git tag [-f] [-a -m <message>] <name> <target>`. A message makes it annotated; `-f` on an already-annotated tag must re-supply -a -m or git silently
-// downgrades it to lightweight, so this builder re-supplies them whenever a message is present, force or not.
+// TagCreateArgs builds `git tag [-f] [-a -m <message>] <name> <target>`; a message always
+// re-supplies -a -m, as `-f` downgrades an annotated tag.
 func TagCreateArgs(name, target string, message *string, force bool) []string {
 	argv := []string{"tag"}
 	if force {

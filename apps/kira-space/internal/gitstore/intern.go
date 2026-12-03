@@ -10,7 +10,7 @@ func NewInterner() *Interner {
 	return &Interner{ids: make(map[string]uint32)}
 }
 
-// Intern returns s's id, minting the next id the first time s is seen.
+// Intern returns s's id, minting the next on first sight.
 func (in *Interner) Intern(s string) uint32 {
 	if id, ok := in.ids[s]; ok {
 		return id
@@ -21,10 +21,10 @@ func (in *Interner) Intern(s string) uint32 {
 	return id
 }
 
-// Size is the number of distinct strings interned so far.
+// Size is the number of distinct strings interned.
 func (in *Interner) Size() int { return len(in.values) }
 
-// ValuesFrom returns the dictionary delta: strings interned since base (inclusive), never the whole dictionary.
+// ValuesFrom returns the dictionary delta: strings interned since base, inclusive.
 func (in *Interner) ValuesFrom(base int) []string {
 	if base < 0 {
 		base = 0

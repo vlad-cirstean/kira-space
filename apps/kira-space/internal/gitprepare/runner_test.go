@@ -68,7 +68,7 @@ func TestRun_EnvIsExactlySpecEnv(t *testing.T) {
 	}
 }
 
-// TestRun_StdinClosed guards stdin closed, never a pty: a script reading stdin gets EOF at once instead of hanging.
+// TestRun_StdinClosed guards stdin closed, never a pty: a script reading stdin gets EOF at once.
 func TestRun_StdinClosed(t *testing.T) {
 	dir := t.TempDir()
 	done := make(chan struct{})
@@ -85,7 +85,7 @@ func TestRun_StdinClosed(t *testing.T) {
 	}
 }
 
-// TestRun_CancelKillsProcess guards a cancelled ctx terminating the child rather than leaking it.
+// TestRun_CancelKillsProcess guards a cancelled ctx terminating the child.
 func TestRun_CancelKillsProcess(t *testing.T) {
 	dir := t.TempDir()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -108,7 +108,7 @@ func TestRun_CancelKillsProcess(t *testing.T) {
 	}
 }
 
-// TestRun_OnBatchDeliveredDuringRun guards output streaming to OnBatch while the process still runs, not only after exit.
+// TestRun_OnBatchDeliveredDuringRun guards streaming to OnBatch while the process runs.
 func TestRun_OnBatchDeliveredDuringRun(t *testing.T) {
 	dir := t.TempDir()
 	batchCh := make(chan []gitprepare.Line, 16)

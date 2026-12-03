@@ -44,7 +44,7 @@ func TestRun_CancellationSendsExactlyOneImmediateSIGKILL_EscalationTimerNeverFir
 		close(done)
 	}()
 
-	time.Sleep(50 * time.Millisecond) // let the script actually be sleeping before cancelling.
+	time.Sleep(50 * time.Millisecond)
 	cancelledAt := time.Now()
 	cancel()
 
@@ -54,7 +54,8 @@ func TestRun_CancellationSendsExactlyOneImmediateSIGKILL_EscalationTimerNeverFir
 		t.Fatal("Run did not return after cancellation")
 	}
 
-	// Wait past the defused delayed escalation window and confirm exactly one SIGKILL was attempted, promptly, never a second from the delayed timer.
+	// Wait past the defused escalation window; exactly one prompt SIGKILL, never a second from the
+	// delayed timer.
 	time.Sleep(3 * gracefulStopDelay)
 	mu.Lock()
 	defer mu.Unlock()
@@ -87,7 +88,7 @@ func TestRun_DescendantIgnoringSIGTERMIsKilledPromptlyAfterCancel(t *testing.T) 
 		close(done)
 	}()
 
-	// Wait for the counter loop to actually start before cancelling.
+	// Wait for the counter loop to start before cancelling.
 	readCounter := func() (int, bool) {
 		b, err := os.ReadFile(counterFile)
 		if err != nil || len(b) == 0 {
@@ -118,7 +119,7 @@ func TestRun_DescendantIgnoringSIGTERMIsKilledPromptlyAfterCancel(t *testing.T) 
 	}
 
 	afterReturn, _ := readCounter()
-	time.Sleep(200 * time.Millisecond) // comfortably past several of the descendant's own 20ms ticks.
+	time.Sleep(200 * time.Millisecond)
 	afterGrace, _ := readCounter()
 	if afterGrace > afterReturn {
 		t.Fatalf("counter kept advancing (%d -> %d) after Run returned — the SIGTERM-ignoring "+
