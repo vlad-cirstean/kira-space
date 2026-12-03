@@ -1,4 +1,5 @@
-/** Pure DOM builders for ref badges in the message cell. Not a Vue SFC: a SlickGrid formatter is synchronous and a Vue app per badge per row would churn while scrolling. Stash comes only from `DecorationRef`'s `stash` kind, never a subject heuristic. `badgeSpecFor`/`planBadges` are pure; the `build*` helpers touch `document`. */
+/** Not a Vue SFC: a Vue app per badge per row churns while scrolling. Stash comes only from the
+ * `stash` decoration kind. */
 import type { DecorationRef } from '@kira/git-core';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
 import { t } from '@theme/i18n';
@@ -6,28 +7,26 @@ import { BADGE_ICONS } from '../icons/index.ts';
 import { changeRequestBadgeClass, type RefBadgeVariant, refBadgeClass } from './badgeClass.ts';
 import { changeRequestStateLabel } from './changeRequestStateLabel.ts';
 
-// Badge text truncates at ~190px (full name in the tooltip); the icon keeps its size.
-/** A Git ref name, not prose. */
+// Badge text truncates at ~190px; the full name is in the tooltip.
 const HEAD_REF_NAME = 'HEAD';
 const BADGE_LABEL_CLASS = 'min-w-0 max-w-47.5 truncate';
 
-/** A row with more than three badges collapses the overflow into a +N badge. */
 const MAX_VISIBLE_BADGES = 3;
 
 export interface BadgeSpec {
   readonly icon: string;
-  /** Studio `Badge` tone for this kind; never a colour value (B4: colours live in the theme layer). */
+  /** Studio `Badge` tone; never a colour value (B4: colours live in the theme layer). */
   readonly variant: RefBadgeVariant;
   readonly text: string;
   readonly isCurrentBranch: boolean;
-  /** Set for `branch`/`remoteBranch` and `"stash"`: the kinds `CommitGrid.vue`'s `[data-ref-kind]` hit-test and
-   *  `App.vue`'s ref menu act on. A stash's `refName` is `stash@{N}`. */
+  /** Set for `branch`/`remoteBranch`/`stash`: the kinds CommitGrid's hit-test and App's ref menu
+   * act on. */
   readonly refKind: 'branch' | 'remoteBranch' | 'stash' | undefined;
   readonly refName: string | undefined;
 }
 
-/** Text for the badge and the `+N` overflow title list, one function so they agree. Exhaustive over
- *  `DecorationRef["kind"]`: a new kind is a compile error. */
+/** One function so badge text and the `+N` overflow title agree. Exhaustive over
+ * `DecorationRef["kind"]`. */
 export function badgeSpecFor(ref: DecorationRef): BadgeSpec {
   switch (ref.kind) {
     case 'branch':
@@ -58,8 +57,7 @@ export function badgeSpecFor(ref: DecorationRef): BadgeSpec {
         refName: undefined,
       };
     case 'stash':
-      // `stash@{N}`, the same text a `StashEntry`'s `index` renders elsewhere, so a badge on a
-      // non-`stash@{0}` row says which stash it is.
+      // `stash@{N}`, as a `StashEntry`'s `index` renders, so a badge says which stash it is.
       return {
         icon: BADGE_ICONS.stash,
         variant: 'default',
@@ -69,8 +67,8 @@ export function badgeSpecFor(ref: DecorationRef): BadgeSpec {
         refName: `stash@{${ref.index}}`,
       };
     case 'head':
-      // Detached HEAD has no branch decoration to modify, so it gets the local-branch pill and dot
-      // with the literal text "HEAD", rather than looking like an ordinary commit.
+      // Detached HEAD has no branch decoration, so it gets the local-branch pill with the text
+      // "HEAD".
       return {
         icon: BADGE_ICONS.localBranch,
         variant: 'warn',
@@ -83,10 +81,8 @@ export function badgeSpecFor(ref: DecorationRef): BadgeSpec {
 }
 
 interface OverflowSpec {
-  /** The `N` in "+N" — the *hidden* count, not the row's total decoration count. */
   readonly count: number;
-  /** Names every decoration on the row, not just the hidden ones: six decorations render three plus
-   *  +3 and the title names all six. */
+  /** Names every decoration on the row, not only the hidden ones. */
   readonly title: string;
 }
 
@@ -95,8 +91,7 @@ interface BadgePlan {
   readonly overflow: OverflowSpec | null;
 }
 
-/** Pure "what to render": which badges show and what the overflow badge says. `buildRefBadges` is a thin DOM layer
- *  over it. */
+/** What to render: which badges show and what the overflow badge says. */
 function planBadges(decorations: readonly DecorationRef[]): BadgePlan {
   const specs = decorations.map(badgeSpecFor);
   const visible = specs.slice(0, MAX_VISIBLE_BADGES);
@@ -114,17 +109,16 @@ function buildBadgeElement(spec: BadgeSpec): HTMLSpanElement {
   const badge = document.createElement('span');
   const variant = spec.variant;
   const classes: string[] = [];
-  // Subtle ring on the current-branch badge. `ring-current`, not a fixed tone: the ring must read as "this badge"
-  // however many tones exist and never clash with its `text-{tone}`.
+  // `ring-current`, not a fixed tone: the ring must read as "this badge" and never clash with
+  // `text-{tone}`.
   if (spec.isCurrentBranch) classes.push('outline outline-1 -outline-offset-1 outline-current');
   badge.className = refBadgeClass(variant, 'shrink min-w-0', ...classes);
   if (spec.icon === BADGE_ICONS.tag) badge.dataset.testid = 'badge-tag';
-  // The full name is in `data-kira-tip`, read by the one `AttributeTooltip` over CommitGrid.vue's grid host, whether
-  // or not CSS truncates the badge. No `aria-label`: the visible label gives the name.
+  // The full name is in `data-kira-tip`, read by the one `AttributeTooltip` over the grid host. No
+  // `aria-label`: the visible label gives the name.
   badge.setAttribute('data-kira-tip', spec.text);
 
-  // The seam `CommitGrid.vue`'s `handleContextMenu` hit-tests (`closest("[data-ref-kind]")`); present
-  // only for `branch`/`remoteBranch` (see `BadgeSpec`).
+  // Seam for `CommitGrid.vue`'s `handleContextMenu` hit-test; only for `branch`/`remoteBranch`.
   if (spec.refKind !== undefined && spec.refName !== undefined) {
     badge.dataset.refKind = spec.refKind;
     badge.dataset.refName = spec.refName;
@@ -133,7 +127,7 @@ function buildBadgeElement(spec: BadgeSpec): HTMLSpanElement {
   const icon = document.createElement('span');
   icon.className = `codicon shrink-0 codicon-${spec.icon}`;
   icon.dataset.testid = 'badge-icon';
-  // Decorative: the label text (or the overflow badge's title) carries the information.
+  // Decorative: the label text carries the information.
   icon.setAttribute('aria-hidden', 'true');
   badge.appendChild(icon);
 
@@ -143,8 +137,8 @@ function buildBadgeElement(spec: BadgeSpec): HTMLSpanElement {
   badge.appendChild(label);
 
   if (spec.isCurrentBranch) {
-    // A check glyph, not a 5x5px dot, which was easy to miss; it reads as "current" without colour.
-    // Still `role="img"` + `aria-label` so it reaches the accessibility tree as a non-text signal.
+    // A check glyph, since a 5x5px dot was easy to miss. `role="img"` + `aria-label` keep it in the
+    // accessibility tree.
     const check = document.createElement('span');
     check.className = 'codicon codicon-check shrink-0 text-info';
     check.setAttribute('role', 'img');
@@ -163,8 +157,7 @@ function buildOverflowBadge(overflow: OverflowSpec): HTMLSpanElement {
   return badge;
 }
 
-// Per-commit graph indicator: one badge per commit, never per PR. Shares `buildBadgeElement`'s conventions but not
-// `badgeSpecFor`: a PR is not a ref decoration.
+// One badge per commit, never per PR; a PR is not a ref decoration, so no `badgeSpecFor`.
 
 const PR_STATE_PRECEDENCE: Readonly<Record<ChangeRequestRecord['state'], number>> = {
   open: 0,
@@ -173,8 +166,8 @@ const PR_STATE_PRECEDENCE: Readonly<Record<ChangeRequestRecord['state'], number>
   closed: 3,
 };
 
-/** Precedence `open > draft > merged > closed`, ties by most recently updated: which one PR the graph
- *  indicator shows when a commit has several. `undefined` for an empty list, never thrown. */
+/** Precedence `open > draft > merged > closed`, ties by most recent update. `undefined` for an
+ * empty list. */
 export function pickBestChangeRequest(
   prs: readonly ChangeRequestRecord[],
 ): ChangeRequestRecord | undefined {
@@ -185,7 +178,8 @@ export function pickBestChangeRequest(
   })[0];
 }
 
-/** Graph indicator badge for a commit's PR(s), or `null` for any unresolved outcome. A `<button data-change-request-number>`, never `<a href>` (Wails navigates), routed via `CommitGrid.vue`'s `onClick`. State is a border colour class: width is scarce. */
+/** Graph indicator for a commit's PRs, `null` when unresolved. A `<button>`, never `<a href>`
+ * (Wails navigates); state is a border class. */
 export function buildChangeRequestBadge(prs: readonly ChangeRequestRecord[]): HTMLElement | null {
   const best = pickBestChangeRequest(prs);
   if (best === undefined) return null;
@@ -194,7 +188,7 @@ export function buildChangeRequestBadge(prs: readonly ChangeRequestRecord[]): HT
   badge.className = changeRequestBadgeClass(best.state);
   badge.dataset.testid = 'badge-change-request';
   badge.type = 'button';
-  // Not a Tab stop inside the roving-tabindex grid; Enter on it would toggle the detail pane.
+  // Not a Tab stop inside the roving-tabindex grid; Enter would toggle the detail pane.
   badge.tabIndex = -1;
   badge.dataset.changeRequestNumber = String(best.number);
   const state = changeRequestStateLabel(best.state);
@@ -217,8 +211,7 @@ export function buildChangeRequestBadge(prs: readonly ChangeRequestRecord[]): HT
   return badge;
 }
 
-/** Inline badge strip for one row's decorations, or `null` so `columns.ts` skips an empty `<span>` on tens of
- *  thousands of rows. */
+/** `null` lets `columns.ts` skip an empty `<span>` on tens of thousands of rows. */
 export function buildRefBadges(decorations: readonly DecorationRef[]): HTMLSpanElement | null {
   if (decorations.length === 0) return null;
 

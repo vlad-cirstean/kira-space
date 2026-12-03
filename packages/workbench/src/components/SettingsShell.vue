@@ -14,15 +14,12 @@ import type { ComputedRef, Ref } from 'vue';
 import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useAsyncAction } from '../behaviour/asyncAction';
 
-// The settings dialog frame (DialogFrame + "Settings" header), the nav and the draft/dirty/reset engine, generic over `T`, the app's settings shape (a package cannot import `state/settingsDomain.ts`). `onDismiss` is a plain `emit('close')`, no discard-confirm guard. The footer is a `#footer` scoped slot the app fills.
-// Field validity comes up from the panes: the `#pane` slot exposes `registerFieldError`, which each pane calls once per validated field with a `ComputedRef<string | null>`; `isValid` is every registered error being falsy.
-// Every pane stays mounted (`v-show`, not `v-if`, on each root): a v-if-gated pane would destroy its computeds and field error on tab switch, silently re-enabling Save on an invalid draft in a hidden section. `display: contents` on each root adds no flex item to `.section-pane`.
-// The patch `save` receives holds, per present section, only its changed leaves (`SectionPatch`: every field of `settingsPatchSchema` is `<Section>.partial().optional()`).
+// Panes stay mounted (`v-show`): a `v-if` pane would drop its field error and re-enable Save on an
+// invalid draft.
 type SectionPatch = { [K in keyof T]?: Partial<T[K]> };
 
 const props = defineProps<{
   sections: readonly string[];
-  /** Display label per section id; the id stays the test hook and deep-link key. */
   sectionLabels: Readonly<Record<string, string>>;
   /** Sections drawn as children: nav button indented. */
   indentedSections?: readonly string[];
@@ -30,21 +27,22 @@ const props = defineProps<{
   defaults: T;
   current: T;
   save: (patch: SectionPatch) => Promise<void>;
-  /** State kept outside the settings draft (the Prompts section's edits): the one Save runs its
-   *  `save` first, then the settings patch. */
+  /** Outside the settings draft; its `save` runs before the settings patch. */
   extra?: { isDirty: boolean; isValid: boolean; save: () => Promise<void>; discard: () => void };
 }>();
 
 const emit = defineEmits<{ close: [] }>();
 
-// Everything the user touches lives in this draft until Save: the store, and so every other window, sees nothing until then. The component lives from open to close, the draft's whole lifetime. JSON round-trip, not structuredClone(): a Pinia store's leaves are reactive proxies, which structuredClone throws on.
+// Edits stay in this draft until Save. JSON round-trip, not structuredClone(): it throws on a Pinia
+// store's reactive proxies.
 const cloneSections = (s: T): T => JSON.parse(JSON.stringify(s));
 
-// Frozen at runtime (mutation would be a bug); cast back to plain T so diffSection can compare it against the mutable draft without a readonly/mutable mismatch.
+// Frozen so mutation is a bug; cast back to T to compare against the draft.
 const baseline = Object.freeze(cloneSections(props.current)) as T;
 const draft = reactive(cloneSections(props.current)) as T;
 
-// An array leaf (git.protectedBranches) gets its own array from cloneSections even when unedited, so `!==`/`===` would report it changed/non-default on every open; a record leaf (memory.models) likewise. Compared by value; primitives take the cheap `===` path.
+// Arrays and records get fresh copies from cloneSections, so compare by value; primitives take
+// `===`.
 function valuesEqual(a: unknown, b: unknown): boolean {
   if (Array.isArray(a) && Array.isArray(b)) {
     return a.length === b.length && a.every((v, i) => v === b[i]);
@@ -55,8 +53,7 @@ function valuesEqual(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
-// The generic per-leaf diff Save sends. Walking Object.keys(base) rather than a
-// hand-maintained leaf list means a future leaf is picked up with no edit here.
+// Walks Object.keys(base), so a future leaf needs no edit here.
 function diffSection<S extends object>(base: S, current: S): Partial<S> | undefined {
   const changed: Partial<S> = {};
   let anyChanged = false;
@@ -82,11 +79,9 @@ const isDirty = computed(
   () => Object.keys(pendingPatch.value).length > 0 || props.extra?.isDirty === true,
 );
 
-// activeSection seeds from the app's deep-link state (`initialSection`, e.g. RequestSettingsPane.vue's "Edit global defaults…" landing on 'Api'); undefined (a plain open) falls back to the first section.
+// `initialSection` is the deep-link seed; undefined falls back to the first section.
 const activeSection = ref<string>(props.initialSection ?? props.sections[0]);
 
-// Two generic helpers replace an all-or-nothing Revert to Defaults — a future leaf needs
-// no edit here either.
 function isAtDefault<S extends keyof T, K extends keyof T[S]>(s: S, k: K): boolean {
   return valuesEqual(draft[s][k], props.defaults[s][k]);
 }
@@ -94,8 +89,6 @@ function resetLeaf<S extends keyof T, K extends keyof T[S]>(s: S, k: K): void {
   draft[s][k] = props.defaults[s][k];
 }
 
-// Field validity, up from the panes (see the file-level comment above for why every pane stays
-// mounted for this to be live regardless of the active tab).
 const fieldErrors = reactive(new Map<string, Ref<string | null> | ComputedRef<string | null>>());
 function registerFieldError(
   id: string,
@@ -111,16 +104,15 @@ const isValid = computed(() => {
   return true;
 });
 
-// Cancel, Escape, the close button and the backdrop all route here; the draft dies with the component, no IPC call. All but Cancel ask first while the draft is dirty (DialogContent `dirty`).
+// Every close route lands here; all but Cancel ask first while dirty (DialogContent `dirty`).
 function onDismiss(): void {
   emit('close');
 }
 
-// Every close route unmounts this component, so one hook discards the extra state for all of them.
+// Every close route unmounts, so one hook discards the extra state.
 onUnmounted(() => props.extra?.discard());
 
-// A failed Save keeps the dialog open and shows the error; only a successful Save closes
-// it.
+// A failed Save keeps the dialog open; only success closes it.
 const saving = useAsyncAction(async () => {
   const patch = pendingPatch.value;
   await props.extra?.save();
@@ -129,7 +121,6 @@ const saving = useAsyncAction(async () => {
 });
 const saveError = saving.error;
 
-// Saving with nothing changed sends no patch at all.
 async function onSave(): Promise<void> {
   if (!isValid.value) return;
   if (Object.keys(pendingPatch.value).length === 0 && !props.extra?.isDirty) {

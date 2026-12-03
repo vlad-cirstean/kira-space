@@ -47,8 +47,8 @@ import { hydrateStudio, startStudioSync } from './studio/boot';
 import { installStudioDebugHooks } from './studio/debugHooks';
 import { hydrateProofWindow } from './studio/proof/boot';
 import { installTabInbox } from './workbench/tabWindowMove';
-// styles.css re-exports @workbench/workbench.css (itself @theme/base.css) and adds one @source over packages/git-ui/src; importing both here
-// would compile base.css as two Tailwind roots and double its output.
+// styles.css re-exports workbench.css and adds one @source; importing both would compile base.css
+// as two Tailwind roots.
 import './styles.css';
 
 const PROOF_WINDOW_PREFIX = 'proof-';
@@ -57,7 +57,7 @@ function mountApp(beforeMount?: (app: VueApp) => void): void {
   const app = createApp(App);
   app.use(i18n);
   app.provide(adeReaderKey, controlAdeReader);
-  // App level: stores activated before mount (activateAdeStores) inject it outside any component.
+  // Stores activated before mount (activateAdeStores) inject it outside any component.
   app.provide(agentControlKey, control);
   app.use(pinia);
   provideShellServices(app, queryClient);
@@ -66,8 +66,7 @@ function mountApp(beforeMount?: (app: VueApp) => void): void {
 }
 
 async function mountShell(): Promise<void> {
-  // Every store used here runs before app.use(pinia) below, so each needs the module-level
-  // `pinia` instance passed explicitly (Pinia has no active instance yet at this point).
+  // Runs before app.use(pinia), so each store takes the module-level `pinia` explicitly.
   const agentSessionsStore = useAgentSessionsStore(pinia);
   const opsStore = useOpsStore(pinia);
   const appMetricsStore = useAppMetricsStore(pinia);
@@ -98,19 +97,17 @@ async function mountShell(): Promise<void> {
     return;
   }
 
-  // Right after the stores, before mount(), so no push (`kira:adetask:*`, agent `Stop`) is missed before the first `useAdeSnapshot`/`useAdeSessions`.
-  // No teardown: the window is the lifetime.
+  // Before mount(), so no push (`kira:adetask:*`, agent `Stop`) is missed. No teardown: the window
+  // is the lifetime.
   installAdeSignals(queryClient, agentSessionsStore);
 
-  // Resets this window's git connection once per page load, ahead of the first git call.
+  // Once per page load, ahead of the first git call.
   gitWindowReady().catch((err: unknown) => logError('git', 'window reset failed', err));
 
-  // Just subscribes, no data dependency: runs before the Promise.all below instead of joining it.
   appMetricsStore.initAppMetrics();
   startStudioSync();
 
-  // Hydrated before any other window-scoped state. The fall-forward onto the first restored repo below runs for any resolved mode and must
-  // honour a persisted `terminal`/`ade` mode, not override it back to `git` (see `openRepoWorkspace`/`activateWorkspace`).
+  // Hydrated first: the repo fall-forward below must honour a persisted `terminal`/`ade` mode.
   const [mode, filesWindow] = await Promise.all([
     control.windowsEnsure(),
     queryClient.query({
@@ -123,7 +120,7 @@ async function mountShell(): Promise<void> {
     queryKey: configSyncWindowKey(windowKey),
     queryFn: () => control.configSyncIsReviewWindow({ windowKey }),
   });
-  // Before hydrateTabs, so the restored tabs partition under the files window's one key.
+  // Before hydrateTabs, so restored tabs partition under the files window's key.
   openedFilesWindowStore.active = filesWindow;
 
   await Promise.all([
@@ -135,9 +132,9 @@ async function mountShell(): Promise<void> {
     hydrateStudio(),
   ]);
 
-  // keep-awake hydrate joins the optional group below: a stuck or erroring OS power-assertion call must never block boot.
+  // A stuck or erroring power-assertion call must never block boot.
 
-  // Git credential prompts, terminals and the rest are off the critical path: allSettled so a DB error in one never takes down the window.
+  // Off the critical path; allSettled so one DB error never takes down the window.
   const optional = await Promise.allSettled([
     gitCredentialStore.hydrateRelayPrompts(),
     mobileAccessStore.hydrateMobileAccess(),
@@ -145,9 +142,8 @@ async function mountShell(): Promise<void> {
     terminalsStore.hydrateTerminalDefaults(),
     customScriptsStore.hydrateCustomScripts(),
     keepAwakeStore.initKeepAwake(),
-    // Boot hydrate of the agent-activity store (repo tabs' needs-input badge); a stuck or erroring subscribe must never block the rest.
+    // A stuck or erroring subscribe must never block the rest.
     agentSessionsStore.initAgentSessions(),
-    // The op log dock's snapshot. A failed hydrate still goes live (createOpLogStore).
     opsStore.hydrateOps(),
   ]);
   for (const result of optional) {
@@ -158,14 +154,14 @@ async function mountShell(): Promise<void> {
 
   installAdeOpMirror();
 
-  // A capture popup (ephemeral, one clipboard item) answers with its item; any other gets null.
+  // Capture popup only; other windows get null.
   const captureItem = await queryClient.query({
     queryKey: captureItemKey(windowKey),
     queryFn: () => control.captureWindowItem({ windowKey }),
   });
   if (captureItem) captureStore.item = captureItem;
 
-  // A review window (ephemeral, one branch) answers with its target; any other window gets null.
+  // Review window only; other windows get null.
   const reviewTarget = await queryClient.query({
     queryKey: reviewTargetKey(windowKey),
     queryFn: () => control.adeTaskReviewWindowTarget({ windowKey }),
@@ -175,19 +171,18 @@ async function mountShell(): Promise<void> {
     workspaceStore.openReviewWorkspace(reviewTarget.codeRepoId);
   }
 
-  // A task Files window (ephemeral, one task) answers with its target; any other window gets null.
+  // Task Files window only; other windows get null.
   const taskFilesTarget = await queryClient.query({
     queryKey: filesWindowTargetKey(windowKey),
     queryFn: () => control.adeTaskFilesWindowTarget({ windowKey }),
   });
   if (taskFilesTarget) filesWindowStore.taskId = taskFilesTarget.taskId;
 
-  // hydrateTabs already derived workspaceStore.openRepos from the restored tabs; ensureWorkspaceShell runs once per restored repo here, after it,
-  // because hydrateTabs never calls back into it (avoids a third link in that module pair's two-way call graph).
+  // ensureWorkspaceShell runs per restored repo after hydrateTabs, which never calls back into it.
   const workbenchWindow = !reviewTarget && !captureItem && !filesWindow && !taskFilesTarget;
   if (workbenchWindow) for (const repoId of workspaceStore.openRepos) ensureWorkspaceShell(repoId);
-  // Falls forward onto the last active repo (persisted per window), else the first restored one, so a relaunch skips the empty GitStart screen;
-  // `activateWorkspace` leaves the restored mode alone.
+  // Falls forward onto the last active repo, else the first, so a relaunch skips the empty GitStart
+  // screen.
   if (
     workbenchWindow &&
     workspaceStore.active === GENERAL_WORKSPACE &&
@@ -201,18 +196,18 @@ async function mountShell(): Promise<void> {
     );
   }
 
-  // Tabs other windows moved here: after the restore and fall-forward above, so the arrival wins.
+  // After restore and fall-forward, so the arrival wins.
   if (workbenchWindow) installTabInbox();
 
-  // The files window drains what was opened for it, then again on every arrival. Subscribe first so
-  // none is missed; no teardown, the window is the lifetime. Pending drains atomically in Go.
+  // Subscribe first so no arrival is missed; no teardown, the window is the lifetime. Go drains
+  // pending atomically.
   if (filesWindow) {
     control.onOpenedFilesArrived(() => void openPendingFiles());
     await openPendingFiles();
   }
 
-  // Sync flush: ADE stores exist before AdeShell's setup on a mode switch; immediate covers a window
-  // restored into ade. Created in boot, outside any component instance (see activateAdeStores).
+  // Sync flush: ADE stores exist before AdeShell's setup on a mode switch; immediate covers a
+  // window restored into ade.
   mountApp(
     workbenchWindow
       ? (app) =>
@@ -223,14 +218,13 @@ async function mountShell(): Promise<void> {
           )
       : undefined,
   );
-  // Review windows show no agent sessions, so only a normal window reports focus.
+  // Review windows show no agent sessions.
   if (workbenchWindow) installAgentNotifyFocus();
-  // Off the boot critical path: an update check gains nothing from blocking first paint, and Go's cache floor decides what fetches.
+  // An update check gains nothing from blocking first paint.
   useAppUpdateStore().initAppUpdate();
 }
 
-// Test builds only: the copy-coverage specs switch to the pseudo-locale; Playwright and DevTools
-// probes hang off window.__kira*.
+// Test builds only: copy-coverage specs use the pseudo-locale; probes hang off window.__kira*.
 if (__KIRA_DEBUG_HOOKS__) {
   installCopyTestHook();
   installStudioDebugHooks();
