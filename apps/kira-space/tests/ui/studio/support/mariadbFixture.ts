@@ -7,10 +7,6 @@ import {
   orderItemsFixture as sharedOrderItemsFixture,
 } from './engineFixture';
 
-// Unlike Postgres (CLAUDE.md Docker section: its forListeningPorts() wait strategy hangs under `bun
-// run` here), MariaDB's container (Wait.forHealthCheck() only) starts and the capture completes
-// under plain `bun run`.
-
 export const DB_PATH = 'database:kira_test';
 export const ORDER_ITEMS_PATH = `${DB_PATH}/table:order_items`;
 
@@ -51,8 +47,7 @@ export const ROOT_CHILDREN = [
   },
 ];
 
-// The real capture's full app.kira_test child list — kept whole (not trimmed to order_items
-// alone) so a spec needing a different sibling node still gets a correct real listing.
+// The real capture's full app.kira_test child list, kept whole so a spec needing a different sibling node gets a correct listing.
 export const DB_CHILDREN = [
   {
     kind: 'table',
@@ -305,7 +300,6 @@ function orderItemsRows(filtered: boolean) {
       ];
 }
 
-/** The connect + expand-to-`kira_test` boilerplate every fixture below shares. */
 export function connectAndExpandControl(connectionId: string): ControlSnapshot[] {
   return sharedConnectAndExpandControl(connectionId, SERVER_VERSION, CAPS, [
     { path: '', children: ROOT_CHILDREN },
@@ -313,9 +307,7 @@ export function connectAndExpandControl(connectionId: string): ControlSnapshot[]
   ]);
 }
 
-/** Connect, expand to `kira_test`, open `order_items` (describe + unfiltered read) and — the one
- *  thing this port actually needs beyond definition.spec.ts's/mutations.spec.ts's own postgres
- *  shape — a real captured `quantity > 1` filtered read for the WHERE-autocomplete scenario. */
+/** Connects, expands to `kira_test`, and opens `order_items` (describe + unfiltered read) plus a captured `quantity > 1` filtered read for the WHERE-autocomplete scenario. */
 export function orderItemsFixture(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];

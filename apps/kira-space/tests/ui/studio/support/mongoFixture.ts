@@ -6,8 +6,7 @@ import {
   connectionSummary as sharedConnectionSummary,
 } from './engineFixture';
 
-// The collection listing is what its two Mongo-console scenarios need: mongo/completion.ts reads it
-// straight from the tree cache, with no data-plane round trip.
+// mongo/completion.ts reads the collection listing straight from the tree cache, with no data-plane round trip.
 
 export const DB_PATH = 'database:kira_test';
 export const WIDGETS_PATH = `${DB_PATH}/collection:widgets`;
@@ -43,8 +42,7 @@ export const ROOT_CHILDREN = [
   { kind: 'database', name: 'kira_test', path: 'database:kira_test', hasChildren: true },
 ];
 
-// The real capture's full kira_test collection list — every collection 0003_mongo_seed.ts creates,
-// kept whole rather than trimmed to `widgets` alone. Sorts alphabetically, unfiltered.
+// The real capture's full kira_test collection list, kept whole rather than trimmed to `widgets`; sorts alphabetically, unfiltered.
 export const DB_CHILDREN = [
   {
     kind: 'collection',
@@ -132,7 +130,6 @@ const WIDGET_1_ID = '{"$oid":"000000000000000000000001"}';
 const WIDGET_1_BODY =
   '{"_id":{"$oid":"000000000000000000000001"},"name":"widget-1","price":{"$numberInt":"3"},"active":false,"createdAt":{"$date":{"$numberLong":"1704153600000"}},"tags":["blue"],"meta":{"weight":{"$numberInt":"1"},"note":"note-1"}}';
 
-/** The connect + expand-to-`kira_test` boilerplate every fixture below shares. */
 export function connectAndExpandControl(connectionId: string): ControlSnapshot[] {
   return sharedConnectAndExpandControl(connectionId, SERVER_VERSION, CAPS, [
     { path: '', children: ROOT_CHILDREN },
@@ -140,9 +137,7 @@ export function connectAndExpandControl(connectionId: string): ControlSnapshot[]
   ]);
 }
 
-/** Connect, expand to `kira_test`, and open `widgets` — a real captured 25-document unfiltered
- *  read (matching the seed's own WIDGET_COUNT) plus a real captured `{ name: 'widget-1' }`
- *  filtered read (the unique-indexed `name` field, exactly one match). */
+/** Connects, expands to `kira_test`, and opens `widgets`: a captured 25-document unfiltered read plus a captured `{ name: 'widget-1' }` filtered read (unique-indexed, one match). */
 export function widgetsFixture(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];

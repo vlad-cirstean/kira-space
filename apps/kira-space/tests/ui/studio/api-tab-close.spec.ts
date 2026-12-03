@@ -163,14 +163,11 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
   await openHttpModeAndNewRequest(page);
   await page.fill('[data-testid="http-url"]', createArgs.request.url);
 
-  // Ctrl+W reaches the app as the native menu's tabClose event.
-
   await emitWailsEvent(page, IPC.tabClose, undefined);
   await expect(dialog(page).locator('[data-testid="confirm-dialog-message"]')).toContainText(
     'never saved',
   );
 
-  // Dismissing Save as… leaves the tab open.
   await acceptConfirm(page);
   await expect(page.locator('[data-testid="save-request-dialog"]')).toBeVisible();
   await page.click('[data-testid="save-request-close"]');
@@ -178,7 +175,6 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
   await expect(tabs(page)).toHaveCount(1);
   expect(logOf(control, IPC.collectionsCreateItem)).toHaveLength(0);
 
-  // Saving as creates the row, then the tab closes.
   await emitWailsEvent(page, IPC.tabClose, undefined);
   await acceptConfirm(page);
   await page.fill('[data-testid="save-request-name"]', createArgs.name);
@@ -193,7 +189,6 @@ test('a new tab with content asks on close: Save opens Save as, Discard writes n
     request: { url: createArgs.request.url },
   });
 
-  // Discard on a second new tab: closes, creates nothing more.
   await openHttpModeAndNewRequest(page);
   await page.fill('[data-testid="http-url"]', createArgs.request.url);
   await closeButton(page).click();

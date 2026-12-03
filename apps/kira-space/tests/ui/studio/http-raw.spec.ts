@@ -54,8 +54,7 @@ test('Http raw — the inspector, exact fidelity', async ({ relaunch }) => {
   expect(requestEditorText).toContain('GET /v2/orders?a=1 HTTP/1.1');
   expect(requestEditorText).toContain('Host: api.example.com');
 
-  // The response section concatenates the seeded responseHead with the response's own body —
-  // a seeded body that does not appear is a failing assertion, not a cosmetic one.
+  // The response section concatenates the seeded responseHead with the response's body: a seeded body that does not appear is a failing assertion.
   const responseEditor = page.locator('[data-testid="http-wire-response-editor"]');
   const responseText = await editorText(responseEditor);
   expect(responseText).toContain('HTTP/1.1 200 OK');
@@ -95,8 +94,7 @@ test('Http raw — the inspector, http2 and masked', async ({ relaunch }) => {
   const requestEditor = page.locator('[data-testid="http-wire-request-editor"]');
   const requestText = await editorText(requestEditor);
   expect(requestText).toContain('{{token}}');
-  // The masked form is what the mocked bridge sent — this pane never has a real secret value to
-  // begin with, so the negative assertion is that no plaintext-shaped credential ever appears.
+  // The masked form is what the mocked bridge sent; this pane never has a real secret, so no plaintext-shaped credential may appear.
   expect(requestText).not.toContain('sk_live_');
 });
 
@@ -131,7 +129,7 @@ test('Http raw — a stored entry reconstructs its raw view (P18 D8)', async ({ 
         file: '',
       },
     },
-    // No `wire` key at all — stripped-before-storage shape, exactly what Record produces.
+    // No `wire` key at all: the stripped-before-storage shape Record produces.
     response: {
       status: 200,
       statusText: 'OK',
@@ -167,8 +165,7 @@ test('Http raw — a stored entry reconstructs its raw view (P18 D8)', async ({ 
   const responseEditor = page.locator('[data-testid="http-wire-response-editor"]');
   expect(await editorText(responseEditor)).toContain('{"id":1,"name":"Ada"}');
 
-  // Switching back to Body still renders the stored entry — the fourth segment did not disturb
-  // P8's source swap.
+  // Switching back to Body still renders the stored entry: the fourth segment must not disturb the source swap.
   await page.click('[data-testid="http-response-pane-body"]');
   const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
   await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
@@ -181,19 +178,17 @@ test('Http raw — the editor', async ({ relaunch }) => {
   await openHttpModeAndNewRequest(page);
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/v2/orders');
 
-  // The ⇧⌘E chord, from inside the request view, does what the toolbar button does.
   await page.locator('[data-testid="http-url"]').press('Meta+Shift+E');
   const dialog = page.locator('[data-testid="edit-raw-dialog"]');
   await expect(dialog).toBeVisible();
 
   const editorHost = dialog.locator('[data-testid="edit-raw-textarea"]');
   await expect(editorHost).toBeVisible();
-  // Pre-substitution — {{base_url}} appears literally in the generated buffer.
+  // Pre-substitution: {{base_url}} appears literally in the generated buffer.
   const initialText = await editorText(editorHost);
   expect(initialText).toContain('{{base_url}}');
   expect(initialText).toContain('GET https://{{base_url}}/v2/orders HTTP/1.1');
 
-  // Replace the whole buffer: a changed method and one added header.
   const editor = editorHost.locator('.view-lines');
   await editor.click();
   await page.keyboard.press('ControlOrMeta+a');
@@ -202,7 +197,6 @@ test('Http raw — the editor', async ({ relaunch }) => {
   await page.click('[data-testid="edit-raw-apply"]');
   await expect(dialog).toHaveCount(0);
 
-  // The method select is an app-drawn button now, not a native <select>.
   await expect(page.locator('[data-testid="http-method-select"]')).toHaveAttribute(
     'data-value',
     'PUT',
@@ -227,19 +221,16 @@ test('Http raw — the editor', async ({ relaunch }) => {
   await page.click('[data-testid="edit-raw-dialog-close"]');
   await expect(dialog).toHaveCount(0);
 
-  // Disabled with its tooltip for a formdata body.
   await page.click('[data-testid="http-body-mode-formdata"]');
   const editRawButton = page.locator('[data-testid="http-edit-raw"]');
   await expect(editRawButton).toBeDisabled();
-  // Disabled control: pointer-events:none on the button itself, so the focusable wrapper span
-  // is the real hover target.
+  // Disabled control: pointer-events:none on the button itself, so the focusable wrapper span is the hover target.
   await page.locator('[data-slot="tooltip-trigger"]').filter({ has: editRawButton }).hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /has no text form that can be edited and parsed back/,
   );
 });
 
-// a no-edit Apply keeps disabled header rows and every description.
 test('Http raw — a no-edit Apply keeps disabled header rows and descriptions', async ({
   relaunch,
 }) => {

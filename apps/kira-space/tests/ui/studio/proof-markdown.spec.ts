@@ -15,8 +15,7 @@ import {
   pngHeight,
 } from './support/proof';
 
-// UI half of the proof-markdown scenario; the Go half is proofflow TestProofMarkdown. Every answer is
-// that test's recorded result, so a payload the backend stores is what the window draws here.
+// UI half of the proof-markdown scenario; the Go half is proofflow TestProofMarkdown. Every answer is that test's recorded result.
 
 const CAPTURE_MS = 60_000;
 
@@ -33,7 +32,6 @@ const stepReady = (page: Page) =>
 const viewStateCalls = (log: { channel: string; args: unknown }[]) =>
   log.filter((c) => c.channel === IPC.proofSetViewState).map((c) => c.args as Json);
 
-/** The table cells of a markdown text, row by row. */
 const tableRows = (text: string): string[][] =>
   text
     .split('\n')
@@ -80,7 +78,6 @@ test('contract: the table step draws its cells and its bar chart', async ({
   }
   await expect(diagram(page)).toHaveAttribute('data-diagram-type', 'xychart-beta');
   await expect(diagram(page).locator('svg')).toBeVisible();
-  // One bar per table row.
   await expect(diagram(page).locator('svg g[class^="bar-plot"] rect')).toHaveCount(rows.length - 1);
   await stepReady(page);
 });
@@ -130,8 +127,7 @@ test('contract: the drawn svg holds no script, image or outside link', async ({
   expect(unsafe).toEqual({ tags: 0, links: 0 });
 });
 
-// Mermaid 12.2.0 fails an image node whose load the CSP blocks, so the window shows its error state
-// with the source; the point is that nothing leaves the window.
+// Mermaid 12.2.0 fails an image node whose load the CSP blocks, so the window shows its error state with the source: nothing leaves the window.
 test('contract: a remote image node is never fetched', async ({ relaunch, uiServer }) => {
   let remote = 0;
   const text =

@@ -1,5 +1,4 @@
-// Decision 3 (OQ-CONS-4): a saved query another window changed is not overwritten unseen. UI half
-// of dbflow TestSavedQueryTwoWindows; the conflict error and the confirmed answer are its records.
+// Decision 3 (OQ-CONS-4): a saved query another window changed is not overwritten unseen. UI half of dbflow TestSavedQueryTwoWindows.
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -52,15 +51,13 @@ test('a rename of a query another window changed asks first and writes only afte
       },
       ...FIXTURE.control,
       { channel: IPC.queriesListConsole, args: LIST_ARGS, response: [STALE] },
-      // Guarded write refused: another window renamed the query.
       {
         channel: IPC.queriesUpdate,
         args: { id: STALE.id, name: guarded.name, pinned: null, expect: guarded.expect },
         error,
       },
       { channel: IPC.queriesListConsole, args: LIST_ARGS, response: [CURRENT] },
-      // The reloaded entry carries the other window's name; this attempt is confirmed, and the
-      // same write goes again without its guard.
+      // The reloaded entry carries the other window's name; this attempt is confirmed and the same write goes again without its guard.
       {
         channel: IPC.queriesUpdate,
         args: {
@@ -99,14 +96,12 @@ test('a rename of a query another window changed asks first and writes only afte
   await page.click('[data-testid="console-saved-toggle"]');
   await expect(entry).toContainText(STALE.name);
 
-  // First attempt: decline. The dialog names the conflict; the list reloads to the other window's name.
   await rename();
   await expect(page.locator('[data-testid="confirm-dialog"]')).toContainText(conflict.message);
   await cancelConfirm(page);
   await expect(entry).toContainText(CURRENT.name);
   expect(updates()).toHaveLength(1);
 
-  // Second attempt guards on the reloaded name; confirming resends without the guard.
   await rename();
   await acceptConfirm(page);
   await expect(entry).toContainText(confirmed.name);

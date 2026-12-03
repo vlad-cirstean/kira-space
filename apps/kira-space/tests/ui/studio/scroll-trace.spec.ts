@@ -83,7 +83,6 @@ test('__kiraScrollTrace — inert until start(), documented shape on stop()', as
     .poll(() => viewport.evaluate((el) => el.scrollHeight), { timeout: 15_000 })
     .toBeGreaterThan(200_000);
 
-  // 1. The hook exists and has the documented start/stop shape.
   const hookShape = await page.evaluate(() => ({
     hasHook: typeof window.__kiraScrollTrace === 'object',
     hasStart: typeof window.__kiraScrollTrace?.start === 'function',
@@ -91,7 +90,6 @@ test('__kiraScrollTrace — inert until start(), documented shape on stop()', as
   }));
   expect(hookShape).toEqual({ hasHook: true, hasStart: true, hasStop: true });
 
-  // 2.
   const stopBeforeStart = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   expect(stopBeforeStart).toBeNull();
 
@@ -125,12 +123,10 @@ test('__kiraScrollTrace — inert until start(), documented shape on stop()', as
   expect(typeof result?.summary.renderMs.p95).toBe('number');
   expect(typeof result?.summary.scrollEventsHistogram).toBe('object');
 
-  // 4. stop() disarms recording — a second stop() (no intervening start()) is inert again.
   const secondStop = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   expect(secondStop).toBeNull();
 
-  // 5. start() again resets state — no leftover frames from the previous recording leak in.
-  // One evaluate: a round trip between start and stop lets real frames land under load.
+  // start() again resets state: no leftover frames leak in. One evaluate, since a round trip between start and stop lets real frames land under load.
   const freshResult = await page.evaluate(() => {
     window.__kiraScrollTrace?.start();
     return window.__kiraScrollTrace?.stop();

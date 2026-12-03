@@ -8,8 +8,7 @@ import { createConnection, newConnectionArgs } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
 import { connectionRow } from './support/tree';
 
-// Connection menu and lifecycle over the file-backed config. The file dialog is covered by
-// connection-files.
+// Connection menu and lifecycle over the file-backed config; the file dialog is covered by connection-files.
 
 function summary(over: Partial<ConnectionSummary> & Pick<ConnectionSummary, 'id' | 'name'>) {
   const base: ConnectionSummary = {
@@ -101,10 +100,8 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
   await expect(retiredRow).toHaveCSS('background-color', hueBand('orange').rest);
   await expect(retiredRow.locator('[data-testid="tree-rail"]')).toHaveCount(0);
 
-  // New connection: engine and name only; the file dialog opens next.
   await page.click('[data-testid="add-connection"]');
   await expect(page.locator('[data-testid="new-connection-dialog"]')).toBeVisible();
-  // Engine picker: whole card is the radio (RadioGroupCard), icon 16, postgres checked on open.
   const pgCard = page.locator('[data-testid="connection-kind-postgres"]');
   await expect(pgCard).toHaveAttribute('data-slot', 'radio-group-card');
   await expect(pgCard).toHaveAttribute('role', 'radio');
@@ -127,7 +124,6 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
   await expect(row).toHaveCSS('background-color', hueBand('green').rest);
   await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'disconnected');
 
-  // The menu edits the file; colour and read-only are no longer menu items.
   await row.click({ button: 'right' });
   await expect(page.locator('[data-testid="menu-item-edit"]')).toBeVisible();
   await expect(page.locator('[data-testid="menu-item-open-file"]')).toHaveCount(0);
@@ -146,7 +142,6 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
     .toBe('postgresql://uriuser:secretpw@10.0.0.9:5555/uridb');
   expect(revealCalls()).toHaveLength(1);
 
-  // Duplicate, then delete with confirm.
   const rowCount = () => page.locator('[data-testid="tree-row"][data-kind="connection"]').count();
   const beforeDuplicate = await rowCount();
   await (await connectionRow(page, 'Test PG')).click({ button: 'right' });

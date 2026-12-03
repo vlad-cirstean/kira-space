@@ -70,7 +70,6 @@ const CONTROL: ControlSnapshot[] = [
     args: { scope: 'collection', ownerId: collection.id },
     response: VARIABLES,
   },
-  // The dialog Show in YAML opens: the file as the loader reports it, and a clean form decode.
   {
     channel: IPC.apiConfigFile,
     response: {
@@ -89,25 +88,21 @@ test('api config files — the tree shows the file, a bad edit shows its line, E
   const { window: page } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  // The file's collection and request are in the tree.
   await expect(collectionRow(page, collection.id)).toBeVisible();
   await collectionRow(page, collection.id).locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, tree.items[0].id)).toContainText(tree.items[0].name);
   await expect(page.locator('[data-testid="api-config-problems"]')).toHaveCount(0);
 
-  // A bad edit reaches the app as a `config` push: the strip says the file can't be read, with no line.
   await emitWailsEvent(page, IPC.apiDataChanged, { changes: [{ kind: 'config' }] });
   const strip = page.locator('[data-testid="api-config-problems"]');
   await expect(strip.locator('[data-testid="config-file-problem"]')).toContainText('Can’t be read');
   await expect(strip.locator('[data-testid="api-config-last-good"]')).toBeVisible();
   await expect(collectionRow(page, tree.items[0].id)).toContainText(tree.items[0].name);
 
-  // Edit opens the variables dialog on the broken text.
   await strip.locator('[data-testid="api-config-problem-edit"]').click();
   await expect(page.locator('[data-testid="api-variables-dialog"]')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // The Variables tab follows the last good rows, read-only, with the file's column marked.
   await page.click('[data-testid="api-environments"]');
   await expect(page.locator(`[data-testid="matrix-col-${collection.id}"]`)).toHaveAttribute(
     'data-broken',
@@ -124,7 +119,6 @@ test('api config files — the tree shows the file, a bad edit shows its line, E
     'secret',
   );
 
-  // The column menu's YAML opens the variables dialog on its YAML tab, with the same notice.
   await page.click(`[data-testid="matrix-col-menu-${collection.id}"]`);
   await page.click('[data-testid="menu-item-yaml"]');
   const dialog = page.locator('[data-testid="api-variables-dialog"]');

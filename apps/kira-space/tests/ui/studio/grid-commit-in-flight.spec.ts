@@ -12,8 +12,7 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// Edits made while a commit is in flight were staged and then dropped by the post-commit
-// clearPending; an inline editor left open at Commit was staged only after the plan was built.
+// Edits made while a commit is in flight were staged then dropped by the post-commit clearPending; an inline editor open at Commit was staged only after the plan was built.
 
 const CONNECTION_ID = 'conn-commit-in-flight';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
@@ -117,7 +116,6 @@ test('an inline edit open at Commit is part of the commit', async ({ relaunch })
   await page.locator('[data-testid="grid-cell-input"]').fill('open edit');
   await page.click('[data-testid="toolbar-commit-changes"]');
 
-  // The mutate snapshot matches only a plan carrying the still-open edit.
   await expect(gridCell(page, 1, 'name')).toHaveText('open edit', { timeout: 15_000 });
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0, {
     timeout: 15_000,
@@ -138,8 +136,7 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
   await page.keyboard.press('Enter');
   await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
 
-  // The dock publishes its stage closure before the commit starts; a programmatic click keeps the
-  // dock focused, so the stage below happens strictly mid-flight.
+  // The dock publishes its stage closure before the commit starts; a programmatic click keeps the dock focused, so the stage happens strictly mid-flight.
   await gridCell(page, 1, 'name').click();
   const panel = page.locator('[data-testid="cell-editor-panel"]');
   await panel.waitFor();
@@ -152,7 +149,6 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
   await page.keyboard.press('ControlOrMeta+Enter');
 
-  // Without the guard the edit stages here and only vanishes when the commit returns.
   await page.waitForTimeout(300);
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
   // Read once: toHaveClass would retry until the commit returns and the edit is dropped anyway.

@@ -1,5 +1,4 @@
-// File-local to tests/ui/cell-editor.spec.ts (not postgresFixture.ts): two of these four tables
-// (formats, nested_json) are used by no other spec.
+// File-local to cell-editor.spec.ts: two of these four tables (formats, nested_json) are used by no other spec.
 
 import type { ColumnDescriptor } from '@shared/protocol/page';
 
@@ -724,7 +723,6 @@ export const NULLS_AND_UNICODE_ROWS: (string | null)[][] = [
 
 export const NULLS_AND_UNICODE_TRUNCATED_CELLS = 2;
 
-// Column order matches NULLS_AND_UNICODE_COLUMNS: id, label, note, big_text, big_blob.
 export const NULLS_AND_UNICODE_TRUNCATED_ROWS: number[][] = [[], [], [], [3], [3]];
 
 export const NESTED_JSON_COLUMNS: ColumnDescriptor[] = [
@@ -766,11 +764,7 @@ export const SELECT_1_AS_X_COLUMNS: ColumnDescriptor[] = [
 
 export const SELECT_1_AS_X_ROWS: (string | null)[][] = [['1']];
 
-/** Real captured treeDefinition for app.formats — needed only because test 3's scenario 6 opens
- *  a definition tab on the same table (`menu-item-open-definition`), which is not itself under
- *  test here; `generatedAt` is frozen to a fixed value the same way definition.spec.ts's own
- *  captures are, since nothing asserts on it. `path` is omitted — the caller spreads it in, since
- *  this file has no FORMATS_PATH constant of its own (that lives in cell-editor.spec.ts). */
+/** Real captured treeDefinition for app.formats, needed because scenario 6 opens its definition tab; `generatedAt` is frozen and `path` omitted (the caller spreads it in). */
 export const FORMATS_DEFINITION_WITHOUT_PATH = {
   kind: 'table' as const,
   qualifiedName: 'app.formats',

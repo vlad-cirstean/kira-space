@@ -104,11 +104,10 @@ test('Studio: tree search and scroll and grid scroll survive a module round trip
   await page.setViewportSize({ width: 1200, height: 420 });
   await connectAndExpand(page, 'State DB', 'green');
 
-  // Grid scroll on big_rows, then wide_table opened after it (tab order), then back in-module.
   await (await findRow(page, BIG_ROWS_PATH)).dblclick();
   await expect(gridScroller(page)).toBeVisible();
   const gridScrolled = await scrollTo(gridScroller(page), 400);
-  // The grid saves its scroll into the tab after a debounce (an unmount inside it drops the write).
+  // The grid saves its scroll into the tab after a debounce; an unmount inside it drops the write.
   await page.waitForTimeout(TIMING.scrollPersist + 200);
   await (await findRow(page, WIDE_TABLE_PATH)).dblclick();
   await page
@@ -117,7 +116,7 @@ test('Studio: tree search and scroll and grid scroll survive a module round trip
     .click();
   await expect(gridScroller(page)).toBeVisible();
   await page.locator(t('tab')).nth(1).click();
-  // Opening rows scrolls the tree to them; read the position the round trip must keep.
+  // Opening rows scrolls the tree to them: read the position the round trip must keep.
   const treeScrolled = await scrollTo(treeContainer(page), 160);
 
   await roundTrip(page, 'api', 'studio');
@@ -126,7 +125,6 @@ test('Studio: tree search and scroll and grid scroll survive a module round trip
   await page.locator(t('tab')).first().click();
   await expect.poll(() => scrollTop(gridScroller(page))).toBe(gridScrolled);
 
-  // Search bar and text.
   await page.locator(t('toggle-search')).click();
   await page.locator(t('tree-search')).fill('wide');
   await roundTrip(page, 'api', 'studio');
@@ -197,11 +195,10 @@ apiTest('API: response find and body scroll survive a module round trip', async 
   await page.click(t('http-send'));
   await expect(page.locator(t('http-status'))).toContainText('200');
 
-  // Response find bar and its query.
   await page.locator(t('http-find-toggle')).click();
   await page.locator(t('http-find-input')).fill('item-3');
 
-  // Response body scroll: Monaco scrolls by wheel; its first rendered line moves.
+  // Monaco scrolls by wheel; its first rendered line moves.
   const firstLine = () =>
     page.locator(`${t('http-request-view')} .monaco-editor .view-line`).evaluateAll(
       (els) =>
@@ -220,7 +217,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
     .hover();
   await page.mouse.wheel(0, 2400);
   await expect.poll(firstLine).not.toBe(atTop);
-  // The find bar re-reveals its match after the wheel settles; compare the settled position.
+  // The find bar re-reveals its match after the wheel settles: compare the settled position.
   await page.waitForTimeout(1000);
   const scrolled = await firstLine();
   expect(scrolled).not.toBe(atTop);
@@ -248,7 +245,6 @@ test('Docker: panel search, list scroll and logs query survive a module round tr
   await page.setViewportSize({ width: 1200, height: 520 });
   await openDocker(page);
 
-  // Logs query on a container tab first: opening a row scrolls the list to it.
   await page.locator(t('docker-row')).first().click();
   await expect(page.locator(t('docker-container-detail'))).toBeVisible();
   await page.locator(t('docker-tab-logs')).click();
