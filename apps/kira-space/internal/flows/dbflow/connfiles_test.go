@@ -53,8 +53,7 @@ func fileProblem(t *testing.T, app *flowharness.App, file string) *connfiles.Pro
 	return nil
 }
 
-// Contract connection-files, read by tests/ui/connection-files.spec.ts: a connection is a file, and
-// its color, name and left panel filters follow the file.
+// Contract connection-files, read by tests/ui/connection-files.spec.ts: a connection is a file.
 func TestConnectionConfigFile(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "connection-files"
@@ -84,7 +83,6 @@ func TestConnectionConfigFile(t *testing.T) {
 	}
 	app.Contract(t, sc, "ConnectionConfigService.View", view, paths)
 
-	// 2. An external atomic write moves the color and the name with the file.
 	text, err := fileservice.Host().ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -106,7 +104,6 @@ func TestConnectionConfigFile(t *testing.T) {
 	}
 	app.Contract(t, sc, "ConnectionsService.List#edited", list, times, dbFile)
 
-	// 3. A bad edit keeps the last good row and refuses app writes until fixed.
 	bad := strings.Replace(edited, "kind: sqlite", "kind: nosuchkind", 1)
 	if err := fileservice.Host().WriteFile(file, []byte(bad), 0o644); err != nil {
 		t.Fatal(err)
@@ -132,7 +129,7 @@ func TestConnectionConfigFile(t *testing.T) {
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return fileProblem(t, app, conn.File) == nil })
 
-	// A file that is not YAML at all is the same: a problem with a line, the last good row kept.
+	// Not YAML: same, a problem with a line.
 	if err := fileservice.Host().WriteFile(file, []byte("name: [unclosed\nkind: sqlite\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +156,7 @@ func TestConnectionConfigFile(t *testing.T) {
 		t.Errorf("file after Filters.Replace lost the filters or the edit:\n%s", b)
 	}
 
-	// 5. Save through the file editor: a stale base hash is refused, a good one lands.
+	// 5) File editor save: stale base hash refused.
 	detail, err := cfg.File(bridge.ConnectionFileArgs{File: conn.File})
 	if err != nil || detail.ID != conn.ID || !detail.Editable {
 		t.Fatalf("File = %+v (%v)", detail, err)
@@ -177,7 +174,6 @@ func TestConnectionConfigFile(t *testing.T) {
 		t.Errorf("name after SaveFile = %q, want Local saved", c.Name)
 	}
 
-	// 6. Duplicate copies the file; deleting the file removes the row.
 	dup, err := app.W.Connections.Duplicate(bridge.ConnectionsIDArgs{ID: conn.ID})
 	if err != nil || dup.File != "local-copy.yaml" {
 		t.Fatalf("Duplicate = %+v (%v), want local-copy.yaml", dup, err)
@@ -194,7 +190,6 @@ func TestConnectionConfigFile(t *testing.T) {
 	}
 }
 
-// A file naming the identity hue `sky` loads valid and lists that color.
 func TestConnectionFileSkyColor(t *testing.T) {
 	app := flowharness.New(t)
 	conn := createConn(t, app, sqliteInput("Sky", newSQLiteFile(t)))
@@ -219,9 +214,8 @@ func TestConnectionFileSkyColor(t *testing.T) {
 	}
 }
 
-// Contract connection-files-removed-kind, read by tests/ui/connection-files.spec.ts: a file whose
-// kind Kira no longer supports (kibana, after migration 0111 removed its row) loads as a file
-// problem, lists no connection, and can be deleted from the file list.
+// Contract connection-files-removed-kind, read by tests/ui/connection-files.spec.ts: a dropped kind
+// loads as a file problem.
 func TestConnectionRemovedKindFile(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "connection-files-removed-kind"
@@ -252,8 +246,8 @@ func TestConnectionRemovedKindFile(t *testing.T) {
 	}
 }
 
-// Contract connection-secrets, read by tests/ui/studio/secrets.spec.ts: a password is a named
-// secret the file refers to; no call returns its value but Reveal.
+// Contract connection-secrets, read by tests/ui/studio/secrets.spec.ts: only Reveal returns a
+// secret.
 func TestConnectionSecrets(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "connection-secrets"
@@ -305,7 +299,6 @@ func TestConnectionSecrets(t *testing.T) {
 		t.Fatalf("Reveal after SetSecret = %+v, want rotated", r)
 	}
 
-	// A secret the file names but nothing holds fails the connect by name.
 	if err := app.W.ConnectionFiles.DeleteSecret(connfiles.KindPassword, "pg.password"); err != nil {
 		t.Fatal(err)
 	}
@@ -330,7 +323,6 @@ func TestConnectionSecrets(t *testing.T) {
 	}
 }
 
-// A duplicate owns its password: changing it leaves the original's alone.
 func TestConnectionDuplicateOwnsSecret(t *testing.T) {
 	app := flowharness.New(t)
 	in := sqliteInput("Pg", "")
@@ -363,7 +355,7 @@ func TestConnectionDuplicateOwnsSecret(t *testing.T) {
 	}
 }
 
-// A secret name outlives a file rename: duplicating again never overwrites the renamed file's password.
+// A secret name outlives a file rename; duplicating never overwrites its password.
 func TestConnectionDuplicateKeepsRenamedFileSecret(t *testing.T) {
 	app := flowharness.New(t)
 	in := sqliteInput("Pg", "")

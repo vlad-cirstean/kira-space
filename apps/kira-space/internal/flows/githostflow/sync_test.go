@@ -13,7 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// syncRig is a plain clone whose origin lives on the fake forge; no ADE task is involved.
+// syncRig is a plain clone of the fake forge, no ADE task.
 type syncRig struct {
 	t      *testing.T
 	app    *flowharness.App
@@ -34,7 +34,6 @@ func newSyncRig(t *testing.T, forge *fakehost.Forge, opts ...flowharness.Opt) *s
 	bare.PushFrom(seed)
 	bare.Clone(dir)
 	git(t, dir, "remote", "set-url", "origin", "https://forge.test/acme/r.git")
-	// A merged request lists only while its branch exists.
 	git(t, dir, "branch", "feat/a")
 	git(t, dir, "branch", "feat/b")
 	r := &syncRig{t: t, app: app, forge: forge, dir: dir}
@@ -66,7 +65,7 @@ func (r *syncRig) sync() {
 	call[struct{}](r.t, r.gs, "branch.syncChangeRequests", gitrpc.BranchSyncChangeRequestsParams{RepoID: r.gitID, Wait: true})
 }
 
-// changedEvents is the count of changeRequestsChanged events pushed since the last open.
+// changedEvents counts changeRequestsChanged events pushed since the last open.
 func (r *syncRig) changedEvents() int {
 	n := 0
 	for _, e := range r.gs.Events("repo.changed") {
@@ -113,8 +112,7 @@ func seedForge() *fakehost.Forge {
 	return forge
 }
 
-// Cold load backfills every change request once; a relaunch serves the index before any host
-// call and then asks the host only whether anything changed.
+// Cold load backfills once; a relaunch serves the index, asking only whether anything changed.
 func TestChangeRequestIndexColdAndRestart(t *testing.T) {
 	forge := seedForge()
 	r := newSyncRig(t, forge)
@@ -155,8 +153,7 @@ func TestChangeRequestIndexColdAndRestart(t *testing.T) {
 	}
 }
 
-// A delta fetches only what changed: a new change request and a state change arrive in one page,
-// and one changeRequestsChanged event announces them.
+// A delta fetches only changes: one page, one changeRequestsChanged event.
 func TestChangeRequestIndexDelta(t *testing.T) {
 	forge := seedForge()
 	r := newSyncRig(t, forge)
@@ -181,15 +178,13 @@ func TestChangeRequestIndexDelta(t *testing.T) {
 		t.Fatalf("changeRequestsChanged events = %d, want 2", got)
 	}
 
-	// Nothing changed: a 304 probe, no page, no event.
 	r.sync()
 	if forge.Count("Page:")-pages != 1 || r.changedEvents() != 2 {
 		t.Fatalf("an unchanged sync fetched a page or pushed an event: %v", forge.Calls())
 	}
 }
 
-// CI results move without the listing changing, so a pending check refreshes on its own and a
-// change request the host dropped leaves the index.
+// CI results move without the listing changing; a dropped request leaves the index.
 func TestChangeRequestIndexChecksAndDeletion(t *testing.T) {
 	forge := fakehost.New()
 	now := time.Now().UnixMilli()
@@ -216,7 +211,6 @@ func TestChangeRequestIndexChecksAndDeletion(t *testing.T) {
 		t.Fatalf("calls = %v, want the listing probed unchanged while checks moved", forge.Calls())
 	}
 
-	// Deleted on the host while its checks were pending: the refresh finds the node missing.
 	forge.RemoveChangeRequest(2)
 	r.sync()
 	if _, ok := r.byBranch()["feat/b"]; ok {
@@ -224,8 +218,7 @@ func TestChangeRequestIndexChecksAndDeletion(t *testing.T) {
 	}
 }
 
-// A different signed-in account sees other change requests, so the cached index is dropped and
-// rebuilt rather than served.
+// A different signed-in account drops and rebuilds the index.
 func TestChangeRequestIndexAccountChange(t *testing.T) {
 	forge := seedForge()
 	r := newSyncRig(t, forge)
@@ -242,7 +235,7 @@ func TestChangeRequestIndexAccountChange(t *testing.T) {
 	}
 }
 
-// A rate limited host is not called again before its reset, and the cached index keeps serving.
+// A rate limited host is not called before its reset.
 func TestChangeRequestIndexRateLimit(t *testing.T) {
 	forge := seedForge()
 	r := newSyncRig(t, forge)
@@ -262,7 +255,7 @@ func TestChangeRequestIndexRateLimit(t *testing.T) {
 	}
 }
 
-// A merged request whose branch is gone has no tip to badge: the index leaves it out.
+// A merged request with no branch has no tip: left out.
 func TestChangeRequestIndexSkipsDeletedMergedBranch(t *testing.T) {
 	forge := seedForge()
 	forge.AddChangeRequest(cr(9, "merged", "gone", time.Now().UnixMilli()-4000))
@@ -274,8 +267,7 @@ func TestChangeRequestIndexSkipsDeletedMergedBranch(t *testing.T) {
 	}
 }
 
-// A delta that overflows the page cap resumes as a walk that stops at the pre-delta watermark,
-// not at the end of history.
+// A delta overflowing the page cap resumes as a walk to the old watermark.
 func TestChangeRequestIndexDeltaOverflowStopsAtFloor(t *testing.T) {
 	forge := fakehost.New()
 	now := time.Now().UnixMilli()
@@ -309,7 +301,6 @@ func TestChangeRequestIndexDeltaOverflowStopsAtFloor(t *testing.T) {
 	}
 }
 
-// An unfinished walk continues from the timer after the min gap, not after the periodic interval.
 func TestChangeRequestIndexTimerContinuesWalk(t *testing.T) {
 	forge := fakehost.New()
 	now := time.Now().UnixMilli()

@@ -17,8 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// A grpcclient.Error's Message, and a partial result's StatusMessage, Header and Trailer, must be masked to
-// {{name}} before mapGrpcError builds ipcerr.Error.Details.
+// A grpcclient.Error's Message and a partial result's StatusMessage, Header and Trailer must be
+// masked to {{name}} before mapGrpcError builds Details.
 func TestMaskGrpcError_MasksMessageAndPartial(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiToken}}"
@@ -56,8 +56,8 @@ func TestMaskGrpcError_NoOpWithNothingUsed(t *testing.T) {
 	}
 }
 
-// A successful call's StatusMessage, Header and Trailer must be masked, so an echoed secret reaches neither
-// the renderer nor api_grpc_history.snapshot_json.
+// A successful call's StatusMessage, Header and Trailer must be masked, so an echoed secret reaches
+// neither the renderer nor snapshot_json.
 func TestMaskGrpcResult_MasksStatusMessageAndMetadata(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiToken}}"
@@ -85,7 +85,6 @@ func TestMaskGrpcResult_MasksStatusMessageAndMetadata(t *testing.T) {
 	assertMasked(t, "Trailer[0].Value", result.Trailer[0].Value)
 }
 
-// TestMaskGrpcResult_NoOpWithNothingUsed is the success-path twin of the error masker's no-op test.
 func TestMaskGrpcResult_NoOpWithNothingUsed(t *testing.T) {
 	result := grpcclient.CallResult{StatusMessage: "plain, nothing resolved"}
 	maskGrpcResult(&result, nil)
@@ -94,7 +93,6 @@ func TestMaskGrpcResult_NoOpWithNothingUsed(t *testing.T) {
 	}
 }
 
-// TestGrpcHasAnyReference covers the gate that skips resolving when nothing is referenced.
 func TestGrpcHasAnyReference(t *testing.T) {
 	cases := []struct {
 		name     string
@@ -156,14 +154,13 @@ func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *storage.DB, seed
 	return svc, db, seedProbes
 }
 
-// Reads api_grpc_history raw from a real migrated SQLite: it must hold {{name}}, since recordGrpcHistory
-// receives the unresolved args.
+// Reads api_grpc_history raw from real SQLite: it must hold {{name}}, as recordGrpcHistory receives
+// unresolved args.
 func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 	svc, db, seedProbes := newGrpcServiceForTest(t)
 	const secretToken = "sk_live_super_secret_token"
 	collectionID := seedProbes(map[string]string{"token": secretToken})
 
-	// The call args as RunOp builds them before resolving: still spelled {{token}}.
 	args := GrpcCallArgs{
 		OpID: "7d836f4b-efca-7bda-8e8a-bb1f7bd93345", TabID: "tab1", Streaming: false,
 		DescriptorMode: "reflection", Target: "api.example.com:443",
@@ -197,7 +194,7 @@ func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 		t.Fatalf("stored snapshot_json does not contain the masked placeholder {{token}} at all:\n%s", rawSnapshot)
 	}
 
-	// Get must also return the masked snapshot a history viewer sees later, not only what was written.
+	// Get must also return the masked snapshot a history viewer sees later.
 	snap, err := svc.Deps.Repos.GrpcHistory.Get(entries[0].ID)
 	if err != nil {
 		t.Fatalf("Get: %v", err)
@@ -212,8 +209,8 @@ func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 	}
 }
 
-// Call needs target and metadata resolved even with a .proto descriptor source; Describe's
-// resolveGrpcSource skips that.
+// Call needs target and metadata resolved even with a .proto source; Describe's resolveGrpcSource
+// skips that.
 func TestResolveGrpcCallSource_ResolvesTargetAndMetadataInProtoDescriptorMode(t *testing.T) {
 	svc, _, seedProbes := newGrpcServiceForTest(t)
 	const secretHost = "internal-secret-host.example.com"
@@ -245,7 +242,6 @@ func TestResolveGrpcCallSource_ResolvesTargetAndMetadataInProtoDescriptorMode(t 
 	}
 }
 
-// usedRendered looks up what a name rendered to, ignoring entry order.
 func usedRendered(used []apivars.UsedSecret, name string) string {
 	for _, u := range used {
 		if u.Name == name {
@@ -297,8 +293,8 @@ service Echo {
 }
 `
 
-// A failed streaming call must mask its terminal error event before emitting: the dial-failure message
-// embeds the secret-bearing target. Dials an unreachable TCP port.
+// A failed streaming call must mask its terminal error before emitting, as the dial-failure message
+// embeds the secret-bearing target; dials an unreachable port.
 func TestRunServerStream_MasksDialTargetSecretBeforeEmittingErrorEvent(t *testing.T) {
 	const secretHost = "127.0.0.1"
 	protoPath := filepath.Join(t.TempDir(), "echo.proto")
@@ -311,7 +307,7 @@ func TestRunServerStream_MasksDialTargetSecretBeforeEmittingErrorEvent(t *testin
 
 	used := []apivars.UsedSecret{{Name: "host", Rendered: secretHost, Placeholder: "{{host}}"}}
 	req := grpcclient.CallRequest{
-		// Port 1: nothing listens there, so the dial fails fast with "connection refused" instead of timing out.
+		// Port 1: nothing listens, so the dial fails fast with "connection refused".
 		Target:      secretHost + ":1",
 		Source:      grpcclient.Source{Mode: grpcclient.SourceProto, ProtoPath: protoPath},
 		FullMethod:  "/kira.probe.v1.Echo/ServerStream",
@@ -342,8 +338,8 @@ func TestRunServerStream_MasksDialTargetSecretBeforeEmittingErrorEvent(t *testin
 	}
 }
 
-// raceCheckEmitter emits synchronously from coalescer.finish and, on the terminal event, snapshots whether
-// GrpcHistory already has the tab's row, as a History re-list would.
+// raceCheckEmitter emits synchronously from coalescer.finish and, on the terminal event, snapshots
+// whether GrpcHistory has the tab's row.
 type raceCheckEmitter struct {
 	history *repos.GrpcHistoryRepo
 	tabID   string
@@ -367,8 +363,8 @@ func (r *raceCheckEmitter) EmitTo(windowKey string, name string, data any) {
 }
 func (r *raceCheckEmitter) EmitFocused(name string, data any) {}
 
-// The row must record before the terminal event, or an open History pane can re-list and miss it. Swaps in
-// a fake serverStreamFn and an emitter that checks at the terminal event.
+// The row must record before the terminal event, or an open History pane can re-list and miss it;
+// swaps in a fake serverStreamFn.
 func TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent(t *testing.T) {
 	svc, _, _ := newGrpcServiceForTest(t)
 
