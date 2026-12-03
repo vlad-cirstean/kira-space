@@ -19,7 +19,7 @@ const BRANCH = 'feature';
 const BASE = 'main';
 
 // `#openInEditor` must read the clicked file's `entry.review.reviewedAtSha`, not the shared ref
-// `#loadDiff` writes: a.ts then b.ts in `sinceReview` mode otherwise diffed against a stale sha.
+// `#loadDiff` writes (stale sha for b.ts after a.ts).
 describe('ReviewFilesState — sinceReview mode opens each file against its own reviewedAtSha', () => {
   test('selecting two files in turn opens each against its own reviewedAtSha, never a stale one', async () => {
     const transport = new FakeTransport();
@@ -90,7 +90,7 @@ describe('ReviewFilesState — sinceReview mode opens each file against its own 
   });
 });
 
-// `pending` must not latch when a setTarget lands during a mark(): every review checkbox would stay
+// `pending` must not latch when a setTarget lands during a mark(), or every review checkbox stays
 // dead until reload.
 describe('ReviewFilesState — pending never latches across a setTarget while a mark() is in flight', () => {
   test('setTarget clears pending even when a prior mark() never resolves', async () => {
@@ -136,7 +136,7 @@ describe('ReviewFilesState — pending never latches across a setTarget while a 
   });
 });
 
-// mark() must catch a rejection: callers use `void mark(...)`, so it would be unhandled and the
+// mark() must catch a rejection: callers use `void mark(...)`, so it would go unhandled and the
 // checkbox silently revert.
 describe('ReviewFilesState — a failed mark() surfaces on markError instead of vanishing', () => {
   test('a rejected review.mark sets markError and clears pending, without throwing out of mark()', async () => {

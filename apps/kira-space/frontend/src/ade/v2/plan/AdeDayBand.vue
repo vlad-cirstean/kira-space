@@ -29,7 +29,8 @@ const props = defineProps<{
   overdueNote: string;
   overflowNote: string;
   overflowLabel: string;
-  /** Snap slot: `undefined` none in this band, `null` after the last card, an id before that card. */
+  /** Snap slot: `undefined` none in this band, `null` after the last card, else the id it precedes.
+   */
   dropBefore?: string | null;
 }>();
 const emit = defineEmits<{
@@ -42,8 +43,8 @@ const emit = defineEmits<{
   dragEnd: [];
 }>();
 
-// SortableJS drags only direct children of its list, so each band is its own list. `sort: false`
-// and no pull/put: it never moves Vue DOM; usePlanDrag resolves the target from card geometry.
+// SortableJS drags only direct children, so each band is its own list; `sort: false`, no pull/put:
+// it never moves Vue DOM.
 const dropEl = ref<HTMLElement | null>(null);
 const ghostClass = SORTABLE_GHOST_CLASS;
 // Ghost's top-left sits GHOST_GAP right of and below the pointer, keeping rows at and above it

@@ -90,8 +90,8 @@ export function useServerEvents(onResync: () => void) {
     if (opened.value) onResync();
     opened.value = true;
   });
-  // A dropped stream means a revoked device or lost network; a 401 here navigates to pairing
-  // through the shared handler.
+  // A dropped stream means a revoked device or lost network; a 401 navigates to pairing via the
+  // shared handler.
   watch(error, (e) => {
     if (e)
       void getJson('/api/me').catch(() => {

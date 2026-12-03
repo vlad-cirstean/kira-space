@@ -24,7 +24,7 @@ export interface Options {
 }
 
 // The Runs banner after a restart and the shared restore dialog it opens. Backend half: termflow
-// TestRunsRestore stores the offer, the confirmed args and the result.
+// TestRunsRestore.
 export function registerRestoreScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
 
@@ -221,8 +221,8 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
     await expect(dialog(page)).toBeVisible();
   });
 
-  // A second restored terminal script mounts when its tab is opened, later than the first. Backend
-  // half: termflow TestRunsRestoreTerminalTokenOutlivesLaunchTTL (a restore-issued token outlives LaunchTTL).
+  // A second restored terminal script mounts when its tab opens, later than the first. Backend
+  // half: termflow TestRunsRestoreTerminalTokenOutlivesLaunchTTL.
   test('each restored terminal script opens with its own token when its tab is opened', async ({
     relaunch,
   }) => {

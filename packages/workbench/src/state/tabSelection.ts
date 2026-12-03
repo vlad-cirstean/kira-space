@@ -8,8 +8,8 @@ interface Selection {
 
 const EMPTY: readonly string[] = [];
 
-/** Which tabs of a strip are selected, keyed by `TabStripHost.selectionScope`. Separate from
- *  the active tab: a Cmd/Ctrl-click toggles, a Shift-click selects a range, a plain click clears. */
+/** Which tabs of a strip are selected, keyed by `TabStripHost.selectionScope`; separate from the
+ * active tab: Cmd/Ctrl-click toggles, Shift-click ranges, plain click clears. */
 export const useTabSelectionStore = defineStore('tabSelection', () => {
   const byScope = ref<Record<string, Selection>>({});
 

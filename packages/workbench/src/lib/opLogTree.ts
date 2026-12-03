@@ -1,15 +1,14 @@
 export interface OpTreeRow<R> {
   record: R;
   depth: number;
-  /** Has a parent op that is not in the list: the row keeps its "Via <tool>" note. */
+  /** Has a parent op not in the list: the row keeps its "Via <tool>" note. */
   viaParent: boolean;
 }
 
 export const MAX_OP_DEPTH = 3;
 
-/** Orders a newest-first record list as a tree: a child sits under its parent, oldest child first,
- *  indented one step per level (capped at `MAX_OP_DEPTH`). A child whose parent is not in the list,
- *  or whose parent chain loops, stays top-level. Every record appears exactly once. */
+/** Orders a newest-first record list as a tree: children under their parent, oldest first, indented
+ * per level (capped at `MAX_OP_DEPTH`). */
 export function orderOpTree<R extends { id: string; startedAt: string }>(
   records: readonly R[],
   parentOf: ((r: R) => string | null) | undefined,

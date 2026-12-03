@@ -62,8 +62,8 @@ describe('buildStashMenu — G28 D5 cross-branch behavior', () => {
   });
 });
 
-// tagPush/tagDeleteRemote are OpRequest kinds the server does not serve (no askpass wiring in RunOp's write path):
-// disabled with a reason, not enabled and silently rejected.
+// tagPush/tagDeleteRemote are OpRequest kinds the server does not serve (no askpass wiring in
+// RunOp's write path): disabled with a reason, not silently rejected.
 function branchCtx(overrides: Partial<RefMenuContext> = {}): RefMenuContext {
   return {
     kind: 'branch',
@@ -99,7 +99,7 @@ describe('buildRefMenu — tag remote actions are disabled, not silently broken'
 });
 
 // createWorktreeHere is un-gated: enabled on branch/remoteBranch and commit rows even
-// mid-operation, absent for a tag and every read-only builder.
+// mid-operation, absent for a tag and read-only builders.
 describe('createWorktreeHere — un-gated, offered on branch/remoteBranch/commit rows only', () => {
   test('present and enabled on a branch row even with an operation in progress', () => {
     const sections = buildRefMenu(branchCtx({ inProgress: MERGE_IN_PROGRESS }));
@@ -137,8 +137,8 @@ describe('createWorktreeHere — un-gated, offered on branch/remoteBranch/commit
   });
 });
 
-// Read-only builders must never emit an item whose id maps to an OpRequest kind or a write; the Go allowlist
-// (gitstream_test.go) enforces it, these cases pin that this layer agrees.
+// Read-only builders never emit an item mapping to an OpRequest kind or a write; the Go allowlist
+// test enforces it, these cases pin agreement.
 const WRITE_CAPABLE_ROW_IDS = [
   'checkoutDetached',
   'createBranchHere',

@@ -207,7 +207,8 @@ const repoInfo = computed(() =>
   repos.data.value?.repos.find((r) => r.codeRepoId === branch.value.codeRepoId),
 );
 
-// The repo's integration branches and environments, filled from the branch when it has an entry, else `not merged`/`not deployed`; an entry the repo no longer lists still shows.
+// The repo's integration branches and environments, filled from the branch's entry, else `not
+// merged`/`not deployed`; an entry the repo no longer lists still shows.
 const intoRows = computed((): Integration[] => {
   const have = new Map(branch.value.integration.map((i) => [i.target, i]));
   const rows = (repoInfo.value?.integrationBranches ?? []).map(

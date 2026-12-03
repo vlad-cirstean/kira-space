@@ -2,10 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import { extname, join } from 'node:path';
 
-// Serves the app's built `frontend/dist` (`bun run build:test`), the exact bytes the real Wails
-// bundle embeds (main.go's `//go:embed all:frontend/dist`), over plain HTTP instead of Wails'
-// AssetServer. `distDir` is a parameter: the app's `fixtures.ts` resolves its `frontend/dist` from
-// its own `__dirname`, which this package's location could not.
+// Serves the built `frontend/dist` over plain HTTP, not Wails' AssetServer; `distDir` is a
+// parameter because this package cannot resolve the app's dist.
 const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -24,8 +22,8 @@ export interface UiServer {
   close(): Promise<void>;
 }
 
-/** Serves one static file under `distDir` for `pathname`; maps `/` to `index.html`. Shared
- * tail of every fixture server after its dynamic routes. */
+/** Serves one static file under `distDir`; `/` maps to `index.html`. Tail of every fixture server
+ * after its dynamic routes. */
 export async function serveStatic(
   distDir: string,
   pathname: string,
@@ -50,8 +48,8 @@ export async function serveStatic(
   }
 }
 
-/** Static server over `frontend/dist`, one per worker. `/wails/*` belongs to mockRuntime.ts;
- * a request reaching here is a bug and answers 501 naming the path, not a quiet 404. */
+/** Static server over `frontend/dist`, one per worker. `/wails/*` belongs to mockRuntime.ts: a
+ * request reaching here is a bug and answers 501. */
 export async function startServer(distDir: string): Promise<UiServer> {
   const server: Server = createServer((req, res) => {
     void (async () => {

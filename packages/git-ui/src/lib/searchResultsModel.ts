@@ -34,8 +34,8 @@ export interface SearchResultsModel {
   /** `search.run` takes a `limit`, not a cursor: narrowing the query is the only way past
    * it. */
   readonly tailFooter: string | undefined;
-  /** Set for `invalidPattern` (regexp2 rejected a pattern V8 accepted) and `tailError`:
-   * explains why the tail is missing. */
+  /** Set for `invalidPattern` (regexp2 rejected a pattern V8 accepted) and `tailError`: why the
+   * tail is missing. */
   readonly tailNotice: string | undefined;
 }
 

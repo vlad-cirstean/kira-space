@@ -3,8 +3,8 @@ import { useOpsStore } from '../../../state/ops';
 import type { SpaceOpRecord } from '../../../state/opsDomain';
 import { type AdeOpKind, useAdeOpsStore } from './adeOps';
 
-// Backend agent ops (category `agent`, from the MCP tools and their approval queue) and the `mcp` git tools that touch a remote, each with a task id: backend kind to client kind, the one mapping.
-// A renamed tool or a new agent op worth showing is one row here.
+// The one mapping from backend kinds (agent ops, remote-touching `mcp` git tools) to client kinds;
+// a new op is one row.
 const AGENT_KINDS: Record<string, AdeOpKind> = {
   agentApproval: 'agentApproval',
   agentWorktreeRemove: 'agentWorktreeRemove',
@@ -22,7 +22,8 @@ function mirrorKind(rec: SpaceOpRecord): AdeOpKind | null {
   return null;
 }
 
-/** Mirrors running backend agent ops into `adeOps` (task card chip, slow failure toast). Ops finished at hydration never track, so a restart replays no toast. */
+/** Mirrors running backend agent ops into `adeOps`; ops finished at hydration never track, so a
+ * restart replays no toast. */
 export function installAdeOpMirror(): () => void {
   const log = useOpsStore();
   const ops = useAdeOpsStore();

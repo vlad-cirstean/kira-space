@@ -9,8 +9,8 @@ interface Draft {
   baseHash: string;
 }
 
-// Unsaved prompt edits and their base hashes. Settings keeps one Save for the whole dialog, so the
-// edits wait here until the shell's footer Save runs `save`.
+// Unsaved prompt edits and base hashes: Settings keeps one Save for the dialog, so edits wait here
+// until the footer Save runs `save`.
 export const useLlmPromptDraftsStore = defineStore('llmPromptDrafts', () => {
   const drafts = ref<Record<string, Draft>>({});
   const problems = ref<Record<string, readonly LlmPromptProblem[]>>({});

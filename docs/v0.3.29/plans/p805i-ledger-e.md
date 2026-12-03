@@ -39,6 +39,12 @@
 - apps/kira-space/frontend/src/ade/v2/stage/AdeHandoverPrompt.vue:16 (38 words): multi-step invariant, first-open data waits and no reseed.
 - apps/kira-space/frontend/wails/runtime.js:1 (42 words): upstream-bug workaround, dev stand-in for the Wails runtime bundle.
 
+- apps/kira-space/frontend/src/ade/v2/refetchGate.ts:3 (33 words): concurrency invariant, single-flight refetch with dirty follow-up.
+- packages/workbench/src/components/SecretInput.vue:18 (44 words): security model, stored secret never received, reveal gated and re-masked.
+- apps/kira-space/frontend/src/workbench/GitCredentialDialog.vue:21 (40 words): security model, credential lives only in one value, cleared as it answers.
+- apps/kira-space/frontend/src/ade/v2/readSignals.ts:27 (33 words): state table, push kind to cache action.
+- packages/theme/src/shadcn-bridge.css:1 (55 words): generated-file provenance and the alias rename rule check_alias enforces.
+
 ## Cross-stream
 
 ## False positives
@@ -48,3 +54,5 @@
 - packages/workbench/src/editor/monacoTheme.ts:85 string.value.json
 - packages/workbench/src/terminal/filePaths.ts:143 c.go
 - packages/git-ui/src/theme/git.css:29 slick.grid.css
+- packages/git-ui/src/state/reviewFiles.spec.ts:21 a.ts
+- packages/git-ui/src/state/reviewFiles.spec.ts:21 b.ts

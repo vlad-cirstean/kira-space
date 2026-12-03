@@ -2,8 +2,8 @@ import type { EventPayload } from '@kira/git-ipc';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import type { BridgeClient } from '../bridge/client.ts';
 
-/** Shared `repo.changed` frame: ignore other repos, track the repoId for `reload()`'s switch
- * guard. `RepoSettingsState` stays out: a `set()` must never be dropped as superseded. */
+/** Shared `repo.changed` frame: ignores other repos, tracks repoId for `reload()`'s switch guard.
+ * Not `RepoSettingsState`: a `set()` must never be dropped. */
 export class RepoScopedReload {
   #repoId: string | undefined;
   readonly #logName: string;
@@ -13,8 +13,8 @@ export class RepoScopedReload {
     bridge: BridgeClient,
     logName: string,
     opts: {
-      /** Omitted: react to every `repo.changed` for this repo (`OpsState`: a ref write or a worktree/index touch both
-       *  move its data). Set: react only to that kind. */
+      /** Omitted: react to every `repo.changed` for this repo (`OpsState`). Set: react only to that
+       * kind. */
       kind?: EventPayload<'repo.changed'>['kind'];
       onChanged: () => void;
     },

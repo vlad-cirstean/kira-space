@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** Fields are hand-written: a new `source: 'repo'` leaf needs a field and a patch-diff line.
- * Not surfaced: `kiraSpace.worktree.prepareScript` (read-only) and `.basePath`. */
+/** Hand-written fields: a new `source: 'repo'` leaf needs a field and a patch-diff line;
+ * `prepareScript` (read-only) and `.basePath` are not surfaced. */
 import { SETTINGS } from '@kira/git-core';
 import type { RepoSettingsPatch, RepoSettingsSnapshot } from '@kira/git-ipc';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
@@ -48,8 +48,8 @@ type RepoSettingsDraft = { -readonly [K in keyof RepoSettingsSnapshot]: RepoSett
 /** Reset on every open, so an edit in progress never fights a `repoSettings.changed` from
  * elsewhere. */
 const draft = reactive<RepoSettingsDraft>({ ...props.repoSettingsState.settings.value });
-// The snapshot the draft was copied from: `save()` diffs against it, so a field the user did not
-// edit is never written back over a newer value another surface set meanwhile.
+// The snapshot the draft was copied from: `save()` diffs against it, so an unedited field is never
+// written over a newer value.
 let draftBase: RepoSettingsSnapshot = props.repoSettingsState.settings.value;
 const saving = useAsyncAction((patch: Partial<RepoSettingsSnapshot>) =>
   props.repoSettingsState.set(patch),

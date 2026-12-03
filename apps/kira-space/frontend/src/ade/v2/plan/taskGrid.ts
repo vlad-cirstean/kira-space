@@ -1,7 +1,7 @@
 import { SELECTION_ROW } from '@theme/bandClasses';
 
-// Plan task list column tracks, shared by every card head, branch row, span and history row so
-// columns line up. Widths go on wrapper cells, never on shared components.
+// Plan task list column tracks shared by card head, branch row, span and history row so columns
+// line up; widths go on wrapper cells.
 export const TASK_LEAD = 'inline-flex w-6 shrink-0 justify-center';
 export const TASK_STATUS_CELL = 'flex w-20 shrink-0 min-w-0 items-center overflow-hidden';
 export const TASK_ACTION_CELL = 'flex w-control shrink-0 items-center justify-center';
@@ -12,7 +12,7 @@ export const TASK_TIME_CELL =
 export const BRANCH_GRID =
   'grid min-w-0 flex-1 grid-cols-[--spacing(20)_minmax(0,1fr)_auto_var(--spacing-control)_var(--spacing-control)] items-center gap-x-1.5 gap-y-0.5';
 export const SLOT = 'flex w-control shrink-0 items-center justify-center';
-/** Row ground for a hover overlay: the card sets it, a hovered or selected row overrides it. */
+/** Row ground for a hover overlay: the card sets it; a hovered or selected row overrides it. */
 export const GROUND_CARD = '[--row-ground:var(--color-chrome)]';
 /** 1px in the task colour (`--band`, set by `bandStyle`). */
 export const TASK_EDGE = 'border border-(--band)';

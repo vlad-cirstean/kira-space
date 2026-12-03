@@ -9,10 +9,8 @@ export function boxCenter(box: { x: number; y: number; width: number; height: nu
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/**
- * Presses at `from`, drags to `to` and hovers there without releasing; the caller releases with
- * `page.mouse.up()`. `up` too early drops before Sortable has swapped.
- */
+/** Presses at `from`, drags to `to`, hovers; the caller releases with `page.mouse.up()` (too early
+ * drops before Sortable swaps). */
 export async function sortableHover(
   page: Page,
   from: Point,
@@ -24,13 +22,13 @@ export async function sortableHover(
   await page.mouse.move(from.x + start.x, from.y + start.y, { steps: 5 });
   await page.mouse.move(to.x, to.y, { steps: 15 });
   await page.mouse.move(to.x, to.y, { steps: 2 });
-  // Sortable's fallback mode emulates dragover on a 50ms interval, one swap per tick; no DOM
-  // signal marks the swap done.
+  // Sortable's fallback mode emulates dragover on a 50ms interval, one swap per tick; no DOM signal
+  // marks it done.
   await page.waitForTimeout(300);
 }
 
-/** Drags `source` past the window edge (client `to`, negative x is left of the viewport) and
- *  releases there; the pointer stays captured, so the release still reaches the page. */
+/** Drags `source` past the window edge (client `to`; negative x is left) and releases; the captured
+ * pointer still reaches the page. */
 export async function dragTabOut(page: Page, source: Locator, to: Point): Promise<void> {
   const from = await source.boundingBox();
   if (!from) throw new Error('dragTabOut: chip has no box');

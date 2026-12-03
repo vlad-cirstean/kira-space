@@ -10,8 +10,8 @@ export type CommitDetail = ResultOf<'commit.detail'>;
 
 export type { FileListMode } from './fileListCursor.ts';
 
-/** Outside any SFC for testability. An abort can still resolve, so every response checks its
- * sha/parentIndex is still selected. */
+/** Outside any SFC for testability; an abort can still resolve, so responses recheck the selected
+ * sha/parentIndex. */
 export class DetailState {
   readonly sha: ShallowRef<string | null> = shallowRef(null);
   readonly parentIndex: ShallowRef<number> = shallowRef(0);

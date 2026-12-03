@@ -34,7 +34,8 @@ import AdeRunSandboxBadge from './AdeRunSandboxBadge.vue';
 import AdeSetupProgress from './AdeSetupProgress.vue';
 import { ADE_ROW_GLYPH, ADE_ROW_STATUS, rowMeta } from './adeRow';
 
-// One step of the Workflow block: header (state chip, action slot, name, mode), the step row, then its per-repo run lines.
+// One step of the Workflow block: header (chip, action slot, name, mode), step row, per-repo run
+// lines.
 const props = defineProps<{ block: StepBlock; card: CardModel }>();
 const ui = useAdeBoardUiStore();
 const takeOver = useAdeTakeOverStore();
@@ -94,7 +95,7 @@ const reportRun = (runId: string) => {
   const r = props.card.task.runs.find((x) => x.id === runId);
   return r?.outcome?.report && (r.state === 'failed' || r.state === 'stuck') ? r : undefined;
 };
-// Repo label per run target; the branch name too when another branch of the task shares the repo.
+// Repo label per run target; adds the branch when another task branch shares the repo.
 function target(branchId: string): {
   repo: string;
   codeRepoId: string;
@@ -162,7 +163,7 @@ const TEXT_TONE: Record<string, string> = {
 };
 const statusClass = (state: string): string => TEXT_TONE[state] ?? 'text-muted-foreground';
 
-// The write runs as the task's op (chip, toast on failure); the failure also shows inline here.
+// The write runs as the task's op (chip, failure toast) and the failure also shows inline.
 async function run(
   kind: 'approve' | 'retry' | 'resume',
   target: string,

@@ -74,8 +74,8 @@ interface StreamOpen {
   end(): void;
 }
 
-/** `graph.stream` opens stay pending until the test pushes a chunk, ends the stream or
- * aborts; `graph.loadMore` returns a controller so a repo switch can land mid-flight. */
+/** `graph.stream` stays pending until the test pushes, ends or aborts it; `graph.loadMore` returns
+ * a controller so a repo switch can land mid-flight. */
 class RaceTransport implements Transport {
   readonly streamOpens: StreamOpen[] = [];
   readonly loadMoreRequests: Array<{ resolve: () => void }> = [];

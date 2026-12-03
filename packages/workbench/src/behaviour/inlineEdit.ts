@@ -8,16 +8,16 @@ export interface InlineEditOptions {
   commit: (text: string) => void | Promise<void>;
   /** Esc, or a commit that changed nothing. */
   cancel?: () => void;
-  /** A blank commit is valid (a settings field). Default false: blank cancels, so a row name never
-   *  becomes empty. */
+  /** A blank commit is valid (a settings field); default false: blank cancels, so a row name never
+   * becomes empty. */
   allowEmpty?: boolean;
-  /** The field closes after its first commit or cancel (a row name the parent swaps out), so the
-   *  blur that follows an Enter is ignored. */
+  /** The field closes after its first commit or cancel, so the blur following an Enter is ignored.
+   */
   once?: boolean;
 }
 
-/** Commit-on-Enter-or-blur, cancel-on-Esc text editing, shared by the inline row name and the
- *  settings-like fields. Enter ignores IME composition. */
+/** Commit-on-Enter-or-blur, cancel-on-Esc text editing shared by inline row names and settings-like
+ * fields; Enter ignores IME composition. */
 export function useInlineEdit(opts: InlineEditOptions): {
   text: Ref<string>;
   error: ComputedRef<string>;

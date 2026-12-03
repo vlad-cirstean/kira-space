@@ -13,7 +13,8 @@ import { shallowRef } from 'vue';
 
 export type ConnectionState = 'connecting' | 'connected' | 'error';
 
-/** The typed client over the `Transport`: `request`/`on`/`stream` forward directly, plus the `app.init` handshake every host needs, turning "a channel exists" into "connectionState is connected" and carrying the git snapshot every `state/` module bootstraps from. Only `connectionState` is a Vue ref; commit data never becomes reactive. */
+/** Typed client over `Transport`: forwards `request`/`on`/`stream` plus the `app.init` handshake
+ * carrying the git snapshot; only `connectionState` is reactive. */
 export class BridgeClient {
   readonly connectionState = shallowRef<ConnectionState>('connecting');
 
@@ -24,7 +25,8 @@ export class BridgeClient {
     this.#transport = transport;
   }
 
-  /** Performs the `app.init` handshake once per success however many callers ask; every `state/` module awaits the same promise. A rejection clears the memo before rethrowing so a later call retries, which a webview opened before Kira Studio's socket is up depends on. */
+  /** Runs `app.init` once per success; a rejection clears the memo so a later call retries (a
+   * webview opened before the socket is up). */
   init(): Promise<ResultOf<'app.init'>> {
     if (!this.#initPromise) {
       this.#initPromise = this.#transport.request('app.init', {}).then(

@@ -3,7 +3,8 @@ import type { Handover } from '../wire';
 
 export type NoteAuthor = 'user' | 'agent' | 'child' | 'orchestrator' | 'pass';
 
-/** Who wrote the entry: the user, an agent (`agent` and `run` rows are both agent output), a child task's finish copied in, the orchestrator's brief, or the start of a pass. */
+/** Who wrote the entry: the user, an agent (`agent` and `run` rows), a child task's copied finish,
+ * the orchestrator's brief, or a pass start. */
 export function noteAuthor(h: Handover): NoteAuthor {
   if (h.source === 'user') return 'user';
   if (h.source === 'child' || h.source === 'orchestrator' || h.source === 'pass') return h.source;

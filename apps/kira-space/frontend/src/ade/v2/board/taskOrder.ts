@@ -84,7 +84,8 @@ function buildsOnOrConflicts(t: Task, rb: string, graph: BranchGraph): boolean {
   );
 }
 
-/** Merge order: a review item sits right above the first task that builds on it or conflicts with it. */
+/** Merge order: a review item sits right above the first task that builds on or conflicts with it.
+ */
 function placeReviews(
   mine: TimelineEntry[],
   reviews: readonly Task[],
@@ -126,7 +127,7 @@ export function planSequence(
   const graph = buildBranchGraph(board);
   const cal = buildCalendar(today, settings);
   const mineAll = buildMineEntries(board, settings, today, graph, cal);
-  // Shelved tasks (Later, Backlog) leave the Plan sequence but keep an entry for the panel and menu.
+  // Shelved tasks (Later, Backlog) leave the Plan sequence but keep a panel and menu entry.
   const onPlan = (e: TimelineEntry): boolean => shelfOf(board, e.taskId) === 'plan';
   const mine = mineAll.filter(onPlan);
   const reviews = board.tasks.filter(

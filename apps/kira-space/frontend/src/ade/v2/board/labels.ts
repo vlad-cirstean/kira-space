@@ -94,7 +94,7 @@ export function branchLine2(b: Branch, graph: BranchGraph, prTitle: string): Bra
   };
 }
 
-/** Task title: its own title, else Jira key, else PR title, else branch name, else `New task`. */
+/** Task title: its own, else Jira key, PR title, branch name, else `New task`. */
 export function taskTitle(task: Task, firstBranch: Branch | undefined, prTitle: string): string {
   return (
     task.title ||
