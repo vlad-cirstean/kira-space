@@ -48,8 +48,7 @@ jobs:
             echo "release $TAG is already published; not overwriting" >&2
             exit 1
           fi
-          # Replaces the dropped PR CI wait: main takes only PR merges, so a main commit passed PR
-          # CI.
+          # Replaces the dropped PR CI wait: main takes only PR merges, so a main commit passed PR CI.
           case "$TAG" in
             *-*) echo "prerelease $TAG: main ancestry not required" ;;
             *)
