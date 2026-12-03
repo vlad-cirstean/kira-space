@@ -109,8 +109,7 @@ type AnonVolume struct {
 	Destination string `json:"destination"`
 }
 
-// EditSpec is ContainerEditSpec's wire shape: the current editable config plus what the UI needs
-// for notices and the recreate confirmation.
+// EditSpec is ContainerEditSpec's wire shape: the editable config plus what the UI needs for notices and the recreate confirmation.
 type EditSpec struct {
 	ID               string       `json:"id"`
 	State            string       `json:"state"`

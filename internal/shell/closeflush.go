@@ -10,8 +10,7 @@ import (
 	wailsevents "github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// closeFlushTimeout mirrors the quit handshake's own cap (main.go's 2*time.Second) — one
-// window's close-flush wait, not open-ended.
+// closeFlushTimeout is one window's close-flush wait, matching the quit handshake's 2s cap.
 const closeFlushTimeout = 2 * time.Second
 
 // CloseFlushCoordinator routes one window's "flush before close" ack
@@ -40,9 +39,7 @@ func (c *CloseFlushCoordinator) wait(key string) (ack <-chan struct{}, done func
 	}
 }
 
-// Ack fires the currently registered waiter for key, if any. A key with no registered waiter —
-// already timed out, or an ack that never had a matching wait — is a silent no-op, the same "a
-// late ack is not a panic" property Quitter's own Flushed has (quit.go:67-69).
+// Ack fires the waiter registered for key, if any; a key with no waiter (timed out, or never waited on) is a silent no-op.
 func (c *CloseFlushCoordinator) Ack(key string) {
 	c.mu.Lock()
 	ch, ok := c.waiting[key]
@@ -55,41 +52,22 @@ func (c *CloseFlushCoordinator) Ack(key string) {
 	}
 }
 
-// AttachCloseFlush registers the WindowClosing hook that flushes a closing window's pending tab-state save. It holds the
-// close, asks this one window to flush, and lets it close once that ack arrives or closeFlushTimeout elapses, whichever
-// first.
+// AttachCloseFlush registers the WindowClosing hook that flushes a closing window's pending tab-state save: it holds the
+// close, asks the window to flush, and lets it close on the ack or after closeFlushTimeout.
+// (*WebviewWindow).Close() itself emits WindowClosing, so a hook that always cancels then calls Close() loops forever.
+// `flushing` makes the hook one-shot: the first pass (user close, Dock or menu Close Window) cancels and starts the wait;
+// the second pass (this goroutine's own win.Close() or Hide()) sees flushing true and lets Wails' listener destroy the window.
 //
-// (*WebviewWindow).Close() is itself w.emit(events.Common.WindowClosing) (webview_window.go:1287-1294), so a hook that
-// unconditionally cancels and then calls Close() loops forever. `flushing` makes the hook one-shot: the first pass (the
-// user's close, or the Dock/menu Close Window action) cancels and starts the flush wait; the second pass, this goroutine's
-// own win.Close()/win.Hide() once the wait ends, sees flushing already true, does not cancel again, and (for Close) lets
-// Wails' internal listener destroy the window.
+// Closing the last window calls Hide(), not Close(). A real Close() destroys the native window, but Wails v3.1.0 does not
+// guarantee its WKWebView helper processes (WebContent, GPU, Networking) exit; with GetAll() empty the next Dock reopen
+// (main.go's reopenWindow) minted a second window and leaked one process per cycle. Hide() never emits WindowClosing, the
+// process stays, and Wails' default reopen handler shows the hidden window again; AttachReopen mints one only when GetAll()
+// is empty. A window that is not the last still calls Close(): closing one of several is a deliberate "done with this
+// workbench".
 //
-// A webview process outlives its window, and duplicates on reopen. Checked against the Wails v3 source (v3.1.0):
-//   - webview_window.go's default WindowClosing listener (registered in NewWindow for every window) is the whole native
-//     teardown: markAsDestroyed, impl.close, Window.Remove. On macOS, impl.close sets unconditionallyClose, then calls
-//     `[NSWindow close]` (webview_window_darwin.go's macosWebviewWindow.close). macosWebviewWindow.destroy() exists but
-//     nothing calls it, and *WebviewWindow has no exported Destroy. So closing a window never guarantees its WKWebView's
-//     WebContent/GPU/Networking XPC helpers exit: a known limitation of this Wails version that Go code cannot fix (not
-//     re-observed on a Mac for v3.1.0). It holds for a real Close() below; the fix changes how often Close() happens.
-//   - The duplicates were this app's bug: closing the last window called Close() (a real destroy, orphaning that process),
-//     which empties app.Window.GetAll(), so the next Dock-click/menu reopen (main.go's reopenWindow, gated on
-//     GetAll()==0) minted a second window and webview. Every close/reopen cycle on a single-window app leaked one more
-//     WebContent process.
-//   - Fix: closing the last window calls Hide() instead of Close(). Hide() never emits WindowClosing, so the native window
-//     and its webview process stay alive, and Wails' default reopen handler (events_common_darwin.go's setupCommonEvents,
-//     registered for every app) shows a hidden window on the next Dock-click:
-//     "for _, window := range app.Window.GetAll() { if !window.IsVisible() { window.Show() } }". That reuses the same window,
-//     webview and process. main.go's AttachReopen mints a new window only when GetAll() is empty (first launch, or relaunch
-//     after Cmd+Q). A window that is not the last still calls Close(): main.go's WindowClosing listener deletes that
-//     window's row unless it keeps the app alive, and closing one of several windows is a deliberate "done with this
-//     workbench", not backgrounding the app.
-//
-// Known limitation: if the whole app is quitting at the same moment (Quitter's broadcast flush) and quitting closes windows
-// individually as part of macOS termination, this hook holds each of them up to closeFlushTimeout waiting on an ack the
-// renderer may already be past sending. The timeout bounds it (an added delay, not a hang), but the actual interaction is
-// AppKit termination sequencing this sandbox cannot observe (**[needs a Mac]**). Quitting always calls Close() on every
-// window regardless of count (quitter.RequestQuit/App.cleanup); Hide is reached only from a plain window-close.
+// Known limitation: if quitting closes windows one by one (macOS termination), this hook holds each up to closeFlushTimeout
+// waiting on an ack the renderer may be past sending. The timeout bounds it; the AppKit sequencing cannot be observed here
+// (**[needs a Mac]**). Quitting always calls Close() on every window.
 func AttachCloseFlush(
 	win *application.WebviewWindow,
 	key string,
@@ -114,16 +92,13 @@ func AttachCloseFlush(
 			if last {
 				// Reused, not destroyed — see this function's own doc comment.
 				win.Hide()
-				// Safe exactly because Hide() never emits WindowClosing (this function's own doc comment,
-				// above) — nothing can re-enter this closure between win.Hide() and this store, so there is no
-				// window for a second, real close to slip past the CompareAndSwap while this one is still
-				// mid-flight.
+				// Safe because Hide() never emits WindowClosing: nothing re-enters this closure between win.Hide() and this
+				// store, so no second real close can slip past the CompareAndSwap.
 				flushing.Store(false)
 				return
 			}
-			// Safe on every platform and every path into a close, including the quit handshake. **[needs a
-			// Mac]** whether macOS then reaps the process itself, and how quickly: observable only in
-			// Activity Monitor against a packaged build.
+			// Safe on every path into a close, including the quit handshake. **[needs a Mac]**: whether macOS then reaps
+			// the process, and how fast, shows only in Activity Monitor on a packaged build.
 			win.SetURL("about:blank")
 			win.Close()
 		}()

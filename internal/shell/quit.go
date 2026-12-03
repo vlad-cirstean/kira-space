@@ -31,11 +31,11 @@ type QuitStatus struct {
 // Total is the number of live items.
 func (s QuitStatus) Total() int { return s.Agents + s.Runs + s.Scripts }
 
-// A single sync.Once-closed channel would let window A's ack release the wait while window B's
-// tabsSave was still in flight, racing teardown's db.Close() against it.
+// Quitter runs the quit handshake over a per-window pending set: one Once-closed channel would let window A's ack release
+// the wait while window B's tabsSave was in flight, racing teardown's db.Close().
 type Quitter struct {
 	events         Signaller
-	beforeFlush    func() // sync.OnceFunc: metrics ticker Stop (index.ts:156)
+	beforeFlush    func() // beforeFlush    func() // sync.OnceFunc: metrics ticker Stop
 	teardown       func() // sync.OnceFunc: the ordered shutdown
 	timeout        time.Duration
 	liveWindowKeys func() []string // seeds the pending set at the moment quitting starts
@@ -53,13 +53,8 @@ type Quitter struct {
 	closeOnce sync.Once
 }
 
-// NewQuitter takes the two teardown halves already wrapped in sync.OnceFunc by the caller, so
-// main.go states the order in one place. flushTimeout is index.ts's FLUSH_TIMEOUT_MS, and it
-// remains one single cap for the whole handshake, not one per window — matching Electron's own
-// single FLUSH_TIMEOUT_MS. liveWindowKeys is read once, at the moment quitting starts
-// (flushThenQuit), not at construction time — main.go passes its shell.WindowRegistry's own Keys
-// method. events is a Signaller — each app's own *bridge.Events satisfies it by embedding
-// *appevent.Events.
+// NewQuitter takes the teardown halves pre-wrapped in sync.OnceFunc, so main.go states the order once. flushTimeout caps
+// the whole handshake, not each window; liveWindowKeys is read when quitting starts (flushThenQuit), not at construction.
 func NewQuitter(events Signaller, beforeFlush, teardown func(), flushTimeout time.Duration, liveWindowKeys func() []string) *Quitter {
 	return &Quitter{
 		events:         events,
@@ -112,17 +107,13 @@ func (q *Quitter) start() {
 	}
 }
 
-// ShouldQuit is passed to application.New as a method value before that, which is why the app
-// cannot be a constructor argument.
+// Attach sets the app after construction: ShouldQuit is passed to application.New as a method value before the app exists.
 func (q *Quitter) Attach(app *application.App) {
 	q.app.Store(app)
 }
 
-// ShouldQuit is application.Options.ShouldQuit. It NEVER blocks: the renderer's ack is
-// itself a bound call, which arrives through the main thread (application_darwin.go:431's
-// processURLRequest), so a handler that waited here would deadlock the very ack it waits for and
-// guarantee the timeout — losing exactly the debounced tab save the handshake exists to protect
-// (apps/kira-space/frontend/src/studio/state/tabs.ts:131-137 awaits a tabsSave round trip before acking).
+// ShouldQuit is application.Options.ShouldQuit. It never blocks: the renderer's ack is a bound call through the main
+// thread, so waiting here would deadlock the ack and time out, losing the debounced tab save the handshake protects.
 func (q *Quitter) ShouldQuit() bool {
 	if q.done.Load() {
 		return true
@@ -139,20 +130,18 @@ func (q *Quitter) ShouldQuit() bool {
 		}
 	}
 	q.start()
-	return false // NSTerminateCancel — Electron's event.preventDefault()
+	return false // return false // NSTerminateCancel
 }
 
-// RequestQuit is the menu Quit item's click handler. App.Quit() routes through
-// applicationShouldTerminate: too, so this is the same path, not a second one.
+// RequestQuit is the menu Quit item's handler; App.Quit() routes through the same applicationShouldTerminate path.
 func (q *Quitter) RequestQuit() {
 	if app := q.app.Load(); app != nil {
 		app.Quit()
 	}
 }
 
-// Flushed is one window's ack, bound as Lifecycle.Flushed (IPC.appFlushed) — fire-and-forget and
-// idempotent: an unknown key (never live at flushThenQuit's start, or already removed — a repeated
-// ack, or a late one past the timeout) is a no-op, not a panic on a closed channel.
+// Flushed is one window's ack (Lifecycle.Flushed): fire-and-forget, idempotent; an unknown key (never live at
+// flushThenQuit's start, already removed, or late past the timeout) is a no-op, not a panic on a closed channel.
 func (q *Quitter) Flushed(windowKey string) {
 	q.mu.Lock()
 	if _, owing := q.pending[windowKey]; !owing {
@@ -167,13 +156,11 @@ func (q *Quitter) Flushed(windowKey string) {
 	}
 }
 
-// release closes q.flushed exactly once, however many times the pending set independently empties
-// out from concurrent Flushed calls.
+// release closes q.flushed once, however many concurrent Flushed calls empty the pending set.
 func (q *Quitter) release() { q.closeOnce.Do(func() { close(q.flushed) }) }
 
-// Shutdown is application.Options.OnShutdown — the path a signal or a Run() error takes, where
-// ShouldQuit never fires. Both halves are sync.OnceFunc, so the ordinary path's earlier calls make
-// this a no-op rather than a double teardown.
+// Shutdown is application.Options.OnShutdown, the path of a signal or Run() error where ShouldQuit never fires;
+// both halves are sync.OnceFunc, so it is a no-op after the ordinary path.
 func (q *Quitter) Shutdown() {
 	q.beforeFlush()
 	q.teardown()
@@ -190,13 +177,11 @@ func (q *Quitter) flushThenQuit() {
 	noWindows := len(q.pending) == 0
 	q.mu.Unlock()
 	if noWindows {
-		// Nothing to wait for — Electron's own Promise.all([]) resolves immediately rather than
-		// waiting out the timeout for a handshake with no participants.
+		// No participants: release at once rather than wait out the timeout.
 		q.release()
 	}
 
-	// Broadcast (not Signal, P8 C9): every window must flush before quitting, not only the
-	// focused one — Signal's focused-only delivery is for menu commands, not this handshake.
+	// Broadcast, not Signal: every window must flush before quitting, not only the focused one.
 	q.events.Broadcast(appevent.ChannelFlushBeforeClose)
 	select {
 	case <-q.flushed:

@@ -161,16 +161,14 @@ func (r *Repo) ListByTask(taskID string, limit int) ([]Run, error) {
 	})
 }
 
-// restoreExpr marks a run a quit or crash ended (source `restart`) to be offered at the next start;
-// src is the source the outcome carries.
+// restoreExpr marks a run a quit or crash ended (source `restart`) to be offered at the next start.
 func restoreExpr(ub *sqlbuilder.UpdateBuilder, src runoutcome.Source) string {
 	c := kiraschema.ScriptRuns
 	return c.RestorePending + " = CASE WHEN " + ub.Var(string(src)) + " = " + ub.Var(string(runoutcome.SourceRestart)) +
 		" THEN " + ub.Var(true) + " ELSE " + c.RestorePending + " END"
 }
 
-// resumeExpr keeps a smart run's Claude session as resume_id when a restart ended it; src is the
-// source the outcome carries.
+// resumeExpr keeps a smart run's Claude session as resume_id when a restart ended it.
 func resumeExpr(ub *sqlbuilder.UpdateBuilder, src runoutcome.Source) string {
 	c := kiraschema.ScriptRuns
 	return c.ResumeID + " = CASE WHEN " + c.Kind + " = " + ub.Var(scripts.KindSmart) + " AND " + ub.Var(string(src)) + " = " +
@@ -292,8 +290,7 @@ func (r *Repo) SetSessionID(id, sessionID string) error {
 	return nil
 }
 
-// Active returns the newest running or waiting run of a script other than exceptID, (nil, nil)
-// when none.
+// Active returns the newest running or waiting run of a script other than exceptID, or (nil, nil).
 func (r *Repo) Active(scriptID, exceptID string) (*Run, error) {
 	c := kiraschema.ScriptRuns
 	sb := r.Dialect.Select(columns...).From(c.Table)
@@ -309,8 +306,7 @@ func (r *Repo) Active(scriptID, exceptID string) (*Run, error) {
 	return &run, nil
 }
 
-// Running returns the newest running run of one script for one task and branch ("" for none),
-// (nil, nil) when none.
+// Running returns the newest running run of a script for one task and branch ("" for none), or (nil, nil).
 func (r *Repo) Running(scriptID, taskID, branchID string) (*Run, error) {
 	c := kiraschema.ScriptRuns
 	sb := r.Dialect.Select(columns...).From(c.Table)
@@ -326,8 +322,7 @@ func (r *Repo) Running(scriptID, taskID, branchID string) (*Run, error) {
 	return &run, nil
 }
 
-// RunningScript returns the newest running run of one script, whatever task or branch started it,
-// (nil, nil) when none.
+// RunningScript returns the newest running run of a script, whichever task or branch started it, or (nil, nil).
 func (r *Repo) RunningScript(scriptID string) (*Run, error) {
 	c := kiraschema.ScriptRuns
 	sb := r.Dialect.Select(columns...).From(c.Table)
@@ -458,8 +453,7 @@ type LogChunk struct {
 // maxLogLines is how many lines of one run are kept; older ones are dropped.
 const maxLogLines = 5000
 
-// AppendLogs stores chunks whose Seq the caller assigned, then drops lines older than the newest
-// maxLogLines.
+// AppendLogs stores chunks (Seq set by the caller), then drops lines older than the newest maxLogLines.
 func (r *Repo) AppendLogs(runID string, chunks []LogChunk) error {
 	if len(chunks) == 0 {
 		return nil

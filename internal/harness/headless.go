@@ -7,8 +7,7 @@ import (
 
 // Headless runs the agent unattended and streams what it does.
 type Headless interface {
-	// RunHeadless starts the agent, feeds Prompt on stdin and streams parsed output to h until it
-	// exits.
+	// RunHeadless starts the agent, feeds Prompt on stdin and streams parsed output to h until it exits.
 	RunHeadless(ctx context.Context, s HeadlessSpec, h Handler) (Exit, error)
 	// ScrubEnv drops the variables that tie a child to an agent session running this app.
 	ScrubEnv(environ []string) []string
