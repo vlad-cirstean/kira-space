@@ -5,10 +5,8 @@ import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './redis.fixture';
 
-// The redis split's frontend half. Real Vue and real bridge/{control,port
-// }.ts, both wire protocols mocked from the exact fixture redis.backend.spec.ts asserts against —
-// no container, no Docker, and no Electron process either: a page against the static
-// build, both mocks installed at the network layer before the one navigation `relaunch()` does.
+// The redis split's frontend half: real Vue and bridge/{control,port}.ts, both wire protocols mocked at the network layer
+// from the fixture redis.backend.spec.ts asserts against; no container, no Docker.
 
 interface TreeNodeLike {
   name: string;
@@ -219,11 +217,10 @@ test('redis (frontend, mocked IPC) — browse tab: filter and Up', async ({
   await user1Row.dblclick();
   await expect(browseView).toHaveAttribute('data-level', USER_1_NS_PATH);
 
-  // `expect.poll` waits for the count to settle before this test reads it as a plain number to
-  // reuse below, rather than reading `data-level` matching as a proxy for "the rows are here too".
+  // expect.poll waits for the count to settle before it is reused as a plain number below.
   await expect.poll(() => browseView.locator('[data-testid="browse-row"]').count()).toBe(4);
   const totalRows = await browseView.locator('[data-testid="browse-row"]').count();
-  // The filter is a toggle now (browse-filter-toggle), not an always-visible box.
+  // The filter is a toggle (browse-filter-toggle), not an always-visible box.
   await browseView.locator('[data-testid="browse-filter-toggle"]').click();
   await browseView.locator('[data-testid="browse-filter"]').fill('profile');
   await expect(browseView.locator('[data-testid="browse-row"]')).toHaveCount(1);

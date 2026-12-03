@@ -3,9 +3,7 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// Module switching is multi-step, cross-store state (the mode store, the workspace store, and the
-// tabs store's own per-workspace filtering all shift together) — the one thing this new surface has
-// no other coverage for.
+// Module switching is cross-store state (mode, workspace and per-workspace tab filtering shift together) with no other coverage.
 
 function modeTab(page: Page, mode: 'git' | 'automations' | 'ade') {
   return page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
@@ -43,16 +41,14 @@ test('a window boots into whatever mode windowsEnsure answers with, with no Git 
   await expect(modeTab(page, 'git')).not.toHaveClass(/is-active/);
   await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   await expect(page.locator('[data-testid="automations-start"]')).toBeVisible();
-  // The Git module's own left panel never mounts alongside another module's (WorkbenchShell.vue's
-  // own `<component:is="activeModePanel">` — one panel at a time).
+  // The Git panel never mounts alongside another module's (one panel at a time).
   await expect(page.locator('[data-testid="git-panel-tab-repos"]')).toHaveCount(0);
 });
 
 test('clicking a mode tab schedules exactly one debounced windowsSetMode, never a synchronous one (P22 D12/F20, shared)', async ({
   relaunch,
 }) => {
-  // TIMING.persist in packages/workbench/src/behaviour/timing.ts, which state/mode.ts uses; restated here rather than imported across the web/node tsconfig boundary, same
-  // convention tests/ui/studio/mode-switch.spec.ts already follows.
+  // TIMING.persist (packages/workbench/src/behaviour/timing.ts), restated: the web/node tsconfig boundary blocks the import.
   const MODE_WRITE_DEBOUNCE_MS = 150;
   const { window: page, control } = await relaunch({ control: [] });
   await page.clock.install();
@@ -61,8 +57,7 @@ test('clicking a mode tab schedules exactly one debounced windowsSetMode, never 
   const setModeCalls = () => control.log().filter((e) => e.channel === IPC.windowsSetMode);
 
   await modeTab(page, 'automations').click();
-  // Nothing yet — the click itself must not fire a synchronous IPC (invariant, shared
-  // with the Studio modules).
+  // The click itself must not fire a synchronous IPC (invariant shared with the Studio modules).
   expect(setModeCalls()).toHaveLength(0);
   await page.clock.runFor(MODE_WRITE_DEBOUNCE_MS - 1);
   expect(setModeCalls()).toHaveLength(0);
@@ -103,8 +98,7 @@ test('round trip: a repo\'s tabs hide behind Terminal, a Terminal-module tab ope
     control: [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }, TERMINAL_OPEN_OK],
   });
 
-  // Git is active by default (this app's own boot mode, mockRuntime.ts's own WILDCARD_DEFAULTS) —
-  // opening the repo shows its pinned graph tab, alone.
+  // Git is the boot mode; opening the repo shows its pinned graph tab alone.
   await repoRow(page).click();
   await expect(tab(page)).toHaveCount(1);
   await expect(tab(page, 'repo-graph')).toHaveCount(1);
@@ -114,8 +108,7 @@ test('round trip: a repo\'s tabs hide behind Terminal, a Terminal-module tab ope
   await expect(page.locator('[data-testid="automations-start"]')).toBeVisible();
   await expect(tab(page)).toHaveCount(0);
 
-  // Opening one there (automations-start's own "New terminal") is the only tab visible while
-  // Terminal stays active.
+  // Opening one there is the only visible tab while Terminal stays active.
   await page.click('[data-testid="automations-start-new"]');
   await expect(tab(page, 'terminal')).toHaveCount(1);
   await expect(tab(page)).toHaveCount(1);
@@ -126,8 +119,7 @@ test('round trip: a repo\'s tabs hide behind Terminal, a Terminal-module tab ope
   await expect(tab(page, 'repo-graph')).toHaveCount(1);
   await expect(tab(page, 'terminal')).toHaveCount(0);
 
-  // Agents (a `layout: 'full'` module) renders its own full-area view in
-  // `#main` — no tab strip at all (never an empty "+" slot within one), and no project panel.
+  // Agents (layout 'full') renders its own full-area view in #main: no tab strip, no project panel.
   await modeTab(page, 'ade').click();
   await expect(modeTab(page, 'ade')).toHaveClass(/is-active/);
   await expect(page.locator('[data-testid="ade-view"]')).toBeVisible();

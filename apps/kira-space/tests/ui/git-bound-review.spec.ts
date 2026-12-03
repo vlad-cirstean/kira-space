@@ -22,9 +22,8 @@ import { IPC } from './support/ipcChannels';
 import { repoRowById, repoTab } from './support/repoRows';
 import { GIT, reviewControl, t } from './support/reviewHunkDiff';
 
-// Frontend half of flows/gitflow/bound_review_test.go: review, change-request and worktree calls
-// leave the page as bound GitService calls with this page's window key. Answers come from the flow
-// test's contract file.
+// Frontend half of flows/gitflow/bound_review_test.go: review, change-request and worktree calls leave the page as bound
+// GitService calls with this page's window key; answers come from the flow test's contract file.
 
 const SCENARIO = 'git-bound-review';
 const SHA = 'a'.repeat(40);

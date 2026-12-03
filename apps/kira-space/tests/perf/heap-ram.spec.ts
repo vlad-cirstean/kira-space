@@ -213,8 +213,7 @@ const LIMIT = 8 * 1024 * 1024;
 const FILES = Array.from({ length: 10 }, (_, i) => `f${i}.ts`);
 const DIFFS = Array.from({ length: 10 }, (_, i) => `d${i}.ts`);
 
-// No project tree opens a file or diff tab any more: the world's tabs restore, `open(i)` activates
-// the i-th, so the heap cost measured is the mount, not the open.
+// The world's tabs restore and `open(i)` activates the i-th, so the heap cost measured is the mount, not the open.
 function fileControl(kind: 'repo-file' | 'repo-diff'): ControlSnapshot[] {
   const out: ControlSnapshot[] = [
     { channel: IPC.codeWorkspaceListRepos, response: [PORT_REPO] },
@@ -512,8 +511,7 @@ studioTest.describe('Studio worlds', () => {
   const studioWorld = (o: TabWorldOptions) =>
     tabWorld({ ...o, activateAll: false, idleSample: true });
 
-  // RAM probe, Studio worlds. Report-only: prints `RAM`/`HEAPSNAP` lines, asserts only on the UI
-  // states that gate a checkpoint. `bun run perf:ram`; docs/DEV_ENVIRONMENT.md "Perf probes".
+  // RAM probe, Studio worlds; report-only like the Space probe above.
 
   studioTest('ram: grid', async ({ relaunch }, info) => {
     studioTest.skip(!worldEnabled('grid'));

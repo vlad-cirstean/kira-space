@@ -82,9 +82,8 @@ const PRETTY_DONE = `() => {
   return lines.every((l) => (l.textContent || '').trim().length <= 40);
 }`;
 
-// Builds the text inside the page and pastes it with a synthetic paste event: WebKit's
-// `keyboard.insertText` takes minutes on a 0.5 MB insert, and the Playwright WebKit transport
-// breaks on any message over 512 KB, so the text never crosses it. `gen` must be self-contained.
+// Builds the text in the page and pastes it with a synthetic paste event: WebKit's `keyboard.insertText` takes minutes on 0.5 MB
+// and its transport breaks on any message over 512 KB. `gen` must be self-contained.
 async function pasteInto(
   view: Locator,
   page: Page,

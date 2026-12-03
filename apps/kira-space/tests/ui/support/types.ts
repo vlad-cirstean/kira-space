@@ -1,21 +1,13 @@
 export interface ControlSnapshot<T = unknown> {
   /** A value from tests/ui/support/ipcChannels.ts's IPC map. */
   channel: string;
-  /** Exactly what the renderer sends — used by the frontend half to match a request to a
-   *  snapshot when a channel has more than one; a channel with exactly one snapshot answers
-   *  regardless of its args. Optional because JSON.stringify drops an `undefined`-valued key
-   *  entirely, so a channel captured with no args at all has no `args` key in the committed
-   *  fixture. */
+  /** Exactly what the renderer sends; matches a request to a snapshot when a channel has several. Optional: JSON.stringify drops
+   *  an `undefined` args key from the committed fixture. */
   args?: unknown;
-  /** Optional for the same reason `args` is — a channel that resolves `void` captures
-   *  `response: undefined`, which JSON.stringify drops from the committed fixture. */
+  /** Optional: a channel resolving `void` captures `response: undefined`, which JSON.stringify drops. */
   response?: T;
-  /** When set, mockRuntime.ts answers this snapshot as a failed bound call instead of a 200 —
-   *  `control.ts`'s `unwrap` reads `.cause.code`/`.cause.message` off the thrown error. Mutually
-   *  exclusive with `response`. */
+  /** When set, mockRuntime.ts answers this snapshot as a failed bound call; control.ts `unwrap` reads `.cause.code`/`.cause.message`. Excludes `response`. */
   error?: { code: string; message: string; details?: unknown };
-  /** Holds this call's reply until the spec calls the handle's own `release()`
-   *  for this channel (mockRuntime.ts's shared `ControlMockHandle`) — same pattern as
-   *  `credential-reveal.spec.ts`, used for the ade module's Refresh-pending test. */
+  /** Holds this call's reply until the spec calls the handle's `release()` for the channel (ControlMockHandle). */
   hold?: boolean;
 }

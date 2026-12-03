@@ -18,8 +18,7 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// The review sidebar inside Space: row gestures, host-answered actions, the Files pane checkbox and
-// the virtualized commit list. Ported from the VS Code webview suite.
+// The review sidebar inside Space: row gestures, host-answered actions, the Files pane checkbox and the virtualized commit list.
 
 const reviewRow = (p: Page, sha = SHA_A) => p.locator(`[data-testid="review-row-${sha}"]`);
 const tabOfKind = (p: Page, kind: string) =>

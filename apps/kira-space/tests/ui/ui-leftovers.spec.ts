@@ -303,8 +303,6 @@ test('a review diff that fails to load shows an Alert with Retry, and Retry relo
 });
 
 studioTest.describe('databases module', () => {
-  // UI leftover unification. Written, not run in the authoring session.
-
   const MENU = '[data-testid="context-menu"]';
   const CONFIRM = '[data-testid="confirm-dialog"]';
   const NOW = '2026-01-01T00:00:00.000Z';

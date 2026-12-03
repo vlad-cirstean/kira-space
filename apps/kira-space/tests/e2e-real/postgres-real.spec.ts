@@ -12,8 +12,6 @@ import {
 
 test.use({ startMode: 'studio' });
 
-// The network-adapter counterpart to E1's file-based anchor.
-
 let pg: PgFixture | null = null;
 
 test.beforeAll(async () => {
@@ -37,8 +35,7 @@ test('real Postgres container round-trips through the real Go bridge', async ({
   if (!pg) throw new Error('postgres fixture did not start');
   const { window: page } = kira;
 
-  // No dialogs used in this scenario, but installed for the same reason E1 installs it with an
-  // empty allowlist — proves the passthrough route stays out of the way when nothing needs faking.
+  // No dialogs here; installed with an empty allowlist to prove the passthrough stays out of the way.
   await installPassthrough(page);
 
   await createConnection(kira, {
@@ -65,7 +62,6 @@ test('real Postgres container round-trips through the real Go bridge', async ({
   // The real adapter's own server-version handshake, not a canned one.
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 15_000 });
-  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   await assertTooltipShows(page, statusDot, /^PostgreSQL \d+\./);
 
   await connRow.locator('[data-testid="tree-twisty"]').click();

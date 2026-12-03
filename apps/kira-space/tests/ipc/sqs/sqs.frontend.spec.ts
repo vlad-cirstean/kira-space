@@ -61,16 +61,14 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   await expect(view.locator('.no-rows')).toContainText('Poll to fetch messages');
   await expect(view.locator('[data-testid="stream-row"]')).toHaveCount(0);
 
-  // --- P2 R1 regression: refresh must never itself consume from the queue — a batch tab's
-  //     Refresh affordance is inert (disabled), unlike every other view kind ---------------
+  // Refresh must never consume from the queue: a batch tab's Refresh is inert (disabled), unlike other view kinds.
   await expect(view.locator('[data-testid="stream-refresh"]')).toBeDisabled();
   const opsBeforeRefresh = await stream.ops();
   await view.locator('[data-testid="stream-refresh"]').click({ force: true });
   await expect(view.locator('[data-testid="stream-row"]')).toHaveCount(0);
   expect(await stream.ops()).toEqual(opsBeforeRefresh);
 
-  // sqs has no caps.maxPageSize — all four sizes stay present (the guard that would otherwise
-  // filter them down applies only to an adapter that actually exposes a real cap).
+  // sqs has no caps.maxPageSize, so all four sizes stay present (the guard that filters them applies only to an adapter with a real cap).
   await expect(view.locator('[data-testid="stream-page-size-10"]')).toBeVisible();
   await expect(view.locator('[data-testid="stream-page-size-100"]')).toBeVisible();
   await expect(view.locator('[data-testid="stream-page-size-1000"]')).toBeVisible();
@@ -94,10 +92,8 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   await view.locator('[data-testid="stream-poll"]').click();
   await expect(streamCellEditorPanel).toHaveCount(0);
 
-  // --- Regression: SQS has no addressable cursor, so a second Poll's data:read carries
-  //     the identical connectionId/path/pageSize/cursor as the first — without invalidating the
-  //     cache first, the second Poll would silently be served the first Poll's now-stale page
-  //     instead of ever reaching a fresh ReceiveMessage --------------------------------------
+  // Regression: SQS has no addressable cursor, so a second Poll's data:read repeats the first's connectionId/path/pageSize/cursor;
+  // without invalidating the cache first it is served the stale first page instead of a fresh ReceiveMessage.
   const opsSoFar = await stream.ops();
   expect(opsSoFar.filter((o) => o.op === 'data:read').length).toBeGreaterThanOrEqual(2);
   expect(opsSoFar).toContainEqual({
@@ -124,8 +120,7 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
   await expect(page.locator('[data-testid="menu-item-open-console"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="menu-item-open-definition"]')).toBeVisible();
 
-  // --- the queue's definition shows its attributes, no console button, and a Refresh reuses
-  //     the same request shape --------------------------------------------------------------
+  // The queue definition shows its attributes and no console button; Refresh reuses the same request shape.
   await page.click('[data-testid="menu-item-open-definition"]');
   const queueDef = page.locator('[data-testid="definition-view"]');
   await expect(queueDef).toBeVisible();

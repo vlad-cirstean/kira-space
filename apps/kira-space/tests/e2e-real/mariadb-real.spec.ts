@@ -39,7 +39,6 @@ async function firstGutterNumber(page: Page): Promise<string> {
   return (await page.locator('[data-testid="grid-gutter-cell"]').first().innerText()).trim();
 }
 
-// Steps 5-10 of C1b's own checklist: the native half.
 test('C1b: real MariaDB (native), end to end, keyset paging over big_rows', async ({
   kira,
   consoleErrors,
@@ -71,7 +70,6 @@ test('C1b: real MariaDB (native), end to end, keyset paging over big_rows', asyn
   await page.click('[data-testid="menu-item-connect"]');
 
   // Step 6: the real Go-native adapter's own server-version handshake, not a canned one.
-  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   const mariaStatusDot = mariaRow.locator('.status-dot');
   await expect(mariaStatusDot).toHaveAttribute('data-status', 'connected', { timeout: 15_000 });
   await assertTooltipShows(page, mariaStatusDot, /^MariaDB \d+\./);
@@ -163,8 +161,7 @@ test('two native kinds in one session: both survive a reload and serve a real re
     timeout: 15_000,
   });
 
-  // Both connections are live in one session — the reload below is the actual point of the test:
-  // both survive it and both still serve a real read afterwards.
+  // The reload is the point: both connections survive it and still serve a real read.
   await page.reload();
   await page.waitForSelector('[data-testid="status-bar"]');
 

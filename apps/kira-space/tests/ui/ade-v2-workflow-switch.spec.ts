@@ -4,7 +4,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// OQ-ADE-4: a workflow switch that would delete runs and logs asks first, naming the counts.
+// A workflow switch that would delete runs and logs asks first, naming the counts.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

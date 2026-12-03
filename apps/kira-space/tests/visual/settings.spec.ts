@@ -1,7 +1,6 @@
 import { expect, test } from '../ui/fixtures';
 
-// Space has no shared openSettings() helper (tests/ui/repo-workspace.spec.ts inlines the same two
-// lines), so this spec does too rather than adding one just for itself.
+// No shared openSettings() helper exists; repo-workspace.spec.ts inlines the same two lines.
 const sections = ['Appearance', 'Git', 'Advanced'] as const;
 
 for (const section of sections) {

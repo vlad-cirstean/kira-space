@@ -73,8 +73,7 @@ const EMPTY_STATE = {
   },
 } as const;
 
-/** The persisted tabs of workspace `workspaceId`: the pinned graph, then `tabs`. Nothing opens a
- *  file or diff tab from a project tree any more, so a spec about those tabs restores them. */
+/** The persisted tabs of workspace `workspaceId`: the pinned graph, then `tabs`; no tree opens file or diff tabs, so specs restore them. */
 export function restoredRepoTabs(
   workspaceId: string,
   tabs: readonly RestoredTab[],

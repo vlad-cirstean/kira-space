@@ -7,8 +7,7 @@ import { IPC } from './support/ipcChannels';
 // the unmounted shell through a watcher (activateAdeStores).
 
 const TASKS = 20;
-// The pre-fix duplicate on this fixture was 8098 nodes (back 16764 vs task 8666, -part2-measure.md);
-// the tolerance is a tenth of it.
+// Tolerance: a tenth of the 8098 nodes a duplicated tree held.
 const TOLERANCE = 810;
 
 const modeTab = (page: Page, mode: string) =>

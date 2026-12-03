@@ -17,14 +17,8 @@ export async function runCoalesceWindow(page: Page): Promise<void> {
   await page.clock.runFor(AUTO_REFRESH_COALESCE_MS);
 }
 
-// A thin wrapper over `page.clock.install()`, kept for the doc comment: the one
-// non-obvious constraint below is written once instead of re-derived at each call site.
-
-/**
- * Installs Playwright's fake clock, paused. Without the immediate `pauseAt` below, real time spent
- * on CDP round trips (e.g. `page.keyboard.type`'s per-character dispatches) keeps advancing the
- * "fake" clock exactly like the real one.
- */
+/** Installs Playwright's fake clock, paused. Without the immediate `pauseAt`, real time spent on CDP round trips
+ *  (e.g. `keyboard.type`'s per-character dispatches) keeps advancing it. */
 export async function installFakeTimers(page: Page): Promise<void> {
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 10_000);

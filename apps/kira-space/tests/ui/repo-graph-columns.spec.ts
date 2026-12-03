@@ -16,8 +16,8 @@ import {
 } from './support/gitUiPortFixtures';
 import { IPC } from './support/ipcChannels';
 
-// Grid-shape facts the shared git-ui grid must keep inside Space: column set, row geometry, the
-// compact detail layout, scrollbars and tab order. Ported from the VS Code webview suite.
+// Grid-shape facts the shared git-ui grid must keep inside Space: column set, row geometry, the compact detail layout,
+// scrollbars and tab order.
 
 const grid = '[data-testid="commit-grid"]';
 const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);

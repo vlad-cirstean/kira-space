@@ -38,11 +38,7 @@ function runtimeErrorBody(code: string, message: string): string {
   });
 }
 
-/**
- * Installs the one route this tier needs: `/wails/runtime` defaults to `route.continue()` — the
- * real backend answers — except for methods named in `fakes` (short "Service.Method" names), which
- * are answered locally instead.
- */
+/** Installs the one route this tier needs: `/wails/runtime` continues to the real backend, except methods named in `fakes`, answered locally. */
 export async function installPassthrough(page: Page, fakes: PassthroughFakes = {}): Promise<void> {
   const fakesByFqn = new Map<string, FakeCall>();
   for (const [shortName, fake] of Object.entries(fakes)) {

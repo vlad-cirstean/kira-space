@@ -17,8 +17,8 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// J-GRID-036 (OQ-GRID-2): copying a cell the engine cut at 64 KiB says so; the success message never
-// claims a plain copy. The Go half is dbflow TestGridReadFlagsClippedCell.
+// Copying a cell the engine cut at 64 KiB says so; the success message never claims a plain copy.
+// Go half: dbflow TestGridReadFlagsClippedCell.
 
 const CONNECTION_ID = 'conn-copy-truncated';
 const FIXTURE = nullsAndUnicodeFixture(CONNECTION_ID);

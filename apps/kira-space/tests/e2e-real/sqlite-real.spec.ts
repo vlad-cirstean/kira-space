@@ -18,8 +18,7 @@ test.beforeAll(async () => {
     test.skip(true, SQLITE_UNAVAILABLE_MESSAGE);
     return;
   }
-  // Skipping the big_rows seed here would trade this spec's own real backend for a real error it
-  // isn't trying to assert.
+  // Skipping the big_rows seed would trade this spec's real backend for an error it does not assert on.
   sqlite = await startSqlite();
 });
 
@@ -34,14 +33,12 @@ test('real backend through a plain browser tab: connect, tree, rows', async ({
   if (!sqlite) throw new Error('sqlite fixture did not start');
   const { window: page } = kira;
 
-  // SQLite needs no dialog and no network credentials — an empty allowlist still exercises the
-  // passthrough route for real, proving it stays out of the way when a spec has nothing to fake.
+  // An empty allowlist still exercises the passthrough route: it stays out of the way when nothing is faked.
   await installPassthrough(page);
 
   await createConnection(kira, { name: 'Real SQLite', kind: 'sqlite', database: sqlite.path });
 
-  // A reload re-hydrates from a plain `ConnectionsService.List` call — real backend state, not a UI
-  // row count the harness itself can make non-deterministic — which shows exactly one row.
+  // A reload re-hydrates from a plain ConnectionsService.List call: real backend state, exactly one row.
   await page.reload();
   await page.waitForSelector('[data-testid="status-bar"]');
 
@@ -54,7 +51,6 @@ test('real backend through a plain browser tab: connect, tree, rows', async ({
   await page.click('[data-testid="menu-item-connect"]');
 
   // The real adapter's own version string, not a canned one.
-  // The status-dot hint moved off `data-kira-tip` onto the real Tooltip system.
   const statusDot = connRow.locator('.status-dot');
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 15_000 });
   await assertTooltipShows(page, statusDot, /^SQLite 3\./);
@@ -78,7 +74,6 @@ test('real backend through a plain browser tab: connect, tree, rows', async ({
   );
   await expect(firstIdCell).toHaveText('1');
 
-  // The named symptom ("engine connecting" forever) turning `ok` is the single clearest signal the
-  // whole stack — bridge/port.ts's Stream and the Go stream — is wired, not stubbed.
+  // The "engine connecting" symptom turning ok shows the whole stack (bridge/port.ts Stream and the Go stream) is wired.
   expect(consoleErrors).toEqual([]);
 });
