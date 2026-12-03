@@ -30,18 +30,18 @@ export function wrapSelectionOnType(e: KeyboardEvent): void {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-// A quote is its own closer, so one entry per distinct closing character.
 const CLOSERS = new Set(Object.values(WRAP_PAIRS));
 
-/** Keydown listener: an opener inserts the pair, a closer before an identical one steps over
- * it (checked first), Backspace in `{|}` deletes both. IME composition bails out. */
+/** Keydown listener: an opener inserts the pair, a closer steps over an identical one, Backspace in
+ * `{|}` deletes both. */
 export function autoClosePairsOnType(e: KeyboardEvent): void {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   const el = e.target;
   if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
   const start = el.selectionStart;
   const end = el.selectionEnd;
-  // Collapsed-caret rules only; a real selection is wrapSelectionOnType's.
+  // Collapsed-caret rules only; a real selection is wrapSelectionOnType's. Decided from the text
+  // around the caret, no remembered state, so paste/undo cannot confuse it.
   if (start === null || end === null || start !== end) return;
 
   if (e.key === 'Backspace') {
@@ -58,6 +58,7 @@ export function autoClosePairsOnType(e: KeyboardEvent): void {
     return;
   }
 
+  // Before the opener rule: a quote is its own closer.
   if (CLOSERS.has(e.key) && el.value[start] === e.key) {
     // No 'input' event: the value is unchanged, only the caret moves.
     e.preventDefault();

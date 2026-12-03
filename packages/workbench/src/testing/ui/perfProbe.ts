@@ -1,14 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import type { Page, TestInfo } from '@playwright/test';
 
-// Shared by tests/perf probes; they report numbers and assert nothing (a hard bound is flaky across
-// machines). macOS `ps` RSS omits graphics memory, the dominant scroll cost; the footprint reader
-// is `git show f59b9b4fc4b7:apps/kira-space/frontend/proto/grid/mac/wkhost.swift`.
+// Shared by tests/perf probes; they report numbers, assert nothing (hard bounds are flaky).
+// macOS `ps` RSS omits graphics memory, the dominant scroll cost.
 
 const WEBKIT_PROCESS =
   /WPEWebProcess|WPENetworkProcess|WPEGraphicsProcess|WebKitWebProcess|WebKitNetworkProcess|WebKitGPUProcess|MiniBrowser\/bin|com\.apple\.WebKit|Playwright\.app/;
 
-/** Sum of resident set size over the WebKit processes of this machine, in MB. */
+/** WebKit processes' resident set size, in MB. */
 export function webkitRssMb(): number {
   const out = execFileSync('ps', ['-axo', 'rss=,command='], { encoding: 'utf8' });
   let kb = 0;
@@ -26,7 +25,7 @@ export interface RssStats {
   riseMb: number;
 }
 
-/** Samples process RSS on a timer; `tag` buckets samples into named phases. */
+/** Samples process RSS on a timer, bucketed by `tag`. */
 export class RssSampler {
   private readonly samples: { tag: string; mb: number }[] = [];
   private current = 'idle';
@@ -69,7 +68,7 @@ interface FrameWindow {
   __perfFramesOn?: boolean;
 }
 
-/** Starts recording requestAnimationFrame intervals in the page. */
+/** Records requestAnimationFrame intervals in the page. */
 export function startFrames(page: Page): Promise<void> {
   return page.evaluate(() => {
     const w = window as unknown as FrameWindow;
@@ -86,7 +85,7 @@ export function startFrames(page: Page): Promise<void> {
   });
 }
 
-/** Stops the recording and summarises it. A frame over 50 ms is under 20 fps. */
+/** Stops the recording and summarises it. */
 export function stopFrames(page: Page): Promise<FrameStats> {
   return page.evaluate(() => {
     const w = window as unknown as FrameWindow;
@@ -108,16 +107,16 @@ export function stopFrames(page: Page): Promise<FrameStats> {
 }
 
 export interface FlickOptions {
-  /** First wheel delta in px. 120 is a brisk trackpad flick, 250 a hard one. */
+  /** First wheel delta in px; 120 is a brisk flick. */
   startDelta: number;
-  /** Per-event delta multiplier (momentum decay). */
+  /** Per-event delta multiplier. */
   decay?: number;
   direction?: 1 | -1;
-  /** Gap between wheel events; 8 ms is about 120 Hz. */
+  /** Gap between wheel events. */
   stepMs?: number;
 }
 
-/** Replays a momentum scroll as a decaying burst of wheel events at the current mouse position. */
+/** Replays a momentum scroll as decaying wheel events. */
 export async function flick(
   page: Page,
   opts: FlickOptions,
@@ -143,7 +142,7 @@ export interface FlickResult {
   frames: FrameStats;
 }
 
-/** Runs one flick with RSS sampling and frame recording around it, then logs one line. */
+/** Runs one flick with RSS and frame sampling, logs one line. */
 export async function measureFlick(
   page: Page,
   rss: RssSampler,
@@ -171,7 +170,7 @@ export function formatResult(r: FlickResult): string {
   );
 }
 
-/** Attaches the run's results to the Playwright report as JSON. */
+/** Attaches results to the Playwright report as JSON. */
 export async function attachResults(info: TestInfo, results: readonly unknown[]): Promise<void> {
   await info.attach('perf-results', {
     body: JSON.stringify(results, null, 2),
@@ -179,7 +178,7 @@ export async function attachResults(info: TestInfo, results: readonly unknown[])
   });
 }
 
-/** Standard flick ladder: forward, back, forward again, then a hard flick. */
+/** Forward, back, forward again, then a hard flick. */
 export const FLICK_LADDER: readonly { label: string; opts: FlickOptions }[] = [
   { label: 'flick-down', opts: { startDelta: 120 } },
   { label: 'flick-up', opts: { startDelta: 120, direction: -1 } },
