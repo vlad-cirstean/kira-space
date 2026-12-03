@@ -18,11 +18,7 @@ func init() {
 
 var relationKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// connState is handle/readOnly: Connect/Disconnect write them from whatever goroutine
-// adapterhost dispatches them on, concurrently with any in-flight op reading them — Cancel already
-// locked its own read (below); Mutate/Execute/requireHandle did not, a real data race same class as
-// postgres/adapter.go's own. Guarded via adapters.Guarded. The running-query bookkeeping
-// lives in tracker's own lock, unrelated to this state.
+// connState holds handle/readOnly, written by Connect/Disconnect while ops read them (a real data race). Guarded via adapters.Guarded.
 type connState struct {
 	handle   *Handle
 	readOnly bool

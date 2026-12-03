@@ -13,12 +13,7 @@ import (
 // This file is dataframe.go's envelope: every response, error and event frame it sends is built
 // here, through the generated FlatBuffers code, and finished with the "KIF1" file identifier.
 
-// encodePayload writes payload into b and returns its offset and union tag. payload is always one
-// of the nine wire.Payload member types handleDataOp's own nine r.respond call sites produce
-// (ReadResponse/CountResponse/PreviewResponse/MutateResponse/ExecuteResponse/
-// ObjectDownloadResponse), plus pingPayload, enginecache.CacheStats, and struct{}{} for the two ops
-// that answer empty. An unhandled payload type is a programming error and is reported as
-// E_INTERNAL by the caller, never encoded.
+// encodePayload writes payload and returns its offset and union tag. An unhandled payload type is a programming error: caller reports E_INTERNAL, never encodes.
 func encodePayload(b *flatbuffers.Builder, payload any) (flatbuffers.UOffsetT, wire.Payload, error) {
 	switch v := payload.(type) {
 	case ReadResponse:
@@ -90,14 +85,7 @@ func encodePayload(b *flatbuffers.Builder, payload any) (flatbuffers.UOffsetT, w
 	}
 }
 
-// estimateFrameSize returns a starting buffer size for payload, close enough to the final wire
-// size that flatbuffers.NewBuilder rarely has to grow-and-copy its backing buffer before the frame
-// is done. docs/PERF.md traced a meaningful share of the Go-side encode regression to
-// NewBuilder(0) starting from empty and doubling repeatedly up to the final size, paying a full
-// copy of the buffer on every doubling. Page payloads dominate frame size, so only those get a
-// size-aware estimate (page.Page.Size() is the same measured ByteSize the byteSize-preservation
-// invariant checks); every other payload is small and fixed enough that a modest constant skips
-// the first few doublings just as well.
+// estimateFrameSize sizes the builder close to the wire size so NewBuilder avoids repeated grow-and-copy (docs/PERF.md). Page payloads get a size-aware estimate; others a constant.
 func estimateFrameSize(payload any) int {
 	switch v := payload.(type) {
 	case ReadResponse:
@@ -113,11 +101,7 @@ func estimateFrameSize(payload any) int {
 	}
 }
 
-// pageSizeEstimate pads a page's own measured byte size with room for the FlatBuffers table/
-// vtable overhead around it — a few hundred fixed bytes plus a small fraction of the payload,
-// converging toward zero at real page sizes (docs/PERF.md's wire-overhead numbers).
-// Deliberately approximate: an undershoot costs one grow-and-copy pass, same as before this
-// existed; this only needs to land close enough to skip most of them, not be exact.
+// pageSizeEstimate pads the page byte size for FlatBuffers table/vtable overhead (docs/PERF.md). Approximate: an undershoot costs one grow-and-copy.
 func pageSizeEstimate(rawBytes int) int {
 	return rawBytes + rawBytes/16 + 512
 }

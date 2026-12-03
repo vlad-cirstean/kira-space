@@ -133,12 +133,7 @@ func TestDispatcher_Mutate_InvalidatesEvenOnFailure(t *testing.T) {
 	}
 }
 
-// A Read whose cache miss is still in flight when a concurrent mutation
-// invalidates its exact target must not cache its own now-stale, pre-invalidation result once it
-// finally returns. Genuinely concurrent (a real goroutine race, not a simulated ordering) —
-// confirmed hanging on nothing pre-fix but *failing* the final assertion pre-fix via a scoped
-// `git stash` on enginecache/{cache,generation}.go and adapterhost/data.go (pre-fix, the read's
-// result lands in cache regardless of the concurrent Invalidate).
+// A Read whose cache miss is in flight when a mutation invalidates its target must not cache its stale result. Genuinely concurrent goroutine race.
 func TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate(t *testing.T) {
 	d, _ := newDispatcher()
 	const connID, path = "conn-race", "database:app/table:t"

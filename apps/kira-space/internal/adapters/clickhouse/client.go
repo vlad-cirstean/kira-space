@@ -12,11 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// fixedSettings travel as URL query parameters on every request (no persistent client-level
-// session). `readonly` is not here: query.go sends it per request, never on Cancel's KILL QUERY.
-// output_format_json_quote_64bit_integers and output_format_json_validate_utf8 are gone: a
-// readonly=1 profile refuses to change either (measured), catalog SQL casts 64-bit columns with
-// toString and Go's JSON decode already replaces invalid UTF-8.
+// fixedSettings travel as URL query parameters on every request. `readonly` is sent per request by query.go, never on Cancel's KILL QUERY. output_format_json_* settings are absent: a readonly=1 profile refuses to change them, catalog SQL casts 64-bit columns with toString and Go's JSON decode replaces invalid UTF-8.
 var fixedSettings = map[string]string{
 	"show_table_uuid_in_table_create_query_if_not_nil": "0",
 	"date_time_output_format":                          "simple",
@@ -100,11 +96,7 @@ func targetFromFields(cfg model.ResolvedConnectionConfig) (host, database, usern
 // http vs https; require/verify-full/prefer all just mean "speak https", the same collapsed
 // distinction client.ts's own comment already committed to for this driver.
 func resolveScheme(options map[string]any) (string, error) {
-	// `prefer` is a valid, documented value for every other engine
-	// (postgres/mysqlfamily/redis/mongo/kafka) — ClickHouse rejecting it was the one adapter out
-	// of step, and since Options only ever comes from a connection string's own query parameters
-	// (there is no fields-mode sslmode UI), a user carrying one connection-string style across
-	// engines hit this immediately.
+	// `prefer` is valid for every other engine; ClickHouse rejecting it broke users carrying one connection-string style across engines (no fields-mode sslmode UI).
 	_, sslEnabled, err := adapters.ParseSSLMode(options, "clickhouse", "require", "prefer", "verify-full")
 	if err != nil {
 		return "", err
@@ -165,11 +157,7 @@ func parsePort(s string) (int, error) {
 	return n, nil
 }
 
-// dialTimeout/tlsHandshakeTimeout bound connection setup only, never query runtime. http.Client's
-// Timeout covers reading the response body, so a longer-running query failed client-side with no
-// KILL QUERY sent, breaking the Stop-button contract (the server keeps running a query after the
-// client gives up). Cancellation is ctx-driven instead (query.go http.NewRequestWithContext); a
-// local abort sends KILL QUERY over a side request, as Cancel does.
+// dialTimeout/tlsHandshakeTimeout bound setup only. http.Client's Timeout covers the response body, so a long query failed client-side with no KILL QUERY (the server keeps running it), breaking Stop. Cancellation is ctx-driven (query.go); a local abort sends KILL QUERY on a side request.
 const (
 	dialTimeout         = 10 * time.Second
 	tlsHandshakeTimeout = 10 * time.Second

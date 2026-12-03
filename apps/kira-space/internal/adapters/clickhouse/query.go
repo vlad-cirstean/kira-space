@@ -24,12 +24,7 @@ type RunningQuery struct {
 // earlier one settling after it.
 type TrackQuery func(RunningQuery) (release func())
 
-// nullSentinel is the *Strings JSON formats' own literal for a Nullable NULL — chosen by
-// ClickHouse itself specifically so it can't collide with an empty string. Verified empirically
-// against clickhouse-server:26.3: a Nullable(String) NULL and an empty string come back as
-// "ᴺᵁᴸᴸ" and "" respectively, never JSON null. It can still collide with a real string of
-// the same text: decodeRow reads it as NULL only in a Nullable column, and the table read path
-// resolves a Nullable column exactly with an isNull flag (read.go).
+// nullSentinel is ClickHouse's *Strings JSON literal for a Nullable NULL (verified on 26.3; an empty string stays ""). decodeRow reads it as NULL only in a Nullable column; the table read path resolves nullability with an isNull flag (read.go).
 const nullSentinel = "ᴺᵁᴸᴸ"
 
 // nullableColumns reports, per header type, whether a column can hold NULL.
@@ -92,12 +87,7 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 	return h.URL + "/?" + q.Encode()
 }
 
-// escapeParamValue doubles a raw backslash in a `param_<name>` value. The server runs the value
-// through ClickHouse's string-literal escape parser, after url.Values.Set's transport encoding: an
-// unescaped backslash combines with the next character ("a\bc" becomes "a<backspace>c") or, at the
-// end, fails with CANNOT_PARSE_ESCAPE_SEQUENCE (both seen against a real table named with a trailing
-// backslash). A raw tab, newline or carriage return stops the parser early ("only 1 of 3 bytes was
-// parsed"), so those are escaped too; otherwise a name containing one fails every catalog lookup.
+// escapeParamValue doubles backslash in a `param_<name>` value (the server applies string-literal escaping after transport decoding): a raw backslash combines with the next character or fails CANNOT_PARSE_ESCAPE_SEQUENCE. Tab, newline and CR are escaped too, or they stop the parser early.
 func escapeParamValue(v string) string {
 	return paramEscaper.Replace(v)
 }
@@ -130,11 +120,7 @@ const (
 	scanBufferBytes = 8 * 1024 * 1024
 )
 
-// streamRows is query.ts's streamQuery, the reading half — the wire format: line 1 is column
-// names, line 2 is column types, everything after is one JSON array of strings (or the sentinel)
-// per row. Three terminal conditions (the third extraction site being the one
-// @clickhouse/client hid): a non-2xx status, a clean end of body, or a line that fails to parse as
-// a JSON array — which means the `__exception__` trailer has begun.
+// streamRows reads the wire format: line 1 column names, line 2 types, then one JSON array of strings (or the sentinel) per row. Terminal conditions: non-2xx status, clean end of body, or a line that fails to parse as a JSON array (the `__exception__` trailer began).
 func streamRows(resp *http.Response, onHeader func(names, types []string), onRow func(values []*string) bool) error {
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -240,11 +226,7 @@ func writtenRowsFromSummary(header string) int64 {
 	return n
 }
 
-// RunCatalogQuery is query.ts's runCatalogQuery — the catalog/read path's own entry point: calls
-// op.SetCommand() (Adapter rule 3), binds params as real ClickHouse query parameters (`{name:Type}`
-// placeholders — never interpolated), and parses the response as `FORMAT JSON` (appended to the
-// adapter-composed SQL text here, never to a user's own console statement) — catalog rows are
-// small metadata, not data the page builder needs to see as pre-stringified text.
+// RunCatalogQuery is the catalog/read entry point: calls op.SetCommand(), binds params as real `{name:Type}` placeholders, parses `FORMAT JSON` (appended to adapter-composed SQL, never to a user's console statement). Catalog rows are small metadata.
 func RunCatalogQuery[T any](ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, params map[string]string) ([]T, error) {
 	op.SetCommand(sql)
 	if err := adapters.CheckNotStarted(ctx); err != nil {

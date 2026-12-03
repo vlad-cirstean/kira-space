@@ -25,13 +25,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 		},
 		{
-			// Reproduced against a real PLAINTEXT-only broker: it does not connect — the broker
-			// replies "ILLEGAL_SASL_STATE: Request is not valid given the current SASL state", a
-			// protocol-level refusal with no kerr.Error case of its own in kafka/errors.go, so it
-			// falls through to the default E_QUERY. Still worth pinning, as a failure rather
-			// than a success — asserting only that it is not silently successful and not
-			// misclassified as an auth failure (nothing was authenticated; the broker refused the
-			// handshake shape itself).
+			// A PLAINTEXT-only broker refuses with ILLEGAL_SASL_STATE (no kerr case, so E_QUERY). Pin it as a failure that is neither silent success nor E_AUTH.
 			Name: "PLAINTEXT broker, username and password both set",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("kira"), testsupport.Strp(testsupport.FixturePassword)
@@ -40,12 +34,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{NotCode: adapters.CodeAuth},
 		},
 		{
-			// A half-filled username/password pair must not hard-fail against a broker
-			// that never asked for SASL at all — ConnectionDialog.vue pairs the two fields on one
-			// row, so a stray, half-typed credential is a common state to leave a PLAINTEXT
-			// connection in. client.go's own guard only applies when the anonymous dial itself
-			// fails the way a SASL-requiring broker does; against this PLAINTEXT broker the dial
-			// succeeds, ignoring the stray field.
+			// A half-filled username/password pair (ConnectionDialog.vue pairs the fields) must not fail against a broker that never asked for SASL; the anonymous dial succeeds and ignores it.
 			Name: "PLAINTEXT broker, username set, password unset (half-filled)",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("kira"), nil
@@ -158,11 +147,7 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// errors.go maps TopicAuthorizationFailed into the same E_AUTH branch as SaslAuthenticationFailed: a
-					// principal authenticated but refused by ACL reads like a wrong password, the conflation pinned for
-					// clickhouse (authmatrix_test.go), mongo (missing role) and redis (NOPERM). kira_noacl authenticates
-					// (SASL/PLAIN) but has no ACL at all (testsupport/kafka_sasl.go StandardAuthorizer, default DENIED),
-					// so a plain topic read is the refusal.
+					// errors.go maps TopicAuthorizationFailed to E_AUTH, so an ACL refusal reads like a wrong password (same conflation pinned for clickhouse, mongo, redis). kira_noacl authenticates but has no ACL (default DENIED).
 					Name: "read of an existing topic fails, and today that is coded E_AUTH (not yet distinguished from a credential failure)",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-noacl"

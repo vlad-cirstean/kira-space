@@ -203,11 +203,7 @@ func (reconnectFakeAdapter) Connect(context.Context, model.ResolvedConnectionCon
 func (reconnectFakeAdapter) Disconnect(context.Context) error { return nil }
 func (reconnectFakeAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// Connect's own "a live adapter is already registered" branch is a real reconnect path
-// (reached whenever connectionsConnect races ahead of onPreconnectExit's async Disconnect) —
-// unlike Disconnect, it never called cache.DropConnection, so L2 pages and L3 counts keyed by the
-// old connectionId survived the reconnect and could be served back as stale results against the
-// newly connected adapter.
+// Connect's reconnect branch (connectionsConnect racing onPreconnectExit's Disconnect) must call cache.DropConnection, or old L2 pages and L3 counts are served stale.
 func TestRouter_Connect_ReconnectDropsStaleCache(t *testing.T) {
 	const kind = "test-reconnect-fake"
 	adapters.Register(kind, func(adapters.Deps) (adapters.Adapter, error) {

@@ -80,13 +80,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 			Then: []testsupport.Scenario{
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers"))),
-				// The pin for clickhouse, found running this exact scenario against a real
-				// container: ClickHouse's readonlyCode/tableIsReadOnly (164/242 -> E_UNSUPPORTED,
-				// errors.go:60) was expected here, on the theory that kira_ro's missing INSERT
-				// grant would surface as one of those two. Not fixed here: a
-				// correctly-authenticated, correctly-passworded connection with a missing GRANT
-				// must not be told its password is wrong, and nothing exercised that past Connect()
-				// before this.
+				// Found against a real container: readonlyCode/tableIsReadOnly (164/242, E_UNSUPPORTED) was expected for kira_ro's missing INSERT grant. A missing GRANT must not read as a wrong password.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{

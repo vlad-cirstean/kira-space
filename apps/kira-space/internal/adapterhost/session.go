@@ -8,11 +8,7 @@ import (
 	"sync/atomic"
 )
 
-// ErrStreamFull is what enqueue returns when the session's queue has no room for a frame right
-// now. HandleDataFrame's own dispatch is the only caller of enqueue/enqueueLocal, and enginehost's
-// own retry-with-backoff around it (stream.go) has no counterpart here — a locally-produced or
-// forwarded frame that finds the queue full is dropped, not retried (enqueueLocal's own comment
-// explains why).
+// ErrStreamFull: enqueue found no room. Locally produced or forwarded frames are dropped, not retried (see enqueueLocal).
 var ErrStreamFull = errors.New("adapterhost: stream sink full")
 
 // StreamSession is the whole of what the router needs from a renderer connection — the same
@@ -34,19 +30,11 @@ const (
 	// this constant.
 	maxDataFrameBytes = 64 << 20
 
-	// sessionMaxInFlightOps bounds HandleDataFrameAsync's own goroutine-per-frame: without
-	// a cap, a burst of frames — a renderer bug looping, or many rapid UI actions arriving
-	// faster than the driver can answer them — spawns unbounded goroutines, each holding open a
-	// driver call. Matches sessionQueueFrames' own order of magnitude: answering more ops than that
-	// concurrently would queue their responses behind writeLoop's own bound anyway.
+	// sessionMaxInFlightOps caps HandleDataFrameAsync goroutines: a burst of frames would otherwise spawn unbounded driver calls. Same order as sessionQueueFrames.
 	sessionMaxInFlightOps = 64
 )
 
-// Session: one writer goroutine per attached renderer connection, owning a bounded queue
-// that HandleDataFrame's locally-produced responses enqueue into (via enqueueLocal). A dedicated
-// writer goroutine is what keeps there being exactly one caller of conn.Send, since a blocking
-// conn.Send called from two goroutines directly would be a data race waiting to be found on macOS
-// (application.StreamConn.Send blocks; TrySend is the non-blocking one).
+// Session: one writer goroutine per renderer connection owns a bounded queue; the single writer keeps conn.Send (blocking; TrySend is non-blocking) to one caller.
 type Session struct {
 	conn StreamSession
 
@@ -56,12 +44,7 @@ type Session struct {
 	done        chan struct{}
 	closeOnce   sync.Once
 
-	// ctx/cancel back handleDataOp's own per-op context: it used to be context.Background(), so an
-	// op outlived its session indefinitely — a renderer reload/close abandons the pending request
-	// client-side, but nothing ever told the adapter call itself to stop. Close cancels ctx, so a
-	// session going away unblocks whatever op is still running against it (a well-behaved adapter
-	// observes ctx and returns; CancelOp's explicit, opID-addressed path is unaffected — RunOp
-	// derives its own context from this one either way).
+	// ctx/cancel back each op's context: Close cancels it so a closed session (renderer reload) unblocks running ops. CancelOp's op-addressed path is unaffected.
 	ctx    context.Context
 	cancel context.CancelFunc
 
@@ -140,19 +123,9 @@ func (s *Session) enqueueLocal(frame []byte) {
 	}
 }
 
-// enqueueResponse is HandleDataFrame's path for a response frame, correlated by id with a
-// renderer-side pending request (port.ts `pending`). Unlike enqueueLocal's events, dropping it would
-// leave that request unanswered forever: a data op's request has no client timeout (cancellation is
-// the only escape and itself resolves the promise through this path). So it never drops: it blocks
-// for room, safe because HandleDataFrame runs on its own goroutine per inbound frame, until the
-// writer drains or the session closes (port.ts onclose then rejects every pending request).
-//
-// "Room" covers both the channel's sessionQueueFrames (64) and the sessionQueueBytes (32 MiB)
-// budget: a burst of large data-plane pages, each under maxDataFrameBytes, could otherwise sit
-// queued with their combined size unchecked. The loop mirrors enqueue's check (current queuedBytes
-// against the budget, not plus this frame: a frame up to maxDataFrameBytes must pass while the
-// queue is empty, not deadlock against a smaller budget), parking on roomFreed instead of
-// busy-polling.
+// enqueueResponse is the path for a response frame correlated by id with a renderer pending request (port.ts `pending`). Dropping it would leave that request unanswered forever (no client timeout), so it blocks for room until the writer drains or the session closes.
+// 
+// Room covers both sessionQueueFrames (64) and the sessionQueueBytes (32 MiB) budget. The check mirrors enqueue's: current queuedBytes against the budget, not plus this frame (a frame up to maxDataFrameBytes must pass an empty queue). Parks on roomFreed.
 func (s *Session) enqueueResponse(frame []byte) {
 	for {
 		if s.queuedBytes.Load() < sessionQueueBytes {

@@ -66,11 +66,7 @@ func opCtx(t *testing.T, name string) *adapters.OpCtx {
 func connectedAdapter(t *testing.T, cfg model.ResolvedConnectionConfig) adapters.Adapter {
 	t.Helper()
 	a := newAdapter(t)
-	// The op's OpID feeds adapter.go nextQueryID ("kira-<opID>-<seq>") and must be unique per Connect()
-	// call, not a shared literal: a fixed "connect" caused QUERY_WITH_SAME_ID_IS_ALREADY_RUNNING when two
-	// probes landed before ClickHouse cleared the previous query_id (seen in the whole shell module
-	// suite). Production op.OpID is always unique. t.Name() alone is not enough: a subtest connecting
-	// twice (the cancel test's `a` and `side`) shares one name.
+	// OpID feeds nextQueryID ("kira-<opID>-<seq>") and must be unique per Connect(): a fixed one gave QUERY_WITH_SAME_ID_IS_ALREADY_RUNNING. t.Name() alone fails for a subtest connecting twice.
 	opID := "connect-" + t.Name() + "-" + opNonce + "-" + strconv.FormatInt(connectCounter.Add(1), 10)
 	if _, err := a.Connect(context.Background(), cfg, adapters.NewOpCtx(opID)); err != nil {
 		t.Fatalf("Connect: %v", err)
@@ -761,11 +757,7 @@ func TestClickHouse(t *testing.T) {
 			t.Fatal("Execute never returned after cancel()")
 		}
 
-		// adapter.go's own nextQueryID scheme: "kira-<opID>-<seq>", seq 0 for this op's one
-		// statement — checked by query_id, not by matching the query's own SQL text: a LIKE '%...%'
-		// filter on `query` would match this very checking statement's own text (its WHERE clause
-		// literally contains the substring being searched for), producing a permanent false
-		// positive that never clears.
+		// Check by query_id ("kira-<opID>-<seq>"), not SQL text: a LIKE '%...%' filter would match this checking statement and never clear.
 		waitForProcessesClean(t, side, "kira-"+op.OpID+"-0", 5*time.Second)
 	})
 }

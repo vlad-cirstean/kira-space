@@ -125,12 +125,7 @@ type groupOffsetDoc struct {
 	Value string `json:"value"`
 }
 
-// buildGroupDefinition is definition.ts's buildGroupDefinition (:99-195). kadm.DescribedGroup has
-// no Type field and no PartitionAssignor field — the group definition drops its `type` row
-// entirely (there is nothing in kadm to reverse-lookup a numeric enum from, unlike
-// definition.ts:12-33's whole apparatus) and merges `partitionAssignor` into `protocol`, since
-// kadm's own doc names Protocol "the partition assignor strategy this group is using" — the same
-// value under a second name.
+// kadm.DescribedGroup has no Type or PartitionAssignor: drop the `type` row and merge `partitionAssignor` into `protocol` (kadm names Protocol the assignor strategy).
 func buildGroupDefinition(ctx context.Context, adm *kadm.Client, groupID string) (model.ObjectDefinition, error) {
 	groups, err := adm.DescribeGroups(ctx, groupID)
 	if err != nil {

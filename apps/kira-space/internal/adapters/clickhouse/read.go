@@ -11,13 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent is read.ts's own — ClickHouse quotes identifiers with backticks, the same character
-// its own create_table_query output uses. ClickHouse's lexer reads a backtick-quoted identifier
-// with the same backslash-escape rules as a string literal, not just SQL-style doubled-quote
-// escaping — a raw backslash must be doubled too, or a name ending in one (or containing "\`")
-// lets the following character, including the identifier's own closing backtick, be consumed as an
-// escape sequence instead of terminating the identifier, corrupting the query or letting subsequent
-// text run as SQL.
+// quoteIdent uses backticks. ClickHouse's lexer applies string-literal backslash escapes to quoted identifiers too, so a raw backslash must be doubled or a trailing one consumes the closing backtick and lets text run as SQL.
 func quoteIdent(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(adapters.Contract("identifier contains a NUL byte", nil))
@@ -119,11 +113,7 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 	if key := strings.TrimSpace(target.SortingKey); key != "" {
 		return key, nil
 	}
-	// SortingKey is "" for an `ORDER BY tuple()` MergeTree table and for Log/TinyLog/Memory/Merge
-	// engines. readPage still pages with LIMIT/OFFSET, so with no ORDER BY two pages are independent
-	// unordered scans: with several parts and reading threads rows can repeat across pages or vanish,
-	// though caps.Pagination advertises "offset". Ordering by every column is deterministic enough for
-	// the ordinary case and needs no virtual column (`_part`/`_part_offset` exist only on MergeTree).
+	// SortingKey is "" for `ORDER BY tuple()` and Log/TinyLog/Memory/Merge tables; with no ORDER BY, LIMIT/OFFSET pages can repeat or lose rows across parts and threads. Order by every column: deterministic enough, and needs no virtual column (`_part` exists only on MergeTree).
 	if len(target.Columns) == 0 {
 		return "", nil
 	}

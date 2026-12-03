@@ -1,8 +1,4 @@
-// console_internal_test.go guards: run_query classified any bare (non-ANALYZE) EXPLAIN as ClassRead
-// via the shared, dialect-agnostic adapters.ClassifySQL — safe on Postgres/MySQL/MariaDB/SQLite,
-// whose plain EXPLAIN never executes its target, but not confirmed safe on ClickHouse. A connection
-// with write:deny could otherwise run a write through `EXPLAIN <DELETE ...>` typed straight into
-// run_query's raw SQL argument.
+// Guards: a bare EXPLAIN was ClassRead via the dialect-agnostic ClassifySQL, unconfirmed safe on ClickHouse; write:deny could otherwise run `EXPLAIN <DELETE ...>` through run_query.
 package clickhouse
 
 import (

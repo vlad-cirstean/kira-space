@@ -23,11 +23,7 @@ func readFrame(t *testing.T, id int, connID, opID string) []byte {
 	})
 }
 
-// P2 R1: handleDataOp used to derive every op's context from context.Background() — an op had no
-// way to be bounded by anything but an explicit ops:cancel RPC, so it (and the driver call inside
-// it) outlived its own session indefinitely once the renderer that started it was already gone
-// (page reload/close). The op's context now comes from the session instead, so closing the session
-// actually cancels whatever is still running against it.
+// Op contexts derive from the session: closing it must cancel running ops (they outlived a closed renderer).
 func TestHandleDataFrame_SessionClose_CancelsInFlightOp(t *testing.T) {
 	r := newTestRouter()
 

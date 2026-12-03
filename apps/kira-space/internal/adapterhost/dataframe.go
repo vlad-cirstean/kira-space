@@ -85,11 +85,7 @@ func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 	r.handleDataOp(session, probe.Op, probe.ID, probe.Payload)
 }
 
-// HandleDataFrameAsync is ServeEngineStream's own per-frame dispatch: HandleDataFrame runs on its
-// own goroutine so a slow op never serialises behind it, but bounded — it blocks until a
-// concurrency slot is free (or the session closes) before spawning, so a burst of frames can't grow
-// goroutines/driver work without bound. Returns immediately (without spawning) once the session has
-// closed, matching every other session-scoped operation's own no-op-after-close contract.
+// HandleDataFrameAsync runs each frame on its own goroutine so a slow op never serialises, bounded: it blocks for a concurrency slot (or session close) before spawning. Returns without spawning once the session closed.
 func (r *Router) HandleDataFrameAsync(session *Session, frame []byte) {
 	if !session.acquireSlot() {
 		return
@@ -191,11 +187,7 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 	}
 }
 
-// maxResponsePayloadBytes leaves generous room for the frame's own envelope (kind/id/ok) below
-// session.go's hard maxDataFrameBytes cap — resp is checked against this before ever reaching the
-// queue, so a payload that would be silently unrepresentable there is turned into an error response
-// instead of a frame that can never be delivered (a dropped response has no other way to
-// ever settle its pending request, per enqueueResponse's own doc comment).
+// maxResponsePayloadBytes leaves room for the frame envelope under maxDataFrameBytes. An oversize payload becomes an error response; a dropped response could never settle its pending request.
 const maxResponsePayloadBytes = maxDataFrameBytes - 4096
 
 // internalErrorFrame is respondError's answer for the vanishingly unlikely case that encodeError

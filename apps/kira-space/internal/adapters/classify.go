@@ -70,13 +70,7 @@ func isSQLWordBoundary(r rune) bool {
 	return !(r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
 }
 
-// ExplainAnalyzeTarget inspects the comment- and semicolon-stripped text after EXPLAIN and reports
-// whether ANALYZE was requested, bare (`EXPLAIN ANALYZE ...`) or in Postgres's option list
-// (`EXPLAIN (ANALYZE, BUFFERS) ...`); either executes the target, unlike plain EXPLAIN. target is
-// what remains to classify when hasAnalyze is true. ok is false only when rest opens with `(` but
-// the option list never balances: the caller must not default to ClassRead, since the list might
-// hide ANALYZE. Exported so a per-dialect ClassifyStatement (clickhouse/console.go) can reuse it
-// where the default "EXPLAIN without ANALYZE is a read" does not hold.
+// ExplainAnalyzeTarget reports whether ANALYZE was requested after EXPLAIN, bare or in Postgres's option list `(ANALYZE, BUFFERS)`; either executes the target. target is what to classify when hasAnalyze. ok is false only when `(` never balances: the caller must not default to ClassRead. Exported for per-dialect classifiers (clickhouse).
 func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool) {
 	if strings.HasPrefix(rest, "(") {
 		r := []rune(rest)
@@ -116,12 +110,7 @@ func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool)
 func ClassifySQL(statement string, d SQLDialect) OpClass {
 	stripped := strings.TrimSpace(StripOneTrailingSemicolon(StripSQLComments(statement, d)))
 
-	// Embedded-semicolon guard: a leading keyword says nothing about a second statement behind it, and
-	// whether a driver runs both is a per-driver DSN detail. Runs against the raw statement, not the
-	// comment-stripped one: StripSQLComments' quote scanner can be fooled by a backslash-escaped quote
-	// in dialects whose strings honour backslash (Postgres E'...', standard_conforming_strings=off,
-	// MySQL/MariaDB default), closing a run early and exposing a real trailing `;` as if inside a `--`
-	// comment. Only one trailing semicolon is acceptable.
+	// Embedded-semicolon guard on the raw statement: a leading keyword says nothing about a second statement. Not the comment-stripped text: a backslash-escaped quote (Postgres E'...', MySQL default) can close a run early and expose a real `;` as inside a `--` comment. Only one trailing semicolon passes.
 	raw := StripOneTrailingSemicolon(strings.TrimSpace(statement))
 	if strings.Contains(raw, ";") {
 		return ClassUnknown

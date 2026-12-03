@@ -40,12 +40,7 @@ type Adapter interface {
 	// Describe returns columns, PK, FK, inbound FK, and indexes for one object. Feeds the L1 cache.
 	Describe(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectMeta, error)
 
-	// SchemaColumns returns every relation in one container (database or schema node) with its columns
-	// in one round trip: Describe's schema-wide sibling, backing schema-aware SQL completion,
-	// diagnostics and hover without a per-relation Describe loop. Columns are the same ColumnMeta
-	// values Describe returns. Indexes, foreign keys, referencedBy, row estimates and object comments
-	// are deliberately absent: fetching the whole constraint graph to spell a column name is the cost
-	// this method avoids.
+	// SchemaColumns returns every relation of one container with its columns in one round trip (Describe's schema-wide sibling, for completion, diagnostics, hover). Indexes, foreign keys, referencedBy, estimates and comments are deliberately absent.
 	SchemaColumns(ctx context.Context, path model.NodePath, op *OpCtx) ([]model.RelationColumns, error)
 
 	// Definition returns the object's definition: executable statements for a SQL engine, a JSON

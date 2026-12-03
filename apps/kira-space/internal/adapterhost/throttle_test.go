@@ -20,12 +20,7 @@ func testGate(l *rate.Limiter) *connGate {
 
 func noopFn(ctx context.Context, op *adapters.OpCtx) (any, error) { return nil, nil }
 
-// A high rate with a hand-installed burst of 1 (SetThrottle's own burst formula would give this
-// rate a burst of 10, letting all five ops through immediately — this test is about RunOp's
-// pacing, not the burst formula, so it installs the limiter directly). Five sequential reads at
-// 50/s and burst 1 must take at least ~4/50s to let the last four through — a high rate
-// deliberately, so this costs milliseconds and cannot flake on a slow machine the way a 1/s test
-// would.
+// Installs the limiter directly with burst 1 (SetThrottle's formula gives burst 10): five reads at 50/s must take at least ~4/50s. High rate keeps it fast and flake-free.
 func TestThrottle_BurstThenPaces(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-pace"

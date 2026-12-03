@@ -28,12 +28,7 @@ func (a *hangingDisconnectAdapter) Disconnect(context.Context) error {
 }
 func (a *hangingDisconnectAdapter) Caps() adapters.Caps { return adapters.Caps{} }
 
-// A reconnect's own old-adapter Disconnect used to run outside RunOp, with no local cancellation of
-// whatever ops were still running against that old adapter first — so a Disconnect shaped like
-// QueryTracker.Drain's real inFlight.Wait() (no bound under context.Background) hung the whole
-// reconnect for as long as the longest still-running query. This confirms Connect's own reconnect
-// branch now cancels those ops' local ctx first, unblocking the driver's own ctx watcher (simulated
-// here directly) before the old adapter's Disconnect ever has to wait on them.
+// A reconnect's old-adapter Disconnect must cancel the old adapter's running ops locally first; a Disconnect shaped like Drain's inFlight.Wait() otherwise hung the reconnect for the longest query.
 func TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits(t *testing.T) {
 	const kind = "test-f1-reconnect-hang"
 	adapter := &hangingDisconnectAdapter{}
@@ -77,11 +72,7 @@ func TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits(t *testing.
 	<-opDone
 }
 
-// takeLiveAdapterForTeardown is the compare-and-delete that replaces a bare
-// GetLiveAdapter+DeleteLiveAdapter pair. Exactly one of several concurrent callers racing to tear
-// down the same registered adapter instance must win (and remove it); every other must
-// see there is nothing left for it to do, never delete a *different* adapter that has since
-// replaced it. New mechanism, no pre-fix equivalent — failing without the fix is definitional.
+// Of several concurrent callers tearing down one registered adapter, exactly one wins and removes it; the others find nothing and never delete a replacement.
 func TestRouter_TakeLiveAdapterForTeardown_ExactlyOneCallerWins(t *testing.T) {
 	const connID = "conn-f2-cas-race"
 	adapters.DeleteLiveAdapter(connID)
@@ -144,13 +135,7 @@ func (*reconnectStubAdapter) Connect(context.Context, model.ResolvedConnectionCo
 func (*reconnectStubAdapter) Disconnect(context.Context) error { return nil }
 func (*reconnectStubAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// End to end: Router.Disconnect racing a reconnect for the same connection id must not let its
-// possibly slow teardown of the old adapter delete the newer adapter the reconnect installed.
-// Disconnect used to capture the old adapter, wait on its Disconnect, then delete by bare id, so an
-// adapter installed while the wait was in flight was deleted when the wait returned. Against that
-// code this test hangs then fails (confirmed via a scoped `git stash` on router.go/live.go): the old
-// Connect's reconnect branch also called the registered old adapter's Disconnect, which blocks on
-// the gate this test releases only after the reconnect returned, a real deadlock.
+// Disconnect racing a reconnect must not delete the newer adapter after its slow old teardown: it captured the old adapter, waited, then deleted by bare id. The old reconnect branch also called the old adapter's Disconnect, blocking on a gate released only after the reconnect returned (deadlock).
 func TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *testing.T) {
 	const kindB = "test-f2-e2e-b"
 	slowA := &gatedDisconnectAdapter{started: make(chan struct{}), release: make(chan struct{})}

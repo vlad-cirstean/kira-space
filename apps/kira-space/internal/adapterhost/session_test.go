@@ -90,11 +90,7 @@ func TestSession_EnqueueResponse_BlocksInsteadOfDroppingUntilRoomOrClose(t *test
 	}
 }
 
-// enqueueResponse must block once the queue's byte budget (sessionQueueBytes,
-// 32 MiB) is exhausted, not only once its frame-count budget (sessionQueueFrames, 64) is — a
-// handful of large data-plane pages can hit the byte budget while leaving the channel's frame
-// slots mostly empty, and the bug this guards against let enqueueResponse push straight past that
-// exhausted byte budget because it only ever selected against the channel itself.
+// enqueueResponse must block at the byte budget (32 MiB), not only the frame budget (64): a few large pages hit bytes first, and it only selected on the channel.
 func TestSession_EnqueueResponse_BlocksOnByteBudgetEvenWithFrameSlotsFree(t *testing.T) {
 	conn := &blockingConn{}
 	s := newSession(conn)

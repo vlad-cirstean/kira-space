@@ -19,12 +19,7 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return classifyClickHouseSQL(statement), nil
 }
 
-// classifyClickHouseSQL corrects ClassifySQL for a bare EXPLAIN. Elsewhere EXPLAIN without ANALYZE
-// never executes its target, so ClassifySQL says ClassRead; ClickHouse does not clear it (the
-// reason queryplan.Explainable composes EXPLAIN only over SELECT/WITH). That restriction covers
-// composed statements, not run_query, where `EXPLAIN <DELETE ...>` typed directly would classify
-// ClassRead and let a write:deny connection write. Reclassify by the EXPLAIN's target, with the
-// worst-case reasoning ClassifySQL applies under ANALYZE, unconditionally.
+// classifyClickHouseSQL corrects ClassifySQL for bare EXPLAIN: ClickHouse is not known to leave the target unexecuted, so a typed `EXPLAIN <DELETE ...>` would classify ClassRead and let a write:deny connection write. Reclassify by the EXPLAIN target with the ANALYZE worst case, unconditionally.
 func classifyClickHouseSQL(statement string) adapters.OpClass {
 	// Embedded-semicolon guard against the RAW statement, same reasoning and same direction as
 	// ClassifySQL's own — checked here too since the EXPLAIN-target recursion below
@@ -77,12 +72,7 @@ func stripClickHouseExplainKindAndSettings(rest string) string {
 	return rest
 }
 
-// leadingCommentRE/rowReturningRE are console.ts's own — the HTTP interface gives no cheap
-// "will this return rows" check before executing (unlike SQLite's own zero-column QueryContext
-// signal or MariaDB's OkPacket-vs-rows shape) — a leading-keyword heuristic decides a streamed
-// query vs a command, skipping past leading comments first. This matters beyond cosmetics:
-// appending FORMAT to a non-SELECT statement would be wrong for an INSERT, whose own FORMAT names
-// the *input* data's format.
+// The HTTP interface has no cheap "will this return rows" check, so a leading-keyword heuristic (after leading comments) picks stream vs command. It matters: FORMAT appended to an INSERT would name the input format.
 var (
 	leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:(?:--|#)[^\n]*\n|/\*.*?\*/\s*)*`)
 	rowReturningRE   = regexp.MustCompile(`(?i)^\s*(?:\(|(?:SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN|EXISTS|FROM)\b)`)

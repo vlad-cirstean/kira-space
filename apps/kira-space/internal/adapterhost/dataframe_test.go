@@ -126,12 +126,7 @@ func TestHandleDataFrame_NoLiveAdapter_RespondsWithError(t *testing.T) {
 	}
 }
 
-// Dispatcher.Preview deliberately never goes through Host.RunOp (it must not appear in the
-// op log), so it never gets RunOp's own safeRun recover() boundary — and neither does Invalidate,
-// the cache fast paths, or a wrong type assertion on a RunOp result, all of which also run on this
-// frame's own goroutine outside RunOp. HandleDataFrame's own recover (dataframe.go) is what has to
-// catch a panic anywhere in this dispatch instead: a panicking adapter must turn into an ordinary
-// E_INTERNAL error response for this one request, not take the whole process down.
+// Preview skips Host.RunOp's recover(), as do Invalidate, cache fast paths and type assertions. HandleDataFrame's recover must turn an adapter panic into an E_INTERNAL response for that request.
 func TestHandleDataFrame_PreviewPanics_RespondsWithErrorInsteadOfCrashing(t *testing.T) {
 	r := newTestRouter()
 
@@ -273,14 +268,7 @@ func TestRespond_OversizedPayloadBecomesErrorResponse(t *testing.T) {
 	}
 }
 
-// TestRespond_OversizedPayloadDoesNotPanicWithNilLog: adapters.Deps.Log
-// is a bare func field with no constructor enforcing it, and this package used to nil-check it in
-// some call sites (safeRun's panic recovery) but not others (respond's own error-path logging,
-// right here) — production always supplies one (main.go), so this was latent, but exactly the kind
-// of inconsistency that turns a caller like this test — adapters.Deps{} with no Log, the same
-// style host_test.go/throttle_test.go/data_test.go already use throughout this package — into a
-// nil-func panic on the oversized-response path, the path least likely to ever be exercised by
-// hand. NewRouter now normalises a nil Log to a no-op, so this must not panic.
+// adapters.Deps.Log is a bare func field; NewRouter normalises nil to a no-op, so the oversized-response path must not panic with Deps{}.
 func TestRespond_OversizedPayloadDoesNotPanicWithNilLog(t *testing.T) {
 	r := NewRouter(adapters.Deps{}, enginecache.NewCache(enginecache.DefaultPageBudgetBytes, nil))
 	conn := newFakeConn()
@@ -296,14 +284,7 @@ func TestRespond_OversizedPayloadDoesNotPanicWithNilLog(t *testing.T) {
 	}
 }
 
-// respond() used to always call encodeResponse (allocating and copying the whole FlatBuffers frame,
-// ~1.06x the page's own byte size per docs/PERF.md) before ever checking whether the result would
-// be too large to send — for a ReadResponse/ExecuteResponse, the page's own Size() already
-// answers that question. This proves the pre-check runs before encoding, not just that an oversized
-// *encoded* frame is rejected (TestRespond_ OversizedPayloadBecomesErrorResponse, above, already
-// covers that): a page reporting a huge ByteSize but genuinely empty Chunks/Columns would encode to
-// a tiny frame if encodeResponse ran on it — so the only way this can produce an error response
-// is the pre-check firing on Size() alone.
+// respond() must pre-check Size() before encodeResponse (a copy of the whole page). A page reporting huge ByteSize with empty Chunks would encode tiny, so an error response proves the pre-check fired.
 func TestRespond_OversizedPageIsRejectedBeforeEncoding(t *testing.T) {
 	r := newTestRouter()
 	conn := newFakeConn()
