@@ -27,7 +27,9 @@ type (
 )
 
 // Publish emits the latest snapshot on ChannelCustomScriptsChanged. The loader's Emit hook calls
-// it. wails:ignore
+// it.
+//
+//wails:ignore
 func (s *CustomScriptsService) Publish(emit appevent.Emitter, snap scripts.Snapshot) {
 	emit.Emit(ChannelCustomScriptsChanged, snap)
 }
