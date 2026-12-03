@@ -1,11 +1,6 @@
-// Package enginecache is the Go analogue of src/engine/cache/: L2 (result pages) and L3 (row
-// counts) only — L1 (metadata) lives in apps/kira-space/internal/storage's SQLite repos so the
-// tree renders while disconnected.
-//
-// Unlike cache/{pages,counts}.ts's process-global singletons, Cache is a value constructed once by
-// main.go and held by the router: a package-level singleton would be untestable in a `go test`
-// binary that runs every case in one process (the TypeScript spec has to call clearPages() between
-// cases for exactly this reason).
+// Package enginecache holds L2 (result pages) and L3 (row counts); L1 (metadata) lives in storage's SQLite
+// repos so the tree renders while disconnected. Cache is a value built once by main.go, not a global
+// singleton, so tests in one process stay isolated.
 package enginecache
 
 import (
@@ -38,11 +33,8 @@ type LruEntry[V any] struct {
 	Meta  EntryMeta
 }
 
-// ByteLru is the Go analogue of lru.ts's ByteLru<V>: a byte-budgeted LRU. JS backs it with a Map,
-// whose insertion order gives LRU ordering for free; Go maps have no order, so this is the standard
-// map[string]*list.Element + container/list shape instead. Not internally synchronized —
-// same as the TypeScript, which never needed to be; Cache's own mutex is what makes the whole
-// enginecache package safe to share across goroutines.
+// ByteLru is a byte-budgeted LRU (map plus container/list; Go maps are unordered). Not synchronized:
+// Cache's mutex guards the package.
 type ByteLru[V any] struct {
 	budget int
 	total  int

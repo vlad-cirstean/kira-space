@@ -100,11 +100,10 @@ func outsideKnownFlag(r Renderer, registered bool, name string) bool {
 	return registered && slices.ContainsFunc(r.Flags, func(f Flag) bool { return name == "--"+f.Long || (f.Short != "" && name == "-"+f.Short) })
 }
 
-// OutsideProbe reads what an exec rule needs from a raw command lexically: the first table verb word and the
-// rule target. known is false unless one target flag appears, with one value, and no flag redirects the
-// command elsewhere, so a caller fails closed. verb is empty (every verb) when it cannot be told with
-// certainty: a flag of unknown arity before it may have swallowed the real verb. A gh target is HOST/OWNER/REPO,
-// the form its rules name.
+// OutsideProbe reads the first table verb word and rule target from a raw command lexically. known is false
+// unless exactly one target flag appears with one value and no flag redirects the command, so callers fail
+// closed. verb is empty (every verb) when uncertain: a flag of unknown arity before it may have swallowed
+// the real verb. A gh target is HOST/OWNER/REPO.
 func OutsideProbe(argv []string) (verb, target string, known bool) {
 	if len(argv) == 0 {
 		return "", "", false

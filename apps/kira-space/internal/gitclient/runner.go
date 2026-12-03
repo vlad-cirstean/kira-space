@@ -86,14 +86,12 @@ const stderrTruncationMarker = "\n…[stderr truncated]"
 
 // configOverrides are `-c` options placed first on every spawn:
 //   - core.quotepath=false: UTF-8 paths, not octal escapes.
-//   - core.precomposeunicode=true: names from `readdir` precompose, so `status` agrees with index and tree;
-// safe on every platform.
-//   - color.ui=false and color.diff=false: no ANSI in parsed output (color.diff outranks color.ui and would
-// break `patch-id`).
+//   - core.precomposeunicode=true: `status` agrees with index and tree.
+//   - color.ui=false, color.diff=false: no ANSI (color.diff outranks color.ui and breaks `patch-id`).
 //   - log.showSignature=false: no PGP blocks in log records.
 //   - i18n.logOutputEncoding=UTF-8: known commit encoding.
-//   - diff.suppressBlankEmpty=false: when true (verified on 2.43) a blank context line prints bare, which
-// parseOneHunk rejects.
+//   - diff.suppressBlankEmpty=false: when true a blank context line prints bare, which parseOneHunk
+// rejects.
 var configOverrides = []string{
 	"-c", "core.quotepath=false",
 	"-c", "core.precomposeunicode=true", // G27 D3
@@ -106,10 +104,9 @@ var configOverrides = []string{
 
 // hygieneEnv is appended to os.Environ() on every spawn (later entries win):
 //   - GIT_TERMINAL_PROMPT=0: no credential prompt.
-//   - GIT_OPTIONAL_LOCKS=0: some subcommands honour only the env var, not --no-optional-locks
-// (Spec.ReadOnly).
+//   - GIT_OPTIONAL_LOCKS=0: some subcommands honour only the env var.
 //   - GIT_PAGER=cat: some plumbing ignores --no-pager.
-//   - GIT_EDITOR=true: otherwise `merge --continue` blocks forever leaving MERGE_HEAD.
+//   - GIT_EDITOR=true: else `merge --continue` blocks forever.
 //   - LC_ALL=C: errors.go classifies stderr by English substring.
 var hygieneEnv = []string{
 	"GIT_TERMINAL_PROMPT=0",
@@ -251,11 +248,10 @@ func (execRunner) Start(ctx context.Context, gitPath string, spec Spec) (Process
 	} else {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	}
-	// Replaces the default immediate Process.Kill with group SIGTERM, then group SIGKILL after
-	// gracefulStopDelay: WaitDelay reaches only the direct child, so a Stdout reader behind a surviving
-	// grandchild needs a group kill. execProcess.reap stops stopEscalate after Wait, else a clean group
-	// leaves a live goroutine and a late SIGKILL could hit a reused pid. No lock needed: Wait blocks until
-	// Cancel finishes.
+	// Group SIGTERM, then group SIGKILL after gracefulStopDelay, instead of Process.Kill: WaitDelay reaches
+	// only the direct child, so a Stdout reader behind a surviving grandchild needs a group kill.
+	// execProcess.reap stops stopEscalate after Wait so a late SIGKILL never hits a reused pid. Wait blocks
+	// until Cancel finishes, so no lock.
 	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
 
 	if spec.buffered {

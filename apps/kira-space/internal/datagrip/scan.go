@@ -49,11 +49,10 @@ type Preview struct {
 	Rows       []PreviewRow `json:"rows"`
 }
 
-// Scan parses projectDir's two data-source files, maps engines and fields, locates the IntelliJ
-// Platform config directory, and reads security.xml — all file reads, no keychain touched.
-// The config-directory lookup exists only to read security.xml's PROVIDER, which lets a
-// KEEPASS-configured project (the file-based PasswordSafe store this app used to
-// also read is gone) get OutlookStoreUnsupported instead of a misleading OutlookWillAttempt.
+// Scan parses projectDir's data-source files, maps engines and fields, locates the IntelliJ config
+// directory and reads security.xml: file reads only, no keychain. The directory lookup exists to read
+// security.xml's PROVIDER, so a KEEPASS project gets OutlookStoreUnsupported instead of a misleading
+// OutlookWillAttempt.
 func Scan(projectDir string) (*Preview, error) {
 	project, err := ParseProject(projectDir)
 	if err != nil {

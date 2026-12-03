@@ -194,11 +194,10 @@ func (b *builder) elem(masked string, parts []Token, role elemRole) {
 	b.toks = append(b.toks, parts...)
 }
 
-// markWraps sets Token.Wrap by the raw view's rule and reports whether the last element is on a flag line.
-// Argv order never changes. The head line holds the binary, the global flags before the first verb word, the
-// verb words and the positionals right after them (a binary without verb words has the binary alone). After
-// the head each flag element starts a line, its separate value stays on it, and a positional starts a line
-// only when the current one is a flag line.
+// markWraps sets Token.Wrap by the raw view's rule and reports whether the last element is on a flag line;
+// argv order never changes. The head line holds the binary, global flags, verb words and the positionals
+// after them. After it each flag starts a line, its separate value stays on it, and a positional starts a
+// line only when the current one is a flag line.
 func (b *builder) markWraps() (flagLine bool) {
 	hasVerb := slices.ContainsFunc(b.elems, func(e elemRec) bool { return e.role == elemVerb })
 	verbSeen := false

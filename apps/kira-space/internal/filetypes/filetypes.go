@@ -1,16 +1,8 @@
-// Package filetypes is the one extension vocabulary behind Kira Space's role as a viewer for code
-// and data files: the Info.plist document types, the open-path filter and the default-app pane
-// all read this table.
-//
-// Deliberately excluded:
-//   - html, htm: the system browser is the right default.
-//   - txt, rtf: plain prose, not code or data.
-//   - .env, Dockerfile, Makefile: no extension to associate.
-//   - sqlite, db: binary; the viewer would show "binary".
-//   - ipynb, parquet, xlsx: no viewer here.
-//
-// The extension ts also names MPEG-2 transport streams on macOS. The darwin registry accepts only a
-// type conforming to public.text, so a machine that resolves ts as video reports it unavailable.
+// Package filetypes is the one extension vocabulary behind the Info.plist document types, the open-path
+// filter and the default-app pane. Excluded: html/htm (system browser), txt/rtf (prose), extensionless
+// names, sqlite/db (binary), ipynb/parquet/xlsx (no viewer). The extension ts also names MPEG-2 streams on
+// macOS; the darwin registry accepts only public.text, so a machine resolving ts as video reports it
+// unavailable.
 package filetypes
 
 import (

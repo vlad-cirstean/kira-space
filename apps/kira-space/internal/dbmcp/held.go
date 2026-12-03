@@ -48,11 +48,8 @@ func (c heldCall) suffix(msg string) string {
 
 // holdResult raises the response-stage item for held and waits. A non-empty string is the refusal text; ""
 // means the user sent the result. recheck runs after approval (review can take up to ApprovalTimeout) and
-// returns why to still withhold.
-//
-// The text lives only in the broker entry and this goroutine: no log, op record, snapshot or notification
-// carries it. Both end on every exit. A result over the broker's per-result or total cap is withheld
-// unseen.
+// returns why to still withhold. The text lives only in the broker entry and this goroutine (no log, op
+// record, snapshot or notification); a result over the broker's per-result or total cap is withheld unseen.
 func (s *Server) holdResult(ctx context.Context, req ApprovalRequest, held ApprovalResponse, c heldCall, recheck func() string) string {
 	req.Stage = ApprovalStageResponse
 	req.Response = &held

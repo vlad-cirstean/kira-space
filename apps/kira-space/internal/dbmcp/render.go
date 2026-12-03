@@ -313,11 +313,9 @@ func statementIdentifierWords(statement string) map[string]bool {
 }
 
 // maskedColumnRenamedOrHidden returns the first masked column name the statement mentions as a word but no
-// result column carries: an alias (`SELECT email AS e`), wrapping expression or subquery may have renamed
-// it, and columnRules matches exact names only, so the value would return unmasked. An exact-name column
-// does not prove every mention is matchable (`SELECT email, email AS leak`); maskColumnRenamedViaAlias
-// catches that. viaAlias picks the wording: true when present under its own name and re-projected, false
-// when only mentioned (likely a WHERE/JOIN filter). Both are refused; only the alias case claims a rename.
+// result column carries: an alias or subquery may have renamed it, and columnRules matches exact names
+// only, so the value would return unmasked. viaAlias is true when present under its own name and
+// re-projected (`SELECT email, email AS leak`), false when only mentioned; both are refused.
 func maskedColumnRenamedOrHidden(statement string, mk *maskset, columns []page.ColumnDescriptor) (name string, hidden, viaAlias bool) {
 	if mk == nil || mk.Empty() || statement == "" {
 		return "", false, false

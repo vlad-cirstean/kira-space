@@ -7,12 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// CacheStats is data-ops.ts's CacheStats, six ints. JSON tags matter here, not just style: this
-// struct crosses the wire directly as a data-plane response/event payload, and the renderer's
-// CacheStats expects these exact lowercase-first key names — without the tags, encoding/json
-// would emit "L2Bytes" and the renderer's zod parse would fail (its own decode is more forgiving,
-// matching case-insensitively, which is exactly the kind of one-way compatibility that hides this
-// bug until the marshal side is exercised).
+// CacheStats is data-ops.ts's CacheStats. The JSON tags are required: it crosses the wire as a payload, and
+// without them encoding/json emits "L2Bytes" and the renderer's zod parse fails.
 type CacheStats struct {
 	L2Bytes       int `json:"l2Bytes"`
 	L2BudgetBytes int `json:"l2BudgetBytes"`
@@ -131,11 +127,8 @@ func (c *Cache) CurrentGeneration(connectionID, path string) GenerationSnapshot 
 	return c.gen.snapshot(connectionID, path)
 }
 
-// StorePageIfCurrent is StorePage, but only stores when gen (from a CurrentGeneration call made
-// before the now-finished op was issued) still matches this target's generation — a cache miss
-// that raced InvalidateAfterMutation/DropTarget/DropConnection/DropPagesOnly/Clear (including
-// mid-reconnect) while the op was in flight must never cache its own now-stale, pre-invalidation
-// result as fresh.
+// StorePageIfCurrent stores only when gen (from CurrentGeneration before the op was issued) still matches,
+// so a miss that raced an invalidation or drop never caches its stale result as fresh.
 func (c *Cache) StorePageIfCurrent(key, label string, req ReadRequest, p page.Page, gen GenerationSnapshot) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

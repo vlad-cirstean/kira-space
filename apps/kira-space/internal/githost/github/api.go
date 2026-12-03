@@ -54,12 +54,9 @@ func methodArgv(host, method, path string) []string {
 	}
 }
 
-// get is every one of pr.go's three calls' shared executor: resolve host's own Status first (no
-// spawn at all when it is not "ok" — the "Client never returns a Go error", every outcome instead
-// carries in Status), run `gh api` with commonArgv(host, path), classify the raw result, and decode
-// the JSON body into out only on an "ok" classification. ctx is checked before classify would see
-// it, mirroring gitclient.Classify's own "cancellation first" discipline (errors.go's own doc
-// comment says the same).
+// get is the shared executor: resolve host Status (no spawn unless "ok"; Client never returns a Go error),
+// run `gh api` with commonArgv, classify, and decode into out only on "ok". ctx is checked before classify,
+// as gitclient.Classify does.
 func (c *Client) get(ctx context.Context, repo Repo, path string, out any) Status {
 	return c.call(ctx, repo, commonArgv(repo.Host, path), out)
 }

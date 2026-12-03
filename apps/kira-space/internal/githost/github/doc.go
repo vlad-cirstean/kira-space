@@ -1,21 +1,11 @@
-// Package github is the whole GitHub surface: a Go wrapper around the user's `gh` CLI, spawned as
-// internal/gitclient spawns `git` (argv only, no shell) but through its own Runner/Discovery/Client:
-// gitclient.Runner prepends git-only `-c` overrides and appends `--no-pager`, which `gh` rejects. It
-// shares gitclient's discovery seams through cliprobe (Locator, bounded probe step, TTL cache).
+// Package github wraps the user's `gh` CLI, spawned argv-only like gitclient spawns `git` but through its
+// own Runner/Discovery/Client (gitclient.Runner adds git-only `-c` overrides and `--no-pager`, which `gh`
+// rejects). It shares discovery seams via cliprobe.
 //
-// This package owns no credential. It never sets, reads or logs GH_TOKEN or GITHUB_TOKEN: every
-// environment variable the Runner appends is named in runner.go's ghHygieneEnv table, which holds
-// neither. Whatever `gh auth` state the machine has is what every call rides on, delegating
-// entirely to the `gh` CLI (SPEC §3.5).
+// It owns no credential: it never sets, reads or logs GH_TOKEN or GITHUB_TOKEN (runner.go's ghHygieneEnv
+// holds neither); every call rides the machine's `gh auth` state.
 //
-// gh's departures from git:
-//   - Probe order: PATH, /opt/homebrew/bin/gh, /usr/local/bin/gh. No Xcode Command Line Tools shim
-//     gate: `gh` has no analogue of git's CLT-shim trap.
-//   - No configured path: there is no `gh.path` setting, and `gh` is optional, so an inert feature
-//     is the designed failure mode. Locate gets "".
-//   - No version floor: every `gh api`/`gh auth status` call here is stable since `gh` 1.0, so
-//     there is no RequiredVersion/tooOld kind.
-//
-// `gh` is not installed in the development container: every test drives a fake Locator/Runner/
-// Clock, as gitclient/discovery_test.go does for git, so `go test ./...` passes without a real `gh`.
+// Differences from git: probe order is PATH, /opt/homebrew/bin/gh, /usr/local/bin/gh with no CLT-shim gate;
+// `gh` is optional with no path setting, so an inert feature is the failure mode; no version floor, as
+// every call used is stable since 1.0. Tests drive fake Locator/Runner/Clock, so no real `gh` is needed.
 package github

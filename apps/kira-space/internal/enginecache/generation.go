@@ -1,15 +1,9 @@
 package enginecache
 
-// generationTracker tracks a monotonically increasing generation per (connectionID, path) target,
-// one per connection, and one global. Guarded by Cache.mu, not a lock of its own: every method here
-// is only ever called from a Cache method that already holds it. Read/Count store their results
-// unconditionally once the underlying op returns, with nothing guarding against
-// InvalidateAfterMutation, DropTarget, DropConnection (including mid-reconnect) or Clear having run
-// while that op was still in flight — a cache miss that races one of those could still complete
-// and cache its own now-stale, pre-invalidation result as if it were fresh (Source: "cache" on the
-// next read). Cache.CurrentGeneration captures a snapshot right after the miss decision, before the
-// underlying op is even issued; StorePageIfCurrent/StoreCountIfCurrent only store the result if
-// nothing has bumped the generation by the time it returns.
+// generationTracker keeps a monotonic generation per (connectionID, path) target, per connection and one
+// global, guarded by Cache.mu. Cache.CurrentGeneration snapshots it before the underlying op is issued;
+// StorePageIfCurrent/StoreCountIfCurrent store only if nothing bumped it meanwhile, so a miss racing an
+// invalidation, drop or Clear cannot cache a stale result.
 type generationTracker struct {
 	global int64
 	conn   map[string]int64
@@ -36,11 +30,9 @@ func (g *generationTracker) snapshot(connectionID, path string) GenerationSnapsh
 	}
 }
 
-// bumpTarget invalidates one (connectionID, path) target — DropTarget, DropPagesOnly,
-// InvalidateAfterMutation (the mutation's own pages-drop and, since it also marks counts stale
-// rather than dropping them, the reason a stale-mark must bump this too: a Count already in flight
-// when the mutation ran must not silently overwrite that stale mark with its own pre-mutation
-// result presented as fresh).
+// bumpTarget invalidates one target (DropTarget, DropPagesOnly, InvalidateAfterMutation). A mutation marks
+// counts stale instead of dropping them, so it must bump too: an in-flight Count must not overwrite that
+// mark with its pre-mutation result.
 func (g *generationTracker) bumpTarget(connectionID, path string) {
 	g.target[targetGenKey(connectionID, path)]++
 }

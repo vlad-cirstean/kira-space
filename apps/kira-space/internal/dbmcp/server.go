@@ -1,9 +1,6 @@
 // Package dbmcp is the local DB MCP server: lists connections, browses metadata and runs queries through
-// the existing adapter layer (adapterhost, tree, connections), over a loopback-only Streamable HTTP
-// listener (DefaultPort 8766) using go-sdk/mcp. mcpauth owns the bearer token and file.
-//
-// No headless binary: it needs the app's live adapters, keychain secrets and op-log/throttle/cancel
-// machinery. Embedded only (internal/bridge/dbmcp.go).
+// the existing adapter layer over a loopback-only Streamable HTTP listener (DefaultPort 8766, go-sdk/mcp).
+// mcpauth owns the bearer token. Embedded only: it needs the app's live adapters and keychain secrets.
 package dbmcp
 
 import (

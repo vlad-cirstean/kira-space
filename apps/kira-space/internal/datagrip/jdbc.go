@@ -184,11 +184,9 @@ func resolveFields(ds DataSource, projectDir string) (fields ResolvedFields, ok 
 		return ResolvedFields{}, false, ReasonUnrepresentableURL, redactURLCredentials(expanded)
 	}
 	if strings.Contains(u.Host, ",") {
-		// A comma-separated multi-host URL (Postgres/MongoDB replica-set style):
-		// canRoundTripToFields only ever represents a single host. expanded can itself carry a
-		// "user:password@host" userinfo credential (the configured-by-url exception, or any URL
-		// DataGrip otherwise embedded one into): this crosses the bridge verbatim as
-		// PreviewRow.SkipDetail/ReportRow.Error, which must never carry a password (the guarantee).
+		// A comma-separated multi-host URL (replica-set style) cannot round-trip to fields, which hold one
+		// host. expanded may embed "user:password@host" userinfo and crosses the bridge as
+		// PreviewRow.SkipDetail/ReportRow.Error, which must never carry a password.
 		return ResolvedFields{}, false, ReasonUnrepresentableURL, redactURLCredentials(expanded)
 	}
 
@@ -253,20 +251,11 @@ func applyConfiguredByURLPassword(fields *ResolvedFields, ds DataSource, expande
 	}
 }
 
-// redactURLCredentials returns raw with any embedded "user:password@" (or bare "user@") userinfo,
-// and any query parameter that looks like a credential, replaced by a fixed placeholder — the one
-// thing standing between a configured-by-url source's JDBC URL and the "a password never crosses
-// the bridge" guarantee once that URL is quoted back in a user-facing skip/error string
-// (PreviewRow.SkipDetail, ReportRow.Error). Now redacted unconditionally in that case: once "://"
-// is found, everything up to the next '@' IS the authority, and a raw '/', '?' or '#' inside it can
-// only mean an unencoded password, never a coincidence — over-redacting a small amount of
-// non-credential error text is an acceptable tradeoff against ever leaking a real one. Without a
-// "://" at all (e.g. sqlite's own "jdbc:sqlite:/path" — no authority to anchor on), the old
-// conservative check still applies: an '@' that turns out to sit in a bare path/filename
-// ("jdbc:sqlite:/db/user@host.sqlite") is left alone rather than mangling text that was never a
-// credential. redactQueryCredentials below is this function's own second half — a query-string
-// password (?user=u&password=secret) was never masked at all before this fix, regardless of
-// userinfo.
+// redactURLCredentials replaces embedded userinfo and credential-looking query parameters in raw with a
+// placeholder, so a quoted JDBC URL in a skip/error string never leaks a password. After "://", everything
+// up to the next '@' is the authority, so a raw '/', '?' or '#' there means an unencoded password:
+// over-redacting is acceptable. Without "://" (e.g. "jdbc:sqlite:/db/user@host.sqlite"), an '@' in a bare
+// path is left alone. redactQueryCredentials handles `?user=u&password=secret`.
 func redactURLCredentials(raw string) string {
 	return redactQueryCredentials(redactUserinfo(raw))
 }

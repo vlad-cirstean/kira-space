@@ -116,14 +116,8 @@ func buildShim(helperCommand []string) (string, error) {
 	return b.String(), nil
 }
 
-// shellQuoteSingle wraps s in single quotes, escaping an embedded single quote as
-//
-//	'\''
-//
-// (close the quote, emit a backslash-escaped quote, reopen: the POSIX idiom). Unlike double
-// quotes, which still expand $var, $(...), backticks and backslashes, single quotes have no special
-// character but the quote, so no character, a newline included (ordinary data inside single quotes,
-// verified against /bin/sh), needs refusing.
+// shellQuoteSingle wraps s in single quotes, escaping an embedded quote as '\'' (the POSIX idiom). Single
+// quotes have no special character but the quote, so no character, a newline included, needs refusing.
 func shellQuoteSingle(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
@@ -149,11 +143,9 @@ func (b *Broker) ShouldInterpose(coreAskPass string) bool {
 	return ShouldInterpose(coreAskPass, b.inheritedGitAskpass)
 }
 
-// WithOp registers prompter for one op (a fresh, unguessable 16-byte op id), runs fn with the
-// per-op env it needs (KIRA_ASKPASS_OPID, KIRA_ASKPASS_TIMEOUT_MS), and unregisters the prompter
-// on every exit path — a Prompter never outlives the op it was supplied for. ctx bounds every
-// prompt this op's spawn might trigger; the table names the other three bounds (dismissal, the
-// broker's own timer, Conn's own disconnect signal) as Prompter.Ask's own responsibility.
+// WithOp registers prompter for one op (a fresh unguessable 16-byte id), runs fn with its env
+// (KIRA_ASKPASS_OPID, KIRA_ASKPASS_TIMEOUT_MS) and unregisters on every exit path. ctx bounds every prompt
+// the op's spawn triggers.
 func (b *Broker) WithOp(ctx context.Context, prompter Prompter, fn func(opEnv []string) error) error {
 	opID, err := localsock.RandHex(16)
 	if err != nil {
@@ -181,11 +173,9 @@ func (b *Broker) Close() error {
 	return b.ln.Close()
 }
 
-// handleConn answers exactly one request-response round trip — bounded by
-// b.timeout plus a small grace so a slow-to-connect helper's own read never races the broker
-// closing the connection out from under it. The op-scoped context additionally bounds
-// Prompter.Ask below (WithOp's ctx) so this op's own cancellation ends the wait promptly, and a
-// derived per-call timeout gives every wait the broker's own bound independent of that ctx.
+// handleConn answers one request-response, bounded by b.timeout plus a small grace so a slow helper never
+// races the close. The op's context bounds Prompter.Ask so cancellation ends the wait; a derived per-call
+// timeout gives the broker's own bound.
 func (b *Broker) handleConn(conn net.Conn) {
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(b.timeout + 5*time.Second))

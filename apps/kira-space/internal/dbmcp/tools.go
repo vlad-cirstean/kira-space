@@ -144,11 +144,10 @@ type exemptionArgs struct {
 	Reason string `json:"reason"`
 }
 
-// runQuery calls Query.Execute, as "data:execute" does for the console, so throttling, op-logging,
-// cancellation, panic recovery and read-only wraps apply. Gate order: resolve connection; check declared
-// mode; refuse before connecting if permission denies; clamp maxRows; connect; tighten-only classifier
-// check; table allow list; claim exemption; one EXPLAIN (McpAutoExplain and read class); pre-limits; at
-// most one approval; execute (read lane, or main connection for write/ddl); render.
+// runQuery calls Query.Execute like the console's "data:execute", so throttling, op-logging, cancellation,
+// panic recovery and read-only wraps apply. Gate order: resolve connection; declared mode; permission
+// (refuse before connecting); clamp maxRows; connect; tighten-only classifier; table allow list; claim
+// exemption; one EXPLAIN; pre-limits; at most one approval; execute; render.
 func (s *Server) runQuery(ctx context.Context, req *mcp.CallToolRequest, args runQueryArgs) (*mcp.CallToolResult, any, error) {
 	confirm, refusal := confirmText(args.Confirm, queryNothingRan)
 	if refusal != "" {
