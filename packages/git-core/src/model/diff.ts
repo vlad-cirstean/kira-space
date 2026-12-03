@@ -125,7 +125,7 @@ export function mapDiffLineToRevision(
 
 /**
  * The drift re-map: maps `line`, known on the `from` side of `hunks`, to the other side. Empty
- * `hunks` leaves it unchanged. Clamped to `>= 1`.
+ * `hunks` leaves it unchanged. Clamped to >= 1.
  */
 export function mapLineAcrossDiff(
   hunks: readonly DiffHunk[],

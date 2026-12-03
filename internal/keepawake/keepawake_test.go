@@ -207,7 +207,7 @@ func TestControllerConcurrentReasonsRace(t *testing.T) {
 	wg.Wait()
 
 	// Both goroutines leave their own reason off, but the final Set(..., false) pair may not be the
-	// last driver call in flight: settle before asserting.
+	// last driver call in flight: settle first.
 	c.Set(ReasonManual, false)
 	c.Set(ReasonAgent, false)
 

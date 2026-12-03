@@ -10,7 +10,7 @@ import (
 )
 
 // Bound is the Wails-bound half; each app's bridge.ScriptRunsService embeds it, so binding names
-// stay app-local. It forwards to Service and maps errors to the wire.
+// stay app-local. It forwards to Service and maps errors.
 type Bound struct{ Svc *Service }
 
 type ListArgs struct {

@@ -28,7 +28,7 @@
 
 /*
  * Glass surface: translucent gradient, 1px top light, tinted border; --glass sets the tint. No
- * box-shadow, mask or filter: they repaint a blurred layer in WebKit.
+ * box-shadow, mask or filter: they repaint blurred layers in WebKit.
  */
 @utility glass {
   position: relative;

@@ -48,7 +48,7 @@ go_mod_dir() {
 }
 
 # go_dirs <file list>: package dirs of changed Go files in the root module; nested modules are
-# excluded since root `golangci-lint` and `go test` reject them.
+# excluded, as root `golangci-lint` and `go test` reject them.
 go_dirs() {
   printf '%s\n' "$1" | grep -E '\.go$' | xargs -r -n1 dirname | sort -u | while IFS= read -r _g; do
     [ "$(go_mod_dir "$_g")" = "." ] && echo "./$_g"

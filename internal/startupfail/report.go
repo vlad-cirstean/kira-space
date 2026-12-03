@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// Deps are the Reporter's seams, shaped like internal/toolexec's: zero fields use the real OS; a
-// fake Run lets a Linux test assert argv and body.
+// Deps are the Reporter's seams, like internal/toolexec's: zero fields use the real OS; a fake Run
+// lets a Linux test assert argv and body.
 type Deps struct {
 	LookPath func(string) (string, error)
 	Stat     func(string) (os.FileInfo, error)

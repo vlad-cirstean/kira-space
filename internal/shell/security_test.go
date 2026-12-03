@@ -8,7 +8,7 @@ import (
 )
 
 // TestHarden_DenyByDefaultPosture pins the locked-down set: every capability prompt denied except
-// the clipboard read the renderer's copy actions use, and no window.open without a user gesture.
+// the clipboard read the renderer's copy actions use; no window.open without a gesture.
 func TestHarden_DenyByDefaultPosture(t *testing.T) {
 	sec := shell.Harden()
 

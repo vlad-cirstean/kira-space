@@ -77,7 +77,7 @@ func (s *Service) StartMCP(args StartArgs) (Started, error) {
 }
 
 // Wait returns the run once it is no longer running or waiting, or its current row when ctx ends;
-// an unknown run is an error.
+// an unknown run errors.
 func (s *Service) Wait(ctx context.Context, runID string) (Run, error) {
 	ch := s.watch(runID)
 	defer s.unwatch(runID, ch)

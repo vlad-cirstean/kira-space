@@ -1,5 +1,5 @@
 // Package pairing is the approval broker for pairing flows: pending FIFO, per-client deny cooldown,
-// injected clock, token minted at approval. M is the request metadata.
+// injected clock, token minted at approval. M is request metadata.
 package pairing
 
 import (

@@ -17,7 +17,7 @@ import (
 )
 
 // sandbox.go confines a smart run in dir mode worktree with the default write policy on its
-// worktree; Studio and other folder modes leave Service.Sandbox nil.
+// worktree; Studio and other folder modes leave Sandbox nil.
 
 type smartSandbox struct {
 	policy  agentsandbox.Policy

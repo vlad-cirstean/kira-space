@@ -249,7 +249,7 @@ func requireRow(res sql.Result, op, id string) error {
 }
 
 // projection implements configfs.Projection over scripts: the last good file value lives in
-// config_json and the config columns follow it. State columns are never written here.
+// config_json, config columns follow it. State columns are never written here.
 type projection struct{ r *Repo }
 
 func (r *Repo) Projection() *projection { return &projection{r} }

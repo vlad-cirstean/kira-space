@@ -56,7 +56,7 @@ func NewHotkeyBinding(sc GlobalShortcuts, wayland func() bool) *HotkeyBinding {
 }
 
 // Apply makes accel the one registered chord (none when disabled). The new chord registers before
-// the old releases, so a failure keeps the old one.
+// the old releases, so failure keeps the old one.
 func (b *HotkeyBinding) Apply(enabled bool, accel string, cb func()) HotkeyState {
 	b.mu.Lock()
 	defer b.mu.Unlock()

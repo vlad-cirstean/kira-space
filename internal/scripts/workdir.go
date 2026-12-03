@@ -37,7 +37,7 @@ func ResolveDir(s CustomScript, appHome string) Dir {
 }
 
 // PrepareDir creates a DirModeKira folder (0700) and refuses a symlink or non-directory at any
-// level. Other modes only report their blocker. Error text is user-facing.
+// level. Other modes only report their blocker. Errors are user-facing.
 func PrepareDir(d Dir) error {
 	if d.Blocker != "" {
 		return fmt.Errorf("%s", d.Blocker)

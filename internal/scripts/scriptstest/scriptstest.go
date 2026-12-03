@@ -21,7 +21,7 @@ type Bound interface {
 }
 
 // Update replaces the config of run id with fields: it renders the file and saves it. A text that
-// does not validate fails the test.
+// fails validation fails the test.
 func Update(t testing.TB, b Bound, id string, fields scripts.CustomScriptFields) scripts.CustomScript {
 	t.Helper()
 	file := scripts.FileName(id)

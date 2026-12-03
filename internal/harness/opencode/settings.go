@@ -120,8 +120,8 @@ func mergeRules(dst, src map[string]*ruleSet) {
 	}
 }
 
-// withAppConfig merges the app's inline document into doc, the headless OPENCODE_CONFIG_CONTENT
-// document: app deny rules come after Kira's (deny wins), model and plugin are set.
+// withAppConfig merges the app's inline document into doc (the headless OPENCODE_CONFIG_CONTENT):
+// app deny rules follow Kira's (deny wins); model and plugin are set.
 func withAppConfig(doc map[string]any, app *harness.AppConfig) error {
 	raw := app.Inline[configRole]
 	if len(raw) == 0 {

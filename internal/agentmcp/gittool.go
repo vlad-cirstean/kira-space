@@ -279,7 +279,7 @@ func checkPush(rest []string) error {
 }
 
 // GitRunner runs one checked git command in a worktree through the shared runner; argv is the
-// subcommand and arguments (the runner adds -C and --no-pager).
+// subcommand and arguments (the runner adds -C, --no-pager).
 type GitRunner interface {
 	RunGit(ctx context.Context, dir string, argv []string) (output string, exitCode int, err error)
 }

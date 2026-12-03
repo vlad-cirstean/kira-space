@@ -64,8 +64,8 @@ func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch 
 	return l
 }
 
-// interactiveConfig is the OPENCODE_CONFIG path: the grant file, or the app's mcp file when there
-// is one. A merge that fails leaves the grant alone.
+// interactiveConfig is the OPENCODE_CONFIG path: the grant file, or the app's mcp file if any. A
+// failed merge leaves the grant alone.
 func interactiveConfig(s harness.InteractiveSpec) string {
 	app := appMCPFile(s.App)
 	if app == "" || s.MCPConfig == "" {

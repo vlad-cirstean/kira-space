@@ -177,8 +177,8 @@ func TestSessionResizeAppliesWinsize(t *testing.T) {
 	waitFor(t, 5*time.Second, func() bool { return strings.Contains(col.text(), "30 100") })
 }
 
-// TestSessionCloseKillsProcessGroup pins forwarding shells: bash and zsh hang up their jobs on
-// SIGHUP. dash never forwards, so it is covered by the survivors test instead.
+// TestSessionCloseKillsProcessGroup pins forwarding shells: bash and zsh hang up jobs on SIGHUP.
+// dash never forwards; the survivors test covers it.
 func TestSessionCloseKillsProcessGroup(t *testing.T) {
 	for _, shell := range []string{"bash", "zsh"} {
 		t.Run(shell, func(t *testing.T) {
