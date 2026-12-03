@@ -3,8 +3,7 @@ import { computed, ref, type ShallowRef } from 'vue';
 import { DEFAULT_FIND_OPTIONS, type FindOptions, findRanges } from '../../editor/findRanges';
 import type { FindBarHost, FindBarTarget } from '../shared/ResponseFindBar.vue';
 
-// The request panel's half of the find bar. It searches the body editor only: params and headers
-// tables have their own filter. Component-local: a lens over what is on screen, not tab state.
+// Request panel half of the find bar: body editor only (params and headers tables have their own filter). Component-local, a lens over what is on screen.
 export interface RequestBodyHandle {
   findableDoc: string | null;
   findHost: FindBarHost | null;
@@ -28,9 +27,7 @@ export function useRequestFind(
     requestFindOpen.value = false;
   }
 
-  /** Empty whenever the body pane is not showing a text editor (params/headers/urlencoded/form-data/
-   *  binary), which is what makes the bar honestly report "0 of 0" there rather than searching a
-   *  document that is not on screen. */
+  /** Empty when the body pane shows no text editor, so the bar reports "0 of 0" instead of searching an unseen document. */
   const requestFindTargets = computed<readonly FindBarTarget[]>(() => {
     if (!requestFindOpen.value) return [];
     const doc = requestBodyRef.value?.findableDoc;
@@ -38,9 +35,7 @@ export function useRequestFind(
     return [{ doc, host: requestBodyRef.value?.findHost ?? null }];
   });
 
-  /** Paints exactly the matches the bar counts and steps through. Read synchronously here (not
-   *  inside the returned closure) so this computed's own identity changes when the query, the
-   *  options or the current match does — which is what makes CodeMirrorHost repaint. */
+  /** Paints the matches the bar counts. Read synchronously, not inside the returned closure, so this computed's identity changes with query, options or current match and CodeMirrorHost repaints. */
   const requestFindHighlights = computed<((doc: string) => readonly RangeHighlight[]) | undefined>(
     () => {
       if (!requestFindOpen.value) return undefined;

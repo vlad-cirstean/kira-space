@@ -12,9 +12,7 @@ import { useObjectStoreStore } from '../../state/objectStore';
 import { nodeIcon } from '../../theme/icons';
 import { useBrowseViewStore } from './state';
 
-// Container rows (redis 'namespace' / s3 'prefix') and leaf rows (redis 'key' / s3 'object'). `refresh` is a local
-// reload
-// of this panel's loaded level.
+// Container rows (redis 'namespace', s3 'prefix') and leaf rows (redis 'key', s3 'object'). `refresh` reloads this panel's loaded level.
 
 function containerRowMenu(
   tabId: string,
@@ -43,13 +41,12 @@ function containerRowMenu(
           () => announceApp(t('common.copy.copiedName.announce')),
         ),
     },
-    // Gates itself on caps.fileTransfer/canInsert — a no-op list for redis's own 'namespace' rows
-    // like project/menus.ts's namespaceMenu-vs-prefixMenu split.
+    // Gates itself on caps.fileTransfer/canInsert; a no-op list for redis 'namespace' rows, like the namespaceMenu/prefixMenu split in project/menus.ts.
     ...(stale ? [] : useObjectStoreStore().uploadMenuItem(connectionId, node.path, tabId)),
   ];
 }
 
-// Key leaf: open/copy-name only, no download/delete rows regardless of caps.canDelete (read-only scope).
+// Key leaf: open and copy-name only, no download or delete regardless of caps.canDelete (read-only scope).
 function keyRowMenu(connectionId: string, node: TreeNode): MenuItem[] {
   const row = { connectionId, path: node.path, name: node.name };
   return [
@@ -63,7 +60,7 @@ function keyRowMenu(connectionId: string, node: TreeNode): MenuItem[] {
   ];
 }
 
-// Object leaf: open/open-in-new-tab/copy-name plus Download and Delete, each gated on caps/read-only state.
+// Object leaf: open, open-in-new-tab, copy-name plus Download and Delete, each gated on caps and read-only state.
 function objectRowMenu(
   tabId: string,
   connectionId: string,
@@ -106,8 +103,7 @@ function objectRowMenu(
       disabled: stale,
       ...(stale ? { hint: t('studio.common.connectionLost.tooltip') } : {}),
       shortcut: 'tree.delete',
-      // This runs inside contextMenu.ts's own `void item.run()` — an unhandled
-      // rejection there is guaranteed, not merely possible, so the catch belongs here.
+      // Runs inside contextMenu.ts's `void item.run()`, where an unhandled rejection is guaranteed, so the catch belongs here.
       run: async () => {
         if (
           !(await useConfirmDialogStore().confirm({

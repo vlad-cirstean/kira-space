@@ -14,8 +14,7 @@ import { computed, reactive, ref } from 'vue';
 import MonacoHost from '../../editor/MonacoHost.vue';
 import { getPlan } from './explainResults';
 
-// Plan-result sibling of ConsoleResultGrid.vue, mounted when the active result's `kind` is 'plan'; reads from
-// explainResults.ts by `pageKey`.
+// Plan-result sibling of ConsoleResultGrid.vue, mounted when the active result's `kind` is 'plan'; reads explainResults.ts by `pageKey`.
 const props = defineProps<{ pageKey: string }>();
 
 const result = computed(() => getPlan(props.pageKey));
@@ -34,8 +33,7 @@ const nativeCostLabel = computed(() => {
   });
 });
 
-// The threshold is an estimated-rows-read number, never a cost unit — sqlite reports
-// neither, so the verdict says the threshold doesn't apply here rather than showing a silent zero.
+// The threshold is estimated rows read, not a cost unit; sqlite reports neither, so the verdict says the threshold does not apply instead of a silent zero.
 const verdict = computed(() => {
   const p = plan.value;
   if (!p) return '';
@@ -52,8 +50,7 @@ const verdict = computed(() => {
     : t('studio.console.plan.estimatedRows.status', { count: p.estimatedRowsRead });
 });
 
-// Tens of nodes (Postgres parallel plans reach low hundreds): not virtualized, flattened once rather than recursed,
-// as DocumentTree.vue's `visibleLines()`.
+// Tens of nodes (Postgres parallel plans reach low hundreds): not virtualized, flattened once rather than recursed, as DocumentTree.vue `visibleLines()`.
 interface FlatRow {
   node: PlanNode;
   depth: number;
@@ -87,8 +84,7 @@ function metricsLine(node: PlanNode): string {
 }
 
 const showRaw = ref(false);
-// Postgres/MySQL/MariaDB text is one JSON document; ClickHouse adds an ESTIMATE block and SQLite is tab-separated
-// rows: 'plain' avoids the JSON linter flagging them.
+// Postgres/MySQL/MariaDB plans are one JSON document; ClickHouse adds an ESTIMATE block and SQLite is tab-separated: 'plain' avoids JSON lint noise.
 const rawLanguage = computed(() =>
   plan.value?.kind === 'postgres' || plan.value?.kind === 'mysql' || plan.value?.kind === 'mariadb'
     ? 'json'
