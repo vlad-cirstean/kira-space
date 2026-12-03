@@ -2,14 +2,12 @@
 /**
  * "Repository settings", opened by `AppToolbar.vue`'s gear. Fields are hand-written, not
  * schema-driven: a new `source: 'repo'` leaf needs an explicit field and patch-diff line. Not
- * surfaced: `kiraSpace.worktree.prepareScript` (read-only in git-ui, set in Kira Space,
- * `WorktreeDialog.vue` reads it) and `.basePath`. Adds `kiraSpace.checkout.autoStash` in its own
- * "Checkout" section.
+ * surfaced: `kiraSpace.worktree.prepareScript` (read-only in git-ui, set in Kira Space) and
+ * `.basePath`. Has its own "Checkout" section for `kiraSpace.checkout.autoStash`.
  *
- * Follows `StashDialog.vue`'s "`open` prop + `close` emit" convention as a separate file: a
- * settings dialog and a stash workflow share no state. Shell is shadcn `Dialog`/`DialogContent`.
- * Each select is `NativeSelect` (git-ui has no richer dropdown, as `StackDialog.vue`'s parent
- * picker), driven by an `onXChange`-and-cast handler since its `modelValue` type
+ * Follows `StashDialog.vue`'s "`open` prop + `close` emit" convention as a separate file: a settings
+ * dialog and a stash workflow share no state. Each select is `NativeSelect` (git-ui has no richer
+ * dropdown), driven by an `onXChange`-and-cast handler since its `modelValue` type
  * (`AcceptableValue`) is wider than any setting's union. The page-size `NumberStepperInput` casts
  * `Number(...)` on `update:model-value`: a component `v-model` has no `.number` auto-cast.
  */

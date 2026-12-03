@@ -3,14 +3,14 @@
  * natively. Issue references (`#123`) stay plain text: without repository resolution a link would
  * go nowhere.
  *
- * `linkifySegments` is pure and unit tested (the boundary case: trailing sentence punctuation is
- * not part of the URL); `appendLinkifiedText` is the thin DOM layer (elements, never `innerHTML`)
- * `CommitMeta.vue` calls per message-body line.
+ * `linkifySegments` is pure (boundary case: trailing sentence punctuation is not part of the URL);
+ * `appendLinkifiedText` is the thin DOM layer (elements, never `innerHTML`) `CommitMeta.vue` calls
+ * per message-body line.
  *
  * A URL segment is never a real `<a href>`: the Wails desktop app has no anchor-click interception,
  * so a click navigated the whole window away. `appendLinkifiedText` takes `onOpenExternal`
- * (`undefined` when the host cannot open external URLs) and builds a `<button>` calling it, or
- * inert text when there is none, as `CommitMeta.vue`'s PR row does.
+ * (`undefined` when the host cannot open external URLs) and builds a `<button>` calling it, or inert
+ * text when there is none, as `CommitMeta.vue`'s PR row does.
  */
 type LinkifiedSegment =
   | { readonly kind: 'text'; readonly text: string }

@@ -3,19 +3,15 @@ import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import type { BridgeClient } from '../bridge/client.ts';
 
 /**
- * `RefsState`/`WorktreeState`/`StashState`/`OpsState` each wire the same
- * frame around their own `repo.changed` subscription — ignore an event for any other repo (and,
- * for four of the five, any event `kind` but the one that invalidates this class's own
- * data), track the active repoId for `reload()`'s own in-flight-repo-switch guard, and log a
- * background reload's rejection under this class's own scope. Each class's own `reload()` body
- * (which bridge method, how the result applies, its own `createLatestRequest` tracker) is untouched
- * — only this surrounding wiring moved out, so the latest-request-wins ordering itself is
- * unchanged.
+ * `RefsState`/`WorktreeState`/`StashState`/`OpsState` share one frame around their `repo.changed`
+ * subscription: ignore an event for any other repo (and, for four of the five, any `kind` but the
+ * one that invalidates this class's data), track the active repoId for `reload()`'s in-flight
+ * repo-switch guard, and log a background reload's rejection under this class's scope. Each class's
+ * `reload()` body (bridge method, result application, `createLatestRequest` tracker) stays its own.
  *
  * `RepoSettingsState` listens on a different event (`repoSettings.changed`, no `kind` field) and
- * needs a bare generation counter instead of latest-request-wins (its own doc comment: a `set()`
- * must never be dropped as "superseded" the way a background reload can be) — a genuinely
- * different shape, left as written rather than forced through this class.
+ * needs a bare generation counter instead of latest-request-wins (a `set()` must never be dropped as
+ * "superseded" the way a background reload can be): a different shape, not forced through this class.
  */
 export class RepoScopedReload {
   #repoId: string | undefined;

@@ -8,13 +8,13 @@ import EmptyState from '@theme/components/EmptyState.vue';
  * After a rebase/squash/amend every commit in the Commits tab is unfamiliar, so a file-level view of
  * the range is the surface that survives it.
  *
- * Selecting a file opens the host's native diff editor (`ReviewFilesState.selectFile`'s
- * `editor.openRangeDiff`); this component keeps the list on screen and renders only the
- * Since-review/Full-range toggle and the delta status line, never a diff body.
+ * Selecting a file opens the host's native diff editor (`ReviewFilesState.selectFile`); this
+ * component keeps the list on screen and renders only the Since-review/Full-range toggle and the
+ * delta status line.
  *
  * `FileTree`'s merge-parent picker never renders here (`parents` is always `[]`: a branch review has
  * no single commit to pick parents of); `store` is still a required prop, so `ReviewView.vue` passes
- * its `PackedStreamState.store`, unused here. `list-mode`/`filter` are props: `ReviewView` owns one
+ * its `PackedStreamState.store`, unused. `list-mode`/`filter` are props: `ReviewView` owns one
  * toolbar for both panes, so this one is disabled (`show-toolbar="false"`).
  */
 import InlineState from '@theme/components/InlineState.vue';

@@ -1,15 +1,14 @@
 <script setup lang="ts">
 // The bar chrome only: height, insets, background, the `--wails-draggable: drag` region this root
-// carries (drag.ts's own doc comment — dragging the bar moves the window, inert everywhere without
-// a real Wails window). Every interactive child (mode tabs, action buttons) is app content, passed
-// through the default slot; the action row is plain Tailwind utilities plus
-// `<Button variant="title" size="title">` (packages/theme/src/components/ui/button), with
+// carries (drag.ts: dragging the bar moves the window, inert without a real Wails window). Every
+// interactive child (mode tabs, action buttons) is app content, passed through the default slot;
+// the action row is plain Tailwind utilities plus `<Button variant="title" size="title">`, with
 // `aria-pressed` for toggles.
 //
 // The Settings mount: the app's `<SettingsDialog v-if="settingsStore.settingsOpen" @close="...">`
-// stays in the app (a package cannot import its settings store) — this component owns only the
-// `<Teleport to="body">` wrapper around whatever the `#settings` slot renders, so Settings
-// teleports to body, not the title bar's own stacking context.
+// stays in the app (a package cannot import its settings store); this component owns only the
+// `<Teleport to="body">` around the `#settings` slot, so Settings teleports out of the title bar's
+// stacking context.
 //
 // Two roots, so `class` does not fall through: the `class` prop lands on the bar (a task band passes
 // `bg-transparent`).

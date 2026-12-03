@@ -1,17 +1,14 @@
 /**
- * Session persistence through the pinned repo-graph tab's own state, the native
- * counterpart to the extension's `context.workspaceState`-backed `ReviewSessionStore`. The review
- * panel itself is not a tab, so it has no tab record of its own to persist through, and
- * `repo/state/panelTab.ts` shows the native panel-state precedent is in-memory only (no
- * `control.*` persistence call) — which would lose exactly the resume point this was built
- * for. The pinned `repo-graph` tab is the right host instead: created once per repo workspace
- * (`ensureWorkspaceShell`), never closed, and already carrying one opaque git-ui-owned blob
- * (`repoGraphTabStateSchema.viewState`) — `reviewSession` is a second field of the same
- * shape, and this module mirrors `viewStateStore.ts` line for line over it.
+ * Session persistence through the pinned repo-graph tab's state, the native counterpart to the
+ * extension's `workspaceState`-backed `ReviewSessionStore`. The review panel is not a tab, so it has
+ * no record of its own, and `repo/state/panelTab.ts` panel state is in-memory only, which would lose
+ * the resume point. The pinned `repo-graph` tab (created once per repo workspace by
+ * `ensureWorkspaceShell`, never closed) already carries one opaque git-ui-owned blob
+ * (`repoGraphTabStateSchema.viewState`); `reviewSession` is a second field of the same shape, and
+ * this module mirrors `viewStateStore.ts` over it.
  *
- * The value stays opaque to this host, same discipline as `viewState`: `ReviewView.vue`/
- * `state/review.ts` define and validate their own `ReviewSessionSnapshot` shape (`@kira/git-ipc`'s
- * own type) — this module only stores and retrieves it, never parses it.
+ * The value stays opaque to this host: `ReviewView.vue`/`state/review.ts` define and validate their
+ * `ReviewSessionSnapshot` shape; this module only stores and retrieves it.
  */
 import { asRepoGraphTab } from '../../state/tabDomain';
 import { tabsForWorkspace, useTabsStore } from '../../state/tabs';

@@ -42,20 +42,19 @@ export function wrapSelectionOnType(e: KeyboardEvent): void {
 // of how many opening keys map to it.
 const CLOSERS = new Set(Object.values(WRAP_PAIRS));
 
-/** Attach as a plain `keydown` listener (alongside `wrapSelectionOnType`, never instead of it — a
- *  non-empty selection wraps, a collapsed caret auto-closes, and the two can never both fire for
- *  one keystroke) on a text `<input>`/`<textarea>`. Three rules, none needing remembered state —
- *  each is decided purely from the text immediately around the caret, so paste/undo can never
- *  leave this somewhere it doesn't understand:
+/** Attach as a plain `keydown` listener, alongside `wrapSelectionOnType` (a non-empty selection
+ *  wraps, a collapsed caret auto-closes; never both for one keystroke), on a text
+ *  `<input>`/`<textarea>`. Three rules, each decided purely from the text around the caret (no
+ *  remembered state), so paste/undo cannot leave this somewhere it does not understand:
  *
  *  1. a collapsed caret plus a typed opening char inserts the pair, caret left between them;
- *  2. typing a closing char immediately before an identical one already there steps over it
- *     instead of inserting a second (`{}` then `}` → `{}`, caret after — checked *before* rule 1,
- *     since a quote is both an opener and its own closer);
+ *  2. typing a closing char immediately before an identical one steps over it instead of inserting a
+ *     second (`{}` then `}` gives `{}`, caret after); checked *before* rule 1, since a quote is both
+ *     an opener and its own closer;
  *  3. Backspace with the caret between an empty pair (`{|}`) deletes both in one keystroke.
  *
- *  `e.isComposing` bails out — a CJK/IME composition keydown must never be mistaken for a literal
- *  bracket/quote keystroke (not exercised by this sandbox's tests). */
+ *  `e.isComposing` bails out: a CJK/IME composition keydown must not be mistaken for a literal
+ *  bracket/quote keystroke. */
 export function autoClosePairsOnType(e: KeyboardEvent): void {
   if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   const el = e.target;

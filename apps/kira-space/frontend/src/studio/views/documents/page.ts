@@ -46,9 +46,9 @@ export function documentRow(tabId: string, row: number): DocumentRow | null {
 // (mongo/read.ts) and has its own column.
 //
 // Not routed through views/shared/document/rows.ts's memoized parse: DocumentView.vue's `rows` is
-// lazy, so reusing the shared cache would make this the one thing re-materialising it per load. A
-// plain top-level `JSON.parse` + `Object.keys` per row is transient, instead of caching a full
-// recursive DocNode tree per row in `rows.ts`'s `parseCache`.
+// lazy, so reusing the cache would make this re-materialise it per load. A plain top-level
+// `JSON.parse` + `Object.keys` per row is transient, instead of caching a recursive DocNode tree per
+// row in `parseCache`.
 //
 // Reactive readers (toolbar, filter row) use `pageFieldNames`, filled by the parse worker off the
 // main thread. This synchronous pass is the explicit-action fallback (the projection menu opened
