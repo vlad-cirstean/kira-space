@@ -29,73 +29,34 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// Ported from tests/e2e/interaction.spec.ts (P57 D16), against real captures of the
-// regions -> customers -> orders -> order_items <- products FK graph and app.composite_pk's own
-// filter/sort/projection reads (scripts/capture-postgres-tree.ts) — every scenario that exercises
-// real Vue component behaviour (right-click menus, selection accumulation, real keyboard-driven
-// copy/paste/duplicate, PK/FK cell navigation) ports against that data. Three things do not:
+// Real captures of the regions -> customers -> orders -> order_items <- products FK graph and app.composite_pk's filter,
+// sort and projection reads (scripts/capture-postgres-tree.ts). Three things are not covered:
 //
-// 1. **The entire "D10: Operations panel" scenario is dropped.** `state/ops.ts`'s `hydrateOps()`
-//    fetches `opsRecent()` exactly once at boot and thereafter relies solely on a live
-//    `control.onOpUpdate` push (a real Wails `Events.On` subscription) for every status change —
-//    a new op appearing, a running op finishing or being cancelled. `tests/ui/support/mockRuntime.ts`
-//    intercepts only the `Call` RPC endpoint; it has no `Events.On` mechanism at all (already noted,
-//    narrowly, in `connections.spec.ts`'s own header comment for `connectionsChanged`). So an
-//    `op-row` for a statement run *during this test* can never appear in the DOM here, regardless of
-//    what the console itself does — this is a hard, structural gap, not a fixture-design problem.
-//    The op menu's own actions (reveal-tab/copy-command/copy-error/re-run/cancel) and the
-//    `window.kira.opsRecent()` polling the original used to verify cancellation have no coverage
-//    surface left to port onto.
-// 2. **The entire "D11/D12: native-menu keyboard shortcuts" scenario is dropped** — Command
-//    Palette, Window ▸ Next/Previous/Close Tab, View ▸ Find/Refresh/Run Statement/Run All. Unlike
-//    `console.spec.ts`'s Undo/Redo (which keeps its keyboard half because CodeMirror's own
-//    `history()`/`historyKeymap` is a real, independent, renderer-owned keydown handler), every one
-//    of these is a native-menu accelerator binding (`shared/domain/shortcuts.ts`) — its accelerator is owned *exclusively* by the native menu
-//    (`main/menu.ts` pre-cutover, the Go-side Wails menu post-cutover) and "never a local keydown
-//    handler". Confirmed by reading `App.vue`: every one of `onCommandPalette`/`onTabNext`/
-//    `onTabPrev`/`onTabClose`/`onViewFind`/`onViewRefresh`/`onViewRun`/`onViewRunAll` is wired to a
-//    `control.onXxx` push-event listener with no matching `matchesShortcut`/`shortcutFor` call site
-//    anywhere in the renderer. There is no `ElectronApplication` in this tier (the same reason
-//    `console.spec.ts` already gives), and — unlike undo/redo — there is also no independent
-//    keyboard path *or* UI button surviving underneath: the Command Palette itself has no reachable
-//    affordance besides that same broken push event (no button opens it), so even the commands it
-//    would otherwise reach (`runCommand('view.find')` et al.) are unreachable from here. This is the
-//    same root cause as (1) above, not a second, unrelated gap — worth a line in `CLAUDE.md` since it
-//    will recur for any future port touching a `global: true` shortcut or a live `control.onXxx`
-//    push. The two view-level behaviours this would have exercised a second way (Run Statement/Run
-//    All, grid refresh) are already covered by `console.spec.ts` and the toolbar-button paths below,
-//    so nothing about the underlying *feature* goes untested — only the menu-triggering mechanism.
-// 3. **`window.kira`-based helpers have no replacement** (confirmed P57 finding, `CLAUDE.md`):
-//    `createConnection()`'s raw `window.kira.connectionsCreate(...)` call becomes a real
-//    dialog-driven creation (`connectAndExpand`, matching `console.spec.ts`'s own helper); `getOps()`
-//    (`window.kira.opsRecent`) has nothing to port onto given (1) above.
+// 1. No "Operations panel" scenario. `state/ops.ts`'s `hydrateOps()` fetches `opsRecent()` once at boot and then relies on
+//    the live `control.onOpUpdate` push (a Wails `Events.On` subscription). `tests/ui/support/mockRuntime.ts` intercepts
+//    only the `Call` RPC endpoint and has no `Events.On`, so an `op-row` for a statement run during the test never
+//    appears. The op menu actions (reveal-tab/copy-command/copy-error/re-run/cancel) have no coverage surface.
+// 2. No native-menu keyboard shortcut scenario (Command Palette, Window next/previous/close tab, View find/refresh/run
+//    statement/run all). These accelerators are owned only by the native menu (`shared/domain/shortcuts.ts`), never a
+//    local keydown handler: each of `onCommandPalette`/`onTabNext`/`onTabPrev`/`onTabClose`/`onViewFind`/`onViewRefresh`/
+//    `onViewRun`/`onViewRunAll` in `App.vue` is wired to a `control.onXxx` push listener with no `matchesShortcut`/
+//    `shortcutFor` call site. There is no `ElectronApplication` in this tier, and no keyboard path or button underneath
+//    (the Command Palette has no other entry). Same root cause as (1): any `global: true` shortcut or live
+//    `control.onXxx` push is out of reach here. Run Statement/Run All and grid refresh stay covered by `console.spec.ts`
+//    and the toolbar-button paths below.
+// 3. No `window.kira` helpers: `createConnection()` is a dialog-driven creation (`connectAndExpand`, as in
+//    `console.spec.ts`); `getOps()` has nothing to port onto given (1).
 //
-// One environment-only addition: `navigator.clipboard.readText()` throws `NotAllowedError` under
-// Playwright's WebKit automation even with `clipboard-read` granted (`context.grantPermissions`
-// recognises the permission name but the browser still refuses an ungestured read) — WebKit has no
-// story here the way Chromium's CDP-backed permission grant does. `installClipboardShim` replaces
-// `navigator.clipboard` with a plain in-memory backing store via `page.addInitScript` + one reload
-// before the scenario starts; `copyText()`/`DataGrid.vue`'s own `onPaste()` call the exact same
-// `navigator.clipboard.writeText`/`readText` interface either way, so this changes nothing about
-// what's under test, only which implementation answers it.
+// `navigator.clipboard.readText()` throws `NotAllowedError` under Playwright's WebKit even with `clipboard-read` granted
+// (an ungestured read). `installClipboardShim` replaces `navigator.clipboard` with an in-memory store via
+// `page.addInitScript` plus one reload; `copyText()` and the grid's `onPaste()` call the same interface either way.
 //
-// A second, more surprising environment finding, worth its own line in `CLAUDE.md`:
-// **Playwright's bundled WebKit reports `navigator.userAgent` as `Macintosh` unconditionally**,
-// confirmed by direct experiment (`Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
-// AppleWebKit/605.1.15 …`) regardless of the actual host OS this sandbox runs on (Linux).
-// `renderer/shortcuts/keys.ts`'s own `isMac` is `navigator.userAgent.includes('Mac')` — evaluated
-// *inside the page*, not the Node test-runner process — so the original e2e file's own
-// `process.platform === 'darwin'` check (correct under real Electron, where the renderer's UA
-// honestly reflects the host) silently picks the *wrong* branch here: the app believes it is
-// running on macOS even though `process.platform` in this very test file reports `'linux'`.
-// Concretely, `grid.deleteRows`'s mac-only override (`Cmd+Backspace`, not the plain `Delete`
-// every other platform uses) is the one this bit hardest — a keyboard 'Delete' press matched no
-// shortcut at all, silently. `DUPLICATE_KEY`/`COPY_KEY`/`DELETE_KEY` below are therefore derived
-// from the *page's own* `navigator.userAgent` after `relaunch()`, not from `process.platform` —
-// the only way to guarantee the test and the app under test can never disagree about which chord
-// is live. `TOGGLE_MODIFIER` (Control vs. Meta for a gutter toggle-click) is a different mechanism
-// entirely — a real OS-level input-translation quirk on macOS hardware, not a UA string read by
-// app code — so it stays keyed off the real host platform, unaffected by this.
+// Playwright's bundled WebKit reports `navigator.userAgent` as `Macintosh` on every host OS (verified:
+// `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 ...`). `renderer/shortcuts/keys.ts`'s `isMac` reads
+// it inside the page, so a `process.platform === 'darwin'` check in the test picks the wrong branch: `grid.deleteRows`'s
+// mac-only override (`Cmd+Backspace`) made a plain 'Delete' press match nothing. `DUPLICATE_KEY`/`COPY_KEY`/`DELETE_KEY`
+// therefore derive from the page's `navigator.userAgent` after `relaunch()`. `TOGGLE_MODIFIER` (Control vs. Meta for a
+// gutter toggle-click) is an OS-level input quirk on macOS hardware, not a UA read, so it keys off the host platform.
 
 const COMPOSITE_PATH = COMPOSITE_PK_PATH;
 const EMPLOYEES_PATH = `${APP_PATH}/table:employees`;
@@ -117,10 +78,8 @@ const DUPLICATE_SUMMARY: ConnectionSummary = {
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const ORDER_ITEMS_FIXTURE = orderItemsFixture(CONNECTION_ID);
 
-// Real captures (scripts/capture-postgres-tree.ts) of the regions -> customers -> orders ->
-// order_items <- products FK graph's own describe() output — see
-// packages/db-fixtures/fixtures/0001_seed.sql's own comment for why this shape exists. Transcribed
-// verbatim from the capture tool's output, not hand-written.
+// // Real captures (scripts/capture-postgres-tree.ts) of the FK graph's describe() output (shape rationale:
+// // packages/db-fixtures/fixtures/0001_seed.sql). Transcribed verbatim from the capture tool, not hand-written.
 const ORDERS_META: ObjectMeta = {
   path: ORDERS_PATH,
   kind: 'table',
@@ -278,7 +237,7 @@ const EMPLOYEES_META: ObjectMeta = {
     },
   ],
   primaryKey: ['id'],
-  // D17: employees is its own referencedBy target (a self-referencing FK) — manager_id -> id.
+  //   // employees is its own referencedBy target (self-referencing FK): manager_id -> id.
   foreignKeys: [
     {
       name: 'employees_manager_id_fkey',
@@ -330,9 +289,8 @@ const CONTROL: ControlSnapshot[] = [
     args: { connectionId: CONNECTION_ID, path: EMPLOYEES_PATH, refresh: false, tabId: null },
     response: { meta: EMPLOYEES_META, source: 'server' },
   },
-  // P21 tree shortcuts: F2 rename opens the edit dialog, Ctrl/Cmd+D duplicates. No
-  // connectionsReveal snapshot here any more — P14 D1 stopped fetching the secret just to open
-  // the dialog, so a stale mock for that call would be dead weight, not real coverage.
+  //   // Tree shortcuts: F2 rename opens the edit dialog, Ctrl/Cmd+D duplicates. No connectionsReveal snapshot: the dialog
+  //   // does not fetch the secret.
   { channel: IPC.connectionsDuplicate, args: { id: CONNECTION_ID }, response: DUPLICATE_SUMMARY },
 ];
 
@@ -351,10 +309,8 @@ function readPayload(
   };
 }
 
-// The FK preview popover's own tab-free fetch — same shape as readPayload() above but
-// always pageSize 10 (fkPreview.ts's own fetchReferencedRow, MAX_PAGE_SIZE's smallest), so it is a
-// distinct mock entry from the pageSize-100 read the same filter serves when "Open in new tab" or
-// a real tab open follows it.
+// // The FK preview popover's tab-free fetch: same shape as readPayload() but always pageSize 10 (fkPreview.ts's
+// // fetchReferencedRow), so a distinct mock entry from the pageSize-100 read that "Open in new tab" or a tab open uses.
 function previewPayload(path: string, filter: string) {
   return {
     connectionId: CONNECTION_ID,
@@ -370,7 +326,7 @@ function previewPayload(path: string, filter: string) {
 const PORT: PortSnapshot[] = [
   ...FIXTURE.port,
   ...ORDER_ITEMS_FIXTURE.port,
-  // --- D4: "Filter by this value"'s "= value" and "IS NULL" branches, real Postgres captures ---
+  //   // --- "Filter by this value": "= value" and "IS NULL" branches, real Postgres captures ---
   {
     op: DATA_OP.read,
     payload: readPayload(COMPOSITE_PATH, { filter: `"name" = 'tenant 1 / entity 1'` }),
@@ -415,7 +371,7 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // --- D7: header menu's Sort asc/desc — real server-side ORDER BY, real row order ------------
+  //   // --- header menu's Sort asc/desc: real server-side ORDER BY, real row order ------------
   {
     op: DATA_OP.read,
     payload: readPayload(COMPOSITE_PATH, {
@@ -472,7 +428,7 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // --- D8: header menu's Hide column — a real narrowed projection round trip -------------------
+  //   // --- header menu's Hide column: a narrowed projection round trip -------------------
   {
     op: DATA_OP.read,
     payload: readPayload(COMPOSITE_PATH, { projection: ['tenant_id', 'name'] }),
@@ -502,7 +458,7 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // --- P7 D1/D6/D7: PK/FK cell nav — orders <-> customers, employees self-FK, order_items ------
+  //   // --- PK/FK cell nav: orders <-> customers, employees self-FK, order_items ------
   {
     op: DATA_OP.read,
     payload: readPayload(ORDERS_PATH),
@@ -842,8 +798,7 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // --- P67 §4.1/§7: the FK preview popover's own pageSize-10 fetch — a distinct mock entry from
-  // the pageSize-100 reads above, one per case §7 exercises ---------------------------------------
+  //   // --- FK preview popover's pageSize-10 fetch: a distinct mock entry from the pageSize-100 reads above, one per case ---
   {
     op: DATA_OP.read,
     payload: previewPayload(CUSTOMERS_PATH, `id = 1`),
@@ -985,8 +940,8 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  // P67 §7 case 4: a "no matching row" preview — orders row 1's customer_id (2) filtered against
-  // customers comes back empty (an orphaned FK value, or the row deleted since the page loaded).
+  //   // Case 4: a "no matching row" preview. Orders row 1's customer_id (2) filtered against customers comes back empty (an
+  //   // orphaned FK value, or the row deleted since the page loaded).
   {
     op: DATA_OP.read,
     payload: previewPayload(CUSTOMERS_PATH, `id = 2`),
@@ -1051,25 +1006,23 @@ async function menuItemIds(page: Page): Promise<string[]> {
     );
 }
 
-// v6 anchors a drag at the cell under the FIRST pointer move, not under the mousedown. Playwright
-// teleports the pointer, so nudge inside the start cell first, as a real pointer does.
+// // v6 anchors a drag at the cell under the first pointer move, not the mousedown. Playwright teleports the pointer, so nudge
+// // inside the start cell first.
 async function nudgeInside(page: Page, locator: Locator): Promise<void> {
   const box = await locator.boundingBox();
   if (!box) throw new Error('drag start cell has no box');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 4);
 }
 
-// Mirrors tests/ui/support/tree.ts's openRowMenu: Playwright's own actionability check can trigger
-// an internal scroll-into-view whose 'scroll' event lands asynchronously right after the click
-// opens a fresh menu, closing it before the next assertion sees it. Draining any pending scroll
-// first avoids the race — this is for grid cell/row/header targets, not tree rows, so it stays a
-// local helper rather than moving into support/tree.ts.
+// // Mirrors tests/ui/support/tree.ts's openRowMenu: Playwright's actionability check can scroll-into-view, and the async
+// // 'scroll' event lands after the click opened a fresh menu, closing it. Drain pending scroll first. For grid cell/row/header
+// // targets, not tree rows.
 async function rightClick(locator: Locator): Promise<void> {
   const page = locator.page();
   const menu = page.locator('[data-testid="context-menu"]');
   for (let attempt = 0; attempt < 4; attempt++) {
-    // SlickGrid can re-render the target row between the scroll and the click under load; a
-    // detached element throws instead of retrying, so treat it as a failed attempt.
+    //     // SlickGrid can re-render the target row between the scroll and the click under load; a detached element throws
+    //     // instead of retrying, so count it as a failed attempt.
     try {
       await locator.scrollIntoViewIfNeeded();
       await settleFrames(page);
@@ -1105,8 +1058,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await installClipboardShim(page);
 
-  // See the file header comment: Playwright's WebKit always reports a Mac userAgent, so these
-  // three chords are derived from the page's own `isMac` reading, not `process.platform`.
+  //   // Playwright's WebKit always reports a Mac userAgent (see header): derive the chords from the page's `isMac`, not
+  //   // `process.platform`.
   const isMac = await page.evaluate(() => navigator.userAgent.includes('Mac'));
   const DUPLICATE_KEY = isMac ? 'Meta+d' : 'Control+d';
   const COPY_KEY = isMac ? 'Meta+c' : 'Control+c';
@@ -1115,8 +1068,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.click('[data-testid="toggle-operations-panel"]');
   await expect(page.locator('[data-testid="operations-panel"]')).toBeVisible();
 
-  // The cell editor panel now only shows once a cell is actually selected (no more manual
-  // toggle) — with no grid open yet, nothing is selected, so it starts hidden on its own.
+  //   // The cell editor panel shows only once a cell is selected; with no grid open it starts hidden.
   await expect(page.locator('[data-testid="cell-editor"]')).toHaveCount(0);
 
   await connectAndExpand(page, 'Interaction DB', 'green');
@@ -1127,10 +1079,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(grid).toBeVisible();
   await expect(headerCell(page, 'name')).toBeVisible();
 
-  // =============================================================================================
-  // Cell context menu — Copy / Copy with header / Copy as JSON / Edit / Set NULL /
-  // Filter by this value.
-  // =============================================================================================
+  //   // Cell context menu: Copy / Copy with header / Copy as JSON / Edit / Set NULL / Filter by this value.
   const row0Name = await cellText(page, 0, 'name');
   expect(row0Name).toBe('tenant 1 / entity 1');
 
@@ -1147,8 +1096,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
     'filter-by-value',
   ]);
 
-  // P21: shortcut hints — the grid's already-working Cmd/Ctrl+C/Enter print their key next to
-  // the menu label.
+  //   // Shortcut hints: the grid's Cmd/Ctrl+C/Enter print their key next to the menu label.
   await expect(page.locator('[data-testid="menu-item-copy-shortcut"]')).toHaveText(
     /^(⌘C|Ctrl\+C)$/,
   );
@@ -1173,8 +1121,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await cellInput.press('Escape');
   await expect(cellInput).toHaveCount(0);
 
-  // Filter by this value replaces (D5) the WHERE box's effect — the "= value" branch, dialect
-  // quoted with Postgres double quotes.
+  //   // Filter by this value replaces the WHERE box's effect: the "= value" branch, quoted with Postgres double quotes.
   await rightClick(gridCell(page, 0, 'name'));
   await page.click('[data-testid="menu-item-filter-by-value"]');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1, { timeout: 10_000 });
@@ -1190,14 +1137,14 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
   await expect(nullMarker(gridCell(page, 0, 'name'))).toHaveText('NULL');
 
-  // Filter by this value on the now-null cell exercises the "IS NULL" branch — no fixture row
-  // has a real NULL name, so 0 rows matching proves the generated clause is IS NULL, not = ''.
+  //   // Filter on the null cell exercises the "IS NULL" branch: no fixture row has a NULL name, so 0 matching rows proves
+  //   // the clause is IS NULL, not = ''.
   await rightClick(gridCell(page, 0, 'name'));
   await page.click('[data-testid="menu-item-filter-by-value"]');
   await expect(page.locator('.no-rows')).toBeVisible({ timeout: 10_000 });
 
-  // Staged changes are keyed by primary key (P174): the filter reload above kept the staged NULL,
-  // and clearing the filter shows it again on its row. Revert it to restore the real value.
+  //   // Staged changes are keyed by primary key: the filter reload kept the staged NULL, and clearing the filter shows it
+  //   // again. Revert it to restore the real value.
   await page.fill('[data-testid="filter-where-input"]', '');
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(3, { timeout: 10_000 });
@@ -1207,11 +1154,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
   expect(await cellText(page, 0, 'name')).toBe(row0Name);
 
-  // =============================================================================================
-  // Row selection accumulation (Shift range, Ctrl toggle) and the row context menu's
-  // selection convention — right-clicking inside the current selection acts on all of it,
-  // right-clicking outside it replaces the selection with just that row first.
-  // =============================================================================================
+  //   // Row selection accumulation (Shift range, Ctrl toggle) and the row menu's selection convention: right-clicking inside
+  //   // the selection acts on all of it; right-clicking outside replaces the selection with that row first.
   await gutterCell(page, 0).click();
   await gutterCell(page, 2).click({ modifiers: ['Shift'] }); // rows [0,1,2]
   await rightClick(gutterCell(page, 1)); // inside the selection -> acts on all 3
@@ -1231,11 +1175,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   expect(row2Csv.trim()).toBe('2,1,tenant 2 / entity 1');
 
   await gutterCell(page, 0).click(); // [0]
-  // Control+click (Meta on macOS): a literal Control+click, unlike a keyboard chord, becomes a
-  // contextmenu event at the OS level on macOS regardless of the target's own click handler
-  // (DataGrid.vue's onGutterClick toggle-select needs a real click event) — this repo's own
-  // platform-aware TOGGLE_MODIFIER exists for exactly that reason, but this sandbox always runs
-  // Linux/webkit, where Control+click is a real click, so 'Control' is used unconditionally here.
+  //   // Control+click (Meta on macOS): on macOS a literal Control+click becomes a contextmenu event at the OS level, but the
+  //   // gutter toggle-select needs a real click (TOGGLE_MODIFIER exists for that). This sandbox runs Linux/webkit, where
+  //   // Control+click is a real click, so 'Control' is used unconditionally.
   await gutterCell(page, 2).click({ modifiers: ['Control'] }); // toggles row 2 in -> [0,2] disjoint
   await rightClick(gutterCell(page, 0)); // inside [0,2] -> acts on both
   await openSubmenu(page, 'copy-rows');
@@ -1246,14 +1188,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
     ['tenant 1 / entity 1', 'tenant 2 / entity 1'].sort(),
   );
 
-  // =============================================================================================
-  // The same [0,1,2] row range as above, but built by a real mousedown -> mouseenter ->
-  // mouseup drag across the gutter instead of shift-click. DataGrid.vue's onGutterMouseDown/
-  // onGutterMouseEnter used to close over rowVm.row via a template call expression; they now read
-  // it back off the row's own data-row attribute instead — a wrong attribute name here would fail
-  // silently (no range ever forms) rather than throwing, so this is real coverage for that
-  // rebinding, not just the click-based row selection already exercised above.
-  // =============================================================================================
+  //   // The same [0,1,2] row range, built by a real mousedown -> mouseenter -> mouseup drag across the gutter. The gutter
+  //   // handlers read the row off the row's `data-row` attribute; a wrong attribute name fails silently (no range forms), so
+  //   // this covers that binding beyond click-based selection.
   await gutterCell(page, 0).hover();
   await page.mouse.down();
   await nudgeInside(page, gutterCell(page, 0));
@@ -1269,10 +1206,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   expect(draggedRowsTsv).toContain('tenant 1 / entity 2');
   expect(draggedRowsTsv).toContain('tenant 2 / entity 1');
 
-  // Same drag gesture over grid cells instead of the gutter (SlickHybridSelectionModel's own
-  // dragToSelect) — a same-column, multi-row drag keeps the resulting `kira-cell-selected` count
-  // unambiguous: exactly one cell per row. `kira-cell-selected`, not the incumbent's own bare
-  // `.selected`.
+  //   // Same drag over grid cells (SlickHybridSelectionModel's dragToSelect): a same-column, multi-row drag keeps the
+  //   // `kira-cell-selected` count unambiguous, one cell per row.
   await gridCell(page, 0, 'name').hover();
   await page.mouse.down();
   await nudgeInside(page, gridCell(page, 0, 'name'));
@@ -1284,7 +1219,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(gridCell(page, 1, 'name')).toHaveClass(/kira-cell-selected/);
   await expect(gridCell(page, 2, 'name')).toHaveClass(/kira-cell-selected/);
 
-  // D6: Duplicate row(s) — non-PK columns copied, PK columns left blank.
+  //   // Duplicate row(s): non-PK columns copied, PK columns left blank.
   await gutterCell(page, 0).click();
   await rightClick(gutterCell(page, 0));
   await page.click('[data-testid="menu-item-duplicate-row"]');
@@ -1317,10 +1252,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
   expect(await cellText(page, 0, 'name')).toBe(row0OriginalName);
 
-  // =============================================================================================
-  // Header context menu — Sort asc/desc/Clear sort, Hide column/Show all columns,
-  // Copy column name/values. The menu adds "Mark column as PII" as a trailing submenu.
-  // =============================================================================================
+  //   // Header context menu: Sort asc/desc/Clear sort, Hide column/Show all columns, Copy column name/values, plus a trailing
+  //   // "Mark column as PII" submenu.
   await rightClick(headerCell(page, 'entity_id'));
   expect(await menuItemIds(page)).toEqual([
     'sort-asc',
@@ -1344,9 +1277,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
 
   await rightClick(headerCell(page, 'entity_id'));
   await page.click('[data-testid="menu-item-clear-sort"]');
-  // P22 Pass B — `.slick-sort-indicator` (F8) is always present on every sortable header (its own
-  // modifier classes, not its own presence, say whether a column is actively sorted); the
-  // incumbent's bare `.sort-indicator` never matched anything under this engine either way.
+  //   // `.slick-sort-indicator` is present on every sortable header; its modifier classes, not its presence, say whether a
+  //   // column is sorted.
   await expect(page.locator('.slick-sort-indicator-asc, .slick-sort-indicator-desc')).toHaveCount(
     0,
   );
@@ -1370,10 +1302,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.click('[data-testid="menu-item-show-all-columns"]');
   await expect(headerCell(page, 'entity_id')).toBeVisible();
 
-  // =============================================================================================
-  // Local grid copy/paste via Ctrl+C/Ctrl+V — anchor-and-fill, rows beyond the loaded
-  // page become new pending inserts. The grid binds the platform primary modifier (grid.paste).
-  // =============================================================================================
+  //   // Local grid copy/paste via Ctrl+C/Ctrl+V: anchor-and-fill, rows beyond the loaded page become new pending inserts. The
+  //   // grid binds the platform primary modifier (grid.paste).
   await page.evaluate(() => navigator.clipboard.writeText('typed via paste'));
   await gridCell(page, 0, 'name').click();
   await grid.focus();
@@ -1382,8 +1312,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   expect(await cellText(page, 0, 'name')).toBe('typed via paste');
   await discardChanges(page);
 
-  // Two TSV rows starting at the last existing row: row 2 becomes a staged edit, the row past
-  // the loaded page becomes a new pending insert.
+  //   // Two TSV rows from the last existing row: row 2 becomes a staged edit, the row past the loaded page a pending insert.
   await page.evaluate(() =>
     navigator.clipboard.writeText('2\t1\tedited last row\n3\t3\tbrand new row'),
   );
@@ -1399,14 +1328,11 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(pastedInsertInputs.nth(1)).toHaveValue('3');
   await expect(pastedInsertInputs.nth(2)).toHaveValue('brand new row');
 
-  // Regression: pasting again onto that same staged insert row (selected via its gutter,
-  // a 'row'-kind selection) must update the row already staged there, not append a second one.
-  // The gutter lives in the frozen LEFT pane's own clone of this row, a
-  // different DOM subtree than `pastedInsertRow` (the right pane's clone, the only one carrying
-  // `data-testid="grid-row-insert"`) — `gutterCell`'s own page-row-scoped locator reaches it
-  // regardless of which pane it's in. SlickGrid also marks an insert row's own identity
-  // on the row (`kira-row-inserted`), not a per-cell `.gutter-cell.inserted` combo like the
-  // incumbent did.
+  //   // Regression: pasting again onto the same staged insert row (selected via its gutter, a 'row'-kind selection) updates
+  //   // the staged row instead of appending a second one. The gutter lives in the frozen LEFT pane's clone of the row, a
+  //   // different subtree than `pastedInsertRow` (the right pane's clone, the only one with `data-testid="grid-row-insert"`);
+  //   // `gutterCell`'s page-row-scoped locator reaches it from either pane. An insert row is identified by `kira-row-inserted`
+  //   // on the row.
   const pastedRow = Number(await pastedInsertRow.getAttribute('data-row'));
   await page.evaluate(() => navigator.clipboard.writeText('3\t3\tupdated brand new row'));
   await gutterCell(page, pastedRow).click();
@@ -1418,9 +1344,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(pastedInsertInputs.nth(2)).toHaveValue('updated brand new row');
   await discardChanges(page);
 
-  // =============================================================================================
-  // The grid cell's new Paste row — an existing Cmd/Ctrl+V handler.
-  // =============================================================================================
+  //   // The grid cell's Paste row (Cmd/Ctrl+V handler).
   await page.evaluate(() => navigator.clipboard.writeText('typed via paste menu'));
   await rightClick(gridCell(page, 0, 'name'));
   await expect(page.locator('[data-testid="menu-item-paste-shortcut"]')).toHaveText(
@@ -1431,11 +1355,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   expect(await cellText(page, 0, 'name')).toBe('typed via paste menu');
   await discardChanges(page);
 
-  // =============================================================================================
-  // Ctrl/Cmd+V inside the open cell editor is the browser's own paste, not the grid's
-  // spread-down paste. A multi-line clipboard must not stage rows below, and the editor must hold
-  // a line break exactly.
-  // =============================================================================================
+  //   // Ctrl/Cmd+V inside the open cell editor is the browser's paste, not the grid's spread-down paste: a multi-line
+  //   // clipboard must not stage rows below, and the editor must hold the line break exactly.
   const editorBefore = await cellText(page, 1, 'name');
   await page.evaluate(() => navigator.clipboard.writeText('line one\nline two'));
   await gridCell(page, 0, 'name').dblclick();
@@ -1453,11 +1374,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.keyboard.press('Escape');
   await discardChanges(page);
 
-  // =============================================================================================
-  // The row menu's new Duplicate/Delete shortcuts — dispatched through the exact same
-  // rowMenu() builder a right-click uses (runMenuShortcut), so a real keypress produces the same
-  // pending-change state the menu item does.
-  // =============================================================================================
+  //   // The row menu's Duplicate/Delete shortcuts dispatch through the same rowMenu() builder as a right-click
+  //   // (runMenuShortcut), so a keypress produces the same pending-change state as the menu item.
   await rightClick(gutterCell(page, 1));
   await expect(page.locator('[data-testid="menu-item-delete-row-shortcut"]')).toHaveText(
     /^(Delete|⌘⌫)$/,
@@ -1482,10 +1400,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
   await discardChanges(page);
 
-  // =============================================================================================
-  // A tab-scoped shortcut prints on the tab menu even though the key acts on the
-  // *active* tab, not the one right-clicked.
-  // =============================================================================================
+  //   // A tab-scoped shortcut prints on the tab menu though the key acts on the active tab, not the right-clicked one.
   await page.locator('[data-testid="tab"]').first().click({ button: 'right' });
   await expect(page.locator('[data-testid="menu-item-close-shortcut"]')).toHaveText(
     /^(⌘W|Ctrl\+W)$/,
@@ -1493,12 +1408,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
 
-  // =============================================================================================
-  // The project tree's own local keyboard shortcuts — Copy name, F2 rename, Ctrl/Cmd+D
-  // duplicate — dispatch through menuForRow(), the same builder a right-click uses. The
-  // guard: the tree's per-row Refresh never prints a shortcut, since F5 is the *active tab's*
-  // refresh, a different command on a different object.
-  // =============================================================================================
+  //   // The project tree's local shortcuts (Copy name, F2 rename, Ctrl/Cmd+D duplicate) dispatch through menuForRow(), the
+  //   // builder a right-click uses. The tree's per-row Refresh never prints a shortcut: F5 refreshes the active tab, a
+  //   // different command on a different object.
   await openRowMenu(page, '');
   await expect(page.locator('[data-testid="menu-item-refresh-shortcut"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -1507,20 +1419,18 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   const connRow = connectionRow(page, 'Interaction DB');
   await expect(connRow).toHaveCount(1);
   await connRow.click();
-  // P110 I2-14: `.tree-row`'s literal `selected` class is gone -- `cn()` now folds selected into
-  // `bg-select` via a `stateClass` computed, so `aria-selected` is the stable selected-state check.
+  //   // `cn()` folds selected into `bg-select` via a `stateClass` computed, so `aria-selected` is the stable selected-state check.
   await expect(connRow).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press(COPY_KEY);
   expect(await clipboardText(page)).toBe('Interaction DB');
 
-  // Rename moved into the connection's file: F2 opens nothing.
+  //   // Rename lives in the connection's file: F2 opens nothing.
   await connRow.click();
   await page.keyboard.press('F2');
   await expect(page.locator('[data-testid="connection-file-dialog"]')).toHaveCount(0);
 
-  // Ctrl/Cmd+D last — it's the one assertion here that leaves an extra connection row behind
-  // (the duplicate), which would otherwise make `connectionRow`'s own filter ambiguous for
-  // anything after it.
+  //   // Ctrl/Cmd+D last: it leaves an extra connection row (the duplicate), which would make `connectionRow`'s filter
+  //   // ambiguous afterwards.
   const connectionCountBefore = await page
     .locator('[data-testid="tree-row"][data-kind="connection"]')
     .count();
@@ -1530,20 +1440,16 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
     connectionCountBefore + 1,
   );
 
-  // =============================================================================================
-  // An outbound FK-cell click now opens a read-only preview popover, anchored at the click,
-  // instead of jumping straight there — SPEC's own description of what clicking an FK cell does
-  // ("shows the referenced row"). "Open in new tab" inside it is the unchanged jump
-  // (navigateForeignKey), one click further in. A PK cell ("Referenced by")
-  // is untouched — it names *tables*, plural, with no single record to preview.
-  // =============================================================================================
+  //   // An outbound FK-cell click opens a read-only preview popover anchored at the click ("shows the referenced row"); "Open
+  //   // in new tab" inside it is the jump (navigateForeignKey). A PK cell ("Referenced by") names tables, plural, with no
+  //   // single record to preview, so it has no popover.
   const ordersRow = await findRow(page, ORDERS_PATH);
   await ordersRow.dblclick();
   await expect(grid).toBeVisible();
   await expect(headerCell(page, 'customer_id')).toBeVisible();
   expect(await cellText(page, 0, 'customer_id')).toBe('1');
 
-  // P67 §7 case 1: the popover opens and shows the referenced record, with no new tab.
+  //   // Case 1: the popover opens and shows the referenced record, with no new tab.
   let tabCount = await page.locator('[data-testid="tab"]').count();
   await clickCellNav(page, 0, 'customer_id');
   await expect(fkPreview(page)).toBeVisible();
@@ -1551,8 +1457,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(fkPreview(page)).toContainText('Acme Co');
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(tabCount);
 
-  // P67 §7 case 2: "Open in new tab" is P7's own unchanged jump, one click further in — this
-  // replaces the three stale assertions that used to expect `clickCellNav` alone to open a tab.
+  //   // Case 2: "Open in new tab" jumps, one click further in.
   await fkPreview(page).locator('[data-testid="fk-preview-open"]').click();
   await expect(fkPreview(page)).toHaveCount(0);
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(tabCount + 1);
@@ -1561,11 +1466,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1, { timeout: 10_000 });
   expect(await cellText(page, 0, 'name')).toBe('Acme Co');
 
-  // customers.id is referenced by exactly one table (orders.customer_id) — a "pk"-kind button,
-  // single candidate, direct nav to the filtered referencing rows. The single
-  // button only lives in a cell once it's hovered or selected (never a pure-CSS always-in-the-
-  // DOM affordance the way the incumbent's own per-cell button was), so this needs its own
-  // explicit selection first, same as `clickCellNav`'s own first step just below.
+  //   // customers.id is referenced by one table (orders.customer_id): a "pk"-kind button, single candidate, direct nav to the
+  //   // filtered referencing rows. The button lives in a cell only once hovered or selected, so select the cell first, as
+  //   // `clickCellNav` does.
   await gridCell(page, 0, 'id').click();
   await expect(cellNavButton(page, 0, 'id')).toHaveAttribute('data-nav-kind', 'pk');
   tabCount = await page.locator('[data-testid="tab"]').count();
@@ -1576,12 +1479,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1, { timeout: 10_000 });
   expect(await cellText(page, 0, 'customer_id')).toBe('1');
 
-  // =============================================================================================
-  // Self-referencing FK — employees.manager_id -> employees.id. Ada (id 1) has no manager
-  // (NULL): her manager_id cell renders no nav button at all (a missing/NULL source value
-  // means there's no row to jump to). Her id cell's "Referenced by" is a single candidate
-  // (employees itself) that opens a *new* tab on the same table, filtered to her direct reports.
-  // =============================================================================================
+  //   // Self-referencing FK, employees.manager_id -> employees.id. Ada (id 1) has a NULL manager_id: that cell renders no nav
+  //   // button (no row to jump to). Her id cell's "Referenced by" is a single candidate (employees) that opens a new tab on
+  //   // the same table, filtered to her direct reports.
   const employeesRow = await findRow(page, EMPLOYEES_PATH);
   await employeesRow.dblclick();
   await expect(grid).toBeVisible();
@@ -1590,7 +1490,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(nullMarker(gridCell(page, 0, 'manager_id'))).toHaveText('NULL');
   await gridCell(page, 0, 'manager_id').click();
   await expect(cellNavButton(page, 0, 'manager_id')).toHaveCount(0);
-  // P67 §7 case 5: NULL source value still no-ops — no button to click, and no popover either.
+  //   // Case 5: a NULL source value no-ops: no button and no popover.
   await expect(fkPreview(page)).toHaveCount(0);
 
   tabCount = await page.locator('[data-testid="tab"]').count();
@@ -1601,24 +1501,18 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   const reportNames = [await cellText(page, 0, 'name'), await cellText(page, 1, 'name')].sort();
   expect(reportNames).toEqual(['Alan', 'Grace']);
 
-  // Row 0 here (either direct report — both have manager_id 1) has a nav button on its
-  // manager_id cell, and the right-click cell menu offers the same navigation as a "Go to
-  // referenced row" item (the button and the menu share one function, so they can never disagree
-  // about what's navigable).
+  //   // Row 0 (either direct report; both have manager_id 1) has a nav button on its manager_id cell, and the cell menu
+  //   // offers the same navigation as "Go to referenced row" (one shared function, so they cannot disagree).
   await rightClick(gridCell(page, 0, 'manager_id'));
   const fkMenuIds = await menuItemIds(page);
   expect(fkMenuIds.some((id) => id.startsWith('go-to-referenced-'))).toBe(true);
-  // P67 §7 case 6 / P89: "Edit referenced row" — editReferencedRow's only entry point (the
-  // popover dropped its own, P89 §2).
+  //   // Case 6: "Edit referenced row", editReferencedRow's only entry point.
   expect(fkMenuIds.some((id) => id.startsWith('edit-referenced-'))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
 
-  // =============================================================================================
-  // A row with two independent outbound FKs (order_items.order_id -> orders,
-  // order_items.product_id -> products) gets two independent nav buttons, each targeting its own
-  // table — the two never share or overwrite each other's target.
-  // =============================================================================================
+  //   // A row with two outbound FKs (order_items.order_id -> orders, product_id -> products) gets two independent nav
+  //   // buttons, each targeting its own table.
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
   await orderItemsRow.dblclick();
   await expect(grid).toBeVisible();
@@ -1627,11 +1521,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   expect(await cellText(page, 0, 'order_id')).toBe('1');
   expect(await cellText(page, 0, 'product_id')).toBe('1');
 
-  // The cell menu's "Edit referenced row" item (the popover dropped its own
-  // "Edit this record") opens a new tab on the referenced table, lands the caret on its
-  // first non-primary-key column ('name' — 'id' is products' own primary key) and enters edit
-  // mode; typing into the dock stages into that NEW tab's own pending set — the *existing* edit
-  // surface, never a second one.
+  //   // The cell menu's "Edit referenced row" opens a new tab on the referenced table, puts the caret on its first
+  //   // non-primary-key column ('name'; 'id' is products' PK) and enters edit mode; typing stages into that new tab's pending
+  //   // set, the existing edit surface.
   tabCount = await page.locator('[data-testid="tab"]').count();
   await rightClick(gridCell(page, 0, 'product_id'));
   const editMenuIds = await menuItemIds(page);
@@ -1648,10 +1540,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(cellEditorPanel).toBeVisible();
   await expect(cellEditorPanel).toHaveAttribute('data-cell-key', /:0:name$/);
 
-  // Real host key handling (this container is Linux), not the page's own `navigator.userAgent`
-  // (WebKit reports 'Macintosh' unconditionally here, per this file's own header note) — selecting
-  // all text inside the Monaco editor is the browser's native binding, not an app-level shortcut
-  // gated by isMac. Mirrors cell-editor.spec.ts's own identical SELECT_ALL constant.
+  //   // Real host key handling (Linux), not the page's `navigator.userAgent` (WebKit reports 'Macintosh'): select-all in
+  //   // Monaco is the browser's native binding, not an isMac-gated shortcut. Mirrors cell-editor.spec.ts's SELECT_ALL.
   const SELECT_ALL = process.platform === 'darwin' ? 'Meta+A' : 'Control+A';
   await cellEditorPanel.locator('.view-lines').click();
   await page.keyboard.press(SELECT_ALL);
@@ -1660,8 +1550,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
   expect(await cellText(page, 0, 'name')).toBe('"Deluxe Widget"');
 
-  // P67 §7 case 2 (again): order_id's own "Open in new tab" — the last of the three stale
-  // clickCellNav-then-expect-a-tab assertions this phase replaces.
+  //   // Case 2 again: order_id's "Open in new tab".
   const orderItemsRowAgain = await findRow(page, ORDER_ITEMS_PATH);
   await orderItemsRowAgain.dblclick();
   await expect(grid).toBeVisible();
@@ -1677,11 +1566,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(1, { timeout: 10_000 });
   expect(await cellText(page, 0, 'customer_id')).toBe('1');
 
-  // =============================================================================================
-  // No matching row. orders row 1's customer_id (2) filtered against customers
-  // comes back empty (an orphaned FK value, or the row deleted since the page loaded) — "Open in
-  // new tab" stays offered.
-  // =============================================================================================
+  //   // No matching row. Orders row 1's customer_id (2) filtered against customers comes back empty (an orphaned FK value, or
+  //   // the row deleted since the page loaded); "Open in new tab" stays offered.
   const ordersRowAgain = await findRow(page, ORDERS_PATH);
   await ordersRowAgain.dblclick();
   await expect(grid).toBeVisible();

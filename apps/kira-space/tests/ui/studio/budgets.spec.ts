@@ -27,70 +27,28 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// Ported from tests/e2e/budgets.spec.ts (P57 D16 §5.6's own speculative note said this file would
-// "re-create against renderer-owned instrumentation hooks... rather than port verbatim" — read in
-// full for this port, that turned out to be the wrong guess for every scenario here, not a partial
-// one. See below.
+// None of the five wall-clock measurements involves a live backend round trip in the measured window. Each times a click,
+// scroll or keystroke against data the app already holds (the fetched page, a cached tree node, loaded schema); the
+// `data:read`/`treeChildren` call that fills that memory finishes before `measureClickToDom`/`measureScrollResponses`
+// starts its clock. A mocked reply therefore changes nothing: grid virtualization re-render, CellEditorDock mount,
+// TabStrip cached-tab activation, VirtualList cached-children re-render and CodeMirror local autocomplete are all renderer
+// work. `window.__kiraGridScrollWorkStart` (`measure.ts`'s `measureScrollResponses`) is the renderer-owned hook.
 //
-// The finding this port turns on: none of this file's five wall-clock measurements ever involves a
-// live backend round trip during the measured window. Every one of them times a click/scroll/
-// keystroke against data the app already holds in memory (the page it just finished fetching, an
-// already-cached tree node, already-loaded schema for SQL completion) — the actual `data:read`/
-// `treeChildren` call that populates that memory always happens *before* `measureClickToDom`/
-// `measureScrollResponses` starts its clock, and is `await`ed out by a `.poll()` first. So swapping
-// a real Postgres round trip for a mocked HTTP/stream reply changes nothing about what these five
-// numbers measure: DataGrid.vue's own virtualization re-render, CellEditorDock.vue's mount,
-// TabStrip's cached-tab activation, VirtualList's cached-children re-render, and CodeMirror's local
-// (already-loaded-schema) autocomplete popup are all 100% renderer work, with or without a real
-// engine on the other end of the wire. `window.__kiraGridScrollWorkStart` (`measure.ts`'s own
-// `measureScrollResponses`) is exactly the renderer-owned instrumentation hook §5.6 was thinking
-// of — it turns out to already cover every timing assertion in this file, not just the scroll one,
-// once you notice none of the others touch the network either.
+// The absolute budgets (8ms/50ms/200ms, docs/PERF.md §2.1) apply unchanged: they measure renderer re-render cost.
 //
-// So every scenario here ports with the *same* absolute budgets docs/PERF.md §2.1 already records
-// (8ms/50ms/200ms), on the theory that a budget about renderer re-render cost measures the same
-// thing regardless of tier. The one real unknown this port could not settle by reading code alone —
-// whether real WebKit in this sandbox (vs. the Chromium/Electron process §2.1's own numbers were
-// measured against) produces different absolute numbers for the same renderer work — was settled by
-// actually running it: see docs/PERF.md's new §2.1 sub-section for the numbers this port measured,
-// and P57-cutover.md §11 for the judgment call this represents (the budgets *ported*, not merely
-// the *mechanism*, because nothing here is dominated by the backend/browser-engine axis the way a
-// real network round trip would be).
-//
-// What changed getting here, same as every other Postgres-backed port this session:
-//   - `window.kira.connectionsCreate(...)` becomes a real connection-dialog-free `page.evaluate`
-//     shortcut is gone — this file already used the dialog-free `window.kira` shortcut in the
-//     original (it only cared about reaching a connected tree, not exercising the dialog), so the
-//     mocked equivalent is a `connectionsCreate` control snapshot answered without ever opening the
-//     New Connection dialog, matching the original's own economy.
-//   - `app.scroll_grid` (P29 D14's synthetic 60-col x 5000-row table, seeded ad hoc by
-//     `tests/e2e/support/pg.ts`'s `seedScrollFixture`, never part of `packages/db-fixtures/fixtures/0001_seed.sql`)
-//     has no real capture anywhere in `tests/ui/` yet — `scripts/capture-postgres-tree.ts` gained a
-//     new `seedScrollGrid` step kind this session (seeds the identical table against the capture
-//     tool's own container) so this port could still capture real shapes rather than inventing
-//     them: the real column dataTypes (`id` integer PK, `col1..col60` text not null), the real
-//     opaque pageSize=100 cursor token, and the real "scroll_grid now appears in app's children
-//     listing" tree shape. The cell *content* (`'row ' + i + ' col ' + j`) is exactly
-//     `seedScrollFixture`'s own generator formula — confirmed byte-for-byte against the capture — so
-//     it is generated here the same way `bigRowsRows` is (`postgresFixture.ts`), not inlined as a
-//     6 000-cell literal.
-//   - `app.big_rows` at pageSize=10000 is now `postgresFixture.ts`'s exported `bigRowsHugePage()`
-//     (added this session, shared with `perf.spec.ts`) rather than a private literal — its own
-//     comment records the independent re-capture that confirmed the token matches
-//     `data-view.spec.ts`'s own `PAGE_E` byte-for-byte.
-//   - `app.wide_table` reuses `cellEditorCaptures.ts`'s existing `WIDE_TABLE_COLUMNS`/`WIDE_TABLE_ROWS`
-//     (already a real capture, from the cell-editor.spec.ts port) rather than a fresh one — that
-//     file's own header comment is updated to say so, since it is no longer cell-editor-exclusive.
-//   - The op-log-adjacent stuff the original didn't have (this file never called `window.kira.opsRecent`
-//     in the first place) needed no substitute.
+// `app.scroll_grid` (60 cols x 5000 rows) has a real capture from scripts/capture-postgres-tree.ts's `seedScrollGrid`
+// step: column dataTypes (`id` integer PK, `col1..col60` text not null), the opaque pageSize=100 cursor token and the
+// children-listing shape. Cell content (`'row ' + i + ' col ' + j`) is generated like `bigRowsRows`
+// (`postgresFixture.ts`), not inlined.
+// `app.big_rows` at pageSize=10000 is `postgresFixture.ts`'s `bigRowsHugePage()` (shared with `perf.spec.ts`).
+// `app.wide_table` reuses `cellEditorCaptures.ts`'s `WIDE_TABLE_COLUMNS`/`WIDE_TABLE_ROWS`.
 
 const CONNECTION_ID = 'conn-budgets';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Budgets DB', 'cyan');
 const SCROLL_GRID_PATH = `${APP_PATH}/table:scroll_grid`;
 const WIDE_TABLE_PATH = `${APP_PATH}/table:wide_table`;
 
-// P29 D14: `seedScrollFixture`'s own generator, reproduced (not re-derived by guesswork) — real
-// capture confirmed `col1`..`col60` are all `text not null`, values `'row ' + i + ' col ' + j`.
+// // `seedScrollFixture`'s generator: `col1`..`col60` are all `text not null`, values `'row ' + i + ' col ' + j`.
 function scrollGridColumns(): ColumnDescriptor[] {
   const cols: ColumnDescriptor[] = [
     {
@@ -123,8 +81,7 @@ function scrollGridRows(count: number, startId: number): (string | null)[][] {
   return Array.from({ length: count }, (_, i) => scrollGridRow(startId + i));
 }
 
-// Real capture (scripts/capture-postgres-tree.ts's new `describe` step against app.scroll_grid,
-// this session) — same column shape as scrollGridColumns() above, in TreeDescribeResult's shape.
+// // Real capture (`describe` step against app.scroll_grid): same column shape as scrollGridColumns(), in TreeDescribeResult's shape.
 function scrollGridMeta() {
   const columns = [
     {
@@ -165,11 +122,8 @@ function scrollGridMeta() {
   };
 }
 
-// Real capture (scripts/capture-postgres-tree.ts, `children` step against database:kira_test/
-// schema:app, run against a container the new `seedScrollGrid` step had already seeded) — identical
-// to postgresFixture.ts's own APP_CHILDREN with one extra real entry (`scroll_grid` did not exist
-// when that capture ran, since it is never part of packages/db-fixtures/fixtures/0001_seed.sql) —
-// spliced in at its sorted position rather than duplicating the whole literal a second time.
+// // Real capture (`children` step, database:kira_test/schema:app, container seeded by `seedScrollGrid`): postgresFixture.ts's
+// // APP_CHILDREN plus `scroll_grid`, spliced in at its sorted position.
 const APP_CHILDREN_WITH_SCROLL_GRID = (() => {
   const withScrollGrid = [...APP_CHILDREN];
   const insertAt = withScrollGrid.findIndex((entry) => entry.name === 'weird"name');
@@ -293,12 +247,10 @@ const PORT: PortSnapshot[] = [
   },
 ];
 
-// Mirrors DataGrid.vue's own OVERSCAN_PX (P29 D2) — the coverage below is the deterministic proof
-// that both axes actually render this much buffer, not a re-statement of the app's own constant.
+// // Mirrors the grid's OVERSCAN_PX: the coverage below proves both axes render this much buffer.
 const OVERSCAN_PX = 560;
 
-// The second largest and the max are printed so a failing run shows at once whether one outlier
-// set the p95.
+// // The second largest and the max are printed so a failing run shows whether one outlier set the p95.
 function logStats(label: string, values: number[]): void {
   const sorted = [...values].sort((a, b) => a - b);
   const p50 = percentile(values, 50);
@@ -313,13 +265,10 @@ function logStats(label: string, values: number[]): void {
 // p95 gates collect enough samples that nearest-rank p95 excludes the two largest.
 const P95_SAMPLES = 40;
 
-// P22 iter2 D7's own velocity ladder: the original plan's realistic 40-100 px/frame band, a fling
-// peak, and the v1.1 P22 memory study's top rung (456).
+// // Velocity ladder: the realistic 40-100 px/frame band, a fling peak, and the memory study's top rung (456).
 const SCROLL_COVERAGE_LADDER = [40, 100, 200, 456];
 
-// Logged, never gated — see measureSustainedScroll's own header comment for why a
-// main-thread-scrolled tier can't falsify `uncoveredPx`. The `notifiesPerFrame` gate is gone with
-// it (it measured `measureScrollCoverage`'s own SUB_STEPS_PER_FRAME constant, not the app).
+// // Logged, never gated: a main-thread-scrolled tier cannot falsify `uncoveredPx` (see measureSustainedScroll).
 function logCoverage(label: string, velocity: number, uncoveredPx: number[]): void {
   console.log(
     `budgets.spec.ts scroll coverage (${label}, ${velocity}px/frame): ` +
@@ -327,26 +276,19 @@ function logCoverage(label: string, velocity: number, uncoveredPx: number[]): vo
   );
 }
 
-// Monaco adds `.visible` to the suggest widget 100 ms after it is on screen (SuggestWidget._show's
-// setTimeout); suggest.css styles nothing on it. The budget is "popup visible", so both the probe
-// and the hidden-between-keystrokes wait test the on-screen state instead. Self-contained: it is
-// serialised into the page by evaluate().
+// // Monaco adds `.visible` to the suggest widget 100 ms after it is on screen (SuggestWidget._show's setTimeout);
+// // suggest.css styles nothing on it. The budget is "popup visible", so the probe and the hidden-between-keystrokes wait
+// // test the on-screen state. Self-contained: evaluate() serialises it into the page.
 function suggestPopupShown(): boolean {
   const w = document.querySelector<HTMLElement>('.suggest-widget');
   if (!w || getComputedStyle(w).visibility !== 'visible' || w.offsetHeight === 0) return false;
   return w.querySelector('.monaco-list-row') !== null;
 }
 
-// `measureClickToDom`'s "arm the observer and read `performance.now()` inside
-// one synchronous evaluate() call" trick doesn't transfer directly to a keystroke: unlike
-// `.click()`, there is no script-callable way to make an element genuinely receive typed input —
-// it has to go through Playwright's own `keyboard.press`, a real Node round trip. So this arms the
-// observer (and its start time) in one evaluate() call, triggers the press from Node, then reads
-// back a Promise that already resolved entirely in page time — every timestamp compared is
-// `performance.now()` inside the same page, so there's no cross-process clock skew, but the
-// Node-side round trip between arming and pressing does add some fixed overhead to every sample
-// (present equally in all 20, so p50 stays a meaningful comparison point even if slightly inflated
-// versus a real keystroke's dispatch latency).
+// // Unlike `.click()`, a keystroke cannot reach an element from page script: it goes through Playwright's `keyboard.press`,
+// // a Node round trip. So one evaluate() arms the observer and its start time, Node presses, then a Promise that resolved
+// // in page time is read back. Every timestamp is `performance.now()` in the same page (no clock skew); the round trip adds
+// // a fixed overhead to all 20 samples, so p50 stays comparable.
 async function measureKeyToPopup(page: Page, key: string): Promise<number> {
   await page.evaluate(() => {
     const w = window as unknown as { __kiraKeyProbe?: Promise<number>; __kiraKeyStart?: number };
@@ -384,11 +326,8 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   relaunch,
   consoleErrors,
 }) => {
-  // The column/row overscan-invariant loops below now poll (`expect.poll`, up to 2s
-  // each) instead of a fixed 50ms sleep, since the off-limits chase/budget mechanism paces the
-  // window's growth toward the overscan target across several rAF turns rather than filling it
-  // synchronously — that adds real, variable wall-clock time across 22 loop iterations that this
-  // budget needs headroom for, on top of everything else this single test already does.
+  //   // The overscan-invariant loops poll (`expect.poll`, up to 2s each): the chase/budget mechanism grows the window across
+  //   // several rAF turns, which adds variable wall-clock time over 22 iterations that this budget needs headroom for.
   test.setTimeout(90_000);
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
 
@@ -410,15 +349,11 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   await bigRowsRow.dblclick();
   const grid = page.locator('[data-testid="data-grid"]');
   await expect(grid).toBeVisible();
-  // The actual scrollable element is SlickGrid's own right/data viewport
-  // (support/grid.ts's own GRID_SCROLLER_SELECTOR/gridScroller), not `grid` (the outer host div,
-  // kept above only for the "is a grid on screen at all" visibility check) — that div never
-  // scrolls itself, so every `.scrollTop`/`.scrollLeft`/`.scrollWidth`/`.scrollHeight` read or
-  // write below goes through this one shared locator instead, re-resolved fresh (never cached)
-  // regardless of which tab is currently active.
+  //   // The scrollable element is SlickGrid's data viewport (support/grid.ts's GRID_SCROLLER_SELECTOR/gridScroller), not
+  //   // `grid` (the outer host, which never scrolls; used only for the on-screen check). Every scroll read or write goes
+  //   // through this locator, re-resolved fresh for whichever tab is active.
   const viewport = gridScroller(page);
-  // Captured while big_rows is still the only open tab — 1b below opens scroll_grid in a second
-  // tab and must switch back to this one before item 2 continues.
+  //   // Captured while big_rows is the only open tab: 1b opens scroll_grid in a second tab and must switch back.
   const bigRowsFirstTabId = await page
     .locator('[data-testid="tab"]')
     .first()
@@ -435,23 +370,16 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   );
   logStats('scroll response (work)', scrollDeltas);
   logStats('scroll response (end-to-end)', scrollE2eDeltas);
-  // docs/PERF.md's budget is 8ms; this tier's WebKit sits at 12ms with margin.
-  // The work mark sat in the host scroll listener, before SlickGrid's scrollRenderThrottling
-  // deferred the far-jump render, so 'work' included the throttle wait (p50 12-17ms, flaky). The
-  // mark now fires at KiraSlickGrid.render() entry: measured p50 6-8ms, quiet and under load.
-  // Re-measured on this container with no other browser running: p50 9-14ms and max up to
-  // 68ms, identical at 058623df and HEAD, with no grid render code changed in between. The host
-  // runs the same render ~1.4x slower, so the bounds follow the host (docs/PERF.md). Still tight
-  // enough to catch a render-per-step regression.
+  //   // docs/PERF.md's budget is 8ms; this tier's WebKit sits at 12ms with margin.
+  //   // The work mark fires at KiraSlickGrid.render() entry (not the host scroll listener, which included the
+  //   // scrollRenderThrottling wait). Measured p50 9-14ms, max up to 68ms with no other browser running; the host renders
+  //   // ~1.4x slower, so the bounds follow the host (docs/PERF.md). Tight enough to catch a render-per-step regression.
   expect(percentile(scrollDeltas, 50)).toBeLessThanOrEqual(16);
   expect(Math.max(...scrollDeltas)).toBeLessThanOrEqual(80);
 
-  // --- 1a. sustained-velocity coverage ladder, on big_rows (narrow, >200,000px
-  // scrollable — plenty of room for every rung below). Unlike measureScrollResponses above (one
-  // step from an idle DOM), this keeps scrolling — uncoveredPx is whether the mounted row
-  // band still covers the viewport *while* scrolling continues, not just once it settles. Logged,
-  // not gated (measureSustainedScroll's own comment says why a main-thread-scrolled tier can't
-  // falsify this) — see docs/PERF.md for what a real measurement needs instead.
+  //   // --- 1a. sustained-velocity coverage ladder, on big_rows (narrow, >200,000px scrollable). Unlike measureScrollResponses
+  //   // (one step from an idle DOM), this keeps scrolling: uncoveredPx is whether the mounted row band covers the viewport
+  //   // while scrolling continues. Logged, not gated (see measureSustainedScroll; docs/PERF.md). ---
   await viewport.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -466,16 +394,11 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     });
   }
 
-  // The render-count gate (a row sliding to a new position without content changing
-  // must not re-render) was a property of DataGrid.vue's own Vue-reconciliation render path,
-  // measured via GridRow.vue's onUpdated hook — deleted along with that hook; see
-  // support/measure.ts's own comment. SlickGrid manages its own DOM directly, with
-  // no equivalent "did this row's Vue props change" question to ask.
+  //   // No render-count gate: SlickGrid manages its DOM directly, so there is no "did this row's Vue props change" question.
 
-  // --- 1b. scroll_grid (60 cols x 5000 rows): the wide-AND-tall shape neither big_rows
-  // nor wide_table alone can show — horizontal response, vertical response on a wide table,
-  // the deterministic overscan-coverage invariant on both axes, a DOM-size bound, and the direct
-  // proof that a sub-row scroll mutates nothing. -----------------------------------------------
+  //   // --- 1b. scroll_grid (60 cols x 5000 rows): the wide-AND-tall shape neither big_rows nor wide_table shows: horizontal
+  //   // and vertical response, the overscan-coverage invariant on both axes, a DOM-size bound, and that a sub-row scroll
+  //   // mutates nothing. ---
   await openRowMenu(page, SCROLL_GRID_PATH);
   await page.click('[data-testid="menu-item-open-data-new-tab"]');
   const scrollGrid = page.locator('[data-testid="data-grid"]');
@@ -504,25 +427,16 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   expect(percentile(wideVerticalDeltas, 50)).toBeLessThanOrEqual(1000);
   expect(Math.max(...wideVerticalDeltas)).toBeLessThanOrEqual(1000);
 
-  // The rendered column window extends >= OVERSCAN_PX beyond both viewport edges at every
-  // position, clamped at the table's own edges — this is the assertion that fails against the
-  // code with zero column overscan and passes once the buffer is symmetric with the row axis.
-  //
-  // This has to measure BODY cells (`[data-testid="grid-cell"]`), not header cells.
-  // SlickGrid never virtualizes the header row — `onHeaderCellRendered`'s own comment states it
-  // fires "once per column per setColumns call (never per scroll frame — headers aren't
-  // virtualized)" — so every one of the table's columns always has a header cell in the DOM
-  // regardless of scroll position; only body cells are windowed by the off-limits
-  // leftPx/rightPx clamp inside kiraSlickGrid.ts's getRenderedRange. Header cells are also
-  // positioned via a translated container (`.slick-header-columns-right`'s own `left` style)
-  // whose child `offsetLeft`s are fixed, unscrolled canvas coordinates, not a coordinate space
-  // directly comparable to `target`/`scrollLeft` — a second, independent reason a header-based
-  // measurement can't stand in for the real invariant here.
-  //
-  // Body cells are read via `getBoundingClientRect()` relative to the scrolling viewport itself
-  // (`viewport`) plus its current `scrollLeft`, converting each cell's page-relative position into
-  // the same content-space `target`/`scrollWidth` already operate in — robust to SlickGrid's own
-  // frozen-pane/translated-canvas positioning tricks, which raw `offsetLeft` is not.
+  //   // The rendered column window extends >= OVERSCAN_PX beyond both viewport edges at every position, clamped at the table
+  //   // edges. Fails with zero column overscan.
+  //   //
+  //   // Measure BODY cells (`[data-testid="grid-cell"]`), not header cells: SlickGrid never virtualizes the header row, so
+  //   // every column always has a header cell; only body cells are windowed by the leftPx/rightPx clamp in
+  //   // kiraSlickGrid.ts's getRenderedRange. Header `offsetLeft`s are also fixed canvas coordinates under a translated
+  //   // container, not comparable to `target`/`scrollLeft`.
+  //   //
+  //   // Body cell positions come from `getBoundingClientRect()` relative to the viewport plus its `scrollLeft`, giving the
+  //   // content-space coordinates `target`/`scrollWidth` use.
   const colPositions = 10;
   const { scrollWidth, clientWidth } = await viewport.evaluate((el) => ({
     scrollWidth: el.scrollWidth,
@@ -557,13 +471,9 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     await viewport.evaluate((el, t) => {
       el.scrollLeft = t;
     }, target);
-    // Same chase-pacing rationale as the row-axis loop below: poll instead of a fixed sleep so this
-    // doesn't race the off-limits catch-up mechanism. Both edges are checked *inside* the same poll
-    // callback (not one polled, one read once after) — the two edges can catch up at different
-    // rates (e.g. a big jump can already satisfy the trailing edge, from where the window sat
-    // before, while the leading edge is still shrinking toward it frame by frame), so waiting on
-    // only one edge and reading the other once raced the same mechanism this poll exists to avoid
-    // racing.
+    //     // Poll rather than sleep so the check does not race the chase mechanism. Check both edges inside one poll callback:
+    //     // they catch up at different rates (a big jump can satisfy the trailing edge from the old window while the leading edge
+    //     // still shrinks).
     await expect
       .poll(
         async () => {
@@ -614,16 +524,10 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     await viewport.evaluate((el, t) => {
       el.scrollTop = t;
     }, target);
-    // The off-limits chase/budget mechanism (kiraSlickGrid.ts's own scheduleChase, never touched
-    // here) paces the row window's growth toward the full overscan target across several
-    // requestAnimationFrame turns rather than filling it synchronously in one call — a single fixed
-    // sleep raced it and this loop's own bottom-bound check flaked as a result. Both edges are
-    // checked *inside* the same poll callback (not one polled, one read once after): the two edges
-    // can catch up at different rates — e.g. a jump back to scrollTop 0 can already satisfy the
-    // bottom bound from rows still mounted at the *previous* scroll position, while the top bound
-    // (shrinking that stale window back down toward 0) is still catching up frame by frame — so
-    // waiting on only one edge and reading the other once would race the same mechanism this poll
-    // exists to avoid racing.
+    //     // The chase/budget mechanism (kiraSlickGrid.ts scheduleChase) grows the row window over several rAF turns; a fixed
+    //     // sleep raced it and flaked the bottom-bound check. Check both edges inside one poll callback: they catch up at
+    //     // different rates (a jump back to scrollTop 0 can satisfy the bottom bound from still-mounted rows while the top bound
+    //     // is still shrinking).
     await expect
       .poll(
         async () => {
@@ -643,11 +547,9 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     expect(cellCount).toBeLessThan(2500);
   }
 
-  // The same ladder as 1a, on the wide-AND-tall shape — 60 columns means every notify's
-  // full-window rebuild is far more expensive per call than on big_rows' 2 columns. This mock's own
-  // scroll_grid fixture only ever captures one pageSize=100 page (this file's own note below), so
-  // the scrollable range is small; measureSustainedScroll clamps each write at the bottom, which
-  // only turns trailing frames at the higher rungs into no-op (still-valid) samples, not failures.
+  //   // The same ladder as 1a on the wide-AND-tall shape: 60 columns make every notify's full-window rebuild far costlier than
+  //   // on big_rows' 2. The mock's scroll_grid fixture captures one pageSize=100 page, so the range is small;
+  //   // measureSustainedScroll clamps writes at the bottom, which turns trailing frames at high rungs into no-op samples.
   await viewport.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -662,11 +564,9 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     });
   }
 
-  // --- 1b2. The cell-cap holds — the wide table is the case the cap exists
-  // for (a flat row-count overscan raise would blow budgets.spec.ts's own < 2 500 DOM-
-  // cell bound here). A synthetic high velocity (well past anything the real-hardware protocol
-  // is likely to report) drives the row axis's runway to its ceiling; the mounted cell count must
-  // still stay under the same bound item 1b's own coverage-invariant loop asserts at rest.
+  //   // --- 1b2. The cell cap holds: the wide table is why it exists (a flat row-count overscan raise would blow the < 2 500
+  //   // DOM-cell bound). A synthetic velocity far past real reports drives the row runway to its ceiling; the mounted cell
+  //   // count must stay under 1b's bound. ---
   await viewport.evaluate((el) => {
     el.scrollTop = 0;
   });
@@ -677,17 +577,12 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     el.scrollTop = 0;
   });
 
-  // A sub-row scroll mutates nothing; crossing a row boundary does.
-  //
-  // This mock's own scroll_grid fixture only ever captures one pageSize=100 page
-  // (this file's own header comment), so `scrollHeight` here is ~100 rows' worth, not the real
-  // table's 5000 — a hardcoded baseline picked without checking that range can land exactly on
-  // `maxScrollTop` (clamped, no room left for the cross-row check below to move into) or,
-  // separately, coincidentally right at the overscan window's own recompute boundary for this
-  // specific clientHeight (confirmed empirically: 1000 sat exactly there). Anchoring to the
-  // already-computed `maxScrollTop`'s midpoint keeps this test's own assumption — "some ordinary
-  // mid-scroll position" — true regardless of how large a range this tier's fixture happens to
-  // mock, rather than asserting it via an unchecked magic number.
+  //   // A sub-row scroll mutates nothing; crossing a row boundary does.
+  //   //
+  //   // The mock's scroll_grid captures one pageSize=100 page, so `scrollHeight` is ~100 rows, not 5000. A hardcoded baseline
+  //   // can land on `maxScrollTop` (clamped, no room for the cross-row check) or right on the overscan window's recompute
+  //   // boundary (1000 did). Anchoring to the midpoint of `maxScrollTop` keeps "ordinary mid-scroll position" true for any
+  //   // fixture size.
   const subRowBaseline = Math.round(maxScrollTop / 2);
   await viewport.evaluate((el, t) => {
     el.scrollTop = t;
@@ -712,16 +607,10 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     const row = el.querySelector('[data-testid="grid-row"]');
     return row ? row.getBoundingClientRect().height : 28;
   });
-  // A delta of exactly one row height is not a reliable positive control — whether
-  // it shifts the mounted row range by a full row (forcing at least one add/remove) depends on
-  // where the *current* scrollTop happens to sit relative to the overscan window's own boundary,
-  // which is exactly the coincidence the sub-row assertion above had to move away from. A delta
-  // comfortably larger than the whole overscan window (OVERSCAN_PX) removes that dependency
-  // entirely — it's guaranteed to push the visible+overscan range past what's currently mounted,
-  // regardless of the starting scrollTop's alignment. Capped to the room left below the
-  // sub-row baseline (`maxScrollTop`, this mock's own pageSize=100 ceiling) rather than assumed
-  // — an uncapped delta from a baseline already close to that ceiling would itself clamp to
-  // exactly where it started, i.e. a genuine positive control could silently see zero movement.
+  //   // A delta of exactly one row height is not a reliable positive control: whether it adds or removes a mounted row
+  //   // depends on where scrollTop sits relative to the overscan window boundary. A delta larger than OVERSCAN_PX always
+  //   // pushes the range past what is mounted. Cap it to the room left below the sub-row baseline (`maxScrollTop`): an
+  //   // uncapped delta near the ceiling would clamp to where it started and see zero movement.
   const crossRowDelta = Math.min(rowHeight + OVERSCAN_PX + 100, maxScrollTop - subRowBaseline);
   const crossRowMutations = await viewport.evaluate(async (el, delta) => {
     let count = 0;
@@ -736,8 +625,8 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   }, crossRowDelta);
   expect(crossRowMutations).toBeGreaterThan(0);
 
-  // Close this tab and reactivate big_rows — every remaining item in this test assumes it's the
-  // only, active tab (item 3 asserts an exact count of 2 once it opens its own second tab).
+  //   // Close this tab and reactivate big_rows: later items assume it is the only, active tab (item 3 asserts a count of 2
+  //   // once it opens its own second tab).
   if (!scrollGridTabId || !bigRowsFirstTabId) throw new Error('tab ids not found');
   await page
     .locator(`[data-testid="tab"][data-tab-id="${scrollGridTabId}"] [data-testid="tab-close"]`)
@@ -757,12 +646,9 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     el.scrollTop = 0;
   });
 
-  // `[data-testid="grid-cell"][data-row="N"]` alone is never valid for SlickGrid's DOM
-  // shape — `data-row` is written on the `.slick-row` (SlickGridHost.vue's own `tagRenderedRows`),
-  // never on the cell — so this needs the row-scoped selector every other subsystem uses
-  // (support/grid.ts's own `gridCellSelector`), not a flat compound one. The unscoped version never
-  // matched anything, so this click waited forever (no `actionTimeout` is configured, so nothing
-  // short of the test's own global timeout ever stopped it).
+  //   // `[data-testid="grid-cell"][data-row="N"]` alone never matches under SlickGrid: `data-row` is on the `.slick-row`
+  //   // (SlickGridHost's `tagRenderedRows`), not the cell. Use the row-scoped selector (support/grid.ts `gridCellSelector`);
+  //   // the flat one matched nothing and the click waited until the global test timeout (no `actionTimeout` is set).
   await page.click(gridCellSelector(0, 'id'));
   await expect(page.locator('[data-testid="cell-editor-panel"]')).toBeVisible();
 
@@ -791,7 +677,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   logStats('cell -> editor', cellDeltas);
   expect(percentileNearestRank(cellDeltas, 95)).toBeLessThanOrEqual(50);
 
-  // --- 3. tab switch, p95 <= 300ms (WebKit sandbox bound; PERF.md §2.1) -----------------------------------------------------
+  //   // --- 3. tab switch, p95 <= 300ms (WebKit sandbox bound; PERF.md §2.1) ---
   await openRowMenu(page, WIDE_TABLE_PATH);
   await page.click('[data-testid="menu-item-open-data-new-tab"]');
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
@@ -849,9 +735,8 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     tabDeltas.push(delta);
   }
   logStats('cached tab switch', tabDeltas);
-  // Not 50: a full DataView + SlickGrid remount is ~47 ms of Vue work on this 4 vCPU WebKit
-  // sandbox, and its Tailwind `@property` fallback (live only here) slows every restyle. p95 was
-  // 170-212 ms with the stylesheet fix alone. Real WKWebView is unmeasured; see PERF.md §2.1.
+  //   // Not 50: a full DataView + SlickGrid remount is ~47 ms of Vue work on this 4 vCPU WebKit sandbox, and its Tailwind
+  //   // `@property` fallback (live only here) slows every restyle. Real WKWebView is unmeasured; see PERF.md §2.1.
   expect(percentileNearestRank(tabDeltas, 95)).toBeLessThanOrEqual(300);
   const headChurn = await page.evaluate(() => {
     const w = window as unknown as { __kiraHeadChurn: { count: number; stop: () => void } };
@@ -887,13 +772,10 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   logStats('cached tree expand', expandDeltas);
   expect(percentileNearestRank(expandDeltas, 95)).toBeLessThanOrEqual(50);
 
-  // --- 5. console keystroke -> completion popup visible, p50 <= 50ms -------
-  // APP_PATH (a schema), not DB_PATH (the bare database) — with no DDL document, a console's own
-  // completion needs a schema-or-deeper container with cached relations; a raw database node has
-  // none (Postgres columns are schema-scoped) and correctly offers no popup at all (the "all three
-  // empty: no popup" line) — under CodeMirror this was masked by `@codemirror/lang-sql`'s own
-  // built-in keyword-only fallback, outside this app's completion architecture. APP_PATH's children
-  // are already warmed by step 4 above.
+  //   // --- 5. console keystroke to completion popup visible, p50 <= 50ms -------
+  //   // APP_PATH (a schema), not DB_PATH: with no DDL document, console completion needs a schema-or-deeper container with
+  //   // cached relations; a raw database node offers no popup (Postgres columns are schema-scoped). APP_PATH's children are
+  //   // warmed by step 4.
   await openRowMenu(page, APP_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const consoleView = page.locator('[data-testid="console-view"]');
