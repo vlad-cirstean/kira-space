@@ -1,9 +1,8 @@
 /** One entry of `git stash list`. */
 export interface StashEntry {
   /**
-   * The N in `stash@{N}` at read time: positional, unstable, never an identity. Mutating argv using
-   * it is guarded by `sha` (git refuses a raw sha for `pop`/`drop`; `stash branch <name> <sha>`
-   * skips the drop), and the caller verifies `rev-parse stash@{N}` equals `sha` before writing.
+   * The N in `stash@{N}` at read time: positional, unstable, never an identity; callers verify
+   * `rev-parse stash@{N}` equals `sha` before writing.
    */
   readonly index: number;
   /** The stash commit's own sha. */
@@ -14,8 +13,8 @@ export interface StashEntry {
    */
   readonly baseSha: string;
   /**
-   * `baseSha`'s subject, fetched by one batch `log --no-walk` over distinct `baseSha`s since `stash
-   * list` cannot format a parent subject; empty when omitted, never failing the list.
+   * `baseSha`'s subject, from one batch `log --no-walk` since `stash list` cannot format a parent
+   * subject; empty when omitted, never failing the list.
    */
   readonly baseSubject: string;
   /**
@@ -23,9 +22,8 @@ export interface StashEntry {
    */
   readonly indexSha: string;
   /**
-   * Parent 3, present iff `-u` was passed; it does not imply untracked content (`-u` with nothing
-   * untracked still mints an empty third parent). Files come from `ls-tree -r --name-only
-   * <untrackedSha>`.
+   * Parent 3, present iff `-u` was passed, even with nothing untracked; files come from `ls-tree -r
+   * --name-only <untrackedSha>`.
    */
   readonly untrackedSha: string | undefined;
   /**
@@ -37,9 +35,8 @@ export interface StashEntry {
   readonly branch: string | null;
   readonly timestamp: number; // unix seconds
   /**
-   * Tracked files the stash changes, from one `stash list --numstat`; untracked files are never
-   * counted (`-u` means `--patch` there, a spawn per entry). `includedUntracked` flags them;
-   * `stash.show` lists.
+   * Tracked files the stash changes, from one `stash list --numstat`; untracked ones cost a spawn
+   * per entry, so `includedUntracked` only flags them.
    */
   readonly fileCount: number;
   /** `untrackedSha !== undefined`; see that field for why this, not `hasUntracked`, is honest. */

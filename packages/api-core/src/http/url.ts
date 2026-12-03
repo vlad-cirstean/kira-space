@@ -27,10 +27,8 @@ export interface QueryPair {
   name: string;
   value: string;
   /**
-   * True when the pair's text had no `=` (a bare `?flag`, not `?flag=`). buildQuery rebuilds it as
-   * `flag`; without it any other row's edit turned a valueless flag into `flag=`, a different
-   * request for a server that tells them apart. Optional: new rows are never bare; a non-empty
-   * `value` is never bare.
+   * True when the pair had no `=` (a bare `?flag`), so buildQuery keeps it `flag` instead of
+   * `flag=`, a different request for some servers.
    */
   bare?: boolean;
 }
@@ -60,9 +58,8 @@ export function parseQuery(query: string): QueryPair[] {
 }
 
 /**
- * encodeURIComponent each half, never URLSearchParams.toString() ('+' not '%20' would rewrite what
- * the user typed). A `{{name}}` reference is left unencoded, since neither substitution engine
- * (`resolve`, internal/apivars/resolve.go) recognises its encoded form.
+ * encodeURIComponent each half, never URLSearchParams (it writes '+' for space). A `{{name}}`
+ * reference stays unencoded: neither substitution engine recognises its encoded form.
  */
 function encodeQueryComponent(s: string): string {
   return splitTemplateSpans(s)
@@ -83,9 +80,8 @@ export function buildQuery(pairs: readonly QueryPair[]): string {
 }
 
 /**
- * Rebuilds the description side-car map from the rows just written, so a rename moves the
- * description and a deleted param's key is pruned. A duplicate name (`?a=1&a=2`) shares one
- * description, the last row winning (known limitation).
+ * Rebuilds the description side-car from the written rows: a rename moves its description, a
+ * deleted key is pruned, a duplicate name's last row wins.
  */
 export function reconcileParamDescriptions(
   rows: readonly { name: string; description?: string }[],

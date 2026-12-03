@@ -1,7 +1,6 @@
 /**
  * One `for-each-ref` row. Heads, remote-tracking branches and tags are one record type
- * discriminated on the refname prefix, as `for-each-ref` returns them; three types would need three
- * near-identical parsers.
+ * discriminated on the refname prefix; three types would need three near-identical parsers.
  */
 export type RefKind = 'branch' | 'remoteBranch' | 'tag';
 
@@ -11,18 +10,16 @@ export interface RefTrack {
 }
 
 /**
- * Tagger identity and subject of an annotated tag, `undefined` for a lightweight one. Read from
- * `%(contents:subject)` only when `objecttype === "tag"` (`parse/refs.ts`): on a lightweight tag
- * that placeholder returns the pointed-at commit's subject, which would read as an annotation.
+ * Annotated tag's tagger and subject, `undefined` when lightweight: read only for `objecttype ===
+ * "tag"`, as a lightweight tag's `%(contents:subject)` is the commit's.
  */
 export interface TagAnnotation {
   readonly tagger: string;
   readonly date: number; // unix seconds
   readonly subject: string;
   /**
-   * The tag message body after the subject line, from `%(contents:body)`. Only the tags-only
-   * spawn's NUL framing supplies it (`parse/refs.ts`): a raw LF in a body cannot survive the
-   * LF-framed spawns.
+   * Tag message body from `%(contents:body)`, supplied only by the tags-only spawn's NUL framing; a
+   * raw LF cannot survive LF framing.
    */
   readonly body: string;
 }
@@ -45,9 +42,8 @@ export interface RefRecord {
   readonly committerDate: number; // unix seconds
   readonly isHead: boolean;
   /**
-   * Absolute path of the worktree that has this ref checked out, when it is not this session's own;
-   * `undefined` otherwise. `%(worktreepath)` is set for both, so the service subtracts its own
-   * toplevel (`git/src/repoService.ts`'s `refs()`).
+   * Worktree path with this ref checked out, `undefined` for this session's own: `%(worktreepath)`
+   * covers both, so the service subtracts its toplevel.
    */
   readonly checkedOutIn: string | undefined;
   /** Present iff this is an annotated tag (`objectType === "tag"`). `undefined` for a

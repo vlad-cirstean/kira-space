@@ -30,15 +30,15 @@ func (p *Pending) Write(b []byte) (int, error) {
 	return n, wrapErr("write", p.disp, err)
 }
 
-// Commit fsyncs the temp file, renames it over the target and fsyncs the parent dir (rule 5). A
-// dir-fsync error is returned with the new content already in place.
+// Commit fsyncs, renames the temp file over the target and fsyncs the parent; a dir-fsync error is
+// returned with the content already in place.
 func (p *Pending) Commit() (Info, error) {
 	if p.done {
 		return Info{}, wrapErr("commit", p.disp, os.ErrClosed)
 	}
 	defer p.release()
-	// Stat the temp file before the rename: it is the same inode afterwards, and a write racing in
-	// after the rename must not be taken for what this commit wrote.
+	// Stat the temp file before the rename: same inode afterwards, so a write racing in after the
+	// rename is not taken for this commit's.
 	fi, err := p.pf.File.Stat()
 	if err != nil {
 		_ = p.pf.Cleanup()
@@ -115,8 +115,8 @@ func syncDir(open func() (*os.File, error)) error {
 	return err
 }
 
-// Create starts a streamed atomic write of name (rules 5 and 6): parents are created, IfVersion is
-// checked now, and the write lands on Commit.
+// Create starts a streamed atomic write of name (rules 5 and 6): parents created, IfVersion checked
+// now, the write lands on Commit.
 func (s *Service) Create(name string, o WriteOptions) (*Pending, error) {
 	t, err := s.resolve(name, false, true)
 	if err != nil {
@@ -160,8 +160,8 @@ func permOptions(o WriteOptions, perm fs.FileMode) []renameio.Option {
 	return []renameio.Option{renameio.WithPermissions(perm)}
 }
 
-// existingTarget is the Lstat of the write target: nil when absent. A host-wide leaf symlink is
-// followed so the link survives the write. A folder or a refused file is an error.
+// existingTarget Lstats the write target, nil when absent; a host-wide leaf symlink is followed so
+// the link survives the write.
 func (s *Service) existingTarget(t *target, name string) (fs.FileInfo, error) {
 	existing := t.leaf
 	if s.follows() {
@@ -247,8 +247,7 @@ func (s *Service) tempBase(dir string) (string, error) {
 	return s.Path(dir)
 }
 
-// TempFile writes data to a new 0600 file in dir and returns its absolute path and a cleanup that
-// removes it. A rooted Service checks dir; the file itself is host-created.
+// TempFile writes data to a new 0600 file in dir, returning its path and a cleanup that removes it.
 func (s *Service) TempFile(dir, pattern string, data []byte) (string, func(), error) {
 	base, err := s.tempBase(dir)
 	if err != nil {

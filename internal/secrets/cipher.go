@@ -15,17 +15,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// A kira:v2: blob would fail to authenticate under the new AAD anyway; the prefix bump turns that
-// into a clear "re-enter it" message instead of a tag mismatch. No dual-read path: every kira:v2:
-// (and kira:v1:) value is refused.
+// The prefix bump turns a kira:v2: blob's AAD mismatch into a clear "re-enter it" message; no
+// dual-read, kira:v1: and kira:v2: are refused.
 const envelopePrefix = "kira:v3:"
 
 // A file-backed keyring would look more secure than it is and would need a passphrase prompt in a
 // headless container.
 const insecureKeyMaterial = "kira-studio:v2:insecure-development-key"
 
-// Cipher is the Go analogue of secret-cipher.ts's SecretCipher. It never fails to construct: an
-// unavailable backend is a valid Cipher whose Encrypt/Decrypt refuse with E_SECRET_STORE.
+// Cipher never fails to construct: an unavailable backend is a valid Cipher whose Encrypt/Decrypt
+// refuse with E_SECRET_STORE.
 type Cipher struct {
 	status Status
 	aead   cipher.AEAD // nil when status.Available is false
@@ -37,9 +36,8 @@ func New() *Cipher {
 	return build(probe(runtime.GOOS, os.Getenv("KIRA_INSECURE_SECRETS"), loadOrCreateKey))
 }
 
-// NewInsecure is the hardcoded-key cipher on every OS, or an unavailable one when available is
-// false. For test harnesses only: it never reads the OS keychain, which blocks on a CI runner's
-// prompt.
+// NewInsecure is the hardcoded-key cipher, unavailable when available is false; for test harnesses
+// only, since the OS keychain prompt blocks CI.
 func NewInsecure(available bool) *Cipher {
 	env := ""
 	if available {

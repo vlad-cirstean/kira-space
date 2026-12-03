@@ -95,8 +95,8 @@ export const SETTINGS = {
     description: { key: 'git.settings.stashShowInGraph.description' },
     source: 'repo',
   },
-  // The one new leaf this phase adds — read CLIENT-SIDE ONLY (the server never consults it, so a
-  // stale or absent value can only ever produce the old CheckoutDialog, never an unexpected write).
+  // Read client-side only: the server never consults it, so a stale or absent value can only yield
+  // the old CheckoutDialog, never a write.
   'kiraSpace.checkout.autoStash': {
     key: 'kiraSpace.checkout.autoStash',
     type: 'boolean',
@@ -110,8 +110,10 @@ export type SettingKey = keyof typeof SETTINGS;
 
 const SETTING_KEYS = Object.keys(SETTINGS) as readonly SettingKey[];
 
-/** The set of legal values for a def, derived from its `type`/`enum` rather than its `default` —
- *  `default`'s own literal type (e.g. exactly `5000`) is one legal value, not the type. */
+/**
+ * Legal values for a def, derived from `type`/`enum`, not `default`, whose literal type (exactly
+ * `5000`) is one value, not the type.
+ */
 type ValueOfDef<D extends SettingDef<unknown>> = D['type'] extends 'string'
   ? string
   : D['type'] extends 'boolean'
@@ -178,8 +180,8 @@ function coerceOne(def: SettingDef<unknown>, value: unknown): CoerceOne {
       return { ok: true, value };
     }
     case 'stringArray': {
-      // Never-partly-valid, exactly like every other type: one non-string member and the
-      // WHOLE array falls back to the default, rather than silently dropping just that member.
+      // Never partly valid, like every other type: one non-string member makes the whole array fall
+      // back to the default.
       if (!Array.isArray(value) || !value.every((v) => typeof v === 'string')) {
         return { ok: false, reason: 'wrongType' };
       }
@@ -189,8 +191,8 @@ function coerceOne(def: SettingDef<unknown>, value: unknown): CoerceOne {
 }
 
 /**
- * Never throws and never returns a partly-valid object: a wrong type, out-of-range number or
- * unknown enum member falls back to the key's default and lands in `problems`, which the host logs.
+ * Never throws or returns a partly-valid object: a bad value falls back to the key's default and
+ * lands in `problems`, which the host logs.
  */
 export function coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceResult {
   const settings = defaultSettings() as Record<string, unknown>;
@@ -213,9 +215,8 @@ export function coerceSettings(raw: Readonly<Record<string, unknown>>): CoerceRe
 }
 
 /**
- * The seven keys marked `source: 'repo'`: exactly what `RepoSettingsDialog.vue`/`RepoSettingsState`
- * carry, the migration's eight keys minus `kiraSpace.git.path` (never in this schema).
- * Schema-driven, not a hand-kept list in `git-ui`.
+ * The seven keys marked `source: 'repo'`, exactly what `RepoSettingsDialog.vue`/`RepoSettingsState`
+ * carry. Schema-driven, not a hand-kept list in `git-ui`.
  */
 export function repoSettingKeys(): readonly SettingKey[] {
   return SETTING_KEYS.filter((key) => SETTINGS[key].source === 'repo');

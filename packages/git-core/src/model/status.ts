@@ -71,9 +71,8 @@ export interface StatusResult {
   readonly entries: readonly StatusEntry[];
 }
 
-// The wire-shaped fold. `RepoService.statusSummary` caps `dirtyPaths` to 200 and sets
-// `dirtyTruncated`; the list here is uncapped, because pre-flight's set intersection
-// (`dirtyPathsFrom`) must see it in full, and capping the input would give a wrong verdict.
+// The wire-shaped fold. `RepoService.statusSummary` caps `dirtyPaths` at 200; this list is
+// uncapped, because pre-flight's `dirtyPathsFrom` intersection needs it whole.
 
 export interface StatusSummary {
   readonly head: HeadState;
@@ -93,9 +92,8 @@ export interface StatusSummary {
 }
 
 /**
- * `status --branch`'s header already carries HEAD's identity, so deriving it here costs
- * `statusSummary` and `op.run`'s read-back one spawn instead of two (`discovery.ts`'s own route).
- * Unborn is `resolveHeadState`'s rule: a named branch with no commit yet.
+ * `status --branch`'s header carries HEAD's identity, saving a spawn. Unborn follows
+ * `resolveHeadState`: a named branch with no commit yet.
  */
 function headStateFromBranch(branch: StatusBranchInfo): HeadState {
   if (branch.head.kind === 'detached') return { kind: 'detached', sha: branch.oid ?? '' };
@@ -130,8 +128,8 @@ export function summarizeStatus(
         dirtyPaths.push(entry.path);
         break;
       case 'ignored':
-        // Never dirty — status only reports these at all when `--ignored` was passed, and
-        // the classification has no use for a path git itself will never touch on checkout.
+        // Never dirty: status reports these only with `--ignored`, and git never touches them on
+        // checkout.
         break;
     }
   }
@@ -152,9 +150,8 @@ export function summarizeStatus(
 }
 
 /**
- * The sibling fold for `internal/gitpreflight/checkout.go`'s `dirty` input: every not-clean path,
- * split tracked or untracked, the split the two blocker kinds are built from. An unmerged path
- * counts as tracked: it has index stages and `blockedByTracked`'s discard remedy applies.
+ * Fold for the Go preflight's `dirty` input: not-clean paths split tracked or untracked; an
+ * unmerged path counts as tracked (it has index stages).
  */
 export function dirtyPathsFrom(status: StatusResult): { path: string; tracked: boolean }[] {
   const out: { path: string; tracked: boolean }[] = [];

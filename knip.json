@@ -1,8 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // `go` is the system Go toolchain, invoked by five scripts in this package.json (`dev`,
-  // `lint:go`, `package`, `test:go`, `typecheck` via `go env`). Not an npm bin; the `binaries` rule
-  // flags it since `lint:dead` dropped its `--include` filter.
+  // `go` is the system toolchain run by five scripts, not an npm bin; the `binaries` rule flags it
+  // since `lint:dead` dropped `--include`.
   "ignoreBinaries": ["go"],
   "ignoreDependencies": [
     // CSS class-name references only (`codicon-*`), never imported as a JS/TS module — used in
@@ -35,25 +34,21 @@
       "project": ["scripts/**/*.ts", "packages/db-fixtures/**/*.ts"]
     },
     "apps/kira-space/frontend": {
-      // src/main.ts is not listed: knip reaches it through package.json's own field for this
-      // workspace. src/lib/utils.ts and src/components/ui/** moved to packages/theme, whose block
-      // below carries the equivalent ignore.
+      // src/main.ts is reached through package.json's own field; the moved src/lib/utils.ts and
+      // src/components/ui/** are ignored in packages/theme's block.
       "entry": ["index.html", "mobile/index.html"],
       "project": ["src/**/*.{ts,vue}", "mobile/**/*.{ts,vue}"]
     },
     "packages/shared": { "entry": ["**/*.ts"], "project": ["**/*.ts"] },
     "packages/theme": {
-      // Consumed only through each app's `@theme/*` alias (vite.config.ts/tsconfig.json), a
-      // boundary knip cannot trace (as packages/shared's block above). Every file is its own entry,
-      // or a component used from one app reads as unused.
+      // Reached only via each app's `@theme/*` alias, which knip cannot trace, so every file is its
+      // own entry.
       "entry": ["src/**/*.{ts,vue}"],
       "project": ["src/**/*.{ts,vue}"]
     },
     "packages/workbench": {
-      // Same alias-boundary reasoning as packages/theme above (`@workbench/*`): every file here is
-      // its own entry. `formatBytes` (behaviour/format.ts) and `runMenuShortcut`
-      // (state/contextMenu.ts) have one real consumer today (the Studio modules), an expected
-      // shape, not an unused export.
+      // Same alias boundary as packages/theme (`@workbench/*`): every file is its own entry;
+      // `formatBytes` and `runMenuShortcut` have one consumer, not unused.
       "entry": ["src/**/*.{ts,vue}"],
       "project": ["src/**/*.{ts,vue}"]
     },

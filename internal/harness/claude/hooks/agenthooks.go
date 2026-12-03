@@ -1,6 +1,5 @@
-// Package hooks lives under root internal/, so any app can import it but it cannot import an
-// apps/<app>/internal/ package such as internal/bridge: a host's bridge turns Options.OnEvent into
-// a push event and the package's plain error into an ipcerr response.
+// Package hooks sits in root internal/, so it cannot import apps/<app>/internal/bridge: a host's
+// bridge turns Options.OnEvent into push events and errors into ipcerr.
 package hooks
 
 import (
@@ -24,8 +23,8 @@ import (
 
 const closeHTTPGraceTimeout = 5 * time.Second
 
-// Server owns, for its lifetime: a 0700 temp directory, hooks.json, the shim script, a 0600 unix
-// socket and the http.Server serving POST /hook on it.
+// Server owns for its lifetime a 0700 temp directory, hooks.json, the shim script, a 0600 unix
+// socket and the http.Server on it.
 type Server struct {
 	hooksPath       string
 	quotedHooksPath string
@@ -108,8 +107,8 @@ func (s *Server) Status() harness.HookStatus {
 	return harness.HookStatus{Running: true, SettingsPath: s.hooksPath}
 }
 
-// MCPToolTimeoutEnv lifts the CLI's 60 s limit on one MCP tool call, since a tool waiting on the
-// user (Kira Space's state call awaiting approval) holds its call up to 10 minutes.
+// MCPToolTimeoutEnv lifts the CLI's 60 s limit on one MCP tool call, since a tool awaiting user
+// approval holds its call up to 10 minutes.
 var MCPToolTimeoutEnv = "MCP_TOOL_TIMEOUT=" + strconv.FormatInt(harness.MCPCallTimeout.Milliseconds(), 10)
 
 // The env carries KIRA_AGENT_HOOK_TOKEN in plain text: never return it from a bound method. The
@@ -182,8 +181,7 @@ func (s *Server) SettingsPath() string {
 	return s.hooksPath
 }
 
-// Env is the three variables a launch's shell needs: KIRA_TERMINAL_ID tags hooks with the tab, the
-// others point the shim at this socket and token.
+// Env is the three variables a launch's shell needs: the tab id, and the shim's socket and token.
 func (s *Server) Env(terminalID string) []string {
 	return []string{
 		"KIRA_TERMINAL_ID=" + terminalID,

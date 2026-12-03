@@ -9,8 +9,8 @@ require_cmd() {
   fi
 }
 
-# Puts the Go toolchain's install bin dir on PATH for the rest of this process, so a `go install`ed
-# CLI (wails3) is callable without depending on the invoking shell's own profile.
+# Puts the Go toolchain's install bin dir on PATH, so a `go install`ed CLI (wails3) is callable
+# regardless of the invoking shell's profile.
 ensure_gopath_on_path() {
   _gopath_bin="$(go env GOPATH)/bin"
   case ":$PATH:" in
@@ -36,15 +36,14 @@ pinned_wails_version() {
   grep -m1 'github.com/wailsapp/wails/v3 ' "$ROOT_DIR/go.mod" | awk '{print $2}'
 }
 
-# go.mod's `go` directive (e.g. "1.27.0"), the toolchain `wails3` must be built with:
-# `GOTOOLCHAIN=auto go install` picks the toolchain from the target module's directive, not this
-# repo's, so an unpinned install silently degrades the bindings generator's type-checker.
+# go.mod's `go` directive pins the `wails3` toolchain: `GOTOOLCHAIN=auto go install` follows the
+# target module's directive, so unpinned installs degrade the type-checker.
 go_directive() {
   awk '/^go /{print $2; exit}' "$ROOT_DIR/go.mod"
 }
 
-# Mirror mode pulls mirror.gcr.io/<path> (docs/DEV_ENVIRONMENT.md: Docker Hub blob CDN is blocked in
-# the sandbox) and re-tags it to the plain name; an unnamespaced image lives under library/ there.
+# Mirror mode pulls mirror.gcr.io/<path>, as Docker Hub's blob CDN is blocked in the sandbox, and
+# re-tags it; an unnamespaced image is under library/.
 pull_images() {
   _label="$1"
   _mirror="$2"
@@ -80,8 +79,8 @@ pull_images() {
   return "$_failed"
 }
 
-# <seconds> > 0 bounds each attempt with timeout(1) where it exists (CI's Linux runners); 0, or no
-# timeout(1) (stock macOS), runs unbounded and leaves the bound to the CI step.
+# <seconds> > 0 bounds each attempt with timeout(1) where it exists (Linux CI); 0, or no timeout(1)
+# (stock macOS), runs unbounded.
 retry() {
   _retry_max="$1"
   _retry_secs="$2"

@@ -21,9 +21,9 @@ die() {
   exit 1
 }
 
-# The index (internal/releaseline index.go) lists every eligible release, one per line:
+# The index lists every eligible release, one line each:
 #   v0.3.3 kira-space-macos-arm64.dmg 43912345 sha256:<64 lowercase hex>
-# Order is never trusted. The awk below avoids {n} intervals and gawk-isms: macOS ships BWK awk.
+# Order is never trusted. The awk avoids {n} intervals and gawk-isms: macOS ships BWK awk.
 
 # index_check FILE: exit 0 only for a well-formed index (releaseline.ParseIndex's rules).
 index_check() {
@@ -63,8 +63,8 @@ index_entry() {
   awk -v t="$2" -v a="$ASSET" 'NR > 1 && $1 == t && $2 == a { print $3, $4; exit }' "$1"
 }
 
-# The awk twin of releaseline.NextStep: the last patch of the installed minor when newer, else the
-# lowest release of the next minor; only $ASSET lines count.
+# The awk twin of releaseline.NextStep: the installed minor's last patch if newer, else the next
+# minor's lowest release; only $ASSET lines count.
 index_next_step() {
   awk -v cur="$2" -v asset="$ASSET" '
     BEGIN {
@@ -296,9 +296,8 @@ main() {
   HANDED_OFF=0
   FAIL_MSG=""
 
-  # cleanup is the only exit path (trap cleanup EXIT); $? is captured first, before anything can
-  # overwrite it. shellcheck's static flow does not trace trap-registered functions and misreads
-  # this as dead code.
+  # cleanup is the only exit path (trap EXIT), capturing $? first; shellcheck's flow skips
+  # trap-registered functions, so it misreads this as dead code.
   # shellcheck disable=SC2317,SC2329
   cleanup() {
     STATUS=$?
@@ -311,8 +310,8 @@ main() {
     # Only the exact mktemp path this run made, never a glob.
     [ -n "$STAGE" ] && rm -rf "$STAGE"
 
-    # Non-zero after the app already quit on our word (HANDED_OFF=1): no app or dialog is open, so
-    # this alone reopens the app and shows a blocking alert.
+    # Non-zero after HANDED_OFF=1 (the app quit on our word): nothing is open, so this alone reopens
+    # the app and alerts.
     if [ "$STATUS" != "0" ] && [ "$HANDED_OFF" = "1" ]; then
       if [ -d "/Applications/$APP_NAME.app" ]; then
         open "/Applications/$APP_NAME.app" >/dev/null 2>&1 </dev/null || true

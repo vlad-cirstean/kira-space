@@ -5,9 +5,8 @@ import (
 	"sync/atomic"
 )
 
-// OrderedEmitter wraps Emitter[T] with the emitSeq/lastEmitted "never publish a stale snapshot"
-// guard that dbmcp.ApprovalBroker and gitcred.Relay each hand-rolled: a state change takes NextSeq
-// (typically under its lock), builds its snapshot, unlocks, then calls Emit(seq, v).
+// OrderedEmitter guards Emitter[T] against stale snapshots: take NextSeq under the lock, build the
+// snapshot, unlock, then Emit(seq, v).
 type OrderedEmitter[T any] struct {
 	emitter     Emitter[T]
 	seq         atomic.Uint64
@@ -25,9 +24,8 @@ func (e *OrderedEmitter[T]) NextSeq() uint64 {
 	return e.seq.Add(1)
 }
 
-// Emit publishes v under seq (from NextSeq) unless a later-sequenced value already went out. emitMu
-// holds the check and delivery together, so two calls never interleave into "the stale one delivers
-// last".
+// Emit publishes v unless a later seq already went out; emitMu holds check and delivery together,
+// so a stale value never delivers last.
 func (e *OrderedEmitter[T]) Emit(seq uint64, v T) {
 	e.emitMu.Lock()
 	defer e.emitMu.Unlock()
@@ -75,8 +73,8 @@ func (q *PendingQueue[R]) Remove(id string) (R, bool) {
 	return entry, true
 }
 
-// Snapshot returns every entry in FIFO order — a fresh copy, safe for the caller to range over
-// (and to call Remove from mid-iteration) without aliasing this queue's own internal slice.
+// Snapshot returns every entry in FIFO order as a fresh copy, safe to range over and to Remove from
+// mid-iteration.
 func (q *PendingQueue[R]) Snapshot() []R {
 	out := make([]R, 0, len(q.order))
 	for _, id := range q.order {
@@ -85,8 +83,8 @@ func (q *PendingQueue[R]) Snapshot() []R {
 	return out
 }
 
-// Clear empties the queue and returns every entry that was in it, in FIFO order — AbandonAll's and
-// Shutdown's own "resolve everything still queued" step.
+// Clear empties the queue and returns every entry in FIFO order, for AbandonAll's and Shutdown's
+// resolve-everything step.
 func (q *PendingQueue[R]) Clear() []R {
 	out := q.Snapshot()
 	q.order = nil

@@ -64,6 +64,8 @@
 - scripts/go-test-split.sh:2 (125 words): usage grammar, subcommands and group rules.
 - internal/localsock/localsock.go:1 (28 words): package doc, socket bootstrap constraints.
 - packages/api-core/src/http/curl/detect.ts:24 (40 words): grammar, detection rules.
+- internal/secrets/cipher.go:80 (33 words): security model, ciphertext column binding.
+- scripts/install.sh:24 (33 words): wire format, index line grammar.
 
 ## Cross-stream
 

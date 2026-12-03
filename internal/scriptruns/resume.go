@@ -17,8 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// A secret param takes the script's saved value, which may differ from the value typed for the
-// original run; without one the run cannot resume.
+// A secret param takes the script's saved value, which may differ from the originally typed one;
+// without one the run cannot resume.
 func (s *Service) Resume(id string) (Started, error) { return s.resume(id, "", false) }
 
 // resume is Resume; checkHash also refuses a run whose plan differs from the hash the user saw.
@@ -86,8 +86,8 @@ func (s *Service) resume(id, hash string, checkHash bool) (Started, error) {
 	return started, err
 }
 
-// resumeArgs rebuilds a run's args from its stored params. A secret param is left out when the
-// script has a saved value (plan fills it); it is named when the run had a value and none is saved.
+// resumeArgs rebuilds args from stored params; a secret is omitted when the script has a saved
+// value, named when none is.
 func resumeArgs(run Run, rec scripts.CustomScript) (RunArgs, []string) {
 	args := RunArgs{ScriptID: run.ScriptID, TaskID: run.TaskID, BranchID: run.BranchID, Params: map[string][]string{}}
 	var secrets []string
@@ -126,8 +126,8 @@ func uniqueNames(lists ...[]string) []string {
 	return out
 }
 
-// ResumeLaunch is how to continue a smart run's saved conversation in a terminal. Token is "" when
-// the launch needs no env; else it is the single-use token the terminal open sends back.
+// ResumeLaunch continues a smart run's saved conversation in a terminal; Token is "" without env,
+// else the single-use token sent back on open.
 type ResumeLaunch struct {
 	Command string `json:"command"`
 	Token   string `json:"token"`
@@ -181,8 +181,8 @@ func (s *Service) ResumeCommand(id string) (ResumeLaunch, error) {
 	return out, nil
 }
 
-// prepareApp prepares the app's agent settings for a Continue in terminal launch; none without a
-// preparer. A failure names the reference that did not resolve, never a value.
+// prepareApp prepares the app's agent settings for Continue in terminal, none without a preparer; a
+// failure names the unresolved reference, never a value.
 func (s *Service) prepareApp(prov harness.Provider, stem string) (agentcfg.Prepared, error) {
 	if s.AgentConfig == nil {
 		return agentcfg.Prepared{Release: func() {}}, nil
