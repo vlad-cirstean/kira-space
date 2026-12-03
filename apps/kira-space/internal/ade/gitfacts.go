@@ -15,12 +15,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// adeRepoChangedDebounce coalesces a held repo's repo.changed per repo before OnRepoChanged fires;
-// a fetch or background ref move touches several refs in a burst.
+// adeRepoChangedDebounce coalesces a held repo's repo.changed per repo: a fetch touches several
+// refs in a burst.
 const adeRepoChangedDebounce = 250 * time.Millisecond
 
-// branchFactsCacheCap/mergeTreeCacheCap bound two per-repo LRUs at 512 entries (ahead/behind/files/commits
-// by tip pair; merge-tree conflicts by ordered tip pair). Tips are immutable, so only eviction invalidates.
+// branchFactsCacheCap and mergeTreeCacheCap bound two per-repo LRUs at 512 entries; tips are
+// immutable, so only eviction invalidates.
 const (
 	branchFactsCacheCap = 512
 	mergeTreeCacheCap   = 512
@@ -54,13 +54,11 @@ type repoCaches struct {
 	since    *lru.Cache[tipPair, int]                // (older, newer) -> commits in older..newer
 	counts   *lru.Cache[tipPair, [2]int]             // (left, right) -> ahead, behind of left...right
 
-	// ancestry holds the last computeAncestry answer: one slot, keyed by a signature over its input.
 	ancestryMu  sync.Mutex
 	ancestrySig string
 	ancestry    map[string][]string
 }
 
-// tipPair keys a git fact on two immutable commit ids.
 type tipPair struct{ from, to string }
 
 func newRepoCaches() *repoCaches {
@@ -75,8 +73,8 @@ func newRepoCaches() *repoCaches {
 	return &repoCaches{branch: b, pairs: m, contain: c, patchIDs: p, commits: r, ancestor: a, since: n, counts: k}
 }
 
-// resolveQueuedRef resolves a queued branch name: refs/heads/<b> when present, else
-// refs/remotes/<defaultRemote>/<b> (review branches are often remote-only).
+// resolveQueuedRef resolves a queued branch name: refs/heads/<b>, else the default remote's (review
+// branches are often remote-only).
 func resolveQueuedRef(inventory []porcelain.InventoryRef, short, defaultRemote string) (porcelain.InventoryRef, bool) {
 	for _, r := range inventory {
 		if r.Remote == "" && r.Short == short {
@@ -126,14 +124,12 @@ func resolveKind(row porcelain.InventoryRef, userEmail, override string) string 
 	return model.AdeBranchKindReview
 }
 
-// resolvedRef is the board's per-branch ref resolution result.
 type resolvedRef struct {
 	row   porcelain.InventoryRef
 	found bool
 }
 
-// resolveBaseRow is the identity rule for a base named by a short ref: the default remote's branch
-// when it exists, else the local one (a base is what the team shares, not a stale local twin).
+// resolveBaseRow: a short-ref base is the default remote's branch if it exists, else the local one.
 func resolveBaseRow(inventory []porcelain.InventoryRef, short, defaultRemote string) (porcelain.InventoryRef, bool) {
 	if defaultRemote != "" {
 		if row, ok := findRemoteRow(inventory, defaultRemote, short); ok {
@@ -148,8 +144,8 @@ func resolveBaseRow(inventory []porcelain.InventoryRef, short, defaultRemote str
 	return porcelain.InventoryRef{}, false
 }
 
-// mainDisplay shortens MainRef's refname: `refs/heads/X` gives name X, ref X (local-only main);
-// `refs/remotes/<r>/X` gives name X, ref `<r>/X`. Other refnames pass through unchanged.
+// mainDisplay shortens MainRef's refname: `refs/heads/X` is name X, ref X; `refs/remotes/<r>/X` is
+// name X, ref `<r>/X`.
 func mainDisplay(full string) (name, ref string) {
 	if rest, ok := strings.CutPrefix(full, "refs/heads/"); ok {
 		return rest, rest
@@ -162,8 +158,8 @@ func mainDisplay(full string) (name, ref string) {
 	return full, full
 }
 
-// aheadBehind is entry.AheadBehind read through the per-repo cache. Both ids are immutable commits,
-// so an entry never goes stale. caches may be nil (no caching).
+// aheadBehind is entry.AheadBehind through the per-repo cache; ids are immutable, so entries never
+// go stale. caches may be nil.
 func aheadBehind(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, left, right string) (int, int, error) {
 	key := tipPair{from: left, to: right}
 	if caches != nil {
@@ -181,7 +177,6 @@ func aheadBehind(ctx context.Context, entry *gitsession.RepoEntry, caches *repoC
 	return ahead, behind, nil
 }
 
-// ancestrySignature keys computeAncestry on its whole input: the sorted (item, ref, tip) triples.
 func ancestrySignature(existing []string, tips, refs map[string]string) string {
 	items := slices.Clone(existing)
 	slices.Sort(items)
@@ -200,8 +195,8 @@ func cloneAncestry(m map[string][]string) map[string][]string {
 	return out
 }
 
-// computeAncestry is Ancestors input: for each existing item, which other existing items are strict
-// (non-equal-tip) ancestors of it; also pairFacts' isAncestor data.
+// computeAncestry is Ancestors input: which existing items are strict ancestors of each; also
+// pairFacts' isAncestor data.
 func computeAncestry(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, existing []string, tips, refs map[string]string) (map[string][]string, error) {
 	sig := ancestrySignature(existing, tips, refs)
 	caches.ancestryMu.Lock()
@@ -261,8 +256,8 @@ func findRemoteRow(inventory []porcelain.InventoryRef, remote, short string) (po
 	return porcelain.InventoryRef{}, false
 }
 
-// remoteTwin is a local row's remote counterpart and its commit counts: the tracked upstream row with git's
-// counts, else the default remote's same-named branch with AheadBehind counts. ok is false when there is none.
+// remoteTwin is a local row's remote counterpart with commit counts: the upstream row, else the
+// default remote's same-named branch.
 func remoteTwin(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, inv []porcelain.InventoryRef, row porcelain.InventoryRef, defaultRemote string) (twin porcelain.InventoryRef, ahead, behind int, ok bool, err error) {
 	if row.Upstream != "" {
 		if row.UpstreamGone {
@@ -289,8 +284,8 @@ func remoteTwin(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCa
 	return twin, ahead, behind, true, nil
 }
 
-// rangeFacts caches ahead/behind/files by (parentTip, tip) in a 512-entry LRU: the git-cost step repeated
-// on every board build for every branch, safe because object ids are immutable.
+// rangeFacts caches ahead/behind/files by (parentTip, tip) in a 512-entry LRU: a git-cost step
+// repeated per board build; ids are immutable.
 func rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, parentTip, tip string) (branchFactsValue, error) {
 	key := branchFactsKey{TipParent: parentTip, TipBranch: tip}
 	if v, ok := caches.branch.Get(key); ok {
@@ -309,8 +304,8 @@ func rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCa
 	return v, nil
 }
 
-// computePairFacts wraps pairFacts with isAncestor/mergeTree callbacks. The checker keys pair jobs under
-// their own repo id so they never join a branch check holding the same two tips in another cache.
+// computePairFacts wraps pairFacts with isAncestor/mergeTree callbacks; pair jobs key under their
+// own repo id so they never join a branch check.
 func computePairFacts(entry *gitsession.RepoEntry, caches *repoCaches, checker *rebaseChecker, repoID string, ancestryOf map[string][]string, pairItems []pairItem) []PairFact {
 	isAncestorFn := func(x, y string) bool {
 		for _, a := range ancestryOf[y] {
@@ -349,7 +344,6 @@ func computePairFacts(entry *gitsession.RepoEntry, caches *repoCaches, checker *
 	return out
 }
 
-// pairRepoID is the checker's repo id for a repo's pair checks.
 func pairRepoID(repoID string) string { return "pair:" + repoID }
 
 func filesSet(changes []porcelain.FileChange) map[string]bool {

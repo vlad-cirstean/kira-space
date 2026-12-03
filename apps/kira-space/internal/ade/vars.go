@@ -9,15 +9,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// runVars are the prompt and command variables of one run.
 type runVars struct {
 	Task, Jira, Repo, Branch, Worktree string
-	// Outside says the step runs outside the repos, in the task folder.
-	Outside bool
+	Outside                            bool
 }
 
-// substitute fills {task} {jira} {repo} {branch} {worktree} in one pass, so a value holding a placeholder is not expanded
-// again. quote single-quotes each value: script commands run in a shell and must not get task titles or branch names unquoted.
+// substitute fills {task} {jira} {repo} {branch} {worktree} in one pass, so values are not
+// re-expanded; quote single-quotes them for shell.
 func substitute(text string, v runVars, quote bool) string {
 	val := func(s string) string {
 		if quote {
@@ -31,7 +29,6 @@ func substitute(text string, v runVars, quote bool) string {
 	).Replace(text)
 }
 
-// promptInput is what composePrompt needs about the run.
 type promptInput struct {
 	Title, JiraKey, JiraURL string
 	Vars                    runVars
@@ -39,19 +36,18 @@ type promptInput struct {
 	Def                     stepDef
 	// Message, when non-empty, replaces the composed prompt (the Run dialog's edited text).
 	Message string
-	// Extra, when non-empty, is added after the body (the failure line of a fresh send-back run).
+	// Extra, when non-empty, is added after the body.
 	Extra string
-	// Notes are the task's user notes, newest first; Handover and HandoverFrom what the previous stage left (the stage name).
-	// They stay when Message replaces the composed header.
+	// Notes are the task's user notes, newest first; Handover and HandoverFrom are what the
+	// previous stage left. They stay when Message replaces the header.
 	Notes, Handover, HandoverFrom string
-	// Context lines (a rebase that did not finish) go after the body.
-	Context []string
-	// Files is the task-folder fragment; zero when the board has no files root.
+	Context                       []string
+	// Files is the task-folder fragment; zero without a files root.
 	Files llmprompts.FilesVars
 }
 
-// stepVars maps a run to the step prompt's template variables. Message and the step prompt arrive
-// with placeholders substituted and trailing newlines trimmed.
+// stepVars maps a run to the step prompt's template variables; Message and the step prompt arrive
+// substituted and trimmed.
 func stepVars(in promptInput) llmprompts.StepVars {
 	v := llmprompts.StepVars{
 		Title: in.Vars.Task, JiraKey: in.JiraKey, JiraURL: in.JiraURL,
@@ -68,13 +64,12 @@ func stepVars(in promptInput) llmprompts.StepVars {
 	return v
 }
 
-// composePrompt builds an agent run's prompt and always ends it with the finish_step instruction.
 func composePrompt(src llmprompts.Source, in promptInput) string {
 	return llmprompts.AdeStepPrompt.Text(src, stepVars(in))
 }
 
-// composeResumePrompt is the message a resumed run gets after a send-back or restart: the line, then the task-files
-// reminder (a finished step's draft is consumed), then the finish_step instruction following the current step results.
+// composeResumePrompt is a resumed run's message: the line, the task-files reminder, then the
+// finish_step instruction.
 func composeResumePrompt(src llmprompts.Source, line string, files llmprompts.FilesVars, results []adewire.StepResult, space bool) string {
 	if files.Folder != "" {
 		line += "\n" + llmprompts.HeadlessSpaceFiles.Text(src, files)
@@ -86,17 +81,12 @@ func composeResumePrompt(src llmprompts.Source, line string, files llmprompts.Fi
 	return line + "\n\n" + finish(src, resultSpecs(results)) + "\n"
 }
 
-// repoLine is one repo of a launch message.
 type repoLine struct {
 	Nick, Branch, Worktree string
-	// Base is the branch's base ref, shown in the review message only.
-	Base string
-	// ReadOnlyRoot, when set, makes the line a read-only repo in that directory.
-	ReadOnlyRoot string
-	// BranchID is the task branch the line describes.
-	BranchID string
-	// ChangeRequestURL is the branch's pull or merge request link, filled for the review message only.
-	ChangeRequestURL string
+	Base                   string
+	ReadOnlyRoot           string
+	BranchID               string
+	ChangeRequestURL       string
 }
 
 func repoLineVars(repos []repoLine) []llmprompts.RepoLineVars {
@@ -107,8 +97,8 @@ func repoLineVars(repos []repoLine) []llmprompts.RepoLineVars {
 	return out
 }
 
-// composeManualMessage is the first message of a manual step's interactive session. The step prompt
-// sees every writable repo, joined with ", ".
+// composeManualMessage is the first message of a manual step's session; the step prompt sees every
+// writable repo.
 func composeManualMessage(src llmprompts.Source, step adewire.WorkflowStep, title, jiraKey, jiraURL, notes string, repos []repoLine, folder string, in handoverText, files llmprompts.FilesVars) string {
 	v := llmprompts.ManualVars{
 		StepName: step.Name, Title: title, JiraKey: jiraKey, JiraURL: jiraURL,
@@ -120,7 +110,6 @@ func composeManualMessage(src llmprompts.Source, step adewire.WorkflowStep, titl
 	return llmprompts.AdeManualMessage.Text(src, v)
 }
 
-// repoVars is the manual step prompt's variable set: every writable repo, joined with ", ".
 func repoVars(title, jiraKey string, repos []repoLine) runVars {
 	vars := runVars{Task: title, Jira: jiraKey}
 	var nicks, names, trees []string
@@ -135,7 +124,6 @@ func repoVars(title, jiraKey string, repos []repoLine) runVars {
 
 const reviewNotesMax = 2000
 
-// capNotes keeps a session's first message well under the terminal's command bound.
 func capNotes(notes string) string {
 	if r := []rune(notes); len(r) > reviewNotesMax {
 		return string(r[:reviewNotesMax])
@@ -143,7 +131,6 @@ func capNotes(notes string) string {
 	return notes
 }
 
-// composeReviewMessage is the first message of a task's review agent.
 func composeReviewMessage(src llmprompts.Source, title, jiraKey, jiraURL, notes string, repos []repoLine, in handoverText, files llmprompts.FilesVars) string {
 	return llmprompts.AdeReviewMessage.Text(src, llmprompts.ReviewVars{
 		Title: title, JiraKey: jiraKey, JiraURL: jiraURL, Notes: capNotes(notes), Repos: repoLineVars(repos),
@@ -151,8 +138,8 @@ func composeReviewMessage(src llmprompts.Source, title, jiraKey, jiraURL, notes 
 	})
 }
 
-// composeStartMessage is the first message of a branch-level Start session; step is the first step not
-// done, "" when the workflow has none.
+// composeStartMessage is the first message of a branch-level Start session; step is "" when the
+// workflow has none.
 func composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, step string, context []string, in handoverText, files llmprompts.FilesVars) string {
 	return llmprompts.AdeStartMessage.Text(src, llmprompts.StartVars{
 		Title: title, JiraKey: jiraKey, JiraURL: jiraURL,

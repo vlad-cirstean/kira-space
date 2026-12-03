@@ -14,8 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// WorkingContent is one side of an uncommitted file as the caller read it: Text only for ContentText; Bytes is
-// the on-disk size. Hash identifies content (sha256 of text; size identity for binary and tooLarge, never read; "" for absent).
+// WorkingContent is one side of an uncommitted file: Text only for ContentText, Bytes the size,
+// Hash the identity.
 type WorkingContent struct {
 	Kind  gitreview.ContentKind
 	Text  []byte
@@ -23,7 +23,6 @@ type WorkingContent struct {
 	Hash  string
 }
 
-// NewWorkingContent builds a WorkingContent, computing its Hash.
 func NewWorkingContent(kind gitreview.ContentKind, text []byte, size int) WorkingContent {
 	c := WorkingContent{Kind: kind, Bytes: size}
 	switch kind {
@@ -46,7 +45,6 @@ func (c WorkingContent) lineCount() int {
 	return countLines(c.Text)
 }
 
-// WorkingReviewResult is the uncommitted counterpart of review.fileDiff's result.
 type WorkingReviewResult struct {
 	Path           string                 `json:"path"`
 	Body           porcelain.FileDiffBody `json:"body"`
@@ -55,8 +53,8 @@ type WorkingReviewResult struct {
 	ContentKind    string                 `json:"contentKind"`
 }
 
-// workingStatus folds a working record into the wire status, as reviewFileStatus does for a
-// committed one. changed is true when the file differs from the content the record was taken on.
+// workingStatus folds a working record into the wire status; changed is true when the file differs
+// from the content the record was taken on.
 func workingStatus(rec gitreview.WorkingRecord, found, changed bool) ReviewFileStatus {
 	if !found {
 		return ReviewFileStatus{Kind: "none"}
@@ -83,8 +81,8 @@ func workingRecordRanges(rec gitreview.WorkingRecord) []gitreview.LineRange {
 	return rec.Ranges
 }
 
-// projectWorkingRanges maps a record's ranges (snapshot coordinates) onto cur. Non-text records and
-// non-text cur carry no line ranges.
+// projectWorkingRanges maps a record's ranges (snapshot coordinates) onto cur; non-text carries no
+// line ranges.
 func (e *RepoEntry) projectWorkingRanges(ctx context.Context, rec gitreview.WorkingRecord, snapshot []byte, cur WorkingContent) ([]gitreview.LineRange, []porcelain.DiffHunk, bool, error) {
 	if rec.ContentKind != gitreview.ContentText || cur.Kind != gitreview.ContentText {
 		return nil, nil, false, nil
@@ -120,8 +118,8 @@ func (e *RepoEntry) workingBody(ctx context.Context, head, cur WorkingContent) (
 	return porcelain.FileDiffBody{Kind: porcelain.BodyBinary, OldBytes: &oldBytes, NewBytes: &newBytes}, nil
 }
 
-// WorkingFileReview is the diff of one uncommitted file (head side against the worktree) with the
-// ranges the user already marked, projected onto the current content.
+// WorkingFileReview is the diff of one uncommitted file against head, with the user's marked ranges
+// projected onto the current content.
 func (e *RepoEntry) WorkingFileReview(ctx context.Context, branch, path string, head, cur WorkingContent) (WorkingReviewResult, error) {
 	body, err := e.workingBody(ctx, head, cur)
 	if err != nil {
@@ -147,8 +145,8 @@ func (e *RepoEntry) WorkingFileReview(ctx context.Context, branch, path string, 
 	}, nil
 }
 
-// MarkWorkingFile marks or unmarks an uncommitted file under the path's review lock. nil ranges mean the whole
-// file; union, subtract and full-state rules match markFileAt; ranges are in cur's coordinates.
+// MarkWorkingFile marks or unmarks an uncommitted file under the path's review lock; nil ranges
+// mean the whole file; ranges are in cur's coordinates.
 func (e *RepoEntry) MarkWorkingFile(ctx context.Context, branch, path string, cur WorkingContent, headSHA string, reviewed bool, ranges []gitreview.LineRange) (ReviewFileStatus, error) {
 	unlock := e.review.Lock(e.Summary.RepoID, branch, path)
 	defer unlock()
@@ -171,7 +169,6 @@ func (e *RepoEntry) markWorkingLocked(ctx context.Context, branch, path string, 
 		if existing, hunks, unparsed, err = e.projectWorkingRanges(ctx, rec, snapshot, cur); err != nil {
 			return ReviewFileStatus{}, err
 		}
-		// Capture before PutWorking overwrites the snapshot.
 		if err := e.captureWorking(ctx, branch, rec, snapshot, cur, hunks, unparsed); err != nil {
 			return ReviewFileStatus{}, err
 		}
@@ -205,8 +202,8 @@ func (e *RepoEntry) markWorkingLocked(ctx context.Context, branch, path string, 
 	return workingStatus(out, true, false), nil
 }
 
-// WorkingReviewStates reports the working review status of each given path. read supplies the
-// current content, and is called only for paths with a record; the rest are "none".
+// WorkingReviewStates reports each given path's working review status; read is called only for
+// paths with a record, the rest are "none".
 func (e *RepoEntry) WorkingReviewStates(ctx context.Context, branch string, paths []string, read func(path string) (WorkingContent, error)) (map[string]ReviewFileStatus, error) {
 	records, err := e.review.WorkingRecords(ctx, e.Summary.RepoID, branch)
 	if err != nil {
@@ -228,7 +225,6 @@ func (e *RepoEntry) WorkingReviewStates(ctx context.Context, branch string, path
 	return out, nil
 }
 
-// AddWorkingComment stores a comment on uncommitted text, anchored to cur itself.
 func (e *RepoEntry) AddWorkingComment(ctx context.Context, branch, path string, cur WorkingContent, headSHA string, r gitreview.LineRange, body, kind string) (CommentEntry, error) {
 	if cur.Kind != gitreview.ContentText {
 		return CommentEntry{}, ErrCommentNotText
@@ -246,8 +242,8 @@ func (e *RepoEntry) AddWorkingComment(ctx context.Context, branch, path string, 
 	return toCommentEntry(gitreview.AnchoredComment{Comment: stored, Anchor: gitreview.AnchorExact, Range: stored.Range}), nil
 }
 
-// ListWorkingComments anchors every working-origin comment against the current worktree content
-// the contents callback returns for its path.
+// ListWorkingComments anchors every working-origin comment against the current content the callback
+// returns for its path.
 func (e *RepoEntry) ListWorkingComments(ctx context.Context, branch string, contents func(path string) (WorkingContent, error)) ([]CommentEntry, error) {
 	stored, err := e.review.Comments(ctx, e.Summary.RepoID, branch)
 	if err != nil {
@@ -304,8 +300,8 @@ func (e *RepoEntry) anchorWorking(ctx context.Context, c gitreview.Comment, cur 
 	return gitreview.AnchoredComment{Comment: c, Anchor: gitreview.AnchorProjected, Range: unionRange(projected)}, nil
 }
 
-// tipWorkingContent reads rev:path as WorkingContent, classified like a worktree read. A blob over
-// the cat-file gate reports a zero hash that matches nothing.
+// tipWorkingContent reads rev:path as WorkingContent; a blob over the cat-file gate reports a zero
+// hash that matches nothing.
 func (e *RepoEntry) tipWorkingContent(ctx context.Context, rev, path string) (WorkingContent, string, error) {
 	oid, content, err := e.readCurrentContent(ctx, rev, path)
 	switch {
@@ -335,8 +331,8 @@ func addedLines(hunks []porcelain.DiffHunk) []gitreview.LineRange {
 	return gitreview.Normalize(out)
 }
 
-// PromoteWorkingReview carries uncommitted review state onto commits made since, returning the changed paths. A
-// path is touched only when the tip's blob differs from the record's head blob; ranges move only for lines the work added.
+// PromoteWorkingReview carries uncommitted review state onto later commits; a path moves only if
+// its tip blob differs.
 func (e *RepoEntry) PromoteWorkingReview(ctx context.Context, branch, tip string) ([]string, error) {
 	if tip == "" {
 		return nil, nil
@@ -353,7 +349,6 @@ func (e *RepoEntry) PromoteWorkingReview(ctx context.Context, branch, tip string
 	for p := range records {
 		paths[p] = struct{}{}
 	}
-	// Loaded once: each load inflates every snapshot blob.
 	commentsByPath := map[string][]gitreview.Comment{}
 	for _, c := range stored {
 		if c.Origin == gitreview.OriginWorking {
@@ -396,7 +391,6 @@ func (e *RepoEntry) promoteWorkingPath(ctx context.Context, tip, branch, path st
 	return changed || commentsChanged, nil
 }
 
-// committedSince is true when path differs between anchorSHA and tip.
 func (e *RepoEntry) committedSince(ctx context.Context, anchorSHA, tip, tipOID, path string) (bool, error) {
 	if anchorSHA == "" {
 		return true, nil
@@ -446,8 +440,8 @@ func (e *RepoEntry) promoteWorkingMarks(ctx context.Context, tip, branch, path s
 	return len(landed) > 0, e.keepUnlandedWorking(ctx, tip, branch, rec, snapshot, tipContent, landed)
 }
 
-// promoteNonTextMark moves a whole-file mark of a binary, oversized or absent file once the
-// commit holds the same content.
+// promoteNonTextMark moves a whole-file mark of a binary, oversized or absent file once the commit
+// holds the same content.
 func (e *RepoEntry) promoteNonTextMark(ctx context.Context, tip, branch, path string, rec gitreview.WorkingRecord, snapshot []byte, tipContent WorkingContent) (bool, error) {
 	if tipContent.Hash != rec.ContentHash || tipContent.Kind != rec.ContentKind {
 		return false, e.rebaseWorkingRecord(ctx, branch, rec, snapshot, tip)
@@ -460,7 +454,6 @@ func (e *RepoEntry) promoteNonTextMark(ctx context.Context, tip, branch, path st
 	return true, e.review.DeleteWorking(ctx, e.Summary.RepoID, branch, path)
 }
 
-// landedWorkingRanges returns the marked lines the commit holds, in tip coordinates.
 func (e *RepoEntry) landedWorkingRanges(ctx context.Context, rec gitreview.WorkingRecord, snapshot []byte, tipContent WorkingContent, path string) (landed []gitreview.LineRange, exact bool, err error) {
 	var headText []byte
 	if rec.HeadSHA != "" {
@@ -490,8 +483,8 @@ func (e *RepoEntry) landedWorkingRanges(ctx context.Context, rec gitreview.Worki
 	return gitreview.ProjectRanges(marked, hunks, tipContent.lineCount()), false, nil
 }
 
-// keepUnlandedWorking rewrites the record to the marks the commit did not take, on the new head,
-// or deletes it when none remain.
+// keepUnlandedWorking rewrites the record to the marks the commit did not take, or deletes it when
+// none remain.
 func (e *RepoEntry) keepUnlandedWorking(ctx context.Context, tip, branch string, rec gitreview.WorkingRecord, snapshot []byte, tipContent WorkingContent, landed []gitreview.LineRange) error {
 	remaining := workingRecordRanges(rec)
 	if len(landed) > 0 {
@@ -510,7 +503,6 @@ func (e *RepoEntry) keepUnlandedWorking(ctx context.Context, tip, branch string,
 	return e.review.PutWorking(ctx, e.Summary.RepoID, branch, rec, snapshot)
 }
 
-// rebaseWorkingRecord moves a record whose content did not reach the tip onto the new head.
 func (e *RepoEntry) rebaseWorkingRecord(ctx context.Context, branch string, rec gitreview.WorkingRecord, snapshot []byte, tip string) error {
 	rec.HeadSHA = tip
 	return e.review.PutWorking(ctx, e.Summary.RepoID, branch, rec, snapshot)

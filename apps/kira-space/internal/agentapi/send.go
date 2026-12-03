@@ -21,17 +21,14 @@ import (
 )
 
 const (
-	// httpclientMaxMb caps what the HTTP client reads, whatever the user's own setting allows.
 	httpclientMaxMb  = 5
 	httpclientMaxHop = 10
 )
 
-// ErrPlanChanged is Send's refusal when a variable changed between approval and send.
 var ErrPlanChanged = errors.New("environment changed while waiting for approval; send again")
 
-// Send re-plans in against the policy as it stands now, so a host removed or an opt-in cleared
-// while the request waited for approval blocks it, then sends it. A non-nil approved is the plan
-// the user saw: the request must still plan to the same method, URL, headers, query, body and form.
+// Send re-plans against the current policy, so a removed host blocks it, then sends; a non-nil
+// approved must still plan the same.
 func (s *Service) Send(ctx context.Context, in Input, approved *Planned) (Result, error) {
 	p, err := s.plan(in, true)
 	if err != nil {
@@ -43,13 +40,12 @@ func (s *Service) Send(ctx context.Context, in Input, approved *Planned) (Result
 	if approved != nil && !p.sameRequest(*approved) {
 		return Result{}, ErrPlanChanged
 	}
-	// The values this plan read are the ones sent: an id that moved means a new value.
 	if approved != nil {
 		if err := p.checkKeptCurrent(*approved); err != nil {
 			return Result{}, err
 		}
 	}
-	// An allow rule removed since the plan would turn an unprompted send into one that needs a prompt.
+	// An allow rule removed since the plan would turn an unprompted send into a prompted one.
 	if approved != nil && approved.AllowedByRule && !p.AllowedByRule {
 		return Result{}, ErrPlanChanged
 	}
@@ -71,7 +67,7 @@ func (s *Service) Send(ctx context.Context, in Input, approved *Planned) (Result
 	return s.run(ctx, p, req, optionsFor(p, g, m), m, in.Recorded)
 }
 
-// buildRequest resolves the secrets into the request. Only this function holds plaintext.
+// buildRequest resolves the secrets into the request; only this function holds plaintext.
 func buildRequest(p Planned, opened *apifiles.Opened) (httpclient.Request, []apivars.UsedSecret, error) {
 	refs := make(map[string]string, len(p.creds))
 	for _, c := range p.creds {
@@ -128,7 +124,6 @@ func buildRequest(p Planned, opened *apifiles.Opened) (httpclient.Request, []api
 	return req, r.Used(), nil
 }
 
-// sameTarget is a last check that substituting a secret left the request on the planned host.
 func sameTarget(p Planned, final string) error {
 	u, err := url.Parse(final)
 	if err != nil || u.Hostname() != p.Host {
@@ -159,8 +154,8 @@ func optionsFor(p Planned, g Globals, m mask) httpclient.Options {
 	return opts
 }
 
-// run sends the request. Unless recorded, it does so under its own http op row; a recorded caller (exec
-// curl) holds the row and the Stop, so the request runs on ctx directly.
+// run sends the request under its own http op row unless recorded: a recorded caller (exec curl)
+// holds the row and Stop.
 func (s *Service) run(ctx context.Context, p Planned, req httpclient.Request, opts httpclient.Options, m mask, recorded bool) (Result, error) {
 	var resp httpclient.Response
 	if recorded {
@@ -170,7 +165,6 @@ func (s *Service) run(ctx context.Context, p Planned, req httpclient.Request, op
 		}
 	} else {
 		_, value, err := s.Ops.RunOp(ctx, adapterhost.OpSpec{Kind: "http"}, func(runCtx context.Context, op *adapters.OpCtx) (any, error) {
-			// The command is the template URL: secrets stay {{name}}, never a resolved value.
 			op.SetCommand(m.text(p.Method + " " + p.URL))
 			resp, err := httpclient.Send(runCtx, req, opts)
 			if err != nil {
@@ -189,8 +183,8 @@ func (s *Service) run(ctx context.Context, p Planned, req httpclient.Request, op
 	return res, nil
 }
 
-// mask removes secrets from agent-bound text: first the rendered forms of the secrets the request
-// used become their {{name}}, then any plaintext of any Api secret becomes the mask.
+// mask turns the rendered forms of used secrets into their {{name}}, then any plaintext of any Api
+// secret into the mask.
 type mask struct {
 	repl   *strings.Replacer
 	all    *secrets.Masker
@@ -198,7 +192,7 @@ type mask struct {
 }
 
 // keptSecrets is every live secret kept value of every scope: a response may echo a value another
-// session supplied, so the mask does not stop at the values this request used.
+// session supplied.
 func (s *Service) keptSecrets() []keptvars.Entry {
 	if s.Kept == nil {
 		return nil
@@ -206,8 +200,8 @@ func (s *Service) keptSecrets() []keptvars.Entry {
 	return s.Kept.Secrets()
 }
 
-// newMask builds the request's masker over the Api secrets, the secret kept entries and extra raw texts.
-// One replacer holds every pattern, longest first, so the httpclient wire capture masks with it too.
+// newMask builds the request's masker over Api secrets, secret kept entries and extra texts; one
+// replacer, longest first, so the wire capture masks too.
 func newMask(opened *apifiles.Opened, used []apivars.UsedSecret, kept []keptvars.Entry, extra []string) mask {
 	values := append(append(opened.Values(), keptvars.SecretRaw(kept)...), extra...)
 	m := mask{repl: mergedReplacer(apivars.ReplacerPairs(used), secretSpellings(used), keptvars.SecretPairs(kept)), all: secrets.NewMasker(values...)}
@@ -217,8 +211,8 @@ func newMask(opened *apifiles.Opened, used []apivars.UsedSecret, kept []keptvars
 	return m
 }
 
-// secretSpellings maps every echoable spelling of a used API secret to its placeholder (apivars covers only
-// the query and path escapes), so a secret masks like a kept one.
+// secretSpellings maps every echoable spelling of a used API secret to its placeholder (apivars
+// covers only query and path escapes).
 func secretSpellings(used []apivars.UsedSecret) []string {
 	var out []string
 	for _, u := range used {
@@ -232,7 +226,6 @@ func secretSpellings(used []apivars.UsedSecret) []string {
 	return out
 }
 
-// mergedReplacer joins pattern lists (old, new pairs) into one replacer, longest pattern first; nil when empty.
 func mergedReplacer(lists ...[]string) *strings.Replacer {
 	type pair struct{ old, new string }
 	var ps []pair
@@ -259,7 +252,6 @@ func (m mask) text(s string) string {
 	return m.all.Mask(s)
 }
 
-// maskResult masks every agent-visible field and applies the response cap.
 func maskResult(resp httpclient.Response, m mask, capBytes int, tail bool) Result {
 	r := Result{
 		Status: resp.Status, StatusText: m.text(resp.StatusText), BodyBytes: resp.BodyBytes, ElapsedMs: resp.ElapsedMs,
@@ -292,7 +284,6 @@ func maskResult(resp httpclient.Response, m mask, capBytes int, tail bool) Resul
 	return r
 }
 
-// capText cuts s to at most n bytes on a rune boundary.
 func capText(s string, n int) (string, bool) {
 	if len(s) <= n {
 		return s, false
