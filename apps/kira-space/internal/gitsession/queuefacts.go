@@ -15,10 +15,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Seam for the git reads internal/ade's facts engine needs: ade never builds git argv, and every read uses this
-// entry's runner, read pool and caches.
+// Seam for the git reads internal/ade's facts engine needs: ade never builds git argv, and reads
+// use this entry's runner and caches.
 
-// BranchInventory is the queue Snapshot's first read: every local and remote-tracking branch, newest commit first.
+// BranchInventory is the queue Snapshot's first read: every local and remote-tracking branch,
+// newest first.
 func (e *RepoEntry) BranchInventory(ctx context.Context) ([]porcelain.InventoryRef, error) {
 	raw, err := e.runOne(ctx, porcelain.InventoryArgs())
 	if err != nil {
@@ -31,8 +32,8 @@ func (e *RepoEntry) BranchInventory(ctx context.Context) ([]porcelain.InventoryR
 	return refs, e.fillRebasingWorktrees(ctx, refs)
 }
 
-// fillRebasingWorktrees sets the worktree of a branch being rebased: its worktree is detached, so
-// for-each-ref no longer reports it checked out there.
+// fillRebasingWorktrees sets the worktree of a branch being rebased: it is detached, so
+// for-each-ref misses it.
 func (e *RepoEntry) fillRebasingWorktrees(ctx context.Context, refs []porcelain.InventoryRef) error {
 	records, err := e.rawWorktreeList(ctx)
 	if err != nil {
@@ -55,7 +56,6 @@ func (e *RepoEntry) fillRebasingWorktrees(ctx context.Context, refs []porcelain.
 	return nil
 }
 
-// rebaseHeadName is the full ref a rebase in gitDir will move back to, "" when none runs.
 func rebaseHeadName(gitDir string) string {
 	if gitDir == "" {
 		return ""
@@ -68,8 +68,8 @@ func rebaseHeadName(gitDir string) string {
 	return ""
 }
 
-// MainRef: origin/HEAD's target when it resolves to an existing ref, else the first of ReviewBaseCandidates that
-// resolves (tried as `<defaultRemote>/<c>`, then local `<c>`), else ok=false ("noMain": branches carry meta only).
+// MainRef is origin/HEAD's target if it resolves, else the first resolving ReviewBaseCandidates
+// entry, else ok=false.
 func (e *RepoEntry) MainRef(ctx context.Context) (ref, tip string, ok bool, err error) {
 	snapshot, err := e.Refs(ctx)
 	if err != nil {
@@ -103,14 +103,13 @@ func (e *RepoEntry) MainRef(ctx context.Context) (ref, tip string, ok bool, err 
 	return "", "", false, nil
 }
 
-// DefaultRemote is pickAutoFetchRemote's rule (autofetch.go) under the name the queue facts engine uses: origin
-// if present, else the sole remote, else false.
+// DefaultRemote is pickAutoFetchRemote's rule: origin if present, else the sole remote, else false.
 func (e *RepoEntry) DefaultRemote(ctx context.Context) (string, bool) {
 	return e.pickAutoFetchRemote(ctx)
 }
 
-// AheadBehind is `rev-list --left-right --count <left>...<right>` (gitops.AheadBehindArgs):
-// commits reachable only from left ("ahead"), only from right ("behind").
+// AheadBehind is `rev-list --left-right --count <left>...<right>`: commits only on left (ahead),
+// only on right (behind).
 func (e *RepoEntry) AheadBehind(ctx context.Context, left, right string) (ahead, behind int, err error) {
 	out, err := e.runOne(ctx, gitops.AheadBehindArgs(left, right))
 	if err != nil {
@@ -119,8 +118,8 @@ func (e *RepoEntry) AheadBehind(ctx context.Context, left, right string) (ahead,
 	return porcelain.ParseLeftRightCount(out)
 }
 
-// RangeChanges is a branch's file changes since it diverged from base: merge base of (base, tip), then name-status
-// to tip. PR-shaped, not a literal `base..tip`, which would include base's unrelated later history once both diverged.
+// RangeChanges is a branch's file changes since it diverged from base: PR-shaped, from the merge
+// base, not `base..tip`.
 func (e *RepoEntry) RangeChanges(ctx context.Context, base, tip string) ([]porcelain.FileChange, error) {
 	from := base
 	if sha, ok, err := e.mergeBase(ctx, base, tip); err != nil {
@@ -131,8 +130,7 @@ func (e *RepoEntry) RangeChanges(ctx context.Context, base, tip string) ([]porce
 	return e.fileChanges(ctx, porcelain.NameStatusArgs(&from, tip))
 }
 
-// Ancestors reports which of among (refnames) are ancestors of tip (`for-each-ref --merged=<tip> <among...>`),
-// computeAncestry's input.
+// Ancestors reports which of among are ancestors of tip (`for-each-ref --merged=<tip>`).
 func (e *RepoEntry) Ancestors(ctx context.Context, tip string, among []string) ([]string, error) {
 	if len(among) == 0 {
 		return nil, nil
@@ -149,8 +147,8 @@ func (e *RepoEntry) Ancestors(ctx context.Context, tip string, among []string) (
 	return strings.Split(text, "\n"), nil
 }
 
-// MergeTreeConflicts predicts a three-way merge: merge base of (a, b), then `merge-tree --write-tree
-// --merge-base=<base> a b`; exit 0 or 1 are both ordinary. No merge base (unrelated histories) is a clean prediction.
+// MergeTreeConflicts predicts a three-way merge via `merge-tree --write-tree`; no merge base is a
+// clean prediction.
 func (e *RepoEntry) MergeTreeConflicts(ctx context.Context, a, b string) (porcelain.MergePrediction, error) {
 	base, ok, err := e.mergeBase(ctx, a, b)
 	if err != nil {
@@ -166,7 +164,7 @@ func (e *RepoEntry) MergeTreeConflicts(ctx context.Context, a, b string) (porcel
 	return porcelain.ParseMergeTreeOutput(res.Stdout, res.ExitCode)
 }
 
-// WorktreeStatus is a worktree's dirty entries (worktreeIsDirty's spawn, parsed in full rather than reduced to a bool).
+// WorktreeStatus is a worktree's dirty entries, parsed in full.
 func (e *RepoEntry) WorktreeStatus(ctx context.Context, dir string) ([]porcelain.StatusEntry, error) {
 	raw, err := e.runOneInDir(ctx, dir, porcelain.StatusArgs())
 	if err != nil {
@@ -183,8 +181,7 @@ func (e *RepoEntry) WorktreeStatus(ctx context.Context, dir string) ([]porcelain
 	return result.Entries, nil
 }
 
-// ConfigValue is a plain `git config --get <key>` read (the `user.email` lookup); runAllowingExit(0,1) because no
-// such config is the common case.
+// ConfigValue is `git config --get <key>`; exit 1 (unset) is the common case.
 func (e *RepoEntry) ConfigValue(ctx context.Context, key string) (string, error) {
 	return metaGet(e.meta, "config:"+key, func() (string, error) {
 		res, err := e.runAllowingExit(ctx, []string{"config", "--get", key}, 0, 1)
@@ -198,19 +195,17 @@ func (e *RepoEntry) ConfigValue(ctx context.Context, key string) (string, error)
 	})
 }
 
-// IsAncestor reports whether a is reachable from b (`merge-base --is-ancestor`); an unresolvable
-// ref reads as false.
+// IsAncestor reports whether a is reachable from b; an unresolvable ref reads as false.
 func (e *RepoEntry) IsAncestor(ctx context.Context, a, b string) (bool, error) {
 	return e.isAncestorOrNot(ctx, a, b)
 }
 
-// CountRange counts the commits reachable from tip but not from base.
 func (e *RepoEntry) CountRange(ctx context.Context, base, tip string) (int, error) {
 	return e.countRange(ctx, base, tip)
 }
 
-// Cherry runs `git cherry <upstream> <head> <limit>`: plus counts head commits with no equivalent patch in
-// upstream, minus those that have one. Commits reachable from upstream are not listed.
+// Cherry runs `git cherry <upstream> <head> <limit>`: plus counts commits with no equivalent patch
+// upstream.
 func (e *RepoEntry) Cherry(ctx context.Context, upstream, head, limit string) (plus, minus int, err error) {
 	out, err := e.runOne(ctx, porcelain.CherryArgs(upstream, head, limit))
 	if err != nil {
@@ -220,7 +215,7 @@ func (e *RepoEntry) Cherry(ctx context.Context, upstream, head, limit string) (p
 	return plus, minus, nil
 }
 
-// DiffPatchID is the patch id of the PR-shaped diff base...tip ("" when that diff is empty).
+// DiffPatchID is the patch id of the PR-shaped diff base...tip; "" when empty.
 func (e *RepoEntry) DiffPatchID(ctx context.Context, base, tip string) (string, error) {
 	ids, err := e.pipePatchID(ctx, porcelain.ThreeDotDiffArgs(base, tip))
 	if err != nil || len(ids) == 0 {
@@ -229,13 +224,11 @@ func (e *RepoEntry) DiffPatchID(ctx context.Context, base, tip string) (string, 
 	return ids[0], nil
 }
 
-// RecentPatchIDs returns the patch ids of the last n non-merge commits reachable from ref.
 func (e *RepoEntry) RecentPatchIDs(ctx context.Context, ref string, n int) ([]string, error) {
 	return e.pipePatchID(ctx, porcelain.LogPatchArgs(ref, n))
 }
 
-// pipePatchID streams a patch-producing read into `git patch-id --stable` and returns its ids.
-// Read-only: neither process touches the worktree, the index, HEAD or any ref.
+// pipePatchID streams a patch-producing read into `git patch-id --stable`; read-only.
 func (e *RepoEntry) pipePatchID(ctx context.Context, producer []string) ([]string, error) {
 	var ids []string
 	err := e.Repo.Read(ctx, func(ctx context.Context) error {
@@ -278,8 +271,7 @@ func (e *RepoEntry) pipePatchID(ctx context.Context, producer []string) ([]strin
 	return ids, err
 }
 
-// ResolveCommit resolves a (possibly abbreviated) commit sha to its full id; ok is false when this
-// clone has no such commit.
+// ResolveCommit resolves an abbreviated sha to its full id; ok is false when this clone lacks it.
 func (e *RepoEntry) ResolveCommit(ctx context.Context, sha string) (full string, ok bool, err error) {
 	res, err := e.runAllowingExit(ctx, []string{"rev-parse", "--verify", "--quiet", sha + "^{commit}"}, 0, 1)
 	if err != nil {
@@ -291,7 +283,6 @@ func (e *RepoEntry) ResolveCommit(ctx context.Context, sha string) (full string,
 	return strings.TrimSpace(string(res.Stdout)), true, nil
 }
 
-// Remotes lists the repo's remote names.
 func (e *RepoEntry) Remotes(ctx context.Context) ([]string, error) {
 	raw, err := e.runOne(ctx, gitops.RemotesArgs())
 	if err != nil {
@@ -300,8 +291,8 @@ func (e *RepoEntry) Remotes(ctx context.Context) ([]string, error) {
 	return strings.Fields(string(raw)), nil
 }
 
-// RemoteFor names the remote whose URL points at host repo r under provider p, origin first. False
-// when the repo's host setting is off or pins another provider, or no remote matches.
+// RemoteFor names the remote whose URL points at host repo r under provider p, origin first; false
+// when none matches.
 func (e *RepoEntry) RemoteFor(ctx context.Context, p githost.Provider, r githost.Repo) (string, bool) {
 	if s := e.hostSetting(); s == githost.SettingOff || (s != "" && s != githost.SettingAuto && s != p.ID()) {
 		return "", false
@@ -317,8 +308,8 @@ func (e *RepoEntry) RemoteFor(ctx context.Context, p githost.Provider, r githost
 
 type remoteURL struct{ name, url string }
 
-// remoteURLList is every remote's URL, origin first, cached until the next refsChanged: a link
-// resolve asks every repo, and each ask would otherwise spawn git per remote.
+// remoteURLList is every remote's URL, origin first, cached until refsChanged: a link resolve asks
+// every repo.
 func (e *RepoEntry) remoteURLList(ctx context.Context) []remoteURL {
 	e.host.mu.Lock()
 	if e.host.remoteURLsValid {
@@ -353,7 +344,6 @@ func (e *RepoEntry) remoteURLList(ctx context.Context) []remoteURL {
 	return list
 }
 
-// CheckBranchName reports whether name is a valid branch name per `git check-ref-format --branch`.
 func (e *RepoEntry) CheckBranchName(ctx context.Context, name string) (bool, error) {
 	if name == "" || strings.HasPrefix(name, "-") {
 		return false, nil
@@ -365,7 +355,6 @@ func (e *RepoEntry) CheckBranchName(ctx context.Context, name string) (bool, err
 	return res.ExitCode == 0, nil
 }
 
-// WorktreeHeadRef is the ref checked out in the worktree at dir ("HEAD" when detached).
 func (e *RepoEntry) WorktreeHeadRef(ctx context.Context, dir string) (string, error) {
 	raw, err := e.runOneInDir(ctx, dir, gitops.HeadRefArgs())
 	return strings.TrimSpace(string(raw)), err

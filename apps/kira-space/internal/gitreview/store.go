@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// Store is review.db's whole surface. Construction is free: the file is not created or opened until the first call that needs it (ensureOpen),
-// so an instance that never serves a review request (a second instance that lost the app.lock flock included) never creates it or starts the reaper.
+// Store is review.db's whole surface; the file opens on the first call that needs it, so an idle
+// instance never creates it.
 type Store struct {
 	path string
 
@@ -27,8 +27,8 @@ type Store struct {
 	locks *keyedMutex
 }
 
-// SetPinned pins or unpins (repoID, branch): a pinned session survives the idle sweep and Purge.
-// Pinning creates the session row so the pin outlives the first mark.
+// SetPinned pins or unpins (repoID, branch): a pinned session survives the idle sweep and Purge;
+// pinning creates the session row.
 func (s *Store) SetPinned(ctx context.Context, repoID, branch string, pinned bool) error {
 	db, err := s.conn()
 	if err != nil {
@@ -54,13 +54,11 @@ func (s *Store) SetPinned(ctx context.Context, repoID, branch string, pinned boo
 	return tx.Commit()
 }
 
-// NewStore constructs a Store over path. Nothing is opened yet.
 func NewStore(path string) *Store {
 	return &Store{path: path, locks: newKeyedMutex()}
 }
 
-// Close stops the reaper, joins its goroutine and closes the *sql.DB. Idempotent, safe concurrently (later callers share the first result)
-// and safe when never opened. Once closed, conn returns ErrStoreClosed.
+// Close stops the reaper and closes the DB; idempotent, concurrency-safe, safe when never opened.
 func (s *Store) Close() error {
 	s.closeOnce.Do(func() { s.closeErr = s.close() })
 	return s.closeErr
@@ -86,13 +84,12 @@ func (s *Store) close() error {
 	return db.Close()
 }
 
-// Lock takes the per-(repoID, branch, path) mutex review.mark holds across its read-diff-write; the returned func releases it.
-// Marks on different files never contend; the map entry is refcounted so it does not grow without bound.
+// Lock takes the per-(repoID, branch, path) mutex review.mark holds across its read-diff-write; the
+// entry is refcounted.
 func (s *Store) Lock(repoID, branch, path string) func() {
 	return s.locks.lock(repoID + "\x00" + branch + "\x00" + path)
 }
 
-// FileRecord is one (session, path)'s stored state: a review_file row plus its review_range rows.
 type FileRecord struct {
 	Path          string
 	State         string // "full" | "partial"
@@ -103,12 +100,11 @@ type FileRecord struct {
 	ContentBytes  int         // UNCOMPRESSED length
 	LineCount     int         // text only; 0 otherwise
 	Ranges        []LineRange // snapshot coordinates (D10's invariant); empty when State == "full"
-	// RemovalChecked is the current-side identity (tip blob oid) last checked for removed reviewed
-	// lines; Records only.
+	// RemovalChecked is the tip blob oid last checked for removed reviewed lines; Records only.
 	RemovalChecked string
 }
 
-// sessionID resolves (repoID, branch) to its review_session row id; false, not an error, when none exists (only the first review.mark creates one).
+// sessionID resolves (repoID, branch) to its review_session row id; false when none exists.
 func sessionID(ctx context.Context, db *sql.DB, repoID, branch string) (int64, bool, error) {
 	var id int64
 	err := db.QueryRowContext(ctx,
@@ -123,7 +119,6 @@ func sessionID(ctx context.Context, db *sql.DB, repoID, branch string) (int64, b
 	return id, true, nil
 }
 
-// rangesForSession returns every review_range row for id, grouped by path, in one query rather than one per file.
 func rangesForSession(ctx context.Context, db *sql.DB, id int64) (map[string][]LineRange, error) {
 	rows, err := db.QueryContext(ctx,
 		`SELECT path, start_line, end_line FROM review_range WHERE session_id = ? ORDER BY path, start_line`,
@@ -173,8 +168,8 @@ func pathRanges(ctx context.Context, db *sql.DB, id int64, path string) ([]LineR
 	return out, nil
 }
 
-// Records returns every record for (repoID, branch), keyed by path, without reading the content column: the list path never needs
-// snapshot bytes and selecting the BLOB would read megabytes. The map is never nil.
+// Records returns every record for (repoID, branch) by path, without the content column: selecting
+// the BLOB would read megabytes.
 func (s *Store) Records(ctx context.Context, repoID, branch string) (map[string]FileRecord, error) {
 	db, err := s.conn()
 	if err != nil {
@@ -226,7 +221,6 @@ func (s *Store) Records(ctx context.Context, repoID, branch string) (map[string]
 }
 
 // Record returns one path's record, and its decompressed content when ContentKind is "text".
-// found is false when there is no session, or the session has no record for path.
 func (s *Store) Record(ctx context.Context, repoID, branch, path string) (rec FileRecord, content []byte, found bool, err error) {
 	db, err := s.conn()
 	if err != nil {
@@ -270,8 +264,8 @@ func (s *Store) Record(ctx context.Context, repoID, branch, path string) (rec Fi
 	return rec, content, true, nil
 }
 
-// upsertSession creates (repoID, branch)'s review_session row if this is its first record, or
-// bumps its last_used_at either way.
+// upsertSession creates (repoID, branch)'s review_session row on first record, else bumps
+// last_used_at.
 func upsertSession(ctx context.Context, tx *sql.Tx, repoID, branch string, nowMillis int64) (int64, error) {
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO review_session (repo_id, branch, created_at, last_used_at) VALUES (?, ?, ?, ?)
@@ -279,7 +273,8 @@ func upsertSession(ctx context.Context, tx *sql.Tx, repoID, branch string, nowMi
 	`, repoID, branch, nowMillis, nowMillis); err != nil {
 		return 0, fmt.Errorf("gitreview: upsert review_session: %w", err)
 	}
-	// LastInsertId is reliable only for a real INSERT, not the ON CONFLICT UPDATE arm, so read the id back.
+	// LastInsertId is reliable only for a real INSERT, not the ON CONFLICT UPDATE arm: read the id
+	// back.
 	var id int64
 	if err := tx.QueryRowContext(ctx,
 		`SELECT id FROM review_session WHERE repo_id = ? AND branch = ?`, repoID, branch,
@@ -289,19 +284,17 @@ func upsertSession(ctx context.Context, tx *sql.Tx, repoID, branch string, nowMi
 	return id, nil
 }
 
-// PutItem is one record and its snapshot content for PutMany.
 type PutItem struct {
 	Rec     FileRecord
 	Content []byte
 }
 
-// Put replaces one path's record: PutMany of one item, the single write path.
 func (s *Store) Put(ctx context.Context, repoID, branch string, rec FileRecord, content []byte) error {
 	return s.PutMany(ctx, repoID, branch, []PutItem{{Rec: rec, Content: content}})
 }
 
-// PutMany replaces every item's record and ranges in one transaction, creating the session row on a first record and touching last_used_at.
-// Ranges are normalized to the snapshot's coordinates before storing.
+// PutMany replaces every item's record and ranges in one transaction; ranges are normalized to
+// snapshot coordinates.
 func (s *Store) PutMany(ctx context.Context, repoID, branch string, items []PutItem) error {
 	if len(items) == 0 {
 		return nil
@@ -376,8 +369,8 @@ func (s *Store) PutMany(ctx context.Context, repoID, branch string, items []PutI
 	return tx.Commit()
 }
 
-// Delete removes one path's record (and its ranges, by cascade). The session row is left alone —
-// an empty session is the reaper's business, not this call's.
+// Delete removes one path's record and its ranges by cascade; an empty session is the reaper's
+// business.
 func (s *Store) Delete(ctx context.Context, repoID, branch, path string) error {
 	db, err := s.conn()
 	if err != nil {
@@ -395,7 +388,6 @@ func (s *Store) Delete(ctx context.Context, repoID, branch, path string) error {
 	return nil
 }
 
-// Touch bumps last_used_at for an existing session only; it never creates one.
 func (s *Store) Touch(ctx context.Context, repoID, branch string) error {
 	db, err := s.conn()
 	if err != nil {
@@ -410,7 +402,7 @@ func (s *Store) Touch(ctx context.Context, repoID, branch string) error {
 	return nil
 }
 
-// keyedMutex is a mutex per key for review.mark, refcounted so the map does not grow once every in-flight mark released it.
+// keyedMutex is a refcounted mutex per key for review.mark.
 type keyedMutex struct {
 	mu    sync.Mutex
 	locks map[string]*refCountedMutex
@@ -425,8 +417,7 @@ func newKeyedMutex() *keyedMutex {
 	return &keyedMutex{locks: make(map[string]*refCountedMutex)}
 }
 
-// lock blocks until key's mutex is held and returns a func that releases it. Concurrent lock
-// calls for different keys never contend with each other.
+// lock blocks until key's mutex is held and returns its release func; different keys never contend.
 func (k *keyedMutex) lock(key string) func() {
 	k.mu.Lock()
 	entry, ok := k.locks[key]

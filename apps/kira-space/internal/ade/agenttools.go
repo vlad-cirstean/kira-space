@@ -17,10 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// maxBranchNameBytes is git's ref name limit on common file systems.
 const maxBranchNameBytes = 255
 
-// toolErr turns a caller mistake into text the agent can act on; anything else passes through.
 func toolErr(err error) error {
 	switch {
 	case errors.Is(err, ErrInvalidInput):
@@ -31,7 +29,6 @@ func toolErr(err error) error {
 	return err
 }
 
-// spaceCtx loads a task an agent may act on: live and not a review task.
 func (b *TaskBoard) spaceCtx(taskID string) (*taskCtx, error) {
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
@@ -52,8 +49,8 @@ func (b *TaskBoard) spaceWritable(tc *taskCtx) error {
 
 type repoCandidate struct{ id, name, nickname string }
 
-// resolveRepoRef matches a nickname, then a name, then a code repo id, exactly. A tier with several
-// matches is ambiguous and never falls through to the next.
+// resolveRepoRef matches nickname, then name, then code repo id, exactly; a tier with several
+// matches is ambiguous, never falling through.
 func resolveRepoRef(ref string, cands []repoCandidate, kind string) (string, error) {
 	ref = strings.TrimSpace(ref)
 	tiers := []func(repoCandidate) string{
@@ -130,7 +127,6 @@ func (b *TaskBoard) taskCandidates(tc *taskCtx, cfgs []model.AdeRepoConfig) []re
 	return out
 }
 
-// setupInfoFrom is setupInfo over a row the caller already read; nil means no setup row.
 func setupInfoFrom(row *model.AdeWorktreeSetup, worktree string) agentmcp.SetupInfo {
 	if row == nil {
 		if worktree != "" {
@@ -141,19 +137,17 @@ func setupInfoFrom(row *model.AdeWorktreeSetup, worktree string) agentmcp.SetupI
 	return agentmcp.SetupInfo{State: row.State, Note: row.Note}
 }
 
-// worktreePath is worktreeOf with a lookup failure read as "no worktree".
 func (b *TaskBoard) worktreePath(ctx context.Context, sb model.AdeTaskBranch) string {
 	path, _ := b.worktreeOf(ctx, sb)
 	return path
 }
 
-// spaceInfo builds the task as state.yaml and a declare reply show it. The registered repos are listed
-// only for a task with no repos, or when includeRegistered asks: the list rarely changes.
+// spaceInfo builds the task as state.yaml and a declare reply show it; registered repos list only
+// for a repo-less task or includeRegistered.
 func (b *TaskBoard) spaceInfo(ctx context.Context, tc *taskCtx, includeRegistered bool) (agentmcp.TaskInfo, error) {
 	return b.spaceInfoWith(ctx, tc, includeRegistered, b.newAttachCache())
 }
 
-// spaceInfoWith is spaceInfo reading attach facts through cache, which a caller may share.
 func (b *TaskBoard) spaceInfoWith(ctx context.Context, tc *taskCtx, includeRegistered bool, cache *attachCache) (agentmcp.TaskInfo, error) {
 	_, cfgs, err := b.registeredCandidates()
 	if err != nil {
@@ -208,7 +202,7 @@ func (b *TaskBoard) spaceInfoWith(ctx context.Context, tc *taskCtx, includeRegis
 }
 
 // DeclareRepos implements agentmcp.SpaceTools: it only adds not-created branches in registered
-// repos, never removes one, and ignores a repo the task already has.
+// repos, ignoring repos the task has.
 func (b *TaskBoard) DeclareRepos(ctx context.Context, taskID string, refs []string) (agentmcp.TaskInfo, error) {
 	mu := b.taskMu(taskID)
 	mu.Lock()
@@ -260,8 +254,8 @@ func (b *TaskBoard) DeclareRepos(ctx context.Context, taskID string, refs []stri
 	return b.spaceInfo(ctx, tc, false)
 }
 
-// checkNewBranchName returns the refusal text for a name git rejects or one a new branch must never
-// take, "" when the name is fine.
+// checkNewBranchName returns the refusal text for a name git rejects or a new branch must never
+// take.
 func (b *TaskBoard) checkNewBranchName(ctx context.Context, rec model.CodeRepo, name string) (string, error) {
 	if refusal, err := b.branchNameRefusal(ctx, rec, name); refusal != "" || err != nil {
 		return refusal, err
@@ -269,8 +263,8 @@ func (b *TaskBoard) checkNewBranchName(ctx context.Context, rec model.CodeRepo, 
 	return b.reservedBranchText(ctx, rec.ID, name)
 }
 
-// branchNameRefusal returns the refusal text for a name git rejects, "" when the name is valid. The repo's
-// main and integration branches are valid names.
+// branchNameRefusal returns the refusal text for a name git rejects; main and integration branch
+// names are valid.
 func (b *TaskBoard) branchNameRefusal(ctx context.Context, rec model.CodeRepo, name string) (string, error) {
 	switch {
 	case name == "" || strings.TrimSpace(name) != name:
@@ -294,8 +288,7 @@ func (b *TaskBoard) branchNameRefusal(ctx context.Context, rec model.CodeRepo, n
 	return "", nil
 }
 
-// reservedBranchText says why a branch name belongs to the repo itself (its main or an integration
-// branch), "" when it is free for a task branch.
+// reservedBranchText says why a branch name belongs to the repo itself, "" when free.
 func (b *TaskBoard) reservedBranchText(ctx context.Context, codeRepoID, name string) (string, error) {
 	if main := b.mainShortName(ctx, codeRepoID); main != "" && name == main {
 		return fmt.Sprintf("%q is the repo's main branch. Pick a new feature branch name.", name), nil
@@ -315,7 +308,6 @@ func (b *TaskBoard) reservedBranchText(ctx context.Context, codeRepoID, name str
 	return "", nil
 }
 
-// checkedOutName names what a row's own folder holds: its branch, or "HEAD" for a detached commit.
 func checkedOutName(head string) string {
 	if head == "" {
 		return "HEAD"
@@ -323,8 +315,8 @@ func checkedOutName(head string) string {
 	return head
 }
 
-// setupDone returns the channel that closes when the branch's live setup run has recorded its
-// outcome; nil, which blocks forever, when none runs.
+// setupDone returns the channel closing when the branch's live setup records its outcome; nil
+// (blocks forever) when none runs.
 func (b *TaskBoard) setupDone(branchID string) <-chan struct{} {
 	b.runMu.Lock()
 	defer b.runMu.Unlock()
@@ -334,8 +326,8 @@ func (b *TaskBoard) setupDone(branchID string) <-chan struct{} {
 	return nil
 }
 
-// taskRow resolves an agent's row selector: worktree when given, else repo and branch. repo and branch
-// may be empty with worktree; when given they must agree with the row the worktree names.
+// taskRow resolves an agent's row selector: worktree, else repo and branch; given repo and branch
+// must agree with the worktree's row.
 func (b *TaskBoard) taskRow(ctx context.Context, tc *taskCtx, cfgs []model.AdeRepoConfig, repo, branch, worktree string) (named *model.AdeTaskBranch, codeRepoID string, err error) {
 	if worktree == "" {
 		id, err := resolveRepoRef(repo, b.taskCandidates(tc, cfgs), "task")
@@ -359,8 +351,8 @@ func (b *TaskBoard) taskRow(ctx context.Context, tc *taskCtx, cfgs []model.AdeRe
 	return row, row.CodeRepoID, nil
 }
 
-// findWorktreeRow returns the index of the task row whose own worktree folder is worktree, else the
-// row whose attached folder is, or -1. shown lists each row's displayed folder, filled by the first pass.
+// findWorktreeRow returns the index of the row whose own folder is worktree, else whose attached
+// folder is, or -1.
 func (b *TaskBoard) findWorktreeRow(ctx context.Context, tc *taskCtx, worktree string) (found int, shown []string, err error) {
 	want := filepath.Clean(worktree)
 	cache := b.newAttachCache()
@@ -388,7 +380,6 @@ func (b *TaskBoard) findWorktreeRow(ctx context.Context, tc *taskCtx, worktree s
 	return -1, shown, nil
 }
 
-// checkWorktreeAgrees errors when a given repo or branch disagrees with the row the worktree names.
 func (b *TaskBoard) checkWorktreeAgrees(tc *taskCtx, cfgs []model.AdeRepoConfig, row *model.AdeTaskBranch, repo, branch, worktree string) error {
 	if repo != "" {
 		id, err := resolveRepoRef(repo, b.taskCandidates(tc, cfgs), "task")
@@ -415,7 +406,6 @@ func nonEmpty(in []string) []string {
 	return out
 }
 
-// recentRun is one run as state.yaml shows it. Outcome is the stored outcome, nil while the run has none.
 type recentRun struct {
 	RunID   string
 	Kind    string
@@ -424,7 +414,6 @@ type recentRun struct {
 	Outcome any
 }
 
-// recentRuns reads the task's newest runs, review rounds left out.
 func (b *TaskBoard) recentRuns(taskID string, limit int) ([]recentRun, error) {
 	runs, err := b.deps.Tasks.RecentRunsOfTask(taskID, limit)
 	if err != nil {
@@ -445,9 +434,8 @@ func (b *TaskBoard) recentRuns(taskID string, limit int) ([]recentRun, error) {
 	return out, nil
 }
 
-// RunGit runs one checked git command of the agent git tool through the shared runner, so it uses
-// the git.gitPath setting, the spawn hygiene and the op log like every other git spawn. Output is
-// stdout then stderr, not interleaved.
+// RunGit runs one checked git command of the agent git tool through the shared runner; stdout then
+// stderr.
 func (b *TaskBoard) RunGit(ctx context.Context, dir string, argv []string) (string, int, error) {
 	status := b.deps.GitStatus(ctx)
 	if status.Kind != "ok" && status.Kind != "tooOld" {
@@ -462,8 +450,8 @@ func (b *TaskBoard) RunGit(ctx context.Context, dir string, argv []string) (stri
 	return string(res.Stdout) + string(res.Stderr), res.ExitCode, nil
 }
 
-// ListOperations implements agentmcp.SpaceTools: the task's running git operations that accept a cancel.
-// Sessions, runs and MCP calls are the user's to stop, so they stay out.
+// ListOperations implements agentmcp.SpaceTools: the task's running git operations that accept a
+// cancel.
 func (b *TaskBoard) ListOperations(_ context.Context, taskID string) ([]agentmcp.OperationInfo, error) {
 	now := time.Now()
 	var out []agentmcp.OperationInfo
@@ -480,8 +468,8 @@ func (b *TaskBoard) ListOperations(_ context.Context, taskID string) ([]agentmcp
 	return out, nil
 }
 
-// CancelOperation implements agentmcp.SpaceTools. An id that is not one of the task's listed operations
-// reads as unknown, so another task's operations never leak.
+// CancelOperation implements agentmcp.SpaceTools; an id outside the task's operations reads as
+// unknown.
 func (b *TaskBoard) CancelOperation(ctx context.Context, taskID, opID string) (agentmcp.CancelOperationResult, error) {
 	ops, _ := b.ListOperations(ctx, taskID)
 	for _, op := range ops {
