@@ -301,10 +301,9 @@ func (b *TaskBoard) importFolder(ctx context.Context, path string) ([]string, er
 			b.afterImport(rec.ID)
 		}
 	}
-	// SetFolderHidden does not wait for a scan: a flag flipped mid-scan is re-applied to the repos
-	// this scan imported, which the flip's own UPDATE could not have seen. Only repos untouched
-	// since import (same hidden_rev) are written, so a repo the user toggled meanwhile keeps its
-	// state; the flag is read inside the UPDATE, so a later flip is never overwritten.
+	// SetFolderHidden does not wait for a scan: a flag flipped mid-scan is re-applied to repos the scan
+	// imported (the flip's UPDATE could not see them). Only repos untouched since import (same hidden_rev)
+	// are written, and the flag is read inside the UPDATE, so a later flip is never overwritten.
 	if now, err := b.deps.RepoConfig.FolderHidden(path); err == nil && now != folderHidden {
 		if err := b.deps.RepoConfig.ApplyFolderHidden(path, revs); err != nil {
 			return nil, err

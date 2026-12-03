@@ -18,10 +18,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
 
-// taskwatch.go: while an agent holds a Space grant on a task, its folder is watched and each edit
-// saved is applied after a short quiet as that agent's. Only the event paths go in, so an earlier
-// edit of the user stays on the disk banner. With several grants a save cannot be attributed: board
-// push only, the next finish flush decides.
+// taskwatch.go: while an agent holds a Space grant on a task, its folder is watched and each saved edit is
+// applied after a short quiet as that agent's. Only event paths go in, so an earlier user edit stays on the
+// disk banner. With several grants a save cannot be attributed: board push only, the next finish flush
+// decides.
 
 const (
 	taskWatchQuiet = 300 * time.Millisecond

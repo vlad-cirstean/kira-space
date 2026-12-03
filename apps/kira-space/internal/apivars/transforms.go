@@ -36,9 +36,8 @@ var (
 )
 
 // forgivingBase64Decode mirrors WHATWG forgiving-base64 (atob): strip ASCII whitespace; only if the length
-// is a multiple of 4 strip up to 2 trailing '='; length 1 mod 4 is rejected; any remaining '=' is rejected.
-// Padding up to a multiple of 4 accepted "YQ=" that atob rejects, so stage 1 (TS) and stage 2 (Go)
-// disagreed.
+// is a multiple of 4 strip up to 2 trailing '='; reject length 1 mod 4 and any remaining '='. Padding to a
+// multiple of 4 accepted "YQ=" that atob rejects, splitting stage 1 (TS) from stage 2 (Go).
 func forgivingBase64Decode(s string) ([]byte, error) {
 	var b strings.Builder
 	b.Grow(len(s))
@@ -67,8 +66,8 @@ func forgivingBase64Decode(s string) ([]byte, error) {
 }
 
 // applyTransform is one ApplyPipeline step. base64/base64decode use standard padded base64; base64decode
-// and urldecode also require valid UTF-8 (TS's fatal TextDecoder and decodeURIComponent throw;
-// url.QueryUnescape alone returns invalid UTF-8 for `%FF`). upper/lower never fail. urlencode/urldecode are
+// and urldecode also require valid UTF-8 (TS's TextDecoder and decodeURIComponent throw; url.QueryUnescape
+// alone returns invalid UTF-8 for `%FF`). upper/lower never fail; urlencode/urldecode are
 // url.QueryEscape/QueryUnescape.
 func applyTransform(name, s string) (string, bool) {
 	switch name {

@@ -60,10 +60,10 @@ type dbModule struct {
 	authorizer *localauth.Authorizer
 }
 
-// wireAdapters wires the database module's backbone over the one database: the connections and API
-// config folders, variables, mask rules, the adapter router (backed by enginecache), the preconnect
-// supervisor, the connections and tree services, column review, the op log and the per-launch
-// history sweeps. A settings read failure is the only error.
+// wireAdapters wires the database module's backbone over the one database: the connections and API config
+// folders, variables, mask rules, the adapter router (backed by enginecache), preconnect supervisor,
+// connections and tree services, column review, op log and per-launch history sweeps. Only a settings read
+// failure errors.
 func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log) (*dbModule, error) {
 	repositories, db := opts.Repos, opts.DB
 	emitter := w.Emitter
@@ -208,10 +208,9 @@ type dbEmbedded struct {
 // wireEmbedded wires the embedded services: DB MCP (with its own approval broker), and Docker. Process-wide
 // singletons (terminal registry, prompt router, agent settings, events) come from w.
 func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, connectionsSvc *connections.Service, oplogWiring *oplog.DbSource, proofSvc *proof.Service, agentAPI *agentapi.Service, opts Options) dbEmbedded {
-	// The approval broker outlives the server's own start/stop (constructed here, not inside
-	// DbMcpService.startLocked), so the event subscription stays valid across a restart of the
-	// embedded server within one app run. StartIfEnabled's own failure (a bind conflict) is logged,
-	// never fatal.
+	// The approval broker is built here, not inside DbMcpService.startLocked, so its event subscription
+	// survives an embedded-server restart within one run. StartIfEnabled's failure (a bind conflict) is
+	// logged, never fatal.
 	dbMcpApprovals := dbmcp.NewApprovalBroker(time.Now, w.Approvals)
 	dbMcpSvc := bridge.NewDbMcpService(deps, installer, dbMcpApprovals)
 	dbMcpSvc.Port = opts.DbMcpPort
@@ -334,10 +333,9 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	w.dbTeardown = func() {
 		embedded.eventsDetach()
 		dbm.oplogWiring.Stop()
-		// DB MCP stops before connectionsSvc.Shutdown(), not after — its stopFn abandons parked
-		// approvals then waits out closeHTTP's graceful drain, so no run_query can still be
-		// mid-flight, dialing a preconnect target on demand, once Shutdown below starts tearing
-		// preconnect down.
+		// DB MCP stops before connectionsSvc.Shutdown(): its stopFn abandons parked approvals and waits out
+		// closeHTTP's graceful drain, so no run_query is still mid-flight (dialing a preconnect target on
+		// demand) when Shutdown tears preconnect down.
 		embedded.dbMcpSessions.Close()
 		bridge.StopDbMcp(embedded.dbMcpSvc)
 		w.Kept.Close()

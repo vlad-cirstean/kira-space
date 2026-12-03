@@ -1,7 +1,6 @@
-// Package ade is Kira Space's ADE engine: the task board, the run engine and the Claude Code
-// session tracker, over the shared internal/terminal and internal/harness packages. No
-// apps/kira-space/internal/bridge import (layering_test.go rule); bridge/adetask.go is the one
-// place that turns it into a Wails-bound surface.
+// Package ade is Kira Space's ADE engine: the task board, run engine and Claude Code session tracker over
+// the shared internal/terminal and internal/harness packages. No internal/bridge import (layering_test.go);
+// bridge/adetask.go turns it into the Wails-bound surface.
 package ade
 
 import (
@@ -47,10 +46,8 @@ var (
 	ErrResumeCwdNotDir = errors.New("ade: resume cwd exists and is not a directory")
 )
 
-// TrackerDeps is everything Tracker needs from the rest of the app — a plain struct of seams, the
-// same "declare small interfaces, pass funcs" discipline this app's bridge packages already
-// use, so a test can fake each one independently (tracker_test.go passes an in-memory LiveAgents/
-// WriteTerminal and a fixed Now).
+// TrackerDeps is everything Tracker needs from the rest of the app, a struct of small seams so a test fakes
+// each one (tracker_test.go passes an in-memory LiveAgents/WriteTerminal and a fixed Now).
 type TrackerDeps struct {
 	Store         *repos.AdeSessionsRepo
 	LiveAgents    func() []terminal.AgentSession
@@ -583,10 +580,9 @@ func (t *Tracker) hasPending(match func(pendingIntent) bool) bool {
 	return found
 }
 
-// Compose is BoundService.ComposeAgent's own target (wired in main.go) — internal/terminal.Open
-// calls it for every agent launch, composed or not. No intent for terminalID (an agent
-// launch not started through Prepare; this app has none today) means hooks-only composition, no
-// record — the explicit fallback.
+// Compose is BoundService.ComposeAgent's target (wired in main.go): internal/terminal.Open calls it for
+// every agent launch. No intent for terminalID (a launch not started through Prepare) means hooks-only
+// composition and no record.
 func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string, composeErr error) {
 	t.mu.Lock()
 	intent, ok := t.pending[terminalID]

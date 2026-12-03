@@ -127,10 +127,9 @@ func (s *smartStep) mcpNames() []string {
 	return names
 }
 
-// checkMCP fails with harness.ErrServerGone when a ticked server is missing from its source: the
-// app's agent settings when hermetic, else the agent's list for the scripts home (the picker's
-// folder, never a project's `.mcp.json`). A removed server stops the step instead of running it
-// without its tools.
+// checkMCP fails with harness.ErrServerGone when a ticked server is missing from its source: the app's
+// agent settings when hermetic, else the agent's list for the scripts home (never a project's `.mcp.json`).
+// A removed server stops the step instead of running without its tools.
 func (s *smartStep) checkMCP(ctx context.Context, src agentcfg.ServerSource, agent harness.Provider, home string) error {
 	names := s.mcpNames()
 	if len(names) == 0 {

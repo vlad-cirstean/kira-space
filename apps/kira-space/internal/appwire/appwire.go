@@ -761,10 +761,9 @@ func (w *Wired) teardown(db io.Closer) {
 	// : killing the assertion early keeps the window between "app is quitting" and "caffeinate is
 	// dead" as short as possible.
 	w.KeepAwakeCtl.Close()
-	// terminal.ShutdownBound first: every PTY dies, and each one's own exit fires Registry.OnChange
-	// (Reconcile marks its row stopped) while the DB is still open. Then shutdownTracker stops the
-	// hooks listener (draining queued hook events) and flushes whatever last-active time is still
-	// only in memory.
+	// terminal.ShutdownBound runs first: every PTY dies and its exit fires Registry.OnChange (Reconcile
+	// marks its row stopped) while the DB is open. Then shutdownTracker stops the hooks listener (draining
+	// queued hook events) and flushes last-active times still only in memory.
 	w.Tracker.MarkQuit() // before the PTYs die: their exits stop the rows, so only this mark says they were open
 	terminal.ShutdownBound(w.Terminal.BoundService)
 	w.sched.Close()

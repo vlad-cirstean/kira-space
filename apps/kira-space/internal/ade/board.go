@@ -1020,10 +1020,9 @@ type refreshFetched struct {
 	marksBefore map[string]model.AdeBranchMark
 }
 
-// refreshRepo fetches one repo and returns its result. The repo mutex is held for the before-state
-// and the fetch only; facts and marks follow outside it. tail is the rest of the refresh (PR merge
-// checks, conflict-check requests): Refresh runs it in the background and pushes the board when done.
-// tail is nil when the refresh failed.
+// refreshRepo fetches one repo, holding the repo mutex only for the before-state and fetch. tail (PR merge
+// checks, conflict-check requests; nil on failure) runs in the background from Refresh, which pushes the
+// board when done.
 func (b *TaskBoard) refreshRepo(ctx context.Context, id string) (out adewire.RepoRefresh, tail func(context.Context)) {
 	// Scripts run beside the fetch, outside the repo mutex: they can be slow and need nothing the
 	// fetch brings, so a slow deploy check must not hold the fetch back.

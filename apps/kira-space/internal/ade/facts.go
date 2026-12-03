@@ -112,10 +112,9 @@ func intersectSorted(paths, shared []string) []string {
 
 // mergedRule
 
-// mergedRule: merged iff the tip is reachable from main and the branch has own commits (latched
-// from its resolved base, never counted against main), or a recorded merge holds at exactly the
-// current tip. Squash and rebase merges, whose tip never becomes an ancestor of main, are recorded
-// by checkPrMerges from a merged PR whose head is the tip or descends from it.
+// mergedRule: merged iff the tip is reachable from main and the branch has own commits (latched from its
+// resolved base, never counted against main), or a recorded merge holds at exactly the tip. checkPrMerges
+// records squash and rebase merges from a merged PR whose head is the tip or descends from it.
 func mergedRule(tipInMain, ownCommits, recordedAtTip bool) bool {
 	return (tipInMain && ownCommits) || recordedAtTip
 }

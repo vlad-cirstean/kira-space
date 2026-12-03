@@ -280,10 +280,10 @@ type moveGroup struct {
 	keys       []string
 }
 
-// MoveItems moves requests and folders, each with its subtree, under parentID (the collection root when
-// nil) of collectionID, before beforeID or last. Within a file the rows stay. Across files the items are
-// copied into the target first, their history is re-pointed, and only then are they cut from the source,
-// so a failed step never loses or doubles an item. The result maps each moved row id to its row id now.
+// MoveItems moves requests and folders with their subtrees under parentID (the collection root when nil) of
+// collectionID, before beforeID or last. Within a file rows stay; across files items are copied into the
+// target, history re-pointed, then cut from the source, so a failed step never loses or doubles an item.
+// The result maps each moved row id to its new id.
 func (s *Store) MoveItems(itemIDs []string, collectionID string, parentID, beforeID *string) (map[string]string, error) {
 	dest, err := s.collectionFile(collectionID)
 	if err != nil {

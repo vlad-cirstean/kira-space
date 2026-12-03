@@ -21,10 +21,8 @@ const (
 	KindUnknown  ReferenceKind = "unknown"
 )
 
-// IsDynamicReference is the Go twin of packages/api-core/src/http/substitute.ts's own
-// isDynamicReference — a name is dynamic-shaped if it is `$`-prefixed (Postman's own
-// spelling) or `fake.`-prefixed (this app's additive, permanent alias namespace, never a
-// migration of the former).
+// IsDynamicReference is the Go twin of substitute.ts's isDynamicReference: a name is dynamic-shaped if
+// `$`-prefixed (Postman's spelling) or `fake.`-prefixed (this app's additive alias namespace).
 func IsDynamicReference(name string) bool {
 	return strings.HasPrefix(name, "$") || strings.HasPrefix(name, "fake.")
 }
@@ -338,18 +336,16 @@ type Resolver struct {
 	err          error
 }
 
-// UsedSecret is one substituted secret span: the text written into the request, and the placeholder
-// it is masked back to. Rendered is a secret's plaintext ONLY when the span carried no pipeline —
-// with one, it is the transformed form (base64, upper-cased, URL-encoded…), which is exactly as
-// sensitive and is what a caller's masking replacer must register instead of the plaintext.
+// UsedSecret is one substituted secret span: the text written into the request and the placeholder it masks
+// back to. Rendered is plaintext only without a pipeline; otherwise the transformed form (base64,
+// upper-cased, URL-encoded), equally sensitive, which a masking replacer must register instead.
 type UsedSecret struct {
 	// Name is the secret's variable name — used for the Debug log (names only,) and for counting
 	// distinct secrets (Wire.MaskedSecrets counts names, not entries, (e)).
 	Name string
-	// Rendered is the exact text this substitution wrote onto the wire — the plaintext when the
-	// span had no pipeline, the transformed form otherwise. Comes from the substitution walk
-	// itself (the onResolved callback), never re-derived, so the masking input and the wire
-	// content share one source by construction.
+	// Rendered is the exact text written onto the wire (plaintext without a pipeline, else the transformed
+	// form), taken from the substitution walk (onResolved), so masking input and wire content share one
+	// source.
 	Rendered string
 	// Placeholder is ParseReference's own Normalized span — "{{name}}" or "{{name | base64}}" —
 	// what Rendered is masked back to.
@@ -357,9 +353,8 @@ type UsedSecret struct {
 }
 
 // NewResolver names every secret variable reachable from collectionID/environmentID
-// (repos.VariablesRepo.SecretRefsFor already applies environment-over-collection precedence) and
-// returns a resolver that substitutes text and accumulates what it actually used. A secret's value
-// is opened only when a text references it.
+// (repos.VariablesRepo.SecretRefsFor applies environment-over-collection precedence) and returns a resolver
+// that substitutes text and records what it used. A secret's value is opened only when text references it.
 func (s *Service) NewResolver(collectionID, environmentID string) (*Resolver, error) {
 	refs, err := s.deps.Repo.SecretRefsFor(collectionID, environmentID)
 	if err != nil {
@@ -448,10 +443,10 @@ func (r *Resolver) Used() []UsedSecret {
 	return r.used
 }
 
-// ResolveRequest is the stage 2, called from bridge/http.go strictly *after* op.SetCommand — the
-// URL/headers/body it is given must never feed back into anything logged or persisted. A reference
-// that names no secret — a stale id, a typo — fails the send listing the names (OQ-API-2); a
-// secret that is unset or unreadable fails it too, naming the secret.
+// ResolveRequest is stage 2, called from bridge/http.go strictly after op.SetCommand: the URL, headers and
+// body it gets must never feed anything logged or persisted. A reference naming no secret (a stale id, a
+// typo) fails the send listing the names (OQ-API-2); an unset or unreadable secret fails it naming the
+// secret.
 func (s *Service) ResolveRequest(
 	url string, headers []httpclient.Header, body httpclient.Body, collectionID, environmentID string,
 ) (string, []httpclient.Header, httpclient.Body, []UsedSecret, error) {

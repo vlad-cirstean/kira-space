@@ -1,7 +1,6 @@
-// Package agentapi plans and sends the free-form API requests an agent asks for. It enforces what an
-// agent may use: only variables the user marked available, a secret only toward its allowed hosts,
-// TLS verification always on, and responses masked before they leave. It never imports the bridge or
-// the MCP server.
+// Package agentapi plans and sends the free-form API requests an agent asks for, enforcing what it may use:
+// only variables the user marked available, a secret only toward its allowed hosts, TLS verification always
+// on, responses masked before they leave. It never imports the bridge or the MCP server.
 package agentapi
 
 import (

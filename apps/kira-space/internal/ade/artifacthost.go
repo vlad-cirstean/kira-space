@@ -93,10 +93,9 @@ type repoShareSet struct {
 	nicks   map[string]string
 }
 
-// confirmArtifacts starts the task's background job: it resolves each repo's change requests with
-// the host, waits for a board newer than the snapshot the call read, rebuilds the repo share and
-// pushes {refs, task} when it differs from what the call served. No difference, no push, so a
-// refetch never loops.
+// confirmArtifacts is the task's background job: resolve each repo's change requests with the host, wait
+// for a board newer than the call's snapshot, rebuild the repo share and push {refs, task} only if it
+// differs from what the call served (so a refetch never loops).
 func (b *TaskBoard) confirmArtifacts(sc ArtifactScope, set repoShareSet, facts *artifactFacts, servedArts []adewire.Artifact, servedGaps []adewire.ArtifactGap) {
 	job := confirmJob{sc: sc, set: set, facts: facts, servedArts: servedArts, servedGaps: servedGaps}
 	b.goTracked(func() {

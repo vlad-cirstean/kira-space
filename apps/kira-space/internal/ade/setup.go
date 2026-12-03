@@ -111,10 +111,9 @@ type worktreeResult struct {
 	Fresh bool
 }
 
-// ensureWorktree makes the branch's worktree exist: a branch checked out anywhere, the repo root
-// included, runs there as is; a created branch without one gets an existingBranch worktree (a
-// remote-only one a newBranch tracking it); a not-created branch gets its name, then a newBranch
-// worktree from its base. naming says how a not-created branch gets its name.
+// ensureWorktree makes the branch's worktree exist: a branch checked out anywhere (the repo root included)
+// runs there; a created branch without one gets an existingBranch worktree (a remote-only one a newBranch
+// tracking it); a not-created branch gets its name (see naming), then a newBranch worktree from its base.
 func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName) (worktreeResult, error) {
 	if err := b.checkNotArchiving(sb.TaskID); err != nil {
 		return worktreeResult{}, err

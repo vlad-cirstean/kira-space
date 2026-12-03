@@ -241,10 +241,9 @@ func (b *TaskBoard) isLatestAttempt(tc *taskCtx, run model.AdeRun) bool {
 	return ok && latest.ID == run.ID
 }
 
-// RestoreAgent restores one offered agent. A step run goes back to work in the background when the
-// user ticked Continue and opens in a terminal without a message otherwise; a TUI session reopens
-// in its terminal, with the continue line submitted when ticked. A restored or failed item stays
-// out of or in the offer: only success drops it.
+// RestoreAgent restores one offered agent: a step run resumes in the background when Continue was ticked,
+// else opens in a terminal without a message; a TUI session reopens in its terminal, submitting the
+// continue line when ticked. Only success drops the item from the offer.
 func (b *TaskBoard) RestoreAgent(ctx context.Context, c AgentChoice) AgentOutcome {
 	out := AgentOutcome{ID: c.ID}
 	it, ok := b.restore.find(c.ID)

@@ -151,10 +151,9 @@ func resolveBaseRow(inventory []porcelain.InventoryRef, short, defaultRemote str
 	return porcelain.InventoryRef{}, false
 }
 
-// mainDisplay is the short-form split of MainRef's full refname: `refs/heads/X` -> name X, ref X (a
-// local-only main); `refs/remotes/<r>/X` -> name X, ref `<r>/X` (a remote-tracking main, the common
-// case); only this display pair is shortened. A refname this doesn't recognize (never produced by
-// MainRef today) passes through unchanged in both fields, rather than panicking.
+// mainDisplay shortens MainRef's refname: `refs/heads/X` gives name X, ref X (local-only main);
+// `refs/remotes/<r>/X` gives name X, ref `<r>/X` (the common case). An unrecognized refname passes through
+// unchanged.
 func mainDisplay(full string) (name, ref string) {
 	if rest, ok := strings.CutPrefix(full, "refs/heads/"); ok {
 		return rest, rest

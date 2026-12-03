@@ -35,10 +35,9 @@ type pendingLoop struct {
 	opts    runOpts
 }
 
-// resultFor picks the result a run's outcome stands for: the reported id, else (no report: a crash,
-// a timeout, an exit code) the step's `failed` result when the process failed, `done` when it
-// succeeded; a step without that name falls back to the first result of the right kind, and a
-// failure to a stop.
+// resultFor picks the result a run's outcome stands for: the reported id, else (crash, timeout, exit code)
+// the step's `failed` result on failure or `done` on success; a step without that name uses the first
+// result of the right kind, a failure a stop.
 func resultFor(def stepDef, out outcome) adewire.StepResult {
 	if r, ok := def.resultOf(out.out.Result); ok && out.out.Result != "" {
 		return r

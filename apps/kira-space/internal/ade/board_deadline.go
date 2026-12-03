@@ -16,10 +16,9 @@ import (
 // earlier answer to show instead.
 const repoFactsDeadline = 1 * time.Second
 
-// repoLast is a repo's last finished facts. rows holds each row's hash so an overlay keeps only the
-// facts of rows that did not change. late marks a result that landed after its build gave up and
-// still matches the repo's change counter: builds with the same rows and counter use it as is until
-// it is boardSnapshotFresh old.
+// repoLast is a repo's last finished facts; rows holds each row's hash so an overlay keeps facts of
+// unchanged rows. late marks a result that landed after its build gave up and still matches the repo's
+// change counter: builds with the same rows and counter reuse it until it is boardSnapshotFresh old.
 type repoLast struct {
 	seq   uint64
 	sig   string
@@ -30,10 +29,9 @@ type repoLast struct {
 	at    time.Time
 }
 
-// repoFlight is one running facts computation, joined by every build of the same rows and the same
-// change counter of the repo (the board-wide gen moves for every unrelated write and is no
-// signal). A build that sees a newer counter waits for the flight and then starts the one
-// successor, so a repo never runs two computations of the same rows at once.
+// repoFlight is one running facts computation, joined by every build with the same rows and repo change
+// counter (the board-wide gen moves for unrelated writes). A build seeing a newer counter waits, then
+// starts the one successor, so a repo never runs two computations of the same rows.
 type repoFlight struct {
 	sig   string
 	moved uint64

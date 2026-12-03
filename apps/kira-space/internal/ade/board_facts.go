@@ -421,10 +421,9 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 	return out, nil
 }
 
-// mergedFacts sets the merged wire facts of one row and the writes they imply (record, clear, latch,
-// recount). ownCommits is the evidence the branch holds commits of its own over its resolved base:
-// ahead of it, or off its tip (it merged into the base, which moved on). baseOK is false while the
-// base does not resolve.
+// mergedFacts sets one row's merged wire facts and the writes they imply (record, clear, latch, recount).
+// ownCommits is evidence of commits over the resolved base (ahead, or off its tip after merging); baseOK is
+// false while the base does not resolve.
 func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryRef, depth int, ownCommits, baseOK bool, wb *adewire.Branch, out *branchOut) {
 	hadCommits := sb.HadCommits || wb.Ahead > 0
 	if sb.RecountCommits {

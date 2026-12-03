@@ -38,10 +38,10 @@ type idleWatch struct {
 // idleWatchDepth is the deepest watched dir below the files root: <task>/proofs/<slug>.
 const idleWatchDepth = taskWatchDepth + 1
 
-// startIdleWatch starts the board-wide watcher once; Close stops it. The initial walk runs outside
-// watchMu so an agent watchTask never waits for it. Folders of tasks archived at start stay unwatched
-// (one inotify watch per directory otherwise grows with every archived task); RestoreTask restarts the
-// watcher through rewatchRestored. A task archived mid-session stays watched until the next restart.
+// startIdleWatch starts the board-wide watcher once; Close stops it. The initial walk runs outside watchMu
+// so an agent watchTask never waits. Folders of tasks archived at start stay unwatched (one inotify watch
+// per directory); RestoreTask restarts it via rewatchRestored. A task archived mid-session stays watched
+// until restart.
 func (b *TaskBoard) startIdleWatch() {
 	df := b.files
 	if df == nil {

@@ -38,10 +38,9 @@ type Service struct {
 	deps Deps
 }
 
-// New wires apivars against the SAME *localauth.Authorizer instance connections.Service already
-// uses — main.go constructs exactly one Authorizer and passes it to both, which is what makes
-// the 5-minute reveal grace genuinely shared between a connection-password reveal and a variable
-// reveal.
+// New wires apivars against the same *localauth.Authorizer connections.Service uses (main.go builds one and
+// passes it to both), so the 5-minute reveal grace is shared between a connection-password reveal and a
+// variable reveal.
 func New(repo *repos.VariablesRepo, auth *localauth.Authorizer, secrets SecretStore) *Service {
 	return &Service{deps: Deps{Repo: repo, Auth: auth, Secrets: secrets}}
 }
