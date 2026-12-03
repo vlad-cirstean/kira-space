@@ -9,14 +9,14 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// MaskRulesService is the Privacy tab and header menu surface. Arguments are checked with ipcerr.BadRequest
-// here; domain validation lives in maskrules.Service.Upsert.
+// D MaskRulesService is the Privacy tab and header menu surface; arguments are checked with
+// ipcerr.BadRequest here.
 type MaskRulesService struct {
 	Deps appcore.Deps
 }
 
-// writeErr labels a rule/script write failure: caller-input problems (a validation error, an
-// unknown id) are E_BAD_REQUEST, anything else (locked DB, full disk) is E_INTERNAL.
+// writeErr labels write failures: caller-input problems are E_BAD_REQUEST, anything else
+// E_INTERNAL.
 func writeErr(err error) error {
 	var ie *ipcerr.Error
 	if errors.As(err, &ie) {
@@ -29,7 +29,7 @@ func writeErr(err error) error {
 	return ipcerr.InternalErr(err)
 }
 
-// MaskRulesListArgs is shared by every method below that needs nothing but a connection id.
+// D MaskRulesListArgs serves every method needing only a connection id.
 type MaskRulesListArgs struct {
 	ConnectionID string `json:"connectionId"`
 }
@@ -41,16 +41,16 @@ func (s *MaskRulesService) List(args MaskRulesListArgs) ([]model.MaskRule, error
 	return ipcerr.InternalResult(s.Deps.MaskRules.List(args.ConnectionID))
 }
 
-// MaskRulesChangedEvent is ChannelMaskRulesChanged's payload, written straight into each window's `['maskRules',
-// connectionId]` cache. KeyRegenerated (RegenerateKey only) also makes windows drop their cached correlation key.
+// D MaskRulesChangedEvent is ChannelMaskRulesChanged's payload; KeyRegenerated (RegenerateKey only)
+// makes windows drop their cached correlation key.
 type MaskRulesChangedEvent struct {
 	ConnectionID   string           `json:"connectionId"`
 	Rules          []model.MaskRule `json:"rules"`
 	KeyRegenerated bool             `json:"keyRegenerated"`
 }
 
-// broadcastRules re-lists connectionID's rules and emits them after every mutation, so a caller never reads
-// a snapshot older than its write. Scoped to one connection since mask rules are per-connection state.
+// broadcastRules re-lists connectionID's rules and emits them after each mutation, so no caller
+// reads an older snapshot.
 func (s *MaskRulesService) broadcastRules(connectionID string, keyRegenerated bool) {
 	rows, err := s.Deps.MaskRules.List(connectionID)
 	if err != nil {
@@ -88,8 +88,8 @@ func (s *MaskRulesService) Delete(args MaskRulesDeleteArgs) error {
 	if args.ID == "" {
 		return ipcerr.Required("id")
 	}
-	// Removed by id alone: the connection must be resolved before the row is gone, so broadcastRules knows which
-	// cache to refresh. (nil, nil) when the id is already gone (idempotent remove): nothing changed to broadcast.
+	// Resolve the connection before the row is gone, so broadcastRules knows which cache to
+	// refresh; (nil, nil) when already gone.
 	existing, err := s.Deps.Repos.MaskRules.Get(args.ID)
 	if err != nil {
 		return ipcerr.InternalErr(err)
@@ -118,13 +118,13 @@ func (s *MaskRulesService) RegenerateKey(args MaskRulesRegenerateKeyArgs) error 
 	return nil
 }
 
-// Counts maps every connection id with at least one rule to its rule count, for the Settings glance.
+// D Counts maps connection id to rule count, for the Settings glance.
 func (s *MaskRulesService) Counts() (map[string]int, error) {
 	return ipcerr.InternalResult(s.Deps.MaskRules.Counts())
 }
 
-// CorrelationKey returns connectionID's hex-encoded correlation key ("" when none is needed): the one seam
-// that sends the raw key to the renderer, for the grid preview's local tag computation.
+// D CorrelationKey returns connectionID's hex key, "" if none: the only seam sending it raw to the
+// renderer.
 func (s *MaskRulesService) CorrelationKey(args MaskRulesListArgs) (string, error) {
 	if args.ConnectionID == "" {
 		return "", ipcerr.Required("connectionId")

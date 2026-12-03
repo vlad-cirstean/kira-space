@@ -11,7 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// mainFeature is main with a.txt (3 lines), then feature adding line4.
 func mainFeature(app *flowharness.App) *flowharness.Repo {
 	repo := app.NewRepo("proj")
 	repo.Commit("base commit", map[string]string{"a.txt": "line1\nline2\nline3\n"})
@@ -62,8 +61,8 @@ func TestUnmarkingPartOfAFullFileDemotesIt(t *testing.T) {
 	}
 }
 
-// Guards whole-file marks on files with no text snapshot: a binary file and a deleted file both
-// mark full and unmark to none, and a ranged mark on binary is refused.
+// D Guards snapshotless files: binary and deleted files mark full, unmark to none; ranged binary
+// marks are refused.
 func TestMarkFilesWithoutLines(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -121,7 +120,6 @@ func TestReviewRefusals(t *testing.T) {
 	badRequest(t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "-evil", Base: "main"}, "branch")
 	badRequest(t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "no-such-branch", Base: "main"}, "branch")
 
-	// Both elements are checked, not just the first.
 	for _, ranges := range [][]gitreview.LineRange{{lr(-9, 0)}, {lr(1, 2), lr(0, 1)}} {
 		badRequest(t, gs, "review.mark", gitrpc.ReviewMarkParams{
 			RepoID: id, Branch: "feature", Path: "a.txt", Reviewed: true, Ranges: ranges,
@@ -129,7 +127,7 @@ func TestReviewRefusals(t *testing.T) {
 	}
 }
 
-// Guards the easy regression: an unrelated ref move fires refsChanged and drops no mark.
+// D Guards the easy regression: an unrelated ref move fires refsChanged, drops no mark.
 func TestRefsChangedKeepsReviewState(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -147,8 +145,8 @@ func TestRefsChangedKeepsReviewState(t *testing.T) {
 	}
 }
 
-// Backend half of the review window's refresh: a commit on the reviewed branch reaches the stream
-// as refsChanged, and review.files then answers with the new tip and file.
+// D Backend half of the review window's refresh: a commit on the reviewed branch reaches
+// review.files via refsChanged.
 func TestReviewFilesAfterCommit(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -168,8 +166,8 @@ func TestReviewFilesAfterCommit(t *testing.T) {
 	fileEntry(t, got.Files, "b.txt")
 }
 
-// J-REV-001: reviewed marks follow the diff, not the commits. A rebase that leaves a file's change as it
-// was keeps the mark; a file whose content changed keeps its mark but reads changed since review.
+// D J-REV-001: marks follow the diff, not commits; changed content keeps the mark, reads changed
+// since review.
 func TestReviewMarksAcrossRebase(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -179,7 +177,7 @@ func TestReviewMarksAcrossRebase(t *testing.T) {
 	markFile(t, gs, id, "feature", "a.txt", true, nil)
 	markFile(t, gs, id, "feature", "b.txt", true, nil)
 
-	// main moves on in an unrelated file; feature rebases onto it with both changes intact.
+	// main moves on in an unrelated file; feature rebases onto it intact.
 	external(t, gs, func() {
 		repo.Git("checkout", "-q", "main")
 		repo.Commit("main moves", map[string]string{"c.txt": "unrelated\n"})
@@ -193,8 +191,7 @@ func TestReviewMarksAcrossRebase(t *testing.T) {
 		}
 	}
 
-	// A rewrite of b.txt's change flags it changed since review (pin: the mark stays, the delta shows);
-	// a.txt stays clean.
+	// Rewriting b.txt's change flags it changed since review, mark kept; a.txt stays clean.
 	external(t, gs, func() {
 		repo.Commit("rework b", map[string]string{"b.txt": "alpha\nbeta\ngamma\ndelta\nepsilon\n"})
 	})

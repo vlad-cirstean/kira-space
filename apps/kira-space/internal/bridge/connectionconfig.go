@@ -20,7 +20,8 @@ const maxConnectionSecretBytes = 64 << 10
 // ConnectionConfigService serves connection config files: status, text, secret names (never
 // values), write-only secret edits.
 type ConnectionConfigService struct {
-	Deps  appcore.Deps
+	Deps appcore.Deps
+	// Files is the connections folder.
 	Files *connfiles.Loader
 }
 

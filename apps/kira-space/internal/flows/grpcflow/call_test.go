@@ -97,7 +97,7 @@ func TestServerStreamAndCancel(t *testing.T) {
 			r, err := app.W.Grpc.Call(ctx, args)
 			done <- outcome{r, err}
 		}()
-		// The history row is written before the terminal event, so it exists when that event is seen.
+		// The history row is written before the terminal event, so it exists when seen.
 		app.Events.WaitAfter(t, mark, bridge.ChannelGrpcCall, func(e flowharness.Event) bool {
 			var d bridge.GrpcCallEvent
 			e.Decode(t, &d)
@@ -141,7 +141,7 @@ func TestServerStreamAndCancel(t *testing.T) {
 		if !sawDone {
 			t.Error("no terminal event")
 		}
-		// Batching decides how many messages one event carries; the contract is one message.
+		// Batching varies messages per event; the contract is one message.
 		first := callEvents(t, app, mark)[0]
 		first.Messages = first.Messages[:1]
 		app.Contract(t, "api-grpc", "event:"+bridge.ChannelGrpcCall+"#message", first, flowharness.Mask("callId", "offsetMs", "wireBytes"))
@@ -284,8 +284,8 @@ func TestTLSTargets(t *testing.T) {
 		}
 	})
 
-	// J-GRPC-014: a certificate the client has no root for (the test CA's leaf, with no CA given)
-	// is refused and the call never reaches the server.
+	// J-GRPC-014: a certificate the client has no root for is refused and the call never reaches
+	// the server.
 	t.Run("an unknown certificate is refused", func(t *testing.T) {
 		before := len(srv.Calls())
 		u := callArgs(srv.Addr, "Unary", `{}`)
@@ -362,7 +362,7 @@ func TestSecretsInTargetAndMetadata(t *testing.T) {
 		t.Fatalf("server calls = %+v, want one carrying the plaintext authorization", calls)
 	}
 
-	// The server quotes the credential back in its status message and echoes it in the header.
+	// The server echoes the credential in its status message and header.
 	fail := callArgs("{{host}}", "Fail", `{"code":3,"message":"rejected {{authz}}"}`)
 	fail.TabID = "tab-secret"
 	fail.CollectionID, fail.EnvironmentID = colID, envID
@@ -449,8 +449,7 @@ func TestLargeMessages(t *testing.T) {
 	}
 }
 
-// protoArgs calls from a .proto file, so the schema needs no connection and a test can aim a call at
-// an address that never answers.
+// protoArgs calls from a .proto file: no connection needed, so a call can target a silent address.
 func protoArgs(srv *flowharness.GRPCServer, target, method, msg string) bridge.GrpcCallArgs {
 	a := callArgs(target, method, msg)
 	a.DescriptorMode = "proto"
@@ -459,7 +458,7 @@ func protoArgs(srv *flowharness.GRPCServer, target, method, msg string) bridge.G
 	return a
 }
 
-// J-GRPC-011. Each one leaves the server with nothing in flight.
+// J-GRPC-011: each one leaves the server with nothing in flight.
 func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.GRPC(t)
@@ -515,7 +514,6 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 			t.Errorf("took %s, want about 250ms", took.Round(time.Millisecond))
 		}
 		waitUntil(t, "the server to see the call end", func() bool { return srv.InFlight() == 0 })
-		// Cancelling after the call is over is quiet.
 		if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: args.OpID}); err != nil {
 			t.Logf("Cancel after the deadline: %v", err)
 		}
@@ -573,9 +571,8 @@ func TestUnaryDeadlineCancelAndConnectWait(t *testing.T) {
 	})
 }
 
-// J-GRPC-012. What the server receives is what the metadata table held: repeated keys arrive in
-// order, keys are lowercased and trimmed, an empty key is dropped, a `-bin` key carries any bytes
-// and a plain key carries printable ASCII only.
+// D J-GRPC-012: the server receives what the metadata table held, with keys lowercased, trimmed,
+// empties dropped.
 func TestMetadataEdgeCases(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.GRPC(t)
@@ -625,7 +622,7 @@ func TestMetadataEdgeCases(t *testing.T) {
 		t.Error("an empty key reached the server")
 	}
 
-	// A -bin key carries bytes the table showed as text, unicode and NUL included.
+	// A -bin key carries bytes the table showed as text, NUL included.
 	const binary = "café ☃ \x00\x01 end"
 	if _, err := sent(grpcclient.MetaPair{Name: "x-trace-bin", Value: binary}); err != nil {
 		t.Fatal(err)
@@ -634,7 +631,7 @@ func TestMetadataEdgeCases(t *testing.T) {
 		t.Errorf("x-trace-bin = %q, want the exact bytes %q", got, binary)
 	}
 
-	// A plain key with a unicode value cannot go on the wire; the app says so and sends nothing.
+	// A plain key with a unicode value cannot go on the wire; nothing is sent.
 	before := len(srv.Calls())
 	args := callArgs(srv.Addr, "Unary", `{}`)
 	args.Metadata = []grpcclient.MetaPair{{Name: "x-name", Value: "café"}}

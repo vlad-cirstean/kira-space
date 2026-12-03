@@ -28,7 +28,6 @@ const (
 	branch  = "feat/forge"
 )
 
-// forgeCR is merge request 7 on branch, owned by the acme repo.
 var forgeCR = githost.ChangeRequest{
 	Number: 7, Title: "Fix login", State: "open", HeadRef: branch, HeadOwner: "acme", BaseRef: "main",
 	URL: "https://forge.test/acme/r/-/merge_requests/7",
@@ -46,8 +45,8 @@ type rig struct {
 	gitID  string
 }
 
-// newRig boots an app with forge registered after GitHub and one ADE task branch of an acme/r repo
-// whose origin lives on forge.test. Merge request 7 is registered on the branch before any lookup.
+// newRig boots an app with forge registered after GitHub and an ADE task branch with merge request
+// 7.
 func newRig(t *testing.T, forge *fakehost.Forge, opts ...flowharness.Opt) *rig {
 	t.Helper()
 	forge.AddChangeRequest(forgeCR)
@@ -77,7 +76,7 @@ func newRig(t *testing.T, forge *fakehost.Forge, opts ...flowharness.Opt) *rig {
 		t.Fatal(err)
 	}
 	br := branchIn(t, app, task.ID, rec.ID)
-	// finish_step lists the task's artifacts through the host; keep that out of the lookups under test.
+	// finish_step lists artifacts through the host; keep it out of the lookups under test.
 	forge.SetOffline(true)
 	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{br.ID: branch}}); err != nil {
 		t.Fatal(err)
@@ -108,7 +107,7 @@ func newRig(t *testing.T, forge *fakehost.Forge, opts ...flowharness.Opt) *rig {
 	if opened.Kind != "ok" || opened.Repo == nil {
 		t.Fatalf("repo.open = %+v", opened)
 	}
-	// The agent committed in a worktree; the entry's cached refs follow via the async watcher.
+	// The agent committed in a worktree; cached refs follow via the async watcher.
 	testx.WaitUntil(t, waitFor, func() bool {
 		refs := call[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: opened.Repo.RepoID})
 		return slices.ContainsFunc(refs.Branches, func(b porcelain.RefRow) bool { return b.ShortName == branch && b.ObjectID == tip })
@@ -167,8 +166,7 @@ func (r *rig) branchLookup() gitrpc.ChangeRequestLookup {
 		gitrpc.BranchResolveChangeRequestParams{RepoID: r.gitID, Branch: branch})
 }
 
-// A second host registered next to GitHub drives lookups, links and URLs with its own
-// words, and no step reaches `gh` (the app boots without it).
+// D A second host beside GitHub drives lookups, links and URLs; no step reaches `gh`.
 func TestSecondGitHostRegistered(t *testing.T) {
 	forge := fakehost.New()
 	r := newRig(t, forge)
@@ -186,7 +184,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 		t.Fatalf("gitHost.info = %+v, want forge", info)
 	}
 
-	// A branch lookup and a commit lookup find merge request 7; repeats read the cache.
+	// Branch and commit lookups find merge request 7; repeats read the cache.
 	for range 2 {
 		if lk := r.branchLookup(); lk.Kind != "ok" || len(lk.ChangeRequests) != 1 || lk.ChangeRequests[0].Number != 7 {
 			t.Fatalf("branch.resolveChangeRequest = %+v, want MR 7", lk)
@@ -203,7 +201,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 		t.Fatalf("host ForCommit calls = %d, want 1", n)
 	}
 
-	// Browser links come from the provider, and only its own merge request URLs open.
+	// Browser links come from the provider; only its own merge request URLs open.
 	want := "https://forge.test/acme/r/-/merge_requests/7"
 	if u := call[gitrpc.ChangeRequestBrowserUrlResult](t, r.gs, "changeRequest.browserUrl", gitrpc.ChangeRequestBrowserUrlParams{RepoID: r.gitID, Number: 7}); u.URL == nil || *u.URL != want {
 		t.Fatalf("changeRequest.browserUrl = %v, want %s", u.URL, want)
@@ -218,7 +216,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 		t.Fatalf("browser opened %v, want only %s", got, want)
 	}
 
-	// The ADE board names the host, the branch's merge request and the branch page.
+	// The ADE board names the host, the merge request and the branch page.
 	crs, err := r.app.W.AdeTask.ChangeRequests(ctx)
 	if err != nil || len(crs.Repos) != 1 || crs.Repos[0].Kind != "ok" || crs.Repos[0].Host == nil || crs.Repos[0].Host.ID != "forge" {
 		t.Fatalf("ChangeRequests = %+v, %v, want ok on forge", crs, err)
@@ -230,7 +228,6 @@ func TestSecondGitHostRegistered(t *testing.T) {
 		t.Fatalf("BranchURLs = %v, want the forge tree URL", crs.BranchURLs)
 	}
 
-	// Task links: a merge request link is recognised, a GitHub or unknown link is refused.
 	task := r.taskID()
 	link := want
 	if _, err := r.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: task, Patch: adewire.TaskPatch{HostURL: &link}}); err != nil {
@@ -250,7 +247,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 		}
 	}
 
-	// Settings: off disables lookups without a host call, a provider id pins it, an unknown id falls back to auto.
+	// Settings: off skips host calls, a provider id pins it, an unknown id falls back to auto.
 	before := len(forge.Calls())
 	r.setProvider("off")
 	if info := r.hostInfo(); info != nil {
@@ -278,7 +275,7 @@ func TestSecondGitHostRegistered(t *testing.T) {
 	}
 }
 
-// A repo whose origin is on github.com resolves to GitHub even with the forge registered.
+// D A repo whose origin is github.com resolves to GitHub even with forge registered.
 func TestOriginPicksTheProvider(t *testing.T) {
 	forge := fakehost.New()
 	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh())

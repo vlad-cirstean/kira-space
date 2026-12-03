@@ -4,8 +4,8 @@ import (
 	"unicode/utf8"
 )
 
-// columnScratch accumulates one column's rows into growable scratch and copies into exactly-sized buffers at finish(), page.ts's
-// ColumnScratch field for field. Reverse order is applied inside finish() by choosing the copy order; rowStart addresses every row.
+// columnScratch gathers one column's rows and copies exact-sized buffers at finish(); reverse order
+// is applied there.
 type columnScratch struct {
 	buffer        []byte
 	used          int
@@ -32,15 +32,14 @@ func (s *columnScratch) grow(extra int) {
 	s.buffer = next
 }
 
-// truncateUTF8ToBoundary cuts b at maxBytes on a rune boundary: a split rune makes the renderer's decoder emit U+FFFD. Bytes resembling a
-// lead byte without completing one (Latin-1's 0xE0-0xFF letters) made DecodeLastRune back off a byte at a time through the whole run,
-// clipping far below the limit; utf8.RuneStart mirrors page.ts's continuation-byte check, so the loop backs off at most 3 bytes.
+// truncateUTF8ToBoundary cuts b at maxBytes on a rune boundary so no split rune renders U+FFFD;
+// RuneStart backs off at most 3 bytes, unlike DecodeLastRune.
 func truncateUTF8ToBoundary(b []byte, maxBytes int) []byte {
 	if len(b) <= maxBytes {
 		return b
 	}
-	// Mirrors page.ts's `while (end > 0 && (bytes[end] & 0xc0) === 0x80) end--`: the byte checked is b[end], the first EXCLUDED one; a
-	// continuation byte there means the cut split b[end-1]'s rune, so back off one more.
+	// b[end] is the first excluded byte; a continuation byte there means the cut split b[end-1]'s
+	// rune.
 	end := maxBytes
 	for i := 0; i < utf8.UTFMax-1 && end > 0 && !utf8.RuneStart(b[end]); i++ {
 		end--
@@ -56,7 +55,7 @@ func (s *columnScratch) markBinary(row int) {
 	s.binaryRows[row] = struct{}{}
 }
 
-// appendValue appends one row's value (nil for NULL) and reports whether it was truncated.
+// appendValue appends one row's value, nil for NULL; reports truncation.
 func (s *columnScratch) appendValue(value *string, row int, maxBytes int) bool {
 	if value == nil {
 		s.isNullRow = append(s.isNullRow, true)
@@ -85,7 +84,7 @@ func (s *columnScratch) finish(rowCount int, reversed bool) Chunk {
 	nulls := make([]byte, bitsetBytes(rowCount))
 	offsets := make([]uint32, rowCount+1)
 	data := make([]byte, s.used)
-	// Explicitly non-nil: the FlatBuffers `truncated` vector is (required) and must be written even at length zero, as an omitted field
+	// Explicitly non-nil: the FlatBuffers `truncated` vector is required, and an omitted field
 	// decodes as `null` in TypeScript.
 	truncated := make([]uint32, 0, len(s.truncatedRows))
 	var binary []uint32
@@ -114,6 +113,6 @@ func (s *columnScratch) finish(rowCount int, reversed bool) Chunk {
 			binary = append(binary, uint32(newRow))
 		}
 	}
-	// truncatedRows iterates the map above in newRow order already (the loop runs newRow ascending), so the result is sorted.
+	// truncatedRows is already sorted: the loop runs newRow ascending.
 	return Chunk{Data: data, Offsets: offsets, Nulls: nulls, Truncated: truncated, Binary: binary}
 }

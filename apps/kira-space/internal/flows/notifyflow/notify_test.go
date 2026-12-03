@@ -86,7 +86,7 @@ func TestWakeArmedStopSilent(t *testing.T) {
 	}
 }
 
-// A Stop that leaves background tasks running is not finished; the last Stop, with none left, is.
+// D A Stop leaving background tasks running is not finished; the last Stop is.
 func TestFinishedWaitsForBackground(t *testing.T) {
 	app, sink := newApp(t)
 	setCooldown(t, time.Millisecond)
@@ -211,7 +211,7 @@ func TestPrefsToggles(t *testing.T) {
 	sink2.none(t)
 }
 
-// agentTab2 opens a tab in an already-imported "proj" after a restart.
+// agentTab2 opens a tab in the imported "proj" after a restart.
 func agentTab2(t *testing.T, app *flowharness.App, id string) string {
 	t.Helper()
 	cwd := app.Work + "/proj"
@@ -265,7 +265,7 @@ func TestRunEndedNotifies(t *testing.T) {
 
 func TestClickRevealsTerminal(t *testing.T) {
 	app, sink := newApp(t)
-	// The fake claude must outlive the click: once it exits, the terminal leaves the registry.
+	// The fake claude must outlive the click, else the terminal leaves the registry.
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: filepath.Join(app.Root, "never")}}})
 	cwd := agentTab(t, app, "tab-1")
 	stop(t, app, "tab-1", cwd, "x")
@@ -360,7 +360,6 @@ func TestSendTest(t *testing.T) {
 	}
 }
 
-// smartRun starts a smart script "ask" and returns its run id.
 func smartRun(t *testing.T, app *flowharness.App) string {
 	t.Helper()
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
@@ -476,7 +475,6 @@ func TestClickRevealsScriptRun(t *testing.T) {
 	}
 }
 
-// recurring creates a normal recurring script "tick" and returns its id.
 func recurring(t *testing.T, app *flowharness.App, command string, confirm bool) string {
 	t.Helper()
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
@@ -563,13 +561,12 @@ func TestRecurringScriptNotifies(t *testing.T) {
 	})
 }
 
-// A finished note is dropped while the app is focused or the window shows that very tab; a
-// needs-input note is dropped only when the window shows that tab.
+// D Finished notes drop when focused or tab shown; needs-input notes only when the tab is shown.
 func TestNotifyFocusMatrix(t *testing.T) {
 	type view struct {
 		name string
 		f    *bridge.ReportFocusArgs
-		// watched is true when the window reports it is looking at tab-1.
+		// watched: the window looks at tab-1.
 		watched bool
 	}
 	views := []view{
@@ -607,8 +604,8 @@ func TestNotifyFocusMatrix(t *testing.T) {
 	}
 }
 
-// J-NOTE-011: a Monitor wait and background tasks hold back the finished note across many Stops;
-// the note comes once, with the final reply, after the real finish.
+// D J-NOTE-011: a Monitor wait and background tasks hold back the finished note until the real
+// finish.
 func TestFinishedHeldAcrossMonitorWaits(t *testing.T) {
 	app, sink := newApp(t)
 	setCooldown(t, time.Millisecond)
@@ -618,7 +615,7 @@ func TestFinishedHeldAcrossMonitorWaits(t *testing.T) {
 		stop(t, app, "tab-1", cwd, "still waiting")
 		sink.none(t)
 	}
-	// The wake arrives as a prompt; a Stop that still lists a running task is no finish either.
+	// The wake arrives as a prompt; a Stop still listing a running task is no finish.
 	event(t, app, "tab-1", "UserPromptSubmit")
 	hook(t, app, "tab-1", `{"hook_event_name":"Stop","session_id":"s","cwd":`+quote(cwd)+`,"background_tasks":[{"id":"b1","type":"shell","status":"running"}],"last_assistant_message":"shell running"}`)
 	sink.none(t)
@@ -629,8 +626,7 @@ func TestFinishedHeldAcrossMonitorWaits(t *testing.T) {
 	}
 }
 
-// J-NOTE-012: a click answers in the window that owns the tab. With two windows each note focuses
-// its own and the reveal event goes only there; a task note goes to the main window.
+// D J-NOTE-012: a click answers in the window owning the tab; task notes go to main.
 func TestClickFocusesOwningWindow(t *testing.T) {
 	app, sink := newApp(t)
 	const other = "w-other"
