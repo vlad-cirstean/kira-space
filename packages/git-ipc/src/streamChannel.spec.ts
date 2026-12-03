@@ -50,9 +50,7 @@ function jsonFrame(value: unknown): ArrayBuffer {
   return toArrayBuffer(new TextEncoder().encode(JSON.stringify(value)));
 }
 
-// buildBlobFrame constructs the same wire body streamChannel.ts parses —
-// 0x00 | uint32BE headerLen | headerJSON | blob — with no outer length prefix, since a Wails
-// stream is message-framed already.
+// buildBlobFrame builds the body streamChannel.ts parses (0x00 | uint32BE headerLen | headerJSON | blob), with no outer length prefix: a Wails stream is message-framed.
 function buildBlobFrame(header: unknown, blob: Uint8Array): ArrayBuffer {
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));
   const body = new Uint8Array(1 + 4 + headerBytes.byteLength + blob.byteLength);

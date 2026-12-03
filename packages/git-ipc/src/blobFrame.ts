@@ -1,21 +1,15 @@
 /**
- * The blob-frame body shape, used by `streamChannel.ts`. Environment-agnostic on purpose (no `node:net`/`Buffer`), since the
- * Wails stream side runs in a browser context with no Node globals.
- *
- * Layout: `0x00 | uint32BE headerLen | headerJSON | blob…to the end of the frame`. A frame's first byte is `0x00` for a blob
- * frame, `{` for a plain JSON one, so the two never collide. `parseBlobFrameBody` finds the single `{"$blob":true}` marker
- * gitrpc's payload embeds (this file never learns what a graph chunk is) and replaces it with the blob bytes as a fresh
- * `ArrayBuffer`.
+ * The blob-frame body shape for `streamChannel.ts`; environment-agnostic (no `node:net`/`Buffer`) since the Wails stream side runs in a browser.
+ * Layout: `0x00 | uint32BE headerLen | headerJSON | blob…to the end`; a plain JSON frame starts with `{`, so the two never collide.
+ * `parseBlobFrameBody` replaces the single `{"$blob":true}` marker in gitrpc's payload with the blob bytes as a fresh `ArrayBuffer`.
  */
 
 export const BLOB_FRAME_DISCRIMINANT = 0x00;
 const BLOB_HEADER_LEN_OFFSET = 1;
 const BLOB_HEADER_START = 5; // 1 discriminant byte + 4-byte big-endian header length.
 
-/** Thrown on a blob frame this file cannot make sense of: a header length pointing past the
- *  frame's end, a header that is not valid JSON, or a header with no `{"$blob":true}` marker (or
- *  more than one) for the frame's own single blob to fill — a hard error, never a silent
- *  truncation or a guessed substitution. */
+/** Thrown on a blob frame this file cannot parse: header length past the frame end, invalid header JSON, or not exactly one `{"$blob":true}` marker;
+ *  never a silent truncation. */
 export class MalformedBlobFrameError extends Error {
   constructor(reason: string) {
     super(`blobFrame: malformed blob frame: ${reason}`);
@@ -29,9 +23,8 @@ function isBlobMarker(value: unknown): value is { readonly $blob: true } {
   );
 }
 
-/** Walks message the same shape `codec.ts`'s three traversals do, replacing the single
- *  `{"$blob":true}` marker with blob. Lives here rather than in `codec.ts` because it is a
- *  property of a blob-carrying channel's own framing, not of the buffer encodings `codec.ts` owns. */
+/** Replaces the single `{"$blob":true}` marker in message with blob, walking it as `codec.ts`'s traversals do;
+ *  it lives here because it belongs to a blob channel's framing, not `codec.ts`'s buffer encodings. */
 function substituteBlob(value: unknown, blob: ArrayBuffer, seen: { count: number }): unknown {
   if (isBlobMarker(value)) {
     seen.count++;
@@ -58,10 +51,7 @@ function substituteBlobRoot(message: unknown, blob: ArrayBuffer): unknown {
   return result;
 }
 
-/**
- * Parses one whole blob-frame body (starting at the `0x00` discriminant byte, running to the end of
- * the frame) into the substituted message.
- */
+/** Parses one whole blob-frame body (from the `0x00` discriminant to the frame end) into the substituted message. */
 export function parseBlobFrameBody(body: Uint8Array): unknown {
   if (body.byteLength < BLOB_HEADER_START) {
     throw new MalformedBlobFrameError('frame is too short for a header length');

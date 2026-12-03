@@ -329,10 +329,8 @@ export const execViewSchema = /*#__PURE__*/ z.object({
 });
 export type ExecView = z.infer<typeof execViewSchema>;
 
-// exec.run item payload (dbmcp execPayload). `stage` is the one command as `view` (null when the walk
-// refuses it) and `raw`, its one-line shell text; curl values that look like credentials are masked in both.
-// It is null for an outside command, whose text is `raw` (the agent's verbatim text, what copy writes); its `view`
-// is that command's argv formatted and highlighted like a table command's raw lines.
+// exec.run item payload (dbmcp execPayload). `stage` is the command as `view` (null when the walk refuses it) and its one-line shell text `raw`; credential-like curl values are masked in both.
+// For an outside command `stage` is null and `raw` is the agent's verbatim text (what copy writes).
 export const execPayloadSchema = /*#__PURE__*/ z.object({
   effect: z.enum(['read', 'write', 'destructive']),
   declared: z.string(),

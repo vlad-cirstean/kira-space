@@ -19,9 +19,7 @@ export const constraintMetaSchema = /*#__PURE__*/ z.object({
 });
 export type ConstraintMeta = z.infer<typeof constraintMetaSchema>;
 
-/** Structure a document engine has and the SQL-shaped ObjectMeta has no room for. Null for
- *  every SQL engine, and for a Mongo collection this is the *only* new data on the wire — its
- *  indexes already arrive through describe(). */
+/** Structure a document engine has and SQL-shaped ObjectMeta has no room for: null for SQL engines; for a Mongo collection it is the only new wire data (indexes arrive through describe()). */
 export const documentSchemaMetaSchema = /*#__PURE__*/ z.object({
   /** EJSON (relaxed, 2-space) — the `$jsonSchema` sub-document when the validator has one, else
    *  the whole validator document verbatim. Null when no validator is set. */
@@ -33,10 +31,8 @@ export const documentSchemaMetaSchema = /*#__PURE__*/ z.object({
 });
 export type DocumentSchemaMeta = z.infer<typeof documentSchemaMetaSchema>;
 
-/** A named block of name/value facts about an object that is neither SQL text nor
- *  ObjectMeta — a Kafka topic's partitions and its non-default config, a consumer group's members,
- *  an SQS queue's attributes. Rendered by views/definition/PropertiesSection.vue, one section per
- *  entry, in the order the adapter returned them. [] for postgres/mariadb/mongo. */
+/** A named block of name/value facts about an object that is neither SQL text nor ObjectMeta (Kafka partitions and non-default config, consumer group members, SQS attributes),
+ *  rendered one section per entry in adapter order by PropertiesSection.vue; [] for postgres/mariadb/mongo. */
 export const definitionSectionSchema = /*#__PURE__*/ z.object({
   title: z.string(),
   rows: /*#__PURE__*/ z.array(
@@ -74,9 +70,7 @@ export const objectDefinitionSchema = /*#__PURE__*/ z.object({
 });
 export type ObjectDefinition = z.infer<typeof objectDefinitionSchema>;
 
-/** The one definition of "the Source pane's document". Used by the view, and by the DB specs'
- *  round trip. ';'-joins for 'sql' (each statement its own line), '\n\n' for 'json' (a single
- *  document has no per-statement separator to add). */
+/** The one definition of "the Source pane's document", used by the view and the DB specs' round trip: ';'-joined for 'sql', '\n\n' for 'json' (a single document has no statement separator). */
 export function definitionText(def: ObjectDefinition): string {
   if (def.language === 'json') return def.statements.join('\n\n');
   return def.statements.map((s) => `${s};`).join('\n\n');

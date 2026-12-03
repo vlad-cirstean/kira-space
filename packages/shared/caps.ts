@@ -25,14 +25,11 @@ export interface Caps {
   documents: boolean;
   keyValue: boolean;
   stream: boolean;
-  /** This engine's containers hold an arbitrarily nested, unbounded key space. The project
-   *  tree shows the containers only (a redis `database`, an s3 `bucket`); the space itself is
-   *  navigated in a Browse tab. True for redis and s3, false for the other nine. */
+  /** This engine's containers hold an unbounded nested key space: the project tree shows containers only and Browse navigates the space.
+   *  True for redis and s3. */
   keyBrowser: boolean;
-  /** The adapter implements KeyTypes() — a batch of paths answered with each one's
-   *  engine-level value type, in one round trip. True only for redis (Browse's per-key type
-   *  icon/badge); false for the other nine, s3 included (an object has no per-item "type" the way
-   *  a redis key's TYPE command reports one). */
+  /** The adapter implements KeyTypes(): a batch of paths answered with each one's value type in one round trip.
+   *  True only for redis (s3 objects have no per-item type). */
   keyTypes: boolean;
   defaultPageKind: PageKind; // the "Default view" column
 
@@ -40,9 +37,7 @@ export interface Caps {
   sql: boolean; // gates the query console menu item
   definition: boolean; // gates "Open definition"
   describe: boolean;
-  /** The adapter implements SchemaColumns() — every relation in one container together
-   *  with its columns, in one round trip. true for the five SQL kinds; false for mongo (no
-   *  field-level schema at all, its own mechanism instead) and every non-SQL kind. */
+  /** The adapter implements SchemaColumns(): every relation in a container with its columns in one round trip. True for the five SQL kinds. */
   schemaColumns: boolean;
 
   // ---- read pushdown
@@ -53,9 +48,7 @@ export interface Caps {
 
   // ---- graph + writes
   foreignKeys: boolean;
-  // A renderer gating a single action (the Add button vs the Delete button) reads the matching flag
-  // instead of `writable`; `writable` stays `canInsert || canUpdate || canDelete` for the call
-  // sites that only need "is this read-only".
+  // A renderer gating one action (Add vs Delete) reads the matching flag; `writable` stays `canInsert || canUpdate || canDelete` for read-only checks.
   canInsert: boolean;
   canUpdate: boolean;
   canDelete: boolean;
@@ -65,16 +58,12 @@ export interface Caps {
   // ---- lifecycle
   cancel: boolean; // a cancel stops the in-flight op, server-side or by ctx — ADDED (D4, D5)
 
-  /** This engine's items are *files* — they can be streamed to and from a local path, and
-   *  the UI may offer an OS file dialog for them. Orthogonal to canInsert/canUpdate: S3 is the
-   *  only engine where "add an item" means "pick a file", and the only one with a download at
-   *  all. Gates the Download action outright; gates Upload together with canInsert. */
+  /** This engine's items are files, streamable to and from a local path with an OS file dialog (S3 only).
+   *  Gates Download outright and Upload together with canInsert. */
   fileTransfer: boolean;
 
-  /** The largest page this engine can serve in one read, when that is below the picker's own
-   *  ceiling. Absent means "every size the picker offers works". No current adapter sets it, but
-   *  the mechanism stays: the stream toolbar's page-size picker (sizes.ts's pageSizeOptions)
-   *  already filters against it generically for whichever future engine needs a real ceiling. */
+  /** The largest page this engine serves per read when below the picker's ceiling; absent means every size works.
+   *  No adapter sets it yet; the page-size picker already filters on it. */
   maxPageSize?: number;
 }
 

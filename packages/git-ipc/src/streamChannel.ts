@@ -1,8 +1,4 @@
-/**
- * The native channel: a message channel over a Wails stream. A Wails stream carries real
- * `ArrayBuffer`s. `post` never encodes a blob: the client never sends one, only
- * `internal/graphplane` does.
- */
+/** The native channel: a message channel over a Wails stream of real `ArrayBuffer`s. `post` never encodes a blob: only `internal/graphplane` sends one. */
 import {
   BLOB_FRAME_DISCRIMINANT,
   MalformedBlobFrameError,
@@ -13,10 +9,7 @@ import {
 // directly.
 export { MalformedBlobFrameError };
 
-/**
- * The subset of `WebSocket`/Wails' `WailsSocket` this file needs. Every `data`/`code`/`reason`
- * reference below is defensive-cast at the point of use.
- */
+/** The subset of `WebSocket`/Wails' `WailsSocket` this file needs; `data`/`code`/`reason` are defensive-cast at use. */
 export interface StreamSocketLike {
   binaryType: string;
   // Optional: a structural implementer that never exposes readyState (none does today) is treated
@@ -30,9 +23,7 @@ export interface StreamSocketLike {
   onclose: ((ev: any) => void) | null;
   // biome-ignore lint/suspicious/noExplicitAny: cross-project structural type — see interface doc above.
   onerror: ((ev: any) => void) | null;
-  // `post()` below only ever sends a string in practice (the client never encodes a blob — this
-  // file's own header comment); the wider signature is kept for fidelity to what a real socket
-  // accepts, not because anything here constructs an ArrayBuffer to send.
+  // `post()` only ever sends a string (the client never encodes a blob); the wider signature mirrors a real socket.
   send(data: string | ArrayBuffer | ArrayBufferView<ArrayBuffer>): void;
   close(): void;
 }

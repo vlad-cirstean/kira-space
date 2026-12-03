@@ -9,23 +9,11 @@ import {
   httpUrlEncodedFieldSchema,
 } from './http';
 
-// The TypeScript mirror of Go's model.SavedRequest: the request half of httpRequestTabStateSchema, field name for field
-// name, and nothing else.
-//
-// It is deliberately not:
-//   - The tab state. The four UI-only fields (requestPane, responsePane, responseView, requestPaneHeight) stay out: they are
-//     per-tab furniture, and saving them into a collection would make scrolling a pane mark a request dirty.
-//   - The wire body. httpBodyWire drops disabled rows; a saved request must keep one, which is the point of the checkbox.
-//   - Opaque, unlike tabs.state_json. Go writes this document too (on import), so Go owns the type and this mirrors it, the
-//     division httpclient.Body/HttpBodyWire has, applied to a stored document instead of a call argument.
-//
-// Unlike most mirrors near it, this one is Zod-parsed, at one boundary, `openCollectionRequestTab`, where the parsed result
-// becomes tab state and a bad shape would break a render. That reuses TabKindDef.parseState's mechanism rather than adding a
-// second trust boundary.
-//
-// `method` is a plain string, not httpMethodSchema's seven-member enum: Postman's method list is 15 values plus any custom
-// string, and Go stores whatever the file said. The coercion to a method the builder can show happens at that same one
-// boundary, not here; rejecting the whole document over one field would drop a request this app can otherwise open.
+// The TypeScript mirror of Go's model.SavedRequest: the request half of httpRequestTabStateSchema, field for field, and nothing else.
+// Not the tab state: the four UI-only fields (requestPane, responsePane, responseView, requestPaneHeight) stay out, or scrolling a pane would mark a saved request dirty.
+// Not the wire body: httpBodyWire drops disabled rows, a saved request keeps them. Not opaque like tabs.state_json: Go writes this document on import, so Go owns the type.
+// Zod-parsed at one boundary, `openCollectionRequestTab`, where the result becomes tab state (reusing TabKindDef.parseState).
+// `method` is a plain string: Postman has 15 methods plus custom ones and Go stores what the file said; coercion to a displayable method happens at that boundary, since rejecting the document would drop an openable request.
 export const httpSavedRequestSchema = /*#__PURE__*/ z.object({
   method: z.string().default('GET'),
   url: z.string().default(''),
@@ -80,12 +68,8 @@ export interface CollectionSummary {
   updatedAt: string;
 }
 
-/** `method` and `url` are denormalized out of the saved request so the tree renders a method chip
- *  and searches URLs without reading a body; both are '' for a folder. `protocol` is
- *  structural sibling data, not a third `kind` value — `kind` stays 'folder' vs. a leaf, and
- *  `protocol` says which document shape `request_json` holds for a leaf: 'http' ->
- *  model.SavedRequest, 'grpc' -> model.SavedGrpcRequest. Meaningless for a folder, defaulted to
- *  'http' there. */
+/** `method` and `url` are denormalized so the tree shows a method chip and searches URLs without reading a body ('' for a folder).
+ *  `protocol` ('http' -> model.SavedRequest, 'grpc' -> model.SavedGrpcRequest) says which shape `request_json` holds for a leaf; it is not a third `kind`. */
 export interface CollectionItemSummary {
   id: string;
   collectionId: string;

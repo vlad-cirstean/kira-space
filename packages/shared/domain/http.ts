@@ -107,18 +107,9 @@ export const httpHeaderSchema = /*#__PURE__*/ z.object({
 });
 export type HttpHeaderState = z.infer<typeof httpHeaderSchema>;
 
-// The request body's mode vocabulary. It began as Postman's Collection v2.1 `body.mode` enum (`'none' |
-// 'raw' | 'urlencoded' | 'formdata' | 'file' | 'graphql'`, `raw` with a `rawLanguage` selector). A product
-// decision split the selector: `raw` is plain text only, and JavaScript/JSON/HTML/XML became the top-level
-// `code` mode (with `codeLanguage`). GraphQL bodies are dropped.
-//
-// For Postman import/export: this vocabulary does not map 1:1 onto `body.mode`. Postman's `raw` +
-// `language` becomes `code` + `codeLanguage` on import (json to `'json'`) and the reverse on export; a
-// Postman `graphql` body has nowhere to land and needs an explicit decision (refuse, or import as
-// `code`/json). Not implemented; flagged so it is not rediscovered as silent data loss.
-//
-// `code` + `codeLanguage: 'json'` is a top-level `JSON` segment in RequestBodyPane.vue: a UI promotion over
-// the same storage. It has no `'json'` entry in HTTP_BODY_MODES below; there is no new wire/Go value.
+// The request body's mode vocabulary. It began as Postman's `body.mode` enum; a product decision split the selector: `raw` is plain text only and JavaScript/JSON/HTML/XML became the top-level `code` mode with `codeLanguage`. GraphQL bodies are dropped.
+// Postman import/export does not map 1:1: `raw` + `language` becomes `code` + `codeLanguage` on import and back on export; a Postman `graphql` body has nowhere to land and needs an explicit decision (refuse, or import as `code`/json). Not implemented, flagged so it is not rediscovered as silent data loss.
+// `code` + `codeLanguage: 'json'` is a top-level `JSON` segment in RequestBodyPane.vue, a UI promotion over the same storage: no `'json'` entry in HTTP_BODY_MODES, no new wire/Go value.
 export const HTTP_BODY_MODES = ['none', 'raw', 'code', 'urlencoded', 'formdata', 'file'] as const;
 export type HttpBodyMode = (typeof HTTP_BODY_MODES)[number];
 export const httpBodyModeSchema = /*#__PURE__*/ z.enum(HTTP_BODY_MODES);
@@ -188,9 +179,7 @@ export type HttpResponsePane = z.infer<typeof httpResponsePaneSchema>;
 export const httpResponseViewSchema = /*#__PURE__*/ z.enum(['pretty', 'raw']);
 export type HttpResponseView = z.infer<typeof httpResponseViewSchema>;
 
-// Bounds are looser than apiSettingsSchema's (min only): a stored tab row is normalised through
-// this schema on restore, and an out-of-range value must hydrate rather than drop the whole tab
-// (repos/tabs.go drops a row on a failed parse).
+// Bounds are looser than apiSettingsSchema's: a stored tab row is normalised through this schema on restore, and an out-of-range value must hydrate rather than drop the tab (repos/tabs.go drops a row on a failed parse).
 export const httpRequestSettingsSchema = /*#__PURE__*/ z.object({
   httpVersion: httpVersionSchema.nullable().default(null),
   requestTimeoutMs: z.number().int().min(0).nullable().default(null),
@@ -212,9 +201,7 @@ export interface HttpRequestSettingsWire {
   disableCookieJar?: boolean;
 }
 
-// Every field carries `.default()` so an older saved tab restores once `bodyMode` widens or a field
-// is added (see `keyValueTabStateSchema`, tabs.ts); it matters because `repos/tabs.go` drops a row
-// on a failed parse (`state/tabKinds.ts`'s `parseState` makes the defaults fire).
+// Every field has `.default()` so an older saved tab restores when `bodyMode` widens or a field is added; repos/tabs.go drops a row on a failed parse (`parseState` fires the defaults).
 export const httpRequestTabStateSchema = /*#__PURE__*/ z.object({
   method: httpMethodSchema.default('GET'),
   url: z.string().default(''),
@@ -226,20 +213,12 @@ export const httpRequestTabStateSchema = /*#__PURE__*/ z.object({
   urlEncoded: /*#__PURE__*/ z.array(httpUrlEncodedFieldSchema).default([]),
   formData: /*#__PURE__*/ z.array(httpFormDataFieldSchema).default([]),
   binaryFile: httpBinaryFileSchema,
-  //   // A query param has no row to store a description on (no `params` array), so a description is
-  //   // annotation over the URL's query string, keyed by param name, never input to buildQuery. A
-  //   // duplicate name (`?a=1&a=2`) shares one description: a named limitation, not a second array that
-  //   // could disagree with the URL.
+  // A query param has no row for a description, so descriptions annotate the URL's query string by param name and never feed buildQuery; a duplicate name (`?a=1&a=2`) shares one description (a named limitation).
   paramDescriptions: /*#__PURE__*/ z.record(z.string(), z.string()).default({}),
-  //   // FieldRowsTable's description-column toggle, persisted per tab (a user who wants it always visible
-  //   // should not re-open it on each restore); one flag shared by all four row tables (headers, params,
-  //   // urlencoded, form-data).
+  // FieldRowsTable's description-column toggle, persisted per tab and shared by all four row tables.
   fieldDescriptions: z.boolean().default(false),
-  //   // A saved request's identity and name, `.default()`ed so an older tab restores unchanged. `itemId` is
-  //   // the bound api_items row (null = scratch, never saved); it lives here, not in the tab's `path`,
-  //   // because duplicateTab copies `path` verbatim while duplicateState clears the id, leaving two
-  //   // disagreeing sources and making openTab's reuse lookup activate the duplicate. `name` keeps
-  //   // httpRequestTitle pure: without it a saved "Create order" would show as /v2/orders everywhere.
+  // A saved request's identity and name, `.default()`ed so older tabs restore unchanged. `itemId` (the bound api_items row; null = scratch) lives here, not in `path`,
+  // since duplicateTab copies `path` but duplicateState clears the id, leaving two sources and a wrong openTab reuse. `name` keeps httpRequestTitle pure.
   itemId: z.string().nullable().default(null),
   name: z.string().default(''),
   //   // Per-request overrides of the seven api settings leaves, every leaf null (inherit) until the

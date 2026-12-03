@@ -1,7 +1,4 @@
-/**
- * The graph data plane client: many credit-gated `graph.stream` streams over one `StreamChannel`
- * (the Go side is `internal/graphplane`).
- */
+/** The graph data plane client: many credit-gated `graph.stream` streams over one `StreamChannel` (Go side: `internal/graphplane`). */
 import { decodeStreamPayload } from './codec.ts';
 import type { StreamChunkOf, StreamParamsOf } from './contract.ts';
 import type { StreamChannel } from './streamChannel.ts';
@@ -25,9 +22,7 @@ interface PendingStream {
 }
 
 export interface GraphPlane {
-  /** Streams `graph.stream` rows of `windowKey`'s connection. Resolves when the stream ends, is
-   *  aborted by `signal`, or the channel closes; rejects on a server error or a throwing
-   *  `onChunk`. */
+  /** Streams `graph.stream` rows of `windowKey`'s connection; resolves on end, `signal` abort or channel close, rejects on a server error or a throwing `onChunk`. */
   stream(
     windowKey: string,
     params: StreamParamsOf<'graph.stream'>,

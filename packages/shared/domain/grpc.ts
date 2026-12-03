@@ -46,8 +46,7 @@ export interface GrpcMessageWire {
 }
 
 /** internal/grpcclient.CallResult: a non-OK gRPC status lives here, not in a thrown error.
- *  `messages` carries every message a call produced: exactly one for a unary call, N for a
- *  streaming one (which also pushes each one over ChannelGrpcCall as it arrives). */
+ *  `messages` holds one message for a unary call and N for a streaming one (also pushed over ChannelGrpcCall). */
 export interface GrpcCallResultWire {
   code: number;
   codeName: string;
@@ -60,9 +59,8 @@ export interface GrpcCallResultWire {
   messages?: GrpcMessageWire[];
 }
 
-/** One batch of a server-streaming call's messages, pushed over ChannelGrpcCall. `seq` is the
- *  index of the first message in the batch, so the renderer appends by index and a future
- *  reviewer can detect a gap. `done`/`status` are set only on the terminal event. */
+/** One batch of a server-streaming call's messages pushed over ChannelGrpcCall; `seq` is the first message's index, so the renderer appends by index and can detect a gap.
+ *  `done`/`status` are set only on the terminal event. */
 export interface GrpcCallEvent {
   callId: string;
   seq: number;
@@ -94,10 +92,8 @@ export const GRPC_CODE_NAMES: Readonly<Record<number, string>> = {
   16: 'Unauthenticated',
 };
 
-/** The status chip's colour — OK is 'ok', a handful of "try again"-shaped codes are 'warn',
- *  everything else (including Canceled, which the app itself only ever produces via Stop) is
- *  'error'. Mirrors statusClass's own four-value vocabulary (domain/http.ts) over .p-chip's
- *  existing ok/warn/error/info variants — no new colour token. */
+/** The status chip colour: OK is 'ok', a few "try again" codes are 'warn', everything else (Canceled included, which only Stop produces) is 'error';
+ *  mirrors statusClass (domain/http.ts) over the existing .p-chip variants. */
 export function grpcCodeClass(code: number): 'info' | 'ok' | 'warn' | 'error' {
   if (code === 0) return 'ok';
   if (code === 4 || code === 8 || code === 14) return 'warn'; // DeadlineExceeded/ResourceExhausted/Unavailable
@@ -132,11 +128,8 @@ export function grpcCodeHint(code: number): string {
   return t(GRPC_CODE_HINT_KEYS[code] ?? 'shared.grpc.codeHint.unknown.tooltip');
 }
 
-/** {name, value, enabled} — deliberately the same three fields as httpHeaderSchema
- *  (domain/http.ts) with the same "enabled is builder-state-only" rule, because it is the
- *  same idea and a person moving between the two tabs should not have to learn a second one. Not
- *  the same *type*: gRPC lowercases keys and has its own validity rule (call.go's own
- *  metadataKeyPattern). */
+/** {name, value, enabled}: the same three fields and "enabled is builder-state-only" rule as httpHeaderSchema (domain/http.ts), so moving between the two tabs teaches nothing new;
+ *  not the same type, since gRPC lowercases keys and has its own validity rule (call.go's metadataKeyPattern). */
 export const grpcMetadataSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   value: z.string(),

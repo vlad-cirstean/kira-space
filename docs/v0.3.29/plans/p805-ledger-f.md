@@ -13,5 +13,12 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - apps/kira-space/tests/unit/studio/grid-clipboard-formats-safety.spec.ts:1 (3 lines): clipboard formula-injection security rationale (S4).
 - apps/kira-space/tests/unit/studio/match-index.spec.ts:19 (3 lines): reactivity and key-shape rationale behind the tests (S4).
 - apps/kira-space/tests/unit/studio/tree-state.spec.ts:1 (3 lines): reactivity rationale behind the tests (S4).
+- packages/git-ipc/src/blobFrame.ts:1 (5 lines): wire format layout of the blob frame (S4).
+- packages/git-ipc/src/graphChunkCodec.ts:1 (8 lines): the four schema drift guards (S4).
+- packages/shared/caps.ts:98 (4 lines): catalog seed keys read by check-catalog (machine-read).
+- packages/shared/domain/collections.ts:12 (5 lines): what the mirror deliberately is not, and why (S4).
+- packages/shared/domain/http.ts:110 (3 lines): body-mode vocabulary and the unimplemented Postman graphql mapping (S4).
+- packages/shared/domain/http.ts:224 (3 lines): zod pinned-version workaround for the settings default (S4).
+- packages/shared/domain/http.ts:295 (3 lines): why the method token set exists (S4).
 
 ## Cross-stream
