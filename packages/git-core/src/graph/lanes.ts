@@ -1,6 +1,6 @@
 /**
- * Children-before-parents order makes this valid: a commit's parents always have a larger row
- * index, so the pass never looks behind itself. The patch rewrites `toLane` only.
+ * Children-before-parents order means parents have larger row indexes, so the pass never looks
+ * behind itself; the patch rewrites `toLane` only.
  */
 import { assert } from '../lib/assert.ts';
 import { advanceColorState, allocateColor, initialColorState } from './colors.ts';
@@ -14,8 +14,10 @@ import {
   UNRESOLVED_ROW,
 } from './types.ts';
 
-/** `laneEdge`'s own "no edge" sentinel — a lane that is `LANE_EMPTY`/`LANE_PENDING`, or one that
- *  has simply never been claimed, holds this rather than a stale global edge index. */
+/**
+ * `laneEdge`'s "no edge" sentinel: held by a `LANE_EMPTY`/`LANE_PENDING` or never-claimed lane
+ * instead of a stale global edge index.
+ */
 const NO_EDGE = -1;
 
 export interface LaneAssignment {
@@ -40,9 +42,8 @@ function freshFrontier(): LayoutFrontier {
 }
 
 /**
- * Mutable working copy of a `LayoutFrontier`: the frontier type is immutable plain data for
- * structured-clone safety, so this pass mutates local arrays and maps and freezes them into a new
- * `LayoutFrontier` on return.
+ * Mutable working copy of a `LayoutFrontier`, which is immutable plain data for structured-clone
+ * safety; frozen into a new one on return.
  */
 interface MutableState {
   openLanes: number[];
@@ -86,8 +87,10 @@ function findExpectingLane(state: MutableState, row: number, skip: number | unde
   return -1;
 }
 
-/** Allocates a lane for a new claim: the leftmost `LANE_EMPTY` slot, or a fresh one at the
- *  right edge if none is free — "route remaining parents into free or newly-allocated lanes". */
+/**
+ * Allocates a lane for a new claim: the leftmost `LANE_EMPTY` slot, else a fresh one at the right
+ * edge.
+ */
 function allocateLane(state: MutableState): number {
   for (let lane = 0; lane < state.laneCount; lane++) {
     if (state.openLanes[lane] === LANE_EMPTY) return lane;
@@ -160,8 +163,8 @@ export function assignLanes(
       continue;
     }
 
-    // Convergence is left to steps 1-2 above, which fire at the shared target row's processing and
-    // so depend only on row order, identical between paged and one-pass by construction.
+    // Convergence is left to steps 1-2, which fire at the shared target row and so depend only on
+    // row order, identical paged or one-pass.
     const parent0Row = input.parentRows[parentStart] as number;
     if (parent0Row === -1) {
       state.openLanes[claimedLane] = LANE_PENDING;

@@ -43,8 +43,8 @@ export class EdgeBuffer {
   }
 
   /**
-   * Appends one edge; `fromRow` must be >= every earlier `fromRow` in this chunk (the `edgeIndex`
-   * sort invariant). Asserted, since an out-of-order emit would corrupt every window query.
+   * Appends one edge; `fromRow` must not decrease (the `edgeIndex` sort invariant), asserted since
+   * misorder corrupts window queries.
    */
   append(fromRow: number, toRow: number, fromLane: number, toLane: number, color: number): number {
     assert(
@@ -74,9 +74,8 @@ export class EdgeBuffer {
   }
 
   /**
-   * Sets a previously `UNRESOLVED_ROW` target once the parent resolves: in place if
-   * `globalEdgeIndex` is in this buffer, else as a `(globalEdgeIndex, toRow, PATCH_UNCHANGED)`
-   * record in `#patches`, which is how Load more fixes an earlier page without re-laying it out.
+   * Resolves an `UNRESOLVED_ROW` target in place or via a `#patches` record for an earlier chunk,
+   * so Load more needs no relayout.
    */
   patchTarget(globalEdgeIndex: number, toRow: number): void {
     if (globalEdgeIndex >= this.#startGlobalIndex) {
@@ -96,10 +95,8 @@ export class EdgeBuffer {
   }
 
   /**
-   * The counterpart of `patchTarget`: a lane found at its target row's processing (`lanes.ts` step
-   * 2) converges into `toLane`. Sets `EDGE_TO_LANE` (`EDGE_RUN_LANE` stays), in place or as a
-   * cross-chunk `(globalEdgeIndex, PATCH_UNCHANGED, toLane)` record; `toRow` and `toLane` stay two
-   * independent records.
+   * Counterpart of `patchTarget`: converges a lane into `toLane` at its target row (`lanes.ts` step
+   * 2), in place or as a cross-chunk patch record.
    */
   patchConvergence(globalEdgeIndex: number, toLane: number): void {
     if (globalEdgeIndex >= this.#startGlobalIndex) {
@@ -128,14 +125,14 @@ export class EdgeBuffer {
   }
 
   /**
-   * Builds the CSR index and trims every buffer to its appended length. `edgeIndex` is sized `(to -
-   * from) + 1` whether or not every row has an edge.
+   * Builds the CSR index and trims every buffer to its appended length; `edgeIndex` is sized `(to -
+   * from) + 1` always.
    */
   build(from: number, to: number): BuiltEdges {
     const rowCount = to - from;
     const edgeIndex = new Uint32Array(rowCount + 1);
-    // A single sweep suffices because of the sort invariant: edges are grouped by fromRow in
-    // non-decreasing order, so edgeIndex[r+1] is simply "how many edges have fromRow <= r".
+    // One sweep suffices: edges are grouped by non-decreasing fromRow, so edgeIndex[r+1] is the
+    // count of edges with fromRow <= r.
     let edgeCursor = 0;
     for (let row = from; row < to; row++) {
       while (

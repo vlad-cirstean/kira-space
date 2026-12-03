@@ -12,8 +12,10 @@ export interface SelectionShape {
   readonly end: { readonly line: number; readonly character: number };
 }
 
-/** Drops invalid ranges (non-integer, `start < 1`, `end < start`), sorts by `start`, and merges
- *  overlapping AND adjacent ranges (`end + 1 === next.start`) into one. */
+/**
+ * Drops invalid ranges (non-integer, `start < 1`, `end < start`), sorts by `start`, and merges
+ * overlapping and adjacent ranges (`end + 1 === next.start`).
+ */
 export function normalizeRanges(ranges: readonly LineRange[]): readonly LineRange[] {
   const valid = ranges.filter(
     (r) => Number.isInteger(r.start) && Number.isInteger(r.end) && r.start >= 1 && r.end >= r.start,
@@ -47,10 +49,8 @@ export function clampRanges(ranges: readonly LineRange[], lineCount: number): re
 }
 
 /**
- * How much of `target` the `ranges` cover: presentation only, summing overlap length. `ranges` must
- * already be normalized (`normalizeRanges`). Not normalized per call: the one real caller passes
- * `state.reviewedRanges`, which every server-side origin already normalizes, and
- * `updateContextKeys` calls this on every selection change with no debounce.
+ * Presentation-only coverage of `target` by `ranges`, which must be normalized already: this runs
+ * on every selection change with no debounce.
  */
 export function coverage(
   target: LineRange,
@@ -74,18 +74,16 @@ export function coverage(
  */
 export function selectionToRange(sel: SelectionShape): LineRange {
   const startLine0 = sel.start.line;
-  // A downward drag that lands at column 0 of the next line does not include that line — the usual
-  // convention for a full-line selection. A single-line selection is never collapsed away by this
-  // rule.
+  // A downward drag ending at column 0 of the next line excludes that line, the usual full-line
+  // selection convention; a single-line selection never collapses away.
   const endLine0 =
     sel.end.character === 0 && sel.end.line > sel.start.line ? sel.end.line - 1 : sel.end.line;
   return { start: startLine0 + 1, end: Math.max(endLine0, startLine0) + 1 };
 }
 
 /**
- * The changed-line span of a hunk, not its context: first to last line that changed and has a
- * new-side image. A pure-deletion hunk yields `undefined` (a `del` line's `newLine` is `undefined`,
- * `contract.ts:110-118`): no branch-tip line is left to carry review state.
+ * Changed-line span of a hunk; a pure-deletion hunk yields `undefined`, with no new-side line to
+ * carry review state.
  */
 export function hunkChangeBlock(hunk: DiffHunk): LineRange | undefined {
   let start: number | undefined;

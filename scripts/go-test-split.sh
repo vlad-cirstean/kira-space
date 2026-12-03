@@ -18,8 +18,8 @@ set -eu
 
 GROUP_PATTERN='/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow|/flows/dbmcpflow'
 
-# group;shard;pattern (ERE on import path, empty = remainder);slice k/n;image bundles. The first
-# matching pattern owns a package; rows sharing a pattern slice one package by test name.
+# Row: group;shard;pattern (ERE on import path, empty = remainder);slice k/n;image bundles. The
+# first match owns a package.
 TABLE='containers;other;;;sql kv stream flow
 rest;adeflow1;/internal/flows/adeflow$;1/2;
 rest;adeflow2;/internal/flows/adeflow$;2/2;
@@ -76,8 +76,8 @@ group_pkgs() {
   fi
 }
 
-# shard_pkgs <group> <shard>: a shard's packages (a slice shard lists its whole package); named
-# shards match their pattern and no earlier row's, the remainder matches none.
+# shard_pkgs <group> <shard>: lists a shard's packages; named shards match their pattern and no
+# earlier row's, the remainder matches none.
 shard_pkgs() {
   _pat="$(field "$1" "$2" 3)"
   if [ -n "$_pat" ]; then

@@ -1,0 +1,3 @@
+scripts/go-test-split.sh	go-test-split.sh: splits `go test ./...`
+internal/localsock/localsock.go	Package localsock bootstraps a 0700 temp
+packages/api-core/src/http/curl/detect.ts	True when `text` is a curl command to pa

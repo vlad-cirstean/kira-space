@@ -13,19 +13,12 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// BuildDSN sets startup pragmas in the DSN query string, not Exec after Open, so every pooled
-// connection carries them (modernc.org/sqlite). Two deliberate ones, measured against the pinned
-// driver:
+// BuildDSN sets pragmas in the DSN query string so every pooled connection carries them
+// (modernc.org/sqlite). _auto_vacuum=INCREMENTAL applies only to a new database; FULL reorganises
+// pages on every commit, a constant cost for a store committing each debounced save.
 //
-// _auto_vacuum applies only to a brand-new database (reads back 2, inert on an existing one at 0),
-// so no version gate is needed. INCREMENTAL, not FULL: FULL reorganises pages every commit, a
-// constant cost on a store committing each debounced save; INCREMENTAL leaves reclaim to startup
-// maintenance.
-//
-// journal_size_limit(4194304) truncates the -wal file after a commit instead of keeping its
-// high-water mark (default -1). 4 MiB is derived: 1,000 pages at 4 KiB is what the WAL reaches
-// between automatic checkpoints, so an ordinary WAL is never truncated. The driver has no
-// shorthand; the generic _pragma= list applies before _journal_mode and reads back correctly.
+// journal_size_limit(4194304) truncates the -wal after a commit: 1,000 pages at 4 KiB is what the
+// WAL reaches between automatic checkpoints, so an ordinary WAL is never truncated.
 func BuildDSN(path string) string {
 	q := url.Values{}
 	q.Set("_busy_timeout", "5000")
@@ -52,8 +45,8 @@ func Open(path string) (*sql.DB, error) {
 	return openDSN(path, BuildDSN(path))
 }
 
-// OpenImmediate is Open for a file two processes write: _txlock=immediate takes the write lock at
-// BEGIN, so a second writer waits on busy_timeout instead of failing on upgrade.
+// OpenImmediate opens for a file two processes write: _txlock=immediate makes a second writer wait
+// on busy_timeout.
 func OpenImmediate(path string) (*sql.DB, error) {
 	return openDSN(path, BuildDSN(path)+"&_txlock=immediate")
 }
@@ -105,8 +98,8 @@ func (e *SchemaTooNewError) Error() string {
 // keeping internal/startupfail free of modernc.org/sqlite.
 func (e *SchemaTooNewError) SchemaTooNew() (found, known int) { return e.Found, e.Known }
 
-// SchemaTooOldError is Migrate's refusal of a database below the baseline: the first migration is a
-// full-schema baseline, so a version between 0 and it has no step forward.
+// SchemaTooOldError is Migrate's refusal of a database below the baseline, which has no step
+// forward.
 type SchemaTooOldError struct{ Found, Baseline int }
 
 func (e *SchemaTooOldError) Error() string {
@@ -118,9 +111,8 @@ func (e *SchemaTooOldError) Error() string {
 
 func (e *SchemaTooOldError) SchemaTooOld() (found, baseline int) { return e.Found, e.Baseline }
 
-// Migrate runs the forward-only schema_version runner: refuses a newer (SchemaTooNewError) or
-// below-baseline (SchemaTooOldError) database, then applies pending steps in order, one transaction
-// each recording the version.
+// Migrate applies pending schema_version steps in order, one transaction each; a newer or
+// below-baseline database is refused.
 func Migrate(db *sql.DB, migrations []Migration) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)`); err != nil {
 		return fmt.Errorf("sqlitex: create schema_version: %w", err)

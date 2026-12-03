@@ -1,7 +1,5 @@
-// Package localsock is the shared mkdtemp-then-unix-socket bootstrap of the Claude hooks listener
-// and gitaskpass.New: a fresh 0700 temp dir, a unix socket "s" inside it (macOS caps sun_path at
-// 104 bytes), chmod 0600, and a random hex token. Callers build their own server on top; this
-// package owns only the directory, socket and token.
+// Package localsock bootstraps a 0700 temp dir holding unix socket "s" (macOS caps sun_path at 104
+// bytes) plus a random hex token; callers build their server on top.
 package localsock
 
 import (
@@ -19,26 +17,24 @@ import (
 const minTokenBytes = 16
 
 type Options struct {
-	// DirPrefix is os.MkdirTemp's own pattern prefix (e.g. "kira-agent-", "kira-askpass-"), kept
-	// per caller so a stray temp directory in a bug report is traceable to its subsystem.
+	// DirPrefix is os.MkdirTemp's pattern prefix, kept per caller so a stray temp dir is traceable
+	// to its subsystem.
 	DirPrefix string
 	// TokenBytes is RandHex's own byte count (the Claude hooks listener and gitaskpass both use
 	// 32).
 	TokenBytes int
 }
 
-// Listener owns a temp directory and the unix socket inside it; Close removes both. It embeds
-// net.Listener so a caller serving
-// its own protocol (the hooks http.Server) can use it directly; Serve is for a plain accept loop
-// (gitaskpass).
+// Listener owns a temp directory and its unix socket; Close removes both. Embeds net.Listener for
+// callers serving their own protocol.
 type Listener struct {
 	net.Listener
 	// Dir is the temp directory's own path — callers write a shim script or other files beside the
 	// socket inside it.
 	Dir      string
 	SockPath string
-	// Token is a fresh random hex string, TokenBytes long — a shared secret callers hand to
-	// whatever they spawn, checked (constant-time) against every request this socket receives.
+	// Token is a fresh random hex string, TokenBytes long: a shared secret, constant-time checked
+	// against every request.
 	Token string
 
 	mu     sync.Mutex // guards closed and wg.Add against Close's wg.Wait
@@ -79,8 +75,7 @@ func Listen(opts Options) (*Listener, error) {
 	return &Listener{Listener: ln, Dir: dir, SockPath: sockPath, Token: token}, nil
 }
 
-// Accept returning an error ends the loop unconditionally: callers only stop a listener by closing
-// it, so no other error is worth telling apart from "closed".
+// Accept returning an error ends the loop: callers stop a listener only by closing it.
 func (l *Listener) Serve(handle func(net.Conn)) {
 	for {
 		conn, err := l.Accept()

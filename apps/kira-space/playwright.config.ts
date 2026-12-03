@@ -1,14 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Titles of tests with a real-millisecond wall-clock assertion (budgets, perf, the slick-grid
-// "150ms sandbox gate" pair, console-large-result frame gaps, which hit 500-720 ms under sharded
-// CPU contention). `ui-timing` selects exactly these; `ui` excludes them, so nothing runs twice.
+// Titles of tests with a real-millisecond wall-clock assertion. `ui-timing` selects exactly these;
+// `ui` excludes them, so nothing runs twice.
 const wallClockBudgetTitles =
   /150ms sandbox gate|interaction budgets|perf tripwires|stays responsive|cancels on Stop without a freeze/;
 
-// One config for the one app: every project runs the same test build (`bun run build:test`) or
-// `-tags server` binary. `browserName: 'webkit'` matches the packaged embed (WKWebView, WebKitGTK);
-// install via docs/DEV_ENVIRONMENT.md.
+// Every project runs the same test build (`bun run build:test`) or `-tags server` binary; `webkit`
+// matches the packaged embed (WKWebView, WebKitGTK).
 export default defineConfig({
   // Pool size; a project's own `workers` can only narrow it.
   workers: '100%',
@@ -55,8 +53,8 @@ export default defineConfig({
       fullyParallel: true,
       workers: '100%',
     },
-    // Wall-clock specs measure real milliseconds, so they run alone and serially after `ui`. CI
-    // passes `--no-deps` (pr.yml); locally run `bun run test:ui:timing` on an idle host.
+    // Wall-clock specs measure real milliseconds, so they run alone and serially after `ui`; CI
+    // passes `--no-deps`.
     {
       name: 'ui-timing',
       testDir: './tests/ui',
@@ -99,9 +97,8 @@ export default defineConfig({
         launchOptions: { args: ['--host-resolver-rules=MAP kira-lan.test 127.0.0.1'] },
       },
     },
-    // Real Go server (-tags server), real SQLite/git/PTY/adapters; fake claude/gh. Chromium. Only
-    // what cannot split at the IPC boundary stays (boot, multi-window routing, keystroke order,
-    // real Docker and databases). Each test gets its own homes and port.
+    // Real Go server and adapters, fake claude/gh: only what cannot split at the IPC boundary. Each
+    // test gets its own homes and port.
     {
       name: 'e2e-real',
       testDir: './tests/e2e-real',
@@ -109,10 +106,8 @@ export default defineConfig({
       fullyParallel: true,
       workers: 2,
     },
-    // Pixel-diff tiers, own projects: fully parallel since nothing degrades under CPU contention.
-    // `animations: 'disabled'` freezes CSS animations; `stylePath` collapses font stacks to a
-    // generic keyword, removing fontconfig ambiguity on the CI image, the sole baseline authority
-    // (not applied to `ui`, whose font-roles spec wants real stacks).
+    // `animations: 'disabled'` freezes CSS animations; `stylePath` collapses font stacks to generic
+    // keywords, removing fontconfig ambiguity on the CI image, which owns the baselines.
     {
       name: 'visual',
       testDir: './tests/visual',

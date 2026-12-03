@@ -14,20 +14,12 @@ var HelperNeedles = []string{"com.apple.WebKit", "webkitgtk", "bwrap"}
 
 const Interval = 5 * time.Second
 
-// RescanEvery is how many Interval ticks pass between CachedPIDs' full process-table resolves: one,
-// every tick, since a larger value (12, 60s) saved rescans but cost correctness.
-//
-// CachedPIDs.revalidate only drops pids, so a process that appears after a resolve is invisible
-// until the next one. The priming sample forces the first resolve at startup, on macOS before
-// WKWebView spawns com.apple.WebKit.{WebContent,Networking,GPU}: the status bar showed the Go
-// process alone for the first minute. The hole reopens whenever a WebContent process is replaced.
-//
-// The saved cost is not real: a full AppProcessSet resolve over 472 processes measures 1.9 ms
-// against a 5 s Interval, a 0.04% duty cycle.
+// RescanEvery is the ticks between CachedPIDs' full resolves, one: revalidate only drops pids, so a
+// process spawned after a resolve (macOS WebKit helpers) stays invisible until the next. A full
+// resolve costs 1.9 ms against a 5 s Interval.
 const RescanEvery = 1
 
-// The measurement (Sampler, AppProcessSet) is done; this is only the cadence — main.go starts it
-// with no subscriber yet, which is a complete behaviour, not a stub.
+// This is only the cadence: main.go starts it with no subscriber yet, a complete behaviour.
 type Ticker struct {
 	sampler  *Sampler
 	interval time.Duration
@@ -39,8 +31,8 @@ type Ticker struct {
 	done     chan struct{}
 }
 
-// NewTicker takes a pid-discovery function, exactly as NewSampler does — the caller decides how
-// the process set is found (ProcessSets, in production — NewAppTicker below wires it).
+// NewTicker takes a pid-discovery function, as NewSampler does; production passes ProcessSets via
+// NewAppTicker.
 func NewTicker(pids func() (ProcessSet, map[int32]procSample, error), interval time.Duration) *Ticker {
 	return &Ticker{
 		sampler:  NewSampler(pids),
@@ -72,9 +64,8 @@ func (t *Ticker) Start() {
 func (t *Ticker) run() {
 	defer close(t.done)
 
-	// A priming sample sets Sampler.prevAt/prevCPU before the first tick, so the first emitted
-	// sample differences against an Interval-old baseline instead of reporting a placeholder 0%
-	// CPU.
+	// A priming sample sets Sampler.prevAt/prevCPU so the first emitted sample differences against
+	// an Interval-old baseline, not a placeholder 0%.
 	if _, err := t.sampler.Sample(); err != nil {
 		slog.Warn("priming sample failed", "scope", "metrics", "err", err)
 	}

@@ -1,9 +1,8 @@
 import type { HttpHeaderState } from '@kira/shared/domain/http';
 
 /**
- * The last `Content-Type` header's value (headers can repeat; the last wins, as in a real HTTP
- * client), `undefined` when none. `curl/parse.ts` and `raw/parse.ts` feed it into their own
- * `codeLanguageForContentType`.
+ * The last `Content-Type` header's value (the last wins, as in a real HTTP client), `undefined`
+ * when none.
  */
 export function explicitContentType(headers: readonly HttpHeaderState[]): string | undefined {
   let value: string | undefined;
@@ -14,10 +13,8 @@ export function explicitContentType(headers: readonly HttpHeaderState[]): string
 }
 
 /**
- * Structurally identical to `editor/fieldCompletion.ts`'s `Completion` (label, optional insert,
- * detail, icon, caretOffsetFromEnd), declared here because `packages/api-core` is app-free,
- * DOM-free logic and may not import `apps/**`. Structural typing makes `WELL_KNOWN_REQUEST_HEADERS`
- * usable wherever a `Completion[]` is expected, uncast.
+ * Structurally identical to `editor/fieldCompletion.ts`'s `Completion`; declared here because
+ * api-core may not import `apps/**`.
  */
 export interface HeaderCompletion {
   label: string;
@@ -31,11 +28,8 @@ function header(label: string, detail: string): HeaderCompletion {
 }
 
 /**
- * Request headers typed into a request builder: RFC 9110's set plus conventional non-standard ones.
- * Response-only headers (`Set-Cookie`, `Location`, `Server`) are absent on purpose: this feeds the
- * request headers table. `detail` is the one-word category the completion popup right-aligns.
- * Canonical Train-Case `label` matches the wire; `rankCandidates` case-folds (fieldCompletion.ts),
- * so `content-t` still matches `Content-Type`.
+ * Request headers: RFC 9110's set plus conventional ones; response-only headers are absent on
+ * purpose. Train-Case `label` matches the wire, `rankCandidates` case-folds.
  */
 export const WELL_KNOWN_REQUEST_HEADERS: readonly HeaderCompletion[] = [
   // content
@@ -137,10 +131,8 @@ const CONTENT_TYPES: readonly HeaderCompletion[] = [
 ];
 
 /**
- * The value vocabulary by canonical header name (lookup case-folds). `insert` tells two kinds
- * apart: a complete value (`application/json`) replaces the field; a prefix (`Bearer `,
- * caretOffsetFromEnd 0) leaves the caret after the space for the {{variable}} source.
- * `Completion`-shaped because api-core may not import apps.
+ * Value vocabulary by canonical header name (case-folded lookup); `insert` is a full value or a
+ * prefix (`Bearer `) leaving the caret after it.
  */
 export function headerValueCompletions(name: string): readonly HeaderCompletion[] {
   switch (name.trim().toLowerCase()) {

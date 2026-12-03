@@ -28,23 +28,14 @@ export type TokenizeResult =
   | { ok: true; argv: string[]; warnings: CurlWarning[] }
   | { ok: false; error: string };
 
-// Nothing here is executed (this app never runs a shell), but a bare `;`, `|`, `&`, `&&`, `||`,
-// `>`, `>>`, `<` or `#` is where a naive walk would take the rest of the line (an `rm -rf /` after
-// a `;`) for more curl arguments. shlex knows no shell syntax above the word level, so these appear
-// as their own token only when bare in the source; a quoted `;` stays part of its argument.
+// Bare shell operators would make a naive walk read the rest of the line (`rm -rf /` after `;`) as
+// curl arguments; nothing is executed.
 const SHELL_OPERATORS = new Set(['|', '||', '&', '&&', ';', '>', '>>', '<', '#']);
 
 /**
- * Turns pasted curl text into `argv`.
- *
- * 1. `shlex.split` does the lexing (quotes, escapes, ANSI-C `$'...'`); an unterminated quote or
- * trailing escape throws, caught and returned as `{ok:false, error}`. 2. A leading token equal to
- * `curl` or ending `/curl` is dropped silently (a paste including the command name). Anything else
- * stays: the flag table (parse.ts) decides meaning, so a fragment starting at `-X POST` parses with
- * no special case, and an unexpected leading word becomes a non-flag argument for the URL-pick and
- * multiple-urls rule (the warning union is closed). 3. The walk stops at the first bare shell
- * operator, keeping every token before it and emitting a `shell-operator` warning naming what was
- * dropped.
+ * Turns pasted curl text into `argv`: `shlex.split` lexes (an unterminated quote returns
+ * `{ok:false, error}`), a leading `curl` token is dropped, and the walk stops at the first bare
+ * shell operator with a `shell-operator` warning.
  */
 export function tokenize(text: string): TokenizeResult {
   // shlex reads `\` before `\r` as an escaped `\r` token, so CRLF continuations would leak "\r"

@@ -8,15 +8,15 @@ import (
 
 const detailCap = 500
 
-// Message is Classify's whole output — everything render.go needs to compose the alert title/body
-// and the clipboard payload, and the posture (Expected) both the message and the presenter honour.
+// Message is Classify's whole output: alert title, body, clipboard payload, and the posture
+// (Expected) both honour.
 type Message struct {
 	Step Step
 	// Expected: false never pretends to be actionable — its Advice always says, honestly, that this
 	// is a bug.
 	Expected bool
-	// Headline is the alert's title (item 1 of argv) — one short, plain sentence. It NEVER
-	// contains the raw error text (classify_test.go asserts this for every step).
+	// Headline is the alert's title, one short plain sentence that never contains raw error text
+	// (classify_test.go asserts this).
 	Headline string
 	// Advice is one or two sentences telling the user what, if anything, they can do about it.
 	Advice string
@@ -34,8 +34,8 @@ type schemaTooOld interface {
 	SchemaTooOld() (found, baseline int)
 }
 
-// collapse turns a possibly multi-line, possibly huge error string into one line bounded to max
-// bytes, so what a child process said never reaches a UI string unbounded.
+// collapse turns a possibly huge multi-line error into one line bounded to max bytes, so child
+// output never reaches a UI string unbounded.
 func collapse(s string, max int) string {
 	s = strings.ReplaceAll(s, "\r\n", " ")
 	s = strings.ReplaceAll(s, "\n", " ")
@@ -50,17 +50,16 @@ func collapse(s string, max int) string {
 	return s
 }
 
-// bugAdvice is the honest, non-actionable advice every Expected: false step gives — never a fake
-// remedy for a state that is, in truth, a defect in Studio itself.
+// bugAdvice is the non-actionable advice every Expected: false step gives, never a fake remedy for
+// a defect in Studio.
 const bugAdvice = "This is a bug. Please report it with the details below."
 
 func bugMessage(step Step, headline, detail string) Message {
 	return Message{Step: step, Expected: false, Headline: headline, Advice: bugAdvice, Detail: detail}
 }
 
-// Classify implements the table: one Message shape per Step, plus the schema-too-new variant of
-// StepStorage found via the schemaTooNew interface. The switch has no default, so
-// classify_test.go's table test over every Step catches a missing arm.
+// Classify implements the table, one Message per Step plus StepStorage's schema-too-new variant; no
+// default arm, so the table test catches a missing one.
 func Classify(step Step, err error, info Info) Message {
 	detail := ""
 	if err != nil {

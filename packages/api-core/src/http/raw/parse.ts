@@ -51,8 +51,8 @@ function splitLines(text: string): string[] {
 }
 
 /**
- * A leading-'/' target joins onto the tab's origin (path-only edit); anything else replaces the
- * URL, including `{{base_url}}/...`, which is no URI and must never reach `new URL()`.
+ * A leading-'/' target joins onto the tab's origin; anything else replaces the URL, including
+ * `{{base_url}}/...`, which must never reach `new URL()`.
  */
 function resolveTarget(currentUrl: string, target: string): string {
   if (!target.startsWith('/')) return target;
@@ -64,18 +64,13 @@ function resolveTarget(currentUrl: string, target: string): string {
 }
 
 /**
- * Raw HTTP/1.1 text to a tab state patch plus warnings. Never throws: an unparseable request
- * returns `{error}`, as `ParsedCurl` does.
+ * Raw HTTP/1.1 text to a tab state patch plus warnings; never throws, an unparseable request
+ * returns `{error}`.
  *
- * 1. Request line `METHOD SP target [SP HTTP-version]`; the version is dropped, since the app
- * speaks what the transport negotiates. 2. The target is verbatim, `{{...}}` included: no `new
- * URL()`, no normalisation. 3. Header lines run to the first blank line, split at the first colon,
- * one leading space trimmed; name case and order are kept and a duplicate name is a second row. An
- * obs-fold continuation (leading space or tab) is an error naming its line, not silently joined. 4.
- * A `Host:` header stays an ordinary row, never folded into the URL. 5. The body is everything
- * after the first blank line, verbatim; `Transfer-Encoding: chunked` warns and does nothing, since
- * buildBody always computes an exact Content-Length. 6. A `Content-Length` header is dropped with a
- * note; Go computes the real one at send time.
+ * 1. The request line's version is dropped; the target stays verbatim, `{{...}}` included. 2.
+ * Headers keep case and order, a duplicate name is a second row, an obs-fold is an error, `Host:`
+ * stays a row. 3. The body is everything after the first blank line; `Content-Length` is dropped,
+ * Go computes it at send time.
  */
 export function parseRawRequest(
   text: string,

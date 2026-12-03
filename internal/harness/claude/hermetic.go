@@ -38,8 +38,7 @@ var hermeticEnv = []string{"ENABLE_CLAUDEAI_MCP_SERVERS=false", "CLAUDE_CODE_DIS
 
 const hermeticSources = "project,local"
 
-// homeClaudeMd lists the user's CLAUDE.md for claudeMdExcludes (C9); empty when the home folder is
-// unknown. It goes in the one --settings file: claude honours only the last --settings flag.
+// homeClaudeMd lists the user's CLAUDE.md for claudeMdExcludes (C9), empty when home is unknown.
 func homeClaudeMd() []string {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {

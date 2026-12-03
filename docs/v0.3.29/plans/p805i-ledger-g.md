@@ -54,6 +54,16 @@
 - apps/kira-space/internal/graphplane/plane.go:1 (68 words): package doc, wire format of frames.
 - packages/theme/src/tokens.css:190 (64 words): file format, palette recipe table.
 - scripts/release-on-merge.sh:2 (67 words): usage grammar, subcommands and exit codes.
+- internal/harness/opencode/facts.go:92 (159 words): upstream-behaviour fact table, user config probes.
+- internal/sqlitex/sqlitex.go:16 (75 words): driver pragma facts, measured against the pinned driver.
+- packages/api-core/src/http/curl/tokenize.ts:37 (33 words): multi-step invariant, paste to argv.
+- packages/git-core/src/graph/rowPlan.ts:352 (55 words): multi-step invariant, parent link classification.
+- internal/harness/claude/hermetic.go:8 (158 words): upstream-behaviour fact table, hermetic launch.
+- internal/metrics/ticker.go:17 (42 words): measured cost with the correctness reason.
+- packages/api-core/src/http/raw/parse.ts:66 (65 words): grammar, raw request parse rules.
+- scripts/go-test-split.sh:2 (125 words): usage grammar, subcommands and group rules.
+- internal/localsock/localsock.go:1 (28 words): package doc, socket bootstrap constraints.
+- packages/api-core/src/http/curl/detect.ts:24 (40 words): grammar, detection rules.
 
 ## Cross-stream
 

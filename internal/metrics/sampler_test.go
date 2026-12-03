@@ -43,11 +43,10 @@ func TestCpuDeltaPercent_ZeroElapsed_ReturnsZero(t *testing.T) {
 	}
 }
 
-// Regression: StatusBar.vue renders CPUPercent as a plain "N%" with a 4-character width and no
-// clamp, so the raw per-core sum (350 on a loaded quad-core) must be normalized to 0-100 first.
+// Regression: StatusBar.vue renders CPUPercent unclamped as "N%", so a raw per-core sum (350 on a
+// quad-core) must be normalized to 0-100.
 func TestCpuDeltaPercent_NormalizesByLogicalCPUCount(t *testing.T) {
-	// Two full cores' worth of CPU time accumulated across the process set over 1 elapsed second
-	// — a raw per-core-sum of 200 — on a 4-logical-core machine should read 50%, not 200%.
+	// Two cores' worth of CPU time over 1 second on 4 logical cores reads 50%, not 200%.
 	prev := map[int32]cpuState{100: {time: 0, createTime: 1}, 200: {time: 0, createTime: 2}}
 	cur := map[int32]cpuState{100: {time: 1.0, createTime: 1}, 200: {time: 1.0, createTime: 2}}
 	got := cpuDeltaPercent(prev, cur, 1.0, 4)
@@ -64,14 +63,12 @@ func TestCpuDeltaPercent_ZeroLogicalCPUs_ReturnsZero(t *testing.T) {
 	}
 }
 
-// The clamp and monotonicity rules, each subtest guarding a rule nothing else checks: a per-pid
-// delta cannot go negative and drag down another pid, a pid recovering from a probe failure cannot
-// spike from a stale baseline, and the normalized result never leaves the range StatusBar.vue
-// renders unclamped.
+// Clamp and monotonicity rules: a negative per-pid delta cannot drag down another pid, a recovering
+// pid cannot spike from a stale baseline.
 func TestCpuDeltaPercent_ClampingRules(t *testing.T) {
 	t.Run("BackwardsCounterClampedNotSubtracted", func(t *testing.T) {
-		// The backwards delta must clamp to 0 for pid 100 rather than being subtracted from the
-		// total, or one bad pid could mask another pid's genuine usage.
+		// A backwards delta clamps to 0 for pid 100, or one bad pid could mask another's real
+		// usage.
 		prev := map[int32]cpuState{100: {time: 10.0, createTime: 5000}, 200: {time: 0.0, createTime: 6000}}
 		cur := map[int32]cpuState{100: {time: 8.0, createTime: 5000}, 200: {time: 1.0, createTime: 6000}}
 		got := cpuDeltaPercent(prev, cur, 1.0, 4)
@@ -186,9 +183,8 @@ func containsPID(pids []int32, want int32) bool {
 	return false
 }
 
-// With RescanEvery == 1 (the production value), Sample reuses the procSample its `pids` func
-// returns and probes only a pid missing from that map: rescan already read every field, so probing
-// again would double the work.
+// With RescanEvery == 1, Sample reuses the procSample `pids` returns and probes only a pid missing
+// from it.
 func TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe(t *testing.T) {
 	freshSamples := map[int32]procSample{
 		1: {cpuSeconds: 1.5, memBytes: 1000, createTime: 100},
@@ -226,8 +222,7 @@ func TestSampler_Sample_ReusesFreshProcSamples_NoDoubleProbe(t *testing.T) {
 	}
 }
 
-// A pid missing from the fresh map (a revalidate-only tick, which has no fresh data at all — see
-// PIDs' own doc comment) must still fall back to probe.
+// A pid missing from a revalidate-only tick's map must still fall back to probe.
 func TestSampler_Sample_FallsBackToProbeWhenNoFreshSample(t *testing.T) {
 	probeCalls := 0
 	s := &Sampler{

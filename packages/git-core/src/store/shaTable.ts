@@ -1,13 +1,15 @@
 /**
- * A `Map<string, number>` keyed on 40-char hex would cost about 100k * (~120-byte string + ~50-byte
- * entry) ~= 17 MB, more than the rest of the store combined: the representation this rule forbids.
+ * A `Map<string, number>` keyed on 40-char hex costs about 17 MB at 100k commits, more than the
+ * rest of the store.
  */
 import { assert } from '../lib/assert.ts';
 
 const HEX_PATTERN = /^[0-9a-fA-F]+$/;
 
-/** Exported for `commitStore.ts`'s wire packing: a pending parent is tracked there as hex,
- *  and a packed chunk's parent shas travel as raw bytes, so both directions need this pair. */
+/**
+ * Exported for `commitStore.ts`'s wire packing: pending parents are hex, packed chunk parents are
+ * raw bytes, so both directions need this pair.
+ */
 export function hexToBytes(hex: string, widthBytes: number): Uint8Array {
   assert(
     hex.length === widthBytes * 2,
@@ -34,8 +36,10 @@ export function bytesToHex(bytes: Uint8Array): string {
   return out;
 }
 
-/** git object ids are uniformly distributed, so the leading 4 bytes read little-endian are as
- *  good a hash as anything we could compute, and cost nothing extra to obtain. */
+/**
+ * git object ids are uniformly distributed, so their leading 4 bytes read little-endian make a
+ * free, good hash.
+ */
 function hashFirstFourBytes(bytes: Uint8Array): number {
   const b0 = bytes[0] as number;
   const b1 = bytes[1] as number;
@@ -126,8 +130,8 @@ export class ShaTable {
   }
 
   /**
-   * As `append`, from raw bytes: the wire path, where a packed chunk's shas arrive binary and a hex
-   * round trip is waste. Width comes from `bytes.length` as `append` takes it from hex length.
+   * As `append`, from raw bytes: the wire path, where packed shas arrive binary and a hex round
+   * trip is waste.
    */
   appendBytes(bytes: Uint8Array): number {
     if (this.#widthBytes === undefined) {
@@ -213,8 +217,10 @@ export class ShaTable {
     this.#slots = new Int32Array(capacity).fill(EMPTY_SLOT);
   }
 
-  /** Linear probing from the hash of `sha`. Returns the slot that already holds this sha (row
-   *  set) or the first empty slot it would occupy (row === EMPTY_SLOT). */
+  /**
+   * Linear probing from the hash of `sha`; returns the slot holding it (row set) or the first empty
+   * slot (row === EMPTY_SLOT).
+   */
   #findSlot(sha: Uint8Array): { readonly slotIndex: number; readonly row: number } {
     const width = this.widthBytes;
     const mask = this.#slotCapacity - 1;

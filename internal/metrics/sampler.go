@@ -70,8 +70,8 @@ func (s *Sampler) Sample() (Sample, error) {
 		return Sample{}, err
 	}
 
-	// A failed probe drops a pid from both readings, not a zero: cpuState.time is cumulative, so a
-	// zero would read next tick as the pid's whole lifetime CPU.
+	// A failed probe drops the pid from both readings: a zero would read next tick as its whole
+	// lifetime CPU, since cpuState.time is cumulative.
 	collect := func(ids []int32) (Usage, map[int32]cpuState) {
 		var u Usage
 		now := make(map[int32]cpuState, len(ids))
@@ -259,8 +259,8 @@ func containsAny(s string, needles []string) bool {
 	return false
 }
 
-// CachedPIDs drops a pid whose process exited and picks it up on the next resolve; a
-// *process.Process is never reused to re-check CreateTime, since gopsutil caches it.
+// CachedPIDs drops an exited pid and picks up new ones on resolve; a *process.Process is never
+// reused, since gopsutil caches CreateTime.
 type CachedPIDs struct {
 	resolve     func() (ProcessSet, error)
 	rescanEvery int
@@ -356,11 +356,8 @@ func processCreateTime(pid int32) (int64, bool) {
 	return ps.createTime, true
 }
 
-// gopsutilProbe is the gopsutil per-process probe (NewProcess, MemoryInfo RSS, Times CPU seconds)
-// folded into one pass/fail
-// result: probe_other.go's defaultProbe on platforms without a native footprint syscall or cgo.
-// Its only consumer is built
-// !darwin || !cgo, so a darwin+cgo lint run cannot see it.
+// gopsutilProbe is probe_other.go's defaultProbe body; its only consumer is built !darwin || !cgo,
+// invisible to a darwin+cgo lint run.
 //
 //nolint:unused // build-tag-only consumer, see above
 func gopsutilProbe(pid int32) (procSample, bool) {
@@ -383,11 +380,8 @@ func gopsutilProbe(pid int32) (procSample, bool) {
 	return procSample{cpuSeconds: times.User + times.System, memBytes: mi.RSS, createTime: createTime}, true
 }
 
-// gopsutilCreateTime is process-creation-time alone (sysctl kern.proc.pid on darwin):
-// probe_darwin.go's EPERM-fallback identity
-// tag, separate from gopsutilProbe so the fallback does not depend on its unchecked MemoryInfo and
-// Times reads. Its only
-// consumer is built darwin && cgo, invisible to a default-target lint run.
+// gopsutilCreateTime is probe_darwin.go's EPERM-fallback identity tag; its only consumer is built
+// darwin && cgo, invisible to default-target lint.
 //
 //nolint:unused // build-tag-only consumer, see above
 func gopsutilCreateTime(pid int32) (int64, bool) {

@@ -10,10 +10,8 @@ import { ALIAS_TO_FAKE } from '../src/http/dynamic/catalog';
 import { TRANSFORM_NAMES } from '../src/http/transforms';
 
 /**
- * Strips a Go `//` line comment from each line before any extractor runs: otherwise a `}` or `name
- * = N` in a comment can end a map body early or satisfy extractGoIntConst instead of the real
- * declaration. No map or const declaration here has `//` in a string literal, so a per-line strip
- * suffices.
+ * Strips Go `//` comments first, so a `}` or `name = N` in a comment cannot end a map body or match
+ * a const.
  */
 function stripGoLineComments(source: string): string {
   return source
@@ -23,9 +21,8 @@ function stripGoLineComments(source: string): string {
 }
 
 /**
- * Finds the `}` closing the map literal opened at `bodyStart` (past its `{`), counting depth and
- * skipping string contents: `source.indexOf('}', bodyStart)` stops at the first `}` at any depth,
- * which a nested struct value or a `}` in a quoted string would close early.
+ * Finds the map literal's closing `}`, counting depth and skipping strings: `indexOf('}')` would
+ * stop at a nested or quoted one.
  */
 function findMapBodyEnd(source: string, bodyStart: number): number {
   let depth = 1;
@@ -54,8 +51,8 @@ function findMapBodyEnd(source: string, bodyStart: number): number {
 }
 
 /**
- * Pulls every `"key": true` entry out of a Go `var <name> = map[string]bool{ ... }` literal;
- * tolerates comments and several entries per line (both in the real source), not a full Go parser.
+ * Pulls every `"key": true` entry from a Go `map[string]bool{...}` literal; tolerates comments and
+ * several entries per line, not a full Go parser.
  */
 function extractGoStringSet(source: string, varName: string): Set<string> {
   const stripped = stripGoLineComments(source);
@@ -139,9 +136,8 @@ describe('Go/TS transform vocabulary parity (P17 D7)', () => {
   });
 });
 
-// The Postman `{{$name}}` to `fake.` mapping exists twice: as ALIAS_TO_FAKE here (what the app
-// resolves and the catalogue teaches) and as postman.aliasToFake in Go (what an import rewrites
-// with).
+// The Postman `{{$name}}` to `fake.` mapping exists twice: ALIAS_TO_FAKE here (what the app
+// resolves) and postman.aliasToFake in Go (what import rewrites with).
 describe('Go/TS Postman dynamic-alias parity (P28 D15c)', () => {
   test('postman.aliasToFake (Go) matches ALIAS_TO_FAKE (TS)', () => {
     const source = readFileSync(

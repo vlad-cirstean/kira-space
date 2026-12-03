@@ -14,8 +14,8 @@ import type { LayoutInput } from './types.ts';
 export interface TipRef {
   readonly sha: string;
   /**
-   * Stable group identity, never re-derived from `sha` (a branch and a tag can share one; the first
-   * tip wins the row but each needs its own key).
+   * Stable group identity, never derived from `sha`: a branch and a tag can share one, yet each
+   * needs its own key.
    */
   readonly key: string;
   /**
@@ -50,8 +50,8 @@ export interface RowPlan {
    */
   readonly revision: number;
   /**
-   * Store rows covered (`CommitStore.rowCount` at build); check a store row from outside this build
-   * against it, since a plan can lag a grown or reset store.
+   * Store rows covered (`CommitStore.rowCount` at build); compare a foreign store row against it,
+   * since a plan can lag a grown or reset store.
    */
   readonly storeLength: number;
   entryAt(displayRow: number): RowPlanEntry;
@@ -140,8 +140,8 @@ class RowPlanImpl implements RowPlan {
 }
 
 /**
- * The plan with no tips yet and for "collapse off": one entry per store row, `storeRowAt(d) === d`,
- * so consumers need no "no plan" branch.
+ * The plan with no tips yet and for collapse off: one entry per store row, so consumers need no
+ * no-plan branch.
  */
 export function identityRowPlan(rowCount: number, revision = 0): RowPlan {
   return new IdentityRowPlan(rowCount, revision);
@@ -350,21 +350,11 @@ export function buildRowPlan(
 }
 
 /**
- * Re-expresses `base` (store-row coordinates) as a `LayoutInput` in `plan`'s display-row
- * coordinates so `lanes.ts` runs on display rows. Each parent link classifies by the two rows'
- * containing display rows:
- *
- * - downward (`parentDisplayRow > displayRow`): kept, deduplicated per row, since a placeholder
- * folds several hidden parents into one row and two on one later row must not become two lanes;
- *
- * - internal (equal, inside a collapsed placeholder): dropped, hidden commits draw no lane to each
- * other;
- *
- * - upward cannot occur: display order is topological.
- *
- * An unresolved parent (`-1`) stays downward, never deduplicated: each is a distinct future edge.
- * Returns a fresh `LayoutInput` over `[0, plan.length)`: a full relayout, so `resolvedParentSlots`
- * is empty.
+ * Re-expresses `base` as a `LayoutInput` in display-row coordinates so `lanes.ts` runs on display
+ * rows. Parent links: downward kept and deduplicated per row (a placeholder folds hidden parents
+ * into one row); internal (inside a collapsed placeholder) dropped; upward cannot occur. An
+ * unresolved `-1` stays downward, never deduplicated. Returns a full relayout, so
+ * `resolvedParentSlots` is empty.
  */
 export function projectLayoutInput(plan: RowPlan, base: LayoutInput): LayoutInput {
   const length = plan.length;

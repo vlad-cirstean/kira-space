@@ -268,8 +268,8 @@ function themeTokenNames(cssPath: string, prefix: string): string[] {
 
 interface RegCase {
   group: string;
-  // A default-scale value in the same merge group: merging with `own` must collapse to one class,
-  // proving `own` sorts into the real `group`, not "ungrouped, always kept".
+  // A default-scale value in the same group: merging with `own` must collapse to one class, proving
+  // `own` sorts into the real `group`.
   ambiguous: string;
   // A default-scale value sharing the utility prefix but not the merge group: only `text`
   // (text-red-500 colour vs text-xs font-size; twMerge splits them).
