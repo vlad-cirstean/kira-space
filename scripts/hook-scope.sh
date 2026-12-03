@@ -5,7 +5,6 @@
 # Paths whose change can affect every check.
 FULL_RE='(^|/)(package\.json|tsconfig[^/]*\.json|vite[^/]*\.(ts|js|mts)|bun\.lock|bunfig\.toml|biome\.json|knip\.json|go\.mod|go\.sum|\.golangci\.yml)$|^(\.githooks|\.github|scripts)/'
 
-# is_full <file list>: 0 when the list holds a full-run trigger.
 is_full() {
   printf '%s\n' "$1" | grep -Eq "$FULL_RE"
 }
@@ -18,7 +17,6 @@ any() {
 # typecheck_targets <file list>: prints the `typecheck:*` scripts the list touches, or `full` when a
 # changed TS/Vue file maps to no single project.
 typecheck_targets() {
-  # MessageKey derives from the catalog, so a catalog change can break any project.
   if printf '%s\n' "$1" | grep -q '^packages/theme/src/i18n/'; then
     echo full
     return 0
@@ -38,7 +36,6 @@ typecheck_targets() {
   done | tr ' ' '\n' | sort -u
 }
 
-# go_mod_dir <dir>: prints the dir of the nearest go.mod at or above <dir> (`.` = root module).
 go_mod_dir() {
   _d="$1"
   while [ "$_d" != "." ] && [ "$_d" != "/" ] && [ ! -f "$_d/go.mod" ]; do
@@ -55,7 +52,6 @@ go_dirs() {
   done
 }
 
-# nested_go_mods <file list>: dirs of nested Go modules holding a changed Go file.
 nested_go_mods() {
   printf '%s\n' "$1" | grep -E '\.go$' | xargs -r -n1 dirname | sort -u | while IFS= read -r _g; do
     _m="$(go_mod_dir "$_g")"

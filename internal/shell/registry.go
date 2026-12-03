@@ -18,10 +18,9 @@ type windowEntry struct {
 // WindowRegistry is mutex-guarded: creation runs on the menu-click and reopen goroutine,
 // beforeFlush on the quit goroutine.
 type WindowRegistry struct {
-	mu      sync.Mutex
-	entries map[string]windowEntry
-	focusN  uint64
-	// OnChange runs outside the lock after every Add, AddEphemeral and removal.
+	mu       sync.Mutex
+	entries  map[string]windowEntry
+	focusN   uint64
 	OnChange func()
 }
 
@@ -212,7 +211,6 @@ func (r *WindowRegistry) Geometry() []WindowGeom {
 	return geoms
 }
 
-// Has reports whether key is registered, ephemeral or not.
 func (r *WindowRegistry) Has(key string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -220,7 +218,6 @@ func (r *WindowRegistry) Has(key string) bool {
 	return ok
 }
 
-// Focused reports whether key's window has focus; false for an unknown key or nil window.
 func (r *WindowRegistry) Focused(key string) bool {
 	r.mu.Lock()
 	e, ok := r.entries[key]
@@ -247,7 +244,6 @@ func (r *WindowRegistry) AnyFocused() bool {
 	return false
 }
 
-// Keys returns every window's key: Quitter's LiveWindowKeys seam, read when quitting starts.
 func (r *WindowRegistry) Keys() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()

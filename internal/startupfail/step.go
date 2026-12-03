@@ -23,15 +23,11 @@ const (
 	StepLogging Step = "logging"
 	// StepStorage is storage.Open() failing: the schema-too-new refusal (via the schemaTooNew
 	// interface) or any other open failure.
-	StepStorage Step = "storage"
-	// StepRepos is repos.New() failing: the data-access layer's five db.Prepare calls against the
-	// just-migrated database.
-	StepRepos Step = "repos"
-	// StepSettings is the boot-time Settings.GetAll() read (the cache-budget read) failing.
+	StepStorage  Step = "storage"
+	StepRepos    Step = "repos"
 	StepSettings Step = "settings"
 	// StepWindowList is the startup Windows.List() read failing.
-	StepWindowList Step = "windowList"
-	// StepWindowCreate is Windows.Create() failing when a fresh database has no window row yet.
+	StepWindowList   Step = "windowList"
 	StepWindowCreate Step = "windowCreate"
 	StepInstanceLock Step = "instanceLock"
 	// StepRun is app.Run() itself returning an error.

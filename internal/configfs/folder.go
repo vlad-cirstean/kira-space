@@ -17,13 +17,11 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// DocsFile is the generated agent guide in every config folder, never read as config.
 const DocsFile = "AGENTS.md"
 
 // DecodeFunc parses and validates one file; a non-nil Problem means the file is invalid.
 type DecodeFunc[T any] func(file string, src []byte) (T, *Problem)
 
-// Projection is a module's last good config in SQLite, written only by the load path.
 type Projection interface {
 	Snapshot() (map[string]string, error) // file -> last good JSON
 	Record(file, valueJSON string, now int64) error
@@ -159,8 +157,6 @@ func (f *Folder[T]) path(file string) (string, error) {
 	return filepath.Join(f.Dir, file), nil
 }
 
-// lastGood loads Projection.Snapshot once per read and keeps it current with the writes made
-// through it.
 type lastGood struct {
 	p      Projection
 	loaded bool

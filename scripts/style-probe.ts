@@ -61,7 +61,6 @@ function props(dump: StyleDump, key: string): Map<string, string> {
   return m;
 }
 
-/** Element/property pairs that differ between two runs of the same build: the run's own noise. */
 function noiseMask(a: StyleDump, b: StyleDump): Set<string> {
   const mask = new Set<string>();
   for (const key of new Set([...Object.keys(a.elements), ...Object.keys(b.elements)])) {
@@ -75,7 +74,6 @@ function noiseMask(a: StyleDump, b: StyleDump): Set<string> {
   return mask;
 }
 
-/** Prints and counts the differences of one file pair, ignoring `mask`. */
 function compareDumps(f: string, a: StyleDump, b: StyleDump, mask: ReadonlySet<string>): number {
   let problems = 0;
   for (const key of new Set([...Object.keys(a.elements), ...Object.keys(b.elements)])) {
@@ -143,7 +141,6 @@ async function site(outDir: string): Promise<void> {
       for (const path of pages) {
         const page = await ctx.newPage();
         await page.goto(`${ORIGIN}${path}`, { waitUntil: 'networkidle' });
-        // Entrance animations are mid-flight otherwise; jump finite ones to their end state.
         await page.evaluate(() => {
           for (const a of document.getAnimations()) {
             try {

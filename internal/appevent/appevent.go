@@ -26,7 +26,6 @@ func (ev *Events) Signal(channel string) {
 	ev.emit.EmitFocused(channel, nil)
 }
 
-// SignalTo is Signal aimed by key rather than focus: the per-window close-flush trigger.
 func (ev *Events) SignalTo(windowKey, channel string) {
 	ev.emit.EmitTo(windowKey, channel, nil)
 }
@@ -48,8 +47,7 @@ const (
 	ChannelCodeSearch             = "kira:code:search"
 	// The seven below are Studio's native-menu and window-chrome channels that Kira Space now wires
 	// too, byte-identical on both sides.
-	ChannelOpenSettings = "kira:menu:openSettings"
-	// App menu > Check for Updates…, shared via shell.AppMenuHead.
+	ChannelOpenSettings       = "kira:menu:openSettings"
 	ChannelCheckForUpdates    = "kira:menu:checkForUpdates"
 	ChannelToggleProjectPanel = "kira:menu:toggleProjectPanel"
 	ChannelTabNext            = "kira:menu:tabNext"
@@ -60,19 +58,16 @@ const (
 	// ChannelAgentSessions and ChannelAgentEvent are agent-activity monitoring's wire channels; no
 	// app wires either (CHANNEL.agentSessions and agentEvent in packages/shared/protocol/events.ts
 	// mirror them).
-	ChannelAgentSessions = "kira:agent:sessions"
-	ChannelAgentEvent    = "kira:agent:event"
-	// ChannelScriptRunsChanged pushes one changed script run to every window.
+	ChannelAgentSessions     = "kira:agent:sessions"
+	ChannelAgentEvent        = "kira:agent:event"
 	ChannelScriptRunsChanged = "kira:scriptRuns:changed"
 	// Space's op log dock shares Studio's toggle channel and update push.
 	ChannelToggleOperationsPanel = "kira:menu:toggleOperationsPanel"
 	ChannelOpUpdate              = "kira:op:update"
 	ChannelOpBatch               = "kira:op:batch"
 	// the routed popup list (broadcast) and a reveal for one window.
-	ChannelPromptsChanged = "kira:prompts:changed"
-	ChannelPromptsReveal  = "kira:prompts:reveal"
-	// ChannelApprovalsChanged broadcasts the full pending approvals list (internal/approvals).
-	ChannelApprovalsChanged = "kira:approvals:changed"
-	// ChannelLlmPromptsChanged broadcasts {revision} after the prompt overrides file changed.
+	ChannelPromptsChanged    = "kira:prompts:changed"
+	ChannelPromptsReveal     = "kira:prompts:reveal"
+	ChannelApprovalsChanged  = "kira:approvals:changed"
 	ChannelLlmPromptsChanged = "kira:llmPrompts:changed"
 )

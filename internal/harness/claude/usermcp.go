@@ -38,10 +38,8 @@ func SetMCPListTTL(d time.Duration) (restore func()) {
 	return func() { mcpListTTL, mcpPresenceTTL = prevList, prevPresence }
 }
 
-// mcpListArgs is the argv after claude: the only way Kira learns the user's servers.
 var mcpListArgs = []string{"mcp", "list"}
 
-// errMCPList is the only error a failed listing surfaces; claude's output never reaches it.
 var errMCPList = errors.New("could not list your Claude MCP servers")
 
 var listLine = regexp.MustCompile(`^([A-Za-z0-9_-]+): (.*?) - [^\s\p{L}\p{N}]+ (.*)$`)
@@ -165,7 +163,6 @@ func (p *Provider) userServers(ctx context.Context, dir string, ttl time.Duratio
 	ch := c.flight.DoChan(dir, func() (any, error) {
 		servers, err := p.runMCPList(flightCtx, dir)
 		if err != nil {
-			// A slow or hung server must not block runs: reuse the last good list.
 			c.mu.Lock()
 			old, ok := c.entries[dir]
 			c.mu.Unlock()

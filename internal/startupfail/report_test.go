@@ -179,7 +179,6 @@ func TestReportOKPressedNoSecondSpawn(t *testing.T) {
 	}
 }
 
-// (e) osascript exits non-zero: no second spawn, and — the case that matters most — no panic.
 func TestReportOsascriptNonZeroExitNoPanic(t *testing.T) {
 	var calls []spawnCall
 	r := startupfail.NewReporter(startupfail.Deps{
@@ -207,8 +206,6 @@ func TestReportOsascriptNonZeroExitNoPanic(t *testing.T) {
 	}
 }
 
-// (f) KIRA_NO_STARTUP_ALERT set: zero spawns at all, but the stderr write still happens
-// escape hatch skips only step (3), never steps (1)/(2).
 func TestReportEnvVarDisablesAlert(t *testing.T) {
 	var calls []spawnCall
 	var stderrBuf bytes.Buffer
@@ -272,8 +269,6 @@ func TestReportAlertOnceAtMostOneSpawnPerReporter(t *testing.T) {
 	}
 }
 
-// TestReportLogsHeadlineAndStep: the Log seam receives the classified headline and step, whether or
-// not the alert can be shown.
 func TestReportLogsHeadlineAndStep(t *testing.T) {
 	var loggedMsg string
 	var loggedArgs []any

@@ -20,14 +20,11 @@ const spawnTimeout = 30 * time.Second
 
 // Function fields rather than an interface, so a test can inject each independently.
 type Deps struct {
-	LookPath func(string) (string, error)
-	Stat     func(string) (os.FileInfo, error)
-	Run      func(ctx context.Context, path string, args []string) error
-	// RunEnv is Run with the environment a spawn gets, used when InstallJSON names one.
-	RunEnv func(ctx context.Context, path string, args, env []string) error
-	// RunOut is Run returning the child's bounded stdout.
-	RunOut func(ctx context.Context, path string, args []string) ([]byte, error)
-	// Candidates are the absolute paths probed after PATH.
+	LookPath   func(string) (string, error)
+	Stat       func(string) (os.FileInfo, error)
+	Run        func(ctx context.Context, path string, args []string) error
+	RunEnv     func(ctx context.Context, path string, args, env []string) error
+	RunOut     func(ctx context.Context, path string, args []string) ([]byte, error)
 	Candidates func() []string
 }
 
@@ -158,7 +155,6 @@ func (i *Installer) Install(ctx context.Context, name, url, helperPath string) h
 	return i.register(ctx, name, httpServer(url, helperPath), nil)
 }
 
-// A caller never puts a secret value in server: references only.
 func (i *Installer) InstallJSON(ctx context.Context, name string, server json.RawMessage, extraEnv []string) harness.InstallResult {
 	return i.register(ctx, name, server, extraEnv)
 }

@@ -37,7 +37,6 @@ func startFSEvents(o backendOptions) (backend, error) {
 		// Device MUST stay zero: nonzero switches to device-relative paths with no leading slash,
 		// which would match no root, silently, forever.
 		Device: 0,
-		// Resume false: replaying history would fire spurious events at every start.
 		Resume: false,
 	}
 	if err := es.Start(); err != nil {
@@ -49,8 +48,6 @@ func startFSEvents(o backendOptions) (backend, error) {
 func (b *fseventsBackend) add(string) error { return nil }
 func (b *fseventsBackend) remove(string)    {}
 
-// run keeps receiving es.Events until done closes: a callback blocked mid-send would deadlock
-// es.Stop, which waits on it.
 func (b *fseventsBackend) run(w *Watcher) {
 	for {
 		select {
@@ -82,7 +79,6 @@ func (b *fseventsBackend) run(w *Watcher) {
 	}
 }
 
-// stop runs the exact order: drain, stop the stream, let run return, join.
 func (b *fseventsBackend) stop(done <-chan struct{}) error {
 	b.once.Do(func() {
 		close(b.stopping) // 1: run discards what arrives and keeps unblocking the callback
