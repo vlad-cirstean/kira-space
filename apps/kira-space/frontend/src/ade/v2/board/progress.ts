@@ -33,7 +33,7 @@ export interface StepRun {
   result: string;
   /** Whether that result was ok; null while none. */
   ok: boolean | null;
-  /** Where the result sent the step: next, end, stop, a step id, `back:<id>` or `retry`; '' while none. */
+  /** Where the result sent the step: next, end, stop, a step id, `back:<id>` or `retry`. */
   route: string;
   runId: string;
   sessionId: string;
@@ -60,7 +60,7 @@ export interface StepProgress {
   runsOn: RunsOn;
   /** The step works in the task folder, never on a repo. */
   outsideRepo: boolean;
-  /** The step cannot start until the task has a repo: choose one first. */
+  /** The step cannot start until the task has a repo. */
   needsRepo: boolean;
   before: 'auto' | 'approval';
   /** The step's results with their routes; empty on a manual step. */
@@ -70,7 +70,7 @@ export interface StepProgress {
   /** Name of the smart script the step runs, else ''. */
   smartScript: string;
   state: StepState;
-  /** One entry per target branch, in task branch order; a branch without a run is `pending`. Empty on a manual step. */
+  /** One entry per target branch, in task branch order; a branch without a run is `pending`. */
   runs: StepRun[];
   /** Pending, gated on approval, and the previous step is done. */
   approval: boolean;
@@ -90,11 +90,11 @@ type ProgressTone = 'green' | 'red' | 'amber';
 export interface TaskProgress {
   hasWorkflow: boolean;
   finished: boolean;
-  /** The step the task is at; null when finished or the workflow file is unavailable. */
+  /** The step the task is at; null when finished or the workflow is unavailable. */
   step: StepProgress | null;
-  /** Index of the current step in the workflow, -1 when finished or the workflow is unavailable. */
+  /** Index of the current step, -1 when finished or the workflow is unavailable. */
   stepIndex: number;
-  /** Index of the step the task last entered; steps before it are history. */
+  /** Index of the step the task last entered; earlier steps are history. */
   entryIndex: number;
   steps: StepProgress[];
   /** Automatic steps done or skipped. */
@@ -115,18 +115,19 @@ export interface TaskProgress {
 
 export interface ProgressInput {
   task: Task;
-  /** The task's workflow from the Workflows list; `null` when deleted or never valid. */
+  /** The task's workflow; `null` when deleted or never valid. */
   workflow: Workflow | null;
   branch: (id: string) => Branch | undefined;
   /** Repo nickname, falling back to its name. */
   repoNick: (codeRepoId: string) => string;
 }
 
-/** Target of an outside-repo step, or of a step on an orchestrator task with no branch: a branchless run in the task folder. */
+/** Target of an outside-repo step, or of a step on an orchestrator task with no branch: a
+ * branchless run in the task folder. */
 const TASK_TARGET = '';
 
-/** Branches a step runs on: `once` the first mine branch, `each repo` every mine branch, `only <nick>` the mine branches of that repo; `TASK_TARGET` for outside-repo steps,
- *  orchestrator tasks without a mine branch and `pinned` steps (already ran branchless this pass); else none, the step waits for a repo. Mirrors Go `plan`/`stepTargets`. */
+/** Branches a step runs on: `once` the first mine branch, `each repo` every mine branch, `only
+ * <nick>` that repo's. Mirrors Go `stepTargets`. */
 function stepTargets(
   i: ProgressInput,
   runsOn: RunsOn | '',
@@ -202,7 +203,8 @@ const emptyRun = (branchId: string): StepRun => ({
   sandbox: null,
 });
 
-/** Latest-attempt run of `(step, branch)` in the current pass; runs at or below the `since` watermark are history. */
+/** Latest-attempt run of `(step, branch)` in the current pass; runs at or below `since` are
+ * history. */
 function latestRun(task: Task, stepId: string, branchId: string): StepRun | null {
   const since = task.since[`${stepId}/${branchId}`] ?? 0;
   let best: Task['runs'][number] | null = null;
@@ -230,7 +232,8 @@ function latestRun(task: Task, stepId: string, branchId: string): StepRun | null
   };
 }
 
-/** Index after done step `i`: the earliest forward route among its runs; a run without a stored route counts as `next`. Mirrors Go `forwardTarget`. */
+/** Index after done step `i`: the earliest forward route among its runs; no stored route counts
+ * as `next`. Mirrors Go `forwardTarget`. */
 function forwardTarget(ids: readonly string[], i: number, runs: readonly StepRun[]): number {
   let next = ids.length;
   for (const r of runs) {
@@ -245,8 +248,8 @@ function forwardTarget(ids: readonly string[], i: number, runs: readonly StepRun
   return Math.max(next, i + 1);
 }
 
-/** Route path of a task: from the entry step, skipped steps are passed over, a done step moves to its forward target, the first not-done step (a manual step never is) ends it.
- *  Marks the steps the route went past `skipped`. Mirrors Go `walkPath`. */
+/** Route path: skipped steps are passed over, a done step moves to its forward target, the first
+ * not-done step ends it. Mirrors Go `walkPath`. */
 export function walkPath(
   ids: readonly string[],
   steps: readonly { state: StepState; kind: StepKind; skip: boolean; runs: readonly StepRun[] }[],
@@ -271,8 +274,8 @@ export function walkPath(
   return { path, skipped };
 }
 
-/** The step cannot start until the task has a repo: no branch of any kind. Tasks with only non-mine branches have a repo, so no picker; the backend refuses with its own text.
- *  A review or `only` step shows its own "Needs a repository". */
+/** The step cannot start until the task has a repo (no branch of any kind); a review or `only`
+ * step shows its own text. */
 function stepNeedsRepo(i: ProgressInput, s: WorkflowStep, runs: readonly StepRun[]): boolean {
   if (s.outsideRepo || i.task.kind === 'orchestrator') return false;
   if (s.kind === 'manual') return s.session && !i.task.branchIds.length;
@@ -437,7 +440,7 @@ export interface BranchProgress {
   tip: string;
 }
 
-/** One branch's own line while the task is at an automatic step; `null` otherwise or without a step on it. */
+/** One branch's own line while the task is at an automatic step; `null` otherwise. */
 export function branchProgress(p: TaskProgress, branchId: string): BranchProgress | null {
   const current = p.step;
   if (!current || current.kind === 'manual') return null;

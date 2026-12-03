@@ -136,7 +136,7 @@ function closeItems(tab: TabLike): MenuItem[] {
 }
 
 // Tab row: Close, Close others, Close to the right, Close all, Duplicate, Copy name, plus the
-// kind's own items; a pinned tab gets only "Copy name".
+// kind's own items; pinned: "Copy name" only.
 function menuItemsFor(tab: TabLike): MenuItem[] {
   if (scope && !isPinned(tab)) {
     if (isSelected(tab)) return multiMenuItems(groupFor(tab));
@@ -283,8 +283,8 @@ function onWheel(e: WheelEvent): void {
   if (wheelToHorizontal(stripRef.value, e)) e.preventDefault();
 }
 
-// Shift+F10 or the ContextMenu key on a focused tab opens its menu (WebKit fires no `contextmenu`
-// for the key), the keyboard route to moving a tab.
+// Shift+F10 or the ContextMenu key opens a focused tab's menu (WebKit fires no `contextmenu` for
+// the key), the keyboard route to moving a tab.
 useShortcut(stripRef, ['menu.open'], (_id, e) => {
   const chip = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-testid="tab"]');
   const tab = tabs.value.find((candidate) => candidate.id === chip?.dataset.tabId);
@@ -421,8 +421,7 @@ const tearCount = computed(() => {
       @wheel="onWheel"
     >
       <!-- A focusable close control inside the tab's `<button>` is invalid HTML and
-           keyboard-unreachable, so the close button is a sibling; the whole chip is the drag
-           handle. -->
+           keyboard-unreachable, so the close button is a sibling. -->
       <div
         v-for="{ tab, icon } in scrollingTabs"
         :key="tab.id"
@@ -504,7 +503,7 @@ const tearCount = computed(() => {
          fix; the app keeps its own `v-if="showNewTab"`. -->
     <slot name="new-tab" />
     <!-- Shown while a tab dragged out of the window is held outside it: the clone clips at the
-         window edge, so this is the only sign the release moves it. -->
+         window edge. -->
     <div
       v-if="tearing"
       class="absolute left-1/2 top-1 -translate-x-1/2"

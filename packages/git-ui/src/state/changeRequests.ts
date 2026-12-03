@@ -12,15 +12,14 @@ import { type ShallowRef, shallowRef } from 'vue';
 import type { BridgeClient } from '../bridge/client.ts';
 import { createCancellableTimer } from './cancellableTimer.ts';
 
-/** Small enough that hundreds of branches never open more than a handful of requests at
- * once. */
+/** Small enough that hundreds of branches never open more than a handful of requests at once. */
 const CHANGE_REQUEST_ENSURE_SNAPSHOT_CONCURRENCY = 6;
 
-/** Budget on `rebuildAncestry`'s walk: a long-lived `main` with a PR tip would otherwise
- * walk all loaded history. */
+/** Budget on `rebuildAncestry`'s walk: a long-lived `main` with a PR tip would otherwise walk
+ * all loaded history. */
 const CHANGE_REQUEST_ANCESTRY_WALK_BUDGET = 50_000;
 
-/** Last-known PR facts kept for an instant restore on a tab or repo switch. */
+/** Last-known PR facts for an instant restore on a tab or repo switch. */
 const CHANGE_REQUEST_REPO_CACHE_CAP = 8;
 
 function sameRecords(
@@ -42,11 +41,10 @@ interface RepoFacts {
   readonly indexComplete: boolean;
 }
 
-/** Sole client owner of change request facts. `branch.resolveChangeRequest` is free only for
+/** Sole client owner of change request facts; `branch.resolveChangeRequest` is free only for
  * PR-listed branches, so scope `ensureSnapshot`'s `branchNames`. */
 export class ChangeRequestState {
-  /** Set only on a resolved `"ok"`; `columns.ts` reads it by sha. Absent means render
-   * nothing (unresolved, in-flight, `disabled`, `unavailable`). */
+  /** Set only on a resolved `"ok"`; `columns.ts` reads it by sha. Absent means render nothing. */
   readonly bySha: ShallowRef<ReadonlyMap<string, readonly ChangeRequestRecord[]>> = shallowRef(
     new Map(),
   );
@@ -56,13 +54,12 @@ export class ChangeRequestState {
     shallowRef(new Map());
   /** `CommitGrid.vue` re-renders the message column on it. */
   readonly generation: ShallowRef<number> = shallowRef(0);
-  /** Most recent non-`"ok"` `HostStatus`; the commit-detail failure line reads it, never the
-   * grid. */
+  /** Most recent non-`"ok"` `HostStatus`, read by the commit-detail failure line. */
   readonly status: ShallowRef<HostStatus | undefined> = shallowRef(undefined);
-  /** `CommitMeta.vue` needs the full union `bySha` cannot answer; `undefined` while nothing
-   * is selected or in flight. */
+  /** `CommitMeta.vue` needs the full union `bySha` cannot answer; `undefined` while nothing is
+   * selected or in flight. */
   readonly selected: ShallowRef<ChangeRequestLookup | undefined> = shallowRef(undefined);
-  /** `null` with no remote on a known host or with the host off. Labels read it, never a
+  /** `null` with no remote on a known host or with the host off; labels read it, never a
    * provider name. */
   readonly host: ShallowRef<GitHostInfo | null> = shallowRef(null);
 
@@ -112,7 +109,7 @@ export class ChangeRequestState {
       if (previous === provider) return;
       if (previous === undefined) {
         // First event since the repo opened: the prior value is unknown, so refresh the restored
-        // facts in place instead of dropping them.
+        // facts in place.
         this.#revalidate();
         return;
       }
@@ -148,7 +145,7 @@ export class ChangeRequestState {
     if (!this.#indexComplete) void this.#revalidateBranches();
   }
 
-  /** A regain syncs now, a blur only slows the periodic cadence. Fail-open like every lookup
+  /** A regain syncs now, a blur only slows the periodic cadence; fail-open like every lookup
    * here. */
   async syncFocus(focused: boolean): Promise<void> {
     const repoId = this.#repoId;
@@ -246,8 +243,8 @@ export class ChangeRequestState {
     this.generation.value++;
   }
 
-  /** Keeps facts on screen, re-asks for the selected commit and PR branches. PR-less
-   * branches drop to unknown without a host call. */
+  /** Keeps facts on screen, re-asks for the selected commit and PR branches; PR-less branches
+   * drop to unknown without a host call. */
   #revalidate(): void {
     this.#cancelInFlight();
     this.#disabledForRepo = false;
@@ -277,7 +274,7 @@ export class ChangeRequestState {
     await Promise.all(Array.from({ length: workerCount }, worker));
   }
 
-  /** Starts the `TIMING.preview` debounce, aborting any in-flight request. `null` clears the
+  /** Starts the `TIMING.preview` debounce, aborting any in-flight request; `null` clears the
    * result immediately. */
   select(sha: string | null): void {
     this.#selectController?.abort();
@@ -419,14 +416,14 @@ export class ChangeRequestState {
     } catch {
       // Fail-open, as in `#requestCommit`.
     } finally {
-      // A clear mid-request may have let a newer call re-`add()` this branch under the current
-      // generation; this stale call's delete must not remove it, or a duplicate fetch could start.
+      // A clear mid-request may let a newer call re-`add()` this branch under the current
+      // generation; this stale delete must not remove it.
       if (this.#clearGeneration === generation) this.#branchRequests.delete(branch);
     }
   }
 
   /** Bounded BFS over `store`'s parents, excluding each `baseRef`'s ancestors (like
-   * `<base>..<branch>`). `CommitGrid.vue` calls it before `invalidateRowHeights`. */
+   * `<base>..<branch>`); `CommitGrid.vue` calls it before `invalidateRowHeights`. */
   rebuildAncestry(store: CommitStore, budget = CHANGE_REQUEST_ANCESTRY_WALK_BUDGET): void {
     const next = new Map<string, ChangeRequestRecord>();
     // First-writer-wins: a commit reachable from two PR branches keeps whichever iterates first.
@@ -501,8 +498,8 @@ export class ChangeRequestState {
     return derived === undefined ? undefined : [derived];
   }
 
-  /** Only PRs whose head is exactly `sha`: from `byBranch` and `bySha` entries whose
-   * `headSha` matches. Never ancestry. */
+  /** Only PRs whose head is exactly `sha`, from `byBranch` and `bySha` entries whose `headSha`
+   * matches; never ancestry. */
   changeRequestsHeadedAt(sha: string): readonly ChangeRequestRecord[] | undefined {
     if (this.#headIndexGeneration !== this.generation.value) {
       const index = new Map<string, ChangeRequestRecord[]>();

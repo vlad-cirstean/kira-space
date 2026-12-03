@@ -7,7 +7,17 @@
 - packages/git-ui/src/components/FileTree.vue budget: remaining comments are one-line whys held at the W1 ceiling.
 - apps/kira-space/frontend/src/ade/v2/queries.ts budget: remaining comments are one-line whys held at the W1 ceiling.
 - packages/git-ui/src/state/review.ts budget: remaining comments are one-line whys held at the W1 ceiling.
+- packages/theme/src/tokens.css:146 (40 words): palette recipe and editing point, state table of oklch values.
+- packages/theme/src/tokens.css:190 (34 words): palette recipe and editing point, state table of oklch values.
+- packages/workbench/src/editor/monacoTheme.ts:8 (38 words): upstream-bug workaround, WebKit colour canonicalisation rejected by Monaco.
+- apps/kira-space/frontend/src/ade/v2/board/progress.ts budget: remaining comments are one-line whys held at the W1 ceiling.
+- packages/git-ui/src/state/changeRequests.ts budget: remaining comments are one-line whys held at the W1 ceiling.
+- packages/theme/src/tokens.css budget: remaining comments are one-line whys held at the W1 ceiling.
 
 ## Cross-stream
 
 ## False positives
+
+- packages/workbench/src/editor/monacoTheme.ts:79 type.yaml
+- packages/workbench/src/editor/monacoTheme.ts:85 string.key.json
+- packages/workbench/src/editor/monacoTheme.ts:85 string.value.json

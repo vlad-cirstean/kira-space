@@ -487,8 +487,8 @@ function onToggleFolder(path: string): void {
             </template>
             <template v-else>
               <!-- Leading edge: trailing shifted with the status column and crowded the
-                   scrollbar. Real Checkbox for `aria-checked="mixed"`; `.stop` not `.prevent`,
-                   the server's answer is the only state. -->
+                   scrollbar. Real Checkbox for `aria-checked="mixed"`; `.stop`: the server's
+                   answer is the only state. -->
               <Checkbox
                 v-if="reviewStates"
                 class="shrink-0"
