@@ -8,25 +8,21 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@theme/components/ui/tooltip';
-// Attribute-driven tooltip for SlickGrid header cells (grid-built DOM, so no `TooltipTrigger` can
-// wrap them): a `pointermove` listener on the header row resolves the hovered `[data-kira-tip]` via
-// `closest()` and calls TooltipAnchorBridge's `onTriggerEnter()`/`onTriggerLeave()`. Timing still
-// comes from TooltipProvider.
+// Tooltip for SlickGrid header cells (grid-built DOM, no `TooltipTrigger`): a header-row
+// `pointermove` resolves `[data-kira-tip]` and drives TooltipAnchorBridge.
 import { useEventListener } from '@vueuse/core';
 import { computed, ref } from 'vue';
 import TooltipAnchorBridge from './TooltipAnchorBridge.vue';
 
-/** Structured half of a tooltip, carried in `data-kira-tip-parts` so `data-kira-tip` stays
- * plain newline-joined text (a11y mirror, Playwright assertions). */
+/** Structured half of a tooltip in `data-kira-tip-parts`, so `data-kira-tip` stays plain text (a11y
+ * mirror, Playwright). */
 interface TooltipContentShape {
   title: string;
   meta?: string;
-  /** The data-type badge's colour (columnTypeColor); it never affects the joined a11y text. */
   metaColor?: string;
-  /** Short fact chips, already translated. */
   tags?: string[];
   body?: string;
-  /** A labelled block below a separator, e.g. a DB comment. Label already translated. */
+  /** A labelled block below a separator; label already translated. */
   note?: { label: string; text: string };
 }
 
@@ -34,8 +30,8 @@ const TIP_ATTR = 'data-kira-tip';
 const PARTS_ATTR = 'data-kira-tip-parts';
 
 const props = defineProps<{
-  /** The grid's header row element(s), not `document`, so two grids mount without
-   * cross-talk. An array: SlickGrid splits the header into two panes. */
+  /** Header row element(s), not `document`: no cross-talk between grids; an array, as SlickGrid
+   * splits the header in two panes. */
   container: HTMLElement[] | HTMLElement | null;
 }>();
 
@@ -79,8 +75,8 @@ function onPointerMove(e: PointerEvent): void {
   else leave();
 }
 
-// A focusable row/checkbox behind a data-kira-tip attribute opens its tip on keyboard focus too, as
-// reka's TooltipTrigger does (no hover delay).
+// A focusable row/checkbox behind `data-kira-tip` opens its tip on keyboard focus, like reka's
+// TooltipTrigger.
 function onFocusIn(e: FocusEvent): void {
   const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(`[${TIP_ATTR}]`) ?? null;
   if (!el) return;
@@ -103,7 +99,7 @@ useEventListener(containerRef, 'focusout', onFocusOut);
 <template>
   <TooltipProvider>
     <Tooltip>
-      <!-- reka's PopperAnchor is not public; TooltipTrigger's `reference` prop is the public seam to it, so this inert 0x0 span only donates its `reference` override. -->
+      <!-- PopperAnchor is not public; this inert 0x0 span donates TooltipTrigger's `reference`. -->
       <TooltipTrigger as-child :reference="hoveredEl ?? undefined">
         <span aria-hidden="true" class="pointer-events-none fixed size-0" />
       </TooltipTrigger>

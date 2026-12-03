@@ -28,7 +28,7 @@ import {
   useReviewWorkingStamp,
 } from './useReviewWorking';
 
-// The review window's left pane: git-ui's review view locked to this window's branch and base.
+// Review window's left pane: git-ui's review view locked to this branch and base.
 const props = defineProps<{ target: ReviewWindowTarget }>();
 
 const repoHold = useGitRepoHold(() => props.target.gitRepoId);
@@ -38,7 +38,6 @@ const api = shallowRef<ReviewApi | null>(null);
 let unregisterNavigator: (() => void) | null = null;
 const navigation = useReviewNavigationStore();
 
-// Opens a file's diff in the centre tabs, as a click in the file list does.
 defineExpose({
   selectFile: (path: string, origin: ReviewComment['origin'] = 'commit') =>
     origin === 'working'
@@ -52,7 +51,6 @@ watch(focused, (now, was) => {
   if (now && !was) api.value?.refresh();
 });
 
-// The uncommitted section under the committed list; git-ui renders it, this window feeds it.
 const working = useReviewWorking(() => props.target.branchId);
 const mark = useReviewWorkingMark();
 // An edit no agent hook announced: poll a stat stamp of every listed path.
@@ -65,7 +63,7 @@ useReviewWorkingStamp(
   () => working.data.value?.worktree !== '' && api.value !== null,
 );
 
-// The list follows the centre: the active review diff tab of this branch moves the list cursor.
+// The list follows the centre: this branch's active review diff tab moves the list cursor.
 const host = useWorkbenchHost();
 const tabs = useTabsStore();
 const activeKey = computed(() => {
@@ -102,14 +100,14 @@ function repaintWorking(paths: readonly string[]): void {
   });
 }
 
-// The server refused a list mark because a file changed after the list was read.
+// The server refused a list mark: a file changed after the list was read.
 const markRefused = ref(false);
 const hideRefused = useTimeoutFn(() => (markRefused.value = false), TIMING.postedStatus, {
   immediate: false,
 });
 
 async function toggleWorking(paths: readonly string[], reviewed: boolean): Promise<void> {
-  // Hashes of the list the user is looking at; a file with none (a list still loading) is unchecked.
+  // Hashes of the list on screen; a file with none (list still loading) is unchecked.
   const shown = working.data.value?.contentHashes ?? {};
   const contentHashes = Object.fromEntries(
     paths.flatMap((p) => (shown[p] === undefined ? [] : [[p, shown[p]]])),
@@ -151,7 +149,7 @@ function pushWorking(): void {
 }
 watch(() => working.data.value, pushWorking);
 
-// A commit moved reviewed work onto the committed review: refresh its list and its open diffs.
+// A commit moved reviewed work onto the committed review: refresh its list and open diffs.
 watch(
   () => working.data.value?.promoted,
   (promoted) => {
@@ -175,7 +173,6 @@ watch(
 
 async function mountReview(): Promise<void> {
   if (!container.value) return;
-  // The review view only asks about a repo this window already holds.
   await repoHold.ready();
   const transport = gitTransportFor(props.target.codeRepoId);
   const { mount, NullViewStateStore } = await loadGitUi();

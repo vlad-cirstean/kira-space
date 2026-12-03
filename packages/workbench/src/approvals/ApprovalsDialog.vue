@@ -29,8 +29,8 @@ import { useApprovalKinds } from './registry';
 
 const props = defineProps<{ items: ApprovalItem[] }>();
 
-// Divider over the footer while the body hides content below, so a cut-off last line reads as
-// "scroll for more" instead of clipped by the buttons.
+// Divider over the footer while content hides below, so a cut-off last line reads as "scroll for
+// more".
 const bodyRef = useTemplateRef<{ $el: HTMLElement }>('body');
 const contentRef = useTemplateRef<HTMLElement>('content');
 const bodyEl = computed(() => bodyRef.value?.$el ?? null);
@@ -41,8 +41,8 @@ const moreBelow = computed(() => !arrivedState.bottom);
 const store = useApprovalsStore();
 const { answer, pending } = useApprovalActions();
 
-// One prompt at a time from one requester's group: the oldest item of the first group shows until
-// another is picked; answering moves to the group's next oldest, then the next group.
+// One prompt at a time: the first group's oldest item until another is picked; answering moves to
+// the next oldest.
 const groups = computed(() => groupApprovals(props.items));
 const kinds = useApprovalKinds();
 const focused = computed(() => props.items.find((i) => i.id === store.focusId));
@@ -81,8 +81,8 @@ function pickGroup(key: string): void {
   const first = groups.value.find((g) => g.key === key)?.items[0];
   if (first) store.open(first.id);
 }
-// Only the shown item can be approved, by its own click. Deny is safe in bulk, within the shown group.
-// Ids are captured at click time: an item that joins mid-click stays pending.
+// Only the shown item can be approved, by its own click; Deny is safe in bulk. Ids are captured at
+// click time.
 function denyAll(): void {
   void answer(
     group.value.items.map((i) => i.id),
@@ -90,8 +90,8 @@ function denyAll(): void {
   );
 }
 
-// Two-key chords only: Mod+Enter approves and Mod+Backspace denies the shown item. Single keys do
-// nothing here, so text typed elsewhere can never answer a request.
+// Two-key chords only (Mod+Enter approves, Mod+Backspace denies): single keys never answer a
+// request typed elsewhere.
 const approveKey = shortcutKeydown(['form.submit'], () => {
   const item = current.value;
   if (

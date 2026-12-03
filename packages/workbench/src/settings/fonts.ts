@@ -1,8 +1,8 @@
-// document.fonts.check() is true for any family, so test by canvas: the primary (first) family
-// measures the same as a never-existing name only if it did not resolve.
+// `document.fonts.check()` is true for any family, so test by canvas: the primary family measures
+// like a never-existing name only if unresolved.
 
 const PROBE_TEXT = 'mmmmmmmmmmlliWWW0123456789 The quick brown fox';
-const PROBE_SIZE = '72px'; // large enough that a genuinely different face measures differently
+const PROBE_SIZE = '72px'; // large enough for faces to measure differently
 const BOGUS_PROBE_FAMILY = '"Kira Nonexistent Probe Font 9x7q"';
 
 let measureCtx: CanvasRenderingContext2D | null = null;
@@ -24,8 +24,8 @@ function primaryFamily(stack: string): string {
   return stack.split(',')[0]?.trim() || stack.trim();
 }
 
-/** Which CSS generic a stack's trailing fallback resolved to, for the "falls back to"
- * message; cosmetic, never the availability test. */
+/** Which CSS generic a stack's trailing fallback resolved to, for the "falls back to" message;
+ * never the availability test. */
 export function resolveFontFallback(stack: string): 'serif' | 'monospace' | 'sans-serif' | null {
   const ctx = getMeasureCtx();
   if (!ctx) return null;
@@ -36,8 +36,8 @@ export function resolveFontFallback(stack: string): 'serif' | 'monospace' | 'san
   return null;
 }
 
-/** True when the primary (first) family resolves to a distinct face; a user-added trailing
- * generic is deliberate fallback and plays no part. Never blocks without canvas support. */
+/** True when the primary family resolves to a distinct face; a trailing generic is deliberate
+ * fallback. Never blocks without canvas support. */
 export function fontStackAvailable(stack: string): boolean {
   const ctx = getMeasureCtx();
   if (!ctx) return true;
@@ -48,14 +48,14 @@ export function fontStackAvailable(stack: string): boolean {
 }
 
 export interface FontChoice {
-  /** A typeface name; for the `system` entry only a fallback, the pane shows a catalog label. */
+  /** A typeface name; for `system` only a fallback (the pane shows a catalog label). */
   family: string;
   stack: string;
   system?: true;
 }
 
-// 15 named monospace stacks, macOS-first, each ending in `monospace` so an unresolved one still
-// lands on a monospace face. --kira-font-family drives --kira-font-data.
+// 15 named monospace stacks, macOS-first, each ending in `monospace`; --kira-font-family drives
+// --kira-font-data.
 export const FONT_CHOICES: readonly FontChoice[] = [
   { family: 'System monospace', stack: 'ui-monospace, Menlo, monospace', system: true },
   { family: 'Menlo', stack: 'Menlo, monospace' },

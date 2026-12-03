@@ -72,12 +72,10 @@ const ACTION_LABEL = {
   'Re-merge': 'space.ade.needs.action.reMerge.label',
 } as const satisfies Record<NeedsAction, MessageKey>;
 
-/** Shown name of a kind; the kind itself stays the id. */
 export function needsKindLabel(kind: NeedsKind): string {
   return t(KIND_LABEL[kind]);
 }
 
-/** Shown name of an item's action; the action itself stays the id. */
 export function needsActionLabel(action: NeedsItem['action']): string {
   return t(ACTION_LABEL[action]);
 }
@@ -94,7 +92,6 @@ const TONE: Record<NeedsKind, 'red' | 'amber' | 'grey'> = {
 };
 
 export interface NeedsItem {
-  /** Stable key: kind plus the ids it points at. */
   id: string;
   kind: NeedsKind;
   tone: 'red' | 'amber' | 'grey';
@@ -113,7 +110,6 @@ export interface NeedsItem {
   what: string;
   /** Extra fact, e.g. `took 1m 12s`; `''` when none. */
   detail: string;
-  /** Milliseconds since it started needing you; `null` when unknown. */
   ageMs: number | null;
 }
 
@@ -208,7 +204,7 @@ function currentStepItems(c: Ctx, task: Board['tasks'][number], step: StepProgre
         branchId: r.branchId,
         stepId: step.id,
         sessionId: r.sessionId,
-        // A script run has no session to take over: it is retried. A restart-stopped one resumes.
+        // A script run has no session to take over: retried; a restart-stopped one resumes.
         action: r.resumable ? 'Resume' : r.sessionId ? 'Take over' : 'Retry',
         runIds: r.runId ? [r.runId] : [],
         scope: c.nick(r.branchId),

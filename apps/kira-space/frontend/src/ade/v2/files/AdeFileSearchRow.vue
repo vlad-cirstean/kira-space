@@ -10,7 +10,8 @@ import { computed, type HTMLAttributes } from 'vue';
 import { fileIconStyle } from '../../../repo/fileIcon';
 import type { FileSearchRowVm } from './state/fileSearch';
 
-// One row component for both shapes the store's row fold produces: a file header (path, match count, collapse chevron) or a match (line:column, highlighted preview); markup follows AdeFileTreeRow.vue so the panels read as one system.
+// One row component for both row shapes: a file header (path, match count, chevron) or a match
+// (line:column, highlighted preview); markup follows AdeFileTreeRow.vue.
 const props = defineProps<{
   row: FileSearchRowVm;
   selected: boolean;
@@ -19,7 +20,7 @@ const props = defineProps<{
   class?: HTMLAttributes['class'];
 }>();
 
-// No sticky branch: this row never renders inside a sticky layer, unlike TreeRow.vue/CollectionRow.vue/AdeFileTreeRow.vue.
+// No sticky branch: this row never renders inside a sticky layer.
 
 const emit = defineEmits<{
   select: [row: FileSearchRowVm];
@@ -32,7 +33,7 @@ const fileName = computed(() => {
   return i < 0 ? props.row.path : props.row.path.slice(i + 1);
 });
 
-// previewMatchStart/End are UTF-16 offsets into preview (packages/shared/domain/repo.ts), so slicing needs no conversion.
+// previewMatchStart/End are UTF-16 offsets into preview, so slicing needs no conversion.
 const previewParts = computed(() => {
   const preview = props.row.preview ?? '';
   const start = props.row.previewMatchStart ?? 0;
@@ -73,7 +74,7 @@ function onDblClick(): void {
     :tabindex="tabindex"
     @click="onClick"
   >
-    <!-- The whole row is the click target (onClick), so the twisty's @toggle mirrors that row click. -->
+    <!-- The whole row is the click target, so the twisty's @toggle mirrors that click. -->
     <TreeTwisty :expanded="!row.collapsed" :has-children="true" @toggle="onClick" />
     <span
       class="shrink-0 w-4 h-4 mask-contain mask-no-repeat mask-center"

@@ -5,19 +5,18 @@ import { copyAndAnnounce } from '../behaviour/clipboard';
 import { monthNames } from '../behaviour/format';
 import type { MenuItem } from '../state/contextMenu';
 
-// OpLogPanel's column contract: a consumer states its column set (order, width, drop priority) in
-// one place and gets the header row. Kept out of the .vue so a wrapper's .ts can import it.
+// OpLogPanel's column contract: a consumer states its columns once; kept out of the .vue so a
+// wrapper's .ts can import it.
 export interface OpLogColumn {
   id: string;
   label: string;
-  /** A px grid track, e.g. '64px'. The `command` column always renders as `minmax(240px, 1fr)`. */
+  /** A px grid track; the `command` column is always `minmax(240px, 1fr)`. */
   width: string;
   /** Narrow panels drop the highest number first. Absent: never dropped. */
   priority?: number;
   align?: 'end';
 }
 
-/** Room the command column keeps; narrower panels drop low-value columns instead. */
 export const COMMAND_MIN_PX = 240;
 export const COLUMN_GAP_PX = 8;
 export const PANEL_PAD_PX = 8;
@@ -25,11 +24,9 @@ export const PANEL_PAD_PX = 8;
 export interface OpLogField {
   label: string;
   value: string;
-  /** Render in the data font (paths, ids). */
   code?: boolean;
 }
 
-/** One recorded step of a multi-step op (Space's git steps). */
 export interface OpLogStep {
   argv: string;
   status: OpStatus;
@@ -67,8 +64,8 @@ function trackPx(width: string): number {
   return Number.parseFloat(width) || 0;
 }
 
-/** Drops the highest-`priority` columns (ties: rightmost first) until the fixed tracks leave
- *  `COMMAND_MIN_PX` for the command column. A column without `priority` is never dropped. */
+/** Drops the highest-`priority` columns (ties: rightmost) until the fixed tracks leave
+ * `COMMAND_MIN_PX` for the command column. */
 export function fitColumns(
   columns: readonly OpLogColumn[],
   widthPx: number,
@@ -101,7 +98,6 @@ export function gridTemplateFor(columns: readonly OpLogColumn[]): string {
 
 const pad2 = (n: number): string => String(n).padStart(2, '0');
 
-/** 'HH:MM:SS' for today, 'MMM d HH:MM' for any other day (local time, 24-hour). */
 export function formatOpTime(startedAt: string, now: number): string {
   const at = new Date(startedAt);
   const clock = `${pad2(at.getHours())}:${pad2(at.getMinutes())}`;
@@ -111,7 +107,7 @@ export function formatOpTime(startedAt: string, now: number): string {
 }
 
 // Context-menu items every op-log row gets: Copy command, Copy error, Copy details (with
-// `details`), separator, Cancel. Find items by `id`; `canCancel` false disables Cancel.
+// `details`), separator, Cancel; find by `id`.
 export function opLogMenuItems<R extends OpLogRecord>(
   record: R,
   cancel: () => void,

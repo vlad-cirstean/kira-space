@@ -1,5 +1,5 @@
-/** Pure tab fold for `RefsPopover.vue`. Local branches rank HEAD, worktrees, then
- * `committerDate` descending; remotes and stashes by recency; pins are never capped out. */
+/** Pure tab fold for `RefsPopover.vue`. Locals rank HEAD, worktrees, then `committerDate`
+ * descending; remotes and stashes by recency; pins never cap out. */
 import { orderWorktrees, worktreeLabel } from '@kira/git-core';
 import type { RefRow, StashEntry, WorktreeEntry } from '@kira/git-ipc';
 import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
@@ -43,13 +43,10 @@ function filterWorktrees(entries: readonly WorktreeEntry[], needle: string): Wor
   );
 }
 
-/** Used for local branches' unpinned tail and remote branches (never HEAD or
- * `checkedOutIn`). */
 function byRecencyThenName(a: RefRow, b: RefRow): number {
   return b.committerDate - a.committerDate || compareNatural(a.shortName, b.shortName);
 }
 
-/** Pinned rows lead, so a cap over the ordered list never drops one. */
 function orderLocalBranches(rows: readonly RefRow[]): RefRow[] {
   const isPinned = (r: RefRow) => r.isHead || r.checkedOutIn !== undefined;
   const pinned = rows
@@ -65,14 +62,13 @@ function orderRemoteBranches(rows: readonly RefRow[]): RefRow[] {
   return [...rows].sort(byRecencyThenName);
 }
 
-/** Explicit so a filtered or reordered array cannot drift from the Pop/Drop addressing
- * (`stash@{0}` is newest). */
+/** Explicit so a filtered or reordered array cannot drift from Pop/Drop addressing (`stash@{0}` is
+ * newest). */
 function orderStashStack(entries: readonly StashEntry[]): StashEntry[] {
   return [...entries].sort((a, b) => a.index - b.index);
 }
 
-/** Depends only on `(input, filter)`, so a tab switch or "show more" does not re-filter
- * every list. */
+/** Depends only on `(input, filter)`, so a tab switch or "show more" never re-filters. */
 export interface FilteredPicker {
   readonly counts: Readonly<Record<PickerTab, number>>;
   readonly local: readonly RefRow[];
@@ -85,7 +81,7 @@ export interface FilteredPicker {
 export function filterPickerInput(input: PickerInput, filter: string): FilteredPicker {
   const needle = filter.trim().toLowerCase();
 
-  // Every tab's filtered set is computed, not only the active one: cross-tab counts need each tab's match count.
+  // Every tab's filtered set is computed: cross-tab counts need each tab's match count.
   const local = filterRefs(input.branches, filter);
   const remote = filterRefs(input.remoteBranches, filter);
   const tags = filterRefs(input.tags, filter);
@@ -102,8 +98,8 @@ export function filterPickerInput(input: PickerInput, filter: string): FilteredP
   return { counts, local, remote, tags, stashStack, worktrees };
 }
 
-/** Every other tab's lists are empty: the body renders one tab. `RefsPopover.vue` caps each
- * list with `useCappedList`. */
+/** Other tabs' lists are empty: the body renders one tab; `RefsPopover.vue` caps lists with
+ * `useCappedList`. */
 export interface OrderedPicker {
   readonly branchesLocal: readonly RefRow[];
   readonly branchesRemote: readonly RefRow[];
@@ -112,7 +108,6 @@ export interface OrderedPicker {
   readonly worktrees: readonly WorktreeEntry[];
 }
 
-/** Depends on `(filtered, tab)`, so a tab switch never touches the other tabs' lists. */
 export function orderTab(filtered: FilteredPicker, tab: PickerTab): OrderedPicker {
   const base: OrderedPicker = {
     branchesLocal: [],

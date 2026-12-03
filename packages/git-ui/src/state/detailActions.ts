@@ -9,7 +9,7 @@ export interface DetailActions {
   copy(text: string, message: string): void;
   /** Separate from `copy`: these are not clipboard outcomes. */
   announce(text: string): void;
-  /** `pinned` is required so a forgotten call site is a type error. `fallbackSha` carries
+  /** `pinned` is required so a forgotten call site is a type error; `fallbackSha` carries
    * `entry.untrackedSha` to `editor.openDiff`'s retry. */
   openInEditor(params: {
     sha: string;
@@ -19,8 +19,8 @@ export interface DetailActions {
     pinned: boolean;
     fallbackSha?: string;
   }): Promise<void>;
-  /** The outcome is returned so the caller can announce silent failures. `parentIndex` is
-   * optional: a collapsed row has none (host default is parent 0). */
+  /** Returns the outcome so the caller can announce silent failures; `parentIndex` is optional
+   * (collapsed row: host default parent 0). */
   openAllChanges(params: {
     sha: string;
     parentIndex?: number;
@@ -32,8 +32,8 @@ export interface DetailActions {
   /** The URL is untrusted renderer text, unlike `openChangeRequest`, so each host validates
    * its shape. */
   openExternalLink(url: string): Promise<void>;
-  /** `revealed: false` is a real answer (no pinned graph tab, or repo unknown to this
-   * window); callers announce it. */
+  /** `revealed: false` is a real answer (no pinned graph tab, or repo unknown here); callers
+   * announce it. */
   revealInGraph(params: { sha: string }): Promise<{ revealed: boolean }>;
 }
 

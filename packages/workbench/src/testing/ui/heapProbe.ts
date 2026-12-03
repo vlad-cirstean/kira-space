@@ -55,7 +55,7 @@ export interface HeapScenario {
   /** Cumulative read calls so far, one label per call. */
   reads(): Promise<string[]>;
   closeAll(): Promise<void>;
-  /** Leaves and returns to the tab strip, for a world with a single tab to switch away from. */
+  /** Leaves and returns to the tab strip, for a single-tab world. */
   away?: { leave(): Promise<void>; back(): Promise<void> };
   rounds?: number;
 }
@@ -123,7 +123,8 @@ async function round(
   return rec;
 }
 
-/** Open each tab, three switch rounds, six minutes away, one more round, close all, then reopen and close all again. */
+/** Open each tab, three switch rounds, six minutes away, one more round, close all, reopen and
+ * close all again. */
 export async function runHeapScenario(s: HeapScenario): Promise<HeapReport> {
   const sampler = await HeapSampler.attach(s.page);
   await s.page.waitForTimeout(2000);

@@ -47,18 +47,15 @@ const ctx = useAutomationsModule();
 const removeScript = useRemoveScript();
 const { info: agentInfo } = useAgentInfo();
 
-// Automations left panel: a view over run files through `ctx.scripts`; the header `+` writes a new
-// run, a row opens it as text.
+// Automations left panel: a view over run files through `ctx.scripts`; `+` writes a run, a row
+// opens it.
 const scripts = ctx.scripts;
 
-// The run file open in the dialog, and the run whose schedule target is being set.
 const fileDialog = ref<string | null>(null);
 const targetFor = ref<CustomScript | null>(null);
 
 const search = useKeptState('automations:panel:search', '');
-// The collection whose header shows the inline name field.
 const renamingName = ref<string | null>(null);
-// One surface for every panel write (script, collection and run starts).
 const surface = useTaskAction();
 const actionError = surface.error;
 
@@ -71,8 +68,7 @@ function matches(script: CustomScript, q: string): boolean {
   return matchesQuery(script.name, q) || matchesQuery(script.command, q);
 }
 
-// Panel search filters rows by name and command; a collection shows when its name matches (all
-// its rows) or any of its rows does.
+// Search filters rows by name and command; a collection shows when its name or any row matches.
 const view = computed(() => {
   const q = search.value.trim().toLowerCase();
   const known = new Set(scripts.collections().map((c) => c.name));
@@ -100,7 +96,6 @@ const problemById = computed(
 
 const collapsed = usePersistedState<string[]>('kira.automations.collapsedCollections', []);
 
-// A search shows every matching row, collapsed or not.
 function isOpen(name: string): boolean {
   return search.value.trim() !== '' || !collapsed.value.includes(name);
 }
@@ -137,7 +132,6 @@ function reorderGroups(from: string, to: string): void {
   void guarded(() => scripts.reorderCollections(moveId(groupNames.value, from, to)));
 }
 
-// A free placeholder name: "New collection", "New collection-2", ...
 function freeCollectionName(): string {
   const base = t('common.newCollection.label');
   const taken = new Set(scripts.collections().map((c) => c.name));
@@ -192,7 +186,7 @@ const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
   },
 });
 
-// A new run starts from a small valid example and opens as text to edit.
+// A new run starts from a small valid example, opened as text.
 async function createScript(kind: ScriptKind, collection = ''): Promise<void> {
   const smart = kind === 'smart';
   await guarded(async () => {
@@ -219,8 +213,7 @@ async function createScript(kind: ScriptKind, collection = ''): Promise<void> {
   });
 }
 
-// A New / New Alternate shortcut lands here: take the request whether this panel was mounted or
-// just mounted for it.
+// New / New Alternate shortcuts land here, mounted or just mounted.
 const newScriptRequest = useNewScriptRequestStore();
 watch(
   () => newScriptRequest.requested,
@@ -388,7 +381,6 @@ function onContextMenu(e: MouseEvent, script: CustomScript): void {
   openMenu(navItemOf(script.id), e, scriptMenu(script, scriptActions));
 }
 
-// Right-click on empty space (the empty state included), the API tree's own pattern.
 const bodyEl = useTemplateRef<HTMLElement>('bodyEl');
 const listScrollEl = useTemplateRef<HTMLElement>('listScrollEl');
 useKeptScroll('automations:list', listScrollEl);

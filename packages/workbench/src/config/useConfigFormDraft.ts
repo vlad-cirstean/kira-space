@@ -12,8 +12,8 @@ import {
   pointerCovers,
 } from './configForm';
 
-// The draft text is the only saved state; the form views it. Model changes become server node edits
-// (comments, key order stay); YAML edits re-decode. Unnamed keys are never sent.
+// The draft text is the only saved state; model changes become server node edits (comments, key
+// order stay); YAML edits re-decode.
 
 export interface ConfigFileData {
   text: string;
@@ -21,11 +21,9 @@ export interface ConfigFileData {
 }
 
 export interface ConfigFormDraftOptions<V extends object> {
-  /** The file as the query holds it; undefined while loading. */
   file: MaybeRefOrGetter<ConfigFileData | undefined>;
   /** Applies edits to `text` and decodes the result. No edits: decode only. */
   form: (text: string, edits: FormEdit[]) => Promise<FormResult<V>>;
-  /** Writes the whole text built on `baseHash`; resolves the new hash. */
   save: (text: string, baseHash: string) => Promise<{ hash: string }>;
   refetch: () => Promise<ConfigFileData | undefined>;
   fields: readonly FieldSpec[];
@@ -37,7 +35,7 @@ export function useConfigFormDraft<V extends object>(opts: ConfigFormDraftOption
   const tab = ref<'form' | 'yaml'>('form');
   const model = ref<V | null>(null);
   const problem = ref<FormProblem | null>(null);
-  // The draft text as loaded or typed in YAML does not decode: the form has nothing to show.
+  // Draft text that does not decode as YAML: the form has nothing to show.
   const undecodable = ref(false);
 
   let baseline: V | null = null;
@@ -75,7 +73,6 @@ export function useConfigFormDraft<V extends object>(opts: ConfigFormDraftOption
     });
   }
 
-  // Sends the model's changed leaves; the draft becomes the edited text.
   function applyModel(): Promise<void> {
     return queue(async () => {
       const edits = diffLeaves(opts.fields, baseline, model.value);
@@ -143,13 +140,12 @@ export function useConfigFormDraft<V extends object>(opts: ConfigFormDraftOption
   );
   const formDisabled = computed(() => undecodable.value);
 
-  /** The problem message when it names `pointer` (a JSON pointer) or a key under it. */
+  /** The problem message naming `pointer` (a JSON pointer) or a key under it. */
   function errorFor(pointer: string): string | undefined {
     const p = problem.value;
     return p && pointerCovers(p.path, pointer) ? p.message : undefined;
   }
 
-  /** A problem no field claims, for the Alert on top of the form. */
   function unmatched(claimed: readonly string[]): FormProblem | null {
     const p = problem.value;
     if (!p) return null;

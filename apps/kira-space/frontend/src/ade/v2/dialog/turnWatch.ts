@@ -1,7 +1,7 @@
 import type { AgentEvent } from '@shared/domain/agent';
 
-// Completion detection for a delivered prompt: `UserPromptSubmit` starts every user turn, `Stop` ends it even when a wake tool leaves the session `waiting`. Pure: no Vue, no clock read.
-// `installAdeSignals` feeds `onEvent` from `onAgentEvent` and `onLive` from the agent store's live terminal ids.
+// Completion detection for a delivered prompt: `UserPromptSubmit` starts a turn, `Stop` ends it
+// even when a wake tool leaves the session `waiting`. Pure.
 
 export type TurnOutcome = 'stop' | 'ended';
 
@@ -13,8 +13,8 @@ export interface TurnWatch {
 
 interface WatchEntry {
   terminalId: string;
-  /** Send to a running session arms `true` before `Send`: a `Stop` from the turn already running (before this prompt's `UserPromptSubmit`) is ignored.
-   *  A launch arms `false`: the first `Stop` ends the turn its own prompt started. */
+  /** Armed `true` before `Send` to a running session, ignoring a `Stop` from the turn already
+   * running; a launch arms `false`. */
   submitted: boolean;
   liveSeen: boolean;
   resolve: (outcome: TurnOutcome) => void;
@@ -72,7 +72,8 @@ export function createTurnWatcher(): {
     }
   }
 
-  /** A launch not yet listed among live terminal ids is not counted `ended`: only a terminal seen live at least once, then absent, resolves `ended` (a launch's PTY needs a moment to register). */
+  /** A launch not yet listed among live terminal ids is not `ended`: only a terminal seen live,
+   * then absent, resolves `ended`. */
   function onLive(terminalIds: readonly string[]): void {
     const live = new Set(terminalIds);
     for (const [id, entry] of watches) {

@@ -15,8 +15,8 @@ import {
   stepNodeId,
 } from './workflowGraph';
 
-// The auto-layout of the workflow canvas. Split from `workflowGraph.ts` so dagre loads with the
-// graph editor's chunk, not with every page that edits a workflow as data.
+// Workflow canvas auto-layout, split from `workflowGraph.ts` so dagre loads only with the graph
+// editor chunk.
 
 const NODE_SEP = 56;
 const EDGE_SEP = 24;
@@ -24,7 +24,7 @@ const PAD = 20;
 const LOOP_LANE = 20;
 const SPINE_WEIGHT = 8;
 
-/** The main success path: from the start step, the first `ok` forward result each step; ends at `end`. */
+/** Main success path: from the start step, each step's first `ok` forward result; ends at `end`. */
 function spineIds(steps: readonly WorkflowStep[]): Set<string> {
   const out = new Set<string>();
   let i = 0;
@@ -65,7 +65,8 @@ function loopLanes(
   return { lanes, count: taken.length };
 }
 
-/** Dagre centres a parent between its children, bending the main path. Pins each spine node on the start step's column and pushes the other nodes and edge waypoints of its rank outward to keep their gaps. */
+/** Dagre bends the main path by centring parents; pin spine nodes on the start column and push
+ * their rank's others outward. */
 function snapSpine(
   node: (id: string) => Point,
   ids: readonly string[],
@@ -119,7 +120,8 @@ function snapSpine(
   }
 }
 
-/** Steps ranked top to bottom, main path on one column, loop edges in a left gutter outside the ranking; one End node closes the workflow. */
+/** Steps ranked top to bottom, main path on one column, loop edges in a left gutter; one End node
+ * closes the workflow. */
 export function layoutWorkflow(wf: Workflow): Graph {
   const steps = wf.steps;
   const g = new dagre.graphlib.Graph();
@@ -203,8 +205,8 @@ export function layoutWorkflow(wf: Workflow): Graph {
   };
 }
 
-/** Every workflow field `layoutWorkflow` reads, as one string: step order and ids, whether a step is manual, each result's id, success flag and route.
- *  Equal keys lay out identically, so prompt, name and setting edits skip the layout. */
+/** Every workflow field `layoutWorkflow` reads, as one string: equal keys lay out identically, so
+ * prompt, name and setting edits skip layout. */
 export function topologyKey(wf: Workflow): string {
   return JSON.stringify(
     wf.steps.map((s) => [
