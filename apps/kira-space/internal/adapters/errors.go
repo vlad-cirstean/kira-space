@@ -17,7 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ErrorCode mirrors errors.ts AdapterErrorCode, a closed set. The frontend renderer (viewOp.ts, tabs.ts) branches on these exact strings; add one only with a renderer change.
+// ErrorCode mirrors errors.ts AdapterErrorCode, a closed set. The frontend renderer (viewOp.ts, tabs.ts)
+// branches on these exact strings; add one only with a renderer change.
 type ErrorCode string
 
 const (
@@ -68,7 +69,8 @@ func New(code ErrorCode, message string, cause error) *Error {
 	return &Error{Code: code, Message: message, Cause: cause}
 }
 
-// AtStatement tags err with the 0-based failed console statement index (`statementIndex` detail). Non-*Error passes through.
+// AtStatement tags err with the 0-based failed console statement index (`statementIndex` detail).
+// Non-*Error passes through.
 func AtStatement(err error, index int) error {
 	return MergeDetails(err, map[string]any{"statementIndex": index})
 }
@@ -214,11 +216,17 @@ func OpenTransaction() error {
 
 var (
 	sqlReadWrite = regexp.MustCompile(`(?i)READ\s+WRITE`)
-	// sqlReadOnlyVarOff catches assigning a falsy value to a read-only session variable (default_transaction_read_only / transaction_read_only, tx_read_only on mariadb): confirmed on Postgres that `SET transaction_read_only = off` makes the wrap writable with no "READ WRITE" phrase. A cheap first pass; engines re-verify server state per statement.
+	// sqlReadOnlyVarOff catches assigning a falsy value to a read-only session variable
+	// (default_transaction_read_only / transaction_read_only, tx_read_only on mariadb): confirmed on
+	// Postgres that `SET transaction_read_only = off` makes the wrap writable with no "READ WRITE" phrase.
+	// A cheap first pass; engines re-verify server state per statement.
 	sqlReadOnlyVarOff = regexp.MustCompile(`(?i)\b(?:default_transaction_read_only|transaction_read_only|tx_read_only)\b"?\s*(?::=|=|TO)\s*['"]?(?:f(?:a(?:l(?:s(?:e)?)?)?)?|n(?:o)?|of(?:f)?|0)\b`)
 )
 
-// endsTransaction reports a bare COMMIT, END, ABORT or ROLLBACK (comment-stripped). Confirmed: `COMMIT; SET SESSION tx_read_only = OFF; ...` ends the wrapper and the SET applies to the autocommit write, with no "READ WRITE" to catch. Postgres is not vulnerable; rejection is unconditional. ROLLBACK TO SAVEPOINT is exempt (only rewinds).
+// endsTransaction reports a bare COMMIT, END, ABORT or ROLLBACK (comment-stripped). Confirmed: `COMMIT; SET
+// SESSION tx_read_only = OFF; ...` ends the wrapper and the SET applies to the autocommit write, with no
+// "READ WRITE" to catch. Postgres is not vulnerable; rejection is unconditional. ROLLBACK TO SAVEPOINT is
+// exempt (only rewinds).
 func endsTransaction(stmt string) bool {
 	trimmed := strings.TrimSuffix(strings.TrimSpace(stmt), ";")
 	fields := strings.Fields(trimmed)
@@ -263,7 +271,8 @@ func scanQuote(r []rune, i int, escapeBackslash bool) int {
 	return j
 }
 
-// isEStringOpen reports whether the quote at r[i] opens E'...'/e'...': the preceding rune must be a standalone E/e (word boundary), so identifiers ending in e are not mistaken.
+// isEStringOpen reports whether the quote at r[i] opens E'...'/e'...': the preceding rune must be a
+// standalone E/e (word boundary), so identifiers ending in e are not mistaken.
 func isEStringOpen(r []rune, i int) bool {
 	if r[i] != '\'' || i == 0 {
 		return false
@@ -282,7 +291,8 @@ func isSQLIdentRune(r rune) bool {
 	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
-// scanDollarQuote returns the exclusive end of a Postgres dollar-quoted string at r[i], or -1 when r[i] is an ordinary `$` (placeholder, MySQL identifier).
+// scanDollarQuote returns the exclusive end of a Postgres dollar-quoted string at r[i], or -1 when r[i] is
+// an ordinary `$` (placeholder, MySQL identifier).
 func scanDollarQuote(r []rune, i int) int {
 	n := len(r)
 	j := i + 1
@@ -339,7 +349,7 @@ var (
 // 
 // Quote-aware: a quote, backtick or dollar-quote outside a comment is skipped as one run, so `--` or `/*` inside a literal never starts a comment that swallows the real `;`.
 // 
-// MySQL/MariaDB executable comments (`/*! */`, `/*M! */`, optional version digits) run their body as SQL; stripping would hide smuggled COMMIT/SET and INTO OUTFILE. With no dialect the marker is non-comment, the safe direction.
+// MySQL/MariaDB executable comments (`/*! */`, `/*M! */`, `/*!50000 */`) run their body as SQL: `/*!COMMIT*/ /*!SET SESSION tx_read_only = OFF*/ DELETE ...` executes all three. Stripping would hide them. With no dialect the marker is non-comment, the safe direction.
 // 
 // SQLite and ClickHouse end a comment at the first `*/`; treating them as nesting only over-strips (toward ClassUnknown, never a hidden write). The embedded-semicolon guard is the real backstop: a `;` in a comment or string must never read as outside.
 func StripSQLComments(s string, d SQLDialect) string {
@@ -347,8 +357,9 @@ func StripSQLComments(s string, d SQLDialect) string {
 	return out
 }
 
-// SQLQuotingHazard reports the first construct a quote-unaware scanner would misjudge: backslash in a quoted run, dollar quote, MySQL executable comment (/*!).
-// Lexed under both Postgres and MySQL dialects; callers refuse, never guess.
+// SQLQuotingHazard reports the first construct a quote-unaware scanner would misjudge: backslash in a
+// quoted run, dollar quote, MySQL executable comment (/*!, /*M!). Lexed under both Postgres and MySQL dialects;
+// callers refuse, never guess.
 func SQLQuotingHazard(s string) (reason string, found bool) {
 	for _, d := range []SQLDialect{PostgresDialect, MySQLDialect} {
 		if _, reason = lexSQLComments(s, d); reason != "" {
@@ -495,7 +506,8 @@ func scanBlockCommentCloseArm(i int, depth int) (next int, chunk string, newDept
 	return i + 2, "", newDepth
 }
 
-// execCommentMarkerLen returns the length of an executable-comment opener (/*!, /*M!, optional version digits) at r[i], or 0. Digits belong to the marker, not the body.
+// execCommentMarkerLen returns the length of an executable-comment opener (/*!, /*M!, optional version
+// digits) at r[i], or 0. Digits belong to the marker, not the body.
 func execCommentMarkerLen(r []rune, i int) int {
 	n := len(r)
 	j := i + 2 // past "/*"
@@ -513,7 +525,10 @@ func execCommentMarkerLen(r []rune, i int) int {
 	return j - i
 }
 
-// AssertNoTransactionEscalation is a console-Execute backstop for postgres/mysqlfamily, which enforce read-only with a connect-time session default plus a read-only transaction per batch. Rejects, each confirmed on a real server: the `READ WRITE` phrase, assigning a falsy value to a read-only variable, and a bare COMMIT/END/ROLLBACK. A backstop, not a substitute.
+// AssertNoTransactionEscalation is a console-Execute backstop for postgres/mysqlfamily, which enforce
+// read-only with a connect-time session default plus a read-only transaction per batch. Rejects, each
+// confirmed on a real server: the `READ WRITE` phrase, assigning a falsy value to a read-only variable, and
+// a bare COMMIT/END/ROLLBACK. A backstop, not a substitute.
 func AssertNoTransactionEscalation(statements []string, d SQLDialect) error {
 	for _, stmt := range statements {
 		if err := AssertNoHiddenStatement(stmt, d); err != nil {
@@ -542,7 +557,8 @@ func AssertNoHiddenStatement(s string, d SQLDialect) error {
 	return nil
 }
 
-// quoteHasBackslash reports whether any quoted run in s contains a raw backslash (conservative: backslash never an escape here). Dollar-quoted runs are skipped.
+// quoteHasBackslash reports whether any quoted run in s contains a raw backslash (conservative: backslash
+// never an escape here). Dollar-quoted runs are skipped.
 func quoteHasBackslash(s string) bool {
 	r := []rune(s)
 	for i := 0; i < len(r); {
@@ -592,7 +608,8 @@ func RequireConnected[H any](handle *H) (*H, error) {
 	return handle, nil
 }
 
-// NetError holds the independent network-failure facts six adapters re-derived. Facts only: each adapter's mapError routes them to different ErrorCodes.
+// NetError holds the independent network-failure facts six adapters re-derived. Facts only: each adapter's
+// mapError routes them to different ErrorCodes.
 type NetError struct {
 	DNS        bool
 	Refused    bool

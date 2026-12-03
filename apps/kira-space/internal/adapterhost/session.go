@@ -8,7 +8,8 @@ import (
 	"sync/atomic"
 )
 
-// ErrStreamFull: enqueue found no room. Locally produced or forwarded frames are dropped, not retried (see enqueueLocal).
+// ErrStreamFull: enqueue found no room. Locally produced or forwarded frames are dropped, not retried (see
+// enqueueLocal).
 var ErrStreamFull = errors.New("adapterhost: stream sink full")
 
 // StreamSession is the whole of what the router needs from a renderer connection — the same
@@ -30,11 +31,13 @@ const (
 	// this constant.
 	maxDataFrameBytes = 64 << 20
 
-	// sessionMaxInFlightOps caps HandleDataFrameAsync goroutines: a burst of frames would otherwise spawn unbounded driver calls. Same order as sessionQueueFrames.
+	// sessionMaxInFlightOps caps HandleDataFrameAsync goroutines: a burst of frames would otherwise spawn
+	// unbounded driver calls. Same order as sessionQueueFrames.
 	sessionMaxInFlightOps = 64
 )
 
-// Session: one writer goroutine per renderer connection owns a bounded queue; the single writer keeps conn.Send (blocking; TrySend is non-blocking) to one caller.
+// Session: one writer goroutine per renderer connection owns a bounded queue; the single writer keeps
+// conn.Send (blocking; TrySend is non-blocking) to one caller.
 type Session struct {
 	conn StreamSession
 
@@ -44,7 +47,8 @@ type Session struct {
 	done        chan struct{}
 	closeOnce   sync.Once
 
-	// ctx/cancel back each op's context: Close cancels it so a closed session (renderer reload) unblocks running ops. CancelOp's op-addressed path is unaffected.
+	// ctx/cancel back each op's context: Close cancels it so a closed session (renderer reload) unblocks
+	// running ops. CancelOp's op-addressed path is unaffected.
 	ctx    context.Context
 	cancel context.CancelFunc
 

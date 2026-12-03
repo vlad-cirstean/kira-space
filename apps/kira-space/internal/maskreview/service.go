@@ -36,7 +36,8 @@ type Withheld struct {
 	Pending []string
 	// Known is the live columns the check saw; nil when review is off.
 	Known *Known
-	// Incomplete is non-empty when the columns could not be checked in full (over a cap, or the check failed): the gate refuses.
+	// Incomplete is non-empty when the columns could not be checked in full (over a cap, or the check
+	// failed): the gate refuses.
 	Incomplete string
 }
 

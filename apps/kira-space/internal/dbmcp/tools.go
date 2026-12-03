@@ -433,9 +433,9 @@ func (rv queryResolution) keptUses() []agentapi.KeptUse {
 	return rv.params.usesOf()
 }
 
-// resolveVerdict is runQuery's resolve → check mode → gate → clamp → connect → tighten → tables → column review pipeline.
-// done is true whenever runQuery should return (res, out, err) immediately: every gate here
-// short-circuits execution, so no EXPLAIN work or approval prompt is spent on a refused statement.
+// resolveVerdict is runQuery's resolve → check mode → gate → clamp → connect → tighten → tables → column
+// review pipeline. done is true whenever runQuery should return (res, out, err) immediately: every gate
+// here short-circuits execution, so no EXPLAIN work or approval prompt is spent on a refused statement.
 func (s *Server) resolveVerdict(ctx context.Context, args runQueryArgs) (rv queryResolution, res *mcp.CallToolResult, out any, err error, done bool) {
 	rv.summary, err = s.resolveEnabled(args.ConnectionID)
 	if err != nil {
@@ -616,8 +616,8 @@ func (s *Server) awaitApproval(ctx context.Context, args runQueryArgs, rv *query
 }
 
 // recheckAfterApproval refuses when the connection lost exposure, the mode became denied or the table allow
-// list stopped covering the statement while the approval was pending. Otherwise it stores the re-resolved summary in rv, so settings read at
-// execute (the statement timeout) are current after a long wait.
+// list stopped covering the statement while the approval was pending. Otherwise it stores the re-resolved
+// summary in rv, so settings read at execute (the statement timeout) are current after a long wait.
 func (s *Server) recheckAfterApproval(ctx context.Context, args runQueryArgs, rv *queryResolution) (res *mcp.CallToolResult, out any, err error, done bool) {
 	resummary, rerr := s.resolveEnabled(args.ConnectionID)
 	if rerr != nil {

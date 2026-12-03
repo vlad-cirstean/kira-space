@@ -1,4 +1,7 @@
-// Cases mirror the retired db-fixtures kafka spec; names keep scenario numbers. Heaviest: 17 (browse joins no consumer group) and 18 (commits no offsets) check the broker directly; 21 pins a transaction commit marker regression; 6's Configuration half is inverted (capability recovery); mid-browse cancellation (with 15) must stay correct.
+// Cases mirror the retired db-fixtures kafka spec; names keep scenario numbers. Heaviest: 17 (browse joins
+// no consumer group) and 18 (commits no offsets) check the broker directly; 21 pins a transaction commit
+// marker regression; 6's Configuration half is inverted (capability recovery); mid-browse cancellation
+// (with 15) must stay correct.
 package kafka_test
 
 import (
@@ -139,7 +142,9 @@ func TestKafka_Connect_AuthFailure(t *testing.T) {
 	}
 }
 
-// A non-empty username with an empty password must fail as a correctly-coded auth failure on a SASL broker, not E_QUERY. A half-filled pair dials anonymously (franz-go refuses locally); client.go's ErrFirstReadEOF heuristic reclassifies the refusal as E_AUTH.
+// A non-empty username with an empty password must fail as a correctly-coded auth failure on a SASL broker,
+// not E_QUERY. A half-filled pair dials anonymously (franz-go refuses locally); client.go's ErrFirstReadEOF
+// heuristic reclassifies the refusal as E_AUTH.
 func TestKafka_Connect_UsernameWithoutPasswordIsAuthError(t *testing.T) {
 	sf := testsupport.StartKafkaSasl(t)
 	cfg := sf.Config
@@ -303,7 +308,9 @@ func TestKafka_Children_LeavesAreEmpty(t *testing.T) {
 	}
 }
 
-// 6. describe unsupported; definition shows a topic and a consumer group. Configuration is inverted from the TS spec: kadm.DescribeTopicConfigs recovers the capability (32 real rows, cleanup.policy and retention.ms stable).
+// 6. describe unsupported; definition shows a topic and a consumer group. Configuration is inverted from
+// the TS spec: kadm.DescribeTopicConfigs recovers the capability (32 real rows, cleanup.policy and
+// retention.ms stable).
 func TestKafka_DescribeUnsupported_DefinitionConfigurationIsPopulated(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -550,7 +557,8 @@ func TestKafka_Read_BeforeCursorIsUnsupported(t *testing.T) {
 	}
 }
 
-// 11. A nonexistent topic is E_QUERY: it surfaces in ListedOffsets' per-partition Err, not a returned error, so a try/catch port would return a blank page. Measured ~4ms, so no extended timeout.
+// 11. A nonexistent topic is E_QUERY: it surfaces in ListedOffsets' per-partition Err, not a returned
+// error, so a try/catch port would return a blank page. Measured ~4ms, so no extended timeout.
 func TestKafka_Read_NonexistentTopicIsQueryError(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -586,7 +594,8 @@ func TestKafka_Count_EstimateViaWatermarkSubtraction(t *testing.T) {
 	}
 }
 
-// 12b. Count's Filter must scope the watermark subtraction like a Read's browse. Partition placement is unknown (distinct keys), so assert the filtered counts partition the unfiltered total exactly.
+// 12b. Count's Filter must scope the watermark subtraction like a Read's browse. Partition placement is
+// unknown (distinct keys), so assert the filtered counts partition the unfiltered total exactly.
 func TestKafka_Count_ScopedToPartitionFilter(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -729,7 +738,10 @@ func TestKafka_Read_BinaryPayloadsAreMarkedBase64(t *testing.T) {
 	}
 }
 
-// 15b. Mid-browse cancellation (15 cannot reach it: a cancelled ctx never reaches PollRecords). PollRecords returns Fetches with a fake fetch carrying ctx.Err(); inspecting only returned errors keeps polling. A broker consumer quota on the adapter's client id makes the browse last seconds; adapterClientID mirrors kgo.ClientID in client.go, a mismatch fails with "want an error".
+// 15b. Mid-browse cancellation (15 cannot reach it: a cancelled ctx never reaches PollRecords). PollRecords
+// returns Fetches with a fake fetch carrying ctx.Err(); inspecting only returned errors keeps polling. A
+// broker consumer quota on the adapter's client id makes the browse last seconds; adapterClientID mirrors
+// kgo.ClientID in client.go, a mismatch fails with "want an error".
 const adapterClientID = "kira-studio"
 
 func throttleAdapterFetches(t *testing.T, f *testsupport.KafkaFixture, bytesPerSec float64) {
@@ -984,7 +996,9 @@ func TestKafka_Read_TimestampFilterSeeks(t *testing.T) {
 	}
 }
 
-// 20. An oversized start offset is refused, not truncated. Go's int64 removes the JS safe-integer hazard, so craft a page token with a window offset above 2^63. Hand-builds the per-partition window JSON ("partition"/"next"/"end"); read.go is the source of truth for that shape.
+// 20. An oversized start offset is refused, not truncated. Go's int64 removes the JS safe-integer hazard,
+// so craft a page token with a window offset above 2^63. Hand-builds the per-partition window JSON
+// ("partition"/"next"/"end"); read.go is the source of truth for that shape.
 func TestKafka_Read_OversizedOffsetTokenIsRefused(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	a := connectedAdapter(t, f)
@@ -1015,7 +1029,9 @@ func TestKafka_Read_OversizedOffsetTokenIsRefused(t *testing.T) {
 	}
 }
 
-// 21. A partition ending in a transaction commit marker still terminates: the high watermark counts a marker the consumer never receives, so `next` stays one behind `end` unless the clamp fires. The third assertion fails on a naive implementation. Drives kgo transactions directly; gap-topic is dedicated.
+// 21. A partition ending in a transaction commit marker still terminates: the high watermark counts a
+// marker the consumer never receives, so `next` stays one behind `end` unless the clamp fires. The third
+// assertion fails on a naive implementation. Drives kgo transactions directly; gap-topic is dedicated.
 func TestKafka_Read_TransactionCommitMarkerGapStillTerminates(t *testing.T) {
 	f := testsupport.StartKafka(t)
 	ctx := context.Background()

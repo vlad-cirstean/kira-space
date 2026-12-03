@@ -15,7 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// connState holds the fields Connect/Disconnect write while ops read them (a real data race). Guarded together via adapters.Guarded; shared with postgres via relational.ConnState.
+// connState holds the fields Connect/Disconnect write while ops read them (a real data race). Guarded
+// together via adapters.Guarded; shared with postgres via relational.ConnState.
 type connState = relational.ConnState[*ConnSet]
 
 // Adapter is index.ts's MysqlFamilyAdapter — one implementation for both MariaDB and MySQL,
@@ -75,7 +76,8 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 
 	exec := execFor(entry, op, a.trackerFor(op.OpID))
 	var serverVersion, charset string
-	// DATABASE() is NULL when the connection has no default schema (valid for browsing every database; Validate allows it). Scanning NULL into a string fails Connect; use sql.NullString.
+	// DATABASE() is NULL when the connection has no default schema (valid for browsing every database;
+	// Validate allows it). Scanning NULL into a string fails Connect; use sql.NullString.
 	var database sql.NullString
 	found := false
 	err = exec(ctx, "SELECT VERSION() AS version, DATABASE() AS `database`, @@character_set_server AS charset", nil,
@@ -111,13 +113,15 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}, nil
 }
 
-// Disconnect delegates to relational.Disconnect (shared with postgres): KILL QUERY over a side connection, then Drain bounded by ctx.
+// Disconnect delegates to relational.Disconnect (shared with postgres): KILL QUERY over a side connection,
+// then Drain bounded by ctx.
 func (a *Adapter) Disconnect(ctx context.Context) error {
 	return relational.Disconnect(ctx, a.tracker.Snapshot(), a.Cancel, a.tracker.Drain, a.state.Load().ConnSet,
 		func(cs *ConnSet, ctx context.Context) { cs.CloseAll(ctx) }, a.clearConnected)
 }
 
-// requireEntry returns database's pinned connection and a release func to call exactly once; it holds the per-connection lock until then.
+// requireEntry returns database's pinned connection and a release func to call exactly once; it holds the
+// per-connection lock until then.
 func (a *Adapter) requireEntry(ctx context.Context, database string) (Entry, func(), error) {
 	connSet, err := adapters.RequireConnected(a.state.Load().ConnSet)
 	if err != nil {
@@ -440,7 +444,8 @@ func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return true, nil
 }
 
-// trackerFor registers the running query; the identity check keeps an earlier statement settling late from unregistering a later one.
+// trackerFor registers the running query; the identity check keeps an earlier statement settling late from
+// unregistering a later one.
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	return a.tracker.TrackerFor(opID)
 }

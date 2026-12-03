@@ -26,7 +26,8 @@ func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel 
 	var opts []func(*awsconfig.LoadOptions) error
 
 	if cfg.Mode == "uri" && cfg.URI != nil {
-		// url.Parse is permissive (a malformed string parses with empty Host); the emptiness check below carries the "could not parse" case.
+		// url.Parse is permissive (a malformed string parses with empty Host); the emptiness check below
+		// carries the "could not parse" case.
 		u, err := url.Parse(*cfg.URI)
 		if err != nil || u.Hostname() == "" {
 			return Resolved{}, mapConfigError("could not parse the connection URI")
@@ -56,7 +57,8 @@ func Resolve(ctx context.Context, cfg model.ResolvedConnectionConfig, kindLabel 
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(ctx, opts...)
 	if err != nil {
-		// MapError classifies SharedConfigProfileNotExistError as E_AUTH; mapPlainError(err.Error()) would lose the typed error.
+		// MapError classifies SharedConfigProfileNotExistError as E_AUTH; mapPlainError(err.Error()) would
+		// lose the typed error.
 		return Resolved{}, MapError(err)
 	}
 

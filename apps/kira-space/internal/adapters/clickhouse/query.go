@@ -24,7 +24,9 @@ type RunningQuery struct {
 // earlier one settling after it.
 type TrackQuery func(RunningQuery) (release func())
 
-// nullSentinel is ClickHouse's *Strings JSON literal for a Nullable NULL (verified on 26.3; an empty string stays ""). decodeRow reads it as NULL only in a Nullable column; the table read path resolves nullability with an isNull flag (read.go).
+// nullSentinel is ClickHouse's *Strings JSON literal for a Nullable NULL (verified on 26.3; an empty string
+// stays ""). decodeRow reads it as NULL only in a Nullable column; the table read path resolves nullability
+// with an isNull flag (read.go).
 const nullSentinel = "ᴺᵁᴸᴸ"
 
 // nullableColumns reports, per header type, whether a column can hold NULL.
@@ -87,7 +89,9 @@ func buildURL(h *Handle, queryID string, settings, extraParams map[string]string
 	return h.URL + "/?" + q.Encode()
 }
 
-// escapeParamValue doubles backslash in a `param_<name>` value (the server applies string-literal escaping after transport decoding): a raw backslash combines with the next character or fails CANNOT_PARSE_ESCAPE_SEQUENCE. Tab, newline and CR are escaped too, or they stop the parser early.
+// escapeParamValue doubles backslash in a `param_<name>` value (the server applies string-literal escaping
+// after transport decoding): a raw backslash combines with the next character or fails
+// CANNOT_PARSE_ESCAPE_SEQUENCE. Tab, newline and CR are escaped too, or they stop the parser early.
 func escapeParamValue(v string) string {
 	return paramEscaper.Replace(v)
 }
@@ -120,7 +124,9 @@ const (
 	scanBufferBytes = 8 * 1024 * 1024
 )
 
-// streamRows reads the wire format: line 1 column names, line 2 types, then one JSON array of strings (or the sentinel) per row. Terminal conditions: non-2xx status, clean end of body, or a line that fails to parse as a JSON array (the `__exception__` trailer began).
+// streamRows reads the wire format: line 1 column names, line 2 types, then one JSON array of strings (or
+// the sentinel) per row. Terminal conditions: non-2xx status, clean end of body, or a line that fails to
+// parse as a JSON array (the `__exception__` trailer began).
 func streamRows(resp *http.Response, onHeader func(names, types []string), onRow func(values []*string) bool) error {
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -226,7 +232,9 @@ func writtenRowsFromSummary(header string) int64 {
 	return n
 }
 
-// RunCatalogQuery is the catalog/read entry point: calls op.SetCommand(), binds params as real `{name:Type}` placeholders, parses `FORMAT JSON` (appended to adapter-composed SQL, never to a user's console statement). Catalog rows are small metadata.
+// RunCatalogQuery is the catalog/read entry point: calls op.SetCommand(), binds params as real
+// `{name:Type}` placeholders, parses `FORMAT JSON` (appended to adapter-composed SQL, never to a user's
+// console statement). Catalog rows are small metadata.
 func RunCatalogQuery[T any](ctx context.Context, h *Handle, queryID string, sql string, op *adapters.OpCtx, track TrackQuery, params map[string]string) ([]T, error) {
 	op.SetCommand(sql)
 	if err := adapters.CheckNotStarted(ctx); err != nil {

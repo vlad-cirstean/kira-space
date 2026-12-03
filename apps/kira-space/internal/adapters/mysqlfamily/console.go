@@ -16,7 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// endTransactionTimeout bounds the cleanup COMMIT of the START TRANSACTION READ ONLY wrap; it must run after Stop cancelled the op ctx, or the next op runs in a stale transaction.
+// endTransactionTimeout bounds the cleanup COMMIT of the START TRANSACTION READ ONLY wrap; it must run
+// after Stop cancelled the op ctx, or the next op runs in a stale transaction.
 const endTransactionTimeout = 5 * time.Second
 
 // ClassifyStatement satisfies adapters.StatementClassifier (M2) over the shared SQL classifier —
@@ -33,7 +34,8 @@ var numberDBTypes = map[string]bool{
 }
 var temporalDBTypes = map[string]bool{"TIMESTAMP": true, "DATE": true, "TIME": true, "DATETIME": true}
 
-// typeClassForField drops console.ts's boolean case: ColumnTypeLength is commented out upstream, so tinyint(1) classifies as 'number' (documented in docs/ARCHITECTURE.md).
+// typeClassForField drops console.ts's boolean case: ColumnTypeLength is commented out upstream, so
+// tinyint(1) classifies as 'number' (documented in docs/ARCHITECTURE.md).
 func typeClassForField(dbType string) page.TypeClass {
 	if binaryDatabaseTypes[dbType] {
 		return page.TypeClassBinary
@@ -50,12 +52,15 @@ func typeClassForField(dbType string) page.TypeClass {
 	return page.TypeClassText
 }
 
-// runRaw is the console runner: no op.SetCommand per statement, needs full field metadata. QueryContext, never ExecContext: zero columns signals a non-row statement, so no leading-keyword decision. Rows stream into the builder up to limit; Close drains the rest.
+// runRaw is the console runner: no op.SetCommand per statement, needs full field metadata. QueryContext,
+// never ExecContext: zero columns signals a non-row statement, so no leading-keyword decision. Rows stream
+// into the builder up to limit; Close drains the rest.
 func runRaw(ctx context.Context, conn Entry, query string, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (page.TabularPage, error) {
 	return runRawArgs(ctx, conn, query, nil, op, track, limit)
 }
 
-// runRawArgs is runRaw with bound values: prepared and run over the binary protocol so the server binds them and InterpolateParams never sees them.
+// runRawArgs is runRaw with bound values: prepared and run over the binary protocol so the server binds
+// them and InterpolateParams never sees them.
 func runRawArgs(ctx context.Context, conn Entry, query string, args []any, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (page.TabularPage, error) {
 	if err := adapters.CheckNotStarted(ctx); err != nil {
 		return page.TabularPage{}, err
@@ -147,10 +152,14 @@ func appendConsoleRows(sqlRows *sql.Rows, builder *page.TabularPageBuilder, dbTy
 	return false, nil
 }
 
-// errTxCharacteristics (1568, "Transaction characteristics can't be changed while a transaction is in progress"): a bare SET TRANSACTION fails with it only inside a transaction, so it probes for one.
+// errTxCharacteristics (1568, "Transaction characteristics can't be changed while a transaction is in
+// progress"): a bare SET TRANSACTION fails with it only inside a transaction, so it probes for one.
 const errTxCharacteristics = 1568
 
-// verifyReadOnlyWrap re-checks after each read-only statement that the wrap is still an open transaction and the session default read-only; text screening misses implicit commits, lexer drift and SET SESSION flips. On violation, roll back and re-assert the default. A probe succeeding outside a transaction only arms the next one read-only.
+// verifyReadOnlyWrap re-checks after each read-only statement that the wrap is still an open transaction
+// and the session default read-only; text screening misses implicit commits, lexer drift and SET SESSION
+// flips. On violation, roll back and re-assert the default. A probe succeeding outside a transaction only
+// arms the next one read-only.
 func verifyReadOnlyWrap(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, connReadOnly bool) error {
 	_, err := runRaw(ctx, conn, "SET TRANSACTION READ ONLY", op, track, page.ResultCap{})
 	var myErr *mysql.MySQLError
@@ -218,7 +227,9 @@ func sessionReadOnly(p page.TabularPage) bool {
 	return p.RowCount > 0
 }
 
-// execute runs a console batch. readOnly: the session default governs only transactions not yet started, so a statement could flip it. START TRANSACTION READ ONLY is a hard backstop: unlike Postgres, MariaDB/MySQL refuse to change an open transaction's mode.
+// execute runs a console batch. readOnly: the session default governs only transactions not yet started, so
+// a statement could flip it. START TRANSACTION READ ONLY is a hard backstop: unlike Postgres, MariaDB/MySQL
+// refuse to change an open transaction's mode.
 func execute(ctx context.Context, conn Entry, op *adapters.OpCtx, track TrackQuery, readOnly, connReadOnly bool, statements []string, params []model.BindParam, limit page.ResultCap, timeout time.Duration, mariadb bool) (pages []page.Page, err error) {
 	defer func() { err = timeoutError(ctx, timeout, err) }()
 	binds, err := boundArgs(params)
@@ -307,7 +318,8 @@ func runStatements(ctx context.Context, conn Entry, op *adapters.OpCtx, track Tr
 	return pages, nil
 }
 
-// reportTransaction records @@in_transaction on op, read on the pinned connection with its own deadline so a cancelled batch still reports.
+// reportTransaction records @@in_transaction on op, read on the pinned connection with its own deadline so
+// a cancelled batch still reports.
 func reportTransaction(ctx context.Context, conn Entry, op *adapters.OpCtx, mariadb bool) {
 	if !mariadb {
 		return

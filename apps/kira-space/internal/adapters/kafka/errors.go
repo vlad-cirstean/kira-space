@@ -10,7 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// mapError ports errors.ts to *kerr.Error protocol codes. Order: cancellation, connect, timeout, auth, unknown topic, E_QUERY default. The default is load-bearing: a topic deleted mid-read is a query-time condition.
+// mapError ports errors.ts to *kerr.Error protocol codes. Order: cancellation, connect, timeout, auth,
+// unknown topic, E_QUERY default. The default is load-bearing: a topic deleted mid-read is a query-time
+// condition.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil
@@ -27,7 +29,8 @@ func mapError(err error) *adapters.Error {
 		return adapters.New(adapters.CodeCancelled, message, err)
 	}
 
-	// librdkafka's ERR__ client-local codes have no *kerr.Error equivalent; derive from Go network error types like postgres/mysqlfamily/redis/awscfg.
+	// librdkafka's ERR__ client-local codes have no *kerr.Error equivalent; derive from Go network error
+	// types like postgres/mysqlfamily/redis/awscfg.
 	if ne := adapters.ClassifyNetError(err); ne.DNS || ne.OpError != nil {
 		return adapters.New(adapters.CodeConnect, message, err)
 	}

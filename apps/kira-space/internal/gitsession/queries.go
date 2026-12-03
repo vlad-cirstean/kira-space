@@ -451,11 +451,11 @@ func (e *RepoEntry) GoToTarget(ctx context.Context, rev, path string) (GoToTarge
 	return e.historicalOrUnavailable(ctx, rev, path)
 }
 
-// BlameLine is the status-bar query: who last touched path's line, in the working tree right now
-// (empty rev) or in the blob at rev. Never a cache (no stable key exists for a working-tree answer
-// the way one exists for CommitDetail/FileDiff's immutable tree-oid keys). path is resolved against the repo root and rejected with
-// ErrPathEscapesRoot on escape, the identical check GoToTarget already makes for the same reason (a
-// blame request also resolves a path against a live worktree).
+// BlameLine is the status-bar query: who last touched path's line, in the working tree right now (empty
+// rev) or in the blob at rev. Never a cache (no stable key exists for a working-tree answer the way one
+// exists for CommitDetail/FileDiff's immutable tree-oid keys). path is resolved against the repo root and
+// rejected with ErrPathEscapesRoot on escape, the identical check GoToTarget already makes for the same
+// reason (a blame request also resolves a path against a live worktree).
 func (e *RepoEntry) BlameLine(ctx context.Context, rev, path string, line int) (porcelain.BlameLine, error) {
 	return e.blameLine(ctx, e.Summary.Root, rev, path, line)
 }

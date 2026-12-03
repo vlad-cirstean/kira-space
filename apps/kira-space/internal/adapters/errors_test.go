@@ -7,7 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// Exercises the scanner arms directly; quotes, dollar quoting, nested comments and executable comments share depth state.
+// Exercises the scanner arms directly; quotes, dollar quoting, nested comments and executable comments
+// share depth state.
 func TestStripSQLComments(t *testing.T) {
 	tests := []struct {
 		name string
@@ -66,7 +67,8 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"newline between words", []string{"SET TRANSACTION READ\nWRITE"}, true},
 		{"line comment before phrase", []string{"-- flip it\nSET TRANSACTION READ WRITE"}, true},
 		{"line comment does not merge words across lines", []string{"SET TRANSACTION READ -- comment\nWRITE"}, true},
-		// A block comment is whitespace to a real parser (READ/*x*/WRITE parses as READ WRITE); blank it, never delete it.
+		// A block comment is whitespace to a real parser (READ/*x*/WRITE parses as READ WRITE); blank it,
+		// never delete it.
 		{"block comment between words", []string{"SET TRANSACTION READ/*sneaky*/WRITE"}, true},
 		{"block comment elsewhere in statement", []string{"SET /* note */ TRANSACTION READ WRITE"}, true},
 		{"second statement in batch", []string{"SELECT 1", "SET TRANSACTION READ WRITE"}, true},
@@ -107,7 +109,8 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"transaction_read_only yes is not an escalation", []string{"SET transaction_read_only = yes"}, false},
 		{"transaction_read_only set to on is not an escalation", []string{"SET transaction_read_only = on"}, false},
 		{"default_transaction_read_only set to true is not an escalation", []string{"SET default_transaction_read_only = true"}, false},
-		// A bare COMMIT/END/ROLLBACK ends the wrapping read-only transaction; on MariaDB/MySQL `COMMIT; SET SESSION tx_read_only = OFF; <write>` then writes. Reject on every engine.
+		// A bare COMMIT/END/ROLLBACK ends the wrapping read-only transaction; on MariaDB/MySQL `COMMIT; SET
+		// SESSION tx_read_only = OFF; <write>` then writes. Reject on every engine.
 		{"bare commit", []string{"COMMIT"}, true},
 		{"bare commit lowercase", []string{"commit"}, true},
 		{"commit work", []string{"COMMIT WORK"}, true},
@@ -121,15 +124,18 @@ func TestAssertNoTransactionEscalation(t *testing.T) {
 		{"rollback to a named savepoint without keyword", []string{"ROLLBACK TO sp1"}, false},
 		{"savepoint itself is not rejected", []string{"SAVEPOINT sp1"}, false},
 		{"commit mentioned mid-statement is not rejected", []string{"SELECT 'please COMMIT' AS note"}, false},
-		// MySQL/MariaDB runs /*! ... */ bodies: /*!COMMIT*/ /*!SET SESSION tx_read_only = OFF*/ DELETE ...; a naive stripper sees whitespace.
+		// MySQL/MariaDB runs /*! ... */ bodies: /*!COMMIT*/ /*!SET SESSION tx_read_only = OFF*/ DELETE ...;
+		// a naive stripper sees whitespace.
 		{"mysql executable comment commit is rejected", []string{"/*!COMMIT*/"}, true},
 		{"mariadb executable comment commit is rejected", []string{"/*M!COMMIT*/"}, true},
 		{"mysql executable comment tx_read_only off is rejected", []string{"/*!SET SESSION tx_read_only = OFF*/"}, true},
 		{"version-gated executable comment commit is rejected", []string{"/*!50000COMMIT*/"}, true},
 		{"ordinary block comment commit is still just a comment", []string{"/* COMMIT */ SELECT 1"}, false},
-		// A backslash-escaped quote in E'...' hid a COMMIT/SET escalation chain behind a fake line comment; must reject.
+		// A backslash-escaped quote in E'...' hid a COMMIT/SET escalation chain behind a fake line comment;
+		// must reject.
 		{"e-string backslash-escaped quote hides a commit/set escalation chain", []string{`SELECT E'\' -- ' ; COMMIT; SET transaction_read_only = off; DELETE FROM t`}, true},
-		// A quoted run with a raw backslash is rejected: standard_conforming_strings=off makes plain '...' honour escapes, undetectable here.
+		// A quoted run with a raw backslash is rejected: standard_conforming_strings=off makes plain '...'
+		// honour escapes, undetectable here.
 		{"plain quoted string containing a backslash is rejected outright", []string{`SELECT '\' AS note`}, true},
 	}
 	for _, tt := range tests {

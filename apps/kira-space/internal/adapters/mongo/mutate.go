@@ -13,7 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// documentSentinel is mutate.ts DOCUMENT_SENTINEL: the key for a whole-document replace within the shared MutationRowOp schema; '$' never starts a real top-level field.
+// documentSentinel is mutate.ts DOCUMENT_SENTINEL: the key for a whole-document replace within the shared
+// MutationRowOp schema; '$' never starts a real top-level field.
 const documentSentinel = "$document"
 
 // parseIdKey ports mutate.ts's parseIdKey.
@@ -25,7 +26,8 @@ func parseIdKey(key model.RowValues) (any, error) {
 	if raw == nil {
 		return nil, nil
 	}
-	// An _id is a value, not a document: same two primitives as ParseDocumentLiteral (JSON5-lite parse, wrapper resolution) without its object-only shape.
+	// An _id is a value, not a document: same two primitives as ParseDocumentLiteral (JSON5-lite parse,
+	// wrapper resolution) without its object-only shape.
 	value, err := ParseJSON5Literal(*raw)
 	if err != nil {
 		return nil, adapters.Contract("malformed _id in mutation key", nil)
@@ -170,7 +172,8 @@ func applyDelete(ctx context.Context, collection *mongodriver.Collection, op *ad
 	return int(deletedCount), nil
 }
 
-// applyInsert is the default arm: the $document sentinel holds the new document's full EJSON body; InsertOne assigns an ObjectID when _id is omitted.
+// applyInsert is the default arm: the $document sentinel holds the new document's full EJSON body;
+// InsertOne assigns an ObjectID when _id is omitted.
 func applyInsert(ctx context.Context, collection *mongodriver.Collection, op *adapters.OpCtx, rowOp model.MutationRowOp, track TrackQuery) (int, error) {
 	bodyText, ok := rowOp.Values.Get(documentSentinel)
 	if !ok || bodyText == nil {

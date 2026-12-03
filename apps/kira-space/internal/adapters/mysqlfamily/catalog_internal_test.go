@@ -2,7 +2,8 @@ package mysqlfamily
 
 import "testing"
 
-// White-box: hard to reach live because MariaDB's REFERENTIAL_CONSTRAINTS shows no row for a db-level wildcard SELECT grant (MySQL-only repro in mysqlfamily_test.go "referencedBy").
+// White-box: hard to reach live because MariaDB's REFERENTIAL_CONSTRAINTS shows no row for a db-level
+// wildcard SELECT grant (MySQL-only repro in mysqlfamily_test.go "referencedBy").
 
 type fkRow struct {
 	name, col, refDB, refTable, refCol, onDelete, onUpdate string
@@ -50,7 +51,8 @@ func TestGroupForeignKeys_SameNameSameSchemaCompositeKeyStillMerges(t *testing.T
 	}
 }
 
-// A hand-rolled LastIndex split left brackets on URI-mode IPv6 hosts ("[::1]"), matching no certificate; net.SplitHostPort strips them.
+// A hand-rolled LastIndex split left brackets on URI-mode IPv6 hosts ("[::1]"), matching no certificate;
+// net.SplitHostPort strips them.
 func TestParseHost(t *testing.T) {
 	cases := []struct {
 		name string

@@ -36,7 +36,8 @@ type ConnSetOptions[K comparable, C any] struct {
 	Primary K
 }
 
-// ConnSet generalizes client.ts's ClientSet over key and entry type. Not called a pool: a pool cannot say which physical connection ran a query, which pg_cancel_backend needs.
+// ConnSet generalizes client.ts's ClientSet over key and entry type. Not called a pool: a pool cannot say
+// which physical connection ran a query, which pg_cancel_backend needs.
 type ConnSet[K comparable, C any] struct {
 	opts ConnSetOptions[K, C]
 
@@ -141,7 +142,8 @@ func (s *ConnSet[K, C]) touchLocked(key K) {
 	s.lru = append(s.lru, key)
 }
 
-// detachLRULocked removes the least-recently-used non-Primary entry under mu and returns it for the caller to Close after unlocking. hasVictim is false when all are Primary.
+// detachLRULocked removes the least-recently-used non-Primary entry under mu and returns it for the caller
+// to Close after unlocking. hasVictim is false when all are Primary.
 func (s *ConnSet[K, C]) detachLRULocked() (victim C, hasVictim bool) {
 	var victimKey K
 	for _, k := range s.lru {

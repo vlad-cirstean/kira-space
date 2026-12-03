@@ -512,7 +512,8 @@ func (r Renderer) split(args []string, pre func(word, sub string) error) (verbSp
 	return sp, nil
 }
 
-// finish merges the global flags into p, checks the positionals against the verb and returns those after the verb words.
+// finish merges the global flags into p, checks the positionals against the verb and returns those after
+// the verb words.
 func (r Renderer) finish(sp verbSplit, p Parsed) (Parsed, []string, error) {
 	p.Flags = append(slices.Clone(sp.Global.Flags), p.Flags...)
 	for _, f := range r.Flags {

@@ -103,8 +103,9 @@ func (b *TaskBoard) initDetails() {
 	b.sweepBlobs()
 }
 
-// blobGrace is how old (file mtimes are wall time, so the cutoff ignores the board clock) an unreferenced blob must be before a sweep takes it: a submit stores its blobs
-// before it commits the rows that point at them.
+// blobGrace is how old (file mtimes are wall time, so the cutoff ignores the board clock) an unreferenced
+// blob must be before a sweep takes it: a submit stores its blobs before it commits the rows that point at
+// them.
 const blobGrace = time.Hour
 
 // sweepBlobs deletes the blobs no task file or proof step references, in the background.

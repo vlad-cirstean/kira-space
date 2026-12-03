@@ -1,4 +1,5 @@
-// Pins listTablesAndViews' sort as behavior-preserving: tables before views/matviews, case-insensitive name compare, stable on ties.
+// Pins listTablesAndViews' sort as behavior-preserving: tables before views/matviews, case-insensitive name
+// compare, stable on ties.
 package clickhouse
 
 import (

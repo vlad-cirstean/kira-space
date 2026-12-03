@@ -25,7 +25,8 @@ type OrderTerm struct {
 	Direction string // "asc" | "desc"
 }
 
-// QuoteIdentDouble quotes for double-quote dialects. NUL panics (recover() boundary fails the op) rather than threading an error.
+// QuoteIdentDouble quotes for double-quote dialects. NUL panics (recover() boundary fails the op) rather
+// than threading an error.
 func QuoteIdentDouble(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(Contract("identifier contains a NUL byte", nil))
@@ -53,7 +54,8 @@ type ReadReq struct {
 	Conditions []model.Condition
 }
 
-// BuildKeysetWhereSQL extends whereSQL with the cursor's keyset predicate. addParam returns the 1-based placeholder index. isBinary columns decode "0x<hex>" back to bytes before binding, or paging breaks.
+// BuildKeysetWhereSQL extends whereSQL with the cursor's keyset predicate. addParam returns the 1-based
+// placeholder index. isBinary columns decode "0x<hex>" back to bytes before binding, or paging breaks.
 func BuildKeysetWhereSQL(req ReadReq, order EffectiveOrder, fingerprint, whereSQL string, quote func(string) string, placeholder func(int) string, addParam func(any) int, isBinary func(string) bool) (string, error) {
 	keyValues, err := DecodePageToken(req.Cursor.Token, fingerprint)
 	if err != nil {
@@ -154,7 +156,8 @@ func BuildOrderBy(terms []OrderTerm, quote func(string) string) string {
 	return strings.Join(parts, ", ")
 }
 
-// BuildKeysetPredicate builds a row-value comparison (c1, c2) > (p1, p2) from quoted columns. 'before' (flipped ORDER BY) needs the mirrored operator.
+// BuildKeysetPredicate builds a row-value comparison (c1, c2) > (p1, p2) from quoted columns. 'before'
+// (flipped ORDER BY) needs the mirrored operator.
 func BuildKeysetPredicate(columns []string, direction, mode string, firstParamIndex int, placeholder func(int) string) string {
 	operator := "<"
 	if (mode == "after") == (direction == "asc") {
@@ -254,7 +257,9 @@ func SafeInt(value int, label string) (int, error) {
 	return value, nil
 }
 
-// WhereClause returns WHERE (<filter>) or "", parenthesised so a joined keyset AND keeps the filter's meaning. The closing paren sits on its own line: a trailing -- comment in the filter would otherwise swallow it.
+// WhereClause returns WHERE (<filter>) or "", parenthesised so a joined keyset AND keeps the filter's
+// meaning. The closing paren sits on its own line: a trailing -- comment in the filter would otherwise
+// swallow it.
 func WhereClause(filter *string) string {
 	if filter == nil || strings.TrimSpace(*filter) == "" {
 		return ""
@@ -601,7 +606,8 @@ func BuildScanOrderBy(sort_ *model.SortSpec, order EffectiveOrder, reverseRows b
 	return BuildOrderBy(scanTerms, quote)
 }
 
-// KeysetPositionArgs is buildKeysetPosition's argument object; DisplayRowCount and CellAt replace the TS generic row type.
+// KeysetPositionArgs is buildKeysetPosition's argument object; DisplayRowCount and CellAt replace the TS
+// generic row type.
 type KeysetPositionArgs struct {
 	Cursor          model.PageCursor
 	PageSize        int

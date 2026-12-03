@@ -1,4 +1,5 @@
-// Complete-suite auth matrix for postgres. Row 6: a permission failure and an authentication failure must get different codes.
+// Complete-suite auth matrix for postgres. Row 6: a permission failure and an authentication failure must
+// get different codes.
 package postgres_test
 
 import (
@@ -92,7 +93,8 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 					"region_id = 1", 1,
 				),
 				testsupport.CountMatchesRead(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "customers"))),
-				// SQLSTATE 42501 (insufficient_privilege) is not in mapError's auth switch: pins that a missing GRANT does not read as a wrong password.
+				// SQLSTATE 42501 (insufficient_privilege) is not in mapError's auth switch: pins that a
+				// missing GRANT does not read as a wrong password.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{

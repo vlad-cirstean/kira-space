@@ -19,7 +19,9 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return classifyClickHouseSQL(statement), nil
 }
 
-// classifyClickHouseSQL corrects ClassifySQL for bare EXPLAIN: ClickHouse is not known to leave the target unexecuted, so a typed `EXPLAIN <DELETE ...>` would classify ClassRead and let a write:deny connection write. Reclassify by the EXPLAIN target with the ANALYZE worst case, unconditionally.
+// classifyClickHouseSQL corrects ClassifySQL for bare EXPLAIN: ClickHouse is not known to leave the target
+// unexecuted, so a typed `EXPLAIN <DELETE ...>` would classify ClassRead and let a write:deny connection
+// write. Reclassify by the EXPLAIN target with the ANALYZE worst case, unconditionally.
 func classifyClickHouseSQL(statement string) adapters.OpClass {
 	// Embedded-semicolon guard against the RAW statement, same reasoning and same direction as
 	// ClassifySQL's own — checked here too since the EXPLAIN-target recursion below
@@ -72,7 +74,9 @@ func stripClickHouseExplainKindAndSettings(rest string) string {
 	return rest
 }
 
-// The HTTP interface has no cheap "will this return rows" check, so a leading-keyword heuristic (after leading comments) picks stream vs command. It matters: FORMAT appended to an INSERT would name the input format.
+// The HTTP interface has no cheap "will this return rows" check, so a leading-keyword heuristic (after
+// leading comments) picks stream vs command. It matters: FORMAT appended to an INSERT would name the input
+// format.
 var (
 	leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:(?:--|#)[^\n]*\n|/\*.*?\*/\s*)*`)
 	rowReturningRE   = regexp.MustCompile(`(?i)^\s*(?:\(|(?:SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN|EXISTS|FROM)\b)`)

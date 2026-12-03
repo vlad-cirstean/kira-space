@@ -35,7 +35,8 @@ func DeleteLiveAdapter(connectionID string) {
 	delete(live.adapters, connectionID)
 }
 
-// DeleteLiveAdapterIf removes connectionID's entry only if it is exactly expected, so a stale teardown cannot delete a newer adapter from a concurrent reconnect.
+// DeleteLiveAdapterIf removes connectionID's entry only if it is exactly expected, so a stale teardown
+// cannot delete a newer adapter from a concurrent reconnect.
 func DeleteLiveAdapterIf(connectionID string, expected Adapter) bool {
 	live.mu.Lock()
 	defer live.mu.Unlock()

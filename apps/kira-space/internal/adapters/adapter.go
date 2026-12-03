@@ -40,14 +40,17 @@ type Adapter interface {
 	// Describe returns columns, PK, FK, inbound FK, and indexes for one object. Feeds the L1 cache.
 	Describe(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectMeta, error)
 
-	// SchemaColumns returns every relation of one container with its columns in one round trip (Describe's schema-wide sibling, for completion, diagnostics, hover). Indexes, foreign keys, referencedBy, estimates and comments are deliberately absent.
+	// SchemaColumns returns every relation of one container with its columns in one round trip (Describe's
+	// schema-wide sibling, for completion, diagnostics, hover). Indexes, foreign keys, referencedBy,
+	// estimates and comments are deliberately absent.
 	SchemaColumns(ctx context.Context, path model.NodePath, op *OpCtx) ([]model.RelationColumns, error)
 
 	// Definition returns the object's definition: executable statements for a SQL engine, a JSON
 	// document for Mongo. Gated by Caps().Definition.
 	Definition(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectDefinition, error)
 
-	// Cancel forwards a cancel for an in-flight op. Reports false when unknown or refused; never errors for "already finished".
+	// Cancel forwards a cancel for an in-flight op. Reports false when unknown or refused; never errors for
+	// "already finished".
 	Cancel(ctx context.Context, opID string) (bool, error)
 
 	// Read returns one page of rows. Shape depends on Caps().DefaultPageKind.
@@ -62,7 +65,8 @@ type Adapter interface {
 	// Caps.Writable.
 	Preview(plan model.MutationPlan) ([]string, error)
 
-	// Mutate commits a pending-change set in one transaction: fresh catalog validation, then delete, update, insert. E_UNSUPPORTED if read-only.
+	// Mutate commits a pending-change set in one transaction: fresh catalog validation, then delete,
+	// update, insert. E_UNSUPPORTED if read-only.
 	Mutate(ctx context.Context, plan model.MutationPlan, op *OpCtx) (model.MutationResult, error)
 
 	// Execute runs req.Statements in order on one connection, one op-log row. All-or-nothing; one Page per statement.

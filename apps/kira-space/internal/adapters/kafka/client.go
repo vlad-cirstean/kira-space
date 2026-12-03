@@ -19,7 +19,9 @@ import (
 
 const connectTimeout = 10 * time.Second // client.ts's CONNECT_TIMEOUT_MS
 
-// connect is client.ts's connectKafka: resolve host/port/credentials, kgo.NewClient, Client.Ping (bounded probe; admin.connect() alone proves nothing), kadm.NewClient. opts is returned so read.go builds its ephemeral client from the same options. resolveTLSOpt is split out to unit-test the sslmode vocabulary.
+// connect is client.ts's connectKafka: resolve host/port/credentials, kgo.NewClient, Client.Ping (bounded
+// probe; admin.connect() alone proves nothing), kadm.NewClient. opts is returned so read.go builds its
+// ephemeral client from the same options. resolveTLSOpt is split out to unit-test the sslmode vocabulary.
 func resolveTLSOpt(cfg model.ResolvedConnectionConfig) (ssl bool, skipVerify bool, err error) {
 	sslmode, sslEnabled, err := adapters.ParseSSLMode(cfg.Options, "kafka", "require", "prefer", "verify-full", "verify-none", "insecure")
 	if err != nil || !sslEnabled {
@@ -112,7 +114,9 @@ func connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 	if ssl {
 		opts = append(opts, kgo.DialTLSConfig(&tls.Config{InsecureSkipVerify: skipVerify})) //nolint:gosec // explicit opt-out via verify-none/insecure, not the default
 	}
-	// SASL/PLAIN only when username and password are both non-empty. franz-go's plain.Auth refuses locally on an empty half, an error mapError would not classify as auth; one half missing connects anonymously.
+	// SASL/PLAIN only when username and password are both non-empty. franz-go's plain.Auth refuses locally
+	// on an empty half, an error mapError would not classify as auth; one half missing connects
+	// anonymously.
 	halfFilledCreds := (username == "") != (password == "")
 	if username != "" && password != "" {
 		opts = append(opts, kgo.SASL(plain.Auth{User: username, Pass: password}.AsMechanism()))
@@ -130,7 +134,10 @@ func connect(ctx context.Context, cfg model.ResolvedConnectionConfig, log func(l
 		return nil, nil, nil, mapError(err)
 	}
 	if err := closeOnError(ctx, cl, func() error { return cl.Ping(ctx) }); err != nil {
-		// Only when the anonymous dial fails like a SASL broker refusing missing credentials (*kgo.ErrFirstReadEOF, confirmed on SASL_PLAINTEXT) is a half-filled pair the likely cause: surface E_AUTH. ErrFirstReadEOF has three indistinguishable sources (also TLS misconfiguration, severed connection), so the message lists possibilities.
+		// Only when the anonymous dial fails like a SASL broker refusing missing credentials
+		// (*kgo.ErrFirstReadEOF, confirmed on SASL_PLAINTEXT) is a half-filled pair the likely cause:
+		// surface E_AUTH. ErrFirstReadEOF has three indistinguishable sources (also TLS misconfiguration,
+		// severed connection), so the message lists possibilities.
 		if halfFilledCreds {
 			var firstReadEOF *kgo.ErrFirstReadEOF
 			if errors.As(err, &firstReadEOF) {

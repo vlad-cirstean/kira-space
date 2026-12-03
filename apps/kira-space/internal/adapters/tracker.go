@@ -50,12 +50,14 @@ func (t *QueryTracker[Q]) TrackerFor(opID string) func(q Q) (release func()) {
 	}
 }
 
-// PopRunning returns and removes opID's running query in one locked step, so a racing release cannot delete a later registration.
+// PopRunning returns and removes opID's running query in one locked step, so a racing release cannot delete
+// a later registration.
 func (t *QueryTracker[Q]) PopRunning(opID string) (q Q, ok bool) {
 	return t.PopRunningWith(opID, nil)
 }
 
-// PopRunningWith also runs onPop under the lock; a release takes the same lock, so a pending cancel registered by onPop is visible before the connection releases.
+// PopRunningWith also runs onPop under the lock; a release takes the same lock, so a pending cancel
+// registered by onPop is visible before the connection releases.
 func (t *QueryTracker[Q]) PopRunningWith(opID string, onPop func(Q)) (q Q, ok bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()

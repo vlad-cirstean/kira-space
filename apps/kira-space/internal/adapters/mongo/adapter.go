@@ -19,23 +19,28 @@ func init() {
 	})
 }
 
-// disconnectTimeout bounds client.Disconnect: without a deadline the driver waits for every in-use connection, and Router.Connect's reconnect path passes an unbounded ctx.
+// disconnectTimeout bounds client.Disconnect: without a deadline the driver waits for every in-use
+// connection, and Router.Connect's reconnect path passes an unbounded ctx.
 const disconnectTimeout = 10 * time.Second
 
-// connState holds the fields Connect/Disconnect write while ops read them (client, defaultDatabase, readOnly). Guarded via adapters.Guarded.
+// connState holds the fields Connect/Disconnect write while ops read them (client, defaultDatabase,
+// readOnly). Guarded via adapters.Guarded.
 type connState struct {
 	client          *mongodriver.Client
 	defaultDatabase *string
 	readOnly        bool
 }
 
-// Adapter is index.ts's MongoAdapter: one pooled *mongo.Client (the driver pool handles concurrency; client.Database(name) is a cheap handle, so no ConnSet/LRU).
+// Adapter is index.ts's MongoAdapter: one pooled *mongo.Client (the driver pool handles concurrency;
+// client.Database(name) is a cheap handle, so no ConnSet/LRU).
 type Adapter struct {
 	deps adapters.Deps
 
 	state adapters.Guarded[connState]
 
-	// tracker registers every detached driver call so Disconnect can Snapshot, cancel and Drain. The per-call handle's cancel stops the call itself, which killOp cannot between cursor batches or before dispatch.
+	// tracker registers every detached driver call so Disconnect can Snapshot, cancel and Drain. The
+	// per-call handle's cancel stops the call itself, which killOp cannot between cursor batches or before
+	// dispatch.
 	tracker adapters.QueryTracker[*queryHandle]
 }
 
@@ -81,7 +86,8 @@ func (a *Adapter) trackerFor(opID string) TrackQuery {
 	}
 }
 
-// runTracked runs issue under RunWithAbortRace on a ctx Cancel can stop; RunWithAbortRace's detached ctx has no cancel path, so a Stop between cursor batches would leave the fetch running.
+// runTracked runs issue under RunWithAbortRace on a ctx Cancel can stop; RunWithAbortRace's detached ctx
+// has no cancel path, so a Stop between cursor batches would leave the fetch running.
 func runTracked[T any](ctx context.Context, track TrackQuery, issue func(context.Context) (T, error)) (T, error) {
 	release, h := track()
 	return adapters.RunWithAbortRace(ctx, release, func(qctx context.Context) (T, error) {
@@ -220,7 +226,8 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{}, adapters.Contract("unrecognized path depth", nil)
 }
 
-// requireTwoSegmentObjectPath is the shared database/collection check; both kinds are exact because Describe/Definition never branch on the object Kind.
+// requireTwoSegmentObjectPath is the shared database/collection check; both kinds are exact because
+// Describe/Definition never branch on the object Kind.
 func requireTwoSegmentObjectPath(path model.NodePath, opName string) (databaseSegment, objectSegment model.PathSegment, err error) {
 	segs, err := adapters.RequirePath(path, opName, adapters.Seg("database"), adapters.Seg("collection"))
 	if err != nil {
@@ -375,13 +382,17 @@ type currentOpEntry struct {
 	OpID any `bson:"opid"`
 }
 
-// Cancel is the fallback layer: RunWithAbortRace is the primary path; $currentOp + killOp (matched by the comment: opId tag) covers an op the client stopped waiting on. $currentOp with allUsers: false needs no special privilege.
+// Cancel is the fallback layer: RunWithAbortRace is the primary path; $currentOp + killOp (matched by the
+// comment: opId tag) covers an op the client stopped waiting on. $currentOp with allUsers: false needs no
+// special privilege.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	client := a.state.Load().client
 	if client == nil {
 		return false, nil
 	}
-	// killOp needs the command executing server-side; the handle covers the gaps (between getMore batches, before dispatch). A killed op ends with the server's error, so cancel the handle only when killOp found nothing.
+	// killOp needs the command executing server-side; the handle covers the gaps (between getMore batches,
+	// before dispatch). A killed op ends with the server's error, so cancel the handle only when killOp
+	// found nothing.
 	h, tracked := a.tracker.PopRunning(opID)
 	killed := a.killOp(ctx, client, opID)
 	if tracked && !killed {

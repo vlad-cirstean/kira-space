@@ -10,10 +10,13 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// queryExec is catalog.ts's QueryExecutor: every catalog query goes through it to stay cancellable and command-logged. scan is called once per row.
+// queryExec is catalog.ts's QueryExecutor: every catalog query goes through it to stay cancellable and
+// command-logged. scan is called once per row.
 type queryExec func(ctx context.Context, sql string, params []any, scan func(pgx.Rows) error) error
 
-// execFor binds one conn/op/track triple. Queries run via adapters.RunWithAbortRace on a ctx detached from the op's: passing the op's ctx made a cancel close the pinned connection under later ops. Server-side cancel stays pg_cancel_backend. scan runs on the query's goroutine, never after return.
+// execFor binds one conn/op/track triple. Queries run via adapters.RunWithAbortRace on a ctx detached from
+// the op's: passing the op's ctx made a cancel close the pinned connection under later ops. Server-side
+// cancel stays pg_cancel_backend. scan runs on the query's goroutine, never after return.
 func execFor(conn *trackedConn, op *adapters.OpCtx, track TrackQuery) queryExec {
 	return func(ctx context.Context, sql string, params []any, scan func(pgx.Rows) error) error {
 		op.SetCommand(sql)
@@ -288,7 +291,8 @@ func listColumns(ctx context.Context, exec queryExec, schema, table string) ([]m
 	return columns, err
 }
 
-// listSchemaColumns widens listColumns schema-wide, with one LEFT JOIN on pg_index for IsPrimaryKey (cheap, no full index/FK graph).
+// listSchemaColumns widens listColumns schema-wide, with one LEFT JOIN on pg_index for IsPrimaryKey (cheap,
+// no full index/FK graph).
 func listSchemaColumns(ctx context.Context, exec queryExec, schema string) ([]model.RelationColumns, error) {
 	byName := map[string]*model.RelationColumns{}
 	var order []string
@@ -413,7 +417,8 @@ func mapConstraintAction(code *string) *string {
 	return &action
 }
 
-// foreignKeyEdge pairs the rendered meta with the other table's raw schema/table; ForeignKeyMeta only holds the encoded ReferencedPath, which needs databaseSegment.
+// foreignKeyEdge pairs the rendered meta with the other table's raw schema/table; ForeignKeyMeta only holds
+// the encoded ReferencedPath, which needs databaseSegment.
 type foreignKeyEdge struct {
 	meta                              model.ForeignKeyMeta
 	referencedSchema, referencedTable string

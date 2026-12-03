@@ -1,4 +1,6 @@
-// Package mongo is the native Go MongoDB adapter. literal.go is a port of literal.ts: the JSON5-lite tokenizer and BSON-constructor parser behind every Mongo text surface. No eval or expression evaluator: user text must never reach one.
+// Package mongo is the native Go MongoDB adapter. literal.go is a port of literal.ts: the JSON5-lite
+// tokenizer and BSON-constructor parser behind every Mongo text surface. No eval or expression evaluator:
+// user text must never reach one.
 package mongo
 
 import (
@@ -94,7 +96,8 @@ func skipInsignificant(runes []rune, i int) (next int, matched bool) {
 	}
 }
 
-// scanStringToken consumes a quoted literal, resolving \uXXXX and fixed escapes; an unknown escape yields the character itself.
+// scanStringToken consumes a quoted literal, resolving \uXXXX and fixed escapes; an unknown escape yields
+// the character itself.
 func scanStringToken(runes []rune, i int) (token, int, error) {
 	n := len(runes)
 	quote := runes[i]
@@ -192,7 +195,8 @@ func tokenize(text string) ([]token, error) {
 
 // --- constructors ------------------------------------------------------------------------------
 
-// jsToString is JS String(x) over string, float64, bool and nil; hasArg=false is "undefined". ObjectId() and Date() handle the no-arg form before this.
+// jsToString is JS String(x) over string, float64, bool and nil; hasArg=false is "undefined". ObjectId()
+// and Date() handle the no-arg form before this.
 func jsToString(arg any, hasArg bool) string {
 	if !hasArg {
 		return "undefined"
@@ -238,7 +242,8 @@ func parseISODate(s string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// constructorFn builds a shell constructor's value. pos is the constructor token, for the invalid date/ObjectId errors this port adds (JS gives "Invalid Date").
+// constructorFn builds a shell constructor's value. pos is the constructor token, for the invalid
+// date/ObjectId errors this port adds (JS gives "Invalid Date").
 type constructorFn func(arg any, hasArg bool, pos int) (any, error)
 
 // The six-entry table, closed — anything else is a rejected "unrecognized identifier" (no
@@ -283,7 +288,8 @@ var constructors = map[string]constructorFn{
 		}
 		return v, nil
 	},
-	// NumberInt narrows to int32 (literal.ts leaves width to the driver); the acceptance suite asserts values, not wire width.
+	// NumberInt narrows to int32 (literal.ts leaves width to the driver); the acceptance suite asserts
+	// values, not wire width.
 	"NumberInt": func(arg any, hasArg bool, pos int) (any, error) {
 		s := jsToString(arg, hasArg)
 		f, err := strconv.ParseFloat(s, 64)
@@ -364,7 +370,8 @@ func (p *LiteralParser) ExpectIdent(expected string) (string, error) {
 	return t.value, nil
 }
 
-// ParseValue: object to bson.D (never bson.M: key order shows in op.SetCommand text), array to bson.A, number to float64 (JS double), null/undefined to nil.
+// ParseValue: object to bson.D (never bson.M: key order shows in op.SetCommand text), array to bson.A,
+// number to float64 (JS double), null/undefined to nil.
 func (p *LiteralParser) ParseValue() (any, error) {
 	p.depth++
 	defer func() { p.depth-- }()
@@ -558,7 +565,8 @@ func looksLikeEJSONWrapper(d bson.D) bool {
 	return false
 }
 
-// Resolves a wrapper via json.Marshal then bson.UnmarshalExtJSON, wrapped as {"v": <wrapper>}: the reader resolves $oid/$date only as a field value, so a top-level wrapper silently fails.
+// Resolves a wrapper via json.Marshal then bson.UnmarshalExtJSON, wrapped as {"v": <wrapper>}: the reader
+// resolves $oid/$date only as a field value, so a top-level wrapper silently fails.
 func tryResolveEJSONWrapper(d bson.D) (any, bool) {
 	data, err := json.Marshal(bson.D{{Key: "v", Value: d}})
 	if err != nil {
@@ -574,7 +582,9 @@ func tryResolveEJSONWrapper(d bson.D) (any, bool) {
 	return out[0].Value, true
 }
 
-// ResolveEJSONWrappers replaces extended-JSON wrapper objects with the BSON value they denote. Already-resolved BSON instances fall through the default case untouched (walking their fields would be wrong).
+// ResolveEJSONWrappers replaces extended-JSON wrapper objects with the BSON value they denote.
+// Already-resolved BSON instances fall through the default case untouched (walking their fields would be
+// wrong).
 func ResolveEJSONWrappers(value any) any {
 	switch v := value.(type) {
 	case bson.A:
@@ -613,7 +623,8 @@ func parseLiteralObject(text, errMessage string) (bson.D, error) {
 	return d, nil
 }
 
-// ParseDocumentLiteral is the one grammar for Mongo text surfaces (shell constructors and extended JSON together); used by ParseFilterObject and mutate.go.
+// ParseDocumentLiteral is the one grammar for Mongo text surfaces (shell constructors and extended JSON
+// together); used by ParseFilterObject and mutate.go.
 func ParseDocumentLiteral(text string) (bson.D, error) {
 	return parseLiteralObject(text, "document must be a JSON object")
 }

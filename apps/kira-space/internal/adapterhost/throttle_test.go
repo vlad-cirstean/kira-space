@@ -20,7 +20,8 @@ func testGate(l *rate.Limiter) *connGate {
 
 func noopFn(ctx context.Context, op *adapters.OpCtx) (any, error) { return nil, nil }
 
-// Installs the limiter directly with burst 1 (SetThrottle's formula gives burst 10): five reads at 50/s must take at least ~4/50s. High rate keeps it fast and flake-free.
+// Installs the limiter directly with burst 1 (SetThrottle's formula gives burst 10): five reads at 50/s
+// must take at least ~4/50s. High rate keeps it fast and flake-free.
 func TestThrottle_BurstThenPaces(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-pace"

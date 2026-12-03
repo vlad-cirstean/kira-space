@@ -126,7 +126,8 @@ func TestHandleDataFrame_NoLiveAdapter_RespondsWithError(t *testing.T) {
 	}
 }
 
-// Preview skips Host.RunOp's recover(), as do Invalidate, cache fast paths and type assertions. HandleDataFrame's recover must turn an adapter panic into an E_INTERNAL response for that request.
+// Preview skips Host.RunOp's recover(), as do Invalidate, cache fast paths and type assertions.
+// HandleDataFrame's recover must turn an adapter panic into an E_INTERNAL response for that request.
 func TestHandleDataFrame_PreviewPanics_RespondsWithErrorInsteadOfCrashing(t *testing.T) {
 	r := newTestRouter()
 
@@ -268,7 +269,8 @@ func TestRespond_OversizedPayloadBecomesErrorResponse(t *testing.T) {
 	}
 }
 
-// adapters.Deps.Log is a bare func field; NewRouter normalises nil to a no-op, so the oversized-response path must not panic with Deps{}.
+// adapters.Deps.Log is a bare func field; NewRouter normalises nil to a no-op, so the oversized-response
+// path must not panic with Deps{}.
 func TestRespond_OversizedPayloadDoesNotPanicWithNilLog(t *testing.T) {
 	r := NewRouter(adapters.Deps{}, enginecache.NewCache(enginecache.DefaultPageBudgetBytes, nil))
 	conn := newFakeConn()
@@ -284,7 +286,8 @@ func TestRespond_OversizedPayloadDoesNotPanicWithNilLog(t *testing.T) {
 	}
 }
 
-// respond() must pre-check Size() before encodeResponse (a copy of the whole page). A page reporting huge ByteSize with empty Chunks would encode tiny, so an error response proves the pre-check fired.
+// respond() must pre-check Size() before encodeResponse (a copy of the whole page). A page reporting huge
+// ByteSize with empty Chunks would encode tiny, so an error response proves the pre-check fired.
 func TestRespond_OversizedPageIsRejectedBeforeEncoding(t *testing.T) {
 	r := newTestRouter()
 	conn := newFakeConn()

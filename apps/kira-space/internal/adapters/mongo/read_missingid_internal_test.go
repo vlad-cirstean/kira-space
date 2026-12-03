@@ -8,7 +8,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Regression: a document with no _id (via a $project: {_id: 0} view) failed the whole page; IDText cannot stringify an invalid BSON type.
+// Regression: a document with no _id (via a $project: {_id: 0} view) failed the whole page; IDText cannot
+// stringify an invalid BSON type.
 func TestBuildReadPage_MissingID(t *testing.T) {
 	withID, err := bson.Marshal(bson.D{{Key: "_id", Value: bson.NewObjectID()}, {Key: "name", Value: "a"}})
 	if err != nil {

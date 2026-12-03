@@ -18,7 +18,8 @@ func init() {
 
 var relationKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// connState holds handle/readOnly, written by Connect/Disconnect while ops read them (a real data race). Guarded via adapters.Guarded.
+// connState holds handle/readOnly, written by Connect/Disconnect while ops read them (a real data race).
+// Guarded via adapters.Guarded.
 type connState struct {
 	handle   *Handle
 	readOnly bool

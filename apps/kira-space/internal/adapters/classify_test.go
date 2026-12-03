@@ -121,7 +121,8 @@ func TestClassifySQL(t *testing.T) {
 		{"whitespace-only statement is unknown", "   \n\t  ", adapters.ClassUnknown},
 		{"comment-only statement is unknown", "-- just a comment", adapters.ClassUnknown},
 
-		// Regression: a backslash-escaped quote in E'...' ended the string early, exposing a trailing -- ' as a line comment that swallowed the smuggled DELETE.
+		// Regression: a backslash-escaped quote in E'...' ended the string early, exposing a trailing -- '
+		// as a line comment that swallowed the smuggled DELETE.
 		{"postgres E-string backslash-escaped quote hides a real semicolon and delete", `SELECT E'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 		{"lowercase e-string backslash-escaped quote hides a real semicolon", `SELECT e'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 

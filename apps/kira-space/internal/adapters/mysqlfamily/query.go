@@ -15,7 +15,8 @@ type RunningQuery struct {
 	Guard *adapters.ConnGuard
 }
 
-// TrackQuery registers a running query and returns its release, called when the statement settles; the identity check is in adapter.go's trackerFor.
+// TrackQuery registers a running query and returns its release, called when the statement settles; the
+// identity check is in adapter.go's trackerFor.
 type TrackQuery func(RunningQuery) (release func())
 
 // QueryOptions is query.ts's QueryOptions, minus rowsAsArray: runArrayQuery below always scans
@@ -27,7 +28,9 @@ type QueryOptions struct {
 
 var setCommand = adapters.SetCommand
 
-// runArrayQuery scans every row as []*string (nil for NULL) via DatabaseTypeName-driven cellText; the driver has no typeCast. The server-side kill is adapter.go's Cancel (KILL QUERY on a side connection); this function must not abort the query itself.
+// runArrayQuery scans every row as []*string (nil for NULL) via DatabaseTypeName-driven cellText; the
+// driver has no typeCast. The server-side kill is adapter.go's Cancel (KILL QUERY on a side connection);
+// this function must not abort the query itself.
 func runArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions) ([][]*string, error) {
 	setCommand(op, query, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {
@@ -82,7 +85,8 @@ func runArrayQuery(ctx context.Context, conn Entry, query string, params []any, 
 	})
 }
 
-// streamArrayQuery calls onRow once per row with a []*string the callback owns, instead of materializing rows. runArrayQuery stays for countRows and catalog paths.
+// streamArrayQuery calls onRow once per row with a []*string the callback owns, instead of materializing
+// rows. runArrayQuery stays for countRows and catalog paths.
 func streamArrayQuery(ctx context.Context, conn Entry, query string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions, onRow func(row []*string) error) error {
 	setCommand(op, query, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {

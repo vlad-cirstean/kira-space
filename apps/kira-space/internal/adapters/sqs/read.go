@@ -284,8 +284,8 @@ func pollQueue(ctx context.Context, client *sqs.Client, queueURL string, req ada
 	builder := page.NewStreamPageBuilder(visibilityTimeoutSeconds)
 	builder.SetMaxReceiveCount(attrs.maxReceiveCount)
 	collected := 0
-	// A read-only poll hides messages for only browseSeconds, so a later batch of the same
-	// poll can receive them again; seen keeps each message once and ends the poll at the first batch holding a repeat.
+	// A read-only poll hides messages for only browseSeconds, so a later batch of the same poll can receive
+	// them again; seen keeps each message once and ends the poll at the first batch holding a repeat.
 	seen := map[string]struct{}{}
 
 	// F10: the duration a cached receipt handle stays trustworthy for — the queue's own attribute

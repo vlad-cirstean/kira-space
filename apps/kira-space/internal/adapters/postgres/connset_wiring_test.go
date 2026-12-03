@@ -12,7 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Postgres-specific wiring onto adapters.ConnSet: primaryKey normalization lines up with dial's database argument, and concurrent dials for one database serialize.
+// Postgres-specific wiring onto adapters.ConnSet: primaryKey normalization lines up with dial's database
+// argument, and concurrent dials for one database serialize.
 func TestAcquire_SingleFlightPerDatabase(t *testing.T) {
 	old := pgxConnect
 	t.Cleanup(func() { pgxConnect = old })

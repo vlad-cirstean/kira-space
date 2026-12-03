@@ -80,7 +80,9 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 			Then: []testsupport.Scenario{
 				testsupport.ReadFirstPage(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers"))),
-				// Found against a real container: readonlyCode/tableIsReadOnly (164/242, E_UNSUPPORTED) was expected for kira_ro's missing INSERT grant. A missing GRANT must not read as a wrong password.
+				// Found against a real container: readonlyCode/tableIsReadOnly (164/242, E_UNSUPPORTED) was
+				// expected for kira_ro's missing INSERT grant. A missing GRANT must not read as a wrong
+				// password.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{
@@ -187,7 +189,8 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 						}, opCtx(t, "matrix-ro1-timeout-read")); err != nil {
 							t.Fatalf("Read with a statement timeout: %v", err)
 						}
-						// The readonly=1 profile cannot carry the engine timeout, so the app timer must stop a slow read.
+						// The readonly=1 profile cannot carry the engine timeout, so the app timer must
+						// stop a slow read.
 						t.Cleanup(func() { testsupport.AdminStatements(t, f, "KILL QUERY WHERE user = 'kira_ro1' SYNC") })
 						const limit = time.Second
 						ctx, cancel := context.WithTimeout(context.Background(), limit+10*time.Second)

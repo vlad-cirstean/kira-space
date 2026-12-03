@@ -25,7 +25,8 @@ func cfgWithSslmode(sslmode string) model.ResolvedConnectionConfig {
 	}
 }
 
-// pgx resolves verify-ca from a URI's ?sslmode=; the Options override must not refuse it (libpq verify-CA-not-host, common for internal CAs and IP hosts).
+// pgx resolves verify-ca from a URI's ?sslmode=; the Options override must not refuse it (libpq
+// verify-CA-not-host, common for internal CAs and IP hosts).
 func TestBuildConfig_VerifyCA(t *testing.T) {
 	cfg, err := buildConfig(cfgWithSslmode("verify-ca"), "", nil)
 	if err != nil {
@@ -83,7 +84,8 @@ func TestBuildConfig_ExistingSslmodesUnaffected(t *testing.T) {
 	})
 }
 
-// pgx.ParseConfig("")'s default sslmode=prefer builds a TLS plus plaintext fallback pair; every Host/Port/TLSConfig override must leave Fallbacks nil.
+// pgx.ParseConfig("")'s default sslmode=prefer builds a TLS plus plaintext fallback pair; every
+// Host/Port/TLSConfig override must leave Fallbacks nil.
 func TestBuildConfig_FallbacksClearedOnOverride(t *testing.T) {
 	t.Run("fields mode with no sslmode override still clears Fallbacks (Host/Port overridden)", func(t *testing.T) {
 		host := "pg.example.com"
@@ -168,7 +170,8 @@ func selfSignedCA(t *testing.T) (caDER, leafDER []byte) {
 	return caDER, leafDER
 }
 
-// Drives verifyChainSkipHostname directly with a pool holding the test CA, since buildConfig always passes the system store.
+// Drives verifyChainSkipHostname directly with a pool holding the test CA, since buildConfig always passes
+// the system store.
 func TestVerifyChainSkipHostname(t *testing.T) {
 	t.Run("a leaf signed by a trusted CA chains successfully, hostname unchecked", func(t *testing.T) {
 		caDER, leafDER := selfSignedCA(t)

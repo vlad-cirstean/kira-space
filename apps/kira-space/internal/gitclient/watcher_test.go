@@ -191,8 +191,9 @@ func TestRepoWatcher_SecondDetachedWorktreeAlsoProducesRefsChanged(t *testing.T)
 	runGit(t, dir, "worktree", "add", "-b", "wt-one", filepath.Join(wtDir, "wt1"))
 	awaitSignal(t, w.Signals(), SignalRefsChanged)
 
-	// Drain any immediately-following coalesced signal before the second add, so the next
-	// awaitSignal genuinely observes a fresh firing (TestRepoWatcher_NewRefNamespaceSeenOnSecondUpdateToo's own convention).
+	// Drain any immediately-following coalesced signal before the second add, so the next awaitSignal
+	// genuinely observes a fresh firing (TestRepoWatcher_NewRefNamespaceSeenOnSecondUpdateToo's own
+	// convention).
 	drainDeadline := time.After(300 * time.Millisecond)
 drain:
 	for {

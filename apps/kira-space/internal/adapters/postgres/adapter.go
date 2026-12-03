@@ -17,7 +17,8 @@ func init() {
 	})
 }
 
-// connState holds the fields Connect/Disconnect write while ops read them (a race-detector-confirmed race). Guarded together via adapters.Guarded; shared shape with mysqlfamily via relational.ConnState.
+// connState holds the fields Connect/Disconnect write while ops read them (a race-detector-confirmed race).
+// Guarded together via adapters.Guarded; shared shape with mysqlfamily via relational.ConnState.
 type connState = relational.ConnState[*ConnSet]
 
 // Adapter is index.ts's PostgresAdapter.
@@ -29,7 +30,8 @@ type Adapter struct {
 	tracker adapters.QueryTracker[RunningQuery]
 }
 
-// setConnSet writes ConnSet/Cfg together before anything opens, so Disconnect can reach the handle and a probe failure never leaks it.
+// setConnSet writes ConnSet/Cfg together before anything opens, so Disconnect can reach the handle and a
+// probe failure never leaks it.
 func (a *Adapter) setConnSet(connSet *ConnSet, cfg *model.ResolvedConnectionConfig) {
 	a.state.Update(func(s *connState) { s.ConnSet = connSet; s.Cfg = cfg })
 }
@@ -95,7 +97,8 @@ func (a *Adapter) Disconnect(ctx context.Context) error {
 		func(cs *ConnSet, ctx context.Context) { cs.CloseAll(ctx) }, a.clearConnected)
 }
 
-// requireClient returns database's connection and a release func to call exactly once; it holds the per-connection lock until then.
+// requireClient returns database's connection and a release func to call exactly once; it holds the
+// per-connection lock until then.
 func (a *Adapter) requireClient(ctx context.Context, database string) (*trackedConn, func(), error) {
 	connSet, err := adapters.RequireConnected(a.state.Load().ConnSet)
 	if err != nil {
@@ -445,7 +448,8 @@ func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return cancelled, nil
 }
 
-// trackerFor registers the running query and returns its release. The identity check lets a multi-statement op's earlier statement settle after a later one started without unregistering it (shared opId).
+// trackerFor registers the running query and returns its release. The identity check lets a multi-statement
+// op's earlier statement settle after a later one started without unregistering it (shared opId).
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	return a.tracker.TrackerFor(opID)
 }

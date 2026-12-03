@@ -1,4 +1,5 @@
-// Package postgres mirrors src/engine/adapters/postgres/: native pgx/v5 (*pgx.Conn, no database/sql, no pgxpool), one Conn per (connection, database) in an 8-entry LRU. index.ts is adapter.go.
+// Package postgres mirrors src/engine/adapters/postgres/: native pgx/v5 (*pgx.Conn, no database/sql, no
+// pgxpool), one Conn per (connection, database) in an 8-entry LRU. index.ts is adapter.go.
 package postgres
 
 import (

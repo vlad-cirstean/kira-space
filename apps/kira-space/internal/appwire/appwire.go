@@ -1,8 +1,8 @@
-// Package appwire is Kira Space's composition root: it builds the bound services of both modules
-// (Space's own, Studio's connections, adapters and API client, and the merged ones), the git
-// router and socket, the ADE tracker and board, the adapter router, and their teardown. main and the flow-test harness
-// (internal/flowharness) both call Build, so a test cannot wire differently from production. It
-// sits above internal/bridge in the layering, like internal/appshell.
+// Package appwire is Kira Space's composition root: it builds the bound services of both modules (Space's
+// own, Studio's connections, adapters and API client, and the merged ones), the git router and socket, the
+// ADE tracker and board, the adapter router, and their teardown. main and the flow-test harness
+// (internal/flowharness) both call Build, so a test cannot wire differently from production. It sits above
+// internal/bridge in the layering, like internal/appshell.
 package appwire
 
 import (

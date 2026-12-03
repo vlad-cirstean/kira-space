@@ -13,7 +13,8 @@ import (
 // This file is dataframe.go's envelope: every response, error and event frame it sends is built
 // here, through the generated FlatBuffers code, and finished with the "KIF1" file identifier.
 
-// encodePayload writes payload and returns its offset and union tag. An unhandled payload type is a programming error: caller reports E_INTERNAL, never encodes.
+// encodePayload writes payload and returns its offset and union tag. An unhandled payload type is a
+// programming error: caller reports E_INTERNAL, never encodes.
 func encodePayload(b *flatbuffers.Builder, payload any) (flatbuffers.UOffsetT, wire.Payload, error) {
 	switch v := payload.(type) {
 	case ReadResponse:
@@ -85,7 +86,8 @@ func encodePayload(b *flatbuffers.Builder, payload any) (flatbuffers.UOffsetT, w
 	}
 }
 
-// estimateFrameSize sizes the builder close to the wire size so NewBuilder avoids repeated grow-and-copy (docs/PERF.md). Page payloads get a size-aware estimate; others a constant.
+// estimateFrameSize sizes the builder close to the wire size so NewBuilder avoids repeated grow-and-copy
+// (docs/PERF.md). Page payloads get a size-aware estimate; others a constant.
 func estimateFrameSize(payload any) int {
 	switch v := payload.(type) {
 	case ReadResponse:
@@ -101,7 +103,8 @@ func estimateFrameSize(payload any) int {
 	}
 }
 
-// pageSizeEstimate pads the page byte size for FlatBuffers table/vtable overhead (docs/PERF.md). Approximate: an undershoot costs one grow-and-copy.
+// pageSizeEstimate pads the page byte size for FlatBuffers table/vtable overhead (docs/PERF.md).
+// Approximate: an undershoot costs one grow-and-copy.
 func pageSizeEstimate(rawBytes int) int {
 	return rawBytes + rawBytes/16 + 512
 }

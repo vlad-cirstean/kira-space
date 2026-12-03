@@ -1,4 +1,5 @@
-// Shared suite (runFamilySuite) with thin TestMariaDB/TestMySQL drivers in one package so one TestMain stops both containers. Ported scenarios are the load-bearing behaviours.
+// Shared suite (runFamilySuite) with thin TestMariaDB/TestMySQL drivers in one package so one TestMain
+// stops both containers. Ported scenarios are the load-bearing behaviours.
 package mysqlfamily_test
 
 import (
@@ -42,7 +43,9 @@ var (
 	strp         = testsupport.Strp
 )
 
-// flippingCtx reports Err() nil for the first `after` calls, then Canceled; Done() is always nil, so only synchronous CheckNotStarted pre-checks see the flip. This cancels at a deterministic point in mutate() without sleeps. The START TRANSACTION index is unexported, so tests sweep every index.
+// flippingCtx reports Err() nil for the first `after` calls, then Canceled; Done() is always nil, so only
+// synchronous CheckNotStarted pre-checks see the flip. This cancels at a deterministic point in mutate()
+// without sleeps. The START TRANSACTION index is unexported, so tests sweep every index.
 type flippingCtx struct {
 	context.Context
 	calls *int32
@@ -117,7 +120,8 @@ func TestMySQL(t *testing.T) {
 
 var bigRowsDetail = regexp.MustCompile(`^~[\d.]+[A-Za-z]*$`)
 
-// runFamilySuite is the ~27 scenarios packages/db-fixtures/mariadb.spec.ts and packages/db-fixtures/mysql.spec.ts share.
+// runFamilySuite is the ~27 scenarios packages/db-fixtures/mariadb.spec.ts and
+// packages/db-fixtures/mysql.spec.ts share.
 func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfig, versionRE *regexp.Regexp) {
 	t.Run("pinned connection lifecycle", func(t *testing.T) {
 		testsupport.ConnectionLifecycleScenarios(t, cfg, func(t *testing.T) adapters.Adapter { return newAdapter(t, kind) })
@@ -152,7 +156,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// A connection with no database must connect. Unset default schema makes DATABASE() NULL; scanning it into a string failed the probe with a plain E_QUERY that reads like an auth failure.
+	// A connection with no database must connect. Unset default schema makes DATABASE() NULL; scanning it
+	// into a string failed the probe with a plain E_QUERY that reads like an auth failure.
 	t.Run("connect with no database", func(t *testing.T) {
 		a := newAdapter(t, kind)
 		noDB := cfg
@@ -471,7 +476,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			t.Errorf("page-before's first id = %v, want 1 (display order preserved)", backFirstID)
 		}
 
-		// Regression: a "before" page is fetched descending and reversed; readPage must swap its tracked first/last raw rows with builder.Reverse(), or NextToken derives from the wrong row.
+		// Regression: a "before" page is fetched descending and reversed; readPage must swap its tracked
+		// first/last raw rows with builder.Reverse(), or NextToken derives from the wrong row.
 		if backPage.Position.NextToken == nil {
 			t.Fatal("expected a NextToken on the page-before result")
 		}
@@ -492,7 +498,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 	// neither had a dedicated real-container test before this.
 	t.Run("read: filter and sort", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
-		// Both seeded customers have a region, so descending order is checkable. Assert relative order, which holds whatever the rows are named by then.
+		// Both seeded customers have a region, so descending order is checkable. Assert relative order,
+		// which holds whatever the rows are named by then.
 		filter := "region_id IS NOT NULL"
 		p, err := a.Read(context.Background(), adapters.ReadRequest{
 			Path:   nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "customers")),
@@ -660,7 +667,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 	})
 
 	t.Run("preview escapes backslash in literal values", func(t *testing.T) {
-		// MySQL/MariaDB treat \ as a string escape: an unescaped trailing \' would escape the closing quote. preview() never executes; checks rendered text only.
+		// MySQL/MariaDB treat \ as a string escape: an unescaped trailing \' would escape the closing
+		// quote. preview() never executes; checks rendered text only.
 		a := connectedAdapter(t, kind, cfg)
 		plan := model.MutationPlan{
 			Path: nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "customers")),
@@ -700,7 +708,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// Without CLIENT_FOUND_ROWS an UPDATE to the same value affects 0 rows on the wire, which AssertAffectedExactlyOne rejected. Two identical mutates back to back must both land.
+	// Without CLIENT_FOUND_ROWS an UPDATE to the same value affects 0 rows on the wire, which
+	// AssertAffectedExactlyOne rejected. Two identical mutates back to back must both land.
 	t.Run("mutate: update setting a column to its own current value still reports affectedRows=1", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		plan := model.MutationPlan{
@@ -738,7 +747,10 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// A cancellation between START TRANSACTION and COMMIT must not leave the transaction open: COMMIT and ROLLBACK are CheckNotStarted-gated and skipped. The pinned conn stayed inside the transaction and the next Mutate's COMMIT committed the cancelled write. flippingCtx sweeps every point; a follow-up Mutate on another row must succeed quickly without the earlier change.
+	// A cancellation between START TRANSACTION and COMMIT must not leave the transaction open: COMMIT and
+	// ROLLBACK are CheckNotStarted-gated and skipped. The pinned conn stayed inside the transaction and the
+	// next Mutate's COMMIT committed the cancelled write. flippingCtx sweeps every point; a follow-up
+	// Mutate on another row must succeed quickly without the earlier change.
 	t.Run("mutate: a cancellation between START TRANSACTION and COMMIT does not leak an open transaction", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		tablePath := nodePath(cfg.ID, seg("database", "kira_test"), seg("table", "order_items"))
@@ -787,7 +799,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 				continue
 			}
 
-			// Cancelled at or before COMMIT. Load-bearing: an unrelated follow-up Mutate completes quickly instead of hanging behind a stale transaction.
+			// Cancelled at or before COMMIT. Load-bearing: an unrelated follow-up Mutate completes quickly
+			// instead of hanging behind a stale transaction.
 			verifyCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			_, err = a.Mutate(verifyCtx, model.MutationPlan{
 				Path: tablePath,
@@ -1007,7 +1020,9 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// The session read-only default governs only transactions not yet started; execute() wraps the batch in START TRANSACTION READ ONLY, which MariaDB/MySQL refuse to lift mid-transaction. Targets order_items: customers has dependents, so its DELETE fails on the FK regardless (false pass).
+	// The session read-only default governs only transactions not yet started; execute() wraps the batch in
+	// START TRANSACTION READ ONLY, which MariaDB/MySQL refuse to lift mid-transaction. Targets order_items:
+	// customers has dependents, so its DELETE fails on the FK regardless (false pass).
 	t.Run("read-only connection execute cannot escape read-only transaction", func(t *testing.T) {
 		ro := cfg
 		ro.ReadOnly = true
@@ -1036,7 +1051,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			// P26 (5): a DDL statement takes a different server-side path than DELETE — untested
 			// before this.
 			{"CREATE TABLE p26_ro_escape (id INT)"},
-			// The batch's COMMIT ends the wrapping transaction; SET SESSION then applied to the autocommit write (created the table on mariadb tx_read_only and mysql transaction_read_only).
+			// The batch's COMMIT ends the wrapping transaction; SET SESSION then applied to the autocommit
+			// write (created the table on mariadb tx_read_only and mysql transaction_read_only).
 			{"COMMIT", "SET SESSION " + roVarName + " = OFF", "DELETE FROM order_items"},
 			// F2: comment-lexer gaps (# comments, `--` arithmetic, non-nesting blocks) no longer
 			// hide the COMMIT or the session flip.
@@ -1127,7 +1143,8 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		}
 	})
 
-	// Must not be softened: a real SELECT SLEEP, KILL QUERY from a side connection, and SHOW PROCESSLIST confirming the query is gone.
+	// Must not be softened: a real SELECT SLEEP, KILL QUERY from a side connection, and SHOW PROCESSLIST
+	// confirming the query is gone.
 	t.Run("cancel, asserted server-side", func(t *testing.T) {
 		a := connectedAdapter(t, kind, cfg)
 		side := connectedAdapter(t, kind, cfg)

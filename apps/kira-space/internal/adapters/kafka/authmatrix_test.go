@@ -25,7 +25,8 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true},
 		},
 		{
-			// A PLAINTEXT-only broker refuses with ILLEGAL_SASL_STATE (no kerr case, so E_QUERY). Pin it as a failure that is neither silent success nor E_AUTH.
+			// A PLAINTEXT-only broker refuses with ILLEGAL_SASL_STATE (no kerr case, so E_QUERY). Pin it as
+			// a failure that is neither silent success nor E_AUTH.
 			Name: "PLAINTEXT broker, username and password both set",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("kira"), testsupport.Strp(testsupport.FixturePassword)
@@ -34,7 +35,8 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{NotCode: adapters.CodeAuth},
 		},
 		{
-			// A half-filled username/password pair (ConnectionDialog.vue pairs the fields) must not fail against a broker that never asked for SASL; the anonymous dial succeeds and ignores it.
+			// A half-filled username/password pair (ConnectionDialog.vue pairs the fields) must not fail
+			// against a broker that never asked for SASL; the anonymous dial succeeds and ignores it.
 			Name: "PLAINTEXT broker, username set, password unset (half-filled)",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("kira"), nil
@@ -147,7 +149,9 @@ func TestKafka_AuthMatrix(t *testing.T) {
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"brokers": "1"}},
 			Then: []testsupport.Scenario{
 				{
-					// errors.go maps TopicAuthorizationFailed to E_AUTH, so an ACL refusal reads like a wrong password (same conflation pinned for clickhouse, mongo, redis). kira_noacl authenticates but has no ACL (default DENIED).
+					// errors.go maps TopicAuthorizationFailed to E_AUTH, so an ACL refusal reads like a
+					// wrong password (same conflation pinned for clickhouse, mongo, redis). kira_noacl
+					// authenticates but has no ACL (default DENIED).
 					Name: "read of an existing topic fails, and today that is coded E_AUTH (not yet distinguished from a credential failure)",
 					Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
 						const topic = "p26-matrix-sasl-noacl"

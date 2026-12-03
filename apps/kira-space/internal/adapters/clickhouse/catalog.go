@@ -81,7 +81,9 @@ func listTablesAndViews(ctx context.Context, h *Handle, queryID string, op *adap
 	if err != nil {
 		return nil, err
 	}
-	// lessTable allocates two ToLower copies per comparison and the rank split makes insertion sort O(n²): thousands of tables cost seconds and hundreds of MB. Use sort.SliceStable on precomputed lowercase names.
+	// lessTable allocates two ToLower copies per comparison and the rank split makes insertion sort O(n²):
+	// thousands of tables cost seconds and hundreds of MB. Use sort.SliceStable on precomputed lowercase
+	// names.
 	lowerNames := make([]string, len(tables))
 	for i, row := range tables {
 		lowerNames[i] = strings.ToLower(row.Name)

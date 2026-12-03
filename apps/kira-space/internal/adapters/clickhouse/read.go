@@ -11,7 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent uses backticks. ClickHouse's lexer applies string-literal backslash escapes to quoted identifiers too, so a raw backslash must be doubled or a trailing one consumes the closing backtick and lets text run as SQL.
+// quoteIdent uses backticks. ClickHouse's lexer applies string-literal backslash escapes to quoted
+// identifiers too, so a raw backslash must be doubled or a trailing one consumes the closing backtick and
+// lets text run as SQL.
 func quoteIdent(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(adapters.Contract("identifier contains a NUL byte", nil))
@@ -113,7 +115,9 @@ func computeOrderBySql(sort *model.SortSpec, target ReadTarget) (string, error) 
 	if key := strings.TrimSpace(target.SortingKey); key != "" {
 		return key, nil
 	}
-	// SortingKey is "" for `ORDER BY tuple()` and Log/TinyLog/Memory/Merge tables; with no ORDER BY, LIMIT/OFFSET pages can repeat or lose rows across parts and threads. Order by every column: deterministic enough, and needs no virtual column (`_part` exists only on MergeTree).
+	// SortingKey is "" for `ORDER BY tuple()` and Log/TinyLog/Memory/Merge tables; with no ORDER BY,
+	// LIMIT/OFFSET pages can repeat or lose rows across parts and threads. Order by every column:
+	// deterministic enough, and needs no virtual column (`_part` exists only on MergeTree).
 	if len(target.Columns) == 0 {
 		return "", nil
 	}

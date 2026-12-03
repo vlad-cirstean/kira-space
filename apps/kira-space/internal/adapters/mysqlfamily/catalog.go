@@ -13,7 +13,9 @@ import (
 // cancellable and command-logged like any other query. scan is called once per row.
 type queryExec func(ctx context.Context, query string, params []any, scan func(*sql.Rows) error) error
 
-// execFor binds one conn/op/track triple. Queries run via adapters.RunWithAbortRace on a ctx detached from the op's: the op's ctx made a cancel close the pinned connection under later ops. Server-side cancel stays KILL QUERY. scan runs on the query's goroutine, never after return.
+// execFor binds one conn/op/track triple. Queries run via adapters.RunWithAbortRace on a ctx detached from
+// the op's: the op's ctx made a cancel close the pinned connection under later ops. Server-side cancel
+// stays KILL QUERY. scan runs on the query's goroutine, never after return.
 func execFor(conn Entry, op *adapters.OpCtx, track TrackQuery) queryExec {
 	return func(ctx context.Context, query string, params []any, scan func(*sql.Rows) error) error {
 		op.SetCommand(query)
@@ -187,7 +189,8 @@ func listColumns(ctx context.Context, exec queryExec, database, table string) ([
 	return columns, err
 }
 
-// listSchemaColumns widens listColumns schema-wide; COLUMN_KEY on the same row fills IsPrimaryKey without a per-relation query.
+// listSchemaColumns widens listColumns schema-wide; COLUMN_KEY on the same row fills IsPrimaryKey without a
+// per-relation query.
 func listSchemaColumns(ctx context.Context, exec queryExec, database string) ([]model.RelationColumns, error) {
 	byName := map[string]*model.RelationColumns{}
 	var order []string
@@ -329,7 +332,8 @@ type fkScanRow struct {
 	OnDelete, OnUpdate     string
 }
 
-// queryForeignKeys is the shared KEY_COLUMN_USAGE + REFERENTIAL_CONSTRAINTS query/scan/group; only the WHERE and column roles differ.
+// queryForeignKeys is the shared KEY_COLUMN_USAGE + REFERENTIAL_CONSTRAINTS query/scan/group; only the
+// WHERE and column roles differ.
 func queryForeignKeys(ctx context.Context, exec queryExec, query string, params []any, get func(fkScanRow) (name, col, refDatabase, refTable, refCol, onDelete, onUpdate string)) ([]model.ForeignKeyMeta, error) {
 	var rowsOut []fkScanRow
 	err := exec(ctx, query, params, func(rows *sql.Rows) error {
@@ -346,7 +350,9 @@ func queryForeignKeys(ctx context.Context, exec queryExec, query string, params 
 	return groupForeignKeys(rowsOut, get), nil
 }
 
-// groupForeignKeys folds key-column rows into one ForeignKeyMeta per constraint, first-seen order. Group by (refDatabase, refTable, name): constraint names are unique only per schema, and listReferencedBy spans every database.
+// groupForeignKeys folds key-column rows into one ForeignKeyMeta per constraint, first-seen order. Group by
+// (refDatabase, refTable, name): constraint names are unique only per schema, and listReferencedBy spans
+// every database.
 func groupForeignKeys[R any](rows []R, get func(R) (name, col, refDatabase, refTable, refCol, onDelete, onUpdate string)) []model.ForeignKeyMeta {
 	order := []string{}
 	byKey := map[string][]R{}

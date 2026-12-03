@@ -205,8 +205,8 @@ type dbEmbedded struct {
 	eventsDetach  func()
 }
 
-// wireEmbedded wires the embedded services: DB MCP (with its own approval broker), and Docker. Process-wide singletons (terminal registry, prompt router, agent settings, events) come
-// from w.
+// wireEmbedded wires the embedded services: DB MCP (with its own approval broker), and Docker. Process-wide
+// singletons (terminal registry, prompt router, agent settings, events) come from w.
 func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, connectionsSvc *connections.Service, oplogWiring *oplog.DbSource, proofSvc *proof.Service, agentAPI *agentapi.Service, opts Options) dbEmbedded {
 	// The approval broker outlives the server's own start/stop (constructed here, not inside
 	// DbMcpService.startLocked), so the event subscription stays valid across a restart of the

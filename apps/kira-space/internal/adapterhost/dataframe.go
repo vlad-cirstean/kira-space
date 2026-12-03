@@ -85,7 +85,9 @@ func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 	r.handleDataOp(session, probe.Op, probe.ID, probe.Payload)
 }
 
-// HandleDataFrameAsync runs each frame on its own goroutine so a slow op never serialises, bounded: it blocks for a concurrency slot (or session close) before spawning. Returns without spawning once the session closed.
+// HandleDataFrameAsync runs each frame on its own goroutine so a slow op never serialises, bounded: it
+// blocks for a concurrency slot (or session close) before spawning. Returns without spawning once the
+// session closed.
 func (r *Router) HandleDataFrameAsync(session *Session, frame []byte) {
 	if !session.acquireSlot() {
 		return
@@ -187,7 +189,8 @@ func (r *Router) handleDataOp(session *Session, op string, id int, payload json.
 	}
 }
 
-// maxResponsePayloadBytes leaves room for the frame envelope under maxDataFrameBytes. An oversize payload becomes an error response; a dropped response could never settle its pending request.
+// maxResponsePayloadBytes leaves room for the frame envelope under maxDataFrameBytes. An oversize payload
+// becomes an error response; a dropped response could never settle its pending request.
 const maxResponsePayloadBytes = maxDataFrameBytes - 4096
 
 // internalErrorFrame is respondError's answer for the vanishingly unlikely case that encodeError

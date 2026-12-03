@@ -71,7 +71,8 @@ func AssertKeyIsPrimaryKey(primaryKey []string, key model.RowValues, qualifiedNa
 	return nil
 }
 
-// ValueRenderer renders a value as a placeholder ($n vs ?). It gets the column name for binary decoding and can fail on a malformed edited value.
+// ValueRenderer renders a value as a placeholder ($n vs ?). It gets the column name for binary decoding and
+// can fail on a malformed edited value.
 type ValueRenderer func(name string, value *string, params *[]any) (string, error)
 
 // LiteralRenderer is preview()'s renderer (never executes): an escaped SQL literal, no params
@@ -94,7 +95,8 @@ func DecodeBinaryCellText(text string) ([]byte, error) {
 	return decoded, nil
 }
 
-// NewParamRenderer pushes onto params and returns the placeholder. isBinary columns arrive as "0x<hex>" display text and are decoded to raw bytes first; binding the text would store ASCII.
+// NewParamRenderer pushes onto params and returns the placeholder. isBinary columns arrive as "0x<hex>"
+// display text and are decoded to raw bytes first; binding the text would store ASCII.
 func NewParamRenderer(placeholder func(int) string, isBinary func(name string) bool) ValueRenderer {
 	return func(name string, value *string, params *[]any) (string, error) {
 		if value != nil && isBinary(name) {
@@ -110,7 +112,8 @@ func NewParamRenderer(placeholder func(int) string, isBinary func(name string) b
 	}
 }
 
-// ExpectColumn spells one guarded WHERE column so it matches the displayed text. ok false leaves it unguarded (no reliable equality).
+// ExpectColumn spells one guarded WHERE column so it matches the displayed text. ok false leaves it
+// unguarded (no reliable equality).
 type ExpectColumn func(c model.ColumnMeta, quoted string) (expr string, ok bool)
 
 // exprFor is whereFromKey's column spelling for an expect entry; nil means the plain quoted name.
@@ -195,7 +198,8 @@ func renderRowOp(relationSQL string, op model.MutationRowOp, render ValueRendere
 	}
 }
 
-// ValidateMutationOps: update/delete keys must name exactly the primary key; touched columns must exist in the catalog. qualifiedName is the display string for errors.
+// ValidateMutationOps: update/delete keys must name exactly the primary key; touched columns must exist in
+// the catalog. qualifiedName is the display string for errors.
 func ValidateMutationOps(ops []model.MutationRowOp, columns []model.ColumnMeta, primaryKey []string, qualifiedName string) error {
 	for _, rowOp := range ops {
 		switch rowOp.Kind {
@@ -294,10 +298,12 @@ func PreviewSQLMutation(plan model.MutationPlan, relationSQL string, literalRend
 	return statements, nil
 }
 
-// RunSQLMutation: begin, exec each op asserting one row affected, commit. Deferred rollback runs on a detached, timeout-bounded ctx so it reaches the server.
+// RunSQLMutation: begin, exec each op asserting one row affected, commit. Deferred rollback runs on a
+// detached, timeout-bounded ctx so it reaches the server.
 func RunSQLMutation(ctx context.Context, beginSQL string, exec func(sqlText string, params []any) (int64, error), rollback func(context.Context), compiled []CompiledOp) (model.MutationResult, error) {
 	committed := false
-	// Armed before BEGIN: a ctx cancelled mid-BEGIN can still open the transaction. ROLLBACK with none open is a no-op.
+	// Armed before BEGIN: a ctx cancelled mid-BEGIN can still open the transaction. ROLLBACK with none open
+	// is a no-op.
 	defer func() {
 		if committed {
 			return
@@ -331,7 +337,8 @@ func RunSQLMutation(ctx context.Context, beginSQL string, exec func(sqlText stri
 // RelationalMutateDeps is mutate.ts's own mutate body, beyond CompileMutationOps/RunSQLMutation
 // above: what postgres/mysqlfamily/sqlite's own mutate() functions still differ on ( I2-11).
 type RelationalMutateDeps struct {
-	// Resolve parses plan.Path and re-fetches live columns/primary key (never trusts caller values); returns the relation text and the qualifiedName for errors.
+	// Resolve parses plan.Path and re-fetches live columns/primary key (never trusts caller values);
+	// returns the relation text and the qualifiedName for errors.
 	Resolve      func() (relationSQL, qualifiedName string, columns []model.ColumnMeta, primaryKey []string, err error)
 	Quote        func(string) string
 	Placeholder  func(int) string

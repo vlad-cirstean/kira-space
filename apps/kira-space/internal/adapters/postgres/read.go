@@ -11,13 +11,15 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent mirrors read.ts. The NUL check is unreachable (server identifiers cannot contain NUL) and panics: Host.RunOp's recover() turns it into a failed op.
+// quoteIdent mirrors read.ts. The NUL check is unreachable (server identifiers cannot contain NUL) and
+// panics: Host.RunOp's recover() turns it into a failed op.
 var quoteIdent = adapters.QuoteIdentDouble
 
 var numericTypePrefix = regexp.MustCompile(`^(int2|int4|int8|smallint|integer|bigint|numeric|decimal|real|double precision|float4|float8|money)\b`)
 var temporalTypePrefix = regexp.MustCompile(`^(date|time|timetz|timestamp|timestamptz|interval)\b`)
 
-// typeClassFor maps Postgres types. Array types (`_` prefix, `[]` suffix) first, or "integer[]" matches a base prefix.
+// typeClassFor maps Postgres types. Array types (`_` prefix, `[]` suffix) first, or "integer[]" matches a
+// base prefix.
 func typeClassFor(dataType string) page.TypeClass {
 	base := strings.ToLower(dataType)
 	if strings.HasPrefix(base, "_") || strings.HasSuffix(base, "[]") {
@@ -52,7 +54,10 @@ func normalizeCellText(value string, typeClass page.TypeClass) string {
 // readReq is adapter.ts's ReadRequest minus Path — the request shape readPage actually consumes.
 type readReq = adapters.ReadReq
 
-// assertReadOnlyFilterSortSafe guards Read/Count before touching a connection: a filter and a text sort are raw SQL fragments run on pgx's simple protocol, which runs every statement in the string, with no read-only wrap. On read-only connections a second top-level statement is rejected. Non-read-only connections are gated by MCP write permission.
+// assertReadOnlyFilterSortSafe guards Read/Count before touching a connection: a filter and a text sort are
+// raw SQL fragments run on pgx's simple protocol, which runs every statement in the string, with no
+// read-only wrap. On read-only connections a second top-level statement is rejected. Non-read-only
+// connections are gated by MCP write permission.
 func assertReadOnlyFilterSortSafe(readOnly bool, filter *string, sort *model.SortSpec) error {
 	if !readOnly {
 		return nil
@@ -118,7 +123,9 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 
 	sql := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, dollarPlaceholder, addParam)
 
-	// Streamed into the builder: CellAt is only called for the first and last displayed row, so only those fetch rows are kept. "LIMIT pageSize+1" means at most one row past PageSize arrives; the callback declines to push or track it.
+	// Streamed into the builder: CellAt is only called for the first and last displayed row, so only those
+	// fetch rows are kept. "LIMIT pageSize+1" means at most one row past PageSize arrives; the callback
+	// declines to push or track it.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []*string
@@ -130,7 +137,8 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 		visible := row[:len(projectedColumns)]
 		values := make([]*string, len(visible))
 		for i, v := range visible {
-			// normalizeCellText rewrites only TypeClassBinary (`\x…` to `0x…`); reuse the scanned *string otherwise to save an allocation per cell.
+			// normalizeCellText rewrites only TypeClassBinary (`\x…` to `0x…`); reuse the scanned *string
+			// otherwise to save an allocation per cell.
 			if v == nil || columns[i].TypeClass != page.TypeClassBinary {
 				values[i] = v
 				continue

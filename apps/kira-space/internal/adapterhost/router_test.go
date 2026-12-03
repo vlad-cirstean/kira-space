@@ -203,7 +203,8 @@ func (reconnectFakeAdapter) Connect(context.Context, model.ResolvedConnectionCon
 func (reconnectFakeAdapter) Disconnect(context.Context) error { return nil }
 func (reconnectFakeAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// Connect's reconnect branch (connectionsConnect racing onPreconnectExit's Disconnect) must call cache.DropConnection, or old L2 pages and L3 counts are served stale.
+// Connect's reconnect branch (connectionsConnect racing onPreconnectExit's Disconnect) must call
+// cache.DropConnection, or old L2 pages and L3 counts are served stale.
 func TestRouter_Connect_ReconnectDropsStaleCache(t *testing.T) {
 	const kind = "test-reconnect-fake"
 	adapters.Register(kind, func(adapters.Deps) (adapters.Adapter, error) {

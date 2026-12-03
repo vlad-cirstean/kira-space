@@ -172,7 +172,8 @@ func fetchIndexes(ctx context.Context, exec queryExec, oid string) ([]indexDDLRo
 
 type serialSeqRow struct{ col, seq string }
 
-// fetchSerialSequences resolves nextval(...) sequences via pg_get_serial_sequence; they must exist before CREATE TABLE (eager ::regclass cast).
+// fetchSerialSequences resolves nextval(...) sequences via pg_get_serial_sequence; they must exist before
+// CREATE TABLE (eager ::regclass cast).
 func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname string) ([]serialSeqRow, error) {
 	var serialSequences []serialSeqRow
 	err := exec(ctx, `SELECT format('%I', a.attname) AS col, pg_get_serial_sequence($2::text, a.attname) AS seq
@@ -192,7 +193,8 @@ func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname
 	return serialSequences, err
 }
 
-// buildTableStatements composes CREATE SEQUENCE/TABLE/ALTER for tables, plus constraint metas and a partition note. Append order drives the DDL text.
+// buildTableStatements composes CREATE SEQUENCE/TABLE/ALTER for tables, plus constraint metas and a
+// partition note. Append order drives the DDL text.
 func buildTableStatements(ctx context.Context, exec queryExec, oid string, qname string, m relationMeta) ([]string, []model.ConstraintMeta, []string, error) {
 	columns, err := fetchColumns(ctx, exec, oid)
 	if err != nil {

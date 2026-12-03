@@ -90,7 +90,8 @@ func TestSession_EnqueueResponse_BlocksInsteadOfDroppingUntilRoomOrClose(t *test
 	}
 }
 
-// enqueueResponse must block at the byte budget (32 MiB), not only the frame budget (64): a few large pages hit bytes first, and it only selected on the channel.
+// enqueueResponse must block at the byte budget (32 MiB), not only the frame budget (64): a few large pages
+// hit bytes first, and it only selected on the channel.
 func TestSession_EnqueueResponse_BlocksOnByteBudgetEvenWithFrameSlotsFree(t *testing.T) {
 	conn := &blockingConn{}
 	s := newSession(conn)

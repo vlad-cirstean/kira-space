@@ -16,7 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// endTransactionTimeout bounds the cleanup COMMIT of the BEGIN READ ONLY wrap; it must run even after Stop cancelled the op ctx, or the next op runs in a stale transaction.
+// endTransactionTimeout bounds the cleanup COMMIT of the BEGIN READ ONLY wrap; it must run even after Stop
+// cancelled the op ctx, or the next op runs in a stale transaction.
 const endTransactionTimeout = 5 * time.Second
 
 // ClassifyStatement satisfies adapters.StatementClassifier (M2) over the shared SQL classifier.
@@ -41,7 +42,8 @@ type rawResult struct {
 	bytes int
 }
 
-// runRaw is console.ts's runRaw: needs full field metadata (name, type OID) and must not call op.SetCommand per statement; execute() calls it once per batch.
+// runRaw is console.ts's runRaw: needs full field metadata (name, type OID) and must not call op.SetCommand
+// per statement; execute() calls it once per batch.
 func runRaw(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (rawResult, error) {
 	return runRawArgs(ctx, conn, sql, queryArgs(true, params), op, track, limit)
 }
@@ -112,12 +114,14 @@ func runRawArgs(ctx context.Context, conn *trackedConn, sql string, qargs []any,
 			return rawResult{}, mapError(err)
 		}
 
-		// pgconn's CommandTag ("INSERT 0 3") is the server's real command-complete tag; used as the status cell text for statements without output columns.
+		// pgconn's CommandTag ("INSERT 0 3") is the server's real command-complete tag; used as the status
+		// cell text for statements without output columns.
 		return rawResult{rows: out, fields: fields, command: rows.CommandTag().String(), truncated: truncated, bytes: held}, nil
 	})
 }
 
-// pgTypeMeta is the per-OID result of lookupTypeNames: type name plus pg_type composite flag (typtype = 'c'), which typeClassFor's name guess cannot tell from an unknown scalar.
+// pgTypeMeta is the per-OID result of lookupTypeNames: type name plus pg_type composite flag (typtype =
+// 'c'), which typeClassFor's name guess cannot tell from an unknown scalar.
 type pgTypeMeta struct {
 	name      string
 	composite bool
@@ -142,7 +146,8 @@ func buildPage(result rawResult, typeMeta map[uint32]pgTypeMeta) page.TabularPag
 		}
 		typeClass := typeClassFor(dataType)
 		if meta.composite {
-			// Overrides typeClassFor: dbmcp/render.go's masking gate refuses TypeClassOther tabular columns, which catches composite (whole-row) values.
+			// Overrides typeClassFor: dbmcp/render.go's masking gate refuses TypeClassOther tabular
+			// columns, which catches composite (whole-row) values.
 			typeClass = page.TypeClassOther
 		}
 		columns[i] = page.ColumnDescriptor{
@@ -157,7 +162,8 @@ func buildPage(result rawResult, typeMeta map[uint32]pgTypeMeta) page.TabularPag
 	for _, row := range result.rows {
 		values := make([]*string, len(row))
 		for i, v := range row {
-			// normalizeCellText only rewrites TypeClassBinary; reuse the scanned *string otherwise to avoid an allocation per cell.
+			// normalizeCellText only rewrites TypeClassBinary; reuse the scanned *string otherwise to avoid
+			// an allocation per cell.
 			if v == nil || columns[i].TypeClass != page.TypeClassBinary {
 				values[i] = v
 				continue
@@ -200,8 +206,10 @@ func parseUint32(s string) (uint32, error) {
 	return uint32(n), nil
 }
 
-// verifyReadOnlyWrap re-checks server state after each read-only statement: the text screen is a spelling blacklist and Postgres has more spellings (parse_bool prefixes, quoted names, set_config(), ABORT then RESET).
-// The wrap must still be an open transaction (TxStatus 'T') with transaction and session default read-only. On violation, roll back and re-assert the session default.
+// verifyReadOnlyWrap re-checks server state after each read-only statement: the text screen is a spelling
+// blacklist and Postgres has more spellings (parse_bool prefixes, quoted names, set_config(), ABORT then
+// RESET). The wrap must still be an open transaction (TxStatus 'T') with transaction and session default
+// read-only. On violation, roll back and re-assert the session default.
 func verifyReadOnlyWrap(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, connReadOnly bool) error {
 	if conn.PgConn().TxStatus() == 'T' {
 		res, err := runRaw(ctx, conn, "SELECT current_setting('transaction_read_only'), current_setting('default_transaction_read_only')", nil, op, track, page.ResultCap{})
@@ -224,7 +232,10 @@ func verifyReadOnlyWrap(ctx context.Context, conn *trackedConn, op *adapters.OpC
 	return adapters.ReadOnlyViolation(connReadOnly)
 }
 
-// execute runs a console batch. readOnly: the connect-time default_transaction_read_only=on governs only transactions not yet started, so a statement could flip the session default or run SET TRANSACTION READ WRITE. BEGIN READ ONLY around the batch closes every angle but that one statement, which AssertNoTransactionEscalation rejects first.
+// execute runs a console batch. readOnly: the connect-time default_transaction_read_only=on governs only
+// transactions not yet started, so a statement could flip the session default or run SET TRANSACTION READ
+// WRITE. BEGIN READ ONLY around the batch closes every angle but that one statement, which
+// AssertNoTransactionEscalation rejects first.
 func execute(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, readOnly, connReadOnly bool, statements []string, params []model.BindParam, limit page.ResultCap, timeout time.Duration) (pages []page.Page, err error) {
 	defer func() { err = timeoutError(ctx, timeout, err) }()
 	binds, err := boundArgs(params)
@@ -313,7 +324,9 @@ func beginBatch(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, trac
 		}
 		return setSessionTimeout(ctx, conn, op, track, timeout)
 	}
-	// Postgres ends COMMIT of an already-aborted transaction with a ROLLBACK tag, not an error: safe unconditionally. waitInFlight blocks until this batch's RunWithAbortRace goroutines stop using conn before COMMIT.
+	// Postgres ends COMMIT of an already-aborted transaction with a ROLLBACK tag, not an error: safe
+	// unconditionally. waitInFlight blocks until this batch's RunWithAbortRace goroutines stop using conn
+	// before COMMIT.
 	cleanup, err := adapters.BeginReadOnlyConsole(ctx, "BEGIN READ ONLY", func(ctx context.Context, sql string) error {
 		_, err := conn.Exec(ctx, sql)
 		return err
@@ -383,7 +396,8 @@ func setSessionTimeout(ctx context.Context, conn *trackedConn, op *adapters.OpCt
 	}, nil
 }
 
-// timeoutError maps the statement_timeout cancel to the typed timeout. Stop and a timeout share SQLSTATE 57014 (message localised); Stop cancels the op ctx first, a timeout leaves it live.
+// timeoutError maps the statement_timeout cancel to the typed timeout. Stop and a timeout share SQLSTATE
+// 57014 (message localised); Stop cancels the op ctx first, a timeout leaves it live.
 func timeoutError(ctx context.Context, timeout time.Duration, err error) error {
 	if err == nil || timeout <= 0 || ctx.Err() != nil {
 		return err

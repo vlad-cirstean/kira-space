@@ -63,7 +63,8 @@ func TestBuildConfig_URISslmodeStillAppliesTLS(t *testing.T) {
 	}
 }
 
-// Regression: TLS registration was keyed by connection id and never deregistered, leaking per connection. Same host and sslmode must register under one name.
+// Regression: TLS registration was keyed by connection id and never deregistered, leaking per connection.
+// Same host and sslmode must register under one name.
 func TestBuildConfig_TLSConfigNameStableAcrossConnectionIDs(t *testing.T) {
 	cfgA := model.ResolvedConnectionConfig{ID: "conn-aaaa", Mode: "uri", URI: ptr("mysql://u:p@same-host:3306/db?sslmode=verify-full")}
 	cfgB := model.ResolvedConnectionConfig{ID: "conn-bbbb", Mode: "uri", URI: ptr("mysql://u:p@same-host:3306/db?sslmode=verify-full")}

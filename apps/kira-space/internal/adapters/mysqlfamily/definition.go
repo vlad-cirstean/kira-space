@@ -186,7 +186,8 @@ func buildDefinition(ctx context.Context, exec queryExec, segments []model.PathS
 	}, nil
 }
 
-// showCreate runs SHOW CREATE and returns the named column; database/sql scans by position, so read all into sql.RawBytes.
+// showCreate runs SHOW CREATE and returns the named column; database/sql scans by position, so read all
+// into sql.RawBytes.
 func showCreate(ctx context.Context, exec queryExec, statement, columnName string) (string, error) {
 	var out string
 	err := exec(ctx, statement, nil, func(rows *sql.Rows) error {

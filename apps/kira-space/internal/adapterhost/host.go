@@ -1,4 +1,5 @@
-// Package adapterhost mirrors src/engine/{scheduler/ops.ts,control.ts,rpc.ts,data.ts}: Router serves every connection kind in-process against adapters.
+// Package adapterhost mirrors src/engine/{scheduler/ops.ts,control.ts,rpc.ts,data.ts}: Router serves every
+// connection kind in-process against adapters.
 package adapterhost
 
 import (
@@ -64,7 +65,9 @@ type RunningOp struct {
 	ConnectionID *string
 }
 
-// eventSub is the lossless delivery queue for one Subscribe()r. deliver appends to an unbounded queue under mu and wakes drain; it never blocks or drops. drain is the only goroutine reading the queue or sending on ch, and close asks it to finish and close ch once, so a send never races a close.
+// eventSub is the lossless delivery queue for one Subscribe()r. deliver appends to an unbounded queue under
+// mu and wakes drain; it never blocks or drops. drain is the only goroutine reading the queue or sending on
+// ch, and close asks it to finish and close ch once, so a send never races a close.
 type eventSub struct {
 	ch   chan oplog.DbEvent // consumer-facing; only drain ever sends on or closes this
 	wake chan struct{}      // 1-buffered: wakes drain when the queue goes non-empty or closes
@@ -98,7 +101,8 @@ func (s *eventSub) signal() {
 	}
 }
 
-// drain sends one event at a time, blocking on ch<-e: this is what makes delivery lossless. After close it flushes the queue before closing ch.
+// drain sends one event at a time, blocking on ch<-e: this is what makes delivery lossless. After close it
+// flushes the queue before closing ch.
 func (s *eventSub) drain() {
 	for {
 		s.mu.Lock()
@@ -153,7 +157,9 @@ const (
 	maxEarlyCancels = 1024
 )
 
-// NewHost constructs a Host. cache is used by Connect/Disconnect (disconnecting releases cached pages). deps.Log is a bare func field: nil is normalised so callers like test harnesses cannot hit a nil-func panic.
+// NewHost constructs a Host. cache is used by Connect/Disconnect (disconnecting releases cached pages).
+// deps.Log is a bare func field: nil is normalised so callers like test harnesses cannot hit a nil-func
+// panic.
 func NewHost(deps adapters.Deps, cache *enginecache.Cache) *Host {
 	deps = withDefaultLog(deps)
 	return &Host{deps: deps, cache: cache, running: make(map[string]runningOp),
@@ -197,7 +203,9 @@ type opEndPayload struct {
 	Path *string `json:"path"`
 }
 
-// RunOp mirrors runOp: refuse a duplicate op id (it would corrupt the op log key and let Stop cancel the wrong query), derive a cancellable context, emit op:start, run fn behind recover(), emit op:end, remove from the running map. CancelOp is the explicit cancel path; both cancel the same context.
+// RunOp mirrors runOp: refuse a duplicate op id (it would corrupt the op log key and let Stop cancel the
+// wrong query), derive a cancellable context, emit op:start, run fn behind recover(), emit op:end, remove
+// from the running map. CancelOp is the explicit cancel path; both cancel the same context.
 func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, *adapters.OpCtx) (any, error)) (string, any, error) {
 	opID := spec.OpID
 	if opID == "" {
@@ -228,7 +236,9 @@ func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, 
 		cancel()
 	}()
 
-	// The throttle gate sits after registration (cancellable via CancelOp) but before op:start (durations exclude queue time). Exempt kinds skip it so a misconfigured throttle cannot lock a user out. An op cancelled while queued emits neither op:start nor op:end: it never touched the database.
+	// The throttle gate sits after registration (cancellable via CancelOp) but before op:start (durations
+	// exclude queue time). Exempt kinds skip it so a misconfigured throttle cannot lock a user out. An op
+	// cancelled while queued emits neither op:start nor op:end: it never touched the database.
 	releaseSlot := func() {}
 	if spec.ConnectionID != nil && !throttleExemptKinds[spec.Kind] {
 		gated, release, err := h.admit(derived, *spec.ConnectionID)
@@ -393,7 +403,9 @@ func (h *Host) rememberEarlyCancelLocked(opID string) {
 	h.earlyCancels[opID] = now.Add(h.earlyTTL)
 }
 
-// CancelOp mirrors cancelOp: local abort first (unblocks RunOp), then the adapter call kills server-side work. Both best-effort: an unknown op id (remembered briefly so a Stop that beats its Run still cancels) or a gone adapter is not an error.
+// CancelOp mirrors cancelOp: local abort first (unblocks RunOp), then the adapter call kills server-side
+// work. Both best-effort: an unknown op id (remembered briefly so a Stop that beats its Run still cancels)
+// or a gone adapter is not an error.
 func (h *Host) CancelOp(ctx context.Context, opID string) (bool, error) {
 	if !ids.IsUUID(opID) {
 		return false, nil
@@ -458,7 +470,10 @@ func (h *Host) CancelRunning(ctx context.Context, opID string) (bool, error) {
 	return true, nil
 }
 
-// CancelOpsForConnection locally cancels every running op of connectionID except exceptOpID, before tearing down the old adapter (reconnect or Disconnect): QueryTracker.Drain's Wait is unbounded and ConnSet.CloseAll's entry Close takes a mutex in-flight ops hold. Local abort only; adapter-side Cancel stays with CancelOp.
+// CancelOpsForConnection locally cancels every running op of connectionID except exceptOpID, before tearing
+// down the old adapter (reconnect or Disconnect): QueryTracker.Drain's Wait is unbounded and
+// ConnSet.CloseAll's entry Close takes a mutex in-flight ops hold. Local abort only; adapter-side Cancel
+// stays with CancelOp.
 func (h *Host) CancelOpsForConnection(connectionID, exceptOpID string) {
 	h.mu.Lock()
 	var toCancel []context.CancelFunc

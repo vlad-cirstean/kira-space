@@ -28,7 +28,8 @@ func (a *hangingDisconnectAdapter) Disconnect(context.Context) error {
 }
 func (a *hangingDisconnectAdapter) Caps() adapters.Caps { return adapters.Caps{} }
 
-// A reconnect's old-adapter Disconnect must cancel the old adapter's running ops locally first; a Disconnect shaped like Drain's inFlight.Wait() otherwise hung the reconnect for the longest query.
+// A reconnect's old-adapter Disconnect must cancel the old adapter's running ops locally first; a
+// Disconnect shaped like Drain's inFlight.Wait() otherwise hung the reconnect for the longest query.
 func TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits(t *testing.T) {
 	const kind = "test-f1-reconnect-hang"
 	adapter := &hangingDisconnectAdapter{}
@@ -72,7 +73,8 @@ func TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits(t *testing.
 	<-opDone
 }
 
-// Of several concurrent callers tearing down one registered adapter, exactly one wins and removes it; the others find nothing and never delete a replacement.
+// Of several concurrent callers tearing down one registered adapter, exactly one wins and removes it; the
+// others find nothing and never delete a replacement.
 func TestRouter_TakeLiveAdapterForTeardown_ExactlyOneCallerWins(t *testing.T) {
 	const connID = "conn-f2-cas-race"
 	adapters.DeleteLiveAdapter(connID)
@@ -135,7 +137,9 @@ func (*reconnectStubAdapter) Connect(context.Context, model.ResolvedConnectionCo
 func (*reconnectStubAdapter) Disconnect(context.Context) error { return nil }
 func (*reconnectStubAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// Disconnect racing a reconnect must not delete the newer adapter after its slow old teardown: it captured the old adapter, waited, then deleted by bare id. The old reconnect branch also called the old adapter's Disconnect, blocking on a gate released only after the reconnect returned (deadlock).
+// Disconnect racing a reconnect must not delete the newer adapter after its slow old teardown: it captured
+// the old adapter, waited, then deleted by bare id. The old reconnect branch also called the old adapter's
+// Disconnect, blocking on a gate released only after the reconnect returned (deadlock).
 func TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *testing.T) {
 	const kindB = "test-f2-e2e-b"
 	slowA := &gatedDisconnectAdapter{started: make(chan struct{}), release: make(chan struct{})}

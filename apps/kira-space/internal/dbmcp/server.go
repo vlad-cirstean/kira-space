@@ -152,9 +152,10 @@ type Config struct {
 	// user changes it. Required — a silently-defaulted threshold would make every heavy-query
 	// verdict wrong in a way nothing surfaces.
 	ExplainThreshold func() int
-	// PreviewResponses reports whether run_query results are held for the user's review before the
-	// client gets them (dbMcp.previewResponses) — read fresh on every call. It is the default for connections whose review setting is inherit. Required for the same
-	// reason as ExplainThreshold: a silently-defaulted switch would send unreviewed data.
+	// PreviewResponses reports whether run_query results are held for the user's review before the client
+	// gets them (dbMcp.previewResponses) — read fresh on every call. It is the default for connections
+	// whose review setting is inherit. Required for the same reason as ExplainThreshold: a
+	// silently-defaulted switch would send unreviewed data.
 	PreviewResponses func() bool
 	// Ops backs operations; nil leaves it unregistered. Runs adds
 	// script runs to them; nil means none are listed or stoppable.
@@ -349,8 +350,8 @@ func (s *Server) prompts() llmprompts.Source {
 	return s.cfg.Prompts
 }
 
-// server returns the tool set, rebuilt when a prompt edit moved the revision or the API tools were toggled: the HTTP transport is
-// stateless, so the next request already sees the new texts.
+// server returns the tool set, rebuilt when a prompt edit moved the revision or the API tools were toggled:
+// the HTTP transport is stateless, so the next request already sees the new texts.
 func (s *Server) server() *mcp.Server {
 	s.mcpMu.Lock()
 	defer s.mcpMu.Unlock()

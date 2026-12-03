@@ -213,8 +213,8 @@ func (b *TaskBoard) CreateTask(ctx context.Context, args adewire.CreateTaskArgs)
 	return b.wireTask(stored)
 }
 
-// UpdateTask applies a patch; kind moves between task and parked, or task and orchestrator. A review task that becomes
-// a task gets a worktree and prepare script on each branch, as an attached own branch does.
+// UpdateTask applies a patch; kind moves between task and parked, or task and orchestrator. A review task
+// that becomes a task gets a worktree and prepare script on each branch, as an attached own branch does.
 func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs) (adewire.Task, error) {
 	p := args.Patch
 	if p.Jira != nil && p.ClearJira {

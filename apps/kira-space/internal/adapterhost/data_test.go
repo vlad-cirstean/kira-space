@@ -133,7 +133,8 @@ func TestDispatcher_Mutate_InvalidatesEvenOnFailure(t *testing.T) {
 	}
 }
 
-// A Read whose cache miss is in flight when a mutation invalidates its target must not cache its stale result. Genuinely concurrent goroutine race.
+// A Read whose cache miss is in flight when a mutation invalidates its target must not cache its stale
+// result. Genuinely concurrent goroutine race.
 func TestDispatcher_Read_DoesNotCacheStaleResultRacingConcurrentInvalidate(t *testing.T) {
 	d, _ := newDispatcher()
 	const connID, path = "conn-race", "database:app/table:t"

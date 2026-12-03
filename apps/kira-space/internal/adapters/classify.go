@@ -18,7 +18,8 @@ const (
 	ClassUnknown OpClass = "unknown" // classified by nothing; the caller applies its strictest rule
 )
 
-// StatementClassifier is optional adapter surface, not an Adapter method: only console kinds can answer, and a method every adapter stubs is the hardcoded kind list Caps prevents.
+// StatementClassifier is optional adapter surface, not an Adapter method: only console kinds can answer,
+// and a method every adapter stubs is the hardcoded kind list Caps prevents.
 type StatementClassifier interface {
 	ClassifyStatement(ctx context.Context, statement string) (OpClass, error)
 }
@@ -70,7 +71,10 @@ func isSQLWordBoundary(r rune) bool {
 	return !(r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
 }
 
-// ExplainAnalyzeTarget reports whether ANALYZE was requested after EXPLAIN, bare or in Postgres's option list `(ANALYZE, BUFFERS)`; either executes the target. target is what to classify when hasAnalyze. ok is false only when `(` never balances: the caller must not default to ClassRead. Exported for per-dialect classifiers (clickhouse).
+// ExplainAnalyzeTarget reports whether ANALYZE was requested after EXPLAIN, bare or in Postgres's option
+// list `(ANALYZE, BUFFERS)`; either executes the target. target is what to classify when hasAnalyze. ok is
+// false only when `(` never balances: the caller must not default to ClassRead. Exported for per-dialect
+// classifiers (clickhouse).
 func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool) {
 	if strings.HasPrefix(rest, "(") {
 		r := []rune(rest)
@@ -110,7 +114,10 @@ func ExplainAnalyzeTarget(rest string) (hasAnalyze bool, target string, ok bool)
 func ClassifySQL(statement string, d SQLDialect) OpClass {
 	stripped := strings.TrimSpace(StripOneTrailingSemicolon(StripSQLComments(statement, d)))
 
-	// Embedded-semicolon guard on the raw statement: a leading keyword says nothing about a second statement. Not the comment-stripped text: a backslash-escaped quote (Postgres E'...', MySQL default) can close a run early and expose a real `;` as inside a `--` comment. Only one trailing semicolon passes.
+	// Embedded-semicolon guard on the raw statement: a leading keyword says nothing about a second
+	// statement. Not the comment-stripped text: a backslash-escaped quote (Postgres E'...', MySQL default)
+	// can close a run early and expose a real `;` as inside a `--` comment. Only one trailing semicolon
+	// passes.
 	raw := StripOneTrailingSemicolon(strings.TrimSpace(statement))
 	if strings.Contains(raw, ";") {
 		return ClassUnknown
@@ -166,7 +173,8 @@ func ClassifySQL(statement string, d SQLDialect) OpClass {
 	case sqlDDLKeywords[keyword]:
 		return ClassDDL
 	default:
-		// PRAGMA (journal_mode=WAL writes), SET, transaction verbs (rejected earlier on read-only connections), CALL, DO, EXEC and empty statements land here.
+		// PRAGMA (journal_mode=WAL writes), SET, transaction verbs (rejected earlier on read-only
+		// connections), CALL, DO, EXEC and empty statements land here.
 		return ClassUnknown
 	}
 }

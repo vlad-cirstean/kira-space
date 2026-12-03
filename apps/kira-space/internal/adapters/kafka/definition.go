@@ -125,7 +125,8 @@ type groupOffsetDoc struct {
 	Value string `json:"value"`
 }
 
-// kadm.DescribedGroup has no Type or PartitionAssignor: drop the `type` row and merge `partitionAssignor` into `protocol` (kadm names Protocol the assignor strategy).
+// kadm.DescribedGroup has no Type or PartitionAssignor: drop the `type` row and merge `partitionAssignor`
+// into `protocol` (kadm names Protocol the assignor strategy).
 func buildGroupDefinition(ctx context.Context, adm *kadm.Client, groupID string) (model.ObjectDefinition, error) {
 	groups, err := adm.DescribeGroups(ctx, groupID)
 	if err != nil {

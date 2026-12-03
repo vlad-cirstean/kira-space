@@ -98,7 +98,8 @@ func TestComputeEffectiveOrder_TiebreakerAppendedDeduped(t *testing.T) {
 	}
 }
 
-// A nullable sort column disqualifies keyset paging: (col, pk) > (val, pk) is UNKNOWN where col IS NULL, dropping NULL rows.
+// A nullable sort column disqualifies keyset paging: (col, pk) > (val, pk) is UNKNOWN where col IS NULL,
+// dropping NULL rows.
 func TestComputeEffectiveOrder_NullableSortColumnDisqualifiesKeyset(t *testing.T) {
 	columns := []model.ColumnMeta{col("id", 0, true), nullableCol("name", 1), col("created_at", 2, false)}
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "asc"})

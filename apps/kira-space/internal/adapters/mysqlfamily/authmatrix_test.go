@@ -81,7 +81,8 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 			Expect: testsupport.Outcome{Succeed: true, Details: map[string]string{"database": ""}},
 		},
 		{
-			// systemSchemas filter hides information_schema/performance_schema/mysql/sys for every user, so root's tree equals a scoped user's; plain connectivity check only.
+			// systemSchemas filter hides information_schema/performance_schema/mysql/sys for every user, so
+			// root's tree equals a scoped user's; plain connectivity check only.
 			Name: "root, database unset",
 			Config: func(c model.ResolvedConnectionConfig) model.ResolvedConnectionConfig {
 				c.Username, c.Password = testsupport.Strp("root"), testsupport.Strp(testsupport.FixturePassword)
@@ -125,7 +126,8 @@ func runFamilyAuthMatrix(t *testing.T, kind string, fixture any, cfg model.Resol
 					testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "customers")),
 					"region_id = 1", 1,
 				),
-				// errno 1142 ("command denied") is not in mapError's auth switch: a missing GRANT reads as E_QUERY, not E_AUTH; pins it against widening.
+				// errno 1142 ("command denied") is not in mapError's auth switch: a missing GRANT reads as
+				// E_QUERY, not E_AUTH; pins it against widening.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(cfg.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{

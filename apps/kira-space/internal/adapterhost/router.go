@@ -21,7 +21,9 @@ type Router struct {
 	dispatcher *Dispatcher
 	cache      *enginecache.Cache
 
-	// teardown serializes the check-and-swap (takeLiveAdapterForTeardown) per connection id so a reconnect and a Disconnect cannot both tear down one adapter. Held only across that step, never across Disconnect or RunOp (up to disconnectTimeout).
+	// teardown serializes the check-and-swap (takeLiveAdapterForTeardown) per connection id so a reconnect
+	// and a Disconnect cannot both tear down one adapter. Held only across that step, never across
+	// Disconnect or RunOp (up to disconnectTimeout).
 	teardown *keyedMutex
 
 	// connects tracks per-id Connect activity so a slow Disconnect can tell a newer connection
@@ -70,10 +72,14 @@ func (k *keyedMutex) lock(key string) func() {
 	return l.Unlock
 }
 
-// disconnectTimeout bounds an old adapter's Disconnect on top of the caller's ctx: Drain and CloseAll are unbounded under context.Background, so a dead-network retransmit or an op holding the entry mutex could hang a reconnect for minutes. CancelOpsForConnection unblocks the common case; this is the backstop.
+// disconnectTimeout bounds an old adapter's Disconnect on top of the caller's ctx: Drain and CloseAll are
+// unbounded under context.Background, so a dead-network retransmit or an op holding the entry mutex could
+// hang a reconnect for minutes. CancelOpsForConnection unblocks the common case; this is the backstop.
 const disconnectTimeout = 10 * time.Second
 
-// takeLiveAdapterForTeardown wins exclusive teardown of connectionID's registered adapter and removes it from the registry. Serialized so a concurrent reconnect and Disconnect cannot capture the same instance; the loser gets ok=false.
+// takeLiveAdapterForTeardown wins exclusive teardown of connectionID's registered adapter and removes it
+// from the registry. Serialized so a concurrent reconnect and Disconnect cannot capture the same instance;
+// the loser gets ok=false.
 func (r *Router) takeLiveAdapterForTeardown(connectionID string) (adapters.Adapter, bool) {
 	adapter, _, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	return adapter, ok
@@ -129,7 +135,8 @@ func (r *Router) supersededSince(connectionID string, epoch uint64) bool {
 	return st.epoch != epoch || st.active > 0
 }
 
-// disconnectAdapter runs Disconnect inside RunOp (kind "disconnect"): op-logged, cancellable from the Operations panel, bounded by ctx plus disconnectTimeout. The caller must already own teardown.
+// disconnectAdapter runs Disconnect inside RunOp (kind "disconnect"): op-logged, cancellable from the
+// Operations panel, bounded by ctx plus disconnectTimeout. The caller must already own teardown.
 func (r *Router) disconnectAdapter(ctx context.Context, connectionID string, adapter adapters.Adapter) {
 	bounded, cancel := context.WithTimeout(ctx, disconnectTimeout)
 	defer cancel()
@@ -163,18 +170,22 @@ func (r *Router) PushCacheConfig(settings model.Settings) {
 
 // Connect is the Go analogue of control.ts's handleConnect.
 func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig) (connections.ConnectResult, error) {
-	// A reconnect is a disconnect plus connect. Cancel ops running on the live adapter first so its Disconnect does not wait out the unbounded Drain/CloseAll. Safe when nothing is live.
+	// A reconnect is a disconnect plus connect. Cancel ops running on the live adapter first so its
+	// Disconnect does not wait out the unbounded Drain/CloseAll. Safe when nothing is live.
 	r.host.CancelOpsForConnection(cfg.ID, "")
 	r.CloseReadLane(ctx, cfg.ID)
 	defer r.beginConnect(cfg.ID)()
-	// Compare-and-delete teardown: a concurrent Disconnect (not serialized against Connect) cannot delete the adapter this call installs, nor can this teardown delete one Disconnect replaced.
+	// Compare-and-delete teardown: a concurrent Disconnect (not serialized against Connect) cannot delete
+	// the adapter this call installs, nor can this teardown delete one Disconnect replaced.
 	if existing, ok := r.takeLiveAdapterForTeardown(cfg.ID); ok {
 		// F3: drop before the slow teardown so cache hits stop serving a dying session.
 		r.cache.DropConnection(cfg.ID)
 		r.lanes.forgetConfig(cfg.ID)
 		r.CloseReadLane(ctx, cfg.ID)
 		r.disconnectAdapter(ctx, cfg.ID, existing)
-		// Mirrors Disconnect's DropConnection: a reconnect racing ahead of onPreconnectExit's async Disconnect lands here, and without it the old connection's L2 pages and L3 counts are served stale. Gated on winning teardown.
+		// Mirrors Disconnect's DropConnection: a reconnect racing ahead of onPreconnectExit's async
+		// Disconnect lands here, and without it the old connection's L2 pages and L3 counts are served
+		// stale. Gated on winning teardown.
 		r.cache.DropConnection(cfg.ID)
 	}
 	adapter, err := adapters.CreateAdapter(cfg.Kind, r.deps)
@@ -188,7 +199,8 @@ func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig
 			return adapter.Connect(ctx, cfg, op)
 		})
 	if err != nil {
-		// The engine disconnects an adapter it created on every path (failed probe, aborted connect) or the driver leaks. Never registered live, so nothing to race; still bounded, on top of ctx.
+		// The engine disconnects an adapter it created on every path (failed probe, aborted connect) or the
+		// driver leaks. Never registered live, so nothing to race; still bounded, on top of ctx.
 		boundedCleanup, cancelCleanup := context.WithTimeout(context.Background(), disconnectTimeout)
 		_ = adapter.Disconnect(boundedCleanup)
 		cancelCleanup()
@@ -245,7 +257,9 @@ func (r *Router) Disconnect(ctx context.Context, connectionID string) error {
 	// F1: see Connect's reconnect branch for why this runs first.
 	r.host.CancelOpsForConnection(connectionID, "")
 	r.CloseReadLane(ctx, connectionID)
-	// Compare-and-delete: a bare get+delete lets a racing reconnect's newer adapter be removed (leaking it while the UI says connected and ops fail E_ENGINE_DOWN). ok is false when nothing was live or a racer won; fire-and-forget Disconnect then has nothing to do.
+	// Compare-and-delete: a bare get+delete lets a racing reconnect's newer adapter be removed (leaking it
+	// while the UI says connected and ops fail E_ENGINE_DOWN). ok is false when nothing was live or a racer
+	// won; fire-and-forget Disconnect then has nothing to do.
 	adapter, epoch, ok := r.takeLiveAdapterWithEpoch(connectionID)
 	if !ok {
 		return nil
@@ -287,7 +301,9 @@ func (r *Router) Children(ctx context.Context, connectionID string, path model.N
 	if err != nil {
 		return adapters.TreeChildren{}, err
 	}
-	// Same nil-slice hazard as Describe/Definition: an empty `var nodes []model.TreeNode` marshals as null, but Children() must answer a leaf with [] (tree.ts and filterTree.ts treat null as not loaded or crash).
+	// Same nil-slice hazard as Describe/Definition: an empty `var nodes []model.TreeNode` marshals as null,
+	// but Children() must answer a leaf with [] (tree.ts and filterTree.ts treat null as not loaded or
+	// crash).
 	if children.Nodes == nil {
 		children.Nodes = []model.TreeNode{}
 	}

@@ -204,13 +204,13 @@ func parseStashRecords(recs [][]byte, subjects map[string]string) ([]StashEntry,
 	return out, nil
 }
 
-// ParseStashList parses StashListArgs' own raw -z output into StashEntry rows: every header record is followed by zero (no tracked
-// changes at all — an untracked-only stash, confirmed against real git 2.43) or more numstat
-// records for that entry, the FIRST of which carries a literal leading "\n" (stash list is
-// log-shaped: the blank-line separator between a commit header and its diffstat survives even
-// under -z, confirmed against real git output, not assumed) that parseStashRecords strips before
-// the existing ParseNumstatRecords sees it; every record after that follows diff-tree's own -M -C
-// -z framing exactly, so the same parser applies unchanged.
+// ParseStashList parses StashListArgs' own raw -z output into StashEntry rows: every header record is
+// followed by zero (no tracked changes at all — an untracked-only stash, confirmed against real git 2.43)
+// or more numstat records for that entry, the FIRST of which carries a literal leading "\n" (stash list is
+// log-shaped: the blank-line separator between a commit header and its diffstat survives even under -z,
+// confirmed against real git output, not assumed) that parseStashRecords strips before the existing
+// ParseNumstatRecords sees it; every record after that follows diff-tree's own -M -C -z framing exactly, so
+// the same parser applies unchanged.
 func ParseStashList(raw []byte, subjects map[string]string) ([]StashEntry, error) {
 	splitter := NewRecordSplitter(0)
 	recs, err := splitter.Push(raw)

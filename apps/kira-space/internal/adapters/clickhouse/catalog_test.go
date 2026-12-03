@@ -2,7 +2,8 @@ package clickhouse
 
 import "testing"
 
-// The one test here clearing the unit-test bar: a parenthesis-aware parser over CREATE TABLE text (doubled backtick names, nested parentheses, 'ASSUME' excluded as an optimizer hint).
+// The one test here clearing the unit-test bar: a parenthesis-aware parser over CREATE TABLE text (doubled
+// backtick names, nested parentheses, 'ASSUME' excluded as an optimizer hint).
 func TestListCheckConstraints(t *testing.T) {
 	cases := []struct {
 		name string

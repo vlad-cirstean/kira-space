@@ -24,7 +24,8 @@ import (
 type ExecConfig struct {
 	// Enabled is the user's switch (dbMcp.execTool), read fresh per call.
 	Enabled func() bool
-	// Unknown is dbMcp.execUnknown, read fresh per call: "deny" refuses a command outside the subset before any prompt.
+	// Unknown is dbMcp.execUnknown, read fresh per call: "deny" refuses a command outside the subset before
+	// any prompt.
 	Unknown func() string
 	// Rules is the exec rule set (dbMcp.execRules and execDefaults), read fresh per decision. An error means
 	// the stored rules are unreadable: every kubectl decision refuses. Nil reads as built-in defaults.

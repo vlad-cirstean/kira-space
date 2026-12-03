@@ -19,7 +19,9 @@ import (
 // not look like a hung app forever.
 const throttleMaxWait = 30 * time.Second
 
-// throttleExemptKinds: a throttle must never lock a user out of connecting, disconnecting or testing its own connection. Everything else is gated so a future kind fails closed. Cancel is not an op: stopOp calls adapter.Cancel directly, which must reach the op holding the slot or serial mode deadlocks Stop.
+// throttleExemptKinds: a throttle must never lock a user out of connecting, disconnecting or testing its
+// own connection. Everything else is gated so a future kind fails closed. Cancel is not an op: stopOp calls
+// adapter.Cancel directly, which must reach the op holding the slot or serial mode deadlocks Stop.
 var throttleExemptKinds = map[string]bool{
 	"connect": true, "disconnect": true, "test": true, "preconnect": true,
 }
@@ -42,7 +44,9 @@ func newThrottleRegistry() *throttleRegistry {
 	return &throttleRegistry{byID: make(map[string]*connGate)}
 }
 
-// set installs (perSec > 0) or clears connectionID's gate. Burst is max(1, min(10, round(perSec))): burst 1 delays the first click after idle; a small burst paces only sustained traffic. A live edit updates the limiter in place and keeps the slot, so queue order holds.
+// set installs (perSec > 0) or clears connectionID's gate. Burst is max(1, min(10, round(perSec))): burst 1
+// delays the first click after idle; a small burst paces only sustained traffic. A live edit updates the
+// limiter in place and keeps the slot, so queue order holds.
 func (t *throttleRegistry) set(connectionID string, perSec float64) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -79,7 +83,9 @@ func withHeldSlot(ctx context.Context, connectionID string) context.Context {
 	return context.WithValue(ctx, heldSlotsKey{}, append(slices.Clone(held), connectionID))
 }
 
-// admit takes a slot, then a token (so only the op about to run spends one). release frees the slot (idempotent); the returned ctx marks the slot held so nested calls skip it instead of deadlocking. One timeout bounds both waits: cancel gives E_CANCELLED, expiry E_TIMEOUT.
+// admit takes a slot, then a token (so only the op about to run spends one). release frees the slot
+// (idempotent); the returned ctx marks the slot held so nested calls skip it instead of deadlocking. One
+// timeout bounds both waits: cancel gives E_CANCELLED, expiry E_TIMEOUT.
 func (h *Host) admit(ctx context.Context, connectionID string) (context.Context, func(), error) {
 	g := h.throttles.gateFor(connectionID)
 	if g == nil {
