@@ -22,7 +22,7 @@ func addLine(new int) porcelain.DiffLine {
 	return porcelain.DiffLine{Kind: porcelain.LineAdd, NewLine: &n}
 }
 
-// TestProjectRanges guards old-to-new range arithmetic over every scenario the plan names.
+// TestProjectRanges guards old-to-new range arithmetic.
 func TestProjectRanges(t *testing.T) {
 	growHunk := porcelain.DiffHunk{
 		OldStart: 8, OldLines: 5, NewStart: 8, NewLines: 7,
@@ -69,7 +69,7 @@ func TestProjectRanges(t *testing.T) {
 			ranges:       []LineRange{{9, 12}},
 			hunks:        []porcelain.DiffHunk{growHunk},
 			newLineCount: 100,
-			// old 9 -> new 9 (context); old 10 deleted, drops out; old 11,12 -> new 13,14.
+			// old 9 -> new 9; old 10 deleted; old 11,12 -> new 13,14.
 			want: []LineRange{{9, 9}, {13, 14}},
 		},
 		{
@@ -81,14 +81,13 @@ func TestProjectRanges(t *testing.T) {
 		},
 		{
 			name: "range touching a pure-insertion hunk sees no old-side lines from it",
-			// A pure insertion: OldLines == 0, so the hunk's old interval is empty (hunkOldEnd <
-			// hunkOldStart) — a query range can never land "inside" it, only in the gaps around it.
+			// Pure insertion: OldLines == 0, so no query range lands inside it.
 			ranges: []LineRange{{4, 6}},
 			hunks: []porcelain.DiffHunk{
 				{OldStart: 5, OldLines: 0, NewStart: 5, NewLines: 3, Lines: []porcelain.DiffLine{addLine(5), addLine(6), addLine(7)}},
 			},
 			newLineCount: 100,
-			// old 4 is before the insertion point (offset 0); old 5,6 are after it (offset +3).
+			// old 4 precedes the insertion; old 5,6 follow it (offset +3).
 			want: []LineRange{{4, 4}, {8, 9}},
 		},
 		{
@@ -100,8 +99,7 @@ func TestProjectRanges(t *testing.T) {
 				}},
 			},
 			newLineCount: 100,
-			// old 1 deleted (drops); old 2 -> new 1 (context); old 3 (after the hunk, offset -1) ->
-			// new 2 — contiguous with new 1, so they merge into one span.
+			// old 1 deleted; old 2 -> new 1; old 3 -> new 2, merging into one span.
 			want: []LineRange{{1, 2}},
 		},
 		{
@@ -113,16 +111,14 @@ func TestProjectRanges(t *testing.T) {
 				}},
 			},
 			newLineCount: 18,
-			// old 18 -> new 18; old 19 deleted (drops); old 20 is past EOF and clamped away entirely.
+			// old 18 -> new 18; old 19 deleted; old 20 is past EOF.
 			want: []LineRange{{18, 18}},
 		},
 		{
 			name:   "two hunks with opposite-sign deltas",
 			ranges: []LineRange{{1, 30}},
 			hunks: []porcelain.DiffHunk{
-				// +3 net at old line 5 (a pure insertion).
 				{OldStart: 5, OldLines: 0, NewStart: 6, NewLines: 3, Lines: []porcelain.DiffLine{addLine(6), addLine(7), addLine(8)}},
-				// -2 net at old lines 10-11 (a pure deletion).
 				{OldStart: 10, OldLines: 2, NewStart: 13, NewLines: 0, Lines: []porcelain.DiffLine{delLine(10), delLine(11)}},
 			},
 			newLineCount: 100,

@@ -2,29 +2,28 @@ package github
 
 import "time"
 
-// Status is the four-kind union (ok, notFound, unauthenticated, forbidden); failure detail lives in Reason.
-// Callers need the class, never the HTTP status or exit code (errors.go classify keeps those).
+// Status is the four-kind union; callers need the class, errors.go classify keeps HTTP status and
+// exit code.
 type Status struct {
 	Kind string `json:"kind"` // "ok" | "notFound" | "unauthenticated" | "forbidden"
-	// Path is the resolved `gh` binary path, set only for "ok".
+	// Path is the resolved `gh` path, set only for "ok".
 	Path string `json:"path,omitempty"`
-	// Version is `gh --version`'s version string, set only for "ok".
+	// Version is `gh --version`'s string, set only for "ok".
 	Version string `json:"version,omitempty"`
-	// Host is the host probed ("github.com" or a GHES hostname), set once probing knows it.
+	// Host is the host probed.
 	Host string `json:"host,omitempty"`
-	// Account is the `gh auth status` login, set only for "ok"; informational.
-	Account string `json:"account,omitempty"`
-	// Probed lists candidate paths in probe order, set only for "notFound".
-	Probed []string `json:"probed,omitempty"`
-	// Reason is the human-readable detail; the one place an HTTP status or exit code becomes user-facing text. Empty for "ok".
+	// Account is the `gh auth status` login, set only for "ok".
+	Account string   `json:"account,omitempty"`
+	Probed  []string `json:"probed,omitempty"`
+	// Reason is the user-facing detail; empty for "ok".
 	Reason string `json:"reason,omitempty"`
-	// ResetAt is when a rate limited call may be retried; zero when GitHub did not say.
+	// ResetAt is when a rate limited call may retry; zero if unsaid.
 	ResetAt time.Time `json:"-"`
 	// Gone marks a repository GitHub reports as not found or not visible.
 	Gone bool `json:"-"`
 }
 
-// OK reports whether s represents a successful probe/call.
+// OK reports whether s is a successful probe.
 func (s Status) OK() bool { return s.Kind == "ok" }
 
 const (

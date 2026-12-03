@@ -8,11 +8,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-// rawPR is one pull request as the prFields projection prints it.
+// rawPR is one pull request from the prFields projection.
 type rawPR struct {
 	ID          int           `json:"id"`
 	Title       string        `json:"title"`
-	Status      string        `json:"status"` // active | completed | abandoned
+	Status      string        `json:"status"`
 	Draft       bool          `json:"draft"`
 	Src         string        `json:"src"`
 	Dst         string        `json:"dst"`
@@ -20,11 +20,11 @@ type rawPR struct {
 	Created     string        `json:"created"`
 	Closed      string        `json:"closed"`
 	Author      string        `json:"author"`
-	Repo        string        `json:"repo"` // only in the search projection
+	Repo        string        `json:"repo"`
 	ForkRepo    string        `json:"forkRepo"`
 	ForkProject string        `json:"forkProject"`
 	Reviewers   []rawReviewer `json:"reviewers"`
-	MergeStatus string        `json:"mergeStatus"` // succeeded | conflicts | ...
+	MergeStatus string        `json:"mergeStatus"`
 	// AutoComplete is who set auto-complete; "" when off.
 	AutoComplete string `json:"autoComplete"`
 }
@@ -32,14 +32,13 @@ type rawPR struct {
 type rawReviewer struct {
 	Vote     int  `json:"vote"`
 	Required bool `json:"required"`
-	// Name, Login and Team are printed by the detail projection only.
+	// Name, Login and Team come from the detail projection only.
 	Name  string `json:"name"`
 	Login string `json:"login"`
 	Team  bool   `json:"team"`
 }
 
-// rawRESTPR is the same pull request as the REST API prints it, for `az devops invoke`, which has
-// no projection.
+// rawRESTPR is the pull request as REST prints it, for `az devops invoke`.
 type rawRESTPR struct {
 	PullRequestID         int    `json:"pullRequestId"`
 	Title                 string `json:"title"`
@@ -100,7 +99,7 @@ func (p rawRESTPR) raw() rawPR {
 	return r
 }
 
-// rawPolicy is one policy evaluation as the policyQuery projection prints it.
+// rawPolicy is one policy evaluation from the policyQuery projection.
 type rawPolicy struct {
 	Status string `json:"status"`
 	Type   string `json:"type"`
@@ -116,8 +115,7 @@ func parseTime(s string) int64 {
 	return t.UnixMilli()
 }
 
-// mapPR makes a neutral ChangeRequest. Azure keeps no update time, so UpdatedAt is the creation
-// time; the web URL is composed, never the API url.
+// mapPR makes a neutral ChangeRequest; Azure keeps no update time, so UpdatedAt is creation time.
 func mapPR(r githost.Repo, p rawPR) githost.ChangeRequest {
 	cr := githost.ChangeRequest{
 		Number: p.ID, Title: p.Title, HeadRef: trimRef(p.Src), HeadSha: p.Head, BaseRef: trimRef(p.Dst),
@@ -158,8 +156,8 @@ func mapPRs(r githost.Repo, raw []rawPR) []githost.ChangeRequest {
 	return out
 }
 
-// reviewDecision: a rejection or wait-for-author vote wins, then a required reviewer who has not voted, then any approval.
-// Votes: 10 approve, 5 approve with suggestions, 0 none, -5 wait for author, -10 reject.
+// reviewDecision: rejection or wait-for-author wins, then an unvoted required reviewer, then
+// approval.
 func reviewDecision(p rawPR) string {
 	for _, v := range p.Reviewers {
 		if v.Vote <= -5 {
@@ -179,8 +177,7 @@ func reviewDecision(p rawPR) string {
 	return ""
 }
 
-// checksState rolls up the Build and Status policy evaluations; other policies (reviewers,
-// comment resolution, ...) are not checks.
+// checksState rolls up Build and Status policy evaluations only.
 func checksState(evals []rawPolicy) string {
 	var rejected, broken, pending, approved bool
 	for _, e := range evals {
