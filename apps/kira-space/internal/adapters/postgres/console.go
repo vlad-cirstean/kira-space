@@ -16,8 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// endTransactionTimeout bounds the cleanup COMMIT of the BEGIN READ ONLY wrap; it must run even after Stop
-// cancelled the op ctx, or the next op runs in a stale transaction.
+// endTransactionTimeout bounds the wrap's cleanup COMMIT, which must run after Stop cancels the op
+// ctx, else the next op sees a stale transaction.
 const endTransactionTimeout = 5 * time.Second
 
 // ClassifyStatement satisfies adapters.StatementClassifier over the shared SQL classifier.
@@ -42,14 +42,13 @@ type rawResult struct {
 	bytes int
 }
 
-// runRaw needs full field metadata (name, type OID) and must not call op.SetCommand per statement; execute() calls it
-// once per batch.
+// runRaw needs full field metadata (name, type OID); execute() sets op.SetCommand once per batch.
 func runRaw(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (rawResult, error) {
 	return runRawArgs(ctx, conn, sql, queryArgs(true, params), op, track, limit)
 }
 
-// runBound runs sql with the agent's bound values: server-side bind over the extended protocol with
-// text results, never pgx's client-side interpolation (QueryExecModeSimpleProtocol).
+// runBound binds the agent's values server-side over the extended protocol, never pgx's client-side
+// interpolation.
 func runBound(ctx context.Context, conn *trackedConn, sql string, binds []any, op *adapters.OpCtx, track TrackQuery, limit page.ResultCap) (rawResult, error) {
 	args := append([]any{pgx.QueryExecModeDescribeExec, pgx.QueryResultFormats{pgx.TextFormatCode}}, binds...)
 	return runRawArgs(ctx, conn, sql, args, op, track, limit)
@@ -80,7 +79,8 @@ func runRawArgs(ctx context.Context, conn *trackedConn, sql string, qargs []any,
 		held := 0
 		truncated := false
 		for rows.Next() {
-			// Next just proved another row exists; stopping here makes truncated mean "more existed".
+			// Next just proved another row exists, so stopping here makes truncated mean "more
+			// existed".
 			if limit.Reached(len(out), held) {
 				truncated = true
 				break
@@ -108,20 +108,20 @@ func runRawArgs(ctx context.Context, conn *trackedConn, sql string, qargs []any,
 			}
 			out = append(out, cells)
 		}
-		// Close before reading the tag or error: it drains what the cap left on the wire.
+		// Close first: it drains what the cap left on the wire.
 		rows.Close()
 		if err := rows.Err(); err != nil {
 			return rawResult{}, mapError(err)
 		}
 
-		// pgconn's CommandTag ("INSERT 0 3") is the server's real command-complete tag; used as the status
-		// cell text for statements without output columns.
+		// pgconn's CommandTag ("INSERT 0 3") is the server's command-complete tag, the status cell
+		// for statements without columns.
 		return rawResult{rows: out, fields: fields, command: rows.CommandTag().String(), truncated: truncated, bytes: held}, nil
 	})
 }
 
-// pgTypeMeta is the per-OID result of lookupTypeNames: type name plus pg_type composite flag (typtype =
-// 'c'), which typeClassFor's name guess cannot tell from an unknown scalar.
+// pgTypeMeta is the per-OID type name plus pg_type composite flag (typtype = 'c'), which
+// typeClassFor cannot guess from the name.
 type pgTypeMeta struct {
 	name      string
 	composite bool
@@ -152,8 +152,8 @@ func buildPage(result rawResult, typeMeta map[uint32]pgTypeMeta) page.TabularPag
 		}
 		columns[i] = page.ColumnDescriptor{
 			Name: f.name, DataType: dataType, TypeClass: typeClass,
-			// execute() never consults the catalog (no target relation to describe), so nullability
-			// and PK-ness are unknowable here — console results are always read-only regardless.
+			// execute() never consults the catalog, so nullability and PK-ness are unknowable:
+			// console results are always read-only.
 			Nullable: true, IsPrimaryKey: false, Generated: false,
 		}
 	}
@@ -162,8 +162,8 @@ func buildPage(result rawResult, typeMeta map[uint32]pgTypeMeta) page.TabularPag
 	for _, row := range result.rows {
 		values := make([]*string, len(row))
 		for i, v := range row {
-			// normalizeCellText only rewrites TypeClassBinary; reuse the scanned *string otherwise to avoid
-			// an allocation per cell.
+			// normalizeCellText only rewrites TypeClassBinary; otherwise reuse the scanned *string
+			// to skip an allocation per cell.
 			if v == nil || columns[i].TypeClass != page.TypeClassBinary {
 				values[i] = v
 				continue
@@ -206,8 +206,8 @@ func parseUint32(s string) (uint32, error) {
 	return uint32(n), nil
 }
 
-// verifyReadOnlyWrap re-checks server state after each read-only statement (the text screen misses set_config() and ABORT
-// then RESET): still in a transaction (TxStatus 'T') and read-only, else roll back and re-assert.
+// verifyReadOnlyWrap re-checks server state after each statement, which text screening can miss:
+// still in a read-only transaction, else roll back and re-assert.
 func verifyReadOnlyWrap(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, connReadOnly bool) error {
 	if conn.PgConn().TxStatus() == 'T' {
 		res, err := runRaw(ctx, conn, "SELECT current_setting('transaction_read_only'), current_setting('default_transaction_read_only')", nil, op, track, page.ResultCap{})
@@ -230,8 +230,8 @@ func verifyReadOnlyWrap(ctx context.Context, conn *trackedConn, op *adapters.OpC
 	return adapters.ReadOnlyViolation(connReadOnly)
 }
 
-// readOnly: the connect-time default governs only unstarted transactions, so BEGIN READ ONLY wraps the
-// batch; AssertNoTransactionEscalation rejects the one statement that escapes it.
+// readOnly: the connect-time default governs only unstarted transactions, so BEGIN READ ONLY wraps
+// the batch; AssertNoTransactionEscalation rejects the statement that escapes it.
 func execute(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, readOnly, connReadOnly bool, statements []string, params []model.BindParam, limit page.ResultCap, timeout time.Duration) (pages []page.Page, err error) {
 	defer func() { err = timeoutError(ctx, timeout, err) }()
 	binds, err := boundArgs(params)
@@ -284,8 +284,8 @@ func execute(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track T
 	return pages, nil
 }
 
-// reportTransaction records the session's transaction state on op from the protocol's own
-// ReadyForQuery status: 'I' idle, 'T' in a transaction, 'E' in a failed one.
+// reportTransaction records the session's transaction state from ReadyForQuery: 'I' idle, 'T' in a
+// transaction, 'E' failed.
 func reportTransaction(conn *trackedConn, op *adapters.OpCtx) {
 	conn.waitInFlight()
 	if conn.IsClosed() || conn.PgConn().TxStatus() == 'I' {
@@ -305,14 +305,14 @@ func checkExecutable(conn *trackedConn, readOnly, connReadOnly bool, statements 
 			return err
 		}
 	}
-	// A per-request wrap on a writable connection would run inside, then roll back, a user transaction.
+	// A per-request wrap on a writable connection would roll back a user transaction.
 	if readOnly && !connReadOnly && conn.PgConn().TxStatus() != 'I' {
 		return adapters.OpenTransaction()
 	}
 	return nil
 }
 
-// beginBatch opens the read-only wrap and/or applies the statement timeout. The returned func ends both.
+// beginBatch opens the read-only wrap and/or statement timeout; the returned func ends both.
 func beginBatch(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, readOnly bool, timeout time.Duration) (func(), error) {
 	if !readOnly {
 		if timeout <= 0 {
@@ -320,8 +320,7 @@ func beginBatch(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, trac
 		}
 		return setSessionTimeout(ctx, conn, op, track, timeout)
 	}
-	// COMMIT of an aborted transaction ends with a ROLLBACK tag, not an error; waitInFlight precedes
-	// COMMIT.
+	// COMMIT of an aborted transaction ends with a ROLLBACK tag, not an error.
 	cleanup, err := adapters.BeginReadOnlyConsole(ctx, "BEGIN READ ONLY", func(ctx context.Context, sql string) error {
 		_, err := conn.Exec(ctx, sql)
 		return err
@@ -357,8 +356,8 @@ func resultTypeMeta(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, 
 	return lookupTypeNames(ctx, conn, op, track, oids)
 }
 
-// setSessionTimeout applies timeout for the rest of this batch on the pinned connection and returns
-// the restore. The entry lock is held until release, so no other op sees the changed setting.
+// setSessionTimeout applies the timeout for the batch and returns the restore; the entry lock hides
+// the change from other ops.
 func setSessionTimeout(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track TrackQuery, timeout time.Duration) (func(), error) {
 	cur, err := runRaw(ctx, conn, "SELECT current_setting('statement_timeout')", nil, op, track, page.ResultCap{})
 	if err != nil {
@@ -377,22 +376,22 @@ func setSessionTimeout(ctx context.Context, conn *trackedConn, op *adapters.OpCt
 		if conn.IsClosed() {
 			return
 		}
-		// A failed statement in a user transaction leaves it aborted: closing would destroy the
-		// transaction, and the set_config reverts at the rollback the user must issue anyway.
+		// A failed statement aborts the user transaction: closing would destroy it, and set_config
+		// reverts at its rollback.
 		if conn.PgConn().TxStatus() == 'E' {
 			return
 		}
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTransactionTimeout)
 		defer cancel()
 		if _, err := conn.Exec(cleanupCtx, setSQL, pgx.QueryExecModeSimpleProtocol, saved); err != nil {
-			// Never leave a live connection carrying the agent's limit: the pool drops a closed one.
+			// Never leave a live connection carrying the agent's limit; the pool drops closed ones.
 			_ = conn.Close(cleanupCtx)
 		}
 	}, nil
 }
 
-// timeoutError maps the statement_timeout cancel to the typed timeout. Stop and a timeout share SQLSTATE
-// 57014 (message localised); Stop cancels the op ctx first, a timeout leaves it live.
+// timeoutError maps the statement_timeout cancel to the typed timeout; Stop and timeout share
+// SQLSTATE 57014, but Stop cancels the op ctx first.
 func timeoutError(ctx context.Context, timeout time.Duration, err error) error {
 	if err == nil || timeout <= 0 || ctx.Err() != nil {
 		return err
@@ -437,8 +436,8 @@ func pgText(v adapters.ParamValue) any {
 	return v.Text
 }
 
-// pgArrayLiteral is the array literal of a list: every item double-quoted, backslash and double quote
-// escaped. The server parses it as the array type of its placeholder.
+// pgArrayLiteral double-quotes each item, escaping backslash and quote; the server parses it as the
+// placeholder's array type.
 func pgArrayLiteral(v adapters.ParamValue) string {
 	var b strings.Builder
 	b.WriteByte('{')

@@ -29,6 +29,13 @@
 - apps/kira-space/internal/adapters/mysqlfamily/client.go budget: driver-quirk comments hold the why.
 - apps/kira-space/internal/adapters/sqlite/catalog.go budget: pragma and catalog quirk comments hold the why.
 - apps/kira-space/internal/dbmcp/browse.go budget: masking leak-model comments and gate order held by the entry above.
+- apps/kira-space/internal/execcmd/view.go:192 (46 words): grammar, raw view wrap rule.
+- apps/kira-space/internal/adapters/clickhouse/clickhouse_test.go budget: test docs state the pinned engine behaviour; most are the why.
+- apps/kira-space/internal/adapters/kafka/read.go budget: offset-window comments hold the why; helper docs are one line.
+- apps/kira-space/internal/adapters/mysqlfamily/console.go budget: transaction-wrap comments hold the why.
+- apps/kira-space/internal/adapters/postgres/console.go budget: transaction-wrap comments hold the why.
+- apps/kira-space/internal/execcmd/view.go budget: exported docs held by R3; wrap grammar held by the entry above.
+- apps/kira-space/internal/maskreview/service.go budget: exported docs held by R3 (never delete an exported doc).
 
 ## Cross-stream
 

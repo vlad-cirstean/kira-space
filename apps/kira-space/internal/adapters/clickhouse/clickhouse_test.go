@@ -53,8 +53,8 @@ var (
 	opCounter      atomic.Int64
 )
 
-// opCtx returns an OpCtx whose id is unique per call and per process run: ClickHouse rejects a
-// query id still registered from an earlier run (QUERY_WITH_SAME_ID_IS_ALREADY_RUNNING).
+// opCtx returns an OpCtx with an id unique per call and run: ClickHouse rejects a still-registered
+// query id.
 func opCtx(t *testing.T, name string) *adapters.OpCtx {
 	t.Helper()
 	return adapters.NewOpCtx(name + "-" + opNonce + "-" + strconv.FormatInt(opCounter.Add(1), 10))
@@ -63,8 +63,8 @@ func opCtx(t *testing.T, name string) *adapters.OpCtx {
 func connectedAdapter(t *testing.T, cfg model.ResolvedConnectionConfig) adapters.Adapter {
 	t.Helper()
 	a := newAdapter(t)
-	// OpID feeds nextQueryID ("kira-<opID>-<seq>") and must be unique per Connect(): a fixed one gave
-	// QUERY_WITH_SAME_ID_IS_ALREADY_RUNNING. t.Name() alone fails for a subtest connecting twice.
+	// OpID feeds nextQueryID and must be unique per Connect(); t.Name() alone fails for a subtest
+	// connecting twice.
 	opID := "connect-" + t.Name() + "-" + opNonce + "-" + strconv.FormatInt(connectCounter.Add(1), 10)
 	if _, err := a.Connect(context.Background(), cfg, adapters.NewOpCtx(opID)); err != nil {
 		t.Fatalf("Connect: %v", err)
@@ -151,8 +151,8 @@ func TestClickHouse(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Describe: %v", err)
 		}
-		// a MergeTree PRIMARY KEY is a sparse index, not a uniqueness constraint — never claimed
-		// as ObjectMeta.PrimaryKey.
+		// A MergeTree PRIMARY KEY is a sparse index, not uniqueness: never claimed as
+		// ObjectMeta.PrimaryKey.
 		if meta.PrimaryKey != nil {
 			t.Errorf("PrimaryKey = %v, want nil (D18)", meta.PrimaryKey)
 		}
@@ -170,8 +170,8 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// SchemaColumns is Describe's schema-wide sibling — every relation in one database
-	// together with its columns, in one round trip, byte-identical to what Describe reports.
+	// SchemaColumns is Describe's schema-wide sibling: every relation's columns in one round trip,
+	// identical to Describe.
 	t.Run("SchemaColumns: relations with their columns, byte-identical to Describe", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -203,7 +203,7 @@ func TestClickHouse(t *testing.T) {
 			t.Error("order_summary (a view) has no columns")
 		}
 		for _, c := range orderItems.Columns {
-			// IsPrimaryKey is always false: a MergeTree PRIMARY KEY is a sparse index, not a uniqueness constraint.
+			// IsPrimaryKey is always false: a MergeTree PRIMARY KEY is a sparse index.
 			if c.IsPrimaryKey {
 				t.Errorf("column %q: IsPrimaryKey = true, want false (D18/D23)", c.Name)
 			}
@@ -228,8 +228,7 @@ func TestClickHouse(t *testing.T) {
 			}
 		}
 
-		// An empty container ("default" — nothing is ever created there by the seed) returns an
-		// empty slice, not an error.
+		// An empty container ("default", never seeded) returns an empty slice, not an error.
 		empty, err := a.SchemaColumns(ctx, nodePath(cfg.ID, seg("database", "default")), opCtx(t, "op-schema-columns-3"))
 		if err != nil {
 			t.Fatalf("SchemaColumns(default): %v", err)
@@ -294,8 +293,8 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// ClickHouse identifiers process backslash escapes like string literals: quoteIdent must double a
-	// backslash, or a trailing "\`" reads as an escaped backtick.
+	// ClickHouse identifiers process backslash escapes like literals: quoteIdent must double a
+	// backslash or a trailing "\`" reads as an escaped backtick.
 	t.Run("quoting: a table name containing a raw backslash", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		p, err := a.Read(context.Background(), adapters.ReadRequest{
@@ -366,7 +365,7 @@ func TestClickHouse(t *testing.T) {
 		chCapKill(fixture),
 	)
 
-	// Flagship: the catalog.go parser meets ClickHouse's re-rendered create_table_query for DDL issued here.
+	// Flagship: catalog.go's parser meets ClickHouse's re-rendered create_table_query.
 	t.Run("execute: a DDL round trip is visible to the catalog", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		ctx := context.Background()
@@ -596,8 +595,7 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// a leading # comment, a parenthesised SELECT and a FROM-first query all return rows, like
-	// the --/block-comment forms.
+	// A leading # comment, a parenthesised SELECT and a FROM-first query all return rows.
 	t.Run("execute: # comment, parenthesised and FROM-first queries return rows", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		pages, err := a.Execute(context.Background(), model.ConsoleRequest{
@@ -675,8 +673,8 @@ func TestClickHouse(t *testing.T) {
 		if uid == nil || *uid != "61f0c404-5cb3-11e7-907b-a6006ad3dba0" {
 			t.Errorf("row0 uid = %v, want the exact UUID text", derefStr(uid))
 		}
-		// Decimal128(20) drops the seed's trailing zero beyond its precision on storage; that is the
-		// server's output, not adapter reformatting.
+		// Decimal128(20) drops the seed's trailing zero beyond its precision: server output, not
+		// adapter reformatting.
 		dec := cellAt(t, tp, colIdx["dec"], 0)
 		if dec == nil || *dec != "123456789012345678.1234567890123456789" {
 			t.Errorf("row0 dec = %v, want every Decimal128 digit preserved", derefStr(dec))
@@ -705,8 +703,8 @@ func TestClickHouse(t *testing.T) {
 		}
 	})
 
-	// Must not be softened: a real slow query, a real KILL QUERY from a side connection, and
-	// system.processes confirming it is gone.
+	// Never soften: real slow query, KILL QUERY from a side connection, system.processes confirming
+	// it is gone.
 	t.Run("cancel, asserted server-side", func(t *testing.T) {
 		a := connectedAdapter(t, cfg)
 		side := connectedAdapter(t, cfg)
@@ -747,13 +745,13 @@ func TestClickHouse(t *testing.T) {
 			t.Fatal("Execute never returned after cancel()")
 		}
 
-		// Check by query_id ("kira-<opID>-<seq>"), not SQL text: a LIKE '%...%' filter would match this checking statement and never clear.
+		// Check by query_id ("kira-<opID>-<seq>"), not SQL text: a LIKE '%...%' filter would match
+		// this statement and never clear.
 		waitForProcessesClean(t, side, "kira-"+op.OpID+"-0", 5*time.Second)
 	})
 }
 
-// waitForProcessesClean polls system.processes until query_id is gone, proving KILL QUERY reached the
-// server.
+// waitForProcessesClean polls system.processes until query_id is gone, proving KILL QUERY landed.
 func waitForProcessesClean(t *testing.T, side adapters.Adapter, queryID string, timeout time.Duration) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -815,8 +813,8 @@ func TestClickHouse_ReadConditions(t *testing.T) {
 	)
 }
 
-// DB MCP statement timeout: max_execution_time with timeout_overflow_mode=throw stops the read on the
-// lane (server code 159), and the next request carries no leftover setting.
+// DB MCP statement timeout: max_execution_time with throw overflow stops the lane read (code 159),
+// leaving no setting.
 func TestClickHouse_StatementTimeout(t *testing.T) {
 	fixture := testsupport.StartClickHouse(t)
 	testsupport.ClickHouseRun(t, fixture)
@@ -833,8 +831,8 @@ func TestClickHouse_StatementTimeout(t *testing.T) {
 		testsupport.ReadStatementTimeout(chReadTimeoutCase(fixture, false)),
 	)
 
-	// A profile that pins max_execution_time (constraint, code 452): the server refuses the timeout
-	// settings before running anything, the adapter retries without them, and the read succeeds.
+	// A profile pinning max_execution_time (constraint, code 452) makes the server refuse the
+	// timeout settings; the adapter retries without them.
 	t.Run("settings refused by a constrained profile", func(t *testing.T) {
 		testsupport.AdminStatements(t, fixture, `
 			CREATE USER IF NOT EXISTS kira_prof IDENTIFIED WITH plaintext_password BY 'kira_prof_pw' SETTINGS max_execution_time = 0 CONST;
@@ -856,8 +854,8 @@ func TestClickHouse_StatementTimeout(t *testing.T) {
 	})
 }
 
-// chAdmin returns an Admin hook for the shared scenarios: it runs the statements as the fixture's
-// admin user (the adapter users cannot GRANT), registers the cleanup, and hands back the kira adapter.
+// chAdmin returns the shared scenarios' Admin hook: statements run as the fixture admin (adapter
+// users cannot GRANT) with cleanup registered.
 func chAdmin(fixture *testsupport.ClickHouseFixture, setup, teardown string) func(t *testing.T) adapters.Adapter {
 	return func(t *testing.T) adapters.Adapter {
 		t.Helper()
@@ -867,8 +865,8 @@ func chAdmin(fixture *testsupport.ClickHouseFixture, setup, teardown string) fun
 	}
 }
 
-// Browse-page timeout case over a view aggregating an endless stream: max_execution_time is checked between
-// blocks, and sleepEachRow cannot sit in a view (3 s block cap).
+// Browse-page timeout case over a view aggregating an endless stream: max_execution_time is checked
+// between blocks, and sleepEachRow cannot sit in a view.
 func chReadTimeoutCase(fixture *testsupport.ClickHouseFixture, lane bool) testsupport.ReadStatementTimeoutCase {
 	name := "main"
 	if lane {
@@ -884,8 +882,8 @@ func chReadTimeoutCase(fixture *testsupport.ClickHouseFixture, lane bool) testsu
 	}
 }
 
-// chCapKill: a console read that stops at the row cap must also stop on the server, even when the
-// query emits its next block only after a very long computation (the late row never arrives).
+// chCapKill: a console read stopping at the row cap must also stop on the server, even when its
+// next block is very late.
 func chCapKill(fixture *testsupport.ClickHouseFixture) testsupport.Scenario {
 	return testsupport.Scenario{
 		Name: "execute: row cap kills the late-emitting query",
@@ -927,8 +925,8 @@ func chExplainPlan(fixture *testsupport.ClickHouseFixture) testsupport.Scenario 
 	})
 }
 
-// DB MCP expensive-query check: the composed EXPLAIN runs on the lane and its estimate separates a
-// full scan from a primary-key point read.
+// DB MCP expensive-query check: the lane's EXPLAIN estimate separates a full scan from a
+// primary-key point read.
 func TestClickHouse_ExplainPlan(t *testing.T) {
 	fixture := testsupport.StartClickHouse(t)
 	testsupport.ClickHouseRun(t, fixture)
