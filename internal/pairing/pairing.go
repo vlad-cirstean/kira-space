@@ -33,8 +33,8 @@ const (
 	Expired
 )
 
-// Config tunes one Broker. Timeout runs from enqueue; Cooldown starts on an explicit Deny only. Now
-// defaults to time.Now.
+// Config tunes one Broker: Timeout runs from enqueue, Cooldown starts on an explicit Deny only, and
+// Now defaults to time.Now.
 type Config struct {
 	Timeout  time.Duration
 	Cooldown time.Duration

@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// Part is one piece of a resolved preview: literal Text, or a substituted variable (Var, Value).
-// Same JSON shape as scripts.Part.
+// Part is one piece of a resolved preview, literal Text or a substituted variable (Var, Value), in
+// the same JSON shape as scripts.Part.
 type Part struct {
 	Text  string `json:"text"`
 	Var   string `json:"var"`

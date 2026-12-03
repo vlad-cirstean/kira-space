@@ -29,7 +29,7 @@ func (s *Service) agentArgs(args RunArgs) error {
 	return nil
 }
 
-// PlanMCP resolves the headless run an agent asked for, without starting it. A secret param takes
+// PlanMCP resolves the headless run an agent asked for without starting it; a secret param takes
 // only its saved value.
 func (s *Service) PlanMCP(args RunArgs) (Preview, error) {
 	if err := s.agentArgs(args); err != nil {

@@ -198,8 +198,8 @@ type DeleteCollectionArgs struct {
 	Name string `json:"name"`
 }
 
-// DeleteCollection deletes every run in the collection: file, row, saved secrets and automations
-// folder. Broken member files go too.
+// DeleteCollection deletes every run in the collection (file, row, saved secrets, automations
+// folder), broken member files included.
 func (s *Service) DeleteCollection(args DeleteCollectionArgs) error {
 	if args.Name == "" {
 		return ipcerr.Required("name")

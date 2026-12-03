@@ -116,7 +116,7 @@ func mapTabErr(err error) error {
 	return ipcerr.Internal(err.Error())
 }
 
-// TabMove is one tab of a move. Persist false writes no row for dst (incognito, session kinds).
+// TabMove is one tab of a move; Persist false writes no row for dst (incognito, session kinds).
 type TabMove[T any] struct {
 	Rec     T
 	Persist bool

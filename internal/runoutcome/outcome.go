@@ -139,7 +139,7 @@ type Process struct {
 	App      string
 }
 
-// ForProcess maps how a process ended to its outcome. It is the one wording source.
+// ForProcess maps how a process ended to its outcome, the one wording source.
 func ForProcess(p Process) Outcome {
 	prefix := ""
 	if p.Kind == KindAgent {

@@ -88,8 +88,8 @@ func UpdateLeaves(db *sql.DB, d Dialect, selectAll *sql.Stmt, t LeafTable, apply
 	return nil
 }
 
-// ReplaceKeyed runs begin, upsert, delete rows of scope whose id is not in keys, commit. Empty
-// keys deletes every row of the scope.
+// ReplaceKeyed runs begin, upsert, delete rows of scope whose id is not in keys, commit; empty keys
+// deletes every row of the scope.
 func ReplaceKeyed(db *sql.DB, d Dialect, table, scopeCol, idCol, scope string, keys []string, upsert func(tx *sql.Tx) error) error {
 	tx, err := db.Begin()
 	if err != nil {

@@ -203,7 +203,7 @@ type ExportApplyArgs struct {
 }
 
 // ExportPreview renders the app's settings and context as the provider's native files and shows the
-// diff. It writes nothing.
+// diff, writing nothing.
 func (s *Service) ExportPreview(ctx context.Context, args ExportPreviewArgs) (ExportPreview, error) {
 	files, configDir, ok := s.targets(ctx, args.Provider)
 	if !ok || !s.has(args.Provider) || s.o.Settings == nil || s.o.Context == nil {

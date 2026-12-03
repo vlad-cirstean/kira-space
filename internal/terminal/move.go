@@ -83,7 +83,7 @@ func (r *Registry) Adopt(id, key string) (AdoptResult, error) {
 	return c.adopt(key)
 }
 
-// Release ends id's hold in its current window, replaying the buffer there. A no-op when not held.
+// Release ends id's hold in its current window, replaying the buffer there; a no-op when not held.
 func (r *Registry) Release(id string) {
 	if c := r.out(id); c != nil {
 		c.release()

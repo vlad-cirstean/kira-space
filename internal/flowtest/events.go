@@ -78,7 +78,7 @@ func (e *Events) Since(mark int, channel string) []Event {
 }
 
 // Wait blocks until an event on channel satisfies pred (nil matches any), counting events already
-// recorded. It fails the test on timeout.
+// recorded, and fails the test on timeout.
 func (e *Events) Wait(t testing.TB, channel string, pred func(Event) bool, timeout time.Duration) Event {
 	t.Helper()
 	return e.WaitAfter(t, 0, channel, pred, timeout)

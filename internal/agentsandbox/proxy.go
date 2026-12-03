@@ -47,7 +47,7 @@ type proxyRun struct {
 	allow Allowlist
 }
 
-// StartProxy listens on a loopback port. Upstream is Kira's own HTTPS_PROXY when set. Each run
+// StartProxy listens on a loopback port, upstream being Kira's own HTTPS_PROXY when set; each run
 // registers its own allowlist.
 func StartProxy(h *hub) (*Proxy, error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

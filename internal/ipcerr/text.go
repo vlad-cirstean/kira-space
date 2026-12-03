@@ -11,8 +11,8 @@ func T(code Code, key string, params map[string]string) *Error {
 	return New(string(code), i18n.T(key, params))
 }
 
-// Contract reports a caller bug: the UI always sets the value, so a violation is a Kira defect.
-// Developer text stays English.
+// Contract reports a caller bug (the UI always sets the value), so a violation is a Kira defect;
+// developer text stays English.
 func Contract(format string, args ...any) *Error {
 	return New(string(CodeContract), fmt.Sprintf(format, args...))
 }

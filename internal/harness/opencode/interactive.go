@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// The model is never passed: the TUI uses the user's own default. OpenCode assigns a new session's
-// id itself (FindSession).
+// The model is never passed, as the TUI uses the user's own default; OpenCode assigns a new
+// session's id itself (FindSession).
 func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch {
 	bin := s.Bin
 	if bin == "" {

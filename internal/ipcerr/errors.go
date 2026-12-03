@@ -71,8 +71,8 @@ func InternalResult[T any](v T, err error) (T, error) {
 	return v, nil
 }
 
-// InternalErr is InternalResult's error-only counterpart, for bound methods that return only
-// error. Nil-safe: nil in, nil out.
+// InternalErr is InternalResult's error-only counterpart for bound methods returning only error,
+// nil-safe: nil in, nil out.
 func InternalErr(err error) error {
 	if err == nil {
 		return nil

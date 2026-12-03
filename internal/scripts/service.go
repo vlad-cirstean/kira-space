@@ -7,7 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Service holds every method body once. Every change reaches the panel through the Loader's
+// Service holds every method body once; every change reaches the panel through the Loader's
 // snapshot broadcast.
 type Service struct {
 	Loader *Loader

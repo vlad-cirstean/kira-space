@@ -94,7 +94,7 @@ func (s *Service) listTarget(t target) ([]backupEntry, error) {
 	return out, nil
 }
 
-// Backups lists the provider's export backups, newest first per file. Contents are never read.
+// Backups lists the provider's export backups, newest first per file, never reading contents.
 func (s *Service) Backups(ctx context.Context, args BackupsArgs) ([]Backup, error) {
 	files, _, ok := s.targets(ctx, args.Provider)
 	if !ok || !s.has(args.Provider) {

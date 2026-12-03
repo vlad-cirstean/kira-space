@@ -101,8 +101,8 @@ type SubmitFinish struct {
 	Summary string
 }
 
-// SpaceTools is what the state tool calls; *ade.TaskBoard implements it. Every method acts
-// on one task only.
+// SpaceTools is what the state tool calls (*ade.TaskBoard implements it); every method acts on one
+// task only.
 type SpaceTools interface {
 	DeclareRepos(ctx context.Context, taskID string, repos []string) (TaskInfo, error)
 	// SubmitForFinish flushes task files on step.finish; an ok finish with no draft is refused

@@ -35,7 +35,7 @@ func spec() harness.CLISpec {
 	return harness.CLISpec{Name: "opencode", Candidates: Candidates(), Product: "OpenCode"}
 }
 
-// Locate resolves the opencode CLI the way a launch does. An absolute bin is the only path tried.
+// Locate resolves the opencode CLI the way a launch does; an absolute bin is the only path tried.
 func (*Provider) Locate(ctx context.Context, bin string) (string, error) {
 	return harness.RequireCLI(ctx, spec(), harness.CLIDeps{Bin: bin})
 }

@@ -32,8 +32,8 @@ var (
 	waitUntil    = testx.WaitUntil
 )
 
-// TestCaffeinateDriverLifecycle catches the leak this package prevents: release not killing the
-// child. It polls for ESRCH because the container's init reaps slowly.
+// TestCaffeinateDriverLifecycle catches the leak this package prevents, release not killing the
+// child; it polls for ESRCH because the container's init reaps slowly.
 func TestCaffeinateDriverLifecycle(t *testing.T) {
 	helper := writeSleepHelper(t)
 

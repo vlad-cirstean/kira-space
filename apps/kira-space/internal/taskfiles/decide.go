@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Role is who writes. Agent roles go through the decision matrix; the user and Kira are accepted.
+// Role is who writes: agent roles go through the decision matrix; the user and Kira are accepted.
 type Role string
 
 // Writer roles: headless run, step session, review agent, orchestrator, the user and Kira.

@@ -19,7 +19,7 @@ const (
 
 var statusOrder = []string{StatusDone, StatusPending, StatusWaiting, StatusDenied, StatusFailed, StatusInvalid}
 
-// Item is one change of a state call and how it stands. Fix, set on an invalid item, is one example
+// Item is one change of a state call and how it stands; Fix, set on an invalid item, is one example
 // call.
 type Item struct {
 	ID      string `json:"id"`

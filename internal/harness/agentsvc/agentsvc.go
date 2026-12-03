@@ -45,7 +45,7 @@ type Entry struct {
 	Available bool `json:"available"`
 }
 
-// List describes every registered provider in registration order. Available is the quick probe
+// List describes every registered provider in registration order; Available is the quick probe
 // without the login-shell fallback.
 func (s *Service) List() ([]Entry, error) {
 	reg := s.Agents.Registry

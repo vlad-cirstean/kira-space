@@ -32,7 +32,7 @@ func YAMLSchema[T any](schemaJSON []byte, rules ...Rule[T]) (DecodeFunc[T], DocM
 	}, model, nil
 }
 
-// YAMLSchemaSkip is YAMLSchema with Skip. On a whole-file problem T is zero and skipped keeps what
+// YAMLSchemaSkip is YAMLSchema with Skip; on a whole-file problem T is zero and skipped keeps what
 // was dropped before it.
 func YAMLSchemaSkip[T any](schemaJSON []byte, skip Skip, rules ...Rule[T]) (
 	func(file string, src []byte) (T, []Skipped, *Problem), DocModel, error) {

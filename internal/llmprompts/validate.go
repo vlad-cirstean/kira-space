@@ -13,7 +13,7 @@ import (
 
 const MaxTextBytes = 32 << 10
 
-// Problem is one validation finding for a prompt. Line and Col are 1-based; 0 when unknown.
+// Problem is one validation finding for a prompt; Line and Col are 1-based, 0 when unknown.
 type Problem struct {
 	ID      ID     `json:"id"`
 	Message string `json:"message"`

@@ -3,7 +3,7 @@ package shell
 import "github.com/wailsapp/wails/v3/pkg/application"
 
 // ItemKind discriminates a Wails-free menu item, so a template can be asserted without a running
-// app. Each app's BuildTemplate lives in its internal/appshell.
+// app; each app's BuildTemplate lives in its internal/appshell.
 type ItemKind int
 
 const (

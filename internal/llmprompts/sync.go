@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// DecodeOverrides returns the override texts in an overrides file, by prompt id. Empty data is no
+// DecodeOverrides returns the override texts in an overrides file by prompt id; empty data is no
 // overrides.
 func DecodeOverrides(data []byte) (map[string]string, error) {
 	out := map[string]string{}

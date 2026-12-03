@@ -67,8 +67,8 @@ type statusLineDoc struct {
 	RefreshInterval *int   `json:"refreshInterval,omitempty"`
 }
 
-// A headless run gets no permission_mode, allow or status_line: an unattended run must not enter
-// plan mode or widen tools. Deny still applies.
+// A headless run gets no permission_mode, allow or status_line, as an unattended run must not enter
+// plan mode or widen tools; deny still applies.
 func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error) {
 	var sec section
 	if len(s.Section) > 0 {

@@ -7,8 +7,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// SandboxGrant adds the sandbox git actions to a run. Push allows branch.push; a read-only step
-// leaves it off.
+// SandboxGrant adds the sandbox git actions to a run; Push allows branch.push, which a read-only
+// step leaves off.
 type SandboxGrant struct {
 	Push bool
 }

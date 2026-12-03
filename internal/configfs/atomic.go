@@ -8,7 +8,7 @@ import (
 	"errors"
 )
 
-// MaxFileBytes caps one config file, refused on read and write. Readers pass it to
+// MaxFileBytes caps one config file, refused on read and write; readers pass it to
 // fileservice.Read.
 const MaxFileBytes = 1 << 20
 

@@ -69,7 +69,7 @@ func (b *BoundService) svc() *Service {
 }
 
 // A package function, not a method: Wails binds every exported method, promoted ones included, so a
-// bound Shutdown would let any window close every terminal.
+// bound Shutdown would let any window close all terminals.
 func ShutdownBound(b *BoundService) {
 	b.Registry.CloseAll()
 }

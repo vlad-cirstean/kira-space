@@ -135,7 +135,7 @@ func (s *Store) assembleSchema() ([]byte, error) {
 
 func (s *Store) path() string { return filepath.Join(s.folder.Dir, File) }
 
-// View returns the file's text, hash and state. It also records a valid file as last good.
+// View returns the file's text, hash and state, also recording a valid file as last good.
 func (s *Store) View() FileView {
 	v := FileView{Folder: agentctx.Folder, File: File, Path: s.path(), MaxBytes: MaxBytes, Editable: true}
 	e, ok := s.folder.Get(File)

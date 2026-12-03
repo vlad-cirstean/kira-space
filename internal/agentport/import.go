@@ -360,8 +360,8 @@ type ImportPreviewArgs struct {
 	Provider string `json:"provider"`
 }
 
-// ImportPreview reads the provider's native user files and lists what an import would bring in. It
-// writes nothing.
+// ImportPreview reads the provider's native user files and lists what an import would bring in,
+// writing nothing.
 func (s *Service) ImportPreview(ctx context.Context, args ImportPreviewArgs) (ImportPreview, error) {
 	files, _, ok := s.targets(ctx, args.Provider)
 	if !ok || !s.has(args.Provider) {

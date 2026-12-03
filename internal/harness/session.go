@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// SessionLocator is a provider whose interactive session id the agent assigns after launch. Others
+// SessionLocator is a provider whose interactive session id the agent assigns after launch; others
 // take the id Kira proposes in InteractiveSpec.
 type SessionLocator interface {
 	// FindSession returns the id of the one session in q.Cwd started at or after q.Since that is

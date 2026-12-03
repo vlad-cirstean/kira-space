@@ -46,7 +46,7 @@ type Prepared struct {
 	AddDirs, Disallowed []string
 }
 
-// Enforcer applies a policy to a launch. Production uses System; flow tests use sandboxtest.Fake.
+// Enforcer applies a policy to a launch; production uses System, flow tests sandboxtest.Fake.
 type Enforcer interface {
 	Support() Support
 	Prepare(p Policy, rt Runtime) (Prepared, error)

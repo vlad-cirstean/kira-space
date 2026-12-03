@@ -21,8 +21,8 @@ type Local struct {
 	svc *fileservice.Service
 }
 
-// NewLocal returns the store of root, creating it. The root's own symlinks are resolved once;
-// nothing below it is ever followed.
+// NewLocal returns the store of root, creating it; the root's own symlinks are resolved once and
+// nothing below it is followed.
 func NewLocal(root string) (*Local, error) {
 	svc, err := fileservice.New(fileservice.Policy{Root: root, Symlinks: fileservice.Refuse, PlainOnly: true})
 	if err != nil {

@@ -29,7 +29,7 @@ func NewCoalescer[T, F any](interval time.Duration, maxSize int, sizeOf func(T) 
 	return &Coalescer[T, F]{interval: interval, maxSize: maxSize, sizeOf: sizeOf, flush: flush}
 }
 
-// Push adds one item, flushing immediately (done=false) once accumulated size crosses maxSize. A
+// Push adds one item, flushing immediately (done=false) once accumulated size crosses maxSize; a
 // no-op after Finish.
 func (c *Coalescer[T, F]) Push(item T) {
 	c.mu.Lock()

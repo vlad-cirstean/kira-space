@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Bound is the Wails-bound half; each app's bridge.ScriptRunsService embeds it, so binding names
-// stay app-local. It forwards to Service and maps errors.
+// Bound is the Wails-bound half, embedded by each app's bridge.ScriptRunsService so binding names
+// stay app-local; it forwards to Service and maps errors.
 type Bound struct{ Svc *Service }
 
 type ListArgs struct {

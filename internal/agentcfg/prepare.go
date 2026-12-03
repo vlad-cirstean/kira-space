@@ -25,7 +25,7 @@ type Launch struct {
 	Stem string
 }
 
-// Prepared is what a launch gets. Release removes the run's files and is safe to call twice.
+// Prepared is what a launch gets; Release removes the run's files and is safe to call twice.
 type Prepared struct {
 	// App is nil when there is nothing to apply.
 	App *harness.AppConfig

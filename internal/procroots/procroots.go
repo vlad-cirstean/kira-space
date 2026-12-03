@@ -14,7 +14,7 @@ var (
 	Scripts = &Set{roots: map[int32]int{}} // user script trees: script runs, pre-connect scripts
 )
 
-// Track registers pid as a root until the returned func runs. Ref-counted per pid; the returned
+// Track registers pid as a root until the returned func runs; ref-counted per pid, and the returned
 // func is idempotent.
 func (s *Set) Track(pid int) (untrack func()) {
 	p := int32(pid)

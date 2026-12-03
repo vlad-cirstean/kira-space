@@ -11,8 +11,8 @@ import (
 	"github.com/keybase/go-keychain"
 )
 
-// TestRealKeychainRoundTrip covers what the UI suite cannot: the real macOS Keychain under a
-// test-only service and account. Build tag excludes it off darwin.
+// TestRealKeychainRoundTrip covers what the UI suite cannot, the real macOS Keychain under a
+// test-only service and account; its build tag excludes it off darwin.
 func TestRealKeychainRoundTrip(t *testing.T) {
 	const (
 		testService = "Kira Space Secrets (test)"

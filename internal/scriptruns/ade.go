@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ADE is Kira Space's task board as script runs see it. Studio leaves Service.ADE nil.
+// ADE is Kira Space's task board as script runs see it; Studio leaves Service.ADE nil.
 type ADE interface {
 	Tasks() ([]TaskChoice, error)
 	// Context resolves a task's variables and branch choices; a non-empty branchID picks that

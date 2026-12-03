@@ -42,7 +42,7 @@ func Query(q Querier, b Builder) (*sql.Rows, error) {
 	return q.Query(query, args...)
 }
 
-// QueryRow builds b and runs it. Use it for SELECT builders; they never fail to build.
+// QueryRow builds b and runs it, for SELECT builders, which never fail to build.
 func QueryRow(q Querier, b Builder) *sql.Row {
 	query, args := b.Build()
 	return q.QueryRow(query, args...)

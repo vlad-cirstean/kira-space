@@ -74,7 +74,7 @@ func New(o Options) *Store {
 	}}
 }
 
-// View returns the file's text, hash and state. It also records a valid file as last good.
+// View returns the file's text, hash and state, also recording a valid file as last good.
 func (s *Store) View() View {
 	v := View{Folder: Folder, File: File, Path: s.path(), MaxBytes: MaxBytes, Editable: true, KeepsOnResume: []string{}}
 	if s.o.KeepsOnResume != nil {

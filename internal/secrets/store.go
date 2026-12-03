@@ -12,8 +12,8 @@ import (
 // Execer is *sql.DB or *sql.Tx, so a caller seals values inside its own tx.
 type Execer = sqlb.Querier
 
-// Store is the only reader and writer of secret_values: sealed values keyed by scope, owner and
-// name. Owner ids are the caller's own.
+// Store is the only reader and writer of secret_values, sealed values keyed by scope, owner and
+// name; owner ids are the caller's own.
 type Store struct {
 	db *sql.DB
 	c  *Cipher

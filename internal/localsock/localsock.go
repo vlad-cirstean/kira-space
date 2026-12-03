@@ -25,8 +25,8 @@ type Options struct {
 	TokenBytes int
 }
 
-// Listener owns a temp directory and its unix socket; Close removes both. Embeds net.Listener for
-// callers serving their own protocol.
+// Listener owns a temp directory and its unix socket, both removed by Close; it embeds net.Listener
+// for callers serving their own protocol.
 type Listener struct {
 	net.Listener
 	// Dir is the temp directory's own path — callers write a shim script or other files beside the

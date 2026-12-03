@@ -16,7 +16,7 @@ const (
 	StateSkipped  = "skipped"
 )
 
-// Item is one thing an import would bring in. It never carries a credential value: Text and Current
+// Item is one thing an import would bring in, never carrying a credential value: Text and Current
 // show secrets as ${secret:name} references.
 type Item struct {
 	ID     string `json:"id"`

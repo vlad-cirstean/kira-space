@@ -239,7 +239,7 @@ func excerpt(text string, limit int) string {
 	return string([]rune(text)[:limit]) + "…"
 }
 
-// Restore starts the confirmed runs one by one. An id outside the offer refuses the whole call.
+// Restore starts the confirmed runs one by one; an id outside the offer refuses the whole call.
 func (s *Service) Restore(args RestoreArgs) (RestoreResult, error) {
 	for _, c := range args.Items {
 		if !s.restore.has(c.RunID) {

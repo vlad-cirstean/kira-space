@@ -129,7 +129,7 @@ type Server struct {
 	sharedRev uint64
 }
 
-// Options configure a Server. Space may be nil: a Space grant is then refused.
+// Options configure a Server; Space may be nil, in which case a Space grant is refused.
 type Options struct {
 	Dir          string
 	OnFinish     FinishFunc

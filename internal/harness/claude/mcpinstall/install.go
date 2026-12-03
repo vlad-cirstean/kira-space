@@ -122,7 +122,7 @@ func isNotRegisteredError(err error) bool {
 	return strings.Contains(runErr.Stderr, "No MCP server named")
 }
 
-// Only the name column is read; `claude mcp get`, which prints stored headers, is never run. A
+// Only the name column is read, as `claude mcp get`, which prints stored headers, never runs; a
 // missing CLI is false.
 func (i *Installer) Registered(ctx context.Context, name string) (bool, error) {
 	claudePath, _, found := i.locateClaude()
