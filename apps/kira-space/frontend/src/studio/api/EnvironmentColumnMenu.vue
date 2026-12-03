@@ -9,8 +9,8 @@ import { useApiVariablesDialogStore } from './state/apiVariablesDialog';
 import type { MatrixOwner } from './state/matrixModel';
 import { useVariablesStore } from './state/variables';
 
-// The ⋯ menu of one column header: the file behind the column (YAML), and for an
-// environment its name and colour, agent access, duplicate and delete.
+// The column header ⋯ menu: its YAML file, and for an environment name and colour, agent access,
+// duplicate, delete.
 const props = defineProps<{ owner: MatrixOwner }>();
 
 const dialog = useApiVariablesDialogStore();

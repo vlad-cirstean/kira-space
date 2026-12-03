@@ -11,8 +11,8 @@ import { t } from '@theme/i18n';
 import { ref } from 'vue';
 import ExecRawLines from './ExecRawLines.vue';
 
-// The exact command, collapsed: the fields above are complete, so the raw text is for checking against a terminal. Lines and copy button are ExecRawLines; copy writes the one-line command as shown.
-// The toggle looks like the card's Details toggle.
+// Exact command, collapsed: the fields above are complete, so raw text is for checking against a
+// terminal. Copy writes the one-line command.
 withDefaults(defineProps<{ view: ExecView; prefix?: string }>(), {
   prefix: 'exec-approval',
 });

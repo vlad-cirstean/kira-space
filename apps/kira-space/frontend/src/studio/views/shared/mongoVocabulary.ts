@@ -1,5 +1,5 @@
-// Operator table shared with the console's Mongo completion source. Only find()'s filter document is reachable;
-// aggregation-stage operators are out of scope.
+// Operator table shared with the console Mongo completion source. Only find() filter operators;
+// aggregation stages are out of scope.
 export const MONGO_QUERY_OPERATORS: readonly string[] = [
   '$eq',
   '$ne',
@@ -22,8 +22,8 @@ export const MONGO_QUERY_OPERATORS: readonly string[] = [
   '$size',
 ];
 
-// The six BSON constructors engine/adapters/mongo/literal.ts can build, offered in the filter bar and console. Each
-// inserts a call with an empty argument, caret inside it (`caretOffsetFromEnd`).
+// Six BSON constructors adapters/mongo/literal.go can build, offered in filter bar and console.
+// Each inserts a call, caret inside.
 export interface MongoValueConstructor {
   name: string;
   insert: string;

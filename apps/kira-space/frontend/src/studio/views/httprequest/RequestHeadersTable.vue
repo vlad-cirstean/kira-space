@@ -7,7 +7,8 @@ import type { VariableSupport } from '../../api/state/variableCompletion';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 
-// Thin wrapper over FieldRowsTable; headers write `tab.state.headers` directly, the one persisted array with write-through (Params derive from the URL).
+// Thin FieldRowsTable wrapper; headers write `tab.state.headers` directly, the one persisted array
+// with write-through (Params derive from the URL).
 const props = defineProps<{
   tab: HttpRequestTabRecord;
   /** HttpRequestView.vue's variableSupport(...), forwarded to the value cell. */

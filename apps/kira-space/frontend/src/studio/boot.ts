@@ -10,8 +10,10 @@ import { initSavedQueriesSync } from './state/savedQueriesSync';
 import { useSchemaColumnsStore } from './state/schemaColumns';
 import { initSchemaSync } from './state/schemas';
 
-/** Subscriptions the database and API modules need live before their panels ever mount, whether or
- *  not one mounts this session. Each is idempotent; needs no data, so it runs ahead of hydration. */
+/**
+ * Database and API modules need subscriptions live before panels mount. Each is idempotent and
+ * needs no data, so it runs before hydration.
+ */
 export function startStudioSync(): void {
   initApiDataSync();
   initConnectionConfigSync();

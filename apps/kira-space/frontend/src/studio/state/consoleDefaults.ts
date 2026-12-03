@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// Postgres-only, renderer-only, session-only: never persisted or sent to the engine.
-// A console opened at a bare connection root (path === '') cannot change its target database from the script, so "Set as default" on a database/schema row remembers the row's encoded path here and openConsoleTab() substitutes it.
+// Postgres-only, session-only. A console at a bare connection root cannot switch database in the
+// script, so "Set as default" remembers the path for openConsoleTab().
 export const useConsoleDefaultsStore = defineStore('consoleDefaults', () => {
   const defaults = reactive({} as Record<string, string>);
 

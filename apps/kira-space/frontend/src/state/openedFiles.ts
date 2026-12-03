@@ -13,8 +13,8 @@ function openTarget(target: OpenedFileTarget): void {
   }
 }
 
-// Drains the files waiting for the files window: at boot and on every `kira:openedFiles:arrived`.
-// Last target ends up active. A failure is logged; the window stays up.
+// Drains files waiting for the files window: at boot and on every `kira:openedFiles:arrived`. Last
+// target ends up active. Failures are logged.
 export async function openPendingFiles(): Promise<void> {
   try {
     for (const target of await control.openedFilesPending()) openTarget(target);

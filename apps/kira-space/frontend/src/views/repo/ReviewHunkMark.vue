@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The per-hunk mark button, mounted by reviewDecorations.ts into a one-line view zone's margin
-// node (its own createApp, so the tooltip needs its own provider).
+// Per-hunk mark button, mounted by reviewDecorations.ts into a one-line view zone margin node (own
+// createApp, so the tooltip needs its own provider).
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { TooltipProvider } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';

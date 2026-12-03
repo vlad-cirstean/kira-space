@@ -2,8 +2,10 @@
 // Pure: callers pass their column-name/visibility/display-position mapping as callbacks.
 export type EdgeHash = Record<number, Record<string, string>>;
 
-/** Two `setCellCssStyles` hashes (every match, and the current one) from a flat match list. `isVisibleColumn` filters
- *  hidden columns; `toDisplayPosition` maps a page row to the display position (identity while unfiltered). */
+/**
+ * Two `setCellCssStyles` hashes (every match, current one) from a flat match list.
+ * `isVisibleColumn` filters hidden columns; `toDisplayPosition` maps page row to display position.
+ */
 export function searchCellLayers(
   matches: readonly { row: number; col: number }[],
   currentIndex: number,

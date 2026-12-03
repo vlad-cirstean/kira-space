@@ -4,7 +4,8 @@ export type MarkdownSegment = { kind: 'html'; html: string } | { kind: 'mermaid'
 
 let renderer: Promise<MarkdownIt> | undefined;
 
-// html:false escapes raw HTML, so no sanitizer is needed. Go refuses links, images and HTML; they are disabled again here so a payload that skipped Go still draws as plain text.
+// html:false escapes raw HTML, so no sanitizer. Go refuses links, images and HTML; disabled again
+// here so a payload skipping Go draws plain.
 function loadRenderer(): Promise<MarkdownIt> {
   renderer ??= import('markdown-it').then(({ default: Ctor }) =>
     new Ctor({ html: false, linkify: false, typographer: false, breaks: false }).disable([

@@ -13,8 +13,8 @@ import { defaultCorrelateFor } from './maskKinds';
 import PrivacyLimits from './PrivacyLimits.vue';
 import PrivacyOverview from './PrivacyOverview.vue';
 
-// The file's masking rules. They are part of the draft and save with the file; the matching-tag key
-// is separate and regenerates at once. A rule masks every column with its name, in every table.
+// File masking rules: part of the draft, saved with the file; the matching-tag key is separate. A
+// rule masks every same-named column.
 const props = defineProps<{
   /** The connection's row id; empty while the file was never valid. */
   connectionId: string;

@@ -25,7 +25,7 @@ import type { ExecTool } from '../../../state/execToolsDomain';
 import type { ExecRule } from '../../../state/settingsDomain';
 import { isTargetPattern } from './execRules';
 
-// Add or edit one exec rule for one tool. The parent owns the write; this form only builds the rule.
+// Add or edit one exec rule for one tool. Parent owns the write; this form only builds the rule.
 const props = defineProps<{
   tool: ExecTool;
   rule?: ExecRule;

@@ -10,7 +10,7 @@ import { getPage, pageVersion } from './page';
 
 export interface Match {
   row: number;
-  col: number; // index into the page's own columns/chunks, not the display order
+  col: number; // index into page columns/chunks, not display order
   start: number;
   end: number;
 }
@@ -20,8 +20,9 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   return runPageScan(
     page,
     tabId,
-    // A user regex runs on untrusted cell content: cap scanned text per cell (partial ReDoS mitigation,
-    // `REGEX_SCAN_TEXT_CAP`); literal and whole-word searches cannot backtrack.
+    // A user regex runs on untrusted cell content: cap scanned text per cell
+    // (`REGEX_SCAN_TEXT_CAP`, partial ReDoS mitigation); literal and whole-word searches cannot
+    // backtrack.
     (p) => tabularRowScanner(p, cellMatch, regexTextCap(q)),
     q,
     onProgress,

@@ -12,8 +12,8 @@ import { useApiVariablesDialogStore } from './state/apiVariablesDialog';
 import UnusedSecrets from './UnusedSecrets.vue';
 import { FILE_FIELDS, VARIABLES_SECTION_POINTERS, type VariablesSection } from './variablesForm';
 
-// An environment file's form (name, description, colour, agent access) and any file's YAML, over one draft. Save sends the hash of the text the draft came from; a file changed elsewhere is refused with Reload and Overwrite.
-// Values are edited in the Variables tab.
+// Environment file form and any file YAML, over one draft. Save sends the source text hash; a file
+// changed elsewhere gets Reload and Overwrite.
 type FileModel = ApiEnvironmentFileModel | ApiCollectionFileModel;
 
 const dialogStore = useApiVariablesDialogStore();

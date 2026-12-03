@@ -28,8 +28,8 @@ function placeOrdered<T>(
   return list.map((x) => (listed.has(keyOf(x)) ? queue[next++] : x));
 }
 
-// The run files are the source: a snapshot broadcast replaces the state wholesale, so a file
-// edited in an editor shows up in every window.
+// Run files are the source: a snapshot broadcast replaces state wholesale, so a file edited in an
+// editor shows in every window.
 export const useCustomScriptsStore = defineStore('customScripts', () => {
   const state = reactive({
     dir: '',

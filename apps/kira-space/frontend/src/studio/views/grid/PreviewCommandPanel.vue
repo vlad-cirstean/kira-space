@@ -60,8 +60,7 @@ const sides = computed(() => {
   });
 });
 
-// Previews the currently staged edits; nothing pushes a change event, so `staleTime: 0` (refetch on mount) rather
-// than the Infinity default.
+// Previews staged edits; nothing pushes a change event, so `staleTime: 0` (refetch on mount).
 const { data, isLoading, error } = useQuery(() => ({
   queryKey: ['previewPending', props.tabId] as const,
   queryFn: () => {
@@ -70,8 +69,8 @@ const { data, isLoading, error } = useQuery(() => ({
     return pendingChangesStore.previewPending(tab.connectionId, tab.path, props.tabId);
   },
   enabled: !!tabsStore.findDataTab(props.tabId)?.connectionId && shownView.value === 'sql',
-  // The key carries no pending-set version, so a stale entry from a previous open would flash; this unmounts fully on
-  // close (`v-if="previewOpen"`), so `gcTime: 0` discards it.
+  // Key has no pending-set version, so a stale entry would flash; this unmounts on close
+  // (`v-if="previewOpen"`), so `gcTime: 0`.
   gcTime: 0,
   staleTime: 0,
 }));

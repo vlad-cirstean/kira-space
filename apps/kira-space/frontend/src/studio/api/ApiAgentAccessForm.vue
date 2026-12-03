@@ -24,8 +24,8 @@ import { useSettingsStore } from '../../state/settings';
 import ReviewChoiceField from '../components/ReviewChoiceField.vue';
 import { cleanVariable, defaultAgentHosts } from './variablesForm';
 
-// Which variables of this environment an agent may use through the API request tools, and where a
-// secret may go. Edits land in the dialog's draft, so the YAML tab shows them live.
+// Which environment variables an agent may use via API request tools, and where a secret may go.
+// Edits land in the draft.
 const props = defineProps<{ errorFor: (pointer: string) => string | undefined }>();
 const env = defineModel<ApiEnvironmentFileModel>({ required: true });
 const readsId = useId();

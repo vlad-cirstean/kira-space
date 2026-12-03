@@ -1,8 +1,9 @@
 import { queryClient } from '@workbench/state/queryClient';
 import { control } from '../bridge/control';
 
-// Saved-query menus read once and stay fresh until invalidated, so a write announces itself: Go emits kira:savedQueries:changed after each write and kira:filterHistory:changed after each recorded filter, from any window.
-// The kind prefixes mirror each menu's key.
+// Saved-query menus stay fresh until invalidated, so writes announce: Go emits
+// kira:savedQueries:changed per write and kira:filterHistory:changed per recorded filter, from any
+// window.
 let unsubscribeSaved: (() => void) | null = null;
 let unsubscribeHistory: (() => void) | null = null;
 
