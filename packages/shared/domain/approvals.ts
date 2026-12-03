@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// P520: one pending agent approval (internal/approvals.Item). `kind` is the subject key the client
+// One pending agent approval (internal/approvals.Item). `kind` is the subject key the client
 // registry maps to a body renderer; `payload` is per kind and validated by that renderer's schema.
 export const approvalOperationToneSchema = /*#__PURE__*/ z.enum(['neutral', 'caution', 'danger']);
 export type ApprovalOperationTone = z.infer<typeof approvalOperationToneSchema>;

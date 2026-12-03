@@ -165,7 +165,7 @@ func TestFlushTimeoutStillTearsDown(t *testing.T) {
 
 // TestSecondShouldQuitReturnsTrue covers the started/done CAS handshake: concurrent ShouldQuit
 // calls must all decline and start exactly one flush, and only the post-teardown pass may return
-// true. None of them may block — ShouldQuit runs on the same thread the ack arrives on (D2).
+// true. None of them may block — ShouldQuit runs on the same thread the ack arrives on.
 func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 	q, emitter, _, done := newTestQuitter1(time.Second)
 

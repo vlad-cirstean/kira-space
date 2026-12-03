@@ -22,7 +22,7 @@ var hookEvents = []string{
 const hookCommandTimeoutSeconds = 5
 
 // hookCommand mirrors the installed CLI's own {type: "command", command: string, timeout?:
-// number} shape (§2.4) — this repo's own .claude/settings.json already carries this exact shape
+// number} shape — this repo's own .claude/settings.json already carries this exact shape
 // for its PostCompact hook.
 type hookCommand struct {
 	Type    string `json:"type"`
@@ -31,7 +31,7 @@ type hookCommand struct {
 }
 
 // hookMatcherEntry mirrors the installed CLI's own {matcher?: string, hooks: [...]} shape — no
-// matcher field at all here, since every entry below matches everything (§2.4).
+// matcher field at all here, since every entry below matches everything.
 type hookMatcherEntry struct {
 	Hooks []hookCommand `json:"hooks"`
 }
@@ -49,7 +49,7 @@ type hooksDocument struct {
 	Permissions *permissionsEntry             `json:"permissions,omitempty"`
 }
 
-// buildHooksDocument renders hooks.json (§2.4): one identical command hook — quotedShimCommand,
+// buildHooksDocument renders hooks.json: one identical command hook — quotedShimCommand,
 // already wrapped in single quotes by ShellSingleQuote — for every event in hookEvents. Generated
 // with encoding/json over a Go struct, never hand-assembled JSON text.
 func buildHooksDocument(quotedShimCommand string, statusLine *statusLineEntry, addDirs []string) ([]byte, error) {

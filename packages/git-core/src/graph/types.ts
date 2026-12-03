@@ -28,7 +28,7 @@ export const EDGE_TO_ROW = 1;
 export const EDGE_FROM_LANE = 2;
 export const EDGE_TO_LANE = 3;
 export const EDGE_COLOR = 4;
-/** P225: the lane the edge occupies on its pass-through rows. Set once at append (the lane the
+/** The lane the edge occupies on its pass-through rows. Set once at append (the lane the
  *  edge was routed into), never patched: convergence rewrites `EDGE_TO_LANE` only, so a
  *  branch-out edge that later converges keeps running in its own lane. */
 export const EDGE_RUN_LANE = 5;
@@ -39,7 +39,7 @@ export const EDGE_RUN_LANE = 5;
  *  edge field in the same unsigned column. */
 export const UNRESOLVED_ROW = 0xffffffff;
 
-/** G21 D3b: one patch record's field offsets within a `PATCH_STRIDE`-wide slice of
+/** One patch record's field offsets within a `PATCH_STRIDE`-wide slice of
  *  `LayoutChunk.patches`/`BuiltEdges.patches` — `(globalEdgeIndex, toRow, toLane)`. */
 export const PATCH_STRIDE = 3;
 export const PATCH_EDGE_INDEX = 0;
@@ -134,7 +134,7 @@ export interface PendingEdge {
   readonly globalEdgeIndex: number;
 }
 
-/** Colour-assignment state (W8), carried in the frontier so a lane reused after closing does
+/** Colour-assignment state, carried in the frontier so a lane reused after closing does
  *  not inherit its old colour and two runs over the same topology stay byte-identical. */
 export interface ColorState {
   readonly nextColor: number;
@@ -143,10 +143,8 @@ export interface ColorState {
 
 export const DEFAULT_PALETTE_SIZE = 8;
 
-// ---------------------------------------------------------------------------------------
 // Worker message shapes (types only) — what layout.worker.ts will speak. Declared here,
 // not invented separately by the IPC contract and the worker, so the two cannot drift.
-// ---------------------------------------------------------------------------------------
 
 export interface LayoutRequest {
   /** Monotonically increasing per repo; lets a superseded request's response be dropped by a

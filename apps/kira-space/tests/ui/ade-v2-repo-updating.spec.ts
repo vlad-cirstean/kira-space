@@ -4,7 +4,7 @@ import { contract } from './support/contract';
 
 // A repo whose facts are past the deadline shows Updating… on the Refresh all button until the
 // next push (the plan has no repos header). The backend flag and its push are covered by the
-// adeflow board tests (P622).
+// adeflow board tests.
 
 test('a repo that is updating marks Refresh all', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [

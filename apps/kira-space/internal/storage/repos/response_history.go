@@ -257,13 +257,13 @@ func (r *ResponseHistoryRepo) Clear(scopeKey string) error {
 	return nil
 }
 
-// Adopt moves a scratch tab's history onto a newly-saved request (D14) — one UPDATE, scope
+// Adopt moves a scratch tab's history onto a newly-saved request — one UPDATE, scope
 // follows via the generated column (F8) with no second write.
 func (r *ResponseHistoryRepo) Adopt(tabID, itemID string) (int, error) {
 	return responseHistoryTable.Adopt(r.DB, r.Dialect, tabID, itemID)
 }
 
-// SweepOrphans deletes a scratch tab's history once its tab is gone (D7) — run once at launch
+// SweepOrphans deletes a scratch tab's history once its tab is gone — run once at launch
 // (main.go, beside oplog's own startup prune, F18). tabs is the liveness oracle: TabsRepo.Save
 // rewrites a window's whole tab set but always re-inserts what is currently open, so a row absent
 // there is a tab that was actually closed.

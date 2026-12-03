@@ -144,7 +144,7 @@ U164 apps/kira-space/frontend/src/studio/views/stream/StreamRowsTable.vue # froz
 U164 apps/kira-space/frontend/src/studio/views/documents/DocumentView.vue # variable-height rows, tooltip delegation on the scroller
 U164 apps/kira-space/frontend/src/studio/views/console/ConsoleResultGrid.vue # two virtualizers over mapped indices
 U164 packages/docker-ui/src/components/ContainerTable.vue # header row inside the listbox, sized by container queries
-# P682: synchronous failures, no awaited call
+# Synchronous failures, no awaited call
 U188 apps/kira-space/frontend/src/studio/views/shared/page/SearchToolbar.vue # invalid regex thrown synchronously by runSearch; no awaited call
 U188 apps/kira-space/frontend/src/studio/proof/ProofStepView.vue # synchronous payload parse and page mount; no awaited call
 PERMANENT

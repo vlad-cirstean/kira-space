@@ -7,7 +7,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P246: the window shows the popup the Go router targeted at it, one at a time. The Go half is
+// The window shows the popup the Go router targeted at it, one at a time. The Go half is
 // flows/promptflow; here the router's pushes are mocked.
 
 const credential = (requestId: string) => ({
@@ -100,7 +100,7 @@ test('Send test notification calls the bound method', async ({ kira }) => {
 });
 
 studioTest.describe('databases module', () => {
-  // P246: the window shows the popup the Go router targeted at it, one at a time. The Go half is
+  // The window shows the popup the Go router targeted at it, one at a time. The Go half is
   // flows/promptflow; here the router's pushes are mocked.
 
   const approvalItem = (): ApprovalItem => {

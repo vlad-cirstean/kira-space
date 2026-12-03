@@ -11,26 +11,26 @@ export const opKindSchema = /*#__PURE__*/ z.enum([
   'count',
   'mutate',
   'execute',
-  // P33: a bulk-bytes file transfer (an S3 download) — distinct from 'read' so a multi-hundred-MB
+  // A bulk-bytes file transfer (an S3 download) — distinct from 'read' so a multi-hundred-MB
   // transfer's op-log row is legible as a file transfer, not a mysteriously slow read.
   'transfer',
   // P2: an outbound HTTP request/response exchange (internal/httpclient), the op log's first
   // connectionless op kind — RunOp already tolerates a nil connection id end to end (F10), so
-  // this joins the same op log rather than getting one of its own (D3).
+  // this joins the same op log rather than getting one of its own.
   'http',
-  // P11 D7: a gRPC unary or server-streaming call (internal/grpcclient) — the same connectionless
+  // A gRPC unary or server-streaming call (internal/grpcclient) — the same connectionless
   // op shape 'http' already established, joining the same op log rather than a second scheduler.
   'grpc',
   // P108 Part 6 F3: Router.SchemaColumns' schema-wide column fetch (P22c) and Router.KeyTypes
-  // (P63) — mirrors model.opKinds' own Go-side addition, both already reaching RunOp with these
+  // — mirrors model.opKinds' own Go-side addition, both already reaching RunOp with these
   // kinds well before this schema recognized them.
   'schemaColumns',
   'keyTypes',
-  // P307: the pre-connect script's startup wait, shown so its progress and timer are visible.
+  // The pre-connect script's startup wait, shown so its progress and timer are visible.
   'preconnect',
-  // P773: an exec run (kubectl, curl or an unclassified command).
+  // An exec run (kubectl, curl or an unclassified command).
   'exec',
-  // P532: the table allow list's catalog probe, a throttled catalog query before an MCP statement runs.
+  // The table allow list's catalog probe, a throttled catalog query before an MCP statement runs.
   'tables',
 ]);
 export type OpKind = z.infer<typeof opKindSchema>;
@@ -53,7 +53,7 @@ export const opLogRecordSchema = /*#__PURE__*/ z.object({
 });
 export type OpLogRecord = z.infer<typeof opLogRecordSchema>;
 
-// P328: who started the op — the user through the UI, or an MCP client's tool call.
+// Who started the op — the user through the UI, or an MCP client's tool call.
 export const opSourceSchema = /*#__PURE__*/ z.enum(['user', 'mcp']);
 export type OpSource = z.infer<typeof opSourceSchema>;
 

@@ -50,7 +50,7 @@ export interface NodePath {
   segments: PathSegment[];
 }
 
-// 'schema:public/table:order%2Fitems' — the connection id is not part of the string (D6).
+// 'schema:public/table:order%2Fitems' — the connection id is not part of the string.
 export function encodePath(segments: PathSegment[]): string {
   return segments.map((s) => `${s.kind}:${encodeURIComponent(s.name)}`).join('/');
 }

@@ -6,7 +6,7 @@
 // both are one package's src/http/ tree, this is the one exported copy.
 import { splitTemplateSpans } from './substitute';
 
-// P17 D7: exported (was file-local `escapeLiteral`) so `transforms.ts`'s `urlencode` transform can
+// Exported (was file-local `escapeLiteral`) so `transforms.ts`'s `urlencode` transform can
 // reuse this repo's own byte-for-byte match of Go's `url.QueryEscape` rather than re-deriving it —
 // the whole reason that transform is cheap to get right.
 export function goQueryEscapeLiteral(s: string): string {

@@ -62,7 +62,7 @@ function freshFrontier(): LayoutFrontier {
 }
 
 /** Mutable working copy of a `LayoutFrontier` — the frontier type itself is immutable/plain
- *  for structured-clone safety (W10); this pass mutates local arrays/maps and only freezes
+ *  for structured-clone safety; this pass mutates local arrays/maps and only freezes
  *  them back into a new `LayoutFrontier` once it returns. */
 interface MutableState {
   openLanes: number[];

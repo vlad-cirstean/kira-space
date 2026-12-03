@@ -23,7 +23,7 @@ export const DEFAULT_PORT: Partial<Record<ConnectionKind, number>> = {
   postgres: 5432,
   mariadb: 3306,
   mysql: 3306,
-  // P36 D10: the HTTP interface, not the native protocol's 9000 — the only port the app's driver
+  // The HTTP interface, not the native protocol's 9000 — the only port the app's driver
   // (@clickhouse/client, HTTP-only) can ever speak to.
   clickhouse: 8123,
   mongodb: 27017,
@@ -66,7 +66,7 @@ export const MIN_SERVER_VERSION: Partial<Record<ConnectionKind, string>> = {
 // interval, so a user reacting to "keep it under N/s" types the same number the server told them.
 export const CONNECTION_THROTTLE_RANGE = { min: 0.01, max: 1000 } as const;
 
-// P593: bounds of an expensive-query row threshold, app-wide and per connection. Mirrors
+// Bounds of an expensive-query row threshold, app-wide and per connection. Mirrors
 // model.ExplainThresholdRowsMin/Max; 0 on a connection means the app default.
 export const EXPLAIN_THRESHOLD_ROWS_RANGE = { min: 1_000, max: 1_000_000_000 } as const;
 
@@ -93,7 +93,7 @@ export type ConnectionMode = z.infer<typeof connectionModeSchema>;
 export const mcpPermissionModeSchema = /*#__PURE__*/ z.enum(['deny', 'allow', 'prompt']);
 export type McpPermissionMode = z.infer<typeof mcpPermissionModeSchema>;
 
-// mirrors model.ValidMcpMaskedMode (P535)
+// mirrors model.ValidMcpMaskedMode
 export const mcpMaskedModeSchema = /*#__PURE__*/ z.enum(['inherit', 'deny', 'allow', 'prompt']);
 export type McpMaskedMode = z.infer<typeof mcpMaskedModeSchema>;
 
@@ -101,7 +101,7 @@ export type McpMaskedMode = z.infer<typeof mcpMaskedModeSchema>;
 export const mcpReviewResultsSchema = /*#__PURE__*/ z.enum(['inherit', 'review', 'send']);
 export type McpReviewResults = z.infer<typeof mcpReviewResultsSchema>;
 
-// P529: MCP statement timeout bounds; mirrors model.McpStatementTimeoutDefault/Max.
+// MCP statement timeout bounds; mirrors model.McpStatementTimeoutDefault/Max.
 export const CONNECTION_MCP_STATEMENT_TIMEOUT = { default: 10, max: 3600 } as const;
 
 // The plain object shape, with no refinement — kept separate so both connectionInputSchema
@@ -119,10 +119,10 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
   username: z.string().nullable(),
   password: z.string().nullable(), // present on the way IN only; never on the way OUT (D9)
   // Input: null = unchanged (URI mode, masked and never revealed), blank is refused, else replaces.
-  // Never carries a value on the way out (P181) — see connectionSummarySchema.
+  // Never carries a value on the way out — see connectionSummarySchema.
   uri: z.string().nullable(),
   options: /*#__PURE__*/ z.record(z.string(), z.unknown()),
-  // P11: optional shell command run before connect (e.g. a port-forward). A first-class column
+  // Optional shell command run before connect (e.g. a port-forward). A first-class column
   // rather than an options_json key — options round-trips through the connection URI and the
   // Copy URI menu item, and a shell command must never be settable by pasting a URI.
   preconnect: z.string().trim().min(1).max(2000).nullable().default(null),
@@ -149,7 +149,7 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
   // dialog's own field error, matching every other numeric field's split between "this schema
   // parses a stored row" and "Save enforces the real bound".
   throttlePerSec: z.number().min(0).max(CONNECTION_THROTTLE_RANGE.max).default(0),
-  // P593: estimated rows read at or above which this connection's explain warns and agent queries
+  // Estimated rows read at or above which this connection's explain warns and agent queries
   // are refused; 0 = the app default (advanced.expensiveQueryRows). `.default(0)` is load-bearing
   // for an older stored row, like throttlePerSec's.
   explainThresholdRows: z
@@ -170,27 +170,27 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
   // has no such key. Separate from autoExplain (above), which governs this app's own console — see
   // the migration's own comment for why one switch cannot mean both.
   mcpAutoExplain: z.boolean().default(true),
-  // P536: result review override per mode; inherit follows dbMcp.previewResponses. Default is load-bearing
+  // Result review override per mode; inherit follows dbMcp.previewResponses. Default is load-bearing
   // for older payloads.
   mcpReview: z
     .object({
       read: mcpReviewResultsSchema,
       write: mcpReviewResultsSchema,
       ddl: mcpReviewResultsSchema,
-      // P535: browse_table's review.
+      // Browse_table's review.
       masked: mcpReviewResultsSchema.default('inherit'),
     })
     .default({ read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' }),
-  // P529: seconds each agent statement may run, 0 off. Default is load-bearing for older rows.
+  // Seconds each agent statement may run, 0 off. Default is load-bearing for older rows.
   mcpStatementTimeoutSec: z
     .number()
     .int()
     .min(0)
     .max(CONNECTION_MCP_STATEMENT_TIMEOUT.max)
     .default(CONNECTION_MCP_STATEMENT_TIMEOUT.default),
-  // P532: tables MCP statements may touch (tableref entries). null = all, including later ones; [] = none.
+  // Tables MCP statements may touch (tableref entries). null = all, including later ones; [] = none.
   mcpTables: z.array(z.string()).nullable().default(null),
-  // P534: column review for masking is on; the reviewed list lives in the connection file.
+  // Column review for masking is on; the reviewed list lives in the connection file.
   maskReviewOn: z.boolean().default(false),
   // M2: free-text "what this DB is for", passed to an AI client as connection metadata
   // (list). Never interpreted by this app.
@@ -202,7 +202,7 @@ const connectionFieldsSchema = /*#__PURE__*/ z.object({
   mcpReadMode: mcpPermissionModeSchema.default('allow'),
   mcpWriteMode: mcpPermissionModeSchema.default('prompt'),
   mcpDdlMode: mcpPermissionModeSchema.default('deny'),
-  // P535: browse_table permission; inherit follows mcpReadMode.
+  // Browse_table permission; inherit follows mcpReadMode.
   mcpMaskedMode: mcpMaskedModeSchema.default('inherit'),
 });
 

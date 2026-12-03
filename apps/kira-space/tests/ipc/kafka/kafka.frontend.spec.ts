@@ -121,7 +121,7 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await expect(emptyView.locator('[data-testid="stream-row"]')).toHaveCount(0, { timeout: 15_000 });
   await expect(emptyView.locator('.no-rows')).toContainText('No messages');
 
-  // --- Kafka has no console (D13); a topic's definition shows Partitions + Configuration -------
+  // --- Kafka has no console; a topic's definition shows Partitions + Configuration -------
   await openRowMenu(page, CONSUMER_GROUP_PATH);
   await expect(page.locator('[data-testid="menu-item-open-console"]')).toHaveCount(0);
   await page.keyboard.press('Escape');

@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P188: keep-awake while Claude Code runs is a Space setting, saved with the dialog.
+// Keep-awake while Claude Code runs is a Space setting, saved with the dialog.
 
 test('the Claude Code switch saves agent.keepAwakeWithAgents with the dialog', async ({
   relaunch,

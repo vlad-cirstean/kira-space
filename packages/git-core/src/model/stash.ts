@@ -1,5 +1,5 @@
 /**
- * One entry of `git stash list` (§4.4/§7.6). Widened at P9 from P1's narrow shape — no file
+ * One entry of `git stash list`. Widened at P9 from P1's narrow shape — no file
  * count, no base-commit subject, no index/untracked parent shas, no "was created with `-u`"
  * flag — none of which §7.6's list row or pop-prediction engine can do without. (`baseSubject`
  * was the one field this widening initially missed — added at W14, when `StashList.vue` turned

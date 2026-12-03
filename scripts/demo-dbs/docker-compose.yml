@@ -150,7 +150,7 @@ services:
       retries: 30
 
   # sqs://test:test@us-east-1?endpoint=http://localhost:4566 (LocalStack's fixed dummy keys) —
-  # one LocalStack instance serves both SQS and S3 (P17), same image/mode as
+  # one LocalStack instance serves both SQS and S3, same image/mode as
   # @testcontainers/localstack's own harnesses (packages/db-fixtures/support/sqs.ts, packages/db-fixtures/support/s3.ts).
   sqs:
     image: localstack/localstack:3

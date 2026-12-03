@@ -19,10 +19,10 @@ type Deps struct {
 	LookPath func(string) (string, error)
 	Stat     func(string) (os.FileInfo, error)
 	Run      func(ctx context.Context, path string, args []string, stdin []byte) (stdout string, err error)
-	// Getenv is read for exactly one key, KIRA_NO_STARTUP_ALERT (D9) — never in main.go (F13).
+	// Getenv is read for exactly one key, KIRA_NO_STARTUP_ALERT — never in main.go (F13).
 	Getenv func(string) string
 	Stderr io.Writer
-	// Log is the seam over slog.Error(...) (D2) — a fake in report_test.go can capture it without
+	// Log is the seam over slog.Error(...) — a fake in report_test.go can capture it without
 	// depending on log/slog's own global state.
 	Log func(msg string, args ...any)
 	Now func() time.Time
@@ -102,8 +102,8 @@ func (r *Reporter) Report(step Step, err error) {
 	r.present(msg, err)
 }
 
-// present is step (3): the KIRA_NO_STARTUP_ALERT escape hatch (D9) gates it entirely — logging and
-// the stderr write above have already happened regardless — and alertOnce (D7) bounds it to at
+// present is step (3): the KIRA_NO_STARTUP_ALERT escape hatch gates it entirely — logging and
+// the stderr write above have already happened regardless — and alertOnce bounds it to at
 // most one spawn per Reporter.
 func (r *Reporter) present(msg Message, err error) {
 	if envDisablesAlert(r.getenv("KIRA_NO_STARTUP_ALERT")) {

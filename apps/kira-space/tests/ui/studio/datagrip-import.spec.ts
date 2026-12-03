@@ -7,7 +7,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 
-// P28 D18: the panel button is gone — the DataGrip import is a menu-bar command now
+// The panel button is gone — the DataGrip import is a menu-bar command now
 // (App → Import DataGrip Connections…), so these specs drive the channel the menu item emits.
 async function importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promise<void> {
   await emitWailsEvent(page, CHANNEL.importDataGrip, undefined);
@@ -139,7 +139,7 @@ test('datagrip import — the preview lists every row, greys the unsupported one
   // The unsupported-engine row is greyed, has no checkbox, and names the driver.
   const oracleRow = page.locator('[data-testid="datagrip-row-uuid-oracle"]');
   await expect(oracleRow).toHaveAttribute('data-importable', 'false');
-  // P104: reka's CheckboxRoot renders `<button role="checkbox">`, not a native
+  // Reka's CheckboxRoot renders `<button role="checkbox">`, not a native
   // `<input type="checkbox">` -- matched by its own data-slot instead (tree.spec.ts precedent).
   await expect(oracleRow.locator('[data-slot="checkbox"]')).toHaveCount(0);
   await expect(oracleRow.locator('[data-testid="datagrip-row-skip-reason"]')).toContainText(
@@ -153,7 +153,7 @@ test('datagrip import — the preview lists every row, greys the unsupported one
     'didn’t save',
   );
 
-  // The row matching an existing connection is badged and starts unchecked (D10).
+  // The row matching an existing connection is badged and starts unchecked.
   const dupRow = page.locator('[data-testid="datagrip-row-uuid-dup"]');
   await expect(dupRow.locator('[data-testid="datagrip-row-duplicate"]')).toBeVisible();
   await expect(dupRow.locator('[data-slot="checkbox"]')).not.toBeChecked();

@@ -10,7 +10,7 @@ import { assert } from '../lib/assert.ts';
 import type { TextRef } from '../lib/textRef.ts';
 
 /** `docs/plans/P7.md` W7/D43: `"stringArray"` is the first array-valued setting type — added for
- *  `kiraSpace.review.baseCandidates` (§6.8) exclusively; nothing else in the schema needs it
+ *  `kiraSpace.review.baseCandidates` exclusively; nothing else in the schema needs it
  *  yet. */
 export type SettingType = 'string' | 'number' | 'boolean' | 'enum' | 'stringArray';
 
@@ -24,7 +24,7 @@ export interface SettingDef<T> {
   readonly minimum?: number;
   readonly maximum?: number;
   readonly scope?: 'window' | 'resource';
-  /** G18 D10: `"repo"` is a key stored server-side, per repository, edited from the git-ui
+  /** `"repo"` is a key stored server-side, per repository, edited from the git-ui
    *  RepoSettingsDialog. */
   readonly source?: 'repo';
 }
@@ -84,8 +84,8 @@ export const SETTINGS = {
     description: { key: 'git.settings.stashIncludeUntracked.description' },
     source: 'repo',
   },
-  // G25 D10: the worktree prepare script and its own path pre-fill — two more `source: 'repo'`
-  // leaves, same table, same dialog. The script is written only by Kira Space (P172);
+  // The worktree prepare script and its own path pre-fill — two more `source: 'repo'`
+  // leaves, same table, same dialog. The script is written only by Kira Space;
   // repoSettings.set refuses it from any client.
   'kiraSpace.worktree.prepareScript': {
     key: 'kiraSpace.worktree.prepareScript',

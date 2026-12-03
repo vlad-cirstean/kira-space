@@ -11,7 +11,7 @@ import { assert } from '../lib/assert.ts';
 
 const HEX_PATTERN = /^[0-9a-fA-F]+$/;
 
-/** Exported for `commitStore.ts`'s wire packing (W3): a pending parent is tracked there as hex,
+/** Exported for `commitStore.ts`'s wire packing: a pending parent is tracked there as hex,
  *  and a packed chunk's parent shas travel as raw bytes, so both directions need this pair. */
 export function hexToBytes(hex: string, widthBytes: number): Uint8Array {
   assert(
@@ -176,7 +176,7 @@ export class ShaTable {
     return this.#rowBytes(row);
   }
 
-  /** A subarray view over rows `[from, to)` — never a copy; the wire-packing path (W3) copies
+  /** A subarray view over rows `[from, to)` — never a copy; the wire-packing path copies
    *  it into a fresh, transferable buffer itself. */
   rangeView(from: number, to: number): Uint8Array {
     assert(

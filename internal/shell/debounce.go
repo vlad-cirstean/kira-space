@@ -6,7 +6,7 @@ import (
 )
 
 // debouncer coalesces bursts of trigger calls into a single fn invocation, fired d after the
-// last trigger — window.go's resize/move persistence (§4.4) is its one use.
+// last trigger — window.go's resize/move persistence is its one use.
 type debouncer struct {
 	mu    sync.Mutex
 	timer *time.Timer

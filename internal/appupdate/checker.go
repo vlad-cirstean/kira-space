@@ -108,7 +108,7 @@ func NewCheckerFrom(o CheckerOptions) *Checker {
 }
 
 // Status returns the current cached answer, refreshing it first if it is due. It never returns an
-// error: a failed check is silence, logged at debug level and nothing more (§3.3).
+// error: a failed check is silence, logged at debug level and nothing more.
 func (c *Checker) Status(ctx context.Context) Result {
 	if !isReleaseBuild(c.running) {
 		return Result{CurrentVersion: c.running}

@@ -11,7 +11,7 @@ import type { HeadState } from './repo.ts';
 
 export type PullStrategy = 'ff-only' | 'merge' | 'rebase';
 
-/** Where a resolved pull strategy came from, so the UI can say so before running it (§7.3). */
+/** Where a resolved pull strategy came from, so the UI can say so before running it. */
 export type PullStrategySource =
   | 'explicit' // the user picked it for this invocation
   | 'setting' // kiraSpace.pull.strategy
@@ -50,7 +50,7 @@ export interface RemoteOpRequest {
   readonly setUpstream: boolean;
   /** `fetch`/`pull`'s fetch phase only. */
   readonly prune: boolean;
-  /** `fetch`/`pull`'s fetch phase only — off by default even when `prune` is on (D49, OQ2). */
+  /** `fetch`/`pull`'s fetch phase only — off by default even when `prune` is on. */
   readonly pruneTags: boolean;
   /** `pull` only: the strategy to run — the preflight-resolved one, or the user's explicit
    *  pick. */

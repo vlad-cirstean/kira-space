@@ -2,13 +2,13 @@ import type { MutationRowOp } from '../domain/mutations';
 import { type SortSpec, sortSpecSchema } from '../domain/queries';
 import type { Page } from './page';
 
-// The bulk data channel group (D1): result pages travel renderer<->engine over the dedicated
+// The bulk data channel group: result pages travel renderer<->engine over the dedicated
 // `engine` stream (bridge/port.ts), never through a bound call. Everything else P2 adds (tabs,
 // saved filters, history, settings) is a bound call instead — see bridge/control.ts.
 export const DATA_OP = {
   read: 'data:read',
   count: 'data:count',
-  /** Drops L2 pages + the L3 count for one target. The ↻ button; P5's mutation hook (D13). */
+  /** Drops L2 pages + the L3 count for one target. The ↻ button; P5's mutation hook. */
   invalidate: 'data:invalidate',
   /** Never executes (P5 D6) — adapter.preview() renders literal SQL text for display only. */
   preview: 'data:preview',
@@ -16,7 +16,7 @@ export const DATA_OP = {
   mutate: 'data:mutate',
   /** P5.5 §8.14: adapter.execute() — one op-log row for the whole statement batch. */
   execute: 'data:execute',
-  /** P33: streams one S3 object's bytes into a local file. Never returns bytes over the port —
+  /** Streams one S3 object's bytes into a local file. Never returns bytes over the port —
    *  the engine writes the file itself (§4: bulk data never transits main *or* the renderer). */
   objectDownload: 'data:objectDownload',
   cacheStats: 'cache:stats',
@@ -52,14 +52,14 @@ export interface CountRequestWire {
   connectionId: string;
   path: string;
   filter: string | null;
-  /** P13 D18: the renderer's explicit refresh affordance on a stale count — bypass the L3 hit. */
+  /** The renderer's explicit refresh affordance on a stale count — bypass the L3 hit. */
   refresh?: boolean;
 }
 
 export interface InvalidateRequestWire {
   connectionId: string;
   path: string;
-  /** P13 D18: 'all' (default) is the explicit ↻ Refresh — pages + counts, hard. 'pages' is the
+  /** 'all' (default) is the explicit ↻ Refresh — pages + counts, hard. 'pages' is the
    *  post-mutation reload — pages only; counts are marked stale by cache.invalidateAfterMutation
    *  instead, via DATA_OP.mutate, not this channel. */
   scope?: 'all' | 'pages';

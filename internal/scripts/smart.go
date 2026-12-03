@@ -26,7 +26,7 @@ const (
 	ParamMultiselect = "multiselect"
 )
 
-// Smart defaults (D1).
+// Smart defaults.
 const (
 	DefaultBudgetUSD = 1.0
 	DefaultTimeout   = "15m"

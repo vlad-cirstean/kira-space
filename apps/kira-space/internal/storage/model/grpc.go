@@ -50,7 +50,7 @@ func (r SavedGrpcRequest) Validate() error {
 	return nil
 }
 
-// The two streaming-kind values api_grpc_history.streaming holds (D11) — mirrors
+// The two streaming-kind values api_grpc_history.streaming holds — mirrors
 // domain/grpc.ts's GRPC_STREAMING_KINDS.
 const (
 	GrpcStreamingUnary  = "unary"

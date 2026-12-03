@@ -285,7 +285,7 @@ test('settings dialog, every pane', async ({ relaunch }) => {
 });
 
 studioTest.describe('databases module', () => {
-  // P265: with the pseudo-locale on, every catalog message shows wrapped in ⟦…⟧, so any letter
+  // With the pseudo-locale on, every catalog message shows wrapped in ⟦…⟧, so any letter
   // outside a marker is a literal that skipped t(). Fixture names go through `allow`. Surfaces reuse the fixtures of the existing UI specs.
 
   // Product and typeface names are proper nouns; `1k`/`10k` are page-size numerals.

@@ -868,7 +868,7 @@ async function openPanel(page: Page, id: string, tab: string): Promise<void> {
   await page.locator(`[data-testid="ade-panel-tab-${tab}"]`).click();
 }
 
-// P661: agents module only. 10 active tasks, 200 archived, 300 stopped session rows, 4 running TUI
+// Agents module only. 10 active tasks, 200 archived, 300 stopped session rows, 4 running TUI
 // sessions fed Claude-like ED2 redraws; 2 panes opened, 10 task switches, 50 board and sessions
 // pushes. Report-only: RAM, PSS and HEAPSNAP lines. `KIRA_RAM_WORLD=ade-agents`,
 // `KIRA_RAM_SNAPSHOTS=1` for the Terminal/BufferLine/Query constructor rows.

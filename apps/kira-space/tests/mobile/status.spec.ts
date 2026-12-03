@@ -1,7 +1,7 @@
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 
-// P705: Activity tab and richer Plan cards. Contract mobile-status; backend half:
+// Activity tab and richer Plan cards. Contract mobile-status; backend half:
 // flows/mobileflow TestPhoneStatus (status_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;

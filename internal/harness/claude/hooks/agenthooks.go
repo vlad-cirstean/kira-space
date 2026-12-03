@@ -203,13 +203,13 @@ func (s *Server) ComposeInto(terminalID, _, command, configFile string, addDirs 
 }
 
 // SettingsPath is the generated hooks.json's own absolute path — internal/bridge/terminal.go's
-// `--settings` flag value, and the Settings section's own "outside your project" proof (§9.3).
+// `--settings` flag value, and the Settings section's own "outside your project" proof.
 func (s *Server) SettingsPath() string {
 	return s.hooksPath
 }
 
-// Env is the three variables a Claude Code launch's shell needs to reach this server (§5.4):
-// KIRA_TERMINAL_ID correlates every hook back to terminalID's own tab (§5.3), the other two point
+// Env is the three variables a Claude Code launch's shell needs to reach this server:
+// KIRA_TERMINAL_ID correlates every hook back to terminalID's own tab, the other two point
 // the shim at this instance's own socket and token.
 func (s *Server) Env(terminalID string) []string {
 	return []string{

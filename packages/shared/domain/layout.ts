@@ -10,7 +10,7 @@ const projectSizeSchema = /*#__PURE__*/ z.object({
   widthUserSet: z.boolean().default(false),
 });
 const operationsSizeSchema = /*#__PURE__*/ z.object({ height: z.number() });
-// P312: panel sizes are per module (keyed by the app's mode); visibility toggles stay app-wide.
+// Panel sizes are per module (keyed by the app's mode); visibility toggles stay app-wide.
 const panelSizesSchema = /*#__PURE__*/ z.object({
   project: projectSizeSchema,
   operations: operationsSizeSchema,

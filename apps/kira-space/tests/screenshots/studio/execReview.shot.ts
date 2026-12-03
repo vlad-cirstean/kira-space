@@ -12,7 +12,7 @@ import { STORY, STORY_LAUNCH, storyBoard, storyDbAudit } from '../support/buildS
 import { expandApprovalsDialog } from '../support/shoot';
 import { API_ENV, API_HOST } from '../support/storyApi';
 
-// P769: review crops of the exec tool: approval cards for the
+// Review crops of the exec tool: approval cards for the
 // read and write cases, refusal audit entries for the refused ones. Not a site shot: output is
 // /screenshots/crop/exec-review-<kind>-<case>-<tool>.webp. Run by `bun run screenshots -- execReview`.
 
@@ -126,21 +126,21 @@ function curlItem(id: string, method: 'GET' | 'POST'): ApprovalItem {
 
 const kubectlRead = (): ApprovalItem => kubectlItem('story-read', 'readCard');
 const kubectlWrite = (): ApprovalItem => kubectlItem('story-write', 'scale');
-// P778: an unsupported kubectl command with notes on its risky flags.
+// An unsupported kubectl command with notes on its risky flags.
 const kubectlOutsideNotes = (): ApprovalItem => kubectlItem('story-outside', 'outsideNotes');
-// P778: a git worktree remove, from the ADE flow contract.
+// A git worktree remove, from the ADE flow contract.
 const gitRemove = (): ApprovalItem =>
   cliCard(
     contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#worktreeRemove'),
     'story-git',
   );
 
-// P774: docker and gh cards from the flow contract, with the story origin.
+// Docker and gh cards from the flow contract, with the story origin.
 const cliCard = (base: ApprovalItem, id: string): ApprovalItem =>
   liveItem({ ...base, id: `exec.run:${id}`, origin } as ApprovalItem, 1800, CAPTURE_NOW);
 const dockerRun = (): ApprovalItem => cliCard(execDocker(), 'story-docker');
 const ghMerge = (): ApprovalItem => cliCard(execGh(), 'story-gh');
-// P795: a destructive docker rm -f, to show the error pills and hints.
+// A destructive docker rm -f, to show the error pills and hints.
 const dockerRm = (): ApprovalItem => cliCard(execDockerRm(), 'story-docker-rm');
 
 // P795 Part 3: an outside docker rm with a short flag, whose note sits on the -f line.
@@ -199,7 +199,7 @@ const CARDS: {
   // P795 Part 3: reading flow: a short-flag outside note, and a narrow card where notes become popovers.
   { id: 'exec-review-outside-short-flag', item: outsideShort, contains: 'docker' },
   { id: 'exec-review-docker-run-narrow', item: dockerRun, contains: 'Mounts', width: 560 },
-  // P778: the raw command opened, for every card that folds it away.
+  // The raw command opened, for every card that folds it away.
   { id: 'exec-review-kubectl-write-raw', item: kubectlWrite, contains: 'Replicas', raw: true },
   { id: 'exec-review-docker-run-raw', item: dockerRun, contains: 'Mounts', raw: true },
   { id: 'exec-review-gh-merge-raw', item: ghMerge, contains: 'Merge method', raw: true },

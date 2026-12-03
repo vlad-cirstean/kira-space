@@ -50,7 +50,7 @@ export type TerminalLaunchKind = z.infer<typeof terminalLaunchKindSchema>;
 export const terminalTabStateSchema = z.object({
   cwd: z.string(),
   codeRepoId: z.string(),
-  // P85: the command the shell runs at startup ($SHELL -l -i -c). '' is P83's plain login shell.
+  // The command the shell runs at startup ($SHELL -l -i -c). '' is P83's plain login shell.
   command: z.string().default(''),
   // The tab's own title when set — a script's name, or 'Claude Code'. '' falls back to the cwd's
   // basename, exactly as P83 titled every terminal.

@@ -6,7 +6,7 @@ import { buildGraphStreamChunk } from './support/graphStreamFixture';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// P220: lane lines must stay painted. The graph column used to seed from `laneCount` before the
+// Lane lines must stay painted. The graph column used to seed from `laneCount` before the
 // layout worker answered (0 lanes -> 17px), and the row SVG clips lanes past the column edge, so
 // every lane-0 edge vanished. Needs a real layout worker, SlickGrid and paint: pixel-level check.
 

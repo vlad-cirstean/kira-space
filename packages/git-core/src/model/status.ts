@@ -78,13 +78,11 @@ export interface StatusResult {
   readonly entries: readonly StatusEntry[];
 }
 
-// ---------------------------------------------------------------------------------------
 // The wire-shaped fold. `RepoService.statusSummary` caps `dirtyPaths` to 200 and sets
 // `dirtyTruncated` accordingly (a service-layer display concern, not a classification one); the
 // value returned here is always the full, uncapped list, since `dirtyPathsFrom` below — not this
 // list — is what pre-flight's set intersection must see in full (capping the input would produce
 // a wrong verdict; capping only the display is the whole reason the cap belongs downstream).
-// ---------------------------------------------------------------------------------------
 
 export interface StatusSummary {
   readonly head: HeadState;

@@ -27,7 +27,7 @@ note() {
   echo "verify-packaging: note — $1"
 }
 
-# Source-only recursive grep (P724): text files only (-I skips the Go binaries `bun run package`
+# Source-only recursive grep: text files only (-I skips the Go binaries `bun run package`
 # writes to bin/, which embed checker.go's indexURL) and no build or vendor output dirs. A release
 # run scans after packaging; local and PR runs have no binary, so only S18 proves this holds.
 source_grep() {
@@ -129,7 +129,7 @@ if [ -n "$S10_WHY" ]; then
   fail "release asset download present" "apps/, packages/ or internal/ $S10_WHY"
 fi
 
-# --- S18: S10 ignores build output (P724) ---------------------------------------------------------
+# --- S18: S10 ignores build output ---------------------------------------------------------
 # Release runs S10 after `bun run package`; local and PR runs have no binary, which hid v0.3.22's
 # failure. Run the same scan and verdict over a fixture whose fake binaries and bundles carry the URL.
 S18_DIR="$(mktemp -d)"
@@ -203,7 +203,7 @@ if [ "${INSTALL_URL_COUNT:-0}" -ne 1 ]; then
   fail "installer URL referenced more than once" "raw.githubusercontent.com should appear exactly once across apps/, packages/, internal/ (InstallScriptURL only); got $INSTALL_URL_COUNT hits: $INSTALL_URL_HITS"
 fi
 
-# --- S16: install.sh's stepping rule is the updater's (P653) ------------------------------------
+# --- S16: install.sh's stepping rule is the updater's ------------------------------------
 # Apps up to 0.3.14 run install.sh with no --tag, so the script steps minors itself in an awk twin of
 # releaseline.NextStep (index_next_step). Replay the Go table, rendered as release indexes
 # (internal/releaseline/testdata/next_step_index.json), through it; the JXA apiToIndex fallback must
@@ -212,7 +212,7 @@ if ! bun scripts/check-install-step.ts; then
   fail "installer stepping drifted" "scripts/install.sh's index_next_step or apiToIndex disagrees with internal/releaseline's table"
 fi
 
-# --- S17: install.sh resolves releases from the index, not the API (P707) -----------------------
+# --- S17: install.sh resolves releases from the index, not the API -----------------------
 # Runs resolve_release and download_release against a local fake GitHub: tag, --tag, stepping, hash
 # and size checks, index and download failures, and the API fallback's rate-limit errors. The request
 # log proves the normal path makes no API call.
@@ -220,7 +220,7 @@ if ! bun scripts/check-install-resolve.ts; then
   fail "installer resolve drifted" "scripts/install.sh no longer resolves and verifies releases as scripts/check-install-resolve.ts expects"
 fi
 
-# --- S13: Kira Space's document types match the file-type vocabulary (P332) --------------------
+# --- S13: Kira Space's document types match the file-type vocabulary --------------------
 # Both Info plists carry a generated CFBundleDocumentTypes/UTImportedTypeDeclarations block; the
 # generator's --check exits non-zero when it drifts from apps/kira-space/internal/filetypes.
 if command -v go >/dev/null 2>&1; then
@@ -231,14 +231,14 @@ else
   note "skipped S13 — go not on PATH"
 fi
 
-# --- S14: the app floor is macOS 26 in both bundle plists (P346) -------------------------------
+# --- S14: the app floor is macOS 26 in both bundle plists -------------------------------
 for plist in apps/kira-space/build/darwin/Info.plist apps/kira-space/build/darwin/Info.dev.plist; do
   if ! grep -A1 '<key>LSMinimumSystemVersion</key>' "$plist" 2>/dev/null | grep -q '<string>26.0.0</string>'; then
     fail "macOS floor wrong" "$plist LSMinimumSystemVersion is not 26.0.0 (P346); re-narrow after regenerating build assets"
   fi
 done
 
-# --- S15: the app icon is a full-bleed Icon Composer layer named by CFBundleIconName (P349) ------
+# --- S15: the app icon is a full-bleed Icon Composer layer named by CFBundleIconName ------
 app=kira-space
 svg="apps/$app/build/appicon.icon/Assets/kira_icon_vector.svg"
 if tr '\n' ' ' <"$svg" | grep -Eq '<clipPath[^>]*>[^<]*<rect[^>]* rx='; then
@@ -272,7 +272,7 @@ fi
 # documented Requirement could still fail this script at line 1 before a single check ran (P20 F13).
 PACKAGE_SCRIPT="$(sed -n 's/^[[:space:]]*"package": *"\(.*\)",\{0,1\}$/\1/p' package.json | head -1)"
 case "$PACKAGE_SCRIPT" in
-  # P10: the shipped artifact is the .dmg, so the script must run the task that builds one.
+  # The shipped artifact is the .dmg, so the script must run the task that builds one.
   # `darwin:package` alone stops at the .app and would leave the release with nothing to upload —
   # and it is a prefix of this string, so match the full task name, not a substring of it.
   *"wails3 task darwin:package:dmg"*) ;;
@@ -339,7 +339,7 @@ else
     note "skipped A6 — vtool not available on this runner"
   fi
 
-  # A7: Assets.car ships with the appicon icon, named by CFBundleIconName (P349).
+  # A7: Assets.car ships with the appicon icon, named by CFBundleIconName.
   if [ ! -f "$APP/Contents/Resources/Assets.car" ]; then
     fail "Assets.car missing" "$APP/Contents/Resources/Assets.car not found; actool 26 compiles appicon.icon on macos-26 (P349)"
   fi

@@ -55,7 +55,7 @@ export interface FileChange {
   readonly similarity: number | undefined;
 }
 
-/** `%G?`'s raw signature-verification code (§4.4, D20): good, bad, unknown key, expired, etc. */
+/** `%G?`'s raw signature-verification code: good, bad, unknown key, expired, etc. */
 export type SignatureStatus = 'G' | 'B' | 'U' | 'X' | 'Y' | 'R' | 'E' | 'N';
 
 export interface CommitSignature {

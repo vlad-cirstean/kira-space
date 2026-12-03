@@ -112,7 +112,7 @@ func (r *MaskKeysRepo) EnsureKey(connectionID string) ([]byte, error) {
 }
 
 // Regenerate mints and persists a brand-new key unconditionally, discarding whatever key (if any)
-// existed before — the Privacy tab's own explicit "Regenerate correlation key" action (§7.4),
+// existed before — the Privacy tab's own explicit "Regenerate correlation key" action,
 // never automatic. Every masked correlation tag for this connection changes as a result.
 func (r *MaskKeysRepo) Regenerate(connectionID string) error {
 	key := make([]byte, maskKeyBytes)

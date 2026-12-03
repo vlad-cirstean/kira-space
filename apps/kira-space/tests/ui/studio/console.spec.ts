@@ -122,7 +122,7 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndExpand(page, 'Console DB', 'green');
 
-  // --- scenario 1: menu coverage, gated on caps.sql (D5) — offered on connection/container/
+  // --- scenario 1: menu coverage, gated on caps.sql — offered on connection/container/
   // relation rows, absent on sequences and functions (§8.10 lists no console entry for those
   // kinds). --------------------------------------------------------------------------------
   await openRowMenu(page, '');
@@ -317,19 +317,19 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(resultTabs).toHaveCount(2);
   await expect(results).toContainText('2');
 
-  // --- the strip: one grid is mounted at a time, switched by clicking a chip (D2/D3) ----------
+  // --- the strip: one grid is mounted at a time, switched by clicking a chip ----------
   await resultTabs.nth(0).click();
   await expect(resultTabs.nth(0)).toHaveClass(/is-active/);
   await expect(results).toHaveCount(1);
   await expect(results).toContainText('1');
 
-  // --- ×: closes one result set; the remaining chip renumbers, a neighbour becomes active (D5) -
+  // --- ×: closes one result set; the remaining chip renumbers, a neighbour becomes active -
   await resultTabs.nth(0).locator('[data-testid="console-result-close"]').click();
   await expect(resultTabs).toHaveCount(1);
   await expect(resultTabs.first()).toContainText('Result 1');
   await expect(results).toContainText('2');
 
-  // --- toggle on: running replaces the current result set instead of appending (D6) ----------
+  // --- toggle on: running replaces the current result set instead of appending ----------
   await newResultToggle.click();
   await expect(newResultToggle).toHaveAttribute('aria-pressed', 'true');
 
@@ -519,7 +519,7 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
   await expect(results.locator('.kira-cell-selected')).toHaveCount(0);
 });
 
-// P42 D8: a result chip's own right-click menu — Close, Close others, Close to the right, each
+// A result chip's own right-click menu — Close, Close others, Close to the right, each
 // acting on the clicked chip and disabled (never hidden) when it would be a no-op.
 test('Query console — result-tab right-click: close, close others, close to the right (P42)', async ({
   relaunch,

@@ -39,7 +39,7 @@ function base64Encode(s: string): string | null {
   }
 }
 
-// D7: invalid base64 *or* invalid UTF-8 is a failure (D5) — `TextDecoder('utf-8', {fatal: true})`
+// D7: invalid base64 *or* invalid UTF-8 is a failure — `TextDecoder('utf-8', {fatal: true})`
 // is what makes that agree with Go's `utf8.Valid` check; the default (non-fatal) decoder would
 // silently substitute U+FFFD for a malformed byte sequence instead of failing, which Go does not.
 function base64Decode(s: string): string | null {

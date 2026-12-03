@@ -55,7 +55,7 @@ export function formatConnectionUri(input: Omit<ConnectionInput, 'uri' | 'mode'>
 // encodeURIComponent round trip. When false, the connection dialog stays in URI mode
 // rather than silently dropping information.
 export function canRoundTripToFields(parsed: ParsedUri, kind: ConnectionKind): boolean {
-  // P35 D13: `sqlite:////abs/path` -> pathname `//abs/path` -> parsed.database `/abs/path`
+  // `sqlite:////abs/path` -> pathname `//abs/path` -> parsed.database `/abs/path`
   // (formatConnectionUri/parseConnectionUri's existing four-slash round trip, F28) — there is no
   // host/port/credential shape to validate for a file kind, only that the path is absolute.
   if (FILE_KINDS.has(kind)) {

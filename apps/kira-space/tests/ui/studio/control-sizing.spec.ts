@@ -393,7 +393,7 @@ test('the page-size picker renders as one connected segmented row (P121 S23, P26
     page.locator('[data-testid="page-size-1000"]'),
     page.locator('[data-testid="page-size-10000"]'),
   ];
-  // Segmented picker (P262): one connected row, only the outer corners rounded.
+  // Segmented picker: one connected row, only the outer corners rounded.
   const radii = await Promise.all(
     items.map((item) => item.evaluate((el) => getComputedStyle(el).borderRadius)),
   );
@@ -622,13 +622,13 @@ test('the SQL grid still tracks Data font size after the chrome scale lands (P12
   await expect(settingsDialog).toHaveCount(0);
 
   // `.kira-gutter` is also a `.slick-cell` (the row-number column) and keeps its own fixed
-  // `--kira-t-xs` size regardless of Data font size (§3.8) -- excluded so this reads an actual data
+  // `--kira-t-xs` size regardless of Data font size -- excluded so this reads an actual data
   // cell.
   const cellSize = await computedFontSize(page.locator('.slick-cell:not(.kira-gutter)').first());
   expect(cellSize).toBeCloseTo(16, 0);
 
   // slickTheme.css's own header rule names var(--kira-t-sm) directly -- one step below the 16px
-  // base, same -1 derivation as the chrome scale (§1.3), never a fixed value of its own.
+  // base, same -1 derivation as the chrome scale, never a fixed value of its own.
   const headerSize = await computedFontSize(page.locator('.slick-header-column').first());
   expect(headerSize).toBeCloseTo(15, 0);
 });

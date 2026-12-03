@@ -164,8 +164,8 @@ test('Operations panel — the dock spans the full shell width, flush under proj
   expect(marginBottom).toBe('0px');
 });
 
-// P132 Part 1 (§4.1): drag, keyboard step, and clamp — the dock ResizeHandle's three behaviours
-// (§2.4), exercised through the real separator rather than unit-testing its clamp math directly.
+// P132 Part 1: drag, keyboard step, and clamp — the dock ResizeHandle's three behaviours
+//, exercised through the real separator rather than unit-testing its clamp math directly.
 test('Operations panel — the dock resize handle drags, steps by keyboard, and clamps (P132 Part 1)', async ({
   kira,
 }) => {
@@ -209,7 +209,7 @@ test('Operations panel — the dock resize handle drags, steps by keyboard, and 
   expect(Math.abs(clampedHeight - 500)).toBeLessThanOrEqual(1);
 });
 
-// P264: the op log is one list on the shared key set — Up/Down/Home/End move, Enter and Space
+// The op log is one list on the shared key set — Up/Down/Home/End move, Enter and Space
 // toggle the row's detail, Shift+F10 opens the row menu and Esc returns focus to the row.
 test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shift+F10 menu', async ({
   relaunch,
@@ -262,7 +262,7 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   await expect(rows.first()).toBeFocused();
 });
 
-// P307: a pre-connect script is an op of its own. The Go flow test (TestSQLitePreconnectOp) stores
+// A pre-connect script is an op of its own. The Go flow test (TestSQLitePreconnectOp) stores
 // its running/ok updates; this spec pushes them and checks the live timer and the Re-run gate.
 test('contract: a pre-connect script row ticks a live timer and cannot be re-run', async ({
   relaunch,
@@ -362,7 +362,7 @@ test('contract: a delayed pre-connect row counts down before the connect', async
   await expect(elapsed).toHaveText('0:01');
 });
 
-// P328: the source column tells MCP tool calls from the user's own ops. Backend half:
+// The source column tells MCP tool calls from the user's own ops. Backend half:
 // TestDbMcpOpsCarrySource.
 test('contract: an op shows whether the user or MCP ran it', async ({ relaunch }) => {
   const ops = unmaskedOps(contract<Record<string, unknown>[]>('ops-source', 'OpsService.Recent'));
@@ -382,7 +382,7 @@ test('contract: an op shows whether the user or MCP ran it', async ({ relaunch }
   await expect(sources.nth(byKind.children)).toHaveText('User');
 });
 
-// P432: detail is plain code, not an editor. A two-line error shows both lines, the command is
+// Detail is plain code, not an editor. A two-line error shows both lines, the command is
 // highlighted through Monaco's colorizer, and the fields name the tab and path.
 test('Operations panel — detail shows highlighted command, full error and fields without an editor', async ({
   relaunch,
@@ -419,7 +419,7 @@ test('Operations panel — detail shows highlighted command, full error and fiel
   await expect(detail).toContainText('Warehouse DB');
 });
 
-// P432: the Connection facet narrows the list; a narrow dock keeps the command and drops Source.
+// The Connection facet narrows the list; a narrow dock keeps the command and drops Source.
 test('Operations panel — Connection facet filters and a narrow dock drops Source, keeps command', async ({
   relaunch,
 }) => {

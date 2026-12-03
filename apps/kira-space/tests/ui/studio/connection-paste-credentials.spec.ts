@@ -10,8 +10,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionRow } from './support/tree';
 
-// P248: "Update credentials…" on a saved connection takes a pasted block. The pasted password
-// must never reach the console. The connection file dialog holds no password field (P475).
+// "Update credentials…" on a saved connection takes a pasted block. The pasted password
+// must never reach the console. The connection file dialog holds no password field.
 
 const PASSWORD = 'Zx9!pw;Qq7'; // distinctive; contains `;` to exercise label-based value bounds
 

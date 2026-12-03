@@ -7,7 +7,7 @@ import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// P637: desktop follows a phone's answer. The queue pushes its list and the board shows the child
+// Desktop follows a phone's answer. The queue pushes its list and the board shows the child
 // the approval created. Contract mobile-approvals; backend half: flows/mobileflow TestPhoneApprovals
 // (approvals_test.go); the phone half is tests/mobile/approvals.spec.ts.
 

@@ -1,7 +1,7 @@
 import { expect, test } from '../ui/fixtures';
 import { openPlan } from '../ui/support/adeV2';
 
-// P437: the Sessions dropdown of a task, a stopped row highlighted.
+// The Sessions dropdown of a task, a stopped row highlighted.
 
 test('sessions dropdown with a stopped row highlighted', async ({ relaunch }) => {
   const { window } = await openPlan(relaunch);

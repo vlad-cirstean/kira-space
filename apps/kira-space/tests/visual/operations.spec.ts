@@ -1,7 +1,7 @@
 import { expect, test } from '../ui/fixtures';
 import { IPC } from '../ui/support/ipcChannels';
 
-// P432: the Operations dock at rest, then with one failed op and one step list expanded.
+// The Operations dock at rest, then with one failed op and one step list expanded.
 
 const T0 = '2026-01-01T00:00:00.000Z';
 

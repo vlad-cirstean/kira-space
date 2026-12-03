@@ -1,5 +1,5 @@
 #!/bin/sh
-# ci-apt-install.sh <package>... — apt install for Linux CI runners, bounded and retried (P365).
+# ci-apt-install.sh <package>... — apt install for Linux CI runners, bounded and retried.
 # A slow mirror trickles data, so no apt timeout fires (PR #13: libwebkitgtk hung 865 s).
 set -eu
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

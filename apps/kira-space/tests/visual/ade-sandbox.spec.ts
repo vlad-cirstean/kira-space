@@ -3,7 +3,7 @@ import { adeBoard, openPlan } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 
-// P287: the run line's sandbox popover with denials (contract ade-sandbox, key denied).
+// The run line's sandbox popover with denials (contract ade-sandbox, key denied).
 
 type Wire = Record<string, unknown>;
 

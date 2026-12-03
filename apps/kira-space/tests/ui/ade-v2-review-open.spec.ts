@@ -203,7 +203,7 @@ test('the earlier entry points still open their branch', async ({ relaunch }) =>
 });
 
 // Contract ade-review-open, backend half: adeflow TestReviewWindowAndAgent. A press on an open
-// window answers false: the app only focuses it (P354).
+// window answers false: the app only focuses it.
 test('Review code on an open review window only focuses it', async ({ relaunch }) => {
   const existing = contract<boolean>('ade-review-open', 'AdeTaskService.OpenReviewWindow#existing');
   const { window: page, control } = await openPlan(relaunch, [

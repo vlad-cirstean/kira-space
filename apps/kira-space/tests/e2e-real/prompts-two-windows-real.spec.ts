@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { openMainWindow } from '@workbench/testing/e2eReal';
 import { expect, test } from './fixtures';
 
-// P246: a due confirm popup shows in the app's main window only. Two pages stand in for two
+// A due confirm popup shows in the app's main window only. Two pages stand in for two
 // windows: the main window's key and a random one. `Not now` in the main page skips the run, and
 // both pages list it in Operations.
 

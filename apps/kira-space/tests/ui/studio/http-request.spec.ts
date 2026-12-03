@@ -46,7 +46,7 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
     .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
     .not.toBe('none');
 
-  // Typing in the URL updates the Params table without rewriting the URL (D9).
+  // Typing in the URL updates the Params table without rewriting the URL.
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/users?limit=10');
   const paramRows = page.locator('[data-testid="http-param-row"]');
   const firstParamRow = paramRows.first();
@@ -154,7 +154,7 @@ test('Http request — a 404 shows its own hint', async ({ relaunch }) => {
   const status = page.locator('[data-testid="http-status"]');
   await expect(status).toContainText('404');
   await expect(status).toHaveClass(/err/);
-  // P28 D1: the code's meaning is the chip's tooltip now, not a standing caption below the row.
+  // The code's meaning is the chip's tooltip now, not a standing caption below the row.
   await status.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /no resource at this URL/,
@@ -232,7 +232,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  // P17 D18: the method select is an app-drawn button now, not a native <select>.
+  // The method select is an app-drawn button now, not a native <select>.
   await expect(page.locator('[data-testid="http-method-select"]')).toHaveAttribute(
     'data-value',
     'POST',

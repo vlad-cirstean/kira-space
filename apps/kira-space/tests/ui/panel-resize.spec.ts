@@ -7,7 +7,7 @@ import {
 import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
 
-// P185: a panel resize must end on every release path. Reka's splitter ends a drag only on a
+// A panel resize must end on every release path. Reka's splitter ends a drag only on a
 // `mouseup` that reaches `window`; a release it never sees (outside the viewport, swallowed by
 // the native window-drag layer) left the drag attached to the cursor.
 
@@ -125,7 +125,7 @@ test.describe('ade panel handle', () => {
   }
 });
 
-// P312: the left panel width is per module; the flow test (appflow) covers the same scenario in Go.
+// The left panel width is per module; the flow test (appflow) covers the same scenario in Go.
 test('project panel width is per module', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   const panel = page.locator('[data-testid="project-panel"]');

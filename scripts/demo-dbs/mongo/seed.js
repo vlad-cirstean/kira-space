@@ -31,9 +31,7 @@ db.orders.deleteMany({});
 db.orderItems.deleteMany({});
 db.reviews.deleteMany({});
 
-// ---------------------------------------------------------------------------
 // customers — 20,000
-// ---------------------------------------------------------------------------
 print('Seeding customers...');
 const customerIds = [];
 {
@@ -73,9 +71,7 @@ const customerIds = [];
   chunkInsert(db.customers, docs);
 }
 
-// ---------------------------------------------------------------------------
 // addresses — 20,000
-// ---------------------------------------------------------------------------
 print('Seeding addresses...');
 const addressIds = [];
 {
@@ -100,9 +96,7 @@ const addressIds = [];
   chunkInsert(db.addresses, docs);
 }
 
-// ---------------------------------------------------------------------------
 // categories — 20,000 (self-referencing)
-// ---------------------------------------------------------------------------
 print('Seeding categories...');
 const categoryIds = [];
 {
@@ -123,9 +117,7 @@ const categoryIds = [];
   chunkInsert(db.categories, docs);
 }
 
-// ---------------------------------------------------------------------------
 // products — 20,000
-// ---------------------------------------------------------------------------
 print('Seeding products...');
 const productIds = [];
 {
@@ -169,9 +161,7 @@ const productIds = [];
   chunkInsert(db.products, docs);
 }
 
-// ---------------------------------------------------------------------------
 // orders — 20,000
-// ---------------------------------------------------------------------------
 print('Seeding orders...');
 const orderIds = [];
 {
@@ -201,9 +191,7 @@ const orderIds = [];
   chunkInsert(db.orders, docs);
 }
 
-// ---------------------------------------------------------------------------
 // orderItems — 80,000 (4 per order)
-// ---------------------------------------------------------------------------
 print('Seeding orderItems...');
 {
   const docs = [];
@@ -220,9 +208,7 @@ print('Seeding orderItems...');
   chunkInsert(db.orderItems, docs);
 }
 
-// ---------------------------------------------------------------------------
 // reviews — 20,000 (unique product/customer pairs)
-// ---------------------------------------------------------------------------
 print('Seeding reviews...');
 {
   const docs = [];

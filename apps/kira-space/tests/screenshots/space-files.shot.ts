@@ -6,7 +6,7 @@ import { IPC } from '../ui/support/ipcChannels';
 import { STORY, storyBoard } from './support/buildStory';
 import { shoot } from './support/shoot';
 
-// P734: the task Files window with a file open and its row menu. Run by `bun run screenshots`;
+// The task Files window with a file open and its row menu. Run by `bun run screenshots`;
 // output goes to /screenshots/framed.
 
 const t = (id: string) => `[data-testid="${id}"]`;

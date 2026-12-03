@@ -48,7 +48,7 @@ test.describe('tabs per window', () => {
     await sqlite?.stop();
   });
 
-  // Connections are app-wide (D1): connecting from one page broadcasts kira:connection:state to
+  // Connections are app-wide: connecting from one page broadcasts kira:connection:state to
   // every other page too, so only the first call here actually needs to drive the Connect context
   // menu item — a second page's own attempt would find "Disconnect" already showing instead, since
   // by the time it looks the connection is already live from the first page's own action.
@@ -115,7 +115,7 @@ test.describe('tabs per window', () => {
     await pageTwo.waitForSelector('[data-testid="status-bar"]');
     await selectStudio(pageTwo);
 
-    // The connection itself is app-wide (D1) — added once, from page one.
+    // The connection itself is app-wide — added once, from page one.
     await createConnection(kira, { name: 'Real SQLite', kind: 'sqlite', database: sqlite.path });
 
     // A reload re-hydrates from a plain ConnectionsService.List() call — real backend state, not a

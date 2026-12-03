@@ -1,5 +1,5 @@
 #!/bin/sh
-# check-push-refs.sh — pre-push branch-name gate (P330). Reads git's pre-push stdin: one
+# check-push-refs.sh — pre-push branch-name gate. Reads git's pre-push stdin: one
 # "<local ref> <local sha> <remote ref> <remote sha>" line per ref. A branch push must target main or
 # chapter/v<major>.<minor>.<patch>; tag pushes, deletes and other refs pass. Exit 1 names each refusal.
 set -eu

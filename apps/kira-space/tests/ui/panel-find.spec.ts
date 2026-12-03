@@ -6,7 +6,7 @@ import { switchModule } from './support/moduleRoundTrip';
 import { expectPanelFind } from './support/panelFind';
 import type { ControlSnapshot } from './support/types';
 
-// P665: Cmd/Ctrl+F with focus in a left panel reveals and focuses that panel's search. UI-only: no
+// Cmd/Ctrl+F with focus in a left panel reveals and focuses that panel's search. UI-only: no
 // backend half. The menu Find event and the palette entry route to the same panel search.
 
 const t = (id: string) => `[data-testid="${id}"]`;

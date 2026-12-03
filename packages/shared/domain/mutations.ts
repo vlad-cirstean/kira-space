@@ -24,7 +24,7 @@ export const mutationRowOpSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
 ]);
 export type MutationRowOp = z.infer<typeof mutationRowOpSchema>;
 
-// Adapter-side only (D1): always one table. Constructed by engine/data.ts from a decoded
+// Adapter-side only: always one table. Constructed by engine/data.ts from a decoded
 // NodePath plus the wire's own `ops` — never parsed as a whole from an external boundary.
 export interface MutationPlan {
   path: NodePath;

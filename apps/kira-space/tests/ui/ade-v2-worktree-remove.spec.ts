@@ -5,7 +5,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Removing a worktree needs no confirm dialog (P702): a clean row goes at once, a row with changes
+// Removing a worktree needs no confirm dialog: a clean row goes at once, a row with changes
 // shows the labelled discard. Contract ade-worktree-remove; backend half: flows/adeflow
 // TestUserWorktreeRemoveNoConfirm (adeflow/worktreeremove_test.go). A stale-token refusal reloads the
 // board; backend half: TestDiscardTokenFollowsShownSet (adeflow/discardtoken_test.go).

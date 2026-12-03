@@ -1,4 +1,4 @@
-// P433: switching away from a tab and back keeps its state and re-reads nothing. The backend never
+// Switching away from a tab and back keeps its state and re-reads nothing. The backend never
 // changes behaviour here, so the scenarios assert what crosses the mock IPC boundary and what the
 // user sees: kept key-value page, kept console cursor.
 import type { Page } from '@playwright/test';

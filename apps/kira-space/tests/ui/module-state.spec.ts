@@ -8,7 +8,7 @@ import { scrollTo, scrollTop } from './support/scroll';
 import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
 
-// P660: view state of module panels and the Agents full view survives leaving the module and
+// View state of module panels and the Agents full view survives leaving the module and
 // coming back. One round trip per module: set state, switch away, switch back, assert.
 
 const REPO = {

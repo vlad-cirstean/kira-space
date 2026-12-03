@@ -55,7 +55,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await expect(orderItemsRow).toHaveAttribute('data-kind', 'table');
   // D15: "Views"/"Materialized views" are frontend-only grouping headings over the real
   // view/matview-kind nodes the fixture carries — same reasoning as mysql's own "Routines"
-  // finding (D20); there is no backend "folder" node kind at all.
+  // finding; there is no backend "folder" node kind at all.
   const viewsFolder = await findRow(page, `${DB_PATH}#view`);
   await expect(viewsFolder).toBeVisible();
   await expect(viewsFolder).toContainText('Views');
@@ -66,7 +66,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
     page.locator('[data-testid="tree-row"]').filter({ hasText: 'INFORMATION_SCHEMA' }),
   ).toHaveCount(0);
 
-  // --- Filter by this value: backtick-quoted, and it really narrows the grid (D29) --------------
+  // --- Filter by this value: backtick-quoted, and it really narrows the grid --------------
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="id"]')).toBeVisible();
@@ -112,7 +112,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await idCell.dblclick();
   await expect(page.locator('[data-testid="grid-cell-input"]')).toHaveCount(0);
 
-  // --- the definition tab's Table properties section, and no PK badge anywhere (D18/D22) --------
+  // --- the definition tab's Table properties section, and no PK badge anywhere --------
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   const definitionView = page.locator('[data-testid="definition-view"]');
@@ -125,7 +125,7 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await expect(tableSection).toContainText('Sorting key');
   await expect(page.locator('.header-key', { hasText: 'PK' })).toHaveCount(0);
 
-  // --- the console tab is really in SQL mode, and runs a statement (D30) -------------------------
+  // --- the console tab is really in SQL mode, and runs a statement -------------------------
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const consoleView = page.locator('[data-testid="console-view"]');

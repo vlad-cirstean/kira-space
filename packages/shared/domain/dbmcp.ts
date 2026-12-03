@@ -25,7 +25,7 @@ export const dbMcpInstallResultSchema = /*#__PURE__*/ z.object({
 });
 export type DbMcpInstallResult = z.infer<typeof dbMcpInstallResultSchema>;
 
-// P520: the payloads of the dbmcp approval kinds (internal/dbmcp/approval_item.go). The common item
+// The payloads of the dbmcp approval kinds (internal/dbmcp/approval_item.go). The common item
 // fields (target, operation, origin) are approvals.ts's.
 export const dbMcpApprovalPlanIssueSchema = /*#__PURE__*/ z.object({
   severity: /*#__PURE__*/ z.enum(['warn', 'info']),
@@ -122,7 +122,7 @@ export function accessSummaryOf(c: DbMcpAccessInput): string {
   return parts.length > 0 ? parts.join(', ') : 'none';
 }
 
-// The jq filters a run_query or exec call carries (P803): the select the agent gets back and the names the
+// The jq filters a run_query or exec call carries: the select the agent gets back and the names the
 // keep stores. Both are absent when the call has none.
 const filterFields = {
   select: z.string().optional(),
@@ -263,14 +263,14 @@ export const apiRequestPayloadSchema = /*#__PURE__*/ z.object({
   credentials: z.array(z.object({ name: z.string(), hosts: z.array(z.string()) })),
   followRedirects: z.boolean(),
   timeoutSeconds: z.number(),
-  // Kept variables the request uses (P678), with where each is read.
+  // Kept variables the request uses, with where each is read.
   kept: z
     .array(keptUseSchema)
     .nullish()
     .transform((v) => v ?? []),
-  // Values the agent asked the user for (P679): typed on the card (needed) or already held (stored).
+  // Values the agent asked the user for: typed on the card (needed) or already held (stored).
   inputs: z.array(apiInputSchema).default([]),
-  // "Review the response" on the card (P677): offered, and already on by settings.
+  // "Review the response" on the card: offered, and already on by settings.
   reviewOffered: z.boolean().default(false),
   reviewResult: z.boolean().default(false),
 });
@@ -460,13 +460,13 @@ export const dbMcpPendingResponseSchema = /*#__PURE__*/ z.object({
   requestId: z.string(),
   text: z.string(),
   isError: z.boolean(),
-  // The response a script read, and the script that turned it into text (P677); empty without one.
+  // The response a script read, and the script that turned it into text; empty without one.
   raw: z.string().default(''),
   script: z
     .object({ source: z.string(), hash: z.string() })
     .nullish()
     .transform((v) => v ?? null),
-  // Values the script keeps once the result is sent (P678).
+  // Values the script keeps once the result is sent.
   keep: z
     .array(keptStagedSchema)
     .nullish()
@@ -525,7 +525,7 @@ export const dbMcpRunQueryResultSchema = /*#__PURE__*/ z.discriminatedUnion('kin
 ]);
 export type DbMcpRunQueryResult = z.infer<typeof dbMcpRunQueryResultSchema>;
 
-// P535: kinds with a structured browse (internal/dbmcp browseKinds).
+// Kinds with a structured browse (internal/dbmcp browseKinds).
 export const BROWSE_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'postgres',
   'mysql',
@@ -534,7 +534,7 @@ export const BROWSE_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'clickhouse',
 ]);
 
-// P532: kinds the per-connection table allow list applies to (internal/tableref Levels > 0).
+// Kinds the per-connection table allow list applies to (internal/tableref Levels > 0).
 export const TABLE_LIST_KINDS: ReadonlySet<string> = /*#__PURE__*/ new Set([
   'postgres',
   'mysql',

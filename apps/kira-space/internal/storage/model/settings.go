@@ -269,7 +269,7 @@ func ValidDateFormat(v string) bool {
 	return v == "relative" || v == "absolute"
 }
 
-// GitPatch mirrors GitSettings' own `.partial()` shape (G7 D16).
+// GitPatch mirrors GitSettings' own `.partial()` shape.
 type GitPatch struct {
 	ProtectedBranches        *[]string `json:"protectedBranches,omitempty"`
 	FetchAutoIntervalMinutes *int      `json:"fetchAutoIntervalMinutes,omitempty"`
@@ -277,7 +277,7 @@ type GitPatch struct {
 	GraphFontSize            *int      `json:"graphFontSize,omitempty"`
 }
 
-// AdePatch mirrors AdeSettings' own `.partial()` shape (§7).
+// AdePatch mirrors AdeSettings' own `.partial()` shape.
 type AdePatch struct {
 	HistoryDays     *int      `json:"historyDays,omitempty"`
 	OffDays         *[]string `json:"offDays,omitempty"`

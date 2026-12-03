@@ -19,7 +19,7 @@ export type ReferenceKind = 'resolved' | 'deferred' | 'dynamic' | 'unknown';
 export interface Reference {
   name: string;
   kind: ReferenceKind;
-  /** The transform names, left to right — present only when non-empty (D4), which is what keeps
+  /** The transform names, left to right — present only when non-empty, which is what keeps
    *  every existing corpus case and every stored request byte-identical after this phase: a
    *  reference with no pipeline reports exactly what it always has. */
   pipeline?: readonly TransformName[];

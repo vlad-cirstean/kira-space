@@ -147,7 +147,7 @@ func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach fu
 		db.trigger(persist)
 	})
 	// window.ts's closed handler only clears its pending timeout, never flushes — parity keeps
-	// that here too (D8): a bounds write in flight when the window closes is simply dropped.
+	// that here too: a bounds write in flight when the window closes is simply dropped.
 	offClosing := win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 		db.cancel()
 	})
@@ -187,7 +187,7 @@ func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach fu
 }
 
 // cascadeStep is the classic one-title-bar-step offset a freshly opened window gets from the
-// window it cascades from (D10) — large enough that the new window is unmistakably a second
+// window it cascades from — large enough that the new window is unmistakably a second
 // window, not a resize glitch on the first.
 const cascadeStep = 24
 

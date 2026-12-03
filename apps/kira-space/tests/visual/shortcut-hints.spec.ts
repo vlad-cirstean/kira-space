@@ -12,7 +12,7 @@ import {
 import { IPC } from '../ui/support/ipcChannels';
 import { repoRowById } from '../ui/support/repoRows';
 
-// P712: the shortcut chip in a button tooltip, and the right-aligned chip column in a context menu.
+// The shortcut chip in a button tooltip, and the right-aligned chip column in a context menu.
 
 const TIP = '[data-slot="tooltip-content"]';
 

@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, studioTest as test } from '../fixtures';
 import { openProofWindow, proofControl, threeSteps } from './support/proof';
 
-// P748: the proof window grids draw cell and row lines in --kira-grid-line. The backend half is the
+// The proof window grids draw cell and row lines in --kira-grid-line. The backend half is the
 // existing proof flow tests: nothing about the payload changes, only how it renders.
 
 const result = (page: Page) => page.locator('[data-testid="proof-step-result"]');

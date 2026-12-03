@@ -52,7 +52,7 @@ export function gridRow(page: Page, row: number): Locator {
   return page.locator(`[data-testid="grid-row"][data-row="${row}"]`);
 }
 
-/** The FK/PK nav button for one cell — the single host-owned button (D11b), moved into the cell
+/** The FK/PK nav button for one cell — the single host-owned button, moved into the cell
  *  on hover/selection, so a nested locator resolves it correctly once it's showing there. */
 export function cellNavButton(page: Page, row: number, column: string): Locator {
   return gridCell(page, row, column).locator('[data-testid="cell-nav-button"]');
@@ -65,8 +65,8 @@ export async function clickCellNav(page: Page, row: number, column: string): Pro
   await cellNavButton(page, row, column).click();
 }
 
-/** P67: the FK-cell preview popover — a single left-click on an FK nav button opens this instead
- *  of navigating (§3), so this locator is a sibling of `cellNavButton` above, not nested under it
+/** The FK-cell preview popover — a single left-click on an FK nav button opens this instead
+ *  of navigating, so this locator is a sibling of `cellNavButton` above, not nested under it
  *  (the popover isn't scoped to any one cell's DOM once open). */
 export function fkPreview(page: Page): Locator {
   return page.locator('[data-testid="fk-preview"]');

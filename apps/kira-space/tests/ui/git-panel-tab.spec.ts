@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// P220: the Git panel's Repos/Review choice persists (localStorage `kira.git.panelTab`),
+// The Git panel's Repos/Review choice persists (localStorage `kira.git.panelTab`),
 // defaults to Repos, and is never overwritten by opening a repo or re-mounting the panel.
 
 const REPO = {

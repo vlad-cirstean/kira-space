@@ -86,7 +86,7 @@ export function measureClickToDom(
 export interface ScrollResponseDeltas {
   /** `KiraSlickGrid.render()` entry's __kiraGridScrollWorkStart mark → MutationObserver callback (see below). */
   workDeltas: number[];
-  /** The original end-to-end number: synchronous trigger → MutationObserver callback (D5/D6). */
+  /** The original end-to-end number: synchronous trigger → MutationObserver callback. */
   e2eDeltas: number[];
 }
 
@@ -212,7 +212,7 @@ export function measureSustainedScroll(
       function uncoveredPx(): number {
         const rows = document.querySelectorAll<HTMLElement>('[data-testid="grid-row"]');
         const viewStart = el.scrollTop;
-        // P182: the sticky header sits above the canvas inside the scroller; row offsets are canvas-relative.
+        // The sticky header sits above the canvas inside the scroller; row offsets are canvas-relative.
         const canvasTop = el.querySelector<HTMLElement>('.grid-canvas')?.offsetTop ?? 0;
         const viewEnd = viewStart + el.clientHeight - canvasTop;
         if (rows.length === 0) return Math.max(0, viewEnd - viewStart);

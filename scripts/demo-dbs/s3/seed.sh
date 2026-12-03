@@ -9,7 +9,7 @@ set -euo pipefail
 
 awslocal s3 mb s3://kira-demo-bucket >/dev/null || true
 awslocal s3 mb s3://kira-empty-bucket >/dev/null || true
-# P33: the upload target — also the D17 case of a bucket with nothing in it to open an object
+# The upload target — also the D17 case of a bucket with nothing in it to open an object
 # from, so Upload has to be reachable from the tree's bucket row itself.
 awslocal s3 mb s3://kira-uploads-bucket >/dev/null || true
 
@@ -41,7 +41,7 @@ head -c 2000000 /dev/zero | tr '\0' 'c' |
 head -c 8000000 /dev/zero | tr '\0' 'd' |
   awslocal s3 cp - s3://kira-demo-bucket/sizes/huge.bin --content-type application/octet-stream >/dev/null
 # A real, tiny PNG (1x1, transparent) — small enough to preview, but its bytes are not valid
-# UTF-8, so Edit is refused with the not-UTF-8 reason (D7) while the lossy preview still renders.
+# UTF-8, so Edit is refused with the not-UTF-8 reason while the lossy preview still renders.
 echo -n 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' |
   base64 -d |
   awslocal s3 cp - s3://kira-demo-bucket/sizes/logo.png --content-type image/png >/dev/null

@@ -25,9 +25,9 @@ export interface Caps {
   documents: boolean;
   keyValue: boolean;
   stream: boolean;
-  /** P41: this engine's containers hold an arbitrarily nested, unbounded key space. The project
+  /** This engine's containers hold an arbitrarily nested, unbounded key space. The project
    *  tree shows the containers only (a redis `database`, an s3 `bucket`); the space itself is
-   *  navigated in a Browse tab (§8.18). True for redis and s3, false for the other nine. */
+   *  navigated in a Browse tab. True for redis and s3, false for the other nine. */
   keyBrowser: boolean;
   /** The adapter implements KeyTypes() — a batch of paths answered with each one's
    *  engine-level value type, in one round trip. True only for redis (Browse's per-key type

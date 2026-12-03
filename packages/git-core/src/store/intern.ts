@@ -9,7 +9,7 @@ import { growUint32 } from '../lib/typed.ts';
 
 /** Rough per-string retained-heap estimate: a UTF-16 char is 2 bytes in V8, plus a fixed
  *  string-object overhead. Not exact — exactness would need engine internals no public API
- *  exposes — but stable enough to catch a regression in `stats()` (W4/W15). */
+ *  exposes — but stable enough to catch a regression in `stats()`. */
 const STRING_OVERHEAD_BYTES = 24;
 
 function estimateStringBytes(value: string): number {
@@ -58,7 +58,7 @@ export class StringInterner {
   }
 
   /** Every string interned since id `base`, in id order — the wire format's dictionary delta
-   *  (W3): a packed chunk carries only the strings the receiver doesn't already have. */
+   *: a packed chunk carries only the strings the receiver doesn't already have. */
   valuesFrom(base: number): readonly string[] {
     assert(
       base >= 0 && base <= this.#values.length,

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-// P420: the validation-proof window's domain. Mirrors internal/proof's wire types and the payload
+// The validation-proof window's domain. Mirrors internal/proof's wire types and the payload
 // shapes internal/proof/validate.go stores; Go validates first, the window parses again before
 // building a page from a payload.
 
@@ -43,7 +43,7 @@ export const proofKeyValuePayloadSchema = /*#__PURE__*/ z.object({
 });
 export type ProofKeyValuePayload = z.infer<typeof proofKeyValuePayloadSchema>;
 
-// P794: GFM text; ```mermaid fences carry diagrams and basic charts. Go refuses HTML, links, images.
+// GFM text; ```mermaid fences carry diagrams and basic charts. Go refuses HTML, links, images.
 export const proofMarkdownPayloadSchema = /*#__PURE__*/ z.object({ text: z.string() });
 export type ProofMarkdownPayload = z.infer<typeof proofMarkdownPayloadSchema>;
 
@@ -173,7 +173,7 @@ export type ProofWindowTarget = z.infer<typeof proofWindowTargetSchema>;
 export const proofChangedSchema = /*#__PURE__*/ z.object({ sessionId: z.string() });
 export type ProofChanged = z.infer<typeof proofChangedSchema>;
 
-// P520: payload of a proof.review approval item (internal/proof putReview).
+// Payload of a proof.review approval item (internal/proof putReview).
 export const proofReviewPayloadSchema = /*#__PURE__*/ z.object({
   sessionId: z.string(),
   taskId: z.string(),

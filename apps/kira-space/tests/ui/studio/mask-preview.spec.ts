@@ -232,7 +232,7 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   // permanently inert control) since this connection has no masked columns yet.
   await expect(page.locator('[data-testid="toolbar-mask-preview"]')).toHaveCount(0);
 
-  // Mark the email column PII via the header menu (§6.7) — this both writes the rule and turns
+  // Mark the email column PII via the header menu — this both writes the rule and turns
   // the preview on for this tab immediately (menu.ts's own markColumnMaskKind).
   await page.click('[data-testid="grid-header-cell"][data-column="email"]', { button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
@@ -248,12 +248,12 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(gridCell(page, 0, 'email')).toHaveText('m•••••••••••••@acme.example');
   await expect(gridCell(page, 0, 'email')).toHaveClass(/cell-masked/);
-  // NULL stays NULL — masking a NULL would invent a value that is not there (§2.3).
+  // NULL stays NULL — masking a NULL would invent a value that is not there.
   await expect(gridCell(page, 1, 'email')).toHaveText('NULL');
   await expect(page.locator('[data-testid="mask-preview-strip"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-only');
 
-  // Edit lockout (§6.4): the grid is read-only while masked, and the cell editor panel shows the
+  // Edit lockout: the grid is read-only while masked, and the cell editor panel shows the
   // 'masked' reason first.
   await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeDisabled();
   await expect(page.locator('[data-testid="toolbar-delete-row"]')).toBeDisabled();

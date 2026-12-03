@@ -82,7 +82,7 @@ jobs:
         with:
           ref: ${{ needs.tag.outputs.sha }}
 
-      # P119: the tag versions the app. build/config.yml's info.version is the one place the build
+      # The tag versions the app. build/config.yml's info.version is the one place the build
       # reads a version; from there it is linked into the binary and stamped into Info.plist, and
       # verify:packaging's A5 asserts the bundle carries it.
       - name: Set the app version from the release tag
@@ -104,7 +104,7 @@ jobs:
 
       - run: bun run package
 
-      # P10: `package` already produced and signed the .dmg — this only gives it the
+      # `package` already produced and signed the .dmg — this only gives it the
       # platform-qualified name its release asset carries. scripts/install.sh downloads this exact
       # name, so renaming it breaks install and update.
       - name: Name the signed disk image for distribution

@@ -47,7 +47,7 @@ const collectionsStore = useCollectionsStore();
 // `refreshApiQuery`'s own in-flight capture never mistakes it for a test's own mocked fetch.
 await new Promise((resolve) => setTimeout(resolve, 0));
 
-// P112: collections/items are now a computed view over the TanStack Query cache, not a settable
+// Collections/items are now a computed view over the TanStack Query cache, not a settable
 // field — seed the tree the same way a real List response would land.
 function seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void {
   queryClient.setQueryData(apiCollectionsTreeKey, { collections, items });

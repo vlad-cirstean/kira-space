@@ -15,7 +15,7 @@ import { buildGraphStreamChunk } from './support/graphStreamFixture';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// P225: outer-lane nodes must not clip, and a second-parent line must keep its own lane, across
+// Outer-lane nodes must not clip, and a second-parent line must keep its own lane, across
 // scroll, row click and Load more. Needs the real layout worker, SlickGrid and paint.
 
 const REPO = {

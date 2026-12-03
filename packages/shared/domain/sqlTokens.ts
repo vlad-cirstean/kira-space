@@ -17,7 +17,7 @@ export interface LNode {
   readonly nextSibling: LNode | null;
 }
 
-// P115 H5: was its own field-by-field copy of SqlLexOptions (a fifth copy of that shape, past
+// Was its own field-by-field copy of SqlLexOptions (a fifth copy of that shape, past
 // SqlLexOptions/LintSqlOptions/SplitSqlOptions's own three) — extending it directly also lets
 // scanLevel below hand `opts` itself to scanSpanNode, no projected subset object needed.
 export interface SqlTokenOptions extends SqlLexOptions {

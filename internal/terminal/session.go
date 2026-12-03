@@ -55,7 +55,7 @@ var ErrDuplicateSession = errors.New("terminal: session id already in use")
 var ErrRegistryClosed = errors.New("terminal: window or registry closed during open")
 
 // Session is one live PTY: the process, the master fd, and the single reader goroutine that owns
-// both (§4). Every exported method is safe to call from any goroutine.
+// both. Every exported method is safe to call from any goroutine.
 type Session struct {
 	id    string
 	shell string

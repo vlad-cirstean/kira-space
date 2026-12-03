@@ -6,11 +6,9 @@
 import type { PackedCommitChunk, StreamKey } from './contract.ts';
 import { fromWire as graphChunkFromWire, toWire as graphChunkToWire } from './graphChunkCodec.ts';
 
-// ---------------------------------------------------------------------------------------
 // The FlatBuffers seam. Keyed on StreamKey, not on the payload's shape: today only
 // "graph.stream" carries a schema this way, and the never-defaulted switch below means the next
 // stream key added to the contract is a compile error here, not a silent pass-through.
-// ---------------------------------------------------------------------------------------
 
 /** The `commits` field, once reduced to a single tagged `ArrayBuffer` by a schema-specific
  *  `toWire`. `$fb` names *which* schema (and, after the slash, which version of this dispatch's

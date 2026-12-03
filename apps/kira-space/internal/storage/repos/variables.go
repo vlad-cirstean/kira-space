@@ -158,7 +158,7 @@ func (r *VariablesRepo) List(scope model.VariableScope, ownerID string) ([]model
 
 // Upsert creates (id == "") or updates one variable. value is a three-state pointer — nil = leave
 // the stored value untouched, matching connections.Input.Password's own "nil = unchanged" contract
-// (connections/input.go). F2: a secret's list projection is always "" (D4/D5), so a
+// (connections/input.go). F2: a secret's list projection is always "", so a
 // caller that reads a row, edits only its name or description, and writes it back without ever
 // revealing the secret has no real plaintext to send — a plain string parameter forced every such
 // edit to send "" and Upsert unconditionally re-encrypted it, silently wiping the secret. nil closes
@@ -199,7 +199,7 @@ func (r *VariablesRepo) History(variableID string) ([]model.VariableHistoryEntry
 	return out, nil
 }
 
-// ---- the gated reveal's own accessors (D8) — called only after apivars.Service has already
+// ---- the gated reveal's own accessors — called only after apivars.Service has already
 // authorized the reveal; neither method gates anything itself. ----
 
 // revealSecret is RevealValue's and RevealHistoryValue's own shared shape: read

@@ -15,7 +15,7 @@ import type { CompiledQuery } from './query.ts';
 /** Exactly what `matchRef` reads off a ref — `RefRecord` (core, `refs.list`'s own fixture-free
  *  shape) satisfies this structurally, and so does `RefRow` (`@kira/git-ipc`'s wire mirror,
  *  identical but for the `objectType` field `matchRef` never touches), so `ui/src/state/
- *  search.ts` (W10) can call this directly against `RefsState`'s own `RefRow[]` with no adapter
+ *  search.ts` can call this directly against `RefsState`'s own `RefRow[]` with no adapter
  *  or cast. */
 export type MatchableRef = Pick<RefRecord, 'shortName' | 'annotation'>;
 
@@ -31,7 +31,7 @@ export type SearchField =
   | 'sha'
   | 'refName'
   | 'tagAnnotation'
-  // G24 D11: matchRef's own `pr` arm — a ref's associated PR number/title, client-side only (F9:
+  // MatchRef's own `pr` arm — a ref's associated PR number/title, client-side only (F9:
   // the wire's SearchMatchField union is commits-only; these two never cross the wire).
   | 'changeRequestNumber'
   | 'changeRequestTitle';

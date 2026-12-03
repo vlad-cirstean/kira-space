@@ -85,21 +85,21 @@ export type HttpWireFidelity = 'exact' | 'http2' | 'proxied';
 // a restored/stored entry simply carries none.
 export interface HttpWireExchange {
   /** The request as Go rendered it: exact bytes for `exact` (P9 F7), the equivalent HTTP/1.1
-   *  form otherwise (D3). Secret values are masked back to `{{name}}` (D6). */
+   *  form otherwise. Secret values are masked back to `{{name}}`. */
   request: string;
-  /** Status line + headers only — the body is not duplicated here (D5); the pane concatenates the
+  /** Status line + headers only — the body is not duplicated here; the pane concatenates the
    *  response object it already has. Alphabetised and canonicalised by net/http (F1/F10). */
   responseHead: string;
   fidelity: HttpWireFidelity;
   /** How many distinct secret values were masked in `request` — 0 for a request using none. */
   maskedSecrets: number;
-  /** True when a body was elided or truncated in `request` (D4). */
+  /** True when a body was elided or truncated in `request`. */
   requestBodyElided: boolean;
 }
 
 // httpclient.Response — what comes back. `body`'s meaning depends on `bodyEncoding`: 'utf8' is the
 // text itself, 'base64' is the raw bytes so a binary response never gets corrupted round-tripping
-// through Go's `encoding/json` (D4).
+// through Go's `encoding/json`.
 export interface HttpResponseWire {
   status: number;
   statusText: string;
@@ -112,8 +112,8 @@ export interface HttpResponseWire {
   elapsedMs: number;
   finalUrl: string;
   redirects: HttpRedirectHop[];
-  /** P9 D2/D7: absent when the send failed before a response existed (D15), a dump error occurred
-   *  (D2), or this response was read back out of P8's history store (D7 strips it before Record). */
+  /** P9 D2/D7: absent when the send failed before a response existed, a dump error occurred
+   *, or this response was read back out of P8's history store (D7 strips it before Record). */
   wire?: HttpWireExchange;
 }
 
@@ -298,7 +298,7 @@ export const httpRequestTabStateSchema = /*#__PURE__*/ z.object({
   // /v2/orders everywhere, and the alternative is teaching every title consumer about collections.
   itemId: z.string().nullable().default(null),
   name: z.string().default(''),
-  // P90: per-request overrides of the seven api settings leaves, every leaf null (inherit) on a
+  // Per-request overrides of the seven api settings leaves, every leaf null (inherit) on a
   // request that has never touched the Settings panel. `.default({})` doesn't type-check against
   // this pinned zod (§2.2's own hedge) — the seven-null literal is behaviourally identical.
   settings: httpRequestSettingsSchema.default({

@@ -28,7 +28,7 @@ export interface KafkaFixture {
   stop(): Promise<void>;
 }
 
-// One container per test process, same discipline as support/redis.ts (§11b).
+// One container per test process, same discipline as support/redis.ts.
 let memoized: Promise<KafkaFixture> | null = null;
 
 export function startKafka(): Promise<KafkaFixture> {

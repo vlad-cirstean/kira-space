@@ -207,7 +207,7 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
   expect(consoleErrors).toEqual([]);
 });
 
-// P41: the Browse panel's own filter and Up affordances — frontend-only (P50 §4.3 row 12): every
+// The Browse panel's own filter and Up affordances — frontend-only (P50 §4.3 row 12): every
 // assertion here is over an already-loaded level, which the fixture's already-captured user/1
 // listing (four rows) already provides.
 test('redis (frontend, mocked IPC) — browse tab: filter and Up', async ({

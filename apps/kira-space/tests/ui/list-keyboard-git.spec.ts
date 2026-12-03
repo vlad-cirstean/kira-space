@@ -9,7 +9,7 @@ import {
   openReviewListing,
 } from './support/gitUiPortFixtures';
 
-// P264: the git lists bound through the shared useListNavigation: commit file tree, branch picker
+// The git lists bound through the shared useListNavigation: commit file tree, branch picker
 // and review commit list. Same key set as every other list; the menu returns focus to its row.
 
 const menu = (p: Page) => p.locator('[data-testid="context-menu"]');

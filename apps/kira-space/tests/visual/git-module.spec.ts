@@ -4,7 +4,7 @@ import { buildGraphStreamChunk } from '../ui/support/graphStreamFixture';
 import { IPC } from '../ui/support/ipcChannels';
 import type { ControlSnapshot } from '../ui/support/types';
 
-// P229: the Git module's look (surfaces, row density, badges, detail pane, dialogs) against the
+// The Git module's look (surfaces, row density, badges, detail pane, dialogs) against the
 // rest of the app. Mocked git transport; commit times sit a fixed 3.5h before the run, so the
 // relative date column always reads "3h".
 

@@ -53,7 +53,7 @@ func (f *fakeDriver) OnLost(cb func(error)) {
 	f.mu.Unlock()
 }
 
-// simulateLoss stands in for caffeinate.go's reaper goroutine (§2.3) calling back into the
+// simulateLoss stands in for caffeinate.go's reaper goroutine calling back into the
 // controller after the underlying process exited on its own — fakeDriver has no real child to
 // reap, so the test drives the same callback directly.
 func (f *fakeDriver) simulateLoss(err error) {

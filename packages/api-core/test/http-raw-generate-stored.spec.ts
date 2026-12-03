@@ -1,4 +1,4 @@
-// P18 D8: generateRawRequestFromStored is the small adapter the Raw pane's stored-entry reader
+// GenerateRawRequestFromStored is the small adapter the Raw pane's stored-entry reader
 // uses — same rendering as generateRawRequest, over a ResponseHistorySnapshot.request's four
 // fields (method/url/headers/body) rather than a live tab's HttpRequestTabState.
 

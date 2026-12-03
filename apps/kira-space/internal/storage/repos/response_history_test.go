@@ -231,7 +231,7 @@ func TestResponseHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 		t.Fatalf("Record newest: %v", err)
 	}
 
-	// The property a per-scope cap alone cannot give (D6): item2 never had more than two entries
+	// The property a per-scope cap alone cannot give: item2 never had more than two entries
 	// (well under its own 30-row cap), yet it lost one to the *global* sweep because the two
 	// oldest rows in the whole table happened to belong to two different scopes.
 	e1, err := r.List(item1)

@@ -8,7 +8,7 @@ import { z } from 'zod';
 export const rowDensitySchema = /*#__PURE__*/ z.enum(['compact', 'comfortable']);
 export type RowDensity = z.infer<typeof rowDensitySchema>;
 
-// P17 D6: the one numeric bound the appearance panes read (input min/max attributes, the
+// The one numeric bound the appearance panes read (input min/max attributes, the
 // settings dialog's own validity check), as an exported constant so it's one number, not two
 // hard-coded copies.
 export const FONT_SIZE_RANGE = { min: 9, max: 24 } as const;
@@ -27,7 +27,7 @@ export const appearanceSettingsSchema = /*#__PURE__*/ z.object({
   // hydrate.
   fontSize: z.number(),
   rowDensity: rowDensitySchema,
-  // P42 D14: word wrap in every Monaco surface (query console, Mongo console, cell editor,
+  // Word wrap in every Monaco surface (query console, Mongo console, cell editor,
   // definition view, ...). `.default(true)` keeps a settings row saved before this field existed
   // wrapping as it always did.
   wordWrap: z.boolean().default(true),
@@ -42,12 +42,12 @@ export type AppearanceSettings = z.infer<typeof appearanceSettingsSchema>;
 export const logLevelSchema = /*#__PURE__*/ z.enum(['off', 'error', 'warn', 'info', 'debug']);
 export type LogLevel = z.infer<typeof logLevelSchema>;
 
-// P316: the agent harness every new agent run, launch and structured call uses. A string id, not an
+// The agent harness every new agent run, launch and structured call uses. A string id, not an
 // enum: the registered providers live in Go, and an unknown id falls back to the default there.
 export const DEFAULT_AGENT_PROVIDER = 'claude';
 export const agentSettingsSchema = /*#__PURE__*/ z.object({
   provider: z.string().default(DEFAULT_AGENT_PROVIDER),
-  // P455: agents the app starts skip the user's own agent config (P588: off by default).
+  // Agents the app starts skip the user's own agent config (P588: off by default).
   hermetic: z.boolean().default(false),
 });
 export type AgentSettings = z.infer<typeof agentSettingsSchema>;

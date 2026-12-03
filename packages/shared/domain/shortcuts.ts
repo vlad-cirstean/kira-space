@@ -50,7 +50,7 @@ export const SHORTCUTS = {
   'view.refresh': { scope: 'view', chord: { key: 'F5' } },
   'view.run': { scope: 'view', chord: { key: 'Return', cmdOrCtrl: true } },
   'view.runAll': { scope: 'view', chord: { key: 'Return', cmdOrCtrl: true, shift: true } },
-  // P13 D7: VS Code's own Format Document chord — ⌥⇧F on macOS — so it's the one a user already
+  // VS Code's own Format Document chord — ⌥⇧F on macOS — so it's the one a user already
   // has in their fingers.
   'view.format': { scope: 'view', chord: { key: 'F', shift: true, alt: true } },
   'view.explain': { scope: 'view', chord: { key: 'X', cmdOrCtrl: true, shift: true } },

@@ -8,7 +8,7 @@ import { createConnection, newConnectionArgs } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
 import { connectionRow } from './support/tree';
 
-// Connection menu and lifecycle over the file-backed config (P475). Fields live in the file, so
+// Connection menu and lifecycle over the file-backed config. Fields live in the file, so
 // these scenarios cover what stays in the app: create, duplicate, delete, copy URI, and the menu
 // no longer offering a colour or read-only edit. The file dialog is covered by connection-files.
 

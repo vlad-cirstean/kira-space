@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// LogRetentionDays mirrors log.ts's LOG_RETENTION_DAYS (D12): a fixed constant, not
+// LogRetentionDays mirrors log.ts's LOG_RETENTION_DAYS: a fixed constant, not
 // advanced.opLogRetentionDays — that setting is documented as the op log's own retention, and
 // silently reusing it here would surprise a user who sets it low to keep the op log small.
 const LogRetentionDays = 30

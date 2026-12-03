@@ -64,7 +64,7 @@ func buildItem(sub *application.Menu, item Item, d MenuDeps) {
 		addItem(sub, emitItem)
 
 	case ItemQuit:
-		// No role, so menuItem.action stays handleClick rather than terminate: (§1.3) — the
+		// No role, so menuItem.action stays handleClick rather than terminate: — the
 		// only way this item's own label and click path stay ours.
 		quitItem := application.NewMenuItem(item.Label)
 		if item.Accelerator != "" {

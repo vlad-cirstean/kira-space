@@ -11,7 +11,7 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, settleFrames } from './support/tree';
 
-// P308: connections reorder by pointer drag (project/connectionReorder.ts). P669: no Move items,
+// Connections reorder by pointer drag (project/connectionReorder.ts). P669: no Move items,
 // no Alt+arrow. The Go half is dbflow TestConnectionOrder; its contract fixes the call's args.
 
 const A = postgresConnectionSummary('conn-a', 'Alpha DB', 'blue');

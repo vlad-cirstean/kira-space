@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { scriptRunStateSchema } from './scriptRuns';
 
-// P212: the Mobile access pane's domain. bridge/mobile.go never carries a token or hash across
+// The Mobile access pane's domain. bridge/mobile.go never carries a token or hash across
 // this boundary.
 
 export const mobileDeviceSchema = /*#__PURE__*/ z.object({

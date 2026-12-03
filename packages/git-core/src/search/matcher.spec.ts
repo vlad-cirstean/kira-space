@@ -196,7 +196,7 @@ describe('matchRef — semantics table, rows 14-15', () => {
         body: 'Ships the new widgetorium assembly line.',
       },
     });
-    // A lightweight tag has no annotation at all (probe 7) — never a borrowed commit subject.
+    // A lightweight tag has no annotation at all — never a borrowed commit subject.
     const lightweight = ref({ shortName: 'v1.0.0-lw' });
     expect(matchRef(annotated, compiled)).toEqual(['tagAnnotation']);
     expect(matchRef(lightweight, compiled)).toEqual([]);

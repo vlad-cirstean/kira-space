@@ -1,7 +1,7 @@
 import { expect, reviewTest } from '../ui/fixtures';
 import { HUNK_COMMENT, openHunkDiff, renderedLine, t } from '../ui/support/reviewHunkDiff';
 
-// P413: the review diff's compact gutter with a hunk row, a commented line, an open thread with a
+// The review diff's compact gutter with a hunk row, a commented line, an open thread with a
 // long body and the hover add mark.
 
 reviewTest('review diff gutter and open thread', async ({ relaunch }) => {

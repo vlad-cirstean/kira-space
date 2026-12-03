@@ -27,7 +27,7 @@ import {
   SUMMARY,
 } from './support/acme';
 
-// P280: presentation screenshots of Kira Studio, from the production bundle against the mocked
+// Presentation screenshots of Kira Studio, from the production bundle against the mocked
 // runtime. Run by `bun run screenshots`; output goes to /screenshots.
 
 const CONTROL: ControlSnapshot[] = [

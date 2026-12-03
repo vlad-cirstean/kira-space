@@ -33,7 +33,7 @@ export const SHOT_CAPTURE = {
     bottom: '[data-testid="file-tree-row"]',
     padding: 0,
   },
-  // Build with Kira (P551)
+  // Build with Kira
   'build-start-board': { kind: 'window' },
   'build-start-capture': { kind: 'floating', selector: '[data-testid="ade-add-popover"]' },
   'build-start-workflow': { kind: 'window' },
@@ -87,18 +87,18 @@ export const SHOT_CAPTURE = {
   },
   'build-proof-compare': { kind: 'window' },
   'build-proof-chain': { kind: 'region', selector: '[data-testid="ade-task-chain"]' },
-  // Phone app (P734)
+  // Phone app
   'phone-plan': { kind: 'phone' },
   'phone-needs': { kind: 'phone' },
   'phone-terminal': { kind: 'phone' },
   'phone-activity': { kind: 'phone' },
-  // Temporary variables (P734)
+  // Temporary variables
   'studio-temp-variables': {
     kind: 'region',
     selector: '[data-testid="settings-dialog"]',
     padding: 0,
   },
-  // MongoDB and the Files window (P734)
+  // MongoDB and the Files window
   'studio-api-variables': { kind: 'window' },
   'studio-mongo-documents': { kind: 'window' },
   'space-files-window': { kind: 'window' },

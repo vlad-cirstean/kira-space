@@ -5,7 +5,7 @@ import { httpResponse as buildHttpResponse, openHttpModeAndNewRequest } from './
 import { editorText } from './support/editorText';
 
 // P9 §6.4: the real built bundle, real WebKit, both wire planes mocked — the inspector (D12/D14,
-// exact and http2/masked) and the editor (D8/D9/D10), each seeded through the same one-snapshot-
+// exact and http2/masked) and the editor, each seeded through the same one-snapshot-
 // per-channel discipline http-request.spec.ts's own header comment states.
 
 const REQUEST_TEXT =
@@ -214,7 +214,7 @@ test('Http raw — the editor', async ({ relaunch }) => {
   await page.click('[data-testid="edit-raw-apply"]');
   await expect(dialog).toHaveCount(0);
 
-  // P17 D18: the method select is an app-drawn button now, not a native <select>.
+  // The method select is an app-drawn button now, not a native <select>.
   await expect(page.locator('[data-testid="http-method-select"]')).toHaveAttribute(
     'data-value',
     'PUT',

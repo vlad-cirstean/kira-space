@@ -558,7 +558,7 @@ function noBody(): BodyResolution {
   };
 }
 
-/** Drops the three "would inline a local file's contents" piece shapes (D8), warning for each —
+/** Drops the three "would inline a local file's contents" piece shapes, warning for each —
  *  the pieces that remain are what `decideBodyFromPieces` below actually renders as a body. */
 function filterLiteralPieces(acc: CurlAccumulator): RawDataPiece[] {
   const literalPieces: RawDataPiece[] = [];
@@ -626,7 +626,7 @@ function decideBodyFromPieces(acc: CurlAccumulator, literalPieces: RawDataPiece[
     return { ...noBody(), bodyMode: 'urlencoded', urlEncodedRows: toUrlEncodedRows(literalPieces) };
   }
   // F11: no Content-Type header means curl would have sent this as urlencoded regardless — raw's
-  // own default is text/plain (§1.6), so an explicit header is added and named.
+  // own default is text/plain, so an explicit header is added and named.
   pushHeader(acc, 'Content-Type', 'application/x-www-form-urlencoded');
   acc.warnings.push({
     kind: 'implied-content-type',

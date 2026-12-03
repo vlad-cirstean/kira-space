@@ -2,7 +2,7 @@ import { expect, test } from '../ui/fixtures';
 import { adeFixture, openPlan } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
-// P247: the graph workflow editor with a branching step: a review that loops back, a trivial exit to
+// The graph workflow editor with a branching step: a review that loops back, a trivial exit to
 // the end of the workflow, and the inspector open on it.
 interface Fx {
   workflows: { workflow: { steps: { id: string; results: unknown[] }[] } }[];
@@ -27,7 +27,7 @@ test('workflow graph editor with branching results', async ({ relaunch }) => {
   );
 });
 
-// P255: the locked top-to-bottom layout with a diamond fan-out, a forward skip to the end of the workflow
+// The locked top-to-bottom layout with a diamond fan-out, a forward skip to the end of the workflow
 // and two nested loops.
 test('workflow graph editor branches, skips and nested loops', async ({ relaunch }) => {
   const fx = adeFixture<Fx>('workflows');

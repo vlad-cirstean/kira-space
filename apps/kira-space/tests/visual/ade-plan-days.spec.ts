@@ -1,7 +1,7 @@
 import { expect, test } from '../ui/fixtures';
 import { bandOf, openPlan } from '../ui/support/adeV2';
 
-// P642: today fill, today bar, a normal day's bar and the gap between them.
+// Today fill, today bar, a normal day's bar and the gap between them.
 
 test('plan day bars', async ({ relaunch }) => {
   const { window } = await openPlan(relaunch);

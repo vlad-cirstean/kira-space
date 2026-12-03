@@ -13,12 +13,12 @@ export interface AgentSession {
 }
 
 // ChannelAgentSessions' own payload (bridge/terminal.go's AgentSessionsEvent) — a list, not a bare
-// count: a bare count would leave the status-bar tooltip unable to say *which* sessions (§11).
+// count: a bare count would leave the status-bar tooltip unable to say *which* sessions.
 export interface AgentSessionsEvent {
   sessions: AgentSession[];
 }
 
-// harness.AgentEvent's own wire projection, ChannelAgentEvent's payload (§6) — one hook firing for
+// harness.AgentEvent's own wire projection, ChannelAgentEvent's payload — one hook firing for
 // one tab. Every field the listener kept; everything else (tool_input, tool_response,
 // transcript_path, ...) was already dropped server-side and never reaches here.
 export interface AgentEvent {

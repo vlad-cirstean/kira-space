@@ -1,4 +1,4 @@
-// P175 D6: matching with duplicate name+value pairs interacts with disabled-row anchoring.
+// Matching with duplicate name+value pairs interacts with disabled-row anchoring.
 
 import { describe, expect, test } from 'bun:test';
 import type { HttpHeaderState } from '@kira/shared/domain/http';

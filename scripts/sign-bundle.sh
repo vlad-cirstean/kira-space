@@ -33,7 +33,7 @@ codesign --verify --deep --strict "$APP"
 
 echo "sign-bundle.sh: signed and verified \"$APP\""
 
-# P10: the shipped artifact is the .dmg, so it carries a signature of its own. The copy of the
+# The shipped artifact is the .dmg, so it carries a signature of its own. The copy of the
 # .app *inside* it is already signed — `create:app:bundle` runs `codesign:adhoc` before
 # `create:dmg` copies the bundle in — and re-signing the outer .app above cannot reach that copy,
 # which is why the order matters and why this signs the image rather than rebuilding it. A disk

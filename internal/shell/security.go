@@ -2,7 +2,7 @@ package shell
 
 import "github.com/wailsapp/wails/v3/pkg/application"
 
-// SecurityOptions is the hardened posture applied to the main window (§1.6): deny every
+// SecurityOptions is the hardened posture applied to the main window: deny every
 // capability prompt except clipboard reads (the renderer's copy-cell/copy-row actions depend on
 // it), and forbid window.open from firing without a user gesture.
 type SecurityOptions struct {

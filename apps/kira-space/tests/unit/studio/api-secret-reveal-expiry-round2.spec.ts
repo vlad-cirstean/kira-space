@@ -86,7 +86,7 @@ describe('Copy-as-curl revealed secret grace-window expiry (round 2 finding 5)',
     (control as unknown as { variablesReveal: typeof control.variablesReveal }).variablesReveal =
       async () => ({ outcome: 'revealed', value: 'sk_live_curl_secret', error: null });
 
-    // P112: ensureVariablesLoaded is gone — loadVariableRows (cache-first) seeds the same row.
+    // EnsureVariablesLoaded is gone — loadVariableRows (cache-first) seeds the same row.
     await loadVariableRows('environment', 'env-curl-1');
 
     copyAsCurlStore.openCopyAsCurlDialog(

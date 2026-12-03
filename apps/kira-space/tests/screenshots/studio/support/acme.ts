@@ -3,7 +3,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
 import { connectionSummary, orderItemsFixture } from '../../../ui/studio/support/engineFixture';
 import { POSTGRES_CAPS, SERVER_VERSION } from '../../../ui/studio/support/postgresFixture';
 
-// Fictional shop data for the presentation screenshots (P280): no real people, no secrets.
+// Fictional shop data for the presentation screenshots: no real people, no secrets.
 
 export const CONNECTION_ID = 'conn-acme-shop';
 export const CONNECTION_NAME = 'Acme shop';

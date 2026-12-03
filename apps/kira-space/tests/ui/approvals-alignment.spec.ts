@@ -458,7 +458,7 @@ async function checkItem(page: Page) {
     // A2: content indent inside the body box (1px edge plus 12px padding)
     const body = item.locator(t('approval-body'));
     if (await body.count()) {
-      // A kind with `sections` frames each section in its own box (P726); the rest, the body itself.
+      // A kind with `sections` frames each section in its own box; the rest, the body itself.
       const framed =
         (await body.getAttribute('data-sections')) === null
           ? body

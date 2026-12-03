@@ -107,7 +107,7 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  // Anchors: body carries --kira-font-ui (D2); .slick-cell names --kira-font-data directly
+  // Anchors: body carries --kira-font-ui; .slick-cell names --kira-font-data directly
   // (F6#9). Comparing against these real elements' own computed style, rather than the raw
   // custom-property text, keeps both sides serialized the same way (see computedFontFamily).
   const uiFont = await computedFontFamily(page, 'body');

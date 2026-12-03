@@ -37,7 +37,7 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// P264: one key set for every list. The Operations dock is the Space list bound through the shared
+// One key set for every list. The Operations dock is the Space list bound through the shared
 // useListNavigation today; its rows are virtual, so Home/End also prove focus follows the scroll.
 
 const NOW = '2026-01-01T00:00:00.000Z';
@@ -324,7 +324,7 @@ taskFilesWindowTest(
 );
 
 studioTest.describe('databases module', () => {
-  // P264: one key set for every list. The project tree is the Studio list bound through the shared
+  // One key set for every list. The project tree is the Studio list bound through the shared
   // useListNavigation today (Left/Right and expansion are covered in tree.spec.ts); rows here are
   // disconnected connections so no tree IPC is needed.
 

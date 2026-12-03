@@ -160,7 +160,7 @@ test('an active search pauses drag', async ({ relaunch }) => {
   expect(calls(control, IPC.customScriptsReorder)).toHaveLength(0);
 });
 
-// P669: no Move items, no Alt+arrow; shared with Space.
+// No Move items, no Alt+arrow; shared with Space.
 registerOrderScenarios(
   { test, contract, ipc: IPC },
   { extraBase: [], modeTab: (page) => modeTab(page, 'automations') },

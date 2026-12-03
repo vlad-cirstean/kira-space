@@ -20,7 +20,7 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { repoRowById } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
-// P712: every control that runs a registry chord shows it. Frontend half; the native menu half is
+// Every control that runs a registry chord shows it. Frontend half; the native menu half is
 // `TestBuildTemplateShowsEveryGlobalChord`. The table is the independent truth, written out by
 // hand rather than read from `formatShortcut`: [mac, other].
 const CHIPS: Record<string, readonly [string, string]> = {

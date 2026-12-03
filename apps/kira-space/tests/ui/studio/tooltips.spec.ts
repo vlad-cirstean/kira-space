@@ -171,7 +171,7 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   // never-disabled wrapper <span> is the real trigger and hit target.
   await assertTooltipShows(page, addRowButton.locator('xpath=..'), 'Connection is read-only');
 
-  // --- scenario 4: pointer-events: none (D4/disable-hoverable-content) + accessibility (D7) ---
+  // --- scenario 4: pointer-events: none (D4/disable-hoverable-content) + accessibility ---
   const projectPanel = page.locator('[data-testid="project-panel"]');
   const wasVisible = (await projectPanel.count()) > 0;
   const toggleButton = page.locator('[data-testid="toggle-project-panel"]');

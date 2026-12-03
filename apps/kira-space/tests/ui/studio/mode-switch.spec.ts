@@ -143,7 +143,7 @@ test('mode switch — the mode tabs, an empty Http mode, and Studio state that s
   await expect(page.locator('[data-testid="project-panel"]')).not.toContainText('Connections');
   await expect(page.locator('[data-testid="project-panel"]')).toContainText('Collections');
 
-  // "mode switching writes nothing" (D5), observed: no tabsSave call happened just from the two
+  // "mode switching writes nothing", observed: no tabsSave call happened just from the two
   // clicks above — clicking a mode tab is a plain selection, not a mutation.
   const tabsSaveCallsAfterSwitch = control
     .log()

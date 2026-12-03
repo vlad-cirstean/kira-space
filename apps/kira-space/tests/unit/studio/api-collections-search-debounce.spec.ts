@@ -20,7 +20,7 @@ const { useCollectionsStore } = await import('../../../frontend/src/studio/api/s
 
 const collectionsStore = useCollectionsStore();
 
-// P112: collections/items are now a computed view over the TanStack Query cache, not a settable
+// Collections/items are now a computed view over the TanStack Query cache, not a settable
 // field — seed the tree the same way a real List response would land.
 function seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void {
   queryClient.setQueryData(apiCollectionsTreeKey, { collections, items });

@@ -378,7 +378,7 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   const dialog = page.locator('[data-testid="http-diff-dialog"]');
   await expect(dialog).toBeVisible();
 
-  // A is fixed as the older entry by sentAt regardless of click/check order (D12).
+  // A is fixed as the older entry by sentAt regardless of click/check order.
   const statusA = page.locator('[data-testid="http-diff-status-a"]');
   const statusB = page.locator('[data-testid="http-diff-status-b"]');
   await expect(statusA).toContainText('200');
@@ -394,7 +394,7 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   await expect(headerRows.filter({ hasText: 'x-new' })).toContainText('Added');
 
   // Both bodies are pretty-printed (indented) before diffing, since both are JSON — the seeded
-  // bodies above are minified, so an unindented render here is a failing assertion (D12).
+  // bodies above are minified, so an unindented render here is a failing assertion.
   const mergeHost = page.locator('[data-testid="http-diff-merge"]');
   await expect(mergeHost.locator('.monaco-diff-editor')).toBeVisible({ timeout: 10_000 });
   const diffText = await diffEditorText(mergeHost);

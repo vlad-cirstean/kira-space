@@ -273,7 +273,7 @@ describe('formatConsoleText — F9 end to end, real sql-formatter output', () =>
   });
 });
 
-// P636: a MySQL script with `DELIMITER` lines keeps them, and each statement keeps its terminator.
+// A MySQL script with `DELIMITER` lines keeps them, and each statement keeps its terminator.
 describe('formatConsoleText — mysql DELIMITER', () => {
   const script = [
     'select 1;',

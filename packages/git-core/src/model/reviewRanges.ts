@@ -42,7 +42,7 @@ export function normalizeRanges(ranges: readonly LineRange[]): readonly LineRang
 
 /** Clamps every range into `1..lineCount`, dropping any that fall entirely outside it — a
  *  selection past the last line of a document an editor padded is not a range the server should be
- *  asked to store (D5). */
+ *  asked to store. */
 export function clampRanges(ranges: readonly LineRange[], lineCount: number): readonly LineRange[] {
   const clamped: LineRange[] = [];
   for (const r of normalizeRanges(ranges)) {

@@ -19,7 +19,7 @@ jobs:
   # Only the work that genuinely needs macOS: cgo-aware go vet/build (catches darwin build-tag
   # breaks) and the darwin&&cgo-only test packages (secrets, metrics, localauth, imageclip, datagrip,
   # and the file-watch seam: fswatch, configfs, gitclient, the ade folder watch, the adeflow task watch).
-  # Also `verify:packaging` (P724): its S18 self-test runs the source-only scan under macOS grep.
+  # Also `verify:packaging`: its S18 self-test runs the source-only scan under macOS grep.
   checks:
     name: checks (macOS)
     runs-on: macos-26
@@ -334,8 +334,8 @@ jobs:
           TESTCONTAINERS_RYUK_DISABLED: "true"
         run: sh scripts/go-test-split.sh containers -timeout 7m
 
-  # Complete auth/config permutation matrix (P25/P26) on every PR (P614), one job per weight group
-  # (P608). `rest` is every kind the three heavy groups do not name, so a new adapter lands there
+  # Complete auth/config permutation matrix on every PR, one job per weight group
+  #. `rest` is every kind the three heavy groups do not name, so a new adapter lands there
   # without a workflow edit. test-matrix.sh sets KIRA_TEST_MATRIX itself.
   test-matrix-group:
     name: test-matrix (Linux, ${{ matrix.group }})
@@ -403,7 +403,7 @@ jobs:
           echo "test-matrix groups: $RESULT"
           test "$RESULT" = success
 
-  # Conformance against each kind's oldest and newest supported server (P16) on every PR (P614).
+  # Conformance against each kind's oldest and newest supported server on every PR.
   # No image cache: the compat images (about 12 GB) would push the repo past its 10 GB cache limit.
   db-compat-extreme:
     name: db-compat (Linux, ${{ matrix.extreme }})

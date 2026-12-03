@@ -1,5 +1,5 @@
 /**
- * Repository identity, as resolved by `packages/git`'s discovery (§4.2) from a single
+ * Repository identity, as resolved by `packages/git`'s discovery from a single
  * `rev-parse --show-toplevel --git-dir --git-common-dir --is-bare-repository` call plus HEAD
  * resolution.
  */
@@ -14,7 +14,7 @@ export interface RepoIdentity {
   readonly gitDir: string;
   readonly commonDir: string;
   readonly isBare: boolean;
-  /** `gitDir !== commonDir` (D12) — detection is a comparison already made by this call. */
+  /** `gitDir !== commonDir` — detection is a comparison already made by this call. */
   readonly isLinkedWorktree: boolean;
   readonly head: HeadState;
 }

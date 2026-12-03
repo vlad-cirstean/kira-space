@@ -14,7 +14,7 @@ import {
 import { expandRow, findRow, openRowMenu } from './studio/support/tree';
 import { IPC } from './support/ipcChannels';
 
-// P663: every pane/column resize bar is neutral grey (--kira-resize*), never blue (selection and
+// Every pane/column resize bar is neutral grey (--kira-resize*), never blue (selection and
 // focus are neutral grey too). Idle line = --kira-border, hover and drag one grey step up each.
 
 const IDLE_LINE = 'rgb(50, 50, 55)';

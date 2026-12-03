@@ -154,7 +154,7 @@ function findClassAttrs(node: ElementNode): {
   return { staticClass, classExpAst, line };
 }
 
-// Fail 1 (§3.1): merging the static tokens against themselves changes the set.
+// Fail 1: merging the static tokens against themselves changes the set.
 function checkStaticSelfConflict(
   staticTokens: string[],
   relPath: string,
@@ -172,7 +172,7 @@ function checkStaticSelfConflict(
   }
 }
 
-// Fail 2 (§3.1): merging the static tokens plus one conditional literal drops a static token.
+// Fail 2: merging the static tokens plus one conditional literal drops a static token.
 function checkStaticVsConditional(
   classExpAst: unknown,
   staticTokens: string[],

@@ -1,6 +1,6 @@
 name: Release on merge
 
-# P330: tags a merged chapter PR's squash commit (vX.Y.Z from chapter/vX.Y.Z) and dispatches
+# Tags a merged chapter PR's squash commit (vX.Y.Z from chapter/vX.Y.Z) and dispatches
 # release.yml (docs/PACKAGING.md §7). Auto-merge merges as github-actions, and GitHub starts no
 # workflow from that merge's events, so pull_request: closed alone would miss it. Four entry points
 # share one idempotent script: workflow_run (PR CI green, then wait for the merge), closed (a human

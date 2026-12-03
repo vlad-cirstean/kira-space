@@ -49,7 +49,7 @@ export interface SqlLexOptions {
 export type SqlScanOptions = Partial<SqlLexOptions>;
 
 /**
- * P115 H5: `sql-lint.ts` and `sql-split.ts` each rebuilt this identical object from their own
+ * `sql-lint.ts` and `sql-split.ts` each rebuilt this identical object from their own
  * optional options param, one default-application each — hoisted once, alongside `scanSqlSpan`
  * itself (P60b §3.1's own header comment above, the first hoist these fields went through).
  */

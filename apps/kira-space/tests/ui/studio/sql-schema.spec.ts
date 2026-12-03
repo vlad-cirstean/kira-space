@@ -152,7 +152,7 @@ test('the Schema (DDL) editor now offers keyword completion (P4)', async ({ rela
 
   await dialog.locator('.view-lines').click();
   await page.keyboard.type('sel');
-  // G20 D7: every MonacoHost's suggest widget escapes its own container to `document.body`
+  // Every MonacoHost's suggest widget escapes its own container to `document.body`
   // (`editor/monaco.ts`'s shared `overflowWidgetsContainer()`) — it renders outside the dialog's
   // DOM subtree entirely, so the locator must be page-scoped, not dialog-scoped.
   const tooltip = page.locator('.suggest-widget.visible');

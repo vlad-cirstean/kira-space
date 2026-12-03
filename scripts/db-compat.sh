@@ -60,7 +60,7 @@ LOCALSTACK_MAX="localstack/localstack:4.14.0"
 # kind|extreme|go package|env assignments (space-separated KEY=value), one line per invocation —
 # D3's 16-row table, verbatim. mysqlfamily sets both KIRA_COMPAT_IMAGE_MARIADB and
 # KIRA_COMPAT_IMAGE_MYSQL per run (min-with-min, max-with-max) since both containers live in one
-# test binary (D3) — sqlite is absent by design, it has no server to vary (F11).
+# test binary — sqlite is absent by design, it has no server to vary (F11).
 MATRIX="
 postgres|min|./apps/kira-space/internal/adapters/postgres/...|KIRA_COMPAT_IMAGE_POSTGRES=$POSTGRES_MIN
 postgres|max|./apps/kira-space/internal/adapters/postgres/...|KIRA_COMPAT_IMAGE_POSTGRES=$POSTGRES_MAX

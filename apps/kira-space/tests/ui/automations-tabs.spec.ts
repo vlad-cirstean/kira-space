@@ -6,7 +6,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P380: one tab per script, play-only start. Backend half: termflow TestScriptRunTwice.
+// One tab per script, play-only start. Backend half: termflow TestScriptRunTwice.
 
 registerTabScenarios(
   { test, contract, ipc: IPC },

@@ -3,7 +3,7 @@ package startupfail
 import "time"
 
 const (
-	// alertTimeout bounds the whole osascript spawn (D8): a wedged or headless osascript can never
+	// alertTimeout bounds the whole osascript spawn: a wedged or headless osascript can never
 	// hold a dying app open longer than this. Short enough that an unattended machine is not stuck
 	// forever; long enough that a human at the keyboard has time to read and dismiss the alert.
 	alertTimeout = 60 * time.Second

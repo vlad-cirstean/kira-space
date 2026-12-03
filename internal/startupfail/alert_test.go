@@ -29,7 +29,7 @@ func TestAlertArgvGolden(t *testing.T) {
 }
 
 // TestAlertArgvDashPosition confirms "--" is present and immediately precedes title, body — the
-// two final elements — so a body starting with "-" can never be read as an osascript flag (D4).
+// two final elements — so a body starting with "-" can never be read as an osascript flag.
 func TestAlertArgvDashPosition(t *testing.T) {
 	got := alertArgv("t", "b")
 	idx := -1

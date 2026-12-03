@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from './fixtures';
 
-// P232: Docker mode against the real engine. Skips without one (same message as the Go flow suite).
+// Docker mode against the real engine. Skips without one (same message as the Go flow suite).
 // The container is labelled for the harness sweep and removed in the test's own cleanup.
 
 // bash image: the exec shell prefers bash, and busybox ash can swallow an Enter that follows its

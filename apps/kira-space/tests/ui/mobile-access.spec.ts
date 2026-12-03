@@ -4,7 +4,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P212: the Mobile access settings pane and the phone pairing prompt.
+// The Mobile access settings pane and the phone pairing prompt.
 
 const lan = {
   interface: 'en0',

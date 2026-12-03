@@ -52,7 +52,7 @@ test('a dynamic reference is generated, and reaches the wire', async ({ relaunch
   expect(match?.[1]).toMatch(UUID_RE);
 });
 
-// ---- 2. Per-occurrence freshness (D3) ----
+// ---- 2. Per-occurrence freshness ----
 
 test('per-occurrence freshness: two {{$guid}}s in one send differ, and a second send differs again', async ({
   relaunch,
@@ -100,7 +100,7 @@ test('the preview never generates: a catalogued name is not a warning and stays 
   await openHttpRequestView(page);
   await page.fill('[data-testid="http-url"]', '{{$guid}}');
 
-  // A catalogued $name is not shown as unresolved (D8) — it will resolve fine at send time.
+  // A catalogued $name is not shown as unresolved — it will resolve fine at send time.
   await expect(page.locator('[data-testid="http-unresolved-chip"]')).toHaveCount(0);
 
   // Typing elsewhere must not have generated anything or rewritten the URL field's own text.

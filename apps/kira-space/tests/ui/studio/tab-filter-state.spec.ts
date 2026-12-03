@@ -26,7 +26,7 @@ import { openRedisBrowse } from './support/redisFixture';
 import { readOnlySqsSnapshots, SQS_QUEUE_PATH } from './support/sqsFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// P375: tab views unmount on switch; filter inputs and filtered results live in per-tab runtime
+// Tab views unmount on switch; filter inputs and filtered results live in per-tab runtime
 // stores, so switching away and back restores them. Frontend half only: no IPC change.
 
 const CONNECTION_ID = 'conn-tab-filter';

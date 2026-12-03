@@ -62,7 +62,7 @@ const CONNECTION_SUMMARY_2 = postgresConnectionSummary(CONN2_ID, 'Tree DB 2', 'c
 
 const ORDER_SUMMARY_PATH = `${APP_PATH}/view:order_summary`;
 const SEQUENCE_PATH = `${APP_PATH}/sequence:invoice_number_seq`;
-// P19 D2: a group folder's path is its parent's path plus `#<kind>` — a renderer-only synthetic
+// A group folder's path is its parent's path plus `#<kind>` — a renderer-only synthetic
 // path, never sent to an adapter (project/state/tree.ts's groupPath()).
 const SEQUENCES_FOLDER_PATH = `${APP_PATH}#sequence`;
 
@@ -188,7 +188,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const appRow = await expandRow(page, APP_PATH);
   await expect(appRow).toHaveAttribute('data-kind', 'schema');
 
-  // P19 D5: tables are tree leaves — no twisty, and children() returns [] regardless of what a
+  // Tables are tree leaves — no twisty, and children() returns [] regardless of what a
   // pre-upgrade cache entry might still say (see header comment for why the original's raw
   // window.kira.treeChildren probe of that fact is dropped rather than ported).
   const wideTableRow = await findRow(page, WIDE_TABLE_PATH);
@@ -235,7 +235,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(sequenceRow).toHaveAttribute('data-kind', 'sequence');
   expect(opsCount(control.log())).toBe(opsBeforeFolderExpand);
 
-  // --- cache assertion (§7/§9.2): a cache hit produces zero new op-log rows --------------
+  // --- cache assertion: a cache hit produces zero new op-log rows --------------
   const opsBeforeCollapse = opsCount(control.log());
   await (await findRow(page, '')).locator('[data-testid="tree-twisty"]').click(); // collapse the whole connection
   await expandRow(page, '');
@@ -279,7 +279,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   });
   expect(opsCount(control.log())).toBe(opsBeforeLeafRefresh);
 
-  // --- context menus: exact item id list per kind (§9b) ------------------------------------
+  // --- context menus: exact item id list per kind ------------------------------------
   await openRowMenu(page, '');
   expect(await menuItemIds(page)).toEqual([
     'disconnect',
@@ -316,7 +316,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     'set-as-default',
   ]);
   // D9: "Set as default" is unchecked until chosen, then stays checked on this row and clears
-  // on the previously-default one — Postgres-only (§8.9), same connection this spec already has.
+  // on the previously-default one — Postgres-only, same connection this spec already has.
   await expect(page.locator('[data-testid="menu-item-set-as-default"] .codicon-check')).toHaveCount(
     0,
   );
@@ -348,7 +348,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   ]);
   await page.keyboard.press('Escape');
 
-  // P19 D2/D9: a group folder's own menu — Refresh (targets the *parent*, not the synthetic
+  // A group folder's own menu — Refresh (targets the *parent*, not the synthetic
   // path itself) and Collapse all, nothing that needs a real node.
   await openRowMenu(page, SEQUENCES_FOLDER_PATH);
   expect(await menuItemIds(page)).toEqual(['refresh', 'collapse-all']);
@@ -362,7 +362,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
 
   // Column rows no longer live in the tree (P19 D5) — the "Copy name / Add to projection /
   // Sort by" menu relocated into the definition view's Columns section; covered there in
-  // definition.spec.ts (D9).
+  // definition.spec.ts.
 
   // Collapse everything down to the bare connection row so a right-click well below it lands
   // on the virtual list's empty spacer, not on a `.tree-row` (which stops propagation itself).
@@ -478,7 +478,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   });
   await settleFrames(page);
 
-  // --- two-connection handoff (D4): scrolling from one connection's section into the next ----
+  // --- two-connection handoff: scrolling from one connection's section into the next ----
   await createConnection(page, 'postgres', 'Tree DB 2');
 
   const conn2Row = connectionRow(page, 'Tree DB 2');
@@ -640,7 +640,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   function filterKindRow(kind: string) {
     return page.locator(`[data-testid="filter-kind-row-${kind}"]`);
   }
-  // P104: reka's CheckboxRoot renders `<button role="checkbox">`, not a native
+  // Reka's CheckboxRoot renders `<button role="checkbox">`, not a native
   // `<input type="checkbox">` -- matched by its own data-slot instead.
   function filterKindCheckbox(kind: string) {
     return filterKindRow(kind).locator('[data-slot="checkbox"]');
@@ -667,7 +667,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     await expect(filtersDialog).toHaveCount(0);
   }
 
-  // --- opens focused on the invoking row (D20); issues no query while open (D21/D23); cancel
+  // --- opens focused on the invoking row; issues no query while open; cancel
   // discards (baseline parity) --------------------------------------------------------------
   const opsBeforeDialog = opsCount(control.log());
   await openFilters(APP_PATH);
@@ -685,7 +685,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   expect(opsCount(control.log())).toBe(opsBeforeDialog);
   // Reopening shows the box still ticked — Discard dropped the untick above. Focused on
   // APP_PATH again so its ancestor (the database) is pre-expanded, revealing it without a
-  // manual expand click (D20).
+  // manual expand click.
   await openFilters(APP_PATH);
   await expect(filterObjectCheckbox(APP_PATH)).toBeChecked();
   await expect(filterObjectRow(APP_PATH)).toHaveAttribute('data-state', 'on');
@@ -706,9 +706,9 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   // (See header comment: the original's trailing window.kira.filtersList() re-check of this same
   // fixture-determined response is dropped — the UI-observable half above already proves it.)
 
-  // --- unticking a type hides every object of that kind, and its P19 folder with it (D10/D14);
-  // a node hidden by its kind says so rather than silently unticking (D16); the consequence
-  // strip counts what the tree will show (D17) ------------------------------------------------
+  // --- unticking a type hides every object of that kind, and its P19 folder with it;
+  // a node hidden by its kind says so rather than silently unticking; the consequence
+  // strip counts what the tree will show ------------------------------------------------
   await openFilters(APP_PATH);
   await filterKindCheckbox('sequence').click();
   await expect(filterKindRow('sequence')).toHaveAttribute('data-state', 'off');
@@ -746,7 +746,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await saveFilters();
   expect(await page.locator(`[data-path="${SEQUENCES_FOLDER_PATH}"]`).count()).toBeGreaterThan(0);
 
-  // --- the name filter is a substring, not a pattern (D17/D19) -------------------------------
+  // --- the name filter is a substring, not a pattern -------------------------------
   await openFilters(DB_PATH);
   await page.fill('[data-testid="filter-name-input"]', 'analyt');
   await expect(filterObjectRow(ANALYTICS_PATH)).toBeVisible();
@@ -757,8 +757,8 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
 
   // --- unticking one schema hides exactly it, and costs no *engine* op (a FiltersService.Replace
   // call is not one — confirmed by reading apps/kira-space/internal/storage/model/ops.go directly, and
-  // opsCount() mirrors that table exactly) (D10/D23) — the "survives a relaunch" half of the
-  // original (D11) is dropped per the header comment. -----------------------------------------
+  // opsCount() mirrors that table exactly) — the "survives a relaunch" half of the
+  // original is dropped per the header comment. -----------------------------------------
   const opsBeforeFilter = opsCount(control.log());
   await openFilters('');
   await filterObjectRow(DB_PATH).locator('[data-testid="tree-twisty"]').click();
@@ -827,7 +827,7 @@ test('a failing tree menu action reports on the row and the error popover opens 
   await expect(popover).toHaveCount(0);
 });
 
-// P328: a table whose adapter reports hasChildren (a Postgres partitioned table) expands lazily
+// A table whose adapter reports hasChildren (a Postgres partitioned table) expands lazily
 // to its partitions, one level deeper; double-click still opens its data tab.
 test('a partitioned table expands to its partitions on demand and still opens its data tab', async ({
   relaunch,

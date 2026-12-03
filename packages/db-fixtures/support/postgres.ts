@@ -23,7 +23,7 @@ export interface PgFixture {
 }
 
 // One container per test process, started lazily on first call and reused by every later call —
-// starting a fresh container per test would make the suite unusable (§11b).
+// starting a fresh container per test would make the suite unusable.
 let memoized: Promise<PgFixture> | null = null;
 
 export function startPostgres(opts?: { seedBigTable?: boolean }): Promise<PgFixture> {

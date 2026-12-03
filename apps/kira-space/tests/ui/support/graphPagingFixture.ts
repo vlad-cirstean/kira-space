@@ -1,6 +1,6 @@
 import type { PackedChunkRow } from '@kira/git-core/testing/packedChunk';
 
-// P225: 2000-commit history served as two 1000-row pages. Page 1 needs 2 lanes and carries
+// 2000-commit history served as two 1000-row pages. Page 1 needs 2 lanes and carries
 // second-parent shapes that converge (branch-out then merge-in); page 2 needs 5.
 
 export const PAGING_ROWS = 2000;

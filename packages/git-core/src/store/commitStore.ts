@@ -88,7 +88,7 @@ export interface AppendResult {
   readonly from: number;
   readonly to: number;
   /** Slots in the parent column that changed from unresolved to a real row because this batch
-   *  supplied the parent — feeds the layout's incremental patch pass (W9). */
+   *  supplied the parent — feeds the layout's incremental patch pass. */
   readonly resolvedParentSlots: Uint32Array;
 }
 
@@ -131,7 +131,7 @@ export interface CommitStoreStats {
 }
 
 /** Not exported — parents unresolved at read time are surfaced as `-1` in `parentsOf()`'s
- *  `Int32Array`, per `core/graph/types.ts` (W5)'s `-1`-means-not-loaded convention there. */
+ *  `Int32Array`, per `core/graph/types.ts`'s `-1`-means-not-loaded convention there. */
 const UNRESOLVED_PARENT_ROW = -1;
 
 export class CommitStore {
@@ -267,13 +267,11 @@ export class CommitStore {
     };
   }
 
-  // -------------------------------------------------------------------------------------
   // Read-only column views. Every one of these is a VIEW, not a copy,
   // and valid only until the next `append`/`appendPage`/`appendPacked` call grows the backing
   // array out from under it: `search/matcher.ts`'s `searchLoadedCommits` (the one caller) reads
   // them once at the top of a scan and never awaits inside it, which is the invariant to hold at
   // both ends rather than something this store enforces itself.
-  // -------------------------------------------------------------------------------------
 
   /** The interner's own backing array, id-indexed — probe 9b's once-per-query dictionary match
    *  turns four per-row string comparisons into four integer `Set.has` checks. */
@@ -347,7 +345,7 @@ export class CommitStore {
     return -1;
   }
 
-  /** The <=60-rows-on-screen path (§5.5): allocates one object, retains nothing. */
+  /** The <=60-rows-on-screen path: allocates one object, retains nothing. */
   commitAt(row: number): CommitRecord {
     const parentRows = this.parentsOf(row);
     const offsets = this.#parentOffsets;

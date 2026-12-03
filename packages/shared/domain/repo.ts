@@ -155,7 +155,7 @@ export type DiffRead = Omit<DiffContent, 'head' | 'worktree'> & {
 };
 
 // C7 §3.1: a repository-wide search request — Monaco's own find-widget vocabulary (case/whole-word/
-// regex), so the panel's own options read the same as the in-file find widget (D13).
+// regex), so the panel's own options read the same as the in-file find widget.
 export const searchRequestSchema = /*#__PURE__*/ z.object({
   query: z.string(),
   regex: z.boolean(),

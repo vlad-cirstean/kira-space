@@ -22,7 +22,7 @@ export interface GrpcMethodWire {
   inputType: string;
   outputType: string;
   /** The empty-instance JSON of the input message (EmitUnpopulated + Multiline) — the "fill this
-   *  in" template the message editor seeds with (D4). */
+   *  in" template the message editor seeds with. */
   requestTemplate: string;
 }
 
@@ -35,7 +35,7 @@ export interface GrpcServiceWire {
   methods: GrpcMethodWire[];
 }
 
-/** internal/grpcclient.Schema — GrpcService.Describe's whole answer (D4). */
+/** internal/grpcclient.Schema — GrpcService.Describe's whole answer. */
 export interface GrpcSchemaWire {
   services: GrpcServiceWire[];
   mode: string;

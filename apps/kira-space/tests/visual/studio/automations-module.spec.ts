@@ -4,7 +4,7 @@ import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
 
-// P441: the Runs restore dialog on the shared design: ready, needs-input and already-running rows.
+// The Runs restore dialog on the shared design: ready, needs-input and already-running rows.
 test('runs restore dialog', async ({ relaunch }) => {
   const pending = contract<{ items: Record<string, unknown>[] }>(
     'runs-restore',

@@ -67,7 +67,7 @@ export interface ConnectionFileMcp {
   read?: string;
   write?: string;
   ddl?: string;
-  /** browse_table (P535): inherit (absent) follows read. */
+  /** browse_table: inherit (absent) follows read. */
   masked?: string;
   auto_explain?: boolean;
   review?: { read?: string; write?: string; ddl?: string; masked?: string };
@@ -76,7 +76,7 @@ export interface ConnectionFileMcp {
   tables?: string[];
 }
 
-// Column review (P534). Absent = off; columns are tableref column entries.
+// Column review. Absent = off; columns are tableref column entries.
 export interface ConnectionFileMaskReview {
   columns: string[];
 }

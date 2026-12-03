@@ -2036,7 +2036,7 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   await page.mouse.wheel(0, -400);
   await expect(scroller).toHaveJSProperty('scrollTop', 0);
 
-  // P182: the in-viewport header must not add a spurious vertical scroll to a table that fits.
+  // The in-viewport header must not add a spurious vertical scroll to a table that fits.
   const fits = await scroller.evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(fits).toBe(0);
 });

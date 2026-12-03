@@ -9,7 +9,7 @@ import { repoRowById } from '../ui/support/repoRows';
 import type { ControlSnapshot } from '../ui/support/types';
 import { shoot } from './support/shoot';
 
-// P280: presentation screenshots of Kira Space, from the production bundle against the mocked
+// Presentation screenshots of Kira Space, from the production bundle against the mocked
 // runtime. Run by `bun run screenshots`; output goes to /screenshots.
 
 test.beforeAll(() => {

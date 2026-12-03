@@ -222,7 +222,7 @@ describe('http/substitute.ts resolve() pipe/dynamic-value ordering (P17 D8)', ()
   });
 });
 
-// P17 D3: parseReference's own rule table, independent of resolve()'s corpus-driven cases above.
+// ParseReference's own rule table, independent of resolve()'s corpus-driven cases above.
 describe('http/substitute.ts parseReference (P17 D3)', () => {
   test('no pipe at all: the whole input is the name', () => {
     expect(parseReference('token')).toEqual({
@@ -284,7 +284,7 @@ describe('http/substitute.ts parseReference (P17 D3)', () => {
   });
 });
 
-// P17 D7: each transform's own round trip and its failure mode, plus the two byte-level traps the
+// Each transform's own round trip and its failure mode, plus the two byte-level traps the
 // table calls out by name — bare `btoa` throwing on a non-ASCII value, and base64-valid-but-
 // invalid-UTF-8 input to base64decode.
 describe('http/substitute.ts transforms (P17 D7)', () => {
@@ -295,7 +295,7 @@ describe('http/substitute.ts transforms (P17 D7)', () => {
 
   test('base64 over a non-ASCII value does not throw the way bare btoa would', () => {
     // '日' (U+65E5) has a code point > 255 — bare `btoa('日')` throws a DOMException/RangeError.
-    // Routing through TextEncoder first (D7) is what makes this agree with Go's
+    // Routing through TextEncoder first is what makes this agree with Go's
     // base64.StdEncoding.EncodeToString([]byte(s)), which happily encodes the UTF-8 bytes.
     expect(applyPipeline(['base64'], '日')).toBe('5pel');
     expect(applyPipeline(['base64', 'base64decode'], '日')).toBe('日');
@@ -307,7 +307,7 @@ describe('http/substitute.ts transforms (P17 D7)', () => {
 
   test('base64decode fails on valid base64 that decodes to invalid UTF-8', () => {
     // "/w==" is valid base64 for the single byte 0xFF, which is not valid UTF-8 on its own —
-    // TextDecoder('utf-8', {fatal: true}) is what makes this a failure (D5), matching Go's
+    // TextDecoder('utf-8', {fatal: true}) is what makes this a failure, matching Go's
     // separate utf8.Valid check after a successful base64 decode.
     expect(applyPipeline(['base64decode'], '/w==')).toBeNull();
   });

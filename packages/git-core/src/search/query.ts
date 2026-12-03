@@ -19,7 +19,7 @@ export interface SearchQuery {
   readonly scope: SearchScope;
 }
 
-/** git's own floor for `rev-parse --disambiguate` (probe 3), adopted as ours: below it a hex
+/** git's own floor for `rev-parse --disambiguate`, adopted as ours: below it a hex
  *  query matches a large fraction of any repository and buries the real hits. */
 export const MIN_SHA_PREFIX = 4;
 const MAX_SHA_PREFIX = 40;
@@ -27,7 +27,7 @@ const MAX_SHA_PREFIX = 40;
 export type CompiledQuery =
   | { readonly kind: 'empty' }
   /** `message` is the runtime's own text with its constant `Invalid regular expression: `
-   *  prefix stripped — shown inline under the box (§7.8), never thrown (probe 4). */
+   *  prefix stripped — shown inline under the box, never thrown. */
   | { readonly kind: 'invalid'; readonly message: string }
   | {
       readonly kind: 'ok';

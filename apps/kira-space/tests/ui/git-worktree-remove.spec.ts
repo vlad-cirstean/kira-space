@@ -10,7 +10,7 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// The Git module removes a worktree inline, with no dialog (P702): a clean one goes on one op, a dirty
+// The Git module removes a worktree inline, with no dialog: a clean one goes on one op, a dirty
 // one shows an inline refusal with a button that names the loss. Contract git-worktree-remove;
 // backend half: flows/gitflow TestWorktreeRemoveInline (worktree_remove_test.go).
 

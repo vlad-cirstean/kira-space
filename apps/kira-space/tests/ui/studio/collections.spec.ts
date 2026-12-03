@@ -120,7 +120,7 @@ test('collections — the tree renders and a request opens into the existing tab
   await collectionRow(page, 'item-folder').locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, 'item-create')).toHaveCount(0);
 
-  // Double-clicking a request opens the existing 'http-request' tab kind (D14), carrying the
+  // Double-clicking a request opens the existing 'http-request' tab kind, carrying the
   // **saved name** rather than the URL-derived title, and the saved body.
   await collectionRow(page, 'item-folder').locator('[data-testid="tree-twisty"]').click();
   await collectionRow(page, 'item-create').dblclick();
@@ -129,7 +129,7 @@ test('collections — the tree renders and a request opens into the existing tab
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
   await expect(page.locator('[data-testid="tab"]')).toContainText('Create order');
   await expect(page.locator('[data-testid="http-request-target"]')).toContainText('Create order');
-  // P17 D18: the method select is an app-drawn button now, not a native <select> — the tab's
+  // The method select is an app-drawn button now, not a native <select> — the tab's
   // state still shows through data-value, the same fact toHaveValue used to assert.
   await expect(page.locator('[data-testid="http-method-select"]')).toHaveAttribute(
     'data-value',
@@ -139,7 +139,7 @@ test('collections — the tree renders and a request opens into the existing tab
     'https://api.example.com/v2/orders',
   );
 
-  // Opening the same row again reuses the bound tab rather than making a second one (D14).
+  // Opening the same row again reuses the bound tab rather than making a second one.
   await collectionRow(page, 'item-create').dblclick();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
 });
@@ -278,7 +278,7 @@ test('collections — import reports what it did, and no file contents cross the
   const { window: page, control } = await relaunch({ control: CONTROL });
   await openHttpMode(page);
 
-  // P28 D18: the panel button moved to the menu bar (App → Import Postman Collection…).
+  // The panel button moved to the menu bar (App → Import Postman Collection…).
   await emitWailsEvent(page, CHANNEL.importPostman, undefined);
 
   const strip = page.locator('[data-testid="import-report"]');

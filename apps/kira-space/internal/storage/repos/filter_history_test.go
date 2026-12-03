@@ -38,7 +38,7 @@ func TestFilterHistoryReRecordMovesNotDuplicates(t *testing.T) {
 }
 
 // case 3: filter_history's per-path cap (regression — Record had no test at all before
-// this phase) still trims to 20 rows on its own path once the per-connection cap (D4) is nowhere
+// this phase) still trims to 20 rows on its own path once the per-connection cap is nowhere
 // near being reached.
 func TestFilterHistoryPerPathCapStillWorks(t *testing.T) {
 	r := newFilterHistoryRepo(t)

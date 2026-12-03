@@ -115,8 +115,8 @@ func wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key strin
 	})
 }
 
-// OpenNewWindow is the *New Window* (⇧⌘N) menu command (D8): a fresh workbench, ordered after
-// every existing one, cascaded from whichever window is currently focused (D10).
+// OpenNewWindow is the *New Window* (⇧⌘N) menu command: a fresh workbench, ordered after
+// every existing one, cascaded from whichever window is currently focused.
 func OpenNewWindow(d WindowOpenerDeps) { OpenNewWindowKeyed(d, ids.NewID()) }
 
 // OpenNewWindowKeyed is OpenNewWindow under a caller-chosen key, so state registered for that key
@@ -144,7 +144,7 @@ func OpenNewWindowKeyed(d WindowOpenerDeps, key string) {
 
 // ReopenWindows is the Dock-reopen path (AttachReopen only calls this when zero windows are live):
 // bring back the highest-order stored workbench, or mint a fresh "main" one if every window row
-// was somehow deleted (D5).
+// was somehow deleted.
 func ReopenWindows(d WindowOpenerDeps) {
 	records, err := d.Repo.List()
 	if err != nil {

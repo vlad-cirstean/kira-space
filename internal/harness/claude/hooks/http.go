@@ -18,7 +18,7 @@ import (
 // a session leaving the registry), so a drop here can never strand the UI.
 const maxHookPayloadBytes = 4 * 1024 * 1024
 
-// maxHookMessageBytes truncates Notification's own message field (§6.1) — bounded before it ever
+// maxHookMessageBytes truncates Notification's own message field — bounded before it ever
 // reaches HookOptions.OnEvent, on a rune boundary so a multi-byte UTF-8 character is never split.
 const maxHookMessageBytes = 200
 

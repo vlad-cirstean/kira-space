@@ -80,7 +80,7 @@ export function defaultGrpcSavedRequest(): GrpcSavedRequest {
   return grpcSavedRequestSchema.parse({});
 }
 
-// The two flat row shapes CollectionsService.List answers with (D11). Mirrors of Go's
+// The two flat row shapes CollectionsService.List answers with. Mirrors of Go's
 // model.Collection / model.CollectionItem, typed rather than validated — the renderer builds the
 // tree from these, the same way TreeService.Children returns flat nodes.
 export interface CollectionSummary {

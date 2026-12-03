@@ -22,12 +22,10 @@ import {
 
 const FILE_IDENTIFIER = 'KIG1';
 
-// ---------------------------------------------------------------------------------------
 // Every field PackedCommitChunk declares must have a same-named accessor on the generated
 // table class (flatc camel-cases sha_width_bytes -> shaWidthBytes, so the names line up by
 // construction). A field with no accessor makes its property's type `never` below, and
 // assigning `true` to it fails `tsc`.
-// ---------------------------------------------------------------------------------------
 
 type AccessorBridge = {
   readonly [K in keyof PackedCommitChunk]: K extends keyof GeneratedPackedCommitChunk
@@ -52,9 +50,7 @@ const ACCESSOR_BRIDGE: AccessorBridge = {
 };
 void ACCESSOR_BRIDGE;
 
-// ---------------------------------------------------------------------------------------
 // toWire
-// ---------------------------------------------------------------------------------------
 
 function addDecorationRef(builder: flatbuffers.Builder, ref: DecorationRef): number {
   const kindOffset = builder.createString(ref.kind);
@@ -181,9 +177,7 @@ export function toWire(chunk: PackedCommitChunk): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
-// ---------------------------------------------------------------------------------------
 // fromWire
-// ---------------------------------------------------------------------------------------
 
 /** A fresh, exactly-sized `ArrayBuffer` copy of a column — never a view over the FlatBuffer
  *  itself. `appendPacked` does `new Uint32Array(chunk.parentOffsets)`, and a view over the

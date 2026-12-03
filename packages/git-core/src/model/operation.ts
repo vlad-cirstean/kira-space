@@ -33,7 +33,7 @@ export interface InProgressOperation {
   /** `.git/sequencer/` present: a multi-commit revert or cherry-pick mid-run, where `--abort`
    *  is what delivers §7.10's all-or-nothing. */
   readonly isSequence: boolean;
-  /** Continue is *enabled* only when this is 0 (§7.11). Kept separate from
+  /** Continue is *enabled* only when this is 0. Kept separate from
    *  `conflictedPaths.length` so a host that caps the path list cannot accidentally enable it. */
   readonly unmergedCount: number;
   /** True for `cherryPick` and `revert` — the two sequencer operations git gives a
@@ -43,10 +43,8 @@ export interface InProgressOperation {
   readonly canSkip: boolean;
 }
 
-// ---------------------------------------------------------------------------------------
 // The op.run union (structurally copied onto the wire by packages/ipc — see that package's
 // contract.ts).
-// ---------------------------------------------------------------------------------------
 
 export type OpRequest =
   | {
@@ -56,8 +54,8 @@ export type OpRequest =
       /** §7.5's "discard" route: `git switch --discard-changes`. Cannot clear an untracked
        *  block (probe P9) — the UI never offers it for one. */
       readonly discardLocalChanges: boolean;
-      /** G28 D3: prepend a whole-tree `stash push [-u]` tagged with the CURRENT branch, so the
-       *  switch cannot be blocked by a dirty tree. Never popped back (D1). Mutually exclusive
+      /** Prepend a whole-tree `stash push [-u]` tagged with the CURRENT branch, so the
+       *  switch cannot be blocked by a dirty tree. Never popped back. Mutually exclusive
        *  with `discardLocalChanges`. */
       readonly autoStash: boolean;
     }
@@ -91,10 +89,10 @@ export type OpRequest =
       /** Joined after a literal `--`. Empty ⇒ the whole worktree. */
       readonly paths: readonly string[];
     }
-  /** `apply` accepts a raw sha, so this addresses by sha and needs no index guard (probe 8). */
+  /** `apply` accepts a raw sha, so this addresses by sha and needs no index guard. */
   | { readonly kind: 'stashApply'; readonly sha: string; readonly restoreIndex: boolean }
   /** `pop` REFUSES a raw sha, so the argv must use `stash@{index}` and the service verifies
-   *  `rev-parse stash@{index} === sha` immediately before writing (probe 8). */
+   *  `rev-parse stash@{index} === sha` immediately before writing. */
   | {
       readonly kind: 'stashPop';
       readonly sha: string;
@@ -103,7 +101,7 @@ export type OpRequest =
     }
   | { readonly kind: 'stashDrop'; readonly sha: string; readonly index: number }
   /** Addressed by `stash@{index}`: given a raw sha, `stash branch` applies but silently never
-   *  drops (probe 8). */
+   *  drops. */
   | {
       readonly kind: 'stashBranch';
       readonly branch: string;
@@ -157,9 +155,9 @@ export type OpErrorKind =
    *  git repository"). */
   | 'RemoteNotFound'
   /** P8: neither git says this nor could it — the confirmation token `remote.run` requires for
-   *  a protected-branch force-push/delete was absent or did not match (D52). */
+   *  a protected-branch force-push/delete was absent or did not match. */
   | 'ProtectedBranch'
-  /** P8: a remote op was cancelled mid-flight (D50) — never a git-reported failure either. */
+  /** P8: a remote op was cancelled mid-flight — never a git-reported failure either. */
   | 'Cancelled'
   /** A pop/apply merged with conflicts. Deliberately NOT detected from a stderr pattern — a
    *  conflicting pop writes to stdout and leaves stderr empty — `RepoService`
@@ -167,13 +165,13 @@ export type OpErrorKind =
    *  The stash is ALWAYS kept; the message says so. */
   | 'StashConflict'
   /** P9: `apply --index`/`pop --index` onto an already-conflicted index —
-   *  `error: conflicts in index. Try without --index.` (probe 10). Distinct from `StashConflict`
+   *  `error: conflicts in index. Try without --index.`. Distinct from `StashConflict`
    *  because the remedy is different and git names it exactly: retry the same op with
    *  `restoreIndex: false`. */
   | 'StashIndexConflict'
   /** P9: untracked files in the way of restoring the stash's own untracked half — the ONE
    *  non-atomic failure in the phase: the tracked half was already applied and the stash was
-   *  kept (probe 3). */
+   *  kept. */
   | 'StashUntrackedCollision'
   /** The typed confirmation a destructive `worktreeRemove` requires was absent or did not match,
    *  re-checked host-side. */
@@ -197,7 +195,6 @@ export interface OpResult {
   readonly inProgress: InProgressOperation | null;
 }
 
-// ---------------------------------------------------------------------------------------
 // The gate: "operations that git would refuse anyway" while an operation is in
 // progress. git refuses switch during merge/cherry-pick/rebase/revert; it does NOT refuse
 // branch/tag creation. So the gate is scoped to checkout plus stashPop/stashApply/stashBranch —
@@ -205,7 +202,6 @@ export interface OpResult {
 // GATED_OP_KINDS is what additionally makes the toolbar disable them. `stashPush`
 // and `stashDrop` are deliberately NOT gated: stashing during a conflicted state is a
 // legitimate escape hatch, and dropping touches only the stash stack, never the worktree.
-// ---------------------------------------------------------------------------------------
 
 const GATED_OP_KINDS: ReadonlySet<OpRequest['kind']> = new Set([
   'checkout',

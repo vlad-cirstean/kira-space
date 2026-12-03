@@ -26,7 +26,7 @@ set -eu
 
 # log: interactive mode writes to stderr AND appends to $LOG; self-update mode writes stderr
 # only — the app already made stdout/stderr the log file itself, so appending again here would
-# duplicate every line (§2.1).
+# duplicate every line.
 log() {
   TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   printf '%s\n' "[$TS] $1" >&2
@@ -303,7 +303,7 @@ download_release() {
 }
 
 main() {
-  # ---- fixed environment (§2.2) --------------------------------------------------------------
+  # ---- fixed environment --------------------------------------------------------------
   PATH=/usr/bin:/bin:/usr/sbin:/sbin
   export PATH
   umask 022
@@ -348,7 +348,7 @@ main() {
     # Non-zero status after the app already quit on our word (HANDED_OFF=1): the user has no app
     # open and no dialog, so this is the one place that reopens the app (if it's still there)
     # and shows a blocking alert. Before hand-off, the app itself is still running and shows the
-    # failure in its own dialog (§5) — no alert here.
+    # failure in its own dialog — no alert here.
     if [ "$STATUS" != "0" ] && [ "$HANDED_OFF" = "1" ]; then
       if [ -d "/Applications/$APP_NAME.app" ]; then
         open "/Applications/$APP_NAME.app" >/dev/null 2>&1 </dev/null || true

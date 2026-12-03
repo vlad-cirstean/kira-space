@@ -110,7 +110,7 @@ export function contentTypeCaption(
   });
 }
 
-/** P15 D8: what counts as "this request has a body", per mode — the tab-strip badge's predicate
+/** What counts as "this request has a body", per mode — the tab-strip badge's predicate
  *  (state/tabKinds.ts's `badge()`). */
 export function hasRequestBody(state: HttpRequestTabState): boolean {
   switch (state.bodyMode) {

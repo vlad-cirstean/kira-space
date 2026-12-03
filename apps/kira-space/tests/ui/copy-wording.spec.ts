@@ -128,7 +128,7 @@ test('a settings field resets with Reset to default', async ({ relaunch }) => {
 });
 
 studioTest.describe('databases module', () => {
-  // P265: pins the final wording of the dialogs and menus whose text changed most. Each assertion
+  // Pins the final wording of the dialogs and menus whose text changed most. Each assertion
   // fails when a rewrite drifts from the voice the catalog fixed.
 
   const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';

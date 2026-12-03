@@ -3,7 +3,7 @@ import { openDocker, setupDocker } from '../../ui/studio/support/dockerFixture';
 import { contract } from '../../ui/support/contract';
 import { settleFonts } from './support/settle';
 
-// P441: the Docker restore dialog on the shared design: standalone, Compose project, waiting,
+// The Docker restore dialog on the shared design: standalone, Compose project, waiting,
 // already running and deleted rows.
 
 test('docker restore dialog', async ({ relaunch }) => {

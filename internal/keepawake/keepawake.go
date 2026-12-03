@@ -15,7 +15,7 @@ import "sync"
 type Reason string
 
 const (
-	// ReasonManual is the titlebar button's own on/off state — app-wide, process-scoped (§3.2).
+	// ReasonManual is the titlebar button's own on/off state — app-wide, process-scoped.
 	ReasonManual Reason = "manual"
 	// ReasonAgent is agent.keepAwakeWithAgents being on AND at least one Claude Code session
 	// (P86's own tracked count) being live — recomputed wholesale on every input change, never an
@@ -45,7 +45,7 @@ type lossReporter interface {
 }
 
 // New wires d into a fresh, unheld Controller. If d implements lossReporter, its callback is
-// registered so an unrequested exit (§1.4) reaches reportLost.
+// registered so an unrequested exit reaches reportLost.
 func New(d Driver) *Controller {
 	c := &Controller{driver: d, reasons: map[Reason]struct{}{}}
 	if lr, ok := d.(lossReporter); ok {
@@ -70,7 +70,7 @@ func (c *Controller) Set(r Reason, on bool) {
 	c.syncLocked()
 }
 
-// Rearm releases then re-acquires while held, and does nothing while idle (§1.4/§5) — a machine
+// Rearm releases then re-acquires while held, and does nothing while idle — a machine
 // resume's own trigger: a live caffeinate process's assertion does not reliably survive a
 // sleep/wake cycle, confirmed against Orca.
 func (c *Controller) Rearm() {
@@ -129,7 +129,7 @@ func (c *Controller) syncLocked() {
 	}
 }
 
-// reportLost is a driver's reaper's own callback (§1.4/§2.3): the assertion process exited without
+// reportLost is a driver's reaper's own callback: the assertion process exited without
 // a matching Release. No immediate respawn — held is simply corrected to false here; the next Set
 // or Rearm recomputes want against it and re-acquires.
 func (c *Controller) reportLost(err error) {

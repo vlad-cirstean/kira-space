@@ -132,7 +132,7 @@ func (r *CollectionsRepo) GetRequest(itemID string) (model.SavedRequest, error) 
 	return getRequestBody(r.DB, r.Dialect, itemID, model.ItemProtocolHTTP, "", decodeSavedRequest)
 }
 
-// GetGrpcRequest is GetRequest's own gRPC sibling (D12).
+// GetGrpcRequest is GetRequest's own gRPC sibling.
 func (r *CollectionsRepo) GetGrpcRequest(itemID string) (model.SavedGrpcRequest, error) {
 	return getRequestBody(r.DB, r.Dialect, itemID, model.ItemProtocolGrpc, "grpc ", decodeSavedGrpcRequest)
 }

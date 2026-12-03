@@ -386,7 +386,7 @@ func (i *Installer) handleCancel(scriptPath string, pid int, ctx context.Context
 }
 
 // tailError returns the last ERROR: line (else the last non-empty line) of logPath's final 4 KiB —
-// the failure detail shown in the dialog's error state (§5).
+// the failure detail shown in the dialog's error state.
 func tailError(logPath string) string {
 	data, err := readTail(logPath, 4<<10)
 	if err != nil || len(data) == 0 {

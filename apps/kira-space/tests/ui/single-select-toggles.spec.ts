@@ -18,7 +18,7 @@ import {
 import { IPC } from './support/ipcChannels';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 
-// P668: single-select radios became toggle groups. UI half only: each group keeps a value selected
+// Single-select radios became toggle groups. UI half only: each group keeps a value selected
 // and sends the same IPC args as before. RunFolderTab and WorktreeDialog have no
 // other spec.
 

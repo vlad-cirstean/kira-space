@@ -203,7 +203,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   opsRecent: 'OpsService.Recent',
   opsCancel: 'OpsService.Cancel',
 
-  // P119: the in-app update dialog's three bound calls.
+  // The in-app update dialog's three bound calls.
   updateStatus: 'UpdateService.Status',
   updateCheck: 'UpdateService.Check',
   updateInstall: 'UpdateService.InstallUpdate',
@@ -212,7 +212,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   // Boot: the ade module's agent-session hydration.
   terminalAgentSessions: 'TerminalService.AgentSessions',
 
-  // P145: the ade v2 board surface (AdeTaskService, bridge/index.ts `adeTask*`).
+  // The ade v2 board surface (AdeTaskService, bridge/index.ts `adeTask*`).
   adeTaskBoard: 'AdeTaskService.Board',
   adeTaskChangeRequests: 'AdeTaskService.ChangeRequests',
   adeTaskRefresh: 'AdeTaskService.Refresh',
@@ -569,7 +569,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.openedFilesTerminalOpen]: 'null',
   [IPC.windowsEnsure]: JSON.stringify({ mode: 'git' }),
   [IPC.windowsSetMode]: 'null',
-  // P701: nothing was cut by a restart unless a spec offers it.
+  // Nothing was cut by a restart unless a spec offers it.
   [IPC.sessionRestoreState]: JSON.stringify({
     open: false,
     scripts: [],
@@ -578,9 +578,9 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   }),
   [IPC.sessionRestoreClaim]: 'false',
   [IPC.sessionRestoreClose]: 'null',
-  // P520: nothing pending unless a spec pushes the queue (pushApprovals).
+  // Nothing pending unless a spec pushes the queue (pushApprovals).
   [IPC.approvalsList]: '[]',
-  // P246: the prompt router's calls; a spec drives the list through IPC.promptsChanged pushes.
+  // The prompt router's calls; a spec drives the list through IPC.promptsChanged pushes.
   [IPC.promptsList]: '[]',
   [IPC.promptsClaim]: 'null',
   [IPC.promptsRaise]: 'null',
@@ -636,7 +636,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   // Every window reports its focus at boot.
   [IPC.agentNotifyReportFocus]: 'null',
   [IPC.agentNotifySendTest]: 'null',
-  // P239: nothing reported yet.
+  // Nothing reported yet.
   [IPC.agentUsageGet]: JSON.stringify({
     state: 'waiting',
     source: '',
@@ -645,7 +645,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     updatedAt: 0,
   }),
   [IPC.keepAwakeStatus]: JSON.stringify({ manual: false, supported: true, error: '' }),
-  // P119: no update available by default — same shape as Kira Studio's own WILDCARD_DEFAULTS
+  // No update available by default — same shape as Kira Studio's own WILDCARD_DEFAULTS
   // entry, so every other existing Space spec keeps booting unchanged.
   [IPC.updateStatus]: JSON.stringify({
     updateAvailable: false,
@@ -678,7 +678,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   }),
   [IPC.adeTaskReviewWorkingComments]: JSON.stringify({ comments: [] }),
   [IPC.adeTaskReviewWorkingStamp]: JSON.stringify({ stamp: '' }),
-  // P581: a current branch and a remote base render no sync buttons.
+  // A current branch and a remote base render no sync buttons.
   [IPC.adeTaskReviewSync]: JSON.stringify({
     remote: 'origin',
     lastFetchAt: null,
@@ -704,7 +704,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     },
   }),
   [IPC.adeTaskReviewFetch]: JSON.stringify({ error: null }),
-  // P286: the review window asks for its branch's review step; none by default.
+  // The review window asks for its branch's review step; none by default.
   [IPC.adeTaskReviewStep]: JSON.stringify({
     run: null,
     stepName: '',
@@ -744,7 +744,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   // miss. connectionId is echoed as '' here since the frontend only reads `.ddl` off this call.
   [IPC.schemaGet]: JSON.stringify({ connectionId: '', ddl: '', updatedAt: '' }),
   [IPC.linkOpenExternal]: 'null',
-  // P420: the proof window's calls, answered from tests/contract/proof.json.
+  // The proof window's calls, answered from tests/contract/proof.json.
   [IPC.proofSession]: JSON.stringify(contract('proof', 'ProofService.Session')),
   [IPC.proofStep]: JSON.stringify(contract('proof', 'ProofService.Step#table')),
   [IPC.proofViewState]: '[]',
@@ -826,9 +826,9 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
     expiresAt: '',
     error: '',
   }),
-  // P678: the Studio MCP variables pane lists on mount; nothing kept is the honest default.
+  // The Studio MCP variables pane lists on mount; nothing kept is the honest default.
   [IPC.keptList]: '{"entries":[],"retentionMinutes":60}',
-  // P85: main.ts's bootstrap() joins hydrateCustomScripts() to the same unconditional-every-boot
+  // Main.ts's bootstrap() joins hydrateCustomScripts() to the same unconditional-every-boot
   // Promise.all as updateStatus above, same reasoning — a spec that never configures a
   // script gets "no scripts yet", not a fixture miss.
   [IPC.customScriptsList]:

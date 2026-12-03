@@ -2,7 +2,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 
-// P637: the phone's agent requests on Need You. Contract mobile-approvals; backend half:
+// The phone's agent requests on Need You. Contract mobile-approvals; backend half:
 // flows/mobileflow TestPhoneApprovals (approvals_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;

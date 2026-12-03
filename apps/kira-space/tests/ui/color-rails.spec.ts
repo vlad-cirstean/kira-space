@@ -7,7 +7,7 @@ import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { restoredRepoTabs } from './support/repoFiles';
 
-// P767: one colour band across modules. Repo, worktree, script and nav rows and repo tabs share one
+// One colour band across modules. Repo, worktree, script and nav rows and repo tabs share one
 // ground (the hue's rest band, hover band on the active tab), and no rail, bar or dot remains. File
 // name kept for history.
 

@@ -243,7 +243,7 @@ check_class_in_attrs_all() {
 
 # check_alias <retired-name-regex> <replacement>
 # P110 I2-37/I2-38: check_class WITHOUT the components/ui exclusion -- one name per value, repo-
-# wide (§3.11.3), so a shadcn alias colour/radius name is retired everywhere, including its own
+# wide, so a shadcn alias colour/radius name is retired everywhere, including its own
 # registry-authored components. A second pass scans packages/git-ui/src (shadcn components there
 # speak the same vocabulary).
 check_alias() {
@@ -624,7 +624,7 @@ check_alias 'rounded-(?:kira-(?:lg|pill)|xs)!?' 'rounded-kira-sm (control), roun
 check_alias 'rounded-\[[^\]]*\]' 'rounded-kira-sm, rounded-kira or rounded-full'
 check_alias '(?:shadow-kira-dialog|(?:bg|border|ring|text|outline)-(?:hover|border-strong|disabled|badge))' 'the neutral scale: bg-field, border-border, text-subtle, shadow-kira'
 
-# P122: the one focus ring is 1px solid --kira-focus, inset (base.css's `focus-ring` utility) --
+# The one focus ring is 1px solid --kira-focus, inset (base.css's `focus-ring` utility) --
 # no component may bypass it with its own halo or a wider/coloured outline.
 check_focus_width "(?<![-\\w])(?:focus-visible|focus-within|focus|has-\[[^\s\"']*focus-visible\]):ring-(?:[1-9][0-9]*|focus|error)"
 check_focus_width '(?<![-\w])(?:focus-visible|focus-within|focus|group-focus-within):outline-[2-9]'
@@ -668,7 +668,7 @@ check_chip_copy() {
 }
 check_chip_copy
 
-# P121: Toggle/ToggleGroup's own radius must stay at the control tier (rounded-kira-sm, same as
+# Toggle/ToggleGroup's own radius must stay at the control tier (rounded-kira-sm, same as
 # Button/tab chips), never the panel tier (rounded-kira) the shadcn registry default used. Scoped to
 # just these two primitives -- rounded-kira is legitimate everywhere else a panel actually renders.
 check_toggle_radius() {
@@ -685,12 +685,12 @@ check_toggle_radius() {
 }
 check_toggle_radius
 
-# P123: the four-value chrome type scale (§1.1) -- commit 7 reset both @theme roots, so a stock
+# The four-value chrome type scale -- commit 7 reset both @theme roots, so a stock
 # Tailwind size or the retired xs step reaching chrome is always a regression, never a legitimate
 # alternative. Data-view sites keep their own sizes via the exemptions inside check_font_scale.
 check_font_scale
 
-# P245: git-ui and the theme package are on the app's one Tailwind root and token layer. The
+# Git-ui and the theme package are on the app's one Tailwind root and token layer. The
 # `kv:` prefix, `--kv-*` tokens and the VS Code token layer (`--vscode-*`) are gone for good.
 check_no_kv_layer() {
   if [ -n "$TC_COLLECT" ]; then
@@ -706,7 +706,7 @@ check_no_kv_layer() {
 }
 check_no_kv_layer
 
-# P256: git-ui forms use Field/FieldLabel and focus uses focus-ring, never a raw <label> or a
+# Git-ui forms use Field/FieldLabel and focus uses focus-ring, never a raw <label> or a
 # hand-rolled outline-focus triplet.
 check_git_ui_primitives() {
   if [ -n "$TC_COLLECT" ]; then
@@ -721,7 +721,7 @@ check_git_ui_primitives() {
 }
 check_git_ui_primitives
 
-# P258: the git module (git-ui, Space's repo/ and views/repo/) uses weights 400/500, never
+# The git module (git-ui, Space's repo/ and views/repo/) uses weights 400/500, never
 # semibold/bold, and has no `text-graph-lg` heading size.
 check_git_ui_type_scale() {
   if [ -n "$TC_COLLECT" ]; then

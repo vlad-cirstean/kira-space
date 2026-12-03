@@ -2,7 +2,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { pushCacheStats } from './support/mockStream';
 import { openSettings } from './support/settings';
 
-// P236: the cache readout moved from the status bar to Settings > Cache. The engine pushes
+// The cache readout moved from the status bar to Settings > Cache. The engine pushes
 // cache:stats on change; the backend half is adapterhost's TestAttachStream_PushesCacheStatsOnChange.
 
 const MIB = 1024 * 1024;

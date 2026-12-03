@@ -52,7 +52,7 @@ const SETTINGS = {
   headlessSettingSources: 'all' as const,
 };
 
-// The product words differ from the mockup's only by sentence case (P265): compare lowercased.
+// The product words differ from the mockup's only by sentence case: compare lowercased.
 // Ours dropped the mockup's symbol glyphs from labels (colour and codicons carry them).
 const REWORD: [RegExp, string][] = [
   [/^↓(\d+) (.+)$/, '$1 behind $2'],
@@ -76,13 +76,13 @@ const DIVERGENCE: Record<string, { mockup: string; ours: string; why: string }> 
   b_deps: { mockup: 'CI failing', ours: 'Clean', why: 'D9: no CI badge' },
 };
 
-/** P469: the mockup's "Done ›" step action reads "Next stage ›"; asserted below, never skipped. */
+/** The mockup's "Done ›" step action reads "Next stage ›"; asserted below, never skipped. */
 const ACTION_DIVERGENCE = { mockup: 'done ›', ours: 'next stage ›' };
 
-/** P401: 7-day window; the mockup's 14-day bands after day 6 fold into its Later band. */
+/** 7-day window; the mockup's 14-day bands after day 6 fold into its Later band. */
 const WINDOW_DIVERGENCE = { windowDays: 7, why: 'P401: 7-day window; later days fold into Later' };
 
-/** P405: the tail band is "Further out" and holds dated work only; undated tasks sit on the Later tab. */
+/** The tail band is "Further out" and holds dated work only; undated tasks sit on the Later tab. */
 const TAIL_LABEL = 'Further out';
 
 let board: Board;
@@ -443,7 +443,7 @@ describe('Needs you', () => {
   });
 });
 
-// The mockup has no rebase-conflict check (D1), so these states have no oracle: fixed expectations.
+// The mockup has no rebase-conflict check, so these states have no oracle: fixed expectations.
 describe('rebase-conflict check states', () => {
   const tagFor = (over: Partial<Branch>) => {
     const b = mkBranch({ id: 'b', taskId: 't', setup: null, ...over });

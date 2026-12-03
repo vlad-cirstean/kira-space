@@ -25,7 +25,7 @@ func NewPlatformDriver() Driver {
 }
 
 // noopDriver is a real, honest no-op, not a stub error — the renderer hides the titlebar control
-// entirely when Supported() is false (§3.1/§8.2), so no user ever gets a button that silently does
+// entirely when Supported() is false, so no user ever gets a button that silently does
 // nothing.
 type noopDriver struct{ platform string }
 

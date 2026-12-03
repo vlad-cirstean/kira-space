@@ -6,7 +6,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P239: the Claude Code usage limits item in the ADE status bar, and its Settings switch.
+// The Claude Code usage limits item in the ADE status bar, and its Settings switch.
 
 const HOUR = 3_600_000;
 

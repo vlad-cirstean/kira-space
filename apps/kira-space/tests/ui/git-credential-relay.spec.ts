@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// P178: the ADE board's git credential prompt reaches Kira Space through
+// The ADE board's git credential prompt reaches Kira Space through
 // the Go relay; the native dialog shows it, answers it, and closes when the relay withdraws it.
 
 const prompt = {

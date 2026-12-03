@@ -5,7 +5,7 @@ import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './mysql.fixture';
 
-// P50 §4.4 — mysql's frontend half, same shape as mariadb's (§4.2). The engine-picker/Add
+// P50 §4.4 — mysql's frontend half, same shape as mariadb's. The engine-picker/Add
 // Connection dialog flow is left to tests/e2e/connections.spec.ts (kept, unchanged, generic
 // connection-dialog UI) — this spec starts from an already-listed connection.
 

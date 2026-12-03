@@ -251,7 +251,7 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
 });
 
 // The status bar's own blame item, on a worktree tab and on a revision-pinned tab. The pinned tab
-// blames that revision's blob: `blame.line` carries `rev` (P796).
+// blames that revision's blob: `blame.line` carries `rev`.
 test('contract: a repo workspace: the status bar blame item follows the cursor, on a worktree tab and a revision-pinned tab (P76, P796)', async ({
   relaunch,
 }) => {
@@ -364,7 +364,7 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
   }
 });
 
-// P796: inline blame in diff views. Same scenario as the backend half (gitflow
+// Inline blame in diff views. Same scenario as the backend half (gitflow
 // TestBlameLineAtRevision, contract git-blame): the modified pane blames the revision it shows.
 const DIFF_BLAME = {
   ...contract<{ author: string; summary: string }>('git-blame', 'git:blame.line#rev-line-3'),
@@ -536,7 +536,7 @@ test('closing the active repo workspace from its row menu falls back to the empt
   await repoRowById(page, REPO.id).click();
   await expect(repoTab(page, 'repo-graph')).toHaveCount(1);
 
-  // P82: the row's hover × is gone — closing is the row menu's job now.
+  // The row's hover × is gone — closing is the row menu's job now.
   await expect(page.locator('[data-testid="workspace-repo-close"]')).toHaveCount(0);
 
   // P84 §8.3: the panel auto-switched to Files when the workspace opened — switch back to reach
@@ -601,7 +601,7 @@ test('contract: a repo workspace: expanding a row lists its worktrees, and switc
       ),
   ).toBe(true);
 
-  // P84: the opened worktree renders nowhere at the top level — only nested under its parent's
+  // The opened worktree renders nowhere at the top level — only nested under its parent's
   // twisty. Without §4.5's click-time hint this would be racy-then-green (the row appears for one
   // round trip before the batched RepoWorktreeLinks answer removes it); toHaveCount(0) catches that.
   const flatDuplicateRow = page.locator(

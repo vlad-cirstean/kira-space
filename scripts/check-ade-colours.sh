@@ -1,5 +1,5 @@
 #!/bin/sh
-# P138: `ade` colours are `--kira-*` tokens. Any colour literal under `ade/`, comments included, fails.
+# `ade` colours are `--kira-*` tokens. Any colour literal under `ade/`, comments included, fails.
 # So does an allowlist entry with no hit left, keeping the list exactly the kept set (empty since P766).
 # Docs: git show bd0c224688d9:docs/v2.0/plans/P138-ade-theme-tokens.md §4.
 set -e

@@ -11,7 +11,7 @@ import { readOnlySqsSnapshots, SQS_QUEUE_PATH, SQS_REDRIVE_LIMIT } from './suppo
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// P184: a read-only SQS tab sets its poll hide time in the toolbar; the value rides the read
+// A read-only SQS tab sets its poll hide time in the toolbar; the value rides the read
 // request's filter and the confirm names it.
 test('read-only sqs poll hide time: validated field, confirm text, filter on the wire', async ({
   relaunch,

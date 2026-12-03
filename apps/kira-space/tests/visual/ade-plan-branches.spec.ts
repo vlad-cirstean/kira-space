@@ -2,7 +2,7 @@ import { expect, test } from '../ui/fixtures';
 import { adeBoard, openPlan, revealHead } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
-// P355: branch chips on the Plan board and branch panel.
+// Branch chips on the Plan board and branch panel.
 
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;

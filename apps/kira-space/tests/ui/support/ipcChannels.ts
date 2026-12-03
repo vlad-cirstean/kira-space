@@ -143,7 +143,7 @@ export const IPC = {
   opUpdate: 'kira:op:update',
   opBatch: 'kira:op:batch',
 
-  // P119: Kira Studio's own three update channels — same values as its own ipcChannels.ts.
+  // Kira Studio's own three update channels — same values as its own ipcChannels.ts.
   updateStatus: 'kira:update:status',
   updateCheck: 'kira:update:check',
   updateInstall: 'kira:update:install',
@@ -239,7 +239,7 @@ export const IPC = {
   terminalAgentSessions: 'kira:terminal:agentSessions',
   agentSessions: 'kira:agent:sessions',
   agentEvent: 'kira:agent:event',
-  // P238: desktop notifications. The two calls report focus and send a test; the pushes are a click's reveal.
+  // Desktop notifications. The two calls report focus and send a test; the pushes are a click's reveal.
   agentNotifyReportFocus: 'kira:agentnotify:reportFocus',
   agentNotifySendTest: 'kira:agentnotify:sendTest',
   agentRevealTerminal: 'kira:agent:revealTerminal',
@@ -247,7 +247,7 @@ export const IPC = {
   agentRevealScriptRun: 'kira:agent:revealScriptRun',
   agentUsageGet: 'kira:agentusage:get',
   agentUsage: 'kira:agent:usage',
-  // P145: the ade v2 board surface. `adeTaskBoard` names the bound call; its push counterpart is
+  // The ade v2 board surface. `adeTaskBoard` names the bound call; its push counterpart is
   // `adeTaskBoardChanged`.
   adeTaskBoard: 'kira:adetask:board:call',
   adeTaskChangeRequests: 'kira:adetask:changeRequests',
@@ -503,7 +503,7 @@ export const IPC = {
   keptDropStaged: 'kira:kept:dropStaged',
   keptClear: 'kira:kept:clear',
   keptClearAll: 'kira:kept:clearAll',
-  // P200: the Docker module's bound surface; pushes (changed/stats/logs/exec) are events, no entry.
+  // The Docker module's bound surface; pushes (changed/stats/logs/exec) are events, no entry.
   dockerContainerEditSpec: 'kira:docker:containerEditSpec',
   dockerContainerSize: 'kira:docker:containerSize',
   dockerContainers: 'kira:docker:containers',
@@ -564,7 +564,7 @@ export const IPC = {
   proofCommitShotClip: 'kira:proof:commitShotClip',
   proofCloseShotClip: 'kira:proof:closeShotClip',
   proofChanged: 'kira:proof:changed',
-  // P112: every API-client mutation broadcasts the scopes it touched, Emit'd (not EmitTo) —
+  // Every API-client mutation broadcasts the scopes it touched, Emit'd (not EmitTo) —
   // customScriptsChanged's own shape, driven by emitWailsEvent(page, IPC.apiDataChanged, …).
   apiDataChanged: 'kira:api:dataChanged',
   // P433 F4: saved-query writes and recorded filters, Emit'd app-wide — driven by emitWailsEvent.

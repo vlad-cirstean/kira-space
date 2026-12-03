@@ -74,7 +74,7 @@ export interface TabularPage {
   chunks: TextColumnChunk[]; // index-aligned with `columns`
   position: PagePosition;
   truncatedCells: number;
-  /** Measured, not estimated — this is what L2 budgets against (§2.2). */
+  /** Measured, not estimated — this is what L2 budgets against. */
   byteSize: number;
   fetchedAt: number; // epoch ms
 }
@@ -161,8 +161,8 @@ export const SINGLE_ROW_MAX_BYTES = MAX_CELL_BYTES * 64; // 4 MB
  *  normal thing to fix by hand), far below a document-sized page. */
 export const OBJECT_BODY_EDIT_BYTES = MAX_CELL_BYTES * 16; // 1 MB
 
-/** P33: AWS's hard limit for a single PutObject. Above it an upload needs multipart, which this
- *  phase does not implement (D12) — the adapter refuses with a message that says so. */
+/** AWS's hard limit for a single PutObject. Above it an upload needs multipart, which this
+ *  phase does not implement — the adapter refuses with a message that says so. */
 export const OBJECT_UPLOAD_MAX_BYTES = 5 * 1024 * 1024 * 1024; // 5 GiB
 
 function bitsetBytes(rowCount: number): number {
@@ -248,7 +248,7 @@ export function chunkByteSize(chunk: TextColumnChunk): number {
 
 // Per-column object overhead estimate: name + dataType at 2 bytes/char (UTF-16) + a fixed
 // allowance for the descriptor's own object shape. A measurement, not a guess — L2's budget
-// is only as honest as this number (§4a).
+// is only as honest as this number.
 const COLUMN_ENVELOPE_BYTES = 64;
 
 export function pageByteSize(page: TabularPage): number {
@@ -353,7 +353,7 @@ class ColumnScratch {
 export interface TabularPageBuilder {
   /** One row, one string-or-null per column, in `columns` order. */
   appendRow(values: readonly (string | null)[]): void;
-  /** Reverses the accumulated rows before finishing — used by a keyset 'before' page (D7). */
+  /** Reverses the accumulated rows before finishing — used by a keyset 'before' page. */
   reverse(): void;
   finish(position: PagePosition): TabularPage;
 }

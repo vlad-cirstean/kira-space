@@ -53,9 +53,7 @@ export interface CheckoutPreflight {
   readonly routes: readonly ('discard' | 'stashAndCarry' | 'autoStash' | 'detachHere')[];
 }
 
-// ---------------------------------------------------------------------------------------
-// P8 — pull and push pre-flight (§7.3/§7.4). Also the two the wire carries.
-// ---------------------------------------------------------------------------------------
+// P8 — pull and push pre-flight. Also the two the wire carries.
 
 /** The autostash seam — empty (mirrors `CheckoutPreflight.routes`'s own precedent exactly); the
  *  `buildPullPreflight` offers it whenever `blockers` is non-empty, since `dirtyNonFastForward`
@@ -112,9 +110,7 @@ export interface TagCreatePreflight {
   readonly verdict: 'clean' | 'invalidName' | 'blockedByExisting' | 'movesWithForce';
 }
 
-// ---------------------------------------------------------------------------------------
-// P9 — stash branch pre-flight (§7.6), wire-carried.
-// ---------------------------------------------------------------------------------------
+// P9 — stash branch pre-flight, wire-carried.
 
 /** `stash branch <name> <sha>` gets no pop prediction — checking out the stash's base then
  *  applying it against that same base is clean by construction — but it is still

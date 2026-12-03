@@ -25,7 +25,7 @@ export interface MariaFixture {
   stop(): Promise<void>;
 }
 
-// One container per test process, same discipline as support/postgres.ts (§11b).
+// One container per test process, same discipline as support/postgres.ts.
 let memoized: Promise<MariaFixture> | null = null;
 
 export function startMariadb(opts?: { seedBigTable?: boolean }): Promise<MariaFixture> {
@@ -66,7 +66,7 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture> {
 
   // Seeded as root (CREATE/GRANT need it); the returned config connects as the unprivileged
   // `kira` user — the entrypoint already grants it full rights on kira_test, so the read path
-  // proves KILL QUERY on your own query needs no PROCESS privilege (§6e).
+  // proves KILL QUERY on your own query needs no PROCESS privilege.
   await importFile({
     host,
     port,
@@ -90,7 +90,7 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture> {
   });
   try {
     // A second database, mirroring the Postgres fixture's `analytics` schema — MariaDB has no
-    // schema level, so a second *database* is the equivalent (§6d).
+    // schema level, so a second *database* is the equivalent.
     await rootConn.query(`CREATE DATABASE IF NOT EXISTS \`${ANALYTICS_DATABASE}\``);
     await rootConn.query(
       `CREATE TABLE IF NOT EXISTS \`${ANALYTICS_DATABASE}\`.events (

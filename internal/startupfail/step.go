@@ -15,7 +15,7 @@
 // file would be compiled by nobody until a human builds on a Mac.
 package startupfail
 
-// Step names one of this app's pre-window boot-failure sites — the vocabulary Classify's table (D5)
+// Step names one of this app's pre-window boot-failure sites — the vocabulary Classify's table
 // switches on. Adding a new Step without adding it to Classify's switch is a compile error: the
 // switch has no default case (see classify.go).
 type Step string

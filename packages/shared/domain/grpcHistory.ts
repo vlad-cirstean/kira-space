@@ -4,7 +4,7 @@
 // result is runtime-only), so neither earns a Zod-parse boundary.
 import type { GrpcMessageWire, GrpcMetaPairWire } from './grpc';
 
-// P18 D4: mirrors repos/grpc_history.go's own grpcHistoryPerScopeCap, pinned equal by
+// Mirrors repos/grpc_history.go's own grpcHistoryPerScopeCap, pinned equal by
 // tests/unit/go-ts-vocabulary-parity.spec.ts.
 export const GRPC_HISTORY_PER_SCOPE_LIMIT = 30;
 
@@ -32,7 +32,7 @@ export interface GrpcCallHistoryMessage extends GrpcMessageWire {
   truncated: boolean;
 }
 
-// One entry's full snapshot (D11).
+// One entry's full snapshot.
 export interface GrpcCallSnapshot {
   entry: GrpcCallHistoryEntry;
   // Stage 1: {{name}} substituted for a non-secret only, a secret still spelled {{name}} — never
@@ -41,7 +41,7 @@ export interface GrpcCallSnapshot {
   method: string;
   streaming: 'unary' | 'server';
   message: string;
-  // P18 D7: the request message was stored truncated at the 256 KiB per-entry cap — mirrors
+  // The request message was stored truncated at the 256 KiB per-entry cap — mirrors
   // ResponseHistorySnapshot's own requestBodyStorageTruncated.
   requestMessageTruncated: boolean;
   metadata: GrpcMetaPairWire[];

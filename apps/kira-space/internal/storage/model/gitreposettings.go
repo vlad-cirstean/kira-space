@@ -9,7 +9,7 @@ import (
 )
 
 // GitRepoSettings is G18 D3's display settings a user edits from the git graph's own dialog,
-// stored server-side per repository (D1). Every leaf is an ordinary
+// stored server-side per repository. Every leaf is an ordinary
 // per-repository fact.
 type GitRepoSettings struct {
 	GraphPageSize         int      `json:"graphPageSize"`
@@ -46,7 +46,7 @@ type GitRepoSettings struct {
 }
 
 // DefaultGitRepoSettings mirrors packages/git-core/src/settings/schema.ts's own SETTINGS defaults
-// for the seven keys that moved here (G18 D1).
+// for the seven keys that moved here.
 func DefaultGitRepoSettings() GitRepoSettings {
 	return GitRepoSettings{
 		GraphPageSize:          5000,

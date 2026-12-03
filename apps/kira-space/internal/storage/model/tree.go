@@ -117,7 +117,7 @@ func ValidateRelationColumns(rels []RelationColumns) bool {
 }
 
 // EncodePath mirrors tree.ts:33-35's encodePath: 'schema:public/table:order%2Fitems' — the
-// connection id is not part of the string (D6).
+// connection id is not part of the string.
 func EncodePath(segments []PathSegment) string {
 	parts := make([]string, len(segments))
 	for i, s := range segments {

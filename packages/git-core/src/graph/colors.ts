@@ -1,5 +1,5 @@
 /**
- * The only palette `core` invents (§3.4): a lane -> integer, never a lane -> hex colour. The
+ * The only palette `core` invents: a lane -> integer, never a lane -> hex colour. The
  * hex values live in `packages/ui`'s theme token layer; a `core` package that knew a colour
  * string would violate §6.1's token-only rule.
  */

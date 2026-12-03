@@ -134,7 +134,7 @@ func (r *WindowRegistry) OthersReal(key string) int {
 }
 
 // closeDecision: an ephemeral window always closes for real and drops its row. A real window hides
-// instead of closing, keeping its row, only when no other real window remains (D14).
+// instead of closing, keeping its row, only when no other real window remains.
 func closeDecision(isEphemeral bool, otherRealWindows int) (hide, deleteRow bool) {
 	if isEphemeral {
 		return false, true

@@ -2,7 +2,7 @@ import { expect, test } from '../ui/fixtures';
 import { adeBoard, openPlan } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
-// P598: the repo choice before a start, with one repo chosen.
+// The repo choice before a start, with one repo chosen.
 
 test('repo choice before start', async ({ relaunch }) => {
   const board = adeBoard((b) => {

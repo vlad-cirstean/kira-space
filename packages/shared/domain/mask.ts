@@ -422,7 +422,7 @@ export function stricter(a: MaskingRule, b: MaskingRule): MaskingRule {
   };
 }
 
-// foldRulesByColumn mirrors maskrules.Service.MaskSetFor's own fold (§4.2): every rule on the
+// foldRulesByColumn mirrors maskrules.Service.MaskSetFor's own fold: every rule on the
 // connection collapses to one per lowercased column name, ignoring table_name (matching is by
 // column name alone, case-insensitively, across every rule on the connection).
 export function foldRulesByColumn(rules: MaskRuleFields[]): Map<string, MaskingRule> {

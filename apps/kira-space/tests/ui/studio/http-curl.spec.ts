@@ -76,7 +76,7 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
     'application/json',
   );
 
-  // P15 D6: a JSON body is presented as the top-level JSON segment now, not "Body (code)" — same
+  // A JSON body is presented as the top-level JSON segment now, not "Body (code)" — same
   // stored state (bodyMode: 'code', codeLanguage: 'json'), new presentation.
   await expect(page.locator('[data-testid="http-request-pane-body"]')).toContainText('Body (JSON)');
   await page.click('[data-testid="http-request-pane-body"]');

@@ -6,7 +6,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// P259: hidden repos leave the Git panel's Repos list; Show hidden brings them back dimmed. Backend
+// Hidden repos leave the Git panel's Repos list; Show hidden brings them back dimmed. Backend
 // half: repoflow TestHideRepo.
 
 const t = (id: string) => `[data-testid="${id}"]`;

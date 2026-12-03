@@ -1202,7 +1202,7 @@ reviewTest('the review dialog resizes from its edges', async ({ relaunch }) => {
   await expect.poll(async () => (await boxOf(dialog)).width).toBeCloseTo(d0.width, -1);
 });
 
-// P413: the review thread over the hunk diff. Backend halves: reviewflow TestCommentEdit (edit).
+// The review thread over the hunk diff. Backend halves: reviewflow TestCommentEdit (edit).
 
 const longComment = (extra: object = {}) => ({
   ...HUNK_COMMENT,
@@ -1391,7 +1391,7 @@ reviewTest(
   },
 );
 
-// P739: a PR-sized file list renders a window of rows; stepping reveals a row far past it.
+// A PR-sized file list renders a window of rows; stepping reveals a row far past it.
 reviewTest(
   'a 3000-file review list renders a window and steps to a far row',
   async ({ relaunch }) => {

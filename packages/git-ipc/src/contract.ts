@@ -7,16 +7,14 @@
  * would reject anyway.
  */
 
-// ---------------------------------------------------------------------------------------
 // Structural copies of core's wire-relevant types — kept honest by wireConformance.spec.ts.
-// ---------------------------------------------------------------------------------------
 
 export type HeadState =
   | { readonly kind: 'branch'; readonly name: string }
   | { readonly kind: 'detached'; readonly sha: string }
   | { readonly kind: 'unborn'; readonly name: string };
 
-/** G19 D11b: the durable review-session snapshot — identifiers only, never commit/diff data (see
+/** The durable review-session snapshot — identifiers only, never commit/diff data (see
  *  `review.session.save`/`.load`'s own doc comments below for why). Named once, here, and reused
  *  by both requests rather than repeated inline. */
 export interface ReviewSessionSnapshot {
@@ -35,7 +33,7 @@ export type DecorationRef =
   | { readonly kind: 'head' }
   | { readonly kind: 'stash'; readonly index: number };
 
-/** G18 D4: the per-repo display settings, server-stored, edited from the new in-app dialog
+/** The per-repo display settings, server-stored, edited from the new in-app dialog
  *  (`RepoSettingsDialog.vue`) rather than per-window settings — every leaf here is genuinely
  *  scoped by repoId. */
 export interface RepoSettingsSnapshot {
@@ -45,7 +43,7 @@ export interface RepoSettingsSnapshot {
   readonly 'kiraSpace.stash.showInGraph': boolean;
   /** P9 W6: the Stash dialog's "include untracked files" checkbox default. */
   readonly 'kiraSpace.stash.includeUntracked': boolean;
-  /** P7 W7/D43: Branch review's own candidate base branches (§6.8). */
+  /** P7 W7/D43: Branch review's own candidate base branches. */
   readonly 'kiraSpace.review.baseCandidates': readonly string[];
   readonly 'kiraSpace.pull.strategy': 'auto' | 'ff-only' | 'merge' | 'rebase';
   /** Which git host supplies change-request status: `auto` (detect from origin, the default),
@@ -59,7 +57,7 @@ export interface RepoSettingsSnapshot {
    *  feature. Written only by Kira Space itself: `RepoSettingsPatch` omits it and
    *  `repoSettings.set` refuses it with `E_READ_ONLY`. */
   readonly 'kiraSpace.worktree.prepareScript': string;
-  /** G25 D10: pure UX — pre-fills `WorktreeDialog`'s own path field. Empty means no suggestion
+  /** Pure UX — pre-fills `WorktreeDialog`'s own path field. Empty means no suggestion
    *  beyond the dialog's own basename default. Never a security boundary. */
   readonly 'kiraSpace.worktree.basePath': string;
   /** Whether a blocked checkout is automatically re-issued with `autoStash: true` instead
@@ -90,7 +88,7 @@ export interface RepoCandidate {
   readonly label: string;
 }
 
-/** A commit's author or committer identity (§4.4) — structural copy of `core`'s own, needed
+/** A commit's author or committer identity — structural copy of `core`'s own, needed
  *  because `commit.detail`'s result embeds it directly (P5 W4). */
 export interface CommitIdentity {
   readonly name: string;
@@ -124,7 +122,7 @@ export interface FileChange {
   readonly similarity: number | undefined;
 }
 
-/** `%G?`'s raw signature-verification code (§4.4, D20): good, bad, unknown key, expired, etc. */
+/** `%G?`'s raw signature-verification code: good, bad, unknown key, expired, etc. */
 export type SignatureStatus = 'G' | 'B' | 'U' | 'X' | 'Y' | 'R' | 'E' | 'N';
 
 export type DiffLineKind = 'context' | 'add' | 'del';
@@ -182,11 +180,11 @@ export interface PackedCommitChunk {
   readonly from: number;
   readonly to: number;
   readonly shaWidthBytes: number;
-  /** `(to - from) * shaWidthBytes` bytes, binary (§5.5). */
+  /** `(to - from) * shaWidthBytes` bytes, binary. */
   readonly shas: ArrayBuffer;
   /** `Uint32Array`, `(to - from) + 1` entries, chunk-relative CSR offsets. */
   readonly parentOffsets: ArrayBuffer;
-  /** Binary shas in CSR order — parents travel as shas, not row indices (W3). */
+  /** Binary shas in CSR order — parents travel as shas, not row indices. */
   readonly parentShas: ArrayBuffer;
   /** `Uint32Array`, 4 per row (authorName, authorEmail, committerName, committerEmail), into
    *  `dictionary`. */
@@ -196,18 +194,16 @@ export interface PackedCommitChunk {
   readonly subjectBytes: ArrayBuffer;
   readonly subjectOffsets: ArrayBuffer;
   /** The first dictionary id this chunk's `dictionary` array defines — the receiver's interner
-   *  must be at exactly this size, or the chunk is out of order (W3). */
+   *  must be at exactly this size, or the chunk is out of order. */
   readonly dictionaryBase: number;
   /** Only the strings interned since `dictionaryBase` — a delta, not the whole dictionary. */
   readonly dictionary: readonly string[];
   readonly decorations: readonly (readonly [row: number, refs: readonly DecorationRef[]])[];
 }
 
-// ---------------------------------------------------------------------------------------
 // Refs, status, pre-flight and operations. Structural copies of `packages/core`'s own
 // (`model/ref.ts`, `model/operation.ts`, `model/status.ts`, `preflight/types.ts`),
 // kept honest by `tests/unit/ipc/wireConformance.spec.ts` rather than an import.
-// ---------------------------------------------------------------------------------------
 
 export type RefKind = 'branch' | 'remoteBranch' | 'tag';
 
@@ -269,16 +265,16 @@ export interface InProgressOperation {
   /** `.git/sequencer/` present: a multi-commit revert or cherry-pick mid-run, where --abort is
    *  what delivers §7.10's all-or-nothing. */
   readonly isSequence: boolean;
-  /** Continue is *enabled* only when this is 0 (§7.11). Kept separate from
+  /** Continue is *enabled* only when this is 0. Kept separate from
    *  `conflictedPaths.length` so a host that caps the path list cannot accidentally enable it. */
   readonly unmergedCount: number;
-  /** P10 probe 6: true for `cherryPick` and `revert` — the two sequencer operations git gives a
+  /** True for `cherryPick` and `revert` — the two sequencer operations git gives a
    *  `--skip` — and, since G26 D12, `rebase` too (git's own conflict hint names
    *  `git rebase --skip` verbatim). */
   readonly canSkip: boolean;
 }
 
-/** P173: set only while background auto-fetch is stopped by a permanent failure (auth, missing
+/** Set only while background auto-fetch is stopped by a permanent failure (auth, missing
  *  remote, unknown). A successful explicit fetch or pull clears it. `kind` is the classified
  *  fetch error; `message` is its first stderr line. */
 export interface AutoFetchStatus {
@@ -306,7 +302,7 @@ export interface StatusSummary {
   readonly dirtyPaths: readonly string[];
   readonly dirtyTruncated: boolean;
   readonly inProgress: InProgressOperation | null;
-  /** P173: `null` while auto-fetch runs, is paused or was never armed. */
+  /** `null` while auto-fetch runs, is paused or was never armed. */
   readonly autoFetch: AutoFetchStatus | null;
 }
 
@@ -340,10 +336,8 @@ export interface CheckoutPreflight {
   readonly routes: readonly ('discard' | 'stashAndCarry' | 'autoStash' | 'detachHere')[];
 }
 
-// ---------------------------------------------------------------------------------------
 // Stash. Structural copies of `@kira/git-core`'s own; `RefKind` stays
 // untouched — a stash is its own request, never part of `refs.list`.
-// ---------------------------------------------------------------------------------------
 
 export interface StashEntry {
   /** The entry's own `stash@{N}` position. */
@@ -369,15 +363,13 @@ export interface StashBranchPreflight {
     readonly exists: boolean;
   };
   /** The `checkout -b <name> <stash>^` half. No pop prediction exists: the branch starts at the
-   *  stash's own base, so the apply is clean by construction (probe 11). */
+   *  stash's own base, so the apply is clean by construction. */
   readonly checkout: CheckoutPreflight;
   readonly verdict: 'clean' | 'invalidName' | 'blocked';
 }
 
-// ---------------------------------------------------------------------------------------
 // Worktree support. No upstream to structurally copy from — these are the original design, ported
 // to `@kira/git-core`'s `preflight/worktree.ts` verbatim so the two sides never drift.
-// ---------------------------------------------------------------------------------------
 
 /** `worktree.list`'s own per-entry shape — a direct read of `git worktree list --porcelain
  *  -z`, crossed with this session's own identity (`isCurrent`) and every other connection's
@@ -461,15 +453,13 @@ export interface WorktreeRemovePreflight {
   readonly verdict: 'clean' | 'dirty' | 'blocked';
 }
 
-// ---------------------------------------------------------------------------------------
 // Remote-op vocabulary, and pull/push pre-flight. Structural copies of `@kira/git-core`'s own (core
 // and ipc both depend on nothing, so neither imports the other);
 // `tests/unit/ipc/wireConformance.spec.ts` keeps the two in step.
-// ---------------------------------------------------------------------------------------
 
 export type PullStrategy = 'ff-only' | 'merge' | 'rebase';
 
-/** Where a resolved pull strategy came from, so the UI can say so before running it (§7.3). */
+/** Where a resolved pull strategy came from, so the UI can say so before running it. */
 export type PullStrategySource =
   | 'explicit' // the user picked it for this invocation
   | 'setting' // kiraSpace.pull.strategy
@@ -519,7 +509,7 @@ export interface PushPreflight {
    *  dialog, so "you are about to overwrite <sha>" is a fact, not a guess. `null` when the
    *  remote-tracking ref does not exist yet (nothing to overwrite). */
   readonly remoteTip: string | null;
-  /** The matched protected pattern, or `null` — never a bare boolean (D52). */
+  /** The matched protected pattern, or `null` — never a bare boolean. */
   readonly protectedBy: string | null;
   readonly fastForward: boolean;
   /** The branch a force-push lands on: the resolved UPSTREAM remote branch name, which
@@ -557,7 +547,7 @@ export interface RemoteOpParams {
    *  undefined for every other kind. */
   readonly expectedRemoteTip: string | null | undefined;
   /** forcePush only: true selects plain --force; false/undefined selects the default
-   *  lease-based --force-with-lease --force-if-includes (D48). undefined for every other kind. */
+   *  lease-based --force-with-lease --force-if-includes. undefined for every other kind. */
   readonly plainForce: boolean | undefined;
   readonly confirmToken: string | undefined;
 }
@@ -632,10 +622,10 @@ export type OpRequest =
       /** Joined after a literal `--`. Empty ⇒ the whole worktree. */
       readonly paths: readonly string[];
     }
-  /** `apply` accepts a raw sha, so this addresses by sha and needs no index guard (probe 8). */
+  /** `apply` accepts a raw sha, so this addresses by sha and needs no index guard. */
   | { readonly kind: 'stashApply'; readonly sha: string; readonly restoreIndex: boolean }
   /** `pop` REFUSES a raw sha, so the argv must use `stash@{index}` and the service verifies
-   *  `rev-parse stash@{index} === sha` immediately before writing (probe 8). */
+   *  `rev-parse stash@{index} === sha` immediately before writing. */
   | {
       readonly kind: 'stashPop';
       readonly sha: string;
@@ -723,9 +713,9 @@ export type OpErrorKind =
    *  git repository"). */
   | 'RemoteNotFound'
   /** P8: neither git says this nor could it — the confirmation token `remote.run` requires for
-   *  a protected-branch force-push/delete was absent or did not match (D52). */
+   *  a protected-branch force-push/delete was absent or did not match. */
   | 'ProtectedBranch'
-  /** P8: a remote op was cancelled mid-flight (D50) — never a git-reported failure either. */
+  /** P8: a remote op was cancelled mid-flight — never a git-reported failure either. */
   | 'Cancelled'
   /** A pop/apply merged with conflicts. Deliberately NOT detected from a stderr pattern — a
    *  conflicting pop writes to stdout and leaves stderr empty — the service classifies
@@ -733,12 +723,12 @@ export type OpErrorKind =
    *  is ALWAYS kept; the message says so. */
   | 'StashConflict'
   /** P9: `apply --index`/`pop --index` onto an already-conflicted index —
-   *  `error: conflicts in index. Try without --index.` (probe 10). Distinct from `StashConflict`:
+   *  `error: conflicts in index. Try without --index.`. Distinct from `StashConflict`:
    *  git names its own remedy exactly (retry the same op with `restoreIndex: false`). */
   | 'StashIndexConflict'
   /** P9: untracked files in the way of restoring the stash's own untracked half — the ONE
    *  non-atomic failure in the phase: the tracked half was already applied and the stash was
-   *  kept (probe 3). */
+   *  kept. */
   | 'StashUntrackedCollision'
   /** The typed confirmation a destructive `worktreeRemove` requires was absent or did not match,
    *  re-checked host-side. */
@@ -765,9 +755,7 @@ export interface OpResult {
   readonly inProgress: InProgressOperation | null;
 }
 
-// ---------------------------------------------------------------------------------------
 // Discriminated unions the UI renders explicitly rather than infers.
-// ---------------------------------------------------------------------------------------
 
 export type GitStatus =
   | { readonly kind: 'ok'; readonly path: string; readonly version: string }
@@ -790,10 +778,8 @@ export interface ServerAppInitResult {
   readonly dateFormat: 'relative' | 'absolute';
 }
 
-// ---------------------------------------------------------------------------------------
 // Change-request links — a structural copy of internal/githost.Status/ChangeRequest, kept honest
 // by hand (this repo carries no wireConformance.spec.ts — see the commit message for why).
-// ---------------------------------------------------------------------------------------
 
 /** D5's own four-kind actionability union: "ok" ⇒ the host's client is installed, authenticated and
  *  answered; "notFound" ⇒ it could not be used at all; "unauthenticated" ⇒ it works but the host does
@@ -809,7 +795,7 @@ export interface HostStatus {
 }
 
 /** One change request (a pull request or merge request), trimmed to exactly the fields D4 names as
- *  read. `state` is derived server-side (D4): the host's own state is only ever open or closed —
+ *  read. `state` is derived server-side: the host's own state is only ever open or closed —
  *  "merged" and "draft" are computed before this record is ever built. */
 export interface ChangeRequestRecord {
   readonly number: number;
@@ -908,12 +894,10 @@ export type RepoOpenResult =
   | { readonly kind: 'notARepository'; readonly path: string }
   | { readonly kind: 'gitUnavailable'; readonly git: GitStatus };
 
-// ---------------------------------------------------------------------------------------
 // Branch review. Structural copies of `core`'s `model/review.ts`, kept honest by
 // `tests/unit/ipc/wireConformance.spec.ts` rather than an import.
-// ---------------------------------------------------------------------------------------
 
-/** A `<base>..<branch>` two-dot range (§6.8/D30). Both are short ref names as the UI shows them
+/** A `<base>..<branch>` two-dot range. Both are short ref names as the UI shows them
  *  (`main`, `origin/develop`, `feature-x`) — never full refnames, never object ids: the range is
  *  a question about two *refs*, and a sha in `base` would make "how it was resolved" unanswerable. */
 export interface CommitRange {
@@ -940,7 +924,7 @@ export type ReviewRangeState =
    *  review — `<branch>` adds no commits to `<base>`", which the UI renders naming both refs. */
   | { readonly kind: 'empty' }
   /** `merge-base` found nothing: `<base>..<branch>` would list the branch's entire history as
-   *  though it were all new (§6.8). */
+   *  though it were all new. */
   | { readonly kind: 'unrelated' }
   /** No base at all. Only ever paired with `reason: "none"`. */
   | { readonly kind: 'ask' };
@@ -964,15 +948,13 @@ export interface BaseResolution {
   readonly candidates: readonly BaseCandidate[];
 }
 
-// ---------------------------------------------------------------------------------------
 // Incremental review.
 // review.db's own per-file "last reviewed" state, the three-tier delta selection, and partial
 // review ranges — all new to v1.3, no upstream equivalent.
-// ---------------------------------------------------------------------------------------
 
 /** 1-based, inclusive, both ends. Always new-side (branch-tip) line numbers on the wire — stored
  *  ranges live in the snapshot's own coordinates server-side, but are always projected forward
- *  before crossing here (G11 D10). */
+ *  before crossing here. */
 export interface LineRange {
   readonly start: number;
   readonly end: number;
@@ -987,7 +969,7 @@ export interface ReviewFileStatus {
   readonly reviewedAtSha: string | undefined;
 }
 
-/** P499: one block of reviewed lines that left the current content. `range` is in the reviewed
+/** One block of reviewed lines that left the current content. `range` is in the reviewed
  *  snapshot's line numbers; `null` with `text: null` for a non-text whole-file entry. */
 export interface ReviewRemovedEntry {
   readonly id: string;
@@ -1008,7 +990,7 @@ export interface ReviewFileEntry {
   readonly review: ReviewFileStatus;
 }
 
-/** Which mechanism answered "what changed since the snapshot" (G11 D7). Reported even in
+/** Which mechanism answered "what changed since the snapshot". Reported even in
  *  `mode: "range"`, because it is also what produced `reviewedRanges`' own projection. */
 export type ReviewDeltaSource =
   /** Never reviewed — the delta IS the whole range diff. */
@@ -1024,12 +1006,10 @@ export type ReviewDeltaSource =
 
 export type ReviewDiffMode = 'range' | 'sinceReview';
 
-// ---------------------------------------------------------------------------------------
 // Inline AI review comments. A flat, non-threaded annotation table anchored to the revision the
 // reviewer was reading and projected forward on read — no upstream equivalent.
-// ---------------------------------------------------------------------------------------
 
-/** How a stored comment's line range relates to the revision it was asked about (D7). */
+/** How a stored comment's line range relates to the revision it was asked about. */
 export type CommentAnchor =
   /** The file is byte-identical to when the comment was written; the lines are current. */
   | 'exact'
@@ -1054,7 +1034,7 @@ export interface ReviewComment {
   readonly anchor: CommentAnchor;
   readonly anchorSha: string;
   readonly createdAt: number; // unix millis
-  /** P286: a change request or a question to answer. */
+  /** A change request or a question to answer. */
   readonly kind: ReviewCommentKind;
   readonly state: ReviewCommentState;
   /** An agent's answer; '' until one replies. */
@@ -1062,18 +1042,16 @@ export interface ReviewComment {
   readonly repliedAt: number | null; // unix millis
   /** Last send to an agent, unix millis. */
   readonly sentAt: number | null;
-  /** P418: `working` = written on uncommitted worktree content. */
+  /** `working` = written on uncommitted worktree content. */
   readonly origin: ReviewCommentOrigin;
 }
 
 export type ReviewCommentKind = 'change' | 'question';
 export type ReviewCommentState = 'open' | 'addressed';
 
-// ---------------------------------------------------------------------------------------
 // Search. Structural copy of `packages/core`'s `search/query.ts` (minus `scope`: the
 // tail scan is commits-only, and Refs/Both are resolved entirely client-side against
 // `RefsState`, no RPC), kept honest by `tests/unit/ipc/wireConformance.spec.ts`.
-// ---------------------------------------------------------------------------------------
 
 export interface SearchQueryParams {
   readonly text: string;
@@ -1092,7 +1070,7 @@ export type SearchMatchField =
   | 'sha';
 
 /** Enough to render a dropdown row without a second round trip, and nothing more — the scan
- *  reads gigabytes of records (probe 5) and none of it crosses the wire beyond these capped
+ *  reads gigabytes of records and none of it crosses the wire beyond these capped
  *  hits. */
 export interface CommitSearchHit {
   readonly sha: string;
@@ -1106,7 +1084,7 @@ export interface CommitSearchHit {
 export type SearchRunResult =
   | {
       readonly kind: 'ok';
-      /** Walk order (probe 11), capped at `limit`. */
+      /** Walk order, capped at `limit`. */
       readonly hits: readonly CommitSearchHit[];
       /** EXACT, counted over every commit scanned — not `hits.length`. */
       readonly total: number;
@@ -1115,25 +1093,23 @@ export type SearchRunResult =
       /** `false` ⇒ the host-side time box fired before git's own end (hard part 4). */
       readonly complete: boolean;
     }
-  /** Never thrown (probe 4). Go's regexp2 rejected a pattern the client compiled (syntax newer
+  /** Never thrown. Go's regexp2 rejected a pattern the client compiled (syntax newer
    *  than regexp2 supports) or a raw client's bad pattern. The loaded-commit half is unaffected;
    *  only the not-yet-walked tail (and any body-only match) is missing. */
   | { readonly kind: 'invalidPattern'; readonly message: string };
 
-/** G10 D9: the host's route into an already-mounted git-ui — every mutating command that isn't a
+/** The host's route into an already-mounted git-ui — every mutating command that isn't a
  *  fresh host-side implementation of `OpsState`'s own logic funnels through this one event, so a
  *  command is an entry point, never a second implementation. */
 export type UiActionKind =
-  /** G13 D19: host -> the Comments pane, emitted after an editor-side comment add/delete so
+  /** Host -> the Comments pane, emitted after an editor-side comment add/delete so
    *  the sidebar's list updates without the user switching panes. */
   | 'refreshReviewComments'
-  /** G14 D10: "Open in graph" from the review diff toolbar — reveals and selects a commit named
+  /** "Open in graph" from the review diff toolbar — reveals and selects a commit named
    *  by `ui.action`'s optional `target`. Host -> webview only. */
   | 'revealCommit';
 
-// ---------------------------------------------------------------------------------------
 // The contract.
-// ---------------------------------------------------------------------------------------
 
 export type Contract = {
   requests: {
@@ -1173,7 +1149,7 @@ export type Contract = {
       params: { repoId: string };
       result: { restarted: boolean };
     };
-    /** P173: the client detected an unrecoverable graph stream (a corrupted chunk). Records one
+    /** The client detected an unrecoverable graph stream (a corrupted chunk). Records one
      *  Operations-log entry server-side; the message is composed there, never taken from the
      *  client. Writes nothing to git. */
     'graph.reportFailure': {
@@ -1205,7 +1181,7 @@ export type Contract = {
       result: Record<string, never>;
     };
     /**
-     * P499: reviewed lines that left the current content since review (file reverted or deleted,
+     * Reviewed lines that left the current content since review (file reverted or deleted,
      * lines deleted, snapshot overwritten by a re-mark), committed and uncommitted. Captures any
      * pending removal first, then lists every undismissed entry. Text is cut at 64 KiB.
      */
@@ -1213,7 +1189,7 @@ export type Contract = {
       params: { repoId: string; branch: string; base: string };
       result: { readonly entries: readonly ReviewRemovedEntry[] };
     };
-    /** P499: hides removed entries for good; ids of another branch dismiss nothing. */
+    /** Hides removed entries for good; ids of another branch dismiss nothing. */
     'review.removed.dismiss': {
       params: { repoId: string; branch: string; ids: readonly string[] };
       result: { readonly dismissed: number };
@@ -1304,43 +1280,43 @@ export type Contract = {
         at: string;
         range: LineRange;
         body: string;
-        /** P286: defaults to 'change'. */
+        /** Defaults to 'change'. */
         kind?: ReviewCommentKind;
       };
       result: { readonly comment: ReviewComment };
     };
-    /** P286: reopens or addresses one comment. `changed` is false when the id matches nothing. */
+    /** Reopens or addresses one comment. `changed` is false when the id matches nothing. */
     'review.comment.setState': {
       params: { repoId: string; branch: string; id: string; state: ReviewCommentState };
       result: { readonly changed: boolean };
     };
-    /** P413: replaces body and kind; keeps range, anchor, state and reply; clears `sentAt` (the edited
+    /** Replaces body and kind; keeps range, anchor, state and reply; clears `sentAt` (the edited
      *  text was never sent). `changed` is false when the id matches nothing. */
     'review.comment.edit': {
       params: { repoId: string; branch: string; id: string; body: string; kind: ReviewCommentKind };
       result: { readonly changed: boolean };
     };
-    /** G13 D11: `at` defaults to the branch tip when omitted — the resolved value is echoed back
+    /** `at` defaults to the branch tip when omitted — the resolved value is echoed back
      *  so a caller never has to guess which coordinates it is holding. */
     'review.comment.list': {
       params: { repoId: string; branch: string; at?: string };
       result: { readonly at: string; readonly comments: readonly ReviewComment[] };
     };
-    /** G13 D11: idempotent and scoped — an id from another (repo, branch) session matches
+    /** Idempotent and scoped — an id from another (repo, branch) session matches
      *  nothing, and a row already gone (another window deleted it) answers `false` rather than an
      *  error. */
     'review.comment.remove': {
       params: { repoId: string; branch: string; id: string };
       result: { readonly removed: boolean };
     };
-    /** G13 D14: removes every comment for this (repo, branch) session and nothing else — never
+    /** Removes every comment for this (repo, branch) session and nothing else — never
      *  `review_file`/`review_range`, never the session row itself. Returns the removed count so
      *  the pane can announce it. */
     'review.comment.clear': {
       params: { repoId: string; branch: string };
       result: { readonly removed: number };
     };
-    /** G13 D12: the AI-paste plain text, produced server-side by `gitreview.FormatComments` — `""`
+    /** The AI-paste plain text, produced server-side by `gitreview.FormatComments` — `""`
      *  for a session with no comments. `at` defaults to the branch tip, same as list. */
     'review.comment.export': {
       params: { repoId: string; branch: string; at?: string };
@@ -1377,12 +1353,12 @@ export type Contract = {
         readonly author: CommitIdentity;
         readonly committer: CommitIdentity;
         readonly subject: string;
-        /** `%b` with the trailer paragraph removed (W1) — the trailers travel structured,
+        /** `%b` with the trailer paragraph removed — the trailers travel structured,
          *  below. */
         readonly body: string;
         readonly trailers: readonly CommitTrailer[];
         readonly signature: { readonly status: SignatureStatus; readonly signer: string };
-        /** `%D`, already parsed by `parse/log.ts` — "all refs pointing at this commit" (§6.4). */
+        /** `%D`, already parsed by `parse/log.ts` — "all refs pointing at this commit". */
         readonly decoration: readonly DecorationRef[];
         /** Which parent `files` is diffed against. Always 0 for a non-merge; always
          *  < parents.length. */
@@ -1561,7 +1537,7 @@ export type Contract = {
     };
     'stash.list': {
       params: { repoId: string };
-      /** One spawn: `stash list -z --numstat -M -C --format=…` (probe 12). */
+      /** One spawn: `stash list -z --numstat -M -C --format=…`. */
       result: { entries: readonly StashEntry[] };
     };
     /** The stash's own file list for the detail pane — tracked and, with `-u`, untracked, from
@@ -1587,9 +1563,9 @@ export type Contract = {
       params: { repoId: string; branch: string; remote: string };
       result: PushPreflight;
     };
-    /** One key for all five `RemoteOpKind`s (D51) — never routed through `op.run`: a remote op
+    /** One key for all five `RemoteOpKind`s — never routed through `op.run`: a remote op
      *  is killable/streaming/progress-reporting and reuses the write queue's `busy` flag, none of
-     *  which `op.run`'s local, synchronous ops need (§4.3, §7.1). */
+     *  which `op.run`'s local, synchronous ops need. */
     'remote.run': {
       params: RemoteOpParams;
       result: RemoteOpResult;
@@ -1615,7 +1591,7 @@ export type Contract = {
       result: SearchRunResult;
     };
     // ---- G4 (v1.3 chapter): server-only methods -------------------------------------------
-    /** The blob at `<rev>:<path>`, for read-only text documents (G4 D14). Text only: a binary
+    /** The blob at `<rev>:<path>`, for read-only text documents. Text only: a binary
      *  blob is refused rather than encoded. */
     'file.read': {
       params: { repoId: string; rev: string; path: string };
@@ -1625,7 +1601,7 @@ export type Contract = {
         | { readonly kind: 'binary' }
         | { readonly kind: 'tooLarge'; readonly bytes: number; readonly limitBytes: number };
     };
-    /** D14a's decision procedure, minus the part only the editor host can do (G4 D4). The host maps
+    /** D14a's decision procedure, minus the part only the editor host can do. The host maps
      *  `line` through `hunks` with `@kira/git-core`'s `mapLineAcrossDiff` and then reveals; it
      *  never asks the filesystem or the object database anything itself. */
     'file.goToTarget': {
@@ -1644,7 +1620,7 @@ export type Contract = {
             readonly reason: 'notInRevision' | 'binary' | 'tooLarge';
           };
     };
-    // ---- G18: the per-repo settings dialog (D4) --------------------------------------------
+    // ---- G18: the per-repo settings dialog --------------------------------------------
     /** Reads repoId's own stored settings — every leaf is scoped by repoId. */
     'repoSettings.get': {
       params: { repoId: string };
@@ -1658,22 +1634,22 @@ export type Contract = {
       params: { repoId: string; patch: RepoSettingsPatch };
       result: RepoSettingsSnapshot;
     };
-    // ---- G24: change request links (D9/D14) ------------------------------------------------------
+    // ---- G24: change request links ------------------------------------------------------
     /** Per-commit PR lookup, driven by the graph indicator and the detail pane's own selection
-     *  (D9): `ChangeRequestState.select`'s 300ms-debounced, abort-and-recheck request. Answered entirely by
+     *: `ChangeRequestState.select`'s 300ms-debounced, abort-and-recheck request. Answered entirely by
      *  the Go server */
     'commit.resolveChangeRequests': {
       params: { repoId: string; sha: string };
       result: ChangeRequestLookup;
     };
-    /** Per-branch PR lookup (D8), upstream's own branch-tip badge plus the reaper's own eager
+    /** Per-branch PR lookup, upstream's own branch-tip badge plus the reaper's own eager
      *  purge trigger — `state=all` server-side, so this is the one lookup that can report a PR
      *  that has since closed or merged. */
     'branch.resolveChangeRequest': {
       params: { repoId: string; branch: string };
       result: ChangeRequestLookup;
     };
-    /** The persisted change request index (P352): every branch's change requests in one read,
+    /** The persisted change request index: every branch's change requests in one read,
      *  from SQLite and so answering before any host call. Same-repo heads only. Go-served. */
     'branch.changeRequestIndex': {
       params: { repoId: string };
@@ -1807,11 +1783,11 @@ export type Contract = {
      *  anywhere, not only to the connection that made the change. `repoId` names which repo's own
      *  write triggered the emit; a viewer decides for itself whether it is relevant. */
     'repoSettings.changed': { repoId: string; settings: RepoSettingsSnapshot };
-    /** P173: auto-fetch stopped (non-null) or re-armed (`null`) for a held repository. */
+    /** Auto-fetch stopped (non-null) or re-armed (`null`) for a held repository. */
     'autoFetch.changed': { repoId: string; autoFetch: AutoFetchStatus | null };
     /** Host -> the review view only: "review this branch instead". */
     'review.target': { repoId: string; branch: string };
-    /** Throttled to 100ms (OQ10) — live progress for whichever `remote.run` is in flight. */
+    /** Throttled to 100ms — live progress for whichever `remote.run` is in flight. */
     'remote.progress': RemoteProgress;
     /** Host -> whichever webview the action targets — the graph panel for every mutating op
      *  (the review sidebar renders no operation UI), and the review sidebar for
@@ -1820,7 +1796,7 @@ export type Contract = {
      *  already drives — the palette is an entry point, never a second implementation. */
     'ui.action': {
       readonly action: UiActionKind;
-      /** G14 D10: present only for actions that name a commit ('revealCommit'). Host ->
+      /** Present only for actions that name a commit ('revealCommit'). Host ->
        *  webview only; the Go server neither emits nor parses ui.action. */
       readonly target?: { readonly repoId: string; readonly sha: string };
     };

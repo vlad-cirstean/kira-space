@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-/** P284: runs the docs style rules (docsRules.ts) over site/src/content/docs. */
+/** Runs the docs style rules (docsRules.ts) over site/src/content/docs. */
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { Glob } from 'bun';

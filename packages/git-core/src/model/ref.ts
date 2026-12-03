@@ -1,5 +1,5 @@
 /**
- * One row of `for-each-ref` (§4.4). Heads, remote-tracking branches and tags are one record
+ * One row of `for-each-ref`. Heads, remote-tracking branches and tags are one record
  * type discriminated on the refname prefix, because that is how `for-each-ref` returns them —
  * inventing three separate types would mean three near-identical parsers.
  */

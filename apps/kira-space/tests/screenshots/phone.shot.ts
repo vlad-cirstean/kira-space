@@ -7,7 +7,7 @@ import { phoneReplies, phoneTaskRequest, routePhoneReads } from './support/phone
 import { PHONE_TERMINAL_BYTES } from './support/phoneTerminal';
 import { shoot } from './support/shoot';
 
-// P734: the phone app against the scripted phone backend (tests/mobile/support/mockServer.ts),
+// The phone app against the scripted phone backend (tests/mobile/support/mockServer.ts),
 // at iPhone 15 size. Run by `bun run screenshots`; output goes to /screenshots/phone.
 
 test.use({ ...devices['iPhone 15'], deviceScaleFactor: 2, locale: 'en-US', timezoneId: 'UTC' });

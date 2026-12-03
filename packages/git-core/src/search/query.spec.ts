@@ -33,8 +33,8 @@ describe('compileQuery — empty and invalid', () => {
     const result = compileQuery(query({ text: 'foo(', regex: true }));
     expect(result.kind).toBe('invalid');
     if (result.kind === 'invalid') {
-      // The runtime's constant "Invalid regular expression: " prefix is stripped (probe 4) —
-      // the message shown inline (§7.8) is the rest of the engine's own text.
+      // The runtime's constant "Invalid regular expression: " prefix is stripped —
+      // the message shown inline is the rest of the engine's own text.
       expect(result.message).not.toContain('Invalid regular expression');
     }
   });

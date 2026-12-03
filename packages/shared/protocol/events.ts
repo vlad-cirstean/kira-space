@@ -41,12 +41,12 @@ export const CHANNEL = {
   opBatch: 'kira:op:batch',
   appMetrics: 'kira:app:metrics',
   schemaChanged: 'kira:schema:changed',
-  // P11 D8: a server-streaming call's coalesced message batches, delivered via EmitTo (one window
+  // A server-streaming call's coalesced message batches, delivered via EmitTo (one window
   // only) — the one genuinely new push channel this phase adds.
   grpcCall: 'kira:grpc:call',
-  // P178: every pending credential prompt raised by the git stream or the ADE board.
+  // Every pending credential prompt raised by the git stream or the ADE board.
   gitCredential: 'kira:git:credential',
-  // P212: the phone pairing prompt's queue snapshot, the paired phones list and the server state
+  // The phone pairing prompt's queue snapshot, the paired phones list and the server state
   // (Emit to every window).
   mobilePairing: 'kira:mobile:pairing',
   mobileDevices: 'kira:mobile:devices',
@@ -55,32 +55,32 @@ export const CHANNEL = {
   // currently holds (Emit).
   mobileOpenLaunch: 'kira:mobile:openLaunch',
   mobileTerminals: 'kira:mobile:terminals',
-  // C7 D7: a repository-wide search's coalesced file groups, delivered via EmitTo (one window
+  // A repository-wide search's coalesced file groups, delivered via EmitTo (one window
   // only) — grpcCall's own shape, restated for a payload that shares no field with it.
   codeSearch: 'kira:code:search',
-  // P520: the pending agent approvals list (internal/approvals), Emit app-wide.
+  // The pending agent approvals list (internal/approvals), Emit app-wide.
   approvalsChanged: 'kira:approvals:changed',
-  // P678: the kept variable set changed (internal/keptvars), Emit app-wide; payload is a revision.
+  // The kept variable set changed (internal/keptvars), Emit app-wide; payload is a revision.
   keptChanged: 'kira:kept:changed',
-  // P554: the shared-config sync Status (internal/configsync), Emit app-wide.
+  // The shared-config sync Status (internal/configsync), Emit app-wide.
   configSyncChanged: 'kira:configSync:changed',
   // P83 §3.2: one terminal's coalesced output and its exit, delivered via EmitTo (one window
   // only) — codeSearch's own shape, restated for a byte payload.
   terminal: 'kira:terminal:data',
-  // P722: tabs were moved to this window (EmitTo, no payload): pull them with tabsInbound.
+  // Tabs were moved to this window (EmitTo, no payload): pull them with tabsInbound.
   tabsInbound: 'kira:tabs:inbound',
-  // P722: a window opened or closed (Emit, app-wide, no payload).
+  // A window opened or closed (Emit, app-wide, no payload).
   windowsChanged: 'kira:windows:changed',
   // P85 §9.3: the custom-scripts list changed — connectionsChanged's own shape (Emit, not EmitTo,
   // so every window's tab-strip dropdown stays in sync).
   customScriptsChanged: 'kira:customScripts:changed',
-  // P242: one Automations run was created or changed (Emit, app-wide) — carries the whole run.
+  // One Automations run was created or changed (Emit, app-wide) — carries the whole run.
   scriptRunsChanged: 'kira:scriptRuns:changed',
-  // P242: log lines a smart run just stored, {runId, chunks} (Emit, app-wide).
+  // Log lines a smart run just stored, {runId, chunks} (Emit, app-wide).
   scriptRunLog: 'kira:scriptRunLog:appended',
-  // P246: the routed popup list changed (Emit, app-wide) — carries every open prompt with its target.
+  // The routed popup list changed (Emit, app-wide) — carries every open prompt with its target.
   promptsChanged: 'kira:prompts:changed',
-  // P246: a notification click asks one window to show a prompt (EmitTo), {id}.
+  // A notification click asks one window to show a prompt (EmitTo), {id}.
   promptsReveal: 'kira:prompts:reveal',
   // The LLM prompt overrides file changed (Emit, app-wide), {revision}.
   llmPromptsChanged: 'kira:llmPrompts:changed',
@@ -88,9 +88,9 @@ export const CHANNEL = {
   // schemaChanged's own per-connection shape (Emit, not EmitTo), so a second window's Privacy tab,
   // grid header menu and grid preview all stay in sync rather than reading a stale rule list.
   maskRulesChanged: 'kira:maskRules:changed',
-  // P475: a connection file or the problem set changed, or a secret was set or cleared (Emit, payload-free).
+  // A connection file or the problem set changed, or a secret was set or cleared (Emit, payload-free).
   connectionConfigChanged: 'kira:connectionConfig:changed',
-  // P475: a file changed one connection's left panel visibility (Emit), {connectionId, visibility}.
+  // A file changed one connection's left panel visibility (Emit), {connectionId, visibility}.
   connectionFiltersChanged: 'kira:connection:filtersChanged',
   // P433 F4: a saved query was written (Save/Update/Delete/Touch), Emit'd app-wide, {connectionId, kind}.
   savedQueriesChanged: 'kira:savedQueries:changed',
@@ -105,11 +105,11 @@ export const CHANNEL = {
   // P87 §3.2: the titlebar keep-awake toggle's own state, Emit'd (not EmitTo) exactly like
   // agentSessions — one machine, one assertion, so every window's button must agree.
   keepAwake: 'kira:keepAwake:changed',
-  // P112: every API-client mutation (collections, saved requests, variables, environments) Emits
+  // Every API-client mutation (collections, saved requests, variables, environments) Emits
   // this with the scopes it touched, so every window's TanStack Query cache invalidates exactly
   // those keys — customScriptsChanged's own shape, generalised to a batch of scopes per event.
   apiDataChanged: 'kira:api:dataChanged',
-  // P143: ADE v2 channels (`apps/kira-space/internal/bridge/adewire/channels.go`, verbatim).
+  // ADE v2 channels (`apps/kira-space/internal/bridge/adewire/channels.go`, verbatim).
   // Payload types live in apps/kira-space/frontend/src/ade/v2/wire.ts.
   adeTaskBoard: 'kira:adetask:board',
   adeTaskWorkflows: 'kira:adetask:workflows',
@@ -125,9 +125,9 @@ export const CHANNEL = {
   adeTaskOpenSession: 'kira:adetask:openSession',
   adeTaskReview: 'kira:adetask:review',
   adeTaskUpdates: 'kira:adetask:updates',
-  // P547: the Studio audit trail of one task changed, {taskId}.
+  // The Studio audit trail of one task changed, {taskId}.
   adeTaskDbAudit: 'kira:adetask:dbAudit',
-  // P420: validation-proof sessions changed (Emit, app-wide), {sessionId}.
+  // Validation-proof sessions changed (Emit, app-wide), {sessionId}.
   proofChanged: 'kira:proof:changed',
 } as const;
 
@@ -161,7 +161,7 @@ export interface AppMetricsSample {
   scripts: AppMetricsUsage;
 }
 
-// P112: `kira:api:dataChanged`'s own payload (internal/bridge/apidata.go's ApiDataChange/
+// `kira:api:dataChanged`'s own payload (internal/bridge/apidata.go's ApiDataChange/
 // ApiDataChanged, field for field). Never a bound-call arg or return type, so — AppMetricsSample's
 // own comment applies verbatim — there is no generated binding to reuse.
 export type ApiDataChange =
@@ -183,7 +183,7 @@ export interface ApiDataChangedEvent {
 export interface TerminalEvent {
   terminalId: string;
   data?: string; // base64, absent on the exit event
-  /** Cumulative bytes of the session's output including this chunk (P722). */
+  /** Cumulative bytes of the session's output including this chunk. */
   end: number;
   exited: boolean;
   exitCode?: number;
