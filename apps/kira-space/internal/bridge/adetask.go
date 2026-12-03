@@ -34,38 +34,37 @@ const (
 	adeMaxPathBytes    = 4096
 )
 
-// AdeTaskService is the ADE task surface: board snapshot, task/plan/backlog writes, workflow/repo reads and runs.
+// AdeTaskService is the ADE task surface: board, task/plan/backlog writes, workflow/repo reads,
+// runs.
 type AdeTaskService struct {
 	Engine *ade.TaskBoard
-	// Registry, Emit and FocusWindow serve FocusSession; nil in a fixture that never calls it.
-	// FocusWindow is a func field, not a method, so it adds nothing to the bound surface.
+	// Registry, Emit and FocusWindow serve FocusSession; nil in a fixture that never calls it. Func
+	// fields add nothing to the bound surface.
 	Registry    *terminal.Registry
 	Emit        appcore.Emitter
 	FocusWindow func(key string) bool
 	// Hosts validates pasted issue and change-request links.
 	Hosts *githost.Registry
-	// OpenWindow, CloseWindow and SetWindowTitle serve review windows; func fields like FocusWindow.
+	// OpenWindow, CloseWindow and SetWindowTitle serve review windows.
 	OpenWindow     func(rec shell.WindowRecord)
 	CloseWindow    func(key string) bool
 	SetWindowTitle func(key, title string)
-	// Revealer and Editor serve the task file view's Reveal and Open in VS Code; nil in a build
-	// without them. Fields, not methods, so they add nothing to the bound surface.
+	// Revealer and Editor serve the task file view's Reveal and Open in VS Code; nil without them.
 	Revealer TaskRevealer
 	Editor   EditorLauncher
 }
 
-// AdeTaskOpenSession is FocusSession's emit half: addressed to the one window just brought forward.
+// AdeTaskOpenSession is FocusSession's emit half, addressed to the window just brought forward.
 func AdeTaskOpenSession(e appcore.Emitter, windowKey string, payload adewire.OpenSessionEvent) {
 	e.EmitTo(windowKey, adewire.ChannelOpenSession, payload)
 }
 
-// AdeTaskBoardChanged is TaskBoard.OnBoard's target: every window re-fetches Board, and the payload
-// says which part of it may have changed.
+// AdeTaskBoardChanged is TaskBoard.OnBoard's target: every window re-fetches Board.
 func AdeTaskBoardChanged(ev *Events, payload adewire.BoardChangedEvent) {
 	ev.emit.Emit(adewire.ChannelBoard, payload)
 }
 
-// AdeTaskUpdatesChanged is TaskBoard.OnUpdates' target: payload-free, every window re-fetches TrackedUpdates.
+// AdeTaskUpdatesChanged is TaskBoard.OnUpdates' target: every window re-fetches TrackedUpdates.
 func AdeTaskUpdatesChanged(ev *Events) { ev.Broadcast(adewire.ChannelUpdates) }
 
 // AdeTaskRunsChanged is TaskBoard.OnRuns' target: the changed runs ride the event.
@@ -95,8 +94,8 @@ func AdeTaskWorkflowsChanged(ev *Events) { ev.Broadcast(adewire.ChannelWorkflows
 // AdeTaskReposChanged is TaskBoard.OnRepos' target: payload-free.
 func AdeTaskReposChanged(ev *Events) { ev.Broadcast(adewire.ChannelRepos) }
 
-// adeTaskCatalog maps store and engine sentinels a person can meet to their wire code and catalog
-// text. Sentinels that mean a caller bug are in adeTaskContract.
+// adeTaskCatalog maps sentinels a person can meet to wire code and catalog text; caller-bug
+// sentinels are in adeTaskContract.
 var adeTaskCatalog = []struct {
 	err  error
 	code ipcerr.Code
@@ -138,7 +137,7 @@ func adeTaskError(err error) error {
 	if errors.As(err, &loses) {
 		e := ipcerr.T(ipcerr.CodeConflict, "backend.space.ade.workflowSwitchLoses.body",
 			map[string]string{"runs": strconv.Itoa(loses.Runs), "logs": strconv.Itoa(loses.Logs)})
-		// The counts the person is asked about travel back with the confirmation.
+		// The counts asked about travel back with the confirmation.
 		e.Details = json.RawMessage(`{"runs":` + strconv.Itoa(loses.Runs) + `,"logs":` + strconv.Itoa(loses.Logs) + `}`)
 		return e
 	}
@@ -151,7 +150,7 @@ func adeTaskError(err error) error {
 		return ipcerr.BadRequest(err.Error())
 	}
 	if errors.Is(err, ade.ErrInvalidInput) {
-		// The detail is a refusal the person can act on (a cycle, a missing base), not a bug.
+		// The detail is an actionable refusal (a cycle, a missing base), not a bug.
 		return ipcerr.BadRequest(strings.TrimPrefix(err.Error(), ade.ErrInvalidInput.Error()+": "))
 	}
 	for _, c := range adeTaskContract {
@@ -237,7 +236,7 @@ func validateCreateTask(a adewire.CreateTaskArgs) error {
 	return validateAdeTaskRepoIDs(a.CodeRepoIDs)
 }
 
-// validateAdeBaseChoice checks a base choice: a branch name and a planner branch id, both optional.
+// validateAdeBaseChoice checks a base choice: optional branch name and planner branch id.
 func validateAdeBaseChoice(c adewire.BaseChoice, field string) error {
 	if c.Ref != "" {
 		if err := validateAdeBranchName(c.Ref, field+".ref"); err != nil {
@@ -428,13 +427,12 @@ func (s *AdeTaskService) Repos(ctx context.Context) (adewire.ReposResult, error)
 	return r, adeTaskError(err)
 }
 
-// HostProviders lists every registered code host provider; the phone reads it for its link labels.
+// HostProviders lists the registered code host providers, for the phone's link labels.
 func (s *AdeTaskService) HostProviders(context.Context) (githost.Providers, error) {
 	return githost.Providers{Providers: s.Hosts.Infos()}, nil
 }
 
-// validateHostLink refuses a non-empty value no registered provider recognises as an issue or
-// change-request link.
+// validateHostLink refuses a non-empty value no registered provider recognises as a link.
 func (s *AdeTaskService) validateHostLink(raw string) error {
 	if strings.TrimSpace(raw) == "" {
 		return nil
@@ -471,7 +469,7 @@ func (s *AdeTaskService) UpdateTask(ctx context.Context, args adewire.UpdateTask
 	return t, adeTaskError(err)
 }
 
-// SaveStatuses rewrites the task status set; tasks on a removed status move to its reassign target.
+// SaveStatuses rewrites the status set; tasks on a removed status move to its reassign target.
 func (s *AdeTaskService) SaveStatuses(ctx context.Context, args adewire.SaveStatusesArgs) (adewire.SaveStatusesResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateSaveStatuses(args); err != nil {
@@ -498,7 +496,7 @@ func (s *AdeTaskService) AddTaskRepo(ctx context.Context, args adewire.AddTaskRe
 	return br, adeTaskError(err)
 }
 
-// RebasePreview returns the prompt Rebase would send, its stack and what blocks it.
+// RebasePreview returns the prompt Rebase would send, its stack and blockers.
 func (s *AdeTaskService) RebasePreview(ctx context.Context, args adewire.OntoArgs) (adewire.RebasePreview, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeOnto(args); err != nil {
@@ -508,7 +506,6 @@ func (s *AdeTaskService) RebasePreview(ctx context.Context, args adewire.OntoArg
 	return p, adeTaskError(err)
 }
 
-// Rebase starts the background rebase of a branch (and the branches stacked on it).
 func (s *AdeTaskService) Rebase(ctx context.Context, args adewire.RebaseArgs) (adewire.RebaseStart, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeOnto(adewire.OntoArgs{BranchID: args.BranchID, Onto: args.Onto, QueueWith: args.QueueWith}); err != nil {
@@ -521,7 +518,6 @@ func (s *AdeTaskService) Rebase(ctx context.Context, args adewire.RebaseArgs) (a
 	return r, adeTaskError(err)
 }
 
-// AbortRebase aborts the rebase left in progress in a branch worktree.
 func (s *AdeTaskService) AbortRebase(ctx context.Context, args adewire.BranchArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -530,7 +526,6 @@ func (s *AdeTaskService) AbortRebase(ctx context.Context, args adewire.BranchArg
 	return adeTaskError(s.Engine.AbortRebase(ctx, args))
 }
 
-// SetBranchBase sets the base of a branch that is not created yet.
 func (s *AdeTaskService) SetBranchBase(ctx context.Context, args adewire.SetBranchBaseArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -542,7 +537,6 @@ func (s *AdeTaskService) SetBranchBase(ctx context.Context, args adewire.SetBran
 	return adeTaskError(s.Engine.SetBranchBase(ctx, args))
 }
 
-// SetTaskBranch gives a task row an existing git branch or creates a new one for it.
 func (s *AdeTaskService) SetTaskBranch(ctx context.Context, args adewire.SetTaskBranchArgs) (adewire.Branch, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -555,7 +549,6 @@ func (s *AdeTaskService) SetTaskBranch(ctx context.Context, args adewire.SetTask
 	return br, adeTaskError(err)
 }
 
-// UpdateTaskRepo swaps the repo of a row whose branch is not created.
 func (s *AdeTaskService) UpdateTaskRepo(ctx context.Context, args adewire.UpdateTaskRepoArgs) (adewire.Branch, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -568,7 +561,6 @@ func (s *AdeTaskService) UpdateTaskRepo(ctx context.Context, args adewire.Update
 	return br, adeTaskError(err)
 }
 
-// RemoveTaskBranch detaches a row's branch; the repo stays on the task.
 func (s *AdeTaskService) RemoveTaskBranch(ctx context.Context, args adewire.RemoveTaskRowArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -633,7 +625,7 @@ func validateHostLinkArgs(args adewire.HostLinkArgs) (adewire.HostLinkArgs, erro
 	return args, nil
 }
 
-// ResolveHostLink names the branch a pasted PR or branch link points at; it changes nothing.
+// ResolveHostLink names the branch a pasted link points at, changing nothing.
 func (s *AdeTaskService) ResolveHostLink(ctx context.Context, args adewire.HostLinkArgs) (adewire.HostLinkTarget, error) {
 	ctx = adeUserCtx(ctx)
 	args, err := validateHostLinkArgs(args)
@@ -644,7 +636,6 @@ func (s *AdeTaskService) ResolveHostLink(ctx context.Context, args adewire.HostL
 	return r, adeTaskError(err)
 }
 
-// AddHostLink attaches the branch a pasted PR or branch link points at.
 func (s *AdeTaskService) AddHostLink(ctx context.Context, args adewire.HostLinkArgs) (adewire.AddExistingBranchResult, error) {
 	ctx = adeUserCtx(ctx)
 	args, err := validateHostLinkArgs(args)
@@ -680,7 +671,6 @@ func (s *AdeTaskService) ShelveTask(ctx context.Context, args adewire.ShelveTask
 	return adeTaskError(s.Engine.ShelveTask(ctx, args))
 }
 
-// CaptureTask adds a title-only task at the top of Later, or of args.Day.
 func (s *AdeTaskService) CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error) {
 	ctx = adeUserCtx(ctx)
 	if strings.TrimSpace(args.Title) == "" {
@@ -908,7 +898,6 @@ func (s *AdeTaskService) ReviewStep(ctx context.Context, args adewire.BranchArgs
 	return st, adeTaskError(err)
 }
 
-// SendReview sends the open review comments of a waiting review run to an agent.
 func (s *AdeTaskService) SendReview(ctx context.Context, args adewire.SendReviewArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.RunID, "runId"); err != nil {
@@ -925,7 +914,6 @@ func (s *AdeTaskService) SendReview(ctx context.Context, args adewire.SendReview
 	return adeTaskError(s.Engine.SendReview(ctx, args))
 }
 
-// FinishReview ends a waiting review run on the result the user picked.
 func (s *AdeTaskService) FinishReview(ctx context.Context, args adewire.FinishReviewArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.RunID, "runId"); err != nil {
@@ -952,7 +940,7 @@ func (s *AdeTaskService) StepDone(ctx context.Context, args adewire.StepDoneArgs
 	return t, adeTaskError(err)
 }
 
-// validateAdeHandoverNotes refuses handover text over the limit; nil is "keep the draft".
+// validateAdeHandoverNotes refuses over-limit text; nil keeps the draft.
 func validateAdeHandoverNotes(notes *string) error {
 	if notes != nil && len(*notes) > agentmcp.MaxHandoverBytes {
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.space.ade.handoverTooLong.body", nil)
@@ -960,7 +948,7 @@ func validateAdeHandoverNotes(notes *string) error {
 	return nil
 }
 
-// Handovers lists a task's handover rows, newest first. Archived tasks work too.
+// Handovers lists a task's handover rows, newest first, archived tasks too.
 func (s *AdeTaskService) Handovers(ctx context.Context, args adewire.TaskArgs) (adewire.HandoversResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -983,7 +971,7 @@ func (s *AdeTaskService) AddNote(ctx context.Context, args adewire.AddNoteArgs) 
 	return h, adeTaskError(err)
 }
 
-// TaskProofs lists the proof sessions attached to a task, newest first. Archived tasks work too.
+// TaskProofs lists a task's proof sessions, newest first, archived tasks too.
 func (s *AdeTaskService) TaskProofs(ctx context.Context, args adewire.TaskArgs) (adewire.TaskProofsResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -993,8 +981,7 @@ func (s *AdeTaskService) TaskProofs(ctx context.Context, args adewire.TaskArgs) 
 	return adewire.TaskProofsResult{Proofs: rows}, adeTaskError(err)
 }
 
-// DbAudit lists the Kira Studio calls and approvals of a task's agent sessions, newest first.
-// Archived tasks work too.
+// DbAudit lists a task's Kira Studio calls and approvals, newest first, archived tasks too.
 func (s *AdeTaskService) DbAudit(ctx context.Context, args adewire.TaskArgs) (adewire.DbAuditResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1004,8 +991,7 @@ func (s *AdeTaskService) DbAudit(ctx context.Context, args adewire.TaskArgs) (ad
 	return adewire.DbAuditResult{Entries: rows}, adeTaskError(err)
 }
 
-// UpdateHandover replaces a handover row's body (a note up to 1 MiB, other rows up to 16 KiB); an empty
-// body deletes it.
+// UpdateHandover replaces a handover body (note up to 1 MiB, others 16 KiB); empty deletes it.
 func (s *AdeTaskService) UpdateHandover(ctx context.Context, args adewire.UpdateHandoverArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.ID, "id"); err != nil {
@@ -1017,7 +1003,7 @@ func (s *AdeTaskService) UpdateHandover(ctx context.Context, args adewire.Update
 	return adeTaskError(s.Engine.UpdateHandover(ctx, args.ID, args.Body))
 }
 
-// DismissHandover hides the task's "move to next stage" prompt; the draft stays.
+// DismissHandover hides the "move to next stage" prompt; the draft stays.
 func (s *AdeTaskService) DismissHandover(ctx context.Context, args adewire.TaskArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1026,8 +1012,8 @@ func (s *AdeTaskService) DismissHandover(ctx context.Context, args adewire.TaskA
 	return adeTaskError(s.Engine.DismissHandover(ctx, args.TaskID))
 }
 
-// Artifacts lists a task's artifacts: detected ones (task links, branches, change requests,
-// deployments) and stored ones. Archived tasks work too; a source that fails shows up as a gap.
+// Artifacts lists a task's detected and stored artifacts, archived tasks too; a failed source shows
+// as a gap.
 func (s *AdeTaskService) Artifacts(ctx context.Context, args adewire.TaskArgs) (adewire.ArtifactsResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1037,7 +1023,7 @@ func (s *AdeTaskService) Artifacts(ctx context.Context, args adewire.TaskArgs) (
 	return res, adeTaskError(err)
 }
 
-// validateLinkText checks one line of link text: non-empty, bounded, no control characters.
+// validateLinkText checks one non-empty, bounded line without control characters.
 func validateLinkText(text string) error {
 	text = strings.TrimSpace(text)
 	if text == "" || len(text) > agentmcp.MaxArtifactURL+agentmcp.MaxArtifactTitle+16 || strings.ContainsFunc(text, unicode.IsControl) {
@@ -1046,7 +1032,6 @@ func validateLinkText(text string) error {
 	return nil
 }
 
-// AddLink files one line of text under the right category of the task's links.
 func (s *AdeTaskService) AddLink(ctx context.Context, args adewire.AddLinkArgs) (adewire.LinkResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1059,7 +1044,6 @@ func (s *AdeTaskService) AddLink(ctx context.Context, args adewire.AddLinkArgs) 
 	return res, adeTaskError(err)
 }
 
-// EditLink re-files a link row from new text, or recategorises a stored row.
 func (s *AdeTaskService) EditLink(ctx context.Context, args adewire.EditLinkArgs) (adewire.LinkResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1091,7 +1075,7 @@ func (s *AdeTaskService) EditLink(ctx context.Context, args adewire.EditLinkArgs
 	return res, adeTaskError(err)
 }
 
-// RemoveArtifact deletes a stored artifact. Detected artifacts have no id and cannot be removed.
+// RemoveArtifact deletes a stored artifact; detected ones have no id.
 func (s *AdeTaskService) RemoveArtifact(ctx context.Context, args adewire.RemoveArtifactArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1103,7 +1087,7 @@ func (s *AdeTaskService) RemoveArtifact(ctx context.Context, args adewire.Remove
 	return adeTaskError(s.Engine.RemoveArtifact(ctx, args))
 }
 
-// DismissFoundLink hides a link found in the task's notes and handovers. Main links are never hidden by it.
+// DismissFoundLink hides a link found in notes and handovers, never main links.
 func (s *AdeTaskService) DismissFoundLink(ctx context.Context, args adewire.DismissFoundLinkArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1133,8 +1117,8 @@ func (s *AdeTaskService) SetTaskStep(ctx context.Context, args adewire.SetTaskSt
 	return t, adeTaskError(err)
 }
 
-// NextPass starts an orchestrator's next pass: back to the first step, with the optional message and the
-// previous pass's final handover as the pass handover.
+// NextPass starts an orchestrator's next pass: first step, with the optional message and previous
+// final handover.
 func (s *AdeTaskService) NextPass(ctx context.Context, args adewire.NextPassArgs) (adewire.NextPassResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1199,8 +1183,7 @@ func (s *AdeTaskService) Sessions(ctx context.Context) (adewire.SessionsResult, 
 	return r, adeTaskError(err)
 }
 
-// MarkSessionSeen clears a finished session's unseen marker: the user viewed it. Idempotent; true
-// when the marker was set.
+// MarkSessionSeen clears a finished session's unseen marker; idempotent, true when it was set.
 func (s *AdeTaskService) MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.SessionID, "sessionId"); err != nil {
@@ -1297,8 +1280,8 @@ func (s *AdeTaskService) Send(ctx context.Context, args adewire.SendArgs) error 
 	return adeTaskError(s.Engine.Send(ctx, args))
 }
 
-// FocusSession brings the window owning a running session's terminal forward and tells it what to show; false,
-// never an error, when the session stopped or its window closed.
+// FocusSession brings a running session's terminal window forward; false, never an error, when it
+// stopped or closed.
 func (s *AdeTaskService) FocusSession(_ context.Context, args adewire.FocusSessionArgs) (bool, error) {
 	if err := validateAdeItemID(args.SessionID, "sessionId"); err != nil {
 		return false, err
@@ -1339,7 +1322,7 @@ func (s *AdeTaskService) ArchiveRisk(ctx context.Context, args adewire.TaskArgs)
 	return r, adeTaskError(err)
 }
 
-// RequiredServices reads the repo services the task needs and whether Kira runs each.
+// RequiredServices reads the repo services a task needs and whether Kira runs each.
 func (s *AdeTaskService) RequiredServices(ctx context.Context, args adewire.TaskArgs) (adewire.RequiredServices, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1376,7 +1359,7 @@ func (s *AdeTaskService) RestoreTask(ctx context.Context, args adewire.TaskArgs)
 	return t, adeTaskError(err)
 }
 
-// OpenFilesWindow opens the task's Files window, or focuses it when already open. true = opened.
+// OpenFilesWindow opens or focuses the task's Files window; true = opened.
 func (s *AdeTaskService) OpenFilesWindow(ctx context.Context, args adewire.TaskArgs) (bool, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1400,12 +1383,12 @@ func (s *AdeTaskService) OpenFilesWindow(ctx context.Context, args adewire.TaskA
 		if s.FocusWindow(res.Key) {
 			return false, nil
 		}
-		// The window was closed without the close hook running: drop the stale entry and open again.
+		// The window closed without its hook: drop the stale entry and reopen.
 		s.Engine.ForgetFilesWindow(res.Key)
 	}
 }
 
-// FilesWindowTarget returns the task a Files window shows, null when windowKey is not one.
+// FilesWindowTarget returns the task a Files window shows, null if windowKey is not one.
 func (s *AdeTaskService) FilesWindowTarget(ctx context.Context, args adewire.WindowKeyArgs) (*adewire.TaskFilesWindowTarget, error) {
 	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
 		return nil, err
@@ -1413,7 +1396,7 @@ func (s *AdeTaskService) FilesWindowTarget(ctx context.Context, args adewire.Win
 	return s.Engine.FilesWindowTarget(args.WindowKey), nil
 }
 
-// OpenReviewWindow opens the branch's review window, or focuses it when already open. true = opened.
+// OpenReviewWindow opens or focuses the branch's review window; true = opened.
 func (s *AdeTaskService) OpenReviewWindow(ctx context.Context, args adewire.BranchArgs) (bool, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -1437,7 +1420,7 @@ func (s *AdeTaskService) OpenReviewWindow(ctx context.Context, args adewire.Bran
 	return true, nil
 }
 
-// ReviewWindowTarget returns what the window with this key reviews, null when it is no review window.
+// ReviewWindowTarget returns what a window reviews, null if it is no review window.
 func (s *AdeTaskService) ReviewWindowTarget(ctx context.Context, args adewire.WindowKeyArgs) (*adewire.ReviewWindowTarget, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
@@ -1447,7 +1430,6 @@ func (s *AdeTaskService) ReviewWindowTarget(ctx context.Context, args adewire.Wi
 	return t, adeTaskError(err)
 }
 
-// ReviewWorking lists the uncommitted changes of the branch's worktree against its HEAD.
 func (s *AdeTaskService) ReviewWorking(ctx context.Context, args adewire.BranchArgs) (adewire.ReviewWorking, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -1457,7 +1439,6 @@ func (s *AdeTaskService) ReviewWorking(ctx context.Context, args adewire.BranchA
 	return r, adeTaskError(err)
 }
 
-// ReviewWorkingDiff reads one uncommitted file of the branch's worktree for a diff tab.
 func (s *AdeTaskService) ReviewWorkingDiff(ctx context.Context, args adewire.ReviewWorkingDiffArgs) (codeworkspace.DiffContent, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -1470,7 +1451,7 @@ func (s *AdeTaskService) ReviewWorkingDiff(ctx context.Context, args adewire.Rev
 	return d, adeTaskError(err)
 }
 
-// ReviewAgent returns the task's review agent session and, when it runs, the window hosting its terminal.
+// ReviewAgent returns the task's review agent session and, if running, its terminal window.
 func (s *AdeTaskService) ReviewAgent(_ context.Context, args adewire.TaskArgs) (adewire.ReviewAgentState, error) {
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
 		return adewire.ReviewAgentState{}, err
@@ -1488,7 +1469,7 @@ func (s *AdeTaskService) ReviewAgent(_ context.Context, args adewire.TaskArgs) (
 	return out, nil
 }
 
-// LaunchReviewAgent starts or resumes the task's review agent. E_CONFLICT when one already runs.
+// LaunchReviewAgent starts or resumes the review agent; E_CONFLICT if one runs.
 func (s *AdeTaskService) LaunchReviewAgent(ctx context.Context, args adewire.TaskArgs) (adewire.ReviewAgentLaunch, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1498,7 +1479,7 @@ func (s *AdeTaskService) LaunchReviewAgent(ctx context.Context, args adewire.Tas
 	return l, adeTaskError(err)
 }
 
-// ForwardReviewComments pastes the branch's open review comments into its task's running review agent.
+// ForwardReviewComments pastes open review comments into the task's running review agent.
 func (s *AdeTaskService) ForwardReviewComments(ctx context.Context, args adewire.BranchArgs) (adewire.ForwardReviewResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -1508,7 +1489,6 @@ func (s *AdeTaskService) ForwardReviewComments(ctx context.Context, args adewire
 	return adewire.ForwardReviewResult{Count: n}, adeTaskError(err)
 }
 
-// PanelForward lists the pending panel edits and the agents that would take them.
 func (s *AdeTaskService) PanelForward(ctx context.Context, args adewire.TaskArgs) (adewire.PanelForward, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.TaskID, "taskId"); err != nil {
@@ -1518,7 +1498,7 @@ func (s *AdeTaskService) PanelForward(ctx context.Context, args adewire.TaskArgs
 	return out, adeTaskError(err)
 }
 
-// ForwardPanelEdits pastes the pending panel edits into the agents running in the task's step.
+// ForwardPanelEdits pastes pending panel edits into the step's running agents.
 func (s *AdeTaskService) ForwardPanelEdits(ctx context.Context, args adewire.TaskArgs) (adewire.PanelForwardResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.TaskID, "taskId"); err != nil {
@@ -1537,7 +1517,7 @@ func (s *AdeTaskService) DismissPanelEdits(ctx context.Context, args adewire.Tas
 	return adeTaskError(s.Engine.DismissPanelEdits(ctx, args.TaskID))
 }
 
-// ReviewForwardText returns the message ForwardReviewComments would send. It sends and stamps nothing.
+// ReviewForwardText returns the message ForwardReviewComments would send; it sends nothing.
 func (s *AdeTaskService) ReviewForwardText(ctx context.Context, args adewire.BranchArgs) (adewire.ReviewForwardText, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -1547,7 +1527,7 @@ func (s *AdeTaskService) ReviewForwardText(ctx context.Context, args adewire.Bra
 	return adewire.ReviewForwardText{Text: text}, adeTaskError(err)
 }
 
-// DetailsDiskChanges lists the files of a task folder that differ from what the app accepted.
+// DetailsDiskChanges lists task folder files that differ from the accepted copy.
 func (s *AdeTaskService) DetailsDiskChanges(ctx context.Context, args adewire.DiskChangesArgs) ([]adewire.DiskChange, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1557,7 +1537,6 @@ func (s *AdeTaskService) DetailsDiskChanges(ctx context.Context, args adewire.Di
 	return out, adeTaskError(err)
 }
 
-// DetailsAcceptDisk makes the named disk changes (all when none named) the accepted copy.
 func (s *AdeTaskService) DetailsAcceptDisk(ctx context.Context, args adewire.DiskResolveArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -1566,7 +1545,6 @@ func (s *AdeTaskService) DetailsAcceptDisk(ctx context.Context, args adewire.Dis
 	return adeTaskError(s.Engine.AcceptDisk(ctx, args.TaskID, args.Paths))
 }
 
-// DetailsDiscardDisk restores the named files (all when none named) from the accepted copy.
 func (s *AdeTaskService) DetailsDiscardDisk(ctx context.Context, args adewire.DiskResolveArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {

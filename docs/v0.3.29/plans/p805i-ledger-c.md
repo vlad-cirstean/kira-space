@@ -7,6 +7,8 @@
 - apps/kira-space/internal/apivars/resolve.go:98 (50 words): multi-step invariant, sanitize and onResolved contract.
 - apps/kira-space/internal/apivars/resolve.go:211 (35 words): multi-step invariant, nested secret refs.
 - apps/kira-space/internal/apivars/resolve.go:413 (38 words): security model, stage 2 resolve.
+- apps/kira-space/internal/preconnect/supervisor.go:144 (70 words): multi-step contract, Start.
+- apps/kira-space/internal/preconnect/supervisor.go:470 (62 words): multi-step invariant, killEntry signalling.
 
 ## Cross-stream
 
