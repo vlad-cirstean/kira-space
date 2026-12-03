@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// template is what the editor offers for a repo with no file: the path and the sections, commented out.
 const template = `# nickname: ""
 # integration_branches: []
 # environments:
@@ -41,11 +40,10 @@ const template = `# nickname: ""
 #   auto_stash: true
 `
 
-// Service is the bound surface of the repo file editor. The app's bridge type embeds it so binding
-// names stay app-local.
+// Service is the repo file editor's bound surface; the app bridge embeds it.
 type Service struct {
 	Store *Store
-	// CodeRepos maps a repo id (a code repo's repo_id) to its code repo id.
+	// CodeRepos maps a repo id to its code repo id.
 	CodeRepos func() map[string]string
 }
 
@@ -77,8 +75,7 @@ type FileArgs struct {
 	File string `json:"file"`
 }
 
-// SaveArgs is one save. File "" creates a file for Path; otherwise BaseHash is the hash of the text
-// the editor loaded.
+// SaveArgs is one save; File "" creates a file for Path, else BaseHash is the loaded text's hash.
 type SaveArgs struct {
 	Path     string `json:"path"`
 	File     string `json:"file"`
@@ -123,7 +120,7 @@ func (s *Service) List() (ListView, error) {
 	return v, nil
 }
 
-// File returns one file's text, hash and state; a repo with no file gets a template to create one from.
+// File returns one file's text, hash and state.
 func (s *Service) File(args FileArgs) (FileView, error) {
 	file := args.File
 	if file == "" {
@@ -132,7 +129,7 @@ func (s *Service) File(args FileArgs) (FileView, error) {
 	return s.Store.view(file, args.Path)
 }
 
-// SaveFile writes the file, valid or not: the last good config stays in use while it is broken.
+// SaveFile writes the file, valid or not.
 func (s *Service) SaveFile(args SaveArgs) (FileView, error) {
 	file, err := s.Store.saveText(args)
 	if err != nil {
@@ -186,7 +183,6 @@ func (s *Store) view(file, path string) (FileView, error) {
 	return v, nil
 }
 
-// saveText writes args.Text and reloads. It returns the file name written.
 func (s *Store) saveText(args SaveArgs) (string, error) {
 	s.op.Lock()
 	first := s.load("")

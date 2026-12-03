@@ -29,8 +29,8 @@ const (
 	opTerminalLost = "The terminal never started the session."
 )
 
-// sessionOps holds the op of each live agent session until its outcome lands, keyed by the
-// session record id.
+// sessionOps holds each live agent session's op until its outcome lands, keyed by session record
+// id.
 type sessionOps struct {
 	mu sync.Mutex
 	m  map[string]*oplog.Op
@@ -62,7 +62,6 @@ func (s *sessionOps) take(id string) *oplog.Op {
 	return op
 }
 
-// opSubject is the task's display title, "" when it has none.
 func (b *TaskBoard) opSubject(taskID string) string {
 	if taskID == "" {
 		return ""
@@ -80,7 +79,8 @@ func (b *TaskBoard) opSubject(taskID string) string {
 	return ""
 }
 
-// startSessionOp opens a session-category op for a task; origin (user from the UI, auto on the board context) comes from ctx.
+// startSessionOp opens a session op for a task; origin (user from the UI, auto on the board
+// context) comes from ctx.
 func (b *TaskBoard) startSessionOp(ctx context.Context, kind, taskID, provider, command string) *oplog.Op {
 	op := b.deps.Ops.Start(oplog.WithOrigin(ctx, originOf(ctx, taskID)), oplog.Meta{
 		Category: oplog.CategorySession, Kind: kind, Source: provider, Subject: b.opSubject(taskID),
@@ -91,7 +91,6 @@ func (b *TaskBoard) startSessionOp(ctx context.Context, kind, taskID, provider, 
 	return op
 }
 
-// originOf keeps the caller's origin and adds the task.
 func originOf(ctx context.Context, taskID string) oplog.Origin {
 	o, _ := oplog.OriginFrom(ctx)
 	o.TaskID = taskID
@@ -99,7 +98,6 @@ func originOf(ctx context.Context, taskID string) oplog.Origin {
 	return o
 }
 
-// finishRunOp ends the op of an agent session from a run outcome.
 func (b *TaskBoard) finishRunOp(sessionID string, out outcome) {
 	op := b.sessionOps.take(sessionID)
 	if op == nil {
@@ -115,13 +113,14 @@ func (b *TaskBoard) finishRunOp(sessionID string, out outcome) {
 	}
 }
 
-// cancelRunOp registers a Cancel on the op that stops the run. The func only signals: Log.Cancel holds the log lock.
+// cancelRunOp registers a Cancel on the op that stops the run; it only signals, as Log.Cancel holds
+// the log lock.
 func (b *TaskBoard) cancelRunOp(op *oplog.Op, runID string) {
 	op.SetCancel(func() bool { return b.cancelLive(b.live, runID, errStopped) != nil })
 }
 
-// mcpRecorder is agentmcp.Options.OnToolCall: it records each tools/call as an mcp op and hands the
-// handler a ctx carrying it, so nested git work lands under it.
+// mcpRecorder is agentmcp.Options.OnToolCall: records each tools/call as an mcp op and hands the
+// handler a ctx carrying it.
 func (b *TaskBoard) mcpRecorder(ctx context.Context, c agentmcp.ToolCall) (context.Context, func(isError bool, text string, err error)) {
 	o := oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerMCP, Label: "MCP " + c.Tool, TaskID: c.TaskID}
 	ctx = oplog.WithOrigin(ctx, o)
@@ -131,11 +130,11 @@ func (b *TaskBoard) mcpRecorder(ctx context.Context, c agentmcp.ToolCall) (conte
 	op.SetCommand(c.Tool + " " + oplog.RedactJSON(c.Args, 2<<10))
 	return oplog.WithOp(ctx, op), func(isError bool, text string, err error) {
 		oplog.FinishCall(op, isError, text, err)
-		b.markStateDirty(c.TaskID, true) // a tool call is agent activity; its effect shows in state.yaml
+		b.markStateDirty(c.TaskID, true) // tool call is agent activity
 	}
 }
 
-// mcpOpKind is the op kind of a tool call: the tool, or for state its action, so each action has its own kind.
+// mcpOpKind is a tool call's op kind: the tool, or for state its action.
 func mcpOpKind(c agentmcp.ToolCall) string {
 	if c.Tool != agentmcp.State.Tool {
 		return c.Tool
@@ -149,8 +148,8 @@ func mcpOpKind(c agentmcp.ToolCall) string {
 	return a.Action
 }
 
-// recordSessionEnd logs one finished stop of an interactive session: a user stop, a terminal that
-// exited (auto) or a launch whose terminal never opened (error).
+// recordSessionEnd logs one stop of an interactive session: user stop, terminal exit (auto) or a
+// launch whose terminal never opened (error).
 func (t *Tracker) recordSessionEnd(recordID, trigger, status, msg string) {
 	if t.deps.Ops == nil {
 		return

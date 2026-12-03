@@ -12,6 +12,7 @@
 - apps/kira-space/internal/gitsession/comments.go:221 (35 words): grammar or state table, anchor tiers
 
 - apps/kira-space/internal/codeworkspace/textpos_test.go:8 (53 words): grammar or state table, fixture rows per rule
+- apps/kira-space/internal/gitprepare/doc.go:1 (137 words): package doc, guard list and caller guards
 
 ## Cross-stream
 

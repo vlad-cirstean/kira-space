@@ -49,8 +49,7 @@ func TestRepo_WriteSerialises(t *testing.T) {
 	}
 }
 
-// Queued Writes each run exactly once without overlap. FIFO is not asserted: the broadcast-and-recheck gate
-// does not order waiters.
+// Queued Writes each run once without overlap; FIFO is not asserted.
 func TestRepo_WriteQueuesWithoutLossOrOverlap(t *testing.T) {
 	r := newTestRepo()
 	const n = 20
@@ -118,12 +117,11 @@ func TestRepo_ReadBoundsConcurrency(t *testing.T) {
 	}
 }
 
-// Regression guard: admission was only !writing && readers < max, so continuous overlapping Reads starved a
-// Write. Tested at state level: once a Write is pending, a new Read must queue even with a free slot.
+// Regression: continuous overlapping Reads starved a Write; once a Write is pending, a new Read
+// must queue even with a free slot.
 func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 	r := newTestRepo()
 
-	// Hold one Read open so the Write below has something to wait for.
 	readHolding := make(chan struct{})
 	readRelease := make(chan struct{})
 	go func() {
@@ -139,10 +137,10 @@ func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 	go func() {
 		writeDone <- r.Write(context.Background(), func(context.Context) error { return nil })
 	}()
-	// No synchronous signal for "the Write is now pending": a short sleep waits for that goroutine to block.
+	// A short sleep waits for the Write goroutine to block; no synchronous signal exists.
 	time.Sleep(50 * time.Millisecond)
 
-	// A new Read must be refused (blocked) while that Write is pending, though a read slot is free.
+	// A new Read must block while the Write is pending.
 	newReadAdmitted := make(chan struct{})
 	go func() {
 		_ = r.Read(context.Background(), func(context.Context) error {
@@ -155,10 +153,9 @@ func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 	case <-newReadAdmitted:
 		t.Fatal("a new Read was admitted while a Write was pending — it should have queued behind the Write instead")
 	case <-time.After(150 * time.Millisecond):
-		// Expected: still blocked.
 	}
 
-	// Release the original Read — the pending Write must proceed, and only afterward the new Read.
+	// Release the original Read: the pending Write proceeds first, then the new Read.
 	close(readRelease)
 	select {
 	case err := <-writeDone:
@@ -177,7 +174,7 @@ func TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T) {
 
 func TestRepo_WriteCancelledWhileQueued(t *testing.T) {
 	r := newTestRepo()
-	// Hold the gate open with a real in-flight Write so the next one genuinely has to queue.
+	// Hold the gate with a real in-flight Write so the next must queue.
 	holding := make(chan struct{})
 	release := make(chan struct{})
 	go func() {
@@ -347,7 +344,7 @@ func TestIdentify_DetachedHead(t *testing.T) {
 func TestIdentify_BranchNameSharedWithATag(t *testing.T) {
 	dir := initFixtureRepo(t)
 	gitPath := requireRealGit(t)
-	runGit(t, dir, "tag", "main") // a tag with the SAME name as the checked-out branch.
+	runGit(t, dir, "tag", "main") // tag named like the checked-out branch
 
 	summary, err := Identify(context.Background(), NewExecRunner(), gitPath, dir)
 	if err != nil {
@@ -427,8 +424,8 @@ func TestIdentify_NotARepository(t *testing.T) {
 	}
 }
 
-// argvScriptedRunner scripts one Result per joined Args: Identify makes several rev-parse and symbolic-ref
-// calls that the single-Result fakeRunner cannot express.
+// argvScriptedRunner scripts one Result per joined Args; Identify's several rev-parse and
+// symbolic-ref calls exceed the single-Result fakeRunner.
 type argvScriptedRunner struct {
 	byArgs map[string]Result
 }
@@ -443,7 +440,7 @@ func (r *argvScriptedRunner) Start(_ context.Context, _ string, spec Spec) (Proc
 }
 
 func TestIdentify_DecomposedRevParseOutputComposesEverything(t *testing.T) {
-	// The "e" + U+0301 spelling of "é" mimics an NFD-producing filesystem's rev-parse output.
+	// NFD-style "e" + U+0301 spelling mimics an NFD filesystem's rev-parse output.
 	decomposedE := string([]byte{0x65, 0xcc, 0x81})
 	composedE := string([]byte{0xc3, 0xa9})
 

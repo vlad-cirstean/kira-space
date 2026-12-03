@@ -23,8 +23,8 @@ const (
 	containAll
 )
 
-// containment says how much of a branch's own commits a target holds. missing counts the commits
-// the target lacks; total is the branch's own commit count above its base.
+// containment is how much of a branch's own commits a target holds: missing counts those it lacks,
+// total all above the base.
 type containment struct {
 	state   containState
 	missing int
@@ -33,7 +33,6 @@ type containment struct {
 
 type containKey struct{ Base, Tip, Target string }
 
-// contains is the one evaluator behind integration and deployment facts.
 func contains(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, baseTip, tip, targetTip string) (containment, error) {
 	key := containKey{baseTip, tip, targetTip}
 	if v, ok := caches.contain.Get(key); ok {
@@ -136,7 +135,6 @@ func squashMerged(ctx context.Context, entry *gitsession.RepoEntry, caches *repo
 	return found, nil
 }
 
-// markFor returns the stored mark of kind/name on a branch.
 func (sc *boardCtx) markFor(branchID, kind, name string) (model.AdeBranchMark, bool) {
 	for _, m := range sc.marks[branchID] {
 		if m.Kind == kind && m.Name == name {
@@ -146,7 +144,7 @@ func (sc *boardCtx) markFor(branchID, kind, name string) (model.AdeBranchMark, b
 	return model.AdeBranchMark{}, false
 }
 
-// refTip resolves a short branch name to a tip: the default remote's branch first, else local.
+// refTip resolves a short branch name to a tip: default remote first, else local.
 func (sc *boardCtx) refTip(short string) (string, bool) {
 	if sc.remote != "" {
 		if row, ok := findRemoteRow(sc.inv, sc.remote, short); ok {
@@ -168,7 +166,6 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// integrationFacts is one `mine` branch's merged/stale/not merged row per configured target.
 func (b *TaskBoard) integrationFacts(ctx context.Context, sc *boardCtx, sb model.AdeTaskBranch, baseTip, tip string) []adewire.Integration {
 	out := make([]adewire.Integration, 0, len(sc.targets))
 	for _, target := range sc.targets {
@@ -233,7 +230,7 @@ func (b *TaskBoard) integrationRow(ctx context.Context, sc *boardCtx, sb model.A
 	return row, nil
 }
 
-// saveMark remembers that tip was fully contained; recorded flags are left to RecordMerge.
+// saveMark records that tip was fully contained; recorded flags are left to RecordMerge.
 func (b *TaskBoard) saveMark(sc *boardCtx, branchID, kind, name, tip string) {
 	if b.deps.Facts == nil {
 		return
@@ -250,8 +247,8 @@ func (b *TaskBoard) saveMark(sc *boardCtx, branchID, kind, name, tip string) {
 	}
 }
 
-// RecordMerge remembers that the app's merge dialog merged a branch into target. It is the only
-// writer of recorded=1; the mark keeps the branch tip at that moment.
+// RecordMerge remembers a merge into target from the app's merge dialog; the only writer of
+// recorded=1, pinning the tip at that moment.
 func (b *TaskBoard) RecordMerge(ctx context.Context, branchID, target string) error {
 	branches, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
@@ -313,7 +310,7 @@ func (b *TaskBoard) RecordMerge(ctx context.Context, branchID, target string) er
 	return nil
 }
 
-// tipInTarget reports whether tip is reachable from the local or the default remote's target branch.
+// tipInTarget reports whether tip is reachable from the local or default remote's target.
 func tipInTarget(ctx context.Context, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, remote, tip, target string) (bool, error) {
 	for _, r := range inv {
 		if r.Short != target || (r.Remote != "" && r.Remote != remote) {
@@ -330,7 +327,7 @@ func tipInTarget(ctx context.Context, entry *gitsession.RepoEntry, inv []porcela
 	return false, nil
 }
 
-// marksOfRepo reads the stored marks of one repo's live branches, keyed branch id + target name.
+// marksOfRepo reads stored marks of a repo's live branches, keyed branch id + target.
 func (b *TaskBoard) marksOfRepo(codeRepoID string) (map[string]model.AdeBranchMark, error) {
 	out := map[string]model.AdeBranchMark{}
 	if b.deps.Facts == nil {
@@ -360,8 +357,7 @@ func (b *TaskBoard) marksOfRepo(codeRepoID string) (map[string]model.AdeBranchMa
 	return out, nil
 }
 
-// newlyMerged lists the targets a branch is merged into now that it was not merged into at its
-// current tip before the fetch (no mark, or a mark at an older tip).
+// newlyMerged lists targets a branch is now merged into but was not at its tip before the fetch.
 func newlyMerged(branches []model.AdeTaskBranch, facts *repoResult, before map[string]model.AdeBranchMark) []adewire.MergedInto {
 	out := []adewire.MergedInto{}
 	for _, sb := range branches {

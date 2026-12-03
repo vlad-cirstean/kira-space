@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// handleCommitResolveChangeRequests projects (*gitsession.RepoEntry).ResolveCommitChangeRequests onto the wire's ChangeRequestLookup.
-// A host failure is never an RPC error; only "bad request" and "repo not held" can occur.
+// handleCommitResolveChangeRequests projects ResolveCommitChangeRequests onto ChangeRequestLookup;
+// a host failure is never an RPC error.
 func (r *Router) handleCommitResolveChangeRequests(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "commit.resolveChangeRequests", params,
 		func(p CommitResolveChangeRequestsParams) (string, error) {
@@ -26,7 +26,6 @@ func (r *Router) handleCommitResolveChangeRequests(ctx context.Context, c *gitse
 	)
 }
 
-// handleBranchResolveChangeRequest is branch.resolveChangeRequest's handler, shaped like handleCommitResolveChangeRequests over ResolveBranchChangeRequest.
 func (r *Router) handleBranchResolveChangeRequest(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "branch.resolveChangeRequest", params,
 		func(p BranchResolveChangeRequestParams) (string, error) {
@@ -41,7 +40,7 @@ func (r *Router) handleBranchResolveChangeRequest(ctx context.Context, c *gitses
 	)
 }
 
-// handleBranchChangeRequestIndex is branch.changeRequestIndex's handler: the persisted index, served from SQLite whatever the host is doing.
+// handleBranchChangeRequestIndex serves the persisted index from SQLite whatever the host does.
 func (r *Router) handleBranchChangeRequestIndex(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "branch.changeRequestIndex", params,
 		func(p BranchChangeRequestIndexParams) (string, error) {
@@ -61,7 +60,8 @@ func (r *Router) handleBranchChangeRequestIndex(ctx context.Context, c *gitsessi
 	)
 }
 
-// handleBranchSyncChangeRequests asks the entry's syncer for a run now; it answers {} whether or not a run started (a gate, the min gap).
+// handleBranchSyncChangeRequests asks the syncer for a run now; answers {} whether or not one
+// started.
 func (r *Router) handleBranchSyncChangeRequests(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "branch.syncChangeRequests", params,
 		func(p BranchSyncChangeRequestsParams) (string, error) {
@@ -77,7 +77,6 @@ func (r *Router) handleBranchSyncChangeRequests(ctx context.Context, c *gitsessi
 	)
 }
 
-// handleChangeRequestBrowserUrl is a thin projection of ChangeRequestURL onto the wire's {url: string|null}.
 func (r *Router) handleChangeRequestBrowserUrl(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "changeRequest.browserUrl", params,
 		func(p ChangeRequestBrowserUrlParams) (string, error) {
@@ -96,7 +95,6 @@ func (r *Router) handleChangeRequestBrowserUrl(ctx context.Context, c *gitsessio
 	)
 }
 
-// handleGitHostInfo is gitHost.info's handler: which provider this repository's change-request calls go to.
 func (r *Router) handleGitHostInfo(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "gitHost.info", params,
 		func(p GitHostInfoParams) (string, error) {
@@ -115,12 +113,11 @@ func (r *Router) handleGitHostInfo(ctx context.Context, c *gitsession.Conn, para
 	)
 }
 
-// handleGitHostProviders is gitHost.providers' handler: every registered provider, for the repository settings choice.
 func (r *Router) handleGitHostProviders(_ context.Context, _ *gitsession.Conn, _ json.RawMessage) (any, error) {
 	return githost.Providers{Providers: r.deps.Registry.Hosts.Registry.Infos()}, nil
 }
 
-// handleChangeRequestReviewState is changeRequest.reviewState's handler: the branch's change-request review facts, read fresh from the host.
+// handleChangeRequestReviewState reads the branch's review facts fresh from the host.
 func (r *Router) handleChangeRequestReviewState(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
 	return handleRepoCall(ctx, c, "changeRequest.reviewState", params,
 		func(p ChangeRequestReviewStateParams) (string, error) {
@@ -156,10 +153,9 @@ func (r *Router) handleChangeRequestReviewState(ctx context.Context, c *gitsessi
 	)
 }
 
-// handleChangeRequestSubmitReview is changeRequest.submitReview's own handler. A host refusal is a
-// result kind, never an RPC error.
+// handleChangeRequestSubmitReview: a host refusal is a result kind, never an RPC error.
 func (r *Router) handleChangeRequestSubmitReview(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-	var body string // set by resolve, read by call: normalized once.
+	var body string // normalized once by resolve
 	return handleRepoCall(ctx, c, "changeRequest.submitReview", params,
 		func(p ChangeRequestSubmitReviewParams) (string, error) {
 			if err := requireNonEmpty("changeRequest.submitReview", "repoId", p.RepoID); err != nil {
@@ -190,9 +186,8 @@ func (r *Router) handleChangeRequestSubmitReview(ctx context.Context, c *gitsess
 	)
 }
 
-// handleChangeRequestComment is changeRequest.comment's own handler: a conversation comment.
 func (r *Router) handleChangeRequestComment(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-	var body string // set by resolve, read by call: normalized once.
+	var body string // normalized once by resolve
 	return handleRepoCall(ctx, c, "changeRequest.comment", params,
 		func(p ChangeRequestCommentParams) (string, error) {
 			if err := requireNonEmpty("changeRequest.comment", "repoId", p.RepoID); err != nil {
@@ -216,10 +211,10 @@ func (r *Router) handleChangeRequestComment(ctx context.Context, c *gitsession.C
 	)
 }
 
-// handleChangeRequestLineComment is changeRequest.lineComment's own handler: a comment on lines of
-// a file at the change request's head. A host refusal or a moved head is a result kind.
+// handleChangeRequestLineComment comments on file lines at the head; a host refusal or moved head
+// is a result kind.
 func (r *Router) handleChangeRequestLineComment(ctx context.Context, c *gitsession.Conn, params json.RawMessage) (any, error) {
-	var body string // set by resolve, read by call: normalized once.
+	var body string // normalized once by resolve
 	return handleRepoCall(ctx, c, "changeRequest.lineComment", params,
 		func(p ChangeRequestLineCommentParams) (string, error) {
 			if err := requireNonEmpty("changeRequest.lineComment", "repoId", p.RepoID); err != nil {

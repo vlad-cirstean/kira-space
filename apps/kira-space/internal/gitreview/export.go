@@ -8,32 +8,33 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// CommentAnchor is how a stored comment's line range relates to the revision asked about, reported with every projected range so a reader and the export can tell current from original.
+// CommentAnchor says how a comment's line range relates to the asked revision, so readers and the
+// export can tell current from original.
 type CommentAnchor string
 
 const (
-	// AnchorExact: the file is byte-identical to when the comment was written.
+	// AnchorExact: the file is byte-identical to when written.
 	AnchorExact CommentAnchor = "exact"
-	// AnchorProjected: the lines moved and were mapped forward through a real diff.
+	// AnchorProjected: lines moved and were mapped through a real diff.
 	AnchorProjected CommentAnchor = "projected"
-	// AnchorRemoved: the commented lines no longer exist; Range is as of AnchorSHA.
+	// AnchorRemoved: the lines no longer exist; Range is as of AnchorSHA.
 	AnchorRemoved CommentAnchor = "removed"
-	// AnchorStale: history was rewritten and no mapping exists; Range is as of AnchorSHA.
+	// AnchorStale: history was rewritten, no mapping; Range is as of AnchorSHA.
 	AnchorStale CommentAnchor = "stale"
-	// AnchorUncommitted: the comment was written against uncommitted worktree content; Range is as
-	// of that content and no commit projection applies.
+	// AnchorUncommitted: written against uncommitted content; Range is as of it, no commit
+	// projection.
 	AnchorUncommitted CommentAnchor = "uncommitted"
 )
 
-// AnchoredComment is one stored Comment plus anchor resolution against a requested revision.
+// AnchoredComment is one stored Comment plus its anchor resolution.
 type AnchoredComment struct {
 	Comment
 	Anchor CommentAnchor
-	Range  LineRange // projected onto the requested revision, or the stored range for removed/stale
+	Range  LineRange // projected, or stored if removed/stale
 }
 
-// SortAnchored applies the total order in place: path (byte order), then Range start and end (narrower first), then CreatedAt, then ID, since two comments can share a millisecond.
-// review.comment.list and the export share this ordering.
+// SortAnchored orders in place by path, Range start and end (narrower first), CreatedAt, then ID;
+// the list and export share it.
 func SortAnchored(cs []AnchoredComment) {
 	sort.Slice(cs, func(i, j int) bool {
 		a, b := cs[i], cs[j]
@@ -53,8 +54,8 @@ func SortAnchored(cs []AnchoredComment) {
 	})
 }
 
-// FormatComments renders the AI-paste text: a header naming branch and comment count, then per comment an anchor line, the body and a blank line, ending in one trailing newline.
-// "" for an empty session. cs must already be SortAnchored'd; this renders, it does not sort.
+// FormatComments renders the AI-paste text: header, then per comment an anchor line, body and blank
+// line; cs must be SortAnchored.
 func FormatComments(branch string, cs []AnchoredComment) string {
 	if len(cs) == 0 {
 		return ""

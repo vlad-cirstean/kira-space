@@ -2,15 +2,16 @@ package gitpreflight
 
 import "github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 
-// HeadState mirrors gitclient.HeadState field for field and tag for tag (not imported: this package imports only gitclient/porcelain and stdlib), so a plain type conversion works at gitsession's boundary.
+// HeadState mirrors gitclient.HeadState field for field, tag for tag (no import), so gitsession
+// converts directly.
 type HeadState struct {
 	Kind string `json:"kind"`
 	Name string `json:"name,omitempty"`
 	SHA  string `json:"sha,omitempty"`
 }
 
-// DirtyPathsDisplayCap is StatusSummary.dirtyPaths' display cap, applied by gitsession's handler, never here: the checkout/revert classifiers must see the full
-// uncapped set (a wrong verdict is worse than a long dialog).
+// DirtyPathsDisplayCap is dirtyPaths' display cap, applied by gitsession's handler; classifiers
+// need the full set.
 const DirtyPathsDisplayCap = 200
 
 // StatusCounts mirrors @kira/git-ipc's StatusSummary.counts.
@@ -28,7 +29,8 @@ type StatusUpstream struct {
 	Behind int    `json:"behind"`
 }
 
-// AutoFetchStatus mirrors @kira/git-ipc's AutoFetchStatus: set only while auto-fetch is stopped by a permanent failure.
+// AutoFetchStatus mirrors @kira/git-ipc's, set only while auto-fetch is stopped by a permanent
+// failure.
 type AutoFetchStatus struct {
 	State   string `json:"state"`
 	Kind    string `json:"kind"`
@@ -48,7 +50,7 @@ type StatusSummary struct {
 	AutoFetch      *AutoFetchStatus     `json:"autoFetch"`
 }
 
-// HeadStateFromBranch derives HeadState from the status --branch header, free since statusAndInProgress has it, versus a third rev-parse/symbolic-ref spawn.
+// HeadStateFromBranch derives HeadState from the status --branch header, saving a third spawn.
 func HeadStateFromBranch(b porcelain.StatusBranchInfo) HeadState {
 	if b.Detached {
 		return HeadState{Kind: "detached", SHA: b.OID}
@@ -59,8 +61,8 @@ func HeadStateFromBranch(b porcelain.StatusBranchInfo) HeadState {
 	return HeadState{Kind: "branch", Name: b.HeadName}
 }
 
-// SummarizeStatus folds one porcelain.StatusResult plus the caller-joined in-progress classification into StatusSummary (port of model/status.ts summarizeStatus).
-// dirtyPaths is always the full list; DirtyTruncated is always false here (the cap is gitsession's).
+// SummarizeStatus folds a StatusResult and in-progress classification into StatusSummary;
+// dirtyPaths is uncapped, DirtyTruncated false.
 func SummarizeStatus(result porcelain.StatusResult, inProgress *InProgressOperation) StatusSummary {
 	var staged, unstaged, untracked, unmerged int
 	dirtyPaths := []string{}
@@ -101,13 +103,14 @@ func SummarizeStatus(result porcelain.StatusResult, inProgress *InProgressOperat
 	}
 }
 
-// DirtyPath is the sibling fold ClassifyCheckout's `dirty` input needs: every not-clean path, split tracked/untracked into the two blocker kinds.
+// DirtyPath is ClassifyCheckout's `dirty` input: every not-clean path, split tracked/untracked into
+// the two blocker kinds.
 type DirtyPath struct {
 	Path    string
 	Tracked bool
 }
 
-// DirtyPaths ports model/status.ts's dirtyPathsFrom.
+// DirtyPaths lists every not-clean path.
 func DirtyPaths(result porcelain.StatusResult) []DirtyPath {
 	out := make([]DirtyPath, 0, len(result.Entries))
 	for _, e := range result.Entries {
@@ -126,7 +129,8 @@ func DirtyPaths(result porcelain.StatusResult) []DirtyPath {
 	return out
 }
 
-// UnmergedPaths is ClassifyInProgress's unmergedPaths input, shared by SummarizeStatus, both pre-flights and the executor's post-op read-back so none drift on "unmerged" (repoService.ts unmergedPathsFrom).
+// UnmergedPaths is ClassifyInProgress's unmergedPaths input, shared by every caller so none drift
+// on "unmerged".
 func UnmergedPaths(result porcelain.StatusResult) []string {
 	out := []string{}
 	for _, e := range result.Entries {

@@ -23,14 +23,13 @@ type Defaults struct {
 	OrgURL, Project string
 }
 
-// defaultsResult is a cached `az devops configure --list`; st is not ok when the read failed.
 type defaultsResult struct {
 	d  Defaults
 	st githost.Status
 }
 
-// Discovery locates az, checks the azure-devops extension and probes sign-in per organization,
-// cached per organization URL.
+// Discovery locates az, checks the azure-devops extension and probes sign-in per cached
+// organization URL.
 type Discovery struct {
 	locator  cliprobe.Locator
 	runner   Runner
@@ -39,7 +38,7 @@ type Discovery struct {
 	defaults *cliprobe.Cache[defaultsResult]
 }
 
-// NewDiscovery constructs a Discovery over the given seams.
+// NewDiscovery builds a Discovery over the given seams.
 func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock) *Discovery {
 	statusTTL := cliprobe.Asymmetric(githost.Status.OK)
 	return &Discovery{
@@ -58,15 +57,15 @@ func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock)
 	}
 }
 
-// Status is whether az can act on org (an organization URL). "" means the default organization.
+// Status is whether az can act on org; "" means the default organization.
 func (d *Discovery) Status(ctx context.Context, org string) githost.Status {
 	return d.orgs.Get(ctx, org, func(ctx context.Context) githost.Status { return d.probe(ctx, org) })
 }
 
-// Forget drops the cached probe of org ("" is the default organization), so the next Status asks az again.
+// Forget drops org's cached probe ("" is the default), so the next Status asks az again.
 func (d *Discovery) Forget(org string) { d.orgs.Forget(org) }
 
-// ForgetDefaults drops the cached defaults and the probes that depend on them.
+// ForgetDefaults drops the cached defaults and probes depending on them.
 func (d *Discovery) ForgetDefaults() {
 	d.orgs.Forget("")
 	if r, ok := d.defaults.Peek(""); ok {
@@ -103,7 +102,6 @@ func (d *Discovery) probe(ctx context.Context, org string) githost.Status {
 	return st
 }
 
-// az resolves the binary and the extension, cached separately from any organization.
 func (d *Discovery) az(ctx context.Context) githost.Status {
 	return d.tool.Get(ctx, "", d.probeAz)
 }
@@ -140,7 +138,6 @@ func (d *Discovery) probeAz(ctx context.Context) githost.Status {
 	return st
 }
 
-// parseVersion reads `az version -o json`: "<azure-cli> (azure-devops <extension>)".
 func parseVersion(out []byte) (version string, hasExt, ok bool) {
 	var v struct {
 		AzureCLI   string            `json:"azure-cli"`
@@ -156,7 +153,6 @@ func parseVersion(out []byte) (version string, hasExt, ok bool) {
 	return v.AzureCLI + " (azure-devops " + ext + ")", true, true
 }
 
-// loadDefaults reads and caches `az devops configure --list`.
 func (d *Discovery) loadDefaults(ctx context.Context, path string) (Defaults, githost.Status) {
 	r := d.defaults.Get(ctx, "", func(ctx context.Context) defaultsResult {
 		out, err := d.run(ctx, path, defaultsTimeout, []string{"devops", "configure", "--list", "--only-show-errors"})
@@ -170,7 +166,6 @@ func (d *Discovery) loadDefaults(ctx context.Context, path string) (Defaults, gi
 	return r.d, r.st
 }
 
-// parseDefaults reads the [defaults] section: `organization = <url>`, `project = <name>`.
 func parseDefaults(out string) Defaults {
 	var def Defaults
 	inDefaults := false
@@ -197,7 +192,7 @@ func parseDefaults(out string) Defaults {
 	return def
 }
 
-// Defaults is the configured default organization URL and project; both "" when unset.
+// Defaults is the default organization URL and project; "" when unset.
 func (d *Discovery) Defaults(ctx context.Context) (Defaults, githost.Status) {
 	tool := d.az(ctx)
 	if !tool.OK() {
@@ -215,7 +210,7 @@ func (d *Discovery) account(ctx context.Context, path string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// run spawns az under its own deadline; an expired deadline (not the caller's) reports a timeoutError.
+// run spawns az under its own deadline; an expired one (not the caller's) reports a timeoutError.
 func (d *Discovery) run(ctx context.Context, path string, timeout time.Duration, args []string) ([]byte, error) {
 	return runWithin(ctx, d.runner, path, timeout, args)
 }

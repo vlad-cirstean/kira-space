@@ -2,8 +2,8 @@ package gitops
 
 import "strconv"
 
-// StashPushArgs builds `stash push [-u] [-k] [-m <message>] [-- <paths...>]`. Each path gets `:(literal)` pathspec magic: `git stash push -- 'x*.txt'` would also stash `xy.txt`.
-// Paths are repository-relative and never NFC-normalized.
+// StashPushArgs builds `stash push [-u] [-k] [-m <message>] [-- <paths...>]`; each path gets
+// `:(literal)` magic, repo-relative, never NFC-normalized.
 func StashPushArgs(message *string, includeUntracked, keepIndex bool, paths []string) []string {
 	args := []string{"stash", "push"}
 	if includeUntracked {
@@ -24,17 +24,16 @@ func StashPushArgs(message *string, includeUntracked, keepIndex bool, paths []st
 	return args
 }
 
-// AutoStashMessagePrefix is prepended to every auto-stash message (git then adds "On <originBranch>: ").
-// The client's stashListModel.ts renders an "auto" badge from the same literal; nothing branches on it.
+// AutoStashMessagePrefix prefixes every auto-stash message (git then adds "On <originBranch>: ").
 const AutoStashMessagePrefix = "auto-stash: "
 
-// AutoStashMessage builds "auto-stash: switching to <target>". It never contains a newline (target is a resolved ref, branch or sha), since the message becomes one
-// reflog-subject line that every stash-list reader (porcelain.parseBranchFromMessage included) depends on.
+// AutoStashMessage builds "auto-stash: switching to <target>", never with a newline: stash-list
+// readers depend on one reflog-subject line.
 func AutoStashMessage(target string) string {
 	return AutoStashMessagePrefix + "switching to " + target
 }
 
-// StashApplyArgs builds `stash apply [--index] <sha>`; apply accepts a raw sha (probe 8), so no stash@{index} translation is needed.
+// StashApplyArgs builds `stash apply [--index] <sha>`; apply accepts a raw sha.
 func StashApplyArgs(sha string, restoreIndex bool) []string {
 	args := []string{"stash", "apply"}
 	if restoreIndex {
@@ -43,8 +42,8 @@ func StashApplyArgs(sha string, restoreIndex bool) []string {
 	return append(args, sha)
 }
 
-// StashPopArgs builds `stash pop [--index] stash@{<index>}`: pop refuses a raw sha (probe 8), so it addresses by stack position. The caller verifies
-// `rev-parse stash@{index} == sha` just before this runs.
+// StashPopArgs builds `stash pop [--index] stash@{<index>}`: pop refuses a raw sha, so the caller
+// verifies `rev-parse stash@{index} == sha` first.
 func StashPopArgs(index int, restoreIndex bool) []string {
 	args := []string{"stash", "pop"}
 	if restoreIndex {
@@ -53,17 +52,19 @@ func StashPopArgs(index int, restoreIndex bool) []string {
 	return append(args, stashRef(index))
 }
 
-// StashDropArgs builds `stash drop stash@{<index>}` — same addressing rule as pop.
+// StashDropArgs builds `stash drop stash@{<index>}`, addressed like pop.
 func StashDropArgs(index int) []string {
 	return []string{"stash", "drop", stashRef(index)}
 }
 
-// StashBranchArgs builds `stash branch <name> stash@{<index>}`: given a raw sha it applies but silently never drops (probe 8), so like pop and drop it addresses by stack position.
+// StashBranchArgs builds `stash branch <name> stash@{<index>}`: a raw sha applies but never drops,
+// so it addresses by position.
 func StashBranchArgs(name string, index int) []string {
 	return []string{"stash", "branch", name, stashRef(index)}
 }
 
-// StashRevParseArgs is the sha-verification spawn (`rev-parse stash@{<index>}`) pop, drop and branch run just before writing (the contract's "verify immediately before writing" rule, contract.ts:603-604).
+// StashRevParseArgs is the sha-verification spawn (`rev-parse stash@{<index>}`) that pop, drop and
+// branch run just before writing.
 func StashRevParseArgs(index int) []string {
 	return []string{"rev-parse", stashRef(index)}
 }

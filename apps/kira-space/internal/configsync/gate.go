@@ -11,10 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// credentialProblem scans a shared YAML or JSON text for a literal credential: a value shaped like
-// one anywhere (a URI with a password included), or a literal under a key that marks one: any
-// env or headers key by credshape.Name, a password or token style key anywhere. Text holding a
-// reference (${...}) passes. The message names the line and field, never the value; "" means clean.
+// credentialProblem finds a literal credential in shared YAML or JSON; references pass, the message
+// never holds the value, "" means clean.
 func credentialProblem(text []byte, md bool) string {
 	if md {
 		return markdownCredential(string(text))
@@ -29,8 +27,8 @@ func credentialProblem(text []byte, md bool) string {
 	return ""
 }
 
-// entryCredentialProblem is credentialProblem for one entry value, which has no line. The entry id
-// carries the key name (env/<name>), so a bare scalar gets the same name rule as in a shared file.
+// entryCredentialProblem is credentialProblem for one entry value (no line); the entry id carries
+// the key name.
 func entryCredentialProblem(id string, v any) string {
 	var n yaml.Node
 	if err := n.Encode(v); err != nil {
@@ -46,12 +44,10 @@ func entryCredentialProblem(id string, v any) string {
 	return ""
 }
 
-// secretKeys are keys that hold a credential wherever they appear: a literal under one is blocked,
-// a reference passes.
+// secretKeys hold a credential wherever they appear: a literal is blocked, a reference passes.
 var secretKeys = map[string]bool{"password": true, "passwd": true, "pwd": true, "secret": true, "token": true,
 	"api_key": true, "apikey": true, "access_token": true, "client_secret": true, "private_key": true}
 
-// uriPassword matches a URI with a password in its userinfo.
 var uriPassword = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://[^/\s:@]*:[^/\s@]+@`)
 
 func holdsSecretName(parentKey, k string) bool {
@@ -65,7 +61,6 @@ func literalCredentialMessage(line int, path []string) string {
 	return i18n.T("backend.space.configSync.gate.literalCredential.body", map[string]string{"at": credentialAt(line, path)})
 }
 
-// credentialAt names where a literal credential sits: its field path and line.
 func credentialAt(line int, path []string) string {
 	at := "/" + strings.Join(path, "/")
 	switch {
@@ -77,8 +72,8 @@ func credentialAt(line int, path []string) string {
 	return at
 }
 
-// sharedCredentialAt is the location of the first literal credential in a rendered shared repos
-// file, with the same two scans the import gate runs.
+// sharedCredentialAt locates the first literal credential in a rendered shared repos file, with the
+// import gate's two scans.
 func sharedCredentialAt(text []byte) (string, bool) {
 	var doc yaml.Node
 	if yaml.Unmarshal(text, &doc) != nil {
@@ -127,12 +122,11 @@ func scanNode(n *yaml.Node, parentKey string, path []string) (line int, at []str
 	return 0, nil, false
 }
 
-// isLiteralString reports a non-empty string scalar with no reference in it.
 func isLiteralString(n *yaml.Node) bool {
 	return n.Kind == yaml.ScalarNode && n.Tag == "!!str" && n.Value != "" && !strings.Contains(n.Value, "${")
 }
 
-// markdownCredential checks the words of a markdown file. Pure hex words pass: commit ids are common.
+// markdownCredential checks a markdown file's words; pure hex passes, as commit ids are common.
 func markdownCredential(text string) string {
 	for i, line := range strings.Split(text, "\n") {
 		for _, w := range strings.Fields(line) {
