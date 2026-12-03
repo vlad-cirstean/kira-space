@@ -13,9 +13,7 @@ export interface ObjectTransferResult {
   bytes: number;
 }
 
-/** The reserved sentinels for an S3 upload, on top of redis/mutate.ts's own `_key`. Same
- *  discipline, same reason: a local file path is not a column value, and
- *  `$` can never start a real S3 metadata field name. */
+/** The reserved sentinels for an S3 upload, beside redis/mutate.ts's `_key`: a local file path is not a column value, and `$` never starts a real S3 metadata field name. */
 export const OBJECT_KEY_SENTINEL = '_key';
 export const OBJECT_VALUE_SENTINEL = '$value';
 export const OBJECT_FILE_SENTINEL = '$file';
@@ -49,9 +47,7 @@ const EXTENSION_CONTENT_TYPES: Record<string, string> = {
   wav: 'audio/wav',
 };
 
-/** Extension → Content-Type for the upload dialog's prefill. Deliberately small and explicit
- *  rather than a dependency: the value is shown in an editable field, so a miss is visible and
- *  correctable before anything is sent, never silent. */
+/** Extension to Content-Type for the upload dialog's prefill: small and explicit, not a dependency, since the value shows in an editable field and a miss is visible. */
 export function contentTypeForFilename(name: string): string {
   const dot = name.lastIndexOf('.');
   if (dot < 0 || dot === name.length - 1) return 'application/octet-stream';

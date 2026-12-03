@@ -1,15 +1,9 @@
-// SQS carries one knob there too (read-only polls only, see SqsStreamFilter); it has no topic/
-// partition/offset concept (queue-based, `batch` pagination — kafkaCaps.pagination ===
-// 'offsetWindow' is what gates the filter row's visibility in StreamView.vue).
+// SQS carries one knob here too (read-only polls only, see SqsStreamFilter); it has no topic/partition/offset concept (`batch` pagination), and kafkaCaps.pagination === 'offsetWindow' gates the filter row in StreamView.vue.
 export interface KafkaStreamFilter {
-  /** Decimal string — Kafka offsets are int64, too large for a JS `number`. Starting offset for
-   *  a *fresh* browse (a token-continued page ignores this — the windows it resumes were already
-   *  computed once, per kafka/read.ts), applied to every included partition and clamped into
-   *  that partition's own [low, high] watermark range. Ignored once `timestampMs` is also set. */
+  /** Decimal string (Kafka offsets are int64): starting offset for a fresh browse, applied to every included partition and clamped to its [low, high] watermarks.
+   *  A token-continued page ignores it; ignored once `timestampMs` is also set. */
   offset: string | null;
-  /** Restrict a fresh browse to any of these partitions (this topic's other partitions are
-   *  excluded from the browse entirely, not merely hidden after the fact). Empty means "every
-   *  partition" — task #61 widened this from a single optional partition to a multiselect. */
+  /** Restrict a fresh browse to these partitions (the rest are excluded, not hidden). Empty means every partition. */
   partitions: number[];
   /** Epoch ms — seeks every included partition's starting offset via the client's
    *  `admin.fetchTopicOffsetsByTimestamp` instead of the low watermark or `offset` above. */

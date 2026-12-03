@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
-// The validation-proof window's domain. Mirrors internal/proof's wire types and the payload
-// shapes internal/proof/validate.go stores; Go validates first, the window parses again before
-// building a page from a payload.
+// The validation-proof window's domain: mirrors internal/proof's wire types and internal/proof/validate.go's stored payloads; Go validates first, the window parses again before building a page.
 
 export const proofViewSchema = /*#__PURE__*/ z.enum([
   'table',

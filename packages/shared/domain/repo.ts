@@ -112,9 +112,7 @@ export interface FileHandlersSetResult {
   unrestored: string[];
 }
 
-// One side of a HEAD-vs-worktree diff — the same four-value classification fileContentSchema
-// already uses for the worktree side, so the diff view reuses one vocabulary rather than inventing
-// a second.
+// One side of a HEAD-vs-worktree diff, using the same four-value classification fileContentSchema uses for the worktree side.
 export const diffSideSchema = /*#__PURE__*/ z.object({
   kind: /*#__PURE__*/ z.enum(['found', 'binary', 'tooLarge', 'missing']),
   text: z.string(),

@@ -123,20 +123,10 @@ export const CHANNEL = {
   proofChanged: 'kira:proof:changed',
 } as const;
 
-/**
- * Summed across every process metrics.Sample covers: a single app-wide readout for the status bar, not a per-process
- *  breakdown. No generated binding carries this shape: it is emitted (`kira:app:metrics`), never returned from a bound call,
- *  so it has no home in any service's models.ts and stays hand-written here. Mirrors `apps/kira-space/internal/metrics.Sample`'s
- *  JSON tags.
- *
- *  cpuPercent is normalized to the machine's whole capacity (0-100), not the per-core sum macOS's Activity Monitor shows in
- *  its per-process "% CPU" column (up to `logicalCPUs` times higher for the same load); StatusBar.vue's tooltip says so,
- *  since users are likely to cross-check. memoryBytes is RSS everywhere except darwin, where it is phys_footprint, Activity
- *  Monitor's "Memory" column, not its "Real Memory" one. logicalCPUs and processCount let the tooltip say what cpuPercent is
- *  a percentage of and how many processes memoryBytes covers. The top-level figures are totals: app + agents + scripts, where
- *  agents are the agent CLI process trees Kira launched and scripts are the script process trees it launched (script runs,
- *  pre-connect scripts), subprocesses included.
- */
+/** Summed across every process metrics.Sample covers: one app-wide readout for the status bar, hand-written because it is emitted (`kira:app:metrics`), never returned from a bound call.
+ *  Mirrors `apps/kira-space/internal/metrics.Sample`'s JSON tags. cpuPercent is normalized to the machine's whole capacity (0-100), not macOS Activity Monitor's per-core sum (StatusBar.vue's tooltip says so);
+ *  memoryBytes is RSS everywhere except darwin, where it is phys_footprint (Activity Monitor's "Memory" column). logicalCPUs and processCount let the tooltip say what they are percentages and totals of;
+ *  the top-level figures sum app + agents + scripts (agent CLI and script process trees Kira launched, subprocesses included). */
 export interface AppMetricsUsage {
   cpuPercent: number;
   memoryBytes: number;
@@ -166,11 +156,8 @@ export interface ApiDataChangedEvent {
   changes: ApiDataChange[];
 }
 
-/** `kira:terminal:data`'s own payload (internal/bridge/terminal.go's TerminalEvent, field for
- *  field) — one coalesced chunk of a session's output, or its exit. Never a bound-call
- *  arg or return type, so it has no generated binding — a plain interface here, mirroring
- *  AppMetricsSample just above: this event crosses no storage boundary and is never restored, so
- *  there is nothing for a zod schema to guard that this interface doesn't already state. */
+/** `kira:terminal:data` payload (internal/bridge/terminal.go's TerminalEvent): one coalesced chunk of a session's output, or its exit.
+ *  Hand-written: never a bound-call arg or return, and never restored, so no zod schema has anything to guard. */
 export interface TerminalEvent {
   terminalId: string;
   data?: string; // base64, absent on the exit event
@@ -193,10 +180,8 @@ export interface FilterHistoryChangedEvent {
   path: string;
 }
 
-/** `kira:maskRules:changed`'s own payload (internal/bridge/maskrules.go's MaskRulesChangedEvent,
- *  field for field) — one connection's own rule set, sent whole on every Upsert/Remove/
- *  RegenerateKey. `keyRegenerated` is set only by RegenerateKey — the one case
- *  state/maskRules.ts's own applyRemote must also drop that connection's cached correlation key. */
+/** `kira:maskRules:changed` payload (internal/bridge/maskrules.go's MaskRulesChangedEvent): one connection's rule set, sent whole on every Upsert/Remove/RegenerateKey;
+ *  `keyRegenerated` is set only by RegenerateKey, when state/maskRules.ts's applyRemote must also drop the cached correlation key. */
 export interface MaskRulesChangedEvent {
   connectionId: string;
   rules: MaskRule[];

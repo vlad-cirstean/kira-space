@@ -12,9 +12,7 @@ export interface SqlTokenOptions extends SqlLexOptions {
   /** Case-insensitive; a word in this set tokenises as `Keyword` rather than `Identifier` —
    *  `sql-keywords.ts`'s `keywordsFor(dialect)`. */
   keywords: ReadonlySet<string>;
-  /** Which quote character(s) denote a `QuotedIdentifier` rather than a `String` — e.g. `'"'` for
-   *  Postgres, `` '`' `` for MySQL, `` '`"' `` for SQLite/ClickHouse (both quote an identifier
-   *  there). A quote character not in this string is always a `String`. */
+  /** Which quote characters denote a `QuotedIdentifier` rather than a `String`: `'"'` for Postgres, `` '`' `` for MySQL, `` '`"' `` for SQLite/ClickHouse. Any other quote is a `String`. */
   identifierQuotes: string;
 }
 
@@ -42,9 +40,7 @@ function group(name: string, from: number, to: number, children: readonly MNode[
 
 const NAME_KINDS = new Set(['Identifier', 'QuotedIdentifier', 'Keyword']);
 
-// Any maximal run `name ('.' name)+` becomes one CompositeIdentifier, children being the name nodes
-// and the literal '.' nodes in order (splitComposite/sqlDiagnostics.ts both depend on that exact
-// shape).
+// A maximal run `name ('.' name)+` becomes one CompositeIdentifier of name and '.' nodes in order (splitComposite and sqlDiagnostics.ts depend on that shape).
 function groupComposite(nodes: readonly MNode[]): MNode[] {
   const out: MNode[] = [];
   let i = 0;
@@ -83,9 +79,7 @@ function groupComposite(nodes: readonly MNode[]): MNode[] {
   return out;
 }
 
-// Split a (already composite-grouped) flat token list into Statement nodes on top-level ';' — never
-// inside a Parens/String/comment, which the scanner has already resolved by construction (a ';'
-// inside any of those was consumed as part of that span, never emitted as its own token).
+// Split a composite-grouped flat token list into Statement nodes on top-level ';'; the scanner already resolved any ';' inside Parens/String/comment into that span.
 function groupStatements(nodes: readonly MNode[]): MNode[] {
   const statements: MNode[] = [];
   let current: MNode[] = [];
@@ -191,9 +185,7 @@ function scanNumberEnd(source: string, start: number): number {
 // below tests in place with no per-call `source.slice(i)` allocation.
 const OPERATOR_RE = /[=<>+\-*/%|!]+/y;
 
-/** One of `scanLevel`'s nine character-class branches, lifted out so its own
- *  branching (the `null`/keyword/identifier three-way classification, past `scanNumberEnd`'s
- *  existing helper) doesn't nest inside scanLevel's own while+if. */
+/** One of `scanLevel`'s nine character-class branches, lifted out so its keyword/identifier classification doesn't nest in scanLevel's loop. */
 function scanNumberToken(source: string, i: number): { node: MNode; next: number } {
   const end = scanNumberEnd(source, i);
   return { node: leaf('Number', i, end), next: end };
@@ -221,10 +213,7 @@ function scanOperatorToken(source: string, i: number): { node: MNode; next: numb
   return { node: leaf('Operator', i, i + opMatch[0].length), next: i + opMatch[0].length };
 }
 
-/** `scanSqlSpan`'s three outcomes, folded into scanLevel's own vocabulary: no span here (`null`),
- *  a comment (dropped — `node: null`, `next` still advances), or a quote/dollar-quote (a leaf
- *  node). Lifted out so the comment-vs-quote branch and the QuotedIdentifier/String ternary don't
- *  nest inside scanLevel's own while+if. */
+/** `scanSqlSpan`'s outcomes in scanLevel's vocabulary: none (`null`), a comment (dropped, `next` still advances) or a quote/dollar-quote leaf. Lifted out to keep scanLevel's loop flat. */
 function scanSpanNode(
   source: string,
   i: number,
@@ -246,9 +235,7 @@ function scanSpanNode(
   return { node: leaf(name, span.start, span.end), next: span.end };
 }
 
-/** A `(` and everything up to its matching `)` (or EOF, R2: never throws) — the recursive call
- *  into `scanLevel` is the stack. Lifted out of `scanLevel` itself so the recursion and its own
- *  "was there really a closing paren" check don't nest inside scanLevel's own while+if. */
+/** A `(` and everything to its matching `)` (or EOF, R2: never throws); the recursive call into `scanLevel` is the stack. Lifted out to keep scanLevel's loop flat. */
 function scanParenGroup(
   source: string,
   i: number,
@@ -266,9 +253,7 @@ function scanParenGroup(
   return { node: group('Parens', i, to, children), next: to };
 }
 
-// One flat level of tokens (the root document, or a Parens' own contents) — a Parens is produced
-// here directly (nested via a normal recursive call, not a caller-managed stack — the recursion is
-// the stack), balanced or, at EOF, an unterminated one ending at the source length (never throws).
+// One flat level of tokens (the root or a Parens' contents); a Parens is produced here by a normal recursive call, balanced or, at EOF, unterminated (never throws).
 function scanLevel(
   source: string,
   start: number,

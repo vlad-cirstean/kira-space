@@ -55,9 +55,7 @@ export const opRecordSchema = /*#__PURE__*/ opLogRecordSchema.extend({
   // Optional: a record built before this field existed (or a hand-written test fixture) has no
   // opinion, which OperationsPanel.vue treats as "not truncated" via plain falsy access.
   commandTruncated: z.boolean().optional(),
-  // Nullable (Go's *string always marshals the key) and optional (a hand-written test fixture
-  // predating this field has no opinion) — OperationsPanel.vue's re-run treats either as "no
-  // recorded path".
+  // Nullable (Go's *string always marshals the key) and optional (older test fixtures lack it); OperationsPanel.vue's re-run treats either as "no recorded path".
   path: z.string().nullable().optional(),
   // A preconnect op's configured wait in ms (live only, absent otherwise).
   delayMs: z.number().optional(),

@@ -34,9 +34,7 @@ export const tabRecordBase = {
 export const terminalLaunchKindSchema = /*#__PURE__*/ z.enum(['shell', 'agent', 'script']);
 export type TerminalLaunchKind = z.infer<typeof terminalLaunchKindSchema>;
 
-// Minimal on purpose — a terminal tab's whole content is a live process (never persisted), so state
-// carries only what the tab's own title and dropResources path need without a second lookup: cwd
-// (the pty's own directory) and codeRepoId (which workspace this terminal belongs to).
+// Minimal on purpose: a terminal tab's content is a live process (never persisted), so state carries only cwd (the pty's directory) and codeRepoId (its workspace) for the title and dropResources.
 export const terminalTabStateSchema = z.object({
   cwd: z.string(),
   codeRepoId: z.string(),

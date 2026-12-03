@@ -22,9 +22,7 @@ export interface ResponseHistoryEntry {
   storedBytes: number;
 }
 
-// One entry's full snapshot. `response` is the unmodified P2 HttpResponseWire shape — that
-// identity is what makes ResponsePane.vue's source swap a one-line change: the three storage
-// flags sit beside it in the envelope, never inside it.
+// One entry's full snapshot. `response` is the unmodified HttpResponseWire shape, so ResponsePane.vue's source swap is a one-line change; the three storage flags sit beside it, never inside.
 export interface ResponseHistorySnapshot {
   entry: ResponseHistoryEntry;
   // Stage 1: {{$dynamic}} and non-secret {{name}} substituted, a secret still spelled

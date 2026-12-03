@@ -59,10 +59,7 @@ export function canRoundTripToFields(parsed: ParsedUri, kind: ConnectionKind): b
   if (kind !== 'postgres' && kind !== 'mongodb') return false;
   if (kind === 'postgres' && parsed.scheme !== 'postgres' && parsed.scheme !== 'postgresql')
     return false;
-  // mongodb+srv is excluded on purpose: formatConnectionUri only ever emits `mongodb://` (it
-  // derives the scheme from `kind`, which can't distinguish +srv), and the backend's
-  // buildURIFromFields hardcodes `mongodb://` too, so a +srv connection sent through fields mode
-  // and back would silently lose its scheme. Only plain mongodb:// round-trips.
+  // mongodb+srv is excluded on purpose: formatConnectionUri and the backend's buildURIFromFields only emit `mongodb://`, so a +srv connection sent through fields mode and back would lose its scheme.
   if (kind === 'mongodb' && parsed.scheme !== 'mongodb') return false;
   if (!parsed.host || parsed.host.includes(',') || parsed.host.startsWith('/')) return false;
   for (const value of [parsed.username, parsed.password]) {

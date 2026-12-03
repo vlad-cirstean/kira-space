@@ -1,6 +1,4 @@
-// A quote/comment-aware SQL statement splitter for the query console: "Run statement" and "Run all"
-// both reduce to "send N statements in one execute() call", so both must split on `;` without being
-// fooled by a semicolon inside a string literal, a quoted identifier, or a comment.
+// A quote/comment-aware SQL statement splitter for the query console: "Run statement" and "Run all" must split on `;` without being fooled by a semicolon inside a string, quoted identifier or comment.
 import { resolveLexOptions, type SqlLexOptions, type SqlScanOptions, scanSqlSpan } from './sqlLex';
 
 export interface SqlStatement {
@@ -188,28 +186,15 @@ export function splitSqlStatements(source: string, options?: SplitSqlOptions): S
   return splitSqlScript(source, options).statements;
 }
 
-/** Where `s`'s own trimmed text starts within its raw (untrimmed) `[start, end)` span —
- *  `s.start` alone is not that boundary: it sits right after the *previous* statement's `;`, so it
- *  still includes any blank line/whitespace between the two statements. Exported (as
- *  `trimmedStatementStart`) so a caret placed at a *statement's* own position — never `s.start`
- *  itself — lands somewhere `statementAtOffset` unambiguously attributes to that statement, not
- *  its predecessor (ConsoleView.vue's own onFormat: Format's `;\n\n` join
- *  separator is wide enough that `s.start` sits inside the gap `statementAtOffset` gives to the
- *  *previous* statement, where a typed `;\n` separator was narrow enough this never surfaced). */
+/** Where `s`'s trimmed text starts within its raw `[start, end)` span: `s.start` sits right after the previous `;`, so it includes the blank gap. Exported as `trimmedStatementStart`
+ *  so a caret placed at a statement's own position lands where `statementAtOffset` attributes it to that statement (ConsoleView.vue's onFormat: Format's `;\n\n` separator is wide enough to hit the gap). */
 export function trimmedStatementStart(source: string, s: SqlStatement): number {
   const raw = source.slice(s.start, s.end);
   return s.start + (raw.length - raw.trimStart().length);
 }
 
-/** The statement whose range contains `cursor`, over an already-split statement list — the
- *  position right after a statement's own `;`, and any whitespace up to the next
- *  statement's first non-space character (a blank line between two statements, or trailing
- *  whitespace at the end of the document), belongs to the *preceding* statement. That is where the
- *  caret lands after typing `;` or pressing End, and it must never silently resolve to the
- *  following statement instead. `source` must be the exact text `statements` was split from.
- *  Exported so a caller that already has its own cached split (`ConsoleView.vue`'s
- *  `statementAtCursorText`, kept cheap on every caret move by not re-splitting) can reuse this
- *  logic instead of duplicating it. */
+/** The statement whose range contains `cursor`, over an already-split list. The position right after a statement's `;` and any whitespace up to the next statement belong to the preceding statement,
+ *  where the caret lands after typing `;` or End. `source` must be the text `statements` was split from; exported so ConsoleView.vue's cached split can reuse it. */
 export function statementAtOffset(
   statements: SqlStatement[],
   source: string,

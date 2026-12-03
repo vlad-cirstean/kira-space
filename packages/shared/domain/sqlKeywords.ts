@@ -1,6 +1,4 @@
-// Not `SqlDialect` from `views/shared/sqlIdent.ts`: this package (`packages/shared/domain`) is
-// imported by more than this app's renderer (the precedent, `ddl.ts`'s header comment) and must not
-// depend on a frontend-only module.
+// Not `SqlDialect` from `views/shared/sqlIdent.ts`: this package is imported beyond this app's renderer (see `ddl.ts`'s header) and must not depend on a frontend-only module.
 export type SqlDialect = 'postgres' | 'mysql' | 'sqlite' | 'clickhouse';
 
 // Exported so `sql-keywords.spec.ts` asserts against this set directly, rather than keeping its own
@@ -312,10 +310,7 @@ function buildTypes(dialect: SqlDialect): ReadonlySet<string> {
   return types;
 }
 
-/** The full keyword vocabulary for `dialect` — every word `sql-tokens.ts`'s scanner classifies as
- *  a `Keyword` node rather than a plain `Identifier`. Memoised: the same `ReadonlySet` reference
- *  comes back for a given dialect every call, which is what lets `sql-tokens.ts`'s own tokenize
- *  memo compare `SqlTokenOptions` by reference. */
+/** The full keyword vocabulary for `dialect`: every word `sql-tokens.ts` classifies as `Keyword`. Memoised, so the same `ReadonlySet` comes back per dialect and tokenize's memo can compare options by reference. */
 export function keywordsFor(dialect: SqlDialect): ReadonlySet<string> {
   let cached = keywordCache.get(dialect);
   if (!cached) {
@@ -325,10 +320,7 @@ export function keywordsFor(dialect: SqlDialect): ReadonlySet<string> {
   return cached;
 }
 
-/** Type names for `dialect`, uppercased at the completion boundary (`sqlKeywordCompletion.ts`) —
- *  not classified as `Keyword` by the scanner itself (a declared column type is an ordinary
- *  `Identifier` in `ddl.ts`'s own type-slice reading), only offered as
- *  completion vocabulary. */
+/** Type names for `dialect`, uppercased at the completion boundary (`sqlKeywordCompletion.ts`): not scanner `Keyword`s (a column type is an ordinary `Identifier` in `ddl.ts`), only completion vocabulary. */
 export function typesFor(dialect: SqlDialect): ReadonlySet<string> {
   let cached = typeCache.get(dialect);
   if (!cached) {

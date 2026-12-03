@@ -134,9 +134,7 @@ export const objectMetaSchema = /*#__PURE__*/ z.object({
 });
 export type ObjectMeta = z.infer<typeof objectMetaSchema>;
 
-// SchemaColumns' own element — one relation's columns, reusing columnMetaSchema verbatim (never a
-// second, parallel column shape) so a completion source built from this can never disagree with
-// Describe about the same column's type.
+// SchemaColumns' element: one relation's columns, reusing columnMetaSchema so a completion source can never disagree with Describe about a column's type.
 export const relationColumnsSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   kind: nodeKindSchema,

@@ -1,7 +1,4 @@
-/**
- * The one place the frontend mints ids: UUIDv7 for keys and machine identifiers, prefixed nanoids
- * for handles the user touches. Mirrors internal/ids (check-conventions N13 keeps the registry equal).
- */
+/** The one place the frontend mints ids: UUIDv7 for keys and machine identifiers, prefixed nanoids for user-facing handles. Mirrors internal/ids (check-conventions N13 keeps the registry equal). */
 import { customAlphabet } from 'nanoid';
 import { v4, v7 } from 'uuid';
 

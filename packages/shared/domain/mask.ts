@@ -43,9 +43,7 @@ export interface MaskingRule {
 const REDACT_LITERAL = '[redacted]';
 const BULLET = '•'; // U+2022 — not `*`, which reads as SQL/shell syntax.
 
-// graphemeSegmenter is UAX #29 grapheme-cluster segmentation via Intl.Segmenter, the standard
-// github.com/rivo/uniseg implements in Go: length hints count graphemes, not UTF-16 units, so a
-// masked CJK or emoji value does not lie about its size.
+// graphemeSegmenter is UAX #29 grapheme segmentation via Intl.Segmenter (as github.com/rivo/uniseg in Go): length hints count graphemes, not UTF-16 units, so a masked CJK or emoji value does not misstate its size.
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 // graphemeCount returns s's grapheme-cluster count without materializing every cluster into an
@@ -146,9 +144,7 @@ function maskText(value: string): string {
   return `${BULLET}${BULLET}${BULLET} (text, ${lengthBucket(n)} chars)`;
 }
 
-// Narrower than strconv.ParseFloat's grammar (`_` separators, hex floats like "0x1p4"): a DB driver
-// never emits either as a numeric column's text, and widening Go would match a grammar TS's
-// `Number()` had to be walled off from (hex literals, "", whitespace coercing to 0).
+// Narrower than strconv.ParseFloat (no `_` separators or hex floats): a DB driver never emits either as numeric text, and widening Go would match a grammar TS's `Number()` is walled off from (hex, "", whitespace coercing to 0).
 const NUMERIC_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
 // PLAIN_DECIMAL_RE matches an unsigned plain decimal literal. Anything else (scientific notation,
@@ -257,9 +253,7 @@ export function applyVisible(rule: MaskingRule, value: string): string {
 // same alphabet as internal/mask's crockfordEncoding. Exported for celleditor/generate.ts's ULID generator.
 export const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-// crockfordBase32 mirrors Go's encoding/base32 standard bit-packing (5 bits per character, MSB
-// first across the byte stream, no padding) — verified byte-for-byte against internal/mask.tag's
-// own output via the parity fixtures' fixed-key-tag-vector case.
+// crockfordBase32 mirrors Go's encoding/base32 bit-packing (5 bits per character, MSB first, no padding), verified byte-for-byte against internal/mask.tag via the parity fixtures' fixed-key-tag-vector case.
 export function crockfordBase32(bytes: Uint8Array): string {
   let bitBuffer = 0;
   let bitCount = 0;

@@ -58,9 +58,7 @@ export interface CountRequestWire {
 export interface InvalidateRequestWire {
   connectionId: string;
   path: string;
-  /** 'all' (default) is the explicit ↻ Refresh — pages + counts, hard. 'pages' is the
-   *  post-mutation reload — pages only; counts are marked stale by cache.invalidateAfterMutation
-   *  instead, via DATA_OP.mutate, not this channel. */
+  /** 'all' (default) is the explicit Refresh: pages and counts, hard. 'pages' is the post-mutation reload: pages only, counts marked stale by cache.invalidateAfterMutation. */
   scope?: 'all' | 'pages';
 }
 

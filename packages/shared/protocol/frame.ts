@@ -23,9 +23,7 @@ import type {
 import type { PingPayload, PortEvent, PortResponse } from './port';
 import * as wire from './wire';
 
-// Every response, error and event frame this process receives comes through decodeFrame, which
-// checks the "KIF1" file identifier and throws on anything else — there is no JSON fallback
-// (CLAUDE.md forbids a compatibility shim).
+// Every response, error and event frame comes through decodeFrame, which checks the "KIF1" identifier and throws on anything else; there is no JSON fallback.
 
 function decodeChunk(c: wire.Chunk): TextColumnChunk {
   const data = c.dataArray();
@@ -41,9 +39,7 @@ function decodeChunk(c: wire.Chunk): TextColumnChunk {
     : { data, offsets, nulls, truncated };
 }
 
-// decodeChunk's four arrays are views over the *whole received frame's* ArrayBuffer (the zero-copy
-// design) — holding one page's chunk therefore pins every byte of the frame it arrived in, siblings
-// included.
+// decodeChunk's four arrays are zero-copy views over the whole received frame's ArrayBuffer, so holding one page's chunk pins every byte of its frame, siblings included.
 function copyChunk(c: TextColumnChunk): TextColumnChunk {
   return {
     data: c.data.slice(),
@@ -442,9 +438,7 @@ export function decodeFrame(bytes: Uint8Array): PortResponse | PortEvent {
 
   const id = frame.id();
   if (frame.ok()) {
-    // But a data op carries no client-side timeout of its own (port.ts's `request`: `timeoutMs:
-    // null` means no timeout, cancellation is the only escape hatch), so a dropped res frame left
-    // that one pending call hanging forever.
+    // A data op has no client-side timeout (port.ts's `request`: `timeoutMs: null`, cancellation is the only escape), so a dropped res frame left that call hanging forever.
     try {
       return { kind: 'res', id, ok: true, payload: decodePayload(frame) };
     } catch (err) {

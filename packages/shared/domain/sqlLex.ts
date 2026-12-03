@@ -1,23 +1,13 @@
 export interface SqlLexOptions {
-  /** Whether a backslash escapes the next character inside a '...'/"..."/`...` run — true for
-   *  MySQL/MariaDB/ClickHouse, false for standard-SQL dialects (Postgres, SQLite) where a bare
-   *  backslash is not special and only a doubled quote escapes. `resolveLexOptions`
-   *  defaults this to true for a caller that doesn't know its
-   *  dialect. */
+  /** Whether a backslash escapes the next character inside a quoted run: true for MySQL/MariaDB/ClickHouse, false for standard-SQL dialects (Postgres, SQLite), where only a doubled quote escapes.
+   *  `resolveLexOptions` defaults this to true for an unknown dialect. */
   backslashEscapes: boolean;
-  /** Whether `$$.../$tag$...$tag$` opens a Postgres-style dollar-quoted string — a Postgres-only
-   *  convention. `$` is a legal (if unusual) identifier character on MySQL/MariaDB, so an
-   *  identifier containing two of them reads as an unterminated dollar-quote open tag there and
-   *  swallows the rest of the document into one statement. `resolveLexOptions` defaults this to
-   *  true for a caller that doesn't know its dialect. */
+  /** Whether `$$.../$tag$...$tag$` opens a Postgres dollar-quoted string. `$` is a legal identifier character on MySQL/MariaDB, so two in an identifier would read as an unterminated tag and swallow the document.
+   *  `resolveLexOptions` defaults this to true for an unknown dialect. */
   dollarQuoting: boolean;
-  /** MySQL, MariaDB and ClickHouse also start a line comment with `#` — undefined/
-   *  false leaves `#` an ordinary character (every other dialect here, and the unknown-dialect
-   *  default). */
+  /** MySQL, MariaDB and ClickHouse also start a line comment with `#`; undefined/false leaves `#` ordinary (every other dialect and the unknown-dialect default). */
   hashComments?: boolean;
-  /** Mongo's JS-shell console syntax starts a line comment with `//` — no SQL dialect here
-   *  opts into this (`//` is not comment syntax in any of them, and floor-division-style code could
-   *  collide with it). */
+  /** Mongo's JS-shell console syntax starts a line comment with `//`; no SQL dialect here opts in, since `//` is not comment syntax in any of them. */
   slashSlashComments?: boolean;
   /** Postgres nests its block comments (an inner `/*` bumps the nesting depth) — every other
    *  dialect here does not: the first close always ends the comment regardless of an inner open. */
@@ -25,11 +15,8 @@ export interface SqlLexOptions {
   /** SQLite (and SQL Server) accept a `[bracket]`-quoted identifier — a doubled `]]` inside
    *  escapes a literal `]`, mirroring the doubled-quote escape every other quote kind here uses. */
   bracketIdentifiers?: boolean;
-  /** Postgres's `E'...'`/`e'...'` escape-string syntax honours backslash escapes inside it
-   *  regardless of `backslashEscapes` — Postgres's own default is `false` for an ordinary `'...'`
-   *  literal (standard_conforming_strings), but `E'...'` is the one syntax that always opts back
-   *  in. Only examined for a single-quoted run whose `E`/`e` is itself a standalone token (not the
-   *  tail of a longer identifier). */
+  /** Postgres's `E'...'` escape strings honour backslash escapes regardless of `backslashEscapes` (false for an ordinary `'...'` under standard_conforming_strings);
+   *  only examined for a single-quoted run whose `E`/`e` is a standalone token, not the tail of a longer identifier. */
   postgresEscapeStrings?: boolean;
   /** SQLite triggers and MySQL/MariaDB routines, triggers and events carry a `BEGIN ... END` body
    *  whose inner `;` do not end the `CREATE` statement; the splitter keeps the block whole. */
@@ -70,19 +57,13 @@ export interface SqlLexSpan {
   start: number;
   /** Exclusive end — one past the closing delimiter, or the source length when unterminated. */
   end: number;
-  /** False only when the span ran to EOF without a closing delimiter — never a thrown error
-   *  (R2): the caller decides what, if anything, that means (sql-lint.ts reports it; sql-split.ts
-   *  and sql-tokens.ts simply treat `end` as the span's own boundary either way). */
+  /** False only when the span ran to EOF without a closing delimiter; never a thrown error (R2), so the caller decides what that means. */
   closed: boolean;
-  /** `kind === 'quote'` only — which of `'`/`"`/`` ` `` opened it, so a caller that cares which
-   *  quote character was used (sql-tokens.ts's String-vs-QuotedIdentifier classification) doesn't
-   *  have to re-read `source[start]` itself. */
+  /** `kind === 'quote'` only: which of `'`/`"`/`` ` `` opened it, so sql-tokens.ts can tell String from QuotedIdentifier without re-reading `source[start]`. */
   quoteChar?: string;
 }
 
-/** `scanSqlSpan`'s span kinds, one scanner each — the parent only dispatches on
- *  the first character(s), each scanner keeps its own loop and its own EOF/`closed` handling.
- *  `openerLen` is 1 for `#`, 2 for `--`/`//` — the only thing that differs between them. */
+/** `scanSqlSpan`'s span kinds, one scanner each; the parent dispatches on the first character(s). `openerLen` is 1 for `#`, 2 for `--`/`//`. */
 function scanLineComment(source: string, i: number, n: number, openerLen: number): SqlLexSpan {
   let j = i + openerLen;
   while (j < n && source[j] !== '\n') j++;
@@ -173,11 +154,8 @@ function scanDollarQuote(source: string, i: number, n: number): SqlLexSpan | nul
   return { kind: 'dollarQuote', start: i, end: closeIdx + tag.length, closed: true };
 }
 
-/** Recognises and scans one of the four lexical spans this SQL lexer family agrees on — a line
- *  comment, a block comment, a quoted run (`'...'`/`"..."`/`` `...` ``), or a Postgres-style
- *  dollar-quoted string — starting at `source[i]`. Returns `null` when `i` doesn't start one of
- *  these (the caller handles the character itself: punctuation, an identifier, a paren, …). Never
- *  throws: an unterminated comment/quote/dollar-quote spans to EOF with `closed: false`. */
+/** Scans one of the four spans this lexer family agrees on (line comment, block comment, quoted run, Postgres dollar-quoted string) starting at `source[i]`;
+ *  `null` when `i` starts none of them. Never throws: an unterminated span runs to EOF with `closed: false`. */
 export function scanSqlSpan(source: string, i: number, options: SqlLexOptions): SqlLexSpan | null {
   const n = source.length;
   const c = source[i];
