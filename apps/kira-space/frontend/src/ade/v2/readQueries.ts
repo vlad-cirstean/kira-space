@@ -4,10 +4,8 @@ import { computed, toValue } from 'vue';
 import { useAdeReader } from './reader';
 import type { Board, LogKind } from './wire';
 
-// The board, change request, workflow and session queries are `shallow`: each fetch replaces the whole
-// value, so deep reactive tracking of thousands of read-only fields buys nothing.
-// Read side of the ADE queries, transport-agnostic (`useAdeReader`). Push-driven: the client's default
-// staleTime is Infinity and the signals installed per app (`installAdeReadSignals`) invalidate.
+// Read side of the ADE queries, transport-agnostic (`useAdeReader`). Push-driven: the client's default staleTime is Infinity and the per-app signals (`installAdeReadSignals`) invalidate.
+// Board, change request, workflow and session queries are `shallow`: each fetch replaces the whole value, so deep tracking of thousands of read-only fields buys nothing.
 
 export const boardKey = ['adetask', 'board'] as const;
 export const changeRequestsKey = ['adetask', 'changeRequests'] as const;
@@ -32,8 +30,7 @@ export function useBoard() {
 
 const NO_HISTORY: Board['history'] = [];
 
-/** The archived tasks of the board; the one reader of `board.history`, so history can move to a
- *  query of its own without touching callers. */
+/** The archived tasks of the board; the one reader of `board.history`, so history can move to its own query without touching callers. */
 export function useBoardHistory() {
   const board = useBoard();
   return computed(() => board.data.value?.history ?? NO_HISTORY);

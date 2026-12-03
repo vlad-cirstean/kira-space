@@ -26,7 +26,6 @@ export interface RebaseActInput {
   graph: BranchGraph;
   /** `TimelineView.after`: earlier-merging branch this one shares files with. */
   after: ReadonlyMap<string, { id: string; file: string }>;
-  /** Runs of the branch's task. */
   runs: readonly Run[];
   /** Short name of the repo's main branch, `''` when unresolved. */
   mainName: string;

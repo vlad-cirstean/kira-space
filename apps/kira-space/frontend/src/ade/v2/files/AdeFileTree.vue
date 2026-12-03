@@ -140,8 +140,7 @@ const nav = useListNavigation<FileTreeRowVm>({
   rowSelector: () => '[role="treeitem"][tabindex="0"]',
 });
 
-// Suppresses the browser context menu over the empty tree background (rows stop
-// propagation on their own contextmenu handler) -- the tree background has no interactive role.
+// Suppresses the browser context menu over the empty tree background (rows stop propagation on their own handler); the background has no interactive role.
 const treeBodyEl = useTemplateRef<HTMLElement>('treeBodyEl');
 useEventListener(treeBodyEl, 'contextmenu', (e) => e.preventDefault());
 </script>

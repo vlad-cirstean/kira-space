@@ -46,9 +46,7 @@ export function shiftPlanArgs(
   return { order: [...rest.slice(0, at), ...ids, ...rest.slice(at)], days };
 }
 
-/** Mockup `dropOn` / band `drop`: a card is never dropped on itself, a card dropped on an
- *  auto-placed review item counts as a drop on its band, and a band takes a drop only when it is neither past, a day off nor the
- * tail band (it no longer means "no day"). */
+/** A card is never dropped on itself; a card dropped on an auto-placed review item counts as a drop on its band; a band takes a drop only when it is not past, not a day off and not the tail band. */
 export function dropVerdict(
   view: {
     bands: readonly Pick<TimelineBand, 'key' | 'isPast' | 'dayOff'>[];

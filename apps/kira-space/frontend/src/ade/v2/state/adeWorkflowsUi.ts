@@ -14,7 +14,6 @@ export const useAdeWorkflowsUiStore = defineStore('adeWorkflowsUi', () => {
   /** Selected library step file name (`null` = first listed). */
   const stepFile = ref<string | null>(null);
   const stepMode = ref<'form' | 'yaml'>('form');
-  /** Active tab of the Workflows page. */
   const tab = ref<WorkflowsTab>('workflows');
   /** The open editor holds edits that are not saved. */
   const dirty = ref(false);
@@ -32,14 +31,12 @@ export const useAdeWorkflowsUiStore = defineStore('adeWorkflowsUi', () => {
     return discard;
   }
 
-  /** Opens the Workflows page on `fileName`. */
   function openWorkflow(fileName: string | null): void {
     tab.value = 'workflows';
     workflowFile.value = fileName;
     useAdeBoardUiStore().view = 'workflows';
   }
 
-  /** Opens the Steps tab on library step `fileName`. */
   function openStep(fileName: string | null): void {
     tab.value = 'steps';
     stepFile.value = fileName;

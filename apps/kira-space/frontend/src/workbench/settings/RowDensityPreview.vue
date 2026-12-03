@@ -15,15 +15,8 @@ const PREVIEW = {
 </script>
 
 <template>
-  <!-- Every cell below carries the full computed style of the old shared
-       .row-preview-cell/.row-preview-gutter/.row-preview-grow/.row-preview-head rules, resolved
-       per-instance rather than stacking conflicting same-property utilities -- the head
-       row's `.row-preview-head .row-preview-cell` descendant selector outranked the gutter/grow
-       siblings' own color/font-size on specificity alone, and .row-preview-grow's flex-1 always
-       beat .row-preview-cell's own flex-basis by source order. That descendant selector's own
-       `font-family: inherit` is dropped rather than ported: none of these 3 header cells carry
-       font-data (unlike their data-row counterparts below), so they already inherit naturally
-       -- porting `inherit` as a class would re-state the default. -->
+  <!-- Cells carry their full style per instance, not stacked same-property utilities: a descendant selector on the head row would outrank the gutter/grow
+       cells' color/font-size, and flex-1 would beat flex-basis by source order. Head cells carry no font-data, so they inherit font-family without a class. -->
   <div class="overflow-hidden rounded-kira">
     <div class="flex bg-elevated border-b border-border">
       <span

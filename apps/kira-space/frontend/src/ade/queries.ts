@@ -28,11 +28,8 @@ import { trackedUpdatesKey } from './v2/updates/queries';
 
 const reviewAgentPrefix = ['adetask', 'reviewAgent'] as const;
 
-/** Called once from `main.ts`, app lifetime, no teardown. The shared read upkeep is
- *  `installAdeReadSignals`; on top, an open-session push selects that session, an agent hook event
- *  feeds the dialog turn watchers, a repos push re-reads the repo settings (the shared code repo
- *  list re-reads in `state/coderepos.ts`), a workflows push re-reads any open YAML and a sessions
- *  push the review agent. */
+/** Called once from `main.ts`, app lifetime, no teardown. On top of the shared read upkeep (`installAdeReadSignals`): an open-session push selects that session, an agent hook event feeds the dialog turn watchers,
+ *  a repos push re-reads repo settings (the shared code repo list re-reads in `state/coderepos.ts`), a workflows push re-reads any open YAML, a sessions push the review agent. */
 export function installAdeSignals(
   queryClient: QueryClient,
   agent: Pick<ReturnType<typeof useAgentSessionsStore>, 'sessions'>,

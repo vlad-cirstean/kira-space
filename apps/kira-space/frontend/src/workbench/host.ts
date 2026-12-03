@@ -17,18 +17,15 @@ export function createWorkbenchHost(): WorkbenchHost<WorkspaceKey, TabRecord> {
   const tabIncognitoStore = useTabIncognitoStore();
 
   return {
-    // Whichever module is active — the active repo (or GENERAL_WORKSPACE) in `git`
-    // mode, else the module's own id (state/workspace.ts's own `visibleWorkspace`).
+    // Whichever module is active: the active repo (or GENERAL_WORKSPACE) in `git` mode, else the module's id (see `visibleWorkspace`).
     activeWorkspace: computed(() => visibleWorkspace()),
     tabs: tabsStore,
     kinds: TAB_KINDS,
     views: TAB_VIEWS,
     selectionScope: WORKBENCH_TAB_SCOPE,
     windowMove: createTabWindowMove(),
-    // A tab kind's icon() returns either a codicon name or a `{ filePath }` marker (only
-    // 'repo-file', state/tabKinds.ts's own doc comment) — resolved here into the two disjoint
-    // render shapes the shared TabStrip.vue needs, the same split AdeFileTreeRow.vue's own
-    // fileIconStyle call site uses for the identical marker.
+    // A tab kind's icon() returns a codicon name or a `{ filePath }` marker (only 'repo-file', see state/tabKinds.ts); resolved into the two disjoint
+    // render shapes the shared TabStrip.vue needs, as AdeFileTreeRow.vue's fileIconStyle does.
     iconFor(tab): TabIconRender {
       const icon = TAB_KINDS[tab.kind].icon(tab);
       return typeof icon === 'string'

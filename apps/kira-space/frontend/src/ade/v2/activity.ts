@@ -26,11 +26,11 @@ export const ACTIVITY_RANK: Record<ActivityKind, number> = {
   stopped: 5,
 };
 
-/** Last four characters of a UUID (a v7 head is a timestamp), else the first four of a prefixed id's body. */
 /** `Claude 9ab0`: the agent's name and a short session id. */
 export const agentSessionName = (shortSessionId: string): string =>
   `${messageDefaults().agent} ${shortSessionId}`;
 
+/** Last four characters of a UUID (a v7 head is a timestamp), else the first four of a prefixed id's body. */
 export function shortId(id: string): string {
   return isUuid(id) ? id.slice(-4) : idBody(id).slice(0, 4);
 }
@@ -42,11 +42,8 @@ const PHASE: Record<AgentActivity['phase'], Session['activity']> = {
   idle: 'idle',
 };
 
-/** The server reports no activity for a TUI session: it comes from the agent-hook store, keyed by
- *  terminal id. A running TUI session with no hook seen yet reads `idle`. An idle phase with
- *  background tasks left reads `working`; a wake armed (`waiting`) wins over background work. The
- *  count comes from the hook store when it has the terminal, else from the wire (a window opened
- *  after the last event). */
+/** The server reports no activity for a TUI session; it comes from the agent-hook store, keyed by terminal id. A running TUI session with no hook seen reads `idle`;
+ *  an idle phase with background tasks left reads `working`; a wake armed (`waiting`) wins over background work. The count comes from the hook store when it has the terminal, else from the wire (a window opened after the last event). */
 export function withTuiActivity(
   sessions: readonly Session[],
   activity: ReadonlyMap<string, Pick<AgentActivity, 'phase' | 'background'>>,

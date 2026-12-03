@@ -30,8 +30,7 @@ import { useRebasePreview, useRepoBranches } from '../queries';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { composeDialog, isRebaseKind } from './compose';
 
-// The one Claude dialog every opener shares (mockup `dlg`): kind-specific title, busy alert, targets,
-// editable message, push switch and archive risk, then the kind's send button.
+// The one Claude dialog every opener shares: kind-specific title, busy alert, targets, editable message, push switch and archive risk, then the kind's send button.
 const dialogs = useAdeDialogsStore();
 // The dialogs store owns the failure text; these only track pending.
 const sendAction = useAsyncAction(() => dialogs.send());

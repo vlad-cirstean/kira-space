@@ -28,7 +28,6 @@ const props = defineProps<{
   placeholder?: string;
   /** Smaller minimum height, for popovers and dialogs. */
   compact?: boolean;
-  /** Focus the end of the text when it mounts. */
   focusOnMount?: boolean;
   /** No inner padding: text starts at the surrounding content edge. Fixed at mount. */
   flush?: boolean;

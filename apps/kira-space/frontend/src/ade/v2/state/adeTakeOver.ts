@@ -14,9 +14,7 @@ export interface TakeOverConfirm {
   text: string;
 }
 
-// Take over: continue a session in an interactive Claude Code terminal. One store so every surface
-// (Sessions tab, step run lines, task action, Needs you, `!`) shares the confirm for a run that is
-// still going and the launch behind it.
+// Take over: continue a session in an interactive Claude Code terminal. One store so every surface (Sessions tab, step run lines, task action, Needs you, `!`) shares the confirm for a still-running run and the launch behind it.
 export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
   const ui = useAdeBoardUiStore();
   const launchOpener = useLaunchOpener();

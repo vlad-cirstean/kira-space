@@ -92,7 +92,6 @@ watch(
   { immediate: true },
 );
 
-// Every open diff of these paths re-reads its working review.
 function repaintWorking(paths: readonly string[]): void {
   notifyReviewRepaint({
     kind: 'mark',

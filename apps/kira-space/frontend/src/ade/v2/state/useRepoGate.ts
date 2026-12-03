@@ -24,11 +24,8 @@ export function useRepoGate() {
     return !needsRepo || (await gate.ask(taskId));
   }
 
-  /**
-   * Runs `call` as an op (`startOp` is `ops.run` with its id). A stale board that lets the bridge refuse
-   * with E_TASK_NO_REPO ends that op silently, then asks for a repo outside any op (no chip while the
-   * user picks) and starts a fresh op. False on failure, or when the user cancels the pick.
-   */
+  /** Runs `call` as an op (`startOp` is `ops.run` with its id). A stale board that lets the bridge refuse with E_TASK_NO_REPO ends that op silently,
+   *  then asks for a repo outside any op (no chip while the user picks) and starts a fresh op. False on failure or a cancelled pick. */
   async function opAfterRepo(
     taskId: string,
     call: () => Promise<unknown>,

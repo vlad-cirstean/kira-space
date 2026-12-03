@@ -11,27 +11,23 @@ import { MODES } from './modes';
 import OperationsPanel from './OperationsPanel.vue';
 import StatusBar from './StatusBar.vue';
 
-// The Operations dock is gated only by `panel.operations.visible`. `git`, `terminal` and `ade` are entries in
-// workbench/modes.ts; each module owns its "+" branch (repo/GitNewTab.vue). This file keeps the mode-scoped
-// left-panel
-// lookup.
+// The Operations dock is gated only by `panel.operations.visible`. `git`, `terminal` and `ade` are entries in workbench/modes.ts; each module owns its "+" branch (repo/GitNewTab.vue).
+// This file keeps the mode-scoped left-panel lookup.
 const layoutStore = useLayoutStore();
 const modeStore = useModeStore();
 const sizes = computed(() => layoutStore.sizesFor(modeStore.active));
 
-// A `layout: 'full'` module (`ade`) has no panel/start/newTab at all
-// — `def`'s own `layout` discriminant is what every computed below narrows on, so a `FullModeDef`
-// never has its (non-existent) `.panel`/`.start`/`.newTab` accessed.
+// A `layout: 'full'` module (`ade`) has no panel/start/newTab: every computed below narrows on `def`'s `layout` discriminant so a `FullModeDef` never has them accessed.
 const def = computed(() => MODES[modeStore.active]);
 const isFull = computed(() => def.value.layout === 'full');
 const hasTabStrip = computed(() => def.value.layout !== 'full' && def.value.tabStrip !== false);
 // The left panel mounts the active module's self-contained panel component.
 const activeModePanel = computed(() => (def.value.layout === 'full' ? undefined : def.value.panel));
-// MainView.vue's own fallback when the active module has no active tab.
+// MainView.vue's fallback when the active module has no active tab.
 const modeStart = computed(() => (def.value.layout === 'full' ? undefined : def.value.start));
-// The tab strip's own "+", when the active module has one.
+// The tab strip's "+", when the module has one.
 const modeNewTab = computed(() => (def.value.layout === 'full' ? undefined : def.value.newTab));
-// Rendered in `#main` instead of the tab-scoped MainView, in place of it, for a full-layout module.
+// Rendered in `#main` in place of the tab-scoped MainView for a full-layout module.
 const fullView = computed(() => (def.value.layout === 'full' ? def.value.view : undefined));
 </script>
 

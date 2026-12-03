@@ -13,11 +13,8 @@ interface ProgressEntry {
 
 export type ProgressCache = WeakMap<Task, ProgressEntry>;
 
-/**
- * A task's progress, reused while the task object (structurally shared by the query cache), its
- * workflow and `facts` (what progress reads from branches and repo names, as one string) are
- * unchanged. Runs live on the task, so a run change gives a new task and a rebuild.
- */
+/** A task's progress, reused while the task object (structurally shared by the query cache), its workflow and `facts` (what progress reads from branches and repo names, as one string) are unchanged.
+ *  Runs live on the task, so a run change gives a new task and a rebuild. */
 export function cachedProgress(
   cache: ProgressCache,
   task: Task,
@@ -32,11 +29,8 @@ export function cachedProgress(
   return progress;
 }
 
-/**
- * Builds a model for each id and keeps the previous object for any whose build is deeply equal, so
- * unchanged cards keep their identity across rebuilds. Ids no longer listed drop out. A built model
- * that cannot be compared (non-plain values) simply replaces the old one: never stale, only unshared.
- */
+/** Builds a model per id, keeping the previous object when the build is deeply equal so unchanged cards keep their identity; unlisted ids drop out.
+ *  A model that cannot be compared (non-plain values) replaces the old one: never stale, only unshared. */
 export function reuseModels<T>(
   previous: ReadonlyMap<string, T>,
   ids: Iterable<string>,

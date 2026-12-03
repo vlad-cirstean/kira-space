@@ -35,9 +35,8 @@ import { useConsoleViewStore } from '../studio/views/console/state';
 import { lexOptionsFor, sqlDialectFor } from '../studio/views/shared/sqlIdent';
 import { ensureConnectedOnce } from '../studio/views/shared/useConnectionGate';
 
-// The shared OpLogPanel over the one op log: git spawns, agent sessions, in-app MCP calls and every
-// database, API and Docker op. Origin (module badge + source), subject, fields, steps,
-// the module and connection facet, and a database row's Reveal tab / Re-run are this app's own.
+// The shared OpLogPanel over the one op log (git spawns, agent sessions, in-app MCP calls, every database, API and Docker op).
+// Origin, subject, fields, steps, the module and connection facet, and a database row's Reveal tab / Re-run are this app's.
 const opsStore = useOpsStore();
 const connectionsStore = useConnectionsStore();
 const tabsStore = useTabsStore();
@@ -144,9 +143,8 @@ function revealTab(record: SpaceOpRecord): void {
   tabsStore.activateTab(tab.id);
 }
 
-// Re-run reopens the exact command through a fresh console tab at the recorded path and runs it. A
-// truncated command is only a prefix of what ran, so it is refused. The reconnect step is the one
-// Run itself uses; a failed connect leaves the tab on its own reconnect gate.
+// Re-run reopens the exact command through a fresh console tab at the recorded path and runs it. A truncated command is only a prefix of what ran, so it is refused;
+// the reconnect step is the one Run uses, and a failed connect leaves the tab on its reconnect gate.
 async function onRerun(record: SpaceOpRecord): Promise<void> {
   if (!record.connectionId || !record.command || record.commandTruncated) return;
   const kind = connectionFor(record)?.kind;

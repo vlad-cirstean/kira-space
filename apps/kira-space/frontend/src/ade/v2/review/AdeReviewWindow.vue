@@ -53,9 +53,8 @@ const RIGHT_TABS = computed(() => [
   { value: 'ask', label: t('space.ade.reviewStep.tab.ask.label'), testid: 'ade-review-tab-ask' },
 ]);
 
-// Pane bounds come from the row, not fixed caps: the right pane takes priority, the left fits
-// around it, and the diffs keep CENTRE_MIN while the window is wide enough. The clamp never writes
-// back, so a stored width survives a window that is briefly too narrow.
+// Pane bounds come from the row, not fixed caps: the right pane takes priority, the left fits around it, the diffs keep CENTRE_MIN while the window is wide enough.
+// The clamp never writes back, so a stored width survives a briefly narrow window.
 const LEFT_MIN = 180;
 const RIGHT_MIN = 280;
 const CENTRE_MIN = 320;
