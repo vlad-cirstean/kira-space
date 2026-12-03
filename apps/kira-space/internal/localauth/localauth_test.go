@@ -123,7 +123,7 @@ func TestAuthorizeDecisionTable(t *testing.T) {
 
 		mustAuthorize(t, a, true, localauth.Granted)
 		// No grace recorded: an unconfirmed call right afterward must ask again, not ride the
-		// previous confirm's coattails.
+		// previous confirm.
 		mustAuthorize(t, a, false, localauth.Unavailable)
 	})
 

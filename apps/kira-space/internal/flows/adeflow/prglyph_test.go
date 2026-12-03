@@ -13,12 +13,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// pull request glyph. Contract ade-pr-glyph: tests/ui/ade-v2-pr-glyph.spec.ts serves it as the
-// change-request read. Keyed by branch name, which the spec maps onto its board fixture.
+// pull request glyph; contract ade-pr-glyph: tests/ui/ade-v2-pr-glyph.spec.ts serves it as the
+// change-request read, keyed by branch name.
 
 // TestChangeRequestGlyphStatus: the board's change-request read carries review, mergeable and
-// auto-merge beside state and checks, for an approved auto-merging PR, a pending draft, a conflicted
-// PR with changes requested, and a merged one.
+// auto-merge beside state and checks, for approved, draft, conflicted and merged PRs.
 func TestChangeRequestGlyphStatus(t *testing.T) {
 	forge := fakehost.New()
 	want := map[string]githost.ChangeRequest{

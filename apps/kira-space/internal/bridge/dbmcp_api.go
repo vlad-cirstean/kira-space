@@ -20,8 +20,8 @@ func AgentAPIGlobals(settings *repos.SettingsRepo) func() (agentapi.Globals, err
 	}
 }
 
-// ExecRuleSet reads the user's exec rules and defaults. It fails closed: an unreadable settings store or
-// unreadable stored rules refuse every decision instead of falling back to built-in defaults.
+// ExecRuleSet reads the user's exec rules and defaults, failing closed: unreadable settings or
+// rules refuse every decision rather than fall back.
 func ExecRuleSet(settings *repos.SettingsRepo) (execrules.Set, error) {
 	all, err := settings.GetAll()
 	if err != nil {

@@ -46,6 +46,8 @@
 
 - apps/kira-space/internal/ipcfixture/decode.go:52 decode.ts
 
+- apps/kira-space/internal/flows/adeflow/statefile_test.go:15 state.yaml
+
 ## Cross-stream
 
 ## False positives

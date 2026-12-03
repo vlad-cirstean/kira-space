@@ -182,8 +182,8 @@ func TestBrowseReadDiff(t *testing.T) {
 	})
 }
 
-// Closing a workspace twice, or one that never opened, is harmless; an empty id is refused; a read
-// after close reopens it.
+// Closing a workspace twice, or one never opened, is harmless; an empty id is refused; a read after
+// close reopens it.
 func TestCloseWorkspace(t *testing.T) {
 	app := flowharness.New(t)
 	r := app.NewRepo("close")
@@ -196,7 +196,7 @@ func TestCloseWorkspace(t *testing.T) {
 	if err := cw.CloseWorkspace(idArgs(rec.ID)); err != nil {
 		t.Fatal(err)
 	}
-	// Closing twice, or an id that never opened, is harmless; an empty id is refused.
+	// Closing twice, or an id never opened, is harmless; an empty id is refused.
 	if err := cw.CloseWorkspace(idArgs(rec.ID)); err != nil {
 		t.Fatalf("second CloseWorkspace = %v", err)
 	}

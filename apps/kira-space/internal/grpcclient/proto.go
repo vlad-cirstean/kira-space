@@ -8,8 +8,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoregistry"
 )
 
-// resolveProto compiles a supplied .proto and its import paths with protocompile; no protoc, as this app ships as
-// a signed sandboxed .app with no toolchain.
+// resolveProto compiles a supplied .proto and its import paths with protocompile; no protoc, since
+// the app ships as a signed sandboxed .app.
 func resolveProto(ctx context.Context, src Source) (*resolved, error) {
 	if src.ProtoPath == "" {
 		return nil, BadRequest("a .proto file is required")
@@ -18,7 +18,7 @@ func resolveProto(ctx context.Context, src Source) (*resolved, error) {
 	ctx, cancel := context.WithTimeout(ctx, defaultReflectionTimeout)
 	defer cancel()
 
-	// Import paths default to the file's own directory, which always goes first so its basename resolves.
+	// Import paths default to the file's own directory, first so its basename resolves.
 	dir := filepath.Dir(src.ProtoPath)
 	paths := []string{dir}
 	for _, p := range src.ImportPaths {
@@ -33,7 +33,8 @@ func resolveProto(ctx context.Context, src Source) (*resolved, error) {
 	}
 	files, err := compiler.Compile(ctx, base)
 	if err != nil {
-		// protocompile's own "file:line:col: message" error, first one not a cascade, passes through verbatim.
+		// protocompile's own "file:line:col: message" error, the first, not a cascade, passes
+		// through verbatim.
 		return nil, SchemaError(err.Error())
 	}
 

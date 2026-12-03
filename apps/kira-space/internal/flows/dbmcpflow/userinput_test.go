@@ -11,7 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// typedSecret is what the user types in the card; nothing the agent, a log or the op log holds may carry it.
+// typedSecret is what the user types in the card; nothing the agent, a log or the op log holds may
+// carry it.
 const typedSecret = "typed-secret-value-42"
 
 func inputAnswer(itemID, value string) approvals.AnswerArgs {
@@ -28,8 +29,8 @@ type inputPayload struct {
 	}
 }
 
-// TestKeptVarsUserReveal: Settings lists a user entry with its origin and no value; Reveal asks the gate
-// and shows it once confirmed. UI half: tests/ui/studio/kept-variables-user.spec.ts.
+// TestKeptVarsUserReveal: Settings lists a user entry with its origin and no value; Reveal asks the
+// gate and shows it once confirmed; UI half: kept-variables-user.spec.ts.
 func TestKeptVarsUserReveal(t *testing.T) {
 	f := newFixture(t)
 	f.app.W.Kept.ClearAll()

@@ -29,7 +29,7 @@ func (f *fixture) keep(t *testing.T, scope, name, value string) keptvars.Meta {
 	return m
 }
 
-// A server that echoes the body back shows the value to the agent: only the request itself is
+// A server echoing the body back shows the value to the agent: only the request itself is
 // template-only (see Known open items).
 func TestKeptVarsService(t *testing.T) {
 	f := newFixture(t)

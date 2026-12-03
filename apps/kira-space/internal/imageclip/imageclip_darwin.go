@@ -15,10 +15,9 @@ static int kira_can_write_images(void) {
 	}
 }
 
-// kira_write_images writes one pasteboard item per path: public.png data (already read, so the main
-// thread does no file I/O) plus a public.file-url pointing at the file. name NULL means the general
-// pasteboard. All items are built before the pasteboard is cleared.
-// Returns 0 ok, 2 pasteboard refused the write.
+// kira_write_images writes one pasteboard item per path: public.png data (read already, so the main
+// thread does no file I/O) plus a public.file-url; name NULL means the general pasteboard. Items
+// are built before the pasteboard is cleared. Returns 0 ok, 2 refused.
 static int kira_write_images(const char *name, const char **paths, const void **datas, const long *lens, int n) {
 	@autoreleasepool {
 		NSPasteboard *pb = name == NULL
@@ -59,7 +58,7 @@ var (
 	capOK   bool
 )
 
-// MultiImage reports whether NSPasteboard is available. Probed once, on the main thread.
+// MultiImage reports whether NSPasteboard is available; probed once, on the main thread.
 func (c *Clipboard) MultiImage() bool {
 	capOnce.Do(func() {
 		c.invoke(func() { capOK = C.kira_can_write_images() == 1 })

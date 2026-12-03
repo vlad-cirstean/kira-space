@@ -36,8 +36,8 @@ func TestDbMcpTokenProviderForRemintsOnMissingHelperFile(t *testing.T) {
 	}
 }
 
-// A helper file whose plaintext does not verify against the loaded record is as broken as a missing one:
-// clients would 401 forever.
+// A helper file whose plaintext does not verify against the loaded record is as broken as a missing
+// one: clients would 401 forever.
 func TestDbMcpTokenProviderForRemintsOnMismatchedHelperFile(t *testing.T) {
 	home := t.TempDir()
 	path := mcpauth.PathNamed(home, dbMcpTokenName)
@@ -68,8 +68,8 @@ func TestDbMcpTokenProviderForRemintsOnMismatchedHelperFile(t *testing.T) {
 	}
 }
 
-// TestDbMcpTokenProviderForKeepsMatchingHelperFile is the control: a record and a helper file that
-// already agree must be served as-is, not reminted on every ordinary restart.
+// TestDbMcpTokenProviderForKeepsMatchingHelperFile is the control: an agreeing record and helper
+// file are served as-is, not reminted each restart.
 func TestDbMcpTokenProviderForKeepsMatchingHelperFile(t *testing.T) {
 	home := t.TempDir()
 	path := mcpauth.PathNamed(home, dbMcpTokenName)

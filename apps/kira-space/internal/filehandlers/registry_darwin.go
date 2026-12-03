@@ -1,8 +1,7 @@
 //go:build darwin && cgo && !server
 
-// The macOS Registry over NSWorkspace / UniformTypeIdentifiers (macOS 12+; the bundle requires
-// 14). Mechanical by design: every decision lives in filehandlers.go, which the flow tests cover
-// through a fake. It cannot be compiled outside a real macOS toolchain; read it for structure.
+// The macOS Registry over NSWorkspace / UniformTypeIdentifiers (macOS 12+): mechanical, decisions
+// live in filehandlers.go; compiles only on macOS.
 package filehandlers
 
 /*
@@ -15,14 +14,14 @@ package filehandlers
 #include <stdlib.h>
 #include <string.h>
 
-// The cgo calls run on Go-owned threads with no autorelease pool, so each C entry point makes its own.
+// The cgo calls run on Go-owned threads with no autorelease pool, so each C entry point makes its
+// own.
 static char *kira_dup(NSString *s) {
 	return s ? strdup([s UTF8String]) : NULL;
 }
 
-// kira_resolve sets *uti to the content type of ext and returns 1 when the extension is not a
-// usable text type: no declared type (an app never registered with LaunchServices sees a dynamic
-// one), or one that does not conform to public.text (ts resolves to MPEG-2 video).
+// kira_resolve sets *uti to ext's content type and returns 1 when the extension is no usable text
+// type: no declared type, or one not conforming to public.text (ts is MPEG-2 video).
 static int kira_resolve(const char *ext, char **uti) {
 	@autoreleasepool {
 		UTType *t = [UTType typeWithFilenameExtension:[NSString stringWithUTF8String:ext]];
@@ -45,7 +44,7 @@ static NSString *kira_app_name(NSBundle *b, NSURL *url) {
 	return n;
 }
 
-// kira_default returns 1 and fills the out strings (malloc'd) when an app opens uti, else 0.
+// kira_default returns 1 and fills the malloc'd out strings when an app opens uti, else 0.
 static int kira_default(const char *uti, char **path, char **bundleID, char **name) {
 	@autoreleasepool {
 		UTType *t = [UTType typeWithIdentifier:[NSString stringWithUTF8String:uti]];
@@ -60,8 +59,8 @@ static int kira_default(const char *uti, char **path, char **bundleID, char **na
 	}
 }
 
-// kira_set blocks on the completion handler. Returns 0 ok, 1 the system refused (*msg set),
-// 2 the app is gone or not a loadable bundle, 3 timed out.
+// kira_set blocks on the completion handler; returns 0 ok, 1 refused (*msg set), 2 app gone or not
+// loadable, 3 timed out.
 static int kira_set(const char *uti, const char *appPath, double timeoutSeconds, char **msg) {
 	@autoreleasepool {
 		UTType *t = [UTType typeWithIdentifier:[NSString stringWithUTF8String:uti]];

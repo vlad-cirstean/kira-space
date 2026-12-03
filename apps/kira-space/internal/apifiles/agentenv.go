@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// EnvironmentRef is an environment as its file last read: the last good value, so an edit that
-// is mid-way invalid never widens or drops what agents may use.
+// EnvironmentRef is an environment as its file last read, its last good value, so a mid-edit
+// invalid file never changes what agents may use.
 type EnvironmentRef struct {
 	ID          string
 	Name        string
