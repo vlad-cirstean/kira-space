@@ -4,16 +4,13 @@ import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
 import { IPC } from '../../support/ipcChannels';
 
-/** One `treeChildren` expand step `connectAndExpandControl` walks through, in order — mariadb and
- *  mongo each expand one level (root -> database); postgres expands two (root -> database -> `app`
- *  schema), which is why this takes a list of steps rather than a fixed root/database pair. */
+/** One `treeChildren` expand step: mariadb and mongo expand one level (root, database), postgres two (plus the `app` schema). */
 export interface TreeExpandStep {
   path: string;
   children: readonly unknown[];
 }
 
-/** The connect + tree-expand boilerplate every engine fixture's own `connectAndExpandControl`
- *  shared byte-for-byte bar its own `serverVersion`/`caps`/expand steps. */
+/** The connect + tree-expand boilerplate shared by every engine fixture's `connectAndExpandControl`. */
 export function connectAndExpandControl(
   connectionId: string,
   serverVersion: string,
@@ -41,10 +38,7 @@ export function connectAndExpandControl(
   ];
 }
 
-/** The tabular-page envelope `mariadbFixture.ts`'s and `postgresFixture.ts`'s own `orderItemsPage`
- *  each built — mariadb varies the rows (its own filtered/unfiltered read), postgres the page size
- *  (its own 100/1000 stock sizes); this takes both so either caller's own variation still goes
- *  through one shape. */
+/** The tabular-page envelope for `orderItemsPage`: mariadb varies the rows, postgres the page size. */
 export function orderItemsPage(
   columns: ColumnDescriptor[],
   rows: (string | null)[][],
@@ -66,20 +60,14 @@ export function orderItemsPage(
   };
 }
 
-/** One `data.read` snapshot `orderItemsFixture` mocks — mariadb's own `quantity > 1` filtered
- *  read, postgres's own second 1000-row-page-size read, and either engine's own plain unfiltered
- *  read, all the same shape bar `filter`/`pageSize`/`rows`. */
+/** One `data.read` snapshot `orderItemsFixture` mocks; engines differ only in `filter`/`pageSize`/`rows`. */
 export interface OrderItemsRead {
   filter: string | null;
   pageSize: number;
   rows: (string | null)[][];
 }
 
-/** Connect, expand, and open `order_items`'s own describe plus its own reads — mariadbFixture.ts's
- *  and postgresFixture.ts's own `orderItemsFixture`, generalized over each engine's own connect
- *  config, path, meta and read list. mongoFixture.ts's own `widgetsFixture` opens a document
- *  collection, not a tabular table, and is not part of this consolidation (different page kind
- *  entirely, not the same shape duplicated). */
+/** Connects, expands, and opens `order_items`'s describe plus its reads, generalised over each engine's connect config, path, meta and read list; mongo's `widgetsFixture` opens a document collection, a different page kind. */
 export function orderItemsFixture(
   connectionId: string,
   serverVersion: string,
@@ -119,9 +107,7 @@ export function orderItemsFixture(
   };
 }
 
-/** A plausible `ConnectionSummary` for a freshly-created connection — mariadbFixture.ts's,
- *  mongoFixture.ts's and postgresFixture.ts's own `*ConnectionSummary`, differing only in `kind`,
- *  `port`, `database` and `username`. */
+/** A plausible `ConnectionSummary` for a new connection; engines differ only in `kind`, `port`, `database` and `username`. */
 export function connectionSummary(
   kind: ConnectionSummary['kind'],
   port: number,

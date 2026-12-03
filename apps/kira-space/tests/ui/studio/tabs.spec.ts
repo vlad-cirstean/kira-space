@@ -13,8 +13,6 @@ import {
 import { tabLocator } from './support/tabs';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// The second scenario (tab-strip overflow scrolling) is pure layout and ports unchanged.
-
 const CONNECTION_ID = 'conn-tabs';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Tabs DB', 'blue');
@@ -75,12 +73,10 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   const tab2Id = await tabs.nth(1).getAttribute('data-tab-id');
   if (!tab1Id || !tab2Id) throw new Error('expected two tab ids');
 
-  // tab 2 is active: change its page size to 1000.
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await page.click('[data-testid="page-size-1000"]');
   await expect(page.locator('[data-testid="page-size-1000"]')).toHaveAttribute('data-state', 'on');
 
-  // Switch to tab 1: untouched (page size 100).
   await tabLocator(page, tab1Id).click();
   await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute('data-state', 'on');
 
@@ -99,7 +95,6 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   ]);
   await page.keyboard.press('Escape');
 
-  // Duplicate tab 1: a third tab appears, sharing tab 1's target but fresh state.
   await tabLocator(page, tab1Id).click({ button: 'right' });
   await page.click('[data-testid="menu-item-duplicate-tab"]');
   await expect(tabs).toHaveCount(3);
@@ -107,24 +102,20 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   if (!tab3Id) throw new Error('expected a third tab id');
   await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute('data-state', 'on');
 
-  // Reveal in project panel: collapse the tree, then assert the action re-expands and selects
-  // the originating row.
+  // Reveal in project panel: collapse the tree, then the action re-expands and selects the originating row.
   await (await findRow(page, '')).locator('[data-testid="tree-twisty"]').click();
   await tabLocator(page, tab3Id).click({ button: 'right' });
   await page.click('[data-testid="menu-item-reveal-in-project-panel"]');
-  // `.tree-row`'s literal `selected` class is gone -- `cn()` now folds selected into
-  // `bg-select` via a `stateClass` computed, so `aria-selected` is the stable selected-state check.
+  // `cn()` folds selected into `bg-select` via a `stateClass` computed, so `aria-selected` is the stable selected-state check.
   await expect(await findRow(page, ORDER_ITEMS_PATH)).toHaveAttribute('aria-selected', 'true', {
     timeout: 10_000,
   });
 
-  // Close others: only tab 3 (the one right-clicked) survives.
   await tabLocator(page, tab3Id).click({ button: 'right' });
   await page.click('[data-testid="menu-item-close-others"]');
   await expect(tabs).toHaveCount(1);
   await expect(tabLocator(page, tab3Id)).toBeVisible();
 
-  // Rebuild two tabs to exercise close-to-the-right and close-all.
   const orderItemsRowAgain = await findRow(page, ORDER_ITEMS_PATH);
   await orderItemsRowAgain.dblclick(); // reuses/activates the same-target tab (tab 3)
   await openRowMenu(page, ORDER_ITEMS_PATH);
@@ -160,13 +151,11 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   );
 });
 
-// Renames the outer wrapper; adds a wheel handler and a visible thin scrollbar.
 test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
   await createAndConnect(page);
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
-  // Twelve independent tabs of the same table ("the same table opens any number of
-  // times") — enough at any reasonable window width to overflow a 900px-wide strip.
+  // Twelve tabs of the same table: enough at any reasonable width to overflow a 900px-wide strip.
   for (let i = 0; i < 12; i++) {
     await orderItemsRow.click({ button: 'right' });
     await page.click('[data-testid="menu-item-open-data-new-tab"]');
@@ -187,7 +176,6 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
   await page.mouse.wheel(0, 300);
   await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(scrollLeftBefore);
 
-  // Activating the first tab again scrolls it back into view (TabStrip.vue's own watch, unchanged).
   await page.locator('[data-testid="tab"]').first().click();
   await expect
     .poll(async () => {

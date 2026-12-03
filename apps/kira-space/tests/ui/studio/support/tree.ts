@@ -1,9 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../../fixtures';
 
-// One copy here, imported everywhere, is what makes any future change to "how a tree row is
-// reached" (the sticky band among them) a one-file edit instead of a twenty-file one.
-
 export function treeContainer(page: Page): Locator {
   return page.locator('[data-testid="tree-background"] .virtual-list');
 }
@@ -27,7 +24,6 @@ export async function scrollAndSettle(
         };
         el.addEventListener('scroll', onScroll);
         el.scrollTop = target;
-        // Fallback in case the browser coalesces/suppresses the event unexpectedly.
         setTimeout(() => {
           el.removeEventListener('scroll', onScroll);
           resolve();
@@ -37,12 +33,10 @@ export async function scrollAndSettle(
   );
 }
 
-// Scrolling the row clear of the band's own measured height, once, here, is what keeps that one
-// fact in one file instead of twenty retry loops.
+// Scroll the row clear of the band's measured height, once, here.
 async function clearStickyBand(page: Page, container: Locator, target: Locator): Promise<void> {
   if ((await target.count()) === 0) return;
-  // findRow's fast path (the row is already in the DOM via overscan) skips the scroll-search loop,
-  // so `target` can be present yet scrolled fully above the viewport.
+  // findRow's fast path (row already in the DOM via overscan) skips the scroll-search loop, so `target` can be present yet scrolled fully above the viewport.
   await expect(async () => {
     await target.scrollIntoViewIfNeeded();
   }).toPass({ timeout: 5_000 });
@@ -71,8 +65,7 @@ async function clearStickyBand(page: Page, container: Locator, target: Locator):
   await settleFrames(page);
 }
 
-// The project tree is virtualized (VirtualList.vue) — a row not currently scrolled into view is not
-// in the DOM.
+// The project tree is virtualized (VirtualList.vue): a row not scrolled into view is not in the DOM.
 export async function findRow(page: Page, path: string): Promise<Locator> {
   const container = treeContainer(page);
   const target = page.locator(`[data-testid="tree-row"][data-path="${path}"]`);
@@ -81,8 +74,7 @@ export async function findRow(page: Page, path: string): Promise<Locator> {
       await clearStickyBand(page, container, target);
       return target;
     } catch {
-      // Falling through to the scroll-search loop below (which actively drives the scroll, the same
-      // recovery every off-screen row already relies on) is what recovers it.
+      // Falling through to the scroll-search loop below, which drives the scroll, recovers it.
     }
   }
   await scrollAndSettle(container, 'reset');
@@ -110,7 +102,6 @@ export async function expandRow(page: Page, path: string): Promise<Locator> {
   return row;
 }
 
-// Replaces blind sleeps ahead of a click or a geometry read.
 export async function settleFrames(page: Page): Promise<void> {
   await page.evaluate(
     () =>
@@ -120,8 +111,7 @@ export async function settleFrames(page: Page): Promise<void> {
   );
 }
 
-// Scrolling the row fully into view ourselves first, and waiting out any resulting event, means the
-// click that follows has nothing left to scroll.
+// Scroll the row fully into view first and wait out the resulting event, so the following click has nothing left to scroll.
 export async function openRowMenu(page: Page, path: string): Promise<void> {
   const row = await findRow(page, path);
   await row.scrollIntoViewIfNeeded();
@@ -130,15 +120,12 @@ export async function openRowMenu(page: Page, path: string): Promise<void> {
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
 }
 
-/** The connection row, optionally filtered by its visible name — the panel's own single-column
- *  identity for a connection, matching `connections.spec.ts`'s own `.filter({ hasText: name })`
- *  convention. */
+/** The connection row, optionally filtered by visible name. */
 export function connectionRow(page: Page, name?: string): Locator {
   const base = page.locator('[data-testid="tree-row"][data-kind="connection"]');
   return name ? base.filter({ hasText: name }) : base;
 }
 
-/** Opens a Browse leaf (redis key, s3 object) in a standalone tab via its context menu. */
 export async function openBrowseLeaf(page: Page, path: string): Promise<void> {
   await page
     .locator(`[data-testid="browse-view"] [data-testid="browse-row"][data-path="${path}"]`)
@@ -146,7 +133,6 @@ export async function openBrowseLeaf(page: Page, path: string): Promise<void> {
   await page.click('[data-testid="menu-item-open"]');
 }
 
-/** Press on `from`, cross the drag tolerance, then park at `fraction` of `to`'s height. */
 export async function dragRow(
   page: Page,
   from: Locator,

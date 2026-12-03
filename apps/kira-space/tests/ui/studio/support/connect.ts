@@ -5,13 +5,9 @@ import { expect } from '../../fixtures';
 import { APP_PATH, DB_PATH } from './postgresFixture';
 import { connectionRow, expandRow, openRowMenu } from './tree';
 
-// connectionCreateArgs/connectAndExpand/connectRedis/connectMongo/openConsoleFromMenu
-// were copied, byte-identically or nearly so, across 8/5/2/2/6 spec files (a genuinely divergent
-// connectAndExpand stays local to cell-editor.spec.ts and leaks.spec.ts — see their own doc
-// comments). One copy here, imported everywhere.
+// One shared copy of the connect helpers; a divergent connectAndExpand stays local to cell-editor.spec.ts and leaks.spec.ts.
 
-/** The `connections.create` args the new-connection dialog sends: the engine's defaults only, the
- *  rest is edited in the file. `database` is set for file kinds only. */
+/** The `connections.create` args the new-connection dialog sends: engine defaults only; `database` is set for file kinds only. */
 export function newConnectionArgs(
   name: string,
   kind: string,
@@ -50,14 +46,12 @@ export function newConnectionArgs(
   };
 }
 
-/** A `connections.create` args fixture for a Postgres connection. The colour lives in the file now,
- *  so the call carries none. */
+/** A `connections.create` args fixture for a Postgres connection; the colour lives in the file, so the call carries none. */
 export function connectionCreateArgs(name: string, _color?: string): Record<string, unknown> {
   return newConnectionArgs(name, 'postgres');
 }
 
-/** Creates a connection through the new-connection dialog and closes the file dialog that opens
- *  next. The canned `Create` response decides the row; the file holds everything else. */
+/** Creates a connection through the dialog and closes the file dialog that opens next; the canned `Create` response decides the row. */
 export async function createConnection(
   page: Page,
   kind: string,
@@ -78,10 +72,7 @@ export interface ConnectAndExpandOptions {
   readonly autoExplain?: boolean;
 }
 
-/** Fills the "add connection" dialog for a Postgres connection through the UI, connects it, and
- *  expands the root row plus `DB_PATH`/`APP_PATH` — the shape `console.spec.ts`, `console-
- *  explain.spec.ts`, `interaction.spec.ts`, `data-view.spec.ts` and `definition.spec.ts` all
- *  shared already. */
+/** Fills the "add connection" dialog for Postgres, connects, and expands the root row plus `DB_PATH`/`APP_PATH`. */
 export async function connectAndExpand(
   page: Page,
   name: string,
@@ -102,8 +93,7 @@ export async function connectAndExpand(
   await expandRow(page, APP_PATH);
 }
 
-/** Fills the "add connection" dialog for a Redis connection and connects it — no tree expand (no
- *  schema/database hierarchy to descend into). */
+/** Fills the "add connection" dialog for Redis and connects, with no tree expand (no hierarchy to descend). */
 export async function connectRedis(page: Page, name: string, _color: string): Promise<void> {
   await createConnection(page, 'redis', name);
 
@@ -117,13 +107,11 @@ export async function connectRedis(page: Page, name: string, _color: string): Pr
 }
 
 export interface ConnectMongoOptions {
-  /** Expands the root row plus `dbPath` after connecting — off by default (console-format.spec.ts's
-   *  own shape never expands); pass `dbPath` whenever `expand` is true. */
+  /** Expands the root row plus `dbPath` after connecting; off by default, pass `dbPath` whenever `expand` is true. */
   readonly expand?: boolean;
   readonly dbPath?: string;
 }
 
-/** Fills the "add connection" dialog for a MongoDB connection and connects it. */
 export async function connectMongo(
   page: Page,
   name: string,
@@ -151,7 +139,6 @@ export async function openConsoleFromMenu(page: Page, path: string): Promise<voi
   await page.click('[data-testid="menu-item-open-console"]');
 }
 
-/** Disconnects the connection whose root row is shown, through the tree menu. */
 export async function disconnectConnection(page: Page): Promise<void> {
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-disconnect"]');

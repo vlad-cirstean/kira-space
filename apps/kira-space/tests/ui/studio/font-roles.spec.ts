@@ -84,9 +84,7 @@ function rootFontVar(page: Page, name: string): Promise<string> {
   );
 }
 
-// Comparing an element's computed family against another *real element's* computed family (rather
-// than against the raw --kira-font-* text) keeps both sides of every comparison serialized the same
-// way.
+// Compare an element's computed family against another real element's, not the raw --kira-font-* text, so both sides serialise the same way.
 function computedFontFamily(page: Page, selector: string): Promise<string> {
   return page
     .locator(selector)
@@ -100,16 +98,11 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
-  // Comparing against these real elements' own computed style, rather than the raw custom-property
-  // text, keeps both sides serialized the same way (see computedFontFamily).
   const uiFont = await computedFontFamily(page, 'body');
   const dataFont = await computedFontFamily(page, '.slick-cell');
   expect(dataFont).not.toBe(uiFont);
 
-  // .view-lines — the SQL console editor. Monaco appends its own built-in fallback list
-  // after the configured family (unlike CodeMirror, which set the family verbatim), so the
-  // computed value is `dataFont` plus extra fallbacks rather than an exact match — the configured
-  // font still wins the actual render since it's first in the list.
+  // .view-lines (SQL console): Monaco appends its built-in fallback list after the configured family, so the computed value is `dataFont` plus fallbacks, not an exact match.
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const sqlConsole = page.locator('[data-testid="console-view"]');
@@ -121,7 +114,6 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   expect(cmFont.startsWith(dataFont)).toBe(true);
   expect(cmFont).not.toBe(uiFont);
 
-  // Operations panel's font-data command/duration column ("a query, a duration").
   await page.click('[data-testid="toggle-operations-panel"]');
   const opRow = page.locator('[data-testid="op-row"]').first();
   await expect(opRow).toBeVisible();
@@ -142,31 +134,26 @@ test('font-roles — chrome renders in the interface font, and it differs from t
   const dataFont = await computedFontFamily(page, '.slick-cell');
   expect(uiFont).not.toBe(dataFont);
 
-  // The one assertion that would catch --kira-font-ui accidentally aliased back to the data
-  // channel: a stack ending in sans-serif can never contain the data font's own families.
+  // Catches --kira-font-ui aliased back to the data channel: a stack ending in sans-serif never contains the data font's families.
   const uiFontToken = await rootFontVar(page, '--kira-font-ui');
   expect(uiFontToken.toLowerCase()).not.toContain('menlo');
   expect(uiFontToken.toLowerCase()).not.toContain('monospace');
 
   const readFont = (el: Element) => getComputedStyle(el).fontFamily;
 
-  // A toolbar Button (console's "Run" button, variant="toolbar").
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const runBtn = page.locator('[data-testid="console-run-statement"]');
   await expect(runBtn).toBeVisible();
   expect(await runBtn.evaluate(readFont)).toBe(uiFont);
 
-  // A TreeRow label — its most visible consequence.
   const row = await findRow(page, ORDER_ITEMS_PATH);
   expect(await row.locator('.label').evaluate(readFont)).toBe(uiFont);
 
-  // A tab title in TabStrip.
   const tabTitle = page.locator('[data-testid="tab"] .tab-title').first();
   await expect(tabTitle).toBeVisible();
   expect(await tabTitle.evaluate(readFont)).toBe(uiFont);
 
-  // A dialog title (Settings).
   await page.click('[data-testid="open-settings"]');
   const dialogTitle = page.locator('[data-testid="settings-dialog"] [data-slot="dialog-title"]');
   await expect(dialogTitle).toBeVisible();

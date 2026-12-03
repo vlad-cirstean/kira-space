@@ -14,10 +14,7 @@ async function typeInto(view: Locator, page: Page, text: string): Promise<void> 
   await typeIntoView(view, page, text, { paste: true });
 }
 
-/** True when some descendant of `view` (a MonacoHost) has a token painted in the given resolved
- *  color — the syntax-highlighted-token check, since `monacoTheme.ts`'s token rules generate
- *  opaque `mtk*` class names rather than semantic ones, the same technique row-coloring.spec.ts
- *  already uses against a known --kira-syntax-* value. */
+/** True when a descendant of `view` (a MonacoHost) has a token painted in the given resolved colour; `monacoTheme.ts` generates opaque `mtk*` class names, so colour is the observable. */
 async function hasTokenColor(view: Locator, rgb: string): Promise<boolean> {
   return view.locator('.view-lines').evaluate((el, wantRgb) => {
     for (const node of el.querySelectorAll('*')) {
@@ -52,12 +49,10 @@ test('Http request body — code · XML round-trips through the builder and the 
   await page.click('[data-testid="http-body-mode-code"]');
   await page.selectOption('[data-testid="http-body-code-language"]', 'xml');
 
-  // --kira-syntax-tag: #6e9fd8 = rgb(110, 159, 216) (theme/tokens.css) — a tag name colored this
-  // way is the observable proof the xml() grammar (not plain text) is active.
+  // --kira-syntax-tag: #6e9fd8 = rgb(110, 159, 216): a tag name in this colour proves the xml() grammar, not plain text, is active.
   const editor = page.locator('[data-testid="http-request-pane"]');
   await typeInto(editor, page, '<root><a>1</a><b>two</b></root>');
-  // expect.poll (auto-retrying), not a one-shot evaluate() — the same reason
-  // api-ui-consistency.spec.ts's own token-colour check does (its comment at the same call).
+  // Auto-retrying expect.poll, not a one-shot evaluate(), for the reason in api-ui-consistency.spec.ts's token-colour check.
   await expect.poll(() => hasTokenColor(editor, 'rgb(110, 159, 216)')).toBe(true);
 
   await page.click('[data-testid="http-body-beautify"]');
@@ -97,25 +92,21 @@ test('Http request body — form-data with a real file field sends a path, never
 
   const rows = page.locator('[data-testid="http-formdata-row"]');
 
-  // Row 0: a text field.
   await rows.nth(0).locator('[data-testid="http-formdata-name"]').fill('title');
   await rows.nth(0).locator('[data-testid="http-formdata-value"]').fill('hello');
 
-  // Row 1 (now the trailing blank row): switch to File, name it, and pick a file.
   await rows.nth(1).locator('[data-testid="http-formdata-kind-file"]').click();
   await rows.nth(1).locator('[data-testid="http-formdata-name"]').fill('upload');
   await rows.nth(1).locator('[data-testid="http-formdata-choose-file"]').click();
   const fileCaption = rows.nth(1).locator('[data-testid="http-formdata-file-caption"]');
   await expect(fileCaption).toHaveText('report.csv (4.0 MB)');
-  // The caption shows only the basename — the full path (a shared collection could
-  // point this at an arbitrary local file) must still be auditable somewhere before Send.
+  // The caption shows only the basename; the full path (a shared collection could point at an arbitrary local file) must still be auditable before Send.
   await fileCaption.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     '/tmp/report.csv',
   );
 
-  // Row 2 (now the trailing blank row): a text field the user leaves *disabled*: only
-  // enabled, named rows may ever cross the wire.
+  // A text field the user leaves disabled: only enabled, named rows may cross the wire.
   await rows.nth(2).locator('[data-testid="http-formdata-name"]').fill('skip');
   await rows.nth(2).locator('[data-testid="http-formdata-value"]').fill('skip-value');
   await rows.nth(2).locator('[data-testid="http-formdata-enabled"]').uncheck();
@@ -131,8 +122,7 @@ test('Http request body — form-data with a real file field sends a path, never
     { name: 'upload', kind: 'file', value: '', path: '/tmp/report.csv', contentType: 'text/csv' },
   ]);
 
-  // A regression that put the file on the wire would carry the file's bytes (base64-inflated, so
-  // even larger) and fail this bound.
+  // A regression putting the file on the wire would carry its bytes (base64-inflated) and fail this bound.
   for (const entry of control.log()) {
     const size = entry.args === undefined ? 0 : JSON.stringify(entry.args).length;
     expect(size).toBeLessThan(PICKED_FILE.file.size);
@@ -168,8 +158,7 @@ test('Http request body — binary and code both persist and restore', async ({ 
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
   const binaryCaption = page.locator('[data-testid="http-binary-file-caption"]');
   await expect(binaryCaption).toHaveText('image.png (12.1 KB)');
-  // Same as the form-data file row — the full path must be auditable, not just the
-  // basename an imported (possibly malicious) collection chose to show.
+  // The full path must be auditable, not just the basename an imported (possibly malicious) collection chose to show.
   await binaryCaption.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     '/tmp/image.png',
