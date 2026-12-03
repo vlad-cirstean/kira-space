@@ -3,9 +3,8 @@ import CodiconIcon from '@theme/CodiconIcon.vue';
 import { cn } from '@theme/lib/utils';
 import type { HTMLAttributes } from 'vue';
 
-// The trigger of a hand-built picker (a popover or dropdown that lists choices): the select look
-// with a label and a chevron. Pass it `as-child` to a reka trigger. The `leading` slot holds a
-// colour dot or an icon.
+// Trigger of a hand-built picker: the select look with a label and chevron; pass `as-child` to a
+// reka trigger. The `leading` slot holds a colour dot or icon.
 const props = withDefaults(
   defineProps<{ label?: string; size?: 'kira' | 'kira-lg'; class?: HTMLAttributes['class'] }>(),
   { label: undefined, size: 'kira-lg' },

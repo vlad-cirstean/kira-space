@@ -9,10 +9,8 @@ import { t } from '@theme/i18n';
 import { cn } from '@theme/lib/utils';
 import type { HTMLAttributes } from 'vue';
 
-// A collapsible block with a chevron toggle. Replaces `<details>`; tree rows keep `TreeTwisty`.
-// `meta` styles a secondary disclosure under a block. Content spacing is built in.
-// `label` is the trigger text; the `label` slot replaces it. Without either, the toggle is the
-// chevron alone and carries a generic accessible name.
+// Collapsible block with a chevron toggle; replaces `<details>` (tree rows keep `TreeTwisty`).
+// `meta` styles a secondary disclosure. Without `label` the toggle is the chevron alone.
 const props = defineProps<{
   label?: string;
   meta?: boolean;

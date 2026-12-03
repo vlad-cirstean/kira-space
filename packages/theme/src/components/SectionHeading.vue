@@ -2,11 +2,8 @@
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { cn } from '@theme/lib/utils';
 
-// panel/picker/list section heading. Successor of git-ui's RefSectionHeader;
-// `justify-between` is unconditional, so a trailing action in the default slot needs no variant.
-// The default slot holds trailing actions: right-aligned, case and tracking reset (as PanelHeader
-// `#actions`). `data` marks a data-valued label (branch, service or file name) as font-data.
-// `collapsible` renders a full-width toggle button with a leading chevron; `count` trails the label.
+// Panel/picker/list section heading. Default slot: right-aligned trailing actions. `data` marks a
+// data-valued label as font-data; `collapsible` adds a chevron toggle; `count` trails the label.
 defineProps<{
   label: string;
   collapsible?: boolean;

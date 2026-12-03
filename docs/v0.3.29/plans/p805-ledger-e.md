@@ -30,5 +30,6 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - packages/workbench/src/host.ts:112 (3 lines): biome-ignore directive, machine-read, untouched.
 - packages/workbench/src/workbench.css:1 (6 lines): upstream Tailwind v4 content-scan limit, why this file is imported into base.css's root and why only once.
 - packages/workbench/src/terminal/filePaths.ts:1 (7 lines): path grammar the parser accepts and what it does not support.
+- packages/theme/src/components/AttributeTooltip.vue:11 (4 lines): why SlickGrid header cells need a hand-driven TooltipRoot and where timing still comes from.
 
 ## Cross-stream

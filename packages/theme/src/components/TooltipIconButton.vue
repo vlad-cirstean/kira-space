@@ -14,15 +14,8 @@ import {
 import { ariaKeyShortcuts } from '@theme/shortcutText';
 import { computed, useTemplateRef } from 'vue';
 
-// 152 call sites across 52 files repeated this exact
-// Tooltip > TooltipTrigger as-child > [TooltipDisabledTrigger] > Button > CodiconIcon shape, 13-16
-// lines of template each. `label` doubles as the tooltip text and the button's `aria-label` (the
-// overwhelming majority of sites use the same string for both); `ariaLabel` is an escape hatch for
-// the few sites whose accessible name and tooltip text genuinely differ (a static aria-label next
-// to a dynamic tooltip). The default slot overrides the tooltip body for a site whose tooltip is
-// richer than plain text/an interpolation. The `badge` slot draws over the icon (a status dot). Every other attribute (`data-testid`, `@click`,
-// `disabled`, extra classes) falls through to the Button via $attrs — inheritAttrs is off because
-// this component has no single root element to inherit onto.
+// Shared Tooltip > Button > CodiconIcon shape. `label` is tooltip text and `aria-label`;
+// `ariaLabel` overrides. Other attrs reach the Button via $attrs (no single root to inherit onto).
 defineOptions({ inheritAttrs: false });
 
 withDefaults(
@@ -59,13 +52,8 @@ withDefaults(
   },
 );
 
-// A handful of call sites (TimestampPane.vue's calendar trigger, FilterToolbar.vue's history
-// trigger, StreamView.vue's ×3, DocumentView.vue's ×2) put `ref="x"` on this component expecting
-// `x.value.$el` to be the real button DOM node — the pre-extraction inline Button carried that ref
-// directly. This component's own root is `Tooltip`, which renders a second, teleported
-// `TooltipContent` sibling alongside the trigger, so the built-in `$el` a single-root component
-// gets for free does not reliably resolve to the button here. Re-exposed explicitly off the real
-// template ref instead of relying on that built-in.
+// Sites use `ref="x"` expecting `x.value.$el` to be the button, but this root is `Tooltip` plus a
+// teleported sibling, so `$el` is unreliable; re-exposed off the real ref.
 const buttonRef = useTemplateRef<{ $el: HTMLElement }>('buttonRef');
 defineExpose({ $el: computed(() => buttonRef.value?.$el) });
 </script>

@@ -1,13 +1,10 @@
 <script setup lang="ts">
-// A one-file bridge onto reka-ui's *public* injectTooltipRootContext() -- the one seam
-// AttributeTooltip.vue needs to drive a TooltipRoot by hand, for the one case with no real Vue
-// element to wrap in a TooltipTrigger (SlickGrid's own header-cell DOM). Mounted as a plain child
-// inside <TooltipRoot>'s default slot; renders nothing itself.
+// Bridge onto reka-ui's public `injectTooltipRootContext()` so AttributeTooltip can drive a
+// TooltipRoot by hand. Mounted inside <TooltipRoot>; renders nothing.
 import { injectTooltipRootContext, useId } from 'reka-ui';
 
 const rootContext = injectTooltipRootContext();
-// TooltipTrigger normally lazily assigns this id on first mount (reka-ui's own TooltipTrigger.js);
-// there is no TooltipTrigger here, so this bridge does the same assignment by hand.
+// TooltipTrigger normally assigns this id on first mount; there is none here, so assign it by hand.
 rootContext.contentId ||= useId(undefined, 'reka-tooltip-content');
 
 defineExpose({

@@ -7,9 +7,8 @@ import { DropdownMenu, DropdownMenuTrigger } from '@theme/components/ui/dropdown
 import { cn } from '@theme/lib/utils';
 import type { HTMLAttributes } from 'vue';
 
-// A primary action plus a chevron button that opens a menu of alternatives, sharing one border.
-// Attrs (`data-testid`, `@click`) land on the primary button; the `menu` slot holds the
-// `DropdownMenuContent`. `tooltip` explains the primary action.
+// Primary action plus a chevron button opening a menu of alternatives, one shared border. Attrs
+// land on the primary button; the `menu` slot holds the `DropdownMenuContent`.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
