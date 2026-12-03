@@ -20,8 +20,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Backend half of the task Files tab. Contract ade-task-files: tests/ui/ade-v2-task-files.spec.ts
-// reads these answers as its mock and asserts the same result.
+// Backend half of the task Files tab; Contract ade-task-files: tests/ui/ade-v2-task-files.spec.ts
+// reads these answers as its mock.
 const taskFilesScenario = "ade-task-files"
 
 func TestTaskFiles(t *testing.T) {
@@ -148,8 +148,7 @@ func TestTaskFiles(t *testing.T) {
 	}
 }
 
-// Blame of one worktree line: committed lines match git, an edited line answers the all-zero sha, a
-// row without a worktree blames the main worktree.
+// Blame of a worktree line: committed lines match git, an edited line answers the zero sha.
 func TestTaskFileBlame(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-blame")
 	app, wt := f.app, br.Worktree
@@ -282,8 +281,8 @@ func waitSearchDone(t *testing.T, app *flowharness.App, window string) {
 	t.Fatalf("search in window %s never finished", window)
 }
 
-// taskSearchHits folds the kira:code:search pushes of one window into path to match lines, plus the
-// total match count and whether the terminal event arrived.
+// taskSearchHits folds one window's kira:code:search pushes into path-to-lines, total match count
+// and whether the terminal event arrived.
 func taskSearchHits(app *flowharness.App, window string) (hits map[string][]int, done bool, total int) {
 	hits = map[string][]int{}
 	for _, ev := range app.Events.Since(0, bridge.ChannelCodeSearch) {
@@ -302,8 +301,7 @@ func taskSearchHits(app *flowharness.App, window string) (hits map[string][]int,
 	return hits, done, total
 }
 
-// A search fills the worktree with matches; a bad regex is refused up front, Cancel and Close end a
-// running search quietly (no error event, no more events).
+// A search finds matches; a bad regex is refused up front, Cancel and Close end it quietly.
 func TestTaskFilesSearch(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-search")
 	app, wt := f.app, br.Worktree

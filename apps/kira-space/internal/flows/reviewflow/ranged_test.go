@@ -185,7 +185,8 @@ func TestRangedWalkLeavesTheGraphAlone(t *testing.T) {
 	}
 }
 
-// Guards ranged paging: the stored page size is fixed at walk creation and exhaustion shows only after a read hits EOF.
+// Guards ranged paging: page size is fixed at walk creation, exhaustion shows only after a read
+// hits EOF.
 func TestRangedLoadMoreAndStatus(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()
@@ -214,7 +215,8 @@ func TestRangedLoadMoreAndStatus(t *testing.T) {
 	}
 }
 
-// Guards the reset: a branch move under a live review walk re-walks instead of replaying a stale store.
+// Guards the reset: a branch move under a live review walk re-walks instead of replaying a stale
+// store.
 func TestReviewWalkResetsAfterRefsChange(t *testing.T) {
 	app := flowharness.New(t)
 	gs := app.OpenGitStream()

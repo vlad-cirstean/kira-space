@@ -14,8 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ValidationError is the first rule a file breaks. Path is the JSON pointer of the field, Key the
-// catalog key of the message, Args its values. The message never echoes a field value.
+// ValidationError is a file's first broken rule: JSON pointer, catalog key, args; never a field
+// value.
 type ValidationError struct {
 	Path string
 	Key  string
@@ -36,8 +36,7 @@ func notUsed(path, why string) *ValidationError {
 	return bad(path, "backend.studio.connectionFiles.fieldNotUsed.body", map[string]string{"field": strings.TrimPrefix(strings.ReplaceAll(path, "/", "."), "."), "why": why})
 }
 
-// secretOptionKeys are query parameters whose value is a secret a driver honours: pgx's password
-// and key passphrase, Mongo's key-file passphrase and proxy password.
+// secretOptionKeys are query parameters whose value is a secret a driver honours.
 var secretOptionKeys = map[string]bool{
 	"password": true, "sslpassword": true, "tlscertificatekeyfilepassword": true, "proxypassword": true,
 }
@@ -65,8 +64,7 @@ var (
 // FileKind reports whether the kind's `database` is a local file path.
 func FileKind(kind string) bool { return fileKinds[kind] }
 
-// Validate runs every rule on the file. The decoder runs it as the file's cross-field rule, and Create
-// runs it before it writes a file.
+// Validate runs every rule on the file; the decoder and Create both call it.
 func (f File) Validate() *ValidationError {
 	for _, check := range []func() *ValidationError{f.checkIdentity, f.checkLimits, f.checkMCP, f.checkMode, f.checkMasks, f.checkMaskReview, f.checkTree} {
 		if err := check(); err != nil {

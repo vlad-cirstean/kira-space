@@ -13,7 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// SecretOwner owns every Api secret: one module-wide namespace of names a file's `${secret:name}` refers to.
+// SecretOwner owns every Api secret: one module-wide namespace of names a file's `${secret:name}`
+// refers to.
 const SecretOwner = "api"
 
 // ErrSecretUnreadable marks a saved value that cannot be decrypted.
@@ -52,7 +53,7 @@ func (s *Secrets) Names() ([]string, error) {
 	return m[SecretOwner], nil
 }
 
-// Reveal opens one value. A name that is not set wraps configfs.ErrSecretMissing.
+// Reveal opens one value; a name that is not set wraps configfs.ErrSecretMissing.
 func (s *Secrets) Reveal(name string) (string, error) {
 	return s.Snapshot().Secret(context.Background(), "", name)
 }
@@ -95,8 +96,8 @@ func (o *Opened) Source() configfs.SecretSource {
 	})
 }
 
-// Snapshot resolves ${secret:name} for one send: the first reference decrypts every Api secret once and
-// later references read that copy.
+// Snapshot resolves ${secret:name} for one send: the first reference decrypts every Api secret
+// once.
 func (s *Secrets) Snapshot() configfs.SecretSource {
 	var (
 		once   sync.Once

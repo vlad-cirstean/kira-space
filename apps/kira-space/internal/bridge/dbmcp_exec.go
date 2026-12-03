@@ -35,8 +35,8 @@ type ExecToolsResult struct {
 	Tools []ExecTool `json:"tools"`
 }
 
-// ExecTools lists the registered exec CLIs with their install status and rule vocabulary. Each probe is
-// one short spawn of the CLI's version command; none reads credentials.
+// ExecTools lists exec CLIs with install status and rules; probes run the version command only,
+// reading no credentials.
 func (s *DbMcpService) ExecTools(ctx context.Context, _ ExecToolsArgs) (ExecToolsResult, error) {
 	path := os.Getenv("PATH")
 	if s.ExecEnv != nil {
@@ -70,8 +70,7 @@ func effectNames(es []execcmd.Effect) []string {
 	return out
 }
 
-// ExecRecorder records each exec run as an op row of category exec on the op log, so the panel lists it
-// running with a Stop that ends the run's context.
+// ExecRecorder records each exec run as an exec op row, so the panel lists it with a Stop.
 type ExecRecorder struct {
 	Log *oplog.Log
 }

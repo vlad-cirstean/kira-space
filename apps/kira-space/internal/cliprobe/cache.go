@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// Cache windows of the asymmetric policy: a healthy CLI rarely needs re-checking, while a
-// signed-out or broken one is what a user fixes in another terminal and expects noticed soon.
+// Cache windows of the asymmetric policy: a healthy CLI rarely needs re-checking, a signed-out or
+// broken one is fixed elsewhere and noticed soon.
 const (
 	OKTTL    = 5 * time.Minute
 	NotOKTTL = 30 * time.Second
@@ -43,8 +43,8 @@ func NewCache[V any](clock Clock, ttl func(V) time.Duration) *Cache[V] {
 	return &Cache[V]{clock: clock, ttl: ttl, m: map[string]entry[V]{}}
 }
 
-// Get returns key's value while fresh, else runs probe (outside the lock, so it may re-enter the cache) and stores the result, unless
-// the caller's own ctx was cancelled: a killed probe says nothing about the CLI and would poison others for the not-ok TTL.
+// Get returns key's fresh value or probes and stores it; a ctx-cancelled probe is not stored, as it
+// would poison others.
 func (c *Cache[V]) Get(ctx context.Context, key string, probe func(context.Context) V) V {
 	c.mu.Lock()
 	if e, ok := c.m[key]; ok && c.clock.Now().Sub(e.at) < c.ttl(e.v) {

@@ -12,9 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// idemKeyHeader carries a per-intent UUID on every phone write. A retry after a lost response
-// reuses it and gets the first result back instead of running the write twice (a reorder is
-// index-based, so a second run would move the item again).
+// idemKeyHeader carries a per-intent UUID on each phone write, so a retry replays the first result;
+// a reorder would otherwise move twice.
 const (
 	idemKeyHeader = "Idempotency-Key"
 	idemTTL       = 10 * time.Minute
@@ -39,7 +38,7 @@ const (
 	idemInFlight
 )
 
-// idemStore keys entries by device and key. begin is check-then-add, so a mutex orders it.
+// idemStore keys entries by device and key; begin is check-then-add under a mutex.
 type idemStore struct {
 	mu sync.Mutex
 	c  *expirable.LRU[string, *idemEntry]
@@ -51,8 +50,8 @@ func newIdemStore(ttl time.Duration) *idemStore {
 
 func idemID(device, key string) string { return device + "|" + key }
 
-// begin claims the key for route, or reports why it cannot: a finished entry replays, an entry
-// for another route is a client bug, an unfinished one is still running.
+// begin claims the key for route or reports why not: finished replays, another route is a client
+// bug, unfinished still runs.
 func (st *idemStore) begin(device, key, route string) (*idemEntry, idemOutcome) {
 	st.mu.Lock()
 	defer st.mu.Unlock()
@@ -73,8 +72,8 @@ func (st *idemStore) begin(device, key, route string) (*idemEntry, idemOutcome) 
 	return e, idemFresh
 }
 
-// finish stores a result under 500, so a retry replays it. A 5xx, or a handler that wrote nothing,
-// is dropped: the same key may run again.
+// finish stores a result so a retry replays it; a 5xx or silent handler is dropped, so the key may
+// run again.
 func (st *idemStore) finish(device, key string, e *idemEntry, status int, ctype string, body []byte) {
 	st.mu.Lock()
 	defer st.mu.Unlock()
@@ -86,7 +85,7 @@ func (st *idemStore) finish(device, key string, e *idemEntry, status int, ctype 
 	close(e.done)
 }
 
-// recorder captures the status, and optionally the body, of a response while passing it through.
+// recorder captures a response's status and optionally body while passing it through.
 type recorder struct {
 	http.ResponseWriter
 	status  int

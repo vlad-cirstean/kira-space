@@ -2,19 +2,18 @@ package preconnect
 
 import "strings"
 
-// stderrTailMax mirrors preconnect.ts's STDERR_TAIL_MAX.
+// stderrTailMax is the byte cap of the kept stderr tail.
 const stderrTailMax = 200
 
-// tailTracker ports preconnect.ts's makeTailTracker. Pipe chunks never align with newlines; carry holds only the unterminated remainder
-// after the last newline, kept apart from last so a completed line is not reused as a prefix of the next chunk. The zero value is ready.
+// tailTracker tracks a pipe tail whose chunks never align with newlines: carry holds the
+// unterminated remainder, apart from last; the zero value is ready.
 type tailTracker struct {
 	carry string
 	last  string
 }
 
-// push appends chunk to the tail. A sidecar whose stderr has no newline for long (a bare '\r' progress bar: curl, rsync, docker pull)
-// would grow carry without bound, so capCarry trims it after every push: value() never returns more than t.last[:stderrTailMax].
-// A chunk with no '\r' or '\n' skips splitLines' ReplaceAll/Split.
+// push appends chunk to the tail; capCarry trims after every push so a newline-free stderr (curl's
+// bare '\r' bar) cannot grow carry unbounded.
 func (t *tailTracker) push(chunk string) {
 	if !strings.ContainsAny(chunk, "\r\n") {
 		t.carry += chunk
@@ -37,8 +36,8 @@ func (t *tailTracker) push(chunk string) {
 	t.capCarry()
 }
 
-// capCarry bounds carry to stderrTailMax bytes, keeping the first ones (not the last) to match value()'s prefix truncation of whatever
-// carry becomes `last`; a size cap with no behavioural change.
+// capCarry bounds carry to stderrTailMax bytes, keeping the first ones to match value()'s prefix
+// truncation; no behavioural change.
 func (t *tailTracker) capCarry() {
 	if len(t.carry) > stderrTailMax {
 		t.carry = t.carry[:stderrTailMax]

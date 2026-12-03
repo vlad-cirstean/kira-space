@@ -21,8 +21,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// RAM probe, Go side. Opt-in: KIRA_RAM_PROBE=1. Mirrors tests/perf/heap-ram.spec.ts `ade-agents`
-// (10 live tasks, 200 archived, 4 running TUI sessions fed redraw frames).
+// RAM probe, Go side; opt-in via KIRA_RAM_PROBE=1, mirrors tests/perf/heap-ram.spec.ts
+// `ade-agents`.
 
 const (
 	ramLive     = 10
@@ -31,8 +31,8 @@ const (
 	ramFrameMB  = 2
 )
 
-// ramClass: PSS splits shared pages (the re-executed test binary behind claude-fake shares text with
-// the app), so AnonMb (private anonymous memory) is kept as the stable companion figure.
+// ramClass: PSS splits pages the claude-fake test binary shares with the app, so AnonMb is the
+// stable figure.
 type ramClass struct {
 	Count  int     `json:"count"`
 	PssMb  float64 `json:"pssMb"`
@@ -94,8 +94,8 @@ func procPss(pid int) (pss, anon float64) {
 	return pss, anon
 }
 
-// classify names one descendant: shell (login shell a terminal runs), claude-fake (the re-executed
-// test binary standing in for claude), git (cat-file split out), other.
+// classify names one descendant: shell, claude-fake (the re-executed test binary standing in for
+// claude), git or other.
 func classify(pid, self int, selfExe string) string {
 	if pid == self {
 		return "app"
@@ -199,8 +199,8 @@ func (p *ramProbe) checkpoint(cp string, peak map[string]ramClass) {
 	_ = f.Close()
 }
 
-// samplePeaks polls the process table every 500 ms until stop is called; stop returns the per-class
-// peak count and peak PSS (they can come from different samples).
+// samplePeaks polls the process table every 500 ms until stop, which returns per-class peak count
+// and PSS.
 func samplePeaks() (stop func() map[string]ramClass) {
 	var mu sync.Mutex
 	peak := map[string]ramClass{}
@@ -236,8 +236,8 @@ func samplePeaks() (stop func() map[string]ramClass) {
 	}
 }
 
-// ramFrames writes about `mb` MB of Claude-like full-screen redraws (ED2, home, 40 colored lines of
-// 190 columns; the shape of tests/perf/support/ramWorlds.ts agentFrames) and returns the path.
+// ramFrames writes about mb MB of Claude-like full-screen redraws (40 colored 190-column lines) and
+// returns the path.
 func ramFrames(t *testing.T, dir string, megabytes int) string {
 	t.Helper()
 	var b strings.Builder
