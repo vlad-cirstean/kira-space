@@ -10,8 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Computes how a link row reads: host line, primary line and secondary text. It sits beside the
-// classifier so the frontend parses no URL.
+// How a link row reads, beside the classifier so the frontend parses no URL.
 
 // Host kinds of a LinkFace.
 const (
@@ -21,7 +20,7 @@ const (
 	linkHostJira = "jira"
 )
 
-// webHost is u's hostname lowercased without a leading "www.", plus a non-default port.
+// webHost is u's hostname lowercased without "www.", plus a non-default port.
 func webHost(u *url.URL) string {
 	h := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 	port := u.Port()
@@ -31,8 +30,8 @@ func webHost(u *url.URL) string {
 	return net.JoinHostPort(h, port)
 }
 
-// urlRest is what follows the shown host: URL minus scheme and host, fragment dropped, query kept,
-// surrounding "/" trimmed. A code host that shows "host/owner/name" also drops that path prefix.
+// urlRest is the URL minus scheme and host, fragment dropped, surrounding "/" trimmed; code hosts
+// also drop the owner/name prefix.
 func urlRest(raw, shownPath string) string {
 	u, ok := httpURL(raw)
 	if !ok {
@@ -49,13 +48,13 @@ func urlRest(raw, shownPath string) string {
 	return strings.Trim(rest, "/")
 }
 
-// titledArtifact reports whether title is a real title: not empty and not a fallback autoLinkTitle or
-// the builders put in its place (the URL, the ref, or the pasted-link name).
+// titledArtifact reports whether title is real: not empty and not a fallback (URL, ref or
+// pasted-link name).
 func (b *TaskBoard) titledArtifact(title, rawURL, ref string) bool {
 	return title != "" && title != rawURL && title != ref && title != b.pastedArtifactTitle(rawURL)
 }
 
-// linkFace builds the face of one artifact. Pure string work plus provider Claims; no network.
+// linkFace builds the face of one artifact; pure string work plus provider Claims.
 func (b *TaskBoard) linkFace(ctx context.Context, a adewire.Artifact) adewire.LinkFace {
 	f := adewire.LinkFace{}
 	shownPath := ""
@@ -95,7 +94,7 @@ func (b *TaskBoard) linkFace(ctx context.Context, a adewire.Artifact) adewire.Li
 	return f
 }
 
-// jiraFace is the face of the task's Jira slot: the key in data font over the tracker host.
+// jiraFace is the face of the task's Jira slot.
 func (b *TaskBoard) jiraFace(key, url string) adewire.LinkFace {
 	f := adewire.LinkFace{Primary: key, Mono: true}
 	if u, ok := httpURL(url); ok {
@@ -109,7 +108,6 @@ func (b *TaskBoard) jiraFace(key, url string) adewire.LinkFace {
 	return f
 }
 
-// withFace fills a row's category and face.
 func (b *TaskBoard) withFace(ctx context.Context, a adewire.Artifact) adewire.Artifact {
 	a.Category = linkCategory(a.Kind, a.URL)
 	a.Face = b.linkFace(ctx, a)

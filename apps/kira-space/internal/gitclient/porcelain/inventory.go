@@ -8,15 +8,15 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
 )
 
-// InventoryFormat is BranchInventory's for-each-ref format, %00-delimited and framed by field count (splitNULRecords) since %(worktreepath) can hold a newline.
-// authoremail uses :trim: the raw "<addr>" envelope would never match `git config user.email` and would break isMine.
+// InventoryFormat is BranchInventory's for-each-ref format, %00-delimited and framed by field
+// count; authoremail uses :trim: so isMine matches `git config user.email`.
 const InventoryFormat = "%(refname)%00%(objectname)%00%(committerdate:unix)%00%(authorname)%00" +
 	"%(authoremail:trim)%00%(worktreepath)%00%(upstream)%00%(upstream:track)%00"
 
 const inventoryFieldCount = 8
 
-// InventoryArgs is BranchInventory's spawn: every local and remote-tracking branch, newest commit first, excluding
-// refs/remotes/*/HEAD (a phantom "HEAD" row, as in HeadsRefsArgs).
+// InventoryArgs is BranchInventory's spawn: all local and remote-tracking branches, newest first,
+// excluding refs/remotes/HEAD.
 func InventoryArgs() []string {
 	return []string{
 		"for-each-ref", "--format=" + InventoryFormat, "--sort=-committerdate",
@@ -26,20 +26,20 @@ func InventoryArgs() []string {
 
 // InventoryRef is one parsed BranchInventory row.
 type InventoryRef struct {
-	Ref, Short, Tip string // Ref: refs/heads/<b> | refs/remotes/<remote>/<b>; Short: <b>
-	Remote          string // "" for a local branch
+	Ref, Short, Tip string
+	Remote          string
 	CommitterUnix   int64
 	AuthorName      string
 	AuthorEmail     string
-	WorktreePath    string // %(worktreepath); "" when not checked out anywhere
-	Upstream        string // %(upstream) refname; "" when none
+	WorktreePath    string
+	Upstream        string
 	UpstreamAhead   int
 	UpstreamBehind  int
 	UpstreamGone    bool
 }
 
-// splitInventoryRef mirrors classifyRef's heads-vs-remotes split but peels the remote name off a remote-tracking ref's short name
-// (classifyRef keeps it for refs.list); BranchInventory keys local and remote-only branches in one short-name space.
+// splitInventoryRef splits heads from remotes like classifyRef but peels the remote name off,
+// keying local and remote-only branches in one short-name space.
 func splitInventoryRef(refname string) (short, remote string) {
 	switch {
 	case strings.HasPrefix(refname, "refs/heads/"):
@@ -64,7 +64,7 @@ func parseInventoryRow(fields [][]byte) (InventoryRef, error) {
 	committerUnix, _ := strconv.ParseInt(string(fields[2]), 10, 64)
 	authorName := string(fields[3])
 	authorEmail := string(fields[4])
-	// NFC like refs.go: agrees with gitsession's already-composed Root.
+	// NFC like refs.go, matching gitsession's Root.
 	worktreePath := gitpath.NFC(string(fields[5]))
 	upstream := string(fields[6])
 	trackRaw := string(fields[7])
@@ -84,7 +84,7 @@ func parseInventoryRow(fields [][]byte) (InventoryRef, error) {
 	return ref, nil
 }
 
-// ParseInventory parses InventoryArgs' NUL-framed stream (splitNULRecords); empty input is zero rows, not an error.
+// ParseInventory parses InventoryArgs' NUL-framed stream; empty input is zero rows.
 func ParseInventory(raw []byte) ([]InventoryRef, error) {
 	records, err := splitNULRecords(raw, inventoryFieldCount)
 	if err != nil {

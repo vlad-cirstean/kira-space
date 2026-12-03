@@ -25,11 +25,11 @@ func pathExists(path string) bool {
 	return err == nil
 }
 
-// ReadInProgressStateFiles reads gitDir's per-worktree state files, never commonDir (a linked worktree's gitDir is <commonDir>/worktrees/<name>/). A missing file is the zero value.
-// AUTO_MERGE is not read: it lingers after an aborted cherry-pick. Reads are sequential: page-cache hits gain nothing from goroutines.
+// ReadInProgressStateFiles reads gitDir's state files, never commonDir; AUTO_MERGE is skipped, as
+// it lingers after an aborted cherry-pick.
 func ReadInProgressStateFiles(gitDir string) gitpreflight.InProgressStateFiles {
-	// head-name and onto live under rebase-merge/ for a merge-backend rebase, rebase-apply/ for an apply-backend one (or `git am`); only one directory exists at a time,
-	// so trying rebase-merge/ first and falling back to rebase-apply/ reads whichever exists.
+	// head-name and onto live under rebase-merge/ (merge backend) or rebase-apply/ (apply backend,
+	// `git am`); try rebase-merge/ first.
 	headName := readTrimmed(filepath.Join(gitDir, "rebase-merge", "head-name"))
 	onto := readTrimmed(filepath.Join(gitDir, "rebase-merge", "onto"))
 	if headName == nil {
@@ -54,7 +54,7 @@ func ReadInProgressStateFiles(gitDir string) gitpreflight.InProgressStateFiles {
 	}
 }
 
-// readSequencerTodoKind reads sequencer/todo's first non-comment, non-blank line: the pending command of a multi-commit revert or cherry-pick, "revert" or "pick" (never abbreviated here, unlike interactive rebase's todo).
+// readSequencerTodoKind reads sequencer/todo's first command: "revert" or "pick".
 func readSequencerTodoKind(gitDir string) gitpreflight.InProgressKind {
 	b, _, err := fileservice.Host().Read(filepath.Join(gitDir, "sequencer", "todo"), 0)
 	if err != nil {
@@ -78,7 +78,7 @@ func readSequencerTodoKind(gitDir string) gitpreflight.InProgressKind {
 	return ""
 }
 
-// abortVerb maps an InProgressKind to its git subcommand; AbortArgs appends `--abort`.
+// abortVerb maps an InProgressKind to its git subcommand.
 var abortVerb = map[gitpreflight.InProgressKind]string{
 	gitpreflight.InProgressMerge:      "merge",
 	gitpreflight.InProgressCherryPick: "cherry-pick",
@@ -86,7 +86,8 @@ var abortVerb = map[gitpreflight.InProgressKind]string{
 	gitpreflight.InProgressRebase:     "rebase",
 }
 
-// AbortArgs is the argv that abandons an in-progress operation: every kind except unmergedOnly (no state file to abort). bisect has no --abort flag; its abort is `git bisect reset`.
+// AbortArgs is the argv that abandons an in-progress operation, except unmergedOnly; bisect aborts
+// with `git bisect reset`.
 func AbortArgs(kind gitpreflight.InProgressKind) ([]string, bool) {
 	if kind == gitpreflight.InProgressBisect {
 		return []string{"bisect", "reset"}, true

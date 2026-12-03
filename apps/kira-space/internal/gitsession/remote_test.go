@@ -39,7 +39,6 @@ func TestRemoteOpSlot_CancelOnNonKillablePhaseReportsFalseAndNeverCancels(t *tes
 	var s opSlot
 	cancelled := false
 	s.claim("push", func() { cancelled = true }, false)
-	// killable defaults to false on claim.
 	if s.tryCancel() {
 		t.Fatal("cancelling a non-killable phase must report false")
 	}
@@ -82,9 +81,7 @@ func TestResolveUpstreamRemoteBranch(t *testing.T) {
 	runGitStack(t, dir, "commit", "-q", "-m", "c1")
 	runGitStack(t, dir, "branch", "feat")
 	runGitStack(t, dir, "branch", "untracked")
-	// %(upstream) resolves once origin is configured; it need not be reachable.
 	runGitStack(t, dir, "remote", "add", "origin", t.TempDir())
-	// feat tracks origin/main -- a differently-named upstream, the exact repro shape.
 	runGitStack(t, dir, "config", "branch.feat.remote", "origin")
 	runGitStack(t, dir, "config", "branch.feat.merge", "refs/heads/main")
 
@@ -98,7 +95,7 @@ func TestResolveUpstreamRemoteBranch(t *testing.T) {
 			"feat tracks origin/main, not origin/feat", remoteBranch, hasUpstream)
 	}
 
-	// No upstream: falls back to the branch's own name.
+	// No upstream: falls back to the branch name.
 	if remoteBranch, hasUpstream, err := entry.resolveUpstreamRemoteBranch(ctx, "origin", "untracked"); err != nil {
 		t.Fatalf("resolveUpstreamRemoteBranch(origin, untracked): %v", err)
 	} else if hasUpstream || remoteBranch != "untracked" {
@@ -106,7 +103,7 @@ func TestResolveUpstreamRemoteBranch(t *testing.T) {
 			remoteBranch, hasUpstream)
 	}
 
-	// An upstream on a different remote is not a match: same fallback.
+	// An upstream on another remote is no match: same fallback.
 	if remoteBranch, hasUpstream, err := entry.resolveUpstreamRemoteBranch(ctx, "upstream", "feat"); err != nil {
 		t.Fatalf("resolveUpstreamRemoteBranch(upstream, feat): %v", err)
 	} else if hasUpstream || remoteBranch != "feat" {
@@ -124,7 +121,6 @@ func TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream(t *testing.
 	runGitStack(t, dir, "commit", "-q", "-m", "c1")
 	runGitStack(t, dir, "branch", "feat")
 	runGitStack(t, dir, "remote", "add", "origin", t.TempDir())
-	// feat tracks origin/main -- a differently-named upstream.
 	headSha := runGitStackOutput(t, dir, "rev-parse", "feat")
 	runGitStack(t, dir, "update-ref", "refs/remotes/origin/main", headSha)
 	runGitStack(t, dir, "config", "branch.feat.remote", "origin")
@@ -146,7 +142,8 @@ func TestPushPreflight_DifferentlyNamedUpstreamIsNotWouldSetUpstream(t *testing.
 	}
 }
 
-// TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName: the protected gate checks the upstream's name, so a force-push cannot bypass it.
+// TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName: a force-push cannot bypass the protected
+// gate.
 func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	t.Parallel()
 	skipWithoutGitQueries(t)
@@ -162,7 +159,7 @@ func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	runGitStack(t, dir, "remote", "add", "origin", remoteDir)
 	runGitStack(t, dir, "push", "-q", "origin", "main")
 	runGitStack(t, dir, "fetch", "-q", "origin")
-	// feat tracks origin/main -- a differently-named upstream, "main" is the protected pattern.
+	// feat tracks origin/main; "main" is protected.
 	runGitStack(t, dir, "branch", "feat")
 	runGitStack(t, dir, "config", "branch.feat.remote", "origin")
 	runGitStack(t, dir, "config", "branch.feat.merge", "refs/heads/main")
@@ -183,7 +180,7 @@ func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	// Typing the local name ("feat") must not clear the gate: "main" is protected.
+	// Typing the local name ("feat") does not clear the gate.
 	result, err := entry.RunRemote(ctx, conn, RemoteOpParams{
 		Kind: "forcePush", Remote: "origin", Branch: "feat", ConfirmToken: "feat",
 		ExpectedRemoteTip: &mainSha,
@@ -196,7 +193,7 @@ func TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T) {
 			"feat's upstream is origin/main, a protected branch, regardless of feat's own local name", result)
 	}
 
-	// Typing the upstream's name ("main") clears the gate: never ProtectedBranch again.
+	// Typing the upstream's name ("main") clears the gate.
 	result, err = entry.RunRemote(ctx, conn, RemoteOpParams{
 		Kind: "forcePush", Remote: "origin", Branch: "feat", ConfirmToken: "main",
 		ExpectedRemoteTip: &mainSha,
@@ -298,7 +295,7 @@ func TestRunRemote_Pull_BranchChangedIsDetectedInsideTheWrite(t *testing.T) {
 	runGitStack(t, dir, "commit", "-q", "-m", "c1")
 	runGitStack(t, dir, "push", "-q", "-u", "origin", "main")
 
-	// feat is checked out, not main -- what runPullOp is about to be asked to pull.
+	// feat is checked out, not main.
 	runGitStack(t, dir, "checkout", "-q", "-b", "feat")
 
 	conn, entry := newStackTestConnAndEntry(t, gitclient.NewExecRunner(), dir)
@@ -315,7 +312,7 @@ func TestRunRemote_Pull_BranchChangedIsDetectedInsideTheWrite(t *testing.T) {
 	}
 }
 
-// A Conn hands its credential prompts to the route; the routed ctx ends on the op's ctx or on Close.
+// A Conn routes credential prompts; the routed ctx ends on the op's ctx or Close.
 func TestConn_RouteCredentials_DelegatesAndEndsOnCtxOrClose(t *testing.T) {
 	t.Parallel()
 	var emitted atomic.Int32

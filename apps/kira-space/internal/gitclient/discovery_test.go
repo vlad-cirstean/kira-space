@@ -19,11 +19,10 @@ type fakeLocator struct {
 func (f fakeLocator) Locate(string) (string, []string, bool) { return f.path, f.probed, f.found }
 
 type fakeRunner struct {
-	// keyed by the joined Args, so a test can script different output per subcommand if needed.
 	result Result
 	err    error
 	calls  int
-	// blockOnCtx blocks Start until ctx.Done, proving the timeout without a real 5s sleep.
+	// blockOnCtx blocks Start until ctx.Done, proving the timeout without a real sleep.
 	blockOnCtx bool
 }
 
@@ -39,7 +38,7 @@ func (f *fakeRunner) Start(ctx context.Context, gitPath string, spec Spec) (Proc
 	return &fakeProcess{result: f.result}, nil
 }
 
-// fakeProcess is the canned-bytes Process the fakes construct; Run drains it like a real execProcess.
+// fakeProcess is the canned-bytes Process the fakes build.
 type fakeProcess struct {
 	result Result
 }
@@ -114,8 +113,7 @@ func TestDiscovery_VersionProbeTimesOut(t *testing.T) {
 	}
 }
 
-// A caller cancelling its own ctx mid --version probe must not cache an "unusable" verdict for other
-// connections.
+// A caller cancelling mid --version probe must not cache an "unusable" verdict.
 func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 	runner := &fakeRunner{blockOnCtx: true}
 	d := NewDiscovery(fakeLocator{found: true, path: "/usr/bin/git"}, runner, &fakeClock{})
@@ -123,7 +121,7 @@ func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan GitStatus, 1)
 	go func() { done <- d.Status(ctx, "") }()
-	cancel() // caller cancellation, not a timeout — versionProbeTimeout (5s) never elapses.
+	cancel()
 
 	var status GitStatus
 	select {
@@ -135,8 +133,7 @@ func TestDiscovery_CancelledCallerContextIsNotCachedAsUnusable(t *testing.T) {
 		t.Fatalf("Kind = %q, want unusable (for THIS caller's own aborted request)", status.Kind)
 	}
 
-	// A fresh, healthy caller with its own uncancelled ctx must get a real probe, not the
-	// cancelled caller's cached leftovers.
+	// A fresh caller with an uncancelled ctx gets a real probe, not cancelled leftovers.
 	runner.blockOnCtx = false
 	runner.result = Result{ExitCode: 0, Stdout: []byte("git version 2.42.0\n")}
 	fresh := d.Status(context.Background(), "")
@@ -239,8 +236,8 @@ func TestDarwinLocator_PATHWins(t *testing.T) {
 }
 
 func TestDarwinLocator_PATHResolvingToShimDoesNotShortCircuit(t *testing.T) {
-	// The trap this whole locator exists to avoid: LookPath("git") landing on the Command Line Tools shim
-	// must NOT be accepted at the PATH step — it must fall through to the final, gated step instead.
+	// The trap: LookPath("git") landing on the Command Line Tools shim must fall through to the
+	// gated step.
 	cltsChecked := false
 	l := &darwinLocator{
 		lookPath: func(string) (string, error) { return "/usr/bin/git", nil },
@@ -294,7 +291,7 @@ func TestDarwinLocator_HomebrewBeforeUsrLocalBeforeShim(t *testing.T) {
 	if !found || path != "/usr/local/bin/git" {
 		t.Fatalf("Locate = (%q, %v, %v), want /usr/local/bin/git", path, probed, found)
 	}
-	// /opt/homebrew/bin must have been probed (and missed) before /usr/local/bin was accepted.
+	// /opt/homebrew/bin must be probed and missed first.
 	if len(probed) < 2 || probed[len(probed)-2] != "/opt/homebrew/bin/git" {
 		t.Fatalf("probed = %v, want /opt/homebrew/bin/git probed immediately before the match", probed)
 	}
@@ -310,7 +307,6 @@ func TestDarwinLocator_NotFoundListsEveryStepProbed(t *testing.T) {
 	if found {
 		t.Fatal("Locate found something with every candidate stubbed absent")
 	}
-	// configured, PATH, homebrew, usr/local, shim = 5 entries.
 	if len(probed) != 5 {
 		t.Fatalf("probed = %v, want 5 entries (one per probe step)", probed)
 	}
