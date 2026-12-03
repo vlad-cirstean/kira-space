@@ -31,9 +31,6 @@ const bandsOf = (suffix: string): string[] =>
   [
     ...TOKENS.matchAll(new RegExp(`--kira-hue-(?!grey)[a-z]+-${suffix}:\\s*(#[0-9a-f]{6});`, 'g')),
   ].map((m) => m[1] as string);
-const TASK_INK = [...TOKENS.matchAll(/--kira-hue-(?!grey)[a-z]+:\s*(#[0-9a-f]{6});/g)].map(
-  (m) => m[1] as string,
-);
 const TASK_BAND = bandsOf('band');
 const TASK_BAND_HOVER = bandsOf('band-hover');
 
@@ -58,14 +55,6 @@ export function bandOfTask(taskId: string): { rest: string; hover: string } {
   )?.color;
   if (slot === undefined) throw new Error(`fixture task ${taskId} missing`);
   return { rest: rgbOf(TASK_BAND[slot] as string), hover: rgbOf(TASK_BAND_HOVER[slot] as string) };
-}
-
-export function inkOfTask(taskId: string): string {
-  const slot = adeFixture<{ tasks: { id: string; color: number }[] }>('board').tasks.find(
-    (x) => x.id === taskId,
-  )?.color;
-  if (slot === undefined) throw new Error(`fixture task ${taskId} missing`);
-  return rgbOf(TASK_INK[slot] as string);
 }
 
 /** Every rest band, as computed colours. */

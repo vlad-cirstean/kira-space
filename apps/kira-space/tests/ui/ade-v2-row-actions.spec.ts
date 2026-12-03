@@ -189,6 +189,9 @@ test('the PR glyph opens the change request and marks its pending update seen', 
     { channel: IPC.adeTaskMarkTrackedSeen, hold: true },
     { channel: IPC.linkOpenExternal, response: null },
   ]);
+  // The glyph marks the update seen only once the updates have loaded; the panel lists them.
+  await page.locator(`${card('T_cart')} ${t('ade-card-head')}`).click();
+  await expect(page.locator(t('ade-task-update-cr:b_cart'))).toBeVisible();
   await page
     .locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`)
     .click();

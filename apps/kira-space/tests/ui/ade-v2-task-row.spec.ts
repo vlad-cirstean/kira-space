@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
 import { expect, test } from './fixtures';
-import { adeBoard, bandOfTask, inkOfTask, openPlan } from './support/adeV2';
+import { adeBoard, bandOfTask, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -199,7 +199,7 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
   expect(cards.length).toBeGreaterThan(0);
   for (const c of cards) {
     expect([c.top, c.right, c.bottom, c.left]).toEqual(['1px', '1px', '1px', '1px']);
-    expect(c.topColor).toBe(c.current ? 'rgb(212, 212, 216)' : inkOfTask(c.id as string));
+    expect(c.topColor).toBe(c.current ? 'rgb(212, 212, 216)' : bandOfTask(c.id as string).rest);
     expect(c.leftColor).toBe(c.topColor);
     expect(c.band).not.toBe('');
     expect(c.bg).toBe(planBg);
@@ -226,7 +226,7 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
   await page.locator(head('T_bill')).click();
   await expect(page.locator(card('T_bill'))).toHaveAttribute('aria-current', 'true');
   const after = (await read()).find((c) => c.id === 'T_bill');
-  expect(before?.topColor).toBe(inkOfTask('T_bill'));
+  expect(before?.topColor).toBe(bandOfTask('T_bill').rest);
   expect(after?.topColor).toBe('rgb(212, 212, 216)'); // --kira-fg
   expect(after?.leftColor).toBe(after?.topColor);
   expect([after?.top, after?.right, after?.bottom, after?.left]).toEqual([

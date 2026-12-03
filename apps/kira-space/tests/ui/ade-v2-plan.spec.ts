@@ -6,8 +6,8 @@ import {
   adeFixture,
   BAND_RGB,
   bandOf,
+  bandOfTask,
   FIXED_NOW,
-  inkOfTask,
   openPlan,
 } from './support/adeV2';
 import { contract } from './support/contract';
@@ -394,7 +394,7 @@ test('the day-off confirm says what moves, offers Cancel and Escape leaves the p
   expect(control.log().filter((e) => e.channel === IPC.adeTaskSetPlan)).toHaveLength(0);
 });
 
-test('a card is a 6px rounded box with a 1px edge in its task ink on the plan ground, 8px from its same-day neighbour', async ({
+test('a card is a 6px rounded box with a 1px edge in its task colour on the plan ground, 8px from its same-day neighbour', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
@@ -423,7 +423,7 @@ test('a card is a 6px rounded box with a 1px edge in its task ink on the plan gr
   }).toEqual({ radius: '6px', top: '1px', left: '1px', right: '1px', bottom: '1px' });
   expect([style.rightColor, style.bottomColor]).toEqual([style.topColor, style.topColor]);
   expect(style.topColor).toBe(style.leftColor);
-  expect(style.topColor).toBe(inkOfTask('T_search'));
+  expect(style.topColor).toBe(bandOfTask('T_search').rest);
   const [chrome, plan] = await Promise.all([
     page.evaluate(() => {
       const span = document.createElement('span');
@@ -482,7 +482,7 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
   const searchAfter = await frame(card(page, 'T_search'));
   expect(searchAfter.outline).toBe('none');
   expect(searchAfter.widths).toEqual(['1px', '1px', '1px', '1px']);
-  expect(searchAfter.color).toBe(inkOfTask('T_search'));
+  expect(searchAfter.color).toBe(bandOfTask('T_search').rest);
   await expect(card(page, 'T_search')).not.toHaveAttribute('aria-current', 'true');
 
   const row = card(page, 'T_push').locator('[data-testid="ade-branch-row"]').first();
