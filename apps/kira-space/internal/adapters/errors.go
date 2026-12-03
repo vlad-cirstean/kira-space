@@ -17,10 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ErrorCode is the Go analogue of errors.ts's AdapterErrorCode — a closed set, verbatim from
-// errors.ts:4-12. Nothing is ever added here without a matching renderer change:
-// apps/kira-space/frontend/src/studio/views/shared/viewOp.ts and state/tabs.ts both branch on these exact
-// strings, and a renamed or added code silently stops matching there.
+// ErrorCode mirrors errors.ts AdapterErrorCode, a closed set. The frontend renderer (viewOp.ts, tabs.ts) branches on these exact strings; add one only with a renderer change.
 type ErrorCode string
 
 const (
@@ -71,9 +68,7 @@ func New(code ErrorCode, message string, cause error) *Error {
 	return &Error{Code: code, Message: message, Cause: cause}
 }
 
-// AtStatement returns err carrying the 0-based index of the console statement that failed, as the
-// `statementIndex` detail: statements before it ran, so the renderer can tell what a transaction
-// the batch opened or closed left behind. Errors that are not an *Error pass through unchanged.
+// AtStatement tags err with the 0-based failed console statement index (`statementIndex` detail). Non-*Error passes through.
 func AtStatement(err error, index int) error {
 	return MergeDetails(err, map[string]any{"statementIndex": index})
 }
@@ -312,10 +307,7 @@ func isSQLIdentRune(r rune) bool {
 	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
-// scanDollarQuote reports the end index (exclusive) of a Postgres dollar-quoted string opened by
-// r[i] == '$' (`$$...$$` or `$tag$...$tag$`, mirroring sql-lex.ts's own regexp), or -1 when r[i]
-// doesn't open one — a bare `$` used as an ordinary character (a `$1` placeholder, a
-// MySQL identifier) rather than a quote.
+// scanDollarQuote returns the exclusive end of a Postgres dollar-quoted string at r[i], or -1 when r[i] is an ordinary `$` (placeholder, MySQL identifier).
 func scanDollarQuote(r []rune, i int) int {
 	n := len(r)
 	j := i + 1
@@ -396,11 +388,8 @@ func StripSQLComments(s string, d SQLDialect) string {
 	return out
 }
 
-// SQLQuotingHazard reports the first construct in s whose extent a quote-unaware or ANSI-only
-// scanner would misjudge: a backslash inside a quoted run (MySQL default, Postgres E'...'), a
-// dollar-quoted string, or a MySQL/MariaDB executable comment (`/*! */`, whose body the server
-// runs). Lexed under both the Postgres and MySQL dialects, since the caller does not know the
-// server; callers refuse the statement, never guess.
+// SQLQuotingHazard reports the first construct a quote-unaware scanner would misjudge: backslash in a quoted run, dollar quote, MySQL executable comment (/*!).
+// Lexed under both Postgres and MySQL dialects; callers refuse, never guess.
 func SQLQuotingHazard(s string) (reason string, found bool) {
 	for _, d := range []SQLDialect{PostgresDialect, MySQLDialect} {
 		if _, reason = lexSQLComments(s, d); reason != "" {
@@ -528,9 +517,7 @@ func scanExecCommentCloseArm(i int) (next int, chunk string) {
 	return i + 2, " "
 }
 
-// scanBlockCommentOpenArm handles "/*" at r[i]: either the start of a MySQL/MariaDB executable
-// comment (only recognised at depth 0, outside any other exec comment), or an ordinary block
-// comment open, which increments nesting depth at any depth.
+// Handles "/*" at r[i]: an executable comment (depth 0 only) or an ordinary block comment open.
 func scanBlockCommentOpenArm(r []rune, i int, st commentScanState) (next int, chunk string, out commentScanState) {
 	if st.depth == 0 && !st.execComment {
 		if markerLen := execCommentMarkerLen(r, i); markerLen > 0 {
@@ -549,11 +536,7 @@ func scanBlockCommentCloseArm(i int, depth int) (next int, chunk string, newDept
 	return i + 2, "", newDepth
 }
 
-// execCommentMarkerLen reports the rune length of a MySQL/MariaDB executable-comment opening
-// marker at r[i] — `/*!`, `/*M!`/`/*m!`, each optionally followed by a run of digits (the
-// version-gate number) — or 0 when r[i:] does not open one. Digits are consumed as part of the
-// marker (not SQL body): they gate which server version runs the body, they are never themselves
-// part of the statement.
+// execCommentMarkerLen returns the length of an executable-comment opener (/*!, /*M!, optional version digits) at r[i], or 0. Digits belong to the marker, not the body.
 func execCommentMarkerLen(r []rune, i int) int {
 	n := len(r)
 	j := i + 2 // past "/*"
@@ -614,11 +597,7 @@ func AssertNoHiddenStatement(s string, d SQLDialect) error {
 	return nil
 }
 
-// quoteHasBackslash reports whether any quoted run in s (as scanQuote's own doubled-quote
-// convention delimits it, backslash never treated as an escape here — the ordinary, conservative
-// reading) contains a raw backslash. A Postgres dollar-quoted run is skipped over (never itself
-// ambiguous — its terminator is its own repeated `$tag$`, not a quote character a backslash could
-// interact with) so it is never mistaken for one.
+// quoteHasBackslash reports whether any quoted run in s contains a raw backslash (conservative: backslash never an escape here). Dollar-quoted runs are skipped.
 func quoteHasBackslash(s string) bool {
 	r := []rune(s)
 	for i := 0; i < len(r); {
@@ -668,12 +647,7 @@ func RequireConnected[H any](handle *H) (*H, error) {
 	return handle, nil
 }
 
-// NetError is ClassifyNetError's result — the independent facts six adapters' own mapError
-// functions each re-derived inline. A shared detection pass, not a shared decision:
-// the six route these facts to different ErrorCodes in different priority order (mysqlfamily and
-// postgres treat a timeout as CodeConnect; clickhouse treats it as CodeTimeout; redis matches any
-// net.Error unconditionally; kafka and awscfg match *net.OpError with no timeout distinction at
-// all), so ClassifyNetError reports facts only and leaves that dispatch to each caller.
+// NetError holds the independent network-failure facts six adapters re-derived. Facts only: each adapter's mapError routes them to different ErrorCodes.
 type NetError struct {
 	DNS        bool
 	Refused    bool

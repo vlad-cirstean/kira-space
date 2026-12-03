@@ -35,12 +35,7 @@ func DeleteLiveAdapter(connectionID string) {
 	delete(live.adapters, connectionID)
 }
 
-// DeleteLiveAdapterIf is a compare-and-delete: it removes connectionID's entry only when the
-// adapter currently registered for it is exactly expected, and reports whether it did. A bare-id
-// DeleteLiveAdapter can delete a *different*, newer adapter a concurrent
-// reconnect has since installed for the same id — this is what lets a caller that captured
-// expected via GetLiveAdapter safely tear it down without racing a concurrent Connect/Disconnect
-// for the same id into deleting each other's work.
+// DeleteLiveAdapterIf removes connectionID's entry only if it is exactly expected, so a stale teardown cannot delete a newer adapter from a concurrent reconnect.
 func DeleteLiveAdapterIf(connectionID string, expected Adapter) bool {
 	live.mu.Lock()
 	defer live.mu.Unlock()

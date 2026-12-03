@@ -169,9 +169,7 @@ func (c *KeysetPageCollector) Finish(
 	return builder.Finish(position), nil
 }
 
-// selectTiebreaker picks the primary key, else the first unique key, else (only when the caller
-// supplied one, per sqlite's own rowid fallback) extra — the same fallback chain each readPage's
-// prologue ran inline.
+// selectTiebreaker picks primary key, else first unique key, else the caller's extra (sqlite rowid).
 func selectTiebreaker(primaryKey []string, uniqueKeys [][]string, extra []string) []string {
 	switch {
 	case primaryKey != nil:

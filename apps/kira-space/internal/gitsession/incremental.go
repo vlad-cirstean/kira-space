@@ -584,7 +584,7 @@ func (e *RepoEntry) rangeFilesRecords(ctx context.Context, base, branch string) 
 }
 
 // renameSource returns the old path whose record a renamed change with no record of its own may
-// inherit ( Q5), or "". The caller still requires the current blob oid to equal that record's;
+// inherit, or "". The caller still requires the current blob oid to equal that record's;
 // "copied" never carries.
 func renameSource(records map[string]gitreview.FileRecord, ch porcelain.FileChange) string {
 	if ch.Kind != porcelain.FileRenamed || ch.OriginalPath == nil {

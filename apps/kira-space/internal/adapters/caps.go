@@ -48,10 +48,7 @@ type Caps struct {
 	MaxPageSize   *int               `json:"maxPageSize,omitempty"`
 }
 
-// RelationalCaps is the four relational engines' own caps value, byte-identical across
-// mariadb/mysql/postgres/sqlite (it stays declared per engine rather than shared, so a
-// future real divergence has somewhere honest to be said; the four are still equal,
-// so each package's own caps var is this value, unmodified).
+// RelationalCaps is the shared caps value of the four relational engines; each package still declares its own.
 var RelationalCaps = Caps{
 	Tabular: true, Documents: false, KeyValue: false, Stream: false,
 	KeyBrowser: false, KeyTypes: false, DefaultPageKind: page.PageKindTabular,

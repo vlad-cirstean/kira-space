@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// 0005_kafka_seed.ts's own constants, re-expressed in Go ( E25).
+// 0005_kafka_seed.ts's own constants, re-expressed in Go.
 const (
 	KafkaOrdersTopic          = "orders"
 	KafkaEmptyTopic           = "empty-topic" // exercises a topic with zero messages
@@ -38,7 +38,7 @@ const (
 )
 
 // KafkaFixture is support/kafka.ts's KafkaFixture, plus a side kgo/kadm client pair — the admin
-// half seeds the fixture and gives every producing test its own topic ( E27), and the kgo half is
+// half seeds the fixture and gives every producing test its own topic, and the kgo half is
 // what E25's seeder produces the orders messages with.
 type KafkaFixture struct {
 	Config    model.ResolvedConnectionConfig // ready to hand to the adapter
@@ -299,7 +299,7 @@ func seedKafka(ctx context.Context, admin *kadm.Client, client *kgo.Client) erro
 	return nil
 }
 
-// CreateTopic creates a fresh, dedicated topic for one producing test ( E27) — orders and
+// CreateTopic creates a fresh, dedicated topic for one producing test — orders and
 // empty-topic stay read-only fixtures, so scenarios asserting their message counts never depend on
 // test execution order the way packages/db-fixtures/kafka.spec.ts's own top-to-bottom bun:test run
 // did.

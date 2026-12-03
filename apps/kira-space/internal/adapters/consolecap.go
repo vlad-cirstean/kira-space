@@ -21,9 +21,7 @@ func ConsoleCapFor(req model.ConsoleRequest) page.ResultCap {
 	return c
 }
 
-// RemainingCap charges used bytes against c's byte budget for the next statement of the batch.
-// The floor is 1, since a zero field means "no limit": an exhausted budget still admits one row
-// and then reports the statement truncated.
+// RemainingCap charges used bytes against c's budget. Floor is 1 because zero means no limit: an exhausted budget admits one row, then reports truncation.
 func RemainingCap(c page.ResultCap, used int) page.ResultCap {
 	if c.Bytes > 0 {
 		c.Bytes = max(c.Bytes-used, 1)

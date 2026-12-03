@@ -5,7 +5,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is caps.ts's kafkaCaps, field for field ( E17).
+// caps is caps.ts's kafkaCaps, field for field.
 var caps = adapters.Caps{
 	Tabular:         false,
 	Documents:       false,
@@ -34,7 +34,7 @@ var caps = adapters.Caps{
 	CanDelete:    false,
 	Writable:     true,
 	Transactions: false,
-	// The op's own ctx aborting an in-flight PollRecords/kadm call is fully effective ( E3),
+	// The op's own ctx aborting an in-flight PollRecords/kadm call is fully effective,
 	// confirmed promptly by KF-2 — honest despite Cancel() itself always returning false (see
 	// adapter.go's comment for why the mechanism and the RPC are different things).
 	Cancel:       true,

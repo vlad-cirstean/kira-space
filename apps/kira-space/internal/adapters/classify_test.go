@@ -56,9 +56,7 @@ func TestClassifySQL(t *testing.T) {
 		{"line comment marker inside a string is not a real comment", "SELECT '--' ; DROP TABLE users", adapters.ClassUnknown},
 		{"dollar-quoted string hides no comment marker either", "SELECT $$/*$$ ; DROP TABLE users", adapters.ClassUnknown},
 
-		// M7 finding #2 (high): MySQL/MariaDB executes the body of a `/*! ... */` (MariaDB's own
-		// `/*M! ... */`) executable comment as real SQL — it must not disappear like an ordinary
-		// comment, or the MCP write gate's own INTO special-case never sees it.
+		// MySQL/MariaDB runs the body of a /*! ... */ executable comment as SQL; the write gate must see it.
 		{"mysql executable comment reveals into outfile as a write", "SELECT * FROM users /*! INTO OUTFILE '/tmp/x.csv' */", adapters.ClassWrite},
 		{"mysql version-gated executable comment reveals into outfile", "SELECT * FROM users /*!50000 INTO OUTFILE '/tmp/x.csv' */", adapters.ClassWrite},
 		{"mariadb executable comment reveals into outfile as a write", "SELECT * FROM users /*M! INTO OUTFILE '/tmp/x.csv' */", adapters.ClassWrite},
@@ -123,13 +121,7 @@ func TestClassifySQL(t *testing.T) {
 		{"whitespace-only statement is unknown", "   \n\t  ", adapters.ClassUnknown},
 		{"comment-only statement is unknown", "-- just a comment", adapters.ClassUnknown},
 
-		// A Postgres E'...' string's backslash-escaped quote was never
-		// recognized as an escape, so the scanner read the string as closing right after it —
-		// exposing the genuine trailing `-- '` as if it opened a real line comment, which then
-		// swallowed the real `;` and the smuggled DELETE along with it. Pre-fix this classified
-		// ClassRead (confirmed against the pre-fix scanner); the embedded-semicolon guard now runs
-		// against the raw statement, so it classifies ClassUnknown regardless of whether the
-		// E-string scanning fix alone would also have exposed the real `;`.
+		// Regression: a backslash-escaped quote in E'...' ended the string early, exposing a trailing -- ' as a line comment that swallowed the smuggled DELETE.
 		{"postgres E-string backslash-escaped quote hides a real semicolon and delete", `SELECT E'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 		{"lowercase e-string backslash-escaped quote hides a real semicolon", `SELECT e'\' -- ' ; DELETE FROM t`, adapters.ClassUnknown},
 

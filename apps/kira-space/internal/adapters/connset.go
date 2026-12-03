@@ -36,17 +36,12 @@ type ConnSetOptions[K comparable, C any] struct {
 	Primary K
 }
 
-// ConnSet is client.ts's ClientSet generalized over the key type (a database name, a db index, …)
-// and the entry type each adapter's own dial produces — misleadingly-named "Pool" avoided on
-// purpose: a real pool does not reliably tell a caller which physical connection ran its own
-// query, which postgres's pg_cancel_backend (and friends) need to know.
+// ConnSet generalizes client.ts's ClientSet over key and entry type. Not called a pool: a pool cannot say which physical connection ran a query, which pg_cancel_backend needs.
 type ConnSet[K comparable, C any] struct {
 	opts ConnSetOptions[K, C]
 
 	mu sync.Mutex
-	// closed is set once by CloseAll (F3): Get refuses a new dial once true, and a dial already in
-	// flight when CloseAll ran closes its own freshly-opened entry instead of storing it, rather
-	// than leaking a connection CloseAll could not have known about.
+	// Set once by CloseAll: Get refuses new dials, and an in-flight dial closes its own entry instead of storing it.
 	closed  bool
 	conns   map[K]C
 	lru     []K
@@ -81,11 +76,7 @@ func (s *ConnSet[K, C]) Get(ctx context.Context, key K) (C, error) {
 			s.mu.Unlock()
 			select {
 			case <-inFlight.done:
-				// Re-check from the top: the dial that just finished may have been this key's
-				// (conns now has it, or it failed and this caller should try dialing itself) or —
-				// in principle — a still-different one if keys were reused mid-wait, which cannot
-				// happen here since a key is only ever removed from dialing once, by its own
-				// dialer.
+				// Re-check from the top: the finished dial may have been this key's or failed.
 				continue
 			case <-ctx.Done():
 				var zero C
@@ -98,9 +89,7 @@ func (s *ConnSet[K, C]) Get(ctx context.Context, key K) (C, error) {
 		s.dialing[key] = waiter
 		var victim C
 		var hasVictim bool
-		// Counting in-flight dials against Max too closes the "related, minor" gap the doc comment
-		// above names: without it, N concurrent first-time opens could all pass this check before any
-		// of them finished dialing, transiently exceeding Max.
+		// In-flight dials count against Max, or concurrent first opens could all pass and exceed it.
 		if len(s.conns)+len(s.dialing) > s.opts.Max {
 			victim, hasVictim = s.detachLRULocked()
 		}
@@ -124,10 +113,7 @@ func (s *ConnSet[K, C]) Get(ctx context.Context, key K) (C, error) {
 		close(waiter.done)
 
 		if err == nil && closedNow {
-			// CloseAll ran while this dial was in flight — CloseAll's own snapshot could not have
-			// included this entry (it was still in s.dialing, not s.conns, at that instant), so
-			// nothing else will ever close it. Close it now rather than leak it, and report the
-			// same "not connected" state Get itself would have returned had this dial not raced in.
+			// CloseAll's snapshot excluded this in-flight entry, so close it here and report not connected.
 			s.opts.Close(ctx, entry)
 			var zero C
 			return zero, ErrConnSetClosed
@@ -136,13 +122,8 @@ func (s *ConnSet[K, C]) Get(ctx context.Context, key K) (C, error) {
 	}
 }
 
-// Current returns key's currently-live entry without dialing — ok is false when key has no open
-// entry right now (never opened, evicted, or the set is closed). Acquire's own caller re-checks its
-// already-locked entry against this after locking (F3): an LRU eviction's Close can run
-// concurrently with that lock attempt (both contend for the same entry-level lock), so the entry Get
-// handed back may no longer be the set's own live one for key by the time the lock actually succeeds
-// — retrying from Get instead of trusting a possibly-already-closed entry is the caller's own job,
-// this only supplies the up-to-date fact to check against.
+// Current returns key's live entry without dialing; ok is false when never opened, evicted or closed.
+// Callers re-check against it after locking: an LRU eviction Close can race the entry lock.
 func (s *ConnSet[K, C]) Current(key K) (entry C, ok bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -160,10 +141,7 @@ func (s *ConnSet[K, C]) touchLocked(key K) {
 	s.lru = append(s.lru, key)
 }
 
-// detachLRULocked picks the least-recently-used non-Primary entry to make room, removes it from the
-// map/lru under mu (the only part of eviction that needs the shared lock), and returns it for the
-// caller to Close *after* releasing mu. hasVictim is false when every open entry is Primary (never
-// evicted).
+// detachLRULocked removes the least-recently-used non-Primary entry under mu and returns it for the caller to Close after unlocking. hasVictim is false when all are Primary.
 func (s *ConnSet[K, C]) detachLRULocked() (victim C, hasVictim bool) {
 	var victimKey K
 	for _, k := range s.lru {

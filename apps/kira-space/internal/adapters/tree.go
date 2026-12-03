@@ -14,9 +14,7 @@ import (
 // connection even for a leaf path" side effect each adapter's own dispatch order currently gives it
 // — a real behavioral risk for no length win, so it was declined.
 
-// UnexpectedPathKind is Children's own "this segment's Kind doesn't match what this depth expects"
-// error, byte-identical text across all three relational adapters: depth 0 (the very first segment)
-// says "root path segment kind"; every deeper depth says "path segment kind at depth N".
+// UnexpectedPathKind is the shared segment-kind mismatch error: depth 0 says "root path segment kind", deeper says "path segment kind at depth N".
 func UnexpectedPathKind(depth int, kind string) error {
 	if depth == 0 {
 		return New(CodeNotFound, "unexpected root path segment kind: "+kind, nil)

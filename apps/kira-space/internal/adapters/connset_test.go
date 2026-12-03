@@ -8,9 +8,7 @@ import (
 	"time"
 )
 
-// White-box coverage for ConnSet.Get/detachLRULocked — the concurrency behaviour under test now
-// lives here, not per adapter; each adapter's own Dial/Close wiring keeps whatever adapter-specific
-// locking test it still needs (e.g. mysqlfamily's own per-entry Acquire serialization).
+// White-box coverage for ConnSet.Get/detachLRULocked concurrency.
 
 type fakeEntry struct{ id int }
 
@@ -55,10 +53,7 @@ func TestConnSetDetachLRULocked_NoOpWhenOnlyPrimaryIsOpen(t *testing.T) {
 	}
 }
 
-// TestConnSetDetachLRULocked_NeverTouchesVictimClose is a regression: eviction must
-// only ever touch the map/lru under mu, never call Close (a potential network round trip) while mu
-// is held — this locks a channel Close would need to reach before calling detachLRULocked directly
-// and asserts it still returns immediately.
+// Regression: eviction must never call Close (a network round trip) while mu is held.
 func TestConnSetDetachLRULocked_NeverTouchesVictimClose(t *testing.T) {
 	s := connSetForTest(nil, 8)
 	for i := 0; i < 8; i++ {
@@ -88,12 +83,7 @@ func TestConnSetDetachLRULocked_NeverTouchesVictimClose(t *testing.T) {
 	}
 }
 
-// TestConnSetGet_SingleFlightPerKey is a regression test: Get used to dial with no lock
-// held at all, so two concurrent Get calls for the same not-yet-open key both dialed, the second
-// overwriting the first in conns — a leaked entry (and whatever live resource it held) for the life
-// of the app. This fires many concurrent Get calls for the *same* key against a fake Dial that
-// counts how many dials are ever in flight at once (and sleeps briefly so a real race would have a
-// real window to manifest) — the max observed concurrency for one key must be exactly 1.
+// Regression: concurrent Get for one unopened key must dial once; max observed in-flight dials must be 1.
 func TestConnSetGet_SingleFlightPerKey(t *testing.T) {
 	var inFlight, maxInFlight, totalDials int32
 	dial := func(context.Context, string) (*fakeEntry, error) {
@@ -130,9 +120,7 @@ func TestConnSetGet_SingleFlightPerKey(t *testing.T) {
 	}
 }
 
-// TestConnSetGet_DifferentKeysDialConcurrently confirms the single-flight above is per-key, not an
-// accidental whole-ConnSet serialization: two different not-yet-open keys must still be able to
-// dial at the same time.
+// Single-flight is per key: different keys dial concurrently.
 func TestConnSetGet_DifferentKeysDialConcurrently(t *testing.T) {
 	release := make(chan struct{})
 	started := make(chan struct{}, 2)

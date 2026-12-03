@@ -98,11 +98,7 @@ func TestComputeEffectiveOrder_TiebreakerAppendedDeduped(t *testing.T) {
 	}
 }
 
-// A requested sort column that is nullable disqualifies keyset pagination even
-// though a tiebreaker is present — `(col, pk) > (val, pk)` is SQL-UNKNOWN wherever col IS NULL, so
-// a naive grant here would either silently drop every NULL row from all keyset pages forever, or
-// hard-fail a page whose boundary row has a NULL sort value. Only the tiebreaker itself had to be
-// non-nullable; the user's own requested sort columns were never checked.
+// A nullable sort column disqualifies keyset paging: (col, pk) > (val, pk) is UNKNOWN where col IS NULL, dropping NULL rows.
 func TestComputeEffectiveOrder_NullableSortColumnDisqualifiesKeyset(t *testing.T) {
 	columns := []model.ColumnMeta{col("id", 0, true), nullableCol("name", 1), col("created_at", 2, false)}
 	sort := structuredSort(model.SortTerm{Column: "name", Direction: "asc"})
@@ -154,11 +150,7 @@ func TestComputeEffectiveOrder_InvalidDirectionRejected(t *testing.T) {
 	}
 }
 
-// The exact operator-mismatch BuildKeysetPredicate itself would have produced had an upper-case
-// direction ever reached it (confirming the "silent mispaging", not just a rejected input,
-// is what ComputeEffectiveOrder's new guard prevents): "after" with the lowercase-correct "asc"
-// picks ">", but the same "after" with "ASC" — never matching the lowercase-only comparison —
-// wrongly picks "<", reversing the page's own scan direction.
+// An upper-case direction would pick the wrong operator ("after"+"ASC" picks "<") and silently reverse paging.
 func TestBuildKeysetPredicate_CaseSensitiveDirectionMismatchDemonstratesF11(t *testing.T) {
 	lower := BuildKeysetPredicate([]string{"id"}, "asc", "after", 1, func(i int) string { return "$" + strconv.Itoa(i) })
 	upper := BuildKeysetPredicate([]string{"id"}, "ASC", "after", 1, func(i int) string { return "$" + strconv.Itoa(i) })
@@ -170,9 +162,7 @@ func TestBuildKeysetPredicate_CaseSensitiveDirectionMismatchDemonstratesF11(t *t
 	}
 }
 
-// a primary-key column whose own Nullable bit is (mistakenly, per SQLite's own pragma quirk for a
-// bare `INTEGER PRIMARY KEY`) set true is exempted — sorting by the primary key, the single most
-// common sort column in the whole catalog, must stay keyset-eligible.
+// A primary-key column wrongly flagged nullable (SQLite INTEGER PRIMARY KEY pragma quirk) stays keyset-eligible.
 func TestComputeEffectiveOrder_NullablePrimaryKeySortColumnStillEligible(t *testing.T) {
 	pk := nullableCol("id", 0)
 	pk.IsPrimaryKey = true
@@ -217,9 +207,7 @@ func TestComputeEffectiveOrder_NoSortEligibleOnTiebreaker(t *testing.T) {
 	}
 }
 
-// 8. a page token carries a fingerprint of the request that produced it, and decoding refuses one
-// taken under a different filter/sort — without this the cursor silently pages through the wrong
-// query's keyset.
+// A token carries its request fingerprint; decoding under a different filter/sort must be refused.
 func TestPageToken_MismatchedFingerprint(t *testing.T) {
 	token := EncodePageToken([]string{"id", "42"}, RequestFingerprint(map[string]int{"a": 1}))
 	_, err := DecodePageToken(token, RequestFingerprint(map[string]int{"a": 2}))
@@ -403,9 +391,7 @@ func TestStripOneTrailingSemicolon(t *testing.T) {
 	}
 }
 
-// Finding F10: a filter ending in a `--` line comment used to comment out WhereClause's own closing
-// paren (`WHERE (x = 1 -- note)`), breaking every read/count built from it. The closing paren must
-// survive on its own line regardless.
+// A filter ending in a -- comment must not eat the closing paren.
 func TestWhereClause_TrailingLineCommentDoesNotEatClosingParen(t *testing.T) {
 	filter := "x = 1 -- note"
 	got := WhereClause(&filter)

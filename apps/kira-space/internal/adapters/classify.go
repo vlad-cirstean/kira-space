@@ -18,10 +18,7 @@ const (
 	ClassUnknown OpClass = "unknown" // classified by nothing; the caller applies its strictest rule
 )
 
-// StatementClassifier is optional adapter surface, deliberately not a method on Adapter: only the
-// kinds with a console (Caps().SQL, or Mongo/Redis's own console grammar) can answer it at all,
-// and adding a tenth method every adapter must stub would be the "hardcoded kind list" Caps exists
-// to prevent, spelled differently.
+// StatementClassifier is optional adapter surface, not an Adapter method: only console kinds can answer, and a method every adapter stubs is the hardcoded kind list Caps prevents.
 type StatementClassifier interface {
 	ClassifyStatement(ctx context.Context, statement string) (OpClass, error)
 }
@@ -54,16 +51,11 @@ var sqlReadKeywords = map[string]bool{
 	"SHOW": true, "VALUES": true, "TABLE": true,
 }
 
-// sqlAnalyzeKeyword and sqlIntoKeyword are single-word sqlWordBoundaryContainsAny vocabularies,
-// package-level for the same reason as sqlWriteKeywords/sqlDDLKeywords above: a literal
-// map[string]bool{...} at each call site allocated fresh on every ExplainAnalyzeTarget/
-// ClassifySQL call.
+// Single-word vocabularies, package-level to avoid a map allocation per call.
 var sqlAnalyzeKeyword = map[string]bool{"ANALYZE": true, "ANALYSE": true}
 var sqlIntoKeyword = map[string]bool{"INTO": true}
 
-// sqlWordBoundaryContainsAny reports whether any upper-cased word in s (split on non-word runes)
-// is a key of words — used where a keyword can appear anywhere in the statement (WITH bodies,
-// SELECT ... INTO), not just leading.
+// sqlWordBoundaryContainsAny reports whether any upper-cased word in s is a key of words.
 func sqlWordBoundaryContainsAny(s string, words map[string]bool) bool {
 	for _, field := range strings.FieldsFunc(s, isSQLWordBoundary) {
 		if words[strings.ToUpper(field)] {
@@ -73,9 +65,7 @@ func sqlWordBoundaryContainsAny(s string, words map[string]bool) bool {
 	return false
 }
 
-// isSQLWordBoundary splits on anything that is not a letter, digit or underscore — the same
-// notion of "word" a regexp \b boundary uses, applied by hand so ClassifySQL needs no additional
-// regexp beyond the ones sqlReadWrite already defines in errors.go.
+// isSQLWordBoundary splits on anything but letter, digit or underscore (regexp \b semantics).
 func isSQLWordBoundary(r rune) bool {
 	return !(r == '_' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'))
 }
@@ -187,11 +177,7 @@ func ClassifySQL(statement string, d SQLDialect) OpClass {
 	case sqlDDLKeywords[keyword]:
 		return ClassDDL
 	default:
-		// PRAGMA, SET, USE, BEGIN, COMMIT, ROLLBACK, CALL, DO, EXEC and an empty statement all land
-		// here. PRAGMA is called out because `PRAGMA journal_mode=WAL` writes; SET because a session
-		// change is neither a read nor a write in this vocabulary; the transaction verbs because
-		// AssertNoTransactionEscalation already rejects them on a read-only connection and they
-		// express no data intent here.
+		// PRAGMA (journal_mode=WAL writes), SET, transaction verbs (rejected earlier on read-only connections), CALL, DO, EXEC and empty statements land here.
 		return ClassUnknown
 	}
 }

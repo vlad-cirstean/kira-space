@@ -5,10 +5,7 @@ import (
 	"sync"
 )
 
-// QueryTracker is index.ts's opRuntime's own trackerFor/inFlight bookkeeping, generalized over the
-// per-engine "running query" identity Q (mysqlfamily/postgres's own RunningQuery struct; a bare
-// query_id string for clickhouse) — postgres/mysqlfamily/clickhouse's own adapter.go each carried
-// this verbatim.
+// QueryTracker tracks in-flight opIDs and their per-engine running-query identity Q.
 type QueryTracker[Q comparable] struct {
 	mu sync.Mutex
 	// inFlight counts query.go/console.go's own adapters.RunWithAbortRace background goroutines
@@ -53,16 +50,12 @@ func (t *QueryTracker[Q]) TrackerFor(opID string) func(q Q) (release func()) {
 	}
 }
 
-// PopRunning is Cancel's own lookup: the running query registered for opID, if any, removed from
-// the map in the same locked step so a racing release can never re-delete a different (later)
-// query's own registration for the same opID.
+// PopRunning returns and removes opID's running query in one locked step, so a racing release cannot delete a later registration.
 func (t *QueryTracker[Q]) PopRunning(opID string) (q Q, ok bool) {
 	return t.PopRunningWith(opID, nil)
 }
 
-// PopRunningWith is PopRunning that also runs onPop, under the tracker lock, for a popped query.
-// A query's release takes the same lock, so whatever onPop registers (a pending cancel against
-// the query's connection) is visible before the query's op can release that connection.
+// PopRunningWith also runs onPop under the lock; a release takes the same lock, so a pending cancel registered by onPop is visible before the connection releases.
 func (t *QueryTracker[Q]) PopRunningWith(opID string, onPop func(Q)) (q Q, ok bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -74,10 +67,7 @@ func (t *QueryTracker[Q]) PopRunningWith(opID string, onPop func(Q)) (q Q, ok bo
 	return q, ok
 }
 
-// Snapshot returns a copy of every opID currently tracked as running, without removing any of them
-// — Disconnect's own first step, cancelling each server-side (its existing Cancel path) before
-// Drain, rather than relying on Drain's own inFlight.Wait() to eventually unblock on its own once
-// a query happens to finish.
+// Snapshot copies all running opIDs without removing them; Disconnect cancels each before Drain.
 func (t *QueryTracker[Q]) Snapshot() []string {
 	t.mu.Lock()
 	defer t.mu.Unlock()

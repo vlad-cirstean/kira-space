@@ -25,10 +25,7 @@ type OrderTerm struct {
 	Direction string // "asc" | "desc"
 }
 
-// QuoteIdentDouble is read.ts's quoteIdent for the double-quote dialects (Postgres, SQLite): NUL
-// is unreachable through any real identifier but panics rather than threading an error return
-// through every call site, matching each adapter's own note (the recover() boundary turns
-// this into a failed op, never a crash).
+// QuoteIdentDouble quotes for double-quote dialects. NUL panics (recover() boundary fails the op) rather than threading an error.
 func QuoteIdentDouble(name string) string {
 	if strings.ContainsRune(name, '\x00') {
 		panic(Contract("identifier contains a NUL byte", nil))
@@ -56,12 +53,7 @@ type ReadReq struct {
 	Conditions []model.Condition
 }
 
-// BuildKeysetWhereSQL extends whereSQL with the keyset boundary predicate decoded from the cursor
-// token, when the request wants one. addParam appends a value and returns its 1-based
-// placeholder index (a "?"-style placeholder ignores the index; a "$N"-style one needs it).
-// Token values are cell display text; isBinary names the columns whose "0x<hex>" display text must
-// be decoded back to raw bytes before binding, or the predicate compares the column with the ASCII
-// of the display text and pages wrongly.
+// BuildKeysetWhereSQL extends whereSQL with the cursor's keyset predicate. addParam returns the 1-based placeholder index. isBinary columns decode "0x<hex>" back to bytes before binding, or paging breaks.
 func BuildKeysetWhereSQL(req ReadReq, order EffectiveOrder, fingerprint, whereSQL string, quote func(string) string, placeholder func(int) string, addParam func(any) int, isBinary func(string) bool) (string, error) {
 	keyValues, err := DecodePageToken(req.Cursor.Token, fingerprint)
 	if err != nil {
@@ -96,9 +88,7 @@ func BuildKeysetWhereSQL(req ReadReq, order EffectiveOrder, fingerprint, whereSQ
 	return "WHERE " + predicate, nil
 }
 
-// BuildPageSQL assembles the final SELECT text: SELECT/FROM, the (already keyset-extended) WHERE,
-// ORDER BY and LIMIT/OFFSET, in that order. The LIMIT param is bound before the OFFSET one — params
-// must line up with the placeholders left to right for a "?"-style dialect.
+// BuildPageSQL assembles SELECT/FROM/WHERE/ORDER BY/LIMIT/OFFSET. LIMIT binds before OFFSET so "?" params line up.
 func BuildPageSQL(relationSQL, selectList, whereSQL, orderBySQL string, req ReadReq, placeholder func(int) string, addParam func(any) int) string {
 	// fetch pageSize + 1 to compute hasMore without a count.
 	limitIdx := addParam(req.PageSize + 1)
@@ -119,10 +109,7 @@ func BuildPageSQL(relationSQL, selectList, whereSQL, orderBySQL string, req Read
 	return strings.Join(sqlParts, "\n")
 }
 
-// NewParamAccumulator returns an addParam closure over its own params slice — the shape
-// BuildKeysetWhereSQL/BuildPageSQL expect. A "?"-style placeholder ignores the returned index, so
-// only append order (left to right, matching the "?"s in the SQL text) matters for it; a "$N"-style
-// one uses the index directly.
+// NewParamAccumulator returns an addParam closure; "?" dialects use only append order, "$N" dialects use the index.
 func NewParamAccumulator() (addParam func(any) int, params *[]any) {
 	var p []any
 	return func(v any) int {
@@ -167,11 +154,7 @@ func BuildOrderBy(terms []OrderTerm, quote func(string) string) string {
 	return strings.Join(parts, ", ")
 }
 
-// BuildKeysetPredicate ports sql-text.ts's buildKeysetPredicate: a row-value comparison for a
-// keyset boundary, e.g. (col1, col2) > (p1, p2). columns are already quoted identifiers.
-// direction/mode select the operator: 'after' compares forward in the requested direction;
-// 'before' — having flipped the ORDER BY and reversed the builder — needs the mirror-image
-// comparison for that same flip.
+// BuildKeysetPredicate builds a row-value comparison (c1, c2) > (p1, p2) from quoted columns. 'before' (flipped ORDER BY) needs the mirrored operator.
 func BuildKeysetPredicate(columns []string, direction, mode string, firstParamIndex int, placeholder func(int) string) string {
 	operator := "<"
 	if (mode == "after") == (direction == "asc") {
@@ -219,9 +202,7 @@ func DecodePageToken(token, expectedFingerprint string) ([]string, error) {
 	return payload.K, nil
 }
 
-// RequestFingerprint ports sql-text.ts's requestFingerprint: sha1 -> hex -> first 16 chars.
-// Deterministic within a process is all that is required — a token is only ever decoded by the
-// process that minted it.
+// RequestFingerprint: sha1 hex, first 16 chars. Process-local is enough; only the minting process decodes tokens.
 func RequestFingerprint(parts any) string {
 	raw, err := json.Marshal(parts)
 	if err != nil {
@@ -265,9 +246,7 @@ func ResolveProjection(columns []model.ColumnMeta, requested []string) ([]model.
 	return resolved, nil
 }
 
-// SafeInt ports sql-text.ts's safeInt. Go's int is already integral, so only the negative check
-// survives — app-generated integers only (pageSize+1, a port-validated offset), inlined into SQL
-// rather than bound, per each adapter's own note.
+// SafeInt rejects negatives; for app-generated integers inlined into SQL.
 func SafeInt(value int, label string) (int, error) {
 	if value < 0 {
 		return 0, Contract(fmt.Sprintf("invalid %s: %d", label, value), nil)
@@ -275,13 +254,7 @@ func SafeInt(value int, label string) (int, error) {
 	return value, nil
 }
 
-// WhereClause ports sql-text.ts's whereClause: WHERE (<filter>) or "" — always parenthesised so a
-// keyset predicate joined by a bare AND never silently changes the user's own filter's meaning. The
-// closing paren sits on its own line, after a newline: a filter ending in a `--` line
-// comment (`x = 1 -- note`) would otherwise comment out the closing paren itself — and, for a
-// keyset request, everything BuildKeysetWhereSQL appends after it too — breaking every read/count
-// against that filter. A `/* */` block comment has no such gap (it terminates itself), only a
-// trailing line comment does, since nothing before this function's own appended text can close it.
+// WhereClause returns WHERE (<filter>) or "", parenthesised so a joined keyset AND keeps the filter's meaning. The closing paren sits on its own line: a trailing -- comment in the filter would otherwise swallow it.
 func WhereClause(filter *string) string {
 	if filter == nil || strings.TrimSpace(*filter) == "" {
 		return ""
@@ -628,9 +601,7 @@ func BuildScanOrderBy(sort_ *model.SortSpec, order EffectiveOrder, reverseRows b
 	return BuildOrderBy(scanTerms, quote)
 }
 
-// KeysetPositionArgs is the Go analogue of sql-text.ts's buildKeysetPosition argument object.
-// A8: DisplayRowCount + CellAt replaces the TS generic Row type — the same dependency (a fetched
-// row's cell as text), spelled without a type parameter every caller would otherwise have to name.
+// KeysetPositionArgs is buildKeysetPosition's argument object; DisplayRowCount and CellAt replace the TS generic row type.
 type KeysetPositionArgs struct {
 	Cursor          model.PageCursor
 	PageSize        int
@@ -660,9 +631,7 @@ func keysetValueAt(args KeysetPositionArgs, row int) ([]string, error) {
 	return values, nil
 }
 
-// nextPrevTokens builds the next/prev keyset tokens for a keyset-eligible, non-empty page,
-// following the same forward/backward availability rule per cursor mode BuildKeysetPosition always
-// used.
+// nextPrevTokens builds next/prev keyset tokens for a keyset-eligible non-empty page, per cursor-mode availability.
 func nextPrevTokens(args KeysetPositionArgs, rowCount int) (nextToken, prevToken *string, err error) {
 	hasForward := args.ProbedExtra
 	if args.Cursor.Mode == "before" {

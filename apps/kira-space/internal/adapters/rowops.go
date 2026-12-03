@@ -9,10 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// RunRowOps is redis/mongo/s3/sqs's own mutate loop, carried verbatim across all four: readOnly
-// guard, iterate plan.Ops, call apply per op, accumulate the affected count, assemble the result.
-// apply owns the per-op-kind switch and any per-engine error mapping; i is the op's own index in
-// plan.Ops, for an apply that wants it.
+// RunRowOps is the shared mutate loop of redis/mongo/s3/sqs: read-only guard, apply per op, accumulate count. apply owns the per-kind switch; i is the op index.
 func RunRowOps(ctx context.Context, plan model.MutationPlan, readOnly bool, apply func(ctx context.Context, i int, op model.MutationRowOp) (affected int, err error)) (model.MutationResult, error) {
 	if err := AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
@@ -31,12 +28,7 @@ func RunRowOps(ctx context.Context, plan model.MutationPlan, readOnly bool, appl
 	return model.MutationResult{AffectedRows: affectedRows}, nil
 }
 
-// RunKindDispatched folds mutate's own statements-join + SetCommand + RunRowOps call, repeated
-// across mongo/redis/s3/sqs with a hand-rolled ";\n" join loop the strings.Join replacement missed.
-// dispatch is the caller's own per-op-kind switch — sqs's own
-// switch (no true "update" case, an unsupported error instead) genuinely differs from
-// mongo/redis/s3's shared "update/delete/default-insert" shape (DispatchUpdateDeleteInsert
-// below), so the switch itself is the caller's, not folded in here.
+// RunKindDispatched joins statements, calls SetCommand and RunRowOps. dispatch is the caller's per-kind switch (sqs differs from mongo/redis/s3, see DispatchUpdateDeleteInsert).
 func RunKindDispatched(ctx context.Context, op *OpCtx, plan model.MutationPlan, readOnly bool, statements []string, dispatch func(ctx context.Context, i int, rowOp model.MutationRowOp) (int, error)) (model.MutationResult, error) {
 	op.SetCommand(strings.Join(statements, ";\n"))
 	return RunRowOps(ctx, plan, readOnly, dispatch)

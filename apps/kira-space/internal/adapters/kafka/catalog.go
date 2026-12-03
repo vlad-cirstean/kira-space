@@ -13,7 +13,7 @@ import (
 )
 
 // isInternalGroup mirrors catalog.ts's isInternal — kept for groups only. kadm.ListedGroup has no
-// internal flag the broker itself supplies, unlike a topic's own IsInternal ( E10).
+// internal flag the broker itself supplies, unlike a topic's own IsInternal.
 func isInternalGroup(name string) bool {
 	return strings.HasPrefix(name, "__")
 }

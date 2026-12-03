@@ -75,9 +75,7 @@ func (g *ConnGuard) WaitInFlight() {
 	g.m.Unlock()
 }
 
-// BeginCancel records a server-side cancel about to be aimed at the query running on this
-// connection. Call it in the same locked step that pops the running query, so the op's Release
-// cannot slip past it.
+// BeginCancel records a server-side cancel about to be aimed at this connection's query. Call it in the locked step that pops the query so Release cannot slip past.
 func (g *ConnGuard) BeginCancel() {
 	g.init()
 	g.m.Lock()
@@ -104,10 +102,8 @@ func (g *ConnGuard) waitIdle() {
 	g.m.Unlock()
 }
 
-// Release ends an op's use of the connection. The connection stays held until abandoned background
-// queries and any cancel still in flight have finished, or that cancel could land on the next op's
-// query on the same backend. When something is still pending the wait runs in the background, so
-// the op itself (a Stop on it, a Disconnect) never blocks on a hung query; later ops queue on Lock.
+// Release ends an op's use of the connection. It stays held until abandoned queries and in-flight cancels finish, or a cancel could hit the next op's query.
+// Pending waits run in the background so Stop/Disconnect never blocks on a hung query.
 func (g *ConnGuard) Release() {
 	g.init()
 	g.m.Lock()
@@ -123,9 +119,7 @@ func (g *ConnGuard) Release() {
 	}()
 }
 
-// CloseWithin runs graceful once the connection is free, or force when ctx ends or grace passes
-// first. force must unblock a stuck reader (close the socket); the holder's op then fails and
-// releases on its own.
+// CloseWithin runs graceful once the connection is free, or force when ctx ends or grace passes. force must unblock a stuck reader.
 func (g *ConnGuard) CloseWithin(ctx context.Context, grace time.Duration, graceful, force func()) {
 	g.init()
 	timer := time.NewTimer(grace)

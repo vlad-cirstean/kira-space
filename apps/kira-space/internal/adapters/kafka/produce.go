@@ -102,7 +102,7 @@ func produce(ctx context.Context, client *kgo.Client, topic string, readOnly boo
 
 	// A capability gain over produce.ts, whose own comment concedes it can only report "queued into
 	// librdkafka", not "the broker acknowledged this specific message" — ProduceSync reports
-	// exactly that ( E14).
+	// exactly that.
 	results := client.ProduceSync(ctx, records...)
 	// Results arrive in completion order, so a record's position comes from its identity.
 	position := make(map[*kgo.Record]int, len(records))

@@ -62,7 +62,7 @@ type readFingerprintParts struct {
 // headersToPlain is read.ts's headersToPlain, folded onto franz-go's flat, ordered []RecordHeader
 // ({Key string; Value []byte}) — closer to librdkafka's own [{k:v}] array than to kafkajs's
 // Record, so the repeated-key promotion (a second occurrence of a header name becomes a []string)
-// ports unchanged in intent ( E8).
+// ports unchanged in intent.
 func headersToPlain(headers []kgo.RecordHeader) map[string]any {
 	out := map[string]any{}
 	for _, h := range headers {
@@ -395,7 +395,7 @@ func pollRound(ctx context.Context, browse *kgo.Client, windows []partitionWindo
 
 	if err := fetches.Err(); err != nil {
 		if ctx.Err() != nil {
-			// The op's own context is what ended this, not the round's bound ( E3).
+			// The op's own context is what ended this, not the round's bound.
 			return collected, pollRoundStop, adapters.T(adapters.CodeCancelled, "backend.studio.adapter.cancelled.body", nil, ctx.Err())
 		}
 		if errors.Is(err, kgo.ErrClientClosed) {

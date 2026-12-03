@@ -131,7 +131,7 @@ func CellAt(t *testing.T, p page.TabularPage, col, row int) *string {
 }
 
 // chunkCellAt is CellAt's one-chunk shape, shared by the Document/KeyValue readers below — a
-// page.Chunk's null-vs-empty-string distinction ( A4) matters here exactly as it does for a
+// page.Chunk's null-vs-empty-string distinction matters here exactly as it does for a
 // TabularPage's own cells, and getting it wrong in a per-package copy is the risk gap 3 named.
 func chunkCellAt(t *testing.T, chunk page.Chunk, row int) *string {
 	t.Helper()

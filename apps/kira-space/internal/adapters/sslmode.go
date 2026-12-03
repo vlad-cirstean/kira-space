@@ -1,17 +1,8 @@
 package adapters
 
-// This file hoists the sslmode vocabulary switch all six TLS-capable adapters' own client.go
-// independently re-implemented: re-read Options["sslmode"], treat "" and
-// "disable" as no TLS, and fail loudly on anything outside that adapter's own accepted vocabulary.
-// Each adapter keeps its own tls.Config construction — the mysql-family TLS registry, pg
-// verify-ca's hostname-skipping chain check, ClickHouse's scheme choice, and redis's rediss://
-// implying TLS — since those differ by driver, not by vocabulary.
+// Shared sslmode vocabulary check for the TLS-capable adapters. Each adapter keeps its own tls.Config; those differ by driver.
 
-// ParseSSLMode reads Options["sslmode"] and normalizes the shared empty/"disable" convention every
-// adapter's own switch already agreed on: missing, "", or "disable" means no TLS at all
-// (enabled=false, mode=""). Any other value must be one of accepted, or this fails loudly with
-// "<engine>: unknown sslmode "<value>"" — a typo here must never silently fall back to a plaintext
-// connection while the user believes TLS is configured.
+// ParseSSLMode: missing, "" or "disable" means no TLS. Anything outside accepted fails loudly with "<engine>: unknown sslmode"; a typo must never fall back to plaintext.
 func ParseSSLMode(options map[string]any, engine string, accepted ...string) (mode string, enabled bool, err error) {
 	raw, ok := options["sslmode"].(string)
 	if !ok || raw == "" || raw == "disable" {

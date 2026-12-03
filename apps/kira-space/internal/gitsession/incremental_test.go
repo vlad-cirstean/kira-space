@@ -514,7 +514,7 @@ func waitForRefsChangedInc(t *testing.T, entry *RepoEntry) {
 }
 
 // A renamed file with identical content keeps its review under the new path; an edited rename does
-// not ( Q5).
+// not.
 func TestRangeFiles_RenamedUnchangedKeepsReview(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
