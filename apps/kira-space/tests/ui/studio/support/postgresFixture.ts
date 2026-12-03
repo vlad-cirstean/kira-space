@@ -438,8 +438,7 @@ export function compositePkConnectAndOpen(connectionId: string): {
   };
 }
 
-// `composite_pk`) still gets a correct, real children list to search rather than one trimmed to
-// what order_items alone needed.
+// database:kira_test/schema:app's full real capture, kept apart from orderItemsFixture() so a spec searching for a different table (e.g. `composite_pk`) gets the whole children list.
 export const APP_CHILDREN = [
   {
     kind: 'table',

@@ -10,11 +10,9 @@ import { collectionRow } from './support/apiRows';
 import { acceptConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
 
-// Located by row id, not label: collections.spec.ts's helper over the collections tree's row
-// (`[data-testid="collection-row"]`), a different tree from tests/ui/support/tree.ts's `[data-testid="tree-row"]`.
+// Located by row id, not label: collections.spec.ts's helper over `collection-row`, a different tree from tests/ui/support/tree.ts's `tree-row`.
 
-// Seven tests driving both wire planes mocked: the `Call` bound-call endpoint via installControlMocks' snapshots, and the
-// pushed message channel via `emitWailsEvent`.
+// Both wire planes are mocked: the `Call` endpoint via installControlMocks' snapshots, and the pushed message channel via `emitWailsEvent`.
 
 async function openHttpModeAndNewGrpcRequest(page: Page): Promise<void> {
   await modeTab(page, 'api').click();
@@ -115,13 +113,11 @@ test('gRPC request — open a tab and browse a schema', async ({ relaunch }) => 
   const view = page.locator('[data-testid="grpc-request-view"]');
   await expect(view).toBeVisible();
 
-  // The request/response splitter draws a visible divider at rest (no line or grab affordance before the pointer crossed it).
   await expect
     .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
     .not.toBe('none');
 
-  // The right icon (distinct from HTTP's 'globe') and, once a target exists, the right title (grpcRequestTitle falls to
-  // the target when no name/service/method is set).
+  // The gRPC icon (distinct from HTTP's 'globe') and, once a target exists, the title (grpcRequestTitle falls back to the target).
   const tab = page.locator('[data-testid="tab"]');
   await expect(tab).toHaveCount(1);
   await expect(tab.locator('.codicon-symbol-interface')).toBeVisible();
@@ -149,8 +145,7 @@ test('gRPC request — open a tab and browse a schema', async ({ relaunch }) => 
   );
 });
 
-// The method select must not shrink to its widest <option> label (a fraction of the address field for short method
-// names): both are flex: 1 in the same toolbar row, so their widths track closely.
+// The method select must not shrink to its widest `<option>` label: both it and the address field are flex: 1 in one toolbar row, so widths track closely.
 test('gRPC request — the method select is as wide as the address field beside it (D10)', async ({
   relaunch,
 }) => {
@@ -168,13 +163,11 @@ test('gRPC request — the method select is as wide as the address field beside 
   expect(Math.abs(methodBox.width - targetBox.width) / targetBox.width).toBeLessThan(0.1);
 });
 
-// GrpcRequestView's watcher calls loadSchema per keystroke of the target field; without a debounce
-// a fast typist fires one Describe round trip per character.
+// GrpcRequestView's watcher calls loadSchema per keystroke of the target; without a debounce a fast typist fires one Describe per character.
 test('gRPC request — typing the target debounces schema loads to one call', async ({
   relaunch,
 }) => {
-  // GrpcRequestView.vue's own constant — restated here rather than imported across the web/node
-  // tsconfig boundary (this suite's existing convention, see `global.d.ts:1`-`5`).
+  // Restated from GrpcRequestView.vue, not imported across the web/node tsconfig boundary.
   const SCHEMA_LOAD_DEBOUNCE_MS = 150;
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.grpcDescribe, response: UNARY_SCHEMA }];
   const { window: page, control } = await relaunch({ control: CONTROL });
@@ -185,15 +178,14 @@ test('gRPC request — typing the target debounces schema loads to one call', as
   await page.keyboard.type('demo.example.com:443');
 
   const describeCalls = () => control.log().filter((e) => e.channel === IPC.grpcDescribe);
-  // Time has not moved, so no wall-clock budget is being asserted here: the debounce *cannot*
-  // have elapsed, however slowly the harness typed.
+  // Time has not moved, so the debounce cannot have elapsed however slowly the harness typed.
   expect(describeCalls()).toHaveLength(0);
   await page.clock.runFor(SCHEMA_LOAD_DEBOUNCE_MS - 1);
   expect(describeCalls()).toHaveLength(0);
   await page.clock.runFor(2);
   await expect.poll(() => describeCalls().length).toBe(1);
   expect(describeCalls()[0]?.args).toMatchObject({ target: 'demo.example.com:443' });
-  // No trailing duplicate: one debounce, one call, not one-per-keystroke arriving late.
+  // No trailing duplicate: one debounce, one call, not one per keystroke arriving late.
   await page.clock.runFor(2_000);
   expect(describeCalls()).toHaveLength(1);
 });
@@ -211,12 +203,10 @@ test('gRPC request — choosing a method seeds the Message editor with its templ
 
   await page.locator('[data-testid="grpc-method-row"]').nth(1).click();
 
-  // Selecting a method switches the request pane to Message (SchemaBrowser's own selectMethod)…
   await expect(page.locator('[data-testid="grpc-request-pane"]')).toContainText('pageSize');
   const editor = page.locator('[data-testid="grpc-message-editor"]');
   await expect(editor).toBeVisible();
   expect(await editorText(editor)).toBe('{\n  "pageSize": 0\n}');
-  // …and the toolbar's method chip and select both reflect the chosen method.
   await expect(page.locator('[data-testid="grpc-method-chip"]')).toContainText(
     'demo.Items/ListItems',
   );
@@ -262,20 +252,17 @@ test('gRPC request — a unary call renders its status, message and metadata', a
   await expect(chip).toContainText('OK (0)');
   await expect(chip).toHaveClass(/ok/);
 
-  // A unary call's single message is auto-expanded.
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(1);
   const messageBody = page.locator('[data-testid="grpc-message-entry"]');
   expect(await editorText(messageBody)).toContain('Hello, Ada!');
 
-  // Both header and trailer groups render.
   await page.click('[data-testid="grpc-response-pane-metadata"]');
   const metadata = page.locator('[data-testid="grpc-response-metadata"]');
   await expect(metadata).toContainText('content-type');
   await expect(metadata).toContainText('application/grpc');
   await expect(metadata).toContainText('grpc-status');
 
-  // The response pane has HTTP's find-in-body, scoped to the selected message's JSON via the editor/findRanges.ts
-  // rangeHighlights seam.
+  // The response pane has HTTP's find-in-body, scoped to the selected message's JSON via the editor/findRanges.ts rangeHighlights seam.
   await page.click('[data-testid="grpc-response-pane-messages"]');
   await page.click('[data-testid="grpc-find-toggle"]');
   const findBar = page.locator('[data-testid="http-find-bar"]');
@@ -323,16 +310,10 @@ test('gRPC request — a non-OK status is a result, not an error', async ({ rela
   const chip = page.locator('[data-testid="grpc-status-chip"]');
   await expect(chip).toContainText('PermissionDenied (7)');
   await expect(chip).toHaveClass(/err/);
-  // A non-OK status never renders as a MessageStrip error.
   await expect(page.locator('[data-testid="grpc-call-error"]')).toHaveCount(0);
 });
 
-/**
- * Holds the `GrpcService.Call` bound call open forever, as the real backend's `runServerStream` blocks for the life of
- *  the stream: every UI update for a streaming test comes from `emitWailsEvent`'s push channel. Registered after
- *  `relaunch()` so it is the most recent `page.route` handler for `/wails/runtime` and wins (Playwright evaluates routes
- *  in reverse registration order); other bound calls fall back to `installControlMocks`'s handler.
- */
+/** Holds the `GrpcService.Call` bound call open, as the real backend's `runServerStream` blocks for the stream's life; registered after `relaunch()` so it wins (Playwright evaluates routes in reverse registration order). */
 async function holdGrpcCallPending(page: Page): Promise<() => string | undefined> {
   let opId: string | undefined;
   await page.route('**/wails/runtime', async (route, request) => {
@@ -396,7 +377,6 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
     done: false,
   });
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(3);
-  // Still running — Stop stays enabled until the terminal event.
   await expect(page.locator('[data-testid="grpc-request-stop"]')).toBeEnabled();
 
   await emitWailsEvent(page, IPC.grpcCall, {
@@ -421,7 +401,6 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
   await expect(page.locator('[data-testid="grpc-request-stop"]')).toBeDisabled();
 });
 
-// The live message list is capped and must not re-`reduce` its whole array on every push.
 test('gRPC request — the live message list caps at 10,000 and shows the true total', async ({
   relaunch,
 }) => {
@@ -459,7 +438,7 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
   await expect(page.locator('[data-testid="grpc-live-messages-elided"]')).toHaveText(
     `Showing the most recent 10,000 of ${total.toLocaleString('en-US')} messages.`,
   );
-  // The oldest 37 messages were dropped, not the newest — the ones a live user is watching arrive.
+  // The oldest 37 messages are dropped, not the newest a live user is watching arrive.
   await expect(page.locator('[data-testid="grpc-message-offset"]').first()).toHaveText('At 37ms');
 
   await emitWailsEvent(page, IPC.grpcCall, {
@@ -479,8 +458,7 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
     },
   });
 
-  // The message count must be the same true total, not messages.length (capped at 10,000), or it
-  // contradicts the elided-messages strip's "10000 of 10037".
+  // The count must be the true total, not messages.length (capped at 10,000), or it contradicts the elided-messages strip.
   await expect(page.locator('[data-testid="grpc-message-summary"]')).toContainText(
     `${total.toLocaleString('en-US')} messages`,
   );
@@ -527,7 +505,6 @@ test('gRPC request — Stop cancels an in-flight stream and keeps what arrived',
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(2);
 
   await page.click('[data-testid="grpc-request-stop"]');
-  // opsCancel is a void wildcard default (mockRuntime.ts's WILDCARD_DEFAULTS): consumed, not seeded.
   await expect.poll(() => control.log().some((e) => e.channel === IPC.opsCancel)).toBe(true);
 
   await emitWailsEvent(page, IPC.grpcCall, {
@@ -548,7 +525,6 @@ test('gRPC request — Stop cancels an in-flight stream and keeps what arrived',
     },
   });
 
-  // The messages already delivered are kept, and the sentence names the true partial count.
   await expect(page.locator('[data-testid="grpc-message-entry"]')).toHaveCount(2);
   await expect(page.locator('[data-testid="grpc-stopped-strip"]')).toHaveText(
     'Stopped after 2 messages.',
@@ -598,23 +574,20 @@ test('gRPC request — a request in a collection opens the grpc-request tab kind
     { channel: IPC.collectionsCreateGrpcItem, response: CREATED_ITEM },
     { channel: IPC.collectionsList, response: TREE_WITH_ITEM },
     { channel: IPC.collectionsGetGrpcRequest, response: SAVED_REQUEST },
-    // Opening the tab sets a non-empty target, which fires GrpcRequestView's reflection watch: seeded so the Schema pane
-    // behind the method chip has something resolved, though this test asserts only the chip and the tab kind.
+    // Opening the tab sets a target, which fires GrpcRequestView's reflection watch: seeded so the Schema pane has something resolved.
     { channel: IPC.grpcDescribe, response: STREAM_SCHEMA },
     { channel: IPC.collectionsSaveGrpcRequest, response: SAVED_ITEM },
   ];
   const { window: page } = await relaunch({ control: CONTROL });
   await modeTab(page, 'api').click();
 
-  // *New gRPC request* from the tree's context menu creates the row directly; the item is a file entry and is named in
-  // the file.
+  // *New gRPC request* from the tree's context menu creates the row directly; the item is a file entry named in the file.
   await collectionRow(page, 'col-1').click({ button: 'right' });
   await page.click('[data-testid="menu-item-new-grpc-request"]');
 
   const created = collectionRow(page, 'item-grpc-1');
   await expect(created).toBeVisible();
-  // Every gRPC row gets one neutral chip (streaming lives in the method's descriptor, unreachable from a collection row
-  // without a live call): the row's one identifying mark.
+  // Every gRPC row gets one neutral chip (streaming lives in the method descriptor, unreachable from a collection row without a live call).
   await expect(created.locator('[data-testid="grpc-collection-chip"]')).toHaveText('gRPC');
 
   await expect(collectionRow(page, 'item-grpc-1')).toContainText('List items');
@@ -626,8 +599,7 @@ test('gRPC request — a request in a collection opens the grpc-request tab kind
     'demo.Items/ListItems',
   );
 
-  // Save sits in #head-trailing as HTTP's does: right of the request's title, its left edge unmoved when the dirty mark
-  // appears beside the title.
+  // Save sits in #head-trailing as HTTP's does: its left edge does not move when the dirty mark appears beside the title.
   await expect(page.locator('[data-testid="grpc-dirty"]')).toHaveCount(0);
   const target = page.locator('[data-testid="grpc-request-target"]');
   const saveButton = page.locator('[data-testid="grpc-save"]');
@@ -649,7 +621,6 @@ test('gRPC request — a request in a collection opens the grpc-request tab kind
   await expect(page.locator('[data-testid="grpc-dirty"]')).toHaveCount(0);
 });
 
-// Beautify (the view.format command's button): same behaviour as RequestBodyPane's http-body-beautify.
 test('gRPC request — Beautify formats the request message', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [grpcTab({ message: '{"a":1,"b":"two"}' })] },
@@ -663,8 +634,7 @@ test('gRPC request — Beautify formats the request message', async ({ relaunch 
   expect(await editorText(editor)).toBe(BEAUTIFIED);
 });
 
-// One Ctrl/Cmd+Z after Beautify undoes only the formatting, landing on what was typed, not the
-// pre-typing seed.
+// One Ctrl/Cmd+Z after Beautify undoes only the formatting, not the typing before it.
 test('gRPC request — one undo after Beautify undoes only the beautify, not the typing before it (v1.4 regression)', async ({
   relaunch,
 }) => {
@@ -691,8 +661,7 @@ test('gRPC request — one undo after Beautify undoes only the beautify, not the
   expect(await editorText(editor)).toBe(TYPED);
 });
 
-// clearGrpcHistory is reachable from CallHistoryList's toolbar. The structural guard (the delete control is not a
-// <button> nested in a <button>) is in api-ui-consistency.spec.ts; this test drives Clear end to end.
+// The delete-control nesting guard is in api-ui-consistency.spec.ts; this test drives Clear end to end.
 test('gRPC request — the history pane gets a real Clear action', async ({ relaunch }) => {
   const ENTRY = {
     id: 'call-1',
@@ -713,15 +682,13 @@ test('gRPC request — the history pane gets a real Clear action', async ({ rela
   };
   const scope = { itemId: '', tabId: 'tab-grpc-1' };
   const CONTROL: ControlSnapshot[] = [
-    // Switching to History later refetches (the call ran while Messages showed, taking the
-    // lazy/stale branch): three answers, not two.
+    // Switching to History later refetches (the call ran while Messages showed, taking the lazy/stale branch): three answers, not two.
     {
       channel: IPC.tabsList,
       response: [
         grpcTab({ target: 'demo.example.com:443', service: 'demo.Echo', method: 'SayHello' }),
       ],
     },
-    // Sibling tests set `target` + a grpcDescribe snapshot; this one must too.
     { channel: IPC.grpcDescribe, response: UNARY_SCHEMA },
     {
       channel: IPC.grpcCall,
@@ -764,8 +731,6 @@ test('gRPC request — the history pane gets a real Clear action', async ({ rela
   expect(control.log().filter((e) => e.channel === IPC.grpcHistoryClear)).toHaveLength(1);
 });
 
-// Viewing a stored entry whose call produced more than the 100-message cap must show the "first N
-// of M" note.
 test('gRPC request — a stored streaming history entry with elided messages shows a note', async ({
   relaunch,
 }) => {
@@ -875,10 +840,8 @@ test('gRPC request — the history list refreshes after a call made while anothe
         grpcTab({ target: 'demo.example.com:443', service: 'demo.Echo', method: 'SayHello' }),
       ],
     },
-    // A restored tab with no target never triggers loadSchema, so Call stays disabled (see the Clear-action test).
     { channel: IPC.grpcDescribe, response: UNARY_SCHEMA },
-    // Two answers as in http-history.spec.ts: the response pane's mount-time "any history" probe (empty), then what
-    // reopening History fetches after both calls.
+    // Two answers as in http-history.spec.ts: the response pane's mount-time "any history" probe (empty), then what History fetches after both calls.
     { channel: IPC.grpcHistoryList, args: scope, response: [] },
     { channel: IPC.grpcHistoryList, args: scope, response: [NEWEST, OLDEST] },
     {
@@ -898,8 +861,7 @@ test('gRPC request — the history list refreshes after a call made while anothe
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  // Both calls happen with the Messages pane showing (the default) — never opening History in
-  // between, so both take the lazy branch.
+  // Both calls happen with Messages showing, never opening History between, so both take the lazy branch.
   await expect(page.locator('[data-testid="grpc-response-pane-messages"]')).toHaveAttribute(
     'data-state',
     'on',
@@ -913,7 +875,6 @@ test('gRPC request — the history list refreshes after a call made while anothe
 
   const rows = page.locator('[data-testid="grpc-history-row"]');
   await expect(rows).toHaveCount(2);
-  // The history chip reads like the pane's: name and code.
   await expect(rows.first()).toContainText('OK (0)');
 });
 
@@ -957,7 +918,7 @@ test('gRPC request — calling while viewing a stored call shows the new one (P1
         grpcTab({ target: 'demo.example.com:443', service: 'demo.Echo', method: 'SayHello' }),
       ],
     },
-    // A restored tab with no target never triggers loadSchema, so Call stays disabled (see the Clear-action test).
+    // A restored tab with no target never triggers loadSchema, so Call stays disabled.
     { channel: IPC.grpcDescribe, response: UNARY_SCHEMA },
     { channel: IPC.grpcHistoryList, args: scope, response: [STORED] },
     { channel: IPC.grpcHistoryGet, args: { id: 'stored-1' }, response: STORED_SNAPSHOT },
@@ -998,12 +959,10 @@ test('a freshly opened gRPC tab shows the response pane switcher before any call
     control: [{ channel: IPC.tabsList, response: [grpcTab({})] }],
   });
 
-  // Present from the moment the tab opens: the gRPC twin of the HTTP case in api-ui-consistency.spec.ts.
   await expect(page.locator('[data-testid="grpc-response-pane-toggle"]')).toBeVisible();
   await expect(page.locator('[data-testid="grpc-status-chip"]')).toHaveCount(0);
 
-  // Each pane still owns its own empty state — switching to Metadata on a never-called tab
-  // renders the group headers with no rows rather than throwing.
+  // Switching to Metadata on a never-called tab renders the group headers with no rows rather than throwing.
   await page.click('[data-testid="grpc-response-pane-metadata"]');
   await expect(page.locator('[data-testid="grpc-response-metadata"]')).toContainText(
     'No header metadata',
@@ -1020,7 +979,7 @@ test('a non-OK status shows what the code means and what the server said (P18 D1
         grpcTab({ target: 'demo.example.com:443', service: 'demo.Echo', method: 'SayHello' }),
       ],
     },
-    // A restored tab with no target never triggers loadSchema, so Call stays disabled (see the Clear-action test).
+    // A restored tab with no target never triggers loadSchema, so Call stays disabled.
     { channel: IPC.grpcDescribe, response: UNARY_SCHEMA },
     {
       channel: IPC.grpcCall,
@@ -1041,8 +1000,7 @@ test('a non-OK status shows what the code means and what the server said (P18 D1
 
   await page.click('[data-testid="grpc-call"]');
 
-  // The code's meaning is the status chip's tooltip; the server's statusMessage keeps its own line (a message, not a
-  // restatement).
+  // The code's meaning is the status chip's tooltip; the server's statusMessage keeps its own line.
   const chip = page.locator('[data-testid="grpc-status-chip"]');
   const message = page.locator('[data-testid="grpc-status-message"]');
   await expect(page.locator('[data-testid="grpc-status-hint"]')).toHaveCount(0);
@@ -1061,8 +1019,7 @@ test('the gRPC target field fills the toolbar row (P18 D14)', async ({ relaunch 
 
   const target = page.locator('[data-testid="grpc-target"]');
   const widthAt = () => target.evaluate((el) => el.getBoundingClientRect().width);
-  // The method select is `flex: 1` like the address field in the same row, so the two share the window's added width
-  // roughly evenly. TLS toggle and Call stay fixed. Guards a no-op `style="flex: 1"` on the target field that never grew.
+  // The method select is `flex: 1` like the address field, so the two share the window's added width roughly evenly; guards a no-op `flex: 1` on the target field.
   const methodWidthAt = () =>
     page
       .locator('[data-testid="grpc-method-select"]')
@@ -1086,7 +1043,6 @@ test('the gRPC target field fills the toolbar row (P18 D14)', async ({ relaunch 
   const methodAfter = await methodWidthAt();
   const tlsAfter = await tlsWidthAt();
 
-  // Both flex:1 fields grow and together account for roughly the window's delta; neither stays flat.
   const targetGrowth = widthAfter - widthBefore;
   const methodGrowth = methodAfter - methodBefore;
   expect(targetGrowth).toBeGreaterThan(delta * 0.2);
@@ -1095,7 +1051,6 @@ test('the gRPC target field fills the toolbar row (P18 D14)', async ({ relaunch 
   expect(Math.abs(tlsAfter - tlsBefore)).toBeLessThanOrEqual(1);
 });
 
-// An always-visible filter above the list, matching method, status name and time (as HTTP's ResponseHistoryList).
 test('gRPC request — the call history has its own filter (D14)', async ({ relaunch }) => {
   const SAY_HELLO = {
     id: 'call-1',
@@ -1145,7 +1100,7 @@ test('gRPC request — the call history has its own filter (D14)', async ({ rela
   await expect(rows).toHaveCount(2);
 });
 
-// MetadataTable's trailing-blank-row watcher copies FieldRowsTable's (see MetadataTable.vue's header).
+// MetadataTable's trailing-blank-row watcher copies FieldRowsTable's.
 test('gRPC request — a new metadata row scrolls into view when it appears (D16)', async ({
   relaunch,
 }) => {
@@ -1176,8 +1131,7 @@ test('gRPC request — a new metadata row scrolls into view when it appears (D16
   expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(tableBox.y + tableBox.height + 1);
 });
 
-// The growth guard: see http-request.spec.ts's identical test for why it is a separate scenario (scrolled to the top, not
-// the bottom).
+// Growth guard: a separate scenario scrolled to the top, not the bottom (see http-request.spec.ts's identical test).
 test('gRPC request — deleting a metadata row does not scroll (D16 guard)', async ({ relaunch }) => {
   const metadata = Array.from({ length: 30 }, (_, i) => ({
     name: `x-meta-${i}`,
@@ -1202,8 +1156,7 @@ test('gRPC request — deleting a metadata row does not scroll (D16 guard)', asy
   await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
 });
 
-// ---- Contract: api-grpc (backend half: grpcflow TestDescribeReflection, TestUnaryMetadataAndStatus,
-// TestServerStreamAndCancel store the same fixture) ----
+// Contract api-grpc; backend half: grpcflow TestDescribeReflection, TestUnaryMetadataAndStatus, TestServerStreamAndCancel store the same fixture.
 
 interface ContractSchema {
   services: { name: string; fullName: string; methods: { name: string }[] }[];

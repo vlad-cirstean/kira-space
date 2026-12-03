@@ -35,13 +35,11 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  // the request/response splitter draws a visible divider at rest: a bare 4px gap
-  // gives no line or grab affordance.
+  // The splitter draws a visible divider at rest: a bare 4px gap gives no line or grab affordance.
   await expect
     .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
     .not.toBe('none');
 
-  // Typing in the URL updates the Params table without rewriting the URL.
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/users?limit=10');
   const paramRows = page.locator('[data-testid="http-param-row"]');
   const firstParamRow = paramRows.first();
@@ -51,13 +49,11 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
     'https://api.example.com/users?limit=10',
   );
 
-  // Editing the table rewrites the URL.
   await firstParamRow.locator('[data-testid="http-param-value"]').fill('20');
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(
     'https://api.example.com/users?limit=20',
   );
 
-  // A header the builder shows should reach the send args verbatim.
   await page.click('[data-testid="http-request-pane-headers"]');
   const firstHeaderRow = page.locator('[data-testid="http-header-row"]').first();
   await firstHeaderRow.locator('[data-testid="http-header-name"]').fill('Accept');
@@ -69,7 +65,6 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   await expect(status).toContainText('200');
   await expect(status).toHaveClass(/ok/);
 
-  // The request's own args carried the method/URL/headers the builder shows.
   const httpSendCalls = control.log().filter((e) => e.channel === IPC.httpSend);
   expect(httpSendCalls).toHaveLength(1);
   expect(httpSendCalls[0].args).toMatchObject({
@@ -79,10 +74,8 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
     body: { mode: 'none' },
   });
 
-  // Opening a tab persists it.
   expect(control.log().some((e) => e.channel === IPC.tabsSave)).toBe(true);
 
-  // Pretty (default) shows the indented form; Raw shows the compact bytes exactly as sent.
   const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
   await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
@@ -90,7 +83,6 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   await page.click('[data-testid="http-response-view-raw"]');
   expect(await editorText(bodyEditor)).toBe(RESPONSE_BODY);
 
-  // The Headers pane shows a known header row.
   await page.click('[data-testid="http-response-pane-headers"]');
   const responseHeaders = page.locator('[data-testid="http-response-headers"]');
   await expect(responseHeaders).toContainText('Content-Type');
@@ -111,7 +103,6 @@ test('Http request — adding a query param leaves an existing {{variable}} refe
     '{{region}}',
   );
 
-  // Add a second param via the table's own trailing blank row.
   const trailing = paramRows.nth(1);
   await trailing.locator('[data-testid="http-param-name"]').fill('limit');
   await trailing.locator('[data-testid="http-param-value"]').fill('10');
@@ -146,7 +137,6 @@ test('Http request — a 404 shows its own hint', async ({ relaunch }) => {
   const status = page.locator('[data-testid="http-status"]');
   await expect(status).toContainText('404');
   await expect(status).toHaveClass(/err/);
-  // The code's meaning is the chip's tooltip now, not a standing caption below the row.
   await status.hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /no resource at this URL/,
@@ -182,8 +172,7 @@ test('Http request — a header value completes from its own name', async ({ rel
   await expect(secondValue).toHaveValue('Bearer ');
   await secondValue.pressSequentially('{{');
   await expect(secondValue).toHaveValue('Bearer {{}}');
-  // `fake.` is the only dynamic vocabulary offered now — the Postman `$name`
-  // spellings still resolve wherever they are already stored, but are no longer suggested.
+  // `fake.` is the only dynamic vocabulary offered; Postman `$name` spellings still resolve where stored but are not suggested.
   await secondValue.pressSequentially('fake.string');
   await expect(suggestions.filter({ hasText: 'fake.string.uuid' })).toBeVisible({ timeout: 5_000 });
 });
@@ -212,12 +201,10 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [RESTORED_TAB] }];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  // hydrateTabs derives the boot mode from the restored active tab's own kind.
   await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  // The method select is an app-drawn button now, not a native <select>.
   await expect(page.locator('[data-testid="http-method-select"]')).toHaveAttribute(
     'data-value',
     'POST',
@@ -225,8 +212,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
   await expect(page.locator('[data-testid="http-url"]')).toHaveValue(
     'https://api.example.com/widgets',
   );
-  // requestPane restored to 'body' — the JSON body shows immediately, byte-identical to what was
-  // saved (no beautify is ever applied on restore).
+  // requestPane restored to 'body': the JSON body shows byte-identical to what was saved (no beautify on restore).
   const bodyEditor = page.locator('[data-testid="http-request-pane"]');
   await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{"name":"gizmo"}');
@@ -238,8 +224,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
     'application/json',
   );
 
-  // No reconnect gate (there is nothing to reconnect) and no response content — a restored
-  // tab never had a send in this session.
+  // No reconnect gate (nothing to reconnect) and no response content: a restored tab never had a send in this session.
   await expect(view).not.toContainText('Reconnect');
   await expect(page.locator('[data-testid="http-status"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="http-response-pane"]')).toContainText(
@@ -256,21 +241,19 @@ test('Http request — the description toggle reveals a description cell on ever
   await expect(page.locator('[data-testid="http-header-description"]')).toHaveCount(0);
   await page.click('[data-testid="http-field-descriptions-toggle"]');
 
-  // Params: needs a real row, which only exists once the URL carries a query string (URL-is-authoritative design: there is no persisted params array at all).
+  // Params needs a real row, which exists only once the URL carries a query string (the URL is authoritative; no persisted params array).
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/x?limit=10');
   const paramDescription = page.locator('[data-testid="http-param-description"]').first();
   await expect(paramDescription).toBeVisible();
   await paramDescription.fill('page size');
   await expect(paramDescription).toHaveValue('page size');
 
-  // Headers.
   await page.click('[data-testid="http-request-pane-headers"]');
   const headerDescription = page.locator('[data-testid="http-header-description"]').first();
   await expect(headerDescription).toBeVisible();
   await headerDescription.fill('bearer token');
   await expect(headerDescription).toHaveValue('bearer token');
 
-  // Urlencoded body.
   await page.click('[data-testid="http-request-pane-body"]');
   await page.click('[data-testid="http-body-mode-urlencoded"]');
   const urlencodedDescription = page.locator('[data-testid="http-urlencoded-description"]').first();
@@ -278,7 +261,6 @@ test('Http request — the description toggle reveals a description cell on ever
   await urlencodedDescription.fill('form field');
   await expect(urlencodedDescription).toHaveValue('form field');
 
-  // Form-data body.
   await page.click('[data-testid="http-body-mode-formdata"]');
   const formdataDescription = page.locator('[data-testid="http-formdata-description"]').first();
   await expect(formdataDescription).toBeVisible();
@@ -323,7 +305,6 @@ test('Http request — a header description survives a tab reload', async ({ rel
   );
 });
 
-// Guarded on growth only: deleting a row must never move the scroll position.
 test('Http request — a new header row scrolls into view when it appears (D16)', async ({
   relaunch,
 }) => {
@@ -368,13 +349,11 @@ test('Http request — a new header row scrolls into view when it appears (D16)'
   const tableBox = await table.boundingBox();
   const rowBox = await newTrailing.boundingBox();
   if (!tableBox || !rowBox) throw new Error('table/row has no box');
-  // "inside the scroller's client rect": the new row's own box is fully within the container's.
   expect(rowBox.y).toBeGreaterThanOrEqual(tableBox.y);
   expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(tableBox.y + tableBox.height + 1);
 });
 
-// The growth guard (the reasoning: "without it, deleting the second row of forty would jump to the
-// fortieth"): removing a row is a shrink, and must never scroll anywhere.
+// Growth guard: without it, deleting the second row of forty would jump to the fortieth; removing a row is a shrink and must never scroll.
 test('Http request — deleting a header row does not scroll (D16 guard)', async ({ relaunch }) => {
   const headers = Array.from({ length: 30 }, (_, i) => ({
     name: `X-Header-${i}`,
@@ -465,8 +444,7 @@ test('Http request — an incognito tab sends with incognito:true and is never i
   expect(sendCalls).toHaveLength(1);
   expect(sendCalls[0].args).toMatchObject({ incognito: true });
 
-  // Not "no tabsSave at all" — turning incognito on itself fires one immediately (setIncognito's
-  // own on-transition flush) to drop the tab's existing row right away.
+  // Not "no tabsSave at all": turning incognito on fires one immediately (setIncognito's on-transition flush) to drop the tab's existing row.
   const savesAfterToggle = control
     .log()
     .filter((e) => e.channel === IPC.tabsSave)
@@ -502,8 +480,7 @@ test('Http request — a Settings-segment override reaches the wire as the one l
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/ping');
   await page.click('[data-testid="http-request-pane-settings"]');
 
-  // Unchecking Inherit stages the current global value (true) first — a no-op change on its own —
-  // then the checkbox itself flips it to false, the one leaf this request overrides.
+  // Unchecking Inherit stages the current global value (true) first, a no-op on its own; the checkbox then flips it to false.
   await page.click('[data-testid="http-settings-followRedirects-inherit"]');
   await page.click('[data-testid="http-settings-followRedirects"]');
 
@@ -516,8 +493,7 @@ test('Http request — a Settings-segment override reaches the wire as the one l
   expect(args.options).toEqual({ followRedirects: false });
 });
 
-// The override staged above is tab state — it must come back exactly as saved, with the
-// segment's own count badge reflecting it, with no further interaction.
+// The override staged above is tab state: it must come back exactly as saved, with the segment's count badge reflecting it, with no interaction.
 test('Http request — a Settings-segment override survives a tab restore', async ({ relaunch }) => {
   const RESTORED_TAB = {
     id: 'tab-settings-restore',
@@ -559,7 +535,6 @@ test('Http request — a Settings-segment override survives a tab restore', asyn
   await expect(page.locator('[data-testid="http-settings-followRedirects"]')).not.toBeChecked();
 });
 
-// J-HTTP-040 (backend half: httpflow TestCookieJar): the jar is opt-in.
 test('Http request — the cookie jar is opt-in per request', async ({ relaunch }) => {
   const RESPONSE = {
     status: 200,
@@ -594,7 +569,6 @@ test('Http request — the cookie jar is opt-in per request', async ({ relaunch 
   expect((second.args as { options: object }).options).toMatchObject({ disableCookieJar: false });
 });
 
-// Backend half: httpflow TestCookieJar "clear empties the jar".
 test('Http request — Clear cookie jar asks first and clears', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
     control: [{ channel: IPC.httpClearCookies, response: null }],
@@ -667,7 +641,6 @@ function measureGrowField(wrap: Locator): Promise<GrowMeasurement> {
   });
 }
 
-// The grow-field fix, the one assertion a browser is needed for.
 test('Http request — a grow field wraps its textarea and overlay onto the same lines', async ({
   relaunch,
 }) => {
@@ -691,14 +664,11 @@ test('Http request — a grow field wraps its textarea and overlay onto the same
   }
 
   expect(measurement.lineCount).toBeGreaterThanOrEqual(3);
-  expect(measurement.lineCount).toBeLessThanOrEqual(4); // still inside the clamp — see comment above
-  // Defect B: same box.
+  expect(measurement.lineCount).toBeLessThanOrEqual(4);
   expect(Math.abs(measurement.textareaHeight - measurement.overlayHeight)).toBeLessThanOrEqual(1);
-  // Defect C: the box grew to fit — no internal scroll left over.
   expect(measurement.scrollHeight).toBeLessThanOrEqual(measurement.clientHeight);
 
-  // The reported symptom: click near the end of the visible 3rd line (overlay line index 2) and
-  // the caret must land within that line's own character range.
+  // Click near the end of the visible 3rd line (overlay line index 2): the caret must land within that line's character range.
   const line3Start = measurement.lineStarts[2];
   const line4Start = measurement.lineStarts[3] as number | undefined;
   const nearEndIndex = (line4Start ?? measurement.lineStarts[2] + 1) - 1;

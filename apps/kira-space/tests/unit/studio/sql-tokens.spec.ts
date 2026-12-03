@@ -202,7 +202,7 @@ describe('tokenizeSql — keywords, numbers, null', () => {
     expect(names(stmt)).toEqual([
       'Keyword', // SELECT
       'Identifier', // id (F5.1: not a keyword in this repo's curated postgres set)
-      'Punctuation', // ,
+      'Punctuation', // comma
       'Null',
       'Punctuation',
       'Null',

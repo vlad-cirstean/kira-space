@@ -292,7 +292,7 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(results).toHaveCount(1);
   await expect(results).toContainText('1');
 
-  // --- ×: closes one result set; the remaining chip renumbers, a neighbour becomes active -
+  // × closes one result set; the remaining chip renumbers and a neighbour becomes active.
   await resultTabs.nth(0).locator('[data-testid="console-result-close"]').click();
   await expect(resultTabs).toHaveCount(1);
   await expect(resultTabs.first()).toContainText('Result 1');
@@ -529,7 +529,7 @@ test('Query console — result-tab right-click: close, close others, close to th
   await expect(resultTabs).toHaveCount(1);
   await expect(results).toContainText('2');
 
-  // --- disabled, never hidden, when it would be a no-op — the sole surviving chip's own menu -
+  // The sole surviving chip's own menu: "close others" is disabled, never hidden, when it would be a no-op.
   await resultTabs.first().click({ button: 'right' });
   await expect(page.locator('[data-testid="menu-item-close-other-results"]')).toHaveAttribute(
     'data-disabled',
