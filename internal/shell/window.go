@@ -209,7 +209,6 @@ func cascadeRect(from application.Rect, work *application.Rect) *WindowBounds {
 	return &WindowBounds{X: float64(x), Y: float64(y), Width: float64(from.Width), Height: float64(from.Height)}
 }
 
-// onAnyScreen reports whether b overlaps at least one work area.
 func onAnyScreen(b application.Rect, work []application.Rect) bool {
 	for _, w := range work {
 		if b.X < w.X+w.Width && b.X+b.Width > w.X && b.Y < w.Y+w.Height && b.Y+b.Height > w.Y {

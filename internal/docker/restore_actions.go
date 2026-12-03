@@ -15,13 +15,11 @@ import (
 // healthWait caps the wait for a service_healthy dependency before its dependents start.
 var healthWait = 60 * time.Second
 
-// RestoreArgs is RestoreContainers' wire shape.
 type RestoreArgs struct {
 	EngineID string   `json:"engineId"`
 	IDs      []string `json:"ids"`
 }
 
-// RestoreDismissArgs is RestoreDismiss' wire shape.
 type RestoreDismissArgs struct {
 	EngineID string `json:"engineId"`
 }
@@ -66,7 +64,6 @@ func (r *restoreTracker) current() RestoreState {
 	return r.cur
 }
 
-// pendingFor checks the call targets the engine that is pending right now.
 func (r *restoreTracker) pendingFor(engineID string) (RestoreSnapshot, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

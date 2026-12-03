@@ -13,7 +13,6 @@ import (
 )
 
 type Fake struct {
-	// Dir holds the shim.
 	Dir string
 	// NotEnforced mimics Linux: Prepare returns flags and env but no wrapper.
 	NotEnforced bool

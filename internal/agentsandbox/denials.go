@@ -26,14 +26,12 @@ func (t *Tracker) Add(d Denial) (fresh bool) {
 	return true
 }
 
-// Snapshot returns the kept denials and the total count.
 func (t *Tracker) Snapshot() ([]Denial, int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return append([]Denial(nil), t.distinct...), t.total
 }
 
-// First returns the first denial, if any.
 func (t *Tracker) First() (Denial, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()

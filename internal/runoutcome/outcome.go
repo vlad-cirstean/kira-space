@@ -50,8 +50,7 @@ type Outcome struct {
 	// Result is the id of the step result an agent reported through finish_step; empty otherwise.
 	Result string `json:"result,omitempty"`
 	// CostUSD is what a Claude run reported spending; nil when it reported none.
-	CostUSD *float64 `json:"costUsd,omitempty"`
-	// PermissionDenials names the tools Claude was denied during the run.
+	CostUSD           *float64 `json:"costUsd,omitempty"`
 	PermissionDenials []string `json:"permissionDenials,omitempty"`
 }
 
@@ -61,7 +60,6 @@ func Skipped(reason string, src Source) Outcome {
 	return Outcome{Status: StatusSkipped, Source: src, Reason: reason}
 }
 
-// Ended reports whether the outcome is set.
 func (o Outcome) Ended() bool { return o.Status != "" }
 
 func (o Outcome) WithLastError(line string) Outcome {

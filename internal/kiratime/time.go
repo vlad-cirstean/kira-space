@@ -26,7 +26,6 @@ func ParseISO(s string) (time.Time, error) {
 	return time.Parse(time.RFC3339Nano, s)
 }
 
-// NowMs returns the current time as unix milliseconds, the form INTEGER instant columns store.
 func NowMs() int64 { return time.Now().UnixMilli() }
 
 func ISOToMs(s string) (int64, error) {

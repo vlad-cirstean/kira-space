@@ -24,7 +24,6 @@ type SetupInfo struct {
 	Note  string `json:"note"`
 }
 
-// TaskRepo is a repo on the task and its branch, when created.
 type TaskRepo struct {
 	Repo       string    `json:"repo"`
 	CodeRepoID string    `json:"codeRepoId"`
@@ -65,7 +64,6 @@ const (
 	BranchFailed = "failed"
 )
 
-// OperationInfo is one running operation of the task that an agent may stop.
 type OperationInfo struct {
 	OpID      string `json:"opId"`
 	Kind      string `json:"kind"`
@@ -88,8 +86,7 @@ type SpaceCall struct {
 	// StepID is the stage a session was opened for, "" for a run.
 	StepID string
 	// SessionID is the Kira session record that made the call, "" when unknown.
-	SessionID string
-	// Orchestrator is true for the orchestrator on its own task.
+	SessionID    string
 	Orchestrator bool
 }
 

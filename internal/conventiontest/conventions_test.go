@@ -69,7 +69,6 @@ var fileCalls = map[string]bool{
 	"OpenRoot": true, "OpenInRoot": true, "CopyFS": true,
 }
 
-// walkCalls are the path/filepath functions G8 bans.
 var walkCalls = map[string]bool{"Walk": true, "WalkDir": true, "EvalSymlinks": true, "Glob": true}
 
 // fileImports are the packages only the allowlist may import (G8).
@@ -108,7 +107,6 @@ var watchLibs = map[string]bool{
 	"github.com/fsnotify/fsevents": true,
 }
 
-// ipcerrMsg maps an ipcerr constructor to its message argument index.
 var ipcerrMsg = map[string]int{"New": 1, "BadRequest": 0, "NotFound": 0, "Internal": 0, "SecretStore": 0}
 
 type finding struct {
@@ -410,7 +408,6 @@ func startsWith(c *ast.CompositeLit, first ...string) bool {
 	return ok && slices.Contains(first, a.Value)
 }
 
-// runsApiKeyHelper reports a process spawn that names apiKeyHelper in its arguments.
 func runsApiKeyHelper(x *ast.CallExpr) bool {
 	sel, ok := x.Fun.(*ast.SelectorExpr)
 	if !ok {

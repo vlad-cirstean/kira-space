@@ -278,10 +278,8 @@ type OpenParams struct {
 	// Command, when non-empty, runs as `$SHELL -l -i -c Command`.
 	Command string
 	// Env is extra environment appended after sessionEnv(); the bridge decides it.
-	Env []string
-	// Agent marks a Claude Code launch, counted by AgentSessions and OnChange.
-	Agent bool
-	// Script marks a script run's session, counted as Scripts in metrics.
+	Env    []string
+	Agent  bool
 	Script bool
 	// OnData runs on the reader goroutine per chunk; never concurrently with itself or after
 	// OnExit.
@@ -293,7 +291,6 @@ type OpenParams struct {
 	out *outputCoalescer
 }
 
-// AgentSession is one live Claude Code launch, wire-agnostic.
 type AgentSession struct {
 	ID  string
 	Cwd string
@@ -303,8 +300,7 @@ type Registry struct {
 	mu       sync.Mutex
 	sessions map[string]*Session
 	byWindow map[string]map[string]struct{}
-	// outs is the live output pump per session opened via OpenWithCoalescedOutput.
-	outs map[string]*outputCoalescer
+	outs     map[string]*outputCoalescer
 	// closed is set by CloseAll; pending maps a reserved id to its window while spawning; doomed
 	// marks those whose window closed meanwhile.
 	closed  bool

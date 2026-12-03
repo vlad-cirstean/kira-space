@@ -31,7 +31,6 @@ type Namer interface {
 	Label() string
 }
 
-// Support says whether profiles are enforced on this OS.
 type Support struct {
 	Enforced bool
 	// Reason is a catalog key, set when not enforced.
@@ -42,8 +41,7 @@ type Prepared struct {
 	Profile, ProfilePath string
 	// Exec is nil when the OS does not enforce the profile.
 	Exec *harness.SandboxExec
-	// Env are overrides for the child environment, on every OS.
-	Env []string
+	Env  []string
 	// AddDirs and Disallowed are the agent permission flags (second layer).
 	AddDirs, Disallowed []string
 }
@@ -51,7 +49,6 @@ type Prepared struct {
 // Enforcer applies a policy to a launch. Production uses System; flow tests use sandboxtest.Fake.
 type Enforcer interface {
 	Support() Support
-	// Prepare renders the profile, writes it and, where enforced, checks it compiles.
 	Prepare(p Policy, rt Runtime) (Prepared, error)
 	// Watch reports denials for the process tree rooted at pid until stop is called.
 	Watch(pid int, runID string, on func(Denial)) (stop func())

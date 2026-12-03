@@ -8,7 +8,6 @@ type SettingsHost interface {
 	SettingsSchema() []byte
 	// RenderSettings renders s natively for one launch kind. It writes nothing.
 	RenderSettings(s AgentSettings, kind LaunchKind) (NativeConfig, error)
-	// KiraAdds lists, as display text, what Kira adds to every launch besides the settings.
 	KiraAdds() []string
 }
 
@@ -24,13 +23,11 @@ const (
 type AgentSettings struct {
 	// Env values are resolved, or verbatim references for the settings view.
 	Env map[string]string
-	// MCP are the enabled servers.
 	MCP []MCPServer
 	// Allow and Deny are tool permissions in Kira's tool vocabulary.
 	Allow, Deny []string
 	// Hooks are the common hooks minus the provider's skipped ones.
-	Hooks []Hook
-	// Section is the provider's own section, references resolved the same way as the rest.
+	Hooks   []Hook
 	Section json.RawMessage
 	// Hermetic is set when the launch skips the user's own agent config; the provider adds what the
 	// settings file alone can carry.
@@ -64,14 +61,12 @@ type NativeFile struct {
 // AppConfig is NativeConfig after Kira wrote its files (0600). Env and Inline may carry secrets:
 // never return them from a bound method, never log them.
 type AppConfig struct {
-	// Files maps a role to its absolute path.
 	Files map[string]string
 	// Inline maps a role to its bytes.
 	Inline map[string][]byte
 	Env    []string
 }
 
-// SettingsHostOf is p's SettingsHost role, if it has one.
 func SettingsHostOf(p Provider) (SettingsHost, bool) {
 	h, ok := p.(SettingsHost)
 	return h, ok

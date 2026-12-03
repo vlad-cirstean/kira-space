@@ -20,16 +20,15 @@ const maxHookPayloadBytes = 4 * 1024 * 1024
 const maxHookMessageBytes = 200
 
 type hookRequest struct {
-	HookEventName    string `json:"hook_event_name"`
-	SessionID        string `json:"session_id"`
-	Cwd              string `json:"cwd"`
-	ToolName         string `json:"tool_name"`
-	ToolUseID        string `json:"tool_use_id"`
-	NotificationType string `json:"notification_type"`
-	Message          string `json:"message"`
-	Source           string `json:"source"`
-	Reason           string `json:"reason"`
-	// LastAssistantMessage is Stop's reply text.
+	HookEventName        string `json:"hook_event_name"`
+	SessionID            string `json:"session_id"`
+	Cwd                  string `json:"cwd"`
+	ToolName             string `json:"tool_name"`
+	ToolUseID            string `json:"tool_use_id"`
+	NotificationType     string `json:"notification_type"`
+	Message              string `json:"message"`
+	Source               string `json:"source"`
+	Reason               string `json:"reason"`
 	LastAssistantMessage string `json:"last_assistant_message"`
 	// AgentID is set on a subagent's own events.
 	AgentID         string           `json:"agent_id"`

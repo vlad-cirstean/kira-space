@@ -67,7 +67,6 @@ func checkTimeoutText(text string) bool {
 	return err == nil && d >= MinScheduleTimeout && d <= MaxScheduleTimeout
 }
 
-// validMCPAccess checks and normalises m against the kind of script it belongs to.
 func validMCPAccess(m *MCPAccess, kind string) error {
 	m.Description = strings.TrimSpace(m.Description)
 	m.Timeout = strings.TrimSpace(m.Timeout)

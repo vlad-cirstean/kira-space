@@ -25,7 +25,6 @@ var _ harness.SettingsHost = (*Provider)(nil)
 
 func (*Provider) SettingsSchema() []byte { return settingsSchema }
 
-// section is the opencode section of settings.yaml, as its schema allows.
 type section struct {
 	Model   string   `json:"model"`
 	Plugins []string `json:"plugins"`

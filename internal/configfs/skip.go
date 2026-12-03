@@ -94,7 +94,6 @@ func setAt(doc any, ptr string, v any) (any, error) {
 	return doc, nil
 }
 
-// under reports whether ptr equals base or sits below it.
 func under(ptr, base string) bool {
 	return ptr == base || strings.HasPrefix(ptr, base+"/")
 }

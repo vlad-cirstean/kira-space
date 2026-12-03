@@ -10,16 +10,15 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Only LaunchKindAgent counts toward OpenParams.Agent: a custom script that runs `claude` counts as
-// a script, deliberately, so nobody "fixes" it into a heuristic.
+// Only LaunchKindAgent counts toward OpenParams.Agent: a custom script running `claude` is a
+// script, deliberately, never a heuristic.
 const (
 	LaunchKindShell  = "shell"
 	LaunchKindAgent  = "agent"
 	LaunchKindScript = "script"
 )
 
-// ValidLaunchKind reports whether v is "" (LaunchKindShell, so an older caller keeps working) or
-// one of the named kinds.
+// ValidLaunchKind reports whether v is "" (LaunchKindShell) or a named kind.
 func ValidLaunchKind(v string) bool {
 	switch v {
 	case "", LaunchKindShell, LaunchKindAgent, LaunchKindScript:
@@ -29,20 +28,18 @@ func ValidLaunchKind(v string) bool {
 	}
 }
 
-// MaxDim bounds cols and rows to [1, 1000]: generous for any display, tight enough that a malformed
-// arg cannot ask for an absurd winsize.
+// MaxDim bounds cols and rows to [1, 1000] so a malformed arg cannot ask for an absurd winsize.
 const MaxDim = 1000
 
-// MaxCommandBytes bounds an Open command well under macOS's ARG_MAX (1 MiB for argv plus
-// environment together) — a clear E_BAD_REQUEST instead of an opaque E2BIG out of exec.
+// MaxCommandBytes bounds an Open command under macOS's ARG_MAX (1 MiB), giving E_BAD_REQUEST
+// instead of an opaque E2BIG.
 const MaxCommandBytes = 64 * 1024
 
 // ValidDim reports whether n is within [1, MaxDim].
 func ValidDim(n int) bool { return n >= 1 && n <= MaxDim }
 
-// DefaultCwd is the user's home directory for an unscoped launch (repo-scoped terminals use
-// internal/gitsession's worktree cwd); "" when unresolvable, since a missing home must not fail
-// boot.
+// DefaultCwd is the user's home for an unscoped launch, "" when unresolvable so a missing home
+// never fails boot.
 func DefaultCwd() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -51,15 +48,15 @@ func DefaultCwd() string {
 	return home
 }
 
-// Service is separate from BoundService: it also exports OpenWithCoalescedOutput and positional
-// Write, Resize and Close, which embedding it would bind too.
+// Service is separate from BoundService, which embedding it would also bind OpenWithCoalescedOutput
+// and positional methods to.
 type Service struct {
 	Emit     appevent.Emitter
 	Registry *Registry
 }
 
-// Write decodes dataB64 and forwards it to the pty; a no-op for an id with no live session (a
-// keystroke can be in flight at shell exit).
+// Write decodes dataB64 into the pty; a no-op for an id with no live session (a keystroke can race
+// shell exit).
 func (s *Service) Write(terminalID, dataB64 string) error {
 	if terminalID == "" {
 		return ipcerr.Required("terminalId")
@@ -74,7 +71,7 @@ func (s *Service) Write(terminalID, dataB64 string) error {
 	return nil
 }
 
-// Resize applies cols/rows to the pty winsize; a no-op for an id with no live session.
+// Resize sets the pty winsize; a no-op for an id with no live session.
 func (s *Service) Resize(terminalID string, cols, rows int) error {
 	if terminalID == "" {
 		return ipcerr.Required("terminalId")
@@ -96,9 +93,8 @@ func (s *Service) Close(terminalID string) error {
 	return nil
 }
 
-// OpenWithCoalescedOutput is what each app's Open calls after building p (Command, Agent). tap,
-// when non-nil, sees every chunk on the reader goroutine before the coalescer; onExit runs after
-// the exit event is sent.
+// OpenWithCoalescedOutput is what each app's Open calls; tap sees every chunk before the coalescer,
+// onExit runs after the exit event.
 func (s *Service) OpenWithCoalescedOutput(p OpenParams, windowKey, terminalID string, tap func([]byte), onExit func()) (*Session, error) {
 	coalescer := newOutputCoalescer(s.Emit, windowKey, terminalID)
 	coalescer.onDone = func() { s.Registry.untrackOutput(terminalID, coalescer) }
@@ -128,26 +124,26 @@ const (
 	coalesceMaxBytes = 64 * 1024
 )
 
-// Event is ChannelTerminal's payload (terminalEventSchema in packages/shared/protocol/events.ts):
-// one coalesced output chunk, or the exit.
+// Event is ChannelTerminal's payload (terminalEventSchema in packages/shared/protocol/events.ts): a
+// coalesced chunk or the exit.
 type Event struct {
 	TerminalID string `json:"terminalId"`
 	Data       string `json:"data,omitempty"` // base64, absent on the exit event
-	// End is the cumulative byte count of the session's output including this chunk. A window
-	// adopting a moved terminal uses it to order live chunks against the held bytes.
+	// End is the cumulative output byte count including this chunk; a window adopting a moved
+	// terminal orders live chunks by it.
 	End      int64  `json:"end"`
 	Exited   bool   `json:"exited"`
 	ExitCode *int   `json:"exitCode,omitempty"`
 	Error    string `json:"error,omitempty"`
 }
 
-// outputCoalescerFinal is the extra payload only the exit flush carries.
+// outputCoalescerFinal is the payload only the exit flush carries.
 type outputCoalescerFinal struct {
 	exitCode int
 	errMsg   string
 }
 
-// maxHeldBytes caps the output buffered while a terminal moves between windows.
+// maxHeldBytes caps output buffered while a terminal moves between windows.
 const maxHeldBytes = 1 << 20
 
 // Lock order: Registry.mu, then mu. flush never takes Registry.mu while holding mu.
@@ -155,17 +151,17 @@ type outputCoalescer struct {
 	emit       appevent.Emitter
 	terminalID string
 	gen        *appevent.Coalescer[[]byte, outputCoalescerFinal]
-	// onDone runs, outside mu, after an exit event was emitted rather than held.
+	// onDone runs outside mu after an exit event was emitted, not held.
 	onDone func()
 
 	mu        sync.Mutex
 	windowKey string // EmitTo target
 	end       int64  // cumulative bytes emitted or handed over by adopt
 	held      bool
-	pending   string // window the hold ends in, set by Reown; "" until then
+	pending   string // window the hold ends in, set by Reown
 	buf       [][]byte
 	bufBytes  int
-	total     int64 // bytes produced while held, dropped chunks included
+	total     int64 // bytes produced while held, dropped included
 	truncated bool
 	final     *outputCoalescerFinal
 }
@@ -176,10 +172,10 @@ func newOutputCoalescer(emit appevent.Emitter, windowKey, terminalID string) *ou
 	return c
 }
 
-// push is the session's own reader goroutine calling in — one call at a time per session.
+// push is the session's reader goroutine calling in, one call at a time.
 func (c *outputCoalescer) push(b []byte) { c.gen.Push(b) }
 
-// finish is the terminal flush — always sent, even with nothing pending.
+// finish is the terminal flush, sent even with nothing pending.
 func (c *outputCoalescer) finish(exitCode int, errMsg string) {
 	c.gen.Finish(outputCoalescerFinal{exitCode: exitCode, errMsg: errMsg})
 }
@@ -210,7 +206,7 @@ func (c *outputCoalescer) flush(batch [][]byte, done bool, final outputCoalescer
 	}
 }
 
-// emitLocked sends raw (and, when done, the exit) to windowKey and advances end. Caller holds mu.
+// emitLocked sends raw (and the exit, when done) to windowKey and advances end; caller holds mu.
 func (c *outputCoalescer) emitLocked(raw []byte, done bool, final *outputCoalescerFinal) {
 	c.end += int64(len(raw))
 	ev := Event{TerminalID: c.terminalID, End: c.end, Exited: done}
@@ -225,7 +221,7 @@ func (c *outputCoalescer) emitLocked(raw []byte, done bool, final *outputCoalesc
 	c.emit.EmitTo(c.windowKey, appevent.ChannelTerminal, ev)
 }
 
-// holdLocked buffers raw, dropping the oldest chunks past maxHeldBytes. Caller holds mu.
+// holdLocked buffers raw, dropping oldest chunks past maxHeldBytes; caller holds mu.
 func (c *outputCoalescer) holdLocked(raw []byte) {
 	if len(raw) == 0 {
 		return
@@ -251,7 +247,7 @@ func (c *outputCoalescer) clearHoldLocked() {
 	c.buf, c.bufBytes, c.total, c.truncated, c.final = nil, 0, 0, false, nil
 }
 
-// hold stops emission: later output is buffered. end is what the current owner already received.
+// hold stops emission; end is what the current owner already received.
 func (c *outputCoalescer) hold() (end int64, err error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -262,8 +258,7 @@ func (c *outputCoalescer) hold() (end int64, err error) {
 	return c.end, nil
 }
 
-// reown retargets the coalescer at to. Held: the hold ends there at adopt. Not held: events go
-// there at once.
+// reown retargets the coalescer at to: a hold ends there at adopt, otherwise events go there now.
 func (c *outputCoalescer) reown(to string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -274,7 +269,7 @@ func (c *outputCoalescer) reown(to string) {
 	c.windowKey = to
 }
 
-// reownEnded retargets a held pump whose session already ended and whose owner is from.
+// reownEnded retargets a held pump whose session ended and whose owner is from.
 func (c *outputCoalescer) reownEnded(from, to string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -289,7 +284,7 @@ func (c *outputCoalescer) reownEnded(from, to string) bool {
 	return true
 }
 
-// adopt ends the hold in window key and hands over the buffer and any recorded exit.
+// adopt ends the hold in window key, handing over the buffer and any recorded exit.
 func (c *outputCoalescer) adopt(key string) (AdoptResult, error) {
 	c.mu.Lock()
 	if !c.held {
@@ -319,7 +314,7 @@ func (c *outputCoalescer) adopt(key string) (AdoptResult, error) {
 	return res, nil
 }
 
-// release ends the hold in the current window: one event with the buffer, then the exit if any.
+// release ends the hold in the current window: the buffer event, then the exit if any.
 func (c *outputCoalescer) release() {
 	c.mu.Lock()
 	if !c.held {
@@ -344,8 +339,8 @@ func (c *outputCoalescer) release() {
 	}
 }
 
-// forget drops a hold whose target window closed; it reports whether an exit was recorded, so the
-// caller can untrack an ended session.
+// forget drops a hold whose target window closed; reports whether an exit was recorded so the
+// caller can untrack.
 func (c *outputCoalescer) forget(key string) (dropped, exited bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

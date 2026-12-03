@@ -2,7 +2,6 @@ package agentmcp
 
 import "github.com/kirathecat/kira-studio/internal/llmprompts"
 
-// FinishVars is the template data of the finish instruction for a step's results.
 func FinishVars(results []ResultSpec) llmprompts.FinishVars {
 	out := llmprompts.FinishVars{Implicit: IsImplicit(results), Results: make([]llmprompts.ResultVar, len(results))}
 	for i, r := range results {

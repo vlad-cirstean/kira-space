@@ -14,7 +14,6 @@ type ToolCall struct {
 	Args      []byte
 }
 
-// recordCalls reports every tools/call to Options.OnToolCall with its grant's run and task.
 func (s *Server) recordCalls(srv *mcp.Server) {
 	if s.onCall == nil {
 		return

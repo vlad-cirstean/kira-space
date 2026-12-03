@@ -142,7 +142,6 @@ func (s *Service) getenv(k string) string {
 	return os.Getenv(k)
 }
 
-// plan resolves a run the one way Preview shows it and Start executes it.
 func (s *Service) plan(ctx context.Context, args RunArgs, o planOpts) (*planned, error) {
 	rec, err := s.Scripts.Get(args.ScriptID)
 	if err != nil {

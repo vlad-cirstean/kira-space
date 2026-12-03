@@ -142,7 +142,6 @@ func (s *Service) takeAgentLaunch(token, command string) (agentLaunch, bool) {
 	return l, true
 }
 
-// bindAgentRelease runs release when terminalID exits.
 func (s *Service) bindAgentRelease(terminalID string, release func()) {
 	s.mu.Lock()
 	if s.agentTerms == nil {

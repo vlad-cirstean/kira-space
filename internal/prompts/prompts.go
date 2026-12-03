@@ -22,8 +22,7 @@ type Prompt struct {
 	// ID is "<kind>:<ref>".
 	ID   string `json:"id"`
 	Kind Kind   `json:"kind"`
-	// Ref is the owner's id the kind's dialog answers.
-	Ref string `json:"ref"`
+	Ref  string `json:"ref"`
 	// Origin is the window key the popup came from; "" is generic (cron, MCP, phone, background
 	// git).
 	Origin    string `json:"origin"`

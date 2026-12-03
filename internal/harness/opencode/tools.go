@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// ruleEntry is one permission pattern and its action.
 type ruleEntry struct{ pattern, action string }
 
 // ruleSet is one permission key's rules. OpenCode evaluates a pattern map in order and the last

@@ -34,10 +34,8 @@ type ListOptions struct {
 }
 
 var (
-	// ErrNotExist marks a missing file.
 	ErrNotExist = errors.New("taskfiles/store: file does not exist")
-	// ErrExist marks a rename onto an existing path.
-	ErrExist = errors.New("taskfiles/store: file already exists")
+	ErrExist    = errors.New("taskfiles/store: file already exists")
 	// ErrInvalidPath marks a path that is not a clean relative slash path.
 	ErrInvalidPath = errors.New("taskfiles/store: invalid path")
 	// ErrUnsafe marks a symlink, a hard-linked file or a special file.

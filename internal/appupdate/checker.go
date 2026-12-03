@@ -28,7 +28,6 @@ const (
 	repoOwner = "vlad-cirstean"
 	repoName  = "kira-space"
 
-	// RepoURL is the one source of the GitHub repository URL for the app.
 	RepoURL = "https://github.com/" + repoOwner + "/" + repoName
 
 	// indexURL is metadata, never a binary: the index asset of the latest release (a web redirect,

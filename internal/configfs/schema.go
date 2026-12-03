@@ -179,7 +179,6 @@ func pointerOf(tokens []string) string {
 	return b.String()
 }
 
-// fieldName renders a JSON pointer as a dotted path for messages.
 func fieldName(pointer string) string {
 	if pointer == "" {
 		return i18n.T("backend.core.config.root.label", nil)

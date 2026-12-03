@@ -17,5 +17,4 @@ func Contract(format string, args ...any) *Error {
 	return New(string(CodeContract), fmt.Sprintf(format, args...))
 }
 
-// Required reports a missing field the UI always sets.
 func Required(field string) *Error { return Contract("%s is required", field) }

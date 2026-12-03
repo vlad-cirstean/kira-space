@@ -15,7 +15,6 @@ type event struct {
 	// Err is the message of an error event, "" for any other line.
 	Err  string
 	Cost *float64
-	// Text is the line's assistant text, for the closing result.
 	Text string
 }
 

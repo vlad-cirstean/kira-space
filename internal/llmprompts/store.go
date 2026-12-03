@@ -19,10 +19,8 @@ import (
 const fileVersion = 1
 
 const (
-	// Folder is the prompts module folder name under <home>/config.
 	Folder = "prompts"
-	// File is the user prompt overrides file inside Folder.
-	File = "llm-prompts.json"
+	File   = "llm-prompts.json"
 )
 
 func Hash(text string) string {
@@ -274,7 +272,6 @@ func (s *Store) Validate(id ID, text string) []Problem {
 	return validateText(id, text, s.effective)
 }
 
-// texts returns the effective text lookup for previews.
 func (s *Store) texts() textFunc {
 	s.mu.Lock()
 	defer s.mu.Unlock()

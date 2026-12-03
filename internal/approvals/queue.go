@@ -30,8 +30,7 @@ const (
 // client.
 type Item struct {
 	// ID is "<kind>:<ref>", stable for the item's life.
-	ID string `json:"id"`
-	// Kind is the subject key the client registry maps to renderers.
+	ID   string `json:"id"`
 	Kind string `json:"kind"`
 	// CreatedAt and ExpiresAt are ms; ExpiresAt 0 means no expiry.
 	CreatedAt int64     `json:"createdAt"`
@@ -39,8 +38,7 @@ type Item struct {
 	Origin    Origin    `json:"origin"`
 	Target    Target    `json:"target"`
 	Operation Operation `json:"operation"`
-	// Reason is permission, heavy, preview, review, request, exemption or confirm.
-	Reason string `json:"reason"`
+	Reason    string    `json:"reason"`
 	// AgentNote is the agent's own sentence asking for this item; "" for none.
 	AgentNote string          `json:"agentNote,omitempty"`
 	Payload   json.RawMessage `json:"payload"`

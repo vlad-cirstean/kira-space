@@ -165,7 +165,6 @@ func (i *Installer) InstallJSON(ctx context.Context, name string, server json.Ra
 	return i.register(ctx, name, server, extraEnv)
 }
 
-// register is the shared remove-then-add-json path.
 func (i *Installer) register(ctx context.Context, name string, server any, extraEnv []string) harness.InstallResult {
 	claudePath, probed, found := i.locateClaude()
 	if !found {

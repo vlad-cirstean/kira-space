@@ -92,7 +92,6 @@ func repeatedWall(t time.Time) bool {
 	return !time.Date(y, mo, d, h, mi, 0, 0, t.Location()).Equal(t.Truncate(time.Minute))
 }
 
-// validSchedule checks and normalises s against the script it belongs to.
 func validSchedule(s *Schedule, kind string, params []Param) error {
 	s.Cron = strings.TrimSpace(s.Cron)
 	if err := ValidCron(s.Cron); err != nil {

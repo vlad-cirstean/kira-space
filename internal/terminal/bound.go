@@ -28,16 +28,14 @@ type BoundService struct {
 	// Scripts, when set, records script launches and how the session ended. A field so nothing new
 	// is bound.
 	Scripts ScriptLauncher
-	// Agent resolves the provider whose CLI an agent launch needs.
-	Agent harness.Selector
+	Agent   harness.Selector
 }
 
 type ScriptLaunch struct {
 	RunID   string
 	Cwd     string
 	Command string
-	// Env is KEY=value entries the script's shell gets on top of the terminal's own.
-	Env []string
+	Env     []string
 }
 
 type ScriptLauncher interface {

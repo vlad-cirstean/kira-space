@@ -126,7 +126,6 @@ func (r *execRegistry) closeAll() {
 	}
 }
 
-// ExecOpenArgs is ExecOpen's wire shape.
 type ExecOpenArgs struct {
 	WindowKey   string `json:"windowKey"`
 	TerminalID  string `json:"terminalId"`
@@ -135,7 +134,6 @@ type ExecOpenArgs struct {
 	Rows        int    `json:"rows"`
 }
 
-// ExecOpenResult is ExecOpen's wire shape.
 type ExecOpenResult struct {
 	Shell string `json:"shell"`
 }

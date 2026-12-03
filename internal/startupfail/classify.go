@@ -30,7 +30,6 @@ type schemaTooNew interface {
 	SchemaTooNew() (found, known int)
 }
 
-// schemaTooOld is the duck-typed interface for sqlitex.SchemaTooOldError, for the same reason.
 type schemaTooOld interface {
 	SchemaTooOld() (found, baseline int)
 }

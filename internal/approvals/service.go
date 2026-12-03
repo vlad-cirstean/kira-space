@@ -16,7 +16,6 @@ type AnswerArgs struct {
 	Options map[string]json.RawMessage `json:"options"`
 }
 
-// List returns every pending item.
 func (s *Service) List() ([]Item, error) { return s.Q.List(), nil }
 
 // Answer answers each id through its owner and reports per-id results.

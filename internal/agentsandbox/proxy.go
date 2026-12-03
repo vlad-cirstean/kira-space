@@ -17,7 +17,6 @@ import (
 	"github.com/elazarl/goproxy"
 )
 
-// Allowlist says whether a CONNECT target host may be reached.
 type Allowlist func(host string) bool
 
 func HostAllowlist(exact, suffixes []string) Allowlist {

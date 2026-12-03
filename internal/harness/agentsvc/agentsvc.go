@@ -40,7 +40,6 @@ func (s *Service) InfoFor(id string) (Info, error) {
 	return describe(p), nil
 }
 
-// Entry is one registered provider with whether its CLI is installed.
 type Entry struct {
 	Info
 	Available bool `json:"available"`

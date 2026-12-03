@@ -7,12 +7,11 @@ import (
 
 // Settings is the decoded settings.yaml. References stay verbatim: launches resolve them.
 type Settings struct {
-	Env         map[string]string    `json:"env,omitempty"`
-	Permissions Permissions          `json:"permissions"`
-	MCPServers  map[string]MCPServer `json:"mcp_servers,omitempty"`
-	Hooks       map[string]HookDef   `json:"hooks,omitempty"`
-	// Sections are the providers' own sections by provider id, validated by each provider's schema.
-	Sections map[string]json.RawMessage `json:"-"`
+	Env         map[string]string          `json:"env,omitempty"`
+	Permissions Permissions                `json:"permissions"`
+	MCPServers  map[string]MCPServer       `json:"mcp_servers,omitempty"`
+	Hooks       map[string]HookDef         `json:"hooks,omitempty"`
+	Sections    map[string]json.RawMessage `json:"-"`
 }
 
 type Permissions struct {
@@ -61,7 +60,6 @@ func (s *Settings) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// MarshalJSON writes the sections back at the top level, the shape the file has.
 func (s Settings) MarshalJSON() ([]byte, error) {
 	type plain Settings
 	b, err := json.Marshal(plain(s))

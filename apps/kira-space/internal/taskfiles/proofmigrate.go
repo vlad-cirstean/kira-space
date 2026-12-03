@@ -99,7 +99,6 @@ func (e *ProofExporter) Export(ctx context.Context, taskID string, st store.Stor
 	return m, nil
 }
 
-// plan builds one legacy proof's folder content and stores the blobs its rows name.
 func (e *ProofExporter) plan(p repos.LegacyProof, taken map[string]bool) (*proofPlan, error) {
 	if p.Session.CurrentRev == nil || len(p.Cur) == 0 {
 		return nil, fmt.Errorf("proof %s has no current revision", p.Session.ID)
@@ -187,7 +186,6 @@ func (e *ProofExporter) Record(_ context.Context, tx Tx, taskID string, _ Manife
 	return nil
 }
 
-// recordSteps records slug, step ids and payloads of both revisions.
 func (e *ProofExporter) recordSteps(tx Tx, pl *proofPlan) error {
 	q := tx.Querier()
 	s := pl.p.Session
@@ -328,7 +326,6 @@ func str(v string) *yaml.Node {
 	return n
 }
 
-// renderStep renders one step and puts its side file, if any, into files.
 func renderStep(s repos.ProofStepRow, id string, files proofFiles) (*yaml.Node, error) {
 	m := &yaml.Node{Kind: yaml.MappingNode}
 	add := func(k string, v *yaml.Node) { m.Content = append(m.Content, str(k), v) }
@@ -409,7 +406,6 @@ func unstyle(n *yaml.Node) {
 	}
 }
 
-// sameStep checks the parsed step carries the row's content.
 func sameStep(row repos.ProofStepRow, got proofStep, files proofFiles) error {
 	want := strings.Join(strings.Fields(row.Description), " ")
 	lang := row.Language

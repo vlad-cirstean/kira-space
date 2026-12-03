@@ -36,10 +36,8 @@ func Normalize(name string) string {
 	return name
 }
 
-// Valid reports whether name is a storable identity colour.
 func Valid(name string) bool { return valid[name] }
 
-// ValidStatus reports whether name is a task status colour.
 func ValidStatus(name string) bool {
 	for _, c := range statusColors {
 		if c == name {

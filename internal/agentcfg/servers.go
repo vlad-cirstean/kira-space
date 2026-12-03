@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// agentLabel names the app's settings in a blocked run.
 const agentLabel = "Kira agent settings"
 
 // Server list sources.

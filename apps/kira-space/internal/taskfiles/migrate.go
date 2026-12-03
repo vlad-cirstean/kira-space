@@ -26,7 +26,6 @@ type Manifest struct {
 type Exporter interface {
 	// Part is the marker name: one part is migrated and marked at a time.
 	Part() string
-	// Export writes the task's part into staging and returns what it wrote.
 	Export(ctx context.Context, taskID string, staging store.Store) (Manifest, error)
 	// Verify re-reads staging and checks it against the rows: parse, per-row hash, counts.
 	Verify(ctx context.Context, taskID string, staging store.Store, m Manifest) error

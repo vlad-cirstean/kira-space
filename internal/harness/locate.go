@@ -14,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
-// ErrCLIMissing means an agent CLI was found nowhere a launch could reach it.
 var ErrCLIMissing = errors.New("agent CLI not found")
 
 const shellProbeTimeout = 5 * time.Second

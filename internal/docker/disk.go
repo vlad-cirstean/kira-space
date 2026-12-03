@@ -27,7 +27,6 @@ type VolumeDisk struct {
 	RefCount int64  `json:"refCount"`
 }
 
-// DiskUsage is DiskUsage's wire shape.
 type DiskUsage struct {
 	TakenAt     string       `json:"takenAt"`
 	DurationMs  int64        `json:"durationMs"`
@@ -39,7 +38,6 @@ type DiskUsage struct {
 	VolumeSizes []VolumeDisk `json:"volumeSizes"`
 }
 
-// ContainerSize is ContainerSize's wire shape.
 type ContainerSize struct {
 	SizeRw     int64  `json:"sizeRw"`
 	SizeRootFs int64  `json:"sizeRootFs"`

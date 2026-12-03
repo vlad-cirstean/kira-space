@@ -28,7 +28,6 @@ var columns = []string{
 // liveStates are the states of a run that has not finished.
 var liveStates = []any{StateRunning, StateWaiting}
 
-// keepFinished is how many finished runs are retained.
 const keepFinished = 500
 
 type Repo struct {
@@ -163,14 +162,12 @@ func restoreExpr(ub *sqlbuilder.UpdateBuilder, src runoutcome.Source) string {
 		" THEN " + ub.Var(true) + " ELSE " + c.RestorePending + " END"
 }
 
-// resumeExpr keeps a smart run's Claude session as resume_id when a restart ended it.
 func resumeExpr(ub *sqlbuilder.UpdateBuilder, src runoutcome.Source) string {
 	c := kiraschema.ScriptRuns
 	return c.ResumeID + " = CASE WHEN " + c.Kind + " = " + ub.Var(scripts.KindSmart) + " AND " + ub.Var(string(src)) + " = " +
 		ub.Var(string(runoutcome.SourceRestart)) + " THEN " + c.SessionID + " ELSE " + ub.Var("") + " END"
 }
 
-// finishSet is the assignment list that ends a run with out.
 func finishSet(ub *sqlbuilder.UpdateBuilder, out runoutcome.Outcome, outcome string, now int64) []string {
 	c := kiraschema.ScriptRuns
 	return []string{
@@ -476,9 +473,8 @@ func (r *Repo) AppendLogs(runID string, chunks []LogChunk) error {
 }
 
 type LogPage struct {
-	Chunks []LogChunk `json:"chunks"`
-	// Truncated is true when older lines were dropped.
-	Truncated bool `json:"truncated"`
+	Chunks    []LogChunk `json:"chunks"`
+	Truncated bool       `json:"truncated"`
 }
 
 // LogQuery picks lines of one run: FromEnd takes the newest Limit lines (tail), else the oldest
@@ -497,7 +493,6 @@ type LogSlice struct {
 	Truncated bool
 }
 
-// logFilter is the WHERE conditions of a log query on sb.
 func (r *Repo) logFilter(sb *sqlbuilder.SelectBuilder, runID, contains string) []string {
 	c := kiraschema.ScriptRunLogs
 	conds := []string{sb.Equal(c.RunID, runID)}

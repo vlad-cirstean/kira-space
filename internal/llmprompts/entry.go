@@ -31,7 +31,6 @@ const (
 	KindFragment     Kind = "fragment"
 )
 
-// Applies says when an edit reaches a consumer.
 type Applies string
 
 const (
@@ -44,7 +43,6 @@ const (
 // NoVars is the vars type of an entry without variables.
 type NoVars struct{}
 
-// Entry is the declaration of one prompt. Vars type and example come from define.
 type Entry struct {
 	ID   ID
 	Kind Kind
@@ -52,8 +50,7 @@ type Entry struct {
 	// Parent and Field tie an argument entry to its tool and JSON property.
 	Parent ID
 	Field  string
-	// Name is the tool or MCP prompt name shown for tool entries.
-	Name string
+	Name   string
 	// Catalog keys of the Settings copy; empty for tool and argument entries.
 	TitleKey, PurposeKey, UsedByKey string
 	Applies                         Applies

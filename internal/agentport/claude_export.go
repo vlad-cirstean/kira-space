@@ -36,7 +36,6 @@ type hookGroup struct {
 	Hooks   []hookCmd `json:"hooks"`
 }
 
-// renderedClaude is the interactive launch's settings.json as Kira renders it.
 type renderedClaude struct {
 	Model       string `json:"model"`
 	Permissions *struct {

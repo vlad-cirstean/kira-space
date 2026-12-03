@@ -35,7 +35,6 @@ type DocModel struct {
 	Sections []DocModel
 }
 
-// DocOption is one schema field.
 type DocOption struct {
 	Path        string // dotted; [] for array items, * for any key
 	Type        string
@@ -225,7 +224,6 @@ func writeRefsSection(b *bytes.Buffer, h string) {
 		"- Only fields marked \"takes references\" or \"one secret reference\" are resolved. A missing variable or secret fails the use, never an empty value.\n\n")
 }
 
-// writeFileDoc renders one file's facts, options, rules and references under heading level h.
 func writeFileDoc(b *bytes.Buffer, m DocModel, h string, hidden bool) {
 	limit := m.MaxBytes
 	if limit == 0 {

@@ -23,6 +23,5 @@ type SandboxNeeds struct {
 	ProtectFiles []string
 	// ProtectDirs are config dirs never written (hooks run unsandboxed), relative to ConfigDirs[0].
 	ProtectDirs []string
-	// QuietEnv is the environment of a run with the network off.
-	QuietEnv []string
+	QuietEnv    []string
 }

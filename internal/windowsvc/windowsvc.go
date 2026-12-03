@@ -21,7 +21,6 @@ type Service struct {
 	OpenNewWindow func()
 }
 
-// EnsureArgs is Ensure's own wire shape.
 type EnsureArgs struct {
 	WindowKey string `json:"windowKey"`
 }
@@ -48,7 +47,6 @@ func (s *Service) Ensure(args EnsureArgs) (EnsureResult, error) {
 	return EnsureResult{Mode: mode}, nil
 }
 
-// SetModeArgs is SetMode's own wire shape.
 type SetModeArgs struct {
 	WindowKey string `json:"windowKey"`
 	Mode      string `json:"mode"`

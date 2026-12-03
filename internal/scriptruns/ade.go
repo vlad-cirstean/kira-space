@@ -69,7 +69,6 @@ type RunADE struct {
 	BranchLabel string `json:"branchLabel"`
 }
 
-// branchVars are the built-in variables that need a branch.
 var branchVars = map[string]bool{"repo": true, "branch": true, "base": true, "worktree": true}
 
 // planADE resolves the ADE variables, the folder and the pickers of a run. text is the command or

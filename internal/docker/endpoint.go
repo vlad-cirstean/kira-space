@@ -33,7 +33,6 @@ const (
 	defaultSocket  = "unix:///var/run/docker.sock"
 )
 
-// Endpoint is the engine address a client dials and how it was found.
 type Endpoint struct {
 	Context string `json:"context"`
 	Host    string `json:"host"`

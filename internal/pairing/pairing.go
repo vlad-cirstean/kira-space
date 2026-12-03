@@ -125,7 +125,6 @@ func (b *Broker[M]) snapshotLocked() Snapshot[M] {
 	return Snapshot[M]{Pending: &head, Queued: len(items)}
 }
 
-// InCooldown reports whether clientID is inside its post-denial window.
 func (b *Broker[M]) InCooldown(clientID string) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()

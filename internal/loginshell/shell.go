@@ -11,7 +11,6 @@ import (
 // "-l": /bin/sh is not asked to be a login shell.
 const DefaultShell = "/bin/sh"
 
-// IsExecutableFile reports whether path is a regular file with an execute bit set.
 func IsExecutableFile(path string) bool {
 	info, err := os.Stat(path)
 	if err != nil || info.IsDir() {

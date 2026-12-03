@@ -87,7 +87,6 @@ func (s *scope) topRoots() []string {
 	return out
 }
 
-// under reports whether path equals root or sits below it, and the relative remainder.
 func under(path, root string, fold bool) (rel string, ok bool) {
 	if len(path) < len(root) {
 		return "", false

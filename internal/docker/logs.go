@@ -92,7 +92,6 @@ func (f *lineFramer) write(stream string, p []byte) []LogLine {
 	return out
 }
 
-// flush emits each stream's trailing partial line at EOF.
 func (f *lineFramer) flush() []LogLine {
 	var out []LogLine
 	for _, stream := range []string{"stdout", "stderr"} {
@@ -189,7 +188,6 @@ func (r *logRegistry) closeAll() {
 
 type logsFinal struct{ err string }
 
-// LogsOpenArgs is LogsOpen's wire shape.
 type LogsOpenArgs struct {
 	WindowKey   string `json:"windowKey"`
 	StreamID    string `json:"streamId"`

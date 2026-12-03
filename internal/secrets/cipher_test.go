@@ -64,7 +64,6 @@ func availableCipher(t *testing.T) *Cipher {
 	return &Cipher{status: status, aead: aead}
 }
 
-// asIpcErr is testx.AsIpcErr.
 var asIpcErr = testx.AsIpcErr
 
 // TestEncryptUsesAFreshNoncePerCall: encrypting the same credential twice must differ, or a reused

@@ -18,7 +18,6 @@ const (
 	RoleKira   Role = "kira"
 )
 
-// Agent reports whether the role is an agent.
 func (r Role) Agent() bool {
 	return r == RoleRun || r == RoleManual || r == RoleReview || r == RoleOrch
 }
@@ -65,7 +64,6 @@ type Collision struct {
 	At time.Time
 }
 
-// Author is who wrote the target a change touches, from the calling session's view.
 type Author string
 
 // AuthorNone covers a target nobody wrote yet, the user's, Kira's and an orchestrator pass's.
@@ -103,17 +101,14 @@ type Input struct {
 	Collision *Collision
 }
 
-// Decision is the outcome of Input, with what the user or agent is told.
 type Decision struct {
 	Outcome Outcome
 	Cause   Cause
-	// Message is the line the reply carries for a non-accept outcome.
 	Message string
 	// Collision is set when another writer changed the file since the session's last sync.
 	Collision *Collision
 }
 
-// Decide applies the author rule to one change. rel names the file in messages.
 func Decide(rel string, in Input) Decision {
 	switch {
 	case !in.Role.Agent():
@@ -163,7 +158,6 @@ func approvalCause(in Input) Cause {
 	return CauseNone
 }
 
-// causeText is a pending reply line's phrase for a cause.
 var causeText = map[Cause]string{
 	CauseLink:        "another agent's link",
 	CauseNote:        "another agent's note",

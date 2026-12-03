@@ -30,14 +30,12 @@ type ProofEvents interface {
 
 type ProofResult struct {
 	Slug, Name string
-	// Status is accepted, pending or invalid.
-	Status string
-	New    bool
-	Steps  []ProofStepInfo
-	Counts ProofCounts
+	Status     string
+	New        bool
+	Steps      []ProofStepInfo
+	Counts     ProofCounts
 	// Changed lists what a pending or accepted edit changes; nil for a new proof.
-	Changed *ProofChanged
-	// Problems are the full lines of an invalid unit.
+	Changed  *ProofChanged
 	Problems []string
 }
 
@@ -320,7 +318,6 @@ func (s *Service) proofChanged(ctx context.Context, taskID, sessionID string) {
 	}
 }
 
-// unitTx is the write of one valid proof unit inside the index transaction.
 type unitTx struct {
 	s      *Service
 	tx     Tx
@@ -471,7 +468,6 @@ func (a *unitTx) edit(u *repos.ProofUnit, before ProofHead, changes []Change) er
 	return nil
 }
 
-// diffRows is stepRows plus each step's difference to the accepted revision.
 func diffRows(doc proofDoc, before ProofHead) []repos.ProofStepRow {
 	hash := make(map[string]string, len(before.Steps))
 	for _, st := range before.Steps {
@@ -491,7 +487,6 @@ func diffRows(doc proofDoc, before ProofHead) []repos.ProofStepRow {
 	return rows
 }
 
-// originsOf maps each unchanged or changed step's index to its source ordinal.
 func originsOf(doc proofDoc, before ProofHead) map[int]int {
 	pos := make(map[string]int, len(before.Steps))
 	hash := make(map[string]string, len(before.Steps))

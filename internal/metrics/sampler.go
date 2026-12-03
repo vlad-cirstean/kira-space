@@ -1,6 +1,5 @@
-// Three disjoint groups. App: a native webview's helpers (WebKitGTK's WebProcess/NetworkProcess on
-// Linux, WKWebView's com.apple.WebKit.* on macOS) are not ppid children of this process, so the app
-// is matched by executable path substring.
+// Three disjoint groups. App: a webview's helpers are not ppid children of this process, so the app
+// matches by executable path substring.
 package metrics
 
 import (
@@ -12,8 +11,8 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 )
 
-// StatusBar.vue renders a plain "N%" without clamping in 4 characters of width, so a per-core sum
-// would mislead and overflow.
+// StatusBar.vue renders a plain "N%" in 4 characters without clamping, so a per-core sum would
+// mislead and overflow.
 type Sample struct {
 	CPUPercent   float64 `json:"cpuPercent"`  // App + Agents + Scripts, clamped 0..100
 	MemoryBytes  uint64  `json:"memoryBytes"` // App + Agents + Scripts
@@ -30,18 +29,16 @@ type Usage struct {
 	ProcessCount int     `json:"processCount"`
 }
 
-// ProcessSet is one tick's process groups. A pid is in at most one.
+// ProcessSet is one tick's process groups; a pid is in at most one.
 type ProcessSet struct{ App, Agents, Scripts []int32 }
 
-// cpuState is one pid's cumulative CPU time, tagged with the OS process-creation time it was read
-// from.
+// cpuState is one pid's cumulative CPU time with the process-creation time it was read at.
 type cpuState struct {
 	time       float64
 	createTime int64
 }
 
-// Sampler.probe is the seam every platform's syscalls sit behind, so Sample, cpuDeltaPercent and
-// CachedPIDs never call an OS API directly.
+// procSample is the seam for every platform's syscalls, so no code calls an OS API directly.
 type procSample struct {
 	cpuSeconds float64
 	memBytes   uint64
@@ -50,13 +47,11 @@ type procSample struct {
 
 const cpuSanityThresholdPercent = 110
 
-// Sampler keeps the previous CPU-time sample so CPUPercent reports a live delta (as
-// cpu.percentCPUUsage did), not gopsutil's cumulative-since-start figure, normalized by the logical
-// core count into 0-100.
+// Sampler keeps the previous CPU-time sample so CPUPercent is a live delta, not gopsutil's
+// cumulative figure, normalized to 0-100 by core count.
 type Sampler struct {
-	// pids also returns any procSample its call already obtained: CachedPIDs.PIDs's rescan probes
-	// every pid's createTime anyway, so Sample reuses it instead of probing twice per tick. nil or
-	// empty is always valid (a revalidate-only tick has no fresh data).
+	// pids also returns procSamples it already obtained, so Sample need not probe twice; nil or
+	// empty is valid.
 	pids        func() (ProcessSet, map[int32]procSample, error)
 	probe       func(pid int32) (procSample, bool)
 	prevCPU     map[int32]cpuState
@@ -64,8 +59,7 @@ type Sampler struct {
 	logicalCPUs int
 }
 
-// NewSampler takes a pid-discovery function so the caller decides how the process set is found (see
-// Sum for this app's bundle-matching one).
+// NewSampler takes a pid-discovery function; Sum is this app's bundle-matching one.
 func NewSampler(pids func() (ProcessSet, map[int32]procSample, error)) *Sampler {
 	return &Sampler{pids: pids, probe: defaultProbe, prevCPU: map[int32]cpuState{}, logicalCPUs: runtime.NumCPU()}
 }
@@ -76,8 +70,8 @@ func (s *Sampler) Sample() (Sample, error) {
 		return Sample{}, err
 	}
 
-	// 	// A failed probe drops a pid from both readings for the tick, not a zero: cpuState.time is
-	// 	// cumulative, so a zero would read next tick as the pid's whole lifetime CPU in one window.
+	// A failed probe drops a pid from both readings, not a zero: cpuState.time is cumulative, so a
+	// zero would read next tick as the pid's whole lifetime CPU.
 	collect := func(ids []int32) (Usage, map[int32]cpuState) {
 		var u Usage
 		now := make(map[int32]cpuState, len(ids))
@@ -126,8 +120,8 @@ func (s *Sampler) Sample() (Sample, error) {
 	}, nil
 }
 
-// cpuDeltaPercent is Sample's delta math as a pure function, so the pid-reuse guard and core-count
-// normalization are testable without an OS process.
+// cpuDeltaPercent is Sample's delta math as a pure function, so the pid-reuse guard and
+// normalization test without an OS process.
 func cpuDeltaPercent(prev, cur map[int32]cpuState, elapsedSeconds float64, logicalCPUs int) float64 {
 	if elapsedSeconds <= 0 || logicalCPUs <= 0 {
 		return 0
@@ -163,23 +157,22 @@ func cpuDeltaPercent(prev, cur map[int32]cpuState, elapsedSeconds float64, logic
 	}
 }
 
-// procEntry is one listProcesses result: a pid with its parent pid and executable path. Platform-
-// independent, so the darwin/other split concerns only how the process table is enumerated.
+// procEntry is one listProcesses result: pid, parent pid, executable path; platform-independent.
 type procEntry struct {
 	pid  int32
 	ppid int32
 	exe  string
 }
 
-// The helper/anchor split exists because a webview's helpers are not ppid children (WKWebView's are
-// reparented to launchd, ppid=1), so a plain substring match over-matches.
+// AppProcessSet splits helpers from anchors because a webview's helpers are not ppid children
+// (WKWebView's reparent to launchd), so a plain substring over-matches.
 func AppProcessSet(anchorNeedles, helperNeedles []string) ([]int32, error) {
 	set, err := ProcessSets(anchorNeedles, helperNeedles, nil, nil)
 	return set.App, err
 }
 
-// Precedence Agents > Scripts > App: a sandbox helper (bwrap) in an agent tree counts once, as an
-// agent, and an agent pid is never also a script.
+// ProcessSets gives precedence Agents > Scripts > App: a sandbox helper in an agent tree counts
+// once, as an agent.
 func ProcessSets(anchorNeedles, helperNeedles []string, agentRoots, scriptRoots []int32) (ProcessSet, error) {
 	entries, err := listProcesses()
 	if err != nil {
@@ -188,7 +181,7 @@ func ProcessSets(anchorNeedles, helperNeedles []string, agentRoots, scriptRoots 
 	return groupProcesses(entries, anchorNeedles, helperNeedles, agentRoots, scriptRoots, responsibilityTracked, responsiblePID), nil
 }
 
-// groupProcesses is ProcessSets' pure core: tree walk plus classification precedence.
+// groupProcesses is ProcessSets' pure core: tree walk plus precedence.
 func groupProcesses(entries []procEntry, anchorNeedles, helperNeedles []string, agentRoots, scriptRoots []int32, tracked bool, responsible func(int32) int32) ProcessSet {
 	children := make(map[int32][]int32, len(entries))
 	present := make(map[int32]bool, len(entries))
@@ -249,8 +242,7 @@ func groupProcesses(entries []procEntry, anchorNeedles, helperNeedles []string, 
 	return ProcessSet{App: app, Agents: agents, Scripts: scripts}
 }
 
-// includeHelper is AppProcessSet's inclusion rule, pure and platform-independent
-// (responsibilityTracked is the only variable) so both branches are testable everywhere.
+// includeHelper is AppProcessSet's inclusion rule, pure so both branches test everywhere.
 func includeHelper(tracked, isAnchor bool) bool {
 	if !tracked {
 		return true
@@ -267,9 +259,8 @@ func containsAny(s string, needles []string) bool {
 	return false
 }
 
-// A pid whose process exited (possibly with the number reused) is dropped and picked up again on
-// the next resolve. A *process.Process handle is never reused to re-check CreateTime: gopsutil
-// caches the answer on the Process value.
+// CachedPIDs drops a pid whose process exited and picks it up on the next resolve; a
+// *process.Process is never reused to re-check CreateTime, since gopsutil caches it.
 type CachedPIDs struct {
 	resolve     func() (ProcessSet, error)
 	rescanEvery int
@@ -286,14 +277,14 @@ const (
 	groupScripts
 )
 
-// NewCachedPIDs builds a CachedPIDs. rescanEvery must be at least 1 (a full resolve every call —
-// pass 1 for that, not 0).
+// NewCachedPIDs builds a CachedPIDs; rescanEvery must be at least 1 (1 means a full resolve every
+// call).
 func NewCachedPIDs(resolve func() (ProcessSet, error), rescanEvery int) *CachedPIDs {
 	return &CachedPIDs{resolve: resolve, rescanEvery: rescanEvery, createTimes: map[int32]int64{}, group: map[int32]procGroup{}}
 }
 
-// A revalidate-only tick (sinceScan != 0) confirms createTime only and returns nil, which Sample
-// treats as "probe this pid yourself".
+// A revalidate-only tick (sinceScan != 0) confirms createTime and returns nil: Sample probes the
+// pid itself.
 func (c *CachedPIDs) PIDs() (ProcessSet, map[int32]procSample, error) {
 	var fresh map[int32]procSample
 	if c.sinceScan == 0 {

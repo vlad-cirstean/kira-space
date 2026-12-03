@@ -28,11 +28,9 @@ func TextDiff(name, before, after string) string {
 
 // Change is one semantic difference between the accepted copy of a file and its new content.
 type Change struct {
-	// Op is what the change does to its target.
 	Op Op
 	// Key names the target: link entry key, step id, or "" for a whole-file text change.
-	Key string
-	// Slot is true for a Jira or PR slot of links.yaml.
+	Key  string
 	Slot bool
 	// Author is the writing session's view of who wrote the target; the handler sets it.
 	Author Author
@@ -40,8 +38,7 @@ type Change struct {
 	Latest bool
 	// Field names a changed top-level field of a keyed target; "" for the target itself.
 	Field string
-	// Text is a text change's unified diff, or a keyed change's one-line label.
-	Text string
+	Text  string
 }
 
 // LinkEntry is one entry of links.yaml in its cleaned form: URL normalized, kinds and caps checked.
@@ -107,7 +104,6 @@ func diffSlot(key, before, after string, emptyBefore, emptyAfter bool) []Change 
 	return []Change{{Op: OpEdit, Key: key, Slot: true, Text: "replace " + key}}
 }
 
-// Step is one proof step's id and content digest, hashed by the caller.
 type Step struct {
 	ID, Hash string
 }

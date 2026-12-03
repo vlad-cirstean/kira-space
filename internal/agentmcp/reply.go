@@ -51,7 +51,6 @@ func newReply(items []Item, next string) Reply {
 	return Reply{Summary: strings.Join(parts, ", "), Items: items, Next: next}
 }
 
-// text is the summary line, one line per item, then next.
 func (r Reply) text() string {
 	var sb strings.Builder
 	sb.WriteString(r.Summary)

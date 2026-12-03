@@ -103,7 +103,6 @@ func directIncludes(text string) []ID {
 	return out
 }
 
-// reaches reports whether entry id includes any of targets, directly or through other entries.
 func reaches(id ID, texts textFunc, targets map[ID]bool) bool {
 	seen := map[ID]bool{}
 	var visit func(ID) bool

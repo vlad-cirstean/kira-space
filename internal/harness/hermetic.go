@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 )
 
-// Isolator is a provider whose hermetic TUI launch needs files on disk. Optional role.
 type Isolator interface {
 	// Isolate fills dir (empty, Kira-owned) for one hermetic launch; environ is the launch's base
 	// env.

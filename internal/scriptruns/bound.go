@@ -114,7 +114,6 @@ type ResumeCommandArgs struct {
 	RunID string `json:"runId"`
 }
 
-// ResumeCommand is the launch that continues a smart run's conversation in the agent's TUI.
 func (b *Bound) ResumeCommand(args ResumeCommandArgs) (ResumeLaunch, error) {
 	if args.RunID == "" {
 		return ResumeLaunch{}, ipcerr.Required("runId")

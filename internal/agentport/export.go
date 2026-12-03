@@ -21,7 +21,6 @@ import (
 
 const mask = "••••"
 
-// ExportFile is one file an export would write, with masked text for the diff.
 type ExportFile struct {
 	Role     string `json:"role"`
 	Path     string `json:"path"`
@@ -32,7 +31,6 @@ type ExportFile struct {
 	Language string `json:"language"`
 }
 
-// ExportServer is one MCP server an export would register with the provider's CLI.
 type ExportServer struct {
 	Name      string `json:"name"`
 	Action    string `json:"action"`
@@ -56,7 +54,6 @@ type ExportPreview struct {
 	CLIMissing bool           `json:"cliMissing"`
 }
 
-// exportFile is a file's computed output, kept server side.
 type exportFile struct {
 	role, path string
 	exists     bool

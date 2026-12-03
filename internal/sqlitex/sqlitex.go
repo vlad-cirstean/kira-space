@@ -1,7 +1,5 @@
-// Package sqlitex holds the driver-level SQLite mechanics both apps need identically (generalised
-// from each app's internal/storage): the DSN pragma string, opening, pinning and permissioning the
-// file, and the forward-only schema_version migration runner. Each app's internal/storage keeps its
-// own DB wrapper, embedded *.sql migrations and schema-specific queries.
+// Package sqlitex holds the driver-level SQLite mechanics both apps share: DSN pragmas, opening and
+// permissioning the file, and the forward-only schema_version migration runner.
 package sqlitex
 
 import (
@@ -15,30 +13,22 @@ import (
 	_ "modernc.org/sqlite"
 )
 
-// BuildDSN sets the startup pragmas through the DSN query string, not Exec after Open:
-// modernc.org/sqlite takes pragmas this
-// way (see adapters/sqlite/client.go's buildDSN), and every pooled connection then carries them,
-// not just the first.
+// BuildDSN sets startup pragmas in the DSN query string, not Exec after Open, so every pooled
+// connection carries them (modernc.org/sqlite).
 //
-// _auto_vacuum=INCREMENTAL and journal_size_limit are the two deliberate ones, measured against
-// the pinned driver:
-//
-//   - _auto_vacuum takes effect only on a brand-new database (reads back 2) and is inert on an
-//     existing one (reads back 0), so
-//     it needs no version gate and never half-converts. INCREMENTAL, not FULL: FULL reorganises
-//     pages on every commit, a
-//     constant cost on a store that commits on every debounced save, for a rarely wanted reclaim.
-//     INCREMENTAL leaves freed
-//     pages on the freelist and the reclaim to each app's startup maintenance sweep.
-//   - journal_size_limit(4194304) truncates the -wal file after a commit instead of leaving it at
-//     its high-water mark
-//     (SQLITE_DEFAULT_JOURNAL_SIZE_LIMIT is -1 in the pinned amalgamation). 4 MiB is derived:
-//     1,000 pages
-//     (SQLITE_DEFAULT_WAL_AUTOCHECKPOINT) at the 4 KiB default page size is what the WAL reaches
-//     between automatic
-//     checkpoints, so an ordinary WAL is never truncated. The driver has no _journal_size_limit
-//     shorthand; the generic
-//     _pragma= list is measured to apply before _journal_mode and read back correctly.
+// Two deliberate ones, measured against the pinned driver:
+//   - _auto_vacuum applies only to a brand-new database (reads back 2), inert on an existing one
+//     (0), so
+//     no version gate is needed. INCREMENTAL, not FULL: FULL reorganises pages every commit, a
+//     constant
+//     cost on a store that commits on each debounced save; INCREMENTAL leaves the reclaim to
+//     startup
+//     maintenance.
+//   - journal_size_limit(4194304) truncates the -wal file after a commit instead of keeping its
+//     high-water mark (the default is -1). 4 MiB is derived: 1,000 pages at 4 KiB is what the WAL
+//     reaches between automatic checkpoints, so an ordinary WAL is never truncated. The driver has
+//     no
+//     shorthand; the generic _pragma= list applies before _journal_mode and reads back correctly.
 func BuildDSN(path string) string {
 	q := url.Values{}
 	q.Set("_busy_timeout", "5000")
@@ -50,9 +40,8 @@ func BuildDSN(path string) string {
 	return "file:" + escapeDSNPath(path) + "?" + q.Encode()
 }
 
-// escapeDSNPath percent-encodes the three bytes modernc's sqlite3_open_v2 (opened with
-// SQLITE_OPEN_URI) treats as URI syntax rather than literal path bytes: "%" (percent-decoding), "?"
-// (starts the query string BuildDSN appends right after path) and "#" (starts a fragment).
+// escapeDSNPath percent-encodes the three bytes modernc's SQLITE_OPEN_URI treats as URI syntax:
+// "%", "?" (starts BuildDSN's query) and "#".
 func escapeDSNPath(path string) string {
 	path = strings.ReplaceAll(path, "%", "%25")
 	path = strings.ReplaceAll(path, "?", "%3F")
@@ -60,15 +49,14 @@ func escapeDSNPath(path string) string {
 	return path
 }
 
-// The caller's home/logs directory must already exist: Open does not create one, since "where the
-// file lives" is each app's kirapaths-based concern.
+// The home or logs directory must already exist: Open does not create it, since location is each
+// app's kirapaths concern.
 func Open(path string) (*sql.DB, error) {
 	return openDSN(path, BuildDSN(path))
 }
 
-// OpenImmediate is Open for a file two processes write: _txlock=immediate makes every
-// transaction take the write lock at BEGIN, so a second writer waits on busy_timeout instead of
-// failing mid-transaction on a read-to-write upgrade.
+// OpenImmediate is Open for a file two processes write: _txlock=immediate takes the write lock at
+// BEGIN, so a second writer waits on busy_timeout instead of failing on upgrade.
 func OpenImmediate(path string) (*sql.DB, error) {
 	return openDSN(path, BuildDSN(path)+"&_txlock=immediate")
 }
@@ -93,20 +81,20 @@ func openDSN(path, dsn string) (*sql.DB, error) {
 	return db, nil
 }
 
-// Migration is one forward-only schema step — the same shape both apps' own embedded migration
-// packages (storage/migrations, gitreview/migrations) already return from their All() functions.
+// Migration is one forward-only schema step, the shape both apps' migration packages return from
+// All().
 type Migration struct {
 	Version int
 	Name    string
 	SQL     string
-	// The step is followed by PRAGMA foreign_key_check; any violation rolls the whole step back.
+	// The step is followed by PRAGMA foreign_key_check; a violation rolls it back.
 	ForeignKeysOff bool
 }
 
 const ForeignKeysOffMarker = "-- kira:foreign-keys off"
 
-// SchemaTooNewError is Migrate's refusal when the database was written by a build with a newer
-// schema: this older binary could write a shape it does not understand.
+// SchemaTooNewError is Migrate's refusal of a database from a newer build: this binary could write
+// a shape it does not understand.
 type SchemaTooNewError struct{ Found, Known int }
 
 func (e *SchemaTooNewError) Error() string {
@@ -116,12 +104,12 @@ func (e *SchemaTooNewError) Error() string {
 	)
 }
 
-// SchemaTooNew lets a caller recognise the refusal structurally through a duck-typed interface it
-// defines locally, so internal/startupfail stays a leaf with no modernc.org/sqlite dependency.
+// SchemaTooNew lets a caller recognise the refusal through a locally defined duck-typed interface,
+// keeping internal/startupfail free of modernc.org/sqlite.
 func (e *SchemaTooNewError) SchemaTooNew() (found, known int) { return e.Found, e.Known }
 
-// SchemaTooOldError is Migrate's refusal when the database predates the baseline: the first
-// migration is a full-schema baseline, so a stored version between 0 and it has no step forward.
+// SchemaTooOldError is Migrate's refusal of a database below the baseline: the first migration is a
+// full-schema baseline, so a version between 0 and it has no step forward.
 type SchemaTooOldError struct{ Found, Baseline int }
 
 func (e *SchemaTooOldError) Error() string {
@@ -133,11 +121,9 @@ func (e *SchemaTooOldError) Error() string {
 
 func (e *SchemaTooOldError) SchemaTooOld() (found, baseline int) { return e.Found, e.Baseline }
 
-// Migrate runs the forward-only schema_version runner against db: create schema_version if missing,
-// seed it at 0, refuse (SchemaTooNewError) if the stored version is newer than the highest version
-// in migrations, refuse (SchemaTooOldError) if it is above 0 and below the lowest migration version
-// (the baseline), then apply every pending step in ascending order, one transaction per step,
-// recording the new version in the same transaction as the step's own SQL.
+// Migrate runs the forward-only schema_version runner: refuses a newer (SchemaTooNewError) or
+// below-baseline (SchemaTooOldError) database, then applies pending steps in order, one transaction
+// each recording the version.
 func Migrate(db *sql.DB, migrations []Migration) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)`); err != nil {
 		return fmt.Errorf("sqlitex: create schema_version: %w", err)
@@ -203,8 +189,8 @@ func Migrate(db *sql.DB, migrations []Migration) error {
 	return nil
 }
 
-// applyForeignKeysOff applies one ForeignKeysOff step on a pinned connection and re-enables
-// foreign keys on every exit path.
+// applyForeignKeysOff applies one ForeignKeysOff step on a pinned connection and re-enables foreign
+// keys on every exit path.
 func applyForeignKeysOff(db *sql.DB, m Migration) (err error) {
 	ctx := context.Background()
 	conn, err := db.Conn(ctx)
@@ -242,8 +228,7 @@ func applyForeignKeysOff(db *sql.DB, m Migration) (err error) {
 	return nil
 }
 
-// checkForeignKeys fails on the first PRAGMA foreign_key_check violation, naming table, rowid and
-// parent.
+// checkForeignKeys fails on the first foreign_key_check violation, naming table, rowid and parent.
 func checkForeignKeys(tx *sql.Tx) error {
 	rows, err := tx.Query(`PRAGMA foreign_key_check`)
 	if err != nil {
@@ -262,8 +247,7 @@ func checkForeignKeys(tx *sql.Tx) error {
 	return rows.Err()
 }
 
-// RequireOneRow turns an UPDATE/DELETE's RowsAffected() == 0 into a "no such <what>" error — both
-// apps' repos packages' own requireOneRow, genericized to one shared copy.
+// RequireOneRow turns an UPDATE or DELETE with RowsAffected() == 0 into a "no such <what>" error.
 func RequireOneRow(res sql.Result, what string) error {
 	n, err := res.RowsAffected()
 	if err != nil {

@@ -179,7 +179,6 @@ type PortProvider struct {
 	Files []PortFile `json:"files"`
 }
 
-// List names the registered providers with a porter and where their native files are.
 func (s *Service) List(ctx context.Context) []PortProvider {
 	out := []PortProvider{}
 	for _, id := range []string{providerClaude, providerOpenCode} {

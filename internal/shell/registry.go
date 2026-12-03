@@ -7,7 +7,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// windowEntry is one open window's live handle plus its shell.Attach cleanup.
 type windowEntry struct {
 	win       *application.WebviewWindow
 	detach    func()

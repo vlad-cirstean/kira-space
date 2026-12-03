@@ -48,8 +48,7 @@ type HeadlessSpec struct {
 	AllowedTools []string
 	// DisallowedTools are denied; a deny beats every allow.
 	DisallowedTools []string
-	// AddDirs are extra directories the run may read and edit.
-	AddDirs []string
+	AddDirs         []string
 	// Env is the full child environment; nil means os.Environ().
 	Env []string
 	// Sandbox wraps the agent in a sandbox runner; nil runs it plain.

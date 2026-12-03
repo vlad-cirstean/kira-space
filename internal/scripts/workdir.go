@@ -9,7 +9,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// automationsDir is the folder under the app home that holds one folder per script.
 const automationsDir = "automations"
 
 // Dir is where a script runs. Blocker, when set, says why it cannot run there.

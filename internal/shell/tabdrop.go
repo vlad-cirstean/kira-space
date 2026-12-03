@@ -18,7 +18,6 @@ type WindowGeom struct {
 	FocusSeq uint64
 }
 
-// DropInput is the renderer's pointerup, grab point and viewport size, in CSS px.
 type DropInput struct{ ClientX, ClientY, GrabX, GrabY, InnerWidth, InnerHeight float64 }
 
 // Frame equal to viewport (macOS full-size content) gives 0, 0.

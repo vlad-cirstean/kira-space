@@ -31,15 +31,12 @@ type Policy struct {
 	Write []string
 	// RunDir is the cwd; Write[0] for worktree runs.
 	RunDir string
-	// Read are the step's read folders plus the worktree for read access.
-	Read []string
-	// Allow are the step's extra read-write paths.
-	Allow []string
+	Read   []string
+	Allow  []string
 	// DenyWrite are files inside an allowed folder that stay read-only: literal write denies.
 	DenyWrite []string
 	Network   bool
-	// Git is one layout per worktree that is a git checkout.
-	Git []GitLayout
+	Git       []GitLayout
 	// Scratch is TMPDIR's parent: <AgentDir>/sandbox/<runID>.
 	Scratch string
 	// Cache is the shared build-cache root, <AgentDir>/sandbox-cache.
@@ -52,8 +49,7 @@ type Policy struct {
 	// settings).
 	ReadFiles []string
 	// Ports are the loopback ports the run reaches: the kira-space MCP server, the allowlist proxy.
-	Ports []int
-	// Branch maps a worktree to the branch it may advance.
+	Ports  []int
 	Branch map[string]string
 }
 
@@ -62,7 +58,6 @@ type GitLayout struct {
 	Worktree, GitDir, CommonDir string
 }
 
-// Linked reports whether the worktree has its own gitdir apart from the common one.
 func (g GitLayout) Linked() bool { return g.GitDir != g.CommonDir }
 
 // Input is what the caller knows before paths are resolved.

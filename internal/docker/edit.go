@@ -120,7 +120,6 @@ type EditSpec struct {
 	Preserved        []string     `json:"preserved"`  // non-editable settings kept on recreate, as short labels
 }
 
-// UpdateArgs is UpdateContainer's wire shape.
 type UpdateArgs struct {
 	ID       string      `json:"id"`
 	BaseHash string      `json:"baseHash"`
@@ -132,7 +131,6 @@ type UpdateResult struct {
 	Warnings []string `json:"warnings"` // engine warnings, verbatim
 }
 
-// RecreateArgs is RecreateContainer's wire shape.
 type RecreateArgs struct {
 	ID       string       `json:"id"`
 	BaseHash string       `json:"baseHash"`
@@ -406,7 +404,6 @@ func preservedOf(r container.InspectResponse) []string {
 	return out
 }
 
-// dependentsOf lists the names of containers sharing id's network namespace.
 func dependentsOf(id, name string, list []container.Summary) []string {
 	out := []string{}
 	for _, c := range list {

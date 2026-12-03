@@ -39,7 +39,6 @@ var (
 	gitRemote = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]*$`)
 )
 
-// posKind says what a command's non-option words are.
 type posKind int
 
 const (

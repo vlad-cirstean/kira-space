@@ -20,8 +20,7 @@ const Folder = "runs"
 
 type LoaderOptions struct {
 	Repo *Repo
-	// Dir is the runs folder, <home>/config/runs.
-	Dir string
+	Dir  string
 	// Home is the app data folder; a deleted run loses its automations folder under it.
 	Home string
 	App  string // "Space" or "Studio", AGENTS.md header
@@ -90,7 +89,6 @@ func (l *Loader) Close() {
 	}
 }
 
-// Reload reads the folder into the DB and publishes the snapshot when it changed.
 func (l *Loader) Reload() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -141,7 +139,6 @@ func (l *Loader) publishLocked(force bool) {
 	}
 }
 
-// Has reports whether a run with this id is stored.
 func (l *Loader) Has(id string) bool {
 	rec, err := l.o.Repo.Get(id)
 	return err == nil && rec != nil
@@ -284,7 +281,6 @@ type FileViewProblem struct {
 	Message string `json:"message"`
 }
 
-// View returns one file's text, hash and state. A missing file is sql.ErrNoRows.
 func (l *Loader) View(file string) (FileView, error) {
 	e, ok := l.folder.Get(file)
 	if !ok {

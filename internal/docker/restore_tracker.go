@@ -36,7 +36,6 @@ func BridgeBootProbe(ctx context.Context, cli *client.Client) (string, int64, er
 	return res.Network.ID, res.Network.Created.UnixMilli(), nil
 }
 
-// restoreExcluded are origins whose orchestrator or tooling owns the container's lifecycle.
 func restoreExcluded(origin string) bool {
 	switch origin {
 	case "testcontainers", "buildx", "kind", "kubernetes", "swarm":
@@ -299,7 +298,6 @@ func (r *restoreTracker) annotateLocked(st *RestoreState) {
 	}
 }
 
-// snapshot returns the cached snapshot, reading the DB on first sight of the engine.
 func (r *restoreTracker) snapshot(engineID string) *RestoreSnapshot {
 	r.mu.Lock()
 	defer r.mu.Unlock()

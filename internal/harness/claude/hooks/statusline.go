@@ -22,8 +22,7 @@ const maxStatusLineBytes = 64 * 1024
 // rateWindow is one Claude Code rate-limit window as its statusline reports it.
 type rateWindow struct {
 	UsedPercentage float64 `json:"used_percentage"`
-	// ResetsAt is Unix epoch seconds.
-	ResetsAt int64 `json:"resets_at"`
+	ResetsAt       int64   `json:"resets_at"`
 }
 
 // rateLimits is the only part of a statusline payload this package decodes; either window may be

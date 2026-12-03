@@ -64,7 +64,6 @@ func (o *restoreOffer) drop(gone map[string]bool) {
 	o.ids = kept
 }
 
-// RestoreItem is one run offered again, planned against the script as it is now.
 type RestoreItem struct {
 	RunID       string  `json:"runId"`
 	ScriptID    string  `json:"scriptId"`
@@ -77,10 +76,9 @@ type RestoreItem struct {
 	BranchID    string  `json:"branchId"`
 	BranchLabel string  `json:"branchLabel"`
 	// Cwd and Command are what the new run would use, not what the old one did.
-	Cwd     string `json:"cwd"`
-	Command string `json:"command"`
-	Model   string `json:"model"`
-	// Resume says a smart run continues its saved conversation.
+	Cwd     string     `json:"cwd"`
+	Command string     `json:"command"`
+	Model   string     `json:"model"`
 	Resume  bool       `json:"resume"`
 	Params  []RunParam `json:"params"`
 	EndedAt int64      `json:"endedAt"`
@@ -118,7 +116,6 @@ type restoreKey struct{ script, task, branch string }
 
 func keyOf(r Run) restoreKey { return restoreKey{r.ScriptID, r.TaskID, r.BranchID} }
 
-// offered loads the offered runs, newest first, one per script, task and branch.
 func (s *Service) offered() ([]Run, error) {
 	var runs []Run
 	for _, id := range s.restore.list() {

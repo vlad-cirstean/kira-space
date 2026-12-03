@@ -69,7 +69,6 @@ func (l *logSink) lastStderr() string {
 	return l.lastErr
 }
 
-// outputTail is the last added lines, sanitized, blank ones dropped.
 func (l *logSink) outputTail() string {
 	l.mu.Lock()
 	defer l.mu.Unlock()

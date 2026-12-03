@@ -13,11 +13,8 @@ const MCPCallTimeout = 35 * time.Minute
 
 // MCPHost renders MCP wiring in the provider's formats and lists the user's own MCP servers.
 type MCPHost interface {
-	// MCPConfig is the provider's config document for servers.
 	MCPConfig(servers []MCPServer) ([]byte, error)
-	// MCPToolName is one MCP tool's name in tool permission lists.
 	MCPToolName(t MCPTool) string
-	// ToolArgs renders a smart script's tool policy as built-ins and allowed tools.
 	ToolArgs(p ToolPolicy) (tools, allowed []string)
 	// UserMCPServers lists the MCP servers the agent's own CLI reports for dir, without secrets.
 	UserMCPServers(ctx context.Context, dir string) ([]UserServer, error)
@@ -72,8 +69,7 @@ type ToolLoader interface {
 
 // UserServer is one MCP server from the user's own agent config, described without its secrets.
 type UserServer struct {
-	Name string `json:"name"`
-	// Transport is stdio, http or sse.
+	Name      string `json:"name"`
 	Transport string `json:"transport"`
 	// Target is the command's base name or the URL host. Never args, env or headers.
 	Target string `json:"target"`

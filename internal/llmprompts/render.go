@@ -64,7 +64,6 @@ func renderWith(e *entry, text textFunc, v any) (string, error) {
 	return buf.String(), nil
 }
 
-// parseSet parses root and every entry it includes, transitively, into one template set.
 func parseSet(root ID, text textFunc) (*template.Template, error) {
 	t, err := template.New(string(root)).Funcs(funcs).Parse(text(root))
 	if err != nil {
@@ -94,7 +93,6 @@ func parseSet(root ID, text textFunc) (*template.Template, error) {
 	return t, nil
 }
 
-// includes lists the names {{template}} nodes of tr call.
 func includes(tr *parse.Tree) []string {
 	var out []string
 	if tr == nil || tr.Root == nil {

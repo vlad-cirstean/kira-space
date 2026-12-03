@@ -69,8 +69,7 @@ type Grant struct {
 	// StepID is the stage a task session without a run was opened for.
 	StepID string
 	// Agent is the provider whose CLI the run uses; it writes the grant's MCP config.
-	Agent harness.Provider
-	// Extra are further servers written into the same config file, next to ServerName.
+	Agent   harness.Provider
 	Extra   []harness.MCPServer
 	OneShot bool
 }
@@ -80,10 +79,8 @@ type ResultSpec struct {
 	OK              bool
 }
 
-// implicitResults are the results of a step that declares none.
 var implicitResults = []ResultSpec{{ID: finishStatusDone, OK: true}, {ID: finishStatusFail}}
 
-// IsImplicit reports whether results are the implicit pair or none.
 func IsImplicit(results []ResultSpec) bool {
 	return len(results) == 0 || slices.Equal(results, implicitResults)
 }

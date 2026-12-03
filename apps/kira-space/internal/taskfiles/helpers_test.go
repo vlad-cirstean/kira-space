@@ -84,7 +84,6 @@ func (h *textHandler) get(rel string) (string, bool) {
 	return s, ok
 }
 
-// fakeEvents records what a submit raised.
 type fakeEvents struct {
 	pending []PendingSubmit
 }
@@ -147,7 +146,6 @@ func newEnv(t *testing.T) *env {
 // seed writes a file as Kira (accepted at once), like a UI edit or the migration.
 func (e *env) seed(rel, body string) { e.seedBy(string(RoleUser), rel, body) }
 
-// seedBy is seed accepted by the named writer.
 func (e *env) seedBy(writer, rel, body string) {
 	e.t.Helper()
 	if err := e.svc.Write(context.Background(), e.taskID, rel, []byte(body), writer, func(Tx) error {

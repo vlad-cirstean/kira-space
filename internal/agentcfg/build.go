@@ -21,7 +21,6 @@ var hookEvents = map[string]harness.EventKind{
 	"turn_end":      harness.EventTurnEnd,
 }
 
-// enabled reports whether the server is on.
 func (m MCPServer) enabled() bool { return m.Enabled == nil || *m.Enabled }
 
 // skipSet is the provider section's skip_hooks as a set.

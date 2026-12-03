@@ -58,17 +58,14 @@ func (b *BoundService) ServiceShutdown() error {
 	return nil
 }
 
-// StatusArgs is Status' wire shape.
 type StatusArgs struct {
 	Refresh bool `json:"refresh"`
 }
 
-// UseContextArgs is UseContext's wire shape.
 type UseContextArgs struct {
 	Name string `json:"name"`
 }
 
-// ListArgs is Containers' wire shape.
 type ListArgs struct {
 	All bool `json:"all"`
 }
@@ -77,7 +74,6 @@ type IDArgs struct {
 	ID string `json:"id"`
 }
 
-// InspectArgs is Inspect's wire shape.
 type InspectArgs struct {
 	Kind string `json:"kind"` // image | volume | network
 	ID   string `json:"id"`
@@ -87,7 +83,6 @@ type WindowArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
-// StatsArgs is StatsSubscribe's wire shape.
 type StatsArgs struct {
 	WindowKey string   `json:"windowKey"`
 	IDs       []string `json:"ids"`
@@ -97,21 +92,18 @@ type StreamArgs struct {
 	StreamID string `json:"streamId"`
 }
 
-// ExecWriteArgs is ExecWrite's wire shape.
 type ExecWriteArgs struct {
 	TerminalID string `json:"terminalId"`
 	// Data is base64: keystrokes are not always valid UTF-8.
 	Data string `json:"data"`
 }
 
-// ExecResizeArgs is ExecResize's wire shape.
 type ExecResizeArgs struct {
 	TerminalID string `json:"terminalId"`
 	Cols       int    `json:"cols"`
 	Rows       int    `json:"rows"`
 }
 
-// ExecCloseArgs is ExecClose's wire shape.
 type ExecCloseArgs struct {
 	TerminalID string `json:"terminalId"`
 }
@@ -234,7 +226,6 @@ func (b *BoundService) RecreateContainer(args RecreateArgs) (RecreateResult, err
 	return b.m.recreateContainer(args)
 }
 
-// RestoreState checks the engine now and returns whether a restart left containers to restore.
 func (b *BoundService) RestoreState() (RestoreState, error) {
 	return b.m.restore.stateNow(context.Background()), nil
 }

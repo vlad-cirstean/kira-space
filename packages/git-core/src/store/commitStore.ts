@@ -8,9 +8,8 @@ const UINT32_MAX = 0xffffffff;
 const textDecoder = new TextDecoder('utf-8', { fatal: false });
 
 /**
- * Clamps a commit timestamp into `Uint32Array` range (1970 to ~2106). Clock-skewed or imported
- * histories fall outside it; clamping keeps every timestamp column a `Uint32Array` instead of a
- * `Float64Array` for every repository. `stats()` reports how many rows it touched.
+ * Clamps a commit timestamp into `Uint32Array` range (1970 to ~2106) so every repo keeps
+ * `Uint32Array` columns; `stats()` counts touched rows.
  */
 function clampTimestamp(value: number): { readonly clamped: number; readonly wasClamped: boolean } {
   if (!Number.isFinite(value) || value < 0) return { clamped: 0, wasClamped: value !== 0 };
@@ -21,8 +20,7 @@ function clampTimestamp(value: number): { readonly clamped: number; readonly was
 
 type TypedIntArray = Uint32Array | Int32Array;
 
-/** A growable column backed by a typed array, doubling capacity on overflow like
- *  `intern.ts`'s buffers. Shared by every fixed-width column this store maintains. */
+/** A typed-array column that doubles capacity on overflow, like `intern.ts`'s buffers. */
 class GrowableColumn<T extends TypedIntArray> {
   #array: T;
   #length = 0;
@@ -57,7 +55,7 @@ class GrowableColumn<T extends TypedIntArray> {
     return this.#length;
   }
 
-  /** A view over exactly the appended entries — never a copy. */
+  /** A view over the appended entries, never a copy. */
   view(): T {
     return this.#array.subarray(0, this.#length) as T;
   }
@@ -82,15 +80,13 @@ class GrowableColumn<T extends TypedIntArray> {
 export interface AppendResult {
   readonly from: number;
   readonly to: number;
-  /** Slots in the parent column that changed from unresolved to a real row because this batch
-   *  supplied the parent — feeds the layout's incremental patch pass. */
+  /** Parent slots resolved by this batch, feeding the layout's incremental patch pass. */
   readonly resolvedParentSlots: Uint32Array;
 }
 
 /**
- * The dictionary is a delta: `dictionary` holds only strings interned since `dictionaryBase`, and
- * `appendPacked` throws if the receiver's interner is not at exactly that size (a chunk arrived out
- * of order or was dropped).
+ * The dictionary is a delta: only strings interned since `dictionaryBase`; `appendPacked` throws if
+ * the receiver's interner is not at that size (chunk out of order or dropped).
  */
 export interface PackedCommitChunk {
   readonly from: number;
@@ -121,8 +117,7 @@ export interface CommitStoreStats {
   readonly totalBytes: number;
 }
 
-/** Not exported — parents unresolved at read time are surfaced as `-1` in `parentsOf()`'s
- *  `Int32Array`, per `core/graph/types.ts`'s `-1`-means-not-loaded convention there. */
+/** Not exported: unresolved parents surface as `-1` in `parentsOf()`, per `core/graph/types.ts`. */
 const UNRESOLVED_PARENT_ROW = -1;
 
 export class CommitStore {
@@ -142,18 +137,16 @@ export class CommitStore {
 
   #decorations = new Map<number, readonly DecorationRef[]>();
   /**
-   * Parent slots not yet resolvable to a row (slot index to the parent's hex sha), bounded by the
-   * walk's open frontier, never by row count. Lets `commitAt()` rebuild an unresolved parent's sha,
-   * which `parentsOf()`'s `-1` loses.
+   * Slot index to the sha of a parent not yet resolvable, bounded by the walk's open frontier; lets
+   * `commitAt()` rebuild a sha that `parentsOf()`'s `-1` loses.
    */
   #pendingParents = new Map<number, string>();
 
   #rowCount = 0;
   #clampedTimestampCount = 0;
   /**
-   * Every parent slot resolved since the last `layoutInput()` call, via `append()` or
-   * `appendPage()`: `layoutInput()` runs once per page after many `append()` calls, so this
-   * accumulates instead of callers threading each `AppendResult.resolvedParentSlots`.
+   * Slots resolved since the last `layoutInput()`; it runs once per page after many appends, so
+   * callers need not thread each result.
    */
   #resolvedSinceLastLayoutInput: number[] = [];
 
@@ -259,19 +252,21 @@ export class CommitStore {
     };
   }
 
-  // Read-only column views below are VIEWS, not copies, valid only until the next `append`,
-  // `appendPage` or `appendPacked` grows the backing array. `search/matcher.ts`'s
-  // `searchLoadedCommits` reads them once at the top of a scan and never awaits inside it; hold
-  // that invariant at both ends, the store does not enforce it.
+  // Column views below are views valid only until the next append grows the backing array;
+  // `searchLoadedCommits` reads them once and never awaits, the store does not enforce this.
 
-  /** The interner's own backing array, id-indexed — probe 9b's once-per-query dictionary match
-   *  turns four per-row string comparisons into four integer `Set.has` checks. */
+  /**
+   * The interner's id-indexed array: a once-per-query dictionary match turns per-row string
+   * compares into integer `Set.has`.
+   */
   internedStrings(): readonly string[] {
     return this.#interner.values();
   }
 
-  /** The four identity columns, `[authorName, authorEmail, committerName, committerEmail]`, each
-   *  a `Uint32Array` view of exactly `rowCount` interned-string ids. */
+  /**
+   * `[authorName, authorEmail, committerName, committerEmail]`, each a `Uint32Array` of `rowCount`
+   * interned ids.
+   */
   identityColumns(): readonly [Uint32Array, Uint32Array, Uint32Array, Uint32Array] {
     return [
       this.#authorName.view(),
@@ -282,8 +277,8 @@ export class CommitStore {
   }
 
   /**
-   * `rowCount * shaWidthBytes` bytes of binary shas, in row order. Empty (not a throw) for an empty
-   * store: `ShaTable.widthBytes` is undefined until the first append.
+   * Binary shas in row order; empty for an empty store, since `ShaTable.widthBytes` is undefined
+   * before the first append.
    */
   shaBytes(): Uint8Array {
     return this.#rowCount === 0 ? new Uint8Array(0) : this.#shas.rangeView(0, this.#rowCount);
@@ -294,21 +289,19 @@ export class CommitStore {
   }
 
   /**
-   * The concatenated subject buffer: decode `subjectBytes().subarray(start, end)` per row instead
-   * of `subjectAt` (a per-row `TextDecoder` allocation is most of the naive matcher's cost). Pairs
-   * with `subjectOffsets()`.
+   * Concatenated subject buffer: decode `subarray(start, end)` per row, since a per-row
+   * `TextDecoder` allocation dominates the naive matcher. Pairs with `subjectOffsets()`.
    */
   subjectBytes(): Uint8Array {
     return this.#subjects.rangeBytes(0, this.#rowCount).bytes;
   }
 
-  /** `offsets[i] .. offsets[i + 1]` bounds row `i`'s subject in `subjectBytes()`; one more entry
-   *  than `rowCount`. */
+  /** `offsets[i] .. offsets[i + 1]` bounds row `i`'s subject; one more entry than `rowCount`. */
   subjectOffsets(): Uint32Array {
     return this.#subjects.rangeBytes(0, this.#rowCount).offsets;
   }
 
-  /** A view into the parent column: row indices, or -1 for a parent not (yet) loaded. */
+  /** A view of the parent column: row indices, -1 for a parent not loaded. */
   parentsOf(row: number): Int32Array {
     assert(row >= 0 && row < this.#rowCount, `CommitStore.parentsOf(${row}): out of range`);
     const offsets = this.#parentOffsets;
@@ -322,11 +315,9 @@ export class CommitStore {
   }
 
   /**
-   * The loaded row decorated as branch (or remote-tracking branch) `refName`; `git-ui`'s
-   * `rebuildAncestry` uses it to find a PR's base branch locally, with no RPC (decorations arrived
-   * with the chunk). A remote-tracking decoration matches by its unprefixed suffix (`origin/main`
-   * for "main") since a PR's `baseRef` has no remote prefix. `-1` when no loaded row matches. Scans
-   * `#decorations` directly: bounded by ref count, not history length.
+   * The row decorated as branch `refName`, so `rebuildAncestry` finds a PR's base locally without
+   * RPC; a remote-tracking decoration matches by unprefixed suffix. `-1` if none; scans
+   * `#decorations`, bounded by ref count.
    */
   rowOfBranchTip(refName: string): number {
     for (const [row, refs] of this.#decorations) {
@@ -338,7 +329,7 @@ export class CommitStore {
     return -1;
   }
 
-  /** The <=60-rows-on-screen path: allocates one object, retains nothing. */
+  /** The on-screen path: allocates one object, retains nothing. */
   commitAt(row: number): CommitRecord {
     const parentRows = this.parentsOf(row);
     const offsets = this.#parentOffsets;
@@ -360,9 +351,8 @@ export class CommitStore {
   }
 
   /**
-   * The row range `[from, to)` plus the parent CSR the layout reads: the whole store's
-   * `parentOffsets` and `parentRows`, not sliced, since a patch may reach a row outside `[from,
-   * to)`.
+   * Range `[from, to)` plus the whole-store parent CSR, unsliced since a patch may reach outside
+   * it.
    */
   layoutInput(from: number, to: number): LayoutInput {
     assert(
@@ -458,10 +448,7 @@ export class CommitStore {
     };
   }
 
-  /**
-   * Applies a wire chunk in place of the record-by-record `appendPage` path: the receiving side of
-   * `packSlice`.
-   */
+  /** Applies a wire chunk, the receiving side of `packSlice`. */
   appendPacked(chunk: PackedCommitChunk): AppendResult {
     assert(
       chunk.from === this.#rowCount,
@@ -561,8 +548,8 @@ export class CommitStore {
   }
 
   /**
-   * Takes over every row of `other` and leaves it empty. This instance keeps its identity, so every
-   * reference captured to it (a formatter, a selection, a PR state) sees the new history.
+   * Takes over every row of `other` and empties it; this instance keeps its identity so captured
+   * references see the new history.
    */
   replaceWith(other: CommitStore): void {
     [this.#shas, other.#shas] = [other.#shas, this.#shas];

@@ -36,7 +36,7 @@ type Service struct {
 	Registry *terminal.Registry
 	// ADE is Kira Space's task board; nil in Studio.
 	ADE ADE
-	// Home is the app data folder; App is "Studio" or "Space", for reasons that name the app.
+	// Home is the app data folder; App is "Studio" or "Space", named in reasons.
 	Home string
 	App  string
 	Emit func(Run)
@@ -45,30 +45,30 @@ type Service struct {
 	// EmitLog pushes the log lines a smart run just stored.
 	EmitLog func(LogPush)
 	Agent   harness.Selector
-	// ContextFile returns the path of the agent context for a launch, "" for none; nil = none.
+	// ContextFile returns the agent context path for a launch; nil or "" means none.
 	ContextFile func() (string, error)
-	// AgentConfig prepares the app's agent settings for a Continue in terminal launch; nil = none.
+	// AgentConfig prepares agent settings for a Continue in terminal launch; nil means none.
 	AgentConfig agentcfg.PrepareFunc
-	// Servers is where a smart run's ticked MCP servers come from (hermetic: the app's agent
-	// settings, else the agent CLI's own list); the zero value reads the CLI.
+	// Servers is where a smart run's ticked MCP servers come from (hermetic: app settings, else the
+	// CLI's list); zero reads the CLI.
 	Servers agentcfg.ServerSource
 	// Hermetic reports the agent.hermetic setting, read fresh per launch; nil = on.
 	Hermetic func() bool
-	// Getenv reads the user's environment to resolve their login shell; nil means os.Getenv.
+	// Getenv reads the user's environment to find their login shell; nil means os.Getenv.
 	Getenv func(string) string
 	// SmartTimeout, when positive, replaces every smart run's own timeout (a flow test).
 	SmartTimeout time.Duration
-	// Prompts routes a waiting run's confirm popup to a window and an OS notification; nil routes
+	// Prompts routes a waiting run's confirm popup to a window and OS notification; nil routes
 	// none.
 	Prompts prompts.Sink
 	// LlmPrompts resolves the report suffixes and server texts; nil means the registry defaults.
 	LlmPrompts llmprompts.Source
-	// Sandbox confines smart runs in dir mode worktree; nil = no sandbox, as in Studio.
+	// Sandbox confines smart runs in dir mode worktrees; nil means none, as in Studio.
 	Sandbox agentsandbox.Enforcer
 	// ScheduleTimeout, when positive, replaces every headless run's own timeout (a flow test).
 	ScheduleTimeout time.Duration
 
-	// startMu serializes Start so the running-run check and the insert of a smart run are one step.
+	// startMu serializes Start so the running-run check and smart run insert are one step.
 	startMu       sync.Mutex
 	mu            sync.Mutex
 	closed        bool
@@ -79,7 +79,7 @@ type Service struct {
 	finishes      map[string]agentmcp.Finish
 	launches      map[string]launch
 	agentLaunches map[string]agentLaunch
-	agentTerms    map[string]func() // terminal id -> release of its agent settings files
+	agentTerms    map[string]func() // terminal id to release of its agent settings files
 	server        *agentmcp.Server
 	smartWait     sync.WaitGroup
 	bgWait        sync.WaitGroup
@@ -90,8 +90,7 @@ type Service struct {
 	// waiters are the Wait calls blocked on a run, woken when it finishes.
 	waiters map[string]map[chan struct{}]struct{}
 
-	// restore is the offer to run again what the last quit or crash ended; it lives for one app
-	// session.
+	// restore offers to rerun what the last quit or crash ended, for one app session.
 	restore restoreOffer
 }
 
@@ -120,8 +119,8 @@ func (s *Service) emit(r Run) {
 	}
 }
 
-// BeginAgent consumes the token ResumeCommand made, binds the launch's settings files to the
-// terminal (removed when it exits) and returns the env its agent launch needs.
+// BeginAgent consumes ResumeCommand's token, binds the launch's settings files to the terminal
+// (removed on exit) and returns the launch env.
 func (s *Service) BeginAgent(token, command, terminalID string) ([]string, error) {
 	l, ok := s.takeAgentLaunch(token, command)
 	if !ok {
@@ -219,7 +218,7 @@ func (s *Service) Failed(runID string, err error) {
 	s.finish(run, ferr)
 }
 
-// Exited records how the run's session ended. A second call for the same session is a no-op.
+// Exited records how the run's session ended; a second call for it is a no-op.
 func (s *Service) Exited(terminalID string, code int, cause terminal.CloseCause) {
 	if s.releaseAgent(terminalID) {
 		return // a Continue in terminal session: no run row follows it
@@ -251,7 +250,7 @@ func (s *Service) Output(terminalID string, b []byte) {
 	}
 }
 
-// termTail is a terminal run's output ring plus the mask its tail passes through on a failure.
+// termTail is a terminal run's output ring plus the mask its failure tail passes through.
 type termTail struct {
 	tail *termtext.Tail
 	mask *secrets.Masker
@@ -302,8 +301,7 @@ func (s *Service) Stop(id string) error {
 	return nil
 }
 
-// ResolveDir previews where a saved script runs. An empty id answers the app home as Base, for a
-// script not saved yet.
+// ResolveDir previews where a saved script runs; an empty id answers the app home as Base.
 func (s *Service) ResolveDir(scriptID string) (scripts.Dir, error) {
 	if scriptID == "" {
 		return scripts.Dir{Mode: scripts.DirModeKira, Base: s.Home}, nil
@@ -318,8 +316,8 @@ func (s *Service) ResolveDir(scriptID string) (scripts.Dir, error) {
 	return scripts.ResolveDir(*rec, s.Home), nil
 }
 
-// Recover ends every run the previous process left running or waiting. Call it before the bound
-// services register.
+// Recover ends every run the previous process left running or waiting; call before bound services
+// register.
 func (s *Service) Recover() error {
 	o := runoutcome.ForProcess(runoutcome.Process{End: runoutcome.EndRestart, App: s.App})
 	runs, err := s.Runs.FailRunning(o, s.now())
@@ -338,10 +336,9 @@ func (s *Service) Recover() error {
 	return s.Runs.Purge()
 }
 
-// IsCallerError reports whether err is the caller's fault.
 func IsCallerError(err error) bool { return errors.Is(err, sql.ErrNoRows) }
 
-// lifeCtx lives until Close; planning waits on it, so a quit cancels a slow `claude mcp list`.
+// lifeCtx lives until Close, so a quit cancels a slow `claude mcp list` planning waits on.
 func (s *Service) lifeCtx() context.Context {
 	s.mu.Lock()
 	defer s.mu.Unlock()

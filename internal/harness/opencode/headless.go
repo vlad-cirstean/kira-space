@@ -35,7 +35,6 @@ func refuse(msg string) error {
 	return &harness.Error{Kind: harness.ErrUnsupported, Msg: msg}
 }
 
-// scope is which of the user's config layers a run loads.
 type scope struct{ user, project bool }
 
 func scopeOf(s harness.HeadlessSpec) scope {

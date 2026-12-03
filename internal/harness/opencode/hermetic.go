@@ -68,7 +68,6 @@ func hermeticWords(xdg string, own []string) envWords {
 	return w
 }
 
-// ownLayers are the layerEnv names a launch's env entries set.
 func ownLayers(env []string) []string {
 	var own []string
 	for _, kv := range env {

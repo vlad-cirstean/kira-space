@@ -53,7 +53,6 @@ func canonicalKey(k string) (string, bool) {
 	return "", false
 }
 
-// ConflictsWithMenu reports whether c equals any app menu accelerator in Shortcuts.
 func (c Chord) ConflictsWithMenu() bool {
 	for _, m := range Shortcuts {
 		if m == c {

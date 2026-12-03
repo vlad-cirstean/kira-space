@@ -11,7 +11,6 @@ import (
 // Bound is the bound-service surface shared by both apps; each embeds it.
 type Bound struct{ R *Router }
 
-// IDArgs names one prompt.
 type IDArgs struct {
 	ID string `json:"id"`
 }
@@ -30,7 +29,6 @@ type RaiseArgs struct {
 
 const maxRefBytes = 64
 
-// List returns every open prompt with its target window.
 func (b *Bound) List() ([]Routed, error) { return b.R.List(), nil }
 
 // MainWindow is the lowest-order real window's key, "" when none is open.

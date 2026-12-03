@@ -31,7 +31,6 @@ type Source struct {
 	Problem string `json:"problem"`
 }
 
-// ImportPreview is everything an import would do, for the user to select from.
 type ImportPreview struct {
 	Token    string   `json:"token"`
 	Provider string   `json:"provider"`
@@ -46,7 +45,6 @@ type importSession struct {
 	contextHash  string
 }
 
-// importer builds the items of one import against the current settings.
 type importer struct {
 	cur        map[string]any
 	curSet     agentcfg.Settings

@@ -178,7 +178,6 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-// usesRegistry reports whether the expression calls into the llmprompts package.
 func usesRegistry(e ast.Expr) bool {
 	found := false
 	ast.Inspect(e, func(n ast.Node) bool {

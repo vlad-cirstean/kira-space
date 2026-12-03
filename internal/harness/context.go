@@ -6,7 +6,6 @@ type ContextKeeper interface {
 	KeepsContextOnResume() bool
 }
 
-// KeepsContextOnResume reports whether p implements ContextKeeper and says so.
 func KeepsContextOnResume(p Provider) bool {
 	k, ok := p.(ContextKeeper)
 	return ok && k.KeepsContextOnResume()

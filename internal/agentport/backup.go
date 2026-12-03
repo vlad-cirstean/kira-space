@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// backupStamp is the UTC time suffix of a backup name.
 const backupStamp = "20060102T150405Z"
 
 // maxBackupNames bounds the -N suffixes tried for one second.

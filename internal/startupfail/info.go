@@ -4,7 +4,6 @@ package startupfail
 type Info struct {
 	// AppName is the display name headline and advice strings use ("Kira Studio" / "Kira Space").
 	AppName string
-	// Version is this build's version string.
 	Version string
 	// Each defaults to a function returning "" when nil (NewReporter), so a zero Info never panics.
 	Home    func() string

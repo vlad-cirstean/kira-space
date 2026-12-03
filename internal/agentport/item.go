@@ -19,9 +19,8 @@ const (
 // Item is one thing an import would bring in. It never carries a credential value: Text and Current
 // show secrets as ${secret:name} references.
 type Item struct {
-	ID   string `json:"id"`
-	Kind string `json:"kind"`
-	// Source is the display path of the file the item came from.
+	ID     string `json:"id"`
+	Kind   string `json:"kind"`
 	Source string `json:"source"`
 	State  string `json:"state"`
 	Reason string `json:"reason"`
@@ -38,8 +37,7 @@ type Item struct {
 }
 
 type SecretSlot struct {
-	Name string `json:"name"`
-	// Field is the settings.yaml path holding the reference.
+	Name  string `json:"name"`
 	Field string `json:"field"`
 	// Reuse is true when an equal value is already saved under Name.
 	Reuse bool `json:"reuse"`
@@ -185,7 +183,6 @@ func lookup(doc map[string]any, path []string) (any, bool) {
 	return cur, true
 }
 
-// resolveState sets the item's state and conflict text against the current settings.
 func (it *Item) resolveState(cur map[string]any) {
 	if it.State == StateSkipped {
 		return

@@ -35,8 +35,7 @@ type Listener struct {
 	net.Listener
 	// Dir is the temp directory's own path — callers write a shim script or other files beside the
 	// socket inside it.
-	Dir string
-	// SockPath is the unix socket's own path, inside Dir.
+	Dir      string
 	SockPath string
 	// Token is a fresh random hex string, TokenBytes long — a shared secret callers hand to
 	// whatever they spawn, checked (constant-time) against every request this socket receives.

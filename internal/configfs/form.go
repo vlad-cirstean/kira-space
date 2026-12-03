@@ -7,7 +7,6 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Edit is one form field change, in the file's own key vocabulary.
 type Edit struct {
 	Path  []string `json:"path"`
 	Value any      `json:"value"`

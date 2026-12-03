@@ -37,9 +37,8 @@ type stateField struct {
 }
 
 type stateAction struct {
-	name   string
-	fields []stateField
-	// example is the members of a valid args object, for a fix.
+	name    string
+	fields  []stateField
 	example string
 	line    llmprompts.Prompt[llmprompts.NoVars]
 	enabled func(toolSet) bool

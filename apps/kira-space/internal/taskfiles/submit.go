@@ -44,7 +44,6 @@ type Result struct {
 	Files []FileResult
 }
 
-// Counts is the number of files per status the reply summary line uses.
 type Counts struct {
 	Accepted, Pending, Invalid int
 }
@@ -172,7 +171,6 @@ func (s *Service) Submit(ctx context.Context, req Request) (Result, error) {
 	return Result{Files: run.out}, nil
 }
 
-// submitRun is the state of one Submit call.
 type submitRun struct {
 	s       *Service
 	ctx     context.Context
@@ -206,7 +204,6 @@ func (r *submitRun) list() ([]store.Entry, error) {
 	return entries, nil
 }
 
-// add keeps a result and its approval item, if any.
 func (r *submitRun) add(fr FileResult, item *PendingItem) {
 	if fr.Path == "" {
 		return
@@ -217,7 +214,6 @@ func (r *submitRun) add(fr FileResult, item *PendingItem) {
 	}
 }
 
-// units runs every proof folder as one unit and returns the slugs it handled.
 func (r *submitRun) units(paths []string) map[string]bool {
 	done := map[string]bool{}
 	if r.s.cfg.Proof == nil {
@@ -473,7 +469,6 @@ func settledFile(rel string, e store.Entry, exists bool, row model.TaskFile) (Fi
 	return FileResult{}, false
 }
 
-// markInvalid records the problem on the file's row, keeping its accepted copy.
 func (s *Service) markInvalid(req Request, rel string, class Class, row model.TaskFile, hasRow bool, e store.Entry, msg string, line int) FileResult {
 	if !hasRow {
 		row = model.TaskFile{TaskID: req.TaskID, RelPath: rel, Kind: string(class.Kind)}

@@ -42,9 +42,8 @@ func parseDenial(line string) (pid int, d Denial, ok bool) {
 type watcher struct {
 	h *hub
 	// ppid reports a live process's parent; false when the process is gone.
-	ppid  func(int) (int, bool)
-	start func(ctx context.Context) (io.ReadCloser, func() error, error)
-	// backoffs are the waits between restarts of the log stream.
+	ppid     func(int) (int, bool)
+	start    func(ctx context.Context) (io.ReadCloser, func() error, error)
 	backoffs []time.Duration
 
 	mu     sync.Mutex

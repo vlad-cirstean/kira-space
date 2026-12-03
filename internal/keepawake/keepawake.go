@@ -65,7 +65,6 @@ func (c *Controller) Rearm() {
 	c.acquireLocked()
 }
 
-// Held reports whether the assertion is currently believed to be acquired.
 func (c *Controller) Held() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()

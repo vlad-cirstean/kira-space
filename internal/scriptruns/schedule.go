@@ -109,7 +109,6 @@ func checkStart(p *planned, hash string) error {
 	return nil
 }
 
-// clockText is a moment as the run reasons print it, in the schedule's zone.
 func clockText(ms int64, sch *scripts.Schedule) string {
 	loc := time.UTC
 	if sch != nil {

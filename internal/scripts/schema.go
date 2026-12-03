@@ -138,7 +138,6 @@ func fileRules(models harness.Catalog) []configfs.Rule[File] {
 	return rules
 }
 
-// checkFile runs the one validator on a file's fields.
 func checkFile(f File, models harness.Catalog) *ValidationError {
 	fields := f.Fields()
 	if f.Kind != KindSmart && f.Prompt != "" || f.Kind == KindSmart && f.Command != "" {
@@ -158,7 +157,6 @@ func problemOf(e *ValidationError) *configfs.Problem {
 
 const stemRuleDoc = "The file name without .yaml is the run id: lowercase letters, digits, - and _, starting with a letter or digit, up to 80 characters. A file with another name is listed but not used."
 
-// newDecoder builds the file decoder and its AGENTS.md model.
 func newDecoder(models harness.Catalog, spaceKeys bool, app string) (configfs.DecodeFunc[File], configfs.DocModel, error) {
 	schema, err := assembleSchema(models, spaceKeys)
 	if err != nil {

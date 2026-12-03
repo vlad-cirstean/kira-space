@@ -180,7 +180,6 @@ func (w *streamWindow) window() *harness.RateWindow {
 
 const maxResultText = 1 << 10
 
-// resultEnd maps the closing line's subtype and is_error flag to how the run ended.
 func resultEnd(subtype string, isError bool) harness.ResultEnd {
 	switch {
 	case subtype == "error_max_budget_usd":

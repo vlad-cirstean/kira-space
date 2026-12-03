@@ -36,7 +36,6 @@ const (
 	ArtifactLink          = "link"
 )
 
-// ReportableArtifactKind reports whether a kind may be reported.
 func ReportableArtifactKind(kind string) bool {
 	switch kind {
 	case ArtifactChangeRequest, ArtifactIssue, ArtifactDeployment, ArtifactDoc, ArtifactLink:

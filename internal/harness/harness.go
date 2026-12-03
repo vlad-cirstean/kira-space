@@ -27,9 +27,7 @@ type Provider interface {
 	ProductLabel() string
 	// HeadlessLabel is the command line of a background run as a user reads it ("claude -p").
 	HeadlessLabel() string
-	// ModelLabel is a model alias as the UI shows it.
 	ModelLabel(alias string) string
-	// Models is the provider's model aliases.
 	Models() Catalog
 	// StageSettings are the per-stage settings the provider takes; empty means none.
 	StageSettings() []StageSetting
@@ -53,7 +51,6 @@ type Catalog struct {
 	Default string
 }
 
-// Valid reports whether m is one of the aliases.
 func (c Catalog) Valid(m string) bool { return slices.Contains(c.Aliases, m) }
 
 type Registry struct {
@@ -161,7 +158,6 @@ func (e *MissingRole) Error() string {
 
 func (e *MissingRole) Is(target error) bool { return target == ErrUnsupported }
 
-// HeadlessOf is p's Headless role, if it has one.
 func HeadlessOf(p Provider) (Headless, bool) {
 	h, ok := p.(Headless)
 	return h, ok

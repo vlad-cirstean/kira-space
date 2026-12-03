@@ -21,7 +21,6 @@ const File = "context.md"
 // MaxBytes caps the context: it is added to every launch.
 const MaxBytes = 32 << 10
 
-// Folder is the config folder name, the key of its last good row.
 const Folder = "agent"
 
 //go:embed agents_intro.md
@@ -36,7 +35,6 @@ type Options struct {
 	KeepsOnResume func() []string
 }
 
-// Store reads and writes the agent context file and renders it for launches.
 type Store struct {
 	o      Options
 	folder *configfs.Folder[string]

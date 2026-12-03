@@ -18,7 +18,6 @@ const defaultHookTimeout = 60
 
 func (*Provider) SettingsSchema() []byte { return settingsSchema }
 
-// section is the claude section of settings.yaml, as its schema allows.
 type section struct {
 	Model          string `json:"model"`
 	PermissionMode string `json:"permission_mode"`
@@ -35,7 +34,6 @@ type section struct {
 	} `json:"hooks"`
 }
 
-// settingsDoc is the document passed to --settings.
 type settingsDoc struct {
 	Model       string                      `json:"model,omitempty"`
 	Permissions *permissionsDoc             `json:"permissions,omitempty"`

@@ -61,13 +61,11 @@ var (
 )
 
 type Param struct {
-	Name string `json:"name"`
-	// Type is text, select or multiselect.
-	Type    string   `json:"type"`
-	Options []string `json:"options"`
-	Default []string `json:"default"`
-	// Required means the run dialog needs a value.
-	Required bool `json:"required"`
+	Name     string   `json:"name"`
+	Type     string   `json:"type"`
+	Options  []string `json:"options"`
+	Default  []string `json:"default"`
+	Required bool     `json:"required"`
 	// Secret (text only) reaches the run through env only: never the prompt, never a stored run.
 	// A saved value lives sealed in secret_values; the record holds names only.
 	Secret bool `json:"secret"`

@@ -28,7 +28,6 @@ func (s *Sink) Send(n desknotify.Note) error {
 	return nil
 }
 
-// Remove records a withdrawal.
 func (s *Sink) Remove(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -57,7 +56,6 @@ func (s *Sink) ShownIDs() []string {
 	return ids
 }
 
-// Sends is how many posts happened, replacements included.
 func (s *Sink) Sends() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()

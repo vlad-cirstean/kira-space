@@ -76,10 +76,8 @@ type Manager struct {
 	logs          *logRegistry
 	execs         *execRegistry
 
-	flight singleflight.Group
-	// editing holds the container IDs with an edit in flight.
-	editing sync.Map
-	// restarting holds the container IDs with a restart in flight.
+	flight     singleflight.Group
+	editing    sync.Map
 	restarting sync.Map
 }
 
@@ -134,7 +132,6 @@ func (m *Manager) shutdown() {
 	m.mu.Unlock()
 }
 
-// client returns the cached client, building it from the resolved endpoint on first use.
 func (m *Manager) client() (*client.Client, Endpoint, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

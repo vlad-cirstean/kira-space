@@ -43,9 +43,8 @@ type Quitter struct {
 	app     atomic.Pointer[application.App] // written by Attach on main, read from other goroutines
 	started atomic.Bool
 	done    atomic.Bool
-	// asking is true while the gate's popup is up.
-	asking atomic.Bool
-	gate   atomic.Pointer[QuitGate]
+	asking  atomic.Bool
+	gate    atomic.Pointer[QuitGate]
 
 	mu        sync.Mutex
 	pending   map[string]struct{} // window keys still owing an ack; nil until flushThenQuit runs
@@ -77,7 +76,6 @@ func (q *Quitter) gateOf() QuitGate {
 	return nil
 }
 
-// Asking reports whether the confirmation popup is up.
 func (q *Quitter) Asking() bool { return q.asking.Load() }
 
 // ConfirmQuit is the popup's "Quit anyway": the quit proceeds without asking again. It does nothing

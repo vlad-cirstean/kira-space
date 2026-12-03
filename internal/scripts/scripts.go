@@ -96,8 +96,7 @@ type Snapshot struct {
 	Dir         string         `json:"dir"`
 	Collections []Collection   `json:"collections"`
 	Scripts     []CustomScript `json:"scripts"`
-	// Problems lists the files that are invalid now.
-	Problems []FileProblem `json:"problems"`
+	Problems    []FileProblem  `json:"problems"`
 	// SecretStorage is fixed for the process; saving a value is off when unavailable.
 	SecretStorage secrets.Status `json:"secretStorage"`
 }
@@ -112,7 +111,6 @@ type FileProblem struct {
 	LastGood bool   `json:"lastGood"`
 }
 
-// CustomScriptFields is a run's config as Create accepts it and a file decodes to.
 type CustomScriptFields struct {
 	Name       string `json:"name"`
 	Command    string `json:"command"`

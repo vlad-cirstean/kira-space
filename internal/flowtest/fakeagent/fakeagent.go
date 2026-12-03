@@ -152,7 +152,6 @@ const LeanArg = "lean"
 
 const LeanSessions = "sessions.jsonl"
 
-// PersonaAppConfigFlag carries the app's agent settings file path on the persona's command line.
 const PersonaAppConfigFlag = "--app-config"
 
 // EnvRecordEnv lists, comma separated, the env variables a call records as NAME=value lines in
@@ -641,7 +640,6 @@ func settingsBytes(arg string) []byte {
 	return []byte(arg)
 }
 
-// recordAppEnv keeps the variables named by EnvRecordEnv that the call has, as <stem>.appenv.
 func recordAppEnv(stem string) {
 	var lines []string
 	for _, name := range strings.Split(os.Getenv(EnvRecordEnv), ",") {
@@ -1010,7 +1008,6 @@ func toolText(res *mcp.CallToolResult) string {
 	return strings.Join(parts, " ")
 }
 
-// finishStatus is the status of a finish_step or state step.finish call.
 func finishStatus(tool string, args map[string]any) (string, bool) {
 	if tool == "state" {
 		if action, _ := args["action"].(string); action != "step.finish" {

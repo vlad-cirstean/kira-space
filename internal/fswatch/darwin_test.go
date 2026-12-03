@@ -26,7 +26,6 @@ func openFDs(t *testing.T) int {
 	return len(ents)
 }
 
-// startStreams starts n watchers over fresh roots of files files each.
 func startStreams(t *testing.T, n, files int) ([]string, []*Watcher) {
 	t.Helper()
 	roots := make([]string, n)

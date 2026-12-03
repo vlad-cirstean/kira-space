@@ -28,9 +28,7 @@ const (
 
 type Class struct {
 	Kind Kind
-	// Step is the step id of a draft file.
 	Step string
-	// Slug is the proof folder of a proof, proof data or proof image file.
 	Slug string
 }
 
