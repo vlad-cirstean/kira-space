@@ -38,14 +38,12 @@ const httpRequestViewStore = useHttpRequestViewStore();
 const httpHistoryStore = useHttpHistoryStore();
 
 const rt = computed(() => httpRequestViewStore.runtime[props.tab.id]);
-// The list (count only here; the History pane's own observer enables it) and the viewed
-// entry's snapshot are TanStack queries — the list's initial fetch and the itemId-change refetch
-// (Save as… adopts a scratch tab's history) are the composable's own prefetch.
+// The list (count only here; the History pane's observer enables it) and the viewed entry's snapshot are TanStack queries; the initial fetch and itemId-change refetch
+// (Save as… adopts a scratch tab's history) are the composable's prefetch.
 const { entries: historyEntries } = useHttpHistoryList(() => props.tab);
 const { viewing } = useHttpHistoryViewing(() => props.tab.id);
 
-// The dialog mounts only while a compare is in flight — the same "reached only from an
-// explicit click" gate that keeps Monaco's chunk unfetched (beyond whatever else on the page already needed it) until then.
+// The dialog mounts only while a compare is in flight: reached only from an explicit click, so Monaco's chunk stays unfetched until then.
 const compareIds = ref<[string, string] | null>(null);
 function onCompare(ids: [string, string]): void {
   compareIds.value = ids;
@@ -54,9 +52,7 @@ function closeCompare(): void {
   compareIds.value = null;
 }
 
-// The source swap — a selected history entry's response, or the live one, or none. Every
-// consumer below (the status chip, the hint, elapsed/bytes, the redirect caption, the truncation
-// strip, the headers list, the binary note, prettyFormat, bodyText) reads only this one object.
+// The source: a selected history entry's response, the live one, or none. Every consumer below reads only this object.
 const response = computed(() => viewing.value?.snapshot.response ?? rt.value?.response ?? null);
 
 const hasHistory = computed(() => historyEntries.value.length > 0);
@@ -74,14 +70,11 @@ const RESPONSE_PANE_OPTIONS = computed(() => [
     label: t('common.module.history.label'),
     testid: 'http-response-pane-history',
   },
-  // The fourth segment — never on screen at the same time as the body's own Pretty/Raw
-  // toggle (gated on responsePane === 'body' below), so the shared "Raw" label never collides.
+  // The fourth segment is never on screen with the body's Pretty/Raw toggle (gated on responsePane === 'body'), so the shared "Raw" label never collides.
   { value: 'raw' as const, label: t('common.raw.label'), testid: 'http-response-pane-raw' },
 ]);
 
-// HttpResponsePane, not an inline 'body' | 'headers' literal — the schema is the source of
-// truth for the pane vocabulary, so a widened schema (P8 adds 'history', P9 adds 'raw') can never
-// desync from this handler's own type.
+// HttpResponsePane, not an inline literal: the schema is the source of truth for the pane vocabulary, so a widened schema cannot desync this handler's type.
 function setResponsePane(pane: HttpResponsePane): void {
   patchHttpRequestTabState(props.tab.id, { responsePane: pane });
 }
@@ -90,9 +83,7 @@ function viewHistory(): void {
   setResponsePane('history');
 }
 
-// Format detection and pretty text come from one worker pass per received body;
-// the pretty text is retained only while Pretty view is selected. `format` is
-// `undefined` while pending.
+// Format detection and pretty text come from one worker pass per received body; the pretty text is retained only while Pretty view is selected. `format` is `undefined` while pending.
 const {
   format: prettyFormat,
   bodyText,
@@ -122,12 +113,9 @@ const redirectCaption = computed(() => {
   return t('studio.http.response.redirects.status', { count: n, url: r.finalUrl });
 });
 
-// A view toggle, never an edit — Pretty shows the formatted body, Raw the bytes exactly
-// as received. Neither ever mutates response.body itself (it is read-only runtime state).
+// A view toggle, never an edit: Pretty shows the formatted body, Raw the bytes as received; neither mutates response.body.
 
-// The two storage notices — only meaningful while viewing a stored entry (the live
-// response carries neither flag). Separate from, and additional to, bodyTruncated's own transfer
-// message — one is about the transfer, the other about what history chose to keep.
+// The two storage notices apply only to a stored entry (the live response carries neither flag); distinct from bodyTruncated's transfer message: this is about what history chose to keep.
 const bodyStorageTruncated = computed(() => viewing.value?.snapshot.bodyStorageTruncated ?? false);
 const requestFieldsElided = computed(() => viewing.value?.snapshot.requestFieldsElided ?? false);
 const bodyNotStored = computed(() => (viewing.value ? !viewing.value.snapshot.bodyStored : false));
@@ -142,11 +130,8 @@ function onBackToLatest(): void {
   httpHistoryStore.backToLatest(props.tab.id);
 }
 
-// The response headers pane's own filter — matches name OR value (unlike the variables filter,
-// a header's value is the thing being hunted, is server-provided, and it can never be a secret's
-// plaintext). Per-tab runtime, not tab state: a lens over what's on screen, not a setting —
-// "a closed toolbar must never leave rows hidden with no visible cause" is satisfied trivially
-// since the box is always visible while the pane is.
+// The headers pane's own filter matches name OR value (unlike the variables filter: a header value is what is hunted, is server-provided, and never a secret's plaintext).
+// Per-tab runtime, not tab state: a lens over what is on screen, not a setting.
 const headerFilter = computed({
   get: () => rt.value?.headerFilter ?? '',
   set: (v: string) => httpRequestViewStore.setHeaderFilter(props.tab.id, v),
@@ -158,8 +143,7 @@ const filteredHeaders = computed(() => {
   );
 });
 
-// The find bar over the response body and the raw exchange's two documents. Component-
-// local (not tab state, the note): a lens over what's already on screen, not a setting.
+// The find bar over the response body and the raw exchange's two documents. Component-local, not tab state: a lens, not a setting.
 const findOpen = useKeptState(() => tabViewKey(props.tab.id, 'response:findOpen'), false);
 function toggleFind(): void {
   findOpen.value = !findOpen.value;
@@ -177,17 +161,14 @@ const rawPaneRef = ref<{
   responseHost: FindBarHost | null;
   getDocs: () => { request: string; response: string };
 } | null>(null);
-// The options object joins the exposed pair — the painted highlight has to use the same three
-// toggles the bar counts and steps through, or the two disagree about what a match even is.
+// The options object joins the exposed pair: the painted highlight must use the same toggles the bar counts and steps through.
 const findBarRef = ref<{
   query: string;
   currentGlobal: number;
   options: FindOptions;
 } | null>(null);
 
-// One target for the Body pane, two (request wire, response wire) for the Raw pane — the
-// only two panes with a `rangeHighlights` compartment free (the request body's own is taken
-// by the {{variable}} colouring).
+// One target for the Body pane, two (request wire, response wire) for Raw: the only panes with a `rangeHighlights` compartment free (the request body's is taken by {{variable}} colouring).
 const findTargets = computed<readonly FindBarTarget[]>(() => {
   if (!findOpen.value) return [];
   if (props.tab.state.responsePane === 'body') {
@@ -204,11 +185,8 @@ const findTargets = computed<readonly FindBarTarget[]>(() => {
   return [];
 });
 
-// Paints exactly the matches the bar itself counts and steps through, onto whichever editor(s)
-// are on screen. Reads `findBarRef`'s exposed `query`/`currentGlobal` (and `findTargets`)
-// synchronously in this computed's own evaluation — not inside the closures it returns — so this
-// recomputes, and so each editor's `rangeHighlights` prop reference changes (MonacoHost's own
-// watch on that prop is what triggers a repaint), exactly when the query or the current match does.
+// Paints exactly the matches the bar counts onto whichever editor(s) are on screen. Reads `findBarRef`'s `query`/`currentGlobal` (and `findTargets`) synchronously in this computed's own evaluation,
+// not inside the returned closures, so each editor's `rangeHighlights` prop reference changes exactly when the query or current match does (MonacoHost repaints on that watch).
 const perTargetHighlighters = computed<((doc: string) => readonly RangeHighlight[])[]>(() => {
   const bar = findBarRef.value;
   const query = bar?.query ?? '';
@@ -230,8 +208,7 @@ const rawResponseHighlights = computed(() => perTargetHighlighters.value[1]);
 
 let unregisterCommands: Array<() => void> = [];
 onMounted(() => {
-  // Opened from the response status row's own search button, and by view.find — mirrors
-  // DataView.vue's own registration, mounted only while this tab is the active one.
+  // Opened from the status row's search button and by view.find, mounted only while this tab is active (as DataView.vue).
   unregisterCommands = [registerCommand('view.find', toggleFind)];
 });
 onUnmounted(() => {
@@ -273,9 +250,7 @@ onUnmounted(() => {
         />
       </template>
       <span v-else class="ml-auto" />
-      <!-- Only the two panes with a rangeHighlights compartment free (Body, Raw) get the
-           find affordance — Headers has its own separate filter (D12), and History is a
-           list, not one searchable document. -->
+      <!-- Only Body and Raw have a free rangeHighlights compartment: Headers has its own filter (D12), History is a list, not one searchable document. -->
       <TooltipIconButton
         v-if="tab.state.responsePane === 'body' || tab.state.responsePane === 'raw'"
         :icon="ICON.search"
@@ -293,18 +268,7 @@ onUnmounted(() => {
       />
     </ViewToolbar>
 
-    <!-- The response search bar sat below/at the bottom of the response content instead of
-         above it: the app's own established placement for a
-         "search this content" bar — the SQL data view's SearchToolbar (DataView.vue's own
-         `#strips` slot, docked "below the filter row, not floating over the grid it searches" —
-         that same file's own comment records "the 'docks at the bottom of the result' placement
-         ... overlapped the last visible row, which read as a bug rather than a search bar" and
-         was rejected for exactly that reason), and the Mongo/documents view's SearchToolbar
-         ("Below the filter/sort row, above the list it searches") — is directly below the toolbar
-         it belongs to and above the content it searches, never below the content. This file's own
-         previous placement (after the response body, right before ResponseDiffDialog) and
-         ResponseFindBar.vue's own comment both cited "LAW 03: docks below the pane it searches" —
-         backwards from what LAW 03 establishes everywhere else in this app. -->
+    <!-- Directly below the toolbar it belongs to and above the content it searches, as the data and document views' SearchToolbar. -->
     <ResponseFindBar
       v-if="findOpen && (tab.state.responsePane === 'body' || tab.state.responsePane === 'raw')"
       ref="findBarRef"
@@ -461,9 +425,6 @@ onUnmounted(() => {
     </div>
 
     <ResponseDiffDialog v-if="compareIds" :ids="compareIds" @close="closeCompare" />
-    <!-- `.response-status-row`/`.response-body` stay bare markers (test locators).
-         `.pane-jump-link:hover` moved onto each button's own `hover:text-fg` (a plain button reset
-         rather than AppButton's own chrome, so the status row's look is unchanged) -- no test
-         locates by that class, so the marker drops. -->
+    <!-- `.response-status-row`/`.response-body` stay bare markers (test locators). -->
   </div>
 </template>

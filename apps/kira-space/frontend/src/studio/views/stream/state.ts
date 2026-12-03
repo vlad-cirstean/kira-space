@@ -24,26 +24,20 @@ import {
 import { drop, setPage } from './page';
 import { useStreamFilterHistoryStore } from './streamFilterHistory';
 
-// SQS's 'batch' pagination must never be re-read except on an explicit Poll press —
-// every read is a real ReceiveMessage against the live queue. StreamView.vue's own isBatch
-// computed reads this same field off caps; mirrored here (rather than imported) because state.ts
-// has no dependency on the view layer.
+// SQS's 'batch' pagination is never re-read except on an explicit Poll press: every read is a real ReceiveMessage. Mirrors StreamView.vue's isBatch (no view-layer dependency here).
 function isBatchPagination(connectionId: string): boolean {
   return useConnectionsStore().states[connectionId]?.caps?.pagination === 'batch';
 }
 
-// Mirrors views/keyvalue/state.ts's KeyValueViewRuntime minus pageIndex (StreamTabState is empty:
-// offsetWindow is token-driven, batch has no position) plus `polled`: runtime-only tracking of
-// whether the tab loaded once, so SQS (caps.pagination === 'batch') shows a "click Poll"
-// placeholder until the user asks for a page.
+// Mirrors keyvalue/state.ts's KeyValueViewRuntime minus pageIndex (offsetWindow is token-driven, batch has no position) plus `polled`:
+// whether the tab loaded once, so SQS shows a "click Poll" placeholder until asked.
 interface StreamViewRuntime extends PagedViewRuntime {
   rowCount: number;
   visibilityTimeoutSeconds: number | null;
   polled: boolean;
   /** Read-only SQS: the user confirmed the receive-count effect of polling; runtime-only. */
   receiveAcknowledged: boolean;
-  /** The row last clicked, for the cell-editor preview and — for SQS — Delete message's
-   *  target; `null` once the page reloads out from under it (see stream/page.ts's pageVersion). */
+  /** The row last clicked, for the cell-editor preview and SQS's Delete message target; `null` once the page reloads out from under it. */
   selectedRow: number | null;
   /** Unapplied filter-row input; `null` shows the committed value. Survives a tab switch. */
   offsetDraft: string | null;
@@ -65,13 +59,10 @@ function defaultRuntime(): StreamViewRuntime {
   };
 }
 
-// load()'s filter encoding, factored out so runCount sends the same filter the browse is scoped to.
-// Kafka-only in effect; null for SQS, whose filter fields StreamView.vue never sets (and
-// encodeKafkaStreamFilter would collapse to null anyway).
+// load()'s filter encoding, shared so runCount sends the same filter. Kafka-only in effect; null for SQS, whose filter fields StreamView.vue never sets.
 function currentStreamFilter(tab: StreamTabRecord): string | null {
-  // Date.parse returns NaN for junk and isEmptyKafkaStreamFilter's `!== null` misses it: JSON
-  // turns NaN into `null` on the wire, so the engine reads "no timestamp filter" while the field
-  // looks applied. StreamView.vue validates first; this keeps the payload honest regardless.
+  // Date.parse returns NaN for junk and `!== null` misses it: JSON turns NaN into `null`, so the engine reads "no timestamp filter" while the field looks applied.
+  // StreamView.vue validates first; this keeps the payload honest.
   const parsedTimestampMs =
     tab.state.timestampFilter === null ? null : Date.parse(tab.state.timestampFilter);
   return encodeKafkaStreamFilter({
@@ -149,11 +140,8 @@ export const useStreamViewStore = defineStore('streamView', () => {
     const tab = useTabsStore().findStreamTab(tabId);
     if (!tab?.connectionId) return;
     await data.invalidate(tab.connectionId, tab.path);
-    // reload() is reached from paths other than the Poll button: a Send/Delete-message mutation's
-    // reload-self, its fan-out to sibling tabs on the queue (reloadTabsForTarget), and a
-    // project-tree double-click on an open tab (ProjectTree.vue `reused`). None is the user polling,
-    // so a batch (SQS) tab behaves like a no-op read: drop the invalidated page and return to the
-    // "click Poll" placeholder.
+    // reload() is reached from paths other than the Poll button (a Send/Delete-message mutation's reload-self and sibling fan-out, a project-tree double-click on an open tab).
+    // None is the user polling, so a batch (SQS) tab drops the invalidated page and returns to the "click Poll" placeholder.
     if (isBatchPagination(tab.connectionId)) {
       const rt = ensureRuntime(tabId);
       drop(tabId);
@@ -172,10 +160,8 @@ export const useStreamViewStore = defineStore('streamView', () => {
     if (!tab?.connectionId) return;
     const connectionId = tab.connectionId;
     const rt = ensureRuntime(tabId);
-    // Send the same encoded filter as load(): a hard-coded `filter: null` made the Σ readout answer
-    // a different question than the rows beside it (a watermark summed over every partition next to
-    // a page scoped to one). kafka/count.go's countTopic shares load's freshWindows, so "N total"
-    // and the browse agree.
+    // Send the same encoded filter as load(): a hard-coded `filter: null` made the Σ readout answer a different question than the rows beside it
+    // (a watermark summed over every partition next to a page scoped to one).
     await runTabCount(rt, {
       tabId,
       connectionId,
@@ -188,14 +174,8 @@ export const useStreamViewStore = defineStore('streamView', () => {
     stopOp(runtime[tabId]);
   }
 
-  // SQS's toolbar calls this on an explicit "Poll" click: `load` under a name that spares the view
-  // explaining why a batch tab "loads".
-  //
-  // SQS has no addressable position (read.go: "every poll is an independent, non-resumable
-  // snapshot"), so every poll's data:read carries the same connectionId/path/pageSize/cursor, the
-  // same enginecache.PageCacheKey. Without invalidating first, a second Poll would be served the
-  // first poll's cached page and never reach ReceiveMessage. Same fix and default scope as
-  // reload()'s invalidate (ipcfixture/sqs_test.go records this call).
+  // SQS has no addressable position (read.go: "every poll is an independent, non-resumable snapshot"), so every poll's data:read carries the same connectionId/path/pageSize/cursor, the same enginecache.PageCacheKey.
+  // Without invalidating first, a second Poll would be served the first poll's cached page and never reach ReceiveMessage. Same fix and scope as reload()'s invalidate.
   function acknowledgeReceive(tabId: string): void {
     ensureRuntime(tabId).receiveAcknowledged = true;
   }
@@ -206,9 +186,7 @@ export const useStreamViewStore = defineStore('streamView', () => {
     ensureRuntime(tabId).receiveAcknowledged = false;
   }
 
-  // The first confirm runs before any page exists, so read the redrive limit off the queue's
-  // attributes (the same Definition call the definition tab makes). 'none' means the definition
-  // loaded with no RedrivePolicy; null means it could not be read.
+  // The first confirm runs before any page exists, so read the redrive limit off the queue's attributes (the Definition call the definition tab makes). 'none': no RedrivePolicy; null: unreadable.
   async function fetchRedriveLimit(tabId: string): Promise<number | 'none' | null> {
     const tab = useTabsStore().findStreamTab(tabId);
     if (!tab?.connectionId) return null;
@@ -232,18 +210,15 @@ export const useStreamViewStore = defineStore('streamView', () => {
     await load(tabId);
   }
 
-  // Kafka's offsetWindow strategy is always token-driven (no plain-offset fallback — a browse
-  // tab has no addressable position to go back to, per the ground rules' forward-only browsing).
+  // Kafka's offsetWindow strategy is always token-driven: a browse tab has no addressable position to go back to (forward-only browsing).
   async function goNext(tabId: string): Promise<void> {
     const rt = runtime[tabId];
     if (!rt?.nextToken) return;
     await load(tabId, { mode: 'after', token: rt.nextToken });
   }
 
-  // Item 1: mirrors grid/state.ts's/keyvalue/state.ts's own setPageSize — reset whatever
-  // continuation token was held for the old size (never valid against a different one), persist the
-  // new size, and start over from the top. SQS's `batch` pagination has no continuation to reset and
-  // is never auto-loaded — changing the size there just takes effect on the next Poll.
+  // Mirrors setPageSize in grid/state.ts and keyvalue/state.ts: reset the continuation token held for the old size, persist the new size, start over.
+  // SQS `batch` has no token and is never auto-loaded: the size applies on the next Poll.
   async function setPageSize(tabId: string, pageSize: PageSize): Promise<void> {
     const tabsStore = useTabsStore();
     const tab = tabsStore.findStreamTab(tabId);
@@ -257,21 +232,16 @@ export const useStreamViewStore = defineStore('streamView', () => {
     await load(tabId, firstPageCursor());
   }
 
-  // Kafka-only (StreamView.vue renders the filter row only when connection.kind === 'kafka').
-  // Mirrors grid/state.ts setFilter: reset the continuation token, persist, record in the
-  // session-only filter history, restart the browse; continuing an old token under a new filter
-  // would silently ignore it.
+  // Kafka-only (StreamView.vue renders the filter row only when connection.kind === 'kafka'). Mirrors grid/state.ts setFilter: reset the continuation token, persist,
+  // record in the filter history, restart; an old token under a new filter would silently ignore it.
   async function applyStreamFilter(tabId: string, filter: StreamFilterInput): Promise<void> {
     const tabsStore = useTabsStore();
     const tab = tabsStore.findStreamTab(tabId);
     if (!tab?.connectionId) return;
     const rt = ensureRuntime(tabId);
     rt.nextToken = null;
-    // runCount sends this same filter, so a count taken under the previous filter answers a
-    // different question than the new browse: cleared, not staled (as grid/state.ts setFilter), so
-    // the toolbar shows "no total" rather than a wrong one under a `stale` label. The count error
-    // clears too, or an earlier failure would show in the Σ tooltip under a total this filter never
-    // produced.
+    // runCount sends this same filter, so a count under the previous filter answers a different question: cleared, not staled (as grid/state.ts setFilter), so the toolbar shows "no total" not a wrong one.
+    // The count error clears too, or an earlier failure would show in the Σ tooltip.
     clearCount(rt);
     tabsStore.patchStreamTabState(tabId, {
       offsetFilter: filter.offset,
@@ -282,10 +252,8 @@ export const useStreamViewStore = defineStore('streamView', () => {
     await load(tabId, firstPageCursor());
   }
 
-  // The row last clicked — StreamView.vue pairs this with cellSelection.ts's
-  // publishSelectedCell(). Kept here (rather than only local component state) so SQS's Delete
-  // message toolbar action, which lives beside the row list but isn't itself a per-row control,
-  // can read the same target.
+  // The row last clicked, paired with cellSelection.ts's publishSelectedCell(). Kept here, not in component state, so SQS's Delete message toolbar action
+  // (beside the row list, not a per-row control) can read the same target.
   function selectRow(tabId: string, row: number | null): void {
     ensureRuntime(tabId).selectedRow = row;
   }
@@ -331,6 +299,5 @@ export const useStreamViewStore = defineStore('streamView', () => {
   };
 });
 
-// project/ no longer imports this module directly — it reaches reload through
-// state/viewCommands.ts's registry instead.
+// project/ reaches reload through state/viewCommands.ts's registry, not this module.
 registerTabReload('stream', (tabId) => useStreamViewStore(pinia).reload(tabId));

@@ -18,3 +18,4 @@ Kept comment groups over 2 lines. One entry per group.
 - apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:758 (4 lines): multi-step invariant, single root keeps `$attrs` fallthrough and the pending preview is its child
 - apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:763 (3 lines): multi-step invariant, no root data-testid because a static attribute wins the fallthrough merge
 - apps/kira-space/frontend/src/studio/views/console/ConsoleSlickGrid.vue:83 (3 lines): file doc, what the grid shares with SlickGridHost.vue and what it omits
+- apps/kira-space/frontend/src/studio/views/grpcrequest/state.ts:35 (3 lines): multi-step invariant, event-channel versus control-plane ordering for the streaming subscriber key
