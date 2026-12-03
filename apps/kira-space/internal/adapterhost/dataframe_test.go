@@ -168,8 +168,7 @@ func TestHandleDataFrame_PreviewPanics_RespondsWithErrorInsteadOfCrashing(t *tes
 	}
 }
 
-// ping is answered locally — the engine is this process now — with the same PingPayload shape
-// as rpc.ts's ping handler.
+// ping is answered locally, since the engine is this process, with the PingPayload shape.
 func TestHandleDataFrame_Ping_AnsweredLocally(t *testing.T) {
 	r := newTestRouter()
 	conn := newFakeConn()

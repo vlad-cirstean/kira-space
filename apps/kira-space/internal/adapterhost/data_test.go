@@ -20,8 +20,7 @@ type dataFakeAdapter struct {
 	adapters.Adapter
 	readCalls atomic.Int64
 	readFn    func() (page.Page, error)
-	// readCtxFn, when set, is used instead of readFn — for a test that needs to observe the ctx
-	// Read() was actually called with (P2 R1: session cancellation propagation).
+	// readCtxFn, when set, replaces readFn so a test can observe the ctx Read() was called with (session cancellation propagation).
 	readCtxFn func(ctx context.Context) (page.Page, error)
 	mutateFn  func() (model.MutationResult, error)
 	previewFn func() ([]string, error)

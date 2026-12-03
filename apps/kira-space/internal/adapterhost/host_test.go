@@ -82,8 +82,7 @@ func TestRunOp_PreservesAnAdaptersErrorCodeAcrossAPanic(t *testing.T) {
 	}
 }
 
-// An untyped panic (a real internal fault, not adapters' own error type) must still fold into
-// E_INTERNAL — the fix above only special-cases a panicked *adapters.Error.
+// An untyped panic (an internal fault, not an *adapters.Error) must still fold into E_INTERNAL.
 func TestRunOp_UntypedPanicStillBecomesInternalError(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	_, _, err := h.RunOp(context.Background(), OpSpec{OpID: "60bb84ae-9935-7f6a-8d19-95976ae61a7f", Kind: "read"},

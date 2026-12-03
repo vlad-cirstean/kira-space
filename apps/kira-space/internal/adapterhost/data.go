@@ -10,8 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Dispatcher is rpc.ts plus data.ts in Go, one method per DATA_OP. router.go decides nativeness, so every
-// method assumes connectionId resolved to a live Go adapter.
+// Dispatcher serves one method per data op; router.go decides nativeness, so every method assumes connectionId resolved to a live Go adapter.
 type Dispatcher struct {
 	host  *Host
 	cache *enginecache.Cache
@@ -25,8 +24,7 @@ func NewDispatcher(host *Host, cache *enginecache.Cache) *Dispatcher {
 func requireLiveAdapter(connectionID string) (adapters.Adapter, error) {
 	a, ok := adapters.GetLiveAdapter(connectionID)
 	if !ok {
-		// E_ENGINE_DOWN, not E_NOT_FOUND: adapters also use E_NOT_FOUND for query-time misses, which must
-		// not gate a tab behind "Reconnect & load" (viewOp.ts DISCONNECTED_CODES).
+		// E_ENGINE_DOWN, not E_NOT_FOUND: adapters also use E_NOT_FOUND for query-time misses, which must not gate a tab behind "Reconnect & load".
 		return nil, adapters.New(adapters.CodeEngineDown, "connection "+connectionID+" has no active adapter", nil)
 	}
 	return a, nil
@@ -40,8 +38,7 @@ func decodePath(connectionID, encoded string) (model.NodePath, error) {
 	return p, nil
 }
 
-// Read is data.ts's handleRead: the phase's hot path. A cache hit is not a database operation and
-// must not appear in the op log (P1/contract) — it returns before RunOp is ever called.
+// Read is the hot path. A cache hit is not a database operation and must not appear in the op log, so it returns before RunOp.
 func (d *Dispatcher) Read(ctx context.Context, req ReadRequestWire) (ReadResponse, error) {
 	cacheReq := enginecache.ReadRequest{
 		ConnectionID: req.ConnectionID, Path: req.Path, Projection: req.Projection,
@@ -87,16 +84,14 @@ func (d *Dispatcher) Read(ctx context.Context, req ReadRequestWire) (ReadRespons
 	return ReadResponse{Page: p, Source: "server"}, nil
 }
 
-// Count is data.ts's handleCount. Refresh (the renderer's explicit refresh affordance on a stale
-// count) bypasses the L3 hit.
+// Count: Refresh (the explicit refresh on a stale count) bypasses the L3 hit.
 func (d *Dispatcher) Count(ctx context.Context, req CountRequestWire) (CountResponse, error) {
 	if !req.Refresh {
 		if cached, ok := d.cache.Count(req.ConnectionID, req.Path, req.Filter); ok {
 			return CountResponse{Value: cached.Value, Exact: cached.Exact, At: cached.At.UnixMilli(), Stale: cached.Stale, Source: "cache"}, nil
 		}
 	}
-	// see Read's own comment above — count queries on large tables are slow, widening the
-	// exact race window this guards against.
+	// See Read's comment above: count queries on large tables are slow, widening the race window this guards.
 	gen := d.cache.CurrentGeneration(req.ConnectionID, req.Path)
 
 	adapter, err := requireLiveAdapter(req.ConnectionID)
@@ -125,8 +120,7 @@ func (d *Dispatcher) Count(ctx context.Context, req CountRequestWire) (CountResp
 	return CountResponse{Value: result.Value, Exact: result.Exact, At: time.Now().UnixMilli(), Stale: false, Source: "server"}, nil
 }
 
-// Preview is data.ts's handlePreview: never an op, never touches the server —
-// adapter.Preview renders literal SQL text for display only.
+// Preview is never an op and never touches the server: adapter.Preview renders literal SQL text for display only.
 func (d *Dispatcher) Preview(req PreviewRequestWire) (PreviewResponse, error) {
 	adapter, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {
@@ -143,8 +137,7 @@ func (d *Dispatcher) Preview(req PreviewRequestWire) (PreviewResponse, error) {
 	return PreviewResponse{Statements: statements}, nil
 }
 
-// Mutate is data.ts's handleMutate. InvalidateAfterMutation runs unconditionally: six of eleven adapters
-// mutate without a transaction, so a failed plan may still have changed the server.
+// Mutate always runs InvalidateAfterMutation: six of eleven adapters mutate without a transaction, so a failed plan may still have changed the server.
 func (d *Dispatcher) Mutate(ctx context.Context, req MutateRequestWire) (MutateResponse, error) {
 	adapter, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {
@@ -189,8 +182,7 @@ func (d *Dispatcher) ObjectDownload(ctx context.Context, req ObjectDownloadReque
 	return ObjectDownloadResponse{Bytes: result.Bytes}, nil
 }
 
-// Execute is handleExecute: no cache interaction either way; free-form SQL has no known table to
-// invalidate.
+// Execute has no cache interaction: free-form SQL has no known table to invalidate.
 func (d *Dispatcher) Execute(ctx context.Context, req ExecuteRequestWire) (ExecuteResponse, error) {
 	adapter, err := requireLiveAdapter(req.ConnectionID)
 	if err != nil {
@@ -214,8 +206,7 @@ func (d *Dispatcher) executeOn(ctx context.Context, adapter, lane adapters.Adapt
 	var tx adapters.TxState
 	_, value, err := d.host.RunOp(ctx, spec,
 		func(ctx context.Context, op *adapters.OpCtx) (any, error) {
-			// req.Path is already tabs.ts's encoded string; recorded as-is so a re-run reopens at the same
-			// path.
+			// req.Path is already the tabs' encoded string; recorded as is so a re-run reopens at the same path.
 			op.SetPath(req.Path)
 			pages, err := adapter.Execute(ctx, model.ConsoleRequest{Path: path, Statements: req.Statements, Cap: req.Cap, ReadOnly: req.ReadOnly, StatementTimeout: req.StatementTimeout, Params: req.Params}, op)
 			tx = op.Transaction()
@@ -239,8 +230,7 @@ func (d *Dispatcher) executeOn(ctx context.Context, adapter, lane adapters.Adapt
 	return ExecuteResponse{Pages: value.([]page.Page), Transaction: tx}, nil
 }
 
-// Invalidate is rpc.ts's DATA_OP.invalidate: 'pages' is the post-mutation reload and keeps the stale count
-// mark mutate set; anything else is an explicit Refresh that drops both.
+// Invalidate: 'pages' is the post-mutation reload and keeps the stale count mark mutate set; anything else is an explicit Refresh that drops both.
 func (d *Dispatcher) Invalidate(req InvalidateRequestWire) {
 	if req.Scope == "pages" {
 		d.cache.DropPagesOnly(req.ConnectionID, req.Path)

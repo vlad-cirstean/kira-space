@@ -9,8 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// data-ops.ts's eight wire shapes with a Validate() each: json.Unmarshal is not zod's safeParse, so each
-// constrained field gets an explicit check.
+// Wire shapes for the data plane, each with a Validate(): json.Unmarshal does no schema validation, so each constrained field gets an explicit check.
 
 const maxFilterChars = 4096
 
@@ -44,7 +43,7 @@ func validCursor(c model.PageCursor) error {
 	}
 }
 
-// ReadRequestWire is data-ops.ts's ReadRequestWire.
+// ReadRequestWire is the read request's wire shape.
 type ReadRequestWire struct {
 	OpID         string           `json:"opId"`
 	TabID        *string          `json:"tabId"`
@@ -70,13 +69,13 @@ func (r ReadRequestWire) Validate() error {
 	return validCursor(r.Cursor)
 }
 
-// ReadResponse is data-ops.ts's ReadResponse.
+// ReadResponse is the read response's wire shape.
 type ReadResponse struct {
 	Page   page.Page `json:"page"`
 	Source string    `json:"source"` // "cache" | "server"
 }
 
-// CountRequestWire is data-ops.ts's CountRequestWire.
+// CountRequestWire is the count request's wire shape.
 type CountRequestWire struct {
 	OpID         string  `json:"opId"`
 	TabID        *string `json:"tabId"`
@@ -93,7 +92,7 @@ func (r CountRequestWire) Validate() error {
 	return validFilter(r.Filter)
 }
 
-// CountResponse is data-ops.ts's CountResponse.
+// CountResponse is the count response's wire shape.
 type CountResponse struct {
 	Value  int64  `json:"value"`
 	Exact  bool   `json:"exact"`
@@ -102,7 +101,7 @@ type CountResponse struct {
 	Source string `json:"source"` // "cache" | "server"
 }
 
-// InvalidateRequestWire is data-ops.ts's InvalidateRequestWire. Scope defaults to "all" (the
+// InvalidateRequestWire is the invalidate request's wire shape. Scope defaults to "all" (the
 // explicit Refresh button) when empty, matching the TS optional field's own default.
 type InvalidateRequestWire struct {
 	ConnectionID string `json:"connectionId"`
@@ -122,7 +121,7 @@ func (r InvalidateRequestWire) Validate() error {
 	}
 }
 
-// PreviewRequestWire is data-ops.ts's PreviewRequestWire.
+// PreviewRequestWire is the preview request's wire shape.
 type PreviewRequestWire struct {
 	ConnectionID string                `json:"connectionId"`
 	Path         string                `json:"path"`
@@ -136,12 +135,12 @@ func (r PreviewRequestWire) Validate() error {
 	return nil
 }
 
-// PreviewResponse is data-ops.ts's PreviewResponse.
+// PreviewResponse is the preview response's wire shape.
 type PreviewResponse struct {
 	Statements []string `json:"statements"`
 }
 
-// MutateRequestWire is data-ops.ts's MutateRequestWire.
+// MutateRequestWire is the mutate request's wire shape.
 type MutateRequestWire struct {
 	OpID         string                `json:"opId"`
 	TabID        *string               `json:"tabId"`
@@ -157,12 +156,12 @@ func (r MutateRequestWire) Validate() error {
 	return nil
 }
 
-// MutateResponse is data-ops.ts's MutateResponse.
+// MutateResponse is the mutate response's wire shape.
 type MutateResponse struct {
 	AffectedRows int `json:"affectedRows"`
 }
 
-// ExecuteRequestWire is data-ops.ts's ExecuteRequestWire.
+// ExecuteRequestWire is the execute request's wire shape.
 type ExecuteRequestWire struct {
 	OpID         string   `json:"opId"`
 	TabID        *string  `json:"tabId"`
@@ -195,7 +194,7 @@ func (r ExecuteRequestWire) Validate() error {
 	return nil
 }
 
-// ExecuteResponse is data-ops.ts's ExecuteResponse.
+// ExecuteResponse is the execute response's wire shape.
 type ExecuteResponse struct {
 	Pages []page.Page `json:"pages"`
 	// Transaction is the session's transaction state after the batch, for engines that report it.
@@ -204,7 +203,7 @@ type ExecuteResponse struct {
 
 const maxLocalFilePathChars = 4096
 
-// ObjectDownloadRequestWire is data-ops.ts's ObjectDownloadRequestWire.
+// ObjectDownloadRequestWire is the object download request's wire shape.
 type ObjectDownloadRequestWire struct {
 	OpID         string  `json:"opId"`
 	TabID        *string `json:"tabId"`
@@ -223,7 +222,7 @@ func (r ObjectDownloadRequestWire) Validate() error {
 	return nil
 }
 
-// ObjectDownloadResponse is data-ops.ts's ObjectDownloadResponse.
+// ObjectDownloadResponse is the object download response's wire shape.
 type ObjectDownloadResponse struct {
 	Bytes int64 `json:"bytes"`
 }

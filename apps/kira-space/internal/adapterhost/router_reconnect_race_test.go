@@ -11,8 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// hangingDisconnectAdapter mirrors QueryTracker.Drain: Disconnect waits via a plain WaitGroup for in-flight
-// ops to stop touching the connection.
+// hangingDisconnectAdapter mirrors QueryTracker.Drain: Disconnect waits on a WaitGroup for in-flight ops to stop touching the connection.
 type hangingDisconnectAdapter struct {
 	adapters.Adapter
 	inFlight sync.WaitGroup

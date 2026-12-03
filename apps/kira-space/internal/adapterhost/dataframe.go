@@ -29,8 +29,7 @@ func (r *Router) AttachStream(conn StreamSession) (session *Session, detach func
 	}
 }
 
-// pushCacheStats emits an unsolicited cache:stats event frame — the exact shape port.ts's
-// handleMessage dispatches on and data.onCacheStats consumes.
+// pushCacheStats emits an unsolicited cache:stats event frame in the shape the renderer's port handler dispatches on.
 func (r *Router) pushCacheStats(session *Session, stats enginecache.CacheStats) {
 	body, err := encodeEvent("cache:stats", stats)
 	if err != nil {
@@ -39,8 +38,7 @@ func (r *Router) pushCacheStats(session *Session, stats enginecache.CacheStats) 
 	session.enqueueLocal(body)
 }
 
-// HandleDataFrame is rpc.ts's dispatch as a router: ping is answered in-process, cache:stats and
-// cache:clear are not connection-scoped, and every other op is served in-process (every kind is native).
+// HandleDataFrame dispatches a frame: ping is answered in-process, cache:stats and cache:clear are not connection-scoped, every other op is served in-process.
 func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 	var probe struct {
 		Kind    string          `json:"kind"`
@@ -49,7 +47,7 @@ func (r *Router) HandleDataFrame(session *Session, frame []byte) {
 		Payload json.RawMessage `json:"payload"`
 	}
 	if err := json.Unmarshal(frame, &probe); err != nil || probe.Kind != "req" {
-		// Matches stdio-main.ts's own "dropped an unparseable frame" / kind-check no-op.
+		// An unparseable frame or failed kind check is dropped.
 		return
 	}
 
@@ -90,8 +88,7 @@ func (r *Router) HandleDataFrameAsync(session *Session, frame []byte) {
 	}()
 }
 
-// pingPayload is port.ts's PingPayload, byte-compatible with the old rpc.ts ping; state/engine.ts and
-// StatusBar.vue read it unchanged.
+// pingPayload is byte-compatible with the old ping; state/engine.ts and StatusBar.vue read it unchanged.
 type pingPayload struct {
 	Pong      bool  `json:"pong"`
 	EnginePid int   `json:"enginePid"`

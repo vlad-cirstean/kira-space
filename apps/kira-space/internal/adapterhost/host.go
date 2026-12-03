@@ -1,5 +1,4 @@
-// Package adapterhost mirrors src/engine/{scheduler/ops.ts,control.ts,rpc.ts,data.ts}: Router serves every
-// connection kind in-process against adapters.
+// Package adapterhost runs ops: Router serves every connection kind in-process against adapters, Host schedules and bounds them.
 package adapterhost
 
 import (
@@ -21,8 +20,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// OpSpec is the Go analogue of scheduler/ops.ts's runOp spec parameter. ConnectionID is nil for a
-// connection-less op (adapter:test probes a throwaway adapter, never a live one).
+// OpSpec describes one op to run. ConnectionID is nil for a connection-less op (adapter:test probes a throwaway adapter).
 type OpSpec struct {
 	ConnectionID *string
 	Kind         string // a model.OpKind value
@@ -127,8 +125,7 @@ func (s *eventSub) close() {
 	s.signal()
 }
 
-// Host is the scheduler and panic boundary: scheduler/ops.ts's running map plus control.ts's five adapter:*
-// handlers. Per-kind routing is router.go's.
+// Host is the scheduler and panic boundary: its running map plus the five adapter:* handlers. Per-kind routing is router.go's.
 type Host struct {
 	deps  adapters.Deps
 	cache *enginecache.Cache

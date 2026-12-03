@@ -24,8 +24,7 @@ const (
 	sessionQueueFrames = 64
 	sessionQueueBytes  = 32 << 20
 
-	// maxDataFrameBytes mirrors Wails' own streamMaxFrameBytes, same as enginehost's own copy of
-	// this constant.
+	// maxDataFrameBytes mirrors Wails' streamMaxFrameBytes.
 	maxDataFrameBytes = 64 << 20
 
 	// sessionMaxInFlightOps caps HandleDataFrameAsync goroutines: a burst of frames would otherwise spawn
@@ -49,7 +48,7 @@ type Session struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 
-	// inFlight is HandleDataFrameAsync's own concurrency semaphore — see sessionMaxInFlightOps.
+	// inFlight is HandleDataFrameAsync's concurrency semaphore (see sessionMaxInFlightOps).
 	inFlight chan struct{}
 }
 
@@ -121,9 +120,8 @@ func (s *Session) enqueueLocal(frame []byte) {
 	}
 }
 
-// enqueueResponse is the path for a response frame correlated by id with a renderer pending request (port.ts `pending`). Dropping it would leave that request unanswered forever (no client timeout), so it blocks for room until the writer drains or the session closes.
-//
-// Room covers both sessionQueueFrames (64) and the sessionQueueBytes (32 MiB) budget. The check mirrors enqueue's: current queuedBytes against the budget, not plus this frame (a frame up to maxDataFrameBytes must pass an empty queue). Parks on roomFreed.
+// enqueueResponse queues a response correlated with a pending renderer request. Dropping it would leave that request
+// unanswered forever, so it blocks until the writer drains or the session closes; a frame up to maxDataFrameBytes passes an empty queue.
 func (s *Session) enqueueResponse(frame []byte) {
 	for {
 		if s.queuedBytes.Load() < sessionQueueBytes {

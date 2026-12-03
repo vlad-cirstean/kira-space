@@ -36,8 +36,7 @@ type connectState struct {
 	active int
 }
 
-// NewRouter constructs a Router. deps.Log is normalised before either Router or Host stores its own
-// copy, so both always see a callable Log.
+// NewRouter normalises deps.Log before Router or Host stores a copy, so both see a callable Log.
 func NewRouter(deps adapters.Deps, cache *enginecache.Cache) *Router {
 	deps = withDefaultLog(deps)
 	host := NewHost(deps, cache)
@@ -86,8 +85,7 @@ func (r *Router) takeLiveAdapterWithEpoch(connectionID string) (adapters.Adapter
 		return nil, 0, false
 	}
 	if !adapters.DeleteLiveAdapterIf(connectionID, existing) {
-		// Raced: another caller already won (and removed) this exact adapter between the Get above
-		// and here, or has since installed a different one — not ours to tear down either way.
+		// Raced: another caller already removed this adapter or installed a different one; not ours to tear down.
 		return nil, 0, false
 	}
 	return existing, r.connectStateLocked(connectionID).epoch, true
@@ -144,8 +142,7 @@ func (r *Router) disconnectAdapter(ctx context.Context, connectionID string, ada
 // cache config.
 func (r *Router) Host() *Host { return r.host }
 
-// SetThrottle delegates to the host's own registry — connections.Backend method, called on
-// connect and on a live edit (connections/service.go), and cleared in Disconnect below.
+// SetThrottle delegates to the host's registry; called on connect and live edit, cleared in Disconnect.
 func (r *Router) SetThrottle(connectionID string, perSec float64) {
 	r.host.SetThrottle(connectionID, perSec)
 }
@@ -156,9 +153,7 @@ func (r *Router) PushCacheConfig(settings model.Settings) {
 	r.cache.Configure(settings.Cache.L2BudgetMb * 1024 * 1024)
 }
 
-// ---- connections.Backend ----
-
-// Connect is the Go analogue of control.ts's handleConnect.
+// Connect connects cfg and installs the adapter as live.
 func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig) (connections.ConnectResult, error) {
 	// A reconnect is a disconnect plus connect. Cancel ops running on the live adapter first so its
 	// Disconnect does not wait out the unbounded Drain/CloseAll. Safe when nothing is live.
@@ -201,8 +196,7 @@ func (r *Router) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig
 	return connections.ConnectResult{ServerVersion: info.ServerVersion, Caps: adapter.Caps()}, nil
 }
 
-// Test is control.ts's handleTest: a throwaway adapter, never registered live, connected and
-// unconditionally disconnected.
+// Test connects a throwaway adapter, never registered live, then always disconnects it.
 func (r *Router) Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (string, error) {
 	adapter, err := adapters.CreateAdapter(cfg.Kind, r.deps)
 	if err != nil {
@@ -283,8 +277,7 @@ func (r *Router) Children(ctx context.Context, connectionID string, path model.N
 	if err != nil {
 		return adapters.TreeChildren{}, err
 	}
-	// Same nil-slice hazard as Describe/Definition: a nil `[]model.TreeNode` marshals as null, but
-	// Children() must answer a leaf with [] (tree.ts and filterTree.ts treat null as not loaded or crash).
+	// Same nil-slice hazard as Describe/Definition: a nil slice marshals as null, but Children() must answer a leaf with [].
 	if children.Nodes == nil {
 		children.Nodes = []model.TreeNode{}
 	}
@@ -361,8 +354,7 @@ func (r *Router) SchemaColumns(ctx context.Context, connectionID string, path mo
 	return relations, nil
 }
 
-// KeyTypes is tree.Backend method — mirrors SchemaColumns' shape, uncached (tree/ service.go's
-// own KeyTypes never reads/writes the metadata cache, see its doc comment).
+// KeyTypes is uncached: the tree service's KeyTypes never reads or writes the metadata cache.
 func (r *Router) KeyTypes(ctx context.Context, connectionID string, paths []model.NodePath) ([]string, error) {
 	adapter, err := requireLiveAdapter(connectionID)
 	if err != nil {
@@ -431,8 +423,7 @@ func (r *Router) RedactStatement(connectionID, statement string) (string, bool) 
 
 // ---- bridge.Canceller ----
 
-// Cancel asks the in-process scheduler — the only place an op can be running now that Phase 4
-// deleted the Node engine child it used to fall back to.
+// Cancel asks the in-process scheduler, the only place an op can be running.
 func (r *Router) Cancel(ctx context.Context, opID string) (bool, error) {
 	return r.host.CancelOp(ctx, opID)
 }
