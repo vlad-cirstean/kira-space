@@ -7,7 +7,7 @@ import { t } from '@theme/i18n';
 import { useId } from 'vue';
 import { fireAndForget } from '../../bridge/fireAndForget';
 
-// P246: `advanced.notifyPrompts`, the switch, its reset, and a button that
+// `advanced.notifyPrompts`, the switch, its reset, and a button that
 // posts a test notification through the saved setting.
 const props = defineProps<{
   advanced: { notifyPrompts: boolean };

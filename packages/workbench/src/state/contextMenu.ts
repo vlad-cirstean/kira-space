@@ -48,7 +48,7 @@ export type MenuItem =
        *  uses, so it inherits the shared open-delay/rearm behavior for free rather than
        *  the row inventing its own. */
       hint?: string | readonly TextPart[];
-      /** P21: names a binding in shared/domain/shortcuts.ts by id, never a display string — a typo is a
+      /** Names a binding in shared/domain/shortcuts.ts by id, never a display string — a typo is a
        *  type error, and the printed key can never drift from the key that actually runs `run()`. */
       shortcut?: ShortcutId;
       run(): void | Promise<void>;
@@ -84,7 +84,7 @@ export type MenuItem =
       keepOpen?: boolean;
       run(): void | Promise<void>;
     }
-  /** A non-interactive heading row above the items that follow it (P129 Part 5 §0.10's day
+  /** A non-interactive heading row above the items that follow it (P129 Part 5 day
    *  context menu: the day's own `dayLong` above its one toggle). */
   | { type: 'label'; label: string };
 
@@ -105,7 +105,7 @@ export const useContextMenuStore = defineStore('contextMenu', () => {
   let onRestoreFocus: (() => void) | undefined;
   const pendingAfterClose: (() => void)[] = [];
 
-  // P83 §9.2: a point, not an event — a dropdown anchored under a button (TabStrip.vue's "+") has
+  // A point, not an event — a dropdown anchored under a button (TabStrip.vue's "+") has
   // no MouseEvent of its own to read clientX/clientY from. openContextMenu below is now this plus
   // one destructure.
   function openContextMenuAt(

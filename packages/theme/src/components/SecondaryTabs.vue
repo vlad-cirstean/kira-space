@@ -5,7 +5,7 @@ import { Badge } from '@theme/components/ui/badge';
 import { ToggleGroup, ToggleGroupItem } from '@theme/components/ui/toggle-group';
 import { cn } from '@theme/lib/utils';
 
-// P262 §2.3: the one secondary-tab / segmented-picker element. Wraps ToggleGroup so call sites
+// The one secondary-tab / segmented-picker element. Wraps ToggleGroup so call sites
 // drop the `(v) => v && set(v)` guard: an empty value (clicking the active item) is never emitted.
 export interface SecondaryTabItem {
   value: string;

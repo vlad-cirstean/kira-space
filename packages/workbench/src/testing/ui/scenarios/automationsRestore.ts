@@ -23,7 +23,7 @@ export interface Options {
   modeTab: (page: Page) => Locator;
 }
 
-// P441: the Runs banner after a restart and the shared restore dialog it opens. Backend half: termflow
+// The Runs banner after a restart and the shared restore dialog it opens. Backend half: termflow
 // TestRunsRestore stores the offer, the confirmed args and the result.
 export function registerRestoreScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
@@ -221,7 +221,7 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
     await expect(dialog(page)).toBeVisible();
   });
 
-  // P747: a second restored terminal script mounts when its tab is opened, later than the first. Backend
+  // A second restored terminal script mounts when its tab is opened, later than the first. Backend
   // half: termflow TestRunsRestoreTerminalTokenOutlivesLaunchTTL (a restore-issued token outlives LaunchTTL).
   test('each restored terminal script opens with its own token when its tab is opened', async ({
     relaunch,

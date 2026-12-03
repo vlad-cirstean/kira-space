@@ -317,7 +317,7 @@ export function useListNavigation<T>(opts: ListNavigationOptions<T>) {
 
   const contextMenuStore = useContextMenuStore();
 
-  /** Right-click handler body: selects `item` first (B1), then opens the shared menu at the pointer;
+  /** Right-click handler body: selects `item` first, then opens the shared menu at the pointer;
    *  closing the menu returns focus to the row. */
   function contextMenu(
     item: T,

@@ -2,7 +2,7 @@
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { cn } from '@theme/lib/utils';
 
-// P262 §2.6/§2.7: panel/picker/list section heading. Successor of git-ui's RefSectionHeader;
+// panel/picker/list section heading. Successor of git-ui's RefSectionHeader;
 // `justify-between` is unconditional, so a trailing action in the default slot needs no variant.
 // The default slot holds trailing actions: right-aligned, case and tracking reset (as PanelHeader
 // `#actions`). `data` marks a data-valued label (branch, service or file name) as font-data.

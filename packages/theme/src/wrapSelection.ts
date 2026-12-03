@@ -37,7 +37,7 @@ export function wrapSelectionOnType(e: KeyboardEvent): void {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-// P15b D5(b): every close character this pair table can produce — a quote is its own closer too
+// Every close character this pair table can produce — a quote is its own closer too
 // (WRAP_PAIRS['\''] === '\''), so this Set has one entry per distinct closing character regardless
 // of how many opening keys map to it.
 const CLOSERS = new Set(Object.values(WRAP_PAIRS));

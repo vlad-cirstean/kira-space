@@ -41,7 +41,7 @@ let overflowContainer: HTMLElement | undefined;
 export function overflowWidgetsContainer(): HTMLElement {
   if (!overflowContainer) {
     overflowContainer = document.createElement('div');
-    // D5 (P67c §3.1): every `--vscode-*` custom property Monaco defines is scoped to
+    // Every `--vscode-*` custom property Monaco defines is scoped to
     // `.monaco-editor, .monaco-diff-editor, .monaco-component` (standaloneThemeService.js's own
     // `_registerRegularEditorContainer`) — a plain `document.body` child carries none of them, so a
     // widget reparented here (suggest/hover/parameter-hints) lost its whole palette: transparent

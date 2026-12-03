@@ -11,7 +11,7 @@ import type { KeepAwakeStatus } from '../bridge/wireTypes';
 const props = defineProps<{ keepAwake: KeepAwakeStatus }>();
 const emit = defineEmits<{ toggleKeepAwake: []; newWindow: [] }>();
 
-// §8.3: aria-pressed plus this state-naming tooltip carry what a missing coffee-off glyph would
+// aria-pressed plus this state-naming tooltip carry what a missing coffee-off glyph would
 // have — @vscode/codicons ships no such glyph, so the button can't also swap its icon the way the
 // Connections/Operations toggles do.
 const keepAwakeTooltip = computed(() => {

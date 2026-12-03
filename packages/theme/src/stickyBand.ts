@@ -1,4 +1,4 @@
-// Pure geometry for the pinned ancestor band (P28): which rows are stuck, and where each one
+// Pure geometry for the pinned ancestor band: which rows are stuck, and where each one
 // sits. DOM-free and Vue-free on purpose — its inputs are the flat row array the tree already
 // builds, the scroll offset VirtualList now publishes, and the row height ProjectTree already
 // computes.
@@ -15,12 +15,12 @@ export interface StickySlot<T> {
   /** Index in the flat row array — the band's rows are real rows, not synthesized ones. */
   index: number;
   /** Offset from the top of the scrollport, in px. Negative while a header is being pushed out
-   *  by the next section (D4). */
+   * by the next section. */
   top: number;
 }
 
 /** Connection + database + schema. Deeper ancestors (a group folder, P19) are not worth a third
- *  of a narrow panel; the outermost levels are the ones that answer "where am I" (D5). */
+ * of a narrow panel; the outermost levels are the ones that answer "where am I". */
 export const STICKY_MAX_ROWS = 3;
 
 interface Candidate<T> {
@@ -119,7 +119,7 @@ export function stickyBand<T extends StickyRowLike>(
 
 /** How much room a reveal must leave above `index` so the row does not land behind the band —
  *  `min(depth, maxRows) * rowHeight`, since a row at depth d has exactly d ancestors in the flat
- *  list (D6). */
+ * list. */
 export function stickyInsetFor(
   rows: readonly StickyRowLike[],
   index: number,

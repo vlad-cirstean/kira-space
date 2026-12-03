@@ -3,7 +3,7 @@ import { createReadStream, createWriteStream, rmSync } from 'node:fs';
 import type { CDPSession } from '@playwright/test';
 import { diff, type JSHeapSnapshotDiff, parse } from 'heap-snapshot-toolkit';
 
-// P480: capture a V8 heap snapshot over CDP, parse it with the DevTools model
+// Capture a V8 heap snapshot over CDP, parse it with the DevTools model
 // (heap-snapshot-toolkit) and reduce it to named-root retained sizes and per-constructor
 // aggregates. Report-only; used by memProbe.ts in the attribution pass.
 

@@ -1,5 +1,5 @@
 /**
- * P107 I2-27: `deferred`/`sleep` (or a `tick(ms)` alias of the same body) were hand-rolled in
+ * `deferred`/`sleep` (or a `tick(ms)` alias of the same body) were hand-rolled in
  * every file that needed to settle a fake request from outside its own call, or wait out a real
  * timer (a debounce, a `setTimeout`-based retry) before asserting.
  */

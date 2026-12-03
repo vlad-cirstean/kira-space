@@ -6,7 +6,7 @@ import { Switch } from '@theme/components/ui/switch';
 import { t } from '@theme/i18n';
 import { useId } from 'vue';
 
-// I2-18: the word-wrap checkbox row (checkbox, reset button) was byte-identical between
+// The word-wrap checkbox row (checkbox, reset button) was byte-identical between
 // kira-studio's and kira-space's own AppearancePane.vue; the helper text differs per app (each
 // names its own word-wrap surfaces), so it stays app-side through the default slot.
 const props = defineProps<{
@@ -19,7 +19,7 @@ function onWordWrapChange(checked: boolean): void {
   props.appearance.wordWrap = checked;
 }
 
-// P110 I2-26: `for`/`id` preserves the old label-wraps-control implicit association (see
+// `for`/`id` preserves the old label-wraps-control implicit association (see
 // FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
 const wordWrapId = useId();
 </script>

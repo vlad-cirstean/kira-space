@@ -3,7 +3,7 @@ import { t } from '@theme/i18n';
 import TabStripNewButton from '@workbench/components/TabStripNewButton.vue';
 import { useNewTerminal } from './module';
 
-// Runs tab strip "+": a terminal at the resolved home folder, no menu (P779).
+// Runs tab strip "+": a terminal at the resolved home folder, no menu.
 const { canOpen, open } = useNewTerminal();
 </script>
 

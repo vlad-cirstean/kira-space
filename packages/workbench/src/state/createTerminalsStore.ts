@@ -83,7 +83,7 @@ export interface AdoptedTerminalTab {
 
 const encoder = new TextEncoder();
 
-// P99: was module-level reactive()/plain-Map state. Now a Pinia setup store, same
+// Was module-level reactive()/plain-Map state. Now a Pinia setup store, same
 // single-responsibility module.
 export interface TerminalsStoreOptions {
   /** The live "Data font" setting, read when a headless session's xterm is created. */
@@ -225,7 +225,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
     }
 
     // One module-level control.onTerminal(...) subscription, installed on first use, routes by
-    // terminalId (§5.2): a sink attached (the normal case) gets the decoded bytes directly; no sink
+    // terminalId: a sink attached (the normal case) gets the decoded bytes directly; no sink
     // yet (the drain queue's own window) appends instead.
     let subscribed = false;
     function ensureSubscribed(): void {
@@ -275,7 +275,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
 
     /** Subscribes, then calls TerminalService.Open — terminalId is the tab id, client-supplied, so
      *  ensureSubscribed runs (synchronously) before the bound call ever reaches Go, and no output can
-     *  race the subscription (§3.2/§5.2). cwd is canonicalized once here, so every other read in this
+     * race the subscription. cwd is canonicalized once here, so every other read in this
      *  module (terminalCountAtPath, the tab's own cwd) compares like with like. P86 §4: launchKind is
      *  forwarded to TerminalOpenArgs.LaunchKind as-is — Go, not this module, decides what a
      *  'agent' launch gets (hooks, the agent count). */
@@ -509,8 +509,8 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       return count;
     }
 
-    /** views/repo/terminalRenderer.ts's own subscription (§6.2): attaches sink as tabId's output
-     *  handler, draining anything §5.2's queue already holds for it. Returns the detach function. */
+    /** views/repo/terminalRenderer.ts's own subscription: attaches sink as tabId's output
+     * handler, draining anything queue already holds for it. Returns the detach function. */
     function onTerminalOutput(tabId: string, sink: (bytes: Uint8Array) => void): () => void {
       ensureSubscribed();
       sinks.set(tabId, sink);

@@ -11,7 +11,7 @@ import { useScriptRunByTerminal } from '../automations/runs/runsQueries';
 import { useAsyncAction } from '../behaviour/asyncAction';
 // The terminal tab view, wrapping TerminalHostView.vue. A repo
 // terminal and a module terminal are the same tab kind, differing only in workspaceId/codeRepoId.
-// P242: a script tab also shows its run status strip and, once the run ends, its result block.
+// a script tab also shows its run status strip and, once the run ends, its result block.
 import TerminalHostView, { type TerminalHostTabState } from './TerminalHostView.vue';
 import { loadTerminalRenderer } from './terminalRendererLoader';
 

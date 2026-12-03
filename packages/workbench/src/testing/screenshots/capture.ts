@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import sharp from 'sharp';
 
-// P280: presentation screenshots. Not a test helper: nothing here asserts app behaviour.
+// Presentation screenshots. Not a test helper: nothing here asserts app behaviour.
 
 const ROOT_DIR = resolve(__dirname, '../../../../..');
 const OUT_DIR = join(ROOT_DIR, 'screenshots');

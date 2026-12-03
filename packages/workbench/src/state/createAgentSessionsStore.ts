@@ -9,7 +9,7 @@ import { reactive, toRefs } from 'vue';
 import { reduceAgentActivity } from './agentActivity';
 import { hydrateThenSubscribe } from './hydrateThenSubscribe';
 
-// P127 §2.2: the control seam a host implements over its own bound terminal/agent-hooks surface —
+// The control seam a host implements over its own bound terminal/agent-hooks surface —
 // method names match the app's bridge/control.ts members, so a host's control object
 // typechecks structurally with no adapter layer.
 export interface AgentSessionsControl {
@@ -26,7 +26,7 @@ export function createAgentSessionsStore(control: AgentSessionsControl) {
   return defineStore('agentSessions', () => {
     const state = reactive({
       sessions: [] as AgentSession[],
-      // Keyed by terminalId. §13's reducer above is the only writer that ever adds an entry;
+      // Keyed by terminalId. reducer above is the only writer that ever adds an entry;
       // applySessions only prunes it, so a killed tab's activity disappears even when SessionEnd
       // never arrived (rule 5).
       activity: new Map<string, AgentActivity>(),

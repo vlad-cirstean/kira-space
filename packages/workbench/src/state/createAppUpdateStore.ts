@@ -19,7 +19,7 @@ export interface AppUpdateControl {
   updateCheck(): Promise<AppUpdateStatus>;
   updateInstall(): Promise<void>;
   updateCancelInstall(): Promise<void>;
-  /** P246: asks the prompt router to show the update popup in one window. */
+  /** Asks the prompt router to show the update popup in one window. */
   promptsRaiseUpdate(ref: string): Promise<void>;
   promptsDismiss(id: string): Promise<void>;
 }

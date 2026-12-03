@@ -24,7 +24,7 @@ export type Ctx = { BASE: ControlSnapshot[]; openPanel: (page: Page) => Promise<
 export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): void {
   const { test, contract, ipc: IPC } = env;
 
-  // P242 Part 2: smart scripts on the mocked bridge: the editor, the run dialog, the run tab.
+  // Smart scripts on the mocked bridge: the editor, the run dialog, the run tab.
 
   const SMART = {
     id: 'smart-1',

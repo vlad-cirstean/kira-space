@@ -81,7 +81,7 @@ languages.registerTokensProviderFactory('json', {
     ).createTokenizationSupport(true),
 });
 
-// D2 (P67c §2.2): `typescript.js`/`javascript.js` share one tokenizer object by reference
+// `typescript.js`/`javascript.js` share one tokenizer object by reference
 // (`javascript.js`'s own `tokenizer: language$1.tokenizer`), and neither's `common` rule list nor
 // its `symbols` regex (`/[=><!~?:&|+\-*\/\^%]+/`) matches `@` — a decorator falls through to
 // `defaultToken: "invalid"` and paints red. `withDecorators` prepends one rule emitting `annotation`

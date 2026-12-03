@@ -20,7 +20,7 @@ export interface UiFixturesOptions {
    *  resets, `useIntervalFn` ticks) keep advancing at 1x from that pinned start, rather than
    *  freezing — only "which real day is `today`" is pinned, not "does time pass". */
   readonly clockTime?: number | string | Date;
-  /** Replaces the default 1440 x 960 window. Used by the presentation screenshots (P280). */
+  /** Replaces the default 1440 x 960 window. Used by the presentation screenshots. */
   readonly viewport?: { readonly width: number; readonly height: number };
   /** Playwright's `deviceScaleFactor`; browser default when unset. */
   readonly deviceScaleFactor?: number;

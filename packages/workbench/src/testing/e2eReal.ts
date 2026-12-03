@@ -105,7 +105,7 @@ export async function waitForHealth(url: string, timeoutMs: number): Promise<voi
       const res = await fetch(url);
       if (res.ok) return;
     } catch {
-      // Not listening yet — keep polling rather than sleeping a fixed guess (§8).
+      // Not listening yet — keep polling rather than sleeping a fixed guess.
     }
     if (Date.now() > deadline) {
       throw new Error(`server did not answer ${url} within ${timeoutMs}ms`);
@@ -172,7 +172,7 @@ interface MainWindowApp {
 }
 
 /**
- * Reloads the fixture page as the app's main window. The prompt router (P246) shows a popup only
+ * Reloads the fixture page as the app's main window. The prompt router shows a popup only
  * in the window it targets, and a plain browser page has a random key unless it asks for this one.
  */
 export async function openMainWindow(kira: MainWindowApp): Promise<string> {

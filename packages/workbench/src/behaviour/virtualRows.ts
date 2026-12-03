@@ -36,7 +36,7 @@ export interface UseVirtualRowsOptions {
   pinned?: () => number | null;
   /** Offset of the first row from the scroll element's content top, when other content sits above the list. */
   scrollMargin?: () => number;
-  /** View-state key: scroll survives an unmount (P660). Null disables. */
+  /** View-state key: scroll survives an unmount. Null disables. */
   keepScroll?: MaybeRefOrGetter<string | null>;
 }
 

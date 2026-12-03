@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { prepareCapture, SCALE, saveShot } from './capture';
 
-// P550: cropped presentation shots of one element. Not a test helper: nothing here asserts app behaviour.
+// Cropped presentation shots of one element. Not a test helper: nothing here asserts app behaviour.
 
 export interface CropOptions {
   readonly id: string;

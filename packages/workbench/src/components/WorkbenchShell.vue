@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// P264 §2.8: the project panel and the Operations dock resize through ResizeHandle (VueUse
+// The project panel and the Operations dock resize through ResizeHandle (VueUse
 // `useDraggable`), plain flex layout. The dock stays a full-width flex sibling below the row, never
 // nested in a split group (P132 Part 1: nested reka groups hung the render process, and a px panel
 // re-ran reka's layout on every ResizeObserver tick beside a virtualized SlickGrid). The handles
@@ -17,7 +17,7 @@ interface Props {
   projectWidth: number;
   opsVisible: boolean;
   opsHeight: number;
-  /** P129 Part 3 §0.13: hides the tab-strip row for a `layout: 'full'` module (the `ade` module,
+  /** Hides the tab-strip row for a `layout: 'full'` module (the `ade` module,
    *  which renders its own view in `#main` instead of tab-scoped `MainView`). Default `true`. */
   tabStripVisible?: boolean;
   /** Default `true`. `false` lets `#main` lay out its own framed panes straight on the chrome (a

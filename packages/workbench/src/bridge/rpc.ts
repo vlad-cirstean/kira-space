@@ -30,7 +30,7 @@ export function unwrap<T>(p: Promise<T>): Promise<T> {
   });
 }
 
-// P12 D11: exported so apiControl.ts (the module's own 39-method binding surface) can share it
+// Exported so apiControl.ts (the module's own 39-method binding surface) can share it
 // rather than a second copy — every bound call, both protocols, goes through the same
 // on/trust/unwrap/windowKey.
 export function on<T>(name: string, cb: (payload: T) => void): () => void {

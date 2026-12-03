@@ -125,7 +125,7 @@ function tokenRules(): { token: string; foreground?: string; fontStyle?: string 
     // `string.key`'s color if the trie shape ever changes upstream.
     { token: 'string.key', foreground: bare(property) },
     { token: 'string.value', foreground: bare(string) },
-    // D2: the decorator/annotation token `withDecorators` (monarch/decorators.ts) prepends for
+    // The decorator/annotation token `withDecorators` (monarch/decorators.ts) prepends for
     // TypeScript/JavaScript — also what Java's own grammar already emits for `@Override`, which
     // had no rule before this and fell back to plain `editor.foreground`.
     { token: 'annotation', foreground: bare(fn) },
@@ -163,15 +163,15 @@ export function defineKiraTheme(mod: MonacoModule): void {
       'editorCursor.foreground': cssVar('--kira-fg', '#d4d4d8'),
       'editorGutter.background': cssVar('--kira-bg', '#1b1b1e'),
       focusBorder: cssVar('--kira-focus', '#a1a1aa'),
-      // P663: sashes (diff split, widget resize) default to focusBorder; keep them grey.
+      // Sashes (diff split, widget resize) default to focusBorder; keep them grey.
       'sash.hoverBorder': cssVar('--kira-resize-hover', '#52525b'),
-      // §4.5: the themed wavy underline replacing CodeMirror's hard-coded raster squiggle.
+      // The themed wavy underline replacing CodeMirror's hard-coded raster squiggle.
       'editorError.foreground': cssVar('--kira-error', '#e66e68'),
       'editorWarning.foreground': cssVar('--kira-warn', '#d5b449'),
-      // §4.4: `.cm-tooltip-lint`'s chrome, reused for Monaco's own hover widget.
+      // `.cm-tooltip-lint`'s chrome, reused for Monaco's own hover widget.
       'editorHoverWidget.background': cssVar('--kira-bg-elevated', '#212125'),
       'editorHoverWidget.border': cssVar('--kira-border', '#323237'),
-      // §4.8: the completion popup's chrome — primitives.css's own floating-panel tokens.
+      // The completion popup's chrome — primitives.css's own floating-panel tokens.
       'editorSuggestWidget.background': cssVar('--kira-bg-elevated', '#212125'),
       'editorSuggestWidget.border': cssVar('--kira-border', '#323237'),
       'editorSuggestWidget.selectedBackground': cssVar('--kira-select', '#36363c'),
@@ -204,7 +204,7 @@ export function defineKiraTheme(mod: MonacoModule): void {
       'list.activeSelectionForeground': cssVar('--kira-fg', '#d4d4d8'),
       'list.focusBackground': cssVar('--kira-select', '#36363c'),
       'list.focusOutline': cssVar('--kira-focus', '#a1a1aa'),
-      // P710: vs-dark ships blue for each of these; keep selection, highlight and drop grey.
+      // vs-dark ships blue for each of these; keep selection, highlight and drop grey.
       'editor.inactiveSelectionBackground': cssVar('--kira-select', '#36363c'),
       'editor.selectionHighlightBackground': cssVar('--kira-select', '#36363c'),
       'editor.wordHighlightStrongBackground': cssVar('--kira-select', '#36363c'),

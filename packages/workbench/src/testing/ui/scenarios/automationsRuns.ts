@@ -22,7 +22,7 @@ export interface Options {
 export function registerRunsScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
 
-  // P242 Part 1: Automations runs on the mocked bridge. A run's push event is emitted by hand; the
+  // Automations runs on the mocked bridge. A run's push event is emitted by hand; the
   // terminal id is the client-generated tab id, read back from the terminalOpen call.
 
   const SCRIPT = {

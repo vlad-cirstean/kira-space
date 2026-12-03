@@ -2,7 +2,7 @@ import { STICKY_MAX_ROWS, type StickyRowLike, stickyBand, stickyInsetFor } from 
 import { computed, type MaybeRefOrGetter, type Ref } from 'vue';
 import { useVirtualRows } from './virtualRows';
 
-// P104 §3.4: the old hand-rolled tree host's own recipe (virtualization + the pinned ancestor
+// The old hand-rolled tree host's own recipe (virtualization + the pinned ancestor
 // band + reveal-scroll) rebuilt on useVirtualRows -- stickyBand.ts itself is a logic file, not a
 // component primitive, and stays untouched (§1.7's own distinction).
 export function useTreeVirtualRows<T extends StickyRowLike & { key: string }>(opts: {
@@ -18,7 +18,7 @@ export function useTreeVirtualRows<T extends StickyRowLike & { key: string }>(op
     keepScroll: opts.keepScroll,
   });
 
-  // D5: three rows, further clamped so a deliberately short panel never spends more of its own
+  // Three rows, further clamped so a deliberately short panel never spends more of its own
   // height on the band than it has rows to spare.
   const stickyMaxRows = computed(() =>
     Math.max(

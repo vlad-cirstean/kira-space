@@ -94,7 +94,7 @@ function onPointerMove(e: PointerEvent): void {
   else leave();
 }
 
-// P131 Part 2 §3.2: a focusable row/checkbox behind a data-kira-tip attribute (git-ui's list
+// A focusable row/checkbox behind a data-kira-tip attribute (git-ui's list
 // rows, FileTree's checkboxes) opens its tip on keyboard focus too, matching reka's real
 // TooltipTrigger (which opens on focus with no hover delay).
 function onFocusIn(e: FocusEvent): void {

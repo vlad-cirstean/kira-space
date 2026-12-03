@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { FRAME, prepareCapture, SCALE, saveShot } from './capture';
 
-// P734: presentation shot of the phone app. Not a test helper: nothing here asserts app behaviour.
+// Presentation shot of the phone app. Not a test helper: nothing here asserts app behaviour.
 
 export interface PhoneOptions {
   readonly id: string;

@@ -30,7 +30,7 @@ import { useTabSelectionStore } from '../state/tabSelection';
 const props = defineProps<{ host?: TabStripHost<string, TabLike> }>();
 const host: TabStripHost<string, TabLike> = props.host ?? useWorkbenchHost();
 const contextMenuStore = useContextMenuStore();
-// Multi-select is on only when the host names a scope (P727).
+// Multi-select is on only when the host names a scope.
 const scope = host.selectionScope;
 const selection = useTabSelectionStore();
 
@@ -81,7 +81,7 @@ function groupFor(tab: TabLike): TabLike[] {
   return scrollingTabs.value.map((row) => row.tab).filter((candidate) => isSelected(candidate));
 }
 
-// §6.1: a pinned tab has no middle-click close; nor does a host without `closeTab`.
+// A pinned tab has no middle-click close; nor does a host without `closeTab`.
 function onMiddleClick(tab: TabLike): void {
   if (isPinned(tab)) return;
   host.tabs.closeTab?.(tab.id);
@@ -106,7 +106,7 @@ function closeItems(tab: TabLike): MenuItem[] {
       id: 'close',
       label: t('common.action.close.label'),
       icon: 'close',
-      // P21 D13: `tab.close` always closes the *active* tab, not the clicked one — printed anyway
+      // `tab.close` always closes the *active* tab, not the clicked one — printed anyway
       // (VS Code does the same on this exact row) since it's the keyboard route to this command.
       shortcut: 'tab.close',
       run: () => closeTab(tab.id),
@@ -139,9 +139,9 @@ function closeItems(tab: TabLike): MenuItem[] {
   return items;
 }
 
-// §8.10's Tab row: Close · Close others · Close to the right · Close all · — · Duplicate tab ·
-// Copy name · plus whatever the tab's own kind appends (D22).
-// §6.1: a pinned tab's own menu is reduced to just "Copy name".
+// Tab row: Close · Close others · Close to the right · Close all · — · Duplicate tab ·
+// Copy name · plus whatever the tab's own kind appends.
+// a pinned tab's own menu is reduced to just "Copy name".
 function menuItemsFor(tab: TabLike): MenuItem[] {
   if (scope && !isPinned(tab)) {
     if (isSelected(tab)) return multiMenuItems(groupFor(tab));
@@ -187,8 +187,8 @@ function menuItemsFor(tab: TabLike): MenuItem[] {
   return items;
 }
 
-// Move to another window (P722): a new one, or one of the others the host lists. `multi` names the
-// items for a selection (P727): `move-selected-to-*`, with the count in the label.
+// Move to another window: a new one, or one of the others the host lists. `multi` names the
+// items for a selection: `move-selected-to-*`, with the count in the label.
 function moveItems(group: readonly TabLike[], multi: boolean): MenuItem[] {
   const move = host.windowMove;
   const movable = move ? group.filter((tab) => move.canMove(tab)) : [];
@@ -255,7 +255,7 @@ function onContextMenu(e: MouseEvent, tab: TabLike): void {
 
 const tabs = computed(() => host.tabs.tabsForWorkspace(host.activeWorkspace.value));
 
-// P72 §7: split out of `tabs` so the template can render the pinned tab in a fixed leading slot,
+// Split out of `tabs` so the template can render the pinned tab in a fixed leading slot,
 // outside the scrolling tab row's own `overflow-x: auto` — it never scrolls away with everything
 // else.
 const pinnedTabs = computed(() =>
@@ -376,14 +376,14 @@ const tearCount = computed(() => {
 </script>
 
 <template>
-  <!-- P91 §8: always one wrapper — the Automations module's own normal initial state is zero tabs,
+  <!-- Always one wrapper — the Automations module's own normal initial state is zero tabs,
        which needs the "+" (below) just as much as a populated strip does. -->
   <div
     class="relative h-full flex items-center min-w-0"
     :class="{ 'px-1': tabs.length === 0 }"
     :data-testid="tabs.length > 0 ? 'tab-strip-wrapper' : 'tab-strip-empty'"
   >
-    <!-- P72 §7: the pinned tab's own fixed leading slot — a sibling of the scrolling tab row,
+    <!-- The pinned tab's own fixed leading slot — a sibling of the scrolling tab row,
          outside its `overflow-x: auto`, so it never scrolls away. Icon-only: the repo name moves to the
          tooltip/`aria-label` (`titleFor`), the chrome is one glyph. Never draggable (§6.1) and
          never has a close button, so neither is wired here at all rather than guarded per-tab. -->

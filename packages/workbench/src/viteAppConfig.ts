@@ -59,7 +59,7 @@ export function defineAppViteConfig({
       },
       resolve: {
         alias: {
-          // shadcn-vue's own generated-component alias (P98) — existing source keeps relative
+          // shadcn-vue's own generated-component alias — existing source keeps relative
           // imports, this is for what `bunx shadcn-vue add` writes.
           '@': fileURLToPath(new URL('./src', configUrl)),
           '@shared': fileURLToPath(new URL('../../../packages/shared', configUrl)),

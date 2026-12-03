@@ -113,7 +113,7 @@ function createLinkHint(term: Terminal): LinkHint | null {
 // and remounting re-inserts the same DOM node rather than recreating it.
 const byTabId = new Map<string, Attached>();
 
-// RAM probe (P693): per-terminal buffer stats; the drain total comes from the terminals store's hook.
+// RAM probe: per-terminal buffer stats; the drain total comes from the terminals store's hook.
 if (__KIRA_DEBUG_HOOKS__) {
   const w = window as unknown as Record<string, unknown>;
   w.__kiraTerminalStats = () => ({
@@ -148,7 +148,7 @@ function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-// §6.4: the four colours that have a token get one; the sixteen ANSI colours keep xterm's own
+// The four colours that have a token get one; the sixteen ANSI colours keep xterm's own
 // defaults (the VS Code Dark+ palette this app's own tokens are already derived from) —
 // deliberate, not an oversight (§6.4's own stated reasoning).
 function terminalTheme(): import('@xterm/xterm').ITheme {
@@ -356,7 +356,7 @@ export function tailTerminal(tabId: string, lines: number): string {
   return out.slice(-lines).join('\n');
 }
 
-/** §6.3: re-applies the live "Data font" setting to an already-open terminal and re-fits it —
+/** re-applies the live "Data font" setting to an already-open terminal and re-fits it —
  *  the settings watch's own target (RepoTerminalView.vue). A no-op for an id with no attached
  *  terminal. */
 export function applyTerminalAppearance(

@@ -103,7 +103,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
     container.value.appendChild(host);
     mod.openTerminalIfNeeded(tabId);
 
-    // §7.3/§7.4: openTerminalSession only on the tab's very first mount — a remount (switching
+    // openTerminalSession only on the tab's very first mount — a remount (switching
     // back to an already-open terminal) reattaches the same live session, never spawns a second one.
     const isFirstOpen = !terminalSession(tabId);
     const dims = mod.fitTerminal(tabId) ?? { cols: 80, rows: 24 };
@@ -147,7 +147,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
   onMounted(() => void mount());
 
   // A mere tab switch away: the ResizeObserver stops (nothing to measure while hidden), and the
-  // host detaches with its parent — the live Terminal and its Go-side pty both survive (§6.2/§6.3).
+  // host detaches with its parent — the live Terminal and its Go-side pty both survive.
   // Only a real close tears them down (the app's dropResources, terminal-kind entry).
   onUnmounted(() => {
     resizeObserver?.disconnect();
@@ -156,7 +156,7 @@ export function useTerminalMount(options: UseTerminalMountOptions) {
     frame = 0;
   });
 
-  // §6.3: the Appearance "Data font" setting is read live, not only at mount — a change while this
+  // The Appearance "Data font" setting is read live, not only at mount — a change while this
   // terminal is open re-applies immediately.
   watch(
     () => {

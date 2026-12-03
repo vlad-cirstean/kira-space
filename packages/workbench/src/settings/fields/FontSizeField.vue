@@ -8,8 +8,8 @@ import NumberStepperInput from '@theme/NumberStepperInput.vue';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, useId } from 'vue';
 
-// I2-18: the data font-size field (stepper, range error, reset button) was byte-identical between
-// kira-studio's and kira-space's own AppearancePane.vue — moved here once, around P105 §4.2's own
+// The data font-size field (stepper, range error, reset button) was byte-identical between
+// kira-studio's and kira-space's own AppearancePane.vue — moved here once, around P105 own
 // TooltipDisabledTrigger.
 const props = defineProps<{
   appearance: AppearanceSettings;

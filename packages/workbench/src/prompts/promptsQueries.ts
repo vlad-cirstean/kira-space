@@ -4,7 +4,7 @@ import { createSharedComposable, useWindowFocus } from '@vueuse/core';
 import { queryClient } from '@workbench/state/queryClient';
 import { type InjectionKey, inject, onScopeDispose, ref, shallowRef, watch } from 'vue';
 
-// P246: client side of the Go prompt router (internal/prompts). Entries are metadata; each kind's
+// Client side of the Go prompt router (internal/prompts). Entries are metadata; each kind's
 // own store holds the content and the answer.
 
 /** The router calls and pushes the app bridge provides. */

@@ -4,7 +4,7 @@
 @import "@theme/primitives.css";
 @import "@theme/review-decorations.css";
 @import "@theme/blame-annotation.css";
-/* P131 Part 1 §3.1: the host-neutral Tailwind core (shadcn-bridge's tokens, the @theme mapping,
+/* The host-neutral Tailwind core (shadcn-bridge's tokens, the @theme mapping,
    @utility helpers, the at-rest focus ring) -- split out of this file so a host root can import
    the mapping without this app's own --kira-* token definitions or host rules.
    Must come after every other @import -- CSS requires @import rules to precede all other at-rules
@@ -19,7 +19,7 @@
    requires @import rules to precede all other at-rules (noInvalidPositionAtImportRule). */
 @source "./";
 
-/* P131 Part 1 §3.1: shadcn-bridge.css's own dark-mode variant -- host-specific (this app renders
+/* shadcn-bridge.css's own dark-mode variant -- host-specific (this app renders
    `.dark` on <html>; the webview instead branches on VS Code's own body classes), so it stays
    here rather than moving into the host-neutral core. */
 @custom-variant dark (&:is(.dark *));
@@ -34,14 +34,14 @@ textarea,
 
 /* Kept CSS: document-wide pseudo-elements (selection, scrollbars); WebKit repaints the thumb only
    via the custom-property trick below. */
-/* P710: text selection is neutral grey, not the system accent. */
+/* Text selection is neutral grey, not the system accent. */
 ::selection {
   background-color: var(--kira-select-text);
 }
 
 /* Touch devices (mobile, iPad) keep native overlay scrollbars. */
 @media (pointer: fine) {
-  /* P391: thumb hidden until the pointer is inside its scroller. WebKit repaints the thumb only
+  /* Thumb hidden until the pointer is inside its scroller. WebKit repaints the thumb only
      when the owner's own style changes, so the colour rides a custom property set by :hover on the
      scroller (a :hover::-webkit-scrollbar-thumb rule never repaints). Reset on every element so a
      scroller inside a hovered panel stays hidden. :active keeps a dragged thumb shown outside. */
@@ -88,7 +88,7 @@ textarea,
 }
 
 /* Kept CSS: universal override of every animation, third-party included. */
-/* P266: reduced motion. Spinner keeps rotating (the loading signal); StatusDot pulse stops. */
+/* Reduced motion. Spinner keeps rotating (the loading signal); StatusDot pulse stops. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -109,7 +109,7 @@ textarea,
 }
 
 /* Kept CSS: must beat every descendant's own cursor-* utility, so it stays unlayered. */
-/* P267: while a pane-resize drag runs, usePaneResize marks <html> so the resize cursor shows
+/* While a pane-resize drag runs, usePaneResize marks <html> so the resize cursor shows
    everywhere, over every surface the pointer crosses. */
 html.kira-resizing-x,
 html.kira-resizing-x * {
@@ -124,7 +124,7 @@ html.kira-resizing-y * {
 }
 
 /* Kept CSS: rendered markdown (v-html); no template exists per node. */
-/* P267: the one rendered-prose layer (markdown reading view, notes editor). Headings scale in em, so
+/* The one rendered-prose layer (markdown reading view, notes editor). Headings scale in em, so
    the scale follows the Appearance font size. Uses @layer components so utility classes on the
    host still win. Tailwind's preflight zeroes margins, heading sizes and list styles, so each block
    restates its own. */

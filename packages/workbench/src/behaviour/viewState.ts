@@ -12,7 +12,7 @@ import {
 } from 'vue';
 import { KEPT_VIEW_STATE_KEY, type KeptViewState, useViewStateStore } from '../state/viewState';
 
-// A git-ui mount is its own Vue app without Pinia; its host provides the store (P660 Part 2).
+// A git-ui mount is its own Vue app without Pinia; its host provides the store.
 function keptViewState(): KeptViewState {
   return (hasInjectionContext() ? inject(KEPT_VIEW_STATE_KEY, null) : null) ?? useViewStateStore();
 }

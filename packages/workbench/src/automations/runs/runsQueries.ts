@@ -10,7 +10,7 @@ import { useAutomationsModule } from '../module';
 import { keyOf, useScriptTabs } from '../scriptTabs';
 import { mirrorRuns } from './runStates';
 
-// P242: server state for Automations runs. Keys are flat [domain, ...ids] tuples.
+// Server state for Automations runs. Keys are flat [domain, ...ids] tuples.
 const RUNS_KEY = ['scriptRuns', 'list'] as const;
 const LIST_LIMIT = 200;
 

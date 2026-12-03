@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
-// P520: the approvals surface's view state. Items live in TanStack (approvals/approvalsQueries.ts);
+// The approvals surface's view state. Items live in TanStack (approvals/approvalsQueries.ts);
 // this holds only what the person did to the view.
 export const useApprovalsStore = defineStore('approvals', () => {
   const minimised = ref(false);

@@ -85,7 +85,7 @@ function valuesEqual(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
-// P17 D2: the generic per-leaf diff Save sends. Walking Object.keys(base) rather than a
+// The generic per-leaf diff Save sends. Walking Object.keys(base) rather than a
 // hand-maintained leaf list means a future leaf is picked up with no edit here.
 function diffSection<S extends object>(base: S, current: S): Partial<S> | undefined {
   const changed: Partial<S> = {};
@@ -112,12 +112,12 @@ const isDirty = computed(
   () => Object.keys(pendingPatch.value).length > 0 || props.extra?.isDirty === true,
 );
 
-// P85 §10.1: activeSection seeds from the app's own deep-link state (`initialSection`, e.g.
+// activeSection seeds from the app's own deep-link state (`initialSection`, e.g.
 // RequestSettingsPane.vue's "Edit global defaults…" landing on the 'Api' section) — undefined (a plain
 // open) falls back to the first section ("Appearance").
 const activeSection = ref<string>(props.initialSection ?? props.sections[0]);
 
-// P28 §2.2: two generic helpers replace an all-or-nothing Revert to Defaults — a future leaf needs
+// Two generic helpers replace an all-or-nothing Revert to Defaults — a future leaf needs
 // no edit here either.
 function isAtDefault<S extends keyof T, K extends keyof T[S]>(s: S, k: K): boolean {
   return valuesEqual(draft[s][k], props.defaults[s][k]);
@@ -153,7 +153,7 @@ function onDismiss(): void {
 // Every close route unmounts this component, so one hook discards the extra state for all of them.
 onUnmounted(() => props.extra?.discard());
 
-// P17 D7: a failed Save keeps the dialog open and shows the error; only a successful Save closes
+// A failed Save keeps the dialog open and shows the error; only a successful Save closes
 // it.
 const saving = useAsyncAction(async () => {
   const patch = pendingPatch.value;
@@ -163,7 +163,7 @@ const saving = useAsyncAction(async () => {
 });
 const saveError = saving.error;
 
-// Saving with nothing changed sends no patch at all (D2).
+// Saving with nothing changed sends no patch at all.
 async function onSave(): Promise<void> {
   if (!isValid.value) return;
   if (Object.keys(pendingPatch.value).length === 0 && !props.extra?.isDirty) {

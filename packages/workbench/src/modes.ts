@@ -17,12 +17,12 @@ export interface PanelModeDef {
   icon: string;
   layout?: 'panel';
   /** Mounted in the left-panel slot (WorkbenchShell.vue) — a whole self-contained panel that wraps
-   *  PanelShell itself, the same way ProjectPanel.vue already does (D6). */
+   * PanelShell itself, the same way ProjectPanel.vue already does. */
   panel: Component;
   /** MainView.vue's fallback when this mode has no active tab. */
   start: Component;
   /** The tab strip's own "+" for this mode, when it has one — TabStripNewButton.vue wrapped around
-   *  whatever menu/action this module's own "+" opens (P128 §2.4/§2.6). */
+   * whatever menu/action this module's own "+" opens. */
   newTab?: Component;
   /** `false` hides the tab strip row for a module with no tabs of its own (Docker). */
   tabStrip?: false;

@@ -59,7 +59,7 @@ async function focusField(container: HTMLElement, testid: string, select: boolea
 // each inline their own header markup without tripling this logic. Ported verbatim from
 // PanelShell.vue's own onPanelKeydown/toggleSearch/revealSearch.
 //
-// P105 §5.1: the keydown listener binds here via VueUse's useEventListener against the caller's
+// the keydown listener binds here via VueUse's useEventListener against the caller's
 // own root-element ref, instead of each caller wiring `@keydown` on a plain div itself (Biome's
 // noStaticElementInteractions/useKeyWithClickEvents flag a non-interactive element carrying a raw
 // keyboard listener; this delegated scope genuinely isn't an interactive element).

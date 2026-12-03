@@ -60,7 +60,7 @@ export type TabKindRegistry<
 
 export type TabViewMap<K extends string> = Record<K, Component>;
 
-// P3 D3: every parseState is a one-liner over the schema its own kind already imports — this is
+// Every parseState is a one-liner over the schema its own kind already imports — this is
 // the shared shape (safeParse, `.data` on success, `null` on failure) so each registry entry
 // states only which schema, not the pattern.
 export function parseStateWith<S>(schema: {

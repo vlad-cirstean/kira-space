@@ -2,7 +2,7 @@ import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 import { BAND_INTERACTIVE } from '../bandClasses';
 
-// P262 §2.7: the one row recipe for side panels, pickers and in-dialog navs. `menu` is git-ui's
+// The one row recipe for side panels, pickers and in-dialog navs. `menu` is git-ui's
 // popover-picker row; `tree` single-line, `double` two-line; `nav` is the SettingsShell nav item.
 export const rowVariants = cva('', {
   variants: {

@@ -1,4 +1,4 @@
-// P18: pure helpers behind AutocompleteField.vue — no Vue, so they're trivial to reason about (and
+// Pure helpers behind AutocompleteField.vue — no Vue, so they're trivial to reason about (and
 // test) independently of the component's DOM/event wiring.
 
 /** One suggestion. `insert` defaults to `label` — they differ when the label is the

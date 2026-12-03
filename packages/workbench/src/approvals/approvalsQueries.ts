@@ -4,7 +4,7 @@ import { errorText } from '@workbench/bridge/codedError';
 import { useApprovalsStore } from '@workbench/state/approvals';
 import { type InjectionKey, inject, onScopeDispose } from 'vue';
 
-// P520: client side of the Go approvals queue (internal/approvals). Items are the whole view; each
+// Client side of the Go approvals queue (internal/approvals). Items are the whole view; each
 // kind's owner decides what an answer does.
 
 /** The queue's call and push the app bridge provides. */
