@@ -20,7 +20,6 @@ const PLACES = [
   { id: 'qa03', terminalId: '', taskId: 'T_cart', branchId: 'b_cart' },
 ];
 
-// The contract's finished run is unseen; most cases below look at it after it was viewed.
 function sessions(running = true, idle = false, unseen = false): unknown {
   const fx = contract<{ sessions: Record<string, unknown>[] }>(
     'ade-sessions-running',

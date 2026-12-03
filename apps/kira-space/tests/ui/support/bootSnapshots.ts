@@ -34,7 +34,6 @@ export const EMPTY_BOOT_SNAPSHOTS: readonly ControlSnapshot[] = [
   },
   { channel: IPC.scriptRunsList, response: [] },
   { channel: IPC.promptsList, response: [] },
-  // The databases module's bootstrap(): its own connections, mask-rule counts and ops.
   { channel: IPC.connectionsList, response: [] },
   { channel: IPC.connectionsStates, response: [] },
   { channel: IPC.connectionsSecretsStatus, response: KEYCHAIN_AVAILABLE },
@@ -42,9 +41,8 @@ export const EMPTY_BOOT_SNAPSHOTS: readonly ControlSnapshot[] = [
   { channel: IPC.opsRecent, response: [] },
 ];
 
-/** A spec's own snapshot for a channel replaces the default outright, rather than being appended
- *  after it — mockRuntime.ts answers a channel's snapshots in fixture order, so appending would
- *  make the boot-time call consume the (still-empty) default and never reach the spec's data. */
+/** A spec's own snapshot for a channel replaces the default: mockRuntime.ts answers snapshots in fixture order,
+ *  so appending would let the boot call consume the empty default. */
 export function mergeBootSnapshots(overrides: readonly ControlSnapshot[]): ControlSnapshot[] {
   const overridden = new Set(overrides.map((s) => s.channel));
   return [...EMPTY_BOOT_SNAPSHOTS.filter((s) => !overridden.has(s.channel)), ...overrides];

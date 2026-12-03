@@ -148,7 +148,6 @@ test('moving a task to Done lists its artifacts, read-only', async ({ relaunch }
   await expect(dialog).toBeVisible();
   const list = dialog.locator(t('ade-stage-links'));
   await expect(list.locator(t('ade-links'))).toHaveAttribute('data-mode', 'add');
-  // Jira slot plus every artifact, detected branches included.
   await expect(list.locator(t('ade-links-row'))).toHaveCount(res.artifacts.length + 1);
   await openCard(list, 'Design notes');
   await expect(page.locator(t('ade-links-card-remove'))).toHaveCount(0);

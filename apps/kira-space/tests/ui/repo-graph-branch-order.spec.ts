@@ -38,7 +38,6 @@ test('no dashed fork stubs; the placeholder and G1 connect by lane down to M1 an
   const page = await bootBranchOrder(relaunch);
 
   await expect(page.locator(`${grid} path[stroke-dasharray]`)).toHaveCount(0);
-  // Rows: 0 F0, 1 placeholder, 2 G0, 3 G1, 4 M0, 5 M1, 6 M2.
   await expect(messageCell(page, 5)).toContainText('main M1');
   await expect(messageCell(page, 3)).toContainText('feature-older oldest (G1)');
   await expect(messageCell(page, 6)).toContainText('main root (M2)');
@@ -133,7 +132,6 @@ test('sibling branches that interleave render contiguously, each with a real edg
   }
   await expect(page.locator(`${grid} path[stroke-dasharray]`)).toHaveCount(0);
 
-  // x1 (row 7) and f1 (row 9) run down to m1 (row 10) in their own lane.
   for (const [tipRow, lastRow] of [
     [7, 10],
     [9, 10],

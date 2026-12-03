@@ -79,7 +79,6 @@ test('repo, worktree, script and nav rows and the repo tab share one band ground
   const sky = hueBand('sky');
 
   const repoRow = page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`);
-  // Active repo row: selected on the band is the hover band plus the neutral ring.
   await page.mouse.move(2, 2);
   const repoPaint = await paintOf(repoRow);
   expect([sky.rest, sky.hover]).toContain(repoPaint);
@@ -234,7 +233,6 @@ studioTest.describe('databases module', () => {
     await expect(row.locator('[data-testid="script-rail"]')).toHaveCount(0);
     expect([sky.rest, sky.hover]).toContain(await paintOf(row));
 
-    // No colour: no band, neutral row.
     const plain = page.locator('[data-testid="script-b"]');
     await expect(plain).toHaveAttribute('data-hue', '');
     await expect(plain.locator('.codicon-play')).toBeVisible();

@@ -58,7 +58,6 @@ test('settings dialog Input and Button focus rings never animate', async ({ kira
   expect(inputSample.outlineColor).toBe(focusColor);
   expect(inputSample.outlineTransitions).toEqual([]);
 
-  // Button.
   await tabUntilTestId(window, 'settings-save');
   const buttonSample = await window.evaluate(() => {
     const el = document.activeElement as HTMLElement;

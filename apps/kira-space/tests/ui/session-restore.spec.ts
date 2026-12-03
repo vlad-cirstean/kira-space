@@ -117,7 +117,6 @@ test('contract: the dialog opens at launch with Scripts, Docker and Agents and t
       a.continueDefault ? 'checked' : 'unchecked',
     );
   }
-  // The X is the only way out, no Dismiss beside it.
   await expect(page.locator('[data-testid="restore-dismiss"]')).toHaveCount(0);
   expect(calls(control, IPC.sessionRestoreClaim)).toHaveLength(1);
   expect(calls(control, IPC.sessionRestoreRestore)).toHaveLength(0);
@@ -173,7 +172,6 @@ test('contract: Restore sends the chosen items, opens the script tab and the age
   });
   await expect(dialog(page)).toBeVisible();
 
-  // The contract's args: the run resumes without Continue, Docker stays out.
   await option(page, run.id).click();
   for (const c of state.docker.items) {
     const id = c.composeProject ? `project:${c.composeProject}` : c.id;

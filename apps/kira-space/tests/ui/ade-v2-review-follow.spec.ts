@@ -25,7 +25,6 @@ const scroller = (page: Page) => tree(page).locator('[role="tree"]');
 async function inView(page: Page, target: Locator): Promise<boolean> {
   const [box, area] = await Promise.all([target.boundingBox(), scroller(page).boundingBox()]);
   if (!box || !area) return false;
-  // 1px absorbs sub-pixel layout.
   return box.y >= area.y - 1 && box.y + box.height <= area.y + area.height + 1;
 }
 const expectInView = (page: Page, target: Locator) =>

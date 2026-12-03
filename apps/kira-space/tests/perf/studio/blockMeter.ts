@@ -11,10 +11,7 @@ export interface ActionMetrics {
   rssPeakDeltaMb: number | null;
 }
 
-/**
- * Clicks `clickSelector` and waits until `doneFn` (a function source string evaluated in the page,
- * returning truthy) holds. Meters block gaps from the click to one second after completion.
- */
+/** Clicks `clickSelector` and meters block gaps until one second after `doneFn` (a page-evaluated source string) holds. */
 export async function measureAction(
   page: Page,
   clickSelector: string,

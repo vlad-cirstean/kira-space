@@ -436,8 +436,6 @@ test('contract: a deployed environment and one whose script failed show as the b
   await expect(row(broken?.env ?? '')).toContainText(broken?.error ?? '');
 });
 
-// ---- worktree setup
-
 test('a running setup shows a ticking preparing tag', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   const tag = page
@@ -557,7 +555,6 @@ test('a skipped step is dimmed, cannot be entered, and Skip this step jumps past
     .click({ button: 'right', position: { x: 200, y: 8 } });
   await page.locator('[data-testid="menu-item-ade-step-skip-this"]').click();
   await page.locator('[data-testid="ade-stage-move"]').click();
-  // Skipping past the skipped step is the natural next stage of a manual step: StepDone.
   await expect
     .poll(() => control.log().filter((e) => e.channel === IPC.adeTaskStepDone))
     .toHaveLength(1);

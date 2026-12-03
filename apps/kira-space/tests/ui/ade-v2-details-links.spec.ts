@@ -178,7 +178,6 @@ test('a section without links is not drawn', async ({ relaunch }) => {
     { channel: IPC.adeTaskArtifacts, response: { artifacts: docsAndOther, gaps: [] } },
   ]);
   await openDetails(page);
-  // The task's own Jira slot keeps Tickets; no other category has a link.
   await expect(sectionIds(page)).resolves.toEqual(['issue', 'docs', 'other']);
   await expect(page.locator(t('ade-links-empty'))).toHaveCount(0);
 });

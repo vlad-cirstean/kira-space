@@ -66,7 +66,6 @@ studioTest('studio: tree groups, data head and tabs', async ({ relaunch }) => {
   const tree = page.locator(t('tree-background'));
   await shot(page, tree, 'studio-tree');
   await shot(page, page.locator(t('view-head')).first(), 'studio-data-head');
-  // Two tabs: active, idle and (below) hovered and multi-selected.
   await (await findRow(page, `${APP_PATH}/table:orders`)).dblclick();
   const strip = page.locator(t('tab-strip-wrapper'));
   const tabs = page.locator(t('tab'));
@@ -77,7 +76,6 @@ studioTest('studio: tree groups, data head and tabs', async ({ relaunch }) => {
   await expect(strip).toHaveScreenshot('studio-tabs-hover.png');
   await tabs.first().click({ modifiers: ['Control'] });
   await shot(page, strip, 'studio-tabs-multi-selected');
-  // Hovered row: the hover band.
   await (await findRow(page, `${APP_PATH}/table:orders`)).hover();
   await settleFonts(page);
   await expect(tree).toHaveScreenshot('studio-tree-hover.png');

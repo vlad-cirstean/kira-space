@@ -80,7 +80,6 @@ async function openChain(page: Page, taskId = 'T_alerts'): Promise<void> {
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
 
-// Proofs start collapsed: the steps render only once the toggle opens them.
 async function expandProof(page: Page, slug = 'login-checks'): Promise<void> {
   const entry = page.locator(`${t('ade-proof-entry')}[data-slug="${slug}"]`);
   await entry.locator(t('ade-proof-toggle')).click();

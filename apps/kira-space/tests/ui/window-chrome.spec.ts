@@ -52,8 +52,7 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect(newWindow).toHaveAttribute('aria-label', 'New window');
   await expect(newWindow).toHaveText('');
 
-  // DOM order: Repositories, Operations, Settings, keep-awake, New window (TitleBar.vue's own
-  // render order).
+  // DOM order: Repositories, Operations, Settings, keep-awake, New window (TitleBar.vue's render order).
   const testIds = await window
     .locator(
       '[data-testid="toggle-project-panel"], [data-testid="toggle-operations-panel"], ' +

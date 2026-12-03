@@ -48,7 +48,6 @@ const editedProofs = () => {
   };
 };
 
-// Proofs start collapsed: steps and markdown render only after the toggle opens the entry.
 async function expandProof(page: Page): Promise<void> {
   const toggle = page.locator(t('ade-proof-toggle')).first();
   await toggle.click();

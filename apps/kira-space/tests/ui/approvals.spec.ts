@@ -176,7 +176,6 @@ studioTest.describe('databases module', () => {
     });
 
     await pushApprovals(page, items);
-    // One item shows at a time: reveal the one the contract denies.
     await emitWailsEvent(page, CHANNEL.promptsReveal, { id: `approval:${answer.ids[0]}` });
     await page.click(`[data-testid="approval-deny-${answer.ids[0]}"]`);
     await expect
