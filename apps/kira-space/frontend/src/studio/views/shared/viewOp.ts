@@ -7,22 +7,16 @@ import { useTabsStore } from '../../../state/tabs';
 import { control } from '../../bridge/control';
 import { data } from '../../bridge/data';
 
-// grid/state.ts, documents/state.ts, keyvalue/state.ts, stream/state.ts and
-// console/state.ts each declared the same DISCONNECTED_CODES set and the same code/message
-// extraction, and a byte-identical stop(). The reaction genuinely differs per caller (console's
-// disconnected branch additionally sets `status = 'idle'` before unmarkHydrated, for a reason its
-// own comment records) — classifyLoadError() returns a classification rather than performing the
-// reaction, so every caller keeps its own exact lines.
+// grid/documents/keyvalue/stream/console state.ts each declared the same DISCONNECTED_CODES set,
+// code/message extraction and a byte-identical stop(). The reaction differs per caller (console's
+// disconnected branch sets `status = 'idle'` before unmarkHydrated), so classifyLoadError()
+// returns a classification and every caller keeps its own lines.
 //
-// E_NOT_FOUND used to sit in this set alongside E_ENGINE_DOWN, on the
-// theory that "not found" meant "the connection is gone". It doesn't — several adapters also throw
-// E_NOT_FOUND for an ordinary query-time condition against a perfectly live connection (an unknown
-// column in a stale projection/sort, a dropped table, a bad path segment), and reload()/reload-
-// after-refresh code paths were hitting exactly that, unmarking hydration and popping the
-// Reconnect & load gate over a table whose connection had never dropped. data.ts's/
-// control.ts's own "no active adapter" throw is the one true "connection is gone" signal, and now
-// carries E_ENGINE_DOWN, not E_NOT_FOUND, so this set no longer needs to (and must not) treat every
-// not-found as a disconnect.
+// E_NOT_FOUND is not in this set: several adapters throw it for an ordinary query-time condition on
+// a live connection (unknown column in a stale projection/sort, dropped table, bad path segment),
+// and treating it as a disconnect unmarked hydration and popped the Reconnect & load gate over a
+// table whose connection never dropped. data.ts's/control.ts's "no active adapter" throw is the
+// true "connection is gone" signal and carries E_ENGINE_DOWN.
 const DISCONNECTED_CODES = new Set(['E_ENGINE_DOWN', 'E_CONNECT']);
 
 export interface LoadFailure {
@@ -44,25 +38,19 @@ export function stopOp(rt: { opId: string | null } | undefined): void {
   if (rt?.opId) fireAndForget(control.opsCancel(rt.opId), 'cancelOp');
 }
 
-/** The per-tab runtime record every view state module keeps, plus the one accessor that creates
- *  it. `runtime` is reactive() — Vue only wraps a nested plain object in its
- *  own reactive proxy when it's read back out through the parent proxy. `ensureRuntime` therefore
- *  re-reads `runtime[tabId]` rather than returning the object it just created: handing a caller
- *  that unwrapped local reference directly would mean every mutation made afterward (status,
- *  hasMore, tokens, ...) bypasses the proxy's `set` trap entirely, so no dependent render (e.g. a
- *  pager button's `disabled` binding) would ever be notified. Each view keeps its own
- *  `defaultRuntime()`, since the runtime shapes differ. It registers the tab-close cleanup:
- *  `onClose` runs first, record still present (undefined if none), then the record is deleted. */
+/** The per-tab runtime record every view state module keeps, plus its accessor. `runtime` is
+ *  reactive(): Vue wraps a nested plain object in a reactive proxy only when read back through the
+ *  parent proxy, so `ensureRuntime` re-reads `runtime[tabId]` rather than return the object it
+ *  created: an unwrapped reference would bypass the proxy's `set` trap and notify no dependent
+ *  render (e.g. a pager button's `disabled`). Each view keeps its own `defaultRuntime()` (shapes
+ *  differ). Registers the tab-close cleanup: `onClose` runs first with the record (undefined if
+ *  none), then the record is deleted. */
 type HasActionError = { actionError: string | null };
 type HasSearchOpen = { searchOpen: boolean };
 
-// setActionError (five identical four-line functions) and the search-open toggle
-// (five onToggleSearch, four onCloseSearch copies) both reduce to "read/write one field on this
-// tab's runtime" — the same shape ensureRuntime's own record already owns. The three setters below
-// are conditionally present on the returned object, keyed off whether R carries the
-// field: browse's runtime has actionError but no searchOpen (no find toolbar), console's has
-// searchOpen but no actionError (nothing to mutate) — a store built over either type only ever
-// exposes the setters that field supports, so calling the wrong one is a type error, not a no-op.
+// setActionError and the search-open toggle reduce to "read/write one field on this tab's runtime".
+// The three setters are present only when R carries the field (browse has actionError but no
+// searchOpen; console the reverse), so calling the wrong one is a type error, not a no-op.
 export function createRuntimeStore<R>(
   makeDefault: () => R,
   opts: { onClose?: (tabId: string, rt: R | undefined) => void } = {},
@@ -133,11 +121,9 @@ interface LoadFailureRuntime {
   error: { code: string; message: string } | null;
 }
 
-// The four-view failure tail, accrued one level past the classifyLoadError
-// extraction — cancelled/disconnected/error react identically in grid/documents/keyvalue/stream's
-// state.ts, and now in console/state.ts too via `onDisconnected`, the one extra line
-// (`rt.status = 'idle'`) its own disconnected branch needs before unmarkHydrated (its own comment
-// explains why: left at 'running', the Stop button would come back permanently red).
+// The failure tail shared by grid/documents/keyvalue/stream state.ts and console/state.ts (via
+// `onDisconnected`, the one extra line `rt.status = 'idle'` its disconnected branch needs before
+// unmarkHydrated: left at 'running', the Stop button comes back permanently red).
 export function applyLoadFailure(
   rt: LoadFailureRuntime,
   opId: string,
@@ -153,12 +139,10 @@ export function applyLoadFailure(
     return;
   }
   if (failure.kind === 'disconnected') {
-    // Left at 'loading' here for four of five views (only console's own
-    // onDisconnected passed 'idle' along) — the ReconnectGate sits behind whatever status was
-    // last set, so a tab that disconnects mid-load stayed on its loading UI behind the gate
-    // instead of the same idle/error state a reconnect-then-load cycle leaves it in anyway. It
-    // self-corrected once onReconnectAndLoad -> load() -> beginOp() ran, but that made the
-    // invariant hold by luck at a distance rather than by construction.
+    // Set the status here: the ReconnectGate sits behind whatever status was last set, so a tab
+    // disconnecting mid-load would keep its loading UI behind the gate instead of the idle/error
+    // state a reconnect-then-load cycle leaves. onReconnectAndLoad -> load() -> beginOp() corrected
+    // it by luck at a distance; this makes the invariant hold by construction.
     rt.status = 'idle';
     opts?.onDisconnected?.();
     useTabsStore().unmarkHydrated(tabId);
@@ -168,12 +152,10 @@ export function applyLoadFailure(
   rt.error = { code: failure.code, message: failure.message };
 }
 
-// The fields every paged view's own `*ViewRuntime` interface and `defaultRuntime()`
-// repeated verbatim — documents/state.ts, keyvalue/state.ts, grid/state.ts, stream/state.ts. Each
-// view's own interface `extends PagedViewRuntime` and adds only what genuinely differs: grid has
-// no `rowCount` (it reads the page store directly instead), stream has no `prevToken` (Kafka/SQS
-// browsing is forward-only) — neither field belongs in the shared base, so it stays out
-// rather than being forced onto a runtime that never used it.
+// The fields every paged view's `*ViewRuntime` and `defaultRuntime()` share (documents, keyvalue,
+// grid, stream state.ts). Each view extends `PagedViewRuntime` with what differs: grid has no
+// `rowCount` (it reads the page store), stream no `prevToken` (Kafka/SQS browsing is forward-only);
+// neither belongs in the shared base.
 export interface PagedViewRuntime {
   status: 'idle' | 'loading' | 'error' | 'cancelled';
   error: { code: string; message: string } | null;

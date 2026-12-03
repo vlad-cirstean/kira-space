@@ -1,14 +1,12 @@
 /**
- * The graph column is a column, not an overlay: its formatter returns one small `<svg>` holding only the
- * slice of the graph passing through that row's height. Pure: no Vue, no library, no DOM query beyond
- * element construction, so no lifecycle, `devicePixelRatio` handling, resize path, repaint coalescing or
- * theme subscription. It is a pure function from a row's data to an element.
+ * The graph column is a column, not an overlay: its formatter returns one small `<svg>` holding the
+ * slice of the graph through that row's height. Pure (no Vue, library or DOM query beyond element
+ * construction), so no lifecycle, `devicePixelRatio` handling, resize path, repaint coalescing or
+ * theme subscription.
  *
- * Split, like `refBadges.ts`, into a pure planning half (`planEdgePaths`/`planNode`, unit-tested in
- * `tests/unit/ui/rowSvg.spec.ts`) and a DOM-construction half (`buildRowSvg` and helpers) exercised by
- * Playwright; this repo has no jsdom/happy-dom in `bun:test`.
- *
- * `GEOMETRY` lives in `./geometry.ts`, below both this file and `columns.ts`.
+ * Split like `refBadges.ts` into a pure planning half (`planEdgePaths`/`planNode`, unit-tested in
+ * `tests/unit/ui/rowSvg.spec.ts`) and a DOM half (`buildRowSvg`, exercised by Playwright; `bun:test`
+ * has no jsdom/happy-dom). `GEOMETRY` lives in `./geometry.ts`, below this file and `columns.ts`.
  */
 import { type DecorationRef, UNRESOLVED_ROW } from '@kira/git-core';
 import { GEOMETRY } from './geometry.ts';
@@ -18,10 +16,10 @@ import { laneClass, laneStrokeClass, type NodeKind } from './palette.ts';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
- * One row's input to `buildRowSvg`: the reused `segments` buffer and its valid count (`segmentCount`),
- * like `LayoutStore.segmentsInRow` (write by index, return a count, never reallocate), plus this row's
- * lane/colour/shape. `lane` is `undefined` for a row whose layout has not arrived (text lands before
- * lanes); `buildRowSvg` then draws an empty, correctly-sized cell rather than guessing a lane.
+ * One row's input to `buildRowSvg`: the reused `segments` buffer and valid count (`segmentCount`),
+ * like `LayoutStore.segmentsInRow` (write by index, return a count, never reallocate), plus lane,
+ * colour and shape. `lane` is `undefined` for a row whose layout has not arrived (text lands before
+ * lanes): `buildRowSvg` draws an empty, correctly-sized cell rather than guess.
  */
 export interface RowSlice {
   readonly row: number;
@@ -68,26 +66,20 @@ export function laneX(lane: number): number {
 }
 
 /**
- * One segment's SVG path-data fragment for this row, in the row's own coordinates (y=0 top,
- * y=rowHeight bottom), never the edge's full extent.
+ * One segment's SVG path fragment for this row, in row coordinates (y=0 top, y=rowHeight bottom).
  *
- * The shape comes from the segment's three lanes, never its kind: `fromLane` is the source node's lane,
- * `runLane` the lane on pass-through rows, `toLane` the target node's lane (`lanes.ts`; convergence patches
- * `toLane` only). Straight edges have all three equal; a branch-out has `runLane === toLane`; a
- * straight-then-converge edge has `fromLane === runLane`; a branch-out that later converges has all
- * three distinct. Cases compare `row` against `fromRow`/`toRow` (`LayoutStore.coversRow` already decided
- * the segment belongs to `row`):
- * - `row === fromRow`: the commit's row. A bezier (or straight run when the lane does not change) from the
- *   node's centre to the row's bottom, `fromLane -> runLane`. Overdrawn by `GEOMETRY.overdraw` past the
- *   bottom only; the top is the node, not a row boundary.
- * - `row === toRow` (resolved): the parent's row. Top to node centre, `runLane -> toLane` (a bend when a
- *   convergence moved the node). Overdrawn past the top only.
- * - Otherwise (pass-through, or `toRow` still `UNRESOLVED_ROW`, which "runs to the bottom of its row and
- *   stops"): a full-height `runLane` run, overdrawn at both ends so adjacent rows meet across a fractional
+ * Shape comes from the segment's three lanes, not its kind: `fromLane` (source node), `runLane`
+ * (pass-through rows), `toLane` (target node; convergence patches `toLane` only). Cases compare
+ * `row` with `fromRow`/`toRow` (`LayoutStore.coversRow` already decided the segment belongs here):
+ * - `row === fromRow`: node centre to row bottom, `fromLane -> runLane` (a bezier, or straight when
+ *   the lane does not change). Overdrawn by `GEOMETRY.overdraw` past the bottom only.
+ * - `row === toRow` (resolved): top to node centre, `runLane -> toLane`. Overdrawn past the top only.
+ * - Otherwise (pass-through, or `toRow` still `UNRESOLVED_ROW`, which runs to its row's bottom): a
+ *   full-height `runLane` run, overdrawn at both ends so adjacent rows meet across a fractional
  *   `devicePixelRatio` without a hairline seam.
  *
  * `nodeCenterY` is the node's y (on the subject line, see `planNode`); `-overdraw` and
- * `rowHeight + overdraw` are the row's top/bottom, not the node.
+ * `rowHeight + overdraw` are the row's top/bottom.
  */
 export function edgeCommand(
   segment: EdgeSegment,
@@ -170,12 +162,13 @@ export interface NodeShapePlan {
   readonly isHeadHalo?: boolean;
 }
 
-/** The three node shapes: filled circle (ordinary), filled circle plus unfilled ring (merge,
- *  `store.parentsOf(row).length > 1`), unfilled dashed ring alone (stash, `decorationAt(row)` has the
+/** The three node shapes: filled circle (ordinary), circle plus unfilled ring (merge,
+ *  `store.parentsOf(row).length > 1`), unfilled dashed ring (stash, `decorationAt(row)` has the
  *  `stash` kind). Empty for a row with no layout yet (`slice.lane === undefined`).
  *
  *  `cy` is `nodeCenterY`, not `rowHeight / 2`: a badge line makes the row taller without moving the
- *  subject. `graphColumn.ts` passes `rowHeight - compactRowHeight / 2`, the subject line's centre in both regimes. */
+ *  subject. `graphColumn.ts` passes `rowHeight - compactRowHeight / 2`, the subject centre in both
+ *  regimes. */
 export function planNode(slice: RowSlice, nodeCenterY: number): readonly NodeShapePlan[] {
   if (slice.lane === undefined) return [];
   const cx = laneX(slice.lane);
@@ -293,13 +286,11 @@ function buildNodeElement(plan: NodeShapePlan): SVGCircleElement {
 }
 
 /** Builds one row's `<svg>`, sized to `columnWidth()` (the user-resizable `widths.value.graph`, not
- *  `slice.laneCount`: a narrowed column must clip lanes, not overflow into the message column) and
- *  `rowHeight` (the row's real height, so lanes and rows cannot drift). Lane x-coordinates are unchanged;
- *  only the box is the column's. The `clip-path` utility on `graph-svg` cuts a lane at the column's right
- *  edge (`overflow: hidden` cannot: one non-visible axis forces the other to `auto`) while letting
- *  `GEOMETRY.overdraw`'s vertical bleed through.
- *
- *  `nodeCenterY` is the row's node-anchor y (see `planNode`). */
+ *  `slice.laneCount`: a narrowed column clips lanes instead of overflowing into the message column)
+ *  and `rowHeight`. Lane x-coordinates are unchanged. The `clip-path` utility on `graph-svg` cuts a
+ *  lane at the column's right edge (`overflow: hidden` cannot: one non-visible axis forces the
+ *  other to `auto`) while letting `GEOMETRY.overdraw`'s vertical bleed through. `nodeCenterY` is the
+ *  node-anchor y (see `planNode`). */
 export function buildRowSvg(
   slice: RowSlice,
   rowHeight: number,

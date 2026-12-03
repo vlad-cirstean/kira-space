@@ -11,16 +11,16 @@ const KIND_ICON: Record<NodeKind, string> = {
   sequence: 'list-ordered',
   function: 'symbol-method',
   column: 'symbol-string', // overridden by columnTypeIcon() when the data type is known
-  collection: 'json', // P8: mongo's table-equivalent, matching TabStrip.vue's document-tab icon
-  namespace: 'symbol-namespace', // P9: an intermediate ':'-delimited redis key level
-  key: 'tag', // P9: a leaf redis key, matching TabStrip.vue's keyvalue-tab icon
-  topic: 'broadcast', // P10: a kafka topic, matching TabStrip.vue's stream-tab icon
-  partition: 'symbol-array', // P10: a browse-only leaf under a kafka topic
-  consumerGroup: 'organization', // P10: a browse-only, informational leaf under a kafka topic
-  queue: 'inbox', // P10: an sqs queue, matching TabStrip.vue's stream-tab icon
-  bucket: 'archive', // P17: an s3 bucket
-  prefix: 'folder', // P17: an intermediate '/'-delimited s3 key level
-  object: 'file', // P17: a leaf s3 object, opened as a key/value tab (redis's own 'key' precedent)
+  collection: 'json',
+  namespace: 'symbol-namespace',
+  key: 'tag',
+  topic: 'broadcast',
+  partition: 'symbol-array',
+  consumerGroup: 'organization',
+  queue: 'inbox',
+  bucket: 'archive',
+  prefix: 'folder',
+  object: 'file',
 };
 
 // 'group' isn't a real NodeKind (it's a renderer-only synthetic tree row, project/grouping.ts)
@@ -41,15 +41,12 @@ export type ColumnTypeCategory =
   | 'string'
   | 'other';
 
-// This is a *fallback* guesser only — every one of
-// each Go adapter's typeClassFor() (internal/adapters/*) is authoritative, used for real
-// (cell-format eligibility) and exercised by internal/adapters/*/*_test.go against a live server;
-// wherever a ColumnDescriptor carrying that verdict is
-// already in hand (the grid, its header tooltip, the cell editor, a console result), typeClassFor
-// below reads it directly instead of re-deriving one from the raw type string here. The one
-// caller left without a ColumnDescriptor — ColumnsSection.vue's Structure tab, which only ever
-// sees a DESCRIBE-shaped ColumnMeta (dataType string, no typeClass) — is what this function still
-// exists for, so it has to approximate all four engines' own rules at once from the string alone.
+// A fallback guesser only: each Go adapter's typeClassFor() (internal/adapters/*) is authoritative
+// (cell-format eligibility, tested against a live server), and wherever a ColumnDescriptor
+// carrying that verdict exists (grid, header tooltip, cell editor, console result) typeClassFor
+// below reads it directly. The one caller without one is ColumnsSection.vue's Structure tab (a
+// DESCRIBE-shaped ColumnMeta with no typeClass), so this approximates all four engines' rules from
+// the string.
 function columnTypeCategory(dataType: string): ColumnTypeCategory {
   let type = dataType.toLowerCase().trim();
   // ClickHouse reports a real type wrapped — `Nullable(Int32)`, `LowCardinality(String)`,
@@ -66,12 +63,11 @@ function columnTypeCategory(dataType: string): ColumnTypeCategory {
   // MySQL/MariaDB spells boolean (a plain `BOOLEAN` column declaration reports back as exactly
   // this in COLUMN_TYPE) — every other tinyint width is a genuine small integer.
   if (/^tinyint\(1\)/.test(type)) return 'boolean';
-  // Every temporal spelling across the four engines: postgres's `timestamptz`/`timetz`/`interval`,
-  // MySQL's `datetime`/`year`, ClickHouse's `Date32`/`DateTime64`/`Time64`. Checked ahead of the numeric
-  // pattern because postgres's `interval` starts with the "int" that pattern matches as a bare prefix.
-  // No trailing `\b`: there is no boundary inside "datetime", so `date` would match then fail the boundary
-  // with nothing to backtrack into, and `Date32`/`DateTime64(3)` need the same bare-prefix match
-  // `int`/`float` get below (a digit run glued onto the type name).
+  // Every temporal spelling: postgres `timestamptz`/`timetz`/`interval`, MySQL `datetime`/`year`,
+  // ClickHouse `Date32`/`DateTime64`/`Time64`. Checked before the numeric pattern because
+  // `interval` starts with the "int" that pattern matches as a prefix. No trailing `\b`: "datetime"
+  // has no inner boundary, and `Date32`/`DateTime64(3)` need the bare-prefix match `int`/`float`
+  // get below (a digit run glued onto the type name).
   if (/^(datetime|timestamptz|timestamp|timetz|time|date|year|interval)/.test(type))
     return 'datetime';
   // `u?int` catches ClickHouse's UInt8/16/32/64/128/256 alongside plain int/bigint/smallint;
@@ -92,35 +88,29 @@ function columnTypeCategory(dataType: string): ColumnTypeCategory {
   // typeClassFor carries this exact 'binary' bucket separately from its 'text' one.
   if (/^(bytea|blob|tinyblob|mediumblob|longblob|binary|varbinary|bit)\b/.test(type))
     return 'binary';
-  // Every unambiguously textual spelling, MySQL's sized text family included — `longtext`/
-  // `mediumtext`/`tinytext` don't *start* with "text" the way `tinyblob`/`longblob` above do
-  // start with "blob", so anchoring on `^text` alone missed all three of them.
-  // `enum`/`set` are deliberately included too: neither
-  // postgres nor MySQL's own typeClassFor carries a bucket for them, so both engines' real,
-  // tested answer is exactly the same catch-all 'text' this returns — and ClickHouse's own
-  // typeClassFor puts its own `Enum8`/`Enum16` in its TEXT_TYPES set outright, which needs the
-  // same bare-prefix match (no trailing `\b`) as temporal/numeric above: `Enum8(...)`'s digit-plus-
-  // parens tail glues straight onto the word with no boundary for one to fail against.
+  // Every unambiguously textual spelling, MySQL's sized text family included: `longtext`/
+  // `mediumtext`/`tinytext` do not start with "text" the way `tinyblob`/`longblob` start with
+  // "blob". `enum`/`set` are included: neither postgres nor MySQL typeClassFor has a bucket for
+  // them (catch-all 'text'), and ClickHouse puts `Enum8`/`Enum16` in its TEXT_TYPES, needing the
+  // same bare-prefix match (no trailing `\b`) as temporal/numeric above.
   if (
     /^(char|varchar|character|nchar|nvarchar|n?text|tinytext|mediumtext|longtext|ntext|clob|string|citext|fixedstring|enum|set)/.test(
       type,
     )
   )
     return 'string';
-  // What's left — geometry/geography (already caught above for MySQL's own spelling, but
-  // postgres's PostGIS types reach here), xml, network/range types (inet/cidr/macaddr/int4range),
-  // AggregateFunction/Interval/Nothing (ClickHouse's own 'other' list), an unrecognised custom
-  // type name (a postgres user-defined enum, a domain) — none of these get a colour assumed for
-  // them; every engine that has an 'other' bucket at all (postgres, sqlite, ClickHouse) agrees an
-  // unrecognised type belongs there, not in 'text'.
+  // What is left: geometry/geography (PostGIS here), xml, network/range types (inet/cidr/macaddr/
+  // int4range), AggregateFunction/Interval/Nothing (ClickHouse 'other'), unrecognised custom types
+  // (postgres user-defined enum, domain). No colour is assumed; every engine with an 'other'
+  // bucket (postgres, sqlite, ClickHouse) puts an unrecognised type there, not in 'text'.
   return 'other';
 }
 
-// The authoritative path: each engine's `typeClassFor()` already answered this server-side, so a
-// ColumnDescriptor carrying it must not be re-guessed from its `dataType` string in the renderer (that
-// second guess is how "datetime" and "longtext" fell through to the wrong bucket above). binary/json
-// fold into the same uncoloured 'other' the string guesser resolves them to, so both paths agree.
-// Exported because the Slick grid host builds its per-column `tc-<category>` class from this, rather
+// The authoritative path: each engine's `typeClassFor()` already answered server-side, so a
+// ColumnDescriptor carrying it is not re-guessed from `dataType` (how "datetime" and "longtext"
+// fell into the wrong bucket). binary/json fold into the uncoloured 'other', as the string guesser
+// resolves them. Exported because the Slick grid host builds its per-column `tc-<category>` class
+// from this, not from `typeClassColor`'s resolved colour.
 // than from `typeClassColor`'s resolved colour string.
 export function categoryForTypeClass(typeClass: TypeClass): ColumnTypeCategory {
   switch (typeClass) {
@@ -155,12 +145,10 @@ export function columnTypeIcon(dataType: string): string {
   return CATEGORY_ICON[columnTypeCategory(dataType)];
 }
 
-// A per-type glyph for a Browse row's icon slot, matching columnTypeIcon's own shape —
-// the six real redis types (RedisInsight's own vocabulary, minus ReJSON: this app has no
-// JSON-module support). No colour: the reasoning is that these are container/structure
-// classes, the exact family the CATEGORY_COLOR already paints plain (json/array/binary/
-// string/other), and there is no categorical palette in the app to spend on a seventh bucket that
-// has no grammar-token counterpart the way number/boolean/datetime do.
+// A per-type glyph for a Browse row's icon slot, like columnTypeIcon: the six redis types
+// (RedisInsight's vocabulary minus ReJSON, which this app does not support). No colour: these are
+// container/structure classes, which CATEGORY_COLOR paints plain, and the app has no categorical
+// palette to spend on a seventh bucket with no grammar-token counterpart.
 const REDIS_TYPE_ICON: Record<string, string> = {
   string: 'symbol-string', // same glyph CATEGORY_ICON.string uses
   hash: 'symbol-object', // a field→value map; CATEGORY_ICON.json's glyph
@@ -185,13 +173,12 @@ export function redisTypeLabel(type: string | null | undefined): string | undefi
   return type && REDIS_TYPE_ICON[type] ? type : undefined;
 }
 
-// Numeric/boolean/datetime reuse the VS Code Dark Modern syntax colours (`--kira-syntax-*`, exact hex
-// values) instead of the connection-colour palette: the requirement was "the exact same hues used in
-// vscode". number/boolean take the token VS Code gives that literal kind; no grammar has a "date"
-// token, so datetime takes the one Dark Modern hue nothing else here claims (control-keyword magenta).
-// json/array/binary/other stay plain foreground: a badge earns a colour only when it is unambiguously
-// an everyday scalar class. String and uuid render plain too (string values must not stand out by
-// colour; uuid shares the token so the two never diverge).
+// Numeric/boolean/datetime reuse the VS Code Dark Modern syntax colours (`--kira-syntax-*`) instead
+// of the connection-colour palette. number/boolean take the token VS Code gives that literal kind;
+// no grammar has a "date" token, so datetime takes the one Dark Modern hue nothing else here claims
+// (control-keyword magenta). json/array/binary/other stay plain foreground: a badge earns a colour
+// only as an everyday scalar class. String and uuid render plain (string values must not stand out;
+// uuid shares the token so the two never diverge).
 const CATEGORY_COLOR: Record<ColumnTypeCategory, string> = {
   numeric: 'var(--kira-syntax-number)',
   boolean: 'var(--kira-syntax-keyword)',

@@ -115,72 +115,62 @@ function frameBufferStats(allEntries: readonly { page: Parameters<typeof pageChu
 declare global {
   interface Window {
     /**
-     * Playwright-only hook (tests/e2e/perf.spec.ts) — the exact retained-bytes figure, so
-     * "closing a tab frees its page immediately" can be asserted deterministically instead of
-     * read off a flaky RSS sample. Grid-only, kept as-is so that assertion's meaning is unchanged.
+     * Playwright-only hook (tests/e2e/perf.spec.ts): the exact retained-bytes figure, so "closing a
+     * tab frees its page immediately" is asserted deterministically, not read off a flaky RSS sample.
      */
     __kiraGridRetainedBytes?: () => number;
     /** The sum across all five page stores — what symmetry assertion should see. */
     __kiraRetainedBytes?: () => number;
     /**
-     * Playwright-only hooks (tests/e2e/leaks.spec.ts) — the same `data` bridge and tree-state
-     * accessor the app itself uses, exposed so a leak regression test can drive many distinct
-     * count() requests and read L3's entry count / the tree's live connection ids directly,
-     * instead of round-tripping every one of them through real UI clicks.
+     * Playwright-only hooks (tests/e2e/leaks.spec.ts): the app's `data` bridge and tree-state
+     * accessor, so a leak test can drive many distinct count() requests and read L3's entry count
+     * and the tree's live connection ids without real UI clicks.
      */
     __kiraCount?: (req: CountRequestWire) => Promise<CountResponse>;
     __kiraCacheStats?: () => Promise<CacheStats>;
     __kiraTreeConnectionIds?: () => string[];
     /**
-     * Playwright-only hook (tests/ui/budgets.spec.ts) — KiraSlickGrid.render() calls this, if a test
-     * has set it, at entry, so a scroll-response budget measures the app's render work independent
-     * of display refresh rate and SlickGrid's scrollRenderThrottling wait.
+     * Playwright-only hook (tests/ui/budgets.spec.ts): KiraSlickGrid.render() calls it at entry when
+     * set, so a scroll-response budget measures render work independent of display refresh rate and
+     * SlickGrid's scrollRenderThrottling wait.
      */
     __kiraGridScrollWorkStart?: (t: number) => void;
     /**
-     * Playwright-only hook (tests/ui/leaks.spec.ts) — the renderer-retention probe: the
-     * decode/view caches, the document parse cache, per-tab search matches and distinct retained
-     * frame buffers that `__kiraRetainedBytes` cannot see (that hook sums `page.byteSize` only).
-     * Deterministic, engine-independent (no heap API) accounting.
+     * Playwright-only hook (tests/ui/leaks.spec.ts): the renderer-retention probe covering the
+     * decode/view caches, document parse cache, per-tab search matches and retained frame buffers
+     * that `__kiraRetainedBytes` (which sums `page.byteSize` only) cannot see. Deterministic, no
+     * heap API.
      */
     __kiraRetention?: () => KiraRetentionSnapshot;
     /**
-     * A real-fling scroll trace a human drives from DevTools on real hardware (a dev
-     * build — View → Open DevTools, internal/shell/menutemplate.go) — NOT a Playwright hook, and
-     * not gated in CI. See views/shared/slick/scrollTrace.ts's own header comment and
-     * docs/HISTORY.md for the protocol.
+     * A real-fling scroll trace a human drives from DevTools on real hardware (dev build: View ->
+     * Open DevTools, internal/shell/menutemplate.go). Not a Playwright hook, not gated in CI. See
+     * views/shared/slick/scrollTrace.ts.
      */
     __kiraScrollTrace?: { start: () => void; stop: () => ScrollTraceResult | null };
     /**
      * Runtime tuning of the SlickGrid scroll chase, read from the console so the real-Mac A/B needs
-     * one build, not a rebuild per variant. `undefined` on any field means "use the compiled
-     * default".
+     * one build. `undefined` on a field means the compiled default.
      */
     __kiraGridTuning?: {
-      /** How long (ms) the viewport must go without a native scroll event
-       *  before a self-scheduled catch-up render is allowed to run — overrides columns.ts's
-       *  CHASE_QUIET_MS. Read fresh on every chase callback, never cached. `0` restores the pre-fix
-       *  "fire on the very next rAF, unconditionally" behaviour exactly, so the real-Mac A/B
-       *  (docs/PERF.md) is a console line, not a rebuild. See kiraSlickGrid.ts's own
-       *  `scheduleChase` for why the gate is scroll quiescence, not a same-frame-render token. */
+      /** Milliseconds the viewport must go without a native scroll event before a self-scheduled
+       *  catch-up render may run; overrides columns.ts's CHASE_QUIET_MS. Read fresh per chase
+       *  callback. `0` fires on the next rAF unconditionally (the real-Mac A/B, docs/PERF.md). See
+       *  kiraSlickGrid.ts `scheduleChase` for why the gate is scroll quiescence. */
       chaseQuietMsOverride?: number;
-      /** Whether the catch-up render's *per-frame* gate is on — a chase may
-       *  only run when no native `scroll` event arrived between the previous animation frame and
-       *  this one. It joins `chaseQuietMsOverride`'s wall-clock gate because that one alone cannot
-       *  survive a frame longer than its own threshold (24ms against a measured real-Mac p50 of
-       *  32.1ms), which is precisely a frame the main thread is already behind on. Defaults to
-       *  `true`; `false` A/Bs the frame gate alone, while `chaseQuietMsOverride = 0` still disables
-       *  both at once and so keeps its documented "the pre-fix policy exactly" meaning. See
-       *  kiraSlickGrid.ts's own `scheduleChase` for the measurement behind it. */
+      /** Whether the catch-up render's per-frame gate is on: a chase runs only when no native
+       *  `scroll` arrived between the previous animation frame and this one. It joins
+       *  `chaseQuietMsOverride`'s wall-clock gate because that alone cannot survive a frame longer
+       *  than its threshold (24ms vs a measured real-Mac p50 of 32.1ms). Defaults to `true`; `false`
+       *  A/Bs the frame gate alone, while `chaseQuietMsOverride = 0` still disables both. See
+       *  kiraSlickGrid.ts `scheduleChase`. */
       chaseFrameGateOverride?: boolean;
-      /** Whether a render pass samples the viewport's scroll offset itself, at
-       *  the moment it needs the velocity, instead of relying on the host's own `scroll` listener —
-       *  which SlickGrid's constructor-registered listener always beats to the same event, leaving
-       *  every render one sample behind and the *first* render of every fresh gesture reading "at
-       *  rest" outright. Defaults to `true` (the fix on); `false` restores the pre-fix behaviour
-       *  exactly, so the real-Mac A/B (docs/PERF.md) is a console line, not a rebuild. Read
-       *  fresh on every sample, never cached. See SlickGridHost.vue's own `recordOffsetSample` for
-       *  the source citations behind the ordering claim. */
+      /** Whether a render pass samples the viewport's scroll offset itself when it needs the
+       *  velocity, instead of trusting the host's `scroll` listener, which SlickGrid's own listener
+       *  always beats to the same event (every render one sample behind, the first render of a
+       *  gesture reading "at rest"). Defaults to `true`; `false` is the pre-fix behaviour for the
+       *  real-Mac A/B (docs/PERF.md). Read fresh per sample. See SlickGridHost.vue
+       *  `recordOffsetSample` for the ordering citations. */
       freshVelocitySampleOverride?: boolean;
     };
   }

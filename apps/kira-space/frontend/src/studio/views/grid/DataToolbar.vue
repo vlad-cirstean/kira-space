@@ -20,11 +20,8 @@ import { matchedRows } from './search';
 import { rowsForSelection } from './slick/rowValues';
 import { useGridViewStore } from './state';
 
-// Takes `tab` as a prop like every other view's toolbar, rather than reading the
-// nullable, globally-computed activeDataTab — this component only ever renders while its tab is
-// the active one (DataView.vue's own v-else-if chain), so the two agreed in practice, but the
-// nullable-tab plumbing this used to need (fourteen `if (!tab.value) return` guards) existed only
-// because of the divergence, not a real case.
+// Takes `tab` as a prop like every view's toolbar, not the nullable global activeDataTab: it only
+// renders while its tab is active (DataView.vue's v-else-if chain).
 const pendingChangesStore = usePendingChangesStore();
 const connectionsStore = useConnectionsStore();
 const gridViewStore = useGridViewStore();
@@ -48,15 +45,12 @@ const caps = computed(() => {
   return connectionId ? (connectionsStore.states[connectionId]?.caps ?? null) : null;
 });
 
-// Add is gated on writability alone — never on whether the table has a primary key. A no-PK table
-// still rejects at the per-cell edit level (readOnlyReasonFor) and at the server
-// (assertKeyIsPrimaryKey); gating that button too would be a second, redundant guard.
-// Delete is different: it has no per-cell rejection path to fall
-// through to — it stages straight into pendingChanges — so an unactionable click there is silent.
+// Add is gated on writability alone, not on a primary key: a no-PK table still rejects per cell
+// (readOnlyReasonFor) and at the server (assertKeyIsPrimaryKey). Delete has no per-cell rejection
+// path (it stages into pendingChanges), so an unactionable click there would be silent.
 //
-// `&& !rt.value?.maskPreview` is the edit lockout's own toolbar half — SlickGridHost.vue's
-// canEditTable() closes the grid's own inline paths, this one closes Add/Generate/Delete, all of
-// which derive from this single computed.
+// `&& !rt.value?.maskPreview` is the toolbar half of the edit lockout: SlickGridHost.vue's
+// canEditTable() closes the grid's inline paths, this closes Add/Generate/Delete from one computed.
 const isWritable = computed(
   () =>
     !!caps.value?.writable &&
@@ -66,12 +60,10 @@ const isWritable = computed(
     !pendingChangesStore.isCommitting(props.tab.id),
 );
 
-// Rendered only when this tab's connection has at least one masked column — a
-// permanently inert toggle is worse than no toggle (deleteRowTooltip's own standing rule, just
-// below: name the condition, never a silently-disabled control with nothing to explain it).
-// Reactive useQuery over the counts TanStack Query already warms at bootstrap
-// (main.ts's loadMaskRuleCounts) and keeps in lockstep on every loadMaskRules write, so this still
-// updates in the same tick menu.ts's markColumnMaskKind also calls setMaskPreview(tabId, true).
+// Rendered only when the connection has a masked column: an inert toggle is worse than none (as
+// deleteRowTooltip: name the condition, never a silently-disabled control). Reactive useQuery over
+// the counts main.ts's loadMaskRuleCounts warms, kept current on every loadMaskRules write, so it
+// updates in the tick menu.ts's markColumnMaskKind calls setMaskPreview(tabId, true).
 const maskRuleCountsQuery = useQuery({
   queryKey: maskRuleCountsQueryKey,
   queryFn: loadMaskRuleCounts,
@@ -126,17 +118,13 @@ function onToggleMaskPreview(): void {
   gridViewStore.toggleMaskPreview(props.tab.id);
 }
 
-// The − row button's own gate — ClickHouse is writable (canInsert: true) but has no
-// addressable row to DELETE (a MergeTree PRIMARY KEY is a sparse index, not a unique key), so
-// isWritable alone is no longer enough to offer this button.
-// Also gated on a selection and a primary key. onDeleteRow below opens with
-// `if (!sel) return`, and stageDelete stages an op that can never resolve without a primary key
-// — so before this the button was enabled and silently inert in both cases, which is the reported
-// "deleting selected rows doesn't work at all". SlickGridHost's own canDeleteRows() has always
-// required hasPrimaryKey; this is the same predicate, plus the selection the toolbar needs and the
-// grid's own context menu does not (it acts on the row that was right-clicked).
-// `runtime` is a real reactive() map (views/shared/viewOp.ts), so this needs no version read —
-// unlike hasPrimaryKey below, whose getPage() reads a plain Map and depends on pageVersion.n.
+// The − row button's gate. ClickHouse is writable (canInsert: true) but has no addressable row to
+// DELETE (a MergeTree PRIMARY KEY is a sparse index), so isWritable alone is not enough. Also gated
+// on a selection and a primary key: onDeleteRow opens with `if (!sel) return` and stageDelete can
+// never resolve without a primary key. Same predicate as SlickGridHost's canDeleteRows() plus the
+// selection (the context menu acts on the right-clicked row). `runtime` is a reactive() map
+// (views/shared/viewOp.ts), so no version read, unlike hasPrimaryKey whose getPage() reads a plain
+// Map and depends on pageVersion.n.
 const hasSelection = computed(() => !!gridViewStore.runtime[props.tab.id]?.selection);
 const hasPrimaryKey = computed(() => {
   void pageVersion.n;
@@ -145,11 +133,9 @@ const hasPrimaryKey = computed(() => {
 const canDeleteRows = computed(
   () => isWritable.value && !!caps.value?.canDelete && hasPrimaryKey.value && hasSelection.value,
 );
-// A disabled control names the actual condition rather than going grey —
-// KeyValueView.vue's own standing rule ("the actual number or the actual condition, never a
-// silently-disabled control with no explanation"). Ordered most-fundamental first: a read-only
-// connection or an engine that cannot delete is a property of the connection, a missing primary
-// key a property of the table, and an empty selection the one the user can act on right now.
+// A disabled control names the actual condition (KeyValueView.vue's rule). Most fundamental first:
+// a read-only connection or an engine that cannot delete (connection), a missing primary key
+// (table), an empty selection (what the user can act on now).
 const deleteRowTooltip = computed(() => {
   if (canDeleteRows.value) return t('studio.grid.deleteRows.aria');
   if (stale.value) return t('studio.common.connectionLost.tooltip');
@@ -205,13 +191,9 @@ const columnCount = computed(() => {
   return { shown: projection ? projection.length : total, total };
 });
 
-// The Columns button's own corner mark — shown only when the tab's column set
-// deviates from default (some columns hidden, or the order was dragged), so the icon stays clean
-// until there's something to flag. A plain dot, not a count: "5 / 5" (every column still
-// shown, only the order changed) reads as a count that says nothing, and a four-character label
-// in a 22px button's corner was never going to fit regardless of which deviation triggered it —
-// the exact numbers already live in the tooltip below (columnCount), which is where every
-// other detail in this icon-only toolbar lives.
+// The Columns button's corner mark: shown only when the column set deviates from default (hidden
+// columns or a dragged order). A plain dot, not a count ("5 / 5" says nothing, and four characters
+// do not fit a 22px corner); exact numbers are in the tooltip (columnCount).
 const columnsIndicator = computed(() => {
   const state = props.tab.state;
   return state.projection !== null || state.columnOrder !== null;
@@ -228,16 +210,10 @@ function onAddRow(): void {
   );
 }
 
-// A selected row/cell/range/column at or beyond the page's real row count addresses an appended
-// pending-insert row (DataGrid.vue's synthetic row indices) — deleting one of those discards it
-// outright rather than staging a delete op that could never resolve to a real primary key.
-//
-// This used to hand-roll its own row/cell/range switch — a third
-// copy of the same conversion SlickGridHost.vue's onKeydown and onGridContextMenu each used to
-// hand-roll too — and, like both of those, never grew a `column` branch, so this button did
-// nothing for a column selection. Routed through `rowsForSelection` (slick/rowValues.ts) now, the
-// same one every other "act on the current selection" call site uses, so a selection kind newly
-// needs coverage exactly once, not here as well.
+// A selected row/cell/range/column at or past the page's real row count addresses an appended
+// pending-insert row (synthetic row indices): deleting it discards it rather than staging a delete
+// that could never resolve to a primary key. Routed through `rowsForSelection`
+// (slick/rowValues.ts), the one conversion every "act on the current selection" site uses.
 function onDeleteRow(): void {
   const r = gridViewStore.runtime[props.tab.id];
   const sel = r?.selection;

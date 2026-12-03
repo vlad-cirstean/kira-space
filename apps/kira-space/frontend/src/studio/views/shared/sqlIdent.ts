@@ -1,27 +1,19 @@
-// quoteIdent moves here from grid/menu.ts to gain a second consumer
-// (grid/filterCompletion.ts) — one shared definition beats two that can drift on the
-// backtick/double-quote split. Same trust boundary grid/menu.ts's own comment already states:
-// generated as literal SQL text once, never validated against the column's type.
+// quoteIdent lives here (shared with grid/filterCompletion.ts) so the backtick/double-quote split
+// has one definition. Trust boundary as grid/menu.ts: generated as literal SQL text once, never
+// validated against the column's type.
 //
-// A quoting-and-grammar *family*, not a product — MariaDB and MySQL share one dialect
-// ('mysql', since languages.ts already maps MariaDB to CodeMirror's own `MySQL` lang-sql dialect;
-// the family is the concept the code was already reaching for). Before this, the twelve call
-// sites across the renderer each hand-wrote
-// `record?.kind === 'postgres' || record?.kind === 'mariadb' ? record.kind : undefined`, and any
-// kind missing from that inline check silently fell to `undefined` — which quoteIdent below reads
-// as "double-quote it", not "this isn't SQL". A MySQL connection that wasn't added to every one
-// of those twelve sites would emit invalid double-quoted identifiers into `grid/menu.ts`'s
-// generated *Filter by this value* and FK-navigation predicates. sqlDialectFor is the
-// one place that decision is made now.
+// A quoting-and-grammar family, not a product: MariaDB and MySQL share one dialect ('mysql',
+// languages.ts maps MariaDB to lang-sql's `MySQL`). sqlDialectFor is the one place that decision is
+// made: a kind missing from an inline check would fall to `undefined`, which quoteIdent reads as
+// "double-quote it", emitting invalid double-quoted identifiers for MySQL into grid/menu.ts's
+// generated *Filter by this value* and FK-navigation predicates.
 import type { ConnectionKind } from '@shared/domain/connection';
 import type { SqlLexOptions } from '@shared/domain/sqlLex';
 
-// SQLite is its own member, not folded into 'mysql' — it double-quotes identifiers
-// (already quoteIdent's own default branch below) but is a genuinely different grammar with its
-// own CodeMirror lang-sql dialect (languages.ts), so mapping it to 'postgres' would be a lie the
-// next reader has to decode.
-// ClickHouse is a fourth member for the same reason SQLite is — it backtick-quotes like
-// mysql (BACKTICK_DIALECTS below) but is its own grammar, with its own languages.ts dialect.
+// SQLite is its own member, not folded into 'mysql': it double-quotes identifiers (quoteIdent's
+// default branch) but has its own lang-sql dialect (languages.ts), so mapping it to 'postgres'
+// would mislead. ClickHouse is a fourth member: it backtick-quotes like mysql
+// (BACKTICK_DIALECTS) with its own grammar and languages.ts dialect.
 export type SqlDialect = 'postgres' | 'mysql' | 'sqlite' | 'clickhouse';
 
 /** undefined for a kind with no SQL surface (mongodb, redis, kafka, sqs, s3) or no connection. */
@@ -40,13 +32,11 @@ const BACKTICK_DIALECTS = new Set<SqlDialect>(['mysql', 'clickhouse']);
 
 export function quoteIdent(dialect: SqlDialect | undefined, name: string): string {
   if (dialect && BACKTICK_DIALECTS.has(dialect)) {
-    // ClickHouse's lexer reads a backtick-quoted identifier with the same
-    // backslash-escape rules as a string literal (clickhouse/read.go's own quoteIdent) — MySQL
-    // does not, so doubling backticks alone (the pre-fix behaviour, still correct for MySQL) left
-    // a ClickHouse name containing `\` able to escape its own closing backtick, corrupting the
-    // query. Escape `\` first, matching Go, before doubling backticks. A NUL byte has no quoted
-    // spelling in either grammar (Go panics on it); stripped here rather than thrown, since this
-    // builds a generated SQL string for the user to see, not a request that can fail loudly.
+    // ClickHouse reads a backtick-quoted identifier with a string literal's backslash-escape rules
+    // (clickhouse/read.go quoteIdent); MySQL does not. Doubling backticks alone would let a name
+    // containing `\` escape its closing backtick. Escape `\` first, as Go does, then double
+    // backticks. A NUL has no quoted spelling in either grammar (Go panics): stripped, since this
+    // builds a SQL string for the user to see, not a request that can fail loudly.
     const safe =
       dialect === 'clickhouse' ? name.split('\u0000').join('').replace(/\\/g, '\\\\') : name;
     return `\`${safe.replace(/`/g, '``')}\``;
@@ -54,11 +44,10 @@ export function quoteIdent(dialect: SqlDialect | undefined, name: string): strin
   return `"${name.replace(/"/g, '""')}"`;
 }
 
-// A backslash inside a standard SQL single-quoted string literal is an ordinary
-// character — only MySQL/MariaDB (and ClickHouse) treat it as an escape character by default.
-// sql-split.ts/sqlLint.ts's shared quote-scanning loop needs to know which regime it's
-// in, or a Postgres/SQLite literal ending in a literal backslash (e.g. `'foo\'`) gets its closing
-// quote mistaken for an escaped character and the scan runs on past the literal's real end.
+// A backslash in a standard SQL single-quoted literal is an ordinary character; only MySQL/MariaDB
+// (and ClickHouse) treat it as an escape. sql-split.ts/sqlLint.ts's quote-scanning loop needs the
+// regime, or a Postgres/SQLite literal ending in a backslash (`'foo\'`) has its closing quote read
+// as escaped and the scan runs past the literal.
 const BACKSLASH_ESCAPE_DIALECTS = new Set<SqlDialect>(['mysql', 'clickhouse']);
 
 /** true when `dialect`'s string literals treat a backslash as an escape character — undefined
@@ -69,13 +58,11 @@ function backslashEscapesFor(dialect: SqlDialect | undefined): boolean {
   return dialect === undefined || BACKSLASH_ESCAPE_DIALECTS.has(dialect);
 }
 
-// sql-split.ts/sqlLint.ts's own dollar-quote scanning ($$.../$tag$...$tag$) used
-// to run unconditionally, a Postgres-only convention applied to every dialect. A MySQL identifier
-// containing two `$` (legal there — `$` is a valid, if unusual, identifier character) reads as a
-// dollar-quote open tag with no closing match, and the scanner then swallows the rest of the
-// document into one statement — "Run all" silently runs one statement instead of two. Only
-// Postgres gets dollar-quoting; undefined (dialect unknown) keeps the pre-fix universal behaviour,
-// matching backslashEscapesFor's own "unknown defaults to the more permissive reading" choice.
+// Dollar-quote scanning ($$...$$, $tag$...$tag$) in sql-split.ts/sqlLint.ts is Postgres-only. Run
+// for every dialect, a MySQL identifier with two `$` (legal) reads as an unclosed open tag and the
+// scanner swallows the rest of the document into one statement ("Run all" runs one statement).
+// `undefined` (dialect unknown) keeps the universal behaviour, like backslashEscapesFor's
+// "unknown defaults to the more permissive reading".
 function dollarQuotingFor(dialect: SqlDialect | undefined): boolean {
   return dialect === undefined || dialect === 'postgres';
 }
@@ -106,12 +93,10 @@ function postgresEscapeStringsFor(dialect: SqlDialect | undefined): boolean {
   return dialect === 'postgres';
 }
 
-/** The six lookups above, gathered into the one per-dialect lexical-options literal
- *  every split/lint/format/tokenize call site here used to build by hand. Every field here is a
- *  real, resolved boolean (never `undefined`) — `SqlLexOptions`, not the all-optional
- *  `SqlScanOptions` `resolveLexOptions` fills defaults into. A caller whose own console adds a
- *  dialect-independent option on top (OperationsPanel.vue/format.ts/ConsoleView.vue's own
- *  `slashSlashComments` for a MongoDB console) spreads this, then adds it. */
+/** The six lookups above as the per-dialect lexical-options literal split/lint/format/tokenize
+ *  callers use. Every field is a resolved boolean (`SqlLexOptions`, not the all-optional
+ *  `SqlScanOptions`). A caller adding a dialect-independent option (`slashSlashComments` for a
+ *  MongoDB console in OperationsPanel.vue/format.ts/ConsoleView.vue) spreads this, then adds it. */
 export function lexOptionsFor(dialect: SqlDialect | undefined): SqlLexOptions {
   return {
     backslashEscapes: backslashEscapesFor(dialect),
@@ -125,12 +110,10 @@ export function lexOptionsFor(dialect: SqlDialect | undefined): SqlLexOptions {
   };
 }
 
-// Every generated string literal (Filter by this value, FK navigation, Copy as
-// INSERT) used to escape only `'`, never consulting backslashEscapesFor even though that helper
-// already exists and is already used for sql-split.ts/sqlLint.ts's own quote scanning. On
-// MySQL/MariaDB/ClickHouse a value containing a backslash either silently fails to match (`\n`
-// read as a newline) or produces an unterminated literal (a value ending in `\`) — the exact class
-// already fixed for *identifiers*; this is the literal half of the same fix.
+// Generated string literals (Filter by this value, FK navigation, Copy as INSERT) must escape
+// backslashes via backslashEscapesFor, as sql-split.ts/sqlLint.ts quote scanning does. On
+// MySQL/MariaDB/ClickHouse an unescaped backslash fails to match (`\n` reads as a newline) or
+// leaves an unterminated literal (a value ending in `\`): the literal half of the identifier fix.
 export function quoteLiteral(dialect: SqlDialect | undefined, value: string): string {
   const escaped = backslashEscapesFor(dialect) ? value.replace(/\\/g, '\\\\') : value;
   return `'${escaped.replace(/'/g, "''")}'`;
