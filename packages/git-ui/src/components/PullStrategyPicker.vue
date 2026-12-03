@@ -1,7 +1,6 @@
 <script setup lang="ts">
-/** Toolbar Pull split button: the main button follows the resolved default; the chevron opens the three explicit
- *  strategies plus the default, each running Pull immediately (`OpsState.runPull` already announces before
- *  `remote.run`). The "Default" row previews the live resolution (`previewPullStrategy`) on open. */
+/** The main button follows the resolved default; the chevron lists the explicit strategies
+ * plus the default, each running Pull at once. "Default" previews the live resolution. */
 
 import type { PullStrategy, PullStrategySource } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -41,8 +40,6 @@ const mainTitle = computed(() => {
 const STRATEGIES: readonly PullStrategy[] = ['ff-only', 'merge', 'rebase'];
 const DEFAULT_ID = 'pull-strategy-default';
 
-// One section, "Follow your configuration" (the live-resolved preview as its `detail` line) plus
-// the three explicit strategies, rendered by `MenuItems` (testids `menu-item-pull-strategy-*`).
 const menuSections = computed<MenuSection[]>(() => [
   {
     items: [
@@ -118,8 +115,8 @@ async function runWith(strategy: PullStrategy): Promise<void> {
   await props.ops.runPull(props.remote, props.branch, strategy);
 }
 
-// Forwarded so App.vue's palette dispatcher's `pull` action reaches the same default-
-// strategy path the toolbar's own Pull button click does.
+// Forwarded so the palette's `pull` action reaches the same default-strategy path as the toolbar's
+// Pull button.
 defineExpose({ run: runDefault });
 </script>
 

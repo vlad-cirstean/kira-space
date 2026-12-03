@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
-/** Explicit "load more" (`pageSize` rows, no infinite scroll): click calls `loadMore()`, Alt/Option-click
- *  `loadAll()`. One shared `loading` state makes a second press a no-op. No live region of its own: the single polite
- *  one announces load outcomes. */
+/** Click calls `loadMore()`, Alt/Option-click `loadAll()`; one shared `loading` makes a
+ * second press a no-op. The single polite live region announces outcomes. */
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';

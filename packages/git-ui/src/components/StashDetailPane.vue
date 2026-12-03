@@ -8,9 +8,8 @@ import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import { formatAbsoluteUtc, formatAgeCompact } from '@workbench/behaviour/format';
-/** Loads `stash.show` into `FileTree.vue`, keyed off `StashState`: a stash lacks `CommitDetail`'s shape, so
- *  `CommitMeta.vue` is not reused. A stash's `-u` files live only in its third parent (`entry.untrackedSha`, no
- *  `baseSha`): `editor.openDiff`'s `fallbackSha` carries it and the host retries against it. */
+/** A stash lacks `CommitDetail`'s shape, so `CommitMeta.vue` is not reused. Its `-u` files
+ * live only in `entry.untrackedSha`, which `fallbackSha` carries to the host retry. */
 import Identifier from '@workbench/components/Identifier.vue';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import { computed } from 'vue';
@@ -27,11 +26,10 @@ const props = defineProps<{
 
 const entry = computed(() => props.stash.selected.value);
 const files = computed(() => props.stash.changes.value ?? []);
-/** Single-element so `FileTree.vue`'s merge-parent picker never shows (the graph truncates a stash's parents to
- *  `[baseSha]`). */
+/** Single-element so the merge-parent picker never shows (the graph truncates a stash's
+ * parents to `[baseSha]`). */
 const parents = computed(() => (entry.value ? [entry.value.baseSha] : []));
 
-/** As `DetailPane.vue`'s `onOpenFile` plus `fallbackSha` (`entry.untrackedSha`) for untracked files. */
 function onOpenFile(index: number, pinned: boolean): void {
   const file = files.value[index];
   const current = entry.value;

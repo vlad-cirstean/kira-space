@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { shortSha } from '@kira/git-core';
-/** Grouped dropdown `SearchBox.vue` renders in its `Popover`: refs first (local/remote/tag), then commits, each hit
- *  with its kind and, when matched outside subject/ref name, a field label. `role="listbox"` with
- *  `aria-activedescendant` on the input (ARIA combobox; DOM focus never moves), so options have no `tabindex`.
- *  `searchResultsModel.ts` owns grouping/ordering/caps; keyboard and positioning live in `SearchBox.vue`. */
+/** `role="listbox"` with `aria-activedescendant` on the input (ARIA combobox; focus never
+ * moves), so options have no `tabindex`. Grouping lives in `searchResultsModel.ts`. */
 import type { GitHostInfo } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';
@@ -45,8 +43,8 @@ const emit = defineEmits<{
 
 const isEmpty = computed(() => props.model.sections.length === 0);
 
-/** `search-option` gap/px already match `rowVariants()`; add vertical padding and the keyboard-active background
- *  through `cn()` since `px-2` replaces the variant's `px-1.5`. */
+/** Vertical padding and the keyboard-active background go through `cn()`: `px-2` replaces
+ * the variant's `px-1.5`. */
 function optionClass(option: SearchOption): string {
   return cn(
     rowVariants({ layout: 'tree', data: true, selected: option.id === props.highlightedId }),

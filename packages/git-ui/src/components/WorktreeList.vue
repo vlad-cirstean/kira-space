@@ -1,8 +1,6 @@
 <script setup lang="ts">
-/** `RefsPopover.vue`'s fourth section, shaped like `StashList.vue`. Switch reuses `repo.open` (each worktree is a
- *  `RepoEntry`), so only the `switch-worktree` intent is emitted; "Open in New Window" (`worktree.openWindow`) is
- *  also emitted since there is no `BridgeClient` here. Remove is local (`op.run`); a refusal shows inline, only the
- *  dirty row offers a loss-naming button. Renders the filtered/capped `section` from `pickerModel.ts`. */
+/** Switch reuses `repo.open`, so only the `switch-worktree` intent is emitted. A refused
+ * remove shows inline; only the dirty row offers a loss-naming button. */
 import type { WorktreeEntry, WorktreeRemovePreflight } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';
@@ -25,7 +23,6 @@ const props = defineProps<{
   section: PickerList<WorktreeEntry>;
   worktrees: WorktreeState;
   ops: OpsState;
-  /** See `TagList.vue`'s own doc comment on this prop. */
   focusedRowId?: string;
 }>();
 
@@ -39,8 +36,8 @@ function switchTo(entry: WorktreeEntry): void {
   emit('switchWorktree', entry.path);
 }
 
-// Remove: a clean worktree goes at once; blocked or dirty shows inline. The dirty row passes the confirmation token
-// from the server's fresh preflight, which the server re-checks.
+// The dirty row passes the confirmation token from the server's fresh preflight, which it
+// re-checks.
 
 const refusal = ref<{ path: string; preflight: WorktreeRemovePreflight } | undefined>(undefined);
 

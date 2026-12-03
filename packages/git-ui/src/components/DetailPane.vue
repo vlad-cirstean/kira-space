@@ -1,7 +1,6 @@
 <script setup lang="ts">
-/** `CommitMeta.vue` plus `FileTree.vue` over one `DetailState`. `openFile` goes straight to `actions.openInEditor`;
- *  the host's diff editor shows the diff. `CommitMeta.vue` root is `flex-none` with a `max-height` cap; `<FileTree>`
- *  is `flex-auto`. */
+/** `CommitMeta.vue` root is `flex-none` with a `max-height` cap; `<FileTree>` is
+ * `flex-auto`. */
 import type { CommitStore } from '@kira/git-core';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
@@ -19,14 +18,13 @@ const props = defineProps<{
   detailState: DetailState;
   store: CommitStore;
   actions: DetailActions;
-  /** Optional: with nothing to show yet, no change request row (`prDetail` treats `undefined` as `disabled`). */
+  /** `prDetail` treats `undefined` as `disabled`: no change request row. */
   changeRequests?: ChangeRequestState;
 }>();
 
 const detail = computed(() => props.detailState.detail.value);
 
-/** `openFile` forwards to `actions.openInEditor`; `pinned` is `false` for click/arrow move, `true` for double
- *  click/`Enter`. */
+/** `pinned` is `false` for click/arrow move, `true` for double click/`Enter`. */
 function onOpenFile(index: number, pinned: boolean): void {
   const file = detail.value?.files[index];
   if (!file) return;

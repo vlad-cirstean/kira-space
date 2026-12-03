@@ -1,8 +1,6 @@
 <script setup lang="ts">
-/** "Repository settings", opened by `AppToolbar.vue`'s gear. Fields are hand-written: a new `source: 'repo'` leaf
- *  needs a field and patch-diff line. Not surfaced: `kiraSpace.worktree.prepareScript` (read-only here) and
- *  `.basePath`. Selects are `NativeSelect` with cast handlers (`AcceptableValue` is wider than any setting's union);
- *  the page-size `NumberStepperInput` casts `Number(...)` (no `.number` on component `v-model`). */
+/** Fields are hand-written: a new `source: 'repo'` leaf needs a field and a patch-diff line.
+ * Not surfaced: `kiraSpace.worktree.prepareScript` (read-only) and `.basePath`. */
 import { SETTINGS } from '@kira/git-core';
 import type { RepoSettingsPatch, RepoSettingsSnapshot } from '@kira/git-ipc';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
@@ -47,7 +45,8 @@ type SelectOption = { readonly value: string; readonly label: MessageKey };
 /** `RepoSettingsSnapshot`'s leaves are `readonly`; the draft needs a mutable copy for `v-model`. */
 type RepoSettingsDraft = { -readonly [K in keyof RepoSettingsSnapshot]: RepoSettingsSnapshot[K] };
 
-/** Local draft reset on every open, so an edit in progress never fights a `repoSettings.changed` from elsewhere. */
+/** Reset on every open, so an edit in progress never fights a `repoSettings.changed` from
+ * elsewhere. */
 const draft = reactive<RepoSettingsDraft>({ ...props.repoSettingsState.settings.value });
 // The snapshot the draft was copied from: `save()` diffs against it, so a field the user did not
 // edit is never written back over a newer value another surface set meanwhile.

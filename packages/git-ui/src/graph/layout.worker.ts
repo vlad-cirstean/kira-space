@@ -1,16 +1,7 @@
-/**
- * The module worker side of layout: receives one `LayoutRequest`, calls the pure `layoutAppend`, and
- * posts back a `LayoutResponse` with the new chunk's buffers transferred. Deliberately thin: the
- * frontier this worker receives on each request and returns in each response is threaded through,
- * never held here (`layoutClient.ts` owns its lifecycle), as `core/graph/types.ts` notes: a frontier
- * is "returned rather than kept in module state so two repositories' layouts never see each other".
- * Pure per message means `reset()` needs no message to this worker.
- *
- * Typed against a narrow local `WorkerScope` rather than lib "webworker"'s ambient
- * `DedicatedWorkerGlobalScope`: `packages/ui/tsconfig.json`'s `lib` is `DOM`, and TypeScript cannot
- * have both `DOM` and `webworker` active in one program (incompatible globals). `MessageEvent`/
- * `Transferable`, the only worker-specific types needed, are already part of `DOM`.
- */
+/** Thin on purpose: the frontier is threaded through each request and response, never held
+ * here, so two repositories' layouts never see each other.
+ * Typed against a narrow local `WorkerScope`: `lib` is `DOM`, and TypeScript cannot have `DOM` and
+ * `webworker` in one program. */
 
 import type { LayoutRequest, LayoutResponse } from '@kira/git-core';
 import { layoutAppend, layoutTransferList } from '@kira/git-core';

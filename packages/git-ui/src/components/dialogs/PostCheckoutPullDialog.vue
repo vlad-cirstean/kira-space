@@ -1,6 +1,4 @@
 <script setup lang="ts">
-/** Post-switch confirm for `OpsState.runCheckout` (`#maybePromptPostCheckoutPull`), shaped like `PullDialog.vue`;
- *  only Pull now / Not now. */
 import { Button } from '@theme/components/ui/button';
 import {
   Dialog,

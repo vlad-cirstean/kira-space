@@ -2,8 +2,8 @@
 import { shortSha } from '@kira/git-core';
 import { t } from '@theme/i18n';
 import CatalogText from '@theme/i18n/CatalogText.vue';
-/** "Create tag here". Not driven by an `OpsState` pending-ref (no `preflight.tagCreate`): `App.vue` opens it with the
- *  target sha; `tagDialogModel.ts` classifies. */
+/** Not driven by an `OpsState` pending-ref (no `preflight.tagCreate`): `App.vue` opens it
+ * with the target sha. */
 
 import type { RefRow } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';

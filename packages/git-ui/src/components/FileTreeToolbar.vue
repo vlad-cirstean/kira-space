@@ -11,8 +11,8 @@ import { ACTION_ICONS } from '../icons/index.ts';
 import { shaLabel } from '../lib/text.ts';
 import type { FileListMode } from '../state/detail.ts';
 
-// The merge-parent selector, the file filter and the Tree/Flat toggle above a file tree. The filter
-// and toggle hide when a panel above owns one toolbar for several trees (`showToolbar` false).
+// The filter and toggle hide when a panel above owns one toolbar for several trees (`showToolbar`
+// false).
 const props = defineProps<{
   parents: readonly string[];
   store: CommitStore;

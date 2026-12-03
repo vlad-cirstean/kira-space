@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
-/** Visible half of every announced failure: an inline banner (stays until dismissed, pushes layout, no toast host).
- *  `role="region"` replaces `Alert`'s `role="alert"` so the `sr-only` live region stays the only announcer. */
+/** Inline banner (stays until dismissed, pushes layout, no toast host). `role="region"`
+ * replaces `Alert`'s `role="alert"` so the `sr-only` live region stays the only announcer. */
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
@@ -10,7 +10,6 @@ import type { FailureNotice } from '../state/failureNotice.ts';
 
 const props = defineProps<{
   notice: FailureNotice;
-  /** Present only where the host can open Kira Space's Operations dock. */
   showOperations?: (() => void) | undefined;
 }>();
 const emit = defineEmits<{ dismiss: []; retry: [] }>();

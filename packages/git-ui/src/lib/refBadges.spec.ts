@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { ChangeRequestRecord } from '@kira/git-ipc';
 import { pickBestChangeRequest } from './refBadges.ts';
 
-/** `pickBestChangeRequest` is the pure part (builders touch `document`, Playwright-only): `open > draft > merged >
- *  closed`, ties by most recently updated. */
+/** `pickBestChangeRequest` is the pure part (builders touch `document`, Playwright-only):
+ * `open > draft > merged > closed`, ties by most recently updated. */
 function pr(
   partial: Partial<ChangeRequestRecord> & { readonly number: number },
 ): ChangeRequestRecord {

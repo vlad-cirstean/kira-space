@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { RepoCandidate } from '@kira/git-ipc';
-/** "No repository open": renders the candidate list inline. The workspace's folders are the only repository source;
- *  when none is a Git repository the panel says so instead of offering a picker. The only repo-switch affordance
- *  git-ui ships. */
+/** The workspace's folders are the only repository source; when none is a Git repository the
+ * panel says so instead of offering a picker. The only repo-switch affordance git-ui ships. */
 import { TransportError } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
@@ -21,7 +20,7 @@ import type { RepoState } from '../state/repo.ts';
 const props = defineProps<{ repoState: RepoState }>();
 const emit = defineEmits<(event: 'repoOpened', repoId: string) => void>();
 
-// This panel's own `refreshList()` can fail: distinct copy so a transport drop never reads as "none of your folders
+// `refreshList()` can fail: distinct copy so a transport drop never reads as "none of your folders
 // is a Git repository".
 const refresh = useAsyncAction(() => props.repoState.refreshList());
 const refreshError = refresh.error;
@@ -38,8 +37,7 @@ const candidateOptions = computed<PickerOption[]>(() =>
   })),
 );
 
-// `transport-closed` (the host disconnecting mid-request) is hidden outright — this panel
-// is about to be replaced by the boot-error banner rather than needing its own copy of it.
+// `transport-closed` is hidden outright: the boot-error banner replaces this panel.
 const pick = useAsyncAction(
   async (option: PickerOption) => {
     const result = await props.repoState.open(option.value);

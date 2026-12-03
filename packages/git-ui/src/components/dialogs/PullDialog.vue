@@ -1,7 +1,6 @@
 <script setup lang="ts">
-/** Confirm for `OpsState.runPull`'s `dirtyNonFastForward` blocker (`stashAndCarry`), shaped like
- *  `CheckoutDialog.vue`. `PullPreflight.routes` only offers `"stashAndCarry"` (a merge/rebase cannot discard local
- *  changes), so `resolvePullDialog` takes a `boolean`. */
+/** `PullPreflight.routes` only offers `"stashAndCarry"` (a merge/rebase cannot discard local
+ * changes), so `resolvePullDialog` takes a `boolean`. */
 import type { PullPreflight } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';

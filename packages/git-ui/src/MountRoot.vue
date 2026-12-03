@@ -2,10 +2,8 @@
 import { TooltipProvider } from '@theme/components/ui/tooltip';
 import type { Component } from 'vue';
 
-// git-ui is a separate Vue app (mount()'s own createApp), so neither host app's
-// own <App.vue> TooltipProvider reaches it. This wraps whichever root mount() creates (AppRoot for
-// view: "graph", ReviewView for view: "review") in the one TooltipProvider every Tooltip/
-// TooltipTrigger/TooltipContent trio (and the AttributeTooltip bridge) in this package needs.
+// git-ui is a separate Vue app, so no host `TooltipProvider` reaches it: wrap the root `mount()`
+// creates in the one provider every Tooltip and the AttributeTooltip bridge need.
 defineProps<{ root: Component; rootProps: Record<string, unknown> }>();
 </script>
 

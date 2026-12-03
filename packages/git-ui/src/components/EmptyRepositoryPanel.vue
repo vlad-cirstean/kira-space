@@ -3,8 +3,7 @@ import EmptyState from '@theme/components/EmptyState.vue';
 import { EmptyDescription } from '@theme/components/ui/empty';
 import { t } from '@theme/i18n';
 import CatalogText from '@theme/i18n/CatalogText.vue';
-/** Unborn HEAD (zero rows): a one-line explanation, not an empty `CommitGrid.vue`. Takes the unborn `head` variant:
- *  only the branch name is needed. */
+/** Unborn HEAD (zero rows): a one-line explanation, not an empty grid. */
 import { STATE_ICONS } from '../icons/index.ts';
 
 defineProps<{ branchName: string }>();

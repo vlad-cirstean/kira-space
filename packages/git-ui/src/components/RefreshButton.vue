@@ -1,8 +1,6 @@
 <script setup lang="ts">
-/** Refresh (`F5`): calls `GraphViewState.refresh()` (already no-ops while running); spins only while `loading ===
- *  "refreshing"`. A `refsChanged` event shows a dot (backup for a missed auto-refresh), cleared when refreshing ends.
- * `F5` is handled by `CommitGrid.vue`, which emits `refresh` to the exposed `refresh()`: one implementation, shared
- *  `hasPendingChange`. */
+/** A `refsChanged` event shows a dot (backup for a missed auto-refresh) until refreshing
+ * ends. `CommitGrid.vue` handles `F5` and calls the exposed `refresh()`. */
 import StatusDot from '@theme/components/StatusDot.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';

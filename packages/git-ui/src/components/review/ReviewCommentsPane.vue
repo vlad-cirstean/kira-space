@@ -2,8 +2,8 @@
 import type { LineRange, ReviewComment } from '@kira/git-ipc';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
-/** Review Comments pane: list, copy-for-AI, clear-all. The webview never adds a comment (editor gutter only). Renders
- *  the server's order (path, line, created_at, id), grouping consecutive same-path comments without re-sorting. */
+/** The webview never adds a comment (editor gutter only). Renders the server's order (path,
+ * line, created_at, id), grouping consecutive same-path comments without re-sorting. */
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';
@@ -19,12 +19,10 @@ import type { ReviewCommentsState } from '../../state/reviewComments.ts';
 
 const props = defineProps<{
   reviewComments: ReviewCommentsState;
-  /** View-state key of the list scroll; null keeps none. */
   keepScroll?: string | null;
 }>();
 
-// Reuses ReviewFilesState.selectFile rather than a second editor.openRangeDiff call site —
-// revealing the specific line inside the diff is not attempted.
+// Reuses `ReviewFilesState.selectFile`; revealing the line inside the diff is not attempted.
 const emit = defineEmits<(e: 'select', path: string, origin: ReviewComment['origin']) => void>();
 
 interface PathGroup {
@@ -68,7 +66,6 @@ function stateLabel(c: ReviewComment): string {
     : t('common.action.open.label');
 }
 
-/** the two suffix forms, restated for the sidebar rather than the export's plain text. */
 function anchorTitle(c: ReviewComment): string | undefined {
   const sha7 = shaLabel(c.anchorSha);
   switch (c.anchor) {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** "Create branch here": name/start-point/checkout modal like `TagDialog.vue`; no hazard to guard (git never
- *  refuses). Reuses `validateRefName` (branch and tag names share `check-ref-format`). */
+/** No hazard to guard: git never refuses. Reuses `validateRefName` (branch and tag names
+ * share `check-ref-format`). */
 import { shortSha, validateRefName } from '@kira/git-core';
 import { Button } from '@theme/components/ui/button';
 import { Checkbox } from '@theme/components/ui/checkbox';

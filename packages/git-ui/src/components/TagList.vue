@@ -1,6 +1,4 @@
 <script setup lang="ts">
-/** Picker's tags section: renders the filtered/sorted/capped list `RefsPopover.vue` hands it, with the
- *  annotated/lightweight distinction and its own ref-scoped menu (tag rows live in this template). */
 import { shortSha } from '@kira/git-core';
 import type { InProgressOperation, RefRow } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -23,7 +21,6 @@ const props = defineProps<{
   ops: OpsState;
   knownRemotes: readonly string[];
   inProgress: InProgressOperation | null;
-  /** Roving-tabindex current row id (`RefsPopover.vue`'s `activeRowId`); key handling lives there. */
   focusedRowId?: string;
 }>();
 
@@ -34,8 +31,8 @@ async function checkout(row: RefRow): Promise<void> {
   await props.ops.runCheckout(row.shortName, 'switch');
 }
 
-/** The commit a tag resolves to: the peeled commit for an annotated tag (its `objectId` is the TAG OBJECT's), else
- *  the ref's `objectId`. */
+/** The peeled commit for an annotated tag (its `objectId` is the tag object's), else the
+ * ref's `objectId`. */
 function targetCommit(row: RefRow): string {
   return row.peeledObjectId ?? row.objectId;
 }

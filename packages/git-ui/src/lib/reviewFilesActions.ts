@@ -2,8 +2,8 @@ import type { BridgeClient } from '../bridge/client.ts';
 import { copyToClipboard } from '../state/clipboardActions.ts';
 import type { DetailActions } from '../state/detailActions.ts';
 
-/** Review Files pane actions, same bridge calls as `createDetailActions`. "Open in editor" and "Go to file" are
- *  disabled (a branch-review delta has no single sha), so FileTree's copy-path is what this serves. */
+/** "Open in editor" and "Go to file" are disabled (a branch-review delta has no single sha);
+ * FileTree's copy-path is what this serves. */
 export function createReviewFilesActions(
   bridge: BridgeClient,
   repoId: () => string | undefined,

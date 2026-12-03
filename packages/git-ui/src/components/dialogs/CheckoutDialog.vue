@@ -1,7 +1,6 @@
 <script setup lang="ts">
-/** Confirm step for `OpsState.runCheckout`, only for a `"blocked"` verdict. `runCheckout` auto-resolves when `routes`
- *  offers `"detachHere"` or `"autoStash"`; this opens for what is left: an `inProgressOperation` blocker, or neither
- *  route available. A bare `blockedByTracked` also offers `"stashAndCarry"`, handled inline by `runCheckout`. */
+/** Only for a `"blocked"` verdict that `runCheckout` cannot auto-resolve via `"detachHere"`
+ * or `"autoStash"`: an `inProgressOperation` blocker, or neither route. */
 import type { CheckoutPreflight } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
@@ -25,8 +24,8 @@ const props = defineProps<{ ops: OpsState }>();
 const preflight = computed<CheckoutPreflight | undefined>(() => props.ops.pendingCheckout.value);
 const active = computed(() => preflight.value !== undefined);
 
-/** Order: inProgress (makes other remedies moot), worktree, untracked, tracked, so the headline blocker explains the
- *  rest. */
+/** Order: inProgress (makes other remedies moot), worktree, untracked, tracked, so the
+ * headline blocker explains the rest. */
 const headline = computed(() => {
   const blockers = preflight.value?.blockers ?? [];
   return (

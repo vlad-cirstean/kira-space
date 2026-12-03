@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** "Create Worktree" (toolbar button, palette `createWorktree`). Modes: `existingBranch`, `newBranch`, `detach`.
- *  `preflight.worktreeAdd` re-runs per keystroke so `runWorktreeAdd` never spawns a visibly blocked combination. */
+/** Modes: `existingBranch`, `newBranch`, `detach`. `preflight.worktreeAdd` re-runs per
+ * keystroke so `runWorktreeAdd` never spawns a visibly blocked combination. */
 import { validateRefName } from '@kira/git-core';
 import type { WorktreeAddPreflight } from '@kira/git-ipc';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
@@ -32,10 +32,10 @@ const props = defineProps<{
   worktrees: WorktreeState;
   ops: OpsState;
   refs: RefsState;
-  /** A fresh object (even `{}`) opens and re-seeds; `undefined` closes. Watched by reference so a second row action
-   *  re-seeds while open. */
+  /** A fresh object (even `{}`) opens and re-seeds; `undefined` closes. Watched by reference
+   * so a second row action re-seeds while open. */
   createRequest: WorktreeCreateSeed | undefined;
-  /** `kiraSpace.worktree.basePath`, pre-filling the path field's directory; never validated. */
+  /** Pre-fills the path field's directory; never validated. */
   basePathDefault: string;
 }>();
 
@@ -45,8 +45,6 @@ const branches = computed(() => branchOptions(props.refs, { remote: true }));
 const groups = branchGroups();
 
 const active = computed(() => props.createRequest !== undefined);
-
-// state
 
 type Mode = 'existingBranch' | 'newBranch' | 'detach';
 
@@ -97,8 +95,8 @@ watch(
   },
 );
 
-/** A visible suggestion instead of git's bare DWIM: the basename of the branch/start-point name
- *  just typed, offered for an EMPTY path field only, never overwriting an edited one. */
+/** A visible suggestion instead of git's bare DWIM: the branch or start-point basename,
+ * offered only for an empty path field. */
 watch([branch, startPoint], ([b, s]) => {
   if (path.value.trim() !== '') return;
   const suggestion = mode.value === 'existingBranch' ? b : mode.value === 'newBranch' ? b : s;
@@ -161,8 +159,8 @@ async function submitCreate(): Promise<void> {
   emit('close');
 }
 
-/** The hand-forward is offered, never automatic: the dialog is open, and `worktree add` promises no "never blocks".
- *  Re-issues `worktreeAdd` with `mode: 'detach'` at that branch. */
+/** The hand-forward is offered, never automatic. Re-issues `worktreeAdd` with `mode:
+ * 'detach'` at that branch. */
 function detachHereBranch(): string | undefined {
   const blocker = preflight.value?.blockers.find((b) => b.kind === 'branchCheckedOutElsewhere');
   return blocker?.kind === 'branchCheckedOutElsewhere' ? blocker.branch : undefined;

@@ -10,13 +10,8 @@ import type {
   Transport,
 } from '@kira/git-ipc';
 
-/**
- * The same fake `Transport` every `state/*.test.ts` file established independently —
- * `request()` is scripted per call via `onRequest` (which receives the method name so one script
- * can branch on it, or return a `deferred().promise` for a test that controls exactly when a call
- * settles), `calls` logs every request made, `on`/`emit` are a real in-memory pub/sub, `stream` is
- * unused by any of these suites and rejects if called.
- */
+/** `request()` is scripted via `onRequest` (gets the method name; may return a
+ * `deferred().promise`). `calls` logs requests; `on`/`emit` are in-memory pub/sub. */
 export class FakeTransport implements Transport {
   onRequest: (method: RequestKey, params: unknown) => unknown = () => {
     throw new Error('unscripted request');

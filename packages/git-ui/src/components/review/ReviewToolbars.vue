@@ -23,8 +23,6 @@ import type { FileListMode } from '../../state/detail.ts';
 import type { RefsState } from '../../state/refs.ts';
 import type { ReviewPane, ReviewSessionState } from '../../state/review.ts';
 
-// The review view's two toolbars: the compared sides (branch, base, swap) and, once listing, the
-// panel-level pane toggle, file filter and Tree/Flat toggle that every pane shares.
 const props = defineProps<{
   review: ReviewSessionState;
   refsState: RefsState;
@@ -47,7 +45,6 @@ watch(filterVisible, (visible) => {
   if (visible) void nextTick(focusToolbarFilter);
 });
 
-// Suggested bases first, then every local and remote branch.
 const baseOptions = computed<PickerOption[]>(() => [
   ...baseCandidateOptions(props.review.resolution.value),
   ...branchOptions(props.refsState, { remote: true }),
@@ -128,7 +125,6 @@ const listModeItems = computed(() => {
   }));
 });
 
-/** The comparison's second line, "N commits · M files changed". */
 const summaryLabel = computed(() => {
   const resolution = props.review.resolution.value;
   if (resolution?.range.kind !== 'ready') return '';
@@ -140,8 +136,7 @@ const summaryLabel = computed(() => {
 </script>
 
 <template>
-  <!-- The back button renders whenever a branch is picked, the error phase included: a resumed
-       session pointing at a deleted branch or base lands there. -->
+  <!-- The back button renders whenever a branch is picked, the error phase included: a resumed session pointing at a deleted branch lands there. -->
   <ViewToolbar>
     <TooltipIconButton
       v-if="!locked"
@@ -207,7 +202,6 @@ const summaryLabel = computed(() => {
         <span v-if="item.count !== undefined" :class="rowMeta">{{ item.count }}</span>
       </template>
     </SecondaryTabs>
-    <!-- Pressed while the field is revealed or a filter is applied but collapsed. -->
     <TooltipIconButton
       icon="search"
       :label="t('git.fileTree.filter.placeholder')"

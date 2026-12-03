@@ -1,6 +1,6 @@
 <script setup lang="ts">
-/** "Rename branch" from the ref-badge context menu (`App.vue`). A modal, since a badge inside a message cell cannot
- *  become an input like `RefsPopover.vue`'s row; prefilled name, validated by `validateRefName`. */
+/** A modal, since a badge inside a message cell cannot become an input like
+ * `RefsPopover.vue`'s row. */
 import { validateRefName } from '@kira/git-core';
 import { Button } from '@theme/components/ui/button';
 import {

@@ -1,8 +1,6 @@
 <script setup lang="ts">
-/** Confirm step for `OpsState.runForcePush`: a hazard pre-flight sets `pendingForcePush`; `resolveForcePushDialog`
- *  settles the awaited promise. Default is the lease (`--force-with-lease --force-if-includes`); a protected branch
- *  also requires typing the name. Plain `--force` sits behind its own `Disclosure` confirmation, button inside the
- *  body beside its checkbox. */
+/** Default is the lease (`--force-with-lease --force-if-includes`); a protected branch also
+ * requires typing the name. Plain `--force` sits behind its own `Disclosure` confirmation. */
 import { shortSha } from '@kira/git-core';
 import Disclosure from '@theme/components/Disclosure.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
