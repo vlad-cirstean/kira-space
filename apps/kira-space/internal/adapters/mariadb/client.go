@@ -1,4 +1,4 @@
-// Package mariadb is the MariaDB profile for mysqlfamily.Adapter; everything else lives in mysqlfamily/.
+// Package mariadb is the MariaDB profile for mysqlfamily.Adapter; the rest lives in mysqlfamily/.
 package mariadb
 
 import (

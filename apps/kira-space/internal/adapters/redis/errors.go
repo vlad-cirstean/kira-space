@@ -12,8 +12,8 @@ import (
 
 var authPrefixRE = regexp.MustCompile(`(?i)^(NOAUTH|WRONGPASS|NOPERM)\b|invalid password`)
 
-// mapError maps driver errors to the closed code set with the server message verbatim; go-redis's net, DNS
-// and context errors need no text matching.
+// mapError maps driver errors to the closed code set with the server message verbatim; go-redis
+// net, DNS and context errors need no text matching.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

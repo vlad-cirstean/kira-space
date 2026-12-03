@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
 )
 
-// mapError order: context cancellation (only Connect's real ctx; data-plane calls run detached),
-// network/server-selection failure, auth codes (18 AuthenticationFailed, 13 Unauthorized), else E_QUERY.
+// mapError order: cancellation (only Connect's real ctx; data-plane calls run detached),
+// network/server-selection failure, auth codes (18, 13), else E_QUERY.
 func mapError(err error) *adapters.Error {
 	if err == nil {
 		return nil

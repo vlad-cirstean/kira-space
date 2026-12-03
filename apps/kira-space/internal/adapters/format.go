@@ -13,7 +13,7 @@ var abbreviateUnits = []struct {
 	{1_000, "K"},
 }
 
-// AbbreviateCount abbreviates n with a unit suffix for the adapters' own detail strings ("~N", "N keys").
+// AbbreviateCount abbreviates n with a unit suffix for adapters' detail strings ("~N", "N keys").
 func AbbreviateCount(n int64) string {
 	sign := ""
 	abs := n

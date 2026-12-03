@@ -122,7 +122,8 @@ func TestParseRedirects(t *testing.T) {
 			t.Fatalf("%q: want redirect_outside, got %v", src, err)
 		}
 	}
-	// .git is the sandbox's own: the pointer file of a linked worktree, a checkout's git dir, and a link onto either.
+	// .git is the sandbox's own: a linked worktree's pointer file, a checkout's git dir, and a link
+	// onto either.
 	if err := os.MkdirAll(filepath.Join(wt, "sub"), 0o755); err != nil {
 		t.Fatal(err)
 	}

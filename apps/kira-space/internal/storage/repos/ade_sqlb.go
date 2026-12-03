@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// adeOne runs b and hands the one row to scan; (nil, nil) when no row matches.
+// adeOne runs b and hands the one row to scan; (nil, nil) when none matches.
 func adeOne[T any](q sqlb.Querier, b sqlb.Builder, scan func(*sql.Row) (*T, error)) (*T, error) {
 	query, args := b.Build()
 	return sqlitex.QueryOne(q, scan, query, args...)

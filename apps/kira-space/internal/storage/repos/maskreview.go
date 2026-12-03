@@ -15,7 +15,7 @@ type MaskReviewRepo struct {
 	Dialect sqlb.Dialect
 }
 
-// ListForConnection returns the reviewed column entries of connectionID ordered by entry, never nil.
+// ListForConnection returns connectionID's reviewed column entries ordered by entry, never nil.
 func (r *MaskReviewRepo) ListForConnection(connectionID string) ([]string, error) {
 	c := kiraschema.ConnectionMaskReviewed
 	sb := r.Dialect.Select(c.ColumnRef).From(c.Table)

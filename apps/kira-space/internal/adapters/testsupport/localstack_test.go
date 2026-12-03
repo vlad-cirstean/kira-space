@@ -10,7 +10,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 )
 
-// Starts a container, proxies one GetQueueUrl through the counting proxy, and confirms the counter reads 1.
+// Starts a container, proxies one GetQueueUrl through the counting proxy, and checks the counter
+// reads 1.
 func TestLocalStackProxyCounts(t *testing.T) {
 	if !IsDockerAvailable() {
 		t.Skip(DockerUnavailableMessage)

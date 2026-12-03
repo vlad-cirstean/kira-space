@@ -2,7 +2,8 @@ package kafka
 
 import "testing"
 
-// TestAdvanceWindows pins the end-of-log clamp: whether a partition's [Next, End) gap is provably non-data.
+// TestAdvanceWindows pins the end-of-log clamp: whether a partition's [Next, End) gap is provably
+// non-data.
 func TestAdvanceWindows(t *testing.T) {
 	cases := []struct {
 		name    string

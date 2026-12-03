@@ -9,7 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// A history entry opens only under its own cipher scope: a ciphertext sealed for live variables and moved by hand into api_variable_history is refused.
+// A history entry opens only under its own cipher scope: ciphertext sealed for live variables and
+// moved into api_variable_history is refused.
 func TestAHistorySecretOpensOnlyUnderItsOwnScope(t *testing.T) {
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	db := newRepos(t).DB

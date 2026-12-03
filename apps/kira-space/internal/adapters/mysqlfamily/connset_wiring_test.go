@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// White-box wiring onto adapters.ConnSet: Acquire via the real key-normalization/Dial closure serializes
-// concurrent dials for one database, no server needed.
+// White-box wiring onto adapters.ConnSet: Acquire via the real key-normalization/Dial closure
+// serializes concurrent dials per database, no server.
 func TestAcquire_SingleFlightPerDatabase(t *testing.T) {
 	old := mysqlNewConnector
 	t.Cleanup(func() { mysqlNewConnector = old })

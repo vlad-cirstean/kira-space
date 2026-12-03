@@ -59,8 +59,8 @@ func TestResolveFilePath_OrdinaryPathsAreUnaffected(t *testing.T) {
 	}
 }
 
-// Pins the string-level hazard: a path containing `?mode=rwc` puts the attacker's mode before this
-// function's `mode=ro`/`_query_only=1`. rejectDSNMetacharacters keeps it out of buildDSN.
+// Pins the string hazard: a path with `?mode=rwc` puts the attacker's mode before
+// `mode=ro`/`_query_only=1`; rejectDSNMetacharacters keeps it out of buildDSN.
 func TestBuildDSN_WithoutTheGuardAQueryCharacterWouldSplitBeforeTheRealMode(t *testing.T) {
 	dsn := buildDSN("/data/x.db?mode=rwc&_query_only=0", true)
 	firstQuery := strings.Index(dsn, "?")

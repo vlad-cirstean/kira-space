@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// `prefer` is valid for every other engine and options only come from connection-string params, so users
-// hit the rejection immediately.
+// `prefer` is valid for every other engine and options come only from connection-string params, so
+// users hit the rejection at once.
 func TestResolveTarget_Sslmode(t *testing.T) {
 	host := "ch.example.com"
 	cfg := func(sslmode string) model.ResolvedConnectionConfig {

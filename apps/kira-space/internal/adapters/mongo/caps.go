@@ -5,7 +5,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// caps is document-shaped, with cursor pagination, estimate-only count, no FK navigation and a shell-style console.
+// caps is document-shaped: cursor pagination, estimate-only count, no FK navigation, shell-style
+// console.
 var caps = adapters.Caps{
 	Tabular:         false,
 	Documents:       true,

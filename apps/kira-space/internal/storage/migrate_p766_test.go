@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0113 remaps the 7 retired status colours across a parent-table rebuild and keeps ids, positions,
+// 0113 remaps the 7 retired status colours across a parent-table rebuild, keeping ids, positions,
 // the defaults row and task references.
 func TestMigration0113StatusColours(t *testing.T) {
 	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))

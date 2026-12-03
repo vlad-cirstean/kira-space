@@ -13,8 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// 0116 folds API rules, the API default and per-cluster exec levels into dbMcp.execRules and execDefaults.
-// Anything unreadable must read as invalid, which refuses every exec decision.
+// 0116 folds API rules, the API default and per-cluster exec levels into dbMcp.execRules and
+// execDefaults; unreadable values read as invalid, refusing every exec.
 func TestMigration0116ExecRules(t *testing.T) {
 	any := []string{"*"}
 	type cluster struct{ ctx, read, write, destructive string }

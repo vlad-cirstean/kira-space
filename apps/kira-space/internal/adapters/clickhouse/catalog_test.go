@@ -2,7 +2,8 @@ package clickhouse
 
 import "testing"
 
-// Parenthesis-aware CREATE TABLE parser: doubled backtick names, nested parentheses, 'ASSUME' excluded as an optimizer hint.
+// Parenthesis-aware CREATE TABLE parser: doubled backtick names, nested parentheses, 'ASSUME'
+// excluded as an optimizer hint.
 func TestListCheckConstraints(t *testing.T) {
 	cases := []struct {
 		name string

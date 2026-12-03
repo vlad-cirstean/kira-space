@@ -1,6 +1,7 @@
 package model
 
-// ResolvedConnectionConfig is built by internal/connections' resolve(); it is the one shape carrying a secret (Password) and must never cross to the renderer.
+// ResolvedConnectionConfig is built by internal/connections' resolve(); the one shape carrying a
+// secret (Password), never sent to the renderer.
 type ResolvedConnectionConfig struct {
 	ID        string         `json:"id"`
 	Name      string         `json:"name"`

@@ -6,8 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// SQLite PRIMARY KEY does not imply NOT NULL: a nullable PK would silently drop NULL-keyed rows from keyset
-// pages. Rowid-alias and WITHOUT ROWID PKs are exempt.
+// SQLite PRIMARY KEY does not imply NOT NULL: a nullable PK would drop NULL-keyed rows from
+// keyset pages.
 func TestPkIsKeysetEligible(t *testing.T) {
 	col := func(name, dataType string, nullable bool) model.ColumnMeta {
 		return model.ColumnMeta{Name: name, DataType: dataType, Nullable: nullable}

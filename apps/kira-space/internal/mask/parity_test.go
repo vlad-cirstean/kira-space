@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// The cross-language parity fixtures — tests/fixtures/studio/mask/*.{input,expected}.json, generated from
-// this Go package, read by both this file and tests/unit/mask-parity.spec.ts.
+// Cross-language parity fixtures (tests/fixtures/studio/mask/*.{input,expected}.json), generated
+// from this package and read by this file and the TS suite.
 
 const fixturesDir = "../../tests/fixtures/studio/mask"
 

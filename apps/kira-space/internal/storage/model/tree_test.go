@@ -2,8 +2,8 @@ package model
 
 import "testing"
 
-// The path codec must escape names holding its own delimiters '/' and ':', and non-ASCII text through uriescape.go's
-// byte-wise encodeURIComponent pair.
+// The path codec must escape names holding its delimiters '/' and ':', and non-ASCII text via
+// uriescape.go's byte-wise encodeURIComponent pair.
 func TestEncodeDecodePathRoundTrip(t *testing.T) {
 	tests := []struct {
 		name     string

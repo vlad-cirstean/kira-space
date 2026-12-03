@@ -6,7 +6,8 @@ import (
 	"testing"
 )
 
-// Migration 0013 adds a covering index on that column to each table; this pins that the planner uses it (index-only scan), not just that it exists.
+// Migration 0013 adds a covering index to each table; this pins that the planner uses it
+// (index-only scan).
 
 func explainPlanDetail(t *testing.T, db *sql.DB, query string) string {
 	t.Helper()

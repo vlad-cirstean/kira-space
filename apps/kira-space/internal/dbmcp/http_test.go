@@ -31,8 +31,8 @@ func TestBindHTTPRefusesFallbackOnPortConflict(t *testing.T) {
 	}
 }
 
-// TestRequestCancellationReachesDetachedHandlerContext: go-sdk detaches the tool
-// handler's context from the HTTP request, so a client that goes away must still cancel it.
+// go-sdk detaches the tool handler's context from the HTTP request, so a client that goes away must
+// still cancel it.
 func TestRequestCancellationReachesDetachedHandlerContext(t *testing.T) {
 	handlerCtx := make(chan context.Context, 1)
 	h := withRequestContext(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {

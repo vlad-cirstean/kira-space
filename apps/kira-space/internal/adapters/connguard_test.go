@@ -99,7 +99,8 @@ func TestConnGuardCloseWithin(t *testing.T) {
 	})
 }
 
-// A popped cancel must keep the connection held past the cancelled query's own release, however they race.
+// A popped cancel must keep the connection held past the cancelled query's own release, however
+// they race.
 func TestConnGuardCancelPopBlocksReleaseOfSameQuery(t *testing.T) {
 	type q struct{ g *ConnGuard }
 	for i := 0; i < 300; i++ {
