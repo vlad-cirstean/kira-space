@@ -24,8 +24,7 @@ const hoScenario = "ade-handover"
 var hoMask = flowharness.Mask("id", "taskId", "runId", "branchId", "sessionId", "startedAt", "finishedAt", "exitCode",
 	"createdAt", "updatedAt", "addedAt", "repliedAt", "sentAt", "attempt")
 
-// assertBoardBeforePrompt: the dialog reads its draft from the board, so the board event must land
-// right before the event that opens the handover prompt.
+// assertBoardBeforePrompt: the dialog's draft comes from the board, so its event lands first.
 func assertBoardBeforePrompt(t *testing.T, app *flowharness.App, taskID string) {
 	t.Helper()
 	all := app.Events.Since(0, "")
@@ -61,7 +60,6 @@ func handoverPrompts(t *testing.T, app *flowharness.App) []prompts.Routed {
 	return out
 }
 
-// sessionCall is the stage's step.finish when finished, else a save of no file and no tool call.
 func sessionCall(finished bool) fakeagent.MCPCall {
 	if finished {
 		return stateCall("step.finish", map[string]any{"status": "done"})
@@ -69,7 +67,7 @@ func sessionCall(finished bool) fakeagent.MCPCall {
 	return fakeagent.MCPCall{}
 }
 
-// writeTaskFile writes a file under the task's folder, as an agent session editing it would.
+// writeTaskFile writes under the task's folder, as an editing agent session would.
 func writeTaskFile(t *testing.T, app *flowharness.App, taskID, rel, body string) {
 	t.Helper()
 	folder, err := app.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: taskID})
@@ -98,7 +96,7 @@ func TestStageHandover(t *testing.T) {
 	dir := t.TempDir()
 	flag := func(n string) string { return filepath.Join(dir, n) }
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	// Call 1 is run `one`; 2 is the first work session; 3 a session that tries to write after the task moved on.
+	// Calls: 1 run `one`, 2 first work session, 3 a session writing after the move.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{Name: "done"},
 		{WaitBefore: flag("go1"), MCP: []fakeagent.MCPCall{sessionCall(true)}, WaitFile: flag("hold1")},
@@ -128,7 +126,7 @@ func TestStageHandover(t *testing.T) {
 		t.Fatalf("board handoverIn = %+v, want the run draft", in)
 	}
 
-	// An interactive session writes a draft and says it is finished: the board offers the stage move.
+	// Interactive session writes a draft and says finished: the board offers the stage move.
 	first, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -156,7 +154,6 @@ func TestStageHandover(t *testing.T) {
 	assertBoardBeforePrompt(t, app, task.ID)
 	app.Contract(t, hoScenario, "AdeTaskService.Board#draft", board(t, app), hoMask)
 
-	// Dismissing closes the prompt but keeps the draft.
 	if err := app.W.AdeTask.DismissHandover(ctx, adewire.TaskArgs{TaskID: task.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +164,6 @@ func TestStageHandover(t *testing.T) {
 		t.Fatalf("drafts after dismiss = %+v, want the draft kept and dismissed", ds)
 	}
 
-	// Edit the draft; an empty body deletes it.
 	if err := app.W.AdeTask.UpdateHandover(ctx, adewire.UpdateHandoverArgs{ID: draft.ID, Body: "Form wired."}); err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +181,7 @@ func TestStageHandover(t *testing.T) {
 	}
 	waitSession(t, app, first.SessionID, "stopped")
 
-	// A second session of the same stage, then the user moves the task with notes while it still runs.
+	// Second session of one stage; the user moves the task with notes mid-run.
 	second, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -251,8 +247,8 @@ func TestStageHandover(t *testing.T) {
 	}
 }
 
-// J-RUN-025: a chain over four stages. Each move stores the text typed for it, an edit replaces that
-// row's text only, and the chain is the same after a restart.
+// D J-RUN-025: a four-stage chain stores each move's text, edits replace one row's text, and a
+// restart keeps it.
 func TestHandoverChainFourStagesSurvivesRestart(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))

@@ -19,14 +19,13 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Git through exec: a task session runs plain git, the task rows follow it. Contract ade-git-exec:
+// Git through exec: a task session runs plain git, task rows follow. Contract ade-git-exec:
 // tests/ui/ade-v2-git-exec.spec.ts reads these.
 
 const gitScenario = "ade-git-exec"
 
 var adoptMask = flowharness.Mask("id", "taskId", "branchId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "expiresAt", "session")
 
-// gitIn runs git in dir and returns its trimmed output.
 func gitIn(t *testing.T, dir string, args ...string) string {
 	t.Helper()
 	out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput()
@@ -54,7 +53,7 @@ func newGitFixture(t *testing.T) *gitFixture {
 	return &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
 }
 
-// grantGit opens a git-scope session client for the task, as a session without db_mcp gets.
+// grantGit opens a git-scope session client, as a session without db_mcp gets.
 func grantGit(t *testing.T, app *flowharness.App, id, taskID, cwd string) *mcp.ClientSession {
 	t.Helper()
 	entry, release, err := app.W.DbMcpSessions.Grant(dbmcp.SessionIdentity{SessionID: id, TaskID: taskID, Cwd: cwd, Scope: dbmcp.ScopeGit})
@@ -67,7 +66,7 @@ func grantGit(t *testing.T, app *flowharness.App, id, taskID, cwd string) *mcp.C
 	return sess
 }
 
-// git runs one command through exec and returns the result text and whether it was refused or failed.
+// git runs one command through exec and returns its result text and refusal or failure.
 func (f *gitFixture) git(t *testing.T, command string) (string, bool) {
 	t.Helper()
 	effect := "write"
@@ -87,8 +86,7 @@ func (f *gitFixture) mustGit(t *testing.T, command string) string {
 	return out
 }
 
-// ask runs a command the rules ask about: it waits for the exec.run item, optionally records it as
-// contract key, answers it and returns the result text.
+// ask answers a rule-gated command's exec.run item, optionally recording it as contract key.
 func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (string, bool) {
 	t.Helper()
 	effect := "write"
@@ -118,8 +116,7 @@ func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (strin
 	return resultText(res), res.IsError
 }
 
-// checkRemoveView asserts the card names the action and the worktree path first, then the force flag, and
-// shows the directory only in the header (no directory field).
+// checkRemoveView: action and path first, then force flag; directory only in the header.
 func checkRemoveView(t *testing.T, payload []byte, command string) {
 	t.Helper()
 	var p struct {
@@ -252,8 +249,8 @@ func TestGitExec(t *testing.T) {
 	})
 }
 
-// A plain git command outside exec (a terminal, Bash) is followed by the watcher pass; a branch and
-// folder removed outside Kira Space flag the row.
+// D Plain git outside exec is followed by the watcher; outside removal of a branch or folder flags
+// the row.
 func TestGitExecExternalChange(t *testing.T) {
 	f := newGitFixture(t)
 	wt := f.newWorktree(t)
@@ -286,8 +283,7 @@ func TestGitExecExternalChange(t *testing.T) {
 	})
 }
 
-// The start point of git worktree add sets the row's base; a second worktree adds a row that stacks on
-// the first when it starts from its branch.
+// D git worktree add's start point sets the row's base; starting from a branch stacks the row.
 func TestGitExecBase(t *testing.T) {
 	f := newGitFixture(t)
 	f.repo.Branch("feat/base", "main")
@@ -352,7 +348,6 @@ func rawLines(v *execcmd.View) []string {
 	return append(out, cur.String())
 }
 
-// fieldOrder is the view's field ids in card order, joined by a space.
 func fieldOrder(v *execcmd.View) string {
 	ids := make([]string, len(v.Fields))
 	for i, f := range v.Fields {

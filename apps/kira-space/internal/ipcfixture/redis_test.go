@@ -122,7 +122,7 @@ func TestFixture_Redis(t *testing.T) {
 		t.Fatalf("serverVersion = %q, want to match %s", *state.ServerVersion, redisServerVersion)
 	}
 
-	// --- 1: root -> db0, db1, both leaves (no key-browsing twisty) ------------------------------
+	// --- 1: root, db0, db1, both leaves ---
 	root := rec.TreeChildren(t, cfg.ID, "", false)
 	if root.Source != "server" {
 		t.Fatalf("root children source = %q, want server", root.Source)
@@ -133,7 +133,7 @@ func TestFixture_Redis(t *testing.T) {
 		t.Fatalf("expected db0 and db1 database nodes in %+v", root.Nodes)
 	}
 
-	// --- 2: db1's own browse level — one namespace, no truncated strip --------------------------
+	// --- 2: db1's browse level, one namespace ---
 	db1Children := rec.TreeChildren(t, cfg.ID, db1Node.Path, false)
 	if db1Children.Truncated {
 		t.Fatalf("db1 children truncated = true, want false")
@@ -142,7 +142,7 @@ func TestFixture_Redis(t *testing.T) {
 		t.Fatalf("expected an other-db namespace node in %+v", db1Children.Nodes)
 	}
 
-	// --- 3: db0 -> user -> 1 -> the hash key, one children() call per level ---------------------
+	// --- 3: db0, user, 1, the hash key: one children() call per level ---
 	db0Children := rec.TreeChildren(t, cfg.ID, db0Node.Path, false)
 	userNsNode := nodeByName(db0Children.Nodes, "user")
 	queueNsNode := nodeByName(db0Children.Nodes, "queue")
@@ -191,10 +191,10 @@ func TestFixture_Redis(t *testing.T) {
 	}
 	recordDataRead(rec, hashReq, sortKeyValueFields(hashKV), hashResp.Source)
 
-	// --- 5: a keyvalue reload calls data:invalidate before re-reading ---------------------------
+	// --- 5: keyvalue reload calls data:invalidate ---
 	rec.DataInvalidate(t, adapterhost.InvalidateRequestWire{ConnectionID: cfg.ID, Path: hashKeyNode.Path})
 
-	// --- 6: big hash key — cursor pagination, two pages forward then a Refresh back to one -------
+	// --- 6: big hash key, two pages forward, then Refresh back to one ---
 	bigHashBaseReq := adapterhost.ReadRequestWire{
 		OpID: "be-read-bighash-1", ConnectionID: cfg.ID, Path: bigHashKeyNode.Path,
 		PageSize: 100, Cursor: model.PageCursor{Mode: "offset", Offset: 0},
@@ -211,14 +211,13 @@ func TestFixture_Redis(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected a keyvalue page, got %+v", bigHashLogical1)
 	}
-	// HSCAN's COUNT is a hint, not a guarantee — the only real invariant is "some rows, more to
-	// come" (redis.backend.spec.ts's own comment on this exact call).
+	// HSCAN's COUNT is a hint, so the only invariant is some rows, more to come.
 	if len(bigHashKV1.Fields) == 0 || !bigHashKV1.Position.HasMore {
 		t.Fatalf("bighash page 1 = fields=%d hasMore=%v, want >0/true", len(bigHashKV1.Fields), bigHashKV1.Position.HasMore)
 	}
 	syntheticToken1 := "synthetic-bighash-cursor-1"
-	// Refresh re-sends this exact same page-one request (a cursor page cannot be resumed) — one
-	// snapshot serves both; its fields/values/tokens are synthetic, not the real HSCAN result.
+	// Refresh re-sends page one (cursor pages cannot resume), so one synthetic snapshot serves
+	// both.
 	recordDataRead(rec, bigHashBaseReq, syntheticHashPage(0, 100, &syntheticToken1, nil, true), "server")
 
 	if bigHashKV1.Position.NextToken == nil || *bigHashKV1.Position.NextToken == "" {
@@ -244,8 +243,6 @@ func TestFixture_Redis(t *testing.T) {
 	syntheticPage2Req.Cursor = model.PageCursor{Mode: "after", Token: syntheticToken1}
 	recordDataRead(rec, syntheticPage2Req, syntheticHashPage(100, 100, nil, nil, false), "server")
 
-	// The frontend half's own Refresh click on the big-hash tab invalidates this path too, same as
-	// the small hash's did above.
 	rec.DataInvalidate(t, adapterhost.InvalidateRequestWire{ConnectionID: cfg.ID, Path: bigHashKeyNode.Path})
 
 	// --- 8: list key — one page holds every seeded job, pager both-disabled ---------------------
@@ -306,7 +303,7 @@ func TestFixture_Redis(t *testing.T) {
 	ttlKV.MemoryBytes = int64p(64)
 	recordDataRead(rec, ttlReq, ttlKV, ttlResp.Source)
 
-	// --- 10: delete the TTL key -> the session level's own second listing omits it --------------
+	// --- 10: delete the TTL key; the second listing omits it ---
 	ttlKeyValue := testsupport.RedisTTLKey
 	mutateReq := adapterhost.MutateRequestWire{
 		OpID: "be-delete-ttl", ConnectionID: cfg.ID, Path: ttlKeyNode.Path,
@@ -330,7 +327,7 @@ func TestFixture_Redis(t *testing.T) {
 	rec.recordControl(channelTreeChildren, bridge.TreeChildrenArgs{ConnectionID: cfg.ID, Path: sessionNsNode.Path, Refresh: false}, sessionChildrenBefore)
 	rec.recordControl(channelTreeChildren, bridge.TreeChildrenArgs{ConnectionID: cfg.ID, Path: sessionNsNode.Path, Refresh: true}, sessionChildrenAfter)
 
-	// --- 11: console — DBSIZE against db0 -> one kv row ------------------------------------------
+	// --- 11: console, DBSIZE on db0, one kv row ---
 	executeReq := adapterhost.ExecuteRequestWire{
 		OpID: "be-console-dbsize", ConnectionID: cfg.ID, Path: db0Node.Path, Statements: []string{"DBSIZE"},
 	}

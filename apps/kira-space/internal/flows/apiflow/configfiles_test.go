@@ -81,7 +81,6 @@ func TestApiConfigFiles(t *testing.T) {
 	}
 	paths := flowharness.Replace(app.SpaceHome, "<home>")
 
-	// 1. Creating a collection writes its file.
 	col, err := cs.CreateCollection(bridge.CollectionsCreateCollectionArgs{Name: "Orders API"})
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +115,7 @@ func TestApiConfigFiles(t *testing.T) {
 	}
 	app.Contract(t, sc, "CollectionsService.List", tree, paths, flowharness.Replace(srv.URL, "<http>"))
 
-	// 3. A bad edit keeps the last good rows and refuses app writes until fixed.
+	// 3. A bad edit keeps last good rows, refuses app writes.
 	bad := strings.Replace(string(ordersFile(srv.URL, "list")), "items:\n", "bogus: true\nitems:\n", 1)
 	if err := fileservice.Host().WriteFile(file, []byte(bad), 0o644); err != nil {
 		t.Fatal(err)
@@ -154,7 +153,7 @@ func TestApiConfigFiles(t *testing.T) {
 		return err == nil && problemOf(v, "orders-api.collection.yaml") == nil
 	})
 
-	// 4. An unset secret fails the send by name; once set, only the wire sees it.
+	// 4. Unset secret fails the send by name; set, only the wire sees it.
 	args := get(srv.URL + "/status?code=200")
 	args.CollectionID, args.ItemID = col.ID, item.ID
 	args.Headers = []httpclient.Header{{Name: "Authorization", Value: "Bearer {{token}}"}}
@@ -203,7 +202,6 @@ func TestApiConfigFiles(t *testing.T) {
 		t.Error("the secret value reached the file after SaveRequest")
 	}
 
-	// 6. Deleting the file drops the collection and its history.
 	if err := fileservice.Host().Remove(file); err != nil {
 		t.Fatal(err)
 	}
@@ -260,8 +258,7 @@ func skippedOf(v apifiles.View, file string) []apifiles.SkippedView {
 	return nil
 }
 
-// The good items load, the bad one is reported with its line, an item that loaded before keeps its
-// last good row and history, app edits are refused, and the file is never rewritten.
+// D Good items load, the bad one reports its line, app edits are refused, the file stays.
 func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
@@ -315,7 +312,6 @@ func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 	kindMsg := i18n.T("backend.studio.apiFiles.itemKind.body", nil)
 	wantBad := []apifiles.SkippedView{{Line: 9, Index: 1, ID: "bad", Name: "No protocol", Message: kindMsg}}
 
-	// a. First write is bad: the valid items load.
 	app.WriteAPIFile(t, name, []byte(text))
 	if got := names(); got != "Good one,Good two" {
 		t.Fatalf("rows = %q, want the two good items", got)
@@ -343,7 +339,7 @@ func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 	app.Contract(t, "api-collection-skipped", "CollectionsService.List", tree, paths)
 	app.Contract(t, "api-collection-skipped", "ApiConfigService.View", v, paths)
 
-	// b. App edits are refused while an item is skipped; the file stays as written.
+	// b. App edits are refused while an item is skipped; file unchanged.
 	ok1 := rows()[0]
 	for _, it := range rows() {
 		if it.Name == "Good one" {
@@ -374,7 +370,6 @@ func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 		t.Errorf("skipped after restart = %+v", got)
 	}
 
-	// d. Fixing the item loads it in file order.
 	fixedBad := noProto + "    http:\n      method: GET\n      url: https://x.test/bad\n"
 	fixed := head + item("ok1", "Good one") + fixedBad + item("ok2", "Good two")
 	app.WriteAPIFile(t, name, []byte(fixed))
@@ -388,7 +383,7 @@ func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 		t.Errorf("skipped after the fix = %+v, want none", got)
 	}
 
-	// e. An item that turns bad after a good load keeps its row and history.
+	// e. An item turning bad after a good load keeps its row and history.
 	var ok2 model.CollectionItem
 	var colID string
 	for _, it := range rows() {
@@ -429,7 +424,6 @@ func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 		t.Errorf("skipped = %+v, want %+v", got, wantOK2)
 	}
 
-	// f. Nested and duplicate skips.
 	const nest = "nest.collection.yaml"
 	nestText := `name: Nest
 items:

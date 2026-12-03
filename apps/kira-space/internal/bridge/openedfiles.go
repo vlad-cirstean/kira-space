@@ -12,12 +12,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// OpenedFilesService is the page's side of an external open: it learns whether its window is the
-// files window, pulls the files waiting for it and reads standalone ones. Open and Add stay off the bound surface.
+// OpenedFilesService is the page's side of an external open; Open and Add stay off the bound
+// surface.
 type OpenedFilesService struct {
 	Files *openedfiles.Service
-	// Cwd is a terminal's live working directory; false when no live terminal has the id. A field,
-	// not a method, so it stays off the bound surface.
+	// Cwd is a terminal's live directory, false for an unknown id; a field so it stays unbound.
 	Cwd func(terminalID string) (string, bool)
 }
 
@@ -35,7 +34,6 @@ type OpenedFilesTerminalResolveArgs struct {
 }
 
 type OpenedFilesTerminalResolveResult struct {
-	// Paths holds the absolute path per input, "" when not openable.
 	Paths []string `json:"paths"`
 }
 
@@ -78,7 +76,6 @@ func (s *OpenedFilesService) Pending(args OpenedFilesPendingArgs) ([]openedfiles
 	return []openedfiles.Target{}, nil
 }
 
-// Read reads one standalone file.
 func (s *OpenedFilesService) Read(args OpenedFilesReadArgs) (codeworkspace.FileContent, error) {
 	if args.Path == "" {
 		return codeworkspace.FileContent{}, ipcerr.Required("path")
@@ -90,10 +87,9 @@ func (s *OpenedFilesService) Read(args OpenedFilesReadArgs) (codeworkspace.FileC
 	return content, nil
 }
 
-// TerminalResolve returns per path the absolute path of the file it names when openable, else "", against
-// the terminal's live cwd then fallbackCwd (also used after exit). Bound calls come only from this app's
-// webviews, which already run shells. Result is an existing regular file: any type inside an imported repo,
-// only the viewer's extensions elsewhere.
+// TerminalResolve maps each path to an existing regular file, else "", against the live cwd then
+// fallbackCwd. Bound calls come only from this app's webviews, which already run shells; any type
+// opens inside an imported repo, only viewer extensions elsewhere.
 func (s *OpenedFilesService) TerminalResolve(args OpenedFilesTerminalResolveArgs) (OpenedFilesTerminalResolveResult, error) {
 	if args.TerminalID == "" {
 		return OpenedFilesTerminalResolveResult{}, ipcerr.Contract("terminalId is required")
@@ -145,8 +141,7 @@ func checkTermPath(p string) error {
 	return nil
 }
 
-// termCwds lists the cwds to try: the terminal's live cwd, then fallback (the start cwd) when it
-// differs. fallback is empty or absolute.
+// termCwds lists cwds to try: live cwd, then fallback when it differs.
 func (s *OpenedFilesService) termCwds(terminalID, fallback string) ([]string, error) {
 	if fallback != "" && !filepath.IsAbs(fallback) {
 		return nil, ipcerr.Contract("fallbackCwd must be absolute")

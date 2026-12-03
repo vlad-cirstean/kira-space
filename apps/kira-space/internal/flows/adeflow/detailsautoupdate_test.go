@@ -15,8 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Details auto-update: any save in a task folder pushes the board for that task, so the Details
-// panel and its proofs refetch with no focus or Refresh.
+// Details auto-update: any task folder save pushes that board, so panels refetch with no Refresh.
 
 const (
 	duScenario  = "ade-details-autoupdate"
@@ -65,7 +64,7 @@ func TestDetailsAutoUpdateIdleSave(t *testing.T) {
 	}
 	noteRel := notes[0]
 
-	// The watcher starts after the app's startup migration: save until a push shows it is up.
+	// The watcher starts after startup migration: save until a push shows it up.
 	n := 0
 	testx.WaitUntil(t, waitFor, func() bool {
 		mark := app.Events.Mark()
@@ -93,7 +92,6 @@ func TestDetailsAutoUpdateIdleSave(t *testing.T) {
 		t.Fatalf("note file = %q, want it untouched: the idle watcher applies nothing", got)
 	}
 
-	// A proof folder written by hand pushes too.
 	mark = app.Events.Mark()
 	writeProof(t, folder, "outside", "Outside", "table")
 	app.Events.WaitAfter(t, mark, adewire.ChannelBoard, duNamesTask(t, task.ID), waitFor)
@@ -108,8 +106,7 @@ func TestDetailsAutoUpdateIdleSave(t *testing.T) {
 	}
 }
 
-// An agent's accepted edit of the newest proof raises one proof event and the board push; the rev bumps.
-// The Details panel refetches the proofs, whose new rev moves each open step; an open proof window checks its version.
+// D An accepted edit of the newest proof raises one proof event and a board push, bumping rev.
 func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	gate := dwHold(t)
 	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, onceStepYML, false)
@@ -128,7 +125,7 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 		return false
 	})
 
-	// The new proof raises its own proof event; let it land so the mark sees only the edit.
+	// Let the new proof's own event land so the mark sees only the edit.
 	app.Events.Wait(t, proof.ChannelChanged, nil, waitFor)
 	time.Sleep(2 * duQuiet)
 	mark := app.Events.Mark()
@@ -151,8 +148,8 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	waitRun(t, app, f.task.ID, "one", "done")
 }
 
-// a link, note or handover write pushes only its own task and no refs change, so another task's
-// Details and every PR fact stay as they are. Contract ade-details-autoupdate (#scopedPush).
+// D a link, note or handover write pushes only its own task, no refs; Contract
+// ade-details-autoupdate (#scopedPush).
 func TestDetailsScopedPushes(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -160,7 +157,7 @@ func TestDetailsScopedPushes(t *testing.T) {
 	task := createTask(t, app, "Fix login", "", rec.ID)
 	opts := duMask(task.ID)
 
-	// push runs write and checks every board push it raised: each names only the task, refs false.
+	// push runs write; each raised board push must name only the task, refs false.
 	push := func(name string, write func()) []flowtest.Event {
 		t.Helper()
 		time.Sleep(3 * boardWindow) // let earlier pushes land

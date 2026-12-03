@@ -15,37 +15,33 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// maxConnectionSecretBytes bounds one saved secret value.
 const maxConnectionSecretBytes = 64 << 10
 
-// ConnectionConfigService is the connections config files surface: each file's status and text, the
-// secret names (never the values), and write-only secret edits.
+// ConnectionConfigService serves connection config files: status, text, secret names (never
+// values), write-only secret edits.
 type ConnectionConfigService struct {
-	Deps appcore.Deps
-	// Files is the connections folder.
+	Deps  appcore.Deps
 	Files *connfiles.Loader
 }
 
-// ConnectionFileArgs names one file.
 type ConnectionFileArgs struct {
 	File string `json:"file"`
 }
 
-// ConnectionSaveFileArgs saves the text of one file. BaseHash is the hash of the text the edit started from.
+// ConnectionSaveFileArgs saves one file's text; BaseHash hashes the text the edit started from.
 type ConnectionSaveFileArgs struct {
 	File     string `json:"file"`
 	Text     string `json:"text"`
 	BaseHash string `json:"baseHash"`
 }
 
-// ConnectionSecretArgs saves one secret. The value is write-only: no method returns it.
+// ConnectionSecretArgs saves one secret; the value is write-only, no method returns it.
 type ConnectionSecretArgs struct {
 	Kind  string `json:"kind"`
 	Name  string `json:"name"`
 	Value string `json:"value"`
 }
 
-// View answers every file's state and the secret names.
 func (s *ConnectionConfigService) View() (connfiles.View, error) {
 	v, err := s.Files.View()
 	if err != nil {
@@ -54,7 +50,6 @@ func (s *ConnectionConfigService) View() (connfiles.View, error) {
 	return v, nil
 }
 
-// File answers one file's text and state.
 func (s *ConnectionConfigService) File(args ConnectionFileArgs) (connfiles.FileDetail, error) {
 	if args.File == "" {
 		return connfiles.FileDetail{}, ipcerr.Required("file")
@@ -66,8 +61,8 @@ func (s *ConnectionConfigService) File(args ConnectionFileArgs) (connfiles.FileD
 	return d, nil
 }
 
-// SaveFile writes the text. Invalid text is saved too and comes back with its problem; the last good
-// content keeps serving.
+// SaveFile writes the text, saving invalid text too with its problem; last good content keeps
+// serving.
 func (s *ConnectionConfigService) SaveFile(args ConnectionSaveFileArgs) (connfiles.FileDetail, error) {
 	if args.File == "" {
 		return connfiles.FileDetail{}, ipcerr.Required("file")
@@ -82,8 +77,7 @@ func (s *ConnectionConfigService) SaveFile(args ConnectionSaveFileArgs) (connfil
 	return d, nil
 }
 
-// DeleteFile removes a file that never held a valid connection. A file with a connection is refused;
-// Connections.Delete removes that one.
+// DeleteFile removes a file that never held a valid connection; others use Connections.Delete.
 func (s *ConnectionConfigService) DeleteFile(args ConnectionFileArgs) error {
 	if args.File == "" {
 		return ipcerr.Required("file")
@@ -105,8 +99,7 @@ type ConnectionFormArgs struct {
 	Edits []configfs.Edit `json:"edits"`
 }
 
-// Form applies the form's edits to the draft and decodes the result. Stateless: nothing is
-// written; the dialog saves the returned text with SaveFile.
+// Form applies the form's edits to the draft and decodes it, writing nothing.
 func (s *ConnectionConfigService) Form(args ConnectionFormArgs) (configfs.FormResult, error) {
 	if args.File == "" {
 		return configfs.FormResult{}, ipcerr.Required("file")
@@ -131,7 +124,8 @@ func validSecret(kind, name string) error {
 	return nil
 }
 
-// SetSecret seals one secret value under name. A secret store that cannot seal keeps its E_SECRET_STORE code.
+// SetSecret seals one secret value under name; a store that cannot seal keeps its E_SECRET_STORE
+// code.
 func (s *ConnectionConfigService) SetSecret(args ConnectionSecretArgs) (connfiles.View, error) {
 	if err := validSecret(args.Kind, args.Name); err != nil {
 		return connfiles.View{}, err

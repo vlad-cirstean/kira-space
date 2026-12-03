@@ -28,9 +28,9 @@ type fixture struct {
 	app    *flowharness.App
 	taskID string
 	folder string
-	// last holds the steps each proof was written with, so an edit can keep or replace one by ordinal.
+	// last holds each proof's written steps, so edits address them by ordinal.
 	last map[string][]map[string]any
-	// summary is written to the next proof; slug, when set, names the folder of the next write once.
+	// summary goes to the next proof; slug names the next write's folder once.
 	summary, slug string
 }
 
@@ -48,19 +48,16 @@ func newFixture(t *testing.T) *fixture {
 	return &fixture{app: app, taskID: task.ID, folder: dir.Path, last: map[string][]map[string]any{}}
 }
 
-// saved is what a submit of one proof answers.
 type saved struct {
 	ID, Slug, Name string
-	// Reply is the whole submit reply; Pending is true when the edit waits for review.
+	// Reply is the whole submit reply; Pending: edit waits for review.
 	Reply   string
 	Pending bool
 }
 
-// slugOf names the folder of a proof.
 func slugOf(name string) string { return taskfiles.SuggestSlug(name) }
 
-// write renders the proof folder: proof.md from the step maps and a side file per image or data
-// file.
+// write renders proof.md and a side file per image or data file.
 func (f *fixture) write(t *testing.T, name string, steps []map[string]any) string {
 	t.Helper()
 	slug := slugOf(name)
@@ -153,10 +150,9 @@ func (f *fixture) write(t *testing.T, name string, steps []map[string]any) strin
 	return slug
 }
 
-// submit saves every proof file of the task as agent session-1 (the watcher's pass) and returns the reply.
+// submit saves every task proof as agent session-1 and returns the reply.
 func (f *fixture) submit(t *testing.T) string { return f.submitAs(t, "session-1") }
 
-// submitAs is submit as the named agent session.
 func (f *fixture) submitAs(t *testing.T, session string) string {
 	t.Helper()
 	var rels []string
@@ -184,7 +180,7 @@ func (f *fixture) save(t *testing.T, name string, steps ...map[string]any) saved
 	return saved{ID: f.idOf(t, name), Slug: slug, Name: name, Reply: reply}
 }
 
-// saveFail writes a proof that must be refused and returns the reply; no proof of that name remains.
+// saveFail writes a proof that must be refused and returns the reply.
 func (f *fixture) saveFail(t *testing.T, name string, steps ...map[string]any) string {
 	t.Helper()
 	slug := f.write(t, name, steps)
@@ -201,8 +197,7 @@ func (f *fixture) saveFail(t *testing.T, name string, steps ...map[string]any) s
 	return reply
 }
 
-// edit rewrites an accepted proof and saves it as another agent (session-2); on an older proof the edit
-// waits for review.
+// edit rewrites an accepted proof as agent session-2; an older proof's edit waits for review.
 func (f *fixture) edit(t *testing.T, name string, steps ...map[string]any) saved {
 	t.Helper()
 	slug := f.write(t, name, steps)
@@ -210,13 +205,12 @@ func (f *fixture) edit(t *testing.T, name string, steps ...map[string]any) saved
 	return saved{ID: f.idOf(t, name), Slug: slug, Name: name, Reply: reply, Pending: strings.Contains(reply, "pending user 1")}
 }
 
-// newest saves a later proof, so every earlier one is older and another agent's edit of it waits for review.
+// newest saves a later proof, so every earlier one is older.
 func (f *fixture) newest(t *testing.T) {
 	t.Helper()
 	f.save(t, "Newest", keyValueStep("latest"))
 }
 
-// proofs lists the task's proofs.
 func (f *fixture) proofs(t *testing.T) []adewire.TaskProof {
 	t.Helper()
 	res, err := f.app.W.AdeTask.TaskProofs(ctx, adewire.TaskArgs{TaskID: f.taskID})

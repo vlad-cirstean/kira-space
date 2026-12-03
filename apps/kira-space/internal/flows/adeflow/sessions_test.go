@@ -19,7 +19,7 @@ import (
 
 const sessionWindow = "w-main"
 
-// openLaunch does what the renderer does with a Launch: open the agent terminal it describes.
+// openLaunch opens the agent terminal a Launch describes, as the renderer does.
 func openLaunch(t *testing.T, app *flowharness.App, l adewire.Launch) {
 	t.Helper()
 	_, err := app.W.Terminal.Open(terminal.OpenArgs{
@@ -46,7 +46,7 @@ func sessionByID(t *testing.T, app *flowharness.App, id string) adewire.Session 
 	return adewire.Session{}
 }
 
-// A stopped state waits out the tracker's grace window after the spawn (shortened by the test).
+// A stopped state waits out the tracker's grace window, shortened by the test.
 func waitSession(t *testing.T, app *flowharness.App, id, state string) adewire.Session {
 	t.Helper()
 	var got adewire.Session
@@ -71,7 +71,7 @@ func TestInteractiveSessions(t *testing.T) {
 	dir := t.TempDir()
 	flag := func(n string) string { return filepath.Join(dir, n) }
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	// Call 1 is the headless run; calls 2 to 4 are interactive Claude Code processes held open by a flag file.
+	// Call 1 headless; calls 2 to 4 interactive, held open by a flag file.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{Name: "done"}, {WaitFile: flag("takeover")}, {WaitFile: flag("step")}, {Name: "sleep"},
 	}})
@@ -92,7 +92,6 @@ func TestInteractiveSessions(t *testing.T) {
 	br = branchOf(t, board(t, app), task.ID, rec.ID)
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
-	// Take over the finished run: its conversation resumes in the same worktree.
 	launch, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: headless})
 	if err != nil {
 		t.Fatal(err)
@@ -113,7 +112,7 @@ func TestInteractiveSessions(t *testing.T) {
 	}
 	waitSession(t, app, tui.ID, "stopped")
 
-	// The manual step opens its own session; Send reaches the agent's terminal, FocusSession its window.
+	// Manual step opens its own session; Send reaches its terminal, FocusSession its window.
 	step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -158,7 +157,6 @@ func TestInteractiveSessions(t *testing.T) {
 		t.Fatalf("FocusSession on a stopped session = %v, %v, want false", focused, err)
 	}
 
-	// A branch session on the worktree.
 	started, err := app.W.AdeTask.StartBranch(ctx, adewire.StartBranchArgs{BranchID: br.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -178,7 +176,7 @@ func TestRestartSession(t *testing.T) {
 	flag := func(n string) string { return filepath.Join(dir, n) }
 	// A minute-long grace proves Stop bypasses Reconcile's wait.
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Minute))
-	// Call 1 is the headless run; calls 2 and 3 are the interactive session and its restart, held open.
+	// Call 1 is headless; calls 2 and 3 are the interactive session and its restart.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{Name: "done"}, {WaitFile: flag("first")}, {WaitFile: flag("second")}, {WaitFile: flag("bg")}, {WaitFile: flag("bg2")},
 	}})
@@ -234,7 +232,6 @@ func TestRestartSession(t *testing.T) {
 		t.Fatal("RestartSession of an unknown session succeeded")
 	}
 
-	// A running background run: stopped, then its next attempt resumes the same conversation.
 	task2 := createTask(t, app, "Add search", "flow", rec.ID)
 	row := branchOf(t, board(t, app), task2.ID, rec.ID)
 	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task2.ID, BranchNames: map[string]string{row.ID: "feat/api-search"}}); err != nil {
@@ -279,7 +276,7 @@ func TestCloseSession(t *testing.T) {
 	flag := func(n string) string { return filepath.Join(dir, n) }
 	// A minute-long grace proves the close bypasses Reconcile's wait.
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Minute))
-	// Call 1 is the headless run, call 2 the interactive session, call 3 its resume; all held open.
+	// Call 1 headless, call 2 interactive session, call 3 its resume; all held open.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{WaitFile: flag("run")}, {WaitFile: flag("tui")}, {WaitFile: flag("again")},
 	}})
@@ -344,13 +341,13 @@ func TestCloseSession(t *testing.T) {
 	waitSession(t, app, launch.SessionID, "running")
 }
 
-// status bar agents. Contract ade-sessions-running: tests/ui/status-agents.spec.ts reads this
-// list: a headless run and an interactive session running, one finished run stopped.
+// D status bar agents; Contract ade-sessions-running: tests/ui/status-agents.spec.ts reads this
+// list.
 func TestRunningSessionsList(t *testing.T) {
 	dir := t.TempDir()
 	flag := func(n string) string { return filepath.Join(dir, n) }
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	// Call 1 finishes at once; call 2 (headless) and call 3 (interactive) are held open.
+	// Call 1 finishes at once; calls 2 (headless) and 3 (interactive) are held open.
 	claude(app, map[string][]fakeagent.Action{"*": {
 		{Name: "done"}, {WaitFile: flag("run")}, {WaitFile: flag("tui")},
 	}})
@@ -427,7 +424,6 @@ func TestStageSessionResume(t *testing.T) {
 	task := createTask(t, app, "Fix login", "flow", rec.ID)
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
-	// The stage's session ends; the board offers Resume for the stopped row.
 	step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -447,7 +443,7 @@ func TestStageSessionResume(t *testing.T) {
 		flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "runId", "resumes",
 			"cwd", "startedAt", "lastActiveAt"))
 
-	// Resume takes the stopped row over in place: the same session id, the same conversation.
+	// Resume takes the stopped row over in place: same session id, same conversation.
 	args := adewire.TakeOverArgs{SessionID: row.ID, StopIfRunning: true}
 	app.Contract(t, "ade-stage-resume", "args:AdeTaskService.TakeOver", args)
 	launch, err := app.W.AdeTask.TakeOver(ctx, args)

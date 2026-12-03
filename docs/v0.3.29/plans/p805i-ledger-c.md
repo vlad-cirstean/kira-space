@@ -28,6 +28,10 @@
 - apps/kira-space/internal/flows/dbmcpflow/mode_test.go:356 (28 words): machine-read Contract marker sentence rides the doc.
 
 - apps/kira-space/internal/flows/apiflow/variables_matrix_test.go:17 (40 words): contract-marker sentence read by the UI spec, left as shipped.
+- apps/kira-space/internal/bridge/openedfiles.go:90 (40 words): security model, why bound calls may resolve any path.
+
 ## Cross-stream
 
 ## False positives
+- apps/kira-space/internal/flows/adeflow/detailsautoupdate_test.go:99 state.yaml
+- apps/kira-space/internal/flows/adeflow/gitexec_test.go:170 state.yaml
