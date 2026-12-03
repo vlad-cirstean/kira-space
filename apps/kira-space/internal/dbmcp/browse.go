@@ -31,7 +31,7 @@ const (
 	browseMaxString   = 1000
 )
 
-// browseScalar is one filter value: a string, a boolean or a number kept as its exact JSON text.
+// browseScalar is one filter value: a string, boolean or number kept as exact JSON text.
 type browseScalar struct{ v any }
 
 func (b *browseScalar) UnmarshalJSON(data []byte) error {
@@ -73,13 +73,13 @@ type browseTableArgs struct {
 	Offset       int            `json:"offset,omitempty"`
 	// Count returns the matching row count instead of rows; it takes filters only.
 	Count bool `json:"count,omitempty"`
-	// Exemption asks the user to lift the limits of an earlier refusal for this exact call.
+	// Exemption asks the user to lift an earlier refusal's limits for this exact call.
 	Exemption *exemptionArgs `json:"exemption,omitempty"`
-	// Confirm asks the user to approve the call even when the connection's policy allows it.
+	// Confirm asks the user to approve even when the connection's policy allows.
 	Confirm string `json:"confirm,omitempty"`
 }
 
-// browseOps maps each filter op to the number of values it takes: 0 none, 1 one, -1 several.
+// browseOps maps each filter op to its value count: 0 none, 1 one, -1 several.
 var browseOps = map[string]int{
 	model.CondEq: 1, model.CondNe: 1, model.CondLt: 1, model.CondLte: 1, model.CondGt: 1, model.CondGte: 1,
 	model.CondLike: 1, model.CondIn: -1, model.CondIsNull: 0, model.CondNotNull: 0,
@@ -92,8 +92,7 @@ type browseShape struct {
 	relation      string
 }
 
-// checkBrowseShape validates counts, ops, value shapes and that path is one relation. A non-empty msg
-// refuses. No message carries a filter value.
+// checkBrowseShape validates the spec; a non-empty msg refuses, never quoting a filter value.
 func checkBrowseShape(summary model.ConnectionSummary, args browseTableArgs) (browseShape, string) {
 	sh := browseShape{limit: args.Limit, offset: args.Offset, count: args.Count}
 	if args.Count && (len(args.Columns) > 0 || len(args.Order) > 0 || args.Limit != 0 || args.Offset != 0) {
@@ -158,8 +157,8 @@ func checkFilterShape(i int, f browseFilter) string {
 	return ""
 }
 
-// browseDepth is the path depth of one relation: database, schema, table on postgres; database, table on
-// mysql, mariadb, sqlite (database main) and clickhouse.
+// browseDepth is the path depth of one relation: database, schema, table on postgres; database,
+// table elsewhere.
 func browseDepth(kind string) int { return containerDepth(kind) + 1 }
 
 func relationOf(kind string, r tableref.Ref) string {
@@ -190,7 +189,7 @@ type browsePlan struct {
 	limit      int
 	offset     int
 	count      bool
-	// stable is true when the order ends in the table's key, so pages do not overlap.
+	// stable means the order ends in the table's key, so pages cannot overlap.
 	stable     bool
 	pagingNote string
 }
@@ -210,8 +209,8 @@ func unknownColumnMessage(relation, column string, meta model.ObjectMeta) string
 	return fmt.Sprintf("column %q is not on %s. Columns: %s%s", column, relation, strings.Join(names, ", "), more)
 }
 
-// planBrowse applies the masking rules to a shape-checked spec. A non-empty refusal refuses the call.
-// Names are matched exactly against the catalog; masked and withheld names fold to lower case like render.
+// planBrowse applies masking to a shape-checked spec; names match the catalog exactly, masked and
+// withheld names fold to lower case.
 func planBrowse(summary model.ConnectionSummary, sh browseShape, meta model.ObjectMeta, args browseTableArgs, mk maskset) (browsePlan, string) {
 	p := browsePlan{relation: sh.relation, limit: sh.limit, offset: sh.offset, count: sh.count}
 	if (meta.Kind == "view" || meta.Kind == "matview") && !mk.Empty() {
@@ -276,8 +275,8 @@ func (r browseRules) project(p *browsePlan, requested []string) string {
 	return ""
 }
 
-// filter turns the filters into conditions. A masked column takes only the null tests: equality confirms a
-// guess, a range allows a binary search and like allows prefix enumeration.
+// filter turns filters into conditions; a masked column takes only null tests, since equality,
+// range and like let a guess be confirmed.
 func (r browseRules) filter(p *browsePlan, filters []browseFilter) string {
 	for _, f := range filters {
 		if !r.known[f.Column] {
@@ -301,7 +300,7 @@ func (r browseRules) filter(p *browsePlan, filters []browseFilter) string {
 	return ""
 }
 
-// order fills p.sort. Order plus offset is a binary search over values, so a masked column cannot be sorted on.
+// order fills p.sort; order plus offset is a binary search, so a masked column cannot be sorted.
 func (r browseRules) order(p *browsePlan, order []browseOrder) string {
 	if len(order) == 0 {
 		return ""
@@ -328,7 +327,7 @@ const (
 	maskedKeyPagingNote = "the key column is masked, so it is not added to the order: rows can repeat or be skipped across pages"
 )
 
-// keyColumns is the table's primary key, else its first full unique index over NOT NULL catalog columns.
+// keyColumns is the primary key, else the first full unique index over NOT NULL catalog columns.
 func (r browseRules) keyColumns() []string {
 	if len(r.meta.PrimaryKey) > 0 {
 		return r.meta.PrimaryKey
@@ -338,8 +337,8 @@ func (r browseRules) keyColumns() []string {
 		nullable[c.Name] = c.Nullable
 	}
 	for _, ix := range r.meta.Indexes {
-		// A partial index is unique only inside its predicate. An index column that is not a catalog
-		// column is an expression or a quoted identifier (postgres), unusable as a sort term.
+		// Partial indexes are unique only inside their predicate; non-catalog index columns
+		// (expressions, quoted names) cannot be sort terms.
 		if !ix.Unique || ix.Partial || len(ix.Columns) == 0 {
 			continue
 		}
@@ -357,8 +356,8 @@ func (r browseRules) keyColumns() []string {
 	return nil
 }
 
-// stabilize appends the table's key to a row read's order so offset pages do not overlap; with no usable key, or a
-// masked or withheld one (its order would leak), it appends nothing and says so in pagingNote.
+// stabilize appends the table key to the order so offset pages cannot overlap; a missing, masked or
+// withheld key appends nothing and sets pagingNote.
 func (r browseRules) stabilize(p *browsePlan) {
 	key := r.keyColumns()
 	if len(key) == 0 {
@@ -390,8 +389,8 @@ func (r browseRules) stabilize(p *browsePlan) {
 	p.stable = true
 }
 
-// preview is the SELECT the approval dialog shows and the EXPLAIN check plans: display only, never run.
-// Literals are spelled so no string can end its quotes early under the dialect's escape rules.
+// preview is the display-only SELECT the approval and EXPLAIN see; literals are spelled so no
+// string can end its quotes early.
 func (p browsePlan) preview(kind string) string {
 	var b strings.Builder
 	if p.count {
@@ -457,8 +456,8 @@ func literalPreview(kind string, v any) string {
 	case json.Number:
 		return x.String()
 	case string:
-		// A backslash is doubled where it can escape: under a doubled pair the closing quote stays a quote
-		// in every mode of the engines that accept backslash escapes.
+		// Backslashes are doubled where they can escape, so the closing quote stays a quote in
+		// every backslash-escaping engine mode.
 		if kind != "sqlite" {
 			x = strings.ReplaceAll(x, `\`, `\\`)
 		}
@@ -467,15 +466,15 @@ func literalPreview(kind string, v any) string {
 	return "NULL"
 }
 
-// browseCall is the call the exemption, limit and approval seams see: the preview stands in for the
-// statement, so an exemption binds to this exact spec.
+// browseCall is the call the seams see: the preview stands in for the statement, binding an
+// exemption to this exact spec.
 func browseCall(args browseTableArgs, preview string) runQueryArgs {
 	return runQueryArgs{ConnectionID: args.ConnectionID, SQL: preview, Path: args.Path, Mode: modeMasked, Exemption: args.Exemption, Confirm: args.Confirm}
 }
 
-// browseTable is the browse_table handler. Gate order: resolve, kind, masked verdict, spec shape, table
-// allow list, connect, describe, mask state, column rules, exemption claim, EXPLAIN check, limits, one
-// approval, re-check, execute, render, result review.
+// browseTable is the browse_table handler; gate order: resolve, kind, masked verdict, spec shape,
+// allow list, connect, describe, mask state, column rules, exemption, EXPLAIN, limits, approval,
+// re-check, execute, render, review.
 func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args browseTableArgs) (*mcp.CallToolResult, any, error) {
 	confirm, msg := confirmText(args.Confirm, queryNothingRan)
 	if msg != "" {
@@ -552,8 +551,8 @@ func (s *Server) browseTable(ctx context.Context, _ *mcp.CallToolRequest, args b
 	return s.reviewResponse(ctx, call, rv, rendered, res, out, err)
 }
 
-// resolveBrowse is the part of the gate that needs no connection: resolve, kind, masked verdict and spec
-// shape. done is true whenever browseTable should return.
+// resolveBrowse is the gate part needing no connection: resolve, kind, masked verdict, spec shape;
+// done means browseTable returns.
 func (s *Server) resolveBrowse(args browseTableArgs) (rv queryResolution, sh browseShape, res *mcp.CallToolResult, out any, err error, done bool) {
 	rv.summary, err = s.resolveEnabled(args.ConnectionID)
 	if err != nil {
@@ -609,8 +608,8 @@ func (s *Server) describeRelation(ctx context.Context, summary model.ConnectionS
 	return meta, adapters.New(adapters.CodeNotFound, "table "+name+" is not listed under its schema", nil)
 }
 
-// planBrowseCall makes the call's one EXPLAIN of the preview when the connection checks plans and the engine
-// has a row estimate. Engines with none (sqlite) skip, as run_query does for the expensive_query limit.
+// planBrowseCall runs the call's one EXPLAIN when plans are checked and the engine estimates rows
+// (not sqlite).
 func (s *Server) planBrowseCall(ctx context.Context, rv *queryResolution, preview, path string, ex *claimedExemption) {
 	if !rv.summary.McpAutoExplain || !queryplan.HasRowEstimate(rv.summary.Kind) {
 		return
@@ -623,8 +622,8 @@ func (s *Server) planBrowseCall(ctx context.Context, rv *queryResolution, previe
 	rv.plan, rv.planErr = plan, err
 }
 
-// executeBrowse re-reads the mask state, re-plans on it (a column masked or withheld during an approval wait
-// is caught), reads one page and renders it. executed is false when the call failed before data was fetched.
+// executeBrowse re-plans on fresh mask state (a column masked during approval is caught), reads and
+// renders one page.
 func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args browseTableArgs, rv queryResolution, sh browseShape, preview string, ex *claimedExemption) (res *mcp.CallToolResult, out any, err error, rendered maskset, executed bool) {
 	set, refusal, merr := s.maskStateFor(ctx, rv.summary)
 	if refusal != nil || merr != nil {
@@ -687,8 +686,8 @@ func (s *Server) executeBrowse(ctx context.Context, call runQueryArgs, args brow
 	return res, out, err, set, true
 }
 
-// browseFailure turns an engine error into the tool result: a limit hit refuses (executed false), anything
-// else is a tool error, masked-safe when a mask applies.
+// browseFailure maps an engine error to the tool result: a limit hit refuses, else a tool error,
+// masked-safe under masking.
 func (s *Server) browseFailure(call runQueryArgs, rv queryResolution, ex *claimedExemption, rerr error, started time.Time, masked bool) (res *mcp.CallToolResult, out any, err error, executed bool) {
 	if hits := s.execHits(call, rv, ex, rerr, time.Since(started)); len(hits) > 0 {
 		res, out, err = s.refuseByLimits(rv.summary, ex, hits, call)

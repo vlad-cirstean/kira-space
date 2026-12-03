@@ -1,4 +1,5 @@
-// Package adapterhost runs ops: Router serves every connection kind in-process against adapters, Host schedules and bounds them.
+// Package adapterhost runs ops: Router serves every kind in-process, Host schedules and bounds
+// them.
 package adapterhost
 
 import (
@@ -20,22 +21,21 @@ import (
 	"github.com/kirathecat/kira-studio/internal/notify"
 )
 
-// OpSpec describes one op to run. ConnectionID is nil for a connection-less op (adapter:test probes a throwaway adapter).
+// OpSpec describes one op; ConnectionID is nil for a connection-less op (adapter:test).
 type OpSpec struct {
 	ConnectionID *string
 	Kind         string // a model.OpKind value
 	OpID         string
 	TabID        *string
-	// Incognito is forwarded onto op:start so oplog.DbSource skips persisting the op while still emitting
-	// the live Operations-panel update. Set only by HttpService.Send and GrpcService.Call.
+	// Incognito rides op:start so oplog.DbSource skips persisting but still emits the live update.
 	Incognito bool
 	// DelayMs is preconnect only: the configured wait, so the panel can count it down.
 	DelayMs int
-	// Adapter is the adapter running the op when it is not the connection's live one (a read
-	// lane); Cancel then reaches that adapter instead.
+	// Adapter runs the op when it is not the connection's live one (a read lane); Cancel reaches
+	// it.
 	Adapter adapters.Adapter
-	// Timeout is the statement timeout (dbmcp, Go-only): zero means none. TimeoutGrace is nonzero
-	// when the engine enforces the limit too, so its own typed error wins the race.
+	// Timeout is the dbmcp statement timeout, zero for none; TimeoutGrace is nonzero when the
+	// engine enforces it too, so its error wins.
 	Timeout, TimeoutGrace time.Duration
 }
 
@@ -49,7 +49,7 @@ type runningOp struct {
 	source       string
 	startedAt    string
 	adapter      adapters.Adapter
-	// listed is set once op:start is emitted: only then does the op have a panel row.
+	// listed is set once op:start is emitted, giving the op a panel row.
 	listed bool
 }
 
@@ -62,7 +62,8 @@ type RunningOp struct {
 	ConnectionID *string
 }
 
-// eventSub is a lossless queue per Subscribe()r: deliver never blocks or drops; drain alone sends on ch.
+// eventSub is a lossless per-subscriber queue: deliver never blocks or drops; only drain sends on
+// ch.
 type eventSub struct {
 	ch   chan oplog.DbEvent // consumer-facing; only drain ever sends on or closes this
 	wake chan struct{}      // 1-buffered: wakes drain when the queue goes non-empty or closes
@@ -96,8 +97,8 @@ func (s *eventSub) signal() {
 	}
 }
 
-// drain sends one event at a time, blocking on ch<-e: this is what makes delivery lossless. After close it
-// flushes the queue before closing ch.
+// drain sends one event at a time, blocking on ch<-e, for lossless delivery; after close it flushes
+// the queue.
 func (s *eventSub) drain() {
 	for {
 		s.mu.Lock()
@@ -125,7 +126,8 @@ func (s *eventSub) close() {
 	s.signal()
 }
 
-// Host is the scheduler and panic boundary: its running map plus the five adapter:* handlers. Per-kind routing is router.go's.
+// Host is the scheduler and panic boundary: its running map plus the adapter:* handlers; routing is
+// router.go's.
 type Host struct {
 	deps  adapters.Deps
 	cache *enginecache.Cache
@@ -134,8 +136,8 @@ type Host struct {
 
 	mu      sync.Mutex
 	running map[string]runningOp
-	// earlyCancels remembers an op id whose CancelOp arrived before RunOp registered it (the
-	// renderer sends Run and Stop as separate bound calls), keyed to its expiry.
+	// earlyCancels remembers op ids cancelled before RunOp registered them (Run and Stop are
+	// separate bound calls), until expiry.
 	earlyCancels map[string]time.Time
 	earlyTTL     time.Duration
 
@@ -150,16 +152,15 @@ const (
 	maxEarlyCancels = 1024
 )
 
-// NewHost constructs a Host. cache is used by Connect/Disconnect (disconnecting releases cached pages).
-// deps.Log is normalised so nil cannot panic.
+// NewHost constructs a Host; cache is used by Connect/Disconnect, and deps.Log is normalised so nil
+// cannot panic.
 func NewHost(deps adapters.Deps, cache *enginecache.Cache) *Host {
 	deps = withDefaultLog(deps)
 	return &Host{deps: deps, cache: cache, running: make(map[string]runningOp),
 		earlyCancels: make(map[string]time.Time), earlyTTL: earlyCancelTTL, throttleWait: throttleMaxWait, throttles: newThrottleRegistry()}
 }
 
-// withDefaultLog substitutes a no-op for a nil deps.Log, so nothing downstream needs to nil-check
-// it again.
+// withDefaultLog substitutes a no-op for a nil deps.Log.
 func withDefaultLog(deps adapters.Deps) adapters.Deps {
 	if deps.Log == nil {
 		deps.Log = func(string, string) {}
@@ -167,8 +168,8 @@ func withDefaultLog(deps adapters.Deps) adapters.Deps {
 	return deps
 }
 
-// SetThrottle installs (perSec > 0) or clears (perSec <= 0) connectionID's command rate limit —
-// plumbing target, called by Router.SetThrottle.
+// SetThrottle installs (perSec > 0) or clears connectionID's command rate limit; called by
+// Router.SetThrottle.
 func (h *Host) SetThrottle(connectionID string, perSec float64) {
 	h.throttles.set(connectionID, perSec)
 }
@@ -195,7 +196,7 @@ type opEndPayload struct {
 	Path *string `json:"path"`
 }
 
-// RunOp rejects a duplicate op id, emits op:start/op:end around fn behind recover(), then deregisters.
+// RunOp rejects a duplicate op id, wraps fn in op:start/op:end behind recover(), then deregisters.
 func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, *adapters.OpCtx) (any, error)) (string, any, error) {
 	opID := spec.OpID
 	if opID == "" {
@@ -226,8 +227,7 @@ func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, 
 		cancel()
 	}()
 
-	// Throttle gate sits after registration but before op:start; exempt kinds skip it; a queued cancel
-	// emits nothing.
+	// The throttle gate runs after registration and before op:start; a queued cancel emits nothing.
 	releaseSlot := func() {}
 	if spec.ConnectionID != nil && !throttleExemptKinds[spec.Kind] {
 		gated, release, err := h.admit(derived, *spec.ConnectionID)
@@ -252,7 +252,7 @@ func (h *Host) RunOp(ctx context.Context, spec OpSpec, fn func(context.Context, 
 
 	op := adapters.NewOpCtx(opID)
 	start := time.Now()
-	// Armed here, after admit and op:start, so throttle queue wait never counts against the limit.
+	// Armed after admit and op:start, so throttle queue wait never counts against the limit.
 	var timedOut atomic.Bool
 	var timer *time.Timer
 	if spec.Timeout > 0 {
@@ -313,8 +313,8 @@ func errInvalidOpID() error {
 	return adapters.T(adapters.CodeQuery, "backend.studio.adapter.invalidOperationId.body", nil, nil)
 }
 
-// Cancellable registers opID so CancelOp cancels the returned context, with no op events. Call release when
-// done. A duplicate id is refused; an earlier Stop returns an already-cancelled context.
+// Cancellable registers opID so CancelOp cancels the returned context, without op events; call
+// release when done.
 func (h *Host) Cancellable(ctx context.Context, opID string) (context.Context, func(), error) {
 	if opID != "" && !ids.IsUUID(opID) {
 		return nil, nil, errInvalidOpID()
@@ -341,14 +341,14 @@ func (h *Host) Cancellable(ctx context.Context, opID string) (context.Context, f
 	}, nil
 }
 
-// safeRun is the recover() boundary: a panic in fn becomes a failed op. E_INTERNAL is deliberately outside
-// the eight closed adapter codes; the renderer's classify() handles unknown codes.
+// safeRun is the recover() boundary: a panic becomes a failed op with E_INTERNAL, outside the
+// closed adapter codes.
 func (h *Host) safeRun(ctx context.Context, op *adapters.OpCtx, fn func(context.Context, *adapters.OpCtx) (any, error)) (value any, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			h.deps.Log("error", fmt.Sprintf("adapter panic: %v\n%s", r, debug.Stack()))
-			// quoteIdent's NUL-byte guard panics with an *adapters.Error carrying E_QUERY (user input, not
-			// an internal fault).
+			// quoteIdent's NUL-byte guard panics with an *adapters.Error carrying E_QUERY (user
+			// input, not internal).
 			if adapterErr, ok := r.(*adapters.Error); ok {
 				err = adapterErr
 				return
@@ -388,7 +388,7 @@ func (h *Host) rememberEarlyCancelLocked(opID string) {
 	h.earlyCancels[opID] = now.Add(h.earlyTTL)
 }
 
-// CancelOp aborts locally first (unblocks RunOp), then kills server-side work. Both best-effort.
+// CancelOp aborts locally first (unblocking RunOp), then kills server-side work, both best-effort.
 func (h *Host) CancelOp(ctx context.Context, opID string) (bool, error) {
 	if !ids.IsUUID(opID) {
 		return false, nil
@@ -440,8 +440,8 @@ func (h *Host) RunningOps() []RunningOp {
 	return out
 }
 
-// CancelRunning cancels a listed op. Unlike CancelOp, a miss leaves no early-cancel entry, so a
-// guessed or stale id cannot poison a later op.
+// CancelRunning cancels a listed op; unlike CancelOp, a miss records no early cancel for a stale
+// id.
 func (h *Host) CancelRunning(ctx context.Context, opID string) (bool, error) {
 	h.mu.Lock()
 	op, ok := h.running[opID]
@@ -453,7 +453,7 @@ func (h *Host) CancelRunning(ctx context.Context, opID string) (bool, error) {
 	return true, nil
 }
 
-// CancelOpsForConnection locally cancels all ops but exceptOpID before teardown: Drain and CloseAll can
+// CancelOpsForConnection cancels all ops but exceptOpID before teardown, as Drain and CloseAll can
 // block on in-flight ops.
 func (h *Host) CancelOpsForConnection(connectionID, exceptOpID string) {
 	h.mu.Lock()

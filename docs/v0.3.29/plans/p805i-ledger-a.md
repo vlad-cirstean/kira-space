@@ -22,6 +22,13 @@
 - apps/kira-space/internal/adapters/kafka/kafka_test.go budget: scenario docs state the pinned behaviour; most are the why.
 - apps/kira-space/internal/adapters/mongo/mongo_test.go budget: scenario docs state the pinned behaviour; most are the why.
 - apps/kira-space/internal/adapters/sqltext.go budget: exported docs held by R3 (never delete an exported doc).
+- apps/kira-space/internal/adapters/adapter.go:1 (123 words): package doc and per-adapter rule list.
+- apps/kira-space/internal/dbmcp/browse.go:475 (29 words): multi-step invariant, browseTable gate order.
+- apps/kira-space/internal/adapterhost/host.go budget: exported docs held by R3; concurrency comments hold the why.
+- apps/kira-space/internal/adapters/adapter.go budget: package doc rule list and interface method docs held by R3.
+- apps/kira-space/internal/adapters/mysqlfamily/client.go budget: driver-quirk comments hold the why.
+- apps/kira-space/internal/adapters/sqlite/catalog.go budget: pragma and catalog quirk comments hold the why.
+- apps/kira-space/internal/dbmcp/browse.go budget: masking leak-model comments and gate order held by the entry above.
 
 ## Cross-stream
 

@@ -12,10 +12,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// QueryExecutor runs a catalog query so it stays command-logged and cancellation-checked; scan is called once per row.
+// QueryExecutor runs a catalog query, command-logged and cancellation-checked; scan runs once per
+// row.
 type QueryExecutor func(query string, params []any, scan func(*sql.Rows) error) error
 
-// execFor binds one conn/op pair; ctx is always the adapter-owned driverCtx (see runOnConn), never the op's own.
+// execFor binds one conn/op pair; ctx is the adapter-owned driverCtx (see runOnConn), never the
+// op's.
 func execFor(ctx context.Context, conn *sql.Conn, op *adapters.OpCtx) QueryExecutor {
 	return func(query string, params []any, scan func(*sql.Rows) error) error {
 		return runRows(ctx, conn, query, params, op, false, scan)
@@ -28,8 +30,8 @@ type QualifiedName struct {
 	Table    string `json:"table"`
 }
 
-// listDatabases lists the tree's one "schema" level from `PRAGMA database_list`. Kira never issues ATTACH, so this is
-// always exactly one `main` row (`temp` holds nothing a user put there).
+// listDatabases lists the tree's one "schema" level from `PRAGMA database_list`: always one `main`
+// row, as Kira never issues ATTACH.
 func listDatabases(exec QueryExecutor) ([]model.TreeNode, error) {
 	var nodes []model.TreeNode
 	err := exec("PRAGMA database_list", nil, func(rows *sql.Rows) error {
@@ -63,7 +65,7 @@ type tableListRow struct {
 	typ    string
 }
 
-// relevantTables lists the tables shown in the tree: a `shadow` row is FTS5/RTREE internal bookkeeping, never shown.
+// relevantTables lists tree tables, hiding FTS5/RTREE `shadow` bookkeeping rows.
 func relevantTables(exec QueryExecutor, schema string) ([]tableListRow, error) {
 	var rows []tableListRow
 	err := exec("PRAGMA table_list", nil, func(r *sql.Rows) error {
@@ -81,14 +83,15 @@ func relevantTables(exec QueryExecutor, schema string) ([]tableListRow, error) {
 	return rows, err
 }
 
-// statsQueryFailed reports the never-ANALYZEd case: such a database has no sqlite_stat1 table at all, and the fixed query errors E_QUERY.
+// statsQueryFailed reports the never-ANALYZEd case: no sqlite_stat1 table, so the fixed query
+// errors E_QUERY.
 func statsQueryFailed(err error) bool {
 	code, ok := adapters.CodeOf(err)
 	return ok && code == adapters.CodeQuery
 }
 
-// loadRowEstimates fetches estimates in bulk: the max across a table's stat1 rows is correct whether a row came from a
-// bare-table or index stat (a partial index's row can only undercount).
+// loadRowEstimates fetches estimates in bulk; the max across a table's stat1 rows is right for
+// bare-table and index stats alike.
 func loadRowEstimates(exec QueryExecutor) (map[string]int64, error) {
 	byTable := make(map[string]int64)
 	err := exec("SELECT tbl, stat FROM sqlite_stat1", nil, func(r *sql.Rows) error {
@@ -114,7 +117,8 @@ func loadRowEstimates(exec QueryExecutor) (map[string]int64, error) {
 	return byTable, nil
 }
 
-// getRowEstimateFor is describe's single-table counterpart to loadRowEstimates, with the same max-across-stat1-rows logic.
+// getRowEstimateFor is describe's single-table loadRowEstimates, with the same max-across-stat1
+// logic.
 func getRowEstimateFor(exec QueryExecutor, table string) (*int, error) {
 	var best *int64
 	err := exec("SELECT tbl, stat FROM sqlite_stat1 WHERE tbl = ?", []any{table}, func(r *sql.Rows) error {
@@ -211,8 +215,8 @@ func scanXInfoRow(r *sql.Rows) (tableXInfoRow, error) {
 	return row, nil
 }
 
-// listColumns uses `table_xinfo`, not `table_info`, which omits generated columns that `SELECT *` returns.
-// hidden 1 (virtual-table shadow) is excluded. schema is passed so an ATTACHed or TEMP table cannot shadow main.
+// listColumns uses `table_xinfo`, as `table_info` omits generated columns; schema is passed so
+// ATTACHed or TEMP tables cannot shadow main.
 func listColumns(exec QueryExecutor, schema, table string) ([]model.ColumnMeta, []tableXInfoRow, error) {
 	var raw []tableXInfoRow
 	err := exec("SELECT * FROM pragma_table_xinfo(?, ?)", []any{table, schema}, func(r *sql.Rows) error {
@@ -243,8 +247,8 @@ func listColumns(exec QueryExecutor, schema, table string) ([]model.ColumnMeta, 
 	return columns, raw, nil
 }
 
-// listSchemaColumns widens listColumns schema-wide: relevantTables' list (no shadow or sqlite_ tables),
-// then one pragma_table_xinfo(m.name) join across all of them.
+// listSchemaColumns widens listColumns schema-wide: relevantTables, then one
+// pragma_table_xinfo(m.name) join.
 func listSchemaColumns(exec QueryExecutor, schema string) ([]model.RelationColumns, error) {
 	tables, err := relevantTables(exec, schema)
 	if err != nil {
@@ -267,8 +271,8 @@ func listSchemaColumns(exec QueryExecutor, schema string) ([]model.RelationColum
 		placeholders[i] = "?"
 		args[i] = t.name
 	}
-	// Quote "<schema>".sqlite_master and pragma_table_xinfo's schema argument: unqualified, they resolve to
-	// "main" or SQLite's default order and can shadow a same-named ATTACHed/TEMP table.
+	// Quote "<schema>".sqlite_master and pragma_table_xinfo's schema: unqualified names can resolve
+	// to a same-named ATTACHed/TEMP table.
 	query := `SELECT m.name AS table_name, p.cid, p.name, p.type, p."notnull", p.dflt_value, p.pk, p.hidden
 	 FROM ` + quoteIdent(schema) + `.sqlite_master m, pragma_table_xinfo(m.name, ?) p
 	 WHERE m.name IN (` + strings.Join(placeholders, ",") + `)
@@ -306,8 +310,8 @@ func listSchemaColumns(exec QueryExecutor, schema string) ([]model.RelationColum
 	return out, nil
 }
 
-// primaryKeyFromColumns reads the `pk` ordinal (1-based, always present on table_xinfo) directly: a single-column INTEGER
-// PRIMARY KEY (the rowid alias) has no backing index to derive it from.
+// primaryKeyFromColumns reads table_xinfo's 1-based `pk` directly: a lone INTEGER PRIMARY KEY
+// (rowid alias) has no backing index.
 func primaryKeyFromColumns(columns []model.ColumnMeta, raw []tableXInfoRow) []string {
 	known := make(map[string]bool, len(columns))
 	for _, c := range columns {
@@ -332,8 +336,8 @@ func primaryKeyFromColumns(columns []model.ColumnMeta, raw []tableXInfoRow) []st
 	return names
 }
 
-// pkIsKeysetEligible reports whether primaryKey is a safe keyset tiebreaker: PRIMARY KEY does not imply NOT NULL
-// in SQLite, except a WITHOUT ROWID PK and a rowid table's single INTEGER PRIMARY KEY.
+// pkIsKeysetEligible reports a safe keyset tiebreaker: SQLite PRIMARY KEY lacks NOT NULL except
+// WITHOUT ROWID and a lone INTEGER PRIMARY KEY.
 func pkIsKeysetEligible(primaryKey []string, columns []model.ColumnMeta, withoutRowid bool) bool {
 	if len(primaryKey) == 0 {
 		return false
@@ -406,8 +410,8 @@ func listIndexes(exec QueryExecutor, schema, table string) ([]model.IndexMeta, e
 		}
 		result[i] = model.IndexMeta{
 			Name: idx.name, Columns: columns, Unique: idx.unique, Primary: idx.origin == "pk", Partial: idx.partial,
-			// SQLite reports no index method via any pragma — always a B-tree internally, but
-			// there is nothing honest to put here beyond nil (unlike MariaDB's INDEX_TYPE).
+			// SQLite reports no index method via any pragma (always B-tree), so nil, unlike
+			// MariaDB's INDEX_TYPE.
 			Method: nil,
 		}
 	}
@@ -439,7 +443,7 @@ func fetchForeignKeyList(exec QueryExecutor, schema, table string) ([]foreignKey
 	return rows, err
 }
 
-// synthesizeFkName names a foreign key: `foreign_key_list` never reports the constraint name, even when the SQL declared one.
+// synthesizeFkName names a foreign key: `foreign_key_list` never reports the constraint name.
 func synthesizeFkName(table, firstColumn string) string {
 	return table + "_" + firstColumn + "_fkey"
 }
@@ -490,15 +494,15 @@ func listForeignKeys(exec QueryExecutor, schema, table string) ([]model.ForeignK
 	return result, nil
 }
 
-// referencingFKRow is one row of fetchReferencingForeignKeys — foreignKeyListRow plus which table
-// it came from (src), since a single joined query mixes rows from every table together.
+// referencingFKRow is a foreignKeyListRow plus its source table (src), as one joined query mixes
+// tables.
 type referencingFKRow struct {
 	src string
 	foreignKeyListRow
 }
 
-// fetchReferencingForeignKeys joins every table's pragma_foreign_key_list against sqlite_master, filtered
-// to rows referencing target, in one query (table-valued functions, SQLite 3.16).
+// fetchReferencingForeignKeys joins every table's pragma_foreign_key_list against sqlite_master for
+// rows referencing target, in one query.
 func fetchReferencingForeignKeys(exec QueryExecutor, schema, target string) ([]referencingFKRow, error) {
 	var rows []referencingFKRow
 	err := exec(`
@@ -516,8 +520,8 @@ func fetchReferencingForeignKeys(exec QueryExecutor, schema, target string) ([]r
 	return rows, err
 }
 
-// listReferencedBy scans every relevant table's foreign_key_list, since SQLite has no reverse-FK index.
-// allTables includes `table` itself for self-referencing FKs.
+// listReferencedBy scans every relevant table's foreign_key_list (no reverse index); allTables
+// includes `table` for self-references.
 func listReferencedBy(exec QueryExecutor, schema, table string, allTables []string) ([]model.ForeignKeyMeta, error) {
 	rows, err := fetchReferencingForeignKeys(exec, schema, table)
 	if err != nil {
@@ -545,8 +549,8 @@ func listReferencedBy(exec QueryExecutor, schema, table string, allTables []stri
 		}
 		byKey[key] = append(byKey[key], r.foreignKeyListRow)
 	}
-	// Re-sort by each source table's position in allTables; the join's row order does not guarantee it. Stable, so
-	// first-seen id order within one table survives.
+	// Re-sort by source table position in allTables (the join does not guarantee it); stable within
+	// a table.
 	sort.SliceStable(order, func(i, j int) bool { return tablePos[order[i].src] < tablePos[order[j].src] })
 
 	var result []model.ForeignKeyMeta
@@ -596,10 +600,11 @@ type ReadTarget struct {
 	KeysetPrimaryKey []string
 	// UniqueKeys are unique indexes whose columns are all NOT NULL — keyset tiebreaker candidates.
 	UniqueKeys [][]string
-	// RowidColumn is 'rowid' (or an unshadowed alias) for a rowid table with no explicit primary key; nil otherwise.
-	// Only a keyset tiebreaker, never mutation identity.
+	// RowidColumn is 'rowid' (or an unshadowed alias) for a rowid table without explicit primary
+	// key; only a keyset tiebreaker.
 	RowidColumn *string
-	// GeneratedColumns is table_xinfo.hidden 2 (VIRTUAL) or 3 (STORED): a GENERATED ALWAYS AS column.
+	// GeneratedColumns is table_xinfo.hidden 2 (VIRTUAL) or 3 (STORED), a GENERATED ALWAYS AS
+	// column.
 	GeneratedColumns map[string]bool
 }
 
@@ -622,7 +627,8 @@ func pickRowidColumn(columns []model.ColumnMeta, isRowidTable bool) *string {
 	return nil
 }
 
-// getReadTarget resolves the relation's columns, PK, unique indexes and rowid shape in one shot, fresh on every uncached read.
+// getReadTarget resolves columns, PK, unique indexes and rowid shape in one shot, fresh on every
+// uncached read.
 func getReadTarget(exec QueryExecutor, schema, table string) (ReadTarget, error) {
 	columns, raw, err := listColumns(exec, schema, table)
 	if err != nil {
@@ -655,8 +661,8 @@ func getReadTarget(exec QueryExecutor, schema, table string) (ReadTarget, error)
 		}
 	}
 
-	// Consulted per readPage's fallback order (PK, unique index, rowid); pragma_table_list filters by bare name only, so
-	// an ATTACHed or TEMP table of the same name can return several rows.
+	// pragma_table_list filters by bare name only, so a same-named ATTACHed or TEMP table can
+	// return several rows.
 	var tableType string
 	var wr int
 	hasRow := false
@@ -670,7 +676,8 @@ func getReadTarget(exec QueryExecutor, schema, table string) (ReadTarget, error)
 	isRowidTable := hasRow && tableType != "view" && wr == 0
 	rowidColumn := pickRowidColumn(columns, isRowidTable)
 
-	// A PK with a nullable column is not a safe keyset tiebreaker: keysetValueAt hard-fails on a NULL key and the row would silently drop from every keyset page.
+	// A PK with a nullable column is not a safe keyset tiebreaker: keysetValueAt fails on a NULL
+	// key, silently dropping the row.
 	withoutRowid := hasRow && tableType != "view" && wr == 1
 	keysetPrimaryKey := primaryKey
 	if !pkIsKeysetEligible(primaryKey, columns, withoutRowid) {

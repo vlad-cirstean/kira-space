@@ -1,5 +1,5 @@
-// Package adapters holds the Adapter contract, the Caps declaration the UI reads instead of kind checks,
-// the closed error-code set and SQL helpers shared across adapters.
+// Package adapters holds the Adapter contract, the Caps declaration the UI reads, the closed
+// error-code set and shared SQL helpers.
 //
 // Rules for every adapter:
 //  1. Import nothing from wails, internal/bridge or internal/shell.
@@ -8,7 +8,7 @@
 //  4. Errors are *adapters.Error with a closed-set code and the server message verbatim.
 //  5. Children() returns an empty slice for a leaf, never an error.
 //  6. One instance per connections row; live.go owns the map.
-//  7. Read() and Count() quote identifiers via quoteIdent; every identifier came from a catalog query in the same op.
+//  7. Read() and Count() quote identifiers via quoteIdent; each came from a catalog query this op.
 //  8. Pages come from internal/page's builders.
 package adapters
 
@@ -35,40 +35,40 @@ type Adapter interface {
 	// Describe returns columns, PK, FK, inbound FK and indexes for one object.
 	Describe(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectMeta, error)
 
-	// SchemaColumns returns every relation of a container with its columns in one round trip, for
-	// completion, diagnostics and hover. No indexes, foreign keys, estimates or comments.
+	// SchemaColumns returns each relation's columns in one round trip, for completion and hover;
+	// nothing else.
 	SchemaColumns(ctx context.Context, path model.NodePath, op *OpCtx) ([]model.RelationColumns, error)
 
-	// Definition returns the object's definition: executable statements for a SQL engine, a JSON
-	// document for Mongo. Gated by Caps().Definition.
+	// Definition returns executable statements for SQL, a JSON document for Mongo; gated by
+	// Caps().Definition.
 	Definition(ctx context.Context, path model.NodePath, op *OpCtx) (model.ObjectDefinition, error)
 
-	// Cancel forwards a cancel for an in-flight op. Reports false when unknown or refused; never errors for "already finished".
+	// Cancel forwards a cancel to an in-flight op; false when unknown or refused, never errors.
 	Cancel(ctx context.Context, opID string) (bool, error)
 
 	// Read returns one page of rows. Shape depends on Caps().DefaultPageKind.
 	Read(ctx context.Context, req ReadRequest, op *OpCtx) (page.Page, error)
 
-	// Count returns a row count; Exact is false when the adapter can only estimate (Caps().ExactCount == false).
+	// Count returns a row count; Exact is false when only estimated.
 	Count(ctx context.Context, req CountRequest, op *OpCtx) (CountResult, error)
 
-	// Preview never executes or touches the network; it returns an error, not a panic. Gated by Caps.Writable.
+	// Preview never executes or touches the network; it returns an error, not a panic.
 	Preview(plan model.MutationPlan) ([]string, error)
 
-	// Mutate commits a pending-change set in one transaction: fresh catalog validation, then delete,
-	// update, insert. E_UNSUPPORTED if read-only.
+	// Mutate commits a change set in one transaction (validate, delete, update, insert);
+	// E_UNSUPPORTED if read-only.
 	Mutate(ctx context.Context, plan model.MutationPlan, op *OpCtx) (model.MutationResult, error)
 
-	// Execute runs req.Statements in order on one connection, one op-log row. All-or-nothing; one Page per statement.
-	// Each Page stops at ConsoleCapFor(req); Position.Truncated reports at least one more row.
+	// Execute runs req.Statements in order on one connection as one op-log row, all-or-nothing;
+	// each Page stops at ConsoleCapFor(req).
 	Execute(ctx context.Context, req model.ConsoleRequest, op *OpCtx) ([]page.Page, error)
 
-	// DownloadObject streams one object into req.DestPath. A read, so never blocked by read-only. Honours
-	// ctx and leaves no file on cancel or failure.
+	// DownloadObject streams an object into req.DestPath, even read-only; no file remains on cancel
+	// or failure.
 	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *OpCtx) (model.ObjectTransferResult, error)
 
-	// KeyTypes answers each path's engine-level value type, in the order given. Gated by
-	// Caps().KeyTypes; every adapter with that flag false returns E_UNSUPPORTED.
+	// KeyTypes answers each path's value type in order; gated by Caps().KeyTypes, else
+	// E_UNSUPPORTED.
 	KeyTypes(ctx context.Context, paths []model.NodePath, op *OpCtx) ([]string, error)
 }
 
@@ -113,7 +113,7 @@ type CountResult struct {
 	Exact bool
 }
 
-// TreeChildren is one lazy tree level; Truncated is true only when the adapter hit its round budget with more to come.
+// TreeChildren is one lazy tree level; Truncated means the adapter hit its round budget.
 type TreeChildren struct {
 	Nodes     []model.TreeNode
 	Truncated *bool
@@ -126,7 +126,7 @@ type Progress struct {
 	Total   *int
 }
 
-// OpCtx is the op-scoped state an adapter records (command, rows, path, transaction); cancellation rides the ctx.
+// OpCtx is the op-scoped state an adapter records; cancellation rides the ctx.
 type OpCtx struct {
 	OpID       string
 	OnProgress func(Progress)
@@ -142,14 +142,13 @@ type OpCtx struct {
 type TxState uint8
 
 const (
-	// TxUnknown: the engine does not report it (MySQL has no in_transaction); the renderer reads
-	// the statements instead.
+	// TxUnknown: the engine does not report it (MySQL); the renderer reads the statements.
 	TxUnknown TxState = iota
 	TxIdle
 	TxOpen
 )
 
-// SetTransaction records the session's transaction state once a console batch settles, success or failure.
+// SetTransaction records the session's transaction state once a console batch settles.
 func (c *OpCtx) SetTransaction(s TxState) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -196,7 +195,7 @@ func (c *OpCtx) Rows() *int {
 	return c.rows
 }
 
-// SetPath records the console path a batch ran against so the Operations panel re-run reopens there.
+// SetPath records the batch's console path so the Operations panel re-run reopens there.
 func (c *OpCtx) SetPath(path string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

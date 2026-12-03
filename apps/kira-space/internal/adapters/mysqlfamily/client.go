@@ -20,11 +20,10 @@ import (
 const (
 	connectTimeout = 10 * time.Second
 	maxConns       = 8
-	// closeGrace bounds how long a Close waits for an op still holding the connection before it
-	// closes the socket under that op.
+	// closeGrace bounds Close's wait for an op holding the connection before the socket closes.
 	closeGrace = 10 * time.Second
-	// cancelTimeout bounds one server-side cancel (side dial plus KILL QUERY): the op's connection
-	// waits on it before release.
+	// cancelTimeout bounds one server-side cancel (side dial plus KILL QUERY); the op's connection
+	// waits on it.
 	cancelTimeout = 10 * time.Second
 	// primaryKey is a key no real database name can collide with.
 	primaryKey = "\x00primary"
@@ -33,21 +32,21 @@ const (
 // applyFixedDefaults sets the options that never vary by connection config.
 func applyFixedDefaults(mc *mysql.Config) {
 	mc.Net = "tcp"
-	// Text protocol with client-side interpolation off: the driver hands back the server's own bytes, not re-typed Go values.
+	// Client-side interpolation uses the text protocol: the driver returns the server's own bytes,
+	// not re-typed values.
 	mc.InterpolateParams = true
 	mc.ParseTime = false
 	mc.MultiStatements = false
 	mc.AllowNativePasswords = true
-	// Without CLIENT_FOUND_ROWS, UPDATE reports rows changed, not matched: re-saving an unchanged value
-	// gives affectedRows=0, which AssertAffectedExactlyOne rejects and rolls the batch back.
+	// Without CLIENT_FOUND_ROWS an unchanged UPDATE reports 0 rows, which AssertAffectedExactlyOne
+	// rejects, rolling the batch back.
 	mc.ClientFoundRows = true
 	// Names this client in the server's session connect attributes.
 	mc.ConnectionAttributes = "program_name:kira-studio"
 	mc.Timeout = connectTimeout
 }
 
-// applyURIOptions fills address/credentials from the URI and layers known query keys into options, never as
-// literal session-variable text.
+// applyURIOptions fills address/credentials from the URI and maps known query keys into options.
 func applyURIOptions(mc *mysql.Config, options map[string]any, uri string, log LogFunc) error {
 	parsed, err := url.Parse(uri)
 	if err != nil {
@@ -66,7 +65,7 @@ func applyURIOptions(mc *mysql.Config, options map[string]any, uri string, log L
 		}
 	}
 	mc.DBName = strings.TrimPrefix(parsed.Path, "/")
-	// Params entries become `SET <k> = <v>` at connect: translate known URI keys, drop and warn on the
+	// Params become `SET <k> = <v>` at connect: translate known URI keys, drop and warn on the
 	// rest.
 	for key, values := range parsed.Query() {
 		if len(values) == 0 {
@@ -106,8 +105,8 @@ func applyFieldsOptions(mc *mysql.Config, cfg model.ResolvedConnectionConfig) {
 	}
 }
 
-// resolveOptions fills address/credentials from URI or fields and returns the options map: cfg.Options plus
-// known URI query keys.
+// resolveOptions fills address/credentials from URI or fields and returns cfg.Options plus known
+// URI query keys.
 func resolveOptions(mc *mysql.Config, cfg model.ResolvedConnectionConfig, database string, log LogFunc) (map[string]any, error) {
 	// options is what applyTLS reads: cfg.Options, plus the URI query string in URI mode.
 	options := map[string]any{}
@@ -128,8 +127,7 @@ func resolveOptions(mc *mysql.Config, cfg model.ResolvedConnectionConfig, databa
 	return options, nil
 }
 
-// applyTLS sets mc.TLSConfig from options' sslmode, registering a shared, idempotent TLS config
-// under a fixed name per mode.
+// applyTLS sets mc.TLSConfig from sslmode, registering one idempotent shared config per mode.
 func applyTLS(mc *mysql.Config, options map[string]any) error {
 	sslmode, sslEnabled, err := adapters.ParseSSLMode(options, "mysql-family", "require", "prefer", "verify-full")
 	if err != nil {
@@ -140,16 +138,15 @@ func applyTLS(mc *mysql.Config, options map[string]any) error {
 	}
 	switch sslmode {
 	case "require", "prefer":
-		// The "require"/"prefer" tls.Config is connection-independent; one fixed registration name keeps
-		// BuildConfig idempotent and leak-free.
+		// The "require"/"prefer" tls.Config is connection-independent; one fixed name keeps
+		// BuildConfig leak-free.
 		const tlsName = "kira-mysql-insecure-skip-verify"
 		if err := mysql.RegisterTLSConfig(tlsName, &tls.Config{InsecureSkipVerify: true}); err != nil { //nolint:gosec // matches client.ts's own rejectUnauthorized:false for these two modes
 			return err
 		}
 		mc.TLSConfig = tlsName
 	case "verify-full":
-		// Keyed on ServerName: registry size is bounded by distinct hosts, not by connection records
-		// created over time.
+		// Keyed on ServerName: registry size is bounded by distinct hosts, not connection records.
 		serverName := parseHost(mc.Addr)
 		tlsName := "kira-mysql-verify-full:" + serverName
 		if err := mysql.RegisterTLSConfig(tlsName, &tls.Config{ServerName: serverName}); err != nil {
@@ -160,7 +157,8 @@ func applyTLS(mc *mysql.Config, options map[string]any) error {
 	return nil
 }
 
-// BuildConfig builds the driver config; database overrides cfg's own when non-empty (a side database Get() call).
+// BuildConfig builds the driver config; a non-empty database overrides cfg's (side database Get()
+// call).
 func BuildConfig(cfg model.ResolvedConnectionConfig, database string, profile Profile, log LogFunc) (*mysql.Config, error) {
 	mc := mysql.NewConfig()
 	applyFixedDefaults(mc)
@@ -179,29 +177,28 @@ func BuildConfig(cfg model.ResolvedConnectionConfig, database string, profile Pr
 	return mc, nil
 }
 
-// parseHost extracts the bare host from a "host:port" address for use as a TLS ServerName.
+// parseHost extracts the bare host from "host:port" for a TLS ServerName.
 func parseHost(addr string) string {
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
-		// A port-less address (net.SplitHostPort's "missing port in address") is passed through unchanged.
+		// A port-less address passes through unchanged.
 		return addr
 	}
 	return host
 }
 
-// connEntry serializes a pinned *sql.Conn; release and detached ROLLBACK/COMMIT wait on inFlight or blow
-// the 5s cleanupCtx.
+// connEntry serializes a pinned *sql.Conn; cleanup waits on inFlight or exceeds the 5s cleanupCtx.
 type connEntry struct {
 	db       *sql.DB
 	conn     *sql.Conn
 	threadID uint32
-	// netConn is the socket under conn, captured at dial so Close can unblock a stuck reader.
+	// netConn is the socket under conn, kept so Close can unblock a stuck reader.
 	netConn net.Conn
 	guard   adapters.ConnGuard
 }
 
-// alive reports whether the driver still considers the pinned connection usable. A test entry with
-// no connection counts as alive.
+// alive reports whether the driver still deems the pinned connection usable; a test entry without
+// one is alive.
 func (e *connEntry) alive() bool {
 	if e.conn == nil {
 		return true
@@ -215,7 +212,8 @@ func (e *connEntry) alive() bool {
 	return err == nil
 }
 
-// ConnSet holds one *sql.DB per (connection, database) with SetMaxOpenConns(1); LRU and single-flight come from adapters.ConnSet.
+// ConnSet holds one *sql.DB per (connection, database), SetMaxOpenConns(1); LRU and single-flight
+// come from adapters.ConnSet.
 type ConnSet struct {
 	cfg     model.ResolvedConnectionConfig
 	profile Profile
@@ -228,7 +226,8 @@ type ConnSet struct {
 func NewConnSet(cfg model.ResolvedConnectionConfig, profile Profile, log LogFunc) *ConnSet {
 	s := &ConnSet{cfg: cfg, profile: profile, log: log}
 	s.inner = adapters.NewConnSet(adapters.ConnSetOptions[string, *connEntry]{
-		// key maps "" (the primary) to primaryKey for the LRU map; dial always wants the original, possibly empty database.
+		// key maps "" (primary) to primaryKey for the LRU map; dial wants the original, possibly
+		// empty database.
 		Dial: func(ctx context.Context, key string) (*connEntry, error) {
 			database := key
 			if database == primaryKey {
@@ -236,7 +235,7 @@ func NewConnSet(cfg model.ResolvedConnectionConfig, profile Profile, log LogFunc
 			}
 			return s.dial(ctx, database)
 		},
-		// The wait for an op still holding the connection is bounded; a holder stuck on a dead socket gets its socket closed.
+		// The wait is bounded; a holder stuck on a dead socket gets the socket closed.
 		Close: func(ctx context.Context, e *connEntry) {
 			e.guard.CloseWithin(ctx, closeGrace, func() {
 				_ = e.conn.Close()
@@ -270,8 +269,8 @@ func (e Entry) running() RunningQuery {
 	return RunningQuery{ThreadID: e.ThreadID, Guard: &e.entry.guard}
 }
 
-// waitInFlight blocks until tracked RunWithAbortRace goroutines stop using the connection; detached cleanup
-// (ROLLBACK, read-only COMMIT) calls it first, or queues past its 5s deadline.
+// waitInFlight blocks until RunWithAbortRace goroutines stop using the connection; detached cleanup
+// calls it first.
 func (e Entry) waitInFlight() {
 	e.entry.guard.WaitInFlight()
 }
@@ -314,8 +313,8 @@ func (s *ConnSet) dial(ctx context.Context, database string) (*connEntry, error)
 		return nil, mapError(err)
 	}
 
-	// Read-only is enforced by the server too (as ClickHouse readonly=2, SQLite mode=ro), covering console
-	// Execute, which has no per-statement classifier.
+	// The server enforces read-only too, covering console Execute, which has no per-statement
+	// classifier.
 	if s.cfg.ReadOnly {
 		if _, err := conn.ExecContext(ctx, "SET SESSION TRANSACTION READ ONLY"); err != nil {
 			_ = conn.Close()
@@ -327,8 +326,8 @@ func (s *ConnSet) dial(ctx context.Context, database string) (*connEntry, error)
 	return &connEntry{db: db, conn: conn, threadID: threadID, netConn: captured}, nil
 }
 
-// Acquire returns database's connection ("" is primary) and a release to call once; the lock spans the
-// whole op.
+// Acquire returns database's connection ("" is primary) and a release to call once; the lock spans
+// the op.
 func (s *ConnSet) Acquire(ctx context.Context, database string) (Entry, func(), error) {
 	key := database
 	if key == "" {
@@ -342,20 +341,22 @@ func (s *ConnSet) Acquire(ctx context.Context, database string) (Entry, func(), 
 		if err := entry.guard.Lock(ctx); err != nil {
 			return Entry{}, nil, err
 		}
-		// An LRU eviction's Close contends for this entry.mu, so it may already have closed entry.conn by the time this Lock succeeds.
+		// An eviction's Close contends for entry.mu, so entry.conn may already be closed once Lock
+		// succeeds.
 		if current, ok := s.inner.Current(key); !ok || current != entry {
 			entry.guard.Unlock()
 			continue
 		}
-		// A dead connection (closed by the driver after a cancelled or broken query) would stay this key's entry: drop it and dial anew.
+		// A dead connection (driver-closed after a cancelled or broken query) is dropped and
+		// redialed.
 		if !entry.alive() {
 			entry.guard.Unlock()
 			s.inner.Drop(ctx, key, entry)
 			continue
 		}
 		return Entry{Conn: entry.conn, ThreadID: entry.threadID, entry: entry}, func() {
-			// Hold the lock until every RunWithAbortRace goroutine finished with entry.conn and a Cancel
-			// aimed at it was delivered.
+			// Hold the lock until RunWithAbortRace goroutines finish with entry.conn and its Cancel
+			// is delivered.
 			entry.guard.Release()
 		}, nil
 	}
