@@ -4,8 +4,7 @@ import { usePlanModel } from '../plan/usePlanModel';
 import type { ArchivedTask, Session } from '../wire';
 import { reuseView, type SessionLookup, type SessionView, sessionView } from './sessionView';
 
-/** `view(session)` for any session, resolved against the live board, workflows and repo names.
- * `archived` supplies the task and branches the board no longer lists. */
+/** `archived` supplies the task and branches the board no longer lists. */
 export function useSessionViews(archived?: () => ArchivedTask | undefined) {
   const { model, sessions, repoLabel } = usePlanModel();
   const { info } = useAgentInfo();

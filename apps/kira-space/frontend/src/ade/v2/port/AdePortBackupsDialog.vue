@@ -22,8 +22,7 @@ import AdePortResult from './AdePortResult.vue';
 import { usePortBackups, useRestore } from './queries';
 import type { Backup, PortProvider, PortResult } from './types';
 
-// The backups an export took beside the provider's files, newest first, and the undo: Restore writes
-// one back after a backup of the file it replaces. ~/.claude.json lists but is restored by hand.
+// ~/.claude.json lists but is restored by hand.
 const props = defineProps<{ provider: PortProvider }>();
 const open = defineModel<boolean>('open', { required: true });
 

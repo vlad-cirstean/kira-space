@@ -7,7 +7,6 @@ import { setStageValue, stageValueValid } from '../../board/stageSettings';
 import { useWorkflows } from '../../queries';
 import type { StageSettingSpec } from '../../wire';
 
-// A step's per-provider agent settings, one field per catalog entry.
 const props = defineProps<{ settings: Record<string, Record<string, string>>; stepId: string }>();
 const emit = defineEmits<{ patch: [settings: Record<string, Record<string, string>>] }>();
 const workflows = useWorkflows();

@@ -11,7 +11,7 @@ import type { ReviewWindowTarget } from '../wire';
 const commentsKey = (gitRepoId: string, branch: string) =>
   ['reviewComments', gitRepoId, branch] as const;
 
-/** The branch's review comments from `GitService`; a comment repaint refetches them. */
+/** A comment repaint refetches them. */
 export function useReviewComments(target: () => ReviewWindowTarget) {
   const hold = useGitRepoHold(() => target().gitRepoId);
   const key = computed(() => commentsKey(target().gitRepoId, target().branch));

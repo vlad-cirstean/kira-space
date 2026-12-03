@@ -6,7 +6,6 @@ import AdeActivityIcon from '../AdeActivityIcon.vue';
 import { activityLabel } from '../activity';
 import type { SessionView } from '../sessions/sessionView';
 
-// One running agent in the status bar popover: glyph, task, and where/what/how long.
 const props = defineProps<{ view: SessionView; title: string }>();
 defineEmits<{ open: [] }>();
 

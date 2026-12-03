@@ -11,7 +11,6 @@ import AdeStepsTab from './AdeStepsTab.vue';
 import AdeWorkflowsTab from './AdeWorkflowsTab.vue';
 import AdeTaskStatuses from './statuses/AdeTaskStatuses.vue';
 
-// Workflows page: Statuses, Steps (the reusable step library) and Workflows tabs.
 const wfUi = useAdeWorkflowsUiStore();
 const tabs = [
   {

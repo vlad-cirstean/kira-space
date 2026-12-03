@@ -5,37 +5,32 @@ import { markRaw, type ShallowRef, shallowRef } from 'vue';
 
 export type ChunkSource = StreamChunkOf<'graph.stream'>['source'];
 
-/** Row range a chunk appended, for caller follow-up (lane layout; review ignores it). `undefined` when a corrupted
- *  chunk already re-opened the stream. */
+/** `undefined` when a corrupted chunk already re-opened the stream. */
 export interface AppliedChunkRange {
   readonly from: number;
   readonly to: number;
-  /** The chunk went into the staging store of a staged restart, not the live one. */
   readonly staged?: true;
 }
 
 export interface ApplyChunkHooks {
-  /** Called before a restart-at-row-0 reset so the caller can clear what it layers on the store (lane layout). Not
-   *  called for a staged restart: the live store stays valid until the swap. */
+  /** Called before a restart-at-row-0 reset so the caller clears what it layers on the
+   * store. Not called for a staged restart. */
   readonly onReset?: () => void;
-  /** Called instead of applying the chunk when `CommitStore.appendPacked` rejects it (out-of-order
-   *  or duplicated: a corrupted stream). The caller re-opens its stream from row 0. */
+  /** Called instead of applying the chunk when `appendPacked` rejects it (out-of-order or
+   * duplicated). The caller re-opens from row 0. */
   readonly onCorrupted: (error: unknown) => void | Promise<void>;
-  /** Called instead of `onCorrupted` once a re-open failed the same way (`MAX_CONSECUTIVE_CORRUPTIONS`): the server
-   *  resends the same bad chunk, so re-walking only loops. */
+  /** Called instead of `onCorrupted` once a re-open failed the same way: the server resends
+   * the same bad chunk. */
   readonly onUnrecoverable: (error: unknown) => void;
 }
 
-/** Re-opens attempted for a corrupted chunk before giving up. */
 const MAX_CONSECUTIVE_CORRUPTIONS = 1;
 
-/**
- * Chunk-application core shared by `GraphViewState` and `ReviewSessionState`: reset-on-`from: 0`, `appendPacked`, corrupted-chunk recovery, and the reactive scalars. Owns a `CommitStore` and nothing else; `GraphViewState` adds lane layout via `ApplyChunkHooks.onReset`.
- *
- * With `stageRestarts`, a restart-at-row-0 chunk leaves the live store alone and starts a staging store. Staging is ready once it holds as many rows as the live store did, the chunk reports exhaustion, or `finishStaging()` says the stream ended (shrunk history); `commitStaged()` swaps it in one step so the list never passes through empty.
- *
- * `store` is `markRaw`'d. `generation` makes a reset visible: after a re-walk `loadedRows` may land on the same number, so consumers caching derived data invalidate on it.
- */
+/** Chunk-application core shared by `GraphViewState` and `ReviewSessionState`:
+ * reset-on-`from: 0`, `appendPacked`, corrupted-chunk recovery.
+ * With `stageRestarts`, a restart-at-row-0 chunk starts a staging store and leaves the live one
+ * alone; `commitStaged()` swaps it in one step so the list never passes through empty.
+ * `generation` makes a reset visible: `loadedRows` may land on the same number after a re-walk. */
 export class PackedStreamState {
   readonly store: CommitStore;
   readonly loadedRows: ShallowRef<number> = shallowRef(0);
@@ -43,13 +38,11 @@ export class PackedStreamState {
   readonly exhausted: ShallowRef<boolean> = shallowRef(false);
   readonly lastChunkSource: ShallowRef<ChunkSource | undefined> = shallowRef(undefined);
   readonly generation: ShallowRef<number> = shallowRef(0);
-  /** Corrupted chunks since the last good one; bounds the re-open loop. */
   #corruptions = 0;
   readonly #stageRestarts: boolean;
   #staging: CommitStore | undefined;
   #stagingTarget = 0;
   #stagingReady = false;
-  /** The scalars of the latest staged chunk, applied when staging commits. */
   #stagedScalars: { remaining: number; exhausted: boolean; source: ChunkSource } | undefined;
 
   constructor(options: { readonly stageRestarts?: boolean } = {}) {
@@ -57,14 +50,12 @@ export class PackedStreamState {
     this.#stageRestarts = options.stageRestarts ?? false;
   }
 
-  /** The staged history once it is complete enough to replace the live one; `undefined` while it
-   *  still streams in (or when no restart is staged). */
+  /** `undefined` while it still streams in or when no restart is staged. */
   get pendingStore(): CommitStore | undefined {
     return this.#stagingReady ? this.#staging : undefined;
   }
 
-  /** The stream ended: whatever staging holds is the whole history. Returns whether a staged
-   *  history now waits to be committed. */
+  /** Returns whether a staged history now waits to be committed. */
   finishStaging(): boolean {
     if (this.#staging === undefined) return false;
     this.#stagingReady = true;
@@ -77,8 +68,8 @@ export class PackedStreamState {
     this.#stagedScalars = undefined;
   }
 
-  /** Moves the ready staging store into the live one. `publish` runs after the swap and before `generation` bumps, so
-   *  a synchronous watcher never sees a plan longer than the store. */
+  /** `publish` runs after the swap and before `generation` bumps, so a synchronous watcher
+   * never sees a plan longer than the store. */
   commitStaged(publish: () => void): void {
     const staging = this.#staging;
     if (staging === undefined || !this.#stagingReady) return;
@@ -95,8 +86,8 @@ export class PackedStreamState {
     this.generation.value++;
   }
 
-  /** Clears every loaded row and bumps `generation`. Callable directly (`review.ts` resets on every
-   *  `setTarget`/`setBase`); `applyChunk` calls it on a restart-at-zero chunk. */
+  /** `review.ts` resets on every `setTarget`/`setBase`; `applyChunk` calls it on a
+   * restart-at-zero chunk. */
   reset(): void {
     this.#corruptions = 0;
     this.discardStaging();
@@ -131,7 +122,7 @@ export class PackedStreamState {
     try {
       (staging ?? this.store).appendPacked(chunk.commits);
     } catch (error) {
-      // Corrupted stream: log and let the caller re-open from row 0 rather than leave an unhandled
+      // Corrupted stream: let the caller re-open from row 0 rather than leave an unhandled
       // rejection and a half-populated list.
       this.discardStaging();
       this.#corruptions++;
@@ -163,8 +154,8 @@ export class PackedStreamState {
     return { from: chunk.commits.from, to: chunk.commits.to };
   }
 
-  /** Terminal state from a `graph.status` request after a resync re-stream. Not a chunk (no reset-on-0). Closes the
-   *  zero-chunk hole: a re-stream emitting nothing never calls `applyChunk`, leaving `exhausted`/`remaining` stale. */
+  /** A re-stream emitting nothing never calls `applyChunk`, which would leave
+   * `exhausted`/`remaining` stale. */
   applyStatus(remaining: number, exhausted: boolean): void {
     this.remaining.value = remaining;
     this.exhausted.value = exhausted;

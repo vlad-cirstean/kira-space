@@ -3,8 +3,7 @@ import { computed } from 'vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import type { CardModel } from './usePlanModel';
 
-// The Jira key as muted mono text after the title; hidden while the title is renamed so the input
-// gets the room.
+// Hidden while the title is renamed so the input gets the room.
 const props = defineProps<{ card: CardModel }>();
 
 const ui = useAdeBoardUiStore();

@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import type { BranchRowModel } from './usePlanModel';
 
-// A branch row's progress: segments plus its label ("Implement · stuck").
 const props = defineProps<{ prog: NonNullable<BranchRowModel['prog']> }>();
 
 const SEG: Record<string, string> = {

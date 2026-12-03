@@ -31,7 +31,6 @@ import AdeStepSandbox from './inspector/AdeStepSandbox.vue';
 import AdeStepScriptFields from './inspector/AdeStepScriptFields.vue';
 import { provideStepScope } from './stepScope';
 
-// The selected step: kind and name on top, then what it does, where and when it runs, how it ends.
 const props = withDefaults(
   defineProps<{
     step: WorkflowStep;

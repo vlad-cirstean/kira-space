@@ -8,7 +8,6 @@ import AdeLinkOpenExternal from './AdeLinkOpenExternal.vue';
 import AdeOriginSession from './AdeOriginSession.vue';
 import type { TimelineEvent } from './taskTimeline';
 
-// One task event in the Details list: slimmer than a note or proof card. Read-only.
 const props = defineProps<{ event: TimelineEvent; taskId: string; archived?: boolean }>();
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 

@@ -7,8 +7,7 @@ import { prStatusText } from '../pr/prGlyph';
 import { useChangeRequests } from '../queries';
 import type { BranchRowModel } from './usePlanModel';
 
-// The branch's change request on its board row: the PR glyph, which opens it (and marks its update
-// seen). Reads the shared change-request cache; renders nothing without one.
+// Reads the shared change-request cache; renders nothing without one.
 const props = defineProps<{ row: BranchRowModel }>();
 
 const crs = useChangeRequests();

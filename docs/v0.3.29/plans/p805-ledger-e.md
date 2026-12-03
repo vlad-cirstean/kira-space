@@ -15,5 +15,6 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - packages/workbench/src/components/SettingsShell.vue:17 (4 lines): component contract, draft, validity, always-mounted panes and patch shape.
 - packages/workbench/src/testing/unit/wailsRuntime.ts:4 (4 lines): upstream bun mock.module workaround and why it is a single registration.
 - packages/workbench/src/testing/unit/fakeSocket.ts:1 (3 lines): upstream Wails Stream behaviour the fake must mirror, and its state table.
+- packages/git-ui/src/state/packedStream.ts:29 (5 lines): class contract, staged-restart protocol and why generation exists.
 
 ## Cross-stream

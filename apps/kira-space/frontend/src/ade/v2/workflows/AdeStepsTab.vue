@@ -29,7 +29,6 @@ import { useAdeWorkflowsUiStore } from '../state/adeWorkflowsUi';
 import type { StepKind } from '../wire';
 import AdeLibraryStepEditor from './AdeLibraryStepEditor.vue';
 
-// Steps tab: the step library, the reusable steps workflows reference, beside the editor for the picked one.
 const wfUi = useAdeWorkflowsUiStore();
 const workflows = useWorkflows();
 const newStep = useNewStep();
@@ -50,7 +49,7 @@ const current = computed(
   () => entries.value.find((e) => e.fileName === wfUi.stepFile) ?? entries.value[0] ?? null,
 );
 
-// A file that is broken on disk has no form to show: open it in YAML mode.
+// A file broken on disk has no form: open it in YAML mode.
 watch(
   () => current.value?.fileName,
   () => {

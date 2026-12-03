@@ -4,7 +4,7 @@ import { t } from '@theme/i18n';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { control } from '../../../bridge/control';
 
-// Opens a link row's url in the system browser through the shared openExternal path. Hidden without a url.
+// Hidden without a url.
 const props = defineProps<{ url: string }>();
 </script>
 

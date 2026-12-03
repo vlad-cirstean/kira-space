@@ -8,7 +8,6 @@ import { useBoard } from '../../queries';
 import { useAdeWorkflowsUiStore } from '../../state/adeWorkflowsUi';
 import type { WorkflowStep } from '../../wire';
 
-// The task status while a step runs: the default of its kind, or one of the user's statuses.
 const props = defineProps<{ step: WorkflowStep }>();
 const emit = defineEmits<{ patch: [p: Partial<WorkflowStep>] }>();
 const board = useBoard();

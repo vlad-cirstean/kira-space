@@ -2,7 +2,6 @@
 import { rowMeta } from '../panel/adeRow';
 import type { BranchRowModel } from './usePlanModel';
 
-// A branch row's merged and deployed targets, split by a divider.
 defineProps<{ chips: BranchRowModel['chips'] }>();
 </script>
 

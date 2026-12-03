@@ -5,7 +5,6 @@ import { Field, FieldLabel } from '@theme/components/ui/field';
 import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
 
-// Sticky bar while scrolled into the open history region.
 const emit = defineEmits<{ goToDate: [iso: string]; hide: []; current: [] }>();
 
 function onDate(e: Event): void {

@@ -13,8 +13,7 @@ import { formatDateTime } from '@workbench/behaviour/format';
 import { ref } from 'vue';
 import { usePlanModel } from './usePlanModel';
 
-// Search over every archived task, loaded or not. Picking one only reports it; the parent selects
-// it, so the archived task panel opens beside the Plan.
+// Picking only reports it; the parent selects, so the archived panel opens beside the Plan.
 const emit = defineEmits<{ pick: [taskId: string] }>();
 const { history, repoLabel } = usePlanModel();
 const open = ref(false);

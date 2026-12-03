@@ -10,7 +10,6 @@ import { useAdeOpsStore } from '../state/adeOps';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
 import type { SessionView } from './sessionView';
 
-// Take over and Stop of a background run, at the right end of the session tab row.
 const props = defineProps<{ view: SessionView }>();
 
 const ops = useAdeOpsStore();

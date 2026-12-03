@@ -10,7 +10,6 @@ const SOURCE_LABEL: Record<string, MessageKey> = {
   notes: 'space.ade.links.source.notes.label',
 };
 
-/** An artifact source in words; an unknown source shows as sent. */
 export function sourceLabel(source: string): string {
   const key = SOURCE_LABEL[source];
   return key ? t(key) : source;

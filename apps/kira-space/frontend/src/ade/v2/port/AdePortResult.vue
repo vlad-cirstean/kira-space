@@ -3,8 +3,8 @@ import SectionHeading from '@theme/components/SectionHeading.vue';
 import { t } from '@theme/i18n';
 import type { PortResult } from './types';
 
-// What an Import or Export wrote. A backup path is one name beside its file. Import hides the
-// written list: those are Kira's own settings and context, not files the user manages.
+// Import hides the written list: those are Kira's own settings and context, not files the user
+// manages.
 const { showWritten = true } = defineProps<{ result: PortResult; showWritten?: boolean }>();
 
 const base = (path: string): string => path.split(/[\\/]/).pop() ?? path;

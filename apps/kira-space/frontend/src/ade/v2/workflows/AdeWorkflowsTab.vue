@@ -23,7 +23,6 @@ import { useAdeWorkflowsUiStore } from '../state/adeWorkflowsUi';
 import type { WorkflowEntry } from '../wire';
 import AdeWorkflowEditor from './AdeWorkflowEditor.vue';
 
-// Workflows tab: the list of workflow files beside the editor for the picked one.
 const { info } = useAgentInfo();
 const wfUi = useAdeWorkflowsUiStore();
 const workflows = useWorkflows();
@@ -42,7 +41,7 @@ const current = computed(
   () => entries.value.find((e) => e.fileName === wfUi.workflowFile) ?? entries.value[0] ?? null,
 );
 
-// A file that is broken on disk has no form to show: open it in YAML mode.
+// A file broken on disk has no form: open it in YAML mode.
 watch(
   () => current.value?.fileName,
   () => {

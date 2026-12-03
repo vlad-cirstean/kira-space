@@ -32,8 +32,8 @@ const emit = defineEmits<{ done: [kind: 'review' | 'comment']; close: [] }>();
 const { state, submitReview, comment, openChangeRequest } = useChangeRequestReview(
   () => props.target,
 );
-// The refetch on open gives the head the review applies to. Submit waits for it, so a stale
-// head or a PR merged meanwhile is never posted against.
+// Submit waits for the refetch on open, so a stale head or a PR merged meanwhile is never posted
+// against.
 const live = computed<OkState>(() =>
   state.data.value?.kind === 'ok' ? state.data.value : props.review,
 );

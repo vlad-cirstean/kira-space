@@ -27,7 +27,6 @@ const emit = defineEmits<{ add: [] }>();
 const repoLinks = useRepoLinksStore();
 const repoHue = computed(() => hueOfName(repoLinks.repoColorOf(props.target?.codeRepoId ?? '')));
 
-// The pasted target as the row the strip will show once added.
 const item = computed<LinkItem | null>(() => {
   const tg = props.target;
   if (!tg) return null;

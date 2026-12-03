@@ -58,8 +58,7 @@ function fakeLayoutChunk(from: number, to: number): LayoutChunk {
   };
 }
 
-/** A `LayoutClient` that never touches a real worker (bun test has no module worker), settling
- *  every `submit()` immediately with an empty layout for the requested range. */
+/** Never touches a real worker: bun test has no module worker. */
 function fakeLayoutClient(): LayoutClient {
   return {
     submit: (input) => Promise.resolve(fakeLayoutChunk(input.from, input.to)),
@@ -75,8 +74,8 @@ interface StreamOpen {
   end(): void;
 }
 
-/** Scriptable `Transport`: `graph.stream` opens stay pending until the test pushes a chunk, ends the stream or the
- *  `AbortSignal` fires (abort resolves). `graph.loadMore` returns a controller so a repo switch can land mid-flight. */
+/** `graph.stream` opens stay pending until the test pushes a chunk, ends the stream or
+ * aborts; `graph.loadMore` returns a controller so a repo switch can land mid-flight. */
 class RaceTransport implements Transport {
   readonly streamOpens: StreamOpen[] = [];
   readonly loadMoreRequests: Array<{ resolve: () => void }> = [];
@@ -150,7 +149,6 @@ describe('GraphViewState — F1 repo switch mid-load', () => {
     const bridge = new BridgeClient(transport);
     const graphView = new GraphViewState(bridge, fakeLayoutClient());
 
-    // Open + settle repo A's initial stream, same as `handleRepoOpened`'s first ever call.
     const openA = graphView.openStream(REPO_A);
     await sleep();
     expect(transport.streamOpens).toHaveLength(1);
@@ -159,39 +157,31 @@ describe('GraphViewState — F1 repo switch mid-load', () => {
     await openA;
     expect(graphView.loading.value).toBe('idle');
 
-    // Start a `loadMore()` for repo A and let its `graph.loadMore` request reach the transport,
-    // but never let it settle yet — this is the in-flight load the switch must land on top of.
     const loadMorePromise = graphView.loadMore();
     await sleep();
     expect(transport.loadMoreRequests).toHaveLength(1);
     expect(graphView.loading.value).toBe('loadingMore');
 
-    // Switch repos mid-load — `App.vue`'s `handleRepoOpened` shape exactly: reset(), then
-    // openStream(newRepoId), with no await of the still-in-flight loadMore in between.
     graphView.reset();
     const openB = graphView.openStream(REPO_B);
     await sleep();
-    expect(graphView.loading.value).toBe('streaming'); // openStream(B) owns `loading` now
+    expect(graphView.loading.value).toBe('streaming');
     expect(transport.streamOpens).toHaveLength(2);
     expect(transport.streamOpens[1]?.repoId).toBe(REPO_B);
 
-    // NOW let repo A's stale loadMore reply land.
     transport.loadMoreRequests[0]?.resolve();
     await loadMorePromise;
 
-    // The stale reply's resync must not reopen repo A's stream or clobber `loading` under repo B's
-    // open stream.
+    // The stale reply's resync must not reopen repo A's stream or clobber `loading` under repo B.
     expect(transport.streamOpens).toHaveLength(2);
     expect(graphView.loading.value).toBe('streaming');
 
-    // Repo B's stream lands and ends normally.
     transport.streamOpens[1]?.push(chunkFor(REPO_B, '2'.repeat(40)));
     transport.streamOpens[1]?.end();
     await openB;
 
     expect(graphView.loading.value).toBe('idle');
     expect(graphView.store.rowOfSha('2'.repeat(40))).toBe(0);
-    // Repo A's row never lands in repo B's store.
     expect(graphView.store.rowOfSha('1'.repeat(40))).toBe(-1);
 
     graphView.dispose();
@@ -216,7 +206,6 @@ describe('GraphViewState — F1 repo switch mid-load', () => {
     const openB = graphView.openStream(REPO_B);
     await sleep();
 
-    // Repo B starts its own load before repo A's stale loadAll() iteration ever settles.
     transport.streamOpens[1]?.push(chunkFor(REPO_B, '2'.repeat(40)));
     transport.streamOpens[1]?.end();
     await openB;
@@ -224,21 +213,18 @@ describe('GraphViewState — F1 repo switch mid-load', () => {
     await sleep();
     expect(transport.loadMoreRequests).toHaveLength(2);
 
-    // Repo A's loadMore resolves after reset()'s abort: loadAll()'s loop exits on the aborted signal, and its
-    // `finally` must not clear the `#loadController` repo B installed.
+    // loadAll()'s `finally` must not clear the `#loadController` repo B installed.
     await loadAllPromise;
 
-    // Resolve repo B's own loadMore and let its resync run.
     transport.loadMoreRequests[1]?.resolve();
     await sleep();
-    expect(transport.streamOpens).toHaveLength(3); // B's post-load resync reopened B's stream
+    expect(transport.streamOpens).toHaveLength(3);
     expect(transport.streamOpens[2]?.repoId).toBe(REPO_B);
     transport.streamOpens[2]?.push(chunkFor(REPO_B, '3'.repeat(40)));
     transport.streamOpens[2]?.end();
     await loadMoreB;
 
     expect(graphView.loading.value).toBe('idle');
-    // Only ever repo B's own streams reopened — repo A's stale loadAll() never did.
     expect(
       transport.streamOpens.every(
         (open) => open.repoId === REPO_B || open === transport.streamOpens[0],
@@ -461,7 +447,6 @@ describe('GraphViewState — plan and layout publish together', () => {
     await second;
     expect(graphView.plan.value.length).toBe(5);
     expect(graphView.layoutCurrent).toBe(true);
-    // The listener runs inside the publish, so it already sees the new plan and its layout.
     expect(seen).toEqual([{ published: 5, current: 5, layoutCurrent: true }]);
 
     transport.streamOpens[0]?.end();

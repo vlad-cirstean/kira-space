@@ -9,8 +9,8 @@ import { ChangeRequestState } from './changeRequests.ts';
 
 const REPO = '/repos/a';
 
-/** Deterministic 40-hex sha. `n` sits in the leading digits: `ShaTable` hashes the first 4 bytes, so right-padding
- *  gives every row the same hash and O(n) probes. */
+/** `n` sits in the leading digits: `ShaTable` hashes the first 4 bytes, so right-padding
+ * gives every row the same hash. */
 function sha(n: number): string {
   return n.toString(16).padStart(8, '0') + '0'.repeat(32);
 }
@@ -26,8 +26,7 @@ function record(shaHex: string, parents: readonly string[]): CommitRecord {
   };
 }
 
-/** Linear chain, tip first (`shas[i]`'s parent is `shas[i + 1]`). Appended in real loading order so `CommitStore`'s
- *  pending-parent resolution is exercised. */
+/** Appended in real loading order so `CommitStore`'s pending-parent resolution is exercised. */
 function buildChain(length: number): { store: CommitStore; shas: string[] } {
   const store = new CommitStore();
   const shas = Array.from({ length }, (_, i) => sha(i));
@@ -93,17 +92,16 @@ describe('ChangeRequestState — stale-response drop', () => {
     };
 
     pr.select('sha-old');
-    await sleep(350); // let the debounce fire and the request actually start (and hang).
+    await sleep(350);
 
     pr.select('sha-new');
-    await sleep(350); // sha-new's own request resolves immediately (a plain Promise.resolve).
+    await sleep(350);
 
     expect(pr.selected.value?.kind).toBe('ok');
     if (pr.selected.value?.kind === 'ok') {
       expect(pr.selected.value.changeRequests[0]?.headSha).toBe('sha-new');
     }
 
-    // Now let the stale sha-old response land — it must NOT overwrite sha-new's own result.
     resolveFirst?.({
       kind: 'ok',
       changeRequests: [
@@ -236,7 +234,6 @@ describe('ChangeRequestState — a disabled repo never re-requests', () => {
     pr.select('sha2');
     await sleep(350);
     expect(pr.selected.value?.kind).toBe('disabled');
-    // No new request at all — the synchronous disabled short-circuit in select() fired instead.
     expect(transport.calls.length).toBe(callsAfterFirst);
 
     await pr.resolveBranch('feature');
@@ -312,13 +309,13 @@ describe('ChangeRequestState — ensureSnapshot warms only uncached branches', (
 
     await pr.ensureSnapshot(['main', 'feature', 'third']);
     const resolveCalls = transport.calls.filter((c) => c.method === 'branch.resolveChangeRequest');
-    expect(resolveCalls.length).toBe(3); // only "third" is new.
+    expect(resolveCalls.length).toBe(3);
     pr.dispose();
   });
 });
 
-// A branch whose resolvePr answered "ok" with no PR never entered byBranch, so ensureSnapshot's dedup filter failed
-// and re-requested every PR-less branch on each call.
+// A branch answering "ok" with no PR never entered byBranch, so the dedup re-requested it on every
+// call.
 describe('ChangeRequestState — resolveBranch caches a "no PR" answer', () => {
   test('a branch that resolves to no PR is not re-requested by a later ensureSnapshot', async () => {
     const transport = new FakeTransport();
@@ -342,7 +339,6 @@ describe('ChangeRequestState — resolveBranch caches a "no PR" answer', () => {
   });
 });
 
-// Worker-pool bound: with 20 branches to warm and every request hanging, no more than 6 are ever in flight.
 describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
   test('never more than 6 branch.resolveChangeRequest requests are in flight at once', async () => {
     const transport = new FakeTransport();
@@ -359,10 +355,9 @@ describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
     const branches = Array.from({ length: 20 }, (_, i) => `branch-${i}`);
     const done = pr.ensureSnapshot(branches);
 
-    // Drain in batches to prove the cap holds throughout, not only at the first tick.
     let resolvedCount = 0;
     while (resolvedCount < branches.length) {
-      await sleep(10); // let every worker that's going to start this round actually start.
+      await sleep(10);
       expect(resolvers.length).toBeGreaterThan(0);
       expect(resolvers.length).toBeLessThanOrEqual(6);
       const batch = resolvers.splice(0, resolvers.length);
@@ -378,8 +373,8 @@ describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
   });
 });
 
-// rebuildAncestry's bounded BFS has interacting rules (first-writer-wins, budget cut-off, a tip the window never
-// reached) whose wrong answers are invisible in a screenshot.
+// Interacting rules (first-writer-wins, budget cut-off, a tip the window never reached) whose wrong
+// answers are invisible in a screenshot.
 describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => {
   test('walks every ancestor from a PR branch tip', async () => {
     const { store, shas } = buildChain(3);
@@ -444,14 +439,13 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
         ],
       };
     };
-    // Sequential, not Promise.all — byBranch's own insertion order (and so the queue's seed
-    // order, "byBranch's own iteration order") depends on which resolveBranch settles first.
+    // Sequential: byBranch insertion order seeds the queue, so it depends on which resolveBranch
+    // settles first.
     await pr.resolveBranch('branchA');
     await pr.resolveBranch('branchB');
 
     pr.rebuildAncestry(store);
 
-    // branchA resolved first, so its own PR wins the ancestor both tips share.
     expect(pr.changeRequestForCommit(shared)?.[0]?.number).toBe(1);
     expect(pr.changeRequestForCommit(a)?.[0]?.number).toBe(1);
     expect(pr.changeRequestForCommit(b)?.[0]?.number).toBe(2);
@@ -460,7 +454,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
 
   test('a tip outside the loaded window contributes nothing', async () => {
     const { store, shas } = buildChain(2);
-    const outsideSha = sha(999); // never appended to this store.
+    const outsideSha = sha(999);
     const transport = new FakeTransport();
     const bridge = new BridgeClient(transport);
     const pr = new ChangeRequestState(bridge);
@@ -490,7 +484,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
 
     pr.rebuildAncestry(store);
 
-    expect(pr.changeRequestByAncestry.value.size).toBe(2); // only the loaded branch's own two rows.
+    expect(pr.changeRequestByAncestry.value.size).toBe(2);
     expect(pr.changeRequestForCommit(shas[0] as string)?.[0]?.number).toBe(1);
     expect(pr.changeRequestForCommit(outsideSha)).toBeUndefined();
     pr.dispose();
@@ -523,13 +517,13 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
     pr.rebuildAncestry(store, 3);
 
     expect(pr.changeRequestByAncestry.value.size).toBe(3);
-    expect(pr.changeRequestForCommit(shas[2] as string)?.[0]?.number).toBe(1); // the last row the budget reaches.
-    expect(pr.changeRequestForCommit(shas[3] as string)).toBeUndefined(); // one row past the cutoff.
+    expect(pr.changeRequestForCommit(shas[2] as string)?.[0]?.number).toBe(1);
+    expect(pr.changeRequestForCommit(shas[3] as string)).toBeUndefined();
     pr.dispose();
   });
 
-  // The walk stops at the PR's base. `main`'s tip is decorated here (the only such fixture) so `rowOfBranchTip`
-  // resolves `baseRef` locally; undecorated chains cover the unresolvable-base fallback.
+  // `main`'s tip is decorated here so `rowOfBranchTip` resolves `baseRef` locally; undecorated
+  // chains cover the unresolvable-base fallback.
   test('stops the walk at the PR base — commits behind it are never tagged', async () => {
     const mainTip = sha(3);
     const m1 = sha(4);
@@ -571,8 +565,6 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
 
     pr.rebuildAncestry(store);
 
-    // Only the three commits the branch actually adds — mainTip and everything behind it belongs
-    // to main, not to this PR.
     expect(pr.changeRequestByAncestry.value.size).toBe(3);
     for (const s of [fTip, f2, f1]) expect(pr.changeRequestForCommit(s)?.[0]?.number).toBe(1);
     for (const s of [mainTip, m1, m2]) expect(pr.changeRequestForCommit(s)).toBeUndefined();
@@ -610,7 +602,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
   });
 });
 
-// resolveBranch must guard a same-repo refsChanged clear, and its `finally` must not delete the `#branchRequests`
+// resolveBranch must guard a same-repo refsChanged clear, and its `finally` must not delete a
 // marker a newer request owns.
 describe('ChangeRequestState — F9: a stale resolveBranch across a same-repo refsChanged clear', () => {
   test('the stale request neither overwrites the fresh answer nor lets a duplicate concurrent fetch start', async () => {
@@ -629,22 +621,17 @@ describe('ChangeRequestState — F9: a stale resolveBranch across a same-repo re
               resolvers.push(resolve);
             });
 
-    // A: the first (soon-to-be-stale) resolveBranch — left hanging.
     const requestA = pr.resolveBranch('feature');
     await sleep();
     expect(resolvers).toHaveLength(1);
 
-    // A same-repo refsChanged clear lands while A is still in flight — repoId itself never
-    // changes, only #clearGeneration, so a guard keyed on repoId alone would miss this entirely.
+    // Only #clearGeneration changes, not repoId: a guard keyed on repoId would miss it.
     transport.emit('repo.changed', { repoId: REPO, kind: 'refsChanged' });
 
-    // B: a fresh resolveBranch for the SAME branch, issued after the clear (e.g. RefsPopover
-    // reopening) — #branchRequests was cleared, so this is a real new request, not a no-op.
     const requestB = pr.resolveBranch('feature');
     await sleep();
     expect(resolvers).toHaveLength(2);
 
-    // A settles FIRST, with a now-stale answer.
     resolvers[0]?.({
       kind: 'ok',
       changeRequests: [
@@ -662,14 +649,12 @@ describe('ChangeRequestState — F9: a stale resolveBranch across a same-repo re
     });
     await requestA;
 
-    // A's own reply must never have applied (dropped as stale) NOR removed B's still-in-flight
-    // #branchRequests marker — a THIRD concurrent fetch for the same branch must not start.
+    // A's stale reply must neither apply nor remove B's marker.
     expect(pr.byBranch.value.has('feature')).toBe(false);
     void pr.resolveBranch('feature');
     await sleep();
-    expect(resolvers).toHaveLength(2); // still just A and B — no duplicate fetch.
+    expect(resolvers).toHaveLength(2);
 
-    // B settles — its own answer is the one that actually applies.
     resolvers[1]?.({
       kind: 'ok',
       changeRequests: [

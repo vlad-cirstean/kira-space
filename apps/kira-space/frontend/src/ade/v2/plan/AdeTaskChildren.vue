@@ -10,8 +10,6 @@ import AdeChip from '../AdeChip.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { type CardModel, usePlanModel } from './usePlanModel';
 
-// An orchestrator's children: one row per live child, then one muted line for the archived ones.
-// A click selects the child; archived children open from a short list.
 const props = withDefaults(defineProps<{ card: CardModel; testid?: string }>(), {
   testid: 'ade-card-children',
 });

@@ -14,8 +14,7 @@ import { useSessionViews } from '../sessions/useSessionViews';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import AdeAgentsStatusRow from './AdeAgentsStatusRow.vue';
 
-// Popover body of the status bar agents item. Mounted only while open, so the plan model behind
-// the task titles loads on demand.
+// Mounted only while open, so the plan model behind the task titles loads on demand.
 const emit = defineEmits<{ close: [] }>();
 
 const mode = useModeStore();

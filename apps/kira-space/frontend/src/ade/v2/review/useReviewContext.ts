@@ -3,7 +3,6 @@ import { useRepos } from '../../../repo/state/reposQueries';
 import { useBoard } from '../queries';
 import type { ReviewWindowTarget } from '../wire';
 
-/** The board facts a review window shows about its target: task, branch, repo nickname. */
 export function useReviewContext(target: () => ReviewWindowTarget) {
   const board = useBoard();
   const repos = useRepos();

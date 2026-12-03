@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { rowIndent } from './adeRow';
 
-// Block under an AdeRow, aligned to its body rail.
 withDefaults(defineProps<{ depth?: number }>(), { depth: 0 });
 </script>
 

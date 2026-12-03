@@ -3,8 +3,7 @@ import { useFocusSession } from '../queries';
 import { useSessions } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 
-/** The one open path for a session (Needs page, status bar): shows it in its Sessions tab; a
- *  terminal another window holds is raised there first. */
+/** A terminal another window holds is raised there first. */
 export function useOpenSession() {
   const ui = useAdeBoardUiStore();
   const terminals = useTerminalsStore();

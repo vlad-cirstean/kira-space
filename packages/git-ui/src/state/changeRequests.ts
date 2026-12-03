@@ -12,15 +12,15 @@ import { type ShallowRef, shallowRef } from 'vue';
 import type { BridgeClient } from '../bridge/client.ts';
 import { createCancellableTimer } from './cancellableTimer.ts';
 
-/** `ensureSnapshot` worker-pool cap. Small enough that hundreds of branches never open more than a
- *  handful of requests at once, large enough that a normal branch list warms in one or two batches. */
+/** Small enough that hundreds of branches never open more than a handful of requests at
+ * once. */
 const CHANGE_REQUEST_ENSURE_SNAPSHOT_CONCURRENCY = 6;
 
-/** Budget on `rebuildAncestry`'s walk: a long-lived `main` with a PR tip would otherwise walk all loaded history;
- *  pathological cases only. */
+/** Budget on `rebuildAncestry`'s walk: a long-lived `main` with a PR tip would otherwise
+ * walk all loaded history. */
 const CHANGE_REQUEST_ANCESTRY_WALK_BUDGET = 50_000;
 
-/** Repos whose last-known PR facts are kept for an instant restore on a tab/repo switch. */
+/** Last-known PR facts kept for an instant restore on a tab or repo switch. */
 const CHANGE_REQUEST_REPO_CACHE_CAP = 8;
 
 function sameRecords(
@@ -42,30 +42,28 @@ interface RepoFacts {
   readonly indexComplete: boolean;
 }
 
-/** Sole client owner of change request facts (per-commit, per-branch, plus `HostStatus`).
- *  `branch.resolveChangeRequest` is free only for PR-listed branches, so scope `ensureSnapshot`'s `branchNames`. */
+/** Sole client owner of change request facts. `branch.resolveChangeRequest` is free only for
+ * PR-listed branches, so scope `ensureSnapshot`'s `branchNames`. */
 export class ChangeRequestState {
-  /** Per-commit PR records, set only on a resolved `"ok"`; `columns.ts` reads it by sha. An absent sha
-   *  means render nothing (unresolved, in-flight, `disabled` and `unavailable` all collapse to that). */
+  /** Set only on a resolved `"ok"`; `columns.ts` reads it by sha. Absent means render
+   * nothing (unresolved, in-flight, `disabled`, `unavailable`). */
   readonly bySha: ShallowRef<ReadonlyMap<string, readonly ChangeRequestRecord[]>> = shallowRef(
     new Map(),
   );
-  /** Per-branch PR record by short name; absent means no known PR (render nothing, as `bySha`). */
   readonly byBranch: ShallowRef<ReadonlyMap<string, ChangeRequestRecord>> = shallowRef(new Map());
-  /** Commits reachable from a PR branch's tip within the loaded window, by sha. Derived from `byBranch`
-   *  by `rebuildAncestry`, never fetched or written elsewhere. */
+  /** Derived from `byBranch` by `rebuildAncestry`, never written elsewhere. */
   readonly changeRequestByAncestry: ShallowRef<ReadonlyMap<string, ChangeRequestRecord>> =
     shallowRef(new Map());
-  /** Bumped on every `bySha`/`byBranch` change; `CommitGrid.vue` re-renders the message column on it. */
+  /** `CommitGrid.vue` re-renders the message column on it. */
   readonly generation: ShallowRef<number> = shallowRef(0);
-  /** Most recent non-`"ok"` `HostStatus` from either lookup; the commit-detail failure line reads it.
-   *  Never decides what the grid renders. */
+  /** Most recent non-`"ok"` `HostStatus`; the commit-detail failure line reads it, never the
+   * grid. */
   readonly status: ShallowRef<HostStatus | undefined> = shallowRef(undefined);
-  /** Raw result of the last settled `commit.resolveChangeRequests` for the selected sha; `CommitMeta.vue` needs the
-   *  full union `bySha` cannot answer. `undefined` while nothing selected or in flight. */
+  /** `CommitMeta.vue` needs the full union `bySha` cannot answer; `undefined` while nothing
+   * is selected or in flight. */
   readonly selected: ShallowRef<ChangeRequestLookup | undefined> = shallowRef(undefined);
-  /** The host serving this repo (its wording for change requests); `null` with no remote on a
-   *  known host or with the host turned off. Labels read it, never a provider name. */
+  /** `null` with no remote on a known host or with the host off. Labels read it, never a
+   * provider name. */
   readonly host: ShallowRef<GitHostInfo | null> = shallowRef(null);
 
   readonly #bridge: BridgeClient;
@@ -77,33 +75,30 @@ export class ChangeRequestState {
   }, TIMING.preview);
   #selectController: AbortController | undefined;
   readonly #branchRequests = new Set<string>();
-  /** Branches that returned `"ok"` with no PR; without it the `ensureSnapshot` dedup never matched them and
-   *  re-requested forever. */
+  /** Branches that returned `"ok"` with no PR; without it the `ensureSnapshot` dedup never
+   * matched them and re-requested forever. */
   readonly #noBranchChangeRequest = new Set<string>();
-  /** Set when a lookup first answers `"disabled"` (provider off, no host remote); later resolves skip the request
-   *  until the repo changes or `refsChanged` clears it. */
+  /** Set when a lookup first answers `"disabled"`; later resolves skip the request until the
+   * repo changes or `refsChanged` clears it. */
   #disabledForRepo = false;
-  /** The repo's last seen `kiraSpace.gitHost.provider`; a different value drops every fact.
-   *  `undefined` until the repo's first settings event, when the value only revalidates. */
+  /** A different value drops every fact; `undefined` until the repo's first settings event,
+   * which only revalidates. */
   #hostSetting: string | undefined;
   readonly #unsubscribe: () => void;
   readonly #unsubscribeSettings: () => void;
   #headIndex: ReadonlyMap<string, readonly ChangeRequestRecord[]> = new Map();
   #headIndexGeneration = -1;
-  /** Last-known facts of repos switched away from, oldest first. */
   readonly #repoFacts = new Map<string, RepoFacts>();
-  /** Bumped by every `#clear()`; workers capture it with `repoId` so a same-repo clear stops stale warm-up answers. */
+  /** Workers capture it with `repoId` so a same-repo clear stops stale warm-up answers. */
   #clearGeneration = 0;
-  /** True once the server's persisted index holds every change request of the repo: a branch absent
-   *  from `byBranch` then has none, so per-branch lookups are skipped. */
+  /** A branch absent from `byBranch` then has none, so per-branch lookups are skipped. */
   #indexComplete = false;
   #indexInFlight = false;
   #indexQueued = false;
 
   constructor(bridge: BridgeClient) {
     this.#bridge = bridge;
-    // Stale-while-revalidate: the server refreshes its PR cache in the background; facts stay put until the
-    // re-requests settle.
+    // Stale-while-revalidate: facts stay put until the re-requests settle.
     this.#unsubscribe = bridge.on('repo.changed', (event) => {
       if (this.#repoId !== event.repoId) return;
       if (event.kind === 'changeRequestsChanged') void this.#loadIndex();
@@ -116,8 +111,8 @@ export class ChangeRequestState {
       this.#hostSetting = provider;
       if (previous === provider) return;
       if (previous === undefined) {
-        // First event since the repo opened: the prior value is unknown, so keep the restored facts
-        // and refresh them in place instead of dropping them.
+        // First event since the repo opened: the prior value is unknown, so refresh the restored
+        // facts in place instead of dropping them.
         this.#revalidate();
         return;
       }
@@ -129,8 +124,8 @@ export class ChangeRequestState {
     });
   }
 
-  /** On active repo change: cancels in-flight requests, stashes the outgoing facts, shows the incoming repo's
-   *  last-known ones while revalidating. */
+  /** Cancels in-flight requests, stashes the outgoing facts, shows the incoming repo's
+   * last-known ones while revalidating. */
   setRepoId(repoId: string | undefined): void {
     const previous = this.#repoId;
     if (previous !== undefined) this.#stashFacts(previous);
@@ -153,8 +148,8 @@ export class ChangeRequestState {
     if (!this.#indexComplete) void this.#revalidateBranches();
   }
 
-  /** Tells the server the window gained or lost focus: a regain syncs now, a blur only slows the
-   *  periodic cadence. Fail-open like every lookup here. */
+  /** A regain syncs now, a blur only slows the periodic cadence. Fail-open like every lookup
+   * here. */
   async syncFocus(focused: boolean): Promise<void> {
     const repoId = this.#repoId;
     if (repoId === undefined) return;
@@ -165,8 +160,7 @@ export class ChangeRequestState {
     }
   }
 
-  /** Reads the persisted index in one request and applies it in one assignment. Reloads coalesce:
-   *  one in flight, one queued behind it. */
+  /** Reloads coalesce: one in flight, one queued behind it. */
   async #loadIndex(): Promise<void> {
     if (this.#indexInFlight) {
       this.#indexQueued = true;
@@ -252,8 +246,8 @@ export class ChangeRequestState {
     this.generation.value++;
   }
 
-  /** Same-repo refs change: keeps facts on screen, re-asks for the selected commit and PR branches. PR-less branches
-   *  drop to unknown without a host call. */
+  /** Keeps facts on screen, re-asks for the selected commit and PR branches. PR-less
+   * branches drop to unknown without a host call. */
   #revalidate(): void {
     this.#cancelInFlight();
     this.#disabledForRepo = false;
@@ -283,8 +277,8 @@ export class ChangeRequestState {
     await Promise.all(Array.from({ length: workerCount }, worker));
   }
 
-  /** Selection changed (mirrored from `SelectionState`, as `DetailState.select`). Starts the
-   *  `TIMING.preview` debounce, aborting any in-flight request. `null` clears the result immediately. */
+  /** Starts the `TIMING.preview` debounce, aborting any in-flight request. `null` clears the
+   * result immediately. */
   select(sha: string | null): void {
     this.#selectController?.abort();
     this.#selectTimer.stop();
@@ -318,8 +312,7 @@ export class ChangeRequestState {
       this.#applyCommitResult(sha, result);
     } catch (error) {
       if (error instanceof TransportError && error.code === 'cancelled') return;
-      // Fail-open: a transport failure (host-side classifications arrive as `"unavailable"`) leaves the
-      // selection unresolved. Nothing renders or throws.
+      // Fail-open: a transport failure leaves the selection unresolved; nothing renders or throws.
     } finally {
       if (this.#selectController === controller) this.#selectController = undefined;
     }
@@ -346,12 +339,11 @@ export class ChangeRequestState {
     this.#noBranchChangeRequest.clear();
   }
 
-  /** Warms `byBranch` for names not cached or in flight; safe on every popover open. A small worker pool bounds
-   *  concurrency. */
+  /** Safe on every popover open. A small worker pool bounds concurrency. */
   async ensureSnapshot(branchNames: readonly string[]): Promise<void> {
     const repoId = this.#repoId;
-    // Captured before the pool starts: a repo switch or same-repo `refsChanged` clear mid-warm-up must
-    // stop each worker's next request, not only discard answers.
+    // Captured before the pool starts: a clear mid-warm-up must stop each worker's next request,
+    // not only discard answers.
     const generation = this.#clearGeneration;
     if (this.#indexComplete) return;
     const toFetch = branchNames.filter(
@@ -373,8 +365,7 @@ export class ChangeRequestState {
     await Promise.all(Array.from({ length: workerCount }, worker));
   }
 
-  /** Resolves one branch's PR record for the `#123` badge and the search Refs scope. No-op when cached
-   *  or in flight, so render-adjacent callers need no dedup. */
+  /** No-op when cached or in flight, so render-adjacent callers need no dedup. */
   async resolveBranch(branch: string): Promise<void> {
     const repoId = this.#repoId;
     if (repoId === undefined) return;
@@ -434,12 +425,11 @@ export class ChangeRequestState {
     }
   }
 
-  /** Rebuilds `changeRequestByAncestry` from `byBranch`: bounded BFS over `store`'s parents, excluding each
-   *  `baseRef`'s ancestors (like `<base>..<branch>`). `CommitGrid.vue` calls it before `invalidateRowHeights`. */
+  /** Bounded BFS over `store`'s parents, excluding each `baseRef`'s ancestors (like
+   * `<base>..<branch>`). `CommitGrid.vue` calls it before `invalidateRowHeights`. */
   rebuildAncestry(store: CommitStore, budget = CHANGE_REQUEST_ANCESTRY_WALK_BUDGET): void {
     const next = new Map<string, ChangeRequestRecord>();
-    // First-writer-wins: a commit reachable from two PR branches keeps whichever iterates first; deterministic per
-    // rebuild.
+    // First-writer-wins: a commit reachable from two PR branches keeps whichever iterates first.
     const queue: number[] = [];
     const recordOfRow = new Map<number, ChangeRequestRecord>();
     for (const record of this.byBranch.value.values()) {
@@ -450,8 +440,7 @@ export class ChangeRequestState {
       queue.push(row);
     }
 
-    // Rows reachable from a resolved `baseRef` tip are excluded from the walk. `budget` is shared
-    // with the main walk: one bounded cost, not two stacked.
+    // `budget` is shared with the main walk: one bounded cost, not two stacked.
     const excludedRows = new Set<number>();
     const baseAncestorCache = new Map<string, ReadonlySet<number>>();
     const baseAncestorsOf = (baseRef: string): ReadonlySet<number> => {
@@ -503,8 +492,8 @@ export class ChangeRequestState {
     this.changeRequestByAncestry.value = next;
   }
 
-  /** `bySha` first (authoritative), then `changeRequestByAncestry` (derived, never overrides a real answer), else
-   *  `undefined`. */
+  /** `bySha` first (authoritative), then `changeRequestByAncestry` (derived, never overrides
+   * a real answer). */
   changeRequestForCommit(sha: string): readonly ChangeRequestRecord[] | undefined {
     const direct = this.bySha.value.get(sha);
     if (direct !== undefined) return direct;
@@ -512,8 +501,8 @@ export class ChangeRequestState {
     return derived === undefined ? undefined : [derived];
   }
 
-  /** The graph badge's lookup: only PRs whose head is exactly `sha` — from `byBranch` and from
-   *  `bySha` entries whose `headSha` matches. Never ancestry: a branch's non-tip commits get none. */
+  /** Only PRs whose head is exactly `sha`: from `byBranch` and `bySha` entries whose
+   * `headSha` matches. Never ancestry. */
   changeRequestsHeadedAt(sha: string): readonly ChangeRequestRecord[] | undefined {
     if (this.#headIndexGeneration !== this.generation.value) {
       const index = new Map<string, ChangeRequestRecord[]>();

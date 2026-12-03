@@ -4,7 +4,7 @@ import { useFocusOnMount } from '@workbench/behaviour/focus';
 import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
 import { type ComponentPublicInstance, useTemplateRef } from 'vue';
 
-// One status name field: Enter and blur save, Esc reverts. `commit` rejects to keep the text and flag it.
+// `commit` rejects to keep the text and flag it.
 const props = defineProps<{
   name: string;
   label: string;

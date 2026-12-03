@@ -5,7 +5,7 @@ import { t } from '@theme/i18n';
 import { useAgentList } from '@workbench/agent/agentInfo';
 import type { WorkflowStep } from '../../wire';
 
-// Which agent runs the step; empty uses the default provider.
+// Empty uses the default provider.
 const props = defineProps<{ step: WorkflowStep }>();
 const emit = defineEmits<{ patch: [p: Partial<WorkflowStep>] }>();
 const { list: agents } = useAgentList();

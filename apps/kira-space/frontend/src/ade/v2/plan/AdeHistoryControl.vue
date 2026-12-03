@@ -5,7 +5,6 @@ import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import AdeArchivedFinder from './AdeArchivedFinder.vue';
 
-// Compact row in the sticky header: toggles the loaded history, finds any archived task, and hosts a trailing slot.
 defineProps<{ count: number; tip: string; open: boolean }>();
 const emit = defineEmits<{ load: []; hide: []; pick: [taskId: string] }>();
 </script>
