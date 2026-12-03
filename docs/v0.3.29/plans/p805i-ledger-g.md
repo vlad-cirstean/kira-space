@@ -9,7 +9,7 @@
 - internal/terminal/session.go:328 (46 words): ordering invariant, why OnChange fires from remove.
 - internal/terminal/bound.go:117 (50 words): security note, cwd check is not a trust boundary.
 - packages/api-core/src/http/substitute.ts:51 (170 words): grammar of resolve, stage-2 and sanitize contracts.
-- .github/workflows/release.yml:51 width: comment inside a run script; text is shell code.
+- .github/workflows/release.yml:50 width: comment inside a run script; text is shell code.
 - .github/workflows/release-retention.yml:97 width: comment inside a run script; text is shell code.
 - internal/sqlitex/load.go:17 width: line holds a //go:embed directive mention the proof reads.
 - internal/secrets/scope.go:3 (44 words): storage format, frozen scope strings.
