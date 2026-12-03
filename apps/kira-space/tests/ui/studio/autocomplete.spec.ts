@@ -32,24 +32,23 @@ import {
 } from './support/redisFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Three non-Postgres adapters (MariaDB, MongoDB, Redis) captured from real containers. Every scenario drives real
-// DOM/keyboard behaviour; the feature under test (Enter still means "run/apply" with the completion popup open) is
-// renderer-side, so containers are needed only at fixture-capture time.
+// MariaDB, MongoDB and Redis fixtures are captured from real containers, so containers are needed only at capture time.
+// Every scenario drives real DOM/keyboard behavior; the feature (Enter still means "run/apply" with the completion popup
+// open) is renderer-side.
 //
-// Fixture provenance (never hand-write a captured response):
-//   - MariaDB: tests/ui/support/mariadbFixture.ts, `scripts/capture-tree.ts mariadb` against a container seeded with
+// Fixture sources:
+//   - MariaDB: tests/ui/support/mariadbFixture.ts, `scripts/capture-tree.ts mariadb`, seeded by
 //     packages/db-fixtures/fixtures/0002_mariadb_seed.sql.
-//   - MongoDB: tests/ui/support/mongoFixture.ts, `scripts/capture-tree.ts mongo` against Mongo 7 seeded with
+//   - MongoDB: tests/ui/support/mongoFixture.ts, `scripts/capture-tree.ts mongo`, seeded by
 //     packages/db-fixtures/fixtures/0003_mongo_seed.ts.
-//   - Redis: tests/ui/support/redisFixture.ts, a captured `connect()` response only (every Redis scenario here is
-//     client-side completion/lint vocabulary, no data-plane round trip).
-// scripts/capture-tree.ts generalizes capture-postgres-tree.ts to any packages/db-fixtures/support/<adapter>.ts fixture.
+//   - Redis: tests/ui/support/redisFixture.ts, one captured `connect()` response; Redis scenarios are client-side
+//     completion/lint vocabulary with no data-plane round trip.
 //
 // Postgres's `forListeningPorts()` wait strategy hangs under `bun run`'s testcontainers in this sandbox (CLAUDE.md Docker
-// section); MariaDB (`Wait.forHealthCheck()`), Mongo (`Wait.forLogMessage()`) and Redis (default) do not combine with it.
+// section); MariaDB (`Wait.forHealthCheck()`), Mongo (`Wait.forLogMessage()`) and Redis (default) do not use it.
 //
-// Connections are created through the add-connection dialog. 'orange' (the original MariaDB fixture's colour) is not in
-// ConnectionDialog's `CONNECTION_COLOR_CHOICES` (valid only as a stored value), so 'amber', the nearest offered hue, is used.
+// 'orange' is not in ConnectionDialog's `CONNECTION_COLOR_CHOICES` (valid only as a stored value), so connections use
+// 'amber', the nearest offered hue.
 
 test.describe.configure({ timeout: 60_000 });
 

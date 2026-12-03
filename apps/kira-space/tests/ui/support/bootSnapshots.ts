@@ -12,19 +12,14 @@ const KEYCHAIN_AVAILABLE: SecretStorageStatus = {
 };
 
 /**
- * The `Promise.all` `apps/kira-space/frontend/src/main.ts`'s `bootstrap()` fires before `mount()`
- * — `layoutGetAll`/`settingsGetAll`/`codeWorkspaceListRepos`/`tabsList` —
- * answered with an empty, healthy app: defaults, no repositories imported, no tabs. This is what
- * every `tests/ui/` spec's `relaunch()` starts from — Kira Studio's own
- * EMPTY_BOOT_SNAPSHOTS, trimmed to this app's own bootstrap() (no connections/masked
- * columns/ops — none of that exists here).
+ * The `Promise.all` in `apps/kira-space/frontend/src/main.ts`'s `bootstrap()` before `mount()`
+ * (`layoutGetAll`/`settingsGetAll`/`codeWorkspaceListRepos`/`tabsList`), answered with an empty, healthy app: defaults, no
+ * repositories imported, no tabs. Every `tests/ui/` spec's `relaunch()` starts from this.
  *
- * `gitCredentialPending`/`terminalDefaultCwd`/`windowsEnsure` are deliberately
- * absent — every one of them already has a `WILDCARD_DEFAULTS` entry in mockRuntime.ts (nothing
- * here ever needs to override them per-spec the way `tabsList` regularly does), the same "boot
- * call with no committed fixture will ever snapshot it" reasoning as Kira Studio's own array.
- * A spec that DOES care which mode boot lands in (modules.spec.ts) still wins by
- * providing its own `windowsEnsure` snapshot straight to `relaunch()`, same as any other channel.
+ * `gitCredentialPending`/`terminalDefaultCwd`/`windowsEnsure` are absent: each has a `WILDCARD_DEFAULTS` entry in
+ * mockRuntime.ts, and no spec needs to override them the way `tabsList` regularly does. A spec that cares which mode boot
+ * lands in (modules.spec.ts) provides its own `windowsEnsure` snapshot to `relaunch()`.
+ * /
  */
 export const EMPTY_BOOT_SNAPSHOTS: readonly ControlSnapshot[] = [
   { channel: IPC.layoutGetAll, response: defaultLayout },

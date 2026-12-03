@@ -20,25 +20,23 @@ export async function runCoalesceWindow(page: Page): Promise<void> {
 // P81 §7.1 — a thin wrapper over `page.clock.install()`, kept for the doc comment: the one
 // non-obvious constraint below is written once instead of re-derived at each call site.
 
-/** Install Playwright's fake clock, paused. Call this **after** `relaunch()` has booted the
- *  page, never before it — `relaunch()` navigates and waits for `[data-testid="status-bar"]`
- *  (`fixtures.ts:85`-`86`), and timers frozen across boot risk stalling that wait.
+/**
+ * Installs Playwright's fake clock, paused. Call after `relaunch()` has booted the page, never before: `relaunch()`
+ * navigates and waits for `[data-testid="status-bar"]` (`fixtures.ts:85`-`86`), and timers frozen across boot risk stalling
+ * that wait.
  *
- *  `page.clock.install()` alone does not freeze time — timers keep firing on real time until the
- *  clock is explicitly paused (Playwright's own doc for `pauseAt`: "install... and let the page
- *  load naturally... once loaded, pause"). Without the immediate `pauseAt` below, real time spent
- *  on subsequent CDP round trips (e.g. `page.keyboard.type`'s per-character dispatches) keeps
- *  advancing the "fake" clock exactly like the real one — silently defeating the point of
- *  installing it at all. Confirmed empirically: typing 20 characters can by itself burn
- *  60-100ms of real time that a bare `install()` still counts.
+ * `page.clock.install()` alone does not freeze time: timers keep firing on real time until the clock is paused. Without the
+ * immediate `pauseAt` below, real time spent on CDP round trips (e.g. `page.keyboard.type`'s per-character dispatches) keeps
+ * advancing the "fake" clock like the real one. Typing 20 characters alone can burn 60-100ms that a bare `install()`
+ * counts.
  *
- *  Safe for this suite's mock transport: control answers are `page.route` network fulfills
- *  (`support/mockRuntime.ts`), not timer-driven, so freezing time never blocks a response. Any
- *  native timer already scheduled before install keeps running on real time — that's what makes a
- *  mid-test install safe, not just after-boot.
+ * Safe for this suite's mock transport: control answers are `page.route` network fulfills (`support/mockRuntime.ts`), not
+ * timer-driven, so freezing time never blocks a response. A native timer scheduled before install keeps running on real
+ * time, which makes a mid-test install safe.
  *
- *  Callers advance time with `page.clock.runFor(ms)` directly — no wrapper for that; the
- *  Playwright API is the clearer thing to read at the call site. */
+ * Callers advance time with `page.clock.runFor(ms)` directly.
+ * /
+ */
 export async function installFakeTimers(page: Page): Promise<void> {
   await page.clock.install();
   // `pauseAt` rejects a time at or before what the fake clock already considers "now" — and since

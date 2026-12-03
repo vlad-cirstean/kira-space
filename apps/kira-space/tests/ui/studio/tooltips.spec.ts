@@ -18,28 +18,16 @@ import {
 import { assertTooltipShows, tooltipContent } from './support/tooltip';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Ported from tests/e2e/tooltips.spec.ts (P57 D16), against the same real-captured
-// app.composite_pk fixture mutations.spec.ts uses (a genuine PK, no inbound FK — here it's the PK
-// checkbox in ColumnsMenu that scenario 3 needs). The original's own `beforeAll`/`afterAll` and
-// `test.describe.configure({ timeout: 300_000 })` existed only to stand up and tear down a real
-// Docker Postgres container — nothing to port, there is no container in this tier. Its
-// `createConnection` helper was a raw `page.evaluate(() => window.kira.connectionsCreate(...))`
-// call, the pre-migration escape hatch — `window.kira` no longer exists post-M2/M3 (CLAUDE.md's
-// P57 finding), so both connections here are created through the real dialog instead, the same
-// flow mutations.spec.ts's own read-only-connection scenario already uses. Everything else is one
-// continuous session with no relaunch(), so it all ports unchanged.
+// Real-captured app.composite_pk fixture, as mutations.spec.ts uses (a genuine PK with no inbound FK; scenario 3 needs the
+// PK checkbox in ColumnsMenu). Both connections are created through the real dialog, as mutations.spec.ts's read-only
+// connection scenario does, since `window.kira` does not exist. One continuous session, no relaunch().
 //
-// P104 §6.5: scenarios 1-4 (below) exercise controls already converted to the real
-// Tooltip/TooltipTrigger/TooltipContent trio (reka's TooltipProvider owns delay/rearm now —
-// state/tooltip.ts's own timers are gone from these call sites), hit-testing a disabled control
-// (scenario 2, §6.3's span-wrapper pattern) and a control inside an already-open popover
-// (scenario 3, F3(a) — the popover's own backdrop must not swallow the hit test). Scenario 5 and
-// the two geometry tests below exercise SlickGrid's own header cells (§6.4's one residue): that
-// DOM is SlickGrid's, not Vue's, so AttributeTooltip.vue drives the same TooltipProvider/
-// TooltipContent through a pointermove listener scoped to `.slick-header-columns` instead of a
-// real TooltipTrigger. A-final (P104 §8.3) is what finished converting scenario 5 and the
-// geometry tests off the deleted AppTooltip.vue singleton onto this — the last real users of the
-// old mechanism, caught by the same acceptance-gate grep as the primitive call sites.
+// Scenarios 1-4 exercise controls built on the Tooltip/TooltipTrigger/TooltipContent trio (reka's TooltipProvider owns
+// delay/rearm), including hit-testing a disabled control (scenario 2, span-wrapper pattern) and a control inside an
+// already-open popover (scenario 3, whose backdrop must not swallow the hit test). Scenario 5 and the two geometry tests
+// below exercise SlickGrid's own header cells: that DOM is SlickGrid's, not Vue's, so AttributeTooltip.vue drives the same
+// TooltipProvider/TooltipContent through a pointermove listener scoped to `.slick-header-columns` instead of a real
+// TooltipTrigger.
 
 const DB_PATH = 'database:kira_test';
 const APP_PATH = `${DB_PATH}/schema:app`;
@@ -245,36 +233,23 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   expect(consoleErrors).toEqual([]);
 });
 
-// P104 A-final: this pair used to drive the app-owned computeFloatPosition wrapper through the
-// now-deleted AppTooltip.vue singleton. Grid-header tooltips (§6.4) are reka's own TooltipContent
-// now (AttributeTooltip.vue), so the geometry that needs a regression test is reka's own
-// flip/shift, reached the same way production does: a synthetic `data-kira-tip` cell inside the
-// real grid's `.slick-header-columns` (AttributeTooltip's own `container`), not `document.body` —
-// the pointermove listener is scoped to that element (§6.4), and bubbling is DOM-tree-based, so a
-// fixed-position child still reaches it regardless of where in the viewport it visually sits.
-// reka's own TooltipContentImpl defaults to `side: "top"` (not this app's old 'bottom-start'), so
-// the two cases below test the flip/shift this app's markup actually exercises today.
+// Grid-header tooltips are reka's TooltipContent (AttributeTooltip.vue), so the geometry that needs a regression test is
+// reka's flip/shift, reached as production does: a synthetic `data-kira-tip` cell inside the real grid's
+// `.slick-header-columns` (AttributeTooltip's `container`), not `document.body`. The pointermove listener is scoped to that
+// element and bubbling is DOM-tree-based, so a fixed-position child still reaches it wherever it sits in the viewport.
+// reka's TooltipContentImpl defaults to `side: "top"`, so the two cases below test the flip/shift this markup exercises.
 //
-// Real bug found live, this session: slickTheme.css's own `.slick-header-columns { will-change:
-// transform }` (P22's measured header-scroll-flicker fix, unrelated to this test and not to be
-// touched) makes that element the CONTAINING BLOCK for a `position: fixed` descendant — the exact
-// same effect a real `transform` has (CSS spec) — so a `top`/`left`/`right`/`bottom` given to
-// `style` below is no longer viewport-relative once appended; converting the desired
-// viewport-relative box into a `.slick-header-columns`-relative one before assigning it (the same
-// math the containing-block reassignment implies) restores that. That alone still isn't enough,
-// though: the reassignment also means this "fixed" child no longer escapes the normal box/paint
-// tree the way a real viewport-fixed element does, so it's now clipped by `.slick-header`'s own
-// `overflow: clip` (slickTheme.css) one ancestor up whenever it's positioned outside that
-// header's own ~29px header band — confirmed live (`getBoundingClientRect()` reports the intended
-// coordinate correctly; `elementFromPoint()` at that same coordinate finds an unrelated element
-// underneath instead). A real `.hover()` therefore can't reach it for either geometry scenario
-// below (both intentionally place it away from the header's own natural position, to force reka's
-// flip/shift). `hoverInjectedTrigger` dispatches a real, bubbling `pointermove` DOM event targeted
-// at the (correctly, if invisibly, positioned) element directly instead of asking Playwright to
-// hit-test it on screen — same DOM-tree bubble path AttributeTooltip.vue's own listener reads
-// (`closest('[data-kira-tip]')`), same `getBoundingClientRect()` reka's own popper math reads for
-// flip/shift, just without requiring the pixel to be paint-visible for Playwright's own
-// actionability check, which the pane's clipping defeats independent of anything under test here.
+// slickTheme.css's `.slick-header-columns { will-change: transform }` (a measured header-scroll-flicker fix; do not touch)
+// makes that element the CONTAINING BLOCK for a `position: fixed` descendant, as a real `transform` does (CSS spec). A
+// `top`/`left`/`right`/`bottom` given to `style` below is therefore not viewport-relative once appended, so the desired
+// viewport-relative box is converted to a `.slick-header-columns`-relative one before assigning. The reassignment also
+// keeps this "fixed" child inside the normal paint tree, so `.slick-header`'s `overflow: clip` (slickTheme.css) clips it
+// whenever it sits outside the ~29px header band: `getBoundingClientRect()` reports the intended coordinate but
+// `elementFromPoint()` there finds an unrelated element. A real `.hover()` cannot reach it in either scenario (both place
+// it away from the header's natural position to force flip/shift). `hoverInjectedTrigger` instead dispatches a bubbling
+// `pointermove` targeted at the element, the same bubble path AttributeTooltip.vue's listener reads
+// (`closest('[data-kira-tip]')`) and the same `getBoundingClientRect()` reka's popper math reads, without Playwright's
+// actionability check, which the clipping defeats.
 async function injectHeaderTooltipTrigger(
   page: Page,
   style: { top?: string; bottom?: string; left?: string; right?: string },

@@ -1,18 +1,14 @@
-// Package appupdate is the whole update-availability check plus the detached self-update
-// installer (install.go), used by Kira Space — a repo-root package,
-// so it imports nothing under either app's own internal/ (Go's internal/ visibility rule enforces
-// this at compile time). The check itself is one plain net/http GET of the release index asset on
-// the latest GitHub release (not the rate-limited REST API), stepped one minor at a time by
-// internal/releaseline, self-contained and dependency-free (no githost/github, no httpclient,
-// no Wails import — drivable from a plain httptest server, matching the same self-contained shape
-// internal/httpclient states as its own contract).
+// Package appupdate is the update-availability check plus the detached self-update installer (install.go), used by Kira
+// Space. It is a repo-root package, so it imports nothing under either app's internal/ (Go's internal/ visibility rule
+// enforces this at compile time). The check is one plain net/http GET of the release index asset on the latest GitHub
+// release (not the rate-limited REST API), stepped one minor at a time by internal/releaseline. It is self-contained and
+// dependency-free (no githost/github, no httpclient, no Wails import), so a plain httptest server can drive it, the shape
+// internal/httpclient states as its own contract.
 //
-// internal/githost/github is deliberately not reused: every call of
-// apps/kira-space/internal/githost/github is gated on a working,
-// authenticated `gh` CLI (githost/github/discovery.go), and an update check that only runs for
-// users who have installed and logged into the GitHub CLI is not an update check.
-// internal/httpclient is not reused either — it is the user-facing request builder (redirect
-// recording, wire capture, truncation reporting) for a question this package is not asking.
+// internal/githost/github is not reused: every call of apps/kira-space/internal/githost/github is gated on a working,
+// authenticated `gh` CLI (githost/github/discovery.go), and an update check that only runs for users logged into the GitHub
+// CLI is not an update check. internal/httpclient is not reused either: it is the user-facing request builder (redirect
+// recording, wire capture, truncation reporting) for a different question.
 package appupdate
 
 import (

@@ -33,22 +33,22 @@ import {
 } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// Real captures of app.formats, app.wide_table, app.nulls_and_unicode and app.nested_json. Keyboard/DOM-driven
-// CodeMirror and Vue behaviour: format autodetection, beautify, override, timestamp/hex/base64 panes, staging, tab ownership.
+// Real captures of app.formats, app.wide_table, app.nulls_and_unicode and app.nested_json. Keyboard/DOM-driven CodeMirror
+// and Vue behavior: format autodetection, beautify, override, timestamp/hex/base64 panes, staging, tab ownership.
 //
-// Zero-ops invariant (scenario 10): `control.log()`/`stream.ops()` record every call the mocks answered; the editor-only
+// Zero-ops invariant (scenario 10): `control.log()`/`stream.ops()` record every call the mocks answered; editor-only
 // interactions must not grow either log.
 //
 // Scenario 12 does not relaunch: `relaunch()` opens a fresh browser context, so "nothing selected after relaunch" holds by
-// construction and proves nothing.
+// construction.
 //
 // app.nulls_and_unicode's oversized row (1 MB text, 256 KB bytea) arrives already truncated to 65536 characters per cell
-// with `truncatedCells: 2`: the "64 KB" badge in scenario 7 is the adapter's own truncation.
+// with `truncatedCells: 2`; the "64 KB" badge in scenario 7 is the adapter's own truncation.
 //
-// Mock gaps this file needed:
+// Mock gaps:
 //   - Per-cell truncation marker (`isTruncated`/`chunk.truncated` bitset): `LogicalTabularPage.truncatedRows`
 //     (tests/ipc/support/types.ts) and `encodeChunk`'s second argument.
-//   - Local vs UTC readings only differ off a UTC host zone (this sandbox clock is UTC):
+//   - Local and UTC readings differ only off a UTC host zone (this sandbox clock is UTC):
 //     `RelaunchOptions.timezoneId` (tests/ui/fixtures.ts) pins a non-UTC zone.
 
 // CodeMirror binds selectAll to "Mod-a" (Cmd on macOS, Ctrl elsewhere); a literal 'Control+A' no-ops on macOS and typed text

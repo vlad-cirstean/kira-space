@@ -14,22 +14,14 @@ export async function bootstrapConsole(opts: { control?: boolean } = {}) {
   const { data } = await import('../../../../frontend/src/studio/bridge/data');
   restoreAfterEach(data);
 
-  // createTabsStore's saveIfChanged now serialises every save through one
-  // persistent chain (enqueueSave) instead of firing an independent, uninspected promise per call —
-  // correct for real IPC, which always eventually settles, but every console-*.spec.ts here shares
-  // ONE tabsStore singleton across the whole tests/unit run (Pinia + this module's own shared
-  // `pinia`), and opening a console tab below fires a real, un-mocked control.tabsSave whose
-  // generic Call() stub (wailsRuntime.ts) deliberately never settles for a call nobody here awaits.
-  // Before this fix, that was harmless — an independent, forgotten promise. Now it would
-  // permanently wedge the shared chain, starving every later spec's own tabsSave assertions for the
-  // rest of the run.
-  // The benign override is set *before* restoreAfterEach snapshots control, not in beforeEach: the
-  // enqueued save this triggers can settle on a tick past this file's own afterEach (confirmed via
-  // stream-count-honors-filter.spec.ts's identical hazard — only reproduces with ~90+ other spec
-  // files loaded, never in isolation), so a beforeEach/afterEach-scoped override races the chain
-  // back onto the hanging default and wedges it permanently for every later spec in the process —
-  // worse than the leak restoreAfterEach's own comment warns about, since that leak is confined to
-  // one spec file and this one is permanent for the rest of the run.
+  // createTabsStore's saveIfChanged serialises every save through one persistent chain (enqueueSave). Every console-*.spec.ts
+  // shares ONE tabsStore singleton across the tests/unit run (Pinia + this module's shared `pinia`), and opening a console tab
+  // below fires a real, un-mocked control.tabsSave whose generic Call() stub (wailsRuntime.ts) never settles for a call nobody
+  // awaits. That would permanently wedge the shared chain and starve every later spec's tabsSave assertions.
+  // The benign override is set before restoreAfterEach snapshots control, not in beforeEach: the enqueued save can settle on a
+  // tick past this file's afterEach (same hazard as stream-count-honors-filter.spec.ts; only reproduces with ~90+ spec files
+  // loaded), so a beforeEach/afterEach-scoped override races the chain back onto the hanging default and wedges it for every
+  // later spec in the process. That is worse than the single-file leak restoreAfterEach.ts warns about.
   const controlMod = await import('../../../../frontend/src/studio/bridge/control');
   (controlMod.control as unknown as { tabsSave: () => Promise<void> }).tabsSave = () =>
     Promise.resolve();

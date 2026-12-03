@@ -53,27 +53,20 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
       }),
     );
 
-    // Event subscriptions (on*) and appFlushed/windowFlushed (void, fire-and-forget) call no bound
-    // method and return no promise — everything else in `control` is a request/response call
-    // unwrap must guard. Four placeholder arguments cover every method's arity; none of
-    // control.ts's own wrapper bodies inspect argument shape before handing them to the binding.
+    // Event subscriptions (on*) and appFlushed/windowFlushed (void, fire-and-forget) call no bound method and return no
+    // promise; everything else in `control` is a request/response call unwrap must guard. Four placeholder arguments cover
+    // every method's arity; no wrapper body in control.ts inspects argument shape before handing it to the binding.
     //
-    // This list is every control method some other spec file in tests/unit directly overrides
-    // with its own stub (`grep -rhoE "control\.[a-zA-Z]+ = |control as unknown as \{
-    // [a-zA-Z]+:" apps/kira-space/tests/unit`), not a hand-picked guess — `control` is one
-    // shared singleton across the whole bun test process (restoreAfterEach.ts's own comment
-    // documents the hazard class), and bun's test loader evaluates every spec file's top-level
-    // `await import(...)` chain concurrently, not strictly in file order. A snapshot taken from
-    // inside any one spec file can be a few other files' worth of leaked overrides deep by the
-    // time it runs, independent of alphabetical or registration order (confirmed by bisection:
-    // the specific method that leaks in here varies between runs — tabsSave one run,
-    // collectionsList another — and only reproduces once ~90+ other spec files are loaded,
-    // never in isolation or a small subset), so this sweep can't reliably tell "some other
-    // file's still-live stub" apart from "the real binding" for any method on this list. Every
-    // one of them is mechanically identical to a sibling method this sweep still covers
-    // (apiControl.ts/coreControl.ts: `(...args) => unwrap(Service.Method(...))`, the same
-    // shape every untouched method also uses), so excluding them loses no real coverage of
-    // unwrap() itself — re-run the grep above and extend this list if a new override shows up.
+    // This list is every control method another spec in tests/unit overrides with its own stub
+    // (`grep -rhoE "control\.[a-zA-Z]+ = |control as unknown as \{
+    // [a-zA-Z]+:" apps/kira-space/tests/unit`). `control` is one shared singleton across the bun test process (see
+    // restoreAfterEach.ts), and bun's loader evaluates every spec's top-level `await import(...)` chain concurrently, not in
+    // file order. A snapshot taken inside one spec can be several other files' leaked overrides deep (bisected: the leaking
+    // method varies between runs, tabsSave one run and collectionsList another, and only reproduces with ~90+ spec files
+    // loaded), so this sweep cannot tell another file's live stub from the real binding for any method on this list. Each is
+    // mechanically identical to a sibling method the sweep still covers (apiControl.ts/coreControl.ts:
+    // `(...args) => unwrap(Service.Method(...))`), so excluding them loses no coverage of unwrap(). Re-run the grep above and
+    // extend this list if a new override appears.
     const leakProne = new Set([
       'tabsSave',
       'collectionsList',

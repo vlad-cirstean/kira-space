@@ -38,30 +38,22 @@ type WindowDeps struct {
 	StartedAt time.Time
 }
 
-// Options builds one window's options from its own record (D11): the stored rectangle if it has
-// one, a screen-clamped default otherwise, always at its own `/?window=<key>` URL and `Name`
-// (D2 — the shell mints the key and hands it to the renderer this way, since it must be readable
-// synchronously at boot, before hydrateTabs() runs). There is no exact analogue of Electron's
-// show:false/ready-to-show pattern here — WindowRuntimeReady fires only after the frontend has
-// already loaded — a deliberate small divergence, not hidden (§1's window.ts read).
+// Options builds one window's options from its record: the stored rectangle if it has one, a screen-clamped default
+// otherwise, always at its own `/?window=<key>` URL and `Name` (the shell mints the key and hands it to the renderer this
+// way, since it must be readable synchronously at boot, before hydrateTabs() runs). There is no exact analogue of
+// Electron's show:false/ready-to-show pattern: WindowRuntimeReady fires only after the frontend has loaded.
 //
-// primaryWorkArea is the primary screen's work area for the no-stored-rectangle path (P22 D6(a));
-// nil is a legitimate input (falls back to the unclamped 1280×800 default) rather than a caller
-// error. Every window opened at boot is built and handed to Wails before app.Run() (main.go's own
-// top comment: "... -> the main window -> app.Run()"), and on macOS (screen_darwin.go's own
-// `run()`) the screen cache app.Screen.GetPrimary() reads isn't populated until the native run
-// loop's ApplicationDidFinishLaunching fires — strictly after app.Run() is called, never before —
-// so it reliably returns nil for every window opened at startup, and this clamp's fallback is
-// what actually runs there. main.go resolves primaryWorkArea fresh on every openWindow call
-// (round-2 review finding 4) rather than once before Run(), which does let DefaultBounds run with
-// a real work area for a window opened well after Run() — "New Window", or Dock-reopen minting a
-// fresh window — though CascadeFrom (below) supplies its *own* already-resolved bounds directly to
-// Options' `w.Bounds != nil` branch for the common "New Window" case (an existing window to
-// cascade from), bypassing DefaultBounds entirely; DefaultBounds only runs there when CascadeFrom
-// has nothing to cascade from.
+// primaryWorkArea is the primary screen's work area for the no-stored-rectangle path; nil is a legitimate input (falls back
+// to the unclamped 1280×800 default), not a caller error. Every window opened at boot is built and handed to Wails before
+// app.Run() (main.go's top comment), and on macOS (screen_darwin.go's `run()`) the screen cache app.Screen.GetPrimary()
+// reads is not populated until ApplicationDidFinishLaunching fires, strictly after app.Run(). It returns nil for every
+// window opened at startup, so this clamp's fallback is what runs there. main.go resolves primaryWorkArea on every
+// openWindow call rather than once before Run(), so DefaultBounds runs with a real work area for a window opened well after
+// Run() ("New Window", or Dock-reopen minting a fresh window). CascadeFrom (below) supplies its own already-resolved bounds
+// to Options' `w.Bounds != nil` branch for the common "New Window" case, bypassing DefaultBounds; DefaultBounds runs there
+// only when CascadeFrom has nothing to cascade from.
 //
-// cfg.WindowTitle replaces the literal "Kira Studio" (P103 Part 3) — each app's own main.go
-// supplies its own Config at the one call site.
+// cfg.WindowTitle replaces the literal "Kira Studio"; each app's main.go supplies its Config at the one call site.
 func Options(sec SecurityOptions, w WindowRecord, primaryWorkArea *application.Rect, cfg Config) application.WebviewWindowOptions {
 	width, height := DefaultBounds(primaryWorkArea)
 	opts := application.WebviewWindowOptions{

@@ -19,20 +19,15 @@ function countingMatches<T>(items: T[]): { array: T[]; iterations: () => number 
   return { array: proxy, iterations: () => count };
 }
 
-// P2 R1 regression: two related fixes to shared/page/search.ts (and SearchToolbar.vue's own
-// goNext/goPrev, which this file can't reach directly since it's a .vue SFC — covered by their own
-// "whole entry, never a nested mutation" comment instead).
+// Two properties of shared/page/search.ts (and SearchToolbar.vue's goNext/goPrev, which this file cannot reach because it is
+// a .vue SFC; a "whole entry, never a nested mutation" comment covers them).
 //
-// 1. searchState used to be a deep reactive() — every match object in every tab's `matches` array
-//    (potentially thousands, for a large scan) got recursively wrapped in a reactivity Proxy for no
-//    reason, since every writer replaces a tab's entry wholesale rather than mutating a field of an
-//    existing one. It's shallowReactive now — test 1 confirms that directly, and test 2 confirms the
-//    reactive contract that actually matters (a whole-entry replacement is still tracked) survived
-//    the change.
-// 2. createMatchIndex used to rebuild a Set<string> of `${row}:${col}` template-literal keys on every
-//    recompute — a string allocation per match purely to fake an O(1) lookup a nested Map<number,
-//    Set<C>> gets for free with native keys. Tests 3-5 exercise has()/isCurrent() against the new
-//    Map-based implementation, including the string-typed `col` a key/value row uses.
+// 1. searchState is a shallowReactive: every writer replaces a tab's entry wholesale, so deep-wrapping every match object
+//    (potentially thousands for a large scan) in a Proxy would be waste. Test 1 confirms it; test 2 confirms a whole-entry
+//    replacement is still tracked.
+// 2. createMatchIndex uses a nested Map<number, Set<C>> with native keys, not a Set<string> of `${row}:${col}` keys that
+//    would allocate a string per match on every recompute. Tests 3-5 exercise has()/isCurrent() against it, including the
+//    string-typed `col` a key/value row uses.
 
 describe('searchState reactivity (P2 R1)', () => {
   test('1. createPageSearch builds a shallow-reactive searchState, not a deep one', () => {

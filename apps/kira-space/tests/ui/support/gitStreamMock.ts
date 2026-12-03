@@ -87,44 +87,31 @@ function installArgs(args: GitStreamMockArgs): InstallArgs {
   };
 }
 
-// Every git request is a bound GitService call (answered through the patched fetch below); only
-// graph rows ride the `gitgraph` Wails Stream (repo/git/graphStream.ts), mocked through
-// `window._wails.streamFactory`. That is an entirely different wire than mockRuntime.ts's
-// `control.*` Call endpoint or mockStream.ts's own FlatBuffers bulk-data protocol.
-// installGitStreamMock below is a minimal, purpose-built
-// stand-in — real enough to answer the three requests this shallow path actually needs
-// (app.init, repo.list, refs.list) and silent (never crashing, just never resolving) for every
-// other method, which is exactly what a real bootstrap() tolerates: review.session.load and
-// review.resolveBase are awaited but never block the branch picker from rendering.
+// Every git request is a bound GitService call (answered through the patched fetch below); only graph rows ride the
+// `gitgraph` Wails Stream (repo/git/graphStream.ts), mocked through `window._wails.streamFactory`. That is a different wire
+// than mockRuntime.ts's `control.*` Call endpoint or mockStream.ts's FlatBuffers bulk-data protocol.
+// installGitStreamMock is a minimal stand-in: it answers the three requests this shallow path needs (app.init, repo.list,
+// refs.list) and stays silent (never resolves) for every other method, which a real bootstrap() tolerates:
+// review.session.load and review.resolveBase are awaited but never block the branch picker from rendering.
 //
-// P67b §3/§9: moved out of repo-workspace.spec.ts (its original, sole caller) so
-// repo-graph-lifecycle.spec.ts can drive the same socket double for its two bug-regression cases.
-// The socket's own `readyState`/`onopen` timing is the one thing both bugs hinge on:
-//  - it starts CONNECTING (0) and flips to OPEN (1) only after a real macrotask (`setTimeout`),
-//    the same "Stream() returns before the handshake completes" ordering the real WailsSocket has
-//    (§3's own root cause) — an opened-synchronously double would make bug 2's regression pass
-//    vacuously regardless of whether streamChannel.ts's open-ack gate is present.
-//  - `send()` now THROWS on a CONNECTING socket, mirroring `@wailsio/runtime`'s own
-//    `WailsSocket.send` (§3's root-cause quote) — without this, the pre-fix `post` (a bare
-//    `socket.send(...)`) would silently succeed against this double even though the real socket
-//    throws, which is the same vacuous-pass risk from the opposite direction.
-// P76 §12.2: `extraResults` is optional and additive — merged into `resultByMethod` only for a
-// caller that passes it, so `repo-graph-lifecycle.spec.ts`'s own bootstrap() (and every other
-// existing caller) keeps hanging on every method beyond the three above exactly as before. Adding
-// `repo.open`/`blame.line` globally would let bootstrap() proceed past a point it currently hangs
-// at, a behavior change for specs that never asked for it (P74/P75 both recorded this mock's own
-// missing graph.stream/commit.detail as a known gap — this stays additive for the same reason).
+// The socket's `readyState`/`onopen` timing is what repo-graph-lifecycle.spec.ts's two bug-regression cases hinge on:
+//  - It starts CONNECTING (0) and flips to OPEN (1) only after a real macrotask (`setTimeout`), the "Stream() returns
+//    before the handshake completes" ordering of the real WailsSocket. A synchronously opened double would let bug 2's
+//    regression pass vacuously whether or not streamChannel.ts's open-ack gate exists.
+//  - `send()` THROWS on a CONNECTING socket, as `@wailsio/runtime`'s `WailsSocket.send` does. Otherwise a bare
+//    `socket.send(...)` would silently succeed against this double, the same vacuous-pass risk from the other side.
 //
-// P114 §3.1: two install paths share the browser-side body (`installInBrowser`) below.
-// `installGitStreamMock` (`page.evaluate`) is the default — install per-spec, right before the
-// click that first opens the git transport. `installGitStreamMockOnInit` (`page.addInitScript`) is
-// for a launch whose *boot itself* opens the transport (a restored, active repo-file tab —
-// `main.ts`'s post-hydrate fall-forward mounts it before the first click is possible), so the mock
-// must exist before any page script runs. `page.addInitScript` JSON-serializes its args: an
-// `undefined` value drops its key entirely, which then hangs that method forever in the mock
-// (`method in resultByMethod` is false). `page.evaluate` preserves `undefined` as a real value, so
-// existing per-spec callers can pass `'repo.open': undefined` safely — an init-script caller must
-// use `'repo.open': null` (or any JSON-safe value) instead.
+// `extraResults` is optional and additive: merged into `resultByMethod` only for a caller that passes it, so every other
+// caller keeps hanging on every method beyond the three above. Adding `repo.open`/`blame.line` globally would let
+// bootstrap() proceed past a point it currently hangs at, a behavior change for specs that never asked for it.
+//
+// Two install paths share the browser-side body (`installInBrowser`). `installGitStreamMock` (`page.evaluate`) is the
+// default: install per-spec, right before the click that first opens the git transport. `installGitStreamMockOnInit`
+// (`page.addInitScript`) is for a launch whose boot itself opens the transport (a restored, active repo-file tab: `main.ts`'s
+// post-hydrate fall-forward mounts it before the first click), so the mock must exist before any page script runs.
+// `page.addInitScript` JSON-serializes its args: an `undefined` value drops its key, which then hangs that method forever in
+// the mock (`method in resultByMethod` is false). `page.evaluate` preserves `undefined`, so per-spec callers can pass
+// `'repo.open': undefined`; an init-script caller must use `'repo.open': null` (or any JSON-safe value).
 export interface GitStreamMockArgs {
   repoId: string;
   extraResults?: Record<string, unknown>;

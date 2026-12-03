@@ -1,18 +1,15 @@
-// Package metrics is the Go analogue of Electron's app.getAppMetrics(): it sums memory and CPU
-// across the app's whole process set on a timer, and it is also the instrument gate
-// G1 is measured with. The memory figure is RSS everywhere except darwin, where it is
-// ri_phys_footprint (proc_pid_rusage(RUSAGE_INFO_V2)) — the figure Activity Monitor's own "Memory"
-// column shows, which excludes shared system pages RSS double-counts across this app's own
-// multi-process set. cmd/g1measure, this package's own throwaway RSS-only measurement
-// tool, is unaffected — see its own header comment.
+// Package metrics is the Go analogue of Electron's app.getAppMetrics(): it sums memory and CPU across the app's whole
+// process set on a timer, and is the instrument gate G1 is measured with. The memory figure is RSS everywhere except
+// darwin, where it is ri_phys_footprint (proc_pid_rusage(RUSAGE_INFO_V2)), the figure Activity Monitor's "Memory" column
+// shows; it excludes shared system pages RSS double-counts across the app's multi-process set. cmd/g1measure, a throwaway
+// RSS-only measurement tool, is unaffected (see its header comment).
 //
-// The process set is not obvious and getting it wrong invalidates any measurement built on this
-// package. It has three disjoint groups. App: a native webview's helper processes (WebKitGTK's
-// WebProcess/NetworkProcess on Linux, WKWebView's com.apple.WebKit.* helpers on macOS) are not
-// children of this process in the ppid sense, so the app is matched by executable path substring.
-// Agents: the descendant trees of the root pids registered in procroots.Agents (the caller
-// passes them in), walked over the one process table listed per tick. An agent pid never also
-// counts as App. Scripts: the descendant trees of root pids in procroots.Scripts, minus agent pids.
+// The process set is not obvious, and getting it wrong invalidates any measurement built on this package. It has three
+// disjoint groups. App: a native webview's helper processes (WebKitGTK's WebProcess/NetworkProcess on Linux, WKWebView's
+// com.apple.WebKit.* helpers on macOS) are not children of this process in the ppid sense, so the app is matched by
+// executable path substring. Agents: the descendant trees of the root pids registered in procroots.Agents (the caller
+// passes them in), walked over the one process table listed per tick. An agent pid never also counts as App. Scripts: the
+// descendant trees of root pids in procroots.Scripts, minus agent pids.
 package metrics
 
 import (
@@ -219,35 +216,25 @@ type procEntry struct {
 	exe  string
 }
 
-// AppProcessSet finds this app's own process set: pids matching anchorNeedles directly (this
-// app's own executable, which lives under a bundle path unique to this app), plus pids matching
-// helperNeedles (e.g. "com.apple.WebKit" for WKWebView's XPC helpers) that are actually this app's
-// own helpers — not simply every process on the machine whose executable happens to match the
-// substring.
+// AppProcessSet finds this app's own process set: pids matching anchorNeedles directly (this app's executable, which lives
+// under a bundle path unique to it), plus pids matching helperNeedles (e.g. "com.apple.WebKit" for WKWebView's XPC helpers)
+// that are this app's own helpers, not every process on the machine whose executable matches the substring.
 //
-// Why the helper/anchor split exists: a native webview's helper processes are not children of
-// this app in the ppid sense (WKWebView's are reparented to launchd, ppid=1), so a plain substring
-// match over-matches — confirmed on a real machine measuring P52 gate G1: "com.apple.WebKit"
-// matched Messages' and Notes' own idle WebContent/GPU/Networking helpers too, inflating a 215 MB
-// reading to 300 MB. On darwin, macOS itself tracks which process is "responsible" for launching
-// each XPC service (the same mechanism Activity Monitor uses to group them visually) via
-// responsibility_get_pid_responsible_for_pid, so helper pids are kept only when that resolves to
-// one of the anchor pids. On every other platform responsiblePID returns -1 (unknown), so helper
-// pids are kept unfiltered — correct there specifically because P52 §2.3 already confirmed
-// WebKitGTK's own helpers really are ppid children on Linux, so this over-match risk doesn't arise.
+// Why the helper/anchor split exists: a native webview's helper processes are not children of this app in the ppid sense
+// (WKWebView's are reparented to launchd, ppid=1), so a plain substring match over-matches. Measured on a real machine
+// against gate G1: "com.apple.WebKit" also matched Messages' and Notes' idle WebContent/GPU/Networking helpers, inflating a
+// 215 MB reading to 300 MB. On darwin, macOS tracks which process is "responsible" for launching each XPC service (the
+// mechanism Activity Monitor uses to group them) via responsibility_get_pid_responsible_for_pid, so helper pids are kept
+// only when that resolves to an anchor pid. On every other platform responsiblePID returns -1 (unknown) and helper pids are
+// kept unfiltered; that is correct there because WebKitGTK's helpers really are ppid children on Linux.
 //
-// Scans the system's process table exactly once, regardless of how many needles are given (P57
-// finding: an earlier version called MatchingPIDs — a full process.Processes() enumeration plus
-// an Exe() syscall on every process on the machine — once per needle, i.e. once per *element* of
-// AnchorNeedles/HelperNeedles combined. With this app's own needle lists that's several full
-// system-wide scans every 5s tick for the life of the process, almost all of it re-deriving the
-// exact same process-to-executable-path facts over and over. One scan, checked against every
-// needle per process, produces the identical result for a small, fixed syscall cost instead of one
-// that scales with the needle count).
+// Scans the process table exactly once, however many needles are given. Scanning once per needle (a full
+// process.Processes() enumeration plus an Exe() syscall on every process) meant several system-wide scans every 5s tick for
+// the life of the process, re-deriving the same process-to-executable-path facts each time. One scan checked against every
+// needle gives the identical result for a small, fixed syscall cost.
 //
-// listProcesses is platform-selected (processlist_darwin.go's proc_listpids+proc_pidpath, or
-// processlist_other.go's gopsutil process.Processes()+Exe() — P7 F8): the matching rule below is
-// unaffected by which one supplied procEntry's pid/exe pairs.
+// listProcesses is platform-selected (processlist_darwin.go's proc_listpids+proc_pidpath, or processlist_other.go's
+// gopsutil process.Processes()+Exe()); the matching rule below is unaffected by which one supplied procEntry's pid/exe pairs.
 func AppProcessSet(anchorNeedles, helperNeedles []string) ([]int32, error) {
 	set, err := ProcessSets(anchorNeedles, helperNeedles, nil, nil)
 	return set.App, err
@@ -352,21 +339,16 @@ func containsAny(s string, needles []string) bool {
 	return false
 }
 
-// CachedPIDs wraps a pid-resolving func (AppProcessSet, in production) so a caller that samples
-// on a fixed cadence for the life of the process — main.go's own metrics ticker — doesn't walk
-// every process on the machine on every single tick: resolve only runs once every
-// rescanEvery calls; between full resolves, the pids it found are kept as long as they still name
-// the same OS process (a fresh, targeted process.NewProcess(pid).CreateTime() lookup — cheap
-// compared to resolve's own Exe() lookup on every process on the machine — still matches what was
-// recorded at the last full resolve). A pid whose process has exited, possibly with the pid number
-// already reused by something else entirely, is dropped rather than kept or misattributed, and is
-// picked up again (correctly, whatever it now maps to) on the next resolve.
+// CachedPIDs wraps a pid-resolving func (AppProcessSet, in production) so a caller that samples on a fixed cadence for the
+// life of the process (main.go's metrics ticker) does not walk every process on the machine on every tick. resolve runs once
+// every rescanEvery calls. Between full resolves, the pids it found are kept while they still name the same OS process: a
+// fresh, targeted process.NewProcess(pid).CreateTime() lookup (cheap next to resolve's Exe() lookup on every process) must
+// still match what the last full resolve recorded. A pid whose process has exited, possibly with the number already reused
+// by another process, is dropped rather than kept or misattributed, and is picked up again on the next resolve.
 //
-// Deliberately never reuses a *process.Process handle across calls to re-check CreateTime:
-// gopsutil's own CreateTime caches its answer on the Process value forever after the first
-// successful call, so a long-lived handle for an exited pid would keep reporting its old answer
-// rather than surfacing that the pid died — only a fresh process.NewProcess(pid) queries the OS
-// again.
+// It never reuses a *process.Process handle across calls to re-check CreateTime: gopsutil's CreateTime caches its answer on
+// the Process value after the first successful call, so a long-lived handle for an exited pid would keep reporting its old
+// answer. Only a fresh process.NewProcess(pid) queries the OS again.
 type CachedPIDs struct {
 	resolve     func() (ProcessSet, error)
 	rescanEvery int

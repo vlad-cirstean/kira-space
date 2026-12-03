@@ -1,19 +1,13 @@
-// P21 round 3 performance finding 2: findRanges(doc, query) walked the whole document with no
-// memoisation, and was called for the *same* (doc, query) pair up to five times per keystroke
-// (ResponseFindBar.vue's matchCounts + scrollToCurrent, ResponsePane.vue's perTargetHighlighters,
-// rangeHighlightPlugin's own constructor/update). The fix hoists the actual match-position walk
-// behind a small bounded cache — `currentIndex` only relabels which position gets the "current"
-// class, so it never needs to bust the cache. findRanges.ts imports nothing that reaches
+// findRanges(doc, query) walks the whole document, and is called for the same (doc, query) pair up to five times per
+// keystroke (ResponseFindBar.vue's matchCounts + scrollToCurrent, ResponsePane.vue's perTargetHighlighters,
+// rangeHighlightPlugin's constructor/update). The match-position walk sits behind a small bounded cache; `currentIndex` only
+// relabels which position gets the "current" class, so it never busts the cache. findRanges.ts imports nothing that reaches
 // window/bridge, so no window stub is needed.
 //
-// P28 D11: the probe below counts RegExp.prototype.exec calls rather than String toLowerCase ones.
-// The walk is a compiled pattern now (editor/searchPattern.ts, shared with the data views' own
-// scanner) instead of a lowercased indexOf loop, so toLowerCase is no longer called at all and an
-// instrumented copy of it counted zero for both a hit and a miss — i.e. the old probe would have
-// passed vacuously whether or not the cache still worked. `exec` is what the walk actually does:
-// one call per match plus one that returns null, so a full walk is (matches + 1) and a cache hit is
-// exactly 0. The cache's own contract — keyed on (doc, query, options), currentIndex-insensitive,
-// bounded at 4 — is unchanged and is what these three tests still assert.
+// The probe counts RegExp.prototype.exec calls: the walk is a compiled pattern (editor/searchPattern.ts, shared with the data
+// views' scanner), so a toLowerCase probe would count zero on hit and miss alike and pass vacuously. A full walk is
+// (matches + 1) `exec` calls (one per match plus one returning null); a cache hit is exactly 0. The cache contract, keyed on
+// (doc, query, options), currentIndex-insensitive, bounded at 4, is what the three tests assert.
 import { describe, expect, test } from 'bun:test';
 import { findRanges } from '../../../frontend/src/studio/editor/findRanges';
 

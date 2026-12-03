@@ -19,20 +19,15 @@ import { benignTabsSave } from './support/benignTabsSave.ts';
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// wailsRuntime.ts's mocked transport deliberately never settles an unmocked call — useVariablesStore
-// and useCollectionsStore below each mount a permanent, eager `useQuery` (apiQueries.ts) the moment
-// the store is created, so both need a resolving default in place *before* that first call, or its
-// own initial fetch hangs forever and wedges every later invalidateQueries-triggered refetch behind
-// it. Set before restoreAfterEach's own snapshot, so each test's afterEach restores to this benign
-// default rather than reintroducing the hang.
+// wailsRuntime.ts's mocked transport never settles an unmocked call. useVariablesStore and useCollectionsStore each mount a
+// permanent, eager `useQuery` (apiQueries.ts) when the store is created, so both need a resolving default before that first
+// call, or the initial fetch hangs and wedges every later invalidateQueries-triggered refetch. Set before restoreAfterEach's
+// snapshot, so each test's afterEach restores to this benign default.
 //
-// P112: restoreAfterEach's own snapshot is taken *after* these two overrides (deliberately, so the
-// per-test reset keeps the benign default rather than reintroducing the hang) — which means it
-// never restores the *true* originals, and `control` is one process-wide singleton (restoreAfterEach.ts's
-// own documented hazard: a spec's stub that outlives its file leaks into whatever runs next in the
-// same bun test process). Captured here and restored in afterAll, so bridge-unwrap.spec.ts's
-// generic "every control method rejects" check never sees this file's own defaults once this file's
-// own tests are done.
+// That snapshot is taken after these two overrides, so it never restores the true originals, and `control` is one
+// process-wide singleton (restoreAfterEach.ts documents the hazard: a stub that outlives its file leaks into whatever runs
+// next in the same bun test process). The originals are captured here and restored in afterAll, so bridge-unwrap.spec.ts's
+// "every control method rejects" check never sees this file's defaults.
 const originalVariablesListEnvironments = control.variablesListEnvironments;
 const originalCollectionsList = control.collectionsList;
 const originalTabsSave = control.tabsSave;

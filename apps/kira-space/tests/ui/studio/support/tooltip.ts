@@ -13,28 +13,23 @@ export const tooltipContent = (page: Page): Locator =>
  *  one long window every time observed. */
 const ATTEMPT_TIMEOUT_MS = 600;
 
-/** Hovers `trigger` and asserts the real tooltip becomes visible with `text`, well within
- *  TooltipProvider's 400 ms delayDuration. toContainText, not toHaveText: reka's own
- *  TooltipContent renders a visually-hidden a11y mirror span alongside the visible text, so a
- *  bare .textContent read sees the text doubled. `timeoutMs` covers only the final content match,
- *  for a tooltip whose text depends on data that is still loading (e.g. an async row count) — it
- *  does not widen the open-visibility wait below.
+/**
+ * Hovers `trigger` and asserts the real tooltip becomes visible with `text`, well within TooltipProvider's 400 ms
+ * delayDuration. toContainText, not toHaveText: reka's TooltipContent renders a visually-hidden a11y mirror span next to the
+ * visible text, so a bare .textContent read sees the text doubled. `timeoutMs` covers only the final content match, for a
+ * tooltip whose text depends on data still loading (e.g. an async row count); it does not widen the open-visibility wait.
  *
- *  Two independent reasons a single, plain hover can land dark, confirmed by tracing reka's own
- *  source and instrumenting real event delivery against this exact app build:
- *   1. reka's TooltipTrigger opens on `pointermove`, not `pointerenter`/`mouseenter`. A hover
- *      whose target coincides with the pointer's last position dispatches no real pointer event
- *      at all (there's no move), e.g. right after clicking a context-menu item that renders near
- *      the trigger — so every attempt below moves to a neutral corner first, making each hover a
- *      genuine move-in.
- *   2. Even with that fixed, a tree row's status dot (whose own `Tooltip :disabled` only just
- *      flipped false off freshly-arrived data) still needs a second hover cycle in practice: an
- *      `expect(...).toBeVisible({ timeout })` waited *past* `ATTEMPT_TIMEOUT_MS` (1000 ms tried,
- *      repeatedly) never once opened it, while a wait held *at* `ATTEMPT_TIMEOUT_MS` and retried
- *      opened it on the 2nd attempt every time (8/8 runs) — a genuine, reproducible quirk in how
- *      reka's own delay/skip-delay timers interact with a longer poll, not settled further here.
- *      So a failed attempt retries with a fresh hover instead of failing outright, bounded by an
- *      overall deadline. */
+ * A single plain hover can land dark for two reasons:
+ *  1. reka's TooltipTrigger opens on `pointermove`, not `pointerenter`/`mouseenter`. A hover whose target coincides with
+ *     the pointer's last position dispatches no pointer event (e.g. right after clicking a context-menu item that renders
+ *     near the trigger), so every attempt first moves to a neutral corner, making each hover a genuine move-in.
+ *  2. A tree row's status dot (whose `Tooltip :disabled` only just flipped false off freshly-arrived data) still needs a
+ *     second hover cycle: an `expect(...).toBeVisible({ timeout })` waiting past `ATTEMPT_TIMEOUT_MS` (1000 ms) never opened
+ *     it, while a wait held at `ATTEMPT_TIMEOUT_MS` and retried opened it on the 2nd attempt (8/8 runs). The cause is
+ *     reka's delay/skip-delay timers interacting with a longer poll; not settled further.
+ *  So a failed attempt retries with a fresh hover, bounded by an overall deadline.
+ * /
+ */
 export async function assertTooltipShows(
   page: Page,
   trigger: Locator,

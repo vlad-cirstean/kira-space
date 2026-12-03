@@ -32,18 +32,18 @@ import {
 import { findRow, settleFrames } from './support/tree';
 
 // Real captures of app.big_rows (1,000,000 rows, id/hash=md5(id), packages/db-fixtures/fixtures/0001_seed.sql) and
-// app.nulls_and_unicode via scripts/capture-postgres-tree.ts, which supports a cursor backreference ("after:<i>"/"before:<i>",
-// resolved against an earlier read step's nextToken/prevToken) and a `cancelAfterMs` step racing a real `adapter:cancel`
-// against an in-flight read to capture a genuine mid-flight-cancellation error.
+// app.nulls_and_unicode via scripts/capture-postgres-tree.ts. The capture supports a cursor backreference
+// ("after:<i>"/"before:<i>", resolved against an earlier read step's nextToken/prevToken) and a `cancelAfterMs` step racing
+// a real `adapter:cancel` against an in-flight read.
 //
 // Not covered:
-// - A cross-process "saved filter survives relaunch" check: `tests/ui/fixtures.ts` rules out persistence for this tier.
-// - `OpRecordLike`/`getOps()`: no `window.kira` exists. Op-log counts are replaced by `stream.ops()` (`mockStream.ts` records
-//   every `PortRequest` the UI sent) filtered by op. A cancelled op's status is replaced by its DOM consequence: the previous
+// - "Saved filter survives relaunch": `tests/ui/fixtures.ts` rules out persistence for this tier.
+// - `OpRecordLike`/`getOps()`: no `window.kira` exists. `stream.ops()` (`mockStream.ts` records every `PortRequest` the UI
+//   sent) filtered by op replaces op-log counts. A cancelled op's status is replaced by its DOM consequence: the previous
 //   page stays and the Stop/Refresh buttons flip back (`can-stop`/`can-refresh` follow `rt.opId`, which `applyLoadFailure`'s
 //   cancelled branch clears).
-// - The server-side L3 page-cache hit/miss distinction: the mock has no cache (it replays the matching snapshot) and a read
-//   response's `source` field is not rendered for this view (unlike `definition.spec.ts`'s `data-source`). Pagination
+// - The server-side L3 page-cache hit/miss distinction: the mock has no cache (it replays the matching snapshot) and this
+//   view does not render a read response's `source` field (unlike `definition.spec.ts`'s `data-source`). Pagination
 //   determinism is covered (next/prev/next returns the same captured page; a refresh sends exactly one new `data:read`).
 // - `navigator.clipboard.readText()`: Playwright's clipboard-permission grant is Chromium-only and this tier runs WebKit
 //   (matching a packaged build). A `writeText` spy (`installClipboardSpy`/`lastClipboardWrite`) checks "one clipboard line
@@ -56,7 +56,7 @@ import { findRow, settleFrames } from './support/tree';
 //
 // `queriesList`/`queriesHistoryList`/`queriesSave` are Go/SQLite storage (`QueriesService`), not routed through the Postgres
 // adapter the capture harness wires up: `SAVED_SMALL_IDS`/`HISTORY_SMALL_IDS` are schema-accurate fixture data
-// (`FilterHistoryEntry`/`SavedFilterQuery`), not captured responses.
+// (`FilterHistoryEntry`/`SavedFilterQuery`), not captures.
 
 const CONNECTION_ID = 'conn-data-view';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Data View DB', 'green');

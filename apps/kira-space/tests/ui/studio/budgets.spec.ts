@@ -27,19 +27,18 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// None of the five wall-clock measurements involves a live backend round trip in the measured window. Each times a click,
-// scroll or keystroke against data the app already holds (the fetched page, a cached tree node, loaded schema); the
-// `data:read`/`treeChildren` call that fills that memory finishes before `measureClickToDom`/`measureScrollResponses`
-// starts its clock. A mocked reply therefore changes nothing: grid virtualization re-render, CellEditorDock mount,
-// TabStrip cached-tab activation, VirtualList cached-children re-render and CodeMirror local autocomplete are all renderer
-// work. `window.__kiraGridScrollWorkStart` (`measure.ts`'s `measureScrollResponses`) is the renderer-owned hook.
+// None of the five wall-clock measurements includes a live backend round trip. Each times a click, scroll or keystroke
+// against data the app already holds; the `data:read`/`treeChildren` call that fills it finishes before
+// `measureClickToDom`/`measureScrollResponses` starts its clock. A mocked reply changes nothing: grid virtualization
+// re-render, CellEditorDock mount, TabStrip cached-tab activation, VirtualList cached-children re-render and CodeMirror
+// local autocomplete are all renderer work. `window.__kiraGridScrollWorkStart` (`measure.ts`'s `measureScrollResponses`) is
+// the renderer-owned hook.
 //
-// The absolute budgets (8ms/50ms/200ms, docs/PERF.md §2.1) apply unchanged: they measure renderer re-render cost.
+// The absolute budgets (8ms/50ms/200ms, docs/PERF.md §2.1) measure renderer re-render cost.
 //
-// `app.scroll_grid` (60 cols x 5000 rows) has a real capture from scripts/capture-postgres-tree.ts's `seedScrollGrid`
-// step: column dataTypes (`id` integer PK, `col1..col60` text not null), the opaque pageSize=100 cursor token and the
-// children-listing shape. Cell content (`'row ' + i + ' col ' + j`) is generated like `bigRowsRows`
-// (`postgresFixture.ts`), not inlined.
+// `app.scroll_grid` (60 cols x 5000 rows) is a real capture from capture-postgres-tree.ts's `seedScrollGrid` step: column
+// dataTypes (`id` integer PK, `col1..col60` text not null), the opaque pageSize=100 cursor token and the children-listing
+// shape. Cell content (`'row ' + i + ' col ' + j`) is generated like `bigRowsRows` (`postgresFixture.ts`).
 // `app.big_rows` at pageSize=10000 is `postgresFixture.ts`'s `bigRowsHugePage()` (shared with `perf.spec.ts`).
 // `app.wide_table` reuses `cellEditorCaptures.ts`'s `WIDE_TABLE_COLUMNS`/`WIDE_TABLE_ROWS`.
 

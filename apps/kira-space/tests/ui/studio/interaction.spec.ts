@@ -30,33 +30,32 @@ import {
 import { connectionRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
 // Real captures of the regions -> customers -> orders -> order_items <- products FK graph and app.composite_pk's filter,
-// sort and projection reads (scripts/capture-postgres-tree.ts). Three things are not covered:
+// sort and projection reads (scripts/capture-postgres-tree.ts). Not covered:
 //
-// 1. No "Operations panel" scenario. `state/ops.ts`'s `hydrateOps()` fetches `opsRecent()` once at boot and then relies on
-//    the live `control.onOpUpdate` push (a Wails `Events.On` subscription). `tests/ui/support/mockRuntime.ts` intercepts
-//    only the `Call` RPC endpoint and has no `Events.On`, so an `op-row` for a statement run during the test never
-//    appears. The op menu actions (reveal-tab/copy-command/copy-error/re-run/cancel) have no coverage surface.
-// 2. No native-menu keyboard shortcut scenario (Command Palette, Window next/previous/close tab, View find/refresh/run
-//    statement/run all). These accelerators are owned only by the native menu (`shared/domain/shortcuts.ts`), never a
-//    local keydown handler: each of `onCommandPalette`/`onTabNext`/`onTabPrev`/`onTabClose`/`onViewFind`/`onViewRefresh`/
-//    `onViewRun`/`onViewRunAll` in `App.vue` is wired to a `control.onXxx` push listener with no `matchesShortcut`/
-//    `shortcutFor` call site. There is no `ElectronApplication` in this tier, and no keyboard path or button underneath
-//    (the Command Palette has no other entry). Same root cause as (1): any `global: true` shortcut or live
-//    `control.onXxx` push is out of reach here. Run Statement/Run All and grid refresh stay covered by `console.spec.ts`
-//    and the toolbar-button paths below.
-// 3. No `window.kira` helpers: `createConnection()` is a dialog-driven creation (`connectAndExpand`, as in
-//    `console.spec.ts`); `getOps()` has nothing to port onto given (1).
+// 1. "Operations panel": `state/ops.ts`'s `hydrateOps()` fetches `opsRecent()` once at boot, then relies on the live
+//    `control.onOpUpdate` push (a Wails `Events.On` subscription). `tests/ui/support/mockRuntime.ts` intercepts only the
+//    `Call` RPC endpoint and has no `Events.On`, so an `op-row` never appears. The op menu actions
+//    (reveal-tab/copy-command/copy-error/re-run/cancel) have no coverage surface.
+// 2. Native-menu keyboard shortcuts (Command Palette, Window next/previous/close tab, View find/refresh/run statement/run
+//    all). Only the native menu owns these accelerators (`shared/domain/shortcuts.ts`), never a local keydown handler: each
+//    of `onCommandPalette`/`onTabNext`/`onTabPrev`/`onTabClose`/`onViewFind`/`onViewRefresh`/`onViewRun`/`onViewRunAll` in
+//    `App.vue` is wired to a `control.onXxx` push listener with no `matchesShortcut`/`shortcutFor` call site. This tier has
+//    no `ElectronApplication` and no keyboard path or button underneath. Same root cause as (1): a `global: true` shortcut
+//    or live `control.onXxx` push is out of reach. `console.spec.ts` and the toolbar-button paths below cover Run
+//    Statement/Run All and grid refresh.
+// 3. `window.kira` helpers: `createConnection()` creates through the dialog (`connectAndExpand`, as in `console.spec.ts`);
+//    `getOps()` has nothing to port given (1).
 //
 // `navigator.clipboard.readText()` throws `NotAllowedError` under Playwright's WebKit even with `clipboard-read` granted
 // (an ungestured read). `installClipboardShim` replaces `navigator.clipboard` with an in-memory store via
 // `page.addInitScript` plus one reload; `copyText()` and the grid's `onPaste()` call the same interface either way.
 //
-// Playwright's bundled WebKit reports `navigator.userAgent` as `Macintosh` on every host OS (verified:
-// `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 ...`). `renderer/shortcuts/keys.ts`'s `isMac` reads
-// it inside the page, so a `process.platform === 'darwin'` check in the test picks the wrong branch: `grid.deleteRows`'s
-// mac-only override (`Cmd+Backspace`) made a plain 'Delete' press match nothing. `DUPLICATE_KEY`/`COPY_KEY`/`DELETE_KEY`
-// therefore derive from the page's `navigator.userAgent` after `relaunch()`. `TOGGLE_MODIFIER` (Control vs. Meta for a
-// gutter toggle-click) is an OS-level input quirk on macOS hardware, not a UA read, so it keys off the host platform.
+// Playwright's bundled WebKit reports `navigator.userAgent` as `Macintosh` on every host OS. `renderer/shortcuts/keys.ts`'s
+// `isMac` reads it inside the page, so a `process.platform === 'darwin'` check in the test picks the wrong branch:
+// `grid.deleteRows`'s mac-only override (`Cmd+Backspace`) made a plain 'Delete' press match nothing.
+// `DUPLICATE_KEY`/`COPY_KEY`/`DELETE_KEY` therefore derive from the page's `navigator.userAgent` after `relaunch()`.
+// `TOGGLE_MODIFIER` (Control vs. Meta for a gutter toggle-click) is an OS-level input quirk on macOS hardware, not a UA
+// read, so it keys off the host platform.
 
 const COMPOSITE_PATH = COMPOSITE_PK_PATH;
 const EMPLOYEES_PATH = `${APP_PATH}/table:employees`;

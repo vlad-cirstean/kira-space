@@ -27,55 +27,33 @@ import {
   treeContainer,
 } from './support/tree';
 
-// Ported from tests/e2e/tree.spec.ts (P57 D16), against real captured tree shapes
-// (tests/ui/support/postgresFixture.ts, plus a newly captured `ANALYTICS_CHILDREN` for
-// database:kira_test/schema:analytics — scripts/capture-postgres-tree.ts's real output surfaced
-// `events_id_seq`, the serial PK's own backing sequence, alongside the `events` table itself,
-// exactly the kind of miss a hand-written guess would not have included). No real Postgres
-// container, no Docker: every connect/tree/filter response comes from a canned ControlSnapshot.
+// Real captured tree shapes (tests/ui/support/postgresFixture.ts, plus `ANALYTICS_CHILDREN` for
+// database:kira_test/schema:analytics from scripts/capture-postgres-tree.ts; the capture surfaced `events_id_seq`, the
+// serial PK's backing sequence, which a hand-written guess would miss). No container: every connect/tree/filter response
+// comes from a canned ControlSnapshot.
 //
-// Every raw `window.kira.*` call the original used is gone (P57 M2/M3 — window.kira no longer
-// exists, CLAUDE.md/P57-cutover.md §11) and is replaced one of two ways:
-//   - `window.kira.connectionsCreate(...)` (used for speed, bypassing the dialog) becomes driving
-//     the real add-connection dialog — the same convention mutations.spec.ts/definition.spec.ts
-//     already use.
-//   - `window.kira.opsRecent({limit:1000})` (op-log-based call counting) becomes
-//     `control.log()` — mockRuntime.ts's own real record of every Call this tier actually
-//     answered, filtered down to the same set of channels apps/kira-space/internal/storage/model/ops.go's
-//     own `opKinds` table logs as an "op" (`connect`/`disconnect`/`children`/`describe`/
-//     `definition`/`test`, plus the data-plane read/count/mutate/execute/transfer this spec never
-//     issues) — see `opsCount()` below. This is a more precise substitute than the original, not
-//     a weaker one: it is the actual set of network Calls this tier's mock answered, not app-level
-//     bookkeeping, and it reproduces the original's own "a FiltersService.Replace call is not an
-//     op" fact exactly (confirmed by reading ops.go directly) rather than assuming it.
-//   - One raw call — `window.kira.treeChildren({connectionId, path: WIDE_TABLE_PATH})`, used only
-//     to prove the adapter itself returns no children for a table path — is dropped outright: it
-//     has no live wire to query in this tier, the UI itself never issues this call either (a table
-//     row renders with no twisty, already asserted separately just below), and the adapter-level
-//     fact is already covered directly at packages/db-fixtures/postgres.spec.ts, which asserts wide_table's
-//     hasChildren:false.
+// `window.kira` does not exist, so:
+//   - Connections are created through the real add-connection dialog, as mutations.spec.ts/definition.spec.ts do.
+//   - Op-log call counting uses `control.log()`, mockRuntime.ts's record of every Call this tier answered, filtered to the
+//     channels apps/kira-space/internal/storage/model/ops.go's `opKinds` table logs as an "op"
+//     (`connect`/`disconnect`/`children`/`describe`/`definition`/`test`, plus the data-plane
+//     read/count/mutate/execute/transfer this spec never issues); see `opsCount()`. That is the set of network Calls the
+//     mock answered, and it reproduces "a FiltersService.Replace call is not an op" (per ops.go).
+//   - A raw `treeChildren({connectionId, path: WIDE_TABLE_PATH})` call, which proved the adapter returns no children for a
+//     table path, is dropped: this tier has no live wire, the UI never issues it (a table row renders with no twisty,
+//     asserted just below), and packages/db-fixtures/postgres.spec.ts asserts wide_table's hasChildren:false.
 //
-// Two scenarios do not port at full fidelity:
-//   - The disconnect -> reconnect scenario's own "D11" claim (reconnecting fires exactly four new
-//     ops: one connect plus three treeChildren refetches, via `onConnectionMetadataInvalidated`
-//     -> `refreshExpanded()`) does not hold here: this tier's mockRuntime has no Events.On mock at
-//     all (P57 finding, already recorded getting connections.spec.ts green) — the event that
-//     drives that automatic refetch never fires. What still ports: reconnecting still works
-//     (exactly one new `connectionsConnect` op), the already-cached subtree still renders with no
-//     error, and expanding a schema that was never cached before (`analytics`) still issues a
-//     normal fresh `treeChildren` call. The "three automatic refetches" claim itself is dropped —
-//     a tier limitation, not a regression this port is papering over.
-//   - The final "unticking one schema hides it, and it survives a relaunch" persistence check is
-//     dropped — `tests/ui/fixtures.ts`'s own header comment: there is no backing store in this
-//     tier for a second `relaunch()` to prove anything against, same category as every other
-//     dropped relaunch scenario this session (workbench/connections/tabs). Everything before that
-//     final relaunch — the filter actually applying, with no extra query cost — still ports.
-//   - One more raw-probe drop, smaller: the tri-state scenario's own trailing
-//     `window.kira.filtersList(...)` check only re-verified the exact response this file's own
-//     `filtersReplace` fixture snapshot hands back — checking a shape the test's own fixture
-//     already determines, the same reason `definition.spec.ts`'s header comment already gives for
-//     dropping its op-count checks. The UI-observable half of the same fact (both checkboxes read
-//     back 'on' after the save) is asserted just above it and stays.
+// Not ported at full fidelity:
+//   - The disconnect -> reconnect scenario's claim that reconnecting fires exactly four new ops (one connect plus three
+//     treeChildren refetches, via `onConnectionMetadataInvalidated` -> `refreshExpanded()`): mockRuntime has no Events.On,
+//     so the event driving the refetch never fires. Still covered: reconnecting issues exactly one new `connectionsConnect`
+//     op, the cached subtree renders with no error, and expanding a never-cached schema (`analytics`) issues a fresh
+//     `treeChildren` call. The "three automatic refetches" claim is a tier limitation.
+//   - Unticking one schema hides it and survives a relaunch: `tests/ui/fixtures.ts` has no backing store for a second
+//     `relaunch()` to prove against. The filter applying with no extra query cost is covered.
+//   - The tri-state scenario's trailing `filtersList(...)` check only re-verified the response this file's own
+//     `filtersReplace` fixture snapshot hands back (a shape the fixture determines, the reason `definition.spec.ts` drops its
+//     op-count checks). The UI-observable half, both checkboxes reading back 'on' after the save, is asserted just above it.
 
 const CONNECTION_ID = 'conn-tree';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Tree DB', 'blue');

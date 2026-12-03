@@ -90,25 +90,19 @@ func (c *Cipher) Status() Status { return c.status }
 
 // Encrypt satisfies repos.Cipher.
 //
-// Scope becomes AES-GCM's additional
-// authenticated data (Scope.aad), so a ciphertext sealed for one kind of secret refuses to
-// authenticate anywhere but a column holding that same kind — an attacker who can write
-// ~/.kira-space/kira.db but cannot read the Keychain item can no longer move a
-// connections.password ciphertext into an api_variables.secret_value row and get the user to
-// decrypt it through the lower-friction variables Reveal gate.
+// Scope becomes AES-GCM's additional authenticated data (Scope.aad), so a ciphertext sealed for one kind of secret refuses
+// to authenticate anywhere but a column holding that same kind. An attacker who can write ~/.kira-space/kira.db but cannot
+// read the Keychain item cannot move a connections.password ciphertext into an api_variables.secret_value row and get the
+// user to decrypt it through the lower-friction variables Reveal gate.
 //
-// The AAD is bound to *kind*, not to a row: ConnectionsRepo.InsertDuplicateWithSecret and
-// VariablesRepo.DuplicateEnvironment both copy a raw ciphertext column into a new row of the same
-// kind (connection → connection, variable → variable) without ever touching the cipher, and that
-// must keep working — a per-row AAD would break it outright (would need a decrypt/re-encrypt on
-// every duplicate, requiring the OS key to be available just to copy a row). VariablesRepo's own
-// recordHistory is the one place that copies *across* kinds (a live api_variables.secret_value
-// blob into api_variable_history.secret_value) — it does not use this raw-copy pattern, and instead
-// re-seals under ScopeVariableHistory using the plaintext it already holds, because that copy is
-// genuinely cross-kind.
+// The AAD is bound to kind, not to a row: ConnectionsRepo.InsertDuplicateWithSecret and VariablesRepo.DuplicateEnvironment
+// copy a raw ciphertext column into a new row of the same kind (connection to connection, variable to variable) without
+// touching the cipher, and a per-row AAD would break that (every duplicate would need a decrypt/re-encrypt, requiring the OS
+// key just to copy a row). VariablesRepo's recordHistory is the one place that copies across kinds (a live
+// api_variables.secret_value blob into api_variable_history.secret_value); it re-seals under ScopeVariableHistory using the
+// plaintext it already holds.
 //
-// kira:v2: (and kira:v1:) values are refused with no migration, by explicit decision — see
-// docs/HISTORY.md.
+// kira:v2: (and kira:v1:) values are refused with no migration (docs/HISTORY.md).
 func (c *Cipher) Encrypt(scope Scope, plain string) (string, error) {
 	if !scope.valid() {
 		return "", ipcerr.Contract("%q is not a known secret scope", scope)

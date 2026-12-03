@@ -1,23 +1,16 @@
-// SlickGridHost.vue's own header states the rule ("Vue must
-// not see the grid" — the cell extractor runs *during* SlickGrid's own synchronous render), but
-// createDisplayValueExtractor read pending edits/inserts through pendingFor()/stagedValue() inside
-// its per-cell closure — pendingState[tabId] is a reactive proxy, its `edits` a reactive-wrapped
-// Map, so every cell paid up to four proxy traps once the user had staged even one edit.
-// rawPendingFor unwraps the same underlying object via toRaw. It is called *inside* the returned
-// per-cell closure (once per cell, as before the fix) rather than once at build time: an earlier
-// version of this fix snapshotted it once at build time on the theory that SlickGridHost.vue
-// always rebuilds the extractor on every staging change, which is false (its own watch
-// invalidates/re-renders the touched rows on a stageEdit/stageNull/stageDelete without ever
-// rebuilding this extractor — see dataSource.ts's own corrected comment) and was a real regression
-// caught by tests/ui/mutations.spec.ts, tests/ui/cell-editor.spec.ts and
-// tests/ui/interaction.spec.ts. Reading through toRaw still removes 3 of the original 4 proxy traps
-// per cell (the Map wrapper, its `.get()` result wrapper, and the `.changes` field wrapper) — only
-// the one unavoidable top-level `pendingState[tabId]` read stays live, which is what correctness
-// here requires.
+// SlickGridHost.vue's header states the rule ("Vue must not see the grid": the cell extractor runs during SlickGrid's
+// synchronous render). createDisplayValueExtractor reads pending edits/inserts through pendingFor()/stagedValue() inside its
+// per-cell closure. `pendingState[tabId]` is a reactive proxy and its `edits` a reactive-wrapped Map, so every cell paid up
+// to four proxy traps once the user staged one edit. rawPendingFor unwraps the same object via toRaw. It is called inside the
+// returned per-cell closure, not once at build time: SlickGridHost.vue does not rebuild the extractor on every staging
+// change (its watch invalidates and re-renders the touched rows on stageEdit/stageNull/stageDelete without rebuilding it; see
+// dataSource.ts), so a build-time snapshot goes stale (caught by tests/ui/mutations.spec.ts, tests/ui/cell-editor.spec.ts
+// and tests/ui/interaction.spec.ts). Reading through toRaw removes 3 of the 4 proxy traps per cell (the Map wrapper, its
+// `.get()` result wrapper, the `.changes` field wrapper); the one top-level `pendingState[tabId]` read stays live, which
+// correctness requires.
 //
-// pendingChanges.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope,
-// hence the dynamic import after @workbench/testing/unit/window's mock.module registration —
-// the same pattern row-values-visible-span.spec.ts already uses for the same reason.
+// pendingChanges.ts transitively reaches bridge/data.ts -> '/wails/runtime.js' at module scope, hence the dynamic import
+// after @workbench/testing/unit/window's mock.module registration, as row-values-visible-span.spec.ts does.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

@@ -52,26 +52,22 @@ const (
 	stateHandedOff
 )
 
-// Installer runs scripts/install.sh detached, in self-update mode, and waits for its own fd-3
-// hand-off (the script's own contract: one line `staged <tag>` then the fd closes) before
-// Stage returns — the caller (each app's own UpdateService.InstallUpdate) quits only once Stage
-// has returned nil, never before.
+// Installer runs scripts/install.sh detached, in self-update mode, and waits for its fd-3 hand-off (the script's contract:
+// one line `staged <tag>`, then the fd closes) before Stage returns. The caller (each app's UpdateService.InstallUpdate)
+// quits only once Stage has returned nil.
 //
-// Fresh-fetch, not bundled — decision. The app fetches the script from `main` each time, the same
-// bytes the documented curl command runs: one code path for first install and update, and an
-// installer bugfix reaches every installed version at once (a bundled script with a bug is
-// unfixable in place — the broken installer is the thing that would install the fix). The cost is
-// that an old app runs installer logic it never shipped with; the contract marker above is what
-// makes an incompatible future script fail closed with a clear error instead of misbehaving.
+// The app fetches the script from `main` each time, the same bytes the documented curl command runs: one code path for
+// first install and update, and an installer bugfix reaches every installed version at once (a bundled script with a bug
+// is unfixable in place, since the broken installer would install the fix). The cost is that an old app runs installer
+// logic it never shipped with; the contract marker above makes an incompatible future script fail closed with a clear error.
 //
-// Security note, normal prose on purpose: self-update executes a shell script downloaded at click
-// time, with the user's own privileges, from the main branch of a public repository. The trust is
-// exactly that of the documented curl | sh install and of the DMGs themselves, which are built
-// from the same repository — anyone who can push to main can change what every user's Update click
-// runs. Branch protection on main is therefore a real security boundary for this feature. TLS to
-// the fetch host above (InstallScriptURL) and the contract-marker check guard transport and
-// compatibility, not authorship. (Spelled out instead of named here so this stays the file's only
-// literal reference — S11 in scripts/verify-packaging.sh checks for exactly one.)
+// Security note, normal prose on purpose: self-update executes a shell script downloaded at click time, with the user's own
+// privileges, from the main branch of a public repository. The trust is exactly that of the documented curl | sh install
+// and of the DMGs themselves, which are built from the same repository. Anyone who can push to main can change what every
+// user's Update click runs, so branch protection on main is a real security boundary for this feature. TLS to the fetch
+// host above (InstallScriptURL) and the contract-marker check guard transport and compatibility, not authorship. (Spelled
+// out instead of named here so this stays the file's only literal reference; S11 in scripts/verify-packaging.sh checks for
+// exactly one.)
 type Installer struct {
 	app     App
 	running string
