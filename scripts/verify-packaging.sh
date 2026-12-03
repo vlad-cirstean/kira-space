@@ -1,20 +1,14 @@
 #!/bin/sh
-# verify-packaging.sh — the executable form of P15's "auto-update configuration verified"
-# deliverable (git show bd0c224688d9:docs/v1/plans/P15-gh-tooling.md §2, §4). Runs on Linux and macOS, locally and in CI.
+# verify-packaging.sh: verifies the packaged app's update configuration. Runs on Linux and macOS, locally and in CI.
 #
-# Rewritten for the Wails/Go shell (P57 M7/§4.13): electron-builder.yml and every check that read
-# it are gone — there is no updater feed format, no Electron fuses, no asar to unpack a native
-# module out of. What survives is the *property* those checks protected (no *silent* auto-update —
-# P119 adds a real one, but only on an explicit Update click, through scripts/install.sh — ad-hoc
-# signed, correct bundle identity) reasserted against the Wails bundle's own layout.
+# Property protected: no silent auto-update (a real one runs only on an explicit Update click, through scripts/install.sh),
+# ad-hoc signed, correct bundle identity, reasserted against the Wails bundle's layout.
 #
-# Static checks (S1, S2, S5, S10, S16, S17, S18) always run — S3/S4 were electron-builder.yml checks removed in the
-# P57 rewrite; the numbering was never closed up, and check IDs stay as-is since docs/PACKAGING.md
-# cross-references them. Artifact checks (A1, A3, A5, A6, A7, N2 over the .app; A4, N3 over the .dmg P10
-# ships) run only when that artifact exists; otherwise they print "skipped" and pass.
+# Static checks (S1, S2, S5, S10, S16, S17, S18) always run. Check IDs are not renumbered (docs/PACKAGING.md
+# cross-references them). Artifact checks (A1, A3, A5, A6, A7, N2 over the .app; A4, N3 over the .dmg) run only when that
+# artifact exists; otherwise they print "skipped" and pass.
 #
-# Every check runs before the script exits, so one run reports everything wrong, not just the
-# first failure.
+# Every check runs before the script exits, so one run reports everything wrong, not just the first failure.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -69,14 +63,11 @@ if [ -n "$(source_grep 'autoUpdater|electron-updater' apps/ packages/)" ]; then
 fi
 
 # --- S6: the packaged frontend bundle does not carry the Playwright debug hooks ----------------
-# P29 F1/§2.1's trap: build/Taskfile.yml's build:frontend task fingerprints its `sources` (frontend
-# excluding node_modules/dist), not `dist` itself, so `bun run test:ui` (build:test, hooks on) then
-# `bun run package` with no intervening source edit would otherwise let Task's up-to-date check
-# skip the rebuild and embed the hooks-enabled bundle. Checked against frontend/dist rather than
-# the .app bundle so this also runs on Linux and before packaging.
-# __kiraScrollTrace is deliberately excluded — its console.warn string literal survives in
-# scrollTrace.ts's always-shipped note* half, so it would be a false positive; the five below
-# appear nowhere outside main.ts's __KIRA_DEBUG_HOOKS__-gated block.
+# build/Taskfile.yml's build:frontend task fingerprints its `sources` (frontend excluding node_modules/dist), not `dist`,
+# so `bun run test:ui` (build:test, hooks on) then `bun run package` with no source edit would let Task skip the rebuild and
+# embed the hooks-enabled bundle. Checked against frontend/dist rather than the .app so it also runs on Linux and before
+# packaging. __kiraScrollTrace is excluded: its console.warn string literal survives in scrollTrace.ts's always-shipped
+# note* half (false positive); the five below appear nowhere outside main.ts's __KIRA_DEBUG_HOOKS__-gated block.
 if [ -d apps/kira-space/frontend/dist/assets ]; then
   if grep -lE '__kiraCount|__kiraCacheStats|__kiraRetention|__kiraRetainedBytes|__kiraTreeConnectionIds' \
       apps/kira-space/frontend/dist/assets/*.js >/dev/null 2>&1; then
@@ -87,17 +78,10 @@ else
 fi
 
 # --- S7: no un-gated debug global in main.ts ----------------------------------------------------
-# Every window.__kira* assignment in main.ts must sit inside the `if (__KIRA_DEBUG_HOOKS__)` block
-# (P29 F1) — this is the static check that would have caught window.__kiraGridEngine shipping
-# unconditionally, and would catch the next hook added the same way.
-#
-# Finding 8 (round 2): the actual invariant is "nowhere in the file, full stop" — the awk pass
-# below used to only scan lines BEFORE the gate (`NR < gate`), so a hook added AFTER the block's
-# closing brace (arguably the more natural place to add one) passed silently, un-gated. Fixed by
-# locating the block's own closing brace (the next line that is *exactly* `}` — a lone top-level
-# brace, never `} from '...'`'s import-continuation shape or one of the block's own indented,
-# nested closes) and flagging a window.__kira* assignment anywhere outside [gate, close], not just
-# before it.
+# Every window.__kira* assignment in main.ts must sit inside the `if (__KIRA_DEBUG_HOOKS__)` block. The invariant is
+# "nowhere in the file outside [gate, close]": locate the block's closing brace (the next line that is exactly `}`, a lone
+# top-level brace, never `} from '...'` or one of the block's indented nested closes) and flag any window.__kira* assignment
+# outside it, before or after.
 MAIN_TS="apps/kira-space/frontend/src/main.ts"
 if [ ! -f "$MAIN_TS" ]; then
   fail "main.ts missing" "$MAIN_TS not found — this check needs updating along with it"
@@ -135,13 +119,10 @@ else
 fi
 
 # --- S10: no app code downloads a release asset itself -------------------------------------
-# Rescoped by P119 (was: apps/ packages/ only) — internal/appupdate now lives at internal/, and
-# the invariant still holds for every line of app code: only scripts/install.sh, run by the user's
-# own explicit Update click (never silently), is a sanctioned downloader. scripts/ is deliberately
-# excluded from this scan for exactly that reason.
-# The one allowed hit is the release index URL in internal/appupdate/checker.go (metadata, never a
-# binary). Source only (P724): text files, build output excluded — a packaged binary carries the
-# string by compiling checker.go, not by downloading anything.
+# The invariant holds for every line of app code: only scripts/install.sh, run by the user's explicit Update click (never
+# silently), is a sanctioned downloader. scripts/ is excluded from this scan for that reason.
+# The one allowed hit is the release index URL in internal/appupdate/checker.go (metadata, never a binary). Source only:
+# text files, build output excluded, since a packaged binary carries the string by compiling checker.go, not by downloading.
 DOWNLOAD_HITS="$(source_grep "$DOWNLOAD_RE" apps/ packages/ internal/)"
 S10_WHY="$(s10_verdict "$DOWNLOAD_HITS")"
 if [ -n "$S10_WHY" ]; then

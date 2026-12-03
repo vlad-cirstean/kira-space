@@ -1,9 +1,9 @@
 #!/bin/sh
-# release-on-merge.sh — tags a merged chapter PR's merge commit and dispatches release.yml (P330).
+# release-on-merge.sh: tags a merged chapter PR's merge commit and dispatches release.yml.
 #   pr <number> [--head-sha <sha>] [--wait <seconds>] [--dry-run]
 #   sweep [--dry-run]    every PR into main merged in the last 48h
-# Idempotent: a tag already at the merge commit is kept, and a release run that exists is not
-# dispatched again. Needs gh, GH_TOKEN, GH_REPO (contents: write, actions: write).
+# Idempotent: a tag already at the merge commit is kept, and a release run that exists is not dispatched again. Needs gh,
+# GH_TOKEN, GH_REPO (contents: write, actions: write).
 # Exit: 0 done or nothing to do, 1 failure, 2 usage.
 set -eu
 

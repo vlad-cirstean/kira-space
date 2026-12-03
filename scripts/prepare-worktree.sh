@@ -1,13 +1,11 @@
 #!/bin/sh
-# prepare-worktree.sh — the one entry point for getting a fresh checkout (a `git worktree`, or any
-# clone that hasn't run this before) ready to develop in: hooks pass, `go build ./...` succeeds,
-# `bun run typecheck`/`lint` succeed. Idempotent — safe to re-run, cheap when already done.
+# prepare-worktree.sh: the one entry point for readying a fresh checkout (a `git worktree`, or any clone that has not run
+# this): hooks pass, `go build ./...` succeeds, `bun run typecheck`/`lint` succeed. Idempotent; cheap when already done.
 #
-# Covers exactly the five gaps a genuinely fresh worktree hits (confirmed by hitting each one):
-#   1. Linux system packages the `wails3` CLI itself needs to build (checked, not reinstalled)
-#   2/3/4. `bun install`, `go mod download`, pinned `wails3` install + bindings codegen — delegated to `scripts/setup.sh`, which already does exactly this
-#   5. a real `frontend/dist`, so `go build ./...` (pre-push) doesn't fail on
-#      `//go:embed all:frontend/dist` finding no matching files
+# Covers the five gaps a fresh worktree hits:
+#   1. Linux system packages the `wails3` CLI needs to build (checked, not reinstalled)
+#   2/3/4. `bun install`, `go mod download`, pinned `wails3` install + bindings codegen: delegated to `scripts/setup.sh`
+#   5. a real `frontend/dist`, so `go build ./...` (pre-push) does not fail on `//go:embed all:frontend/dist` finding no matching files
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

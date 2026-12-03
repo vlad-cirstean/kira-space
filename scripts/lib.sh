@@ -1,11 +1,9 @@
-# lib.sh — sourced by every other script in this directory, never executed on its own (P20 D6).
-# Collects what four of those scripts each computed the same way, and two needed and didn't have
-# (P20 F14): the repo root, a command-exists preflight, the `$(go env GOPATH)/bin` bootstrap
-# (P20 F15), and the two `go.mod` reads `scripts/setup.sh` needs to install the right `wails3`.
+# lib.sh: sourced by every other script here, never executed. Holds what several scripts computed identically: the repo
+# root, a command-exists preflight, the `$(go env GOPATH)/bin` bootstrap, and the two `go.mod` reads `setup.sh` needs to
+# install the right `wails3`.
 #
-# `$0` is the *sourcing* script's own path — this file only ever runs `.`-sourced — and every
-# caller lives directly in this directory, so `dirname "$0"/..` is the repo root exactly as each
-# copy computed it inline before.
+# `$0` is the sourcing script's own path (this file only runs `.`-sourced) and every caller lives in this directory, so
+# `dirname "$0"/..` is the repo root.
 ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 
 # require_cmd <command> <install hint>

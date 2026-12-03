@@ -1,17 +1,13 @@
 #!/usr/bin/env bun
 
-// Kira Studio — SQLite demo database.
+// SQLite demo database.
 // Run: bun scripts/demo-dbs/sqlite/seed.ts
 //
-// Unlike every other engine's demo (a container + init.sql/seed.sql pair applied through a
-// client), SQLite has no server and no compose service to give it one — the artefact a
-// SQLite connection needs is a file on disk, so this script builds one directly with the same
-// module (`node:sqlite`) the app's own adapter uses. A port of ../mysql/init.sql +
-// ../mysql/seed.sql, not a copy: the same customers/customer_addresses/categories/products/
-// orders/order_items/reviews/data_types_demo model, substituting SQLite's own type vocabulary for
-// MySQL's (no ENUM/SET/geometry/YEAR/BIT types; UUID and JSON stay TEXT-affinity the same way the
-// adapter's own fixture ports them) and generating rows in JS rather than a WITH RECURSIVE numbers
-// CTE — plain loops read the same either way, and it keeps this file dependency-free.
+// SQLite has no server and no compose service: a connection needs a file on disk, so this script builds one with the same
+// module (`node:sqlite`) the app's adapter uses. It mirrors ../mysql/init.sql + ../mysql/seed.sql (customers,
+// customer_addresses, categories, products, orders, order_items, reviews, data_types_demo) in SQLite's type vocabulary (no
+// ENUM/SET/geometry/YEAR/BIT; UUID and JSON stay TEXT-affinity as in the adapter's fixture) and generates rows in JS rather
+// than a WITH RECURSIVE numbers CTE, keeping the file dependency-free.
 
 import { existsSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';

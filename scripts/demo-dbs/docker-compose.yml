@@ -140,12 +140,10 @@ services:
     volumes:
       - kira-kafka-data:/var/lib/kafka/data
     healthcheck:
-      # Not kafka-broker-api-versions (every other service's healthcheck is a native binary; this
-      # one's a JVM wrapper script) — at a 2s interval it was bootstrapping a fresh 256MB-heap JVM
-      # ~30x/minute indefinitely, sustaining ~65-100% CPU on this one container alone. A bare
-      # /dev/tcp connect attempt confirms the broker's listener is accepting connections, which is
-      # all this healthcheck is used for (no service in this file gates on it via depends_on), at
-      # effectively zero cost.
+      # Not kafka-broker-api-versions: it is a JVM wrapper script (every other service's healthcheck is a native binary),
+      # and at a 2s interval it bootstrapped a fresh 256MB-heap JVM ~30x/minute, sustaining ~65-100% CPU on this container. A
+      # bare /dev/tcp connect confirms the broker's listener accepts connections, which is all this healthcheck is used for
+      # (nothing gates on it via depends_on), at near zero cost.
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9092'"]
       interval: 10s
       timeout: 5s

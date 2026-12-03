@@ -1,47 +1,15 @@
 #!/bin/sh
-# P262/P263/P264: one UI language. Guards the element rules of git show bd0c224688d9:docs/v2.2/plans/P262-ui-unification.md §2
-# (U1-U21: dialog structure, secondary tabs, buttons, form controls, weights, icon sizes, bars,
-# popovers) and git show bd0c224688d9:docs/v2.2/plans/P263-ui-unification-2.md §2 (U22-U38: titles, spinners, alerts, tones,
-# dots, toggles, tooltips, menus, resize handles, scrollbars, kbd, colours, focus, cards, tables, scale).
+# One UI language. Guards the element rules U1-U21 (dialog structure, secondary tabs, buttons, form controls, weights, icon
+# sizes, bars, popovers) and U22-U38 (titles, spinners, alerts, tones, dots, toggles, tooltips, menus, resize handles,
+# scrollbars, kbd, colours, focus, cards, tables, scale), and later guards through U215, each identified by id below.
 # Scans app/package sources and packages/theme/src, never packages/theme/src/components/ui (the primitives themselves).
 #
-# Named exemptions (PERMANENT below) cover a real requirement a primitive cannot meet. One that no
-# longer exempts anything fails the run, so the list only shrinks.
+# Named exemptions (PERMANENT below) cover a real requirement a primitive cannot meet. One that no longer exempts anything
+# fails the run, so the list only shrinks.
 #
 # U39-U63 never scan `/behaviour/` (the owning modules) or `/testing/`.
 #
-# Guards U72-U82: git show bd0c224688d9:docs/v2.2/plans/P266-consistency-audit.md section 4.4.
-#
-# Guards U110-U117: docs/HISTORY.md (v0.3.17).
-# Guards U91, U110, U116, U123 (extended): docs/HISTORY.md (v0.3.17).
-# Guard U133: docs/HISTORY.md (v0.3.17).
-# Guards U118-U121: docs/HISTORY.md (v0.3.17); U118 flush rule: Part 4 iter2.
-# Guards U134-U140: docs/HISTORY.md (v0.3.17).
-# Guards U122-U123: docs/HISTORY.md (v0.3.17).
-# Guards U141-U145, U123 extended: docs/HISTORY.md (v0.3.17).
-# Guard U124: docs/HISTORY.md (v0.3.17).
-# Guards U146, U13, U36, U124 (extended): docs/HISTORY.md (v0.3.17). U124 exempts AdeTaskCard: D1 board card tone, rail and selected fill.
-# Guard U125: docs/HISTORY.md (v0.3.17).
-# Guards U147-U150: docs/HISTORY.md (v0.3.17).
-# Guard U126: docs/HISTORY.md (v0.3.17).
-# Guards U117 (extended), U152: docs/HISTORY.md (v0.3.17).
-# Guards U127-U132 and U88 steps 5-12: docs/HISTORY.md (v0.3.17).
-# Guards U153-U156, U73/U88/U90 extensions: docs/HISTORY.md (v0.3.17).
-# Guards U157-U161, U149 extended: docs/HISTORY.md (v0.3.17).
-# Guards U162-U170: docs/HISTORY.md (v0.3.18).
-# Guards U171-U176: docs/HISTORY.md (v0.3.18).
-# Guards U177-U181: docs/HISTORY.md (v0.3.18).
-# Guards U183-U187: docs/HISTORY.md (v0.3.18).
-# Guards U188-U189, U51 extended: docs/HISTORY.md (v0.3.18).
-# Guard U190: docs/HISTORY.md (v0.3.18).
-# Guards U191-U203: docs/HISTORY.md (v0.3.18).
-# Guard U204: docs/HISTORY.md (v0.3.18).
-# Guards U205-U207: docs/HISTORY.md (v0.3.18).
-# Guards U210-U211: docs/HISTORY.md (v0.3.19).
-# Guard U212: docs/HISTORY.md (v0.3.20).
-# Guard U213: docs/HISTORY.md (v0.3.20).
-# Guard U214: docs/HISTORY.md (v0.3.21).
-# Guard U215: docs/HISTORY.md (v0.3.21).
+# U124 exempts AdeTaskCard: board card tone, rail and selected fill.
 #
 # Needs GNU grep -P like check-theme-classes.sh.
 set -e

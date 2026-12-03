@@ -1,11 +1,9 @@
 #!/bin/sh
-# generate-wire.sh — regenerates the FlatBuffers data-plane wire code (P11) from
-# packages/shared/protocol/wire.fbs. Fetches a pinned flatc into a gitignored .tools/ cache
-# (verified by SHA-256) rather than assuming one is on PATH, the same reasoning setup.sh applies to
-# wails3: an unpinned compiler is exactly how generated code drifts from what's
-# committed. Run via `bun run generate:wire` whenever wire.fbs changes; the generated output is
-# committed to the repo (P11 D11), so this script's job is to reproduce it byte-for-byte, not to
-# run automatically on every build.
+# generate-wire.sh: regenerates the FlatBuffers data-plane wire code from packages/shared/protocol/wire.fbs. Fetches a
+# pinned flatc into a gitignored .tools/ cache (verified by SHA-256) rather than assuming one is on PATH, as setup.sh does
+# for wails3: an unpinned compiler lets generated code drift from what is committed. Run via `bun run generate:wire` when
+# wire.fbs changes; the generated output is committed, so this script reproduces it byte-for-byte and does not run on
+# every build.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

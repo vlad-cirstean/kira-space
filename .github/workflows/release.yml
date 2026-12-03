@@ -19,16 +19,14 @@ concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
-# P330 graph: `tag` resolves the tag to a commit (seconds); build (macOS) then runs at that commit;
-# publish waits for it. The adapter matrix and db-compat gate every PR instead (P614). After
-# publish, install-smoke runs the published installer on a clean macOS runner. publish
-# creates a draft, uploads the disk image and the release index (kira-space-releases.txt, which
-# install.sh and the app read instead of the rate-limited GitHub REST API), verifies both assets,
-# then publishes in one API call, so a failed job leaves no
-# release and no half-uploaded one is ever visible. No job here saves a cache: cache-warm.yml owns
-# main's caches, and every job here restores them.
-# P331: `tag` refuses an already-published release and a non-prerelease tag off main before any
-# runner starts; publish refuses a tag that moved after `tag` resolved it.
+# `tag` resolves the tag to a commit (seconds); build (macOS) runs at that commit; publish waits for it. The adapter matrix
+# and db-compat gate every PR instead. After publish, install-smoke runs the published installer on a clean macOS runner.
+# publish creates a draft, uploads the disk image and the release index (kira-space-releases.txt, which install.sh and the
+# app read instead of the rate-limited GitHub REST API), verifies both assets, then publishes in one API call, so a failed
+# job leaves no release and no half-uploaded one is visible. No job here saves a cache: cache-warm.yml owns main's caches
+# and every job here restores them.
+# `tag` refuses an already-published release and a non-prerelease tag off main before any runner starts; publish refuses a
+# tag that moved after `tag` resolved it.
 jobs:
   # The one place the tag is read: every later job checks out this commit and uses this name.
   tag:

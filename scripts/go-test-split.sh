@@ -1,5 +1,5 @@
 #!/bin/sh
-# go-test-split.sh — splits `go test ./...` into groups and shards for CI (pr.yml go-split).
+# go-test-split.sh: splits `go test ./...` into groups and shards for CI (pr.yml go-split).
 #
 #   go-test-split.sh <containers|rest>[/<shard>] [go test args...]
 #   go-test-split.sh --matrix <group>          JSON array of shard names
@@ -10,14 +10,13 @@
 #   go-test-split.sh --check                   table sanity, needs go and the module
 #
 # Bare group = whole group, no slicing (bun run test:go:*, cache-warm.yml).
-# Load balancing only, never a coverage filter: a package matching no named shard of its group lands
-# in that group's `other` shard, so every package runs in exactly one shard by construction.
+# Load balancing only, never a coverage filter: a package matching no named shard of its group lands in that group's
+# `other` shard, so every package runs in exactly one shard.
 #
-# Basis: PR run 43628609545 (v0.3.13), seconds per shard, `go test` -p 4:
-#   containers one job, about 250 s of tests (dbflow 105 longest);
-#   adeflow1 and adeflow2 about 139 each (278 split in two), rest other about 500 summed (ade 75 longest).
-# A new package that starts containers must match the containers group (GROUP_PATTERN), or its
-# fixtures pull from Docker Hub in the `rest` job.
+# Shard seconds (PR run, `go test` -p 4): containers one job, about 250 s (dbflow 105 longest); adeflow1 and adeflow2 about
+# 139 each, rest other about 500 summed (ade 75 longest).
+# A new package that starts containers must match the containers group (GROUP_PATTERN), or its fixtures pull from Docker
+# Hub in the `rest` job.
 set -eu
 
 GROUP_PATTERN='/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow|/flows/dbmcpflow'

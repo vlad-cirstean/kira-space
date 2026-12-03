@@ -1,13 +1,7 @@
 #!/bin/sh
-# setup.sh — the one entry point for everything a fresh clone (or a dev/package loop) needs before
-# building: the Bun workspace, the Go module, the pinned `wails3` CLI, and — only when the CLI or
-# toolchain identity has actually changed — a bindings regeneration. Wired as `predev`/`prepackage`.
-#
-# Absorbs install-deps.sh + wails-dev-setup.sh (P20 D6): the two were always invoked as a pair
-# (this file's own callers; README.md's script table already described them as one step) and
-# duplicated the ROOT_DIR idiom, a `command -v` preflight and the GOPATH/bin bootstrap between
-# them. P58f: there is no vendored Node runtime or bundled engine to check for any more — every
-# adapter is served in-process by native Go.
+# setup.sh: the one entry point for what a fresh clone (or a dev/package loop) needs before building: the Bun workspace,
+# the Go module, the pinned `wails3` CLI, and, only when the CLI or toolchain identity changed, a bindings regeneration.
+# Wired as `predev`/`prepackage`. Every adapter is served in-process by native Go, so there is no bundled engine to check.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -101,21 +95,14 @@ if [ "$NEED_INSTALL" = "1" ]; then
   INSTALLED_TOOLCHAIN="$GO_DIRECTIVE"
 fi
 
-# Bindings regeneration is delegated to the task itself (P3 D11's preferred branch, P20 D8) —
-# `common:generate:bindings` has a correct content checksum (P20 D3) over its own Go/TS sources
-# (confirmed directly: touching a Go source file this task reads flips it from "up to date" to a
-# real ~7s regen; reverting it drops back to a ~0.2s no-op run), so it's called unconditionally
-# below, every setup.sh run. It's the sources it can't see that need a stamp: the wails3 CLI's own
-# identity, and whether its build toolchain matches go.mod's directive (P20 F5/F6/F7). Task's
-# per-task checksum cache survives a CLI reinstall, so on its own a "same sources, new/reinstalled
-# CLI" run reports "up to date" and skips regenerating even though a different generator binary can
-# produce different output for identical input — the stale-toolchain bug P20 F5/F6/F7 names. Wiping
-# Task's cache on an identity change forces the unconditional call below to do a real regen instead
-# of trusting a checksum computed under the old binary.
+# Bindings regeneration is delegated to the task: `common:generate:bindings` has a correct content checksum over its own
+# Go/TS sources, so it is called unconditionally below on every run. The sources it cannot see need a stamp: the wails3
+# CLI's identity, and whether its build toolchain matches go.mod's directive. Task's per-task checksum cache survives a CLI
+# reinstall, so a "same sources, new CLI" run would report "up to date" and skip regenerating though a different generator
+# binary can produce different output for identical input. Wiping Task's cache on an identity change forces a real regen.
 #
-# One app dir: the `typecheck:*` scripts are raw `tsgo`/`vue-tsc` invocations that bypass the
-# Taskfile's own `generate:bindings` dep, so a fresh clone's first `bun run typecheck` needs the
-# bindings pre-generated here.
+# One app dir: the `typecheck:*` scripts are raw `tsgo`/`vue-tsc` invocations that bypass the Taskfile's `generate:bindings`
+# dep, so a fresh clone's first `bun run typecheck` needs the bindings pre-generated here.
 for APP_DIR in apps/kira-space; do
   BINDINGS_DIR="$ROOT_DIR/$APP_DIR/frontend/bindings"
   STAMP_FILE="$ROOT_DIR/$APP_DIR/.task/bindings.stamp"

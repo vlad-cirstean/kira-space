@@ -2,48 +2,46 @@
 /**
  * Code convention guard N1-N7 and N8-N20.
  *
- * N1 file names (.ts camelCase, .vue PascalCase), N2 no `.test.ts`, N3 no util/utils/helpers
- * folder, N4 Pinia id = export name without `use`/`create` and `Store`, N5 event names
- * `kira:<scope>:<name>` in camelCase, N7 new migrations follow `NNNN_<phase>_<slug>.sql` and add no
- * TEXT `*_at` column (storage migrations from 0083 also `CREATE TABLE ... STRICT`), N6 the Go (`internal/ipcerr/codes.go`) and TS
- * (`packages/shared/domain/errorCodes.ts`) error-code registries list the same codes.
+ * N1 file names (.ts camelCase, .vue PascalCase), N2 no `.test.ts`, N3 no util/utils/helpers folder, N4 Pinia id =
+ * export name without `use`/`create` and `Store`, N5 event names `kira:<scope>:<name>` in camelCase, N6 the Go
+ * (`internal/ipcerr/codes.go`) and TS (`packages/shared/domain/errorCodes.ts`) error-code registries list the same
+ * codes, N7 new migrations follow `NNNN_<phase>_<slug>.sql` and add no TEXT `*_at` column (storage migrations from 0083
+ * also `CREATE TABLE ... STRICT`).
  *
- * N8 a spec helper (3+ lines) copied verbatim into 2+ spec files, or copied from a
- * `tests/<suite>/support` or `workbench/testing/ui` export, N9 no non-spec `.ts` under a package
- * `components/` dir (outside `components/ui`), N10 a `.vue` over 600 lines needs a named
- * engine-host exemption, N11 a non-global `shortcut: '<id>'` in a `menu.ts` is bound in its feature
- * dir, N12 a `state/` dir holds 2+ files and menu builders live in `menu.ts`.
+ * N8 a spec helper (3+ lines) copied verbatim into 2+ spec files, or copied from a `tests/<suite>/support` or
+ * `workbench/testing/ui` export, N9 no non-spec `.ts` under a package `components/` dir (outside `components/ui`), N10 a
+ * `.vue` over 600 lines needs a named engine-host exemption, N11 a non-global `shortcut: '<id>'` in a `menu.ts` is bound
+ * in its feature dir, N12 a `state/` dir holds 2+ files and menu builders live in `menu.ts`.
  *
- * N15 no tracked PNG under `screenshots/` or `site/` (product screenshots are WebP) and no tracked
- * WebP under `screenshots/` (CI generates every product shot, P550); the user-supplied install
- * dialogs under `site/src/assets/install/` and the share image under `site/src/assets/share/` are the only committed WebP; Playwright `toHaveScreenshot`
+ * N15 no tracked PNG under `screenshots/` or `site/` (product screenshots are WebP) and no tracked WebP under
+ * `screenshots/` (CI generates every product shot); the user-supplied install dialogs under `site/src/assets/install/`
+ * and the share image under `site/src/assets/share/` are the only committed WebP; Playwright `toHaveScreenshot`
  * baselines in `-snapshots` dirs under `site/tests` are PNG only and stay.
  *
- * N16 no string-literal SQL passed to `Exec`/`Query`/`QueryRow`/`Prepare` (or their `Context`
- * forms) and no `Interpolate(` in the Go files that run SQL on `kira.db` (P553): statements come
- * from `internal/sqlb` builders. Two raw spots stay, allowlisted in `RAW_SQL_ALLOW`.
+ * N16 no string-literal SQL passed to `Exec`/`Query`/`QueryRow`/`Prepare` (or their `Context` forms) and no
+ * `Interpolate(` in the Go files that run SQL on `kira.db`: statements come from `internal/sqlb` builders. Two raw spots
+ * stay, allowlisted in `RAW_SQL_ALLOW`.
  *
- * N17 a dialog `<Button>` carries the variant its label means: approve/accept/allow/send need
- * `dialog-approve`, deny/reject/withhold/dontSend need `dialog-deny`, delete/remove/archive/
- * discard/force need `dialog-danger`; no `dialog*` variant takes a `text|bg|border-error|ok|warn`
- * class. A justified exception is marked `<!-- conventions-allow N17: reason -->` before the element.
+ * N17 a dialog `<Button>` carries the variant its label means: approve/accept/allow/send need `dialog-approve`,
+ * deny/reject/withhold/dontSend need `dialog-deny`, delete/remove/archive/discard/force need `dialog-danger`; no
+ * `dialog*` variant takes a `text|bg|border-error|ok|warn` class. A justified exception is marked
+ * `<!-- conventions-allow N17: reason -->` before the element.
  *
- * N18 selection stays neutral (P710): the selection and focus tokens are grey, Monaco and xterm read
- * only grey tokens for selection keys, `::selection` is themed, and no selection variant or
- * `selected ?` expression picks a blue utility or CSS rule. Blue means primary, info or data.
+ * N18 selection stays neutral: the selection and focus tokens are grey, Monaco and xterm read only grey tokens for
+ * selection keys, `::selection` is themed, and no selection variant or `selected ?` expression picks a blue utility or CSS
+ * rule. Blue means primary, info or data.
  *
- * N19 every shortcut shows (P712): each `SHORTCUTS` id has a display site (`shortcut` prop or menu item
- * field, `moduleShortcut`, `ShortcutKbd`, or a Go menu accelerator) or a reason in
- * `SHORTCUT_NO_CONTROL`; a file that binds an id (`useShortcut`, `shortcutKeydown`, `shortcutFor`,
- * `registerCommand`) displays it in its directory or is mapped in `SHORTCUT_SHOWN_ELSEWHERE`.
- * Heuristic: it cannot prove the shown control runs the same handler; the UI spec does.
+ * N19 every shortcut shows: each `SHORTCUTS` id has a display site (`shortcut` prop or menu item field,
+ * `moduleShortcut`, `ShortcutKbd`, or a Go menu accelerator) or a reason in `SHORTCUT_NO_CONTROL`; a file that binds an id
+ * (`useShortcut`, `shortcutKeydown`, `shortcutFor`, `registerCommand`) displays it in its directory or is mapped in
+ * `SHORTCUT_SHOWN_ELSEWHERE`. Heuristic: it cannot prove the shown control runs the same handler; the UI spec does.
  *
- * N20 no unexplained hand-written CSS (P800): a `<style>` block in a `.vue`/`.astro` file starts with
- * a `Kept CSS: <reason>` comment, a template carries no static `style` attribute (a bound `:style` is
- * fine), and a tracked `.css` outside `docs/` is listed in `CSS_FILES_OK` with its reason.
+ * N20 no unexplained hand-written CSS: a `<style>` block in a `.vue`/`.astro` file starts with a `Kept CSS: <reason>`
+ * comment, a template carries no static `style` attribute (a bound `:style` is fine), and a tracked `.css` outside
+ * `docs/` is listed in `CSS_FILES_OK` with its reason.
  *
- * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go,
- * `LEGACY_ERROR_CODES` in TS).
+ * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go, `LEGACY_ERROR_CODES` in TS).
+ * /
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

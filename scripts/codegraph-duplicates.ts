@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Duplication candidates from CodeGraph's SQLite index. Recreates the ad-hoc sweeps as a runnable
- * script. Read-only.
+ * Duplication candidates from CodeGraph's SQLite index. Read-only.
  * Usage and caveats: docs/DEV_ENVIRONMENT.md, "CodeGraph duplicate finder".
  *
  * Sweeps (function/method nodes only; source read from disk by file + line span):
@@ -10,6 +9,7 @@
  *   name   - same symbol name in >=2 files, same language, line-set similarity >= --similarity.
  *   calls  - ordered `calls` edge list, LCS/max >= --lcs with >= --min-callees callees.
  * Every hit is a candidate to read, never a verdict.
+ * /
  */
 import { Database } from 'bun:sqlite';
 import { execFileSync } from 'node:child_process';

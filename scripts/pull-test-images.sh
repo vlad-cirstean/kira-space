@@ -1,10 +1,9 @@
 #!/bin/sh
-# pull-test-images.sh [--print] [kind...] — pulls Testcontainers images through mirror.gcr.io in
-# parallel and
-# re-tags it to the plain name (Docker Hub blob CDN is blocked in the sandbox; the mirror is not).
+# pull-test-images.sh [--print] [kind...]: pulls Testcontainers images through mirror.gcr.io in parallel and re-tags them to
+# the plain name (the Docker Hub blob CDN is blocked in the sandbox; the mirror is not).
 # Flow-test images (alpine, bash) keep their mirror name only: the flow harness runs them by that name.
-# No kinds: every kind plus `flow`. Kinds: only those; `flow` is the pseudo-kind for the two
-# mirror-only flow images. --print lists the refs `docker save` needs and pulls nothing.
+# No kinds: every kind plus `flow`. Kinds: only those; `flow` is the pseudo-kind for the two mirror-only flow images.
+# --print lists the refs `docker save` needs and pulls nothing.
 # A failed pull is reported, never fatal: testcontainers pulls that image itself at test time.
 set -eu
 

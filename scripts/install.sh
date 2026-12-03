@@ -1,34 +1,28 @@
 #!/bin/sh
 # kira-install-contract: 2
-# scripts/install.sh installs or updates Kira Space on this Mac: it downloads the latest published
-# release's disk image (or the release named by --tag), verifies it, and swaps it into /Applications, then opens the app.
-# Releases resolve from the release index asset of the latest release (kira-space-releases.txt: tag,
-# size and sha256 of every eligible release), never from the rate-limited GitHub REST API, except
-# while the latest release predates the index (docs/PACKAGING.md §7).
-# Interactive: `curl -fsSL <raw-url> | sh` — the same command installs a fresh
-# copy or replaces an older one. Self-update: the app itself runs this script with
-# --wait-pid/--notify-fd, stages the new bundle, hands off over fd 3, then quits once it reads that
-# hand-off — the app never overwrites its own running binary. Log file, either mode:
-# ~/Library/Logs/<App name>/install.log.
+# scripts/install.sh installs or updates Kira Space on this Mac: it downloads the latest published release's disk image
+# (or the release named by --tag), verifies it, swaps it into /Applications, then opens the app.
+# Releases resolve from the release index asset of the latest release (kira-space-releases.txt: tag, size and sha256 of
+# every eligible release), never from the rate-limited GitHub REST API, except while the latest release predates the index
+# (docs/PACKAGING.md §7).
+# Interactive: `curl -fsSL <raw-url> | sh` installs a fresh copy or replaces an older one. Self-update: the app runs this
+# script with --wait-pid/--notify-fd, stages the new bundle, hands off over fd 3, then quits once it reads that hand-off;
+# the app never overwrites its own running binary. Log file, either mode: ~/Library/Logs/<App name>/install.log.
 #
 # Usage: install.sh [--tag=vX.Y.Z] [--wait-pid=<pid> --notify-fd=<3-9>]
 # Exit codes: 0 installed and launched; 1 any failure; 2 usage; 130 interrupted.
 #
-# P119 §2: rewritten by hand, not generated — every requirement in the plan's own §2 is load-
-# bearing, none of it optional polish. Never break the --wait-pid/--notify-fd flags or the
-# fd-3 "staged <tag>" handshake without bumping the line-2 marker above (marker 2 dropped --app;
-# adding an optional flag, like --tag, needs no bump; removing or changing one does) —
-# an older app then refuses the new script with a clear error instead of misdriving it (internal/appupdate/
-# install.go's own installContract constant is the other side of this same contract; S11 in
-# scripts/verify-packaging.sh checks the two agree literally).
+# Never break the --wait-pid/--notify-fd flags or the fd-3 "staged <tag>" handshake without bumping the line-2 marker
+# above (adding an optional flag, like --tag, needs no bump; removing or changing one does): an older app then refuses the
+# new script with a clear error instead of misdriving it. internal/appupdate/install.go's `installContract` constant is the
+# other side of this contract; S11 in scripts/verify-packaging.sh checks the two agree literally.
 set -eu
 
-# Test seam: scripts/check-install-resolve.ts sources this file with KIRA_INSTALL_SOURCE_ONLY=1 and
-# points GH_WEB, GH_API and CURL_PROTO at a local fake GitHub. Only main sets them for a real run,
-# to hard-coded https URLs; no env var changes where a real run fetches from.
+# Test seam: scripts/check-install-resolve.ts sources this file with KIRA_INSTALL_SOURCE_ONLY=1 and points GH_WEB, GH_API
+# and CURL_PROTO at a local fake GitHub. Only main sets them for a real run, to hard-coded https URLs.
 #
-# Globals the functions below read: GH_WEB GH_API CURL_PROTO INDEX_ASSET ASSET APP_NAME WORK LOG
-# NOTIFY_FD. They set: TAG ASSET_SIZE ASSET_DIGEST FAIL_MSG.
+# Globals the functions below read: GH_WEB GH_API CURL_PROTO INDEX_ASSET ASSET APP_NAME WORK LOG NOTIFY_FD. They set: TAG
+# ASSET_SIZE ASSET_DIGEST FAIL_MSG.
 
 # log: interactive mode writes to stderr AND appends to $LOG; self-update mode writes stderr
 # only — the app already made stdout/stderr the log file itself, so appending again here would
@@ -460,13 +454,11 @@ APPLESCRIPT_EOF
   trap cleanup EXIT
   trap 'exit 130' INT TERM HUP
 
-  # ---- 4b: step one minor at a time (self-update without --tag) -------------------------------
-  # Apps up to 0.3.14 run this script without --tag, so it would install the newest release and skip
-  # the intermediate minors' migrations. resolve_release applies the updater's stepping rule
-  # (internal/releaseline NextStep) through index_next_step, which scripts/verify-packaging.sh (S16)
-  # holds to internal/releaseline/testdata/next_step_index.json. Newer apps always pass --tag, so
-  # this only ever serves the older ones. Interactive mode is a clean install or a deliberate
-  # reinstall and keeps taking the newest release.
+  # ---- 4b: step one minor at a time (self-update without --tag) ----
+  # Apps up to 0.3.14 run this script without --tag and would install the newest release, skipping intermediate minors'
+  # migrations. resolve_release applies the updater's stepping rule (internal/releaseline NextStep) through
+  # index_next_step, which scripts/verify-packaging.sh (S16) holds to internal/releaseline/testdata/next_step_index.json.
+  # Newer apps always pass --tag. Interactive mode is a clean install or deliberate reinstall and takes the newest release.
   CUR_VERSION="" SELF_UPDATE=0
   if [ -n "$NOTIFY_FD" ] && [ -z "$REQ_TAG" ]; then
     SELF_UPDATE=1

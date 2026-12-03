@@ -1,15 +1,11 @@
 #!/bin/sh
-# sign-bundle.sh — P52 §10.1's four codesign lines, made real (P57 §4.13). P58f: there is no
-# vendored node binary and no Kafka native module to sign individually any more — every adapter,
-# Kafka included, is served in-process by native Go since P58e/P58f. One deep sign over the whole
-# bundle is all that is left.
+# sign-bundle.sh: one deep codesign over the whole bundle. Every adapter, Kafka included, is served in-process by native
+# Go, so there is no vendored node binary or native module to sign individually.
 #
-# Paths are <app dir>/build/darwin/Taskfile.yml's create:app:bundle output layout, not P52's — that
-# plan explicitly warned its own paths were written from an earlier session and would need
-# re-verifying against a real packaged bundle rather than copied. macOS only.
+# Paths follow <app dir>/build/darwin/Taskfile.yml's create:app:bundle output layout. macOS only.
 #
-# Takes the app dir (relative to the repo root) and app name as $1/$2; the defaults are the one
-# app, apps/kira-space/"Kira Space".
+# Takes the app dir (relative to the repo root) and app name as $1/$2; the defaults are the one app, apps/kira-space/"Kira
+# Space".
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

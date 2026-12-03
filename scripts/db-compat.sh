@@ -1,17 +1,13 @@
 #!/bin/sh
-# db-compat.sh — the on-demand DB adapter min/max version compatibility runner (P16 D5,
-# git show bd0c224688d9:docs/v1.1/plans/P16-db-compat-suite.md §5 C3). Not run by `bun run test:go`; CI runs it
-# on every PR (`pr.yml` `db-compat`, min and max jobs, P614).
+# db-compat.sh: the on-demand DB adapter min/max version compatibility runner. Not run by `bun run test:go`; CI runs it on
+# every PR (`pr.yml` `db-compat`, min and max jobs).
 #
-# For each (kind, min|max) pair below, this pulls that pair's image(s), retags them, exports the
-# testsupport.ImageFor override(s) (P16 D2), and runs the adapter's existing conformance package
-# verbatim — the same coverage `bun run test:go` already runs, just against the version extremes
-# instead of one pinned default. The matrix mirrors §3's version table exactly; if the two ever
-# disagree, the table in the plan doc is wrong, not this script.
+# For each (kind, min|max) pair below, this pulls the image(s), retags them, exports the testsupport.ImageFor override(s)
+# and runs the adapter's conformance package verbatim: the coverage `bun run test:go` runs, against the version extremes
+# instead of one pinned default.
 #
-# Every pair runs even when an earlier one fails (no `set -e` abort mid-matrix) — a run that dies
-# on the first old MySQL is worth much less than one that reports all sixteen results, which is
-# why FAILED is tracked by hand rather than left to the shell's own exit-on-error.
+# Every pair runs even when an earlier one fails (no `set -e` abort mid-matrix): one run reports all sixteen results.
+# FAILED is tracked by hand rather than via the shell's exit-on-error.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

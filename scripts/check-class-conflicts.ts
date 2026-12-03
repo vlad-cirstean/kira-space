@@ -1,40 +1,26 @@
 #!/usr/bin/env bun
 /**
- * P110 I2-3: catches a same-`twMerge`-group cascade fight between a static `class` token and a
- * conditional literal on the *same* element, plus a self-conflicting static class set — the whole
- * defect shape §2.2 M3/M7 and audit §1g name (a plain-CSS habit surviving the move to Tailwind:
- * "keep the base class, add an override alongside it" — twMerge doesn't dedupe two same-property
- * literals the way an unlayered CSS rule's specificity/source-order used to).
+ * Catches a same-`twMerge`-group cascade fight between a static `class` token and a conditional literal on the same
+ * element, plus a self-conflicting static class set: a plain-CSS habit ("keep the base class, add an override beside
+ * it") that twMerge does not dedupe like CSS specificity did.
  *
- * Method (§3.1): parse every `.vue` file's `<template>` with `@vue/compiler-sfc`'s own `parse()` —
- * its `descriptor.template.ast` already carries each `:class` binding's expression as a real
- * (Babel-shaped) AST, the same one Vue's own compiler uses internally. That AST already IS a fully
- * parsed JS/TS expression tree, so there is nothing left for a second, separate TypeScript-compiler
- * parse to do — walking `exp.ast` directly is the same analysis the plan's own "parse with the
- * typescript compiler API" step describes, one parse instead of two, with no behaviour difference
- * (noted here since it's an implementation refinement from the plan's literal wording, not a scope
- * change).
+ * Method: parse every `.vue` file's `<template>` with `@vue/compiler-sfc`'s `parse()`. `descriptor.template.ast` carries
+ * each `:class` expression as a Babel-shaped AST, so `exp.ast` is walked directly with no second TypeScript parse.
  *
  * For each element with a static `class="..."` attribute:
- *   - Skip entirely when the `:class` binding's root expression is a call to `cn(...)`/
- *     the runtime merge already reconciles it (§3.1).
- *   - Otherwise, check the static tokens and every literal found in the `:class` expression (every
- *     string literal anywhere in the tree, plus every string/identifier object-property key — a
- *     class-toggle map's own class names) against theme's own `cn()`.
- *   - Fail 1 (static-conflict): merging the static tokens against themselves changes the set (a
- *     duplicate/self-conflict already sitting in the static class list).
- *   - Fail 2 (static-vs-conditional): merging the static tokens plus one conditional literal
- *     token drops one of the static tokens (the literal silently wins the cascade over the base).
+ *   - Skip when the `:class` root expression is a call to `cn(...)`: the runtime merge reconciles it.
+ *   - Otherwise check the static tokens and every literal in the `:class` expression (every string literal, plus every
+ *     string/identifier object-property key, a class-toggle map's names) against theme's `cn()`.
+ *   - Fail 1 (static-conflict): merging the static tokens against themselves changes the set.
+ *   - Fail 2 (static-vs-conditional): merging the static tokens plus one conditional literal drops a static token (the
+ *     literal silently wins the cascade).
  *
- * Registration self-check (§3.1, makes acceptance-2 self-enforcing): every `--text-*`/
- * `--spacing-*`/`--radius-*`/`--shadow-*`/`--animate-*`/`--leading-*` name declared in
- * `PT/tailwind-core.css`'s and git-ui's `theme/git.css`'s `@theme` block must sort into its own
- * twMerge group — asserted directly against the real merge functions, not by
- * reading config.
+ * Registration self-check: every `--text-*`/`--spacing-*`/`--radius-*`/`--shadow-*`/`--animate-*`/`--leading-*` name
+ * declared in `PT/tailwind-core.css`'s and git-ui's `theme/git.css`'s `@theme` block must sort into its own twMerge group,
+ * asserted against the real merge functions.
  *
- * Landed unwired (I2-3): run directly with `bun scripts/check-class-conflicts.ts`. Wired into
- * `bun run lint` at I2-9, once every hit its first run surfaces is fixed.
- *
+ * Run: `bun scripts/check-class-conflicts.ts`.
+ * /
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

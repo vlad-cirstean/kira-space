@@ -1,20 +1,15 @@
 #!/bin/sh
-# test-matrix.sh — the complete auth/config permutation matrix runner (P25 §2.10,
-# git show bd0c224688d9:docs/v1.1/plans/P25-connection-auth-test-matrix.md). Runs on every PR in
-# pr.yml (one job per group, P614), not in `bun run test:go`.
+# test-matrix.sh: the complete auth/config permutation matrix runner. Runs on every PR in pr.yml (one job per group), not
+# in `bun run test:go`.
 #
-# Modelled directly on db-compat.sh, which is this repo's own precedent for this problem: for
-# each adapter, this runs its package's own KIRA_TEST_MATRIX-gated authmatrix_test.go (§3's
-# Case/RunMatrix table) with the env var set, against a real container. Every row runs even when
-# an earlier one fails (no `set -e` abort mid-matrix) — a run that dies on the first failing
-# adapter is worth much less than one that reports a full result table, the same reasoning
-# db-compat.sh's own comment already gives.
+# Modelled on db-compat.sh: for each adapter, runs its package's KIRA_TEST_MATRIX-gated authmatrix_test.go (Case/RunMatrix
+# table) with the env var set, against a real container. Every row runs even when an earlier one fails (no `set -e` abort
+# mid-matrix): one run reports a full result table.
 #
-# P608: --only/--except take comma lists of matrix kinds, so the release workflow runs one job per
-# weight group (postgres, mysqlfamily, clickhouse, rest). Each run pulls only the images its
-# selected kinds start (third MATRIX field), never every pinned image.
-# P614: --print-images lists those images (the PR image-cache key); --pull-only pulls them and
-# exits (cache-warm.yml).
+# --only/--except take comma lists of matrix kinds, so the release workflow runs one job per weight group (postgres,
+# mysqlfamily, clickhouse, rest). Each run pulls only the images its selected kinds start (third MATRIX field), never
+# every pinned image.
+# --print-images lists those images (the PR image-cache key); --pull-only pulls them and exits (cache-warm.yml).
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
