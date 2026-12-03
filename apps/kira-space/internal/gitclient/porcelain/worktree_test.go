@@ -6,8 +6,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// nul joins parts with a trailing NUL after each, matching git's own `-z` framing for
-// `worktree list --porcelain` byte-for-byte.
+// nul joins parts with a trailing NUL each, matching git's `worktree list --porcelain -z` framing.
 func nul(parts ...string) []byte {
 	var b []byte
 	for _, p := range parts {
@@ -69,8 +68,7 @@ func TestParseWorktreeList_LockedAndPrunable(t *testing.T) {
 	}
 }
 
-// TestParseWorktreeList_DetachedAndBare covers the two boolean-only attributes — no trailing value,
-// no "branch" line at all for either.
+// TestParseWorktreeList_DetachedAndBare covers the two boolean-only attributes.
 func TestParseWorktreeList_DetachedAndBare(t *testing.T) {
 	t.Parallel()
 	raw := nul(
@@ -106,7 +104,7 @@ func TestParseWorktreeList_NewlineInPath(t *testing.T) {
 	}
 }
 
-// TestParseWorktreeList_UnknownAttributeIgnored: a future attribute line must neither abort parsing nor land on an adjacent field.
+// TestParseWorktreeList_UnknownAttributeIgnored: a future attribute must not abort parsing.
 func TestParseWorktreeList_UnknownAttributeIgnored(t *testing.T) {
 	t.Parallel()
 	raw := nul(
@@ -127,13 +125,13 @@ func TestParseWorktreeList_TruncatedInput(t *testing.T) {
 	if records, err := porcelain.ParseWorktreeList(nil); err != nil || len(records) != 0 {
 		t.Fatalf("empty input: records=%+v err=%v", records, err)
 	}
-	// A single record with its closing NUL present but nothing after it.
+	// A single record with its closing NUL and nothing after it.
 	raw := nul("worktree /repo", "HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "branch refs/heads/main", "")
 	records, err := porcelain.ParseWorktreeList(raw)
 	if err != nil || len(records) != 1 {
 		t.Fatalf("records=%+v err=%v", records, err)
 	}
-	// A record missing its closing double NUL (process killed after the last attribute) is still flushed, not dropped.
+	// A record missing its closing double NUL is still flushed.
 	truncated := nul("worktree /repo", "HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "branch refs/heads/main")
 	records, err = porcelain.ParseWorktreeList(truncated)
 	if err != nil || len(records) != 1 || records[0].Path != "/repo" {
@@ -141,8 +139,8 @@ func TestParseWorktreeList_TruncatedInput(t *testing.T) {
 	}
 }
 
-// TestParseWorktreeList_PathComposesToNFC is the tier-1 positive: `worktree` is an absolute directory path,
-// so a decomposed spelling in git's own output must come back composed.
+// TestParseWorktreeList_PathComposesToNFC: git's decomposed `worktree` path must come back
+// composed.
 func TestParseWorktreeList_PathComposesToNFC(t *testing.T) {
 	t.Parallel()
 	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"

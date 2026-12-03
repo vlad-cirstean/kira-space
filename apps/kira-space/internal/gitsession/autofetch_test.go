@@ -15,8 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 )
 
-// Calls autoFetchTick directly (no one-minute timer) against a real repository and a real HTTP 401
-// stand-in. The tick's conn is nil, so "never prompts" means the tick completes.
+// Calls autoFetchTick directly against a real repository and a real HTTP 401 stand-in; the conn is
+// nil, so "never prompts" means the tick completes.
 
 func newDenyingHTTPServerForAutoFetch(t *testing.T) string {
 	t.Helper()
@@ -70,7 +70,7 @@ func TestAutoFetch_NeverPromptsAndStopsAfterAuthFailure(t *testing.T) {
 	runner := gitclient.NewExecRunner()
 	reg := NewRegistry(runner)
 	reg.OpLog = oplog.New()
-	// Any positive interval: autoFetchTick is called directly, not via the timer newRepoEntry also arms.
+	// Any positive interval: autoFetchTick is called directly.
 	reg.Settings = func() ([]string, int, string) { return nil, 5, "" }
 
 	entry, release, err := reg.Acquire(context.Background(), gitPath, dir)
@@ -112,7 +112,7 @@ func TestAutoFetch_NetworkFailureBacksOff(t *testing.T) {
 		t.Fatalf("listen: %v", err)
 	}
 	addr := ln.Addr().String()
-	_ = ln.Close() // nothing listens: connection refused
+	_ = ln.Close()
 
 	dir := t.TempDir()
 	runAutoFetchGit(t, dir, "init", "-q", "-b", "main")
@@ -178,8 +178,7 @@ func TestAutoFetchOutcome(t *testing.T) {
 	}
 }
 
-// A user interval of zero must pause auto-fetch without setting `disabled`, the permanent kill switch for
-// real failures; otherwise setting it back to a positive value left auto-fetch off forever.
+// A user interval of zero pauses auto-fetch without setting `disabled`, the permanent kill switch.
 func TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -223,7 +222,7 @@ func TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T) {
 		t.Fatal("a user-set interval of zero must clear the timer, not leave a stale one armed")
 	}
 
-	// EnsureAutoFetch is the real off-to-on re-arm path (Conn.Open calls it in production).
+	// EnsureAutoFetch is the real off-to-on re-arm path.
 	currentMinutes = 5
 	entry.EnsureAutoFetch()
 
@@ -235,8 +234,8 @@ func TestAutoFetch_ZeroIntervalPausesWithoutPermanentlyDisabling(t *testing.T) {
 	}
 }
 
-// ReconcileAutoFetch lets SettingsService.Set (bridge/settings.go) re-arm every already-open entry after
-// fetch.autoInterval changes; EnsureAutoFetch's only other caller is Conn.Open.
+// ReconcileAutoFetch re-arms open entries after fetch.autoInterval changes; EnsureAutoFetch's only
+// other caller is Conn.Open.
 func TestRegistry_ReconcileAutoFetch_RearmsEveryPausedEntry(t *testing.T) {
 	t.Parallel()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -289,7 +288,6 @@ func TestRegistry_ReconcileAutoFetch_RearmsEveryPausedEntry(t *testing.T) {
 		}
 	}
 
-	// ReconcileAutoFetch is what SettingsService.Set calls in production.
 	currentMinutes = 5
 	reg.ReconcileAutoFetch()
 

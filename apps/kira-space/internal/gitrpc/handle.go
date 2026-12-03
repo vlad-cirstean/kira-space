@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// handleRepoCall is the thin dispatch for read handlers: decode params, resolve c's held RepoEntry, call one RepoEntry method, return the result.
-// Required-field rules and error mappers vary per handler, so they live in the caller's closures: resolve validates and extracts repoId; call returns its wire-mapped error.
+// handleRepoCall is the thin dispatch for read handlers: decode, resolve c's RepoEntry, call one
+// method; closures hold validation.
 func handleRepoCall[P, R any](
 	ctx context.Context,
 	c *gitsession.Conn,
@@ -34,7 +34,7 @@ func handleRepoCall[P, R any](
 	return call(ctx, entry, p)
 }
 
-// handleCall is handleRepoCall's sibling for a handler with no repo to resolve (settings.*): validate params, call straight through. validate may be nil.
+// handleCall is handleRepoCall for a handler with no repo to resolve; validate may be nil.
 func handleCall[P, R any](
 	op string,
 	params json.RawMessage,
@@ -53,8 +53,8 @@ func handleCall[P, R any](
 	return call(p)
 }
 
-// requireNonEmpty is the shared "field is required" check; namesAndValues alternates wire name and value ("repoId", p.RepoID, ...).
-// A map does not fit: messages list fields in a fixed order and Go map iteration is random.
+// requireNonEmpty is the shared "field is required" check; namesAndValues alternates wire name and
+// value. A map would lose the fixed field order.
 func requireNonEmpty(op string, namesAndValues ...string) error {
 	var missing []string
 	for i := 0; i+1 < len(namesAndValues); i += 2 {
@@ -72,7 +72,6 @@ func requireNonEmpty(op string, namesAndValues ...string) error {
 	return ipcerr.Contract("gitrpc: %s: %s %s required", op, joinRequired(missing), verb)
 }
 
-// joinRequired renders ["repoId", "sha", "branch"] as "repoId, sha and branch".
 func joinRequired(names []string) string {
 	if len(names) == 1 {
 		return names[0]

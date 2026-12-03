@@ -9,13 +9,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// DbMcpSessions mints the per-session Kira Studio server entry; *dbmcp.SessionPool implements it.
+// DbMcpSessions mints the per-session Kira Studio server entry.
 type DbMcpSessions interface {
 	Grant(dbmcp.SessionIdentity) (harness.MCPServer, func(), error)
 }
 
-// grantDbMcp adds the Kira Studio tools to g when the step asks for them. Every other Space session
-// gets the git-scope server, which lists exec for git alone. The returned release is never nil.
+// grantDbMcp adds the Kira Studio tools to g when the step asks; other Space sessions get the
+// git-scope server. release is never nil.
 func (b *TaskBoard) grantDbMcp(def stepDef, id dbmcp.SessionIdentity, g *agentmcp.Grant) (release func(), err error) {
 	if !def.DbMcp && !g.Space {
 		return func() {}, nil
@@ -38,7 +38,7 @@ func (b *TaskBoard) grantDbMcp(def stepDef, id dbmcp.SessionIdentity, g *agentmc
 	return release, nil
 }
 
-// withDbMcpTool adds the session server's allow rule to tools for a step with db_mcp or any Space session.
+// withDbMcpTool adds the session server's allow rule for a db_mcp step or Space session.
 func withDbMcpTool(def stepDef, space bool, tools []string) []string {
 	if !(def.DbMcp || space) || slices.Contains(tools, dbmcp.SessionAllowTool) {
 		return tools
@@ -46,8 +46,8 @@ func withDbMcpTool(def stepDef, space bool, tools []string) []string {
 	return append(slices.Clone(tools), dbmcp.SessionAllowTool)
 }
 
-// withoutExternalDb denies the user-scope kira-studio server in a headless db_mcp step: the session
-// server already carries the tools, audited, so the agent sees one set.
+// withoutExternalDb denies the user-scope kira-studio server in a headless db_mcp step; the session
+// server already carries the tools.
 func withoutExternalDb(def stepDef, denied []string) []string {
 	if !def.DbMcp || slices.Contains(denied, dbmcp.ExternalDenyTool) {
 		return denied
@@ -55,12 +55,11 @@ func withoutExternalDb(def stepDef, denied []string) []string {
 	return append(slices.Clone(denied), dbmcp.ExternalDenyTool)
 }
 
-// joinRelease runs a, then b, once.
 func joinRelease(a, b func()) func() {
 	return func() { a(); b() }
 }
 
-// tuiStepDef is the workflow step a TUI session opens for; the zero value when it has none.
+// tuiStepDef is the workflow step a TUI session opens for; zero if none.
 func tuiStepDef(tc *taskCtx, stepID string) stepDef {
 	if tc.wf == nil || stepID == "" {
 		return stepDef{}

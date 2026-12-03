@@ -6,12 +6,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
-// subscriber coalesces per-connection delivery: note() never blocks or allocates (ORs a flag, non-blocking wake)
-// and one goroutine delivers at most once per signal kind, so a burst never queues N deliveries and a stuck client gets one repo.changed when unstuck.
+// subscriber coalesces per-connection delivery: note() never blocks; one goroutine delivers once
+// per signal kind.
 type subscriber struct {
 	repoID string
-	// deliver ends in a connection's emit, which can block on a full send buffer behind a wedged socket, so it only
-	// runs on this subscriber's goroutine, never the watcher's.
+	// deliver ends in a connection's emit, which can block behind a wedged socket, so it runs only
+	// on this subscriber's goroutine.
 	deliver func(Event)
 
 	mu       sync.Mutex
@@ -19,7 +19,7 @@ type subscriber struct {
 	worktree bool
 	crs      bool
 
-	wake chan struct{} // capacity 1: a pending wake, never more.
+	wake chan struct{}
 	done chan struct{}
 }
 
@@ -34,7 +34,7 @@ func newSubscriber(repoID string, deliver func(Event)) *subscriber {
 	return s
 }
 
-// note is called from the watcher's goroutine (RepoEntry.note) and must never block.
+// note is called from the watcher's goroutine and must never block.
 func (s *subscriber) note(sig gitclient.Signal) {
 	s.mu.Lock()
 	switch sig {
@@ -49,7 +49,7 @@ func (s *subscriber) note(sig gitclient.Signal) {
 
 	select {
 	case s.wake <- struct{}{}:
-	default: // already woken; the pending flags just set above will be seen on that wake.
+	default:
 	}
 }
 
@@ -62,7 +62,6 @@ func (s *subscriber) run() {
 			s.refs, s.worktree, s.crs = false, false, false
 			s.mu.Unlock()
 
-			// Refs first, matching upstream's own ordering when both fire together.
 			if refs {
 				s.deliver(Event{RepoID: s.repoID, Kind: string(gitclient.SignalRefsChanged)})
 			}

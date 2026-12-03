@@ -10,9 +10,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// Pulls http(s) URLs out of note and handover text. Pure: no fetch, no DNS.
+// Pulls http(s) URLs out of note and handover text; no fetch.
 
-// foundURL is one extracted URL. Title is the markdown link text, "" for a bare URL.
+// foundURL is one extracted URL; Title is the markdown link text.
 type foundURL struct {
 	URL, Title string
 }
@@ -26,8 +26,8 @@ var (
 
 const linkTrimChars = ".,;:!?'\"*_]"
 
-// extractLinks returns the body's URLs in reading order, deduped by exact string. Fenced blocks and
-// inline code are skipped: URLs there are examples and commands.
+// extractLinks returns the body's URLs in reading order, deduped; fenced blocks and inline code are
+// skipped.
 func extractLinks(body string) []foundURL {
 	var out []foundURL
 	seen := map[string]bool{}
@@ -41,7 +41,7 @@ func extractLinks(body string) []foundURL {
 	}
 	for _, seg := range proseOutsideFences(body) {
 		seg = codeSpanRe.ReplaceAllString(seg, " ")
-		// Markdown links and autolinks first, blanking their span so the bare scan skips them.
+		// Markdown links and autolinks first, blanking their span.
 		type hit struct {
 			pos        int
 			url, title string
@@ -73,7 +73,7 @@ func blankRange(b []byte, from, to int) {
 	}
 }
 
-// proseOutsideFences splits body at ``` and ~~~ fence lines and returns the text between fences.
+// proseOutsideFences returns the text between ``` and ~~~ fences.
 func proseOutsideFences(body string) []string {
 	var segs []string
 	var cur strings.Builder
@@ -96,7 +96,7 @@ func proseOutsideFences(body string) []string {
 	return append(segs, cur.String())
 }
 
-// trimLinkURL drops sentence punctuation after a URL. A trailing ")" goes only while unbalanced.
+// trimLinkURL drops sentence punctuation after a URL; a trailing ")" goes only while unbalanced.
 func trimLinkURL(s string) string {
 	for {
 		t := strings.TrimRight(s, linkTrimChars)
@@ -110,7 +110,8 @@ func trimLinkURL(s string) string {
 	}
 }
 
-// acceptFoundURL keeps http(s) URLs with a host, no credentials, no loopback, within the length cap.
+// acceptFoundURL keeps http(s) URLs with a host, no credentials, no loopback, within the length
+// cap.
 func acceptFoundURL(raw string) bool {
 	if raw == "" || len(raw) > agentmcp.MaxArtifactURL {
 		return false

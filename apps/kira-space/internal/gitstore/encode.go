@@ -10,12 +10,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitwire"
 )
 
-// EncodeChunkFrame wraps chunk as a PackedCommitChunk gitwire.Frame ("KIG1"). Every uint32 column is little-endian:
-// the TypeScript receiver builds native typed arrays.
+// EncodeChunkFrame wraps chunk as a PackedCommitChunk gitwire.Frame ("KIG1"); uint32 columns are
+// little-endian for TypeScript typed arrays.
 func EncodeChunkFrame(chunk PackedChunk) []byte {
 	b := flatbuffers.NewBuilder(estimateChunkSize(chunk))
 
-	// Nested tables leaf-first: row DecorationRefs, then RowDecorations, before the chunk-level decorations vector.
+	// Nested tables leaf-first: row DecorationRefs, RowDecorations, then chunk decorations.
 	rowOffsets := make([]flatbuffers.UOffsetT, len(chunk.Decorations))
 	for i, rd := range chunk.Decorations {
 		refOffsets := make([]flatbuffers.UOffsetT, len(rd.Refs))
@@ -49,7 +49,8 @@ func EncodeChunkFrame(chunk PackedChunk) []byte {
 	}
 	dictVec := b.EndVector(len(dictOffsets))
 
-	// Every column vector is created even at zero length: an omitted `(required)` field decodes as an error in TypeScript.
+	// Every column vector is created even at zero length: TypeScript decodes an omitted
+	// `(required)` field as an error.
 	shasVec := b.CreateByteVector(chunk.Shas)
 	parentOffsetsVec := createUint32VectorLE(b, chunk.ParentOffsets)
 	parentShasVec := b.CreateByteVector(chunk.ParentShas)
@@ -83,7 +84,7 @@ func EncodeChunkFrame(chunk PackedChunk) []byte {
 	return b.FinishedBytes()
 }
 
-// estimateChunkSize sizes the builder near its final size so it rarely grows, from the raw byte columns that dominate a chunk.
+// estimateChunkSize sizes the builder near its final size from the raw byte columns.
 func estimateChunkSize(chunk PackedChunk) int {
 	raw := len(chunk.Shas) + len(chunk.ParentShas) + len(chunk.SubjectBytes) +
 		len(chunk.ParentOffsets)*4 + len(chunk.IdentityIDs)*4 + len(chunk.Times)*4 + len(chunk.SubjectOffsets)*4
@@ -101,10 +102,9 @@ func encodeDecorationRef(b *flatbuffers.Builder, ref porcelain.DecorationRef) fl
 	case porcelain.DecorationRemoteBranch, porcelain.DecorationTag:
 		nameOffset = b.CreateString(ref.Name)
 	case porcelain.DecorationHead:
-		// no name slot.
 	case porcelain.DecorationStash:
-		// The schema has no numeric slot for a stash decoration: the index travels in the "name" string slot as decimal
-		// (graphChunkCodec.ts toWire does the same).
+		// The schema has no numeric slot for a stash decoration; the index travels as decimal in
+		// the "name" slot.
 		nameOffset = b.CreateString(strconv.Itoa(ref.Index))
 	}
 
@@ -117,7 +117,7 @@ func encodeDecorationRef(b *flatbuffers.Builder, ref porcelain.DecorationRef) fl
 	return gitwire.DecorationRefEnd(b)
 }
 
-// createUint32VectorLE writes v as a `[ubyte]` wire column of little-endian uint32 elements.
+// createUint32VectorLE writes v as a little-endian uint32 `[ubyte]` column.
 func createUint32VectorLE(b *flatbuffers.Builder, v []uint32) flatbuffers.UOffsetT {
 	raw := make([]byte, len(v)*4)
 	for i, x := range v {

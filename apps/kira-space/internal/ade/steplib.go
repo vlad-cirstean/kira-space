@@ -37,7 +37,7 @@ func (b *TaskBoard) startStepLibrary() {
 	b.folderWMu.Unlock()
 }
 
-// stepUsers returns the sorted ids of the workflows that reference each library step.
+// stepUsers returns sorted ids of workflows referencing each library step.
 func (b *TaskBoard) stepUsers() map[string][]string {
 	users := b.deps.Workflows.StepUsers()
 	for _, ids := range users {
@@ -46,7 +46,7 @@ func (b *TaskBoard) stepUsers() map[string][]string {
 	return users
 }
 
-// stepList lists the library with the workflows that reference each step.
+// stepList lists the library with referencing workflows.
 func (b *TaskBoard) stepList() []adewire.StepEntry {
 	if b.deps.Workflows == nil || b.deps.Workflows.Steps == nil {
 		return []adewire.StepEntry{}
@@ -90,8 +90,8 @@ func (b *TaskBoard) ValidateStepYaml(_ context.Context, src string) adewire.Step
 	return v
 }
 
-// SaveStep rewrites a library file from the structured step. A new name renames the file and the workflows
-// that reference it. Started tasks keep their snapshot.
+// SaveStep rewrites a library file from the step; a new name renames the file and referencing
+// workflows.
 func (b *TaskBoard) SaveStep(_ context.Context, args adewire.SaveStepArgs) (adewire.StepEntry, error) {
 	if _, err := b.steps(); err != nil {
 		return adewire.StepEntry{}, err
@@ -107,7 +107,7 @@ func (b *TaskBoard) SaveStep(_ context.Context, args adewire.SaveStepArgs) (adew
 	return b.withStepUsage(e), nil
 }
 
-// SaveStepYaml writes the text as given, valid or not.
+// SaveStepYaml writes text as given, valid or not.
 func (b *TaskBoard) SaveStepYaml(_ context.Context, args adewire.SaveStepYamlArgs) (adewire.StepEntry, error) {
 	lib, err := b.steps()
 	if err != nil {
@@ -121,7 +121,7 @@ func (b *TaskBoard) SaveStepYaml(_ context.Context, args adewire.SaveStepYamlArg
 	return b.withStepUsage(e), nil
 }
 
-// NewStep creates a library step, or saves args.From to the library.
+// NewStep creates a library step, or saves args.From to it.
 func (b *TaskBoard) NewStep(_ context.Context, args adewire.NewStepArgs) (adewire.StepEntry, error) {
 	lib, err := b.steps()
 	if err != nil {
@@ -140,7 +140,7 @@ func (b *TaskBoard) NewStep(_ context.Context, args adewire.NewStepArgs) (adewir
 	return b.withStepUsage(e), nil
 }
 
-// DeleteStep removes a library file that no workflow references.
+// DeleteStep removes a library file no workflow references.
 func (b *TaskBoard) DeleteStep(_ context.Context, args adewire.DeleteStepArgs) error {
 	lib, err := b.steps()
 	if err != nil {
