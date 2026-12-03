@@ -375,7 +375,7 @@ func (s *Service) Preview(args RunArgs) (Preview, error) {
 	return p.preview, nil
 }
 
-// Start runs what Preview showed. A script that changed since the preview is refused.
+// Start runs what Preview showed; a script changed since the preview is refused.
 func (s *Service) Start(args StartArgs) (Started, error) { return s.start(args, false) }
 
 // start is Start; restored marks a Restore's run, whose terminal token outlives LaunchTTL.

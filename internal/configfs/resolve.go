@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// ErrSecretMissing marks a secret that is not set. SecretSource errors wrap it when absent.
+// ErrSecretMissing marks a secret that is not set; SecretSource errors wrap it when absent.
 var ErrSecretMissing = errors.New("configfs: secret not set")
 
 // SecretSource returns the plaintext of one app secret in a namespace (the owning module's).

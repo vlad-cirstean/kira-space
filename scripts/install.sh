@@ -296,8 +296,8 @@ main() {
   HANDED_OFF=0
   FAIL_MSG=""
 
-  # cleanup is the only exit path (trap EXIT), capturing $? first; shellcheck's flow skips
-  # trap-registered functions, so it misreads this as dead code.
+  # cleanup is the only exit path (trap EXIT); shellcheck's flow skips trap-registered functions and
+  # misreads it as dead.
   # shellcheck disable=SC2317,SC2329
   cleanup() {
     STATUS=$?

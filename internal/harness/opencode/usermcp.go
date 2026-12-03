@@ -108,7 +108,7 @@ type listEntry struct {
 	at      time.Time
 }
 
-// UserMCPServers asks `opencode mcp list` from dir. Kira never opens OpenCode's config files.
+// UserMCPServers asks `opencode mcp list` from dir; Kira never opens OpenCode's config files.
 func (p *Provider) UserMCPServers(ctx context.Context, dir string) ([]harness.UserServer, error) {
 	servers, stale, err := p.userServers(ctx, dir, mcpListTTL)
 	if stale {

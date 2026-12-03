@@ -6,7 +6,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// ToolCall identifies one tools/call for Options.OnToolCall. Args is the raw arguments JSON.
+// ToolCall identifies one tools/call for Options.OnToolCall; Args is the raw arguments JSON.
 type ToolCall struct {
 	Tool, RunID, TaskID string
 	// SessionID is the Kira session record behind the call, "" for a headless run.

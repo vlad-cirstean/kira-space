@@ -52,7 +52,7 @@ type Policy struct {
 	Branch map[string]string
 }
 
-// GitLayout locates a worktree's git directories. GitDir equals CommonDir for a main worktree.
+// GitLayout locates a worktree's git directories; GitDir equals CommonDir for a main worktree.
 type GitLayout struct {
 	Worktree, GitDir, CommonDir string
 }

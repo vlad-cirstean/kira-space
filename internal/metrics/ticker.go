@@ -56,7 +56,7 @@ func (t *Ticker) OnSample(fn func(Sample)) (unsubscribe func()) {
 	return t.samples.Subscribe(fn)
 }
 
-// Start begins sampling on its own goroutine. Call it at most once.
+// Start begins sampling on its own goroutine; call it at most once.
 func (t *Ticker) Start() {
 	go t.run()
 }

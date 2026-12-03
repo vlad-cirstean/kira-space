@@ -48,7 +48,7 @@ type Result struct {
 	NewestVersion   string
 }
 
-// Checker owns one cached answer per app process. Safe for concurrent use.
+// Checker owns one cached answer per app process and is safe for concurrent use.
 type Checker struct {
 	running   string
 	userAgent string

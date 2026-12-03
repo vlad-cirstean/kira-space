@@ -18,7 +18,7 @@ func Run(t *testing.T, modulePrefix string, exempt map[string]bool) {
 }
 
 // RunAllowing is Run plus bridge subpackages (a dependency-path suffix, e.g.
-// "/internal/bridge/adewire") domain packages may import: wire-type leaves only.
+// "/internal/bridge/adewire") domain packages may import: wire-type leaves.
 func RunAllowing(t *testing.T, modulePrefix string, exempt map[string]bool, allowedDeps []string) {
 	t.Helper()
 	listOut, err := exec.Command("go", "list", modulePrefix+"internal/...").CombinedOutput()

@@ -9,7 +9,7 @@ import (
 // Service is the bound-service surface shared by both apps; each embeds it.
 type Service struct{ Q *Queue }
 
-// AnswerArgs answers ids with one decision. Options is keyed by id.
+// AnswerArgs answers ids with one decision; Options is keyed by id.
 type AnswerArgs struct {
 	IDs     []string                   `json:"ids"`
 	Approve bool                       `json:"approve"`

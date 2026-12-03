@@ -64,7 +64,7 @@ func NewQuitter(events Signaller, beforeFlush, teardown func(), flushTimeout tim
 	}
 }
 
-// SetGate makes a quit with live work ask first. Call it once, after construction.
+// SetGate makes a quit with live work ask first; call it once, after construction.
 func (q *Quitter) SetGate(g QuitGate) { q.gate.Store(&g) }
 
 func (q *Quitter) gateOf() QuitGate {

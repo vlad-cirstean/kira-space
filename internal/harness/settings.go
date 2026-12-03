@@ -34,7 +34,7 @@ type AgentSettings struct {
 	Hermetic bool `json:"-"`
 }
 
-// Hook is one user hook command. Kira's own hooks are never in this list.
+// Hook is one user hook command; Kira's own hooks are never in this list.
 type Hook struct {
 	Name, Matcher, Command string
 	Event                  EventKind

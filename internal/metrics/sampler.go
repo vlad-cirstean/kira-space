@@ -356,8 +356,8 @@ func processCreateTime(pid int32) (int64, bool) {
 	return ps.createTime, true
 }
 
-// gopsutilProbe is probe_other.go's defaultProbe body; its only consumer is built !darwin || !cgo,
-// invisible to a darwin+cgo lint run.
+// gopsutilProbe is probe_other.go's defaultProbe body, used only under !darwin || !cgo, so
+// darwin+cgo lint misses it.
 //
 //nolint:unused // build-tag-only consumer, see above
 func gopsutilProbe(pid int32) (procSample, bool) {

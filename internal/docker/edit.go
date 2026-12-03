@@ -34,7 +34,7 @@ var (
 	cpusetRe = regexp.MustCompile(`^\d+(-\d+)?(,\d+(-\d+)?)*$`)
 )
 
-// Resources is the in-place editable limit set. Zero means "no limit" except where noted.
+// Resources is the in-place editable limit set; zero means "no limit" except where noted.
 type Resources struct {
 	CPUShares         int64  `json:"cpuShares"`
 	NanoCPUs          int64  `json:"nanoCpus"`

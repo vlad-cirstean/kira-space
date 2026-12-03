@@ -21,7 +21,7 @@ type SaveArgs struct {
 
 func (s *Service) Get() (View, error) { return s.Store.View(), nil }
 
-// Save writes the file. A file changed since BaseHash is a conflict error.
+// Save writes the file; a file changed since BaseHash is a conflict error.
 func (s *Service) Save(args SaveArgs) (View, error) {
 	v, err := s.Store.Save(args.Text, args.BaseHash)
 	switch {

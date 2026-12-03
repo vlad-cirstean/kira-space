@@ -5,7 +5,7 @@ import (
 	"sort"
 )
 
-// Settings is the decoded settings.yaml. References stay verbatim: launches resolve them.
+// Settings is the decoded settings.yaml; references stay verbatim, as launches resolve them.
 type Settings struct {
 	Env         map[string]string          `json:"env,omitempty"`
 	Permissions Permissions                `json:"permissions"`
