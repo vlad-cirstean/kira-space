@@ -9,19 +9,19 @@ import (
 	"strings"
 )
 
-// ObjectInfo is one found `cat-file --batch[-check]` response header.
+// ObjectInfo is one found `cat-file --batch[-check]` header.
 type ObjectInfo struct {
 	OID  string
 	Type string
 	Size int64
 }
 
-// ErrMissing is the outcome for a revision git could not resolve — a normal, expected answer, not
-// a process failure.
+// ErrMissing is the outcome for a revision git could not resolve: a normal answer, not a process
+// failure.
 var ErrMissing = errors.New("catfile: object missing")
 
-// readHeader reads one header line and reports found. Non-found is detected by the line's suffix (`missing`, `ambiguous`), not field count:
-// git echoes the input first, and a `<rev>:<path>` input can contain spaces.
+// readHeader reads one header line and reports found; non-found is detected by suffix (`missing`,
+// `ambiguous`), as a `<rev>:<path>` echo can contain spaces.
 func readHeader(r *bufio.Reader) (ObjectInfo, bool, error) {
 	line, err := r.ReadString('\n')
 	if err != nil {
@@ -42,7 +42,7 @@ func readHeader(r *bufio.Reader) (ObjectInfo, bool, error) {
 	return ObjectInfo{OID: fields[0], Type: fields[1], Size: size}, true, nil
 }
 
-// readContent reads exactly n bytes of object content plus the trailing LF that `--batch` frames after a found header.
+// readContent reads n bytes of object content plus the trailing LF `--batch` frames.
 func readContent(r *bufio.Reader, n int64) ([]byte, error) {
 	buf := make([]byte, n)
 	if _, err := io.ReadFull(r, buf); err != nil {

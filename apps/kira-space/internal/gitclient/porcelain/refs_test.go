@@ -69,7 +69,8 @@ func TestParseRefRows_Heads(t *testing.T) {
 	if !strings.HasSuffix(*feature2.CheckedOutIn, "wt") {
 		t.Fatalf("feature2.CheckedOutIn = %q, want it to end in the worktree dir", *feature2.CheckedOutIn)
 	}
-	// Every branch row's trailing field (taggerdate:unix) is empty and last: parseRefRow must still see all 11 NUL-delimited fields.
+	// Every branch row's trailing taggerdate:unix field is empty; parseRefRow must still see all 11
+	// fields.
 	if feature2.Annotation != nil {
 		t.Fatalf("feature2.Annotation = %+v, want nil (not a tag at all)", feature2.Annotation)
 	}
@@ -144,7 +145,8 @@ func TestParseRefRows_EmptyInput(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_NULFramingMalformed: a stream whose final split is not exactly "\n" is malformed, not silently skipped.
+// TestParseRefRows_NULFramingMalformed: a stream whose final split is not exactly "\n" is
+// malformed.
 func TestParseRefRows_NULFramingMalformed(t *testing.T) {
 	t.Parallel()
 	raw := []byte("refs/tags/x\x00sha\x00commit\x00\x00\x000\x00 \x00\x00\x00\x00\x00subj\x00body\x00")
@@ -153,11 +155,11 @@ func TestParseRefRows_NULFramingMalformed(t *testing.T) {
 	}
 }
 
-// TestParseRefRows_WorktreePathComposesToNFC: %(worktreepath) is an absolute directory (tier 1), so a decomposed spelling comes back composed.
+// TestParseRefRows_WorktreePathComposesToNFC: a decomposed %(worktreepath) comes back composed.
 func TestParseRefRows_WorktreePathComposesToNFC(t *testing.T) {
 	t.Parallel()
-	decomposedE := string([]byte{0x65, 0xcc, 0x81}) // "e" + U+0301, decomposed "é"
-	composedE := string([]byte{0xc3, 0xa9})         // U+00E9, composed "é"
+	decomposedE := string([]byte{0x65, 0xcc, 0x81})
+	composedE := string([]byte{0xc3, 0xa9})
 
 	record := "refs/heads/main\x00" + strings.Repeat("a", 40) + "\x00commit\x00\x00\x000\x00*\x00\x00" +
 		"/repo/caf" + decomposedE + "\x00\x00\x00\n"
@@ -215,7 +217,7 @@ func TestLogSessionArgs_ExcludesRemoteHeadDecoration(t *testing.T) {
 	}
 }
 
-// A worktree path may contain a raw newline: records are framed by field count, not by line.
+// A worktree path may contain a raw newline: records are framed by field count.
 func TestParseRefRows_WorktreePathWithNewline(t *testing.T) {
 	t.Parallel()
 	record := "refs/heads/wt\x00" + strings.Repeat("a", 40) + "\x00commit\x00\x00\x000\x00\x00\x00/tmp/w\nx\x00\x00\x00\n" +

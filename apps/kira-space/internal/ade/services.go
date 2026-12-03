@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 )
 
-// RequiredServices reads the repo services the task needs and whether a Kira run of each is live.
-// It only reads: no op row, no task lock, no script folder is prepared.
+// RequiredServices reads the repo services the task needs and whether a Kira run of each is live;
+// read only.
 func (b *TaskBoard) RequiredServices(ctx context.Context, taskID string) (adewire.RequiredServices, error) {
 	out := adewire.RequiredServices{Items: []adewire.RequiredService{}}
 	tc, err := b.loadTaskCtx(taskID)
@@ -92,7 +92,8 @@ func (b *TaskBoard) repoServiceRefs(tc *taskCtx) ([]repoRefs, error) {
 	return todo, nil
 }
 
-// branchServices adds one entry per mine branch of the item's repo for a service that runs in the ADE worktree.
+// branchServices adds one entry per mine branch of the item's repo for a service that runs in the
+// ADE worktree.
 func (b *TaskBoard) branchServices(ctx context.Context, tc *taskCtx, taskID string, item adewire.RequiredService, scriptID string, cache *attachCache, seen map[string]bool) ([]adewire.RequiredService, error) {
 	var out []adewire.RequiredService
 	for _, sb := range tc.branches {
@@ -102,7 +103,6 @@ func (b *TaskBoard) branchServices(ctx context.Context, tc *taskCtx, taskID stri
 		seen[scriptID+"/"+sb.ID] = true
 		per := item
 		per.BranchID = sb.ID
-		// One unreadable branch is that row's problem, not the whole task's.
 		at, err := cache.worktree(ctx, sb)
 		if err != nil {
 			per.State, per.Problem = adewire.ServiceInvalid, err.Error()

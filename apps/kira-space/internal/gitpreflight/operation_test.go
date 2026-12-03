@@ -46,7 +46,7 @@ func TestClassifyInProgress_Revert(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_RebaseOffersContinueAndSkip_G26 pins canContinue/canSkip true for a rebase.
+// Pins canContinue/canSkip true for a rebase.
 func TestClassifyInProgress_RebaseOffersContinueAndSkip_G26(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{
@@ -69,7 +69,8 @@ func TestClassifyInProgress_RebaseOffersContinueAndSkip_G26(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_RebaseShadowsSequencerFiles guards rebase winning over the sequencer-shaped files a conflicted rebase can also leave.
+// TestClassifyInProgress_RebaseShadowsSequencerFiles guards rebase winning over sequencer-shaped
+// files.
 func TestClassifyInProgress_RebaseShadowsSequencerFiles(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{
@@ -83,7 +84,8 @@ func TestClassifyInProgress_RebaseShadowsSequencerFiles(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly guards that a plain `git am`, sharing rebase-apply/ with an apply-backend rebase and distinguished only by the "applying" marker, is report-only.
+// TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly: a plain `git am` sharing rebase-apply/,
+// told apart by the "applying" marker, is report-only.
 func TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{
@@ -96,7 +98,8 @@ func TestClassifyInProgress_RebaseApplyDirAmMarker_ReportOnly(t *testing.T) {
 	if op.CanContinue || op.CanAbort || op.CanSkip {
 		t.Fatalf("op = %+v, want every Can* flag false for a git am in progress", op)
 	}
-	// head-name and onto are still read from rebase-apply/, so the report-only case keeps HeadName and OtherSha.
+	// head-name and onto are still read from rebase-apply/, so report-only keeps HeadName and
+	// OtherSha.
 	if op.HeadName == nil || *op.HeadName != "refs/heads/side" {
 		t.Fatalf("headName = %v, want refs/heads/side even in the report-only case", op.HeadName)
 	}
@@ -155,7 +158,8 @@ func TestClassifyInProgress_Bisect(t *testing.T) {
 	}
 }
 
-// TestClassifyInProgress_UnmergedOnlyWithNoStateFile guards the fallback: unmerged paths with none of the six state files (a resolved-then-reset state, or `checkout -m`).
+// TestClassifyInProgress_UnmergedOnlyWithNoStateFile guards the fallback: unmerged paths with none
+// of the six state files.
 func TestClassifyInProgress_UnmergedOnlyWithNoStateFile(t *testing.T) {
 	t.Parallel()
 	op := gitpreflight.ClassifyInProgress(gitpreflight.InProgressStateFiles{}, []string{"a.txt", "b.txt"})

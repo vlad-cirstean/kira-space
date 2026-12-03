@@ -9,13 +9,13 @@ import (
 	"time"
 )
 
-// graphqlTimeout bounds one `gh api graphql` call; a GraphQL page takes longer than a REST read.
+// graphqlTimeout bounds one `gh api graphql` call.
 const graphqlTimeout = 30 * time.Second
 
 const graphqlRateLimited = "GitHub API rate limit exhausted — try again later"
 
-// GraphQLVar is one query variable. A string travels via `-f` (never `-F`: `-F` reads a value that
-// starts with "@" from a file), an integer via `-F`.
+// GraphQLVar is one query variable: a string goes via `-f` (`-F` reads "@" values from files), an
+// integer via `-F`.
 type GraphQLVar struct {
 	Name  string
 	Str   string
@@ -45,13 +45,12 @@ func graphqlArgv(host, query string, vars []GraphQLVar) []string {
 	return args
 }
 
-// graphql runs one query with the same auth gate as get.
+// graphql runs one query behind the same auth gate as get.
 func (c *Client) graphql(ctx context.Context, repo Repo, query string, vars []GraphQLVar, out any) (Status, []graphqlError) {
 	return c.graphqlWithin(ctx, repo, query, vars, out, graphqlTimeout, false)
 }
 
-// graphqlWithin is graphql with an explicit timeout. A write that times out may still have landed,
-// so its reason says so.
+// graphqlWithin is graphql with an explicit timeout; a write that times out may still have landed.
 func (c *Client) graphqlWithin(ctx context.Context, repo Repo, query string, vars []GraphQLVar, out any, timeout time.Duration, write bool) (Status, []graphqlError) {
 	authStatus := c.discovery.Status(ctx, repo.Host)
 	if !authStatus.OK() {

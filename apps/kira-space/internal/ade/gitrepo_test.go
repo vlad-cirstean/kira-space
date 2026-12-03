@@ -10,15 +10,14 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Shared real-git fixtures: a bare origin plus a clone, run with the "mine" or "other" identity.
+// Real-git fixtures: a bare origin plus a clone, run as "mine" or "other".
 
 var skipWithoutGitQueue = testx.SkipWithoutGit
 
 const queueMineName, queueMineEmail = "Mine Author", "mine@example.com"
 const queueOtherName, queueOtherEmail = "Other Author", "other@example.com"
 
-// runGitQueue runs a git command with the "mine" identity as both author and committer — every
-// queue_test.go call not explicitly authored otherwise.
+// runGitQueue runs git with the "mine" identity as author and committer.
 func runGitQueue(t testing.TB, dir string, args ...string) string {
 	t.Helper()
 	return runGitQueueAs(t, dir, queueMineName, queueMineEmail, args...)
@@ -46,8 +45,8 @@ func writeQueueFile(t testing.TB, dir, name, content string) {
 	}
 }
 
-// initQueueRepo builds a bare "origin" plus a clone checked out on "main" with one commit, the
-// "mine" identity configured (the board's user.email read).
+// initQueueRepo builds a bare "origin" plus a clone on "main" with one commit and the "mine"
+// identity configured.
 func initQueueRepo(t testing.TB) (origin, dir string) {
 	t.Helper()
 	origin = t.TempDir()
@@ -64,7 +63,7 @@ func initQueueRepo(t testing.TB) (origin, dir string) {
 	return origin, dir
 }
 
-// addQueueWorktree creates branch off base in a fresh linked worktree, returning its path.
+// addQueueWorktree creates branch off base in a fresh linked worktree and returns its path.
 func addQueueWorktree(t *testing.T, mainDir, branch, base string) string {
 	t.Helper()
 	wt := filepath.Join(t.TempDir(), branch)

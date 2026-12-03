@@ -21,7 +21,7 @@ const (
 	writeTimeoutMsg = "az did not respond within %ds. The request may have been recorded; open the PR to check before trying again"
 )
 
-// timeoutError is a spawn that outlived its own deadline; it matches context.DeadlineExceeded.
+// timeoutError is a spawn that outlived its deadline; it matches context.DeadlineExceeded.
 type timeoutError struct{ after time.Duration }
 
 func (e timeoutError) Error() string {
@@ -34,7 +34,7 @@ func signInReason(org string) string {
 	return "Sign in with `az login`, or `az devops login --organization " + org + "` with a PAT"
 }
 
-// gone is the Status of a repository Azure DevOps does not show to the viewer.
+// gone is the Status of a repository Azure DevOps hides from the viewer.
 func gone(org string) githost.Status {
 	return githost.Status{Kind: githost.KindForbidden, Host: Host, Site: org, Reason: "not found, or you cannot see it", Gone: true}
 }
@@ -43,7 +43,7 @@ func status(org, kind, reason string) githost.Status {
 	return githost.Status{Kind: kind, Host: Host, Site: org, Reason: reason}
 }
 
-// httpCode matches a bare HTTP status, not the digits inside an id such as TF401027.
+// httpCode matches a bare HTTP status, not digits inside an id such as TF401027.
 func httpCode(code string) *regexp.Regexp {
 	return regexp.MustCompile(`(^|[^0-9a-z])` + code + `([^0-9a-z]|$)`)
 }
@@ -64,8 +64,8 @@ func containsAny(s string, subs ...string) bool {
 	return false
 }
 
-// classify is the one place an az exit or stderr line becomes a Status. Callers check ctxErr (the
-// caller's own context) first so a cancellation never reads as an Azure failure.
+// classify is the one place an az exit or stderr line becomes a Status; callers check ctxErr first,
+// so cancellation is no Azure failure.
 func classify(org string, runErr, ctxErr error, write bool) githost.Status {
 	var timeout timeoutError
 	switch {
