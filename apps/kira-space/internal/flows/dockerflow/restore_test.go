@@ -17,7 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// The engine is shared with every other test, so each assertion looks only at this run's prefixed containers.
+// The engine is shared with every other test, so assertions see only this run's prefixed
+// containers.
 
 type restoreEnv struct {
 	app *flowharness.App
@@ -27,8 +28,8 @@ type restoreEnv struct {
 
 func bootRestore(t *testing.T) restoreEnv { return bootRestoreGrace(t, time.Second) }
 
-// bootRestoreGrace boots with a given grace: a stopped container leaves the snapshot after it, so a
-// test that stops one and then bumps the boot id needs grace longer than a loaded daemon's stop latency.
+// bootRestoreGrace boots with a grace longer than a loaded daemon's stop latency, since a stopped
+// container leaves the snapshot after it.
 func bootRestoreGrace(t *testing.T, grace time.Duration) restoreEnv {
 	t.Helper()
 	d := flowharness.RequireDocker(t)
@@ -49,7 +50,6 @@ func (e restoreEnv) state(t *testing.T) docker.RestoreState {
 	return st
 }
 
-// ours keeps this run's items, keyed by name without the run prefix.
 func (e restoreEnv) ours(st docker.RestoreState) map[string]docker.RestoreItem {
 	out := map[string]docker.RestoreItem{}
 	for _, it := range st.Items {
@@ -124,7 +124,8 @@ func (e restoreEnv) kill(t *testing.T, ids ...string) {
 		if _, err := e.d.Cli.ContainerKill(context.Background(), id, client.ContainerKillOptions{Signal: "KILL"}); err != nil {
 			t.Fatal(err)
 		}
-		// Kill returns once the signal is sent; a tick that still sees the container running swallows the boot change.
+		// Kill returns once the signal is sent; a tick still seeing the container running swallows
+		// the boot change.
 		waitUntil(t, "killed container to stop", func() bool {
 			res, err := e.d.Cli.ContainerInspect(context.Background(), id, client.ContainerInspectOptions{})
 			return err == nil && res.Container.State != nil && !res.Container.State.Running
@@ -320,7 +321,6 @@ func TestRestoreWaitingPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.gen.Bump()
-	// A tick that fails on a loaded engine reads none; poll until the pending snapshot shows.
 	e.waitState(t, "keeper to wait on its restart policy", func(s docker.RestoreState) bool {
 		return e.ours(s)["keeper"].Status == "waiting"
 	})
@@ -380,7 +380,7 @@ func TestRestoreRealDaemonRestart(t *testing.T) {
 	solo := sleeper(d, "solo", nil)
 	keeper := keepAlive(d, "keeper", "always")
 	e.waitSnapshot(t, solo, keeper)
-	// J-DKR-024: a live log follow ends once, with the daemon, and does not resume by itself.
+	// J-DKR-024: a live log follow ends once, with the daemon, and does not resume.
 	logMark := app.Events.Mark()
 	if err := app.W.Docker.LogsOpen(docker.LogsOpenArgs{WindowKey: "w1", StreamID: "s1", ContainerID: solo, Tail: 0, Follow: true}); err != nil {
 		t.Fatal(err)
@@ -444,7 +444,6 @@ func waitFor(t *testing.T, timeout time.Duration, what string, cond func() bool)
 	}
 }
 
-// J-BC-070: a dismissed restore offer stays dismissed across a Kira relaunch.
 func TestRestoreDismissSurvivesRelaunch(t *testing.T) {
 	e := bootRestore(t)
 	solo := sleeper(e.d, "solo", nil)

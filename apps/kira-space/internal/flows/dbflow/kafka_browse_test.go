@@ -21,7 +21,6 @@ func kafkaTopicPath(topic string) string {
 	return model.EncodePath([]model.PathSegment{{Kind: "topic", Name: topic}})
 }
 
-// kafkaTopic creates a topic through the fixture's admin client and returns its node path.
 func kafkaTopic(t *testing.T, fx *testsupport.KafkaFixture, name string, partitions int32) string {
 	t.Helper()
 	resp, err := fx.Admin.CreateTopics(ctx, partitions, 1, nil, name)
@@ -36,7 +35,7 @@ func kafkaTopic(t *testing.T, fx *testsupport.KafkaFixture, name string, partiti
 	return kafkaTopicPath(name)
 }
 
-// kafkaProduce writes n keyed records through a second client; the keys spread them over the partitions.
+// kafkaProduce writes n keyed records through a second client, spreading them over partitions.
 func kafkaProduce(t *testing.T, fx *testsupport.KafkaFixture, topic, prefix string, n int) {
 	t.Helper()
 	recs := make([]*kgo.Record, n)
@@ -59,7 +58,6 @@ func kafkaGroupNames(t *testing.T, fx *testsupport.KafkaFixture) []string {
 	return names
 }
 
-// partitionOffset reads the attrs cell ({"partition":n,"offset":"m"}) of a stream row.
 func partitionOffset(t *testing.T, row []any) string {
 	t.Helper()
 	attrs, _ := row[2].(string)
@@ -69,8 +67,8 @@ func partitionOffset(t *testing.T, row []any) string {
 	return attrs
 }
 
-// readAll pages a topic by token until it ends and returns every row; between marks the page after which
-// it runs once (a second client writes there).
+// readAll pages a topic until it ends; between marks the page after which a second client writes
+// once.
 func readAll(t *testing.T, ds *flowharness.DataStream, connID, path string, pageSize int, afterPage int, between func()) []flowharness.DataPage {
 	t.Helper()
 	var pages []flowharness.DataPage
@@ -145,8 +143,8 @@ func TestKafkaBrowsePagesAFrozenWindowWithoutAGroup(t *testing.T) {
 	}
 	app.Contract(t, kafkaBrowseScenario, "read:firstRow", pages[0].Rows[0], contractMask, flowharness.Mask("Timestamp"))
 
-	// Until the user refreshes, the first page is the cached one; a refresh opens a new window that
-	// includes the appended records.
+	// Until a refresh the first page is cached; a refresh opens a window including appended
+	// records.
 	if stale, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: path, PageSize: 100}); err != nil || len(stale.Rows) != 100 || stale.Rows[0][2] != pages[0].Rows[0][2] {
 		t.Fatalf("re-read before refresh = %d rows, %v; want the cached first page", len(stale.Rows), err)
 	}
@@ -182,8 +180,7 @@ func TestKafkaBrowsePagesAFrozenWindowWithoutAGroup(t *testing.T) {
 	}
 }
 
-// J-STR-010: a tombstone reads as a null body, headers keep their order and repeats, and a page
-// token whose position the broker trimmed away is refused instead of silently skipping or repeating.
+// J-STR-010: a tombstone reads null, headers keep order, and a trimmed page token is refused.
 func TestKafkaBrowseTombstoneHeadersAndLostPosition(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartKafka(t)
@@ -220,7 +217,7 @@ func TestKafkaBrowseTombstoneHeadersAndLostPosition(t *testing.T) {
 	}
 	app.Contract(t, kafkaBrowseScenario, "read:shapes", p.Rows, contractMask, flowharness.Mask("Timestamp"))
 
-	// Page one of a 300-record topic, then the broker trims the log past the token's position.
+	// Page one of a 300-record topic, then the broker trims the log past the token.
 	lost := kafkaTopic(t, fx, "browse-lost", 1)
 	kafkaProduce(t, fx, "browse-lost", "l", 300)
 	first, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: lost, PageSize: 100})

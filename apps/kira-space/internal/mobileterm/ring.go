@@ -1,18 +1,17 @@
-// Package mobileterm lets a phone drive an agent terminal over a WebSocket while the desktop window keeps its own view. One Broker is
-// the terminal.Arbiter for those terminals.
+// Package mobileterm lets a phone drive an agent terminal over a WebSocket while the desktop keeps
+// its view; one Broker is the terminal.Arbiter.
 package mobileterm
 
-// ringCap is the replay window per terminal.
 const ringCap = 1 << 20
 
-// Ring keeps the last ringCap bytes of a terminal's output under absolute offsets, so a
-// reconnecting phone resumes from where it stopped. Not safe for concurrent use.
+// Ring keeps a terminal's last ringCap bytes under absolute offsets so phones resume; not safe for
+// concurrent use.
 type Ring struct {
 	buf []byte // grows with output up to cap
 	end int64  // relative to base
 	cap int64
-	// base is the absolute offset of the first byte, so a ring rebuilt after a drop continues the
-	// old numbering and a stale resume offset reads as overrun.
+	// base is the first byte's absolute offset, so a rebuilt ring continues the numbering and stale
+	// resumes read as overrun.
 	base int64
 }
 
@@ -22,10 +21,8 @@ func newRing(capacity int, base int64) *Ring {
 
 func (r *Ring) start() int64 { return max(0, r.end-r.cap) }
 
-// End is the offset one past the newest byte.
 func (r *Ring) End() int64 { return r.base + r.end }
 
-// Append stores b, dropping the oldest bytes once full.
 func (r *Ring) Append(b []byte) {
 	if int64(len(b)) > r.cap {
 		r.buf = append(r.buf, make([]byte, r.cap-int64(len(r.buf)))...)
@@ -47,8 +44,8 @@ func (r *Ring) Append(b []byte) {
 	}
 }
 
-// ReadFrom returns up to limit bytes from off. When off fell out of the window it starts at the
-// oldest byte and reports overrun. next is the offset after the returned data.
+// ReadFrom returns up to limit bytes from off, reporting overrun when off left the window; next
+// follows the data.
 func (r *Ring) ReadFrom(off int64, limit int) (data []byte, next int64, overrun bool) {
 	off -= r.base
 	defer func() { next += r.base }()
@@ -74,7 +71,6 @@ func (r *Ring) ReadFrom(off int64, limit int) (data []byte, next int64, overrun 
 	return data, off + n, overrun
 }
 
-// Snapshot returns the whole window and the offset after it.
 func (r *Ring) Snapshot() ([]byte, int64) {
 	data, next, _ := r.ReadFrom(r.base, int(r.cap))
 	return data, next

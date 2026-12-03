@@ -17,7 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// rig is one booted app plus one git stream connection, default settings.
 type rig struct {
 	t   *testing.T
 	app *flowharness.App
@@ -30,7 +29,7 @@ func newRig(t *testing.T, opts ...flowharness.Opt) *rig {
 	return &rig{t: t, app: app, gs: app.OpenGitStream()}
 }
 
-// call sends a request and decodes the result, failing the test on a wire error.
+// call sends a request and decodes the result, failing on a wire error.
 func call[T any](t *testing.T, gs *flowharness.GitStream, method string, params any) T {
 	t.Helper()
 	var out T
@@ -59,8 +58,7 @@ func (r *rig) setSettings(id string, patch gitrpc.RepoSettingsPatchWire) gitrpc.
 	return call[gitrpc.RepoSettingsSnapshot](r.t, r.gs, "repoSettings.set", gitrpc.RepoSettingsSetParams{RepoID: id, Patch: patch})
 }
 
-// graphAll pages the graph to the end the way the UI does: graph.stream, then graph.loadMore
-// followed by a graph.stream resumed through the rows already held. It returns every row in order.
+// graphAll pages the graph to the end as the UI does and returns every row in order.
 func graphAll(t *testing.T, gs *flowharness.GitStream, repoID string, credit int) []flowharness.GraphRow {
 	t.Helper()
 	var rows []flowharness.GraphRow
@@ -110,7 +108,6 @@ func lines(s string) []string {
 
 const wait = 20 * time.Second
 
-// wireErr sends a request expected to fail and returns the wire error.
 func wireErr(t *testing.T, gs *flowharness.GitStream, method string, params any) *flowharness.WireError {
 	t.Helper()
 	err := gs.Request(method, params, nil)
@@ -143,8 +140,7 @@ func (r *rig) status(id string) gitpreflight.StatusSummary {
 	return call[gitpreflight.StatusSummary](r.t, r.gs, "status.get", gitrpc.StatusGetParams{RepoID: id})
 }
 
-// external runs a change made outside the app and waits for the real watcher to announce it, the
-// way the UI learns about it.
+// external runs a change made outside the app and waits for the real watcher to announce it.
 func (r *rig) external(fn func()) {
 	r.t.Helper()
 	before := len(r.gs.Events("repo.changed"))
@@ -161,9 +157,8 @@ func (r *rig) refs(id string) gitsession.RefsResult {
 	return call[gitsession.RefsResult](r.t, r.gs, "refs.list", gitrpc.RefsListParams{RepoID: id})
 }
 
-// gitNow runs git with real commit dates. The harness pins old dates for reproducible shas, and
-// --force-if-includes ignores reflog entries older than the remote-tracking ref's last update, so a
-// rewrite that a force push must accept needs a current timestamp.
+// gitNow runs git with real commit dates: the harness pins old dates, and --force-if-includes
+// ignores reflog entries older than the remote-tracking ref's last update.
 func gitNow(t *testing.T, dir string, args ...string) {
 	t.Helper()
 	cmd := exec.Command("git", args...)
@@ -178,7 +173,6 @@ func gitNow(t *testing.T, dir string, args ...string) {
 
 func bridgeOpsArgs(limit int) bridge.OpsRecentArgs { return bridge.OpsRecentArgs{Limit: limit} }
 
-// refsChangedCount counts the refsChanged signals gs has received.
 func refsChangedCount(gs *flowharness.GitStream) int {
 	n := 0
 	for _, e := range gs.Events("repo.changed") {
@@ -192,7 +186,7 @@ func refsChangedCount(gs *flowharness.GitStream) int {
 	return n
 }
 
-// externalOn runs a change made outside the app and waits until every stream heard refsChanged.
+// externalOn is external, waiting until every stream heard refsChanged.
 func externalOn(t *testing.T, fn func(), streams ...*flowharness.GitStream) {
 	t.Helper()
 	before := make([]int, len(streams))

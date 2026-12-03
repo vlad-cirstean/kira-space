@@ -94,9 +94,8 @@ func equalStrings(a, b []string) bool {
 	return strings.Join(a, "\x00") == strings.Join(b, "\x00") && len(a) == len(b)
 }
 
-// TestDbMcpScriptRunAndLogs: an agent runs MCP-enabled scripts and reads their stored output; a hidden
-// or smart script reads as unknown; results carry no output; operations tools see only exposed runs.
-// UI half: tests/ui/automations-mcp.spec.ts (Agent trigger label).
+// TestDbMcpScriptRunAndLogs: agents run MCP-enabled scripts and read their output; UI half
+// tests/ui/automations-mcp.spec.ts.
 func TestDbMcpScriptRunAndLogs(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))
@@ -234,9 +233,8 @@ func TestDbMcpScriptRunAndLogs(t *testing.T) {
 	}
 }
 
-// TestDbMcpScriptApproval: a prompt-mode script waits for the user, the item carries the command,
-// params, masked secret and client origin, a changed script is refused, and the log never holds the
-// secret value. UI half: tests/ui/dbmcp-approval-script.spec.ts.
+// TestDbMcpScriptApproval: a prompt-mode script waits for the user and a changed script is refused;
+// UI half tests/ui/dbmcp-approval-script.spec.ts.
 func TestDbMcpScriptApproval(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))
@@ -329,8 +327,8 @@ func TestDbMcpScriptApproval(t *testing.T) {
 	}
 }
 
-// TestDbMcpScriptLongRunning: a script with mcp.mode long returns at once with a run id, its output
-// reads while it runs, and its exit state reads once it ends.
+// TestDbMcpScriptLongRunning: an mcp.mode long script returns a run id at once; output reads while
+// it runs.
 func TestDbMcpScriptLongRunning(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))
@@ -384,8 +382,8 @@ func TestDbMcpScriptLongRunning(t *testing.T) {
 		t.Fatalf("run_script (runId) while running = %+v, want running with the output so far", polled)
 	}
 
-	// Contract dbmcp-script-long: tests/ui/studio/dbmcp-script-long.spec.ts renders the settings row
-	// and the run while it runs, then after it ended.
+	// Contract dbmcp-script-long: tests/ui/studio/dbmcp-script-long.spec.ts renders the settings
+	// row and the run while it runs, then after it ended.
 	runs, err := f.app.W.ScriptRuns.List(scriptruns.ListArgs{})
 	if err != nil || len(runs) == 0 || runs[0].ID != run.RunID || runs[0].State != "running" || runs[0].Trigger != scriptruns.TriggerMCP {
 		t.Fatalf("runs = %+v (%v), want the agent run first, running, trigger mcp", runs, err)
@@ -418,8 +416,7 @@ func TestDbMcpScriptLongRunning(t *testing.T) {
 	f.app.Contract(t, "dbmcp-script-long", "ScriptRunsService.Get#ended", ended, runMasks...)
 }
 
-// J-BC-026: an agent pages a long log with head and tail reads of 500 lines. At 500 and 501 lines
-// the cut falls exactly on a page edge; no line repeats or goes missing.
+// J-BC-026: head and tail reads of 500 lines repeat and drop no line at the page edge.
 func TestDbMcpScriptLogPaging(t *testing.T) {
 	f := newFixture(t)
 	sess, err := f.connect(t, f.token(t))

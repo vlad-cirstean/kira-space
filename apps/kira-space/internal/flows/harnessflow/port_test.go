@@ -22,8 +22,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// portLiterals are unique credential values seeded into the native files; none may land anywhere
-// Kira keeps in plaintext.
+// portLiterals are unique credential values seeded into native files; none may land in plaintext
+// Kira keeps.
 type portLiterals map[string]string
 
 func newPortLiterals(names ...string) portLiterals {
@@ -41,7 +41,6 @@ func (l portLiterals) fill(text string) string {
 	return text
 }
 
-// seed copies a testdata/port fixture to path with the literals filled in.
 func (l portLiterals) seed(t *testing.T, fixture, path string) []byte {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "port", fixture))
@@ -58,8 +57,8 @@ func (l portLiterals) seed(t *testing.T, fixture, path string) []byte {
 	return b
 }
 
-// scan fails when any literal sits in a file Kira keeps under root, apart from the seeded native files
-// and the fake agent's recordings.
+// scan fails when any literal sits in a Kira-kept file under root, except seeded native files and
+// the fake agent's recordings.
 func (l portLiterals) scan(t *testing.T, app *flowharness.App, skip ...string) {
 	t.Helper()
 	_ = filepath.WalkDir(app.Root, func(p string, d fs.DirEntry, err error) error {
@@ -166,8 +165,8 @@ func selectAll(prev agentport.ImportPreview, skip ...string) agentport.ImportApp
 	return args
 }
 
-// TestAgentPortClaude: Import reads Claude's user files into the shared settings, the secret store
-// and the context; Export renders them back with a diff, backups and CLI-registered servers.
+// TestAgentPortClaude: Import reads Claude's user files into Kira's stores; Export renders them
+// back with a diff.
 func TestAgentPortClaude(t *testing.T) {
 	defer claude.SetMCPListTTL(0)()
 	lit := newPortLiterals("JIRA", "APIKEY", "OAUTH", "GH", "NOTES")
@@ -234,7 +233,6 @@ func TestAgentPortClaude(t *testing.T) {
 	}
 	app.Contract(t, "agent-port-import", "preview", prev, flowtest.Mask("token"))
 
-	// Apply: gh replaced, model left, context appended.
 	args := selectAll(prev, "claude/model")
 	res, err := svc.ImportApply(ctx, args)
 	if err != nil {
@@ -275,7 +273,8 @@ func TestAgentPortClaude(t *testing.T) {
 	svc.Cancel(agentport.CancelArgs{Token: again.Token})
 	lit.scan(t, app)
 
-	// Export. Settings replaced by a small definition with a secret reference; settings.json is a symlink.
+	// Export: settings become a small definition with a secret reference; settings.json is a
+	// symlink.
 	if _, err := settings.SetSecret(agentcfg.SetSecretArgs{Name: "gh-token", Value: "hdr-" + lit["GH"]}); err != nil {
 		t.Fatal(err)
 	}
@@ -343,7 +342,6 @@ claude:
 	}
 	app.Contract(t, "agent-port-export", "preview", ep, flowtest.Mask("token"))
 
-	// A change between preview and apply is a conflict and writes nothing.
 	if err := os.WriteFile(dotfiles, append(seedSettings, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -402,7 +400,6 @@ claude:
 		}
 	}
 
-	// Round trip: the export's own output reads back as the same items.
 	back, err := svc.ImportPreview(ctx, agentport.ImportPreviewArgs{Provider: "claude"})
 	if err != nil {
 		t.Fatal(err)
@@ -467,7 +464,8 @@ func TestAgentPortOpenCode(t *testing.T) {
 	}
 	lit.scan(t, app)
 
-	// Export: the comment stays, the secret becomes {env:KIRA_SECRET_...}, permissions merge in order.
+	// Export: the comment stays, the secret becomes {env:KIRA_SECRET_...}, permissions merge in
+	// order.
 	if _, err := app.W.AgentSettingsSvc.SetSecret(agentcfg.SetSecretArgs{Name: "oc-token", Value: "tok-" + lit["OCTOKEN"]}); err != nil {
 		t.Fatal(err)
 	}
