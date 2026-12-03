@@ -4,28 +4,29 @@ import { localTopoOrder } from './displayOrder.ts';
 import type { LayoutInput } from './types.ts';
 
 /**
- * The row plan: a pure projection from `CommitStore`'s arrival order (store rows, date order from `git log --date-order`: a
- * commit's parents always have a strictly larger row index than the commit) onto a display order. Display order is date
- * order; only sibling chains forking from one commit that interleave are made contiguous (`displayOrder.ts`).
+ * The row plan: a pure projection from `CommitStore`'s arrival order (date order from `git log
+ * --date-order`: a commit's parents always have a strictly larger row index) onto a display order.
+ * Display order is date order; only sibling chains forking from one commit that interleave are made
+ * contiguous (`displayOrder.ts`).
  *
- * **Group assignment is final on arrival.** `priority(row) = min(tipPriority(sha(row)), min over children c of row:
- * priority(c))`, computed in one forward pass over rows in arrival order (`buildRowPlan` below). Every commit that can reach
- * a row is loaded when that row arrives, so no later page can lower a row's priority: a plan rebuilt after page 5 agrees with
- * one rebuilt after page 1 about every row page 1 held (`rowPlan.spec.ts`'s "final on arrival" case). Group assignment feeds
- * collapse labels and keys only; the display order is not final on arrival (see `displayOrder.ts`).
+ * **Group assignment is final on arrival.** `priority(row) = min(tipPriority(sha(row)), min over children c
+ * of row: priority(c))`, one forward pass in arrival order (`buildRowPlan`). Every commit that can reach a
+ * row is loaded when it arrives, so no later page lowers its priority: a plan rebuilt after page 5 agrees
+ * with one after page 1 about every row page 1 held (`rowPlan.spec.ts` "final on arrival"). Groups feed
+ * collapse labels and keys only; display order is not final on arrival.
  *
- * `buildRowPlan` reprocesses the whole `[0, store.rowCount)` range on every call rather than keeping `claimed`/`pendingBySha`
- * state across calls: its production call site (`GraphViewState`'s rebuild) always passes the whole store on every
- * plan-affecting change, since a page landing already forces a full relayout downstream.
+ * `buildRowPlan` reprocesses the whole `[0, store.rowCount)` range on every call instead of keeping
+ * `claimed`/`pendingBySha` state: its caller (`GraphViewState`'s rebuild) always passes the whole store on a
+ * plan-affecting change, since a page landing already forces a full relayout.
  *
- * No Vue, no DOM: `App.vue`/`GraphOrderState` own the tip list and the expanded-group set; this module reads `CommitStore`
- * and the `RowPlan`/`LayoutInput` shapes.
+ * No Vue, no DOM: `App.vue`/`GraphOrderState` own the tip list and expanded-group set; this module reads
+ * `CommitStore` and the `RowPlan`/`LayoutInput` shapes.
  *
- * `buildRowPlan` also contracts: each maximal run of consecutive display rows of one group (`options.collapseEnabled`, not
- * group 0, not in `options.expandedKeys`, more than `MIN_COLLAPSIBLE` rows) renders as its tip, one placeholder entry
- * contracting every row between, and its oldest row. A group can form several runs; each contracts on its own.
- * `projectLayoutInput` (below) is the display-row projection `lanes.ts` runs against; it folds a contracted placeholder's
- * parent links.
+ * Each maximal run of consecutive display rows of one group (`options.collapseEnabled`, not group 0, not in
+ * `options.expandedKeys`, more than `MIN_COLLAPSIBLE` rows) renders as its tip, one placeholder entry
+ * contracting every row between, and its oldest row. A group can form several runs; each contracts on its
+ * own. `projectLayoutInput` is the display-row projection `lanes.ts` runs against; it folds a contracted
+ * placeholder's parent links.
  */
 
 /** One branch/stash/tag tip the plan groups commits under, in priority order — index 0 is the
@@ -33,10 +34,9 @@ import type { LayoutInput } from './types.ts';
  *  vocabulary of its own, see `state/graphOrder.ts` for how `App.vue` assembles this list). */
 export interface TipRef {
   readonly sha: string;
-  /** Stable group identity — a ref name or a stash key, never re-derived from `sha` (two tips
-   *  can share a sha, e.g. a branch and a tag on the same commit; the first tip in the array
-   *  wins that commit's own row, but each tip still needs its own key for the expanded-set and
-   *  the collapsed placeholder's label). */
+  /** Stable group identity: a ref name or stash key, never re-derived from `sha` (a branch and a tag can
+   *  share a sha; the first tip wins that commit's row, but each tip needs its own key for the
+   *  expanded-set and the placeholder's label). */
   readonly key: string;
   /** The collapsed placeholder's own branch name, e.g. `"feature/x"` in "47 more commits on
    *  feature/x". */
@@ -47,10 +47,9 @@ export type RowPlanEntryKind = 'commit' | 'collapsed';
 
 export interface RowPlanEntry {
   readonly kind: RowPlanEntryKind;
-  /** A `'commit'` entry's own store row; a `'collapsed'` placeholder's *first* contracted store
-   *  row (its group's tip is a separate, earlier `'commit'` entry — this is the first *hidden*
-   *  member). Never used to read commit data for a placeholder — every formatter asks the plan
-   *  first (`entryAt(...).kind`); it exists so `getItem` always has a real row to materialize. */
+  /** A `'commit'` entry's store row; a `'collapsed'` placeholder's first contracted (hidden) store row
+   *  (its group's tip is a separate, earlier entry). Never used to read commit data for a placeholder:
+   *  formatters ask the plan first (`entryAt(...).kind`); it gives `getItem` a real row to materialize. */
   readonly storeRow: number;
   /** Index into the tip list this row's group was assigned, or `tips.length` for the synthetic
    *  `other` group (a row no tip reaches). */
@@ -64,11 +63,10 @@ export interface RowPlan {
   /** Stamped by the caller (`GraphOrderState`) at build time — what `CommitGrid.vue`'s own
    *  `planRevision` watcher diffs against to know a rebuild landed. */
   readonly revision: number;
-  /** Store rows this plan covers — `CommitStore.rowCount` at the moment this plan was
-   *  built. A caller holding a store row from outside this build (a persisted scroll
-   *  position, a plan rebuild still in flight) checks it against this bound before trusting
-   *  `displayRowOf`/`containingDisplayRow`, since a plan can lag a store that has since grown or
-   *  reset (`GraphViewState.#applyChunk` publishes `loadedRows` before its plan rebuild lands). */
+  /** Store rows this plan covers: `CommitStore.rowCount` when built. A caller holding a store row from
+   *  outside this build (a persisted scroll position, a rebuild in flight) checks it against this bound
+   *  before trusting `displayRowOf`/`containingDisplayRow`, since a plan can lag a store that has grown or
+   *  reset (`GraphViewState.#applyChunk` publishes `loadedRows` before its rebuild lands). */
   readonly storeLength: number;
   entryAt(displayRow: number): RowPlanEntry;
   storeRowAt(displayRow: number): number;
@@ -152,10 +150,9 @@ class RowPlanImpl implements RowPlan {
   }
 }
 
-/** The plan a caller with no tips yet gets (a repo whose `refs.list` has not resolved),
- *  and what "collapse turned off entirely" degenerates to conceptually — one entry per store row,
- *  in store order, no groups, no placeholders. `storeRowAt(d) === d` for every `d`, so every
- *  consumer written against `RowPlan` needs no separate "no plan yet" branch. */
+/** The plan for a caller with no tips yet (`refs.list` unresolved), and what "collapse off" degenerates
+ *  to: one entry per store row, in store order, no groups or placeholders. `storeRowAt(d) === d`, so
+ *  consumers need no separate "no plan yet" branch. */
 export function identityRowPlan(rowCount: number, revision = 0): RowPlan {
   return new IdentityRowPlan(rowCount, revision);
 }
@@ -272,12 +269,11 @@ interface CollapsedRuns {
   storeRowToContainingDisplayRow: Int32Array;
 }
 
-// The contraction, per maximal run of consecutive display rows of one group. Group 0 (the
-// checked-out branch — or stash, if the caller placed it there, though `App.vue` never does)
-// never collapses; every other run collapses when enabled, not manually expanded, and long
-// enough that contracting saves a real row count. `order` is display order, so a run is tip-first
-// and oldest-last. A collapsed run shows the tip, then a placeholder holding every other member
-// (the oldest included).
+// The contraction, per maximal run of consecutive display rows of one group. Group 0 (the checked-out
+// branch, or a stash the caller placed there) never collapses; every other run collapses when enabled,
+// not manually expanded, and long enough that contracting saves rows. `order` is display order, so a run
+// is tip-first and oldest-last: a collapsed run shows the tip, then a placeholder holding every other
+// member (the oldest included).
 function collapseRuns(
   order: Int32Array,
   rank: Int32Array,

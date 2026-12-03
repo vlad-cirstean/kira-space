@@ -1,14 +1,14 @@
-// Package metrics is the Go analogue of Electron's app.getAppMetrics(): it sums memory and CPU across the app's whole process set
-// on a timer, and is the instrument gate G1 is measured with. The memory figure is RSS everywhere except darwin, where it is
-// ri_phys_footprint (proc_pid_rusage(RUSAGE_INFO_V2)), the figure Activity Monitor's "Memory" column shows; it excludes shared
-// system pages RSS double-counts across a multi-process set. cmd/g1measure, a throwaway RSS-only measurement tool, is unaffected.
+// Package metrics is the Go analogue of Electron's app.getAppMetrics(): it sums memory and CPU across the
+// app's process set on a timer. Memory is RSS everywhere except darwin, where it is ri_phys_footprint
+// (proc_pid_rusage(RUSAGE_INFO_V2)), the figure Activity Monitor shows; it excludes shared system pages
+// RSS double-counts across a multi-process set. cmd/g1measure, a throwaway RSS-only tool, is unaffected.
 //
-// The process set is not obvious, and getting it wrong invalidates any measurement built on this package. It has three disjoint
-// groups. App: a native webview's helper processes (WebKitGTK's WebProcess/NetworkProcess on Linux, WKWebView's com.apple.WebKit.*
-// helpers on macOS) are not ppid children of this process, so the app is matched by executable path substring. Agents: the
-// descendant trees of the root pids registered in procroots.Agents (the caller passes them in), walked over the one process table
-// listed per tick. An agent pid never also counts as App. Scripts: the descendant trees of root pids in procroots.Scripts, minus
-// agent pids.
+// The process set is not obvious, and a wrong set invalidates any measurement. Three disjoint groups.
+// App: a native webview's helpers (WebKitGTK's WebProcess/NetworkProcess on Linux, WKWebView's
+// com.apple.WebKit.* on macOS) are not ppid children of this process, so the app is matched by
+// executable path substring. Agents: descendant trees of the root pids in procroots.Agents (passed in),
+// walked over the one process table listed per tick; an agent pid never also counts as App. Scripts:
+// descendant trees of root pids in procroots.Scripts, minus agent pids.
 package metrics
 
 import (
@@ -20,13 +20,13 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 )
 
-// Sample mirrors packages/shared/protocol/events.ts's AppMetricsSample shape. CPUPercent is normalized to the machine's whole
-// capacity (0-100, occasionally a hair over from measurement jitter), not the per-core sum a tool like `top` reports per
-// process (350% on a busy quad-core machine). StatusBar.vue renders it as a plain "N%" with no clamping (and reserves 4
-// characters of layout width, "100%"), so a raw per-core sum would mean the wrong thing and overflow that width. MemoryBytes is
-// RSS everywhere except darwin, where it is phys_footprint (see this package's doc comment). LogicalCPUs and ProcessCount let a
-// renderer state what CPUPercent is a percentage of and how many processes MemoryBytes covers; ProcessCount is the number of
-// pids that answered the probe this tick (the ones MemoryBytes is summed over), not the number discovered.
+// Sample mirrors packages/shared/protocol/events.ts's AppMetricsSample. CPUPercent is normalized to the
+// machine's whole capacity (0-100, occasionally a hair over from jitter), not the per-core sum `top`
+// reports (350% on a busy quad-core). StatusBar.vue renders a plain "N%" without clamping in 4
+// characters of width, so a per-core sum would mislead and overflow. MemoryBytes: see the package doc.
+// LogicalCPUs and ProcessCount let a renderer state what CPUPercent is a percentage of and how many
+// processes MemoryBytes covers; ProcessCount counts the pids that answered the probe this tick, not
+// those discovered.
 type Sample struct {
 	CPUPercent   float64 `json:"cpuPercent"`  // App + Agents + Scripts, clamped 0..100
 	MemoryBytes  uint64  `json:"memoryBytes"` // App + Agents + Scripts
@@ -47,43 +47,36 @@ type Usage struct {
 // ProcessSet is one tick's process groups. A pid is in at most one.
 type ProcessSet struct{ App, Agents, Scripts []int32 }
 
-// cpuState is one pid's cumulative CPU time, tagged with the OS process-creation time it was read
-// from — the tag is what lets two samples of "the same pid" be told apart from two samples of two
-// different processes that happen to share a pid number: a short-lived helper can exit and
-// have its pid recycled to an unrelated new process well within one sample interval, and comparing
-// cumulative times across that boundary produces a meaningless (often negative) delta.
+// cpuState is one pid's cumulative CPU time, tagged with the OS process-creation time it was read from.
+// The tag tells two samples of one pid from two processes sharing a pid number: a short-lived helper can
+// exit and its pid be recycled within one interval, and a delta across that boundary is meaningless
+// (often negative).
 type cpuState struct {
 	time       float64
 	createTime int64
 }
 
-// procSample is one probe's answer for a single pid: the process-identity tag (createTime, same
-// role as cpuState's) plus the two readings Sample needs from it. Sampler.probe is the seam every
-// platform's syscalls sit behind, so Sample itself, cpuDeltaPercent and CachedPIDs never call an
-// OS API directly — see probe_darwin.go/probe_other.go.
+// procSample is one probe's answer for a pid: the identity tag (createTime, as in cpuState) plus the two
+// readings Sample needs. Sampler.probe is the seam every platform's syscalls sit behind, so Sample,
+// cpuDeltaPercent and CachedPIDs never call an OS API directly.
 type procSample struct {
 	cpuSeconds float64
 	memBytes   uint64
 	createTime int64
 }
 
-// cpuSanityThresholdPercent is cpuDeltaPercent's own sanity bound: a normalized reading above this
-// before clamping means an accounting bug (a stale-baseline spike, a bad probe read), not
-// measurement jitter, and is worth a log line even though the emitted sample still gets clamped to
-// a displayable range.
+// cpuSanityThresholdPercent is cpuDeltaPercent's sanity bound: a normalized reading above it before
+// clamping is an accounting bug (stale-baseline spike, bad probe read), not jitter, and is logged even
+// though the emitted sample is clamped.
 const cpuSanityThresholdPercent = 110
 
-// Sampler keeps the previous CPU-time sample so CPUPercent reports a live delta (matching
-// today's cpu.percentCPUUsage semantics) rather than gopsutil's own cumulative-since-start
-// figure, normalized by the machine's own logical core count so it lands in the same 0-100 range
-// regardless of how many cores the process set is spread across.
+// Sampler keeps the previous CPU-time sample so CPUPercent reports a live delta (as cpu.percentCPUUsage
+// did), not gopsutil's cumulative-since-start figure, normalized by the logical core count into 0-100.
 type Sampler struct {
-	// pids also returns any procSample its own call
-	// already obtained for a subset of the returned pids — CachedPIDs.PIDs's own rescan path
-	// probes every pid to get its createTime anyway, so Sample below reuses that result directly
-	// instead of calling probe a second time for the same pid on the same tick. nil/empty is
-	// always a valid answer (a revalidate-only tick has no fresh probe data to offer; any
-	// pids-only caller can return nil), so this is additive, not a stricter contract.
+	// 	// pids also returns any procSample its call already obtained for some of the returned pids:
+	// 	// CachedPIDs.PIDs's rescan probes every pid for its createTime anyway, so Sample reuses that result
+	// 	// instead of probing the same pid twice in a tick. nil/empty is always valid (a revalidate-only tick
+	// 	// has no fresh probe data; pids-only callers return nil).
 	pids        func() (ProcessSet, map[int32]procSample, error)
 	probe       func(pid int32) (procSample, bool)
 	prevCPU     map[int32]cpuState
@@ -91,10 +84,9 @@ type Sampler struct {
 	logicalCPUs int
 }
 
-// NewSampler takes a pid-discovery function so the caller decides how the process set is found —
-// see Sum below for the bundle-matching implementation this app uses. The per-process
-// probe itself is always defaultProbe (platform-selected, see probe_darwin.go/probe_other.go) —
-// there is no production caller that needs a different one, so it is not part of this signature.
+// NewSampler takes a pid-discovery function so the caller decides how the process set is found (see Sum
+// for this app's bundle-matching one). The per-process probe is always defaultProbe (platform-selected:
+// probe_darwin.go/probe_other.go); no production caller needs another.
 func NewSampler(pids func() (ProcessSet, map[int32]procSample, error)) *Sampler {
 	return &Sampler{pids: pids, probe: defaultProbe, prevCPU: map[int32]cpuState{}, logicalCPUs: runtime.NumCPU()}
 }
@@ -105,9 +97,8 @@ func (s *Sampler) Sample() (Sample, error) {
 		return Sample{}, err
 	}
 
-	// A failed probe drops a pid from both readings for the tick rather than contributing a
-	// zero: cpuState.time is cumulative, so a zero fed into next tick's delta would read as this
-	// pid's entire lifetime CPU usage in one window (F2, D7).
+	// 	// A failed probe drops a pid from both readings for the tick, not a zero: cpuState.time is
+	// 	// cumulative, so a zero would read next tick as the pid's whole lifetime CPU in one window.
 	collect := func(ids []int32) (Usage, map[int32]cpuState) {
 		var u Usage
 		now := make(map[int32]cpuState, len(ids))
@@ -156,13 +147,13 @@ func (s *Sampler) Sample() (Sample, error) {
 	}, nil
 }
 
-// cpuDeltaPercent is Sample's delta math as a pure function, so the pid-reuse guard and the core-count normalization are
-// unit-testable without a real OS process. A pid contributes only if it named the same process (matching createTime) in both
-// snapshots. A pid missing from prev (a new process, including one whose probe failed last tick) or whose createTime changed (an
-// exited process's pid reused by an unrelated one) contributes nothing this tick, rather than a delta against a stranger's
-// cumulative CPU time. A per-pid delta that goes backwards (a non-monotonic read) is clamped to 0 rather than subtracted from other
-// pids' usage, and the normalized result is clamped to [0, 100]. A raw value above cpuSanityThresholdPercent is logged once with
-// the pids that produced it: an accounting bug worth seeing, not jitter to round away.
+// cpuDeltaPercent is Sample's delta math as a pure function, so the pid-reuse guard and core-count
+// normalization are testable without an OS process. A pid contributes only if it named the same process
+// (matching createTime) in both snapshots: one missing from prev (new, or its probe failed last tick) or
+// with a changed createTime (pid reused) contributes nothing this tick, not a delta against a stranger's
+// CPU time. A per-pid delta that goes backwards is clamped to 0 rather than subtracted from other pids,
+// and the result is clamped to [0, 100]. A raw value above cpuSanityThresholdPercent is logged once with
+// the pids that produced it.
 func cpuDeltaPercent(prev, cur map[int32]cpuState, elapsedSeconds float64, logicalCPUs int) float64 {
 	if elapsedSeconds <= 0 || logicalCPUs <= 0 {
 		return 0
@@ -198,44 +189,37 @@ func cpuDeltaPercent(prev, cur map[int32]cpuState, elapsedSeconds float64, logic
 	}
 }
 
-// procEntry is one listProcesses result: a pid paired with its parent pid and executable path. Kept
-// platform-independent so listProcesses.go/processlist_other.go's darwin/other split is only about
-// *how* the process table is enumerated — AppProcessSet's own matching loop below never changes.
+// procEntry is one listProcesses result: a pid with its parent pid and executable path. Platform-
+// independent, so the darwin/other split concerns only how the process table is enumerated.
 type procEntry struct {
 	pid  int32
 	ppid int32
 	exe  string
 }
 
-// AppProcessSet finds this app's own process set: pids matching anchorNeedles directly (this app's executable, which lives
-// under a bundle path unique to it), plus pids matching helperNeedles (e.g. "com.apple.WebKit" for WKWebView's XPC helpers)
-// that are this app's own helpers, not every process on the machine whose executable matches the substring.
+// AppProcessSet finds this app's process set: pids matching anchorNeedles directly (this app's
+// executable, under a unique bundle path), plus pids matching helperNeedles (e.g. "com.apple.WebKit" for
+// WKWebView's XPC helpers) that are this app's own helpers, not every process whose executable matches.
 //
-// Why the helper/anchor split exists: a native webview's helper processes are not children of this app in the ppid sense
-// (WKWebView's are reparented to launchd, ppid=1), so a plain substring match over-matches. Measured on a real machine
-// against gate G1: "com.apple.WebKit" also matched Messages' and Notes' idle WebContent/GPU/Networking helpers, inflating a
-// 215 MB reading to 300 MB. On darwin, macOS tracks which process is "responsible" for launching each XPC service (the
-// mechanism Activity Monitor uses to group them) via responsibility_get_pid_responsible_for_pid, so helper pids are kept
-// only when that resolves to an anchor pid. On every other platform responsiblePID returns -1 (unknown) and helper pids are
-// kept unfiltered; that is correct there because WebKitGTK's helpers really are ppid children on Linux.
+// The helper/anchor split exists because a webview's helpers are not ppid children (WKWebView's are
+// reparented to launchd, ppid=1), so a plain substring match over-matches. Measured against gate G1:
+// "com.apple.WebKit" also matched Messages' and Notes' idle helpers, inflating 215 MB to 300 MB. On
+// darwin, responsibility_get_pid_responsible_for_pid (the mechanism Activity Monitor groups XPC services
+// by) keeps a helper pid only when it resolves to an anchor pid. Elsewhere responsiblePID returns -1
+// (unknown) and helpers are kept unfiltered, correct there because WebKitGTK's helpers are ppid children.
 //
-// Scans the process table exactly once, however many needles are given. Scanning once per needle (a full
-// process.Processes() enumeration plus an Exe() syscall on every process) meant several system-wide scans every 5s tick for
-// the life of the process, re-deriving the same process-to-executable-path facts each time. One scan checked against every
-// needle gives the identical result for a small, fixed syscall cost.
-//
-// listProcesses is platform-selected (processlist_darwin.go's proc_listpids+proc_pidpath, or processlist_other.go's
-// gopsutil process.Processes()+Exe()); the matching rule below is unaffected by which one supplied procEntry's pid/exe pairs.
+// Scans the process table once however many needles are given: per-needle scans meant several
+// system-wide scans (an Exe() syscall per process) every 5s tick. listProcesses is platform-selected
+// (processlist_darwin.go's proc_listpids+proc_pidpath, or processlist_other.go's gopsutil).
 func AppProcessSet(anchorNeedles, helperNeedles []string) ([]int32, error) {
 	set, err := ProcessSets(anchorNeedles, helperNeedles, nil, nil)
 	return set.App, err
 }
 
-// ProcessSets lists the process table once and splits it into the app group (AppProcessSet's
-// rule) and the agent group: every root in agentRoots still in the table, plus all its
-// descendants, and the script group likewise for scriptRoots. Precedence Agents > Scripts > App: a
-// sandbox helper (bwrap) inside an agent tree is counted once, as an agent, and a pid claimed by
-// agents is never also a script.
+// ProcessSets lists the process table once and splits it into the app group (AppProcessSet's rule), the
+// agent group (every root in agentRoots still in the table plus descendants) and the script group likewise
+// for scriptRoots. Precedence Agents > Scripts > App: a sandbox helper (bwrap) in an agent tree counts once,
+// as an agent, and an agent pid is never also a script.
 func ProcessSets(anchorNeedles, helperNeedles []string, agentRoots, scriptRoots []int32) (ProcessSet, error) {
 	entries, err := listProcesses()
 	if err != nil {
@@ -305,11 +289,10 @@ func groupProcesses(entries []procEntry, anchorNeedles, helperNeedles []string, 
 	return ProcessSet{App: app, Agents: agents, Scripts: scripts}
 }
 
-// includeHelper is AppProcessSet's inclusion rule, pure and platform-independent (responsibilityTracked is the only platform
-// variable) so both branches are unit-testable everywhere. Untracked platforms (every non-darwin build) always include a
-// helper-needle match unfiltered, since those are real ppid children with no cross-app over-match risk. A tracked platform (darwin)
-// fails closed: a -1 "no distinct responsible process" answer from responsiblePID is exactly the belongs-to-some-other-app case
-// this mechanism exists to exclude.
+// includeHelper is AppProcessSet's inclusion rule, pure and platform-independent (responsibilityTracked
+// is the only variable) so both branches are testable everywhere. Untracked platforms (non-darwin) include
+// a helper-needle match unfiltered: those are real ppid children with no cross-app over-match risk. Darwin
+// fails closed: a -1 "no distinct responsible process" answer is the belongs-to-another-app case.
 func includeHelper(tracked, isAnchor bool) bool {
 	if !tracked {
 		return true
@@ -326,16 +309,15 @@ func containsAny(s string, needles []string) bool {
 	return false
 }
 
-// CachedPIDs wraps a pid-resolving func (AppProcessSet, in production) so a caller that samples on a fixed cadence for the life of
-// the process (main.go's metrics ticker) does not walk every process on the machine each tick. resolve runs once every
-// rescanEvery calls. Between full resolves, the pids it found are kept while they still name the same OS process: a fresh, targeted
-// process.NewProcess(pid).CreateTime() lookup (cheap next to resolve's Exe() lookup on every process) must match what the last full
-// resolve recorded. A pid whose process has exited, possibly with the number reused, is dropped rather than misattributed, and is
-// picked up again on the next resolve.
+// CachedPIDs wraps a pid-resolving func (AppProcessSet in production) so a fixed-cadence sampler (main.go's
+// metrics ticker) does not walk every process each tick. resolve runs once every rescanEvery calls.
+// Between resolves, found pids are kept while they still name the same OS process: a fresh
+// process.NewProcess(pid).CreateTime() (cheap next to resolve's Exe() per process) must match the last
+// resolve. A pid whose process exited, possibly with the number reused, is dropped and picked up again on
+// the next resolve.
 //
-// It never reuses a *process.Process handle across calls to re-check CreateTime: gopsutil's CreateTime caches its answer on the
-// Process value after the first successful call, so a long-lived handle for an exited pid keeps reporting its old answer. Only a
-// fresh process.NewProcess(pid) queries the OS again.
+// It never reuses a *process.Process handle to re-check CreateTime: gopsutil caches the answer on the
+// Process value, so a long-lived handle for an exited pid keeps reporting the old one.
 type CachedPIDs struct {
 	resolve     func() (ProcessSet, error)
 	rescanEvery int
@@ -358,10 +340,10 @@ func NewCachedPIDs(resolve func() (ProcessSet, error), rescanEvery int) *CachedP
 	return &CachedPIDs{resolve: resolve, rescanEvery: rescanEvery, createTimes: map[int32]int64{}, group: map[int32]procGroup{}}
 }
 
-// PIDs is the func a Ticker/Sampler calls each tick. See Sampler.pids' doc comment for why it also returns a procSample map: on a
-// rescan tick, resolve's createTime check already probed every pid once, so this hands that result to Sample rather than probing
-// the same pid twice in one tick. A revalidate-only tick (sinceScan != 0) has no fresh probe data (revalidate confirms createTime
-// only, and reads no memory/CPU), so it returns nil, which Sample treats as "probe this pid yourself".
+// PIDs is the func a Ticker/Sampler calls each tick. On a rescan tick resolve's createTime check already
+// probed every pid, so this hands that result to Sample as a procSample map (see Sampler.pids). A
+// revalidate-only tick (sinceScan != 0) confirms createTime only and returns nil, which Sample treats as
+// "probe this pid yourself".
 func (c *CachedPIDs) PIDs() (ProcessSet, map[int32]procSample, error) {
 	var fresh map[int32]procSample
 	if c.sinceScan == 0 {
@@ -425,11 +407,9 @@ func (c *CachedPIDs) revalidate() {
 	}
 }
 
-// processCreateTime reads createTime off the same probe Sampler uses (rather than its own
-// NewProcess/CreateTime lookup), so CachedPIDs' idea of "the same process" and cpuState's can
-// never diverge — the create-time tag both use to detect pid reuse always comes from one place.
-// defaultProbe is platform-selected: probe_darwin.go (native, requires cgo) or probe_other.go
-// (gopsutil, every other build).
+// processCreateTime reads createTime off the probe Sampler uses, not its own NewProcess/CreateTime, so
+// CachedPIDs' and cpuState's idea of "the same process" cannot diverge. defaultProbe is platform-selected:
+// probe_darwin.go (native, needs cgo) or probe_other.go (gopsutil).
 func processCreateTime(pid int32) (int64, bool) {
 	ps, ok := defaultProbe(pid)
 	if !ok {
@@ -438,13 +418,11 @@ func processCreateTime(pid int32) (int64, bool) {
 	return ps.createTime, true
 }
 
-// gopsutilProbe is the gopsutil-based per-process probe: NewProcess (an existing-pid check),
-// MemoryInfo (RSS) and Times (cumulative CPU seconds), folded into one pass/fail result rather than
-// letting the memory and CPU reads fail independently. probe_other.go's defaultProbe is this
-// unchanged, on every platform without a native footprint syscall (or without cgo to reach the one
-// that exists); probe_darwin.go's EPERM fallback also calls gopsutilCreateTime below for its
-// identity tag, since struct proc_taskinfo has no start-time field of its own.
-// Consumed only by probe_other.go (!darwin || !cgo) — invisible to a darwin+cgo lint run.
+// gopsutilProbe is the gopsutil per-process probe: NewProcess (existing-pid check), MemoryInfo (RSS) and
+// Times (cumulative CPU seconds), folded into one pass/fail result. probe_other.go's defaultProbe is this on
+// every platform without a native footprint syscall or without cgo; probe_darwin.go's EPERM fallback uses
+// gopsutilCreateTime below for its identity tag, since struct proc_taskinfo has no start time. Consumed
+// only by probe_other.go (!darwin || !cgo), invisible to a darwin+cgo lint run.
 //
 //nolint:unused // build-tag-only consumer, see above
 func gopsutilProbe(pid int32) (procSample, bool) {
@@ -467,11 +445,10 @@ func gopsutilProbe(pid int32) (procSample, bool) {
 	return procSample{cpuSeconds: times.User + times.System, memBytes: mi.RSS, createTime: createTime}, true
 }
 
-// gopsutilCreateTime is process-creation-time alone (gopsutil's CreateTime, a sysctl kern.proc.pid
-// on darwin) — probe_darwin.go's EPERM-fallback identity tag, kept separate from gopsutilProbe so
-// that fallback isn't tied to gopsutil's own unchecked-return MemoryInfo/Times reads (the exact
-// pattern F2 flags as a bug) when all it actually needs is the creation timestamp.
-// Consumed only by probe_darwin.go (darwin && cgo) — invisible to a default-target lint run.
+// gopsutilCreateTime is process-creation-time alone (a sysctl kern.proc.pid on darwin): probe_darwin.go's
+// EPERM-fallback identity tag, separate from gopsutilProbe so the fallback does not depend on its
+// unchecked-return MemoryInfo/Times reads. Consumed only by probe_darwin.go (darwin && cgo), invisible to a
+// default-target lint run.
 //
 //nolint:unused // build-tag-only consumer, see above
 func gopsutilCreateTime(pid int32) (int64, bool) {
