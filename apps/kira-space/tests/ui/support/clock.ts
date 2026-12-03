@@ -5,8 +5,10 @@ import {
   TOOLTIP_SKIP_DELAY_MS,
 } from '../../../../../packages/theme/src/components/ui/tooltip/timing';
 
-/** Installs the fake clock after boot, then freezes it: app timers fire only when advanced.
- *  The git transport double keeps the real timers, so its replies still flow. */
+/**
+ * Installs the fake clock after boot, then freezes it: app timers fire only when advanced; the git
+ * transport keeps real timers.
+ */
 export async function freezeClock(page: Page): Promise<void> {
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 10_000);
@@ -17,14 +19,15 @@ export async function runCoalesceWindow(page: Page): Promise<void> {
   await page.clock.runFor(AUTO_REFRESH_COALESCE_MS);
 }
 
-/** Installs Playwright's fake clock, paused. Without the immediate `pauseAt`, real time spent on CDP round trips
- *  (e.g. `keyboard.type`'s per-character dispatches) keeps advancing it. */
+/**
+ * Installs Playwright's fake clock, paused: without `pauseAt`, CDP round trips keep advancing real
+ * time.
+ */
 export async function installFakeTimers(page: Page): Promise<void> {
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 10_000);
 }
 
-/** Runs out the tooltip provider's skip-delay window, so the next hover waits the full delay. */
 export async function settleTooltipSkipDelay(page: Page): Promise<void> {
   await page.clock.runFor(TOOLTIP_SKIP_DELAY_MS);
 }

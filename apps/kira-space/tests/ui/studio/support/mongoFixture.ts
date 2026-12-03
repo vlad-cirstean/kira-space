@@ -6,8 +6,6 @@ import {
   connectionSummary as sharedConnectionSummary,
 } from './engineFixture';
 
-// mongo/completion.ts reads the collection listing straight from the tree cache, with no data-plane round trip.
-
 export const DB_PATH = 'database:kira_test';
 export const WIDGETS_PATH = `${DB_PATH}/collection:widgets`;
 
@@ -42,7 +40,6 @@ export const ROOT_CHILDREN = [
   { kind: 'database', name: 'kira_test', path: 'database:kira_test', hasChildren: true },
 ];
 
-// The real capture's full kira_test collection list, kept whole rather than trimmed to `widgets`; sorts alphabetically, unfiltered.
 export const DB_CHILDREN = [
   {
     kind: 'collection',
@@ -137,7 +134,10 @@ export function connectAndExpandControl(connectionId: string): ControlSnapshot[]
   ]);
 }
 
-/** Connects, expands to `kira_test`, and opens `widgets`: a captured 25-document unfiltered read plus a captured `{ name: 'widget-1' }` filtered read (unique-indexed, one match). */
+/**
+ * Connects, expands to `kira_test`, and opens `widgets`: a captured unfiltered read plus a captured
+ * filtered read.
+ */
 export function widgetsFixture(connectionId: string): {
   control: ControlSnapshot[];
   port: PortSnapshot[];

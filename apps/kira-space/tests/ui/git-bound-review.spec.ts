@@ -22,8 +22,8 @@ import { IPC } from './support/ipcChannels';
 import { repoRowById, repoTab } from './support/repoRows';
 import { GIT, reviewControl, t } from './support/reviewHunkDiff';
 
-// Frontend half of flows/gitflow/bound_review_test.go: review, change-request and worktree calls leave the page as bound
-// GitService calls with this page's window key; answers come from the flow test's contract file.
+// Frontend half of gitflow bound_review_test.go: review, change-request and worktree calls leave as
+// bound GitService calls.
 
 const SCENARIO = 'git-bound-review';
 const SHA = 'a'.repeat(40);
@@ -134,7 +134,6 @@ test('expanding worktrees holds the repo; refsChanged refetches; collapse releas
 
   const listed = await count(page, 'worktree.list');
   await gitStreamEmit(page, 'repo.changed', { repoId: '/tmp/elsewhere', kind: 'refsChanged' });
-  // The matching event is the barrier: exactly one more list proves the other repo's caused none.
   await gitStreamEmit(page, 'repo.changed', { repoId: REPO.repoId, kind: 'refsChanged' });
   await expect.poll(() => count(page, 'worktree.list')).toBeGreaterThan(listed);
   expect(await count(page, 'worktree.list')).toBe(listed + 1);

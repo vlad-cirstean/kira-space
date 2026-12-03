@@ -83,13 +83,10 @@ test('clickhouse (frontend, mocked IPC) — tree, filter-by-value quoting, delet
   await whereInput.fill('');
   await whereInput.press('Enter');
 
-  // + row is enabled; - row is disabled with an engine-specific tooltip; double-click starts no inline edit.
   const addRowButton = page.locator('[data-testid="toolbar-add-row"]');
   await expect(addRowButton).toBeEnabled();
   const deleteRowButton = page.locator('[data-testid="toolbar-delete-row"]');
   await expect(deleteRowButton).toBeDisabled();
-  // A disabled <button> receives no pointer events in Blink, so the never-disabled
-  // wrapper <span> is the real trigger and hit target.
   await assertTooltipShows(
     page,
     deleteRowButton.locator('xpath=..'),

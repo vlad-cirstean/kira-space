@@ -6,7 +6,7 @@ import {
   rowRangeBounds,
 } from '../../../frontend/src/studio/views/shared/page/columns';
 
-const ROW_HEIGHT = 28; // BASE_LEAD_PX/BASE_TRAIL_PX (560) / 28 = 20 rows per side at rest.
+const ROW_HEIGHT = 28;
 const BASE_ROWS = BASE_LEAD_PX / ROW_HEIGHT;
 
 function cfg(overrides: Partial<RowRangeExtractorConfig> = {}): RowRangeExtractorConfig {
@@ -51,7 +51,6 @@ describe('rowRangeBounds (P22 iter2 D3) — velocity-adaptive, direction-biased 
     const range = { startIndex: 1000, endIndex: 1020, count: 100_000 };
     const huge = rowRangeBounds(range, ROW_HEIGHT, 100_000, 1, 10, cfg());
     const atCap = rowRangeBounds(range, ROW_HEIGHT, 100, 1, 10, cfg({ maxLeadPx: 2400 }));
-    // 100px/frame * 6 frames = 600, +560 base = 1160 < 2400, so not yet capped — huge must exceed it.
     expect(huge.end - range.endIndex).toBeGreaterThan(atCap.end - range.endIndex);
     expect(huge.end).toBe(range.endIndex + Math.ceil(cfg().maxLeadPx / ROW_HEIGHT));
   });
@@ -76,8 +75,8 @@ describe('rowRangeBounds (P22 iter2 D3) — velocity-adaptive, direction-biased 
   });
 
   test('7. D3(c): the cell budget caps the *extra* lead only — the baseline is always granted in full', () => {
-    // Uncapped wanted lead at this velocity would be maxLeadPx (2400px = 86 rows), 66 rows of
-    // *extra* — more than the 59 the budget allows, so the cap must bind at exactly baseline + 59.
+    // Uncapped, the extra lead would be 66 rows, over the budget's 59: the cap binds at baseline +
+    // 59.
     const range = { startIndex: 1000, endIndex: 1010, count: 100_000 }; // 11 visible rows
     const out = rowRangeBounds(range, ROW_HEIGHT, 456, 1, 20, cfg());
     expect(out.start).toBe(range.startIndex - BASE_ROWS); // trail: untouched by the cap
@@ -87,8 +86,7 @@ describe('rowRangeBounds (P22 iter2 D3) — velocity-adaptive, direction-biased 
   });
 
   test('8. a wide-enough table still grants full baseline even when total budget is razor-thin', () => {
-    // cellBudget 2200 / 400 columns = 5 rows total — less than baseline (20) on ONE side alone.
-    // The extra-lead cap floors at 0 (never negative), so lead == baseline, exactly like at rest.
+    // cellBudget 2200 / 400 columns = 5 rows, below baseline: the extra-lead cap floors at 0.
     const range = { startIndex: 1000, endIndex: 1010, count: 100_000 };
     const out = rowRangeBounds(range, ROW_HEIGHT, 456, 1, 400, cfg());
     expect(out.start).toBe(range.startIndex - BASE_ROWS);

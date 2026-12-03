@@ -1,5 +1,4 @@
-// A folder or a collection leaves the tree (its file was edited or removed, in this window or
-// another) and every descendant request leaves with it.
+// A folder or collection leaves the tree and every descendant request leaves with it.
 import '@workbench/testing/unit/window';
 
 import { afterAll, describe, expect, test } from 'bun:test';
@@ -19,8 +18,8 @@ import {
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
-// The original is captured here and restored in afterAll, so bridge-unwrap.spec.ts's "every control
-// method rejects" check never sees this file's default.
+// The original is captured here and restored in afterAll, so bridge-unwrap.spec.ts never sees this
+// file's default.
 const originalCollectionsList = control.collectionsList;
 afterAll(() => {
   control.collectionsList = originalCollectionsList;
@@ -31,10 +30,8 @@ restoreAfterEach(control);
 const { useCollectionsStore } = await import('../../../frontend/src/studio/api/state/collections');
 
 const collectionsStore = useCollectionsStore();
-// Lets the store's eager initial fetch settle so refreshApiQuery's in-flight capture does not mistake it for a test fetch.
 await new Promise((resolve) => setTimeout(resolve, 0));
 
-// Collections/items are a computed view over the TanStack Query cache; seed it as a List response would.
 function seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void {
   queryClient.setQueryData(apiCollectionsTreeKey, { collections, items });
 }
@@ -89,7 +86,6 @@ function request(
   };
 }
 
-// Only fields httpSavedRequestSchema requires without a default matter; loadSavedRequest's parse fills the rest.
 function savedRequest(name: string): Awaited<ReturnType<typeof control.collectionsGetRequest>> {
   return { method: 'GET', url: `https://api.example.com/${name}` } as Awaited<
     ReturnType<typeof control.collectionsGetRequest>
@@ -98,12 +94,8 @@ function savedRequest(name: string): Awaited<ReturnType<typeof control.collectio
 
 describe('a tree refresh purges the whole removed subtree from the request caches', () => {
   test('a removed folder also drops its nested requests, not just the folder itself', async () => {
-    // col-1
-    //   folder-1 ("Auth")
-    //     req-1 ("Login")           <- direct child
-    //     folder-2 ("Nested")
-    //       req-2 ("Refresh token") <- grandchild, via a nested folder
-    //   req-3 ("Health check")      <- sibling, must survive
+    // Tree: col-1 > folder-1 > req-1 (direct child), folder-2 > req-2 (grandchild); req-3 is a
+    // sibling and must survive.
     seedTree(
       [collection('col-1', 'Orders API')],
       [

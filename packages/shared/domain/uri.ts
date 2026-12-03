@@ -15,7 +15,6 @@ export function parseConnectionUri(uri: string): ParsedUri | null {
   try {
     const url = new URL(uri);
     const scheme = url.protocol.replace(/:$/, '');
-    // A malformed escape throws into the catch below: the dialog then stays in URI mode.
     const database = decodeURIComponent(
       url.pathname.startsWith('/') ? url.pathname.slice(1) : url.pathname,
     );
@@ -50,8 +49,8 @@ export function formatConnectionUri(input: Omit<ConnectionInput, 'uri' | 'mode'>
   return url.toString();
 }
 
-// False for: a scheme other than postgres/mongodb's own, multi-host (comma in the host section), a
-// unix-socket path host, or userinfo that would not survive an encodeURIComponent round trip.
+// False for another scheme, multi-host, a unix-socket host, or userinfo that would not survive an
+// encodeURIComponent round trip.
 export function canRoundTripToFields(parsed: ParsedUri, kind: ConnectionKind): boolean {
   if (FILE_KINDS.has(kind)) {
     return parsed.scheme === kind && !!parsed.database && parsed.database.startsWith('/');
@@ -59,7 +58,8 @@ export function canRoundTripToFields(parsed: ParsedUri, kind: ConnectionKind): b
   if (kind !== 'postgres' && kind !== 'mongodb') return false;
   if (kind === 'postgres' && parsed.scheme !== 'postgres' && parsed.scheme !== 'postgresql')
     return false;
-  // mongodb+srv is excluded on purpose: formatConnectionUri and the backend's buildURIFromFields only emit `mongodb://`, so a +srv connection sent through fields mode and back would lose its scheme.
+  // mongodb+srv is excluded on purpose: field mode formats only `mongodb://`, so +srv would lose
+  // its scheme.
   if (kind === 'mongodb' && parsed.scheme !== 'mongodb') return false;
   if (!parsed.host || parsed.host.includes(',') || parsed.host.startsWith('/')) return false;
   for (const value of [parsed.username, parsed.password]) {

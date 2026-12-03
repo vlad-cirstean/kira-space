@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 import { adeBoard, adeV2Control, openTask } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
-// Leaving ADE must free its component tree: a Pinia store whose setup ran inside AdeShell would pin
-// the unmounted shell through a watcher (activateAdeStores).
+// Leaving ADE must free its component tree: a store whose setup ran inside AdeShell would pin the
+// unmounted shell.
 
 const TASKS = 20;
 // Tolerance: a tenth of the 8098 nodes a duplicated tree held.

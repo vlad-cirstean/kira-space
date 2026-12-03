@@ -3,7 +3,8 @@ import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// Module switching is cross-store state (mode, workspace and per-workspace tab filtering shift together) with no other coverage.
+// Module switching is cross-store state: mode, workspace and per-workspace tab filtering shift
+// together.
 
 function modeTab(page: Page, mode: 'git' | 'automations' | 'ade') {
   return page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
@@ -48,7 +49,6 @@ test('a window boots into whatever mode windowsEnsure answers with, with no Git 
 test('clicking a mode tab schedules exactly one debounced windowsSetMode, never a synchronous one (P22 D12/F20, shared)', async ({
   relaunch,
 }) => {
-  // TIMING.persist (packages/workbench/src/behaviour/timing.ts), restated: the web/node tsconfig boundary blocks the import.
   const MODE_WRITE_DEBOUNCE_MS = 150;
   const { window: page, control } = await relaunch({ control: [] });
   await page.clock.install();
@@ -57,7 +57,6 @@ test('clicking a mode tab schedules exactly one debounced windowsSetMode, never 
   const setModeCalls = () => control.log().filter((e) => e.channel === IPC.windowsSetMode);
 
   await modeTab(page, 'automations').click();
-  // The click itself must not fire a synchronous IPC (invariant shared with the Studio modules).
   expect(setModeCalls()).toHaveLength(0);
   await page.clock.runFor(MODE_WRITE_DEBOUNCE_MS - 1);
   expect(setModeCalls()).toHaveLength(0);
@@ -119,7 +118,6 @@ test('round trip: a repo\'s tabs hide behind Terminal, a Terminal-module tab ope
   await expect(tab(page, 'repo-graph')).toHaveCount(1);
   await expect(tab(page, 'terminal')).toHaveCount(0);
 
-  // Agents (layout 'full') renders its own full-area view in #main: no tab strip, no project panel.
   await modeTab(page, 'ade').click();
   await expect(modeTab(page, 'ade')).toHaveClass(/is-active/);
   await expect(page.locator('[data-testid="ade-view"]')).toBeVisible();

@@ -5,7 +5,8 @@ import { getStream } from '@workbench/testing/unit/wailsRuntime';
 import * as flatbuffers from 'flatbuffers';
 import { encodeFrame, type FrameSpec } from '../../support/encodeFrame';
 
-// port.ts calls Stream('engine') once at module scope, so every test drives that one connection through the same fake, as the real module uses the runtime.
+// port.ts calls Stream('engine') once at module scope, so every test drives one connection through
+// the same fake.
 const { ready, request, onPortEvent } = await import('../../../frontend/src/studio/bridge/port');
 const socket: FakeSocket = getStream('engine');
 
@@ -21,8 +22,7 @@ interface SentRequest {
   payload: unknown;
 }
 
-// port.ts now always JSON.stringifies before calling send — socket.sent holds that
-// string, real Stream or this fake alike (fakeSocket.ts's own doc comment on `sent`).
+// port.ts always JSON.stringifies before send, so socket.sent holds that string.
 function lastSent(): SentRequest {
   return JSON.parse(socket.sent.at(-1) as string) as SentRequest;
 }
@@ -32,8 +32,8 @@ function frameBuffer(spec: FrameSpec): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
-// Flips the "KIF1" file identifier (bytes 4-8 of a finished buffer) so wire.Frame.bufferHasIdentifier
-// fails — decodeFrame's one no-fallback throw.
+// Flips the "KIF1" file identifier so wire.Frame.bufferHasIdentifier fails: decodeFrame's one
+// no-fallback throw.
 function corruptIdentifier(bytes: Uint8Array): ArrayBuffer {
   const copy = bytes.slice();
   copy.set([0, 0, 0, 0], 4);
@@ -205,8 +205,7 @@ describe('apps/kira-space/frontend/src/studio/bridge/port.ts — the Stream tran
     off();
   });
 
-  // A data op carries no client-side timeout of its own (test 4's own `timeoutMs: null`) —
-  // cancellation is the only escape hatch.
+  // A data op has no client-side timeout; cancellation is the only escape hatch.
   test('10. a response frame whose own payload fails to decode rejects its pending call, not left hanging', async () => {
     const p = request('read', null, { timeoutMs: null });
     await flush();

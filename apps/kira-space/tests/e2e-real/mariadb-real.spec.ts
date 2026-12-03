@@ -13,14 +13,13 @@ import { installPassthrough } from './support/passthrough';
 
 test.use({ startMode: 'studio' });
 
-// The second test proves two Go-native kinds (MariaDB and Kafka) coexist in one session and keep
-// serving real reads across a `page.reload()`; this is covered nowhere else.
+// Proves two Go-native kinds (MariaDB and Kafka) coexist in one session and serve reads across a
+// reload.
 
 let maria: MariaFixture | null = null;
 let kafka: KafkaFixture | null = null;
 
 test.beforeAll(async () => {
-  // Container pull/start plus the 1M-row seed outlast the 60 s default (postgres took 57 s here).
   test.setTimeout(240_000);
   if (!(await isMariadbDockerAvailable())) {
     test.skip(true, MARIADB_DOCKER_UNAVAILABLE_MESSAGE);
@@ -74,8 +73,7 @@ test('C1b: real MariaDB (native), end to end, keyset paging over big_rows', asyn
   await expect(mariaStatusDot).toHaveAttribute('data-status', 'connected', { timeout: 15_000 });
   await assertTooltipShows(page, mariaStatusDot, /^MariaDB \d+\./);
 
-  // Step 7: tree expands straight to relations — MariaDB has no schema level, unlike Postgres's
-  // database -> schema -> relation depth.
+  // Step 7: the tree expands straight to relations; MariaDB has no schema level.
   await mariaRow.locator('[data-testid="tree-twisty"]').click();
   const dbRow = page.locator('[data-testid="tree-row"][data-path="database:kira_test"]');
   await expect(dbRow).toBeVisible();
@@ -161,7 +159,6 @@ test('two native kinds in one session: both survive a reload and serve a real re
     timeout: 15_000,
   });
 
-  // The reload is the point: both connections survive it and still serve a real read.
   await page.reload();
   await page.waitForSelector('[data-testid="status-bar"]');
 

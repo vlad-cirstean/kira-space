@@ -12,10 +12,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// TestAdeGitExec runs a headless step on a task with no branch. The task row follows each step.
+// TestAdeGitExec runs a headless step on a task with no branch; the task row follows each step.
 func TestAdeGitExec(t *testing.T) {
 	f := newAdeFixture(t, nil)
-	// feat/base exists only on origin, one commit ahead of main: the agent starts its branch there.
 	f.repo.Git("checkout", "-q", "-b", "feat/base", "main")
 	f.repo.Commit("base marker", map[string]string{"base-marker.txt": "marker\n"})
 	f.repo.Git("push", "-q", "origin", "feat/base")

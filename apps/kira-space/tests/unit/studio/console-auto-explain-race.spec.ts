@@ -12,7 +12,6 @@ const { data, control, connectionsStore, tabsStore, consoleViewStore } = await b
   control: true,
 });
 
-// A plan whose lone Seq Scan estimate clears the default 100,000-row threshold, so autoExplainCheck warns.
 const WIDE_SCAN_PLAN = scanPlan(999_999);
 
 function fakeResultPage(): Page {
@@ -45,7 +44,6 @@ describe('console auto-explain: a superseded run must not overwrite the current 
       return d.promise;
     };
 
-    // Run A: explainable, slow — its own EXPLAIN batch is issued but deliberately left unresolved.
     const runA = consoleViewStore.run(tabId, ['SELECT * FROM big']);
     await sleep(10);
     expect(explainCalls).toHaveLength(1);
@@ -59,13 +57,12 @@ describe('console auto-explain: a superseded run must not overwrite the current 
     await runB;
 
     expect(consoleViewStore.runtime[tabId]?.status).toBe('idle');
-    expect(consoleViewStore.runtime[tabId]?.autoExplain).toBeNull(); // B was never explainable — nothing to warn about
+    expect(consoleViewStore.runtime[tabId]?.autoExplain).toBeNull();
 
-    // A's slow EXPLAIN settles after B finished: it must not resurrect a warning for a statement that never ran.
     explainCalls[0]?.resolve(explainResult(WIDE_SCAN_PLAN));
     await runA;
 
     expect(consoleViewStore.runtime[tabId]?.autoExplain).toBeNull();
-    expect(runCalls).toHaveLength(1); // A's own real run must never have been issued either
+    expect(runCalls).toHaveLength(1);
   });
 });

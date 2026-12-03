@@ -39,8 +39,7 @@ describe('rowHandleAt/dataLength (P22 spike D1) — display-position -> RowHandl
   });
 
   test('5. an insert position past the known inserts array still returns a truthy, frozen handle', () => {
-    // guard: appendCellHtml/appendRowHtml require getItem to return something truthy for
-    // every position getLength() reports — a stale count must never produce a falsy handle.
+    // appendCellHtml/appendRowHtml need a truthy getItem for every position getLength() reports.
     const idx: DisplayRowIndex = { displayRows: null, pageRowCount: 5 };
     const handle = rowHandleAt(idx, [], 5);
     expect(handle).toBeTruthy();
@@ -79,15 +78,12 @@ describe('displayPositionOf/rowAtDisplayPosition (P22 Pass B C4) — page row <-
 
   test('3. filtered: a page row the filter just hid falls through to the nearest visible position', () => {
     const idx: DisplayRowIndex = { displayRows: [3, 7, 9, 40], pageRowCount: 100 };
-    // 8 isn't in displayRows — sorts between 7 (pos 1) and 9 (pos 2), landing on pos 2.
     expect(displayPositionOf(idx, 8)).toBe(2);
-    // Past the last match, clamped to the last position rather than running off the end.
     expect(displayPositionOf(idx, 99)).toBe(3);
   });
 
   test("4. the insert region: rowAtDisplayPosition reuses rowHandleAt's own identity rule", () => {
     const idx: DisplayRowIndex = { displayRows: [3, 7], pageRowCount: 100 };
-    // Position 2 is the first past the 2 filtered rows -> the insert region, row = pageRowCount.
     expect(rowAtDisplayPosition(idx, 2)).toBe(100);
     expect(displayPositionOf(idx, 100)).toBe(2);
   });

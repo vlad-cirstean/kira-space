@@ -20,8 +20,7 @@ const { openRepoCommitDiffTab, openRepoFileTab } = await import(
   '../../frontend/src/state/repoTabs'
 );
 
-// Every test gets its own fresh workspace ids — tabsStore.tabs is one shared module-level array
-// with no per-test reset, so reusing a workspace id across tests would leak tabs between them.
+// Every test gets fresh workspace ids: tabsStore.tabs is one shared array with no per-test reset.
 let workspaceCounter = 0;
 function freshWorkspace() {
   workspaceCounter += 1;

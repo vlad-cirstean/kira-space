@@ -1,11 +1,12 @@
-/** The graph data plane client: many credit-gated `graph.stream` streams over one `StreamChannel` (Go side: `internal/graphplane`). */
 import { decodeStreamPayload } from './codec.ts';
 import type { StreamChunkOf, StreamParamsOf } from './contract.ts';
 import type { StreamChannel } from './streamChannel.ts';
 import { RpcError, TransportError, type WireError } from './transport.ts';
 
-/** Streams open with this much credit granted: one chunk can move while the previous one is
- *  processed, but a slow consumer never lets a 100k walk queue unbounded buffers. */
+/**
+ * Streams open with this much credit: one chunk moves while the previous is processed, and a slow
+ * consumer never queues unbounded buffers.
+ */
 const INITIAL_STREAM_CREDIT = 2;
 
 type InFrame =
@@ -16,13 +17,15 @@ interface PendingStream {
   readonly onChunk: (chunk: StreamChunkOf<'graph.stream'>) => void | Promise<void>;
   readonly resolve: () => void;
   readonly reject: (error: unknown) => void;
-  /** Chunks run strictly in order even when frames arrive while an `onChunk` is still awaited. */
   queue: Promise<void>;
   done: boolean;
 }
 
 export interface GraphPlane {
-  /** Streams `graph.stream` rows of `windowKey`'s connection; resolves on end, `signal` abort or channel close, rejects on a server error or a throwing `onChunk`. */
+  /**
+   * Streams `graph.stream` rows of `windowKey`'s connection; resolves on end, abort or close,
+   * rejects on a server error.
+   */
   stream(
     windowKey: string,
     params: StreamParamsOf<'graph.stream'>,
@@ -57,8 +60,7 @@ export function createGraphPlane(channel: StreamChannel): GraphPlane {
     const entry = pending.get(frame.id);
     if (!entry || entry.done) return;
     if (frame.t === 'chunk') {
-      // The queued step never rejects: a rejected queue would skip every later `.then`, `end`
-      // included, and wedge the stream.
+      // The queued step never rejects: a rejected queue would wedge the stream.
       entry.queue = entry.queue.then(async () => {
         if (entry.done) return;
         try {

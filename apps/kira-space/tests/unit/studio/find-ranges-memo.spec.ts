@@ -1,5 +1,5 @@
-// The probe counts RegExp.prototype.exec calls: the walk is a compiled pattern (editor/searchPattern.ts),
-// so a toLowerCase probe would count zero on hit and miss alike and pass vacuously.
+// The probe counts RegExp.prototype.exec calls: the walk is a compiled pattern, so a toLowerCase
+// probe would pass vacuously.
 import { describe, expect, test } from 'bun:test';
 import { findRanges } from '../../../frontend/src/studio/editor/findRanges';
 
@@ -58,11 +58,10 @@ describe('findRanges memoisation (finding 2)', () => {
     };
     try {
       findRanges(doc, 'needle');
-      // Three matches, so three exec calls that match plus one that returns null.
-      expect(calls).toBe(4); // the first call actually walks the document
+      expect(calls).toBe(4);
       findRanges(doc, 'needle');
-      expect(calls).toBe(4); // the second call for the same pair reuses the cached positions
-      findRanges(doc, 'needle', 2); // a different currentIndex is still a cache hit
+      expect(calls).toBe(4);
+      findRanges(doc, 'needle', 2);
       expect(calls).toBe(4);
     } finally {
       RegExp.prototype.exec = original;
@@ -83,8 +82,8 @@ describe('findRanges memoisation (finding 2)', () => {
       findRanges(doc, 'needle', undefined, { matchCase: false, wholeWord: false, regex: false });
       const afterFirst = calls;
       expect(afterFirst).toBeGreaterThan(0);
-      // Match-case on finds only the two lowercase occurrences, not the NEEDLE in caps — a
-      // different result set, so serving the previous entry would be wrong, not just slower.
+      // Match-case finds only the lowercase occurrences, a different result set: serving the
+      // previous entry would be wrong.
       const cased = findRanges(doc, 'needle', undefined, {
         matchCase: true,
         wholeWord: false,
@@ -132,8 +131,8 @@ describe('findRanges memoisation (finding 2)', () => {
       return original.call(this, str);
     };
     try {
-      // The cache holds at most 4 entries, so the 1st doc's entry was evicted by the 5th call
-      // above — asking for it again must re-walk it, not serve a stale/absent cache slot.
+      // The cache holds at most 4 entries, so the 1st doc's entry was evicted: asking again must
+      // re-walk it.
       findRanges(first, 'needle');
       expect(calls).toBeGreaterThan(0);
     } finally {

@@ -14,7 +14,6 @@ const { useCollectionsStore } = await import('../../../frontend/src/studio/api/s
 
 const collectionsStore = useCollectionsStore();
 
-// Collections/items are a computed view over the TanStack Query cache; seed it as a List response would.
 function seedTree(collections: CollectionSummary[], items: CollectionItemSummary[]): void {
   queryClient.setQueryData(apiCollectionsTreeKey, { collections, items });
 }
@@ -78,7 +77,6 @@ describe('api/state/collections.ts search debounce and indexed childrenOf (findi
     );
     collectionsStore.expanded = ['c:col-1'];
     collectionsStore.search = '';
-    // Let any debounce timer left over from a previous test in this file settle first.
     await sleep(200);
 
     collectionsStore.search = 'Health';

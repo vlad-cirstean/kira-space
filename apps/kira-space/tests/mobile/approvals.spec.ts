@@ -30,7 +30,6 @@ const answers = (server: { state: { requests: { method: string; path: string }[]
 const gets = (server: { state: { requests: { method: string; path: string }[] } }) =>
   server.state.requests.filter((r) => r.method === 'GET' && r.path === '/api/approvals').length;
 
-// `app` resets the server on first use, so a test pairs after requesting it, before opening.
 function pair(
   server: { state: { auth: string; permissions: unknown; agentInputGlobal: boolean } },
   agentInput = true,

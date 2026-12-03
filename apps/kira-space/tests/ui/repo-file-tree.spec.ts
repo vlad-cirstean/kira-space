@@ -2,8 +2,6 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openCommitDetail } from './support/gitUiPortFixtures';
 
-// Open gestures on the commit detail file tree: a click previews, a double click or Enter pins.
-
 const diffTabs = (p: Page) =>
   p.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="repo-diff"]');
 
@@ -27,8 +25,7 @@ test('a single click opens one preview diff tab', async ({ relaunch }) => {
 test('a double click event opens a pinned diff tab', async ({ relaunch }) => {
   const { page, fileRow } = await fileTreeRows(relaunch);
 
-  // Space switches to the diff tab on the first open, so a real click-then-dblclick would hide the
-  // tree before the second gesture lands; dispatch the dblclick alone.
+  // Space switches to the diff tab on the first open, so dispatch the dblclick alone.
   await fileRow.dispatchEvent('dblclick');
   await expect(diffTabs(page)).toHaveCount(1);
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'false');

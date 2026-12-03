@@ -12,8 +12,8 @@ import {
   target,
 } from './support/reviewHunkDiff';
 
-// A diff colours the same whether or not the file was reviewed: partial review shows as a rail in
-// the gutter, never as a content background that reads as "added".
+// A diff colours the same reviewed or not: partial review shows as a gutter rail, never a content
+// background.
 
 const SINCE = 'git-review-since';
 const WORKING = 'ade-review-working-review';
@@ -60,8 +60,8 @@ interface Row {
 }
 type Overlays = Record<string, { content: Row; margin: Row }>;
 
-// Per rendered line (keyed by its text): classes, computed background and box-shadow of every
-// overlay node, content area and margin apart. Rows pair with lines by their `top`.
+// Per rendered line: classes, computed background and box-shadow of every overlay node; rows pair
+// with lines by `top`.
 async function overlays(pane: Locator): Promise<Overlays> {
   return pane.evaluate((el): Overlays => {
     const row = (line: Element | undefined): Row => {
@@ -170,7 +170,6 @@ reviewTest('a file changed since its review colours like a normal diff', async (
     // Reviewed unchanged lines paint no review tint; the rail sits in the margin.
     for (const name of ['line1', 'line3', 'line4']) {
       const r = o[name];
-      // No review green in the content area (Monaco's own zero-width char mark may sit here).
       expect(r?.content.background.includes('87, 188, 138')).toBe(false);
       expect(r && hasRail(r.margin, ok)).toBe(true);
     }

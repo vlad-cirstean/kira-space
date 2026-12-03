@@ -6,8 +6,6 @@ import { buildGraphStreamChunk } from './support/graphStreamFixture';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// Lane lines must stay painted. Needs a real layout worker, SlickGrid and paint: pixel-level check.
-
 const REPO = {
   id: 'repo-lines-1',
   name: 'lines-repo',
@@ -22,7 +20,6 @@ const CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, respo
 
 const ROWS = 300;
 const GRAPH_MIN = 40;
-// geometry.ts: TWO_LANE_WIDTH = padLeft 11 + 2 * laneWidth 13 + gutterPad 6; laneX(0) = 17.5.
 const TWO_LANE_WIDTH = 43;
 const LANE_0_X = 17;
 const sha = (n: number) => n.toString(16).padStart(4, '0').repeat(10);
@@ -84,7 +81,6 @@ async function graphWidth(p: Page): Promise<number> {
     .evaluate((el) => el.getBoundingClientRect().width);
 }
 
-/** Fraction of pixel rows in a ~200px strip that carry a lane-0 coloured pixel on lane 0's x. */
 async function laneLineCoverage(p: Page): Promise<number> {
   const box = await svgs(p).first().boundingBox();
   const viewport = await p

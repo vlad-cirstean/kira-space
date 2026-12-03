@@ -1,5 +1,5 @@
-// The TypeScript mirrors of Go's model.Variable/model.Environment/model.VariableHistoryEntry and
-// apivars.RevealResult. A variable is resolved for both protocols (Api* names the module).
+// TypeScript mirrors of Go's model.Variable/Environment/VariableHistoryEntry and
+// apivars.RevealResult.
 import type { PaletteColor } from './color';
 
 export const VARIABLE_SCOPES = ['collection', 'environment'] as const;
@@ -19,8 +19,6 @@ export interface ApiVariable {
   secretSet: boolean;
 }
 
-// `color` is a user-assigned value from the same palette Studio's connections use (PaletteColor),
-// never derived; 'none' is the default.
 export interface ApiEnvironment {
   id: string;
   name: string;
@@ -32,7 +30,6 @@ export interface ApiEnvironment {
   color: PaletteColor;
 }
 
-// History is per-entry — an environment has no history of its own, only its entries do.
 export interface ApiVariableHistoryEntry {
   id: string;
   variableId: string;

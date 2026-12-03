@@ -53,7 +53,8 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
       }),
     );
 
-    // Event subscriptions (on*) and appFlushed/windowFlushed (void) call no bound method and return no promise; everything else in `control` is a call unwrap must guard.
+    // Event subscriptions (on*) and appFlushed/windowFlushed call no bound method; everything else
+    // in `control` is a call unwrap must guard.
     const leakProne = new Set([
       'tabsSave',
       'collectionsList',
@@ -76,7 +77,6 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
       // createOpenExternal swallows failures by design (announces, never throws).
       if (name === 'openExternal') continue;
       if (leakProne.has(name)) continue;
-      // Studio's control layers over the hub's; only its own and overriding methods are in scope.
       if (hubControl[name as keyof typeof hubControl] === member) continue;
       // Third arg is an array: apiConfigForm maps it before unwrap runs.
       const result = (member as (...args: unknown[]) => unknown)('a', 'b', [], 'd');
@@ -84,8 +84,8 @@ describe('apps/kira-space/frontend/src/studio/bridge/control.ts — unwrap (P57 
       checked += 1;
       await expect(result).rejects.toMatchObject({ code: 'E_QUERY' });
     }
-    // A regression that stops wrapping every method (or a Object.entries change that stops
-    // reaching them) should fail loudly here rather than silently checking zero methods.
+    // A regression that stops wrapping every method should fail loudly, not silently check zero
+    // methods.
     expect(checked).toBeGreaterThan(30);
   });
 });

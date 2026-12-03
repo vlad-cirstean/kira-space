@@ -1,7 +1,6 @@
 package claude
 
-// Realistic fixtures (testdata/details-bench), seeding helpers and the F1b..F6 flows the details bench
-// runs on both arms (details_bench_test.go).
+// Fixtures, seeding helpers and the F1b..F6 flows the details bench runs on both arms.
 
 import (
 	"context"
@@ -117,9 +116,8 @@ func (l *spikeLib) chains() map[string][]frozenChainRow {
 
 func (l *spikeLib) latest() libHandover { return l.t1[len(l.t1)-1] }
 
-// inline is what a step prompt carries today (Q13): the incoming handover and the task's notes.
 func (r *spikeRun) inline() string {
-	if r.arm == "R" { // the files arm reads the handover and notes from the task folder
+	if r.arm == "R" {
 		return ""
 	}
 	h := r.lib.latest()
@@ -131,8 +129,8 @@ func (r *spikeRun) inline() string {
 	return b.String()
 }
 
-// seedHistory copies a folder's handovers and notes in the per-file layout, or folds them into
-// handovers.md and notes.md; it returns the handed text of handovers.md in the folded layout.
+// seedHistory copies a folder's handovers and notes per file, or folds them into handovers.md and
+// notes.md.
 func seedHistory(t *testing.T, src, dst string, cons bool) string {
 	t.Helper()
 	if !cons {
@@ -202,7 +200,6 @@ func (r *spikeRun) correctedRows() [][]any {
 	return out
 }
 
-// proofChecks verifies the three steps of the Part 1b proof: table rows, diagram text, document text.
 func proofChecks(r *spikeRun, p *spikeProof, rows [][]any) (bool, string) {
 	if len(p.Steps) != 3 || p.Steps[0].View != "table" || !isFlowView(p.Steps[1].View) || p.Steps[2].View != "document" {
 		return false, "steps are not table, flow, document"

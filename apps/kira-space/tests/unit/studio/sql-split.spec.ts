@@ -1,4 +1,5 @@
-// shared/domain/sqlSplit.ts is a hand-written six-regime lexer deciding what SQL the server receives (console Run statement/Run all); nothing in tests/ calls it directly.
+// sqlSplit.ts is a hand-written six-regime lexer deciding what SQL the server receives; nothing in
+// tests/ calls it directly.
 import { describe, expect, test } from 'bun:test';
 import {
   splitSqlStatements,
@@ -24,8 +25,6 @@ describe('splitSqlStatements — lexical regimes (P44 F43)', () => {
     expect(stmts[0]?.text).toBe(`SELECT '\\'; still one'`);
   });
 
-  // P2 R2 (task #92): standard SQL has no backslash-escaping in a '...' literal — only a doubled
-  // quote escapes.
   test('3b. Postgres/SQLite: a backslash is an ordinary character, not an escape', () => {
     const stmts = splitSqlStatements(`SELECT 'foo\\'; SELECT 2`, { backslashEscapes: false });
     expect(stmts.map((s) => s.text)).toEqual([`SELECT 'foo\\'`, 'SELECT 2']);

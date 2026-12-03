@@ -2,8 +2,8 @@ import { expect, test } from './fixtures';
 import { type AdeBoardFx, adeBoard, adeFixture, openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
-// The Plan card's icon row: the tag and the step action in the head line, the tag and at most
-// two actions at the right edge of each branch row.
+// The Plan card's icon row: tag and step action in the head line, tag and up to two actions per
+// branch row.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const task = (id: string) => `[data-testid="ade-task"][data-task-id="${id}"]`;
@@ -96,7 +96,6 @@ test('each branch row has one tag; kinds map to glyphs and urgent ones are solid
   const rows = page.locator(t('ade-branch-row'));
   const n = await rows.count();
   for (let i = 0; i < n; i++) {
-    // The PR glyph of a merged change request already says merged: its row's tag slot is empty.
     const prMerged = await rows
       .nth(i)
       .locator(`${t('ade-branch-pr')}[data-pr-state="merged"]`)

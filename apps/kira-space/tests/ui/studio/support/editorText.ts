@@ -2,17 +2,22 @@ import { expect, type Locator } from '@playwright/test';
 
 // Monaco virtualises lines: `.view-lines` holds only the rendered subset of a large document.
 
-/** `container` is a Locator wrapping one `MonacoHost` mount or the mount's root itself (`descendant-or-self` covers both); returns its full text, or '' while the attribute is absent. */
+/**
+ * Full text of one `MonacoHost` mount (or the Locator wrapping it); '' while the attribute is
+ * absent.
+ */
 export async function editorText(container: Locator): Promise<string> {
   const host = container.locator(
     'xpath=./descendant-or-self::*[contains(concat(" ", normalize-space(@class), " "), " monaco-host ")]',
   );
-  // `toHaveAttribute` with a catch-all pattern auto-retries until the attribute is present (any value, including an empty document).
   await expect(host).toHaveAttribute('data-kira-editor-text', /^[\s\S]*$/);
   return (await host.getAttribute('data-kira-editor-text')) ?? '';
 }
 
-/** `ResponseDiffDialog.vue`'s diff editor sides are plain Monaco sub-editors, so the dialog sets `data-kira-diff-{original,modified}-text` on the diff host (`[data-testid="http-diff-merge"]`) once its models exist. */
+/**
+ * The diff dialog's editor sides set `data-kira-diff-{original,modified}-text` on the diff host
+ * once their models exist.
+ */
 export async function diffEditorText(
   container: Locator,
 ): Promise<{ original: string; modified: string }> {
@@ -24,7 +29,10 @@ export async function diffEditorText(
   return { original: original ?? '', modified: modified ?? '' };
 }
 
-/** `locator.boundingBox()`, retried: a `{{variable}}` decoration span inside a live MonacoHost can vanish and return as a new DOM node (`scheduleLint`'s debounced `setModelMarkers` re-renders `.view-lines`), so `boundingBox()` can return null; polling re-resolves the locator each attempt. */
+/**
+ * `boundingBox()`, retried: a decoration span can vanish and return as a new node, so polling
+ * re-resolves the locator.
+ */
 export async function stableBoundingBox(
   locator: Locator,
 ): Promise<{ x: number; y: number; width: number; height: number }> {

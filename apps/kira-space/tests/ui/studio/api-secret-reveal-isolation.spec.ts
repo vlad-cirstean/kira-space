@@ -10,8 +10,6 @@ import {
   openVariablesTab,
 } from './support/apiRows';
 
-// Only closeVariablesDialog cleared it; closeCopyAsCurlDialog cleared its own separate revealedSecretValues map.
-
 const NOW = '2026-01-01T00:00:00.000Z';
 
 const TREE = {
@@ -94,7 +92,6 @@ test('a secret revealed via Copy as curl does not skip re-auth in the later-open
   await firstHeaderRow.locator('[data-testid="http-header-name"]').fill('Authorization');
   await firstHeaderRow.locator('[data-testid="http-header-value"]').fill('Bearer {{apiKey}}');
 
-  // Reveal through Copy as curl, then close it: the shared revealedValues map now holds var-apikey's plaintext, populated by another dialog.
   await page.click('[data-testid="http-copy-as-curl"]');
   await expect(page.locator('[data-testid="copy-as-curl-dialog"]')).toBeVisible();
   await page.click('[data-testid="copy-as-curl-reveal"]');
@@ -103,7 +100,6 @@ test('a secret revealed via Copy as curl does not skip re-auth in the later-open
   await page.click('[data-testid="copy-as-curl-dialog-close"]');
   await expect(page.locator('[data-testid="copy-as-curl-dialog"]')).toBeHidden();
 
-  // Revealing in the Variables tab must run its own reveal call, not trust the stale entry left by Copy as curl.
   await openVariablesTab(page);
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
 
@@ -189,7 +185,6 @@ test("switching the history popover to a different row clears the previous row's
   await expect(page.locator('[data-testid="variable-history-entry"]')).toBeVisible();
   await expect(page.locator('[data-testid="variable-history-masked"]')).toBeVisible();
 
-  // Reopening row A shows its entry masked again: the earlier reveal must not survive the switch away and back.
   await page.keyboard.press('Escape');
   await openVariableHistory(page, 'tokenA');
   await expect(page.locator('[data-testid="variable-history-masked"]')).toBeVisible();
@@ -236,7 +231,6 @@ test('the variables filter matches a secret’s name, never its plaintext', asyn
   const realRows = page.locator('[data-testid^="matrix-row-"][data-lock]');
   await expect(realRows).toHaveCount(2);
 
-  // The secret's plaintext in the filter matches nothing: not the secret row (named "apiKey") nor the other row.
   await page.fill('[data-testid="variables-filter"]', SECRET_PLAINTEXT);
   await expect(realRows).toHaveCount(0);
 

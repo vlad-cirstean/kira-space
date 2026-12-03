@@ -69,7 +69,7 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
     'application/json',
   );
 
-  // A JSON body shows as the top-level JSON segment, not "Body (code)"; the stored state is unchanged (bodyMode: 'code', codeLanguage: 'json').
+  // A JSON body shows as the top-level JSON segment, not "Body (code)"; stored state is unchanged.
   await expect(page.locator('[data-testid="http-request-pane-body"]')).toContainText('Body (JSON)');
   await page.click('[data-testid="http-request-pane-body"]');
   const pane = page.locator('[data-testid="http-request-pane"]');
@@ -126,7 +126,6 @@ test('the curl preview is debounced, not re-lexed on every keystroke', async ({ 
   await page.click('[data-testid="import-curl-textarea"]');
   await page.keyboard.type('curl https://api.example.com/orders');
 
-  // Time has not moved, so the debounce cannot have elapsed however slowly the harness typed.
   await expect(summary).toHaveText('');
   await page.clock.runFor(PREVIEW_DEBOUNCE_MS - 1);
   await expect(summary).toHaveText('');
@@ -341,7 +340,7 @@ test('a dynamic value is frozen across the reveal, and stays distinct per occurr
   expect(uuidsAfter).toEqual(uuids);
 });
 
-// J-HTTP-066: a command already copied stays as copied when the environment changes; reopening the dialog shows the new value.
+// J-HTTP-066: a copied command stays as copied when the environment changes.
 test('switching environment after a copy leaves the copied command alone', async ({ relaunch }) => {
   const env = (id: string, name: string, isActive: boolean) => ({
     id,
@@ -403,8 +402,7 @@ test('switching environment after a copy leaves the copied command alone', async
   expect(await lastClipboardWrite(page)).toBe(copied);
 });
 
-// Backend half: httpflow.TestCurlReplayMatchesSend sends the same request, replays the generated
-// command with real curl and asserts the server saw the same request twice.
+// Backend half: httpflow.TestCurlReplayMatchesSend replays the generated command with real curl.
 test('an imported curl sends as written, and copy-as-curl yields the contract command', async ({
   relaunch,
 }) => {
@@ -443,7 +441,7 @@ test('an imported curl sends as written, and copy-as-curl yields the contract co
   await expect(page.locator('[data-testid="copy-as-curl-command"]')).toHaveValue(generated);
 });
 
-// An import rebuilds the tab for the text modes; a file reference is never inlined, so the two file modes restore from state.
+// An import rebuilds the tab for text modes; a file reference is never inlined.
 const FILE_TABS: Record<string, { bodyMode: string } & Record<string, unknown>> = {
   formdata: {
     bodyMode: 'formdata',

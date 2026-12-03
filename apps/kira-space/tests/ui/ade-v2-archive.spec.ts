@@ -5,8 +5,6 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Archiving a task: after a confirmation when nothing is at risk, else the Claude dialog; archived sessions.
-
 const t = (id: string) => `[data-testid="${id}"]`;
 
 async function openArchive(page: Page): Promise<void> {
@@ -117,8 +115,8 @@ test('a history row opens the archived panel with its sessions', async ({ relaun
   await expect(page.locator(t('ade-sessions-empty'))).toHaveCount(0);
 });
 
-// Contract ade-task. Backend half: adeflow TestArchiveRisk. The task and branch ids are the
-// fixture's; the worktree path, counts and dirty files are the backend's.
+// Contract ade-task. Backend half: adeflow TestArchiveRisk. Task and branch ids are the fixture's,
+// the rest the backend's.
 for (const [key, atRisk] of [
   ['clean', false],
   ['at-risk', true],
@@ -155,7 +153,7 @@ for (const [key, atRisk] of [
 }
 
 // Contract ade-archive-safety. Backend half: adeflow TestArchiveSafetyDirtyUnmergedLocked. A mixed
-// task (clean, dirty with unmerged commits, locked) is refused before anything is archived.
+// task is refused before archiving.
 test('contract: archive of a task with a locked worktree is refused and lists the blocker', async ({
   relaunch,
 }) => {

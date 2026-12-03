@@ -11,7 +11,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 
-// Every chrome string on the Docker and Automations surfaces comes from the catalog; the pseudo-locale wraps catalog messages and fixture data is allowed by pattern.
+// Every chrome string on the Docker and Automations surfaces comes from the catalog.
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const OLD_ID = 'c-cover-0001';
@@ -123,7 +123,6 @@ function detail(c: Json): Json {
   };
 }
 
-// Values that are data, not chrome: container, image, volume and network names, engine facts, sizes, timestamps, engine status text.
 const DOCKER_DATA = [
   /solo|old-job|alpine|sha256|pgdata|shop_default|bridge|unix:|docker\.sock|hub\.docker/,
   /^(Up|Exited)\b|^(Debian|linux|amd64|local|default)$/,

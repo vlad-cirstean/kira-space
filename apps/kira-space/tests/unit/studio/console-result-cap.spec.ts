@@ -39,7 +39,6 @@ describe('console result cap (P2 R1)', () => {
     const results = consoleViewStore.runtime[tabId]?.results ?? [];
     expect(results.length).toBeLessThanOrEqual(50);
 
-    // The first run's result must be gone from the list and the page store, else the array stops growing while pages leak.
     const firstKey = `${tabId}:result:0`;
     expect(results.some((r) => r.key === firstKey)).toBe(false);
     expect(getPage(firstKey)).toBeNull();
@@ -57,8 +56,7 @@ describe('console result cap (P2 R1)', () => {
     for (let i = 0; i < 10; i++) await consoleViewStore.run(tabId, [`SELECT ${i}`]);
     expect(consoleViewStore.runtime[tabId]?.results.length).toBe(10);
 
-    // One "Run all" producing more result sets in a single call than the cap itself.
-    // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real ExecuteResponse
+    // One "Run all" producing more result sets than the cap itself.
     (data as any).execute = (): Promise<ExecuteResponse> =>
       Promise.resolve({ pages: Array.from({ length: 60 }, () => fakePage()) });
     await consoleViewStore.run(
@@ -66,8 +64,8 @@ describe('console result cap (P2 R1)', () => {
       Array.from({ length: 60 }, (_, i) => `SELECT ${i}`),
     );
 
-    // All 10 pre-existing results are evicted to make room, but none of this run's own 60 are —
-    // the cap only ever trims *earlier* runs, never truncates the run that just completed.
+    // All 10 pre-existing results are evicted, none of this run's own 60: the cap trims only
+    // earlier runs.
     expect(consoleViewStore.runtime[tabId]?.results.length).toBe(60);
   });
 });

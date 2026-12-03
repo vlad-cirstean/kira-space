@@ -13,7 +13,8 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// `kira.control.log()` would not mean the same: it logs every call the mock answers, hit or miss, since the mock has no real caching.
+// `kira.control.log()` logs every call the mock answers, hit or miss, since the mock has no real
+// caching.
 
 const CONNECTION_ID = 'conn-definition';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Definition DB', 'blue');
@@ -217,7 +218,6 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   expect(await editorText(definitionView)).toContain('CREATE TABLE app.order_items');
   expect(await definitionView.locator('.view-lines span').count()).toBeGreaterThan(0);
 
-  // Scenario 4b: search is find-in-document over Source and a plain substring filter over Structure's rows.
   await page.click('[data-testid="definition-search-toggle"]');
   const findBar = definitionView.locator('[data-testid="http-find-bar"]');
   await expect(findBar).toBeVisible();
@@ -338,7 +338,7 @@ test('Definition tab — tree grouping: folders collapsed by default, zero-IPC e
   await expect(await findRow(page, INVOICE_SEQ_PATH)).toBeVisible();
 });
 
-// J-DEF-010, UI half. The Go half (dbflow TestDefinitionDDLRecreatesTablePostgres) runs the DDL in an empty database; this replays the definition and compares the bytes Copy writes.
+// J-DEF-010, UI half: this replays the definition and compares the bytes Copy writes.
 test('Definition tab — Copy writes the contract DDL bytes', async ({ relaunch }) => {
   const DEFINITION = {
     ...contract<Record<string, unknown>>('studio-definition', 'pg#definition'),

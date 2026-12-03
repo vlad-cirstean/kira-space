@@ -643,7 +643,6 @@ studioTest.describe('databases module', () => {
   apiTest(
     'pane InlineState: response formatting is hidden at 100 ms and visible within 1 s',
     async ({ relaunch }) => {
-      // Over INLINE_CHARS (65 536), so the format pass runs in the worker and stays pending.
       const big = JSON.stringify({
         rows: Array.from({ length: 200_000 }, (_, i) => ({ id: i, v: 'x' })),
       });
@@ -733,7 +732,6 @@ studioTest.describe('databases module', () => {
     const prompt = page.locator('[data-testid="text-prompt"]');
     await expect(prompt).toBeVisible();
 
-    // Tooltip content cannot be hovered behind the scrim; probe the layer token it renders with.
     const [promptZ, tooltipZ] = await page.evaluate(() => {
       const scrim = document.querySelector('[data-testid="text-prompt"]') as HTMLElement;
       const probe = document.createElement('div');
@@ -809,7 +807,6 @@ studioTest.describe('databases module', () => {
       await expect(pin).toHaveClass(/text-subtle/);
 
       await pin.click();
-      // The mocked list stays unpinned after the update, so the toggle shows as the call it makes.
       await expect
         .poll(() => control.log().filter((e) => e.channel === IPC.queriesUpdate))
         .toHaveLength(1);

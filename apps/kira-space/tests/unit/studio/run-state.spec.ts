@@ -3,7 +3,6 @@ import { setActivePinia } from 'pinia';
 import type { SpaceOpRecord } from '../../../frontend/src/state/opsDomain';
 import { pinia } from '../../../frontend/src/state/pinia';
 
-// state/runState.ts is a plain computed() over state/ops.ts's reactive() store: no container, no DOM.
 import '@workbench/testing/unit/window';
 
 setActivePinia(pinia);
@@ -44,8 +43,6 @@ function record(
 
 describe('useRunState — the toolbar ring (P43 iter2 D19/F14, iter3 D37)', () => {
   test('1. a running op wins over a newer finished one on the same tab (F14 race)', () => {
-    // opsStore.records is newest-started-first — B is the newer record, A the older, but only A
-    // is still running.
     opsStore.records = [
       record({ id: 'B', tabId: 't1', status: 'ok', durationMs: 12 }),
       record({ id: 'A', tabId: 't1', status: 'running' }),
@@ -82,7 +79,6 @@ describe('useRunState — the toolbar ring (P43 iter2 D19/F14, iter3 D37)', () =
     ];
     const vm = useRunState(() => 't1');
     expect(vm.value).toEqual({ status: 'idle', elapsedMs: 3 });
-    // Leaves no record running, so the shared ticker stops its interval and leaks no handle.
     opsStore.records = [];
   });
 });

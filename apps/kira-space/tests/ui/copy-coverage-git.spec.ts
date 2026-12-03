@@ -17,8 +17,6 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// The pseudo-locale wraps catalog messages, so a literal shows as a letter outside the markers.
-
 const GIT_DATA = [
   /\b(port-repo|feature-auth|feature\/example|main|origin|v1)\b/,
   /\/tmp\/|\.git\b/,
@@ -143,7 +141,6 @@ async function openGraph(relaunch: Relaunch): Promise<Page> {
   return page;
 }
 
-/** The commit's subject sits outside any ref badge, so a right-click there opens the commit menu. */
 async function openCommitMenu(page: Page): Promise<void> {
   await gridRow(page).locator('[data-testid="message-subject"]').click({ button: 'right' });
   await expect(tid(page, 'context-menu')).toBeVisible();

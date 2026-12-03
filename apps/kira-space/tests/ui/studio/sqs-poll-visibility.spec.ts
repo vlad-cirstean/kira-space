@@ -11,7 +11,8 @@ import { readOnlySqsSnapshots, SQS_QUEUE_PATH, SQS_REDRIVE_LIMIT } from './suppo
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// A read-only SQS tab sets its poll hide time in the toolbar; the value rides the read request's filter and the confirm names it.
+// A read-only SQS tab sets its poll hide time in the toolbar; the value rides the read request's
+// filter.
 test('read-only sqs poll hide time: validated field, confirm text, filter on the wire', async ({
   relaunch,
 }) => {
@@ -70,7 +71,7 @@ test('read-only sqs poll hide time: validated field, confirm text, filter on the
   await acceptConfirm(page);
 });
 
-// J-STR-012 and decision 7, UI half. The Go half (TestSqsPollCountsReceivesAndRefusesStaleDeletes, TestSqsDuplicateAttributeNameRefusesCompose) proves the receive counts and refusals; here only Poll reads, and the engine's refusal texts reach the screen.
+// J-STR-012, UI half: only Poll reads, and the engine's refusal texts reach the screen.
 const SQS_ID = 'test-sqs';
 const POLL = sqsPorts.find((p) => p.op === DATA_OP.read) as PortSnapshot;
 const INVALIDATE: PortSnapshot = {

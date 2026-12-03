@@ -5,9 +5,6 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { GIT, renderedLine, reviewControl, t, target } from './support/reviewHunkDiff';
 
-// Uncommitted review: marks and comments on the worktree, apart from the committed review.
-// Backend half: adeflow TestReviewWorkingReview, same contract.
-
 const SCENARIO = 'ade-review-working-review';
 const working = contract<{
   files: { path: string }[];
@@ -151,8 +148,8 @@ reviewTest('a working tab is badged and its hunk mark reviews the lines', async 
   expect(await gitStreamParams(page, 'review.mark')).toHaveLength(0);
 });
 
-// Backend half: adeflow TestTaskFileBlame (contract ade-task-files). An uncommitted file's modified
-// side is the task worktree, so blame goes through AdeTaskService.TaskFileBlame, not blame.line.
+// Backend half: adeflow TestTaskFileBlame. An uncommitted file's modified side is the worktree, so
+// blame uses TaskFileBlame.
 reviewTest(
   'a working tab blames its modified side through the task worktree',
   async ({ relaunch }) => {
@@ -271,7 +268,6 @@ reviewTest('a refused hunk mark reloads the file and tells the user', async ({ r
   const before = diffReads();
   await modified.getByTestId('review-hunk-mark').click();
   await expect(page.locator(t('repo-diff-mark-refused'))).toBeVisible();
-  // The refusal re-reads the file, so text, hunks and hash come from one fresh read.
   await expect.poll(diffReads).toBeGreaterThan(before);
 });
 
@@ -422,7 +418,6 @@ reviewTest(
     await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
     await header.click();
     await expect(header).toHaveAttribute('aria-expanded', 'false');
-    // The cursor stays in the uncommitted section; stepping to its next file must reopen it.
     await page.locator(t('review-next-unreviewed')).click();
     await expect(header).toHaveAttribute('aria-expanded', 'true');
     await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');

@@ -1,5 +1,4 @@
-// Command flowservers runs the flow harness's real HTTP, HTTPS and gRPC servers for the browser e2e-real tier, sharing one implementation with flow tests.
-// It prints one JSON line of addresses, serves recorded requests at /__requests on the HTTP server, and exits when stdin closes.
+// Command flowservers serves the flow harness's real HTTP, HTTPS and gRPC servers to the browser.
 package main
 
 import (

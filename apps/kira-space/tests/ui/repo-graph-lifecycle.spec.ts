@@ -41,17 +41,18 @@ const CONTROL: ControlSnapshot[] = [
 
 // `tab-strip-pinned` is a sibling of `tab-strip-row`; `tab-strip-wrapper` is their common ancestor.
 
-// Scoped to its own host: Review stays mounted via v-show, so a graph tab and an activated Review segment can both carry a `connection-state` span.
+// Scoped to its own host: Review stays mounted via v-show, so both can carry a `connection-state`
+// span.
 function connectionStateIn(page: import('@playwright/test').Page, hostTestId: string) {
   return page.locator(`[data-testid="${hostTestId}"] [data-testid="connection-state"]`);
 }
 
-// A cold mount reached the graph only after a manual Retry: the git stream channel sent app.init before the socket's open ack. Deterministic, not flaky.
+// A cold mount reached the graph only after a manual Retry: app.init was sent before the socket's
+// open ack.
 test('bug 2 regression: a cold repo open reaches the graph with no boot-retry click', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL });
-  // Install before the workspace opens: gitTransportFor is lazy, first triggered by RepoGraphView.vue's mount.
   await installGitStreamMock(page, REPO.repoId);
 
   await repoRowById(page, REPO.id).click();
@@ -62,7 +63,6 @@ test('bug 2 regression: a cold repo open reaches the graph with no boot-retry cl
   await expect(page.locator('[data-testid="boot-retry"]')).toHaveCount(0);
 });
 
-// The dispose must release only its own registrations; closing the shared socket would stop graph auto-refresh.
 test("bug 1 regression: disposing another mount's lease leaves the graph live", async ({
   relaunch,
 }) => {

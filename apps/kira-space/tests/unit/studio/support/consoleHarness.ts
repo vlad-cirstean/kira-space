@@ -5,7 +5,6 @@ import { setActivePinia } from 'pinia';
 import { pinia } from '../../../../frontend/src/state/pinia';
 import { benignTabsSave } from './benignTabsSave.ts';
 
-/** Shared pinia/bridge/store bootstrap for console-*.spec.ts run()/stop() race tests; pass `control: true` to also stub the control bridge (opsCancel). */
 export async function bootstrapConsole(opts: { control?: boolean } = {}) {
   setActivePinia(pinia);
 
@@ -37,8 +36,10 @@ export async function bootstrapConsole(opts: { control?: boolean } = {}) {
   return { data, control, connectionsStore, tabsStore, consoleViewStore };
 }
 
-/** A hand-built Go plan for a Seq Scan estimated at `rows` rows read, flagged from the default
- *  100,000-row threshold. These specs test run-flow races, not parsing (Go's queryplan does that). */
+/**
+ * A hand-built Go plan for a Seq Scan estimated at `rows` rows read, flagged from the default
+ * threshold.
+ */
 export function scanPlan(rows: number): Plan {
   const over = rows >= 100_000;
   return {

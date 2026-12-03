@@ -7,8 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 )
 
-// FakeHandlers is an in-memory default-app database. Extensions are unavailable (a dynamic type)
-// unless Declare'd; an app that is not Install'ed cannot be set as a default.
+// FakeHandlers is an in-memory default-app database; extensions are unavailable unless Declare'd.
 type FakeHandlers struct {
 	mu        sync.Mutex
 	declared  map[string]bool

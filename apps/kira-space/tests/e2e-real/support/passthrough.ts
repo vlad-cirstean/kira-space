@@ -1,8 +1,8 @@
 import type { Page, Route } from '@playwright/test';
 import { CHANNEL_TO_FQN } from '../../ui/support/mockRuntime';
 
-// Server mode has no dialogs (`FilesService.ChooseSave`/`ChooseOpen` answer a real HTTP 422, "file
-// dialogs not available in server mode"); a spec that needs one stubs exactly that method.
+// Server mode has no dialogs (`FilesService.ChooseSave`/`ChooseOpen` answer HTTP 422); a spec that
+// needs one stubs that method.
 const FQN_BY_SHORT_NAME: Readonly<Record<string, string>> = Object.freeze(
   Object.fromEntries(
     Object.values(CHANNEL_TO_FQN).map((fqn) => [fqn.split('.').slice(-2).join('.'), fqn]),
@@ -12,12 +12,13 @@ const FQN_BY_SHORT_NAME: Readonly<Record<string, string>> = Object.freeze(
 export interface FakeCall {
   /** Answered verbatim as the bound call's JSON response (HTTP 200) when `error` is unset. */
   response?: unknown;
-  /** Answered as a real bound-call error (HTTP 422) — the shape transport_http.go writes. */
+  /** Answered as a real bound-call error (HTTP 422). */
   error?: { code: string; message: string };
 }
 
-/** Keyed by the short "Service.Method" name (e.g. `"FilesService.ChooseSave"`), matching the
- *  short names the scenarios use — not the full FQN the wire actually carries. */
+/**
+ * Keyed by the short "Service.Method" name, matching the scenarios, not the full FQN on the wire.
+ */
 export type PassthroughFakes = Readonly<Record<string, FakeCall>>;
 
 interface CallRequestBody {
@@ -38,7 +39,6 @@ function runtimeErrorBody(code: string, message: string): string {
   });
 }
 
-/** Installs the one route this tier needs: `/wails/runtime` continues to the real backend, except methods named in `fakes`, answered locally. */
 export async function installPassthrough(page: Page, fakes: PassthroughFakes = {}): Promise<void> {
   const fakesByFqn = new Map<string, FakeCall>();
   for (const [shortName, fake] of Object.entries(fakes)) {

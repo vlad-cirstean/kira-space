@@ -38,7 +38,6 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
   await expect(statusDot).toHaveAttribute('data-status', 'connected', { timeout: 10_000 });
   await assertTooltipShows(page, statusDot, 'Kafka');
 
-  // Tree: topics ungrouped at root; "Consumer groups" is a frontend-only folder over the consumerGroup-kind node.
   await expandRow(page, '');
   const ordersTopicRow = await findRow(page, ORDERS_TOPIC_PATH);
   await expect(ordersTopicRow).toHaveAttribute('data-kind', 'topic');
@@ -121,7 +120,6 @@ test('kafka (frontend, mocked IPC) — tree, partition filter, stream tab (offse
     '[data-testid="definition-properties"][data-title="Configuration"]',
   );
   await expect(configSection).toBeVisible();
-  // The Go adapter's DescribeTopicConfigs works, so the fixture carries the topic's real config rows.
   await expect(configSection.locator('[data-testid="definition-row"]')).toHaveCount(33);
 
   await openRowMenu(page, CONSUMER_GROUP_PATH);

@@ -12,17 +12,17 @@ import type {
 import * as wire from '@shared/protocol/wire';
 import * as flatbuffers from 'flatbuffers';
 
-// Test-support mirror of internal/page/encode.go + internal/adapterhost/frame.go, shared by tests/ui/support/mockStream.ts
-// (template frame, id 0, forceDefaults) and tests/unit/bridge-port.spec.ts (real id known up front).
+// Test-support mirror of internal/page/encode.go and internal/adapterhost/frame.go, shared by
+// mockStream.
 
 export interface EncodedFrame {
   bytes: Uint8Array;
-  /** Absolute byte offset of the frame's `id` field within `bytes`. Only meaningful when the frame
-   *  was built with `forceDefaults: true` — otherwise an `id` of 0 has no vtable slot to find. */
+  /**
+   * Byte offset of the frame's `id` field; only meaningful when built with `forceDefaults: true`.
+   */
   idOffset: number;
 }
 
-/** One member per `wire.Payload` value (NONE excepted: the app never sends it); a plain literal instead of a Go `any`. */
 export type FramePayload =
   | { type: 'read'; page: WirePage; source: 'cache' | 'server' }
   | {
@@ -94,7 +94,6 @@ function encodeStrategy(s: PagePosition['strategy']): wire.Strategy {
   }
 }
 
-// wire.fbs suffixes string_/set_ to dodge a reserved word in generated TypeScript; mirrors encode.go encodeRedisType.
 function encodeRedisType(t: KeyValuePage['redisType']): wire.RedisType {
   switch (t) {
     case 'string':

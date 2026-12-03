@@ -4,8 +4,6 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// The panel header `+` is the only add control; it writes a run file and opens it as text.
-
 const SCRIPT = {
   id: 'script-1',
   kind: 'script',
@@ -48,7 +46,6 @@ const RESOLVED_DIR: ControlSnapshot = {
   },
 };
 
-// terminalId is a client UUID: no `args`, so mockRuntime.ts's single-snapshot shortcut resolves any terminalOpen.
 const TERMINAL_OPEN_OK: ControlSnapshot = {
   channel: IPC.terminalOpen,
   response: { shell: '/bin/zsh' },

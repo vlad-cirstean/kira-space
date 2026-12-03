@@ -1,5 +1,3 @@
-// Nothing here becomes tab state (the response is runtime-only), so neither earns a Zod-parse
-// boundary.
 import type { HttpBodyWire, HttpHeaderWire, HttpResponseWire } from './http';
 
 // Mirrors repos/response_history.go's own historyPerScopeLimit, pinned equal by
@@ -22,11 +20,12 @@ export interface ResponseHistoryEntry {
   storedBytes: number;
 }
 
-// One entry's full snapshot. `response` is the unmodified HttpResponseWire shape, so ResponsePane.vue's source swap is a one-line change; the three storage flags sit beside it, never inside.
+// One entry's full snapshot; `response` is the unmodified HttpResponseWire, the storage flags sit
+// beside it.
 export interface ResponseHistorySnapshot {
   entry: ResponseHistoryEntry;
-  // Stage 1: {{$dynamic}} and non-secret {{name}} substituted, a secret still spelled
-  // {{name}} — never the resolved (secret-bearing) request.
+  // Stage 1: {{$dynamic}} and non-secret {{name}} substituted, a secret still spelled {{name}},
+  // never resolved.
   request: {
     method: string;
     url: string;
@@ -34,10 +33,8 @@ export interface ResponseHistorySnapshot {
     body: HttpBodyWire;
   };
   response: HttpResponseWire;
-  // False for a binary response body — the metadata is kept, the bytes are not.
   bodyStored: boolean;
-  // The response body was stored truncated at the per-entry cap. NOT the same boolean
-  // as response.bodyTruncated — that one is about the transfer, this one is about storage.
+  // Stored truncated at the per-entry cap; not response.bodyTruncated, which is about the transfer.
   bodyStorageTruncated: boolean;
   requestBodyStorageTruncated: boolean;
   // Urlencoded/form-data field values were dropped to keep the row within the history budget.

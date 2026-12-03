@@ -37,8 +37,6 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
-// One key set for every list; the Operations dock's virtual rows also prove with Home/End that focus follows the scroll.
-
 const NOW = '2026-01-01T00:00:00.000Z';
 
 function opRecord(id: string): Record<string, unknown> {
@@ -98,7 +96,6 @@ test('operations list — roving tab stop, arrows, Home/End, Enter, Shift+F10 an
   await expect(page.locator('[data-testid="ops-filter"]')).toBeFocused();
   await row(0).focus();
 
-  // Enter opens the row, same as a click: the detail appears under it, and Enter closes it.
   const detail = page.locator('[data-testid="op-detail"]');
   await page.keyboard.press('Enter');
   await expect(detail).toContainText(`git fetch ${ids[0]}`);
@@ -316,7 +313,6 @@ taskFilesWindowTest(
 
 studioTest.describe('databases module', () => {
   // One key set for every list; Left/Right and expansion are covered in tree.spec.ts.
-  // Rows are disconnected connections, so no tree IPC is needed.
 
   const CONNS = [
     postgresConnectionSummary('conn-k1', 'Alpha DB', 'blue'),
@@ -644,7 +640,6 @@ studioTest.describe('databases module', () => {
       await page.keyboard.press('ArrowUp');
       await expect(rows.nth(0)).toBeFocused();
 
-      // 100 rows are virtualized: End jumps past the rendered window and renders the last row.
       await page.keyboard.press('End');
       await expect(rows.last()).toBeFocused();
       await expect(rows.last()).toContainText('100');

@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import type { NodePath } from './tree';
 
-/** Adapter-side (mirrors mutations.ts's MutationPlan): built by engine/data.ts from a decoded
- *  NodePath plus the wire's own destPath, never parsed whole at a boundary. */
+/**
+ * Adapter-side, mirrors mutations.ts's MutationPlan: built by engine/data.ts from a decoded
+ * NodePath plus the wire's destPath.
+ */
 export interface ObjectDownloadRequest {
   path: NodePath;
   /** Absolute local path, chosen by the user through the main-process save dialog. */
@@ -13,7 +15,10 @@ export interface ObjectTransferResult {
   bytes: number;
 }
 
-/** The reserved sentinels for an S3 upload, beside redis/mutate.ts's `_key`: a local file path is not a column value, and `$` never starts a real S3 metadata field name. */
+/**
+ * Reserved sentinels for an S3 upload: `$` never starts a real S3
+ * metadata field name.
+ */
 export const OBJECT_KEY_SENTINEL = '_key';
 export const OBJECT_VALUE_SENTINEL = '$value';
 export const OBJECT_FILE_SENTINEL = '$file';
@@ -47,7 +52,10 @@ const EXTENSION_CONTENT_TYPES: Record<string, string> = {
   wav: 'audio/wav',
 };
 
-/** Extension to Content-Type for the upload dialog's prefill: small and explicit, not a dependency, since the value shows in an editable field and a miss is visible. */
+/**
+ * Extension to Content-Type for the upload dialog's prefill; small and explicit, since a miss is
+ * visible.
+ */
 export function contentTypeForFilename(name: string): string {
   const dot = name.lastIndexOf('.');
   if (dot < 0 || dot === name.length - 1) return 'application/octet-stream';

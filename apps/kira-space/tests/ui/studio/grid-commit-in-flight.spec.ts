@@ -12,7 +12,8 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// Edits made while a commit is in flight were staged then dropped by the post-commit clearPending; an inline editor open at Commit was staged only after the plan was built.
+// Edits made while a commit is in flight were staged then dropped by clearPending; an inline editor
+// open at Commit staged late.
 
 const CONNECTION_ID = 'conn-commit-in-flight';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
@@ -136,7 +137,8 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
   await page.keyboard.press('Enter');
   await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
 
-  // The dock publishes its stage closure before the commit starts; a programmatic click keeps the dock focused, so the stage happens strictly mid-flight.
+  // The dock publishes its stage closure before the commit starts; a programmatic click keeps the
+  // dock focused.
   await gridCell(page, 1, 'name').click();
   const panel = page.locator('[data-testid="cell-editor-panel"]');
   await panel.waitFor();
@@ -151,7 +153,6 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
 
   await page.waitForTimeout(300);
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
-  // Read once: toHaveClass would retry until the commit returns and the edit is dropped anyway.
   expect(await gridCell(page, 1, 'name').getAttribute('class')).not.toMatch(/pending-edit/);
   await expect(gridCell(page, 0, 'name')).toHaveText('committed value', { timeout: 15_000 });
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0, {

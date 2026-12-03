@@ -5,8 +5,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Plan row actions: each drives a bridge call whose backend scenario a flow test already proves.
-// This file is the frontend half; every test names its backend half.
+// Plan row actions: each drives a bridge call whose backend scenario a flow test proves; each test
+// names its backend half.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const item = (id: string) => t(`menu-item-${id}`);
@@ -66,7 +66,6 @@ test('the estimate chip writes the estimate and the task menu opens the same pop
   const { window: page, control } = await openPlan(relaunch);
   await revealHead(page, 'T_notif', 'ade-card-est');
   await page.locator(`${card('T_notif')} ${t('ade-card-est')}`).click();
-  // The always-open panel has its own estimate field: the chip popover's has a row id.
   const field = page.locator(`[id^="ade-row-est-"]${t('ade-estimate-num')}`);
   await field.fill('3');
   await field.press('Enter');
@@ -79,7 +78,6 @@ test('the estimate chip writes the estimate and the task menu opens the same pop
   await expect(field).toHaveCount(0);
   await page.locator(card('T_notif')).click({ button: 'right', position: { x: 60, y: 30 } });
   await page.locator(item('ade-task-estimate')).click();
-  // The task is the open one, so the menu entry reaches the panel's estimate field.
   await expect(page.locator(t('ade-estimate-num'))).toBeVisible();
 });
 
@@ -177,7 +175,6 @@ test('the card menu switches the workflow; a refusal opens the confirm and Yes r
   });
 });
 
-// Backend half: adeflow trackedupdates_test.go (seen). Opening the link in the browser has its own flow.
 test('the PR glyph opens the change request and marks its pending update seen', async ({
   relaunch,
 }) => {

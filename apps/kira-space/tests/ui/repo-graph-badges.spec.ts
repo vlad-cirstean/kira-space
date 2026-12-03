@@ -10,8 +10,8 @@ import {
   refsAtTip,
 } from './support/gitUiPortFixtures';
 
-// Badge-line geometry on a realistic history: long ref names, a row with six refs, a narrow
-// message cell. The strip must not clip mid-badge or hide the +N chip; these must stay whole.
+// Badge-line geometry on a realistic history: the strip must not clip mid-badge or hide the +N
+// chip.
 
 const grid = '[data-testid="commit-grid"]';
 const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
@@ -76,7 +76,6 @@ async function expectBadgeLineGeometry(page: Page): Promise<void> {
   }
 }
 
-/** Every badge lies inside the message cell with its box unclipped; only a label may ellipsize. */
 async function expectBadgesWhole(page: Page): Promise<void> {
   for (const n of [SIX_REF_ROW, TWO_REF_ROW]) {
     const cell = await rect(message(page, n));

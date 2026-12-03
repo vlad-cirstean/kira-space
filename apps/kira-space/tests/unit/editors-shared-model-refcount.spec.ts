@@ -48,7 +48,7 @@ describe('C14-5: a model uri shared by two open diff tabs is only disposed once 
     const onlyTabAUri = 'kira-repo://repo1/a.ts?rev=abc123&side=extra-a';
     const onlyTabBUri = 'kira-repo://repo1/a.ts?rev=abc123&side=extra-b';
 
-    // Two tabs (a commit-diff and a review-diff) resolve to the same shared uri for one side, per getOrCreateModel's cache-hit rule.
+    // Two tabs resolve to the same shared uri for one side, per getOrCreateModel's cache-hit rule.
     const sharedForA = getOrCreateModel(mod, sharedUri, 'text', 'plaintext');
     const onlyA = getOrCreateModel(mod, onlyTabAUri, 'text', 'plaintext');
     registerDiffEditor('tab-a', [sharedUri, onlyTabAUri], fakeDiffEditor());

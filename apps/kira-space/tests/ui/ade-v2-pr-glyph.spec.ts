@@ -5,8 +5,8 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// One PR glyph per branch row: shape, tone and checks dot from the status the host carries. Contract
-// ade-pr-glyph; backend half: flows/adeflow TestChangeRequestGlyphStatus.
+// One PR glyph per branch row. Contract ade-pr-glyph; backend half: flows/adeflow
+// TestChangeRequestGlyphStatus.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

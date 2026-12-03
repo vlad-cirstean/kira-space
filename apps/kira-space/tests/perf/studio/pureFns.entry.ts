@@ -13,8 +13,7 @@ import {
   tryParseShellText,
 } from '../../../frontend/src/studio/views/shared/document/ejson';
 
-// Probe: pure caller functions, timed inside WebKit (the production engine). Built to an
-// IIFE by parse-callers.spec.ts and injected into a page; returns median ms over `reps` runs.
+// Probe: pure caller functions timed inside WebKit; returns median ms over `reps` runs.
 
 const time = (reps: number, fn: () => unknown): number => {
   fn();
@@ -106,7 +105,6 @@ export function runAll(reps: number): Record<string, number> {
   r('9.parseDocument x60 400B', () => {
     for (let i = 0; i < 60; i++) parseDocument(d400);
   });
-  // 10: one fieldNamesOnPage pass (JSON.parse + Object.keys per body), page of 10 000 x 400 B / 2 000 x 8 KB
   const fieldPass = (bodies: string[]) => () => {
     const names = new Set<string>();
     for (const b of bodies) for (const k of Object.keys(JSON.parse(b))) names.add(k);

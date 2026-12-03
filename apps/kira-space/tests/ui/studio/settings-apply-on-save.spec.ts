@@ -7,7 +7,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 
-// A settings change is observable without a grid via the CSS custom property applyAppearance() writes: --kira-row-height is 28px comfortable, 22px compact.
+// A settings change is observable via the CSS custom property applyAppearance() writes:
+// --kira-row-height.
 
 function dialog(page: Page) {
   return page.locator('[data-testid="settings-dialog"]');
@@ -98,7 +99,6 @@ test('a per-setting reset stages only that leaf', async ({ relaunch }) => {
   await openSettings(page);
   await page.click('[data-testid="settings-reset-appearance-rowDensity"]');
 
-  // Only the reset leaf moved; its sibling checkbox, bound to the un-reset draft, stays where the fixture put it.
   await expect(densityButton(page, 'comfortable')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="settings-word-wrap"]')).not.toBeChecked();
   expect(settingsSetCalls(control)).toHaveLength(0);
@@ -175,7 +175,6 @@ test('the font-family select is 26px, matching its own row (D6)', async ({ relau
   expect(height).toBe(26);
 });
 
-// The Api section round-trips through Save like every other section: only the changed leaf reaches settingsSet.
 test('the Api section round-trips a single changed leaf through Save', async ({ relaunch }) => {
   const { window: page, control } = await relaunch();
   await openSettings(page);
@@ -190,7 +189,6 @@ test('the Api section round-trips a single changed leaf through Save', async ({ 
   expect(calls[0].args).toEqual({ patch: { api: { maxResponseMb: 10 } } });
 });
 
-// A cleared numeric field is "not a number", never 0 (0 is a valid "unlimited" for this leaf).
 test('a cleared numeric field blocks Save instead of writing 0', async ({ relaunch }) => {
   const { window: page, control } = await relaunch();
   await openSettings(page);

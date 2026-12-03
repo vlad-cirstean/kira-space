@@ -52,7 +52,6 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect(newWindow).toHaveAttribute('aria-label', 'New window');
   await expect(newWindow).toHaveText('');
 
-  // DOM order: Repositories, Operations, Settings, keep-awake, New window (TitleBar.vue's render order).
   const testIds = await window
     .locator(
       '[data-testid="toggle-project-panel"], [data-testid="toggle-operations-panel"], ' +
@@ -95,7 +94,6 @@ test('the title bar shows Kira Space right after the window controls, inside the
   expect(info.offset).toBe(info.inset);
   expect(info.drag).toBe('drag');
 
-  // Window floor: title, mode switcher and action row must not overlap or clip the title.
   await window.setViewportSize({ width: 1024, height: 640 });
   const box = async (sel: string, parent: boolean) =>
     window
@@ -215,7 +213,6 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
     'CPU is a share of total capacity. Agents and scripts include their subprocesses. Updates every 5 seconds.',
   );
 
-  // The tooltip sits on the elevated ground, draws no arrow and keeps off its trigger.
   const tipSel = '[data-slot="tooltip-content"][data-variant="default"]';
   const ground = await window.evaluate((sel) => {
     const probe = document.createElement('div');
@@ -234,7 +231,6 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
   ]);
   if (!(tip && box)) throw new Error('tooltip or trigger not laid out');
   const gap = Math.max(box.y - (tip.y + tip.height), tip.y - (box.y + box.height));
-  // sideOffset is 4; the tooltip's position rounds to whole device pixels, so 3.75 is a gap of 4.
   expect(gap).toBeGreaterThanOrEqual(3.5);
 });
 

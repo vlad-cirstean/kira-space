@@ -1,7 +1,6 @@
-// Plain types, not Zod schemas: a call's result is runtime-only and never becomes tab state.
 import type { GrpcMessageWire, GrpcMetaPairWire } from './grpc';
 
-// Mirrors repos/grpc_history.go grpcHistoryPerScopeCap; pinned equal by tests/unit/go-ts-vocabulary-parity.spec.ts.
+// Mirrors repos/grpc_history.go grpcHistoryPerScopeCap; pinned by go-ts-vocabulary-parity.spec.ts.
 export const GRPC_HISTORY_PER_SCOPE_LIMIT = 30;
 
 // The list row — no message content, ever (List projection never selects snapshot_json).
@@ -30,8 +29,7 @@ export interface GrpcCallHistoryMessage extends GrpcMessageWire {
 
 export interface GrpcCallSnapshot {
   entry: GrpcCallHistoryEntry;
-  // Stage 1: {{name}} substituted for a non-secret only, a secret still spelled {{name}} — never
-  // the resolved (secret-bearing) call.
+  // Stage 1: {{name}} substituted for a non-secret only; a secret stays spelled {{name}}.
   target: string;
   method: string;
   streaming: 'unary' | 'server';

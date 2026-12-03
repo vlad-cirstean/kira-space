@@ -4,13 +4,11 @@ import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
 import { IPC } from '../../support/ipcChannels';
 
-/** One `treeChildren` expand step: mariadb and mongo expand one level (root, database), postgres two (plus the `app` schema). */
 export interface TreeExpandStep {
   path: string;
   children: readonly unknown[];
 }
 
-/** The connect + tree-expand boilerplate shared by every engine fixture's `connectAndExpandControl`. */
 export function connectAndExpandControl(
   connectionId: string,
   serverVersion: string,
@@ -38,7 +36,6 @@ export function connectAndExpandControl(
   ];
 }
 
-/** The tabular-page envelope for `orderItemsPage`: mariadb varies the rows, postgres the page size. */
 export function orderItemsPage(
   columns: ColumnDescriptor[],
   rows: (string | null)[][],
@@ -60,14 +57,16 @@ export function orderItemsPage(
   };
 }
 
-/** One `data.read` snapshot `orderItemsFixture` mocks; engines differ only in `filter`/`pageSize`/`rows`. */
 export interface OrderItemsRead {
   filter: string | null;
   pageSize: number;
   rows: (string | null)[][];
 }
 
-/** Connects, expands, and opens `order_items`'s describe plus its reads, generalised over each engine's connect config, path, meta and read list; mongo's `widgetsFixture` opens a document collection, a different page kind. */
+/**
+ * Connects, expands, and opens `order_items`'s describe plus its reads, generalised over each
+ * engine's connect config.
+ */
 export function orderItemsFixture(
   connectionId: string,
   serverVersion: string,
@@ -107,7 +106,6 @@ export function orderItemsFixture(
   };
 }
 
-/** A plausible `ConnectionSummary` for a new connection; engines differ only in `kind`, `port`, `database` and `username`. */
 export function connectionSummary(
   kind: ConnectionSummary['kind'],
   port: number,

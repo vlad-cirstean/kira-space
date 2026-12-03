@@ -9,7 +9,6 @@ import {
   startSqlite,
 } from './support/sqlite';
 
-// Two pages, two window keys, one server: a terminal started in one page streams only to it.
 test('terminal output reaches only the page that owns the terminal', async ({ kira, browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
   const other = await context.newPage();
@@ -97,7 +96,6 @@ test.describe('tabs per window', () => {
   }) => {
     if (!sqlite) throw new Error('sqlite fixture did not start');
 
-    // Two pages on one real backend, each its own workbench; kira.window (the no-`?window=` "main" fallback) stays unused.
     const pageOne = await browser.newPage();
     const pageTwo = await browser.newPage();
     await installPassthrough(pageOne);
@@ -118,7 +116,6 @@ test.describe('tabs per window', () => {
     await pageTwo.waitForSelector('[data-testid="status-bar"]');
     await selectStudio(pageTwo);
 
-    // A different table per window: page one drives Connect; page two's connection state is already live.
     await openTable(pageOne, 'customers', { connect: true });
     await openTable(pageTwo, 'products', { connect: false });
 

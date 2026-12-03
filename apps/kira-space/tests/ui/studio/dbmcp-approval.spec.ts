@@ -18,7 +18,8 @@ import {
 } from './support/approvalItems';
 import { editorText } from './support/editorText';
 
-// Contract dbmcp. Backend half: dbmcpflow TestDbMcpApprovalFlow. A write from an AI client parks in the approvals dialog; Approve answers the item id.
+// Contract dbmcp. Backend half: dbmcpflow TestDbMcpApprovalFlow. A write from an AI client parks in
+// the approvals dialog.
 
 test('contract: a pending write shows connection, operation and statement; Approve answers by item id', async ({
   relaunch,
@@ -109,7 +110,6 @@ test('contract: the target colour fills the dialog header edge to edge', async (
   await expect(header).toHaveCSS('background-color', hueBand('red').rest);
   await expect(header).toHaveAttribute('data-hue', 'red');
   await expect(dialog.locator('[data-testid="approvals-conn-line"]')).toHaveCount(0);
-  // The band reaches both dialog edges (inside the 1px border), also while the body scrolls.
   const spans = async () => {
     const h = await header.boundingBox();
     const d = await dialog.boundingBox();

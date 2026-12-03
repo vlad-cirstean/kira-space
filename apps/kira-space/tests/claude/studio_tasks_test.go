@@ -19,7 +19,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// studioRun is one task through the real claude: how many Studio MCP calls and ToolSearch calls it took.
 type studioRun struct {
 	msgs         []streamMsg
 	out          string
@@ -44,7 +43,6 @@ func studioMCPConfig(t *testing.T, url, helper string) string {
 	return cfg
 }
 
-// runStudioTask gives the model the task only (no tool names), counts its calls and logs them.
 func runStudioTask(t *testing.T, app *realApp, cfg, prompt string) studioRun {
 	t.Helper()
 	out, _ := app.claudeP(t, t.TempDir(), nil,
@@ -77,7 +75,6 @@ func runStudioTask(t *testing.T, app *realApp, cfg, prompt string) studioRun {
 
 func (r studioRun) answer(t *testing.T) string { return resultMsg(t, r.msgs).Result }
 
-// answerApprovals answers every pending approval of the given kinds (approve or withhold) until stop.
 func answerApprovals(app *realApp, approve bool, kinds ...string) (stop func() int) {
 	done := make(chan struct{})
 	finished := make(chan struct{})

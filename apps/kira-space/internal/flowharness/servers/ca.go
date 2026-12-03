@@ -1,5 +1,5 @@
-// Package servers runs the real local servers flow tests talk to: HTTP and HTTPS, a gRPC server over a runtime-compiled proto, and a TCP server that never answers.
-// It has no test or app imports, so cmd/flowservers serves the same implementation to the browser tier.
+// Package servers runs the real local servers flow tests talk to: HTTP(S), gRPC and a TCP server
+// that never answers.
 package servers
 
 import (
@@ -18,8 +18,8 @@ import (
 	"time"
 )
 
-// CA is a throwaway certificate authority; leaf certificates chain to it and the system roots never
-// trust it, so a client needs its PEM file (or sslVerify off).
+// CA is a throwaway certificate authority the system roots never trust; a client needs its PEM
+// file.
 type CA struct {
 	cert *x509.Certificate
 	key  *ecdsa.PrivateKey

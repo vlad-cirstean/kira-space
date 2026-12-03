@@ -48,7 +48,6 @@ describe('C14-1: state.files insertion stays off Vue deep reactivity at scale', 
     searchStore.setSearchQuery(branchId, 'needle');
     await searchStore.startSearch(branchId);
 
-    // 10,000 sorted paths delivered shuffled across ~40 flush batches, like real out-of-order streaming.
     const totalPaths = 10_000;
     const batchSize = 250;
     const paths: string[] = [];
@@ -86,8 +85,7 @@ describe('C14-1: state.files insertion stays off Vue deep reactivity at scale', 
     });
     const elapsedMs = performance.now() - started;
 
-    // 5,000ms is a generous ceiling that still fails hard on a regression back to O(F^2) splicing,
-    // without flaking on ordinary CI scheduling jitter for O(F) work over 10,000 elements.
+    // 5,000ms is a generous ceiling that still fails hard on a regression back to O(F^2) splicing.
     expect(elapsedMs).toBeLessThan(5_000);
 
     expect(searchStore.searchRunning(branchId)).toBe(false);

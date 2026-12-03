@@ -54,7 +54,6 @@ describe("console overlapping runs must not clobber each other's explainOpId (P1
     expect(explainOpIdB).not.toBe(explainOpIdA);
     expect(consoleViewStore.runtime[tabId]?.explainOpId).toBe(explainOpIdB);
 
-    // A's EXPLAIN settles successfully (not a cancellation): it must not wipe rt.explainOpId, B's in-flight id.
     calls[0]?.resolve({ plans: [], truncated: false });
     await sleep(10);
     expect(consoleViewStore.runtime[tabId]?.explainOpId).toBe(explainOpIdB);

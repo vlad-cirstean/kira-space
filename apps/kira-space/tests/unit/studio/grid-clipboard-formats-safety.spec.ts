@@ -1,6 +1,5 @@
-// Cell content is untrusted: CSV/TSV copy must not hand `=`/`+`/`-`/`@`-leading values to a spreadsheet as formulas (CWE-1236).
-// parseDelimited's TSV branch drops the trailing empty row as CSV does; rowsToTsv/columnsToTsv never emit raw tab or newline, which would corrupt the row layout on a round trip.
-// The formula guard stays off TSV, Plain Copy's format: guarding it would copy `'-5` for `-5` and corrupt a same-app paste. csvField (Copy as CSV) and rowsToInsert keep the guard.
+// Cell content is untrusted: CSV copy must not hand `=`/`+`/`-`/`@`-leading values to a spreadsheet
+// as formulas (CWE-1236). TSV, Plain Copy's format, stays unguarded.
 import { describe, expect, test } from 'bun:test';
 import {
   columnsToTsv,
@@ -33,8 +32,8 @@ describe('formula-injection guard (finding 10)', () => {
     expect(line).toBe('"\'=A,B"');
   });
 
-  // TSV (Plain Copy) no longer guards — a same-app copy→paste round trip of
-  // `-5`/`=1+1` must reproduce the exact value it copied, not silently mutate it into text.
+  // TSV (Plain Copy) does not guard: a same-app copy and paste of `-5`/`=1+1` must round-trip
+  // exactly.
   test('rowsToTsv does NOT prefix a formula-shaped value — TSV is Plain Copy, not a spreadsheet export', () => {
     const line = rowsToTsv([{ columns: ['a', 'b'], values: { a: '=1+1', b: 'ok' } }]);
     expect(line).toBe('=1+1\tok');
@@ -87,14 +86,14 @@ describe('TSV trailing empty row (finding 6)', () => {
   });
 
   test('a genuinely blank trailing row (two newlines) still round-trips as an empty row when it is not just the delimiter tail', () => {
-    // Two consecutive newlines mean one real blank line in the middle, which must survive — only
-    // the *very last* all-empty row (the delimiter's own trailing newline) is dropped.
+    // Two consecutive newlines mean one real blank line, which survives; only the very last empty
+    // row is dropped.
     expect(parseDelimited('a\tb\n\nc\td\n')).toEqual([['a', 'b'], [''], ['c', 'd']]);
   });
 });
 
-// And any clipboard text with no tab fell through to CSV regardless of its real source, so a single
-// cell copied from this app itself split on commas/newlines on paste.
+// Clipboard text with no tab fell through to CSV regardless of source, so a single cell split on
+// commas.
 describe('single-cell copy/paste round trip (F5)', () => {
   test('text with no tab and no newline parses as one single value, never CSV-split', () => {
     expect(parseDelimited('Main St, Apt 4')).toEqual([['Main St, Apt 4']]);
@@ -127,8 +126,6 @@ describe('disambiguateNames (F7)', () => {
   });
 
   test('skips a generated suffix that collides with a genuinely different real column', () => {
-    // Two `id` columns plus a real `id_2` column: the second `id` can't become `id_2` (taken), so
-    // it bumps past it.
     expect(disambiguateNames(['id', 'id', 'id_2'])).toEqual(['id', 'id_2', 'id_2_2']);
   });
 

@@ -19,3 +19,8 @@
 - packages/shared/protocol/page.ts:18 (49 words): wire format: column chunk layout
 - packages/shared/protocol/events.ts:111 (50 words): wire format, emitted metrics readout and its units.
 - apps/kira-space/tests/claude/details_bench_test.go:137 state.yaml
+- apps/kira-space/tests/claude/details_spike1b_test.go:132 handovers.md
+- apps/kira-space/tests/claude/details_spike1b_test.go:132 notes.md
+- apps/kira-space/tests/claude/studio_tasks_test.go:30 mcp.json
+- apps/kira-space/tests/ui/ade-v2-task-files.spec.ts:163 b.ts
+- apps/kira-space/tests/ui/ade-v2-task-files.spec.ts:208 util.ts

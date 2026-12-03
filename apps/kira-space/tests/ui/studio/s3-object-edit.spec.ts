@@ -6,11 +6,11 @@ import { OBJECT_PATH, openS3Browse, S3_ID, s3Control } from './support/s3Fixture
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-KV-012 and decision 6, UI half. The Go half (TestS3EditKeepsMetadataAndRefusesChangedObject, TestS3EditWarnsWhenACLUnreadable) proves the saved object; here Save must send the opened ETag as the guard, then $aclReset only after the user confirms the engine's warning.
+// J-KV-012, UI half: Save must send the opened ETag as the guard, then $aclReset only after the
+// user confirms the warning.
 
 const SCENARIO = 'studio-s3-edit';
 const COLUMNS = ['_key', '$etag', '$aclReset', '$value'];
-// The contract masks the ETag (a real one is random); the page's ETag stands in.
 const ETAG = 'etag-opened';
 const KEY_NAME = 'a.txt';
 const withKey = (ops: unknown[]): unknown[] =>

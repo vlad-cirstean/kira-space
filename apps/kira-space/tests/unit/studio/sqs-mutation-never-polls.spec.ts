@@ -1,5 +1,4 @@
-// All three funnel through stream/state.ts's exported `reload`, so this pins the fix at that one
-// choke point and exercises it the same way each call site reaches it.
+// All three funnel through stream/state.ts's `reload`: this pins the fix at that one choke point.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';

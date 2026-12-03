@@ -32,12 +32,10 @@ describe('countNewRows (P22 iter2-scroll-gaps D2) — how many rows in [start,en
   });
 
   test('3. partial overlap on the lead side — only the non-overlapping rows count as new', () => {
-    // [100,130] vs prev [80,110]: overlap is [100,110] (11 rows), total is 31 -> 20 new.
     expect(countNewRows(100, 130, 80, 110)).toBe(20);
   });
 
   test('4. partial overlap on the trail side — only the non-overlapping rows count as new', () => {
-    // [70,100] vs prev [90,120]: overlap is [90,100] (11 rows), total is 31 -> 20 new.
     expect(countNewRows(70, 100, 90, 120)).toBe(20);
   });
 
@@ -50,8 +48,7 @@ describe('countNewRows (P22 iter2-scroll-gaps D2) — how many rows in [start,en
   });
 
   test('7. touching but not overlapping (adjacent ranges) — every row is new', () => {
-    // prevEnd (99) is one less than start (100): Math.min(end,prevEnd) < Math.max(start,prevStart)
-    // so overlap is 0, not a spurious negative-length overlap.
+    // prevEnd (99) is one less than start (100): the overlap is 0, so all 21 rows are new.
     expect(countNewRows(100, 120, 50, 99)).toBe(21);
   });
 });

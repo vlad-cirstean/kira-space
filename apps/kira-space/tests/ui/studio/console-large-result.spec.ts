@@ -43,7 +43,6 @@ import {
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { connectionRow, expandRow, findRow, openBrowseLeaf, openRowMenu } from './support/tree';
 
-// Unfixed baseline is 840-1640 ms; CI runners measured 275-401 ms on the fixed tree, local 60-220 ms.
 const BUDGET_MS = 500;
 const DOC_ROWS = 10_000;
 const DOC_BYTES = 2048;
@@ -81,7 +80,8 @@ async function roundTripModules(page: Page, label: string, rows: string): Promis
   await expectResponsive(page, `${label} round trip`, BUDGET_MS);
 }
 
-// `away`: stay on the other tab until the reply lands, so only transport and the page store run (H2); otherwise return and wait for the rows (H1).
+// `away`: stay on the other tab until the reply lands, so only transport and the page store run
+// (H2).
 for (const away of [false, true]) {
   test(`document console result stays responsive ${away ? 'while the page lands unmounted' : 'on arrival and remount'}`, async ({
     relaunch,
@@ -259,7 +259,6 @@ test('data grid tab stays responsive on a page of huge cells', async ({ relaunch
   await startProbe(page);
   await connectAndExpand(page, 'Large Grid', 'green');
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
-  // Reset once the tab shell is up, so the window holds the page's arrival, not the tab opening.
   await page.waitForTimeout(DELAY_MS / 2);
   await resetFreezeProbe(page);
   const grid = page.locator('[data-testid="data-grid"]');
@@ -441,7 +440,7 @@ test('documents tab stays responsive on a 10,000-document page', async ({ relaun
   await startProbe(page);
   await connectMongoAndExpand(page, 'Large DocTab');
   await (await findRow(page, WIDGETS_PATH)).dblclick();
-  // Tab mount costs the same for any page size: settle it while the reply is held, so the window holds the page's arrival and the height work after.
+  // Tab mount costs the same for any page size: settle it while the reply is held.
   await expect(page.locator('[data-testid="document-list"]')).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(500);
   await resetFreezeProbe(page);

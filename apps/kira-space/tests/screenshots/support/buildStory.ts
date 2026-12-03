@@ -9,8 +9,6 @@ import type { GitStreamMockArgs } from '../../ui/support/gitStreamMock';
 import { IPC } from '../../ui/support/ipcChannels';
 import type { ControlSnapshot } from '../../ui/support/types';
 
-// One story for every Build with Kira shot: the same task, workflow, branch and database.
-
 export const STORY = {
   taskId: 'T_bill',
   taskTitle: 'Export orders as CSV',
@@ -67,7 +65,6 @@ function storyWorkflows() {
   return fx;
 }
 
-/** Main window in the ade mode with the story board; `extra` replaces a default channel. */
 export function storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
   const base: ControlSnapshot[] = [
     { channel: IPC.codeWorkspaceListRepos, response: STORY_REPOS },
@@ -80,7 +77,6 @@ export function storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnaps
 
 export const STORY_LAUNCH = CAPTURE_LAUNCH;
 
-/** Approval items of the story: an agent write and a lifted limit on the story database. */
 export function storyApprovals(): { write: ApprovalItem; exemption: ApprovalItem } {
   const [write] = contract<ApprovalItem[]>('dbmcp', 'ApprovalsService.List');
   const exemption = contract<ApprovalItem>('dbmcp-expensive-query', 'item');
@@ -148,7 +144,6 @@ export function storyApprovals(): { write: ApprovalItem; exemption: ApprovalItem
   };
 }
 
-/** DB audit trail entries of the story task, newest first. */
 export function storyDbAudit(): Rec[] {
   const raw = JSON.stringify(
     contract<{ entries: Rec[] }>('ade-db-audit', 'AdeTaskService.DbAudit#list'),
@@ -186,7 +181,6 @@ interface HandoverFx extends Rec {
   id: string;
 }
 
-/** Handover draft of the story task, as the board carries it while the session finishes a stage. */
 export function storyHandoverDraft(): HandoverFx {
   const board = contract<{ tasks: { handoverDrafts: HandoverFx[] }[] }>(
     'ade-handover',
@@ -208,7 +202,6 @@ export function storyHandoverDraft(): HandoverFx {
   };
 }
 
-/** Handover chain of the story task: the draft first, then the earlier stage. */
 export function storyHandovers(): { handovers: Rec[] } {
   const { handovers } = contract<{ handovers: Rec[] }>('ade-handover', 'AdeTaskService.Handovers');
   const [first] = handovers;
@@ -231,7 +224,6 @@ export function storyHandovers(): { handovers: Rec[] } {
   };
 }
 
-/** Board whose story task carries the handover draft. */
 export function storyBoardWithDraft() {
   const board = storyBoardFx();
   const task = board.tasks.find((t) => t.id === STORY.taskId);
@@ -280,7 +272,6 @@ const artifact = (id: string, kind: string, title: string, over: Rec = {}): Rec 
   };
 };
 
-/** Artifacts of the story task: PR, issue, proof, branches and a deployment. */
 export function storyArtifacts(): { artifacts: Rec[]; gaps: Rec[] } {
   return {
     artifacts: [
@@ -322,7 +313,6 @@ export const REVIEW_AGENT = adeFixture<{ session: { terminalId: string } }>('rev
 const CSV_FILE = 'src/orders/exportCsv.ts';
 const SHA = 'a'.repeat(40);
 
-/** The story's source file at line `n`; the diff shows lines 97 to 103 and the comment sits on 12. */
 const CODE: Record<number, string> = {
   1: "import { db } from '../db';",
   3: '',
@@ -431,7 +421,6 @@ const REVIEW_FILES = {
   ],
 };
 
-/** Review window boot: control, git stream and storage. Pass `reviewStep` keys of contract ade-review-step. */
 export function storyReview(key = 'answered'): {
   control: ControlSnapshot[];
   gitStream: GitStreamMockArgs;
@@ -506,7 +495,6 @@ const proofStepFx = (base: string, key: string, ordinal: number, patch: Rec = {}
   ...patch,
 });
 
-/** A markdown step: the numbers as a table, then the same as a mermaid bar chart. */
 const exportsPerDay = (counts: number[]): string =>
   [
     '| day | exports |',
@@ -594,7 +582,6 @@ function proofRev(rev: number, changed: boolean, diffs: string[]): Rec {
 
 const CLOSED = CAPTURE_NOW - 2 * HOUR;
 
-/** Proof window boot for the story: one closed session, or a pending edit when `pending`. */
 export function storyProof(pending = false): ControlSnapshot[] {
   const base = contract<Rec>('proof', 'ProofService.Session');
   const id = pending ? PROOF_PENDING_ID : PROOF_ID;
@@ -626,7 +613,6 @@ export function storyProof(pending = false): ControlSnapshot[] {
   ];
 }
 
-/** Task Details chain: one agent proof plus the story's handover notes. */
 export function storyProofChain(): ControlSnapshot[] {
   const steps = proofSteps(false).filter((s) => s.view !== 'markdown');
   return [

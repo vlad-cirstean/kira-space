@@ -7,7 +7,7 @@ const FIXED_NOW = 1_790_070_000_000;
 
 import { type MobileServer, startMobileServer } from './support/mockServer';
 
-// `server` is the scripted phone backend; `app` opens the phone app against it; set `server.state.auth = 'ok'` first to start paired.
+// `server` is the scripted phone backend; `app` opens the phone app against it.
 interface Fixtures {
   app: () => Promise<void>;
   styleProbe: undefined;
@@ -40,7 +40,6 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
   app: async ({ page, server }, use) => {
     server.reset();
     await use(async () => {
-      // Pins the wall clock so the plan's day groups match the fixtures; time keeps running.
       await page.clock.install({ time: FIXED_NOW });
       await page.clock.resume();
       await page.goto(server.url);

@@ -2,8 +2,8 @@ import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
 
-// A `range`-kind selection stores only its two page-row corners, so a consumer walking the
-// contiguous span between them would sweep in rows the active filter hides.
+// A `range` selection stores only two page-row corners, so walking the span between them would
+// sweep in rows the filter hides.
 const { pasteTargetRows, visibleRowsInSpan } = await import(
   '../../../frontend/src/studio/views/grid/slick/rowValues'
 );
@@ -18,7 +18,6 @@ describe('visibleRowsInSpan (finding 3)', () => {
   });
 
   test('filtered — only the rows within [lo, hi] that are actually visible', () => {
-    // Filter shows page rows 0, 1, 3, 89 — a range spanning 0..89 must only touch these four.
     const displayRows = [0, 1, 3, 89];
     expect(visibleRowsInSpan(displayRows, 0, 89)).toEqual([0, 1, 3, 89]);
   });
@@ -54,16 +53,14 @@ describe('pasteTargetRows (finding 3)', () => {
   });
 
   test('filtered — the ri-th clipboard row lands on the ri-th visible row at/after startRow', () => {
-    // displayRows real page rows only, rowCount 100. Starting at row 1, the next 3 visible rows
-    // (skipping the filtered-out gap) are 1, 3, 89.
+    // Starting at row 1, the next 3 visible rows (skipping the filtered-out gap) are 1, 3, 89.
     const displayRows = [0, 1, 3, 89];
     expect(pasteTargetRows(displayRows, 100, 1, 3)).toEqual([1, 3, 89]);
   });
 
   test('filtered, walk runs past the last visible row — continues into the pending-insert region, contiguous from rowCount (never filtered)', () => {
     const displayRows = [0, 1, 3, 89];
-    // Only 2 visible rows at/after startRow=3 (3, 89); the remaining 2 of 4 requested targets
-    // continue contiguously from rowCount=100.
+    // Only 2 visible rows at/after startRow=3; the remaining 2 targets continue from rowCount=100.
     expect(pasteTargetRows(displayRows, 100, 3, 4)).toEqual([3, 89, 100, 101]);
   });
 

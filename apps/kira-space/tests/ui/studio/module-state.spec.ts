@@ -107,7 +107,6 @@ test('Studio: tree search and scroll and grid scroll survive a module round trip
   await (await findRow(page, BIG_ROWS_PATH)).dblclick();
   await expect(gridScroller(page)).toBeVisible();
   const gridScrolled = await scrollTo(gridScroller(page), 400);
-  // The grid saves its scroll into the tab after a debounce; an unmount inside it drops the write.
   await page.waitForTimeout(TIMING.scrollPersist + 200);
   await (await findRow(page, WIDE_TABLE_PATH)).dblclick();
   await page
@@ -116,7 +115,6 @@ test('Studio: tree search and scroll and grid scroll survive a module round trip
     .click();
   await expect(gridScroller(page)).toBeVisible();
   await page.locator(t('tab')).nth(1).click();
-  // Opening rows scrolls the tree to them: read the position the round trip must keep.
   const treeScrolled = await scrollTo(treeContainer(page), 160);
 
   await roundTrip(page, 'api', 'studio');

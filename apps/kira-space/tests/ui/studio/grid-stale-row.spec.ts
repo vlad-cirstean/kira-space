@@ -14,7 +14,8 @@ import {
 import { findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// J-GRID-040 + decision 3, UI half. The Go half (dbflow TestGridStaleRow) shows the engine refuses a guarded update of a changed row (E_CONFLICT naming the row); here the grid sends the loaded value, asks before overwriting, sends the unguarded plan only after Overwrite, and keeps the edit on Cancel.
+// J-GRID-040, UI half: the grid sends the loaded value, asks before overwriting, and keeps the edit
+// on Cancel.
 
 const CONNECTION_ID = 'conn-grid-stale';
 const COLUMNS = ['tenant_id', 'entity_id', 'name'];

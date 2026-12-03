@@ -8,8 +8,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Prompt dialogs never take the screen while the user types, and answer to two-key chords only, and only after a short grace.
-// The quiet time is PROMPT_QUIET_MS (4 s); the page clock jumps it.
+// Prompt dialogs never take the screen while the user types and answer only to two-key chords after
+// PROMPT_QUIET_MS (4 s).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const QUIET = 4100;
@@ -75,8 +75,7 @@ test('single keys do nothing in an open approval; Mod+Enter approves', async ({ 
   });
 });
 
-// The editor chord pressed right after a prompt took focus must not answer it (Mod+Enter runs a
-// query, Mod+Backspace deletes rows elsewhere).
+// The editor chord pressed right after a prompt took focus must not answer it.
 test('a chord pressed right after the dialog opens does not answer it', async ({ relaunch }) => {
   const it = approval();
   const { window: page, control } = await relaunch({
@@ -84,7 +83,6 @@ test('a chord pressed right after the dialog opens does not answer it', async ({
   });
   await page.clock.install();
   await startTyping(page);
-  // The pause passes, then time stands still so the grace period cannot lapse under load.
   await page.clock.pauseAt(Date.now() + 10_000);
   await pushApprovals(page, [it]);
   const dialog = page.locator(t('approvals-dialog'));

@@ -1,5 +1,5 @@
-// Lexical-only SQL diagnostics: no grammar, no server round trip, and no dependency on anything
-// renderer-only (this file is shared/domain, imported by main and engine too).
+// Lexical-only SQL diagnostics: no grammar, no server round trip, nothing renderer-only (shared by
+// main and engine too).
 import { t } from '@theme/i18n';
 import { resolveLexOptions, type SqlScanOptions, scanSqlSpan } from './sqlLex';
 
@@ -10,7 +10,7 @@ export interface LintIssue {
   message: string;
 }
 
-/** Option docs live on `SqlLexOptions` in `sql-lex.ts`. */
+/** Option docs live on `SqlLexOptions` in `sqlLex.ts`. */
 export type LintSqlOptions = SqlScanOptions;
 
 function spanMessage(

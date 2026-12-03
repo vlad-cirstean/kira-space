@@ -14,7 +14,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// A session with background tasks still works; a finished, unviewed one is unseen until its pane shows in a focused window.
+// A session with background tasks still works; a finished, unviewed one is unseen until its pane
+// shows in a focused window.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const TERMINAL = 'term-tk01';
@@ -23,7 +24,6 @@ interface WireSession extends Record<string, unknown> {
   id: string;
 }
 
-/** The one interactive session of T_bill, with the status fields the backend reported for `key`. */
 function sessionsAt(key: 'background' | 'unseen' | 'seen'): unknown {
   const fx = contract<{ sessions: WireSession[] }>(
     'ade-session-status',
@@ -68,7 +68,6 @@ test('contract: a Stop with background tasks left keeps the session working unti
   await expect(item(page)).toHaveAttribute('data-kind', 'working');
   await expect(cardState(page)).toHaveAttribute('data-state', 'running');
 
-  // A subagent's own tool hooks arrive after the main Stop and never move the phase.
   await emitAgentEvent(page, TERMINAL, 'PreToolUse', '', { agentId: 'a1' });
   await emitAgentEvent(page, TERMINAL, 'SubagentStop', '', { agentId: 'a1', background: 1 });
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'working');

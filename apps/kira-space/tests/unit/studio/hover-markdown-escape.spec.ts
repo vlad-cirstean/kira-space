@@ -1,5 +1,5 @@
-// MonacoHost.vue's hover provider renders every ConsoleHoverInfo/HoverInfo `lines` entry as a
-// Markdown string — `supportHtml: false` blocks raw HTML only, Markdown syntax still rendered.
+// MonacoHost.vue's hover provider renders each `lines` entry as Markdown: `supportHtml: false`
+// blocks raw HTML only.
 import { describe, expect, test } from 'bun:test';
 import {
   escapeMarkdownSyntaxTokens,
@@ -39,8 +39,8 @@ describe('fenceMarkdownValue', () => {
     const value = 'text with ``` inside';
     const fenced = fenceMarkdownValue(value);
     expect(fenced).toBe('````\ntext with ``` inside\n````');
-    // The fence itself is the only 4-backtick run — CommonMark closes on a fence-length-or-longer
-    // run, so the embedded ``` (length 3) can't terminate it early.
+    // The fence is the only 4-backtick run: CommonMark closes on a fence-length-or-longer run, so
+    // the embedded ``` cannot end it.
     expect(fenced.match(/`{4,}/g)).toHaveLength(2);
   });
 

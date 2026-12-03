@@ -1,5 +1,5 @@
-// transport.ts routes every git method through bound calls (after the one-per-page-load window
-// reset) and sends graph.stream on the gitgraph data plane.
+// transport.ts routes every git method through bound calls and sends graph streams over the stream
+// channel.
 import '@workbench/testing/unit/window';
 
 import { afterEach, describe, expect, test } from 'bun:test';

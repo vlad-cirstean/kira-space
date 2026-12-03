@@ -1,6 +1,7 @@
 import { expect, studioTest as test } from '../fixtures';
 
-// Ported from tests/e2e/smoke.spec.ts. The app-name assertion has no analogue here (no Electron `app` object; the display name is a packaged-build property): it stays a manual macOS check.
+// Ported from tests/e2e/smoke.spec.ts. The app-name assertion has no analogue here: it stays a
+// manual macOS check.
 test('workbench launches with all chrome regions and a healthy engine', async ({
   kira,
   consoleErrors,
@@ -12,7 +13,6 @@ test('workbench launches with all chrome regions and a healthy engine', async ({
     await expect(window.locator(`[data-testid="${testid}"]`)).toBeVisible();
   }
 
-  // The cell editor panel is driven by cell selection, not a fixed shell region: with nothing open it starts hidden.
   await expect(window.locator('[data-testid="cell-editor"]')).toHaveCount(0);
 
   await expect(window.locator('[data-testid="operations-panel"]')).toHaveCount(0);

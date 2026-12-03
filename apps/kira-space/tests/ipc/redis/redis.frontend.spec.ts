@@ -5,16 +5,14 @@ import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './redis.fixture';
 
-// The redis split's frontend half: real Vue and bridge/{control,port}.ts, both wire protocols mocked at the network layer
-// from the fixture redis.backend.spec.ts asserts against; no container, no Docker.
+// The redis split's frontend half: real Vue and bridge, both wire protocols mocked.
 
 interface TreeNodeLike {
   name: string;
   path: string;
 }
 
-/** Every path this spec's locators need comes from the fixture's own captured tree.ts:children()
- *  responses, never hand-typed — the same discipline the backend spec follows. */
+/** Every path comes from the fixture's captured tree.ts:children() responses, never hand-typed. */
 function nodePathByName(name: string): string {
   for (const snap of controlSnapshots as ControlSnapshot[]) {
     if (snap.channel !== 'kira:tree:children') continue;
@@ -124,7 +122,6 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
   await expect(bigHashView).toBeVisible();
   const bigHashFirstField = bigHashView.locator('[data-testid="keyvalue-field"]').first();
   await expect(bigHashFirstField).toBeVisible({ timeout: 15_000 });
-  // This page holds 100 rows — with rows virtualized, the DOM should hold far fewer.
   const bigHashRowCount = await bigHashView.locator('[data-testid="keyvalue-row"]').count();
   expect(bigHashRowCount).toBeLessThan(100);
   const firstFieldAtPageOne = await bigHashFirstField.innerText();
@@ -154,7 +151,6 @@ test('redis (frontend, mocked IPC) — connect, tree, keyvalue tabs, console', a
   await expect(listView.locator('[data-testid="keyvalue-prev"]')).toBeDisabled();
   await expect(listView.locator('[data-testid="keyvalue-next"]')).toBeDisabled();
 
-  // --- 9/10: TTL key — badges populated; delete refreshes the Browse tab with no manual Refresh
   await (await findRow(page, DB0_PATH)).dblclick();
   await expect(browseView).toBeVisible();
   await browseView.locator('[data-testid="browse-crumb"]').first().click();
@@ -217,7 +213,6 @@ test('redis (frontend, mocked IPC) — browse tab: filter and Up', async ({
   await user1Row.dblclick();
   await expect(browseView).toHaveAttribute('data-level', USER_1_NS_PATH);
 
-  // expect.poll waits for the count to settle before it is reused as a plain number below.
   await expect.poll(() => browseView.locator('[data-testid="browse-row"]').count()).toBe(4);
   const totalRows = await browseView.locator('[data-testid="browse-row"]').count();
   // The filter is a toggle (browse-filter-toggle), not an always-visible box.

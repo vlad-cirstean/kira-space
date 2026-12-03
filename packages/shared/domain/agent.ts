@@ -1,17 +1,14 @@
 import { z } from 'zod';
 
-// Wire projection of terminal.AgentSession (bridge/terminal.go AgentSessionWire): one live Claude Code tab; Go owns the count.
 export interface AgentSession {
   terminalId: string;
   cwd: string;
 }
 
-// A list, not a bare count: a count cannot tell the status-bar tooltip *which* sessions.
 export interface AgentSessionsEvent {
   sessions: AgentSession[];
 }
 
-// Only the fields the listener kept; tool_input, tool_response and transcript_path are dropped server-side.
 export interface AgentEvent {
   terminalId: string;
   event: string;
@@ -24,8 +21,8 @@ export interface AgentEvent {
   source: string; // SessionStart
   reason: string; // SessionEnd
   lastAssistantMessage: string; // Stop, bounded server-side
-  agentId: string; // set when a subagent fired the event; '' for the main session
-  background: number; // live background task count, set on Stop and SubagentStop, else 0
+  agentId: string;
+  background: number;
 }
 
 // One Claude Code tab's current activity, reduced from the AgentEvent stream (reduceAgentActivity).

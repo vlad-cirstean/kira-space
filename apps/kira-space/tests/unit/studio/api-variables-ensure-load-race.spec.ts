@@ -40,7 +40,6 @@ describe('loadVariableRows / refreshApiQuery race handling (P108 F2 successor)',
 
     const first = loadVariableRows('collection', collectionId);
     const second = loadVariableRows('collection', collectionId);
-    // Give both callers' own synchronous dedupe check a tick to run before the fetch settles.
     await Promise.resolve();
     expect(calls).toBe(1);
 
@@ -57,13 +56,13 @@ describe('loadVariableRows / refreshApiQuery race handling (P108 F2 successor)',
     (control as unknown as { variablesList: typeof control.variablesList }).variablesList =
       async () => {
         call++;
-        // The first call (already in flight when refreshApiQuery runs, e.g. a concurrent send())
-        // is slow and stale; refreshApiQuery's own re-check once it settles gets the fresh rows.
+        // The first call is slow and stale; refreshApiQuery's re-check once it settles gets the
+        // fresh rows.
         return call === 1 ? slow.promise : [variable({ id: 'fresh', value: 'fresh-value' })];
       };
 
     const inFlight = loadVariableRows('collection', collectionId);
-    await Promise.resolve(); // let the in-flight fetch actually start (and be captured as in-flight)
+    await Promise.resolve();
 
     const refreshing = refreshApiQuery(apiVariablesKey('collection', collectionId));
 
@@ -72,7 +71,8 @@ describe('loadVariableRows / refreshApiQuery race handling (P108 F2 successor)',
     await inFlight;
     await refreshing;
 
-    // It still leaves the query marked invalidated, so the next read (a real send(), not this probe) refetches instead of trusting the stale reply.
+    // It still leaves the query invalidated, so the next read refetches instead of trusting the
+    // stale reply.
     const after = await loadVariableRows('collection', collectionId);
     expect(after).toEqual([variable({ id: 'fresh', value: 'fresh-value' })]);
     expect(call).toBe(2);

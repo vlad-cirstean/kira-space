@@ -1,5 +1,3 @@
-// Every case carries its own `failures: []`: formatConsoleText returns a per-statement `failures`
-// array, and the cases at the bottom exercise it directly.
 import { describe, expect, test } from 'bun:test';
 import { splitSqlScript } from '@shared/domain/sqlSplit';
 import {
@@ -157,8 +155,7 @@ describe('formatConsoleText — mongodb', () => {
   });
 });
 
-// None of the cases above happen to end their input in ';', which is exactly why the regression
-// went unnoticed; these are the ones that would have caught it.
+// Regression cases: none above end their input in ';', which is why the bug went unnoticed.
 describe("formatConsoleText — D12 preserves the document's own trailing terminator", () => {
   test('a document ending in ";" still does', async () => {
     const result = await formatConsoleText('sqlite', 'select 1;');
@@ -175,7 +172,6 @@ describe("formatConsoleText — D12 preserves the document's own trailing termin
   test('a multi-statement document keeps every internal ";" and its own trailing one', async () => {
     const result = await formatConsoleText('sqlite', 'select 1; select 2;');
     expect(result.ok).toBe(true);
-    // Two statements means exactly two ';' — one between them, one at the end — never one fewer.
     expect(result.text.match(/;/g)).toHaveLength(2);
     expect(result.text.endsWith(';')).toBe(true);
   });
@@ -187,7 +183,6 @@ describe("formatConsoleText — D12 preserves the document's own trailing termin
   });
 
   test('a document where every statement fails is returned byte-identical, terminator included', async () => {
-    // Pinned here anyway so a future refactor of that branch can't silently drop it.
     const input = 'db.c.frobnicate({x:1});';
     const result = await formatConsoleText('mongodb', input);
     expect(result.ok).toBe(false);
@@ -195,8 +190,8 @@ describe("formatConsoleText — D12 preserves the document's own trailing termin
   });
 });
 
-// `stmt.text` never carries its own ';': when a formatted statement's last line holds a line comment, a plain join(';\n\n') put the ';' inside it and the splitter saw one statement, not two.
-// The splitter's last-line-comment rules interact with the rejoin, which earns the unit test.
+// `stmt.text` never carries its own ';': a plain join put it inside a trailing line comment, so the
+// splitter saw one statement.
 describe('joinFormattedStatements — F9', () => {
   test('no trailing comment: an ordinary join, unchanged', () => {
     expect(joinFormattedStatements(['SELECT 1', 'SELECT 2'], false)).toBe('SELECT 1;\n\nSELECT 2');
@@ -210,7 +205,7 @@ describe('joinFormattedStatements — F9', () => {
 
   test('a "#" comment only triggers the same fix when hashComments is true (MySQL/ClickHouse)', () => {
     expect(joinFormattedStatements(['SELECT 1 # first', 'SELECT 2'], false)).toBe(
-      'SELECT 1 # first;\n\nSELECT 2', // sqlite/postgres: '#' is not a comment, plain join is correct
+      'SELECT 1 # first;\n\nSELECT 2', // sqlite/postgres: plain join
     );
     expect(joinFormattedStatements(['SELECT 1 # first', 'SELECT 2'], true)).toBe(
       'SELECT 1 # first\n;\n\nSELECT 2',
@@ -234,7 +229,6 @@ describe('formatConsoleText — F9 end to end, real sql-formatter output', () =>
   test('SQLite: a "--" comment right before the original ";" no longer merges the next statement in', async () => {
     const result = await formatConsoleText('sqlite', 'SELECT 1 -- first\n;\nSELECT 2;');
     expect(result.ok).toBe(true);
-    // Fixed: the ';' lands on its own line, right after the comment, never inside it.
     expect(result.text).toContain('-- first\n;');
     expect(result.text).not.toMatch(/-- first;/);
   });
@@ -250,14 +244,13 @@ describe('formatConsoleText — F9 end to end, real sql-formatter output', () =>
     const input = 'db.c.find({}).limit(5)';
     const result = await formatConsoleText('mongodb', input);
     expect(result.ok).toBe(false);
-    expect(result.text).toBe(input); // verbatim — .limit(5) is never lost
+    expect(result.text).toBe(input);
     expect(result.failures).toEqual([
       { index: 0, reason: { key: 'studio.console.format.trailing.error' } },
     ]);
   });
 });
 
-// A MySQL script with `DELIMITER` lines keeps them, and each statement keeps its terminator.
 describe('formatConsoleText — mysql DELIMITER', () => {
   const script = [
     'select 1;',

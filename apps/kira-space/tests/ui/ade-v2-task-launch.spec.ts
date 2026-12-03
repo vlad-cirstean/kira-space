@@ -5,8 +5,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// The task plus on the Sessions tab bar: a terminal in a worktree, or an agent session with no first message.
-// Contract ade-adhoc. Backend half: adeflow TestAdHocSession.
+// The task plus on the Sessions tab bar: a terminal or an agent session. Contract ade-adhoc.
+// Backend half: adeflow TestAdHocSession.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const item = (id: string) => t(`menu-item-ade-task-launch-${id}`);
@@ -20,7 +20,6 @@ async function plusOf(page: Page, id: string): Promise<Locator> {
   return page.locator(bar());
 }
 
-/** Clicks the plus; the menu must sit inside the viewport so a mouse pick works. */
 async function openMenu(page: Page, id: string): Promise<void> {
   await (await plusOf(page, id)).click();
   await expect(page.locator(t('context-menu'))).toBeInViewport();

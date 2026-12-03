@@ -1,5 +1,4 @@
-// Proved by reference identity, not a call counter: an ES module's named export cannot be
-// reassigned from outside to count calls.
+// Proved by reference identity: an ES module's named export cannot be reassigned to count calls.
 import { describe, expect, test } from 'bun:test';
 import { tokenizeSql } from '@shared/domain/sqlTokens';
 import type { DdlSchema } from '../../../frontend/src/studio/views/console/ddl';
@@ -15,10 +14,10 @@ describe('tokenizeSql — D2 memo: same (options, source) reference pair returns
 
     const first = tokenizeSql(sql, options);
     const second = tokenizeSql(sql, options);
-    expect(second).toBe(first); // the memo hit — a fresh scan would build a new root object
+    expect(second).toBe(first);
 
     const third = tokenizeSql('SELECT 1', options);
-    expect(third).not.toBe(first); // a genuinely different document is never served the wrong tree
+    expect(third).not.toBe(first);
   });
 
   test('a third distinct document evicts the oldest cache entry (size 2, FIFO)', () => {
@@ -27,7 +26,7 @@ describe('tokenizeSql — D2 memo: same (options, source) reference pair returns
     tokenizeSql('SELECT 2', options);
     tokenizeSql('SELECT 3', options); // evicts 'SELECT 1's entry
     const aAgain = tokenizeSql('SELECT 1', options);
-    expect(aAgain).not.toBe(a); // no longer cached — a fresh (but still correct) tree
+    expect(aAgain).not.toBe(a);
   });
 });
 

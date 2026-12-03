@@ -17,8 +17,6 @@ import {
 import { closeAllTabs } from './support/tabs';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// Only `tests/e2e-real/` (a real `-tags server` Go process) could cover the click-through-Settings integration.
-
 const CONNECTION_ID = 'conn-perf';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Perf DB', 'grey');
 
@@ -60,7 +58,7 @@ const CONTROL: ControlSnapshot[] = [
 ];
 
 const PORT: PortSnapshot[] = [
-  ...bigRowsFixture(CONNECTION_ID).port, // pageSize=100, offset=0 — replayed for every "open in new tab"
+  ...bigRowsFixture(CONNECTION_ID).port,
   bigRowsHugePage(CONNECTION_ID),
 ];
 
@@ -122,7 +120,8 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', asy
   const p50 = percentile(deltas, 50);
   const p95 = percentile(deltas, 95);
   console.log(`perf.spec.ts scroll frame time: p50=${p50.toFixed(1)}ms p95=${p95.toFixed(1)}ms`);
-  // 80 ms: tight enough to fail on a real regression (an unvirtualized full-table render blows past it), loose enough not to chase this sandbox's baseline cadence.
+  // 80 ms: tight enough to fail on a real regression, loose enough not to chase this sandbox's
+  // baseline cadence.
   expect(p95).toBeLessThan(80);
   expect(Math.max(...cellCounts)).toBeLessThan(1500);
 

@@ -3,8 +3,8 @@ import { lintSql } from '../../../../../packages/shared/domain/sqlLint';
 
 describe('lintSql — backslash escaping is dialect-conditional (P2 R2, task #92)', () => {
   test('MySQL/MariaDB/ClickHouse: backslashEscapes true treats \\ as an escape inside a literal', () => {
-    // The quote right after the backslash is escaped, so the literal actually runs to the *next*
-    // quote — genuinely unterminated here since there is no second closing quote.
+    // The quote after the backslash is escaped, so the literal runs to the next quote: unterminated
+    // here.
     const issues = lintSql(`SELECT '\\'`, { backslashEscapes: true });
     expect(issues).toHaveLength(1);
     expect(issues[0]?.message).toBe('Unterminated string literal.');
@@ -12,8 +12,8 @@ describe('lintSql — backslash escaping is dialect-conditional (P2 R2, task #92
 
   test('Postgres/SQLite: backslashEscapes false treats \\ as an ordinary character', () => {
     const issues = lintSql(`SELECT 'foo\\'; SELECT (1`, { backslashEscapes: false });
-    // The literal 'foo\' closes normally at the real quote; the only real defect is the
-    // unbalanced '(' in the second statement.
+    // The literal 'foo\' closes at the real quote; the only defect is the unbalanced '(' in the
+    // second statement.
     expect(issues).toHaveLength(1);
     expect(issues[0]?.message).toBe('Unbalanced parenthesis.');
   });

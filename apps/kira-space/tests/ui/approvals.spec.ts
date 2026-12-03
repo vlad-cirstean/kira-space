@@ -9,8 +9,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Contract approvals-space. Backend half: flows/adeflow TestGitExecApprovalItem. A git call that needs
-// the owner arrives as one exec.run item; Approve answers it by id.
+// Contract approvals-space. Backend half: flows/adeflow TestGitExecApprovalItem. A git call needing
+// the owner arrives as one exec.run item.
 
 const SCENARIO = 'approvals-space';
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -51,8 +51,8 @@ test('a push that extends the item keeps it open', async ({ relaunch }) => {
 });
 
 studioTest.describe('databases module', () => {
-  // Contract approvals-studio. Backend half: dbmcpflow TestApprovalsPerItem (three concurrent writes). One dialog holds every
-  // pending agent approval; X or Shift+Escape minimises to a toast and never answers.
+  // Contract approvals-studio. Backend half: dbmcpflow TestApprovalsPerItem. X or Shift+Escape
+  // minimises to a toast and never answers.
 
   const SCENARIO = 'approvals-studio';
 

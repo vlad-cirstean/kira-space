@@ -56,7 +56,6 @@ const PORT: PortSnapshot[] = [
       ],
     },
   },
-  // The committed batch: delete (1,2), then update (1,1)'s name (buildPlan order: deletes, edits, inserts).
   {
     op: DATA_OP.mutate,
     payload: {
@@ -78,7 +77,6 @@ const PORT: PortSnapshot[] = [
     },
     response: { kind: 'mutate', affectedRows: 2 },
   },
-  // reloadAfterMutation()'s data.invalidate() call must be answered, or the async function throws and the reload read never runs.
   {
     op: DATA_OP.invalidate,
     payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, scope: 'pages' },
@@ -163,7 +161,8 @@ async function editCell(
 test('mutations — edit, add, delete, preview, commit, discard, read-only guard', async ({
   relaunch,
 }) => {
-  // Seven scenarios and two connection setups in one test: ~13s unloaded, but it hit the 60s default on a CPU-starved runner.
+  // Seven scenarios and two connection setups in one test: it hit the 60s default on a CPU-starved
+  // runner.
   test.setTimeout(180_000);
   const { window: page, stream } = await relaunch({ control: CONTROL, stream: PORT });
 

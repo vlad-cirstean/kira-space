@@ -18,8 +18,8 @@ import {
 } from './support/gitUiPortFixtures';
 import { trackErrors } from './support/pageErrors';
 
-// How the shared git-ui graph reacts to daemon events and restored state in Space: which repo.changed kinds refresh,
-// what a refresh does to scroll and menus, and the stopped auto-fetch event.
+// How the shared git-ui graph reacts to daemon events and restored state: which repo.changed kinds
+// refresh, and the stopped auto-fetch event.
 
 const grid = '[data-testid="commit-grid"]';
 const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
@@ -67,7 +67,7 @@ test('a refresh keeps the scroll position', async ({ relaunch }) => {
     el.scrollTop = 2000;
   });
   await expect.poll(() => viewport(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(1500);
-  // The grid reports its viewport only after repainting at the new offset; refreshing earlier restores the old top row.
+  // The grid reports its viewport only after repainting at the new offset.
   await expect(row(page, 0)).toHaveCount(0);
   const before = await viewport(page).evaluate((el) => el.scrollTop);
   const calls = await refreshes(page);
@@ -145,7 +145,8 @@ test('a restored scrollRow beyond the history clamps to the last row', async ({ 
   expect(errors).toEqual([]);
 });
 
-// Contract git-remote. Backend half: gitflow TestRemoteFetchPullPush. After a fetch the branch is behind by one; the picker shows the counts.
+// Contract git-remote. Backend half: gitflow TestRemoteFetchPullPush. After a fetch the branch is
+// behind by one.
 test('contract: the branch picker marks a branch behind its upstream', async ({ relaunch }) => {
   const refs = contract<{
     branches: { shortName: string; track?: { ahead: number; behind: number } }[];

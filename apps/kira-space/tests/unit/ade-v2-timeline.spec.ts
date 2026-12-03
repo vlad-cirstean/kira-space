@@ -248,7 +248,6 @@ describe('first-10 cap', () => {
     const stacked = b.branches.find((x) => x.id === 'b_t9');
     if (stacked) stacked.baseBranchId = 'b_rev';
     const v = view(b);
-    // rev is placed right above t9, so seq is t0..t8, rev, t9 and t9 falls past the cap.
     expect(v.seq.map((e) => e.taskId).indexOf('rev')).toBe(9);
     expect(v.shownTaskIds).toContain('rev');
     expect(v.shownTaskIds).not.toContain('t9');

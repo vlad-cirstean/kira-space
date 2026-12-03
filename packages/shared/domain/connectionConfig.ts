@@ -1,5 +1,4 @@
-// Mirrors internal/connfiles View and FileDetail: the connection files' status, text and the secret
-// names they reference. Never holds a secret value; SetSecret is write-only.
+// Mirrors internal/connfiles View and FileDetail; never holds a secret value.
 
 export interface ConnectionFileProblem {
   /** 0 when the problem has no single line (a file over the size cap). */
@@ -51,8 +50,6 @@ export interface ConnectionFileDetail {
   secrets: ConnectionSecret[];
 }
 
-/** A connection file in its own key vocabulary (internal/connfiles File). Passwords and URIs are
- *  `${secret:name}` references, never values. */
 export interface ConnectionFileMask {
   table?: string;
   column: string;

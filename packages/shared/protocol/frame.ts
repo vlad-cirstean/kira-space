@@ -23,7 +23,8 @@ import type {
 import type { PingPayload, PortEvent, PortResponse } from './port';
 import * as wire from './wire';
 
-// Every response, error and event frame comes through decodeFrame, which checks the "KIF1" identifier and throws on anything else; there is no JSON fallback.
+// Every frame comes through decodeFrame, which checks the "KIF1" identifier and throws otherwise;
+// no JSON fallback.
 
 function decodeChunk(c: wire.Chunk): TextColumnChunk {
   const data = c.dataArray();
@@ -39,7 +40,8 @@ function decodeChunk(c: wire.Chunk): TextColumnChunk {
     : { data, offsets, nulls, truncated };
 }
 
-// decodeChunk's four arrays are zero-copy views over the whole received frame's ArrayBuffer, so holding one page's chunk pins every byte of its frame, siblings included.
+// decodeChunk's arrays are zero-copy views over the whole frame's ArrayBuffer, so holding one chunk
+// pins its frame.
 function copyChunk(c: TextColumnChunk): TextColumnChunk {
   return {
     data: c.data.slice(),
@@ -70,8 +72,6 @@ function copyPageBuffers(page: Page): Page {
   }
 }
 
-// decodeDocumentPage/decodeKeyValuePage/decodeStreamPage each null-checked and decodeChunk'd 2-5
-// fixed semantic columns the same way, differing only in field names.
 function decodeColumns<K extends string>(
   keys: readonly K[],
   raw: Record<K, wire.Chunk | null>,
@@ -313,8 +313,7 @@ function decodePage(p: wire.Page): Page {
 function decodeExecuteResponse(frame: wire.Frame): ExecuteResponse {
   const r: wire.ExecuteResponse | null = frame.payload(new wire.ExecuteResponse());
   if (!r) throw new Error('frame: ExecuteResponse payload is missing');
-  // Only a multi-page frame can pin a sibling page's bytes by sharing its buffer — a
-  // single-page execute (the common case) stays zero-copy, byte-for-byte the wire bytes.
+  // Only a multi-page frame can pin a sibling page's bytes; a single-page execute stays zero-copy.
   const copyBuffers = r.pagesLength() > 1;
   const pages: Page[] = [];
   for (let i = 0; i < r.pagesLength(); i++) {
@@ -438,7 +437,7 @@ export function decodeFrame(bytes: Uint8Array): PortResponse | PortEvent {
 
   const id = frame.id();
   if (frame.ok()) {
-    // A data op has no client-side timeout (port.ts's `request`: `timeoutMs: null`, cancellation is the only escape), so a dropped res frame left that call hanging forever.
+    // A data op has no client-side timeout, so a dropped res frame left the call hanging forever.
     try {
       return { kind: 'res', id, ok: true, payload: decodePayload(frame) };
     } catch (err) {

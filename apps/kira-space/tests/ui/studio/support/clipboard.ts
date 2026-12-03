@@ -40,8 +40,10 @@ export async function lastClipboardWrite(page: Page): Promise<string> {
   );
 }
 
-/** Replaces `navigator.clipboard` with an in-memory stub (WebKit refuses an ungestured
- *  `readText()` even with the permission granted). Install before the page loads. */
+/**
+ * Replaces `navigator.clipboard` with an in-memory stub: WebKit refuses an ungestured `readText()`.
+ * Install before page load.
+ */
 export const CLIPBOARD_SHIM = `(() => {
   let text = '';
   const clip = {
@@ -58,7 +60,8 @@ export async function installClipboardShim(page: Page): Promise<void> {
   await page.locator('[data-testid="mode-tab"][data-mode="studio"]').click();
 }
 
-// Chromium reads the OS clipboard; WebKit refuses an ungestured `readText()`, so a pass-through recorder wraps the real `writeText` and logs each write once its promise settles.
+// WebKit refuses an ungestured `readText()`, so a pass-through recorder wraps `writeText` and logs
+// each write.
 const SENTINEL = '__kira-clipboard-sentinel__';
 
 type RealClipboardLog = { entries: { ok?: string; err?: string }[]; read: number };

@@ -9,7 +9,8 @@ import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// J-STR-010 (OQ-STR-1), UI half. The Go half (TestKafkaBrowseTombstoneHeadersAndLostPosition) records a tombstone, repeated headers and a null-key empty-body record from a real broker; here the same rows must show a null marker and copy as JSON with null staying null and repeated headers keeping order.
+// J-STR-010, UI half: a tombstone and a null-key record show a null marker; copy as JSON keeps null
+// and header order.
 
 const TOPIC_PATH = 'topic:orders';
 const ROWS = contract<(string | null)[][]>('studio-kafka-browse', 'read:shapes');
@@ -42,7 +43,6 @@ const SHAPES_READ = {
   },
 } as PortSnapshot;
 
-// The copied row as the oracle states it: cells as the broker returned them, parsed where they are JSON.
 const expectedCopy = (r: (string | null)[]) => ({
   key: r[0],
   headers: JSON.parse(r[1] as string),
@@ -86,7 +86,6 @@ test('a tombstone shows a null marker and copies as JSON null; repeated headers 
     });
   }
 
-  // A tombstone offers no Copy body: an empty paste would read as an empty message.
   await rows.nth(0).click({ button: 'right' });
   await expect(page.locator('[data-testid="menu-item-copy-body"]')).toHaveCount(0);
   await page.keyboard.press('Escape');

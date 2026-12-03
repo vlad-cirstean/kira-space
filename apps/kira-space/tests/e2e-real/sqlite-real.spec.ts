@@ -18,7 +18,6 @@ test.beforeAll(async () => {
     test.skip(true, SQLITE_UNAVAILABLE_MESSAGE);
     return;
   }
-  // Skipping the big_rows seed would trade this spec's real backend for an error it does not assert on.
   sqlite = await startSqlite();
 });
 
@@ -33,12 +32,10 @@ test('real backend through a plain browser tab: connect, tree, rows', async ({
   if (!sqlite) throw new Error('sqlite fixture did not start');
   const { window: page } = kira;
 
-  // An empty allowlist still exercises the passthrough route: it stays out of the way when nothing is faked.
   await installPassthrough(page);
 
   await createConnection(kira, { name: 'Real SQLite', kind: 'sqlite', database: sqlite.path });
 
-  // A reload re-hydrates from a plain ConnectionsService.List call: real backend state, exactly one row.
   await page.reload();
   await page.waitForSelector('[data-testid="status-bar"]');
 
@@ -74,6 +71,5 @@ test('real backend through a plain browser tab: connect, tree, rows', async ({
   );
   await expect(firstIdCell).toHaveText('1');
 
-  // The "engine connecting" symptom turning ok shows the whole stack (bridge/port.ts Stream and the Go stream) is wired.
   expect(consoleErrors).toEqual([]);
 });

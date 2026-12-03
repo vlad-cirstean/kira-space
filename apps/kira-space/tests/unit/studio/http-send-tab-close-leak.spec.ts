@@ -1,4 +1,3 @@
-// Closing an HTTP tab mid-send leaked both the in-flight op and a history runtime entry.
 import '@workbench/testing/unit/window';
 
 import { beforeEach, describe, expect, test } from 'bun:test';
@@ -17,7 +16,6 @@ const { queryClient } = await import('@workbench/state/queryClient');
 restoreAfterEach(control);
 await benignTabsSave();
 beforeEach(() => {
-  // send()'s pre-flight loads the tree and environments; unstubbed they never settle in this harness.
   void queryClient.invalidateQueries({ refetchType: 'none' });
   (control as unknown as { collectionsList: typeof control.collectionsList }).collectionsList =
     async () => ({ collections: [], items: [] });
@@ -80,8 +78,7 @@ describe('closing an HTTP tab mid-send stops the op and leaks no history runtime
   });
 });
 
-// The variable/tree load ran outside send()'s try, so a rejection wedged the tab
-// in 'running', Stop cancelled an op Go never saw, and a tab closed mid-load still sent.
+// The variable/tree load ran outside send()'s try, so a rejection wedged the tab in 'running'.
 describe('send() pre-flight (P168 Part 10 F15)', () => {
   function stubSend() {
     const sent: string[] = [];

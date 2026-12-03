@@ -27,23 +27,19 @@ describe('state/tabs.ts saveIfChanged serialises and coalesces overlapping saves
       return gate.promise;
     };
 
-    // S1: open a tab -- triggers saveNow() -> the first tabsSave call, held open on gates[0].
     seedConnectionRecord(connectionsStore, 'conn-tabs-2');
     const { id } = tabsStore.openStreamTab('conn-tabs-2', 'topic:orders', { newTab: true })!;
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(calls.length).toBe(1);
 
-    // S2: a change during S1's write must not fire a second tabsSave; it queues behind S1.
     tabsStore.activateTab(id);
     tabsStore.saveNow();
     expect(calls.length).toBe(1);
 
-    // S3: another change coalesces S2's queued target away; only the latest state reaches the network.
     tabsStore.closeTab(id);
     tabsStore.saveNow();
     expect(calls.length).toBe(1);
 
-    // S1 resolves -- the queued link now runs and should send S3 directly, never S2.
     gates[0]?.resolve();
     await new Promise((resolve) => setTimeout(resolve, 0));
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -53,7 +49,6 @@ describe('state/tabs.ts saveIfChanged serialises and coalesces overlapping saves
     const s3Snapshot = JSON.stringify(calls[1]?.[0]);
     expect(s3Snapshot).not.toBe(s1Snapshot);
 
-    // No further link is queued behind S3 -- letting it settle produces no third call.
     gates[1]?.resolve();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(calls.length).toBe(2);

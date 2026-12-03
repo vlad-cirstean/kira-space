@@ -7,7 +7,8 @@ import { emitWailsEvent } from './support/mockRuntime';
 import { repoRowById, repoTab } from './support/repoRows';
 import type { ControlSnapshot } from './support/types';
 
-// Same scenario as flows/windowflow TestTerminalFileLinks; the UI harness's macOS user agent makes Meta the primary modifier.
+// Same scenario as windowflow TestTerminalFileLinks; the UI harness's macOS user agent makes Meta
+// the primary modifier.
 
 const REPO = {
   id: 'repo-1',
@@ -39,7 +40,6 @@ const pendingTerminal = contract<Array<Record<string, unknown>>>(
 const { url } = contract<{ url: string }>('terminal-link', 'args:LinkService.OpenExternal');
 
 const PATHS = resolveArgs.paths;
-// A bare word with no slash or extension (`src`) is never a candidate, so the parser never sends it.
 const CANDIDATES = PATHS.filter((p) => p !== 'src');
 const LINE = `${PATHS[0]}:${openArgs.line}:${openArgs.col} ${PATHS.slice(1).join(' ')}`;
 
@@ -221,7 +221,6 @@ test('contract: a path soft-wrapped over several rows is one link', async ({ rel
   await page.locator('[data-testid="menu-item-copy-path"]').click();
   await expect.poll(clipboard).toEqual([resolved.paths[0]]);
 
-  // xterm skips a re-hover of the cell it last saw, so move to another cell of the link.
   const next = { x: at.x + 8, y: at.y };
   await row.hover({ position: next, force: true });
   await expect(hint(page)).toBeVisible();

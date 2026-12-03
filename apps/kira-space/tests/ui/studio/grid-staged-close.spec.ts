@@ -14,7 +14,8 @@ import {
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
 
-// Decision 8: closing a tab holding staged grid edits or an open console transaction asks first; Cancel keeps both, confirming discards edits or rolls back.
+// Decision 8: closing a tab holding staged grid edits or an open console transaction asks first;
+// Cancel keeps both.
 
 const CONNECTION_ID = 'conn-staged-close';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
@@ -34,7 +35,6 @@ const MIGRATION_ERROR = contract<{ code: string; message: string; details: strin
   'pg#migrationError',
 );
 
-// `transaction` is the engine's reported state after the statement; the console takes it over reading the statement.
 const executeAt = (statement: string, transaction: 'idle' | 'open'): PortSnapshot => ({
   op: DATA_OP.execute,
   payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, statements: [statement] },
@@ -141,7 +141,8 @@ test('closing a console tab after a script that failed past its BEGIN asks, and 
     .toBe(1);
 });
 
-// The close cancels the run, which fails after its BEGIN with the transaction still open; the tab is gone, so the rollback goes out without a prompt.
+// The close cancels the run after its BEGIN with the transaction open; the rollback goes out
+// without a prompt.
 test('closing a console tab mid-run still rolls back the transaction the run opened', async ({
   relaunch,
 }) => {

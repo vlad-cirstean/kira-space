@@ -30,7 +30,6 @@ describe('setAllExpanded merges rather than replaces state.expanded (finding 13)
 
     documentViewStore.setAllExpanded(tabId, ['p2-a', 'p2-b'], false); // collapse all on page 2
 
-    // Page 1's collapsed documents must stay collapsed; the map was replaced with page 2's ids only.
     expect(documentViewStore.isDocumentExpanded(tabId, 'p1-a')).toBe(false);
     expect(documentViewStore.isDocumentExpanded(tabId, 'p1-b')).toBe(false);
     expect(documentViewStore.isDocumentExpanded(tabId, 'p2-a')).toBe(false);
@@ -60,7 +59,7 @@ describe('setAllExpanded merges rather than replaces state.expanded (finding 13)
     expect(documentViewStore.isDocumentExpanded(tabId, 'p1-a')).toBe(false);
     expect(documentViewStore.isDocumentExpanded(tabId, 'p2-a')).toBe(false);
 
-    documentViewStore.setAllExpanded(tabId, ['p2-a'], true); // "Expand all", called only with the current page's ids
+    documentViewStore.setAllExpanded(tabId, ['p2-a'], true);
 
     expect(documentViewStore.isDocumentExpanded(tabId, 'p1-a')).toBe(true);
     expect(documentViewStore.isDocumentExpanded(tabId, 'p2-a')).toBe(true);

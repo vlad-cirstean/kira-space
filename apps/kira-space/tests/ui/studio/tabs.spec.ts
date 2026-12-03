@@ -102,11 +102,9 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   if (!tab3Id) throw new Error('expected a third tab id');
   await expect(page.locator('[data-testid="page-size-100"]')).toHaveAttribute('data-state', 'on');
 
-  // Reveal in project panel: collapse the tree, then the action re-expands and selects the originating row.
   await (await findRow(page, '')).locator('[data-testid="tree-twisty"]').click();
   await tabLocator(page, tab3Id).click({ button: 'right' });
   await page.click('[data-testid="menu-item-reveal-in-project-panel"]');
-  // `cn()` folds selected into `bg-select` via a `stateClass` computed, so `aria-selected` is the stable selected-state check.
   await expect(await findRow(page, ORDER_ITEMS_PATH)).toHaveAttribute('aria-selected', 'true', {
     timeout: 10_000,
   });
@@ -155,7 +153,6 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
   const { window: page } = await relaunch({ control: CONTROL });
   await createAndConnect(page);
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
-  // Twelve tabs of the same table: enough at any reasonable width to overflow a 900px-wide strip.
   for (let i = 0; i < 12; i++) {
     await orderItemsRow.click({ button: 'right' });
     await page.click('[data-testid="menu-item-open-data-new-tab"]');

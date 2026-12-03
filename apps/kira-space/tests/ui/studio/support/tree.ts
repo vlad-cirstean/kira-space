@@ -36,7 +36,8 @@ export async function scrollAndSettle(
 // Scroll the row clear of the band's measured height, once, here.
 async function clearStickyBand(page: Page, container: Locator, target: Locator): Promise<void> {
   if ((await target.count()) === 0) return;
-  // findRow's fast path (row already in the DOM via overscan) skips the scroll-search loop, so `target` can be present yet scrolled fully above the viewport.
+  // findRow's fast path skips the scroll-search loop, so `target` can be present yet scrolled above
+  // the viewport.
   await expect(async () => {
     await target.scrollIntoViewIfNeeded();
   }).toPass({ timeout: 5_000 });
@@ -65,7 +66,6 @@ async function clearStickyBand(page: Page, container: Locator, target: Locator):
   await settleFrames(page);
 }
 
-// The project tree is virtualized (VirtualList.vue): a row not scrolled into view is not in the DOM.
 export async function findRow(page: Page, path: string): Promise<Locator> {
   const container = treeContainer(page);
   const target = page.locator(`[data-testid="tree-row"][data-path="${path}"]`);
@@ -111,7 +111,6 @@ export async function settleFrames(page: Page): Promise<void> {
   );
 }
 
-// Scroll the row fully into view first and wait out the resulting event, so the following click has nothing left to scroll.
 export async function openRowMenu(page: Page, path: string): Promise<void> {
   const row = await findRow(page, path);
   await row.scrollIntoViewIfNeeded();

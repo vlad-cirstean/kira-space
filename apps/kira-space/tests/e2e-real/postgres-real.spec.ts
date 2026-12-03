@@ -15,7 +15,6 @@ test.use({ startMode: 'studio' });
 let pg: PgFixture | null = null;
 
 test.beforeAll(async () => {
-  // Container pull/start plus the 1M-row seed outlast the 60 s default (postgres took 57 s here).
   test.setTimeout(240_000);
   if (!(await isDockerAvailable())) {
     test.skip(true, DOCKER_UNAVAILABLE_MESSAGE);
@@ -35,7 +34,6 @@ test('real Postgres container round-trips through the real Go bridge', async ({
   if (!pg) throw new Error('postgres fixture did not start');
   const { window: page } = kira;
 
-  // No dialogs here; installed with an empty allowlist to prove the passthrough stays out of the way.
   await installPassthrough(page);
 
   await createConnection(kira, {
@@ -80,8 +78,7 @@ test('real Postgres container round-trips through the real Go bridge', async ({
   await expect(orderItemsRow).toBeVisible();
   await orderItemsRow.dblclick();
 
-  // A real DATA_OP page over the bulk WebSocket stream, through bridge/port.ts's decodeFrame —
-  // real rows from 0001_seed.sql, not a canned fixture.
+  // A real DATA_OP page over the bulk WebSocket stream, with real rows from 0001_seed.sql.
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(3, { timeout: 10_000 });
   const firstIdCell = page.locator(
@@ -143,8 +140,7 @@ test('real Postgres: keyset paging over app.big_rows, forward then back', async 
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect.poll(() => firstGutterNumber(page), { timeout: 15_000 }).toBe('1');
 
-  // A `nextToken`/`prevToken` pair, not an offset — BuildKeysetPosition against a real 1M-row
-  // table with an id-PK default sort.
+  // A `nextToken`/`prevToken` pair, not an offset: BuildKeysetPosition against a real 1M-row table.
   await expect
     .poll(() => page.locator('[data-testid="pager"]').getAttribute('data-pagination'))
     .toBe('keyset');

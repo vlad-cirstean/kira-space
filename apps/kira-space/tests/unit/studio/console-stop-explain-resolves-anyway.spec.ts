@@ -42,13 +42,13 @@ describe('console Stop wins even when the in-flight EXPLAIN batch resolves anywa
     // Set synchronously, not left to the batch's own eventual rejection.
     expect(consoleViewStore.runtime[tabId]?.status).toBe('cancelled');
 
-    // The batch resolves successfully instead of rejecting with E_CANCELLED — the race
-    // describes: the cancel signal lost to the backend actually finishing the EXPLAIN in time.
+    // The batch resolves instead of rejecting with E_CANCELLED: the cancel signal lost the race to
+    // the finished EXPLAIN.
     explainCall.resolve(explainResult(scanPlan(1)));
     await running;
 
     expect(explainCalls).toHaveLength(1);
-    expect(executeCalls).toHaveLength(0); // the real run's own execute() must never have fired
+    expect(executeCalls).toHaveLength(0);
     expect(consoleViewStore.runtime[tabId]?.status).toBe('cancelled');
     expect(consoleViewStore.runtime[tabId]?.autoExplain).toBeNull();
   });

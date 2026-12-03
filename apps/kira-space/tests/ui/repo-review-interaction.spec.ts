@@ -18,7 +18,7 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-// The review sidebar inside Space: row gestures, host-answered actions, the Files pane checkbox and the virtualized commit list.
+// The review sidebar inside Space: row gestures, host-answered actions, the Files pane checkbox.
 
 const reviewRow = (p: Page, sha = SHA_A) => p.locator(`[data-testid="review-row-${sha}"]`);
 const tabOfKind = (p: Page, kind: string) =>
@@ -132,7 +132,6 @@ test('the focused commit row stays mounted and keyboard navigation works after a
   await expect(first).toHaveAttribute('aria-posinset', '1');
 
   await first.focus();
-  // Under load the list can lay out after the first scroll and clamp it; scroll again until the row renders.
   await expect(async () => {
     await page
       .locator('[role="tree"][aria-label="Commits"]')
@@ -166,8 +165,8 @@ test('Review branch changes from the picker opens the Review tab on that branch'
   await expect(page.locator('[data-testid="review-branch-name"]')).toHaveText('feature-auth');
 });
 
-// Contract git-review. Backend half: reviewflow TestReviewSessionRoundTrip. The comments the
-// server returns after a relaunch show in the Review pane without opening the graph tab first.
+// Contract git-review. Backend half: reviewflow TestReviewSessionRoundTrip. Returned comments show
+// in Review without opening the graph tab.
 test('contract: stored review comments come back in the Review pane', async ({ relaunch }) => {
   const list = contract<{ comments: { body: string }[] }>(
     'git-review',

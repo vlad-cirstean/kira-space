@@ -2,8 +2,8 @@ import { buildPackedChunk, type PackedChunkRow } from '@kira/git-core/testing/pa
 import { PORT_REPO, refRow } from './gitUiPortFixtures';
 import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStreamFixture';
 
-// A branchy history shaped like a real repo. Every other side tip is listed in `refs.list`; the
-// rest land in the `other` group.
+// A branchy history shaped like a real repo; other side tips are in `refs.list`, the rest land in
+// `other`.
 
 export const PAGE_SIZE = 1000;
 export const HISTORY_ROWS = 2000;
@@ -38,7 +38,6 @@ export function historyRows(from: number, to: number): PackedChunkRow[] {
   });
 }
 
-/** The re-walk after one new commit on `main`: optionally `HEAD_NEXT`, then rows 0 to `count` - 1. */
 export function rewalkRows(withHead: boolean, count: number): PackedChunkRow[] {
   const head: PackedChunkRow = {
     sha: HEAD_NEXT_SHA,

@@ -1,8 +1,8 @@
-// Not `SqlDialect` from `views/shared/sqlIdent.ts`: this package is imported beyond this app's renderer (see `ddl.ts`'s header) and must not depend on a frontend-only module.
+// Not `SqlDialect` from `views/shared/sqlIdent.ts`: this package must not depend on a frontend-only
+// module.
 export type SqlDialect = 'postgres' | 'mysql' | 'sqlite' | 'clickhouse';
 
-// Exported so `sql-keywords.spec.ts` asserts against this set directly, rather than keeping its own
-// duplicated copy that could drift from it silently.
+// Exported so `sql-keywords.spec.ts` asserts against this set directly.
 export const REQUIRED_MINIMUM = new Set([
   // TABLE_CONSTRAINT_LEADING (ddl.ts)
   'primary',
@@ -75,8 +75,7 @@ export const REQUIRED_MINIMUM = new Set([
   'select',
 ]);
 
-// A wider, still-curated common-SQL vocabulary — standard clauses/operators this app's own
-// completion and highlighting should recognise even though no walker branches on them by name.
+// A wider, curated common-SQL vocabulary for completion and highlighting.
 const COMMON_SQL = new Set([
   'by',
   'asc',
@@ -310,7 +309,9 @@ function buildTypes(dialect: SqlDialect): ReadonlySet<string> {
   return types;
 }
 
-/** The full keyword vocabulary for `dialect`: every word `sql-tokens.ts` classifies as `Keyword`. Memoised, so the same `ReadonlySet` comes back per dialect and tokenize's memo can compare options by reference. */
+/**
+ * The full keyword vocabulary for `dialect`; memoised, so one `ReadonlySet` returns per dialect.
+ */
 export function keywordsFor(dialect: SqlDialect): ReadonlySet<string> {
   let cached = keywordCache.get(dialect);
   if (!cached) {
@@ -320,7 +321,10 @@ export function keywordsFor(dialect: SqlDialect): ReadonlySet<string> {
   return cached;
 }
 
-/** Type names for `dialect`, uppercased at the completion boundary (`sqlKeywordCompletion.ts`): not scanner `Keyword`s (a column type is an ordinary `Identifier` in `ddl.ts`), only completion vocabulary. */
+/**
+ * Type names for `dialect`, uppercased at completion; not scanner `Keyword`s, only completion
+ * vocabulary.
+ */
 export function typesFor(dialect: SqlDialect): ReadonlySet<string> {
   let cached = typeCache.get(dialect);
   if (!cached) {

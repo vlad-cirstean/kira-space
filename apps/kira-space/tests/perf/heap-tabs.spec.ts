@@ -35,8 +35,6 @@ import { repoTab } from '../ui/support/repoRows';
 import type { ControlSnapshot } from '../ui/support/types';
 import { connect, menuOpen, modeTab, pinClock } from './support/ramWorlds';
 
-// Chromium only (CDP); report-only. `bunx playwright test -c playwright.perf.config.ts heap-tabs --project heap`.
-
 const LARGE_LINES = Number(process.env.KIRA_HEAP_FILE_LINES ?? 40_000);
 const LARGE_TEXT = Array.from(
   { length: LARGE_LINES },

@@ -11,8 +11,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Opening a task's Files window from the task panel header icon, and what the window shows at
-// boot. Backend half: flows/adeflow TestTaskFilesWindow; both read the ade-task-files contract.
+// A task's Files window opened from the task panel header icon, and its boot state. Backend half:
+// adeflow TestTaskFilesWindow.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 

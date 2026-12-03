@@ -1,4 +1,4 @@
-// sql-tokens.ts's own contract — the scanner and its two grouping passes.
+// sqlTokens.ts's own contract: the scanner and its two grouping passes.
 import { describe, expect, test } from 'bun:test';
 import { keywordsFor } from '@shared/domain/sqlKeywords';
 import { type SqlTokenOptions, tokenizeSql } from '@shared/domain/sqlTokens';
@@ -188,8 +188,8 @@ describe('tokenizeSql — backslashEscapes on/off', () => {
     const root = tokenizeSql("SELECT 'a\\'||'b';", opts({ backslashEscapes: false }));
     const stmt = statementsOf(root)[0];
     if (!stmt) throw new Error('expected a statement');
-    // "'a\'" ends at the quote right after the backslash — a String, then an Operator (||), then
-    // a second String, not one long escaped run.
+    // "'a\'" ends at the quote after the backslash: a String, an Operator (||), then a second
+    // String.
     expect(names(stmt)).toEqual(['Keyword', 'String', 'Operator', 'String', ';']);
   });
 });
@@ -201,7 +201,7 @@ describe('tokenizeSql — keywords, numbers, null', () => {
     if (!stmt) throw new Error('expected a statement');
     expect(names(stmt)).toEqual([
       'Keyword', // SELECT
-      'Identifier', // id (F5.1: not a keyword in this repo's curated postgres set)
+      'Identifier',
       'Punctuation', // comma
       'Null',
       'Punctuation',

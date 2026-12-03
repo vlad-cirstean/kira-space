@@ -67,8 +67,7 @@ test('contract: a file opens in the read-only viewer', async ({ relaunch }) => {
   await expect(page.locator(t('ade-files-markdown'))).toContainText('Readme');
 });
 
-// Backend half: adeflow TestTaskFileBlame (contract ade-task-files). The viewer blames the worktree
-// line through AdeTaskService.TaskFileBlame; an uncommitted line answers the all-zero sha.
+// Backend half: adeflow TestTaskFileBlame. An uncommitted line answers the all-zero sha.
 test('contract: the viewer shows inline blame, Uncommitted for an edited line, and the setting hides it', async ({
   relaunch,
 }) => {
@@ -98,7 +97,6 @@ test('contract: the viewer shows inline blame, Uncommitted for an edited line, a
     .poll(() => calls(control, IPC.adeTaskFileBlame).map((c) => c.args))
     .toContainEqual({ branchId: FILES_BRANCH, path: 'README.md', line: 2 });
 
-  // Line 3 was never visited: lines 1 and 2 are cached from the moves above.
   control.respond(IPC.adeTaskFileBlame, uncommitted);
   await page.keyboard.press('ArrowDown');
   await expect(inline).toHaveText(/Uncommitted/);
@@ -162,7 +160,8 @@ test('search results stream out of order and merge by path', async ({ relaunch }
       },
     ],
   });
-  // b.ts arrives first, before the start's reply (enumeration order); the event overtakes the reply and must not be dropped.
+  // b.ts arrives first, before the start's reply; the event overtakes the reply and must not be
+  // dropped.
   await emitWailsEvent(page, IPC.codeSearch, {
     searchId: 'search-1',
     seq: 0,

@@ -6,8 +6,8 @@ import { IPC } from './support/ipcChannels';
 import { addLine, openCard, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// Task artifacts: the Details tab links, manual add and remove, gap warnings, the Done dialog list
-// and the read-only archived tab.
+// Task artifacts: Details tab links, manual add and remove, gap warnings, the Done dialog list, the
+// read-only archived tab.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -53,7 +53,6 @@ test('contract: the Details tab lists every link with kind and status', async ({
   expect(calls(control, IPC.adeTaskArtifacts)[0]?.args).toEqual({ taskId: 'T_alerts' });
 
   const rows = page.locator(t('ade-links-row'));
-  // Jira PAY-130 is the task's own link slot, one row beside the artifacts (branches show in every mount).
   await expect(rows).toHaveCount(res.artifacts.length + 1);
   const pr = section(page, 'changeRequest').locator(t('ade-links-row'), { hasText: 'Fix login' });
   await expect(pr).toHaveAttribute('data-kind', 'changeRequest');

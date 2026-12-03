@@ -1,4 +1,7 @@
-/** The one place the frontend mints ids: UUIDv7 for keys and machine identifiers, prefixed nanoids for user-facing handles. Mirrors internal/ids (check-conventions N13 keeps the registry equal). */
+/**
+ * The one place the frontend mints ids: UUIDv7 for keys, prefixed nanoids for handles. Mirrors
+ * internal/ids.
+ */
 import { customAlphabet } from 'nanoid';
 import { v4, v7 } from 'uuid';
 
@@ -28,7 +31,6 @@ export function newUuid(): string {
   return v7();
 }
 
-/** A random UUIDv4 for values written into user data (cell editor generator); no embedded time. */
 export function newUserUuidV4(): string {
   return v4();
 }

@@ -16,9 +16,8 @@ function countingMatches<T>(items: T[]): { array: T[]; iterations: () => number 
   return { array: proxy, iterations: () => count };
 }
 
-// Two properties of shared/page/search.ts (SearchToolbar.vue's goNext/goPrev are a .vue SFC this file cannot reach):
-// 1. searchState is a shallowReactive: writers replace a tab's entry wholesale, so deep-wrapping thousands of matches in Proxies is waste (tests 1-2).
-// 2. createMatchIndex uses a nested Map<number, Set<C>> with native keys, not a Set<string> of `${row}:${col}` that allocates per match on every recompute (tests 3-5, including a string-typed `col`).
+// Two properties of shared/page/search.ts: searchState is a shallowReactive, and createMatchIndex
+// uses a nested Map, not per-match strings.
 
 describe('searchState reactivity (P2 R1)', () => {
   test('1. createPageSearch builds a shallow-reactive searchState, not a deep one', () => {
@@ -135,9 +134,8 @@ describe('createMatchIndex (P2 R1: Map-based, no string-key allocation)', () => 
     // The exact shape goNext/goPrev use: spread the previous entry, override only index.
     state.tab1 = { ...state.tab1, index: 1 };
     expect(index.value?.isCurrent(1, 0)).toBe(true); // would force a rebuild pre-fix
-    expect(matches.iterations()).toBe(1); // still 1 — no rebuild for an index-only change
+    expect(matches.iterations()).toBe(1);
 
-    // A genuinely new matches array (a fresh scan tick, or a completed scan) must still rebuild.
     const matches2 = countingMatches([{ row: 2, col: 0 }]);
     state.tab1 = { matches: matches2.array, index: 0 };
     expect(index.value?.has(2, 0)).toBe(true);

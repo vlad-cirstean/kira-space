@@ -20,13 +20,11 @@ describe('state/schemas.ts — ensureDdl pending-load cache (P12 round 1 F4)', (
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real schemaGet.
     (control as any).schemaGet = () => first.promise;
 
-    // .catch is attached in the same tick ensureDdl is called, before the reject: the safe order under bun:test.
     const failing = ensureDdl(connectionId).catch((err: unknown) => err);
     first.reject(new Error('backend unavailable'));
     const caught = await failing;
     expect((caught as Error)?.message).toBe('backend unavailable');
 
-    // The retry must call schemaGet again, not re-await the rejected promise.
     let secondCallCount = 0;
     // biome-ignore lint/suspicious/noExplicitAny: a minimal stub, not the real schemaGet.
     (control as any).schemaGet = () => {
@@ -95,13 +93,11 @@ describe('state/schemas.ts — remote schema push reaches the cache (P108 Part 1
     expect(await ensureDdl(connectionId)).toBe('create table old (id int);');
     expect(fetchCount).toBe(1);
 
-    // Another window saved a new document; the Go side pushes it here.
     deliver({ connectionId, ddl: 'create table new (id int);', updatedAt: '' });
 
     expect(queryClient.getQueryData<string>(schemaQueryKey(connectionId))).toBe(
       'create table new (id int);',
     );
-    // The push must not have triggered a refetch — it writes the cache directly.
     expect(fetchCount).toBe(1);
   });
 
@@ -125,13 +121,11 @@ describe('state/schemas.ts — remote schema push reaches the cache (P108 Part 1
     initSchemaSync();
     const loading = ensureDdl(connectionId);
 
-    // The remote push lands while the initial fetch is still in flight.
     deliver({ connectionId, ddl: 'create table pushed (id int);', updatedAt: '' });
     expect(queryClient.getQueryData<string>(schemaQueryKey(connectionId))).toBe(
       'create table pushed (id int);',
     );
 
-    // The slow initial fetch now resolves with pre-push (stale) text.
     slowFetch.resolve({ connectionId, ddl: 'create table stale (id int);', updatedAt: '' });
     const loaded = await loading;
 

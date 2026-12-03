@@ -107,7 +107,6 @@ for (const platform of PLATFORMS) {
   };
   const launch = { prepare: platform.prepare };
 
-  // Every chip on the page matches the table: a hint added without a table row fails here.
   async function sweep(page: Page): Promise<void> {
     const found = await page
       .locator('[data-shortcut]')

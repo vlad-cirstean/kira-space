@@ -15,7 +15,7 @@ import {
   pngHeight,
 } from './support/proof';
 
-// UI half of the proof-markdown scenario; the Go half is proofflow TestProofMarkdown. Every answer is that test's recorded result.
+// UI half of the proof-markdown scenario; the Go half is proofflow TestProofMarkdown.
 
 const CAPTURE_MS = 60_000;
 
@@ -127,7 +127,8 @@ test('contract: the drawn svg holds no script, image or outside link', async ({
   expect(unsafe).toEqual({ tags: 0, links: 0 });
 });
 
-// Mermaid 12.2.0 fails an image node whose load the CSP blocks, so the window shows its error state with the source: nothing leaves the window.
+// Mermaid fails an image node whose load the CSP blocks, so the window shows its error state:
+// nothing leaves the window.
 test('contract: a remote image node is never fetched', async ({ relaunch, uiServer }) => {
   let remote = 0;
   const text =

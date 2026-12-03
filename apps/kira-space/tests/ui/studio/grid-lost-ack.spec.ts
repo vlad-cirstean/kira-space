@@ -15,7 +15,7 @@ import {
 import { findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
-// Rows the reload cannot match (a keyless insert, which a blind resend would duplicate) go to the user; Commit never resends before that is settled.
+// Rows the reload cannot match go to the user; Commit never resends before that is settled.
 
 const CONNECTION_ID = 'conn-grid-lost-ack';
 const LOST = contract<{ Code: string; Message: string; Details: string }>(
@@ -332,7 +332,6 @@ test('a row another client changed during the lost acknowledgement still asks be
   await expectUnknownOutcomeShown(page);
   await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
 
-  // The staged guard still names the value loaded before the change, so the server refuses and the grid asks.
   await page.click(COMMIT);
   await expect(page.locator(DIALOG)).toContainText(CONFLICT.Message);
   await page.click('[data-testid="confirm-dialog-close"]');

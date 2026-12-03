@@ -16,12 +16,15 @@ export const paletteColorSchema = /*#__PURE__*/ z.enum([
   'violet',
   'magenta',
   'grey',
-]); // names resolve through packages/theme/src/colour.ts (olive, cyan, indigo display as lime, sky, blue).
-// 'none' is a real stored value (no colour; the rail slot stays reserved) rather than a nullable field, so adding it needs no DB or schema change.
+]);
+// 'none' is a real stored value (the rail slot stays reserved), so adding it needs no schema
+// change.
 export type PaletteColor = z.infer<typeof paletteColorSchema>;
 
-/** The offered subset, not the storable one: paletteColorSchema stays whole so a row with a retired colour keeps parsing and painting.
- *  Picker order: chromatic hues by angle, grey last; paint lives in packages/theme/src/colour.ts. */
+/**
+ * The offered subset, not the storable one: paletteColorSchema stays whole so a retired colour
+ * keeps parsing.
+ */
 export const PALETTE_COLOR_CHOICES = [
   'none',
   'red',

@@ -26,21 +26,19 @@ export type KiraApp = { window: Page } & KiraAppExtra;
 
 export interface RelaunchOptions extends UiFixturesOptions {
   control?: readonly ControlSnapshot[];
-  /** Bulk-data grid pages the databases module streams (`streamFactory('data')`). */
   stream?: readonly StudioPortSnapshot[];
-  /** Set only when boot itself opens the git transport (a restored, active repo-file tab); installed via
-   *  `installGitStreamMockOnInit` before `relaunch()`'s navigation (see gitStreamMock.ts). */
+  /**
+   * Set only when boot opens the git transport; installed via `installGitStreamMockOnInit` before
+   * `relaunch()`.
+   */
   gitStream?: GitStreamMockArgs;
-  /** localStorage entries seeded before the page's scripts run. */
   storage?: Readonly<Record<string, string>>;
 }
 
-/** The review window's agent panel is off by default; specs that drive it seed it on. */
 export const AGENT_PANEL_ON = { 'kira.ade.review.agentPanel': 'true' } as const;
 
 export type Relaunch = RelaunchOf<KiraAppExtra, RelaunchOptions>;
 
-/** Every install is a page.route/addInitScript registration and must land before the one navigation. */
 const installMocks = async (page: Page, options?: RelaunchOptions): Promise<KiraAppExtra> => {
   const control = await installControlMocks(page, mergeBootSnapshots(options?.control ?? []));
   const stream = await installMockStream(page, options?.stream ?? []);
@@ -60,8 +58,10 @@ export const test = createUiFixtures<KiraAppExtra, RelaunchOptions>({
   installMocks,
 });
 
-/** The merged app boots into its first module; Databases specs select it via the mode switcher,
- *  while a spec opening a window kind directly (`?window=`) navigates on its own. */
+/**
+ * The merged app boots into its first module; a spec opening a window kind directly navigates on
+ * its own.
+ */
 export const studioTest = test.extend<{ relaunch: Relaunch }>({
   relaunch: async ({ relaunch }, use) => {
     await use(async (options) => {
@@ -72,7 +72,6 @@ export const studioTest = test.extend<{ relaunch: Relaunch }>({
   },
 });
 
-/** Like `studioTest`, for specs whose restored tabs are API-module tabs (gRPC, HTTP). */
 export const apiTest = test.extend<{ relaunch: Relaunch }>({
   relaunch: async ({ relaunch }, use) => {
     await use(async (options) => {
@@ -83,28 +82,24 @@ export const apiTest = test.extend<{ relaunch: Relaunch }>({
   },
 });
 
-/** A review window has no status bar: it is ready once its own root renders. */
 export const reviewTest = createUiFixtures<KiraAppExtra, RelaunchOptions>({
   distDir: DIST_DIR,
   installMocks,
   readySelector: '[data-testid="ade-review-window"]',
 });
 
-/** The files window has no status bar: it is ready once its own root renders. */
 export const filesTest = createUiFixtures<KiraAppExtra, RelaunchOptions>({
   distDir: DIST_DIR,
   installMocks,
   readySelector: '[data-testid="opened-files-window"]',
 });
 
-/** A task Files window has no status bar: it is ready once its own root renders. */
 export const taskFilesWindowTest = createUiFixtures<KiraAppExtra, RelaunchOptions>({
   distDir: DIST_DIR,
   installMocks,
   readySelector: '[data-testid="ade-files-window"]',
 });
 
-/** The config sync review window has no status bar: it is ready once its own root renders. */
 export const configSyncReviewTest = createUiFixtures<KiraAppExtra, RelaunchOptions>({
   distDir: DIST_DIR,
   installMocks,

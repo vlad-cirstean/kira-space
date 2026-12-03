@@ -3,8 +3,8 @@ import { expect, reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { openDiffWindow, type Relaunch, t } from './support/reviewHunkDiff';
 
-// The review window's Files list follows the file the centre shows: cross-file next/previous
-// change and a tab click move the highlight, expand its folder and scroll it into view.
+// The review Files list follows the file the centre shows: next/previous change and a tab click
+// move the highlight.
 
 const FILLER = Array.from({ length: 40 }, (_, i) => `lib/f${String(i + 1).padStart(2, '0')}.txt`);
 const FILES = [...FILLER, 'src/a.txt', 'zz/b.txt'];
@@ -37,7 +37,6 @@ const scrollTree = (page: Page, to: 'top' | 'bottom') =>
 
 reviewTest('next and previous change reveal the file in the list', async ({ relaunch }) => {
   const page = await open(relaunch, ['a', 'b', 'a']);
-  // The tree is virtual: the rows below the filler are not mounted until scrolled to.
   await scrollTree(page, 'bottom');
   await row(page, 'a.txt').click();
   await row(page, 'zz').click();

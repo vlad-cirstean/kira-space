@@ -19,8 +19,6 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 
-// An Explain press is one ConsoleService.Explain call; Go composes, runs and parses the EXPLAIN (queryplan).
-
 const JOIN_SQL = 'SELECT count(*) FROM t JOIN c ON c.t_id = t.id WHERE cat > 3';
 
 const APP_DEFAULT_THRESHOLD = defaultSettings.advanced.expensiveQueryRows;
@@ -227,7 +225,6 @@ test('Query console — not explainable (an UPDATE) disables the button', async 
   await openConsoleFromMenu(page, ORDER_ITEMS_PATH);
   const view = page.locator('[data-testid="console-view"]');
 
-  // The button never disappears (SELECT/WITH-only is per statement, not per console): it refuses this one statement.
   await typeInto(view, page, JOIN_SQL);
   await expect(view.locator('[data-testid="console-explain"]')).toBeEnabled();
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
@@ -405,7 +402,6 @@ test('Query console — a failed EXPLAIN does not fail the real run', async ({ r
   await typeInto(view, page, RUN_SQL);
   await page.click('[data-testid="console-run-statement"]');
 
-  // A failed EXPLAIN is swallowed for this path: no strip, and the real run's result set still arrives.
   await expect(view.locator('[data-testid="console-auto-explain"]')).toHaveCount(0);
   await expect(view.locator('[data-testid="console-error"]')).toHaveCount(0);
   await expect(view.locator('[data-testid="console-result-tab"]')).toHaveCount(1);

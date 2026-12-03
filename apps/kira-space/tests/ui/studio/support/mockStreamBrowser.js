@@ -1,4 +1,3 @@
-// A plain-JS file read with `fs.readFileSync`, not `import`, so no compiler touches it; requests are JSON text.
 (init) => {
   var CONNECTING = 0;
   var OPEN = 1;
@@ -44,7 +43,6 @@
     return bytes;
   }
 
-  // Decoded once per template frame; `patchedCopy` clones it per request, since each needs a different id burned into the same `idOffset`.
   function decodeTemplate(frame) {
     return { bytes: fromBase64(frame.base64), idOffset: frame.idOffset };
   }
@@ -55,12 +53,10 @@
     return copy.buffer;
   }
 
-  // opId/tabId are renderer-generated per request and must not gate the match; mirrors mockPort.ts's matchKey.
   function matchKey(op, payload) {
     var rest;
     if (payload && typeof payload === 'object') {
       rest = Object.assign({}, payload);
-      // JSON.stringify drops undefined-valued keys like a missing key, keeping matchKey's normalisation without the `delete` deopt.
       rest.opId = undefined;
       rest.tabId = undefined;
       if (rest.refresh === false) rest.refresh = undefined;
@@ -118,7 +114,6 @@
       replied = true;
       respond(patchedCopy(snap.template, req.id));
     }
-    // The timeout is a safety net: a missing cancel fails on the spec's log assertion, not a hang.
     if (snap.untilCancel) {
       held.push(reply);
       setTimeout(reply, 10000);

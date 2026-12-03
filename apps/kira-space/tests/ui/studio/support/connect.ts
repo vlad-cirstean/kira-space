@@ -5,9 +5,6 @@ import { expect } from '../../fixtures';
 import { APP_PATH, DB_PATH } from './postgresFixture';
 import { connectionRow, expandRow, openRowMenu } from './tree';
 
-// One shared copy of the connect helpers; a divergent connectAndExpand stays local to cell-editor.spec.ts and leaks.spec.ts.
-
-/** The `connections.create` args the new-connection dialog sends: engine defaults only; `database` is set for file kinds only. */
 export function newConnectionArgs(
   name: string,
   kind: string,
@@ -46,12 +43,11 @@ export function newConnectionArgs(
   };
 }
 
-/** A `connections.create` args fixture for a Postgres connection; the colour lives in the file, so the call carries none. */
 export function connectionCreateArgs(name: string, _color?: string): Record<string, unknown> {
   return newConnectionArgs(name, 'postgres');
 }
 
-/** Creates a connection through the dialog and closes the file dialog that opens next; the canned `Create` response decides the row. */
+/** Creates a connection through the dialog and closes the file dialog that opens next. */
 export async function createConnection(
   page: Page,
   kind: string,
@@ -72,7 +68,6 @@ export interface ConnectAndExpandOptions {
   readonly autoExplain?: boolean;
 }
 
-/** Fills the "add connection" dialog for Postgres, connects, and expands the root row plus `DB_PATH`/`APP_PATH`. */
 export async function connectAndExpand(
   page: Page,
   name: string,
@@ -93,7 +88,6 @@ export async function connectAndExpand(
   await expandRow(page, APP_PATH);
 }
 
-/** Fills the "add connection" dialog for Redis and connects, with no tree expand (no hierarchy to descend). */
 export async function connectRedis(page: Page, name: string, _color: string): Promise<void> {
   await createConnection(page, 'redis', name);
 
@@ -107,7 +101,6 @@ export async function connectRedis(page: Page, name: string, _color: string): Pr
 }
 
 export interface ConnectMongoOptions {
-  /** Expands the root row plus `dbPath` after connecting; off by default, pass `dbPath` whenever `expand` is true. */
   readonly expand?: boolean;
   readonly dbPath?: string;
 }

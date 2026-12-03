@@ -1,16 +1,15 @@
-// The native menu accelerators are Go's own copy (apps/*/internal/shell/accel.go).
 export interface Chord {
-  /** Key name: 'C', 'F2', 'Return', 'Delete', 'Backspace', 'Tab', ','. */
   key: string;
   cmdOrCtrl?: true;
-  /** Literal Control on every platform, unlike cmdOrCtrl — what Control+Tab needs. */
   ctrl?: true;
   shift?: true;
   alt?: true;
 }
 
-/** Where a chord is live. A chord may repeat across scopes (Cmd+C copies a tree name in `tree`, a cell
- *  in `grid`), never inside one scope or between `global` and any other. */
+/**
+ * Where a chord is live. A chord may repeat across scopes, never inside one scope or between
+ * `global` and another.
+ */
 export type ShortcutScope =
   | 'global'
   | 'view'
@@ -25,14 +24,11 @@ export type ShortcutScope =
 export interface Binding {
   chord: Chord;
   scope: ShortcutScope;
-  /** Platform override, read by the local keydown matcher. */
   mac?: Chord;
 }
 
 export const SHORTCUTS = {
   'app.settings': { scope: 'global', chord: { key: ',', cmdOrCtrl: true } },
-  // New, New Alternate and Import are one chord each; the effect follows the active module
-  // (apps/kira-space/frontend/src/shortcuts/moduleActions.ts).
   'app.new': { scope: 'global', chord: { key: 'N', cmdOrCtrl: true } },
   'app.newAlternate': { scope: 'global', chord: { key: 'N', cmdOrCtrl: true, alt: true } },
   'app.import': { scope: 'global', chord: { key: 'O', cmdOrCtrl: true } },
@@ -42,12 +38,10 @@ export const SHORTCUTS = {
   'view.toggleOperationsPanel': { scope: 'global', chord: { key: 'J', cmdOrCtrl: true } },
   'view.commandPalette': { scope: 'global', chord: { key: 'P', cmdOrCtrl: true, shift: true } },
   'view.find': { scope: 'view', chord: { key: 'F', cmdOrCtrl: true } },
-  // Left-panel search. Same chord as view.find, routed by focus (panelSearch.ts), not by scope.
   'panel.find': { scope: 'panel', chord: { key: 'F', cmdOrCtrl: true } },
   'view.refresh': { scope: 'view', chord: { key: 'F5' } },
   'view.run': { scope: 'view', chord: { key: 'Return', cmdOrCtrl: true } },
   'view.runAll': { scope: 'view', chord: { key: 'Return', cmdOrCtrl: true, shift: true } },
-  // VS Code's Format Document chord (Option+Shift+F on macOS), the one users already know.
   'view.format': { scope: 'view', chord: { key: 'F', shift: true, alt: true } },
   'view.explain': { scope: 'view', chord: { key: 'X', cmdOrCtrl: true, shift: true } },
   'api.copyAsCurl': { scope: 'view', chord: { key: 'C', cmdOrCtrl: true, shift: true } },
@@ -59,7 +53,6 @@ export const SHORTCUTS = {
   'window.new': { scope: 'global', chord: { key: 'N', cmdOrCtrl: true, shift: true } },
   'window.close': { scope: 'global', chord: { key: 'W', cmdOrCtrl: true, shift: true } },
 
-  // Review window files list: next/previous file still needing a review.
   'review.nextUnreviewed': { scope: 'view', chord: { key: 'F8', alt: true } },
   'review.previousUnreviewed': { scope: 'view', chord: { key: 'F8', alt: true, shift: true } },
 
@@ -78,12 +71,11 @@ export const SHORTCUTS = {
 
   'form.submit': { scope: 'form', chord: { key: 'Return', cmdOrCtrl: true } },
   'form.cancel': { scope: 'form', chord: { key: 'Escape' } },
-  // Prompt dialogs (approvals, proof, update, ...) take two-key chords only: a single key typed
-  // elsewhere must never answer or hide one. Approve reuses form.submit.
+  // Prompt dialogs take two-key chords only: a single key typed elsewhere must never answer or hide
+  // one.
   'prompt.deny': { scope: 'prompt', chord: { key: 'Backspace', cmdOrCtrl: true } },
   'prompt.hide': { scope: 'prompt', chord: { key: 'Escape', shift: true } },
   'form.save': { scope: 'form', chord: { key: 'S', cmdOrCtrl: true } },
-  // The ContextMenu key opens the same menu (matched alongside in shortcutFor).
   'menu.open': { scope: 'view', chord: { key: 'F10', shift: true } },
 
   'list.moveUp': { scope: 'list', chord: { key: 'ArrowUp', alt: true } },

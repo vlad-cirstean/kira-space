@@ -10,8 +10,6 @@ import { dbOp, unmaskedOps } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The one real gap is the connection's own name, which the old filter did not match.
-
 const NOW = '2026-01-01T00:00:00.000Z';
 
 function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
@@ -138,7 +136,6 @@ test('Operations panel — the dock spans the full shell width, flush under proj
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 
-  // ±0.5px (the row's tolerance): Playwright geometry can land on a sub-pixel boundary at integer CSS values.
   expect(Math.abs(dockBox.x - projectBox.x)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.x + dockBox.width - (mainBox.x + mainBox.width))).toBeLessThanOrEqual(
     0.5,
@@ -158,7 +155,6 @@ test('Operations panel — the dock resize handle drags, steps by keyboard, and 
   await window.click('[data-testid="toggle-operations-panel"]');
   const dock = window.locator('[data-testid="operations-panel"]');
   await expect(dock).toBeVisible();
-  // The project panel's SplitterResizeHandle is also role="separator"; name this one by its aria-label.
   const handle = window.getByRole('separator', { name: 'Resize operations panel' });
 
   const initialBox = await dock.boundingBox();
@@ -193,7 +189,6 @@ test('Operations panel — the dock resize handle drags, steps by keyboard, and 
   expect(Math.abs(clampedHeight - 500)).toBeLessThanOrEqual(1);
 });
 
-// One list on the shared key set; Shift+F10 opens the row menu and Esc returns focus to the row.
 test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shift+F10 menu', async ({
   relaunch,
 }) => {
@@ -243,7 +238,6 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   await expect(rows.first()).toBeFocused();
 });
 
-// The Go flow test (TestSQLitePreconnectOp) stores the running/ok updates; this spec pushes them and checks the timer and Re-run gate.
 test('contract: a pre-connect script row ticks a live timer and cannot be re-run', async ({
   relaunch,
 }) => {
@@ -396,7 +390,6 @@ test('Operations panel — detail shows highlighted command, full error and fiel
   await expect(detail).toContainText('Warehouse DB');
 });
 
-// The Connection facet narrows the list; a narrow dock keeps the command and drops Source.
 test('Operations panel — Connection facet filters and a narrow dock drops Source, keeps command', async ({
   relaunch,
 }) => {

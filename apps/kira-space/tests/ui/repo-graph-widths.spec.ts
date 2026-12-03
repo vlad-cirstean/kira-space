@@ -10,7 +10,7 @@ import {
 } from './support/gitUiPortFixtures';
 
 // Column widths: a persisted layout is restored as saved, every drag handle sits on its cell
-// boundary, a drag moves exactly that boundary, and the grid never grows a horizontal scroll.
+// boundary, and the grid never scrolls horizontally.
 
 const grid = '[data-testid="commit-grid"]';
 const SAVED = { author: 180, date: 130, graph: 110 };
@@ -44,8 +44,7 @@ const handleCenter = async (page: Page, name: string): Promise<number> => {
   return box.x + box.width / 2;
 };
 
-// The grid re-lays out on an rAF after a viewport resize or a scrollbar change, and the handles
-// follow in a Vue flush after that, so cells and handles agree only once that settles; poll for it.
+// The grid re-lays out on an rAF, then handles follow in a Vue flush; poll until that settles.
 async function expectLayoutConsistent(page: Page): Promise<void> {
   await expect(async () => {
     await assertLayoutConsistent(page);
@@ -70,7 +69,6 @@ async function assertLayoutConsistent(page: Page): Promise<void> {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-/** Drags a handle by `dx` and returns where it ended; it must follow the pointer. */
 async function drag(page: Page, name: string, dx: number): Promise<void> {
   const box = await page.getByRole('separator', { name }).boundingBox();
   if (!box) throw new Error(`${name}: no handle box`);

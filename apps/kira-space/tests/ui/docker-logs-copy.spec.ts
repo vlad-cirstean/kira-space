@@ -7,8 +7,8 @@ const TOTAL = 20_050;
 const CAP = 20_000;
 const BATCH = 5_000;
 
-// J-DKR-015: the viewer keeps the newest 20,000 lines of a live follow, and a copy of a selection
-// carries exactly the text of the selected rows, none of the dropped ones.
+// J-DKR-015: the viewer keeps the newest 20,000 lines of a live follow; a copy carries exactly the
+// selected rows' text.
 test('docker logs: a live follow keeps the newest 20000 lines and a selection copies exactly', async ({
   relaunch,
 }) => {
@@ -72,7 +72,6 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
   expect(copied.trim().split(/\r?\n/)).toEqual(want);
 });
 
-// Copy log with a filter set writes the filtered lines the pane shows, not the whole log.
 test('docker logs: Copy log with a filter writes only the matching lines', async ({ relaunch }) => {
   const { page, docker } = await setupDocker(relaunch);
   await openDocker(page);

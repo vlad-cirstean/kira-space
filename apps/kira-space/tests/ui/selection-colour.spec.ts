@@ -17,11 +17,9 @@ import { bandOfTask, FIXED_NOW, openPlan } from './support/adeV2';
 import { detailsEditItem, seedApprovals } from './support/approvals';
 import { IPC } from './support/ipcChannels';
 
-// A selected plan card holds its hover band and a 1.5px neutral ring. Computed colours only.
 const SELECT = 'rgb(54, 54, 60)';
 const HOVER = 'rgb(39, 39, 44)';
 const TEXT = 'rgb(69, 69, 77)';
-// Toggles on = dark grey fill, light edge, bright mark; off = field, dim edge, grey knob.
 const ON = 'rgb(51, 51, 58)';
 const ON_EDGE = 'rgb(196, 196, 204)';
 const MARK = 'rgb(244, 244, 245)';
@@ -137,8 +135,8 @@ studioTest(
   },
 );
 
-// The environment radio sits under an `as-child` tooltip trigger that overwrites its `data-state`
-// with open/closed; the fill must key on aria-checked or the checked radio loses it.
+// The environment radio's tooltip trigger overwrites its `data-state`; the fill must key on
+// aria-checked.
 test('environment radios: checked is dark filled with a light edge and bright dot, unchecked has a dim edge', async ({
   relaunch,
 }) => {

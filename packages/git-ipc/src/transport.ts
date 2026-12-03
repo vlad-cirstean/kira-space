@@ -25,8 +25,10 @@ export class TransportError extends Error {
   }
 }
 
-/** An error that crossed the wire as data: `code` is a `WireErrorCode` or a bound call's `E_*` code, `message` is display-ready;
- *  a git failure's kind folds into `E_GIT_<KIND>` (Go's `mapGitError`). Raw stderr never crosses. */
+/**
+ * An error that crossed the wire as data: `code` is a `WireErrorCode` or a bound `E_*` code; raw
+ * stderr never crosses.
+ */
 export interface WireError {
   readonly code: string;
   readonly message: string;
@@ -42,7 +44,7 @@ export class RpcError extends Error {
   }
 }
 
-/** Implemented by Kira Space's native transport and the test fakes; the UI's bridge client depends only on this interface. */
+/** Implemented by Kira Space's native transport and the test fakes. */
 export interface Transport {
   request<K extends RequestKey>(
     method: K,

@@ -10,7 +10,6 @@ import {
 
 class MockSocket implements StreamSocketLike {
   binaryType = 'arraybuffer';
-  // 0 = CONNECTING, 1 = OPEN — matches WebSocket/WailsSocket's own readyState values.
   readyState = 0;
   onopen: (() => void) | null = null;
   // biome-ignore lint/suspicious/noExplicitAny: matches StreamSocketLike's own cross-project escape hatch.
@@ -30,12 +29,10 @@ class MockSocket implements StreamSocketLike {
     this.closed = true;
   }
 
-  /** Test-only: deliver one message as this socket's peer would. */
   deliver(data: ArrayBuffer): void {
     this.onmessage?.({ data });
   }
 
-  /** Test-only: transition CONNECTING -> OPEN and fire onopen, as a real socket's open event would. */
   open(): void {
     this.readyState = 1;
     this.onopen?.();
@@ -50,7 +47,6 @@ function jsonFrame(value: unknown): ArrayBuffer {
   return toArrayBuffer(new TextEncoder().encode(JSON.stringify(value)));
 }
 
-// buildBlobFrame builds the body streamChannel.ts parses (0x00 | uint32BE headerLen | headerJSON | blob), with no outer length prefix: a Wails stream is message-framed.
 function buildBlobFrame(header: unknown, blob: Uint8Array): ArrayBuffer {
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));
   const body = new Uint8Array(1 + 4 + headerBytes.byteLength + blob.byteLength);
@@ -96,7 +92,6 @@ test('closes and reports MalformedBlobFrameError when the header length exceeds 
     closeErr = err;
   });
 
-  // discriminant + a header length far larger than any body actually present, no header/blob bytes.
   const body = new Uint8Array([0x00, 0xff, 0xff, 0xff, 0xff]);
   socket.deliver(toArrayBuffer(body));
 
@@ -174,7 +169,7 @@ test('post after onopen sends immediately', () => {
 
 test('a socket already OPEN when wrapped sends immediately, with no onopen needed', () => {
   const socket = new MockSocket();
-  socket.readyState = 1; // already open before createStreamChannel ever sees it
+  socket.readyState = 1;
   const channel = createStreamChannel(socket);
 
   channel.post({ id: 1, method: 'graph.status' });
@@ -187,14 +182,14 @@ test('post after onclose sends nothing, does not throw, and drops the queue', ()
   const channel = createStreamChannel(socket);
   channel.onMessage(() => undefined);
 
-  channel.post({ id: 1, method: 'queued.before.close' }); // still CONNECTING: queued, not sent
+  channel.post({ id: 1, method: 'queued.before.close' });
   socket.onclose?.(undefined);
 
   expect(() => channel.post({ id: 2, method: 'post.after.close' })).not.toThrow();
   expect(socket.sent).toEqual([]);
 
   socket.open();
-  expect(socket.sent).toEqual([]); // the queue was dropped on close, not flushed by a late onopen
+  expect(socket.sent).toEqual([]);
 });
 
 test('sets binaryType to arraybuffer so inbound frames are never delivered as a Blob', () => {
@@ -204,8 +199,6 @@ test('sets binaryType to arraybuffer so inbound frames are never delivered as a 
   expect(socket.binaryType).toBe('arraybuffer');
 });
 
-// Catches the Go encoder and the decode path disagreeing: a field in the wrong slot, a big-endian
-// column.
 interface GraphChunkFixture {
   readonly envelope: {
     readonly repoId: string;
@@ -279,7 +272,6 @@ test('D16: decodes the captured Go-encoded graph.stream chunk frame field for fi
   const socket = new MockSocket();
   const channel = createStreamChannel(socket);
   const received = new Promise<unknown>((resolve) => channel.onMessage(resolve));
-  // The Wails stream carries whole frames: the captured body goes in with no length prefix.
   socket.deliver(toArrayBuffer(raw));
 
   const frameBody = (await received) as {

@@ -54,7 +54,8 @@ test('Http raw — the inspector, exact fidelity', async ({ relaunch }) => {
   expect(requestEditorText).toContain('GET /v2/orders?a=1 HTTP/1.1');
   expect(requestEditorText).toContain('Host: api.example.com');
 
-  // The response section concatenates the seeded responseHead with the response's body: a seeded body that does not appear is a failing assertion.
+  // The response section concatenates the seeded responseHead with the body: a seeded body that
+  // does not appear fails.
   const responseEditor = page.locator('[data-testid="http-wire-response-editor"]');
   const responseText = await editorText(responseEditor);
   expect(responseText).toContain('HTTP/1.1 200 OK');
@@ -94,7 +95,7 @@ test('Http raw — the inspector, http2 and masked', async ({ relaunch }) => {
   const requestEditor = page.locator('[data-testid="http-wire-request-editor"]');
   const requestText = await editorText(requestEditor);
   expect(requestText).toContain('{{token}}');
-  // The masked form is what the mocked bridge sent; this pane never has a real secret, so no plaintext-shaped credential may appear.
+  // The masked form is what the mocked bridge sent; no plaintext-shaped credential may appear.
   expect(requestText).not.toContain('sk_live_');
 });
 
@@ -165,7 +166,6 @@ test('Http raw — a stored entry reconstructs its raw view (P18 D8)', async ({ 
   const responseEditor = page.locator('[data-testid="http-wire-response-editor"]');
   expect(await editorText(responseEditor)).toContain('{"id":1,"name":"Ada"}');
 
-  // Switching back to Body still renders the stored entry: the fourth segment must not disturb the source swap.
   await page.click('[data-testid="http-response-pane-body"]');
   const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
   await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
@@ -224,7 +224,6 @@ test('Http raw — the editor', async ({ relaunch }) => {
   await page.click('[data-testid="http-body-mode-formdata"]');
   const editRawButton = page.locator('[data-testid="http-edit-raw"]');
   await expect(editRawButton).toBeDisabled();
-  // Disabled control: pointer-events:none on the button itself, so the focusable wrapper span is the hover target.
   await page.locator('[data-slot="tooltip-trigger"]').filter({ has: editRawButton }).hover();
   await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
     /has no text form that can be edited and parsed back/,

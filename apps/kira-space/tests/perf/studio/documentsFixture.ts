@@ -31,7 +31,6 @@ export const CONTROL: ControlSnapshot[] = [
 
 export const hex = (n: number): string => n.toString(16).padStart(24, '0');
 
-/** Same 7-field shape as `WIDGETS_BODIES[0]` (expanded height 160 px), unique `_id`, varied values. */
 export function makeDocs(n: number, padBytes = 0): { ids: string[]; bodies: string[] } {
   const ids: string[] = [];
   const bodies: string[] = [];
@@ -82,7 +81,6 @@ export function readSnapshot(
   };
 }
 
-/** Creates the Mongo perf connection through the new-connection dialog, connects it and expands to the database node. */
 export async function connectMongo(page: Page): Promise<void> {
   await createConnection(page, 'mongodb', 'Mongo Perf');
   const connRow = connectionRow(page);

@@ -5,7 +5,6 @@ export type DataGripPasswordOutlook =
   | 'from-url'
   | 'store-unsupported';
 
-/** the closed set of reasons a row cannot be imported at all, or a warning it still carries. */
 export type DataGripReasonCode =
   | 'unsupported-engine'
   | 'unrepresentable-url'

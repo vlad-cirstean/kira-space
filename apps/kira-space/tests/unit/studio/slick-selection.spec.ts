@@ -44,8 +44,8 @@ describe('selectionFromRanges (P22 Pass B C4) — SlickRange[] -> Selection', ()
   });
 
   test('7. pendingKind "column" drops a column index that resolves to the gutter itself', () => {
-    // Only reachable if something pushed a range starting at cell 0 (the gutter) under a pending
-    // column push — defensive, since the header select zone never does this in practice.
+    // Only reachable if a range starting at cell 0 (the gutter) was pushed under a pending column
+    // push; defensive.
     const sel = selectionFromRanges([new SlickRange(0, 0, 9, 1)], false, 'column');
     expect(sel).toEqual({ kind: 'column', cols: [0] });
   });
@@ -129,8 +129,8 @@ describe('selectionCovers (P28 D8, promoted for reuse — §4a/§4d)', () => {
   });
 
   test('5. the reported "select several rows, right-click Copy does not work" case: a right-click cell inside a multi-row range still covers it', () => {
-    // Right-clicking any cell inside it must read as "covered" so onCellContextMenu opens rowMenu()
-    // over the whole span instead of replacing the selection with one cell.
+    // Right-clicking any cell inside it must read as "covered", so rowMenu() opens over the whole
+    // span.
     const sel = { kind: 'range' as const, anchorRow: 1, anchorCol: 0, row: 4, col: 0 };
     for (let row = 1; row <= 4; row++) expect(selectionCovers(sel, row, 0)).toBe(true);
   });

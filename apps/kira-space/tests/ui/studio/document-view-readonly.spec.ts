@@ -11,8 +11,6 @@ import {
 } from './support/mongoFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Mirrors the read-only-connection scenario of mutations.spec.ts and tooltips.spec.ts, applied to the document view.
-
 const CONNECTION_ID = 'conn-doc-ro';
 const CONNECTION_SUMMARY = {
   ...mongoConnectionSummary(CONNECTION_ID, 'Mongo RO', 'red'),
@@ -57,7 +55,6 @@ async function assertTooltipShows(
 ): Promise<void> {
   await trigger.hover();
   await expect(tooltip(page)).toBeVisible({ timeout: 3_000 });
-  // toContainText, not toHaveText: reka's TooltipContent renders a visually-hidden a11y mirror span, so textContent sees the text doubled.
   await expect(tooltip(page)).toContainText(text);
 }
 
@@ -85,7 +82,6 @@ test('a read-only MongoDB connection disables Add/Edit/Delete on the document vi
     timeout: 15_000,
   });
 
-  // Relative positions, not pixels (data-view.spec.ts pattern), so token or spacing changes cannot break this.
   const pagerBox = await page.locator('[data-testid="document-pager"]').boundingBox();
   const pageSizeBox = await page.locator('[data-testid="document-page-size-picker"]').boundingBox();
   if (!pagerBox || !pageSizeBox) {
@@ -95,7 +91,6 @@ test('a read-only MongoDB connection disables Add/Edit/Delete on the document vi
 
   const addButton = page.locator('[data-testid="document-add"]');
   await expect(addButton).toBeDisabled();
-  // The disabled `<button>` receives no pointer events in Blink, so the never-disabled wrapper `<span>` is the trigger and hit target.
   await assertTooltipShows(page, addButton.locator('xpath=..'), 'Connection is read-only');
 
   const deleteButton = page.locator('[data-testid="document-delete"]').first();

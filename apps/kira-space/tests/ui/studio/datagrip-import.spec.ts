@@ -7,7 +7,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 
-// The DataGrip import is a menu-bar command (App > Import DataGrip Connections...), so these specs drive the channel the menu item emits.
+// The DataGrip import is a menu-bar command, so these specs drive the channel the menu item emits.
 async function importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promise<void> {
   await emitWailsEvent(page, CHANNEL.importDataGrip, undefined);
 }
@@ -134,7 +134,6 @@ test('datagrip import — the preview lists every row, greys the unsupported one
 
   const oracleRow = page.locator('[data-testid="datagrip-row-uuid-oracle"]');
   await expect(oracleRow).toHaveAttribute('data-importable', 'false');
-  // Reka's CheckboxRoot renders `<button role="checkbox">`, not a native input: matched by its data-slot (tree.spec.ts precedent).
   await expect(oracleRow.locator('[data-slot="checkbox"]')).toHaveCount(0);
   await expect(oracleRow.locator('[data-testid="datagrip-row-skip-reason"]')).toContainText(
     'oracle',
@@ -150,7 +149,6 @@ test('datagrip import — the preview lists every row, greys the unsupported one
   await expect(dupRow.locator('[data-testid="datagrip-row-duplicate"]')).toBeVisible();
   await expect(dupRow.locator('[data-slot="checkbox"]')).not.toBeChecked();
 
-  // Confirm's label counts only checked rows: pg-main + ci-db, not the dup or the oracle row.
   await expect(page.locator('[data-testid="datagrip-import-confirm"]')).toHaveText(
     'Import 2 connections',
   );
@@ -163,7 +161,6 @@ test('datagrip import — the preview lists every row, greys the unsupported one
   expect(args.path).toBe(PROJECT_DIR);
   expect([...args.selectedUuids].sort()).toEqual(['uuid-not-saved', 'uuid-pg']);
 
-  // The dialog must show the report, not auto-close: every row's outcome from the Import call renders here.
   await expect(dialog).toBeVisible();
   await expect(page.locator('[data-testid="datagrip-import-confirm"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="datagrip-report-row-uuid-pg"]')).toContainText(
@@ -222,7 +219,7 @@ test('datagrip import — the report renders every row outcome, including a fail
     'name must be 1-120 characters',
   );
 
-  // Escape and click-outside still dismiss it; only auto-close on confirm is gone, and the dialog must never vanish on its own.
+  // Escape and click-outside still dismiss it; the dialog must never vanish on its own.
   await expect(dialog).toBeVisible();
   await page.click('[data-testid="datagrip-import-dialog-close"]');
   await expect(dialog).toHaveCount(0);

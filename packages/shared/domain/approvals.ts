@@ -3,8 +3,8 @@ import { z } from 'zod';
 export const approvalOperationToneSchema = /*#__PURE__*/ z.enum(['neutral', 'caution', 'danger']);
 export type ApprovalOperationTone = z.infer<typeof approvalOperationToneSchema>;
 
-// One pending agent approval (internal/approvals.Item). `kind` keys the client body renderer;
-// `payload` is per kind and validated by that renderer's schema.
+// One pending agent approval (internal/approvals.Item); `kind` keys the body renderer, `payload` is
+// validated per kind.
 export const approvalItemSchema = /*#__PURE__*/ z.object({
   id: z.string(),
   kind: z.string(),

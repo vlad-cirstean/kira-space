@@ -33,7 +33,6 @@ const copiedImageCount = (page: Page) =>
 
 const tabTitles = (page: Page) =>
   page.locator('[data-testid="proof-tabs"] [data-testid="tab"]').allInnerTexts();
-// The first render waits on the bundle load and the bridge round-trip; WebKit is slow on a busy runner.
 const stepsReady = (page: Page) =>
   expect(page.locator('[data-testid="proof-step"][data-ready="true"]').first()).toBeVisible({
     timeout: 20_000,
@@ -231,7 +230,6 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
 }) => {
   const control = () =>
     proofControl([
-      // 20 columns: the grid is one scroller (no frozen pane), so 12 fit inside the window.
       stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(160, 20), query: LONG_QUERY }),
       stepSnapshot(SESSION_ID, 1, 2, 'document'),
     ]);
@@ -242,7 +240,7 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
   const viewport = page.locator(RESULT_VIEWPORT);
   await viewport.evaluate((el) => {
     el.scrollTop = 1200;
-    // Small enough that the clicked column_2 stays visible: Playwright would otherwise scroll it into view, and the sticky gutter covers the left edge it aligns to.
+    // Small enough that the clicked column_2 stays visible without Playwright scrolling it.
     el.scrollLeft = 100;
   });
   const rows = page.locator('[data-testid="proof-step-result"] [data-testid="console-result-row"]');

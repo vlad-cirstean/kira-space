@@ -46,14 +46,11 @@ test('Schema (DDL) editor at rest (P6)', async ({ relaunch }) => {
   await page.click('[data-testid="menu-item-schema"]');
   const dialog = page.locator('[data-testid="schema-dialog"]');
   await expect(dialog).toBeVisible();
-  // Monaco mounts from a lazy chunk; a capture before it renders has no editor (and nothing to mask).
   await expect(dialog.locator('.monaco-editor .line-numbers').first()).toBeAttached({
     timeout: 30_000,
   });
 
-  // Blur onto the dialog's static intro text: an unfocused editor renders no caret, which makes the capture deterministic.
   await dialog.locator('[data-slot="field-description"]').first().click();
-  // Monaco's vertical scrollbar fades on a JS timer, so mask it: a race, not a layout signal.
   await settleFonts(page);
   await expect(page).toHaveScreenshot('schema-dialog.png', {
     mask: [dialog.locator('.monaco-scrollable-element > .scrollbar.vertical')],

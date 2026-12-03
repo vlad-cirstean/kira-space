@@ -9,8 +9,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// UI only: placement is frontend-only, no backend half. Toasts and corner chips share one
-// top-right column: chips first, Sonner toasts below, 8px under the title bar, 16px from the edge.
+// UI only: toasts and corner chips share one top-right column: chips first, Sonner toasts below.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const GAP = 8;
@@ -63,7 +62,6 @@ const titlebarBottom = async (page: Page) => {
   return b.y + b.height;
 };
 
-// A refused removal toasts its error; hovering the toaster pauses Sonner's timer, so it stays.
 async function holdToast(page: Page) {
   await openTask(page, 'T_cart');
   await pick(page, 'b_cart', 'ade-task-branch-remove');

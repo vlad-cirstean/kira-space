@@ -12,8 +12,6 @@ import type {
   WorkflowStep,
 } from '../../../frontend/src/ade/v2/wire';
 
-// Builders for the pure-logic specs: every field defaulted, a spec overrides only what it asserts on.
-
 export const DEFAULT_STATUSES: TaskStatusDef[] = [
   { id: 'todo', name: 'To do', color: 'grey' },
   { id: 'in-progress', name: 'In progress', color: 'amber' },
@@ -159,8 +157,10 @@ export function mkManual(over: Partial<WorkflowStep> & Pick<WorkflowStep, 'id'>)
   });
 }
 
-/** Loads `tests/fixtures/ade-v2/<name>.json` typed as its wire shape. JSON imports widen string
- *  unions, so the cast lives here; the Go decode test already guards the shape. */
+/**
+ * Loads `tests/fixtures/ade-v2/<name>.json` typed as its wire shape; the cast lives here, the Go
+ * decode test guards the shape.
+ */
 export function loadFixture<T>(name: string): T {
   const file = path.join(import.meta.dir, '../../fixtures/ade-v2', `${name}.json`);
   return JSON.parse(fs.readFileSync(file, 'utf8')) as T;

@@ -84,7 +84,8 @@ function rootFontVar(page: Page, name: string): Promise<string> {
   );
 }
 
-// Compare an element's computed family against another real element's, not the raw --kira-font-* text, so both sides serialise the same way.
+// Compare an element's computed family against another real element's, so both sides serialise the
+// same way.
 function computedFontFamily(page: Page, selector: string): Promise<string> {
   return page
     .locator(selector)
@@ -102,7 +103,8 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   const dataFont = await computedFontFamily(page, '.slick-cell');
   expect(dataFont).not.toBe(uiFont);
 
-  // .view-lines (SQL console): Monaco appends its built-in fallback list after the configured family, so the computed value is `dataFont` plus fallbacks, not an exact match.
+  // .view-lines (SQL console): Monaco appends fallback fonts after the configured family, so match
+  // by prefix.
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const sqlConsole = page.locator('[data-testid="console-view"]');
@@ -134,7 +136,8 @@ test('font-roles — chrome renders in the interface font, and it differs from t
   const dataFont = await computedFontFamily(page, '.slick-cell');
   expect(uiFont).not.toBe(dataFont);
 
-  // Catches --kira-font-ui aliased back to the data channel: a stack ending in sans-serif never contains the data font's families.
+  // Catches --kira-font-ui aliased to the data channel: a stack ending in sans-serif never contains
+  // the data font.
   const uiFontToken = await rootFontVar(page, '--kira-font-ui');
   expect(uiFontToken.toLowerCase()).not.toContain('menlo');
   expect(uiFontToken.toLowerCase()).not.toContain('monospace');

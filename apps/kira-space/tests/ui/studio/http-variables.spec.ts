@@ -12,11 +12,10 @@ import {
 } from './support/apiRows';
 import { acceptConfirm } from './support/dialogs';
 
-// Modelled on credential-reveal.spec.ts: mock the reveal outcome per scenario, since a real LocalAuthentication prompt is out of reach in this tier.
+// Modelled on credential-reveal.spec.ts: mock the reveal outcome per scenario.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
-// One collection, one request item directly under its root (one twisty click reaches it), reused by every test below.
 const TREE = {
   collections: [
     {
@@ -141,7 +140,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
 
   await openVariablesDialog(page);
 
-  // The plaintext row shows its value; secret rows are masked; no Reveal call yet, and no call log carries a secret's plaintext before a reveal.
+  // Plaintext rows show their value, secret rows are masked; no Reveal call yet.
   await expect(matrixCell(page, 'host', 'col-1')).toContainText('api.example.com');
   await expect(
     matrixCell(page, 'apiKey', 'col-1').locator('[data-slot="masked-value"]'),
@@ -151,7 +150,6 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
     expect(JSON.stringify(entry)).not.toContain('s3cr3t');
   }
 
-  // Confirmation required, then the confirm dialog, accept, a second Reveal call with confirmed: true; the value renders.
   await page.click('[data-testid="matrix-reveal-apiKey-col-1"]');
   await expect(page.locator('[data-testid="confirm-dialog-message"]')).toHaveText(
     'This variable’s value will be displayed in plain text.',
@@ -232,7 +230,6 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
   await firstHeaderRow.locator('[data-testid="http-header-name"]').fill('Authorization');
   await firstHeaderRow.locator('[data-testid="http-header-value"]').fill('Bearer {{token}}');
 
-  // The chip is live before any send: 1 unresolved reference naming the unknown one, never the deferred secret.
   const chip = page.locator('[data-testid="http-unresolved-chip"]');
   await expect(chip).toContainText('1 unresolved');
   await chip.hover();
@@ -259,8 +256,8 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
   });
 });
 
-// Backend half: httpflow.TestUnresolvedVariableBlocksSend sends the same request to Go, which refuses
-// it with the same text and no request reaches the recorder.
+// Backend half: httpflow.TestUnresolvedVariableBlocksSend; Go refuses the same request with the
+// same text.
 test('an unresolved variable in URL, header and body blocks the send and lists the names', async ({
   relaunch,
 }) => {
@@ -334,7 +331,6 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
     { channel: IPC.collectionsGetRequest, response: HEALTH_REQUEST },
-    // Two snapshots share the same args-less key on purpose: the initial mount's load, then the reload SetActiveEnvironment('') triggers.
     { channel: IPC.variablesListEnvironments, response: [ENV] },
     { channel: IPC.variablesListEnvironments, response: [{ ...ENV, isActive: false }] },
     { channel: IPC.variablesSetActiveEnvironment, args: { id: '' } },
@@ -475,8 +471,8 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
   });
 });
 
-// Backend half: httpflow.TestSendResolvesSecretsOnlyOnTheWire stores the same fixture and proves the
-// server gets the plaintext while history and the op log keep the placeholder.
+// Backend half: httpflow.TestSendResolvesSecretsOnlyOnTheWire; the server gets plaintext, history
+// keeps the placeholder.
 test('a secret reference stays literal in the send args and the history list', async ({
   relaunch,
 }) => {

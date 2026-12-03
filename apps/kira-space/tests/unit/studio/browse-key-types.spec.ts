@@ -1,4 +1,4 @@
-// ensureKeyTypes' dedupe/supersede logic: interacting rules over an in-flight set plus a loadSeq guard, the cache-invalidation case the testing bar names.
+// ensureKeyTypes' dedupe/supersede logic: an in-flight set plus a loadSeq guard.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -61,7 +61,7 @@ describe('views/browse/state.ts — ensureKeyTypes dedupe/supersede (P63 §4.3)'
     };
 
     browseViewStore.ensureKeyTypes(id, ['database:db0/key:a']);
-    browseViewStore.ensureKeyTypes(id, ['database:db0/key:a']); // still in flight — must not start a second call
+    browseViewStore.ensureKeyTypes(id, ['database:db0/key:a']);
 
     expect(calls).toHaveLength(1);
     gate.resolve(['hash']);
@@ -77,8 +77,7 @@ describe('views/browse/state.ts — ensureKeyTypes dedupe/supersede (P63 §4.3)'
 
     browseViewStore.ensureKeyTypes(id, ['database:db0/key:a']);
 
-    // The level changes (and so loadSeq bumps) while the batch above is still in flight.
-    // biome-ignore lint/suspicious/noExplicitAny: a minimal fake, not the real TreeChildrenResult
+    // The level changes while the batch above is still in flight.
     (control as any).treeChildren = async () => ({ nodes: [], truncated: false });
     await browseViewStore.descend(id, 'database:db0/namespace:ns');
 

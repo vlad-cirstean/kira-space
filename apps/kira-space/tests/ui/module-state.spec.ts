@@ -8,8 +8,7 @@ import { scrollTo, scrollTop } from './support/scroll';
 import { expectOn } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
 
-// View state of module panels and the Agents full view survives leaving the module and
-// coming back. One round trip per module: set state, switch away, switch back, assert.
+// Module panel and Agents full-view state survives leaving the module and coming back.
 
 const REPO = {
   id: 'repo-state-1',
@@ -142,7 +141,6 @@ test('Terminal tab: output scrolled up survives a module round trip', async ({ r
     data: Buffer.from(lines).toString('base64'),
     exited: false,
   });
-  // xterm 6 scrolls its own scrollable element, driven by the wheel, not a DOM scrollTop.
   const topLine = () => page.locator('.xterm-rows > div').first().innerText();
   await expect.poll(topLine).toContain('output line');
   const atBottom = await topLine();

@@ -9,7 +9,8 @@ import { expectOn } from '../support/toggleGroup';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { execBase, openExecPane, settingsWith } from './support/execPane';
 
-// Contract dbmcp-exec. Backend half: dbmcpflow TestExecTool. An exec call needing the owner parks as an exec.run item: kubectl with rendered facts, curl with the masked request, an unsupported command as raw text.
+// Contract dbmcp-exec. Backend half: dbmcpflow TestExecTool. An exec call needing the owner parks
+// as an exec.run item.
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec', key);
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -121,7 +122,6 @@ test('contract: a curl write shows the masked request and no token', async ({ re
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('exec-approval-box-request'))).toContainText('POST');
   await expect(page.locator(t('exec-approval-box-request'))).toContainText('{{secret.tok}}');
-  // curl keeps its request box; the raw command sits behind the disclosure, the secret as a name.
   await expect(page.locator(t('exec-approval-box-command'))).toHaveCount(0);
   const raw = await openRaw(page);
   await expect(raw).toContainText('{{secret.tok}}');
@@ -313,8 +313,7 @@ test('contract: a missing CLI shows install steps for this OS and its docs link'
   await expect(page.locator(t('settings-exec-tool-copy-kubectl-check'))).toBeVisible();
 });
 
-// Backend half: dbmcpflow TestExecTool/ruleDenyKube, ruleAllowKubeWrite, ruleAskBeatsDefault and
-// ruleDenyBeatsAllow, which apply the same lists and assert what each command does.
+// Backend half: dbmcpflow TestExecTool/ruleDenyKube and siblings, which apply the same lists.
 test('contract: kubectl rules add, edit and remove send the lists the backend enforces', async ({
   relaunch,
 }) => {

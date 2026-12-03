@@ -1,5 +1,5 @@
-// A console opened at a connection's ROOT (path === '') has no database:/schema: segment for containerPathFor/consoleRelationNames to walk,
-// so both returned null/[] and a root console got no schema-aware completion even with a warm tree cache.
+// A console opened at a connection's ROOT has no database:/schema: segment to walk, so it got no
+// schema-aware completion.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -124,8 +124,8 @@ describe('containerPathFor — root branch (P4)', () => {
   test('a non-root path is completely unaffected by the root branch', () => {
     const id = 'conn-non-root';
     addConnection(id, 'postgres', 'kira_test');
-    // Deliberately no tree children at all — if the root branch fired here, it would panic or
-    // return something; the ordinary walk must never even consult it.
+    // No tree children at all: the root branch, if it fired here, would panic; the ordinary walk
+    // must never consult it.
     expect(containerPathFor(id, 'database:x/schema:y/table:z')).toBe('database:x/schema:y');
   });
 });

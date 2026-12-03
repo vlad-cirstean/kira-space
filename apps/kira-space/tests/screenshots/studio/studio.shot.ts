@@ -27,8 +27,8 @@ import {
   SUMMARY,
 } from './support/acme';
 
-// Presentation screenshots of Studio, from the production bundle against the mocked
-// runtime. Run by `bun run screenshots`; output goes to /screenshots.
+// Presentation screenshots of Studio from the production bundle against the mocked runtime; `bun
+// run screenshots`.
 
 const CONTROL: ControlSnapshot[] = [
   { channel: IPC.connectionsList, response: [SUMMARY] },

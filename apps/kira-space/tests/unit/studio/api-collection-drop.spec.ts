@@ -1,5 +1,5 @@
-// Drop rules of the collections tree: zone thresholds, which selected rows ride along with an
-// ancestor, and where a drop lands. Pure arithmetic over the tree list, so no store is mounted.
+// Drop rules of the collections tree: zone thresholds, ancestor-carried rows and drop landing; pure
+// arithmetic, no store.
 import { describe, expect, test } from 'bun:test';
 import type { CollectionItemSummary } from '@shared/domain/collections';
 import {

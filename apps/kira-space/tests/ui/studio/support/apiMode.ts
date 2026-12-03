@@ -13,7 +13,10 @@ export async function openHttpModeAndNewRequest(page: Page): Promise<void> {
   await page.click('[data-testid="new-request-start"]');
 }
 
-/** `base` overrides the default state fields before `state`; grpc-request.spec.ts defaults to `responsePane: 'messages'` (every other caller uses `'history'`) via its own thin wrapper. */
+/**
+ * `base` overrides the default state fields before `state`; grpc-request.spec.ts defaults to
+ * `responsePane: 'messages'`.
+ */
 export function grpcTab(
   state: Record<string, unknown> = {},
   base: Record<string, unknown> = {},
@@ -48,7 +51,10 @@ export function grpcTab(
   };
 }
 
-/** `overrides` wins over `base`; pass a file's `base` for a response fixture whose fields a test relies on (http-raw.spec.ts's exact-fidelity captures). */
+/**
+ * `overrides` wins over `base`; pass a file's `base` for a response fixture whose fields a test
+ * relies on.
+ */
 export function httpResponse(
   overrides: Record<string, unknown> = {},
   base: Record<string, unknown> = {

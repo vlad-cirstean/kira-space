@@ -1,4 +1,3 @@
-// Nothing in frontend/src imports this; the real wire protocol is the generated bindings under frontend/bindings/.
 export const IPC = {
   gitHostOpenChangeRequestUrl: 'kira:githost:openChangeRequestUrl',
   gitHostProviders: 'kira:githost:providers',
@@ -30,7 +29,6 @@ export const IPC = {
 
   filesChooseFolder: 'kira:files:chooseFolder',
 
-  // Menu-pushed commands, keep-awake, new-window and app-metrics channels, same values as Studio's.
   openSettings: 'kira:menu:openSettings',
   commandPalette: 'kira:menu:commandPalette',
   viewFind: 'kira:menu:viewFind',
@@ -65,7 +63,6 @@ export const IPC = {
   agentPortRestore: 'kira:agentport:restore',
   agentPortCancel: 'kira:agentport:cancel',
   agentSettingsChanged: 'kira:agentSettings:changed',
-  // Per-window module mode, same channels as Studio's ipcChannels.ts.
   windowsEnsure: 'kira:windows:ensure',
   windowsSetMode: 'kira:windows:set-mode',
   customScriptsList: 'kira:customScripts:list',
@@ -135,7 +132,6 @@ export const IPC = {
   opUpdate: 'kira:op:update',
   opBatch: 'kira:op:batch',
 
-  // Studio's own three update channels — same values as its own ipcChannels.ts.
   updateStatus: 'kira:update:status',
   updateCheck: 'kira:update:check',
   updateInstall: 'kira:update:install',
@@ -172,7 +168,6 @@ export const IPC = {
   tabsTargets: 'kira:tabs:targets',
   tabsCapabilities: 'kira:tabs:capabilities',
   tabsCloseEmptyWindow: 'kira:tabs:closeEmptyWindow',
-  // The push nudging a window to pull its inbox, and the live-window list changing.
   tabsInboundEvent: 'kira:tabs:inbound',
   windowsChanged: 'kira:windows:changed',
 
@@ -227,11 +222,9 @@ export const IPC = {
   terminalRelease: 'kira:terminal:release',
   terminal: 'kira:terminal:data',
 
-  // Boot: the ade module's agent-session hydration, and the agent push channels the workbench shares.
   terminalAgentSessions: 'kira:terminal:agentSessions',
   agentSessions: 'kira:agent:sessions',
   agentEvent: 'kira:agent:event',
-  // Desktop notifications. The two calls report focus and send a test; the pushes are a click's reveal.
   agentNotifyReportFocus: 'kira:agentnotify:reportFocus',
   agentNotifySendTest: 'kira:agentnotify:sendTest',
   agentRevealTerminal: 'kira:agent:revealTerminal',
@@ -239,8 +232,6 @@ export const IPC = {
   agentRevealScriptRun: 'kira:agent:revealScriptRun',
   agentUsageGet: 'kira:agentusage:get',
   agentUsage: 'kira:agent:usage',
-  // The ade v2 board surface. `adeTaskBoard` names the bound call; its push counterpart is
-  // `adeTaskBoardChanged`.
   adeTaskBoard: 'kira:adetask:board:call',
   adeTaskChangeRequests: 'kira:adetask:changeRequests',
   adeTaskRefresh: 'kira:adetask:refresh',
@@ -375,8 +366,6 @@ export const IPC = {
   adeTaskFileReveal: 'kira:adetask:fileReveal',
   adeTaskFileOpenInEditor: 'kira:adetask:fileOpenInEditor',
   adeTaskFilesLaunchers: 'kira:adetask:filesLaunchers',
-  // Databases module. The studio* keys are the Studio twins of
-  // Space keys of the same name.
   appInfo: 'kira:app:info',
   newConnection: 'kira:menu:newConnection',
   viewRefresh: 'kira:menu:viewRefresh',
@@ -495,7 +484,6 @@ export const IPC = {
   keptDropStaged: 'kira:kept:dropStaged',
   keptClear: 'kira:kept:clear',
   keptClearAll: 'kira:kept:clearAll',
-  // The Docker module's bound surface; pushes (changed/stats/logs/exec) are events, no entry.
   dockerContainerEditSpec: 'kira:docker:containerEditSpec',
   dockerContainerSize: 'kira:docker:containerSize',
   dockerContainers: 'kira:docker:containers',
@@ -556,10 +544,8 @@ export const IPC = {
   proofCommitShotClip: 'kira:proof:commitShotClip',
   proofCloseShotClip: 'kira:proof:closeShotClip',
   proofChanged: 'kira:proof:changed',
-  // Every API-client mutation broadcasts the scopes it touched, Emit'd (not EmitTo) —
-  // customScriptsChanged's own shape, driven by emitWailsEvent(page, IPC.apiDataChanged, …).
+  // Every API-client mutation broadcasts the scopes it touched via Emit, driven by emitWailsEvent.
   apiDataChanged: 'kira:api:dataChanged',
-  // Saved-query writes and recorded filters, Emit'd app-wide — driven by emitWailsEvent.
   savedQueriesChanged: 'kira:savedQueries:changed',
   filterHistoryChanged: 'kira:filterHistory:changed',
 } as const;

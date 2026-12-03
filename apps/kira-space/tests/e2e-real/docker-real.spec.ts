@@ -2,11 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from './fixtures';
 
-// Docker mode against the real engine. Skips without one (same message as the Go flow suite).
-// The container is labelled for the harness sweep and removed in the test's own cleanup.
+// Docker mode against the real engine; skips without one. The container is labelled for the harness
+// sweep.
 
-// bash image: the exec shell prefers bash, and busybox ash can swallow an Enter that follows its
-// cursor-position query.
+// bash image: busybox ash can swallow an Enter that follows its cursor-position query.
 const IMAGE = 'mirror.gcr.io/library/bash:5.2';
 
 function docker(...args: string[]): string {

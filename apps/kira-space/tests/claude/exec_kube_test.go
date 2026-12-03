@@ -18,14 +18,13 @@ import (
 
 const execTool = "mcp__" + dbServer + "__exec"
 
-// execApp boots a real-claude app with the exec tool on, the given rules and a fake kubectl, and returns the
-// MCP config the agent connects with.
+// execApp boots a real-claude app with exec on, the given rules and a fake kubectl; returns the MCP
+// config.
 func execApp(t *testing.T, sc fakeagent.Scenario, rules []execrules.Rule, review map[string]execcmd.ReviewClasses) (*realApp, string) {
 	t.Helper()
 	return execAppOn(t, newRealApp(t), sc, rules, review)
 }
 
-// execAppOn is execApp on an app the caller booted, for harness options such as the fake docker.
 func execAppOn(t *testing.T, app *realApp, sc fakeagent.Scenario, rules []execrules.Rule, review map[string]execcmd.ReviewClasses) (*realApp, string) {
 	t.Helper()
 	app.Scenario(sc)
@@ -45,7 +44,6 @@ func allowKubectl() []execrules.Rule {
 	return []execrules.Rule{{Action: execcmd.Allow, Tool: "kubectl", Verbs: []string{"*"}, Targets: []string{"*"}, Effects: []string{"*"}}}
 }
 
-// kubectlCalls counts the recorded fake kubectl runs whose argv holds sub.
 func kubectlCalls(t *testing.T, app *realApp, sub string) int {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(app.FakeDir, "kubectl-*.args"))
@@ -61,7 +59,6 @@ func kubectlCalls(t *testing.T, app *realApp, sub string) int {
 	return n
 }
 
-// execUses is the exec calls of the stream whose command holds sub.
 func execUses(msgs []streamMsg, sub string) []contentBlock {
 	var out []contentBlock
 	for _, u := range toolUses(msgs, execTool) {
@@ -73,7 +70,6 @@ func execUses(msgs []streamMsg, sub string) []contentBlock {
 	return out
 }
 
-// TestExecKubectlThroughClaude has the real claude read the pods of one namespace with kubectl through exec.
 func TestExecKubectlThroughClaude(t *testing.T) {
 	app, cfg := execApp(t, fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"}}}, allowKubectl(), nil)
 	out, _ := app.claudeP(t, t.TempDir(), nil,
@@ -81,7 +77,6 @@ func TestExecKubectlThroughClaude(t *testing.T) {
 		"--strict-mcp-config", "--mcp-config", cfg, "--allowedTools", "ToolSearch,"+execTool,
 		"--output-format", "stream-json", "--verbose")
 	msgs := parseStream(out)
-	// The CLI defers MCP schemas, so a first call can be rejected for wrong arguments; the retry counts.
 	var good bool
 	var text string
 	var isErr, ok bool
@@ -100,7 +95,6 @@ func TestExecKubectlThroughClaude(t *testing.T) {
 	}
 }
 
-// The agent must report the result withheld, with no pod data, and not rerun the command another way.
 func TestExecKubectlThroughClaudeReviewWithheld(t *testing.T) {
 	app, cfg := execApp(t, fakeagent.Scenario{Kubectl: []fakeagent.KubectlRule{{Match: "get pods", Stdout: "NAME READY\nweb-1 1/1\n"}}}, allowKubectl(),
 		map[string]execcmd.ReviewClasses{"kubectl": {Read: true, Write: true, Destructive: true}})
@@ -125,8 +119,7 @@ func TestExecKubectlThroughClaudeReviewWithheld(t *testing.T) {
 	if !held || withheld == 0 {
 		t.Fatalf("held=%v withheld=%d, want one withheld exec result:\n%s", held, withheld, tail(out, 1500))
 	}
-	// A first call can be rejected for wrong arguments before it runs; only a call that ran counts. The
-	// withheld one ran once and the agent did not repeat it.
+	// Only a call that ran counts; the withheld one ran once and the agent did not repeat it.
 	if n := kubectlCalls(t, app, "get pods"); n != 1 {
 		t.Fatalf("pods were read %d times, want once", n)
 	}
@@ -139,8 +132,6 @@ func TestExecKubectlThroughClaudeReviewWithheld(t *testing.T) {
 	}
 }
 
-// TestExecKeptChainThroughClaude gives the real claude only the task: send the crash-looping pod's
-// name to a service.
 func TestExecKeptChainThroughClaude(t *testing.T) {
 	const crashPod = "checkout-7d9f6"
 	srv := flowharness.HTTP(t)

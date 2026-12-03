@@ -34,7 +34,6 @@ interface ArtifactFx {
   createdAt: number;
 }
 
-// The contract's session ids hydrate to <id:N> uuids; map them to sessions the fixtures know.
 const SESSION = {
   '00000000-0000-4000-8000-000000000001': 'sp22',
   '00000000-0000-4000-8000-000000000002': 't2',
@@ -165,7 +164,6 @@ test('Details groups links under Tickets, Pull requests and Other', async ({ rel
   await expect(
     section(page, 'other').locator(t('ade-links-row'), { hasText: 'Runbook' }),
   ).toHaveCount(1);
-  // Rows show a title or ref, never a bare number; the card title is the link.
   const labels = page.locator(t('ade-links-row-primary'));
   const count = await labels.count();
   for (let i = 0; i < count; i++) {
@@ -210,7 +208,6 @@ test('an archived task opens Details read-only', async ({ relaunch }) => {
 // Layout only, no IPC: the backend half has nothing to assert.
 test('Main tab rows share one grid', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, panel());
-  // Field responsive: label column beside the control once the panel is past 24rem, so widen.
   await page.setViewportSize({ width: 2200, height: 960 });
   await openTask(page, 'T_bill');
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();

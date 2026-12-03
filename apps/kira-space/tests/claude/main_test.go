@@ -1,4 +1,5 @@
-// Package claude runs Kira Space's Claude Code integrations against the real `claude` CLI. Own Go module, so no default command compiles or runs it; every test spends real tokens (haiku, tiny prompts, a budget cap).
+// Package claude runs Kira Space's Claude Code integrations against the real `claude` CLI. Own Go
+// module; every test spends real tokens.
 package claude
 
 import (

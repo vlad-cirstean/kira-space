@@ -14,7 +14,7 @@ function pageWithRowCount(rowCount: number) {
 describe('resolvePasteTarget row kind (F4, P108 Part 10)', () => {
   test('1. a disjoint ctrl-click selection (rows 2, 7, 9) maps clipboard row ri onto the ri-th selected row, in ascending order — never plain startRow + ri', () => {
     const target = resolvePasteTarget(
-      { kind: 'row', rows: [9, 2, 7] }, // deliberately out of order, as a ctrl-click selection can build it
+      { kind: 'row', rows: [9, 2, 7] },
       pageWithRowCount(20),
       null,
       3,
@@ -29,7 +29,7 @@ describe('resolvePasteTarget row kind (F4, P108 Part 10)', () => {
       { kind: 'row', rows: [2, 7, 9] },
       pageWithRowCount(20),
       null,
-      1, // pastedRowCount — the caller's own loop never calls rowAt(1) or rowAt(2)
+      1,
     );
     expect(target.rowAt(0)).toBe(2);
   });
@@ -38,14 +38,13 @@ describe('resolvePasteTarget row kind (F4, P108 Part 10)', () => {
     const target = resolvePasteTarget({ kind: 'row', rows: [2, 7] }, pageWithRowCount(10), null, 4);
     expect(target.rowAt(0)).toBe(2);
     expect(target.rowAt(1)).toBe(7);
-    expect(target.rowAt(2)).toBe(10); // rowCount, not lastSelected + 1 (8) — a real row can't be inserted mid-table
+    expect(target.rowAt(2)).toBe(10);
     expect(target.rowAt(3)).toBe(11);
   });
 });
 
 describe('resolvePasteTarget cell kind (F4, P108 Part 10)', () => {
   test('4. a multi-row clipboard pasted from one cell skips rows the active filter hides, same as a range paste', () => {
-    // 10 real rows; the active filter hides rows 2 and 4, so displayRows lists only what it still shows.
     const displayRows = [0, 1, 3, 5, 6, 7, 8, 9];
     const target = resolvePasteTarget(
       { kind: 'cell', row: 3, col: 0 },
@@ -54,7 +53,7 @@ describe('resolvePasteTarget cell kind (F4, P108 Part 10)', () => {
       3,
     );
     expect(target.rowAt(0)).toBe(3);
-    expect(target.rowAt(1)).toBe(5); // row 4 is filtered out — skipped, not silently written to
+    expect(target.rowAt(1)).toBe(5);
     expect(target.rowAt(2)).toBe(6);
   });
 });

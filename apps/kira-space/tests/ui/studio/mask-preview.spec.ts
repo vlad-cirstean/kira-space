@@ -12,7 +12,8 @@ import {
 import { tabLocator } from './support/tabs';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Mark a column PII from the grid header menu: the preview masks it and locks editing everywhere a write could happen; turning it off restores the real value and editing.
+// Mark a column PII from the header menu: the preview masks it and locks editing; turning it off
+// restores both.
 
 const CONNECTION_ID = 'conn-mask-preview';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Mask Preview DB', 'green');
@@ -49,7 +50,6 @@ const CUSTOMERS_COLUMNS: ColumnDescriptor[] = [
   },
 ];
 
-// Row 2 repeats row 0's real email, so the fixture supports the correlation tag (asserted in mask-parity.spec.ts).
 const CUSTOMERS_ROWS: (string | null)[][] = [
   ['1', 'maria.gonzalez@acme.example'],
   ['2', null],
@@ -174,7 +174,6 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
       },
       response: EMAIL_RULE,
     },
-    // A cache miss degrades to the redaction alone, never a leak (maskPreview.ts fails closed).
     {
       channel: IPC.maskRulesCorrelationKey,
       args: { connectionId: CONNECTION_ID },
@@ -216,10 +215,8 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await expect(grid).toBeVisible();
   await expect(gridCell(page, 0, 'email')).toHaveText('maria.gonzalez@acme.example');
 
-  // Before marking, the toggle is absent entirely (never a permanently inert control): no masked columns yet.
   await expect(page.locator('[data-testid="toolbar-mask-preview"]')).toHaveCount(0);
 
-  // Marking via the header menu writes the rule and turns the preview on for this tab immediately.
   await page.click('[data-testid="grid-header-cell"][data-column="email"]', { button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-mark-pii"]').hover();
@@ -227,18 +224,15 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await page.click('[data-testid="menu-item-mask-email"]');
   await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
 
-  // Email is kept per internal/mask's maskEmail (first grapheme + local-part length, full domain); everything else is destroyed.
   const toggle = page.locator('[data-testid="toolbar-mask-preview"]');
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(gridCell(page, 0, 'email')).toHaveText('m•••••••••••••@acme.example');
   await expect(gridCell(page, 0, 'email')).toHaveClass(/cell-masked/);
-  // NULL stays NULL: masking it would invent a value.
   await expect(gridCell(page, 1, 'email')).toHaveText('NULL');
   await expect(page.locator('[data-testid="mask-preview-strip"]')).toBeVisible();
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-only');
 
-  // Edit lockout: the grid is read-only while masked and the cell editor shows the 'masked' reason first.
   await expect(page.locator('[data-testid="toolbar-add-row"]')).toBeDisabled();
   await expect(page.locator('[data-testid="toolbar-delete-row"]')).toBeDisabled();
   await gridCell(page, 0, 'email').click();
@@ -280,7 +274,6 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
   await expect(page.locator('[data-testid="grid-writable-badge"]')).toHaveText('Read-only');
 });
 
-// The fix turns the preview back off and surfaces the failure.
 test('grid mask preview — turns itself back off when the correlation key fetch fails', async ({
   relaunch,
 }) => {
@@ -338,7 +331,6 @@ test('grid mask preview — turns itself back off when the correlation key fetch
       },
       response: EMAIL_RULE,
     },
-    // Unlike the scenario above, this fetch fails instead of degrading to "".
     {
       channel: IPC.maskRulesCorrelationKey,
       args: { connectionId: CONNECTION_ID },
@@ -387,7 +379,6 @@ test('grid mask preview — turns itself back off when the correlation key fetch
   await page.click('[data-testid="menu-item-mask-email"]');
   await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
 
-  // The toggle exists but must not read "on" (the fetch failed), and the grid shows the real value, never a half-applied mask.
   const toggle = page.locator('[data-testid="toolbar-mask-preview"]');
   await expect(toggle).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');

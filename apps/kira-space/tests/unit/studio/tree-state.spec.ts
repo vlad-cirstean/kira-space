@@ -1,6 +1,4 @@
-// Two properties of project/state/tree.ts.
-// 1. `children` (the node cache) is its own shallowReactive: writers replace or delete whole rowKey entries, never a node's field, so deep reactive() would Proxy thousands of nodes for nothing (tests 1-2); `expanded`/`loading` are Sets mutated in place, tracked only under deep reactivity, so treeState stays reactive() (test 3).
-// 2. searchResult recomputes over every cached node and SearchBox.vue writes treeState.search per keystroke: a burst of synchronous writes must settle into one update (test 4).
+// `children` is its own shallowReactive and a burst of `search` writes settles into one update.
 import '@workbench/testing/unit/window';
 
 import { describe, expect, test } from 'bun:test';
@@ -57,8 +55,7 @@ describe('tree state reactivity (P2 R1)', () => {
     for (const partial of ['o', 'or', 'ord', 'orde', 'order']) {
       treeStore.search = partial;
     }
-    // Still the pre-burst query immediately after the synchronous writes — the debounce hasn't
-    // fired yet, so a full tree recompute hasn't run for any of the five keystrokes.
+    // Still the pre-burst query: the debounce has not fired yet.
     expect(treeStore.activeSearchQuery).toBe('');
 
     await sleep(50);

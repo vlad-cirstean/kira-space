@@ -14,8 +14,7 @@ const target = (repo: RepoFx, relPath: string) => ({
   relPath,
 });
 
-/** Snapshots for a files window whose first opens are `relPaths` of `repo`. `repo` itself must be
- *  among the `extra` codeWorkspaceListRepos response, or it is added with `repoRecord`. */
+/** Snapshots for a files window whose first opens are `relPaths` of `repo`. */
 export function filesWindowControl(
   repo: RepoFx & Record<string, unknown>,
   relPaths: readonly string[],
@@ -30,7 +29,6 @@ export function filesWindowControl(
   return [...base.filter((s) => !overridden.has(s.channel)), ...extra];
 }
 
-/** A later open: the files window drains the next pending targets, the last one becoming active. */
 export async function openMoreFiles(
   page: Page,
   control: ControlMockHandle,
@@ -73,7 +71,7 @@ const EMPTY_STATE = {
   },
 } as const;
 
-/** The persisted tabs of workspace `workspaceId`: the pinned graph, then `tabs`; no tree opens file or diff tabs, so specs restore them. */
+/** The persisted tabs of workspace `workspaceId`: the pinned graph, then `tabs`. */
 export function restoredRepoTabs(
   workspaceId: string,
   tabs: readonly RestoredTab[],

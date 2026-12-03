@@ -17,8 +17,8 @@ import { IPC } from './support/ipcChannels';
 import { addLine, faced, openCard, openIn, row, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// The link strip: category sections flowing through columns of rows, the click-open card, keyboard,
-// loading, and the same strip in the handoff dialogs and the Run dialog.
+// The link strip: category sections, the click-open card, keyboard, loading, and the strip in the
+// handoff and Run dialogs.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -35,7 +35,6 @@ interface ArtifactFx {
   createdAt: number;
 }
 
-// Eight links: the Jira slot PAY-130, PAY-12, api!9, feat/x, api!7 (detected), Design spec, Runbook, wiki.example/x.
 const listed = (): ArtifactFx[] =>
   contract<{ artifacts: ArtifactFx[] }>(
     'ade-details-links',
@@ -96,7 +95,6 @@ const OWN_PR: ArtifactFx = {
   createdAt: 5,
 };
 
-// The board reports PR 77 for the task's branch, so the stored agent row is the task's own PR.
 function ownPrControl(): ControlSnapshot[] {
   const response = adeFixture<{ branches: Record<string, unknown> }>('change-requests');
   response.branches.d_alerts_api = {
@@ -122,7 +120,6 @@ test('eight links stack in category sections; only the task own links sit in a c
     strip.locator(t('ade-links-section')).evaluateAll((els) => els.map((e) => e.dataset.category)),
   ).resolves.toEqual(['changeRequest', 'issue', 'branch', 'docs', 'other']);
   await expect(strip.locator(t('ade-links-row'))).toHaveCount(8);
-  // Main: the Jira slot and the detected api!7. Everything else is a related row on open ground.
   await expect(strip.locator(`${t('ade-links-row')}[data-tier="main"]`)).toHaveCount(2);
   await expect(strip.locator(t('ade-links-main'))).toHaveCount(2);
   await expect(section(page, 'changeRequest').locator(t('ade-links-main'))).toHaveCount(1);
@@ -158,7 +155,6 @@ test('rows are one tab stop; arrows, Home and End move focus through the section
 }) => {
   const { window: page } = await openPlan(relaunch, base());
   await openDetails(page);
-  // DOM order: api!7 (main) then api!9, PAY-130 (main) then PAY-12, feat/x, Design spec, Runbook, x.
   await page.locator(t('ade-links-add')).focus();
   await page.keyboard.press('Tab');
   await expect(row(page, 'api!7')).toBeFocused();

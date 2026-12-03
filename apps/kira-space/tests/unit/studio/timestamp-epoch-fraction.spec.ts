@@ -1,5 +1,5 @@
-// parseTimestamp's epoch branches used bare `Number(t)`, accepting `0x10`, `1e9` and `''` (0): a blank cell read as 1970-01-01 and hex or exponent spellings re-encoded as plain digits on the next edit.
-// encodeTimestamp's epoch-seconds branch always `Math.round`ed, so `1700000000.5` lost its fraction on re-encode, breaking the exact-inverse contract the iso8601 branch keeps.
+// parseTimestamp's epoch branches accepted `0x10`, `1e9` and `''`; encodeTimestamp's epoch-seconds
+// branch lost fractions on re-encode.
 import { describe, expect, test } from 'bun:test';
 import {
   encodeTimestamp,

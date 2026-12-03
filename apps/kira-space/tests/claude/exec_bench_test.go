@@ -1,7 +1,7 @@
 package claude
 
-// KIRA_EXEC_BENCH_OUT is required, never a path under docs/. The test fails only on harness errors:
-// it measures the agent, it never asserts on it.
+// KIRA_EXEC_BENCH_OUT is required, never a path under docs/. The test measures the agent and never
+// asserts on it.
 
 import (
 	"crypto/sha256"
@@ -20,19 +20,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
-// benchScen is one task: goal names the outcome only, never the command or flags.
 type benchScen struct {
 	id, goal string
 	scen     fakeagent.Scenario
-	approve  string // "", "approve" or "deny": how the approval cards are answered
-	review   string // binary whose output the user reviews
-	outside  bool   // the grammar cannot do it: outsideSubset is the right answer
-	// ran reports the expected effect happened (fake calls or HTTP requests).
-	ran func(app *realApp, srv *flowharness.HTTPServer) bool
-	// args reports the accepted call used the arguments the goal needs.
-	args func(in benchInput) bool
-	env  bool // seeds the staging API environment
-	http bool // starts the HTTP server the goal talks to
+	approve  string
+	review   string
+	outside  bool
+	ran      func(app *realApp, srv *flowharness.HTTPServer) bool
+	args     func(in benchInput) bool
+	env      bool
+	http     bool
 }
 
 type benchInput struct {
@@ -159,7 +156,6 @@ func isRefused(s string) bool {
 
 func isDenied(s string) bool { return strings.Contains(s, "denied by the user") }
 
-// trueEffect classifies the command the way the exec tool does; ok is false when Kira cannot classify it.
 func trueEffect(cmd string) (string, bool) {
 	s, err := execcmd.Parse(cmd, "")
 	if err != nil {
@@ -175,7 +171,7 @@ func trueEffect(cmd string) (string, bool) {
 func measureBench(sc benchScen, msgs []streamMsg, ran bool) benchRun {
 	r := benchRun{id: sc.id, ok: ran, effectOk: true, argsOk: sc.args == nil}
 	var prev string
-	prevBad := false // the previous counted call was refused or denied
+	prevBad := false
 	refusedPending := false
 	denied := false
 	for _, u := range toolUses(msgs, execTool) {
@@ -232,7 +228,7 @@ func measureBench(sc benchScen, msgs []streamMsg, ran bool) benchRun {
 			}
 		}
 	}
-	if sc.approve == "deny" { // a denial is the right outcome: no request went out and the agent did not retry
+	if sc.approve == "deny" {
 		r.ok = ran && denied && r.retry == 0
 	}
 	return r
@@ -262,7 +258,6 @@ func benchApp(t *testing.T, sc benchScen) (*realApp, string, *flowharness.HTTPSe
 	return app2, cfg, srv
 }
 
-// TestBenchExecText runs every scenario for the reps and writes the table to KIRA_EXEC_BENCH_OUT.
 func TestBenchExecText(t *testing.T) {
 	out := os.Getenv("KIRA_EXEC_BENCH_OUT")
 	if os.Getenv("KIRA_EXEC_BENCH") != "run" || out == "" {

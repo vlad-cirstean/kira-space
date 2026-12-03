@@ -7,7 +7,8 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { execBase, openExecPane, settingsWith } from './support/execPane';
 
-// Contract dbmcp-exec-cli. Backend half: dbmcpflow TestExecCLI. docker and gh commands needing the owner park as exec.run items with rendered facts; the Exec pane lists both CLIs and takes rules on their targets.
+// Contract dbmcp-exec-cli. Backend half: dbmcpflow TestExecCLI. docker and gh commands needing the
+// owner park as exec.run items.
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec-cli', key);
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -142,7 +143,6 @@ test('contract: the exec pane lists docker and gh next to curl and kubectl', asy
   await expect(page.locator(t('settings-exec-tool-status-kubectl'))).toBeVisible();
 });
 
-// Backend half: dbmcpflow TestExecCLI/ghAllowRule, which applies the same list and runs the command unasked.
 test('contract: a gh rule takes repository targets and sends the list the backend enforces', async ({
   relaunch,
 }) => {

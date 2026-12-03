@@ -12,8 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// studioSmartScriptMCP is TestSmartScriptRun's MCP server subtests: a user server and an app
-// server load through the real claude.
 func studioSmartScriptMCP(t *testing.T) {
 	t.Run("user MCP server loads through claude", func(t *testing.T) {
 		app := newRealApp(t)

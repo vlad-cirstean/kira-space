@@ -99,7 +99,6 @@ test('an uncreated branch is disabled in the button and the menu', async ({ rela
 });
 
 test('a parked task has no Review code', async ({ relaunch }) => {
-  // A parked task with no day sits on the Later tab, so date it to keep it on the Plan.
   const board = adeBoard((b) => {
     (b.plan as { day: Record<string, string> }).day.T_spike = '2026-09-28';
   });
@@ -200,7 +199,6 @@ test('the earlier entry points still open their branch', async ({ relaunch }) =>
   expect(calls(control)[2]?.args).toEqual({ branchId: 'b_auth' });
 });
 
-// Contract ade-review-open, backend half: adeflow TestReviewWindowAndAgent. A press on an open window answers false.
 test('Review code on an open review window only focuses it', async ({ relaunch }) => {
   const existing = contract<boolean>('ade-review-open', 'AdeTaskService.OpenReviewWindow#existing');
   const { window: page, control } = await openPlan(relaunch, [
@@ -216,7 +214,8 @@ test('Review code on an open review window only focuses it', async ({ relaunch }
   await expect(page.locator(card('T_deps'))).toBeVisible();
 });
 
-// Contract ade-review-open. Backend half: adeflow TestReviewOpenFacts. Branch b_deps takes the backend's ahead, dirty and base facts.
+// Contract ade-review-open. Backend half: adeflow TestReviewOpenFacts. Branch b_deps takes the
+// backend's facts.
 for (const phase of ['uncommitted', 'committed'] as const) {
   test(`contract: Review code with ${phase} changes`, async ({ relaunch }) => {
     const facts = contract<{

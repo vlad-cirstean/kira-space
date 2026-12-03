@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// A kept variable as the approval card and Settings view show it (internal/keptvars). A secret has no preview;
-// the agent never receives any of this.
+// A kept variable as the approval card and Settings show it; a secret has no preview.
 const keptSourceSchema = /*#__PURE__*/ z.object({
   kind: z.string(),
   mcp: z.string(),
@@ -12,9 +11,7 @@ const keptSourceSchema = /*#__PURE__*/ z.object({
   sessionId: z.string().optional(),
 });
 
-// A place a request reads the variable: offsets are UTF-16 units of the field's text.
 export const keptSiteSchema = /*#__PURE__*/ z.object({
-  // statement and param belong to a SQL run_query: the placeholder in the statement, and the params entry.
   field: z.enum(['url', 'header', 'query', 'form', 'body', 'contentType', 'statement', 'param']),
   index: z.number(),
   part: z.string(),
@@ -40,7 +37,6 @@ const keptMetaShape = {
 // A variable a pending request uses (agentapi.KeptUse).
 export const keptUseSchema = /*#__PURE__*/ z.object({
   ...keptMetaShape,
-  // A value the user has yet to type (a needed input): no id, no value; the sites still mark where it goes.
   pending: z.boolean().default(false),
   sites: z
     .array(keptSiteSchema)
@@ -69,7 +65,6 @@ export type KeptList = z.infer<typeof keptListSchema>;
 export const keptValueSchema = /*#__PURE__*/ z.object({ json: z.string(), type: z.string() });
 export type KeptValue = z.infer<typeof keptValueSchema>;
 
-// A value a keep will save (bridge DbMcpPendingKeep): a preview, empty for a secret, never stored yet.
 export const keptStagedSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   type: z.string(),

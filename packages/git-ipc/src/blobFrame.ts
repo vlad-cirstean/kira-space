@@ -1,15 +1,13 @@
 /**
- * The blob-frame body shape for `streamChannel.ts`; environment-agnostic (no `node:net`/`Buffer`) since the Wails stream side runs in a browser.
- * Layout: `0x00 | uint32BE headerLen | headerJSON | blob…to the end`; a plain JSON frame starts with `{`, so the two never collide.
- * `parseBlobFrameBody` replaces the single `{"$blob":true}` marker in gitrpc's payload with the blob bytes as a fresh `ArrayBuffer`.
+ * Blob-frame body for streamChannel.ts, browser-safe. Layout: `0x00 | uint32BE headerLen |
+ * headerJSON | blob…`; plain JSON frames start with `{`.
  */
 
 export const BLOB_FRAME_DISCRIMINANT = 0x00;
 const BLOB_HEADER_LEN_OFFSET = 1;
-const BLOB_HEADER_START = 5; // 1 discriminant byte + 4-byte big-endian header length.
+const BLOB_HEADER_START = 5;
 
-/** Thrown on a blob frame this file cannot parse: header length past the frame end, invalid header JSON, or not exactly one `{"$blob":true}` marker;
- *  never a silent truncation. */
+/** Thrown on a blob frame it cannot parse; never a silent truncation. */
 export class MalformedBlobFrameError extends Error {
   constructor(reason: string) {
     super(`blobFrame: malformed blob frame: ${reason}`);
@@ -23,8 +21,9 @@ function isBlobMarker(value: unknown): value is { readonly $blob: true } {
   );
 }
 
-/** Replaces the single `{"$blob":true}` marker in message with blob, walking it as `codec.ts`'s traversals do;
- *  it lives here because it belongs to a blob channel's framing, not `codec.ts`'s buffer encodings. */
+/**
+ * Replaces the single `{"$blob":true}` marker in message with blob, walking it as `codec.ts` does.
+ */
 function substituteBlob(value: unknown, blob: ArrayBuffer, seen: { count: number }): unknown {
   if (isBlobMarker(value)) {
     seen.count++;
@@ -51,7 +50,6 @@ function substituteBlobRoot(message: unknown, blob: ArrayBuffer): unknown {
   return result;
 }
 
-/** Parses one whole blob-frame body (from the `0x00` discriminant to the frame end) into the substituted message. */
 export function parseBlobFrameBody(body: Uint8Array): unknown {
   if (body.byteLength < BLOB_HEADER_START) {
     throw new MalformedBlobFrameError('frame is too short for a header length');
@@ -64,8 +62,7 @@ export function parseBlobFrameBody(body: Uint8Array): unknown {
   }
   const headerBytes = body.subarray(BLOB_HEADER_START, headerEnd);
   const blobBytes = body.subarray(headerEnd);
-  // A fresh, exactly-sized ArrayBuffer — never a view into the caller's own receive buffer, which
-  // may be mutated or reused as soon as the caller's own callback returns.
+  // A fresh, exactly-sized ArrayBuffer, never a view into the caller's receive buffer.
   const blob = blobBytes.buffer.slice(
     blobBytes.byteOffset,
     blobBytes.byteOffset + blobBytes.byteLength,

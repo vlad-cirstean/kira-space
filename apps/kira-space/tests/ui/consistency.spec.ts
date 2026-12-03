@@ -22,7 +22,7 @@ import { restoredRepoTabs } from './support/repoFiles';
 import type { ControlSnapshot } from './support/types';
 
 // The Space consistency pass. Backend halves: adeflow TestStaleWorkflowSaveReportsCatalogText,
-// migrate_ade_panel_width_test.go, appflow layout_test.go.
+// appflow layout_test.go.
 
 interface BoardFx {
   tasks: { id: string; est: string }[];
@@ -59,7 +59,6 @@ const DIFF_SNAP: ControlSnapshot = {
   },
 };
 
-// The palette lists only commands with no other entry point: the two API ones, in API mode.
 test('the menu command palette event lists the two API-only commands in API mode', async ({
   relaunch,
 }) => {
@@ -95,7 +94,6 @@ test('the menu find event focuses the open diff find widget', async ({ relaunch 
   await page.locator(`${t('repo-row')}[data-repo-id="${REPO.id}"]`).click();
   await expect(page.locator(t('repo-diff-editor'))).toBeVisible();
   await expect(page.locator('.monaco-diff-editor .monaco-editor').first()).toBeVisible();
-  // Focus in the editor, not the tree row: Find in a focused left panel opens that panel's search.
   await page.locator('.monaco-diff-editor .monaco-editor').first().click();
   await expect(async () => {
     await emitWailsEvent(page, IPC.viewFind, undefined);
@@ -218,7 +216,7 @@ test('day band labels use the locale weekday names', async ({ relaunch }) => {
 });
 
 studioTest.describe('databases module', () => {
-  // UI half of the consistency audit; Go half: internal/flows/appflow/errors_test.go. Texts are the catalog's literals.
+  // UI half of the consistency audit; Go half: internal/flows/appflow/errors_test.go.
 
   const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 
@@ -314,7 +312,6 @@ studioTest.describe('databases module', () => {
           Containers: () => new Promise<never>(() => undefined),
         },
       });
-      // A paused fake clock: only `runFor` moves page time, so a loaded host cannot skew the delay.
       await page.clock.install();
       await page.clock.pauseAt(new Date(Date.now() + 1000));
       await modeTab(page, 'docker').click();

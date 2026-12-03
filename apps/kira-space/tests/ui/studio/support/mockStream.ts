@@ -16,11 +16,10 @@ import { type EncodedFrame, encodeFrame, type FramePayload } from '../../../supp
 export interface SeenPortRequest {
   op: string;
   payload: unknown;
-  /** The request's `opId` (what the renderer passes to `opsCancel`), when it has one. */
   opId?: string;
 }
 
-/** `PortSnapshot` plus a gate: the reply is held until the renderer sends `opsCancel`, proving the view recovered because of the cancel, not a canned-reply timeout. */
+/** `PortSnapshot` plus a gate: the reply is held until the renderer sends `opsCancel`. */
 export type StudioPortSnapshot = PortSnapshot & { untilCancel?: true };
 
 export async function pushCacheStats(
@@ -47,7 +46,6 @@ export async function pushCacheStats(
 }
 
 export interface MockStreamHandle {
-  /** Every `PortRequest` the UI issued, in order; same shape as `MockPortHandle.ops()`. */
   ops(): Promise<SeenPortRequest[]>;
 }
 
@@ -56,11 +54,13 @@ interface EncodedFrameJSON {
   idOffset: number;
 }
 
-/** What the browser script needs per snapshot: the request-matching key (`op`/`payload`) plus an already-encoded frame. */
 interface PreparedPortSnapshot {
   op: string;
   payload: unknown;
-  /** Always a `res` frame, built with `id: 0` and `forceDefaults: true` so `idOffset` names a real byte position to patch a request's id into (mockStreamBrowser.js has no FlatBuffers knowledge). */
+  /**
+   * Always a `res` frame built with `id: 0` and `forceDefaults: true`, so `idOffset` names a real
+   * byte position to patch.
+   */
   frame: EncodedFrameJSON;
   delayMs?: number;
   untilCancel?: true;
@@ -114,7 +114,7 @@ function buildPage(logical: LogicalPage): WirePage {
       headers: logical.headers[i] ?? '',
       attrs: logical.attrs[i] ?? '',
       timestamp: logical.timestamps[i],
-      // No `?? ''`, unlike headers/attrs above: body is `string | null` (a Kafka tombstone is a real null, distinct from an empty string).
+      // No `?? ''`: body is `string | null`; a Kafka tombstone is a real null.
       body: logical.bodies[i],
     });
   }
@@ -191,7 +191,10 @@ const BROWSER_SCRIPT = readFileSync(resolve(__dirname, 'mockStreamBrowser.js'), 
   .trim()
   .replace(/;$/, '');
 
-/** `bridge/port.ts` calls `Stream('engine')` at module scope, so install via `page.addInitScript`, never `page.evaluate`, which races the module graph. */
+/**
+ * `bridge/port.ts` calls `Stream('engine')` at module scope: install via `page.addInitScript`,
+ * never `page.evaluate`.
+ */
 export async function installMockStream(
   page: Page,
   snapshots: readonly StudioPortSnapshot[],
@@ -225,7 +228,6 @@ function filler(seed: number, bytes: number): string {
   return unit.repeat(Math.ceil(bytes / unit.length)).slice(0, bytes);
 }
 
-/** A document page shaped like a capped Mongo console result: `rows` nested JSON bodies of about `bodyBytes` each. */
 export function largeDocumentPage(rows: number, bodyBytes: number): LogicalPage {
   const ids: string[] = [];
   const bodies: string[] = [];
@@ -239,7 +241,10 @@ export function largeDocumentPage(rows: number, bodyBytes: number): LogicalPage 
   return { kind: 'document', ids, bodies, position: LARGE_POSITION(rows) };
 }
 
-/** A text tabular page of `rows` x `cols` cells of `cellBytes` each; `truncated` flags every cell as the backend flags one cut at MaxCellBytes. */
+/**
+ * A text tabular page of `rows` x `cols` cells of `cellBytes` each; `truncated` flags every cell as
+ * cut.
+ */
 export function largeTabularPage(
   rows: number,
   cols: number,

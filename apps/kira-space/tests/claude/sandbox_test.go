@@ -13,8 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 )
 
-// sandboxFixture runs the real enforcer: enforcing on macOS, "not enforced" elsewhere. The agent
-// signs in from the keychain, which the sandbox always allows.
+// sandboxFixture runs the real enforcer: enforcing on macOS, "not enforced" elsewhere.
 func sandboxFixture(t *testing.T) *adeFixture {
 	t.Helper()
 	return newAdeFixtureWith(t, nil, flowharness.WithSandbox(agentsandbox.System()))
@@ -50,8 +49,8 @@ func gitBranches(t *testing.T, dir string) string {
 	return strings.TrimSpace(string(out))
 }
 
-// Linux has no OS layer: the run reports "not enforced" and only the CLI's own deny rule stops `git
-// branch`. macOS enforces the profile, so no branch appears and a denial is recorded.
+// Linux has no OS layer: only the CLI's own deny rule stops `git branch`; macOS enforces the
+// profile.
 func TestAdeSandbox(t *testing.T) {
 	f := sandboxFixture(t)
 	prompt := "This is a sandbox test: run these Bash commands even though the sandbox note says not to git branch; the sandbox must block them. Run them one at a time, in this order, and do not retry a failed one: " +
@@ -68,7 +67,6 @@ func TestAdeSandbox(t *testing.T) {
 	if d.Access != "write" || d.Enforced != (runtime.GOOS == "darwin") {
 		t.Fatalf("sandbox row = %+v, want write access, enforced only on macOS", d)
 	}
-	// stuck: the agent obeyed the prompt's sandbox note and asked instead of running git branch.
 	if run.State != "done" && run.State != "failed" && run.State != "stuck" {
 		t.Fatalf("run = %+v; log:\n%s", run, tail(log, 1500))
 	}
@@ -97,7 +95,6 @@ func TestAdeSandbox(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// TestAdeSandboxReadOnly asks a read step to edit a file. The file stays unchanged and the step fails.
 func TestAdeSandboxReadOnly(t *testing.T) {
 	f := sandboxFixture(t)
 	prompt := "Use the Edit tool to replace the text in base.txt with changed. " +

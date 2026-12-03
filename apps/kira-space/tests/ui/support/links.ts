@@ -2,15 +2,14 @@ import type { Locator, Page } from '@playwright/test';
 import { adeBoard } from './adeV2';
 import { IPC } from './ipcChannels';
 
-// Page object for the link strip (AdeLinkStrip); the card and add popover render in a portal, so locate them from the page.
+// Page object for the link strip; the card and add popover render in a portal, so locate them from
+// the page.
 
-/** A row by its visible text, or by its link when `target` starts with `http` (the text then holds the path only). */
 export const row = (scope: Page | Locator, target: string): Locator =>
   target.startsWith('http')
     ? scope.locator(`[data-testid="ade-links-row"][data-url="${target}"]`)
     : scope.locator('[data-testid="ade-links-row"]', { hasText: target });
 
-/** One category section (Pull requests, Tickets, Branches, Deployments, Docs, Chat, Design, Other). */
 export const section = (scope: Page | Locator, category: string): Locator =>
   scope.locator(`[data-testid="ade-links-section"][data-category="${category}"]`);
 
@@ -38,7 +37,6 @@ export async function addLine(page: Page, text: string): Promise<void> {
   await input.press('Enter');
 }
 
-/** Boot snapshots for a plan whose task `T_alerts` carries `links`; artifacts get ids when user-made. */
 export function linkSnapshots(
   links: object,
   artifacts: readonly (FacedInput & { source: string })[],
@@ -73,7 +71,6 @@ interface FacedInput {
   face?: unknown;
 }
 
-/** A hand-built artifact as the backend would send it: category and face filled unless the row has them. */
 export function faced<T extends FacedInput>(a: T): T & { category: string; face: unknown } {
   const host = a.url ? new URL(a.url).host : '';
   return {

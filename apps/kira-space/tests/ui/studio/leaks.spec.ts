@@ -17,8 +17,8 @@ import {
 import { closeAllTabs } from './support/tabs';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// Leak sweep over `window.__kiraRetainedBytes` and `window.__kiraTreeConnectionIds` (frontend globals), independent of what answers the data-plane stream.
-// Not ported: relaunch persistence (no cross-process SQLite in this tier; the stale-save gap is Go-side in storage/repos/tabs.go) and the L3 bound / cache-reset scenarios (engine child process; tests/unit/engine-cache.spec.ts covers them).
+// Leak sweep over `window.__kiraRetainedBytes` and `__kiraTreeConnectionIds`; relaunch and L3-bound
+// scenarios are not ported here.
 
 function connectionRootRow(page: Page, name: string): Locator {
   return page.locator('[data-testid="tree-row"][data-kind="connection"]').filter({ hasText: name });
@@ -46,7 +46,6 @@ async function retainedBytes(page: Page): Promise<number> {
   return page.evaluate(() => window.__kiraRetainedBytes?.() ?? -1);
 }
 
-// `toEqual` on the whole object is deliberate: any one field drifting from baseline is a genuine regression.
 async function retention(page: Page): Promise<unknown> {
   return page.evaluate(() => window.__kiraRetention?.() ?? null);
 }
@@ -150,7 +149,6 @@ const CONTROL: ControlSnapshot[] = [
     args: { connectionId: CONN_A, path: ORDER_ITEMS_PATH, refresh: false, tabId: null },
     response: { definition: ORDER_ITEMS_DEFINITION, source: 'server' },
   },
-  // The plan Go returns for Explain; the retention check below needs one plan to land in explainResults.ts's store.
   explainSnap('pg#flagged'),
   { channel: IPC.connectionsDelete, args: { id: CONN_A }, response: null },
 ];
@@ -244,6 +242,6 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', asy
   await acceptConfirm(page);
   await expect(connectionRootRow(page, 'Leaks A')).toHaveCount(0, { timeout: 10_000 });
 
-  // Not ported: "A's two tabs are gone" and "the tree store no longer holds A's connection id" are wired to the `connectionsChanged` event (state/tabs.ts's stale-tab-close, tree.ts's knownConnectionIds pruning), and mockRuntime has no `Events.On` analogue, so neither consumer prunes here.
-  // The row disappearing above is a direct-state path, not a mock artifact.
+  // Not ported: tab and tree-store pruning hang off `connectionsChanged`, which mockRuntime cannot
+  // emit.
 });

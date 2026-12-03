@@ -10,7 +10,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 
-// All four RevealResult outcomes run on any OS: revealed, cancelled, confirmation-required (the fallback this sandbox always takes), and error.
+// All four RevealResult outcomes run on any OS: revealed, cancelled, confirmation-required, error.
 
 const CONN: ConnectionSummary = {
   file: 'reveal.yaml',
@@ -108,7 +108,6 @@ const field = (page: Page) => page.locator('[data-testid="connection-password"]'
 const revealButton = (page: Page) => page.locator('[data-testid="connection-password-reveal"]');
 
 test('opening the file does not fetch or show the secret', async ({ relaunch }) => {
-  // No connectionsReveal snapshot: an open that fetched the plaintext would fail on the unmocked call.
   const { window: page, control } = await relaunch({ control: boot(PASSWORD_SECRET, []) });
 
   await openFile(page);
@@ -153,7 +152,6 @@ test('OS auth unavailable routes through the in-app confirmation', async ({ rela
 
   await openFile(page);
 
-  // First press: the confirm dialog names the connection; cancelling reveals nothing and makes no second Reveal call.
   await revealButton(page).click();
   await expect(page.locator('[data-testid="confirm-dialog-message"]')).toHaveText(
     `“${CONN.name}” displays the password in plain text.`,
