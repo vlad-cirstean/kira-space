@@ -6,8 +6,7 @@ import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStre
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
-// Fixtures for the git-ui behaviours ported off the VS Code webview specs. The mock streams the
-// same packed chunks the real daemon sends, so the grid under test is the shipped one.
+// Fixtures for git-ui behaviours ported off the VS Code webview specs; the mock streams the daemon's packed chunks.
 
 export const PORT_REPO = {
   id: 'repo-port-1',
@@ -149,10 +148,8 @@ const LONG_BRANCHES = [
   'feature/column-widths-persist-per-repository-tab',
 ];
 
-/**
- * A realistic history, newest first: a merge every 12 rows, six long branch names, tags, remote
- * refs, and row 0 carrying six refs (current branch first). Row n's sha is `manyRowShas(n)`.
- */
+/** A realistic history, newest first: a merge every 12 rows, six long branch names, tags, remote refs, six refs on row 0.
+ *  Row n's sha is `manyRowShas(n)`. */
 export const realisticRows = (count: number): PackedChunkRow[] =>
   Array.from({ length: count }, (_, n) => {
     const parents: string[] = [];
@@ -282,8 +279,7 @@ const file = (kind: string, path: string) => ({
   similarity: undefined,
 });
 
-/** `commit.detail` for SHA_A: a ten-paragraph body, trailers, distinct author and committer, a
- *  branch decoration and two files with different extensions. */
+/** `commit.detail` for SHA_A: long body, trailers, distinct author and committer, a decoration, two file types. */
 export const COMMIT_DETAIL = {
   sha: SHA_A,
   parents: [SHA_B],
@@ -446,8 +442,7 @@ export async function openReviewListing(
   return page;
 }
 
-/** Restored tabs of the port repo: the pinned graph and one file. A file tab no longer opens from
- *  a project tree, so boot restores it beside the graph. */
+/** Restored tabs of the port repo: the pinned graph and one file, since a file tab no longer opens from a project tree. */
 export function restoredFileTabs(path: string, fileActive = true): ControlSnapshot {
   const base = { connectionId: null, workspaceId: PORT_REPO.id };
   return {
@@ -481,8 +476,7 @@ export interface OpenGraphWithFileOptions extends OpenGraphOptions {
   readonly fileActive?: boolean;
 }
 
-/** Boots Space with the git mock installed before the page loads and the graph plus `file` tabs
- *  restored. */
+/** Boots Space with the git mock installed before load and the graph plus `file` tabs restored. */
 export async function openPortGraphWithFile(
   relaunch: Relaunch,
   options: OpenGraphWithFileOptions,

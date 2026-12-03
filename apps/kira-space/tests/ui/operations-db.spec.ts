@@ -10,8 +10,7 @@ import { dbOp, unmaskedOps } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// The one real gap is the connection's own name, which the row asks for explicitly ("the op label
-// and its connection name") and which the pre-existing filter did not match.
+// The one real gap is the connection's own name, which the old filter did not match.
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
@@ -139,8 +138,7 @@ test('Operations panel — the dock spans the full shell width, flush under proj
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 
-  // ±0.5px throughout (the row's own tolerance) — Playwright geometry can land on a sub-pixel
-  // boundary even at integer CSS values.
+  // ±0.5px (the row's tolerance): Playwright geometry can land on a sub-pixel boundary at integer CSS values.
   expect(Math.abs(dockBox.x - projectBox.x)).toBeLessThanOrEqual(0.5);
   expect(Math.abs(dockBox.x + dockBox.width - (mainBox.x + mainBox.width))).toBeLessThanOrEqual(
     0.5,
@@ -152,8 +150,7 @@ test('Operations panel — the dock spans the full shell width, flush under proj
   expect(marginBottom).toBe('0px');
 });
 
-// Drag, keyboard step, and clamp — the dock ResizeHandle's three behaviours
-//, exercised through the real separator rather than unit-testing its clamp math directly.
+// Drag, keyboard step and clamp through the real separator, not the clamp math.
 test('Operations panel — the dock resize handle drags, steps by keyboard, and clamps (P132 Part 1)', async ({
   kira,
 }) => {
@@ -161,8 +158,7 @@ test('Operations panel — the dock resize handle drags, steps by keyboard, and 
   await window.click('[data-testid="toggle-operations-panel"]');
   const dock = window.locator('[data-testid="operations-panel"]');
   await expect(dock).toBeVisible();
-  // The project panel's own reka SplitterResizeHandle is also role="separator" — this one is
-  // named (its aria-label) to disambiguate.
+  // The project panel's SplitterResizeHandle is also role="separator"; name this one by its aria-label.
   const handle = window.getByRole('separator', { name: 'Resize operations panel' });
 
   const initialBox = await dock.boundingBox();
@@ -197,8 +193,7 @@ test('Operations panel — the dock resize handle drags, steps by keyboard, and 
   expect(Math.abs(clampedHeight - 500)).toBeLessThanOrEqual(1);
 });
 
-// The op log is one list on the shared key set — Up/Down/Home/End move, Enter and Space
-// toggle the row's detail, Shift+F10 opens the row menu and Esc returns focus to the row.
+// One list on the shared key set; Shift+F10 opens the row menu and Esc returns focus to the row.
 test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shift+F10 menu', async ({
   relaunch,
 }) => {
@@ -225,7 +220,6 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   await expect(rows.nth(2)).toBeFocused();
   await page.keyboard.press('Home');
   await expect(rows.first()).toBeFocused();
-  // Up from the first row returns to the filter field.
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('[data-testid="ops-filter"]')).toBeFocused();
   await rows.first().focus();
@@ -235,7 +229,6 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   await page.keyboard.press('Space');
   await expect(items).toHaveCount(3);
 
-  // Right opens the detail, Left closes it; focus stays on the row.
   await page.keyboard.press('ArrowRight');
   await expect(items).toHaveCount(4);
   await page.keyboard.press('ArrowLeft');
@@ -250,8 +243,7 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
   await expect(rows.first()).toBeFocused();
 });
 
-// A pre-connect script is an op of its own. The Go flow test (TestSQLitePreconnectOp) stores
-// its running/ok updates; this spec pushes them and checks the live timer and the Re-run gate.
+// The Go flow test (TestSQLitePreconnectOp) stores the running/ok updates; this spec pushes them and checks the timer and Re-run gate.
 test('contract: a pre-connect script row ticks a live timer and cannot be re-run', async ({
   relaunch,
 }) => {
@@ -312,8 +304,7 @@ test('contract: a pre-connect script row ticks a live timer and cannot be re-run
   );
 });
 
-// A delayed pre-connect counts the wait down in the command cell. Backend half:
-// TestSQLitePreconnectDelay.
+// A delayed pre-connect counts down in the command cell. Backend half: TestSQLitePreconnectDelay.
 test('contract: a delayed pre-connect row counts down before the connect', async ({ relaunch }) => {
   const CONN = postgresConnectionSummary('conn-pre-2', 'Slow Tunnel DB', 'blue');
   const running = contract<Record<string, unknown>>(
@@ -350,8 +341,7 @@ test('contract: a delayed pre-connect row counts down before the connect', async
   await expect(elapsed).toHaveText('0:01');
 });
 
-// The source column tells MCP tool calls from the user's own ops. Backend half:
-// TestDbMcpOpsCarrySource.
+// Source column separates MCP tool calls from user ops. Backend half: TestDbMcpOpsCarrySource.
 test('contract: an op shows whether the user or MCP ran it', async ({ relaunch }) => {
   const ops = unmaskedOps(contract<Record<string, unknown>[]>('ops-source', 'OpsService.Recent'));
   const { window: page } = await relaunch({
@@ -370,8 +360,7 @@ test('contract: an op shows whether the user or MCP ran it', async ({ relaunch }
   await expect(sources.nth(byKind.children)).toHaveText('User');
 });
 
-// Detail is plain code, not an editor. A two-line error shows both lines, the command is
-// highlighted through Monaco's colorizer, and the fields name the tab and path.
+// Detail is plain code, not an editor: Monaco's colorizer highlights the command.
 test('Operations panel — detail shows highlighted command, full error and fields without an editor', async ({
   relaunch,
 }) => {

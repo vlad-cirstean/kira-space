@@ -48,13 +48,11 @@ reviewTest('a review window boots three panes for its branch', async ({ relaunch
   await expect(page.locator(t('ade-review-centre'))).toBeVisible();
   await expect(page.locator(t('ade-review-right'))).toBeVisible();
   await expect(page.locator(t('ade-review-empty'))).toBeVisible();
-  // One title bar: the identity sits inside the drag strip, no second bar.
   const bar = page.locator('.wails-drag');
   await expect(bar.locator(t('ade-review-header'))).toBeVisible();
   await expect(bar.locator(t('ade-review-title'))).toBeVisible();
   await expect(bar.locator(t('ade-review-branch'))).toBeVisible();
   expect((await bar.boundingBox())?.height).toBe(34);
-  // The bar sits on a task band; no colour line under it.
   const band = page.locator(t('ade-task-band'));
   expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
   await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -148,8 +146,8 @@ reviewTest('a review diff opens side by side', async ({ relaunch }) => {
   expect(width).toBeGreaterThan(100);
 });
 
-// Backend half: gitflow TestBlameLineAtRevision, same contract. The modified side of a committed
-// review diff is the review target revision, so blame reads that blob.
+// Backend half: gitflow TestBlameLineAtRevision. The modified side of a committed review diff is the target revision,
+// so blame reads that blob.
 reviewTest(
   'contract: a review diff blames the modified side at the branch tip',
   async ({ relaunch }) => {
@@ -442,7 +440,6 @@ reviewTest('uncommitted changes sit in their own section', async ({ relaunch }) 
   await expect(page.locator(t('ade-review-uncommitted'))).toHaveText(
     `${working.files.length} uncommitted`,
   );
-  // Each row carries a review checkbox, in the contract's state.
   await expect(section.getByRole('checkbox')).toHaveCount(working.files.length);
   await expect(section.getByRole('checkbox', { checked: true })).toHaveCount(0);
 });
@@ -1164,7 +1161,6 @@ reviewTest('the review dialog resizes from its edges', async ({ relaunch }) => {
   await expect(handleX).toHaveAttribute('aria-valuenow', String(Math.round(d0.width)));
   await expect(handleX).toHaveAttribute('aria-valuemin', '320');
 
-  // An aborted drag (window blur) drops the live size.
   const hb = await boxOf(handleX);
   await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
   await page.mouse.down();

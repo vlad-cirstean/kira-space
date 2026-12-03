@@ -2,26 +2,17 @@ import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
 import type { PackedCommitChunk } from '@kira/git-ipc';
 import { encodeStreamPayload } from '@kira/git-ipc/codec';
 
-// `gitStreamMock.ts` flags `graph.stream` as a known gap: its `resultByMethod` dict answers only a plain unary `req`/`res`,
-// while `graph.stream` opens as a `t: 'open'` stream and pushes `t: 'chunk'` frames carrying one binary payload (the packed
-// commit rows, FlatBuffers-encoded by `graphChunkCodec.ts`'s `toWire`, wrapped by `encodeStreamPayload`). That payload cannot
-// cross `page.evaluate`'s JSON-only argument boundary, so this file does the FlatBuffers encoding in Node (reusing the real
-// codec rather than hand-rolling a second copy of `toWire`'s wire format) and hands `installGitStreamMock` the JSON-safe scalar
-// fields plus the one binary blob (base64) separately. `gitStreamMock.ts` assembles the blob frame
-// (`0x00 | uint32BE headerLen | headerJSON | blob…`, `blobFrame.ts`'s layout, run in the direction the real client never
-// needs: it never sends one), since only there does the request's runtime `id`/`version` exist to fill in the header.
+// gitStreamMock.ts answers only unary req/res, but `graph.stream` opens a `t: 'open'` stream pushing binary `t: 'chunk'` frames, which cannot cross `page.evaluate`'s JSON-only boundary.
+// This file FlatBuffers-encodes in Node with the real codec and passes JSON-safe fields plus one base64 blob; gitStreamMock.ts builds the blob frame, since only there do the request's `id`/`version` exist.
 
 const WIDEST_SAMPLE_TIMESTAMP = Date.UTC(2024, 11, 30, 22, 48) / 1000;
 
-/** A single-commit, zero-parent `PackedCommitChunk` at row 0 — the shared
- *  `@kira/git-core/testing/packedChunk` builds the same shape. */
+/** A single-commit, zero-parent `PackedCommitChunk` at row 0, as `@kira/git-core/testing/packedChunk` builds. */
 export function buildOneCommitChunk(sha: string, subject: string): PackedCommitChunk {
   return buildPackedChunk([{ sha, subject }]);
 }
 
-// Store rows arrive in topo order (a parent's row index is always strictly greater than its
-// child's), not display order — see `fakeGraphHost.ts`'s own doc comment for the full row/parent
-// table this mirrors.
+// Rows arrive in topo order (a parent's row index exceeds its child's), not display order; see fakeGraphHost.ts.
 function multiBranchSha(row: number): string {
   return (row + 1).toString(16).padStart(2, '0').repeat(20);
 }
@@ -66,8 +57,7 @@ const MULTI_BRANCH_PARENT_ROW: readonly (number | undefined)[] = [
   undefined,
 ];
 
-/** The whole multi-branch fixture as one `PackedCommitChunk` — every parent link resolves within
- *  this single chunk, so one `graph.stream` chunk (`buildGraphStreamChunk` below) is enough. */
+/** The whole multi-branch fixture as one `PackedCommitChunk`, so one `graph.stream` chunk suffices. */
 export function buildMultiBranchChunk(): PackedCommitChunk {
   const rows = MULTI_BRANCH_SUBJECTS.map((subject, row) => {
     const parentRow = MULTI_BRANCH_PARENT_ROW[row];
@@ -83,11 +73,8 @@ export function buildMultiBranchChunk(): PackedCommitChunk {
 const MULTI_BRANCH_COMMITTER_DATE_NEWER = WIDEST_SAMPLE_TIMESTAMP + 2000;
 const MULTI_BRANCH_COMMITTER_DATE_OLDER = WIDEST_SAMPLE_TIMESTAMP + 1000;
 
-/** `refs.list`'s own result shape (`gitStreamMock.ts`'s `extraResults` — a plain `result` object,
- *  unlike `fakeGraphHost.ts`'s own `wrap()`-ed response), for `installGitStreamMock`'s
- *  `extraResults` option. `main` (HEAD) plus the two feature branches at distinct
- *  `committerDate`s so `App.vue`'s `buildGraphTips` sorts feature-newer ahead of feature-older,
- *  newest tip first. */
+/** `refs.list` result for `extraResults`: `main` (HEAD) plus two feature branches at distinct `committerDate`s,
+ *  so `App.vue`'s `buildGraphTips` sorts feature-newer first. */
 export function buildMultiBranchRefsList(): unknown {
   return {
     branches: [
@@ -137,11 +124,8 @@ export function buildMultiBranchRefsList(): unknown {
   };
 }
 
-/** One `graph.stream` chunk, split for the trip through `page.evaluate`'s JSON-only argument
- *  boundary: `meta` is every scalar chunk field plus `commits.$fb` (JSON-safe, unchanged), `blob`
- *  is the one real `ArrayBuffer` (`commits.d`, base64) — `gitStreamMock.ts` reassembles the two
- *  plus the request's own runtime `id`/`version` (unknowable here, chosen by the client's own
- *  counter) into a real blob frame in-page, `blobFrame.ts`'s own layout run in reverse. */
+/** One `graph.stream` chunk split for `page.evaluate`'s JSON-only boundary: `meta` is the scalar fields, `blob` the base64 `commits.d`;
+ *  gitStreamMock.ts reassembles them with the request's `id`/`version` into a blob frame. */
 export interface GraphStreamChunkFixture {
   readonly meta: {
     readonly repoId: string;
@@ -156,8 +140,7 @@ export interface GraphStreamChunkFixture {
   readonly blob: string;
 }
 
-/** Builds one `graph.stream` chunk fixture, ready for `installGitStreamMock`'s
- *  `graphStreamChunks` option. */
+/** One `graph.stream` chunk fixture for `installGitStreamMock`'s `graphStreamChunks`. */
 export function buildGraphStreamChunk(
   repoId: string,
   seq: number,
@@ -198,8 +181,7 @@ export function buildGraphStreamChunk(
   };
 }
 
-// Fork-interleave fixture: the backend flow test's `TestGraphForkInterleaveDateOrder` history in
-// `git log --date-order` order.
+// Fork-interleave history in `git log --date-order` order (backend `TestGraphForkInterleaveDateOrder`).
 export const FORK_INTERLEAVE_SUBJECTS = [
   'f3',
   'm6',

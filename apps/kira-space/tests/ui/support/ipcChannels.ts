@@ -1,5 +1,4 @@
-// Nothing under apps/kira-space/frontend/src imports this: the real wire protocol is the generated
-// Wails bindings under apps/kira-space/frontend/bindings/.
+// Nothing in frontend/src imports this; the real wire protocol is the generated bindings under frontend/bindings/.
 export const IPC = {
   gitHostOpenChangeRequestUrl: 'kira:githost:openChangeRequestUrl',
   gitHostProviders: 'kira:githost:providers',
@@ -31,8 +30,7 @@ export const IPC = {
 
   filesChooseFolder: 'kira:files:chooseFolder',
 
-  // The menu-pushed commands, keep-awake and new-window bound calls, and the app-metrics
-  // push — same values as Studio's own ipcChannels.ts.
+  // Menu-pushed commands, keep-awake, new-window and app-metrics channels, same values as Studio's.
   openSettings: 'kira:menu:openSettings',
   commandPalette: 'kira:menu:commandPalette',
   viewFind: 'kira:menu:viewFind',
@@ -67,8 +65,7 @@ export const IPC = {
   agentPortRestore: 'kira:agentport:restore',
   agentPortCancel: 'kira:agentport:cancel',
   agentSettingsChanged: 'kira:agentSettings:changed',
-  // This app now persists a per-window module mode too, same channels as Kira
-  // Studio's own ipcChannels.ts.
+  // Per-window module mode, same channels as Studio's ipcChannels.ts.
   windowsEnsure: 'kira:windows:ensure',
   windowsSetMode: 'kira:windows:set-mode',
   customScriptsList: 'kira:customScripts:list',
@@ -132,7 +129,6 @@ export const IPC = {
   keepAwakeSetManual: 'kira:keepAwake:setManual',
   keepAwake: 'kira:keepAwake:changed',
   appMetrics: 'kira:app:metrics',
-  // The operations dock's own toggle, bound calls and push.
   toggleOperationsPanel: 'kira:menu:toggleOperationsPanel',
   opsRecent: 'kira:oplog:recent',
   opsCancel: 'kira:oplog:cancel',

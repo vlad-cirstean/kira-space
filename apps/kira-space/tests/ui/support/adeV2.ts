@@ -9,8 +9,7 @@ import { IPC } from './ipcChannels';
 import { emitWailsEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
 
-// The ade v2 fixtures are captures; `FIXED_NOW` is the day they are anchored to
-// (Tue 2026-09-22), so band labels and relative times match the committed data.
+// Fixtures are captures anchored to `FIXED_NOW` (Tue 2026-09-22), so band labels and relative times match.
 export const FIXED_NOW = 1_790_070_000_000;
 
 const FIXTURE_DIR = resolve(__dirname, '../../fixtures/ade-v2');
@@ -25,8 +24,7 @@ export function rgbOf(hex: string): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
-// Band hex per slot, read from the hue block in tokens.css (slot order = block order, guarded by
-// tests/unit/colour-palette.spec.ts).
+// Band hex per slot, read from tokens.css's hue block (guarded by tests/unit/colour-palette.spec.ts).
 const TOKENS = readFileSync(
   resolve(__dirname, '../../../../../packages/theme/src/tokens.css'),
   'utf8',
@@ -138,8 +136,7 @@ function firstWorkflow(): unknown {
   return adeFixture<{ workflows: unknown[] }>('workflows').workflows[0];
 }
 
-/** `ade-archived` contract answer of `ArchivedTask`, placed on the board's archived task
- *  `taskId`/`codeRepoId` and given real ids and times. */
+/** `ade-archived` answer of `ArchivedTask` on the board's archived task, with real ids and times. */
 export function archivedTaskFx(taskId = 'H_1', codeRepoId = 'repo-api'): ContractJson {
   const fx = contract<ContractJson>('ade-archived', 'AdeTaskService.ArchivedTask');
   fx.task.id = taskId;
@@ -198,8 +195,7 @@ function libraryStep(): unknown {
   return contract('ade-step-library', 'AdeTaskService.SaveStep#ok');
 }
 
-/** Boots straight into the ade mode with the committed board, PR, workflow and repo fixtures;
- *  `extra` snapshots replace a default of the same channel. */
+/** Boots into the ade mode with the committed fixtures; `extra` snapshots replace a default of the same channel. */
 export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
   const defaults: ControlSnapshot[] = [
     { channel: IPC.windowsEnsure, response: { mode: 'ade' } },
@@ -553,8 +549,7 @@ interface FileSearchFx {
   [path: string]: number[];
 }
 
-/** Mocks of the task Files window built from the ade-task-files contract (flows/adeflow
- *  TestTaskFiles): listing, the README read, search start, reveal, open and launchers. */
+/** Task Files window mocks built from the ade-task-files contract (flows/adeflow TestTaskFiles). */
 export function taskFilesControl(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
   const defaults: ControlSnapshot[] = [
     { channel: IPC.adeTaskFiles, response: contract('ade-task-files', 'list') },
@@ -605,10 +600,7 @@ export function taskSearchEvent(searchId = 'search-1') {
   };
 }
 
-/**
- * Boots a task Files window for task `taskId`: the window's boot query answers the contract's
- * `window` target (flows/adeflow TestTaskFilesWindow) with that task. `control` replaces defaults.
- */
+/** Boots a task Files window for `taskId` (flows/adeflow TestTaskFilesWindow); `control` replaces defaults. */
 export async function openFilesWindow(
   relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
   control: readonly ControlSnapshot[] = taskFilesControl(),

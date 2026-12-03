@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { GraphStreamChunkFixture } from './graphStreamFixture';
 
-// The bound GitService methods the transport routes off the stream, by the Wails call name the page
-// POSTs to /wails/runtime.
+// The bound GitService methods the transport routes off the stream, by the Wails call name POSTed to /wails/runtime.
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const BOUND_GIT_WIRE: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries({
@@ -64,8 +63,7 @@ const BOUND_GIT_WIRE: Readonly<Record<string, string>> = Object.fromEntries(
   }).map(([name, wire]) => [`${BRIDGE_PKG}.GitService.${name}`, wire]),
 );
 
-// GitHostService.Providers is also the runtime mock's `gitHostProviders`: a spec that sets a
-// `gitHost.providers` result answers it here, any other falls through to that mock.
+// Also the runtime mock's `gitHostProviders`: a spec's `gitHost.providers` result answers here, else it falls through.
 const GIT_HOST_PROVIDERS_CALL = `${BRIDGE_PKG}.GitHostService.Providers`;
 
 // ResetWindow is no git request: the transport awaits it once per page load before any git call.
@@ -86,31 +84,11 @@ function installArgs(args: GitStreamMockArgs): InstallArgs {
   };
 }
 
-// Every git request is a bound GitService call (answered through the patched fetch below); only graph rows ride the
-// `gitgraph` Wails Stream (repo/git/graphStream.ts), mocked through `window._wails.streamFactory`. That is a different wire
-// than mockRuntime.ts's `control.*` Call endpoint or mockStream.ts's FlatBuffers bulk-data protocol.
-// installGitStreamMock is a minimal stand-in: it answers the three requests this shallow path needs (app.init, repo.list,
-// refs.list) and stays silent (never resolves) for every other method, which a real bootstrap() tolerates:
-// review.session.load and review.resolveBase are awaited but never block the branch picker from rendering.
-//
-// The socket's `readyState`/`onopen` timing is what repo-graph-lifecycle.spec.ts's two bug-regression cases hinge on:
-//  - It starts CONNECTING (0) and flips to OPEN (1) only after a real macrotask (`setTimeout`), the "Stream() returns
-//    before the handshake completes" ordering of the real WailsSocket. A synchronously opened double would let bug 2's
-//    regression pass vacuously whether or not streamChannel.ts's open-ack gate exists.
-//  - `send()` THROWS on a CONNECTING socket, as `@wailsio/runtime`'s `WailsSocket.send` does. Otherwise a bare
-//    `socket.send(...)` would silently succeed against this double, the same vacuous-pass risk from the other side.
-//
-// `extraResults` is optional and additive: merged into `resultByMethod` only for a caller that passes it, so every other
-// caller keeps hanging on every method beyond the three above. Adding `repo.open`/`blame.line` globally would let
-// bootstrap() proceed past a point it currently hangs at, a behavior change for specs that never asked for it.
-//
-// Two install paths share the browser-side body (`installInBrowser`). `installGitStreamMock` (`page.evaluate`) is the
-// default: install per-spec, right before the click that first opens the git transport. `installGitStreamMockOnInit`
-// (`page.addInitScript`) is for a launch whose boot itself opens the transport (a restored, active repo-file tab: `main.ts`'s
-// post-hydrate fall-forward mounts it before the first click), so the mock must exist before any page script runs.
-// `page.addInitScript` JSON-serializes its args: an `undefined` value drops its key, which then hangs that method forever in
-// the mock (`method in resultByMethod` is false). `page.evaluate` preserves `undefined`, so per-spec callers can pass
-// `'repo.open': undefined`; an init-script caller must use `'repo.open': null` (or any JSON-safe value).
+// Git requests are bound GitService calls (patched fetch); only graph rows ride the `gitgraph` Wails Stream, via `window._wails.streamFactory`.
+// Answers app.init, repo.list and refs.list; every other method hangs, which bootstrap() tolerates. `extraResults`/`graphStreamChunks` are additive, so other callers keep hanging.
+// The socket starts CONNECTING and opens after a macrotask, and `send()` throws while CONNECTING, as the real WailsSocket does; repo-graph-lifecycle.spec.ts's two regressions would otherwise pass vacuously.
+// `installGitStreamMock` (`page.evaluate`) installs per spec before the first transport click; `installGitStreamMockOnInit` (`page.addInitScript`) is for a boot that opens the transport itself.
+// `addInitScript` JSON-serializes args, so `undefined` drops the key and hangs that method: pass `'repo.open': null`, not `undefined`.
 export interface GitStreamMockArgs {
   repoId: string;
   extraResults?: Record<string, unknown>;
@@ -138,10 +116,8 @@ function installInBrowser({
   (window as unknown as { _wails: typeof w })._wails = w;
   const existingFactory = w.streamFactory;
 
-  // Every bound git method name seen, answered or not — read back by
-  // `gitStreamRequests` below. Reset per install so a fresh `relaunch()` starts a fresh log.
+  // Every bound method name seen, answered or not, for `gitStreamRequests`; reset per install.
   (window as unknown as { __kiraGitRequests: string[] }).__kiraGitRequests = [];
-  // Every inbound frame of the `gitgraph` stream, in order; `gitGraphFrames` reads it.
   const graphFrames: unknown[] = [];
   (window as unknown as { __kiraGitGraphFrames: unknown[] }).__kiraGitGraphFrames = graphFrames;
   const graphSockets: MockSocket[] = [];
@@ -208,8 +184,7 @@ function installInBrowser({
     });
   }
 
-  // `blobFrame.ts`'s own layout, assembled here rather than decoded — the real client never sends a
-  // blob (that file's own doc comment), so no encoder exists there to reuse.
+  // Assembled here, not decoded: blobFrame.ts has no encoder because the real client never sends a blob.
   function deliverGraphStreamChunk(
     socket: MockSocket,
     id: string,
@@ -244,7 +219,6 @@ function installInBrowser({
     }, 0);
   }
 
-  // Logs the request and answers it from the fixture table: undefined hangs it forever.
   function answerRequest(
     method: string | undefined,
     params: unknown,
@@ -306,8 +280,7 @@ function installInBrowser({
     return failure ? { failure } : { result: answer };
   }
 
-  // The bound GitService calls: a /wails/runtime POST naming a GitService method is answered here,
-  // everything else falls through to the page.route mock.
+  // A /wails/runtime POST naming a GitService method is answered here; the rest falls through to page.route.
   const nativeFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -321,8 +294,7 @@ function installInBrowser({
         method?: number;
         args?: { methodName?: string; args?: unknown[] };
       };
-      // Cancelling a bound call (an aborted git request) posts the runtime's cancel call; the
-      // real backend accepts it, the page.route mock has no entry for it.
+      // A cancel call (aborted git request) is accepted by the real backend; the page.route mock has no entry.
       if (
         envelope.object === 10 &&
         envelope.method === 0 &&
@@ -392,8 +364,7 @@ function installInBrowser({
           cancelled.add(id);
           return;
         }
-        // Only `open` is answered, and only when a caller supplied chunks: otherwise it hangs,
-        // same as every other unlisted method here. `credit` frames are only logged.
+        // Only `open` is answered, and only with supplied chunks; `credit` frames are logged only.
         const openChunks = graphStreamOpens
           ? graphStreamOpens[Math.min(streamOpenCount, graphStreamOpens.length - 1)]
           : graphStreamChunks;
@@ -425,8 +396,7 @@ function installInBrowser({
         socket.readyState = CLOSED;
       },
     };
-    // Any code that sends before this fires is sending on a CONNECTING socket, exactly the window
-    // bug 2 lived in.
+    // Sending before this fires hits a CONNECTING socket, the window bug 2 lived in.
     nativeSetTimeout(() => {
       socket.readyState = OPEN;
       socket.onopen?.({});
