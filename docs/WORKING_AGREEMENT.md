@@ -208,7 +208,8 @@ resume from disk alone.
   package level *and* for the specific feature used, not only headline badge. Applies to every new
   dependency.
 - Comments: very concise, only where code can't say it (non-obvious *why*, constraint, workaround).
-  Never restate what code shows.
+  Never restate what code shows. Never cite phase, plan section, review round or finding ids; never
+  narrate what code used to do.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`,
   `fix:`, `docs:`, `refactor:`, `test:`, `chore:`, with `!` or `BREAKING CHANGE:` footer for breaking
   changes.

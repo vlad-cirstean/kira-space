@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N7 and N8-N20.
+ * Code convention guard N1-N7 and N8-N21.
  *
  * N1 file names (.ts camelCase, .vue PascalCase), N2 no `.test.ts`, N3 no util/utils/helpers folder, N4 Pinia id =
  * export name without `use`/`create` and `Store`, N5 event names `kira:<scope>:<name>` in camelCase, N6 the Go
@@ -40,6 +40,11 @@
  * comment, a template carries no static `style` attribute (a bound `:style` is fine), and a tracked `.css` outside
  * `docs/` is listed in `CSS_FILES_OK` with its reason.
  *
+ * N21 no history in comments: a phase id (`P` plus digits), a plan section mark (the section sign, except in a
+ * living-doc ref such as `PACKAGING.md`), a plan iteration (`iter` plus digit), a plan decision id pair (letter, digits,
+ * `D`/`F`, digits) or a `docs/v<ch>/`/`plans/P`-digits pointer in a comment line of tracked Go, TS, Vue, CSS, Astro,
+ * shell and YAML sources.
+ *
  * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go, `LEGACY_ERROR_CODES` in TS).
  */
 
@@ -66,7 +71,8 @@ export type Rule =
   | 'N17'
   | 'N18'
   | 'N19'
-  | 'N20';
+  | 'N20'
+  | 'N21';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1217,6 +1223,75 @@ function styleHits(): Hit[] {
   return hits;
 }
 
+const N21_SKIP: readonly RegExp[] = [
+  /^docs\//,
+  /^\.claude\//,
+  /^site\/src\/content\//,
+  /(^|\/)testdata\//,
+  /(^|\/)node_modules\//,
+  /^apps\/kira-space\/internal\/gitwire\//,
+  /^apps\/kira-space\/internal\/page\/wire\//,
+  /^internal\/kiraschema\/kiraschema_gen\.go$/,
+  /^packages\/shared\/protocol\/wire(\/|\.ts$)/,
+  /^packages\/git-ipc\/src\/generated\//,
+  /^packages\/theme\/src\/components\/ui\//,
+  /\.fixture\.ts$/,
+  /\.d\.ts$/,
+  /^internal\/harness\/opencode\/hooks\/plugin\.js$/,
+  /^apps\/kira-space\/tests\/unit\/support\/fixtures\/ade-v2-mockup-logic\.js$/,
+  /^scripts\/check-conventions\.spec\.ts$/,
+];
+const N21_EXT = /\.(?:go|tsx?|mts|m?js|vue|css|astro|sh|ya?ml)$|^\.githooks\//;
+const N21_PATTERNS: readonly [RegExp, string][] = [
+  [/\bP\d{2,4}[a-z]?\b/, 'phase id in a comment: say why, not when'],
+  [/§(?<!\.md\s*§)/, 'plan section mark in a comment'],
+  [/\biter(?:ation)?\s?\d\b/, 'plan iteration in a comment'],
+  [/\b[CGM]\d{1,2}\s+(?:D|F)\d{1,2}\b/, 'plan decision id in a comment'],
+  [/docs\/v\d+\.\d+\.\d+\/|\bplans\/P\d/, 'pointer to a chapter plan (deleted at close)'],
+];
+
+/** N21: comment text of a line, or null when the line holds no comment. */
+function commentText(path: string, line: string): string | null {
+  const hash = /\.(?:sh|ya?ml)$|^\.githooks\//.test(path);
+  if (hash) {
+    if (/^\s*#(?!!)/.test(line)) return line;
+    const i = line.indexOf(' # ');
+    return i >= 0 ? line.slice(i) : null;
+  }
+  if (/^\s*(?:\/\/|\/\*|\*|<!--)/.test(line)) return line;
+  const m = / \/\/| \/\*|<!--/.exec(line);
+  return m ? line.slice(m.index) : null;
+}
+
+/** N21: a phase id, plan section, iteration, decision id or plan pointer in a comment. */
+export function historyCommentHits(path: string, source: string): Hit[] {
+  const hits: Hit[] = [];
+  source.split('\n').forEach((line, i) => {
+    const text = commentText(path, line);
+    if (text === null) return;
+    for (const [re, message] of N21_PATTERNS) {
+      if (!re.test(text)) continue;
+      hits.push({ rule: 'N21', path: `${path}:${i + 1}`, message });
+    }
+  });
+  return hits;
+}
+
+function historyHits(): Hit[] {
+  const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
+  const hits: Hit[] = [];
+  for (const path of new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean)) {
+    if (!N21_EXT.test(path) || N21_SKIP.some((r) => r.test(path))) continue;
+    const file = join(REPO_ROOT, path);
+    if (!existsSync(file)) continue;
+    const source = readFileSync(file, 'utf8');
+    if (/Code generated|DO NOT EDIT|automatically generated/.test(source.split('\n', 5).join('\n')))
+      continue;
+    hits.push(...historyCommentHits(path, source));
+  }
+  return hits;
+}
+
 function collectHits(): Hit[] {
   const hits: Hit[] = [];
   const dirs = new Set<string>();
@@ -1236,6 +1311,7 @@ function collectHits(): Hit[] {
   hits.push(...rawSqlFileHits());
   hits.push(...selectionHits());
   hits.push(...styleHits());
+  hits.push(...historyHits());
   hits.push(...menuHits(allPaths));
   hits.push(...shortcutHits(allPaths));
   for (const { path, literal } of EVENT_FILES) {
@@ -1276,7 +1352,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N20).');
+  console.log('check-conventions: every convention holds (N1-N21).');
   return 0;
 }
 

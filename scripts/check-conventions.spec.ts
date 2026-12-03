@@ -9,6 +9,7 @@ import {
   eventHits,
   fileNameHit,
   folderHits,
+  historyCommentHits,
   idRegistryHits,
   menuShortcutHits,
   migrationHits,
@@ -513,5 +514,20 @@ describe('N20 unexplained CSS', () => {
   test('a tracked css outside docs must be listed', () => {
     expect(cssFileHits(['docs/x/a.css', 'packages/theme/src/base.css'])).toEqual([]);
     expect(cssFileHits(['packages/theme/src/new.css'])[0]?.rule).toBe('N20');
+  });
+});
+
+describe('N21 history in comments', () => {
+  test('phase ids, section marks, decision pairs and sh comments hit', () => {
+    expect(historyCommentHits('a.ts', '// P800: x')).toHaveLength(1);
+    expect(historyCommentHits('a.ts', '/* \u00a74.2 */')).toHaveLength(1);
+    expect(historyCommentHits('a.sh', '# P330: x')).toHaveLength(1);
+    expect(historyCommentHits('a.go', '// G24 D15')).toHaveLength(1);
+    expect(historyCommentHits('a.go', 'x := 1 // see docs/v0.3.29/plans/P802.md')).toHaveLength(2);
+  });
+  test('strings, living-doc refs and URLs in code pass', () => {
+    expect(historyCommentHits('a.ts', "const t = 'P800';")).toEqual([]);
+    expect(historyCommentHits('a.ts', '// ARCHITECTURE.md \u00a73')).toEqual([]);
+    expect(historyCommentHits('a.ts', 'fetch("https://x/P800")')).toEqual([]);
   });
 });
