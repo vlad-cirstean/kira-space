@@ -24,21 +24,18 @@ export type { ChunkSource };
 export type LoadingState = 'idle' | 'streaming' | 'loadingMore' | 'refreshing';
 
 /**
- * UI-side half of cache/rehydration; every component reads this. `store` is the client's `CommitStore`,
- * fed one `graph.stream` chunk at a time via `appendPacked`. `CommitStore.appendPacked` throws if a
- * chunk does not start at the current row count, so ordering is checked there only.
+ * UI-side half of cache/rehydration; every component reads this. `store` is fed one `graph.stream`
+ * chunk at a time via `appendPacked`, which throws if a chunk does not start at the current row count.
+ * `store` and `layout` are `markRaw`'d; only the scalars are reactive.
  *
- * `store` and `layout` are `markRaw`'d, never reactive; only the scalars below are.
+ * `generation` makes a reset visible: rows dropped and re-walked from 0 can land on the same
+ * `loadedRows`, and SlickGrid's row cache would keep the old history. Consumers caching derived data
+ * invalidate on it.
  *
- * `generation` makes a reset visible to the grid. When rows are dropped and re-walked from row 0,
- * `loadedRows` can land on the same number, and SlickGrid's row cache would keep showing the old
- * history. Consumers caching anything derived from the store invalidate on `generation`.
- *
- * Layout is driven from the append, not the render. After each chunk the whole list is laid out again
- * and `#publish` swaps `layout`, `plan` and `laneCount` in one synchronous step. `onPlanPublished` is
- * a plain subscribe/unsubscribe callback (like `BridgeClient.on`) so `CommitGrid.vue` repaints in that
- * step and this file stays ignorant of SlickGrid. Rows can be listed before their lanes exist: text
- * first, graph a frame later, which keeps the 300 ms first-paint budget reachable.
+ * Layout is driven from the append, not the render: after each chunk the whole list is laid out and
+ * `#publish` swaps `layout`, `plan` and `laneCount` in one synchronous step. `onPlanPublished` is a
+ * plain subscribe callback so `CommitGrid.vue` repaints in that step and this file stays ignorant of
+ * SlickGrid. Text first, graph a frame later, keeps the 300 ms first-paint budget reachable.
  */
 export class GraphViewState {
   readonly store: CommitStore;
@@ -129,11 +126,9 @@ export class GraphViewState {
 
   /**
    * Opens `graph.stream` for `repoId`. `resumeThroughRow` defaults to the store's row count: a fresh
-   * remount starts at 0, so the host replays every cached row ("rehydrates without re-running git"),
-   * and a same-session reconnect resumes from N instead of refetching.
-   *
-   * Supersedes any open stream by aborting `#abortController`. A restart at row 0 streams into a
-   * staging store; the list swaps to it once it holds as many rows as before or the stream ends.
+   * remount starts at 0 and replays every cached row, a same-session reconnect resumes from N.
+   * Supersedes any open stream via `#abortController`. A restart at row 0 streams into a staging store;
+   * the list swaps to it once it holds as many rows as before or the stream ends.
    */
   async openStream(
     repoId: string,
@@ -174,10 +169,8 @@ export class GraphViewState {
   /**
    * Loads `pages` more pages (default 1) for `LoadMoreButton.vue`. `graph.loadMore` reads pages into
    * the host's store without pushing rows; rows arrive by re-opening `graph.stream` from `loadedRows`,
-   * answered from cache. Two round trips, because one stream kept open would span a webview
-   * disposal the host cannot observe.
-   *
-   * Idempotent while loading, including during `loadAll()`'s loop, which calls this directly.
+   * answered from cache. Two round trips: a kept-open stream would span a webview disposal the host
+   * cannot observe. Idempotent while loading, including inside `loadAll()`'s loop.
    */
   async loadMore(pages = 1): Promise<void> {
     const repoId = this.#repoId;
@@ -218,14 +211,10 @@ export class GraphViewState {
   }
 
   /**
-   * A tail search hit has `row` `-1` until this resolves it into a loaded row. Same loop shape as
-   * `loadAll()` (one shared `AbortController`) but exits when the sha appears. `signal` is the
-   * caller's; aborting it stops the loop between pages, and the page in flight completes and is kept.
-   *
-   * Returns `"cancelled"`, not `"notFound"`, when the signal stopped the loop, so a cancellation is not
-   * reported as a missing commit. Also `"cancelled"` if another load is running or no repo is open.
-   * Announces via `liveAnnouncements.ts`; see `composeRevealSearchHitAnnouncement` for why only
-   * "loading" and "notFound" get text.
+   * A tail search hit has `row` `-1` until this resolves it into a loaded row. Same loop as `loadAll()`
+   * but exits when the sha appears. Aborting the caller's `signal` stops the loop between pages; the
+   * page in flight completes and is kept. Returns `"cancelled"`, not `"notFound"`, when the signal
+   * stopped it (also if another load runs or no repo is open). Announces via `liveAnnouncements.ts`.
    */
   async revealSha(sha: string, signal: AbortSignal): Promise<'found' | 'notFound' | 'cancelled'> {
     if (this.store.rowOfSha(sha) >= 0) return 'found';
@@ -256,11 +245,10 @@ export class GraphViewState {
   }
 
   /**
-   * Forces a full re-query bypassing every cache. `graph.refresh` only marks the host's session stale;
-   * the re-walk happens on the `graph.stream` re-open that follows, whose first chunk (`from: 0`)
-   * starts a staged restart. The old history stays until the new one is ready, then
-   * `PackedStreamState.commitStaged` replaces it and bumps `generation`. Idempotent while refreshing.
-   * Not cancellable (no cancel affordance), so it leaves `#loadController` alone.
+   * Forces a full re-query bypassing every cache. `graph.refresh` only marks the host session stale;
+   * the re-walk happens on the `graph.stream` re-open, whose first chunk (`from: 0`) starts a staged
+   * restart. The old history stays until `PackedStreamState.commitStaged` replaces it and bumps
+   * `generation`. Idempotent while refreshing; not cancellable, so it leaves `#loadController` alone.
    */
   async refresh(): Promise<void> {
     const repoId = this.#repoId;
@@ -334,12 +322,10 @@ export class GraphViewState {
     return () => this.#planListeners.delete(handler);
   }
 
-  /** Clears every loaded row. Call before opening a stream for a newly selected repo, not on a fresh mount.
-   *
-   *  Aborts any in-flight `loadMore`/`loadAll`/`revealSha` and bumps `#loadGeneration`, so its
-   *  `#runLoad` resync skips itself instead of reopening the old repo's stream over `openStream(newRepoId)`.
-   *  Forces `loading` to `'idle'`: a superseded `#runLoad` leaves it alone, and `openStream` only flips
-   *  `'idle'` to `'streaming'`. */
+  /** Clears every loaded row. Call before opening a stream for a newly selected repo, not on a fresh
+   *  mount. Aborts in-flight loads and bumps `#loadGeneration` so a superseded `#runLoad` does not
+   *  reopen the old repo's stream over `openStream(newRepoId)`. Forces `loading` to `'idle'`: a
+   *  superseded `#runLoad` leaves it alone, and `openStream` only flips `'idle'` to `'streaming'`. */
   reset(): void {
     this.#loadController?.abort();
     this.#loadController = undefined;
@@ -354,8 +340,8 @@ export class GraphViewState {
     this.#cancelAutoRefresh();
   }
 
-  /** The stream can no longer be trusted: announce, show the banner, and ask the host to log it
-   *  (fire-and-forget; a failed report must never mask the failure itself). */
+  /** The stream can no longer be trusted: announce, show the banner, ask the host to log it
+   *  (fire-and-forget; a failed report must never mask the failure). */
   #failCorrupted(): void {
     const title = t('git.graph.corrupted.error');
     const detail = t('git.graph.corruptedDetail.error');
@@ -442,13 +428,10 @@ export class GraphViewState {
   }
 
   /**
-   * Rebuilds `#order`'s plan (identity plan if none) against the store's rows, projects it into
-   * display-row coordinates, and lays out the whole visible list in one worker pass. Under display
-   * order a new page's rows scatter into existing groups, so every plan-affecting change relays out
-   * from scratch.
-   *
-   * Called from `#applyChunk` and from `rebuildOrder()` after `App.vue` mutates `#order`'s inputs.
-   * `#order.rebuild()` is only called from here: one path from input change to rebuilt plan.
+   * Rebuilds `#order`'s plan against the store's rows, projects it into display-row coordinates and
+   * lays out the whole visible list in one worker pass. Under display order a new page's rows scatter
+   * into existing groups, so every plan-affecting change relays out from scratch. Called from
+   * `#applyChunk` and `rebuildOrder()`; `#order.rebuild()` is only called from here.
    */
   async #rebuildLayout(): Promise<void> {
     const pending = this.#packed.pendingStore;

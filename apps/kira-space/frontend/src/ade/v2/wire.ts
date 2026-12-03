@@ -1,5 +1,5 @@
-// Frozen at P143 (ADE v2 wire contract). Mirrors apps/kira-space/internal/bridge/adewire.
-// Changing a key, type or value set is a contract change (docs/HISTORY.md (v2.0 P143) rule 1).
+// ADE v2 wire contract; mirrors apps/kira-space/internal/bridge/adewire. Changing a key, type or
+// value set is a contract change.
 
 import type {
   FileChange,
@@ -38,7 +38,7 @@ export interface RemoteOpError {
   remoteMessage: string | null;
 }
 
-// ---- repos (§6.3, D15)
+// ---- repos
 interface Environment {
   name: string;
   deployedShaScript: string;
@@ -78,7 +78,7 @@ export interface FolderImportResult {
   imported: string[] /* codeRepoIds */;
 }
 
-// ---- workflows (§5.1.1, D2, D6, D13)
+// ---- workflows
 export type StepKind = 'agent' | 'script' | 'review' | 'manual';
 /** A status id from the user's set, such as 'in-progress'. */
 export type TaskStatus = string;
@@ -114,7 +114,7 @@ export interface WorkflowStep {
   /** Agent prompt; manual: the session's first message. */
   prompt: string;
   allowedTools: string[] /* D6, [] = none added */;
-  /** The step's agent sessions get the Kira Studio tools (agent, review, manual session; not with a smart script). */
+  /** The step's agent sessions get the DB MCP tools (agent, review, manual session; not with a smart script). */
   dbMcp: boolean;
   /** Name of the smart script that replaces `prompt`; '' = a prompt step. */
   smartScript: string;
@@ -215,7 +215,7 @@ export interface WorkflowValidation {
   error: WorkflowError | null;
 } // exactly one non-null
 
-// ---- branch facts (§2, §6, §6.1, §6.2, D1, D14)
+// ---- branch facts
 export interface WorktreeSetup {
   state: 'running' | 'ready' | 'failed';
   startedAt: number;
@@ -330,7 +330,7 @@ export interface Pair {
   checkFailed?: boolean;
 }
 
-// ---- runs, tasks, plan (§2, §4, §5, §12, D7, D10, D12, D16)
+// ---- runs, tasks, plan
 export type RunState = 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review';
 export interface Run {
   id: string;
@@ -346,7 +346,7 @@ export interface Run {
   exitCode: number | null;
   startedAt: number | null;
   finishedAt: number | null;
-  /** How the run ended; null while it runs and for rows older than P242. */
+  /** How the run ended; null while it runs and for older rows. */
   outcome: AdeRunOutcome | null;
   /** 'rebase' for a rebase run (outside the workflow), '' for a step run. */
   purpose: '' | 'rebase' | 'review';
@@ -356,7 +356,7 @@ export interface Run {
   resumable: boolean;
   /** Where a review step run stands; null on every other run. */
   review: RunReview | null;
-  /** The run's sandbox badge; null when it ran without one (script runs, rows before P287). */
+  /** The run's sandbox badge; null when it ran without one (script runs, older rows). */
   sandbox: RunSandboxBadge | null;
 }
 export interface RunSandboxBadge {
@@ -679,7 +679,7 @@ interface DbAuditLimit {
   name: string;
   threshold: string;
 }
-/** An approval raised inside a Kira Studio call. */
+/** An approval raised inside a DB MCP call. */
 export interface DbAuditApproval {
   id: string;
   /** The approvals kind: db.query, db.response, db.exemption, kube.read, kube.response, script.run, api.request or api.response. */
@@ -700,7 +700,7 @@ export interface DbAuditApproval {
   exemptionLimits: DbAuditLimit[];
   exemptionReason: string;
 }
-/** One tool call of an agent session on the Kira Studio session server. The statement has no literals. */
+/** One tool call of an agent session on the DB MCP session server. The statement has no literals. */
 export interface DbAuditEntry {
   id: string;
   sessionId: string;
@@ -744,7 +744,7 @@ export interface StepDoneArgs {
   /** Closes the stage sessions of the move first. */
   closeSessions?: boolean;
 }
-/** The 9 task status colours (`--kira-task-status-*`, P766). */
+/** The 9 task status colours (`--kira-task-status-*`). */
 export type StatusColor = StatusColour;
 /** One status of the user's set: a label. Kira reads no meaning into its name, colour or order. */
 export interface TaskStatusDef {
@@ -873,7 +873,7 @@ export interface ArchiveRisk {
   branches: BranchRisk[];
 }
 
-// ---- required services (P697)
+// ---- required services
 export type RequiredServiceState = 'running' | 'stopped' | 'noWorktree' | 'invalid';
 export interface RequiredService {
   codeRepoId: string;
@@ -891,7 +891,7 @@ export interface RequiredServices {
   items: RequiredService[];
 }
 
-// ---- runs, logs, sessions (§5, §5.1.2, §7, D3)
+// ---- runs, logs, sessions
 export interface StartRunResult {
   runIds: string[];
 }
@@ -947,7 +947,7 @@ export interface Launch {
   cwd: string;
 }
 
-// ---- review (P150)
+// ---- review
 export interface WindowKeyArgs {
   windowKey: string;
 }

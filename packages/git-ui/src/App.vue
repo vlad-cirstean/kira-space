@@ -345,11 +345,11 @@ function setCollapseBranches(on: boolean): void {
 // `GraphOrderState` defaults to false; apply the default before the first rebuild. No relayout, store is empty.
 graphOrder.setCollapseEnabled(collapseBranches.value);
 
-// Selection wiring. `DetailState` stays decoupled from `SelectionState`, so this watch joins them.
-// `selection.sha` changes only on a real selection change, so a refresh re-resolving the same sha
-// never re-fires it and the pane does not flicker.
-/** A stash node shows its own changes (`StashState`), not a commit diff: route to
- *  `stashState.select` when the row has a `"stash"` decoration, and clear the other pane. */
+// Selection wiring: `DetailState` stays decoupled from `SelectionState`, so this watch joins them.
+// `selection.sha` changes only on a real change, so a refresh re-resolving the same sha does not
+// re-fire it and the pane does not flicker.
+/** A stash node shows its own changes (`StashState`), not a commit diff: a row with a `"stash"`
+ *  decoration routes to `stashState.select` and clears the other pane. */
 function isStashSha(sha: string): boolean {
   const row = graphView.store.rowOfSha(sha);
   if (row === -1) return false;
@@ -831,8 +831,8 @@ function retryBootstrap(): void {
   void startBootstrap();
 }
 
-// The four search toggles/scope round-trip through every write and feed `searchState`.
-// Query text is never persisted: a remembered term re-running against a moved repo is stale state.
+// The four search toggles/scope round-trip through every write and feed `searchState`. Query text is
+// never persisted: a remembered term re-running against a moved repo is stale.
 let lastPersisted: PersistedViewState = {
   version: 8,
   repoId: null,
@@ -1043,10 +1043,9 @@ function openDetail(): void {
   detailOpen.value = true;
 }
 
-/** Esc order: open menu, search dropdown, then detail pane/drawer. The first two call `stopPropagation()`
- *  on their `Escape`, so this only sees one both declined. Called by the grid's `closeDetail` and by the
- *  document listener when focus is inside the pane/drawer, outside the grid's keydown reach.
- *  Esc closes the pane in one step. */
+/** Esc order: open menu, search dropdown, then detail pane/drawer. The first two `stopPropagation()`,
+ *  so this only sees an Esc both declined. Called by the grid's `closeDetail` and by the document
+ *  listener when focus is in the pane/drawer, outside the grid's keydown reach. */
 const selectionIsStash = computed(() => stashState.selected.value !== undefined);
 // P7 (item 2): the strip's own selection wins over a stale row selection — checked first in the
 // template's own v-else-if chain, mirroring selectionIsStash's own priority pattern.
