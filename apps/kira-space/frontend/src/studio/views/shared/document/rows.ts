@@ -282,10 +282,9 @@ export const useDocumentRowsStore = defineStore('documentRows', () => {
     return { tabScopes: tabRows.size, parseCacheRows, docNodeCount };
   }
 
-  /** Exact pixel height of row `i`, no measurement: head plus one line per visible node when expanded, or the fixed
-   *  editor height while edited or on raw-text fallback. `isExpanded` is caller-supplied (state.ts and this module
-   *  would otherwise import each other); `editingRow` is a page-row index. A collapsed unedited row returns `HEAD_H`
-   *  without parsing; expanded counts come from `lineCounts` first, so one toggle re-parses no other row. */
+  /** Exact pixel height of row `i`, no measurement. `isExpanded` is caller-supplied (state.ts and this module would
+   *  otherwise import each other). A collapsed unedited row returns `HEAD_H` without parsing; expanded counts come
+   *  from `lineCounts`. */
   function rowHeight(
     tabId: string,
     row: number,

@@ -18,10 +18,9 @@ export interface PageSearchApi<M extends { row: number }> {
     ) => void,
   ): SearchHandle<M>;
   clearSearchState(tabId: string): void;
-  /** `pending` is set on every partial (mid-scan) publication and absent on the completed one: the
-   *  toolbar's "has this scan finished" read (matchedRows returns null while set, so filtering
-   *  never hides a row the scan has not reached). `found` is the true, uncapped match count,
-   *  present whenever `matches` is; `undefined` only for a tab with no search state. */
+  /** `pending` is set on every partial (mid-scan) publication and absent on the completed one; matchedRows returns
+   *  null while set so filtering never hides an unreached row. `found` is the true uncapped count, present whenever
+   *  `matches` is. */
   searchState: Record<
     string,
     {
@@ -51,18 +50,14 @@ function createSearchState<M extends { row: number }>(): {
   clearSearchState(tabId: string): void;
   matchedRows(tabId: string): number[] | null;
 } {
-  // Every writer (SearchToolbar.vue's startSearch/goNext/goPrev) replaces a tab's whole entry
-  // atomically (a scan publishes a new `matches` array, never pushes into one), so nothing below the
-  // top level needs reactivity. `reactive()` deep-wrapped every match in a Proxy for no benefit;
-  // shallowReactive tracks `searchState[id]` being set.
+  // Writers replace a tab's whole entry atomically (a scan publishes a new `matches` array), so only the top level
+  // needs reactivity; `reactive()` would Proxy every match for nothing.
   const searchState = shallowReactive({} as PageSearchApi<M>['searchState']);
 
   function clearSearchState(tabId: string): void {
     delete searchState[tabId];
-    // BrowseView.vue's split keys its own preview pane's keyvalue search state
-    // `${tabId}::preview` — not a real tab id, so it never closes on its own; it dies only when
-    // the browse tab that owns it does. A no-op for every instance of this factory that never has
-    // one (grid/documents/stream), harmless to widen generically here rather than per view.
+    // BrowseView.vue's split keys its preview pane's search state `${tabId}::preview`, not a real tab id; it dies
+    // only with its browse tab. A no-op for factories without one.
     delete searchState[`${tabId}::preview`];
   }
   registerTabRuntimeCleanup(clearSearchState);
@@ -122,13 +117,9 @@ export function createSinglePageSearch<M extends { row: number }>(
   });
 }
 
-// The match set plus current-match computed that DocumentView.vue, KeyValueView.vue and
-// ConsoleResultGrid.vue each built, rebuilt only when the search result changes (a completed scan
-// or prev/next), not per cell. `col`'s type differs ('field' | 'value' for key/value, a page column
-// index elsewhere). `tabId` is a function so the computed re-tracks when a caller's prop changes.
-//
-// A nested Map/Set gives `has` O(1) lookup without a `${row}:${col}` string allocation per match
-// per rebuild (row is a native number; col is whatever primitive C already is).
+// Match set plus current-match computed shared by DocumentView.vue, KeyValueView.vue and ConsoleResultGrid.vue,
+// rebuilt only when the search result changes. `tabId` is a function so the computed re-tracks. A nested Map/Set
+// gives O(1) `has` without a per-match string key.
 export function createMatchIndex<C>(
   state: Record<string, { matches: { row: number; col: C }[]; index: number }>,
   tabId: () => string,
@@ -136,11 +127,8 @@ export function createMatchIndex<C>(
   has(row: number, col: C): boolean;
   isCurrent(row: number, col: C): boolean;
 } | null> {
-  // A bare Next/Prev moves only `index` (SearchToolbar.vue's goNext/goPrev replace the entry with
-  // `{ ...e, index }`), so this computed's tracked dependency, `state[tabId()]`'s reference,
-  // changes though `entry.matches` is the same array. Vue's computed cannot see nested fields of a
-  // shallowReactive state, so this keeps its own memo keyed on `entry.matches` identity: Next/Prev
-  // rebuilds nothing, only a new match array (scan tick or completed scan) pays the O(matches)
+  // Next/Prev replace the entry with the same `entry.matches`, changing only the state reference; a computed cannot
+  // see nested shallowReactive fields. Own memo keyed on `entry.matches` identity: only a new match array pays the
   // rebuild.
   let lastMatches: { row: number; col: C }[] | null = null;
   let lastByRow: Map<number, Set<C>> | null = null;

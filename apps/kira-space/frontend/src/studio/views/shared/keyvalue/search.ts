@@ -2,10 +2,8 @@ import { cellMatch, keyValueRowScanner, regexTextCap, runPageScan } from '../pag
 import { createSinglePageSearch, type RunSearch } from '../page/search';
 import { getPage, pageVersion } from './page';
 
-// Mirrors views/grid/search.ts exactly, narrowed to KeyValuePage's two fixed semantic columns
-// (`fields`/`values`) instead of a tabular page's caller-defined column set — 'field'/
-// 'value' are close enough to 'col' that this stays `col: 'field' | 'value'` rather than an
-// index, since there is no columns/chunks array to index into here.
+// Mirrors views/grid/search.ts, narrowed to KeyValuePage's two fixed columns: `col: 'field' | 'value'` instead of an
+// index, since there is no columns array.
 export interface Match {
   row: number;
   col: 'field' | 'value';

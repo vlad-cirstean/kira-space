@@ -4,10 +4,8 @@ import type { SelectedCell } from '../../../state/cellSelection';
 import { useConnectionsStore } from '../../../state/connections';
 import type { CellFormat } from './formats';
 
-/** Adds: 'no-primary-key' (no row identity); 'value-truncated' (buffer holds the first 64 KB, so committing would
- *  overwrite the full value; refused); 'masked' (preview shows a redaction; checked first: the one reason fixable by
- *  turning preview off); 'generated-column' and 'pending-delete' (the grid's `onBeforeEditCell`/`stageEdit` refuse
- *  these). */
+/** Adds 'no-primary-key', 'value-truncated' (buffer is the first 64 KB; committing would overwrite the full value),
+ *  'masked' (checked first: fixable by turning preview off), 'generated-column' and 'pending-delete'. */
 export type ReadOnlyReason =
   | 'masked'
   | 'connection-lost'

@@ -22,10 +22,8 @@ const props = defineProps<{
   /** Live read of the owner's open flag: at unmount the parent's `v-if` has flipped but this
    *  component's props are stale, so a boolean prop would still read true. */
   isOpen: () => boolean;
-  /** The grid's own mask preview state — this component is shared with documents/
-   *  keyvalue, neither of which has a masking concept, so this stays `undefined` (falsy) there.
-   *  Search itself is unaffected either way (it always scans stored values, the "not a
-   *  security boundary" framing) — this only controls whether the one-line note below shows. */
+  /** The grid's mask preview state; `undefined` for documents/keyvalue (no masking). Search always scans stored
+   *  values; this only controls the one-line note. */
   maskPreviewOn?: boolean;
 }>();
 
@@ -92,11 +90,9 @@ function startSearch(autoScroll = true): void {
   }
   scanning.value = true;
   foundSoFar.value = 0;
-  // `runChunkedScan`'s `done` resolves with the partial match list on cancellation (how cancel()
-  // can be awaited), but a superseded scan's `resolve` lands on a later animation frame, after
-  // `startSearch` replaced `handle`. Capturing this call's handle in `thisHandle` and testing
-  // identity (in onProgress and `.then`) stops a superseded tick or resolution from touching
-  // `searchState`/`scanning`, including after close()/onUnmounted() (the newer handle is `null`).
+  // `runChunkedScan`'s `done` resolves with partial matches on cancel, but a superseded scan resolves a frame later,
+  // after `startSearch` replaced `handle`. Testing `thisHandle` identity in onProgress and `.then` stops a stale tick
+  // from touching `searchState`/`scanning`, including after close()/unmount.
   let thisHandle: SearchHandle<M>;
   try {
     thisHandle = props.api.runSearch(
@@ -107,26 +103,17 @@ function startSearch(autoScroll = true): void {
         wholeWord: wholeWord.value,
         regex: regex.value,
       },
-      // Every tick — the priority window's own pre-scan included — publishes into
-      // searchState itself, not just this toolbar's local counter, so highlighting updates as the
-      // scan runs rather than only once at the end. `pending: true` is what tells
-      // matchedRows() (search.ts) not to filter on an answer the scan hasn't finished yet.
+      // Every tick, the priority pre-scan included, publishes into searchState so highlighting updates mid-scan.
+      // `pending: true` tells matchedRows() not to filter yet.
       (found, rowsScanned, _totalRows, soFar) => {
         if (handle !== thisHandle) return;
         foundSoFar.value = found;
-        // `rowsScanned === 0` is scan.ts's priority-tick marker (every main-pass tick reports the
-        // row scanned up to, > 0 on a non-empty page). The priority window's `soFar` is a different
-        // array, so an index into it means nothing once the main pass replaces `matches` wholesale:
-        // reset on the priority tick, one frame before that replacement (scan.ts calls runMainPass()
-        // synchronously at the end of the priority frame). Main-pass ticks after it are append-only
-        // and ascending, so an existing index keeps pointing at the same match as `soFar` grows.
+        // `rowsScanned === 0` marks scan.ts's priority tick. Its `soFar` is a different array than the main pass's
+        // `matches`, so reset the index there; later ticks are append-only and ascending.
         const previousIndex = props.api.searchState[props.tabId]?.index ?? -1;
         const index = rowsScanned === 0 ? -1 : previousIndex;
-        // Publish `soFar` by reference, not `[...soFar]` per tick (a full copy of up to
-        // MAX_SCAN_MATCHES entries per animation frame): runChunkedScan only appends to a published
-        // array and every consumer here treats it as read-only (matchedRows/createMatchIndex iterate
-        // or index). `soFar`'s `readonly M[]` type (scan.ts) is the caller half of that contract;
-        // this cast matches what `searchState`'s field type assumes.
+        // Publish `soFar` by reference, not a per-frame copy of up to MAX_SCAN_MATCHES entries: runChunkedScan only
+        // appends and consumers treat it as read-only (`readonly M[]` in scan.ts).
         props.api.searchState[props.tabId] = { matches: soFar as M[], index, pending: true, found };
       },
     );
@@ -136,20 +123,15 @@ function startSearch(autoScroll = true): void {
     scanning.value = false;
     return;
   }
-  // Seeded after runSearch started a scan (ticks are rAF-deferred, so this precedes the first),
-  // not earlier, which would clear a valid previous match set on a synchronous regex error above.
-  // Without a priority window (keyvalue passes none) the first main-pass tick's `rowsScanned` is
-  // never 0, so nothing else would reset `previousIndex` from the previous completed query's value.
+  // Seeded after runSearch starts a scan, not earlier: a synchronous regex error would clear a valid previous match
+  // set. Without a priority window (keyvalue) no tick has `rowsScanned` 0 to reset `previousIndex`.
   props.api.searchState[props.tabId] = { matches: [], index: -1, pending: true, found: 0 };
   handle = thisHandle;
   thisHandle.done.then(({ matches, found, matchedRows }) => {
     if (handle !== thisHandle) return;
     scanning.value = false;
-    // A match the user navigated to mid-scan survives the scan finishing instead of snapping back to
-    // the first hit. During the main pass `soFar` is `matches` (scan.ts appends into and resolves
-    // the same array), strictly ascending, so an index into the partial list identifies the same
-    // match in the final one; the bounds check below is belt-and-braces. autoScroll fires only when
-    // the user never navigated.
+    // A match navigated to mid-scan survives the scan finishing. During the main pass `soFar` is the final ascending
+    // `matches`, so an index identifies the same match; autoScroll fires only if the user never navigated.
     const navigatedIndex = props.api.searchState[props.tabId]?.index ?? -1;
     const navigated = navigatedIndex >= 0 && navigatedIndex < matches.length;
     const index = navigated ? navigatedIndex : matches.length > 0 ? 0 : -1;
@@ -165,10 +147,8 @@ function startSearch(autoScroll = true): void {
   });
 }
 
-// Every keystroke used to restart the whole (potentially many-frame) scan. useFindBar debounces
-// the query run (TIMING.search); the toggles (matchCase/wholeWord/regex) stay immediate, since a
-// checkbox click is a single, deliberate action, not a typing stream. `closed` drops a debounced
-// run that lands after the bar closed.
+// useFindBar debounces the query run (TIMING.search); toggles stay immediate (one deliberate click). `closed` drops a
+// debounced run landing after close.
 let closed = false;
 function onQuery(): void {
   if (!closed) startSearch();

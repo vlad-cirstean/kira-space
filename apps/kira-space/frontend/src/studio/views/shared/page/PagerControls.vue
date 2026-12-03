@@ -5,12 +5,9 @@ import { t } from '@theme/i18n';
 import CatalogText from '@theme/i18n/CatalogText.vue';
 import { computed, ref, watch } from 'vue';
 
-// The first/prev/page-jump/next/last pager DataToolbar.vue and DocumentView.vue each
-// wrote out — same five controls, same order, same pageDisplay/pageInputValue/pageCount/onJump
-// computeds, differing only in their data-testid prefix and the "count first" tooltip's noun.
-// Uses the document view's own icon spelling (arrow-left/arrow-right for prev/next) — the
-// grid's own chevron-left/chevron-right pair for First and Previous rendered two identical
-// glyphs side by side, which this fixes by construction.
+// First/prev/page-jump/next/last pager shared by DataToolbar.vue and DocumentView.vue; only the testid prefix and
+// "count first" noun differ. Uses arrow-left/arrow-right for prev/next: the grid's chevron pair rendered two
+// identical glyphs.
 const props = defineProps<{
   pageIndex: number;
   pageSize: number;
@@ -25,11 +22,8 @@ const emit = defineEmits<{ first: []; prev: []; next: []; last: []; jump: [pageI
 
 const pageDisplay = computed(() => props.pageIndex + 1);
 
-// A plain `:value="pageDisplay"` fights the user's typing: any unrelated reactive read this
-// component makes forces a re-render, and Vue reasserts the bound value on the DOM input
-// regardless of whether pageDisplay itself changed — wiping out whatever the user has typed but
-// not yet committed. Mirroring it through its own ref, kept in sync with pageDisplay only when
-// the page advances, avoids the fight.
+// A plain `:value="pageDisplay"` fights typing: any unrelated re-render reasserts the bound value and wipes
+// uncommitted input. Mirror it through a ref synced only when the page advances.
 const pageInputValue = ref(String(pageDisplay.value));
 watch(pageDisplay, (v) => {
   pageInputValue.value = String(v);
@@ -40,12 +34,8 @@ const pageCount = computed(() => {
   return Math.max(1, Math.ceil(props.count / props.pageSize));
 });
 
-// A rejected jump (non-numeric, or < 1) used to leave
-// pageInputValue exactly as the user left it forever — the box's own resync only ever runs off
-// `watch(pageDisplay, ...)` above, which fires only when the page changes, so a rejected
-// jump (nothing changes) never touched it. And a jump past the last known page was never clamped
-// here at all (state.ts's own goToPage only clamps at 0), so typing e.g. 99 against a 3-page
-// result silently asked for an offset far past the end.
+// A rejected jump (non-numeric, < 1) must resync `pageInputValue`, which the `pageDisplay` watch does not do since
+// nothing changed. Clamp past the last known page: state.ts's goToPage clamps only at 0.
 function onJump(e: Event): void {
   const value = Number((e.target as HTMLInputElement).value);
   const valid = Number.isInteger(value) && value >= 1;

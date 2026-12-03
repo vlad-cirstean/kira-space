@@ -1,11 +1,8 @@
 import type { Page } from '@shared/protocol/page';
 import { applyLoadFailure, beginOp } from '../viewOp';
 
-// The load() frame every paged view's store wraps around its own `data.read` call: op stamp,
-// supersede/tab-closed guards, a page-kind check thrown as an error, and the
-// applyLoadFailure/onFailure catch tail. What differs per view (the request payload, which runtime
-// fields a successful page populates, any extra per-view reaction) stays with the caller:
-// `apply` runs the caller's own assignments after the kind check the frame already ran.
+// load() frame for every paged view's `data.read`: op stamp, supersede/tab-closed guards, page-kind check, failure
+// tail. `apply` runs the caller's assignments after the kind check.
 
 interface LoadFrameRuntime {
   status: string;

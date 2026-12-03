@@ -420,10 +420,9 @@ export function toRelaxedText(body: string): string {
   return JSON.stringify(canonicalToRelaxed(parsed), null, 2);
 }
 
-// Plain-JSON copy. Canonical and Relaxed keep `$` annotations (mongoimport/mongosh need them; autocomplete.spec.ts
-// and interaction.spec.ts pin it). Resolves every wrapper `detectWrapper` recognises: ObjectId/RegExp/Code to string,
-// Date to ISO-8601, numeric wrappers to a JSON number (precision loss past `MAX_SAFE_INTEGER`; no lossless 64-bit
-// JSON number exists); Binary/Timestamp/DBRef/MinKey/MaxKey keep the wrapper with leading `$` stripped.
+// Plain-JSON copy. Canonical and Relaxed keep `$` annotations (mongoimport/mongosh need them). Numeric wrappers
+// become a JSON number (precision loss past `MAX_SAFE_INTEGER`); Binary/Timestamp/DBRef/MinKey/MaxKey keep the
+// wrapper with the leading `$` stripped.
 function ejsonToPlain(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(ejsonToPlain);
   if (!isPlainObject(value)) return value;

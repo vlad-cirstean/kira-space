@@ -18,10 +18,8 @@ import {
 import { keyValueHost } from './host';
 import { getPage, setPage } from './page';
 
-// Mirrors views/documents/state.ts's DataViewRuntime shape, narrowed: no expand/collapse memory (a
-// redis key's rows are flat). `searchOpen` mirrors grid/state.ts (a per-tab UI flag). Keyed by
-// `viewKey`: a real KeyValue tab's id, or BrowseView.vue's `${tab.id}::preview` for the split's
-// preview pane (host.ts's seam).
+// Mirrors views/documents/state.ts's DataViewRuntime, minus expand memory (redis rows are flat). Keyed by `viewKey`:
+// a KeyValue tab id, or `${tab.id}::preview` for the browse split's preview pane.
 interface KeyValueViewRuntime extends PagedViewRuntime {
   rowCount: number;
   prevToken: string | null;
@@ -49,10 +47,8 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
       },
     });
 
-  // Mirrors views/grid/state.ts's own `load()` — `revertPageIndexOnFailure`, when
-  // given, is the pageIndex this tab was showing before its caller optimistically advanced it. A
-  // failed or cancelled load never calls setPage, so without this the pager would show the new page
-  // number while the grid still renders the old page's rows.
+  // `revertPageIndexOnFailure`: the pageIndex before the caller optimistically advanced it. A failed or cancelled
+  // load never calls setPage, so without it the pager shows the new number over the old rows.
   async function load(
     viewKey: string,
     cursor?: PageCursor,
@@ -65,12 +61,8 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     if (cursor) {
       effectiveCursor = cursor;
     } else {
-      // A hash/set/zset/stream key's page is cursor-paged (redis/read.ts's readScanFamily/
-      // readStream), and an `offset` cursor is neither honoured nor rejected: it silently restarts
-      // the scan. So a no-cursor load (Refresh, a sibling tab's mutation, a post-Save reload) on any
-      // page but the first of such a key must ask for page one and reset the tab's pager to match,
-      // not send an offset the server ignores while the pager claims a later page. A list key's
-      // LRANGE offset strategy is unaffected. Mirrors KeyValuePane's `prevDisabled`.
+      // A hash/set/zset/stream page is cursor-paged and an `offset` cursor silently restarts the scan. A no-cursor
+      // load on a later page must ask for page one and reset the pager. List keys (LRANGE offset) are unaffected.
       const currentPage = getPage(viewKey);
       if (currentPage && currentPage.position.strategy !== 'offset') {
         effectiveCursor = firstPageCursor();
@@ -79,11 +71,8 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
         effectiveCursor = pageOffsetCursor(host.pageIndex, host.pageSize);
       }
     }
-    // A load in flight for this viewKey (the row it previously showed) must be cancelled, not just
-    // superseded client-side: runPagedLoad only stamps a fresh opId, so the stale response is
-    // dropped (`rt.opId !== opId`) but the backend read (a real Redis/S3 call) kept running.
-    // Clicking through N keys left N-1 discarded backend reads. Mirrors FkPreviewPopover.vue's
-    // opsCancel-on-supersede.
+    // Cancel the in-flight load for this viewKey, not just supersede it: a stale response is dropped but the backend
+    // read (Redis/S3) keeps running, so clicking through N keys leaves N-1 wasted reads.
     if (rt.opId) stopOp(rt);
 
     await runPagedLoad({
@@ -133,10 +122,8 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     await runTabCount(rt, { tabId: viewKey, connectionId, path: host.path, filter: null });
   }
 
-  // hash/set/zset/stream's cursor strategy is preferred when available,
-  // falling back to `pageIndex`-tracked offset paging (a list key's LRANGE offset strategy has no
-  // token to advance by). Only stop/goNext/goPrev are exposed — this view has no goFirst/goLast/
-  // goToPage (a key's rows have no addressable position to jump to the way a table's do).
+  // Cursor strategy preferred; falls back to `pageIndex` offset paging (list keys have no token). Only
+  // stop/goNext/goPrev: a key's rows have no addressable position to jump to.
   const { stop, goNext, goPrev, restart } = createPageNavigation({
     tab: (viewKey) => keyValueHost(viewKey) ?? undefined,
     patch: (viewKey, p) => keyValueHost(viewKey)?.patch(p),
@@ -181,18 +168,13 @@ export const useKeyValueViewStore = defineStore('keyValueView', () => {
     goNext,
     goPrev,
     setPageSize,
-    // Written by KeyValueView.vue's own catch around onDeleteKey — the popover-local
-    // editError/objectSaveError/addError refs already cover the edit/add surfaces,
-    // this is what was missing: delete has no popover to hold a local ref, so it gets the shared
-    // per-tab field every other immediate-mutation view uses.
+    // Written by KeyValueView.vue's catch around onDeleteKey: delete has no popover to hold a local error ref.
     setActionError,
     toggleSearchOpen,
     setSearchOpen,
   };
 });
 
-// project/ no longer imports this module directly — it reaches reload through
-// state/viewCommands.ts's registry instead. Registered eagerly here (module scope, explicit pinia
-// singleton) since this module is reached via the static import chain before app.use(pinia) runs
-// (state/viewCommands.ts's own comment: an unregistered kind throws here, it does not no-op).
+// Registered eagerly at module scope with the explicit pinia singleton: this module loads via the static import chain
+// before app.use(pinia) runs, and an unregistered kind throws in state/viewCommands.ts.
 registerTabReload('keyvalue', (tabId) => useKeyValueViewStore(pinia).reload(tabId));

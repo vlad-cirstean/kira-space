@@ -48,10 +48,9 @@ function compilePattern(q: SearchQuery): RegExp {
   return compileSearchPattern(q.text, q);
 }
 
-// A nested quantifier (`(a+)+$`) backtracks catastrophically on one long cell. Chunking bounds rows
-// between frames, not one in-flight `exec`, so the main thread blocks and Stop cannot run. A full
-// fix needs a worker with a per-scan timeout; capping text per cell in regex mode bounds the worst
-// case. Literal and whole-word queries compile to escapeRegExp output, so only regex mode applies it.
+// A nested quantifier (`(a+)+$`) backtracks catastrophically on one long cell. Chunking bounds rows between frames,
+// not one in-flight `exec`, so Stop cannot run. Capping text per cell in regex mode bounds the worst case; a full fix
+// needs a worker with a timeout. Literal and whole-word queries are escaped, so only regex mode applies the cap.
 export const REGEX_SCAN_TEXT_CAP = 10_000;
 
 /** REGEX_SCAN_TEXT_CAP for a regex query, none for literal/whole-word. */
@@ -89,18 +88,13 @@ export function eachMatch(
   }
 }
 
-// Searches the loaded page only, in chunks per animation frame; a new keystroke cancels and
-// restarts.
+// Searches the loaded page in per-frame chunks; a new keystroke cancels and restarts.
 //
-// `opts.priority` is scanned first in its own frame (reported through `onProgress`), then the
-// ascending pass runs from row 0 and rebuilds `matches` from scratch, so the final array is
-// strictly ascending and the priority rows are scanned twice (cheap). `onProgress`'s 4th argument
-// is the matches so far: the priority window's own for the priority tick, else `matches`.
+// `opts.priority` is scanned first in its own frame, then the ascending pass rebuilds `matches` from row 0, so
+// priority rows are scanned twice. `onProgress`'s 4th argument is the matches so far.
 //
-// Both passes append through `appendCapped`: it stops growing the array at `MAX_SCAN_MATCHES`
-// (or `opts.cap`, tests only) but `found` keeps the true total, so the toolbar can say "N of
-// `<found>` (first `<matches.length>` shown)". Each row's matches go through a scratch buffer and
-// append as one ascending run.
+// `appendCapped` stops growing the array at `MAX_SCAN_MATCHES` (or `opts.cap`, tests only) while `found` keeps the
+// true total.
 export function runChunkedScan<M>(
   totalRows: number,
   scanRow: (row: number, pattern: RegExp, out: M[]) => void,
@@ -222,10 +216,8 @@ export function tabularRowScanner<M>(
   };
 }
 
-/** Two-chunk field/value scan for keyvalue and console's keyvalue branch; `cols` supplies the
- *  caller's column spelling (`'field'|'value'` or `0|1`). Chunks are never null
- *  (KeyValuePageBuilder.push takes strings), so no isNull check. `regexTextCap`: as in
- *  tabularRowScanner. */
+/** Two-chunk field/value scan for keyvalue and console's keyvalue branch; `cols` is the caller's column spelling.
+ *  Chunks are never null, so no isNull check. */
 export function keyValueRowScanner<M, C>(
   page: { fields: TextColumnChunk; values: TextColumnChunk },
   cols: [C, C],

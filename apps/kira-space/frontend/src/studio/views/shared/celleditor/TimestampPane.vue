@@ -83,10 +83,9 @@ const calendarAnchorRef = ref<HTMLElement | null>(null);
 const calendarTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 const pickerDate = computed(() => parsed.value?.date ?? new Date());
 
-// The day cell lives in PopoverContent, which reka teleports outside `.editor-body`; `onEditorBlur` stages only when
-// focus crosses that subtree. Once the cell is removed on close the browser drops focus with nothing inside to blur
-// from, and the pick is silently lost (cell-editor.spec.ts day-pick-then-blur). Returning focus to this trigger
-// restores an element inside to blur from.
+// The day cell lives in PopoverContent, teleported outside `.editor-body`; `onEditorBlur` stages only when focus
+// crosses that subtree. On close the browser drops focus with nothing to blur from and the pick is lost; returning
+// focus to this trigger restores an element to blur from.
 const { focused: triggerFocused } = useFocus(computed(() => calendarTriggerEl.value?.$el));
 watch(calendarOpen, (open) => {
   if (!open) void nextTick().then(() => (triggerFocused.value = true));

@@ -10,11 +10,8 @@ import { createImmediateMutator } from '../immediateMutation';
 import { keyValueHost } from './host';
 import { useKeyValueViewStore } from './state';
 
-// Keyvalue mutates immediately (mirrors views/documents/mutations.ts's discipline exactly) — no
-// pendingChanges.ts-style staged plan, no preview step.
-//
-// The same two reserved sentinels as engine/adapters/redis/mutate.ts (`_key`/`$value`) — see
-// that file's own comment for why `plan.path` alone can't name the target key.
+// Mutates immediately: no staged plan, no preview step. Uses the same reserved sentinels as
+// engine/adapters/redis/mutate.ts (`_key`/`$value`); `plan.path` alone cannot name the target key.
 const KEY_SENTINEL = '_key';
 const VALUE_SENTINEL = '$value';
 // S3 only: the ETag of the body the editor opened, so a save refuses a replaced object.
@@ -59,10 +56,8 @@ function confirmAclReset(detail: string): Promise<boolean> {
 }
 
 export async function deleteKey(viewKey: string, keyName: string): Promise<void> {
-  // The key this tab was showing is now gone — reload still runs (mirrors deleteDocument's own
-  // unconditional reload) so a stale row set never lingers; the read that follows surfaces the
-  // ordinary "key no longer exists" query-time condition (read.ts's own precedent) rather than
-  // this module inventing a second way to report the same fact.
+  // The key is gone, but reload still runs so no stale rows linger; the read surfaces the ordinary "key no longer
+  // exists" condition.
   await mutate(viewKey, [{ kind: 'delete', key: { [KEY_SENTINEL]: keyName } }], (host) => {
     // P43 F11/D15: a deleted key's own container level (the level a Browse tab shows) just lost
     // a member — a no-op when no Browse tab is open (browseInvalidate's own contract).
@@ -70,12 +65,9 @@ export async function deleteKey(viewKey: string, keyName: string): Promise<void>
   });
 }
 
-// Scoped to string-type keys only (same as edit — see redis/mutate.ts's assertEditableType).
-// Unlike edit/delete, there is no existing key for `plan.path` to already point at, so the new
-// key's name travels entirely through the `insert` op's own `_key`/`$value` sentinels; the plan's
-// path only needs to resolve to the right database (the current host's own path already does).
-// On success this opens the new key in its own tab rather than reloading the current one — the
-// current view is still showing an unrelated, still-existing key.
+// String-type keys only. No existing key for `plan.path` to point at, so the new key's name travels through the
+// `insert` op's `_key`/`$value` sentinels; the path only resolves the database. Opens the new key in its own tab; the
+// current view shows an unrelated key.
 export async function addKey(
   viewKey: string,
   newKeyName: string,

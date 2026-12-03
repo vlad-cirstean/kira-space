@@ -122,11 +122,9 @@ const actionsBuffer = {
   isDirty: computed(() => isDirty.value || selectedCell.value.original !== undefined),
 };
 
-// What `detected` reads, separate from `doc` and not updated per keystroke: `doc` also takes byte-level round-trip
-// writes from the decoded-text and timestamp panes, and re-detecting against those intermediate encodings could drop
-// the pane out of its format mid-keystroke (base64's 20-char floor rejects short base64). Once the format is in
-// PINNED_FORMATS (every format with a translate pane) it stays for the editing session; pane-less formats re-detect
-// live.
+// `detected` is separate from `doc` and not updated per keystroke: re-detecting against the translate panes'
+// intermediate encodings could drop the pane out of its format mid-keystroke. Formats in PINNED_FORMATS stay for the
+// editing session; pane-less formats re-detect live.
 const PINNED_FORMATS = new Set<CellFormat>([
   'hex',
   'base64',

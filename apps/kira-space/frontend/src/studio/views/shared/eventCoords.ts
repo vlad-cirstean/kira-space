@@ -1,8 +1,6 @@
-// A template handler closing over a v-for/scoped-slot variable (`@click="onCellClick(row, col)"`) cannot be cached by
-// Vue's compiler (`hasScopeRef`), so every row/cell allocates a new closure each render, scroll included. Bind a
-// stable module-scope `on*FromEvent` function instead and recover row/column from a data-* attribute; the walk up
-// `parentElement` covers a listener on a child cell with the index on an ancestor row. `datasetKey` is the camelCase
-// dataset name ("row" for `data-row`).
+// A template handler closing over a v-for variable cannot be cached by Vue's compiler, so each row/cell allocates a
+// closure per render. Bind a module-scope `on*FromEvent` function and recover row/column from a data-* attribute;
+// `datasetKey` is the camelCase dataset name.
 export function datasetNumber(target: EventTarget | null, datasetKey: string): number | null {
   let el = target instanceof HTMLElement ? target : null;
   while (el) {

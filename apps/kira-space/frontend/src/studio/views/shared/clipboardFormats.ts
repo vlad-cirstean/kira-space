@@ -96,11 +96,9 @@ export function rowsToJson(rows: RowSnapshot[]): string {
   );
 }
 
-// Generated statement for the user to review, same trust boundary as the WHERE clause: every value is quoted text or
-// bare NULL. Identifiers via `quoteIdent`, values via `quoteLiteral` (dialect-driven: `"col"` is a string on MySQL
-// without ANSI_QUOTES and ClickHouse). A truncated value is never a literal (a comment names the column). Hex uses
-// each dialect's binary literal (Postgres '\\x..', MySQL/SQLite X'..', ClickHouse unhex('..')); quoted "0x.." would
-// store characters.
+// Statement for the user to review, same trust boundary as the WHERE clause: values are quoted text or bare NULL via
+// `quoteLiteral`, identifiers via `quoteIdent`. A truncated value is never a literal. Hex uses the dialect's binary
+// literal; quoted "0x.." would store characters.
 function binaryLiteral(dialect: SqlDialect | undefined, hex: string): string {
   if (dialect === 'postgres') return `'\\x${hex}'`;
   if (dialect === 'clickhouse') return `unhex('${hex}')`;

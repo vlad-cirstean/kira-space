@@ -1,16 +1,9 @@
-// Candidate lists for DocumentView.vue's filter/SORT boxes, plus sampling field names for the Mongo
-// *console*. Both jobs read "field names sampled from documents actually loaded" through two doors:
-// the filter/sort box functions below take an explicit `fieldNames` list a caller already has
-// (DocumentView.vue's `fieldNamesOnPage(tabId)`, a per-tab read); the console has no page of its
-// own, so `registerMongoFieldSample`/`mongoFieldNamesFor` is a small connection-scoped store
-// DocumentView.vue pushes into whenever its page changes, keyed by (connectionId, collectionPath),
-// never by tabId, so a console opened on the same collection from a different tab still sees it.
-// Promoted here because biome.json forbids views/console/** importing views/documents/** (the rule
-// clipboardFormats.ts was promoted for).
+// Candidate lists for DocumentView.vue's filter/sort boxes, plus field-name sampling for the Mongo console. The
+// console has no page, so `registerMongoFieldSample`/`mongoFieldNamesFor` is a connection-scoped store
+// DocumentView.vue pushes into, keyed by (connectionId, collectionPath), never tabId. Lives here because biome.json
+// forbids views/console/** importing views/documents/**.
 //
-// This is a SAMPLE, not a schema: it offers what has been seen, degrades to nothing when nothing has
-// been loaded, and is never cached server-side (a Mongo collection has no declared field set to
-// cache, as adapters/mongo/adapter.go's `Columns: []`).
+// A SAMPLE, not a schema: offers what has been seen, nothing when nothing is loaded, never cached server-side.
 
 import type { Completion } from '@workbench/editor/fieldCompletion';
 import { defineStore } from 'pinia';
@@ -65,11 +58,9 @@ export function mongoSortCandidates(fieldNames: readonly string[]): Completion[]
 }
 
 export const useMongoFieldSampleStore = defineStore('mongoFieldSample', () => {
-  // connectionId + the collection's own tree path (e.g. "database:db/collection:widgets")
-  // -> every field name any document tab for that collection has loaded, unioned across tabs.
-  // rowKey (project/state/tree.ts) is reused verbatim for the key shape, not because this is tree
-  // state, but so the two can never disagree about what "this collection" means. Returned as a
-  // named property directly (not toRefs) — a Record with dynamic keys.
+  // connectionId + collection tree path -> every field name any tab for that collection has loaded. `rowKey` is
+  // reused so the key shape cannot disagree with tree state. A named property, not toRefs: a Record with dynamic
+  // keys.
   const byCollection = reactive<Record<string, string[]>>({});
 
   /** Called by DocumentView.vue whenever its own loaded page changes — never by a CompletionSource,

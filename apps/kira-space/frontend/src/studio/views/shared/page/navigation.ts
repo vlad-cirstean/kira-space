@@ -1,13 +1,9 @@
 import type { PageCursor } from '@shared/protocol/dataOps';
 import { stopOp } from '../viewOp';
 
-// documents/state.ts, grid/state.ts and shared/keyvalue/state.ts each declared the
-// same stop/goNext/goPrev/goFirst/goLast/goToPage/resetTokens bodies, differing only in their own
-// tab accessor pair (findDocumentTab/patchDocumentTabState, findDataTab/patchDataTabState,
-// keyValueHost/host.patch). `host` below is that pair, generalized. stream/state.ts is
-// deliberately NOT built on this: its own goNext is token-only with no offset fallback and no
-// `pageIndex` to track (StreamTabState carries none, by design — a browse tab has no addressable
-// position to go back to), and it has no goPrev/goFirst/goLast/goToPage at all.
+// Shared stop/goNext/goPrev/goFirst/goLast/goToPage/resetTokens for documents, grid and keyvalue; `host` is each
+// view's tab accessor pair. stream/state.ts does not use this: its goNext is token-only, with no `pageIndex` and no
+// other navigation.
 
 export interface PageNavRuntime {
   opId: string | null;
@@ -57,15 +53,9 @@ export function createPageNavigation<
     stopOp(host.runtime(id));
   }
 
-  // The cursor choice: prefer the token when one is available, falling back to offset — the
-  // pager position (pageIndex) always advances by one regardless of which strategy served it.
-  //
-  // A second Next click landing before the first click's read returns used to
-  // reuse the *first* click's stale nextToken (the successful load hadn't refreshed it yet) while
-  // pageIndex had already been bumped twice — the pager showed page 3 over page 2's
-  // requested-but-not-yet-applied rows. rt.opId !== null means a load for this tab is still in
-  // flight; ignoring the stray click until it resolves means prevIndex below is always the index
-  // of the last page that landed, not a second optimistic guess stacked on the first.
+  // Prefer the token, fall back to offset; `pageIndex` advances by one either way. A second Next before the first
+  // read returns would reuse the stale nextToken while `pageIndex` bumped twice. `rt.opId !== null` means a load is
+  // in flight: ignore the click so `prevIndex` is the last landed page.
   async function goNext(id: string): Promise<void> {
     const tab = host.tab(id);
     if (!tab) return;

@@ -142,11 +142,9 @@ watch(
   },
 );
 
-// Arrow-key navigation across rows, one container handler. Duplicated rather than shared: `views/grpcrequest/**` may
-// not import `views/httprequest/**` (biome.json) and MetadataTable.vue is a literal copy. Column identity is
-// positional among a row's text inputs (`input:not([type=checkbox])` excludes the enabled checkbox; `, textarea`
-// covers `grow` cells). ArrowUp/ArrowDown steps rows for one-line cells only; newline or soft-wrapped values keep
-// native line movement.
+// Arrow-key navigation, one container handler. Duplicated: `views/grpcrequest/**` may not import
+// `views/httprequest/**` (biome.json). Column is positional among text inputs. ArrowUp/ArrowDown step rows for
+// one-line cells only.
 function textInputsIn(row: Element): (HTMLInputElement | HTMLTextAreaElement)[] {
   return Array.from(
     row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
