@@ -20,8 +20,8 @@ const emit = defineEmits<{ goToMatch: [row: number]; close: [] }>();
 const pageSearchFilterStore = usePageSearchFilterStore();
 const streamSearchStore = useStreamSearchStore();
 
-// Search walks loaded rows only and never queries (as views/shared/page/SearchToolbar.vue).
-// pageVersion.n is the explicit dependency since getPage reads a plain non-reactive Map.
+// Search walks loaded rows only, never queries. pageVersion.n is the explicit dependency since
+// getPage reads a non-reactive Map.
 const page = computed(() => {
   void pageVersion.n;
   return getPage(props.tabId);
@@ -39,7 +39,8 @@ function toggleFilter(): void {
 const query = ref(streamSearchStore.searchState[props.tabId]?.query ?? '');
 const entry = computed(() => streamSearchStore.searchState[props.tabId]);
 
-// The scan decodes every cell synchronously, so useFindBar debounces it; `closed` drops a debounced run landing after close.
+// The scan decodes every cell synchronously, so useFindBar debounces it; `closed` drops a run
+// landing after close.
 let closed = false;
 function searchNow(q: string): void {
   if (closed) return;
@@ -48,7 +49,8 @@ function searchNow(q: string): void {
   if (e && e.matches.length > 0) emit('goToMatch', e.matches[0]);
 }
 
-// Fetch more, poll or page change calls setPage and bumps pageVersion.n: re-scan without auto-scrolling, so a background poll never moves the viewport.
+// Fetch more, poll or page change bumps pageVersion.n: re-scan without auto-scrolling, so a poll
+// never moves the viewport.
 watch(page, () => {
   if (query.value !== '') streamSearchStore.runSearch(props.tabId, query.value);
 });
@@ -80,10 +82,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   closed = true;
-  // Still open: a tab switch, not a close. Keep the query, toggle and scan.
+  // Still open: a tab switch, not a close. Keep query, toggle and scan.
   if (props.isOpen()) return;
   streamSearchStore.clearSearchState(props.tabId);
-  // Cmd+F toggling the toolbar off unmounts without calling close() above, so reset here too (as views/shared/page/SearchToolbar.vue).
+  // Cmd+F toggling the toolbar off unmounts without close(), so reset here too.
   pageSearchFilterStore.setSearchFiltering(props.tabId, false);
 });
 </script>

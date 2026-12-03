@@ -12,8 +12,8 @@ import { beautifyJson, indentJson } from '../beautify';
 import { control } from '../bridge/control';
 import { useKeptReveal } from './useKeptReveal';
 
-// One-line value: data-font preview cut by the cell, full text in a tooltip. A secret shows dots; Reveal asks the OS gate, shows the value for a minute, then offers Copy; the agent never sees it.
-// `open` (backend cut the preview) shows the whole value under the line. `staged` (not stored yet, a held result's "Will set") has only a preview; a staged secret has `stagedReveal`, read behind the same gate.
+// One-line preview, full text in a tooltip. A secret shows dots; Reveal asks the OS gate, then
+// offers Copy; the agent never sees it.
 const props = defineProps<{
   entry: { id: string; type: string; secret: boolean; preview: string; previewTruncated: boolean };
   staged?: boolean;
@@ -29,15 +29,15 @@ function parsed(json: string): { ok: true; value: unknown } | { ok: false } {
   }
 }
 
-/** Strings raw, other JSON pretty-printed; the text of a whole value, as copied. */
+/** Strings raw, other JSON pretty-printed: the text of a whole value as copied. */
 function plainText(json: string): string {
   const p = parsed(json);
   if (!p.ok) return json;
   return typeof p.value === 'string' ? p.value : (indentJson(json) ?? json);
 }
 
-// One line: a string's first line, an object or list compacted; a cut preview is not valid JSON, so its
-// first line shows as it is with `…`.
+// A string's first line, or an object or list compacted; a cut preview is not valid JSON, so shown
+// as is with `…`.
 const line = computed(() => {
   const { preview, previewTruncated } = props.entry;
   const p = previewTruncated ? { ok: false as const } : parsed(preview);
@@ -45,7 +45,7 @@ const line = computed(() => {
     const [first = '', ...rest] = preview.split('\n');
     return previewTruncated || rest.length ? `${first}…` : first;
   }
-  // Compact from the source text: re-stringifying a parsed number would round a big integer.
+  // Compact from the source text: re-stringifying would round a big integer.
   if (typeof p.value !== 'string') {
     const r = beautifyJson(preview, 'compact');
     return r.ok ? r.text : preview;

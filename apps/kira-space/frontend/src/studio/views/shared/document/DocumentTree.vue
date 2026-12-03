@@ -5,7 +5,8 @@ import { wheelToHorizontal } from '@workbench/lib/wheelScroll';
 import { computed, ref } from 'vue';
 import { useDocumentRowsStore } from './rows';
 
-// Flat indented key/value lines out of visibleLines(): no CodeMirror, no per-node component recursion, so DOM cost is linear in what is on screen.
+// Flat indented key/value lines from visibleLines(): no per-node component recursion, so DOM cost
+// is linear in what is on screen.
 const props = defineProps<{ tabId: string; row: number }>();
 const emit = defineEmits<{ togglePath: [path: string] }>();
 
@@ -16,14 +17,15 @@ const lines = computed(() => {
   return documentRowsStore.visibleLines(props.tabId, props.row);
 });
 
-// Long scalars scroll sideways, not wrap: `rowHeight()` is exact (one LINE_H per node) and wrapping would break VirtualList's prefix sum.
-// Chrome-less scrolling plus a wheel handler (TabStrip.vue idiom): a plain wheel is vertical only.
+// Long scalars scroll sideways, not wrap: `rowHeight()` is exact (one LINE_H per node) and wrapping
+// would break VirtualList's prefix sum.
 const treeRef = ref<HTMLElement | null>(null);
 function onWheel(e: WheelEvent): void {
   if (wheelToHorizontal(treeRef.value, e)) e.preventDefault();
 }
 
-// 'bson' (a shell constructor call like ObjectId(...), or a canonical-EJSON fallback) reuses --kira-syntax-function, the hue CodeMirror gives a function-call name.
+// 'bson' (shell constructor call like ObjectId(...) or EJSON fallback) reuses
+// --kira-syntax-function.
 const TOKEN_CLASS: Record<'string' | 'number' | 'keyword' | 'bson', string> = {
   string: 'text-syntax-string',
   number: 'text-syntax-number',
@@ -33,14 +35,16 @@ const TOKEN_CLASS: Record<'string' | 'number' | 'keyword' | 'bson', string> = {
 </script>
 
 <template>
-  <!-- Chrome-less horizontal scrolling (TabStrip.vue idiom), zero vertical space so rowHeight()'s exact LINE_H accounting (rows.ts) is untouched. -->
+  <!-- Chrome-less horizontal scrolling, zero vertical space so rowHeight()'s exact LINE_H -->
+  <!-- accounting stays untouched. -->
   <div
     class="overflow-x-auto overflow-y-hidden text-kira-sm font-data scrollbar-none py-1"
     data-testid="document-tree"
     ref="treeRef"
     @wheel="onWheel"
   >
-    <!-- A line only as wide as its content grows scrollWidth past the panel: a plain 100% width would clip instead of scrolling. -->
+    <!-- A line as wide as its content grows scrollWidth past the panel; a plain 100% width -->
+    <!-- would clip. -->
     <div
       v-for="line in lines"
       :key="line.node.path"
@@ -61,7 +65,8 @@ const TOKEN_CLASS: Record<'string' | 'number' | 'keyword' | 'bson', string> = {
       <span v-if="line.node.key !== ''" class="shrink-0 text-syntax-property"
         >{{ line.node.key }}:</span
       >
-      <!-- Not clipped: max-content width lets this grow past the panel, reachable by scrolling sideways. -->
+      <!-- Not clipped: max-content width lets this grow past the panel, reachable by sideways -->
+      <!-- scroll. -->
       <span
         v-if="line.node.kind === 'scalar'"
         class="shrink-0"

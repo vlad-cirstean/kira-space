@@ -1,6 +1,6 @@
 import type { BeautifyMode, BeautifyResult } from '../../../beautify';
-// Support for ejson.ts's shell-literal scanner: node shape, container parse loop and indented/compact renderer. The shell
-// grammar tolerates a trailing comma and normalizes unquoted/single-quoted keys via the caller's keyText.
+// Support for ejson.ts's shell-literal scanner: node shape, container parse loop, renderer. The
+// shell grammar tolerates a trailing comma and unquoted/single-quoted keys.
 
 export type RawNode =
   | { kind: 'literal'; raw: string }
@@ -21,15 +21,20 @@ export function skipWs(c: Cursor): void {
 }
 
 export interface ContainerGrammar<C extends { text: string; i: number }> {
-  /** Present for an object container, absent for an array: parseContainer reads the shape and bracket pair from this alone. */
+  /**
+   * Present for an object container, absent for an array: parseContainer reads shape and brackets
+   * from this alone.
+   */
   parseKey?: (c: C) => string;
   parseValue: (c: C) => RawNode;
   skipWs: (c: C) => void;
   error: (offset: number) => Error;
 }
 
-/** Consumes the separator after an item: `,` (closing right there if a close bracket follows: trailing comma allowed), the
- * close bracket (`done: true`), or neither (scan error). */
+/**
+ * Consumes the separator after an item: `,` (trailing comma allowed before a close bracket), the
+ * close bracket (`done: true`), or neither (scan error).
+ */
 function consumeSeparator<C extends { text: string; i: number }>(
   c: C,
   close: string,
@@ -89,7 +94,7 @@ function parseArrayContainer<C extends { text: string; i: number }>(
   return { kind: 'array', items };
 }
 
-/** Object when `grammar.parseKey` is present, else array; `c` sits at the opening bracket. */
+/** Object when `grammar.parseKey` is present, else array; `c` is at the opening bracket. */
 export function parseContainer<C extends { text: string; i: number }>(
   c: C,
   grammar: ContainerGrammar<C>,
@@ -174,8 +179,10 @@ function renderCompact(node: RawNode, keyText: (raw: string) => string): string 
 
 export type ParseResult = { ok: true; node: RawNode } | { ok: false; offset: number };
 
-/** Parses `text` in full: one value, trailing whitespace, then every character must be consumed or `new ErrorClass(offset)`.
- * Catches `ErrorClass` and stack-overflow `RangeError` only; a stray `parseValue` bug still throws. */
+/**
+ * Parses `text` in full: one value, then every character consumed or `new ErrorClass(offset)`.
+ * Catches `ErrorClass` and stack-overflow `RangeError` only; a `parseValue` bug still throws.
+ */
 export function tryParse<C extends Cursor, E extends Error & { offset: number }>(
   text: string,
   parseValue: (c: C) => RawNode,

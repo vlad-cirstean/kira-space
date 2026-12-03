@@ -9,11 +9,12 @@ import { useApprovalsStore } from '@workbench/state/approvals';
 import { computed, ref } from 'vue';
 import { useSettingsStore } from '../../state/settings';
 
-// The values the agent asked the person to type: a row each (name, masked field) on one grid so fields line up. Every typed value is kept; a line under the rows says for how long and opens the retention setting.
-// Needed values block Send; stored ones (held from an earlier answer, same origin) sit in one collapsed box and may be replaced. A typed value lives only in the approvals store until the answer goes out.
+// Values the agent asked the person to type, one grid row each. Needed values block Send; stored
+// ones sit in a collapsed box and may be replaced. Typed values live only in the approvals store
+// until sent.
 const props = defineProps<{ itemId: string; inputs: readonly ApiInput[] }>();
 
-// Trigger spans the box; the content joins the panel grid so every field lines up with the needed ones.
+// Trigger spans the box; the content joins the panel grid so fields line up.
 const STORED_BOX =
   'col-span-full grid grid-cols-subgrid [&>[data-slot=collapsible-trigger]]:col-span-full [&>[data-slot=collapsible-content]]:col-span-full [&>[data-slot=collapsible-content]]:grid [&>[data-slot=collapsible-content]]:grid-cols-subgrid [&>[data-slot=collapsible-content]]:gap-y-2';
 
@@ -25,7 +26,7 @@ const stored = computed(() => props.inputs.filter((i) => i.state === 'stored'));
 const keepMinutes = computed(() => props.inputs[0]?.keepMinutes ?? 60);
 
 const typed = (name: string): string => store.inputs[props.itemId]?.[name] ?? '';
-// Spaces only: the store drops it as no value, so the field is marked instead of showing an error line.
+// Spaces only: the store drops it as no value, so the field is marked instead of showing an error.
 const spaces = ref<Record<string, boolean>>({});
 function onType(name: string, v: string): void {
   spaces.value = { ...spaces.value, [name]: v.length > 0 && v.trim() === '' };

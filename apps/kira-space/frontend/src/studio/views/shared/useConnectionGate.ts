@@ -4,7 +4,10 @@ import { type ComputedRef, computed } from 'vue';
 import { useTabsStore } from '../../../state/tabs';
 import { useConnectionsStore } from '../../state/connections';
 
-/** A restored tab shows only the reconnect button until pressed; nothing loads automatically. Reactive inside a `computed`. */
+/**
+ * A restored tab shows only the reconnect button until pressed; nothing loads automatically.
+ * Reactive inside a `computed`.
+ */
 export function tabNeedsReconnect(tabId: string, connectionId: string | null): boolean {
   const status = connectionId
     ? (useConnectionsStore().states[connectionId]?.status ?? 'disconnected')
@@ -12,8 +15,10 @@ export function tabNeedsReconnect(tabId: string, connectionId: string | null): b
   return !useTabsStore().isHydrated(tabId) || status !== 'connected';
 }
 
-/** Reconnect gate shared by grid/documents/keyvalue/stream/definition/console. `onLoad` varies: stream's skips a batch tab (each
- * poll consumes the queue); console passes nothing (hydrates without loading). */
+/**
+ * Reconnect gate shared by grid/documents/keyvalue/stream/definition/console. `onLoad` varies:
+ * stream's skips a batch tab; console passes none.
+ */
 export function useConnectionGate(
   tab: () => { id: string; connectionId: string | null },
   onLoad?: () => Promise<void> | void,
@@ -32,8 +37,8 @@ export function useConnectionGate(
 
   const needsReconnect = computed(() => tabNeedsReconnect(tab().id, tab().connectionId));
 
-  // Returns whether the tab ended up connected. Go's ConnectionsService.Connect never rejects for a bad connection; it resolves with
-  // that state, so re-check connectionStatus after the await. markHydrated/onLoad run only once connected.
+  // Returns whether the tab ended up connected. Go's Connect resolves with that state instead of
+  // rejecting, so re-check connectionStatus; onLoad runs only once connected.
   let connected = false;
   const reconnect = useAsyncAction(async (connectionId: string) => {
     connected = false;
@@ -60,8 +65,8 @@ export function useConnectionGate(
   };
 }
 
-// One-shot, non-reactive counterpart for a call site (OperationsPanel's Re-run) that reconnects then acts once. Calling the
-// `computed()`s above from a late callback creates them with no effect scope; this reads connectionsStore.states directly.
+// One-shot non-reactive counterpart for a call site that reconnects then acts once: the
+// `computed()`s above would have no effect scope in a late callback.
 export async function ensureConnectedOnce(
   tabId: string,
   connectionId: string | null,
@@ -76,7 +81,8 @@ export async function ensureConnectedOnce(
   return true;
 }
 
-// A gated view's toolbar Refresh must reconnect and load like the gate's button, not call a doomed plain reload behind the Reconnect gate.
+// A gated view's toolbar Refresh must reconnect and load like the gate's button, not call a doomed
+// plain reload.
 export function refreshOrReconnect(
   needsReconnect: boolean,
   onReconnectAndLoad: () => Promise<unknown>,

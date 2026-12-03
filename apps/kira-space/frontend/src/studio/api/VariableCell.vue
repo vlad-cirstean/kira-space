@@ -16,7 +16,8 @@ import InlineValueInput from './InlineValueInput.vue';
 import SecretCellInput from './SecretCellInput.vue';
 import { cellKey, useVariablesMatrixStore } from './state/variablesMatrix';
 
-// One cell of the Variables tab, this file's value for this name: a plain value, a secret (masked, set or not), the collection default dimmed, or nothing. Editing is inline (Enter or blur commits, Escape cancels); the parent turns the emitted intent into an edit call.
+// One Variables-tab cell: plain value, masked secret, dimmed default, or nothing. Enter or blur
+// commits, Escape cancels; the parent makes the edit call.
 const props = defineProps<{
   ownerId: string;
   /** The owner's own name, for tooltips. */
@@ -24,14 +25,14 @@ const props = defineProps<{
   name: string;
   /** This file's row, if it has one. */
   variable?: ApiVariable;
-  /** The collection default's row, shown dimmed in an environment cell with no row of its own. */
+  /** The collection default's row, dimmed in an environment cell with no row of its own. */
   inherited?: ApiVariable;
   /** The default column's cell: it inherits nothing. */
   isDefault: boolean;
   collectionName: string;
   /** Another file holds this name as a secret, so a value typed here is one too. */
   rowSecret: boolean;
-  /** The file has a problem: its cells are read-only until it is fixed. */
+  /** The file has a problem: its cells are read-only until fixed. */
   readonly: boolean;
   /** Shared with agents. */
   shared: boolean;

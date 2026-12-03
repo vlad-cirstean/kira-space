@@ -14,8 +14,8 @@ import { visibleRowsOf } from '../shared/page/visibleRows';
 import { pageVersion } from './resultPages';
 import { useConsoleViewStore } from './state';
 
-// Search scope stays the tab id; this file resolves the active result set via `activePage`, so shared cleanup needs no per-result key.
-// `col` is a page column index for tabular, 0 for a document, 0 field / 1 value for key-value.
+// Search scope stays the tab id; `activePage` resolves the result set. `col`: page column
+// (tabular), 0 (document), field 0 / value 1 (key-value).
 export interface Match {
   row: number;
   col: number;
@@ -31,7 +31,8 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
   // Rows ConsoleResultGrid.vue shows, keyed by tabId (only the active result set renders).
   const priority = { priority: visibleRowsOf(tabId) ?? undefined };
 
-  // Regex like `(a+)+$` on one long console cell blocked the main thread; only regex has user-controlled quantifiers, so only it is capped (as grid and keyvalue search).
+  // Regex like `(a+)+$` on one long cell blocked the main thread; only regex has user-controlled
+  // quantifiers, so only it is capped.
   const cap = regexTextCap(q);
 
   if (page.kind === 'tabular') {
@@ -40,7 +41,8 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
       tabularRowScanner(page, cellMatch, cap),
       q,
       onProgress,
-      // Cell-based chunk budget for the tabular branch only; document and keyvalue have no per-row column multiplier.
+      // Cell-based chunk budget for the tabular branch only; the others have no per-row column
+      // multiplier.
       { ...priority, chunkRows: chunkRowsForColumns(page.columns.length) },
     );
   }
@@ -61,7 +63,8 @@ const runSearch: RunSearch<Match> = (tabId, q, onProgress) => {
     );
   }
 
-  // A console result is tabular, document or keyvalue, never StreamPage; narrow as resultPages.ts keyValueRow().
+  // A console result is tabular, document or keyvalue, never StreamPage; narrow as resultPages.ts
+  // keyValueRow().
   if (page.kind !== 'keyvalue') return emptyScan();
   return runChunkedScan<Match>(
     page.rowCount,
@@ -76,6 +79,6 @@ export const { searchState, matchedRows, pageSearchApi } = createPageSearch<Matc
   runSearch,
   pageVersion,
   loadedRowCount: (tabId) => useConsoleViewStore().activePage(tabId)?.rowCount ?? 0,
-  // Page identity, not the counter every console tab's load or close bumps.
+  // Page identity, not the counter every console tab bumps.
   pageOf: (tabId) => useConsoleViewStore().activePage(tabId),
 });
