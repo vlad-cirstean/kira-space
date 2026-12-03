@@ -57,8 +57,8 @@ func nextAutoFetchDelay(interval time.Duration, failures int) time.Duration {
 	return d
 }
 
-// autoFetchState is one RepoEntry's own background-fetch timer — one per repository, regardless
-// of how many windows have it open, silent, credential-free and self-stopping.
+// autoFetchState is one RepoEntry's background-fetch timer: one per repository however many windows have it open;
+// silent, credential-free and self-stopping.
 type autoFetchState struct {
 	mu    sync.Mutex
 	timer *time.Timer
@@ -68,15 +68,13 @@ type autoFetchState struct {
 	stopped  *gitpreflight.AutoFetchStatus
 	failures int
 	changed  notify.Emitter[AutoFetchChange]
-	// everAcquiredNonQuiet is C14-3's own gate: true once at least one non-quiet (real, e.g. a
-	// paired external client) acquirer has held this entry — set by markAcquiredNonQuiet, read by
-	// EnsureAutoFetch. See markAcquiredNonQuiet's own comment for why this exists.
+	// everAcquiredNonQuiet gates arming: true once a non-quiet (real, e.g. a paired external client) acquirer has
+	// held this entry; set by markAcquiredNonQuiet, read by EnsureAutoFetch.
 	everAcquiredNonQuiet bool
 }
 
-// startAutoFetch arms the timer if minutes > 0 — called once, by newRepoEntry, with whatever the
-// server-owned interval reads as at entry-creation time. The first tick always waits a full
-// interval (a tick racing a window's cold start would compete with the initial graph load).
+// startAutoFetch arms the timer if minutes > 0, once, from newRepoEntry with the interval read at creation. The
+// first tick waits a full interval (a tick racing a window's cold start would compete with the initial graph load).
 func (e *RepoEntry) startAutoFetch(minutes int) {
 	if minutes <= 0 {
 		return
@@ -89,9 +87,8 @@ func (e *RepoEntry) startAutoFetch(minutes int) {
 	e.autoFetch.timer = time.AfterFunc(time.Duration(minutes)*time.Minute, e.autoFetchTick)
 }
 
-// EnsureAutoFetch re-reads settings and arms the timer if the interval is non-zero. No-ops when a timer
-// runs, the entry is `disabled` or `stopped`, or it never had a non-quiet acquirer: arming for a quiet-only
-// entry would break the native git-graph UI's read-only guarantee.
+// EnsureAutoFetch re-reads settings and arms the timer if the interval is non-zero. No-op when a timer runs, the
+// entry is `disabled` or `stopped`, or it never had a non-quiet acquirer (arming a quiet-only entry would break the native git-graph UI's read-only guarantee).
 func (e *RepoEntry) EnsureAutoFetch() {
 	if !e.hasNonQuietAcquirer() {
 		return
@@ -116,7 +113,7 @@ func (e *RepoEntry) hasNonQuietAcquirer() bool {
 	return e.autoFetch.everAcquiredNonQuiet
 }
 
-// stopAutoFetch is teardown's own call — permanent, the entry is going away.
+// stopAutoFetch is teardown's call: permanent, the entry is going away.
 func (e *RepoEntry) stopAutoFetch() {
 	e.autoFetch.mu.Lock()
 	defer e.autoFetch.mu.Unlock()
@@ -143,19 +140,16 @@ func (e *RepoEntry) disableAutoFetch() {
 	e.autoFetch.mu.Unlock()
 }
 
-// pauseAutoFetch stops the ticking loop for a user-set interval of zero. Clearing only `timer`
-// (never `disabled` or `stopped`) lets the next EnsureAutoFetch arm a fresh timer once the interval
-// reads positive again.
+// pauseAutoFetch stops the ticking for a user-set interval of zero. Clearing only `timer` (never `disabled` or
+// `stopped`) lets the next EnsureAutoFetch arm afresh once the interval is positive again.
 func (e *RepoEntry) pauseAutoFetch() {
 	e.autoFetch.mu.Lock()
 	e.autoFetch.timer = nil
 	e.autoFetch.mu.Unlock()
 }
 
-// autoFetchTick re-reads the server-owned interval fresh (a setting change takes effect within one
-// interval) and, when nothing else is using the repository, runs one silent fetch through the SAME
-// RunRemote path an explicit fetch takes — with conn == nil, which makes it credential-free
-// structurally: no askpass env, no progress emission.
+// autoFetchTick re-reads the server-owned interval (a setting change applies within one interval) and, when nothing
+// else uses the repository, runs one silent fetch through RunRemote with conn == nil: credential-free structurally (no askpass env, no progress emission).
 func (e *RepoEntry) autoFetchTick() {
 	if e.autoFetchDisabled() {
 		return
@@ -270,8 +264,7 @@ func (e *RepoEntry) autoFetchDisabled() bool {
 	return e.autoFetch.disabled
 }
 
-// pickAutoFetchRemote is own rule: "origin" if it exists, else the sole remote if there is exactly
-// one, else the tick is skipped (no guessing among several).
+// pickAutoFetchRemote: "origin" if it exists, else the sole remote, else skip the tick (no guessing among several).
 func (e *RepoEntry) pickAutoFetchRemote(ctx context.Context) (string, bool) {
 	remotes, err := metaGet(e.meta, "remotes", func() ([]string, error) {
 		raw, err := e.runOne(ctx, gitops.RemotesArgs())

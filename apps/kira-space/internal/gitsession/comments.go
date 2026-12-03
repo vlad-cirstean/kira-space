@@ -9,16 +9,14 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// ErrCommentNotText is review.comment.add's own refusal for a path that is not text at `at` —
-// binary/tooLarge/absent, reusing readSnapshotSource's own classification.
+// ErrCommentNotText refuses a path that is not text at `at` (binary, tooLarge, absent), as readSnapshotSource classifies it.
 var ErrCommentNotText = errors.New("gitsession: a comment requires a text file")
 
-// ErrCommentRangeOutOfFile is review.comment.add's own refusal for a range past `at`'s own line
-// count — validated against the file rather than trusted, so a caller is told rather than served
-// a comment that silently drifts once projected.
+// ErrCommentRangeOutOfFile refuses a range past `at`'s line count: validated, so a caller is told rather than
+// served a comment that drifts once projected.
 var ErrCommentRangeOutOfFile = errors.New("gitsession: comment range is past the end of the file")
 
-// CommentEntry mirrors @kira/git-ipc's own ReviewComment.
+// CommentEntry mirrors @kira/git-ipc's ReviewComment.
 type CommentEntry struct {
 	ID        string                  `json:"id"`
 	Path      string                  `json:"path"`
@@ -35,7 +33,7 @@ type CommentEntry struct {
 	Origin    string                  `json:"origin"`
 }
 
-// CommentListResult mirrors @kira/git-ipc's own review.comment.list result.
+// CommentListResult mirrors @kira/git-ipc's review.comment.list result.
 type CommentListResult struct {
 	At       string         `json:"at"`
 	Comments []CommentEntry `json:"comments"`
@@ -70,9 +68,8 @@ func toCommentEntries(acs []gitreview.AnchoredComment) []CommentEntry {
 	return out
 }
 
-// AddComment is review.comment.add's whole orchestration: readSnapshotSource(ctx, at, path) is the
-// identical call MarkFile makes — refuse non-text, bound the range by its line count at `at` —
-// then blobOID(at, path) captures tier 0's own comparand and the row is written anchored to `at`.
+// AddComment is review.comment.add: readSnapshotSource(at, path) as MarkFile does (refuse non-text, bound the
+// range by its line count), then blobOID captures tier 0's comparand and the row is anchored to `at`.
 func (e *RepoEntry) AddComment(ctx context.Context, branch, path, at string, r gitreview.LineRange, body, kind string) (CommentEntry, error) {
 	contentKind, _, lineCount, blobOID, err := e.readSnapshotSource(ctx, at, path)
 	if err != nil {
@@ -91,17 +88,14 @@ func (e *RepoEntry) AddComment(ctx context.Context, branch, path, at string, r g
 	if err != nil {
 		return CommentEntry{}, err
 	}
-	// The row was just anchored to `at` itself, so tier 0's own comparand trivially holds — no
-	// second round trip through anchorOne to learn what its own write already knows.
+	// Anchored to `at` itself, so tier 0's comparand trivially holds: no second round trip through anchorOne.
 	return toCommentEntry(gitreview.AnchoredComment{
 		Comment: stored, Anchor: gitreview.AnchorExact, Range: stored.Range,
 	}), nil
 }
 
-// anchoredComments resolves `at` (branch tip when empty), loads every stored comment, anchors
-// each against `at` and applies the total order — the one computation ListComments and
-// ExportComments share, so the two can never disagree about what "ordered by file then line"
-// means. Touches the session (list/export are reads that keep it alive, never create one).
+// anchoredComments resolves `at` (branch tip when empty), loads every comment, anchors each and applies the total
+// order: the one computation ListComments and ExportComments share, so they cannot disagree. Touches the session (reads keep it alive, never create one).
 func (e *RepoEntry) anchoredComments(ctx context.Context, branch, at string) (string, []gitreview.AnchoredComment, error) {
 	if at == "" {
 		tip, err := e.branchTip(ctx, branch)
@@ -127,7 +121,7 @@ func (e *RepoEntry) anchoredComments(ctx context.Context, branch, at string) (st
 	return at, anchored, nil
 }
 
-// ListComments is review.comment.list's whole orchestration.
+// ListComments is review.comment.list.
 func (e *RepoEntry) ListComments(ctx context.Context, branch, at string) (CommentListResult, error) {
 	resolvedAt, anchored, err := e.anchoredComments(ctx, branch, at)
 	if err != nil {
@@ -136,8 +130,7 @@ func (e *RepoEntry) ListComments(ctx context.Context, branch, at string) (Commen
 	return CommentListResult{At: resolvedAt, Comments: toCommentEntries(anchored)}, nil
 }
 
-// ExportComments is review.comment.export's whole orchestration — the same anchored slice
-// ListComments computes, rendered by gitreview.FormatComments instead of marshaled onto the wire.
+// ExportComments is review.comment.export: ListComments' anchored slice rendered by gitreview.FormatComments.
 func (e *RepoEntry) ExportComments(ctx context.Context, branch, at string) (string, string, error) {
 	resolvedAt, anchored, err := e.anchoredComments(ctx, branch, at)
 	if err != nil {
@@ -146,8 +139,8 @@ func (e *RepoEntry) ExportComments(ctx context.Context, branch, at string) (stri
 	return resolvedAt, gitreview.FormatComments(branch, anchored), nil
 }
 
-// RemoveComment is review.comment.remove's whole orchestration — a thin pass-through plus Touch;
-// the store's own statement is what scopes the delete to this session and makes it idempotent.
+// RemoveComment is review.comment.remove: a pass-through plus Touch; the store's statement scopes the delete to
+// this session and makes it idempotent.
 func (e *RepoEntry) RemoveComment(ctx context.Context, branch string, id string) (bool, error) {
 	removed, err := e.review.RemoveComment(ctx, e.Summary.RepoID, branch, id)
 	if err != nil {
@@ -159,7 +152,7 @@ func (e *RepoEntry) RemoveComment(ctx context.Context, branch string, id string)
 	return removed, nil
 }
 
-// SetCommentState is review.comment.setState's whole orchestration.
+// SetCommentState is review.comment.setState.
 func (e *RepoEntry) SetCommentState(ctx context.Context, branch string, id string, state string) (bool, error) {
 	changed, err := e.review.SetCommentState(ctx, e.Summary.RepoID, branch, id, state)
 	if err != nil {
@@ -171,7 +164,7 @@ func (e *RepoEntry) SetCommentState(ctx context.Context, branch string, id strin
 	return changed, nil
 }
 
-// EditComment is review.comment.edit's whole orchestration.
+// EditComment is review.comment.edit.
 func (e *RepoEntry) EditComment(ctx context.Context, branch string, id string, body, kind string) (bool, error) {
 	changed, err := e.review.EditComment(ctx, e.Summary.RepoID, branch, id, body, kind)
 	if err != nil {
@@ -183,7 +176,7 @@ func (e *RepoEntry) EditComment(ctx context.Context, branch string, id string, b
 	return changed, nil
 }
 
-// ClearComments is review.comment.clear's whole orchestration — a thin pass-through plus Touch.
+// ClearComments is review.comment.clear, a pass-through plus Touch.
 func (e *RepoEntry) ClearComments(ctx context.Context, branch string) (int, error) {
 	n, err := e.review.ClearComments(ctx, e.Summary.RepoID, branch)
 	if err != nil {
@@ -195,9 +188,8 @@ func (e *RepoEntry) ClearComments(ctx context.Context, branch string) (int, erro
 	return n, nil
 }
 
-// lineCountAt memoises readSnapshotSource's own line count per path for one anchorAll call — a
-// file usually carries several comments, and this turns N comments into at most one snapshot read
-// per distinct path.
+// lineCountAt memoises readSnapshotSource's line count per path for one anchorAll call: a file usually carries
+// several comments, so N comments cost one snapshot read per distinct path.
 func (e *RepoEntry) lineCountAt(ctx context.Context, at, path string, cache map[string]int) (int, error) {
 	if n, ok := cache[path]; ok {
 		return n, nil
@@ -210,10 +202,8 @@ func (e *RepoEntry) lineCountAt(ctx context.Context, at, path string, cache map[
 	return n, nil
 }
 
-// anchorAll is the tier machine, run once per comment with two memos scoped to this one call:
-// lineCounts keyed by path, patches keyed by "path\x00anchorSHA" — a file usually carries
-// several comments and often a single anchor sha, so this turns N comments into ~1 diff per
-// (path, sha) pair rather than one per comment.
+// anchorAll is the tier machine, run per comment with two per-call memos: line counts by path and patches by
+// "path\x00anchorSHA". A file usually carries several comments and often one anchor sha, so N comments cost about one diff per (path, sha).
 func (e *RepoEntry) anchorAll(ctx context.Context, at string, cs []gitreview.Comment) ([]gitreview.AnchoredComment, error) {
 	lineCounts := make(map[string]int)
 	patches := make(map[string][]porcelain.DiffHunk)
@@ -282,8 +272,8 @@ func (e *RepoEntry) anchorOne(
 	return gitreview.AnchoredComment{Comment: c, Anchor: gitreview.AnchorProjected, Range: unionRange(projected)}, nil
 }
 
-// unionRange envelopes a (possibly split, own "∪ if it split") projection back into the one
-// LineRange a flat comment carries — min start to max end across every surviving piece.
+// unionRange envelopes a possibly split projection into the one LineRange a flat comment carries: min start to
+// max end across the surviving pieces.
 func unionRange(rs []gitreview.LineRange) gitreview.LineRange {
 	out := rs[0]
 	for _, r := range rs[1:] {

@@ -15,11 +15,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Thin-wrapper seam for the git reads internal/ade's facts engine needs, so ade never builds git argv and
-// every read uses this entry's runner, read pool and caches. Additions only.
+// Seam for the git reads internal/ade's facts engine needs: ade never builds git argv, and every read uses this
+// entry's runner, read pool and caches.
 
-// BranchInventory is queue Snapshot's own first read: every local and remote-tracking branch,
-// newest commit first (porcelain.InventoryArgs/ParseInventory).
+// BranchInventory is the queue Snapshot's first read: every local and remote-tracking branch, newest commit first.
 func (e *RepoEntry) BranchInventory(ctx context.Context) ([]porcelain.InventoryRef, error) {
 	raw, err := e.runOne(ctx, porcelain.InventoryArgs())
 	if err != nil {
@@ -69,9 +68,8 @@ func rebaseHeadName(gitDir string) string {
 	return ""
 }
 
-// MainRef is the rule: origin/HEAD's target when it resolves to a ref that exists, else the first
-// of the repo's own ReviewBaseCandidates that resolves — tried as `<defaultRemote>/<c>` then
-// local `<c>` — else ok=false ("noMain": branches then carry meta only).
+// MainRef: origin/HEAD's target when it resolves to an existing ref, else the first of ReviewBaseCandidates that
+// resolves (tried as `<defaultRemote>/<c>`, then local `<c>`), else ok=false ("noMain": branches carry meta only).
 func (e *RepoEntry) MainRef(ctx context.Context) (ref, tip string, ok bool, err error) {
 	snapshot, err := e.Refs(ctx)
 	if err != nil {
@@ -105,8 +103,8 @@ func (e *RepoEntry) MainRef(ctx context.Context) (ref, tip string, ok bool, err 
 	return "", "", false, nil
 }
 
-// DefaultRemote is own pickAutoFetchRemote rule (autofetch.go), exported under the name the queue
-// facts engine calls it by — "origin" if present, else the sole remote, else false.
+// DefaultRemote is pickAutoFetchRemote's rule (autofetch.go) under the name the queue facts engine uses: origin
+// if present, else the sole remote, else false.
 func (e *RepoEntry) DefaultRemote(ctx context.Context) (string, bool) {
 	return e.pickAutoFetchRemote(ctx)
 }
@@ -121,10 +119,8 @@ func (e *RepoEntry) AheadBehind(ctx context.Context, left, right string) (ahead,
 	return porcelain.ParseLeftRightCount(out)
 }
 
-// RangeChanges is a branch's own file changes since it diverged from base: the merge base of (base,
-// tip), then name-status from there to tip — a PR-shaped diff, not a literal two-dot `base..tip`
-// (which would include base's own unrelated later history too when the two have diverged in both
-// directions).
+// RangeChanges is a branch's file changes since it diverged from base: merge base of (base, tip), then name-status
+// to tip. PR-shaped, not a literal `base..tip`, which would include base's unrelated later history once both diverged.
 func (e *RepoEntry) RangeChanges(ctx context.Context, base, tip string) ([]porcelain.FileChange, error) {
 	from := base
 	if sha, ok, err := e.mergeBase(ctx, base, tip); err != nil {
@@ -135,8 +131,8 @@ func (e *RepoEntry) RangeChanges(ctx context.Context, base, tip string) ([]porce
 	return e.fileChanges(ctx, porcelain.NameStatusArgs(&from, tip))
 }
 
-// Ancestors reports which of among (a set of refnames) are ancestors of tip — `for-each-ref
-// --merged=<tip> <among...>`, computeAncestry's ancestry input.
+// Ancestors reports which of among (refnames) are ancestors of tip (`for-each-ref --merged=<tip> <among...>`),
+// computeAncestry's input.
 func (e *RepoEntry) Ancestors(ctx context.Context, tip string, among []string) ([]string, error) {
 	if len(among) == 0 {
 		return nil, nil
@@ -153,9 +149,8 @@ func (e *RepoEntry) Ancestors(ctx context.Context, tip string, among []string) (
 	return strings.Split(text, "\n"), nil
 }
 
-// MergeTreeConflicts predicts a three-way merge: merge base of (a, b), then `merge-tree --write-tree ...
-// --merge-base=<base> a b`, exit 0 or 1 both ordinary. No merge base (unrelated histories) is a clean
-// prediction, never an error.
+// MergeTreeConflicts predicts a three-way merge: merge base of (a, b), then `merge-tree --write-tree
+// --merge-base=<base> a b`; exit 0 or 1 are both ordinary. No merge base (unrelated histories) is a clean prediction.
 func (e *RepoEntry) MergeTreeConflicts(ctx context.Context, a, b string) (porcelain.MergePrediction, error) {
 	base, ok, err := e.mergeBase(ctx, a, b)
 	if err != nil {
@@ -171,8 +166,7 @@ func (e *RepoEntry) MergeTreeConflicts(ctx context.Context, a, b string) (porcel
 	return porcelain.ParseMergeTreeOutput(res.Stdout, res.ExitCode)
 }
 
-// WorktreeStatus is a linked (or the main) worktree's own dirty entries — worktreeIsDirty's own
-// spawn (runOneInDir/StatusArgs), parsed in full rather than reduced to a bool.
+// WorktreeStatus is a worktree's dirty entries (worktreeIsDirty's spawn, parsed in full rather than reduced to a bool).
 func (e *RepoEntry) WorktreeStatus(ctx context.Context, dir string) ([]porcelain.StatusEntry, error) {
 	raw, err := e.runOneInDir(ctx, dir, porcelain.StatusArgs())
 	if err != nil {
@@ -189,8 +183,8 @@ func (e *RepoEntry) WorktreeStatus(ctx context.Context, dir string) ([]porcelain
 	return result.Entries, nil
 }
 
-// ConfigValue is a plain `git config --get <key>` read (the `user.email` lookup) — tolerated via
-// runAllowingExit(0,1), CoreAskPassArgs' own precedent for "no such config is the common case".
+// ConfigValue is a plain `git config --get <key>` read (the `user.email` lookup); runAllowingExit(0,1) because no
+// such config is the common case.
 func (e *RepoEntry) ConfigValue(ctx context.Context, key string) (string, error) {
 	return metaGet(e.meta, "config:"+key, func() (string, error) {
 		res, err := e.runAllowingExit(ctx, []string{"config", "--get", key}, 0, 1)
@@ -215,9 +209,8 @@ func (e *RepoEntry) CountRange(ctx context.Context, base, tip string) (int, erro
 	return e.countRange(ctx, base, tip)
 }
 
-// Cherry runs `git cherry <upstream> <head> <limit>` and returns how many commits of head have no
-// equivalent patch in upstream (plus) and how many do (minus). Commits reachable from upstream are
-// not listed at all.
+// Cherry runs `git cherry <upstream> <head> <limit>`: plus counts head commits with no equivalent patch in
+// upstream, minus those that have one. Commits reachable from upstream are not listed.
 func (e *RepoEntry) Cherry(ctx context.Context, upstream, head, limit string) (plus, minus int, err error) {
 	out, err := e.runOne(ctx, porcelain.CherryArgs(upstream, head, limit))
 	if err != nil {

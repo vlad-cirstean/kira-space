@@ -2,11 +2,13 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/internal/gitsession/comments.go:222 (3 lines): tier table: anchorOne's per-tier projection rules.
 - apps/kira-space/internal/gitsession/incremental.go:312 (4 lines): tier state table: three delta tiers and when each applies.
 - apps/kira-space/internal/gitsession/ops.go:379 (4 lines): RunOp step order: ordered multi-step invariant (lookup, prepare, write, stop on failure, read back).
 - apps/kira-space/internal/gitsession/registry.go:1 (3 lines): package doc: gitsession's model and its layering constraint (no bridge import).
 - apps/kira-space/internal/gitsession/remote.go:254 (4 lines): RunRemote step order: ordered multi-step invariant (slot, protection, lease, askpass, spawn, readback).
 - apps/kira-space/internal/gitsession/walk.go:249 (5 lines): Stream step order: ordered multi-step invariant (ensureFresh, clamp, replay, one git page, emit) plus the emit-under-mu stall rule.
+- apps/kira-space/internal/gitsession/worktree.go:209 (3 lines): security model: DirtyToken is the destructive-discard confirmation, so what it covers and omits is load-bearing.
 
 ## Cross-stream
 

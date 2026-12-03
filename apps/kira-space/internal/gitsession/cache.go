@@ -9,11 +9,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// detailCacheCap is upstream's own 64-entry cap.
+// detailCacheCap is upstream's 64-entry cap.
 const detailCacheCap = 64
 
-// diffCacheCapBytes is upstream's own 4 MiB cap, evicted by total bytes rather than entry count —
-// a handful of huge patches and thousands of tiny ones are both bounded the same way.
+// diffCacheCapBytes is upstream's 4 MiB cap, evicted by total bytes, not entry count: a few huge patches and
+// thousands of tiny ones are bounded alike.
 const diffCacheCapBytes = 4 << 20
 
 type detailCacheKey struct {
@@ -39,15 +39,13 @@ func (c *detailCache) set(sha string, parentIndex int, v porcelain.CommitDetail)
 	c.c.Add(detailCacheKey{sha, parentIndex}, v)
 }
 
-// dropAll evicts every entry — called on refsChanged, before the fan-out (entry.go's note),
-// mirroring G3 ordering rule for marking a Walk stale.
+// dropAll evicts every entry on refsChanged, before the fan-out (entry.go's note), mirroring the Walk stale-mark ordering.
 func (c *detailCache) dropAll() {
 	c.c.Purge()
 }
 
-// valueCache holds one value per repository (refs.list has one answer), so no LRU. Dropped whole on
-// refsChanged before the fan-out. Pre-flight and the write executor never read it: they always take a fresh
-// snapshot.
+// valueCache holds one value per repository (refs.list has one answer), so no LRU. Dropped whole on refsChanged
+// before the fan-out. Preflight and the write executor never read it: they take a fresh snapshot.
 type valueCache[T any] struct {
 	mu    sync.Mutex
 	value T
@@ -81,13 +79,12 @@ func (c *valueCache[T]) drop() {
 	c.valid = false
 }
 
-// refsCache is refs.list's own single-value cache — see valueCache's own doc comment.
+// refsCache is refs.list's single-value cache (see valueCache).
 type refsCache = valueCache[RefsResult]
 
 func newRefsCache() *refsCache { return newValueCache[RefsResult]() }
 
-// mergeBaseCacheCap mirrors detailCacheCap — a merge-base result is small and roughly fixed-size,
-// the same shape reasoning that constant already documents.
+// mergeBaseCacheCap mirrors detailCacheCap: a merge-base result is small and roughly fixed-size.
 const mergeBaseCacheCap = 64
 
 type mergeBaseCacheKey struct {
@@ -97,8 +94,7 @@ type mergeBaseCacheKey struct {
 
 type mergeBaseCacheValue struct {
 	sha string
-	ok  bool // false = merge-base's own exit 1, "unrelated histories" (probe P2) — a real, stable,
-	// cacheable answer, not an error.
+	ok  bool // false is exit 1 (unrelated histories): a stable, cacheable answer, not an error
 }
 
 // mergeBaseCache caches `git merge-base` by (base, branch) ref-name pair: every review RPC re-spawned it.
@@ -120,21 +116,20 @@ func (c *mergeBaseCache) set(base, branch string, v mergeBaseCacheValue) {
 	c.c.Add(mergeBaseCacheKey{base, branch}, v)
 }
 
-// dropAll evicts every entry — called on refsChanged and by invalidateAfterWrite, mirroring
-// detailCache/refsCache's own ordering (entry.go's note, before the fan-out).
+// dropAll evicts every entry on refsChanged and invalidateAfterWrite, ordered like detailCache/refsCache (before the fan-out).
 func (c *mergeBaseCache) dropAll() {
 	c.c.Purge()
 }
 
 type diffCacheKey struct {
-	baseSHA string // "" for a root commit — the empty tree has no sha of its own to key on
+	baseSHA string // "" for a root commit: the empty tree has no sha to key on
 	sha     string
 	path    string
 }
 
 type diffCacheEntry struct {
 	body  porcelain.FileDiffBody
-	bytes int64 // this entry's own weight — the raw patch's byte length, reused as the cache's accounting unit so the two numbers can never diverge
+	bytes int64 // raw patch byte length, the cache's accounting unit
 }
 
 // diffCache caches a file's patch by <baseSha>:<sha>:<path>, LRU by total bytes, never invalidated: two
@@ -190,8 +185,7 @@ func (c *diffCache) set(baseSHA, sha, path string, body porcelain.FileDiffBody, 
 	}
 }
 
-// clear drops every entry — called from RepoEntry.teardown alongside the detail cache, for
-// symmetry (the entry itself is being destroyed either way, so this is not load-bearing).
+// clear drops every entry on RepoEntry.teardown, alongside the detail cache (symmetry, not load-bearing).
 func (c *diffCache) clear() {
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -14,11 +14,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 )
 
-// working_review.go: review of uncommitted worktree content.
-
-// WorkingContent is one side of an uncommitted file as the caller read it: Text is set only for
-// ContentText; Bytes is the on-disk size. Hash identifies the content (sha256 of text; a size
-// identity for binary and tooLarge, whose bytes are never read; "" for absent).
+// WorkingContent is one side of an uncommitted file as the caller read it: Text only for ContentText; Bytes is
+// the on-disk size. Hash identifies content (sha256 of text; size identity for binary and tooLarge, never read; "" for absent).
 type WorkingContent struct {
 	Kind  gitreview.ContentKind
 	Text  []byte
@@ -150,9 +147,8 @@ func (e *RepoEntry) WorkingFileReview(ctx context.Context, branch, path string, 
 	}, nil
 }
 
-// MarkWorkingFile marks or unmarks an uncommitted file under the path's review lock. nil ranges
-// means the whole file; the union, subtract and full-state rules match markFileAt. Ranges are in
-// cur's coordinates.
+// MarkWorkingFile marks or unmarks an uncommitted file under the path's review lock. nil ranges mean the whole
+// file; union, subtract and full-state rules match markFileAt; ranges are in cur's coordinates.
 func (e *RepoEntry) MarkWorkingFile(ctx context.Context, branch, path string, cur WorkingContent, headSHA string, reviewed bool, ranges []gitreview.LineRange) (ReviewFileStatus, error) {
 	unlock := e.review.Lock(e.Summary.RepoID, branch, path)
 	defer unlock()
@@ -327,7 +323,6 @@ func (e *RepoEntry) tipWorkingContent(ctx context.Context, rev, path string) (Wo
 	return NewWorkingContent(gitreview.ContentText, content, len(content)), oid, nil
 }
 
-// addedLines is the set of new-side lines the hunks add.
 func addedLines(hunks []porcelain.DiffHunk) []gitreview.LineRange {
 	var out []gitreview.LineRange
 	for _, h := range hunks {
@@ -340,9 +335,8 @@ func addedLines(hunks []porcelain.DiffHunk) []gitreview.LineRange {
 	return gitreview.Normalize(out)
 }
 
-// PromoteWorkingReview carries uncommitted review state onto commits made since it was taken, and
-// returns the paths it changed. A path is touched only when the branch tip's blob differs from the
-// blob at the record's head; ranges move only for lines the work added.
+// PromoteWorkingReview carries uncommitted review state onto commits made since, returning the changed paths. A
+// path is touched only when the tip's blob differs from the record's head blob; ranges move only for lines the work added.
 func (e *RepoEntry) PromoteWorkingReview(ctx context.Context, branch, tip string) ([]string, error) {
 	if tip == "" {
 		return nil, nil
