@@ -1,5 +1,5 @@
-// Package logsession is the paged, resumable `git log` walk. A full page stops reading stdout, so git's
-// write blocks on the pipe and holds the walk position; no pause protocol needed.
+// Package logsession is the paged, resumable `git log` walk; a full page stops reading stdout, so
+// git blocks and holds the position.
 package logsession
 
 import (
@@ -17,18 +17,16 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 )
 
-// DefaultPageSize is the default number of records per ReadPage.
 const DefaultPageSize = 5000
 
-// defaultIdleReclaim reclaims a paused `git log` after 5 minutes idle, matching gitsession.defaultLingerFor
-// so a walk and its RepoEntry age out together.
+// defaultIdleReclaim reclaims a paused `git log` after 5 minutes idle, matching
+// gitsession.defaultLingerFor.
 const defaultIdleReclaim = 5 * time.Minute
 
-// readChunkSize bounds one raw Read off the child's stdout pipe.
 const readChunkSize = 64 * 1024
 
-// Deps is what a Session needs to spawn processes and run bounded reads. Read is (*gitclient.Repo).Read, injected so this
-// package needs no registry; the paused `git log` itself spawns through Runner, never through Read.
+// Deps is what a Session needs to spawn and run bounded reads; Read is (*gitclient.Repo).Read,
+// injected so this package needs no registry.
 type Deps struct {
 	Runner  gitclient.Runner
 	GitPath string
@@ -41,9 +39,9 @@ type Options struct {
 	Walk porcelain.WalkSpec
 	// PageSize <= 0 means DefaultPageSize.
 	PageSize int
-	// IdleReclaim == 0 means defaultIdleReclaim; < 0 never reclaims (test-only in practice).
+	// IdleReclaim == 0 means defaultIdleReclaim; < 0 never reclaims.
 	IdleReclaim time.Duration
-	// PrecomputedTotal, when set, short-circuits Remaining's rev-list --count; a ranged walk supplies it from a count it has.
+	// PrecomputedTotal, when set, short-circuits Remaining's rev-list --count.
 	PrecomputedTotal *int
 }
 
@@ -51,12 +49,11 @@ type Options struct {
 type Outcome struct {
 	Appended  int
 	Exhausted bool
-	// Stale is true when a reclaimed session's resume found the ref snapshot moved since the walk began: a --skip resume
-	// assumes the same rev set and order, so the caller must reset and retry (a fresh Session).
+	// Stale is true when a reclaimed session's resume found refs moved: --skip assumes the same rev
+	// set, so the caller must reset and retry.
 	Stale bool
 }
 
-// Session is one paged, resumable `git log` walk.
 type Session struct {
 	deps Deps
 	opts Options
@@ -69,26 +66,26 @@ type Session struct {
 	splitter    *porcelain.RecordSplitter // NUL-delimited FIELD stream, not whole records
 	grouper     *porcelain.FieldGrouper   // groups splitter's fields into FieldCount-sized records
 	currentArgs []string
-	pending     []porcelain.CommitRecord // parsed but not yet delivered to a caller
+	pending     []porcelain.CommitRecord
 	loadedCount int
-	// readCount is records consumed from the output stream (delivered or queued in pending). It is the
-	// --skip offset on a reclaimed resume; loadedCount would re-walk queued records.
+	// readCount is records consumed from the stream (delivered or pending): the --skip offset on a
+	// reclaimed resume.
 	readCount int
 	// eof is whether the walk's process has drained, not whether the caller has seen everything.
 	eof          bool
-	baseSnapshot map[string]string // refname to object id, captured before the first spawn
+	baseSnapshot map[string]string // refname to object id before the first spawn
 	reclaimTimer *time.Timer
 	cachedTotal  *int
-	// failed is set once on a split or parse error: the process is killed and every ReadPage returns this
-	// error, rather than resuming with --skip and duplicating records.
+	// failed is set once on a split or parse error: the process is killed and every ReadPage
+	// returns it, not resuming with --skip.
 	failed error
 }
 
-// exhaustedLocked is what callers mean by "exhausted": the process drained and every record it produced was delivered.
-// The split makes ReadPage's one-record lookahead safe: EOF can be reached with records still in pending.
+// exhaustedLocked is what callers mean by "exhausted": the process drained and every produced
+// record was delivered; it makes ReadPage's one-record lookahead safe.
 func (s *Session) exhaustedLocked() bool { return s.eof && len(s.pending) == 0 }
 
-// Open constructs a Session. Nothing is spawned until the first ReadPage.
+// Open constructs a Session; nothing spawns until the first ReadPage.
 func Open(deps Deps, opts Options) *Session {
 	if opts.PageSize <= 0 {
 		opts.PageSize = DefaultPageSize
@@ -100,8 +97,8 @@ func Open(deps Deps, opts Options) *Session {
 	return &Session{deps: deps, opts: opts, spawnCtx: spawnCtx, cancelSpawn: cancel}
 }
 
-// ReadPage reads up to one page of records, calling sink in walk order. A page that fills mid-read carries
-// parsed-but-undelivered records to the next call, never dropping them.
+// ReadPage reads up to one page of records, calling sink in walk order; a page filling mid-read
+// carries parsed records to the next call.
 func (s *Session) ReadPage(ctx context.Context, sink func(porcelain.CommitRecord)) (Outcome, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -116,8 +113,8 @@ func (s *Session) ReadPage(ctx context.Context, sink func(porcelain.CommitRecord
 		return Outcome{Exhausted: true}, nil
 	}
 
-	// Guards against re-spawning after EOF while a lookahead record is parked in pending: without !s.eof this would
-	// re-walk history instead of draining the queue below.
+	// Guards against re-spawning after EOF while a lookahead record is parked in pending, which
+	// would re-walk history.
 	if s.proc == nil && !s.eof {
 		stale, err := s.spawnOrResumeLocked(ctx)
 		if err != nil {
@@ -143,7 +140,8 @@ func (s *Session) ReadPage(ctx context.Context, sink func(porcelain.CommitRecord
 	return Outcome{Appended: appended, Exhausted: s.exhaustedLocked()}, nil
 }
 
-// drainPendingLocked delivers up to pageSize records queued by a prior page's lookahead and returns how many it appended. Caller holds mu.
+// drainPendingLocked delivers up to pageSize records queued by a prior lookahead and returns the
+// count. Caller holds mu.
 func (s *Session) drainPendingLocked(sink func(porcelain.CommitRecord), pageSize int) int {
 	appended := 0
 	for len(s.pending) > 0 && appended < pageSize {
@@ -155,8 +153,8 @@ func (s *Session) drainPendingLocked(sink func(porcelain.CommitRecord), pageSize
 	return appended
 }
 
-// fillLocked is ReadPage's read-until-page-full-or-EOF loop, continuing from appended records already delivered by drainPendingLocked.
-// Without it a page filling exactly at the last record would leave exhaustedLocked() false until a further empty ReadPage.
+// fillLocked is ReadPage's read-until-page-full-or-EOF loop, continuing after drainPendingLocked's
+// records.
 func (s *Session) fillLocked(ctx context.Context, sink func(porcelain.CommitRecord), pageSize, appended int) (int, error) {
 	for !s.eof && (appended < pageSize || len(s.pending) == 0) {
 		chunk, readErr := s.readChunkLocked(ctx)
@@ -180,8 +178,8 @@ func (s *Session) fillLocked(ctx context.Context, sink func(porcelain.CommitReco
 	return appended, nil
 }
 
-// consumeChunkLocked splits one raw chunk into NUL-delimited fields, groups every FieldCount of them into a record
-// (s.grouper finds the boundaries; the splitter only splits fields), and delivers or queues each.
+// consumeChunkLocked splits one raw chunk into NUL-delimited fields, groups FieldCount of them into
+// a record, and delivers or queues it.
 func (s *Session) consumeChunkLocked(chunk []byte, sink func(porcelain.CommitRecord), pageSize, appended int) (int, error) {
 	toks, splitErr := s.splitter.Push(chunk)
 	if splitErr != nil {
@@ -204,20 +202,20 @@ func (s *Session) consumeChunkLocked(chunk []byte, sink func(porcelain.CommitRec
 	return appended, nil
 }
 
-// failLocked marks the session permanently failed: after a split/parse error the splitter position and s.readCount diverge
-// from what the child wrote, so continuing would drop records or, on a later reclaim, resume with a --skip that duplicates rows.
+// failLocked marks the session permanently failed: after a split or parse error the splitter
+// position and readCount diverge from what the child wrote.
 func (s *Session) failLocked(err error) error {
 	if s.proc != nil {
 		_ = s.proc.Close()
 		s.proc = nil
 	}
-	s.eof = false // a hard failure, not a clean drain: exhaustedLocked must stay false
+	s.eof = false // a hard failure: exhaustedLocked must stay false
 	s.failed = fmt.Errorf("logsession: %w", err)
 	return s.failed
 }
 
-// finishEOFLocked is fillLocked's EOF tail: flush the splitter and grouper (leftover bytes or a short record are a protocol
-// violation), reap the child and classify its exit. Caller holds mu.
+// finishEOFLocked is fillLocked's EOF tail: flush the splitter and grouper (leftovers are a
+// protocol violation), reap the child, classify its exit.
 func (s *Session) finishEOFLocked(ctx context.Context) error {
 	var protoErr error
 	if flushed := s.splitter.Flush(); len(flushed) > 0 {
@@ -230,7 +228,7 @@ func (s *Session) finishEOFLocked(ctx context.Context) error {
 	if waitErr != nil {
 		return waitErr
 	}
-	// git's own failure (its stderr) outranks the partial record it left behind.
+	// git's own failure (its stderr) outranks the partial record it left.
 	if cerr := gitclient.Classify(ctx, s.currentArgs, res, nil); cerr != nil {
 		return cerr
 	}
@@ -241,8 +239,8 @@ func (s *Session) finishEOFLocked(ctx context.Context) error {
 	return nil
 }
 
-// spawnOrResumeLocked starts the walk (readCount == 0) or resumes a reclaimed one via --skip, after comparing the current ref
-// snapshot with the one captured before the first spawn: --skip's row arithmetic needs the same rev set and order. Caller holds mu.
+// spawnOrResumeLocked starts the walk or resumes a reclaimed one via --skip, after comparing the
+// ref snapshot with the one captured before the first spawn.
 func (s *Session) spawnOrResumeLocked(ctx context.Context) (stale bool, err error) {
 	snap, err := s.snapshot(ctx)
 	if err != nil {
@@ -271,7 +269,8 @@ func (s *Session) spawnOrResumeLocked(ctx context.Context) (stale bool, err erro
 	return false, nil
 }
 
-// readChunkLocked reads one raw chunk off the current process's stdout; a cancelled ctx kills the child (Process.Close) and returns promptly.
+// readChunkLocked reads one raw chunk off stdout; a cancelled ctx kills the child and returns
+// promptly.
 func (s *Session) readChunkLocked(ctx context.Context) ([]byte, error) {
 	type result struct {
 		b   []byte
@@ -311,8 +310,8 @@ func (s *Session) snapshot(ctx context.Context) (map[string]string, error) {
 	return porcelain.ParseRefSnapshot(stdout)
 }
 
-// Remaining is one `rev-list --count` over the walk's rev set, cached for the Session's life; a Session outliving a
-// ref change is discarded by its caller.
+// Remaining is one `rev-list --count` over the rev set, cached for the Session's life; a caller
+// discards a Session outliving a ref change.
 func (s *Session) Remaining(ctx context.Context) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -367,15 +366,15 @@ func (s *Session) Exhausted() bool {
 	return s.exhaustedLocked()
 }
 
-// Failed reports a permanently failed Session. gitsession/walk.go readPageLocked uses it to tell that from
-// a resumable error (cancel, transient spawn or read failure); only Failed should discard loaded state.
+// Failed reports a permanently failed Session, which gitsession/walk.go readPageLocked uses to tell
+// from a resumable error; only Failed discards loaded rows.
 func (s *Session) Failed() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.failed != nil
 }
 
-// armReclaimLocked arms the idle-reclaim timer (unless IdleReclaim < 0, "never"). Caller holds mu.
+// armReclaimLocked arms the idle-reclaim timer unless IdleReclaim < 0. Caller holds mu.
 func (s *Session) armReclaimLocked() {
 	if s.opts.IdleReclaim < 0 {
 		return
@@ -397,7 +396,7 @@ func (s *Session) disarmReclaimLocked() {
 	}
 }
 
-// Close stops the session's process (if any) and its reclaim timer. Idempotent.
+// Close stops the session's process and reclaim timer; idempotent.
 func (s *Session) Close() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
