@@ -30,9 +30,8 @@ var (
 	mcpPresenceTTL = 5 * time.Minute
 )
 
-// SetMCPListTTL replaces how long a `claude mcp list` result is reused, for the picker and the
-// presence check alike, and returns the restore func (a flow test passes 0 to see a config change
-// at once).
+// SetMCPListTTL sets how long a `claude mcp list` result is reused, returning the restore func; a
+// flow test passes 0.
 func SetMCPListTTL(d time.Duration) (restore func()) {
 	prevList, prevPresence := mcpListTTL, mcpPresenceTTL
 	mcpListTTL, mcpPresenceTTL = d, d
@@ -114,7 +113,7 @@ func (p *Provider) UserMCPServers(ctx context.Context, dir string) ([]harness.Us
 }
 
 // With wait false it never blocks: it refreshes in the background and returns the cached list only
-// when that list has every name, else known=false.
+// when it has every name, else known=false.
 func (p *Provider) UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []harness.UserServer, known bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()
@@ -152,8 +151,8 @@ type listResult struct {
 	stale   bool
 }
 
-// The shared flight runs on a context detached from the first caller, so one caller stopping never
-// fails the others; each caller waits under its own ctx.
+// The shared flight runs on a context detached from the first caller, so its cancel cannot fail the
+// others; each waits under its own ctx.
 func (p *Provider) userServers(ctx context.Context, dir string, ttl time.Duration) (servers []harness.UserServer, stale bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()

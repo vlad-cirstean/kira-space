@@ -86,8 +86,8 @@ func script(s harness.HeadlessSpec, ew envWords) string {
 	return strings.Join(words, " ")
 }
 
-// mergeMCP writes the mcp entries of every config in paths to dst (0600); a later file wins a name.
-// dst may be one of paths: the write is atomic.
+// mergeMCP writes every config's mcp entries to dst (0600), a later file winning a name; dst may be
+// in paths since the write is atomic.
 func mergeMCP(dst string, paths []string) error {
 	merged := map[string]json.RawMessage{}
 	for _, p := range paths {
@@ -110,8 +110,8 @@ func mergeMCP(dst string, paths []string) error {
 	return renameio.WriteFile(dst, out, 0o600)
 }
 
-// mergedMCPPath is where a headless run merges its configs: beside the last one, named
-// `<run>-app.merged.json` so the sandbox read allow and the settings store's Sweep both match it.
+// mergedMCPPath is beside the last config, named `<run>-app.merged.json` so the sandbox read allow
+// and the settings store's Sweep both match it.
 func mergedMCPPath(paths []string) string {
 	last := paths[len(paths)-1]
 	base := filepath.Base(last)
@@ -249,8 +249,8 @@ func (r *runState) stdout(line string) {
 	}
 }
 
-// RunHeadless starts opencode, feeds the prompt on stdin and streams parsed output to h until it
-// exits. Kira's tool grants never use --auto, and nothing in the run may prompt.
+// RunHeadless runs opencode with the prompt on stdin, streaming parsed output to h until exit; tool
+// grants never use --auto, so nothing prompts.
 func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h harness.Handler) (harness.Exit, error) {
 	if spec.Timeout <= 0 {
 		return harness.Exit{}, errors.New("opencode: HeadlessSpec.Timeout must be positive")

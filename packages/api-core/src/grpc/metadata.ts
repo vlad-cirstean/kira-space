@@ -7,12 +7,8 @@ function metadataKey(label: string, detail: string): HeaderCompletion {
 }
 
 /**
- * gRPC request metadata keys a person types: not a re-export of WELL_KNOWN_REQUEST_HEADERS, since
- * gRPC keys are lowercase by wire rule (MetadataTable.vue's placeholder says so) and the
- * vocabularies barely overlap. Excludes the HTTP/2 pseudo-headers (`:authority`, `:path`,
- * `:method`, `:scheme`), `te` and `content-type` (the client sets them), and trailer-only
- * `grpc-status`/`grpc-message`: the same request-table-only rule WELL_KNOWN_REQUEST_HEADERS states
- * for `Set-Cookie`.
+ * gRPC metadata keys a person types, lowercase by wire rule; excludes pseudo-headers, client-set
+ * `te` and `content-type`, and trailer-only `grpc-status`/`grpc-message`.
  */
 export const WELL_KNOWN_REQUEST_METADATA: readonly HeaderCompletion[] = [
   // auth
@@ -42,9 +38,8 @@ function prefix(label: string): HeaderCompletion {
 }
 
 /**
- * The value vocabulary for the two metadata keys that have one, beside `headerValueCompletions`
- * (gRPC metadata keys are lowercase by wire rule, so the HTTP vocabulary does not apply). A prefix
- * (`Bearer `) leaves the caret after the space for a `{{variable}}`.
+ * Value vocabulary for the two metadata keys that have one; a prefix (`Bearer `) leaves the caret
+ * after the space for a `{{variable}}`.
  */
 export function metadataValueCompletions(name: string): readonly HeaderCompletion[] {
   switch (name.trim().toLowerCase()) {

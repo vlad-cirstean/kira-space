@@ -1,6 +1,5 @@
-// Package workerproc runs a helper process that speaks NDJSON over stdin/stdout: it owns the pipes,
-// the hello handshake under a timeout, a graceful stop, a kill and the stderr tail used in error
-// messages. Idle and backoff policy stay with each caller.
+// Package workerproc runs an NDJSON-over-stdio helper: pipes, hello handshake under a timeout,
+// graceful stop, kill and stderr tail; idle and backoff stay with callers.
 package workerproc
 
 import (
@@ -57,8 +56,8 @@ func Start(cmd *exec.Cmd) (*Proc, error) {
 	return p, nil
 }
 
-// Hello decodes the worker's first line into v. On failure it kills the worker and returns
-// ErrHelloTimeout when timeout or ctx ran out, else the decode error.
+// Hello decodes the worker's first line into v, killing it on failure: ErrHelloTimeout if timeout
+// or ctx ran out, else the decode error.
 func (p *Proc) Hello(ctx context.Context, timeout time.Duration, v any) error {
 	hctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()

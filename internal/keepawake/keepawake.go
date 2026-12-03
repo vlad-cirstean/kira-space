@@ -4,8 +4,8 @@ package keepawake
 
 import "sync"
 
-// Reason names one of the two independent level-shaped sources that can hold the assertion; each is
-// re-asserted freely, so Controller composes a set, not a counter.
+// Reason names one of two independent, freely re-asserted sources that can hold the assertion, so
+// Controller composes a set, not a counter.
 type Reason string
 
 const (
@@ -14,8 +14,8 @@ const (
 	ReasonAgent  Reason = "agent"
 )
 
-// Controller composes on/off reasons onto one OS assertion: Acquire when the set becomes non-empty,
-// Release when it empties. A set, not a counter, since a counter needs perfectly paired calls.
+// Controller composes reasons onto one OS assertion: Acquire when the set becomes non-empty,
+// Release when it empties; a counter would need perfectly paired calls.
 type Controller struct {
 	mu      sync.Mutex
 	driver  Driver
@@ -38,8 +38,8 @@ func New(d Driver) *Controller {
 	return c
 }
 
-// Set adds or removes r, then acquires or releases when want (len(reasons) > 0) differs from the
-// recorded held state, so a self-heal (reportLost) is picked up by the next Set for any reason.
+// Set adds or removes r, then syncs the assertion to want versus the held state, so any Set picks
+// up a self-heal (reportLost).
 func (c *Controller) Set(r Reason, on bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

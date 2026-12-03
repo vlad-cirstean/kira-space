@@ -1,5 +1,5 @@
-// A Provider implements role interfaces (structured calls, headless runs, interactive launches, MCP
-// wiring, sandbox needs); callers depend on the narrowest role and never name an agent.
+// A Provider implements role interfaces; callers depend on the narrowest role and never name an
+// agent.
 package harness
 
 import (
@@ -38,8 +38,8 @@ type Provider interface {
 }
 
 type Locator interface {
-	// Locate resolves the agent CLI the way a launch does (PATH, install paths, login shell). An
-	// absolute bin is the only path tried (a test seam). A miss is the Kira not-found ipcerr.
+	// Locate resolves the agent CLI as a launch does; an absolute bin is tried alone (test seam); a
+	// miss is the not-found ipcerr.
 	Locate(ctx context.Context, bin string) (string, error)
 	// Available is the quick probe without the login-shell fallback.
 	Available() error
@@ -79,8 +79,8 @@ func (r *Registry) Get(id string) (Provider, bool) {
 
 func (r *Registry) IDs() []string { return slices.Clone(r.ids) }
 
-// Models is the union of every registered catalog in registration order, deduplicated, with the
-// default provider's default (the first provider's when it is not registered).
+// Models is every registered catalog in registration order, deduplicated, with the default
+// provider's default (else the first provider's).
 func (r *Registry) Models() Catalog {
 	var out Catalog
 	for _, id := range r.ids {

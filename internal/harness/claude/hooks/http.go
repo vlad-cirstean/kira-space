@@ -11,12 +11,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// Over this, 413 and the event is dropped; the reducer tolerates a dropped PostToolUse (paired by
-// tool_use_id, reset by Stop or the session leaving the registry), so a drop never strands the UI.
+// Over this, 413 and the event is dropped; a dropped PostToolUse is tolerated, as Stop or the
+// session leaving resets the reducer.
 const maxHookPayloadBytes = 4 * 1024 * 1024
 
-// maxHookMessageBytes truncates Notification's own message field — bounded before it ever
-// reaches HookOptions.OnEvent, on a rune boundary so a multi-byte UTF-8 character is never split.
+// maxHookMessageBytes truncates Notification's message field before it reaches HookOptions.OnEvent,
+// on a rune boundary so a multi-byte character is never split.
 const maxHookMessageBytes = 200
 
 type hookRequest struct {
@@ -151,8 +151,8 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-// bearerToken extracts the token from "Authorization: Bearer <token>" — "" for any other shape,
-// which ConstantTimeCompare below then simply rejects (a missing header is not a special case).
+// bearerToken extracts the token from "Authorization: Bearer <token>", "" for any other shape,
+// which ConstantTimeCompare rejects (a missing header is no special case).
 func bearerToken(r *http.Request) string {
 	const prefix = "Bearer "
 	h := r.Header.Get("Authorization")

@@ -29,8 +29,8 @@ type verdict struct {
 	disk    string
 }
 
-// scope decides which dirs are watched and which events are delivered. Pure over add/remove, which
-// the backend supplies; single-owner (the watcher goroutine), so no lock.
+// scope decides which dirs are watched and which events are delivered; pure over the backend's
+// add/remove, single-owner (the watcher goroutine), so no lock.
 type scope struct {
 	roots    []rootSpec
 	maxDepth int
@@ -127,8 +127,8 @@ func (s *scope) isRoot(key string) bool {
 	return false
 }
 
-// watched decides dir once (see Watch) and adds it to the backend on a yes. key and disk spell the
-// same dir; disk is what add receives.
+// watched decides a dir once and adds it to the backend on a yes; add receives disk, the same dir
+// as key.
 func (s *scope) watched(key, disk string) bool {
 	i, rel, ok := s.locate(key, false)
 	if !ok {
@@ -195,9 +195,8 @@ func (s *scope) rescan() {
 	}
 }
 
-// A Create keeps them: its dir is either fresh (the kernel dropped any old watch with the old
-// inode) or already walked, and removing a live watch would lose events in the window before
-// watchTree adds it again.
+// A Create keeps them: its dir is fresh or already walked, and removing a live watch would lose
+// events before watchTree re-adds it.
 func (s *scope) forget(key string, unwatch bool) {
 	if _, had := s.decided[key]; !had && !s.isRoot(key) {
 		return

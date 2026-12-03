@@ -1,6 +1,6 @@
 #!/bin/sh
-# ci-apt-install.sh <package>... — apt install for Linux CI runners, bounded and retried.
-# A slow mirror trickles data, so no apt timeout fires (PR #13: libwebkitgtk hung 865 s).
+# ci-apt-install.sh <package>...: bounded, retried apt install for Linux CI, as a slow mirror
+# trickles data and no apt timeout fires (libwebkitgtk hung 865 s).
 set -eu
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=./lib.sh
@@ -14,8 +14,8 @@ printf '%s\n' 'Acquire::Retries "3";' 'Acquire::http::Timeout "30";' 'Acquire::h
 MIRRORS=/etc/apt/apt-mirrors.txt
 round=1
 while :; do
-  # Only the download is bounded: killing dpkg mid-unpack leaves it interrupted and every retry
-  # fails. The unpack and configure run unbounded; the calling step's timeout-minutes covers them.
+  # Only the download is bounded: killing dpkg mid-unpack makes every retry fail; the step's
+  # timeout-minutes covers unpack and configure.
   if sudo dpkg --configure -a &&
     retry 3 45 sudo apt-get update &&
     retry 1 150 sudo apt-get install --download-only -y "$@" &&
@@ -23,8 +23,8 @@ while :; do
     exit 0
   fi
   [ "$round" -lt 2 ] || { echo "ci-apt-install: failed after $round rounds" >&2; exit 1; }
-  # The runner lists mirrors in order (Azure first); a retry against the slow one stays slow.
-  # The edit persists, so a later Playwright apt step uses the next mirror too.
+  # Mirrors are tried in order (Azure first), so a retry stays slow; the edit persists for later apt
+  # steps.
   if [ -f "$MIRRORS" ] && [ "$(grep -c . "$MIRRORS")" -gt 1 ]; then
     echo "ci-apt-install: dropping mirror: $(head -n 1 "$MIRRORS")" >&2
     sudo sed -i 1d "$MIRRORS"

@@ -1,9 +1,8 @@
 name: Cache warm
 run-name: Cache warm ${{ inputs.merge_sha }}
 
-# pr.yml has no push trigger, so nothing else saves caches in main's scope, the one scope every PR
-# run restores. release-on-merge.yml dispatches this once per merge (a merge by github-actions
-# starts no workflow).
+# Saves caches in main's scope, which every PR restores; release-on-merge.yml dispatches it per
+# merge, as a github-actions merge starts no workflow.
 on:
   workflow_dispatch:
     inputs:
@@ -102,9 +101,8 @@ jobs:
           gtk: "true"
       - run: sh scripts/go-test-split.sh containers -run '^$' -exec true
 
-  # Per-bundle Testcontainers image caches that pr.yml `go-containers (Linux)` restores (it never
-  # saves). Bundles and kinds live in scripts/go-test-split.sh; the key changes only with an image
-  # pin.
+  # Per-bundle Testcontainers image caches that pr.yml `go-containers (Linux)` restores but never
+  # saves; the key changes only with an image pin.
   tc-images:
     name: warm Testcontainers images (Linux, ${{ matrix.bundle }})
     runs-on: ubuntu-24.04
@@ -198,9 +196,8 @@ jobs:
           path: ~/matrix-images.tar
           key: ${{ steps.images.outputs.key }}
 
-  # Mirrors the browser caches of pr.yml `ui`, `visual` (webkit) and `ui-extra` (webkit plus
-  # chromium). System libraries (--with-deps) are apt packages, not in the cached path, so not
-  # installed here.
+  # Mirrors the browser caches of pr.yml `ui`, `visual` (webkit) and `ui-extra` (webkit, chromium);
+  # apt system libraries are not cached, so not installed here.
   playwright:
     name: warm Playwright browsers (Linux)
     runs-on: ubuntu-24.04

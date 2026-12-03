@@ -1,11 +1,11 @@
 // Two separate "not represented" categories (`ignored` vs `warned`): conflating them makes an
-// importer noisy (flagging things that change nothing) or dishonest (silent about things that do).
+// importer noisy (flagging no-ops) or dishonest (silent about real changes).
 
 type CurlFlagArity = 0 | 1;
 type CurlFlagCategory = 'known' | 'ignored' | 'warned';
 
-// The semantic id a 'known' flag feeds — parse.ts switches on this rather than on the
-// raw spelling, so `-H`/`--header` and `-X`/`--request` are indistinguishable once looked up.
+// The semantic id a 'known' flag feeds: parse.ts switches on it, so `-H`/`--header` and
+// `-X`/`--request` are indistinguishable once looked up.
 export type CurlFlagId =
   | 'request'
   | 'head'
@@ -43,8 +43,8 @@ function warned(arity: CurlFlagArity): FlagSpec {
   return { category: 'warned', arity };
 }
 
-// One record per spelling — long and short forms of the same flag are separate keys pointing at
-// equal specs, not aliases resolved at lookup time, so the table stays a plain object literal.
+// One record per spelling: long and short forms are separate keys with equal specs, so the table
+// stays a plain object literal.
 const FLAG_TABLE: Readonly<Record<string, FlagSpec>> = {
   '-X': known('request', 1),
   '--request': known('request', 1),

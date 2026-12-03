@@ -1,6 +1,5 @@
-// The eager half of the dynamic-value vocabulary: names only, importing nothing from
-// `@faker-js/faker`, so a static import (the live-preview chip) pulls neither faker nor its
-// generators into the boot bundle.
+// The eager half of the dynamic-value vocabulary: names only, so a static import pulls no faker
+// code into the boot bundle.
 export const DYNAMIC_NAMES = [
   '$guid',
   '$randomUUID',
@@ -64,17 +63,15 @@ export const DYNAMIC_NAMES = [
 
 export type DynamicName = (typeof DYNAMIC_NAMES)[number];
 
-// A name added here with no entry there fails `tsc` with a missing-property error; an entry there
-// with a key not here fails with an excess-property error.
+// A name here with no entry there, or an entry there with no name here, fails `tsc`.
 const DYNAMIC_NAME_SET: ReadonlySet<string> = new Set(DYNAMIC_NAMES);
 
 export function isDynamicName(name: string): name is DynamicName {
   return DYNAMIC_NAME_SET.has(name);
 }
 
-// `$timestamp` and `$isoTimestamp` are the namespace's only non-faker entries
-// (`fake.date.timestamp`, `fake.date.iso`): they read the clock, not the RNG, and faker has no path
-// for them, but a user reaching for date/time generators would look here.
+// `$timestamp` and `$isoTimestamp` are only non-faker entries: they read the clock, which faker has
+// no path for, but users seeking date generators look here.
 export const FAKE_NAMES = [
   'fake.string.uuid',
   'fake.date.timestamp',

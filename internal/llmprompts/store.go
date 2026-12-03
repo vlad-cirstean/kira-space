@@ -80,8 +80,8 @@ func (e *ProblemsError) Error() string {
 	return fmt.Sprintf("llmprompts: %d invalid prompt change(s)", len(e.Problems))
 }
 
-// Store is a Source over one app's llm-prompts.json. It re-reads the file whenever its mtime or
-// size changes, so another process's edit reaches the next call.
+// Store is a Source over one app's llm-prompts.json, re-read whenever its mtime or size changes so
+// another process's edit reaches the next call.
 type Store struct {
 	path string
 	// Now stamps updatedAt; tests replace it.
@@ -164,8 +164,8 @@ func (s *Store) refresh() {
 	s.rebuild()
 }
 
-// pruneUnknown drops overrides of ids no entry has any more (a removed tool), so sync never meets
-// them. The file is rewritten once; a failed write keeps the pruned doc in memory. s.mu is held.
+// pruneUnknown drops overrides of removed ids so sync never meets them; a failed write keeps the
+// pruned doc in memory. Holds s.mu.
 func (s *Store) pruneUnknown() {
 	var gone []string
 	next := make(map[ID]*record, len(s.doc.Overrides))
@@ -285,8 +285,8 @@ func (s *Store) texts() textFunc {
 	}
 }
 
-// Save applies changes all or nothing. It returns ErrConflict for a stale baseHash and a
-// *ProblemsError when any change is invalid. It returns the snapshot after the save.
+// Save applies changes all or nothing: ErrConflict for a stale baseHash, *ProblemsError when any
+// change is invalid; returns the snapshot after the save.
 func (s *Store) Save(changes []Change) (Snapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

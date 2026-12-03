@@ -27,8 +27,8 @@ func TestAlertArgvGolden(t *testing.T) {
 	}
 }
 
-// TestAlertArgvDashPosition confirms "--" is present and immediately precedes title, body — the
-// two final elements — so a body starting with "-" can never be read as an osascript flag.
+// TestAlertArgvDashPosition checks "--" immediately precedes the final title and body, so a body
+// starting with "-" is never an osascript flag.
 func TestAlertArgvDashPosition(t *testing.T) {
 	got := alertArgv("t", "b")
 	idx := -1
@@ -49,9 +49,8 @@ func TestAlertArgvDashPosition(t *testing.T) {
 	}
 }
 
-// TestAlertArgvHostileBody is the security-critical check: a title or body with a double quote,
-// backslash, newline and leading "-" appears only as the final two argv elements, never inside the
-// five "-e" statements.
+// TestAlertArgvHostileBody is the security check: a hostile title or body (quote, backslash,
+// newline, leading "-") appears only as the final two argv elements.
 func TestAlertArgvHostileBody(t *testing.T) {
 	hostileTitle := "-leading-dash \"quoted\" \\backslash\nnewline"
 	hostileBody := "-leading-dash \"quoted\" \\backslash\nnewline\r\nmore \"\"\"\\\\ stuff"
@@ -65,8 +64,8 @@ func TestAlertArgvHostileBody(t *testing.T) {
 		t.Fatalf("hostile title is not the second-to-last argv element: %#v", got)
 	}
 
-	// Every element up to "--" must be one of the five fixed -e statements or the literal
-	// "-e"/"--" flags — none of them may contain any fragment of the hostile strings.
+	// Every element up to "--" must be a fixed -e statement or the literal "-e"/"--", with no
+	// fragment of the hostile strings.
 	fixedPrefix := got[:len(got)-2]
 	needles := []string{"leading-dash", "quoted", "backslash", "newline"}
 	for i, a := range fixedPrefix {

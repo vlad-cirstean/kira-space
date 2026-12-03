@@ -32,10 +32,8 @@ var (
 	waitUntil    = testx.WaitUntil
 )
 
-// TestCaffeinateDriverLifecycle catches "release does not actually kill it", the leak this package
-// exists to prevent; it runs on Linux because the driver is pure Go. lookPath is redirected to an
-// injected helper script (ignoring the -i -s -w argv) since the sandbox lacks caffeinate; it polls
-// for ESRCH because this container's minimal init reaps slowly (docs/DEV_ENVIRONMENT.md).
+// TestCaffeinateDriverLifecycle catches the leak this package prevents: release not killing the
+// child. It polls for ESRCH because the container's init reaps slowly.
 func TestCaffeinateDriverLifecycle(t *testing.T) {
 	helper := writeSleepHelper(t)
 
@@ -59,9 +57,8 @@ func TestCaffeinateDriverLifecycle(t *testing.T) {
 	waitUntil(t, 5*time.Second, func() bool { return !processAlive(pid) })
 }
 
-// TestCaffeinateDriverReapIgnoresSupersededChild deterministically reproduces the Rearm race:
-// Release immediately followed by Acquire, with the old child's reap goroutine not yet back at the
-// lock when the new child's state is published.
+// TestCaffeinateDriverReapIgnoresSupersededChild reproduces the Rearm race: Release then Acquire
+// before the old child's reap goroutine reaches the lock.
 func TestCaffeinateDriverReapIgnoresSupersededChild(t *testing.T) {
 	helper := writeSleepHelper(t)
 

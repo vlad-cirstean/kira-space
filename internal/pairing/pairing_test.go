@@ -16,8 +16,8 @@ func newTestBroker(now func() time.Time) *Broker[struct{}] {
 	return NewBroker[struct{}](Config{Timeout: testTimeout, Cooldown: testCooldown, MaxQueue: testMaxQueue, Now: now})
 }
 
-// fakeClock is the injected clock the tests are built around — no time.Sleep anywhere in this
-// file; every deadline is crossed by calling Advance then ExpireOverdue explicitly.
+// fakeClock is the injected clock the tests use, with no time.Sleep: every deadline is crossed by
+// Advance then ExpireOverdue.
 type fakeClock struct {
 	mu  sync.Mutex
 	now time.Time
@@ -109,8 +109,8 @@ func TestBroker_FIFOOrder_OnlyHeadPresented(t *testing.T) {
 	}
 }
 
-// GitPairingDialog.vue's "1 of {{ queued }} waiting" line is fed solely by this emitter, so it
-// stayed stuck reporting 1 no matter how many more requests queued up.
+// The "1 of {{ queued }} waiting" line is fed solely by this emitter, so it stuck at 1 however many
+// requests queued.
 func TestBroker_QueuedCountChangeIsEmittedEvenBehindAPresentedHead(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()
@@ -281,9 +281,8 @@ func TestBroker_DoubleAnswer_ReportsAlreadyResolved(t *testing.T) {
 	}
 }
 
-// TestBroker_QueueBoundedAgainstUnlimitedEnqueue: clientID is client-supplied and unauthenticated
-// at Request time, so only testMaxQueue stops a local process opening unbounded connections.
-// Request at the cap aborts at once: no enqueue, no onEnqueued call.
+// TestBroker_QueueBoundedAgainstUnlimitedEnqueue: clientID is unauthenticated, so only testMaxQueue
+// bounds a local process's connections; Request at the cap aborts with no enqueue.
 func TestBroker_QueueBoundedAgainstUnlimitedEnqueue(t *testing.T) {
 	t.Parallel()
 	clock := newFakeClock()

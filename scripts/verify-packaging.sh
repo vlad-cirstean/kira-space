@@ -1,6 +1,6 @@
 #!/bin/sh
-# Runs on Linux and macOS, locally and in CI. Artifact checks (A1, A3, A5, A6, A7, N2 on the .app;
-# A4, N3 on the .dmg) run only when the artifact exists, else print "skipped" and pass.
+# Artifact checks (A1, A3, A5-A7, N2 on the .app; A4, N3 on the .dmg) run only when present, else
+# print "skipped" and pass.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -52,8 +52,8 @@ if [ -n "$(source_grep 'autoUpdater|electron-updater' apps/ packages/)" ]; then
   fail "updater code present" "apps/ or packages/ references autoUpdater or electron-updater"
 fi
 
-# build:frontend fingerprints `sources`, not `dist`: `bun run test:ui` (hooks on) then `bun run
-# package` with no source edit would skip the rebuild and embed the hooks-enabled bundle.
+# build:frontend fingerprints `sources`, not `dist`, or a `package` after `test:ui` (hooks on) with
+# no edit would embed the hooks-enabled bundle.
 if [ -d apps/kira-space/frontend/dist/assets ]; then
   if grep -lE '__kiraCount|__kiraCacheStats|__kiraRetention|__kiraRetainedBytes|__kiraTreeConnectionIds' \
       apps/kira-space/frontend/dist/assets/*.js >/dev/null 2>&1; then
@@ -107,8 +107,8 @@ if [ -n "$S10_WHY" ]; then
   fail "release asset download present" "apps/, packages/ or internal/ $S10_WHY"
 fi
 
-# Release runs S10 after `bun run package`; local and PR runs have no binary, which hid v0.3.22's
-# failure. Run the scan over a fixture whose fake binaries carry the URL.
+# Local and PR runs have no binary, which hid v0.3.22's failure, so scan a fixture whose fake
+# binaries carry the URL.
 S18_DIR="$(mktemp -d)"
 S18_RESULT="$(
   cd "$S18_DIR" || exit 1

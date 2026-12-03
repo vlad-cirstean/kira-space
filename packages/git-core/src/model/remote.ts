@@ -1,7 +1,6 @@
 /**
  * The remote-op vocabulary: structural copies of `@kira/git-ipc`'s types (`core` and `ipc` depend
- * on nothing). No `wireConformance.spec.ts` exists here, so they are kept honest by hand, like
- * `HeadState` and `DecorationRef`.
+ * on nothing), kept honest by hand like `HeadState` and `DecorationRef`.
  */
 import type { InProgressOperation, OpErrorKind } from './operation.ts';
 import type { HeadState } from './repo.ts';
@@ -52,16 +51,13 @@ export interface RemoteOpRequest {
    */
   readonly rebaseMerges: boolean | undefined;
   /**
-   * `forcePush` only: the `PushPreflight.remoteTip` the dialog showed, `null` for nothing to
-   * overwrite. `runRemoteOp` re-reads the ref before spawning; a mismatch fails with
-   * `LeaseViolation` even where git's lease would not object (a background auto-fetch can satisfy
-   * it).
+   * `forcePush` only: the `PushPreflight.remoteTip` the dialog showed; `runRemoteOp` re-reads the
+   * ref and a mismatch fails with `LeaseViolation`, stricter than git's lease.
    */
   readonly expectedRemoteTip: string | null | undefined;
   /**
    * `forcePush` only: `true` selects plain `--force`, else `--force-with-lease
-   * --force-if-includes`. Plain force sits behind a harder client confirmation with no typed value
-   * to re-check, so the server verifies only which argv it builds.
+   * --force-if-includes`; plain force sits behind a harder client confirmation.
    */
   readonly plainForce: boolean | undefined;
   /**
