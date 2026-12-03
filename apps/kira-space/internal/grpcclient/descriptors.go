@@ -145,9 +145,8 @@ func approxDescriptorBytes(files *protoregistry.Files) int64 {
 	return total
 }
 
-// cacheKey excludes metadata values: a per-call dynamic value (e.g. {{$guid}} in an auth header) would mint a new key every call and defeat
-// "a Call following a Describe costs no second round trip". Metadata names stay (a different tenant header is a different schema). The key is
-// mode-aware: hashing reflection-only and proto-only fields both gave Describe and Call different keys for one proto Source, so Reload's InvalidateCache missed Call's entry.
+// cacheKey leaves out metadata values (a per-call {{$guid}} would defeat Describe-then-Call sharing) but keeps names, and hashes
+// only the fields of src's mode: hashing both gave Describe and Call different keys, so InvalidateCache missed Call's entry.
 func cacheKey(src Source) string {
 	h := sha256.New()
 	fmt.Fprintf(h, "%s\x00", src.Mode)

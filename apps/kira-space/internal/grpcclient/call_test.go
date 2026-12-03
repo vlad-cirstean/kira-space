@@ -20,8 +20,7 @@ func echoSource(t *testing.T) (Source, string) {
 	return Source{Mode: SourceProto, ProtoPath: protoPath}, protoPath
 }
 
-// TestUnary_RequestResponseAndMetadata is call_test.go case 1: request JSON in, response JSON out,
-// header and trailer metadata both captured.
+// TestUnary_RequestResponseAndMetadata: request JSON in, response JSON out, header and trailer metadata captured.
 func TestUnary_RequestResponseAndMetadata(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{}, false)
 	src, _ := echoSource(t)
@@ -47,8 +46,7 @@ func TestUnary_RequestResponseAndMetadata(t *testing.T) {
 	}
 }
 
-// TestUnary_NonOKStatusIsAResultNotAnError is case 2 — central claim, asserted directly: a non-OK
-// gRPC status is a RESULT, not an error. code, codeName and statusMessage populated and err == nil.
+// TestUnary_NonOKStatusIsAResultNotAnError: a non-OK gRPC status is a RESULT (code, codeName, statusMessage set), err == nil.
 func TestUnary_NonOKStatusIsAResultNotAnError(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		unaryStatus: status.New(codes.PermissionDenied, "no access to this resource"),
@@ -73,8 +71,8 @@ func TestUnary_NonOKStatusIsAResultNotAnError(t *testing.T) {
 	}
 }
 
-// TestServerStream_MessagesInOrderWithOffsets is case 3: N messages arrive in order with
-// monotonically non-decreasing arrival offsets, and the terminal result's count matches.
+// TestServerStream_MessagesInOrderWithOffsets: N messages arrive in order with non-decreasing arrival offsets and
+// the terminal count matches.
 func TestServerStream_MessagesInOrderWithOffsets(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		streamMessages: 5, streamSleep: 5 * time.Millisecond,
@@ -141,8 +139,8 @@ func TestServerStream_MessagesElidedAboveCap(t *testing.T) {
 	}
 }
 
-// TestServerStream_CancelledMidStream is case 4: cancellation mid-stream — the messages already
-// delivered are kept and the result is E_CANCELLED with the true partial count.
+// TestServerStream_CancelledMidStream: cancelling mid-stream keeps delivered messages; the result is E_CANCELLED
+// with the true partial count.
 func TestServerStream_CancelledMidStream(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{
 		streamMessages: 1000, streamSleep: 20 * time.Millisecond,
@@ -189,8 +187,8 @@ func TestServerStream_CancelledMidStream(t *testing.T) {
 	}
 }
 
-// TestUnary_RequestJSONStrictness is case 5: protojson rejects an unknown request field with its
-// line:col message; DiscardUnknown on the response accepts a field the local schema lacks.
+// TestUnary_RequestJSONStrictness: an unknown request field is rejected with its line:col; an unknown response
+// field is accepted.
 func TestUnary_RequestJSONStrictness(t *testing.T) {
 	server := startEchoServer(t, echoProtoSource, &echoImpl{}, false)
 	src, _ := echoSource(t)
@@ -285,8 +283,7 @@ func TestUnmarshalRequestJSON_SyntaxErrorDropsTheOffendingToken(t *testing.T) {
 	}
 }
 
-// dynamicMsg builds a fresh *dynamicpb.Message for md — a one-line helper so the test above reads
-// as "build a message, then unmarshal into it" without importing dynamicpb itself.
+// dynamicMsg builds a fresh *dynamicpb.Message for md, so tests need not import dynamicpb.
 func dynamicMsg(t *testing.T, md protoreflect.MessageDescriptor) *dynamicpb.Message {
 	t.Helper()
 	return dynamicpb.NewMessage(md)

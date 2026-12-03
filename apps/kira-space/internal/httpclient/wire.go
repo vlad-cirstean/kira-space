@@ -1,6 +1,6 @@
-// wire.go renders "raw" in Go from the real *http.Request and *http.Response: wire capture is unavailable
-// and a renderer reconstruction cannot know transport-added facts. The request half is exact; the response
-// half is a labelled reconstruction (the fidelity value says which).
+// wire.go renders "raw" in Go from the real request and response: wire capture is unavailable and a renderer
+// cannot know transport-added facts. The request half is exact; the response half is a labelled reconstruction.
+
 package httpclient
 
 import (
@@ -13,13 +13,11 @@ import (
 	"unicode/utf8"
 )
 
-// maxWireBodyBytes — 128 KiB. Distinct from 256 KiB storage cap and the 10 MiB transfer cap
-// — this bounds a per-send bridge payload paid on *every* send, for a view nobody may open, not
-// storage or transfer.
+// maxWireBodyBytes is 128 KiB, apart from the 256 KiB storage and 10 MiB transfer caps: it bounds a bridge payload
+// paid on every send for a view nobody may open.
 const maxWireBodyBytes = 128 * 1024
 
-// WireExchange is P9 Go source of truth, mirrored at packages/shared/domain/http.ts's
-// HttpWireExchange. Every field is documented there; not restated here.
+// WireExchange is the Go source of truth for packages/shared/domain/http.ts's HttpWireExchange, which documents every field.
 type WireExchange struct {
 	Request           string `json:"request"`
 	ResponseHead      string `json:"responseHead"`
@@ -28,15 +26,11 @@ type WireExchange struct {
 	RequestBodyElided bool   `json:"requestBodyElided"`
 }
 
-// wireProxyFunc — http.ProxyFromEnvironment, the exact function sharedClient.Transport.Proxy
-// already is (client.go:44). A var, not a bare call, only so wire_test.go can substitute a fake
-// proxy function for classification cases without setting a real HTTPS_PROXY.
+// wireProxyFunc is http.ProxyFromEnvironment, a var only so wire_test.go can substitute a fake proxy function.
 var wireProxyFunc = http.ProxyFromEnvironment
 
-// classifyFidelity is computed after Do returns because both resp.ProtoMajor and whether a
-// proxy applied are only known then. The proxy check calls wireProxyFunc directly — the same
-// function the transport itself consults — so the classification can never disagree with what the
-// transport did.
+// classifyFidelity runs after Do returns because resp.ProtoMajor and whether a proxy applied are only known then; it
+// calls wireProxyFunc, which the transport consults, so it cannot disagree with the transport.
 func classifyFidelity(resp *http.Response, httpReq *http.Request) string {
 	if resp.ProtoMajor >= 2 {
 		return "http2"
@@ -47,9 +41,8 @@ func classifyFidelity(resp *http.Response, httpReq *http.Request) string {
 	return "exact"
 }
 
-// capWireText caps a free-form buffer (raw/code/urlencoded bodies) with a visible marker naming how much
-// was cut. mask runs before the cap: a secret straddling the cut would leave an unmasked prefix. mask is
-// nil when there is no secret to mask.
+// capWireText caps a free-form buffer (raw/code/urlencoded) with a visible marker of how much was cut. mask runs
+// first, since a secret straddling the cut would leave an unmasked prefix; nil mask means no secret.
 func capWireText(s string, mask *strings.Replacer) (string, bool) {
 	if mask != nil {
 		s = mask.Replace(s)
@@ -57,8 +50,7 @@ func capWireText(s string, mask *strings.Replacer) (string, bool) {
 	if len(s) <= maxWireBodyBytes {
 		return s, false
 	}
-	// Cut on a rune boundary — a byte cap can otherwise split a multi-byte UTF-8 rune, producing
-	// invalid UTF-8 in the kept prefix.
+	// Cut on a rune boundary: a byte cap can split a multi-byte rune into invalid UTF-8.
 	cut := maxWireBodyBytes
 	for cut > 0 && !utf8.RuneStart(s[cut]) {
 		cut--
@@ -66,9 +58,8 @@ func capWireText(s string, mask *strings.Replacer) (string, bool) {
 	return s[:cut] + fmt.Sprintf("\n[… %d more bytes …]", len(s)-cut), true
 }
 
-// binaryMarker is elision marker, shared by a `file` body and a formdata file part — the header's
-// own Content-Length always carries the real size ("never lies about size" rule), so this only ever
-// has to say which bytes it is standing in for.
+// binaryMarker is the elision marker shared by a `file` body and a formdata file part; the header's own Content-Length
+// carries the real size, so it only says which bytes it stands in for.
 func binaryMarker(n int64, name string) string {
 	if name == "" {
 		name = "file"
@@ -76,9 +67,8 @@ func binaryMarker(n int64, name string) string {
 	return fmt.Sprintf("[… %d bytes of %s …]", n, name)
 }
 
-// renderRequestBody dispatches per mode over the Body/formBoundary Send used to build the real request.
-// fileContentLength is httpReq.ContentLength for a `file` body, already resolved by buildFile's os.Stat, so
-// the head's Content-Length matches the marker's count without a racing second Stat.
+// renderRequestBody dispatches per mode over the Body/formBoundary Send used for the real request; fileContentLength is
+// httpReq.ContentLength for a `file` body (buildFile's os.Stat), so head and marker agree without a second Stat.
 func renderRequestBody(body Body, formBoundary string, fileContentLength int64, mask *strings.Replacer) (text string, elided bool, err error) {
 	mode := body.Mode
 	if mode == "" {
@@ -94,8 +84,7 @@ func renderRequestBody(body Body, formBoundary string, fileContentLength int64, 
 		text, truncated := capWireText(body.Code, mask)
 		return text, truncated, nil
 	case BodyURLEncoded:
-		// the *encoded* string buildURLEncoded produced, not a re-derivation — url.QueryEscape's
-		// '+'-for-space is exactly what a raw view exists to confirm.
+		// The encoded string buildURLEncoded produced, not a re-derivation: the '+'-for-space is what a raw view exists to confirm.
 		encoded, encErr := encodeURLEncodedFields(body.URLEncoded)
 		if encErr != nil {
 			return "", false, encErr
@@ -110,10 +99,8 @@ func renderRequestBody(body Body, formBoundary string, fileContentLength int64, 
 	return "", false, nil
 }
 
-// renderFormDataBody is the dry-run trick a second time, with a strings.Builder standing in for
-// countWriter: the identical boundary and formPartHeader output the real pass writes, so the
-// framing this renders is exactly what went out. Each file part's payload is replaced by its
-// marker (never read); each text part is kept verbatim under the cap.
+// renderFormDataBody is the dry-run trick again with a strings.Builder for countWriter: the identical boundary and
+// part headers as the real pass. File payloads become their marker (never read); text parts stay verbatim under the cap.
 func renderFormDataBody(fields []FormField, boundary string, mask *strings.Replacer) (string, bool, error) {
 	parts, err := prepareFormParts(fields)
 	if err != nil {
@@ -154,10 +141,8 @@ func renderFormDataBody(fields []FormField, boundary string, mask *strings.Repla
 	return b.String(), elided, nil
 }
 
-// renderRequest is the head verbatim from httputil.DumpRequestOut(httpReq, false) — exact,
-// including the transport's own Accept-Encoding, the real Content-Length, Go's header ordering
-// and a Host: override — plus the body, appended directly onto the dump's own trailing blank
-// line (DumpRequestOut with body=false already ends the head at "\r\n\r\n").
+// renderRequest is the head verbatim from httputil.DumpRequestOut(httpReq, false), exact including Accept-Encoding,
+// Content-Length, header order and a Host: override, plus the body appended after its trailing blank line.
 func renderRequest(httpReq *http.Request, body Body, formBoundary string, mask *strings.Replacer) (text string, elided bool, err error) {
 	head, dumpErr := httputil.DumpRequestOut(httpReq, false)
 	if dumpErr != nil {
@@ -170,9 +155,8 @@ func renderRequest(httpReq *http.Request, body Body, formBoundary string, mask *
 	return string(head) + bodyText, bodyElided, nil
 }
 
-// renderResponseHead is the status line and headers only, from httputil.DumpResponse(resp, false)
-// — the measured reconstruction (alphabetised, canonicalised, and for an h2 response an honest
-// status line over HTTP/1.1-style header lines).
+// renderResponseHead is the status line and headers only, from httputil.DumpResponse(resp, false): a measured
+// reconstruction (alphabetised, canonicalised, HTTP/1.1-style header lines for h2).
 func renderResponseHead(resp *http.Response) (string, error) {
 	head, err := httputil.DumpResponse(resp, false)
 	if err != nil {

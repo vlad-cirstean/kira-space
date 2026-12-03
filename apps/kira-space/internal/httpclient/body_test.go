@@ -140,8 +140,8 @@ func TestBuildBody_FormDataRealFile(t *testing.T) {
 	}
 }
 
-// case 2: the multipart Content-Length is exact and the request is not chunked — the server sees
-// a Content-Length equal to the bytes it actually reads, and TransferEncoding is empty.
+// The multipart Content-Length is exact and the request not chunked: the server reads exactly that many bytes and
+// TransferEncoding is empty.
 func TestBuildBody_MultipartContentLengthExact(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "data.bin")
@@ -177,8 +177,7 @@ func TestBuildBody_MultipartContentLengthExact(t *testing.T) {
 	}
 }
 
-// case 3: a 307 redirect replays a file body — without GetBody this is the case that fails with
-// "cannot retry request with non-replayable body".
+// A 307 redirect replays a file body; without GetBody it fails with "cannot retry request with non-replayable body".
 func TestBuildBody_RedirectReplaysFileBody(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "payload.bin")
@@ -213,7 +212,7 @@ func TestBuildBody_RedirectReplaysFileBody(t *testing.T) {
 	}
 }
 
-// case 4: urlencoded preserves the user's own field order and encodes a space as '+'.
+// urlencoded keeps the user's field order and encodes a space as '+'.
 func TestBuildBody_URLEncodedOrderAndSpaceEncoding(t *testing.T) {
 	var gotBody, gotContentType string
 	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
@@ -237,8 +236,7 @@ func TestBuildBody_URLEncodedOrderAndSpaceEncoding(t *testing.T) {
 	}
 }
 
-// case 5: a binary body sets an exact Content-Length and no Content-Type, and a missing path is
-// CodeBadRequest with the path named in the message.
+// A binary body sets an exact Content-Length and no Content-Type; a missing path is CodeBadRequest naming the path.
 func TestBuildBody_BinaryBodyLengthAndNoContentType(t *testing.T) {
 	dir := t.TempDir()
 	filePath := filepath.Join(dir, "image.bin")

@@ -14,8 +14,7 @@ import (
 	"time"
 )
 
-// case 1: a 301→302→200 chain — the body is the final one, Redirects has two hops with their
-// real statuses and URLs, and FinalURL is the last.
+// A 301→302→200 chain: the body is the final one, Redirects has two hops with real statuses and URLs, FinalURL is the last.
 func TestSend_RedirectChain(t *testing.T) {
 	var serverURL string
 	mux := http.NewServeMux()
@@ -172,8 +171,8 @@ func TestSend_SchemeDowngradeRedirectStripsAuthAndCookie(t *testing.T) {
 	}
 }
 
-// case 2 /: a response larger than Options.MaxResponseMb — BodyTruncated is true, BodyBytes
-// reports what was read, and the reader is not left open.
+// A response larger than Options.MaxResponseMb: BodyTruncated is true, BodyBytes reports what was read, the reader is
+// not left open.
 func TestSend_BodySizeTruncation(t *testing.T) {
 	const capBytes = 1 * 1024 * 1024
 	oversized := bytes.Repeat([]byte("a"), capBytes+1000)
@@ -212,8 +211,7 @@ func TestSend_BodySizeTruncation(t *testing.T) {
 	})
 }
 
-// case 3: a body of invalid UTF-8 — BodyEncoding == "base64" and the bytes decode back
-// byte-identical.
+// A body of invalid UTF-8 gives BodyEncoding == "base64" and decodes back byte-identical.
 func TestSend_NonUTF8BodyBase64RoundTrip(t *testing.T) {
 	raw := []byte{0xff, 0xfe, 0x00, 0x01, 'h', 'i', 0x80}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -237,8 +235,8 @@ func TestSend_NonUTF8BodyBase64RoundTrip(t *testing.T) {
 	}
 }
 
-// case 4: a server that never responds — the context deadline fires as E_TIMEOUT, and a cancelled
-// context as E_CANCELLED. The two must not be conflated: one is a failure, one is the user.
+// A server that never responds: the context deadline fires as E_TIMEOUT, cancellation as E_CANCELLED; one is a failure,
+// one is the user.
 func TestSend_TimeoutVsCancellation(t *testing.T) {
 	block := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -289,8 +287,8 @@ func TestSend_TimeoutZeroMeansNone(t *testing.T) {
 	}
 }
 
-// case 5: a user-supplied Host header actually reaches the server as the request's Host —
-// net/http silently drops Header.Set("Host", …) unless it is assigned to req.Host.
+// A user-supplied Host header reaches the server as the request's Host; net/http drops Header.Set("Host", …) unless it
+// is assigned to req.Host.
 func TestSend_HostHeaderReachesServer(t *testing.T) {
 	var gotHost string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -311,8 +309,7 @@ func TestSend_HostHeaderReachesServer(t *testing.T) {
 	}
 }
 
-// ptr is a small generic helper for building an Options field's *T from a literal — every test
-// below needs several of these.
+// ptr builds an Options field's *T from a literal.
 func ptr[T any](v T) *T { return &v }
 
 // TestSend_FollowRedirectsOff: FollowRedirects: ptr(false) must return the 3xx itself as the

@@ -188,8 +188,7 @@ func TestRenderRequest_MultipartElision(t *testing.T) {
 	}
 }
 
-// case 3: a 300 KiB raw body renders 128 KiB plus the marker, and the head still reports the real
-// 300 KiB length — the elision never lies about size.
+// A 300 KiB raw body renders 128 KiB plus the marker while the head still reports the real 300 KiB: elision never lies about size.
 func TestRenderRequest_128KiBCap(t *testing.T) {
 	raw := strings.Repeat("a", 300*1024)
 	body := Body{Mode: string(BodyRaw), Raw: raw}
@@ -236,8 +235,7 @@ func TestRenderRequestBody_FileBodyReadsNoBytes(t *testing.T) {
 	}
 }
 
-// case 5: fidelity classification — proto 1.1 + no proxy → exact; proto 2.0 → http2
-// regardless of proxy; proto 1.1 + a proxy function returning a URL → proxied.
+// Fidelity: proto 1.1 + no proxy is exact; proto 2.0 is http2 regardless of proxy; proto 1.1 + a proxy URL is proxied.
 func TestClassifyFidelity(t *testing.T) {
 	req, err := http.NewRequest("GET", "http://example.invalid/", nil)
 	if err != nil {
@@ -268,8 +266,7 @@ func TestClassifyFidelity(t *testing.T) {
 	})
 }
 
-// A base64 (binary) response body never leaks into WireExchange.ResponseHead — the "it does not include the
-// body" rule, checked against a real send rather than only asserted.
+// A base64 (binary) response body never leaks into WireExchange.ResponseHead; checked against a real send.
 func TestSend_WireResponseHeadNeverCarriesTheBinaryBody(t *testing.T) {
 	raw := []byte{0xff, 0xfe, 0x00, 0x01, 'h', 'i', 0x80}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

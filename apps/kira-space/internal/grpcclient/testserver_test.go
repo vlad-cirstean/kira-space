@@ -75,7 +75,7 @@ func compileService(t *testing.T, protoPath string) protoreflect.ServiceDescript
 
 type echoImpl struct {
 	unaryStatus    *status.Status // nil = echo the request back as the response
-	unaryHugeReply int            // > 0: Unary ignores the request and replies with this many bytes of text — D15's cap test
+	unaryHugeReply int            // > 0: Unary ignores the request and replies with this many bytes of text
 	streamMessages int
 	streamSleep    time.Duration
 	streamStatus   *status.Status // nil = end with codes.OK after streamMessages
@@ -144,8 +144,7 @@ func registerEcho(s *grpc.Server, svc protoreflect.ServiceDescriptor, impl *echo
 	s.RegisterService(desc, nil)
 }
 
-// echoServer is one running in-process server plus its address and a Stop cleanup, registered for
-// t.Cleanup already.
+// echoServer is one running in-process server with its address; Stop is registered with t.Cleanup.
 type echoServer struct {
 	addr string
 }

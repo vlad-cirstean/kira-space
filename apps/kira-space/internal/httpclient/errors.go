@@ -7,21 +7,18 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ErrorCode is httpclient's closed error vocabulary, not adapters.ErrorCode (additions need a renderer
-// change, and reusing E_CONNECT would make viewOp.ts's DISCONNECTED_CODES pop a Reconnect gate on a tab
-// with no connection). bridge/http.go maps these straight to ipcerr.New(code, message).
+// ErrorCode is httpclient's closed vocabulary (additions need a renderer change), not adapters.ErrorCode: E_CONNECT
+// would make viewOp.ts's DISCONNECTED_CODES pop a Reconnect gate on a tab with no connection. bridge/http.go maps these to ipcerr.New.
 type ErrorCode string
 
 const (
-	// E_BAD_REQUEST — unparseable URL, non-http(s) scheme, missing host, unknown method: refused
-	// before anything is sent.
+	// E_BAD_REQUEST: unparseable URL, non-http(s) scheme, missing host or unknown method, refused before anything is sent.
 	CodeBadRequest = ErrorCode(ipcerr.CodeBadRequest)
 	// E_CANCELLED — ctx.Err() == context.Canceled: the Stop button, or the window closing.
 	CodeCancelled = ErrorCode(ipcerr.CodeCancelled)
 	// E_TIMEOUT — context.DeadlineExceeded.
 	CodeTimeout = ErrorCode(ipcerr.CodeTimeout)
-	// E_TRANSPORT — everything else: DNS failure, refused connection, TLS handshake
-	// failure, a truncated response.
+	// E_TRANSPORT: everything else (DNS failure, refused connection, TLS handshake failure, truncated response).
 	CodeTransport = ErrorCode(ipcerr.CodeTransport)
 	// E_CONTRACT — the UI always sets the value, so a violation is a Kira bug.
 	CodeContract = ErrorCode(ipcerr.CodeContract)

@@ -2,6 +2,11 @@
 
 Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
 
+- apps/kira-space/internal/grpcclient/call.go:67 (3 lines): security model, why a syntax error keeps only its position.
+- apps/kira-space/internal/grpcclient/errors.go:5 (3 lines): why the codes are not adapters.ErrorCode, UI reconnect gate.
+- apps/kira-space/internal/httpclient/body.go:119 (3 lines): encoder choice, key order and + for space.
+- apps/kira-space/internal/httpclient/body.go:264 (3 lines): streaming invariants, shrunk and grown file handling.
+- apps/kira-space/internal/httpclient/options.go:162 (3 lines): security model, why headers are stripped against via[0].
 - apps/kira-space/internal/apivars/transforms.go:14 (3 lines): parity-spec constraint, transformNames must stay a one-entry-per-line map literal.
 - apps/kira-space/internal/apivars/transforms.go:38 (3 lines): TS/Go parity, forgiving-base64 rules and the "YQ=" divergence.
 - apps/kira-space/internal/apifiles/lifecycle.go:283 (3 lines): cross-file move order, copy then re-point then cut.
@@ -53,3 +58,4 @@ Every comment judged, all pass R1-R9.
 - apps/kira-space/internal/flows/usageflow: ade_test.go, doc.go, helpers_test.go, usage_test.go
 - apps/kira-space/internal/flows/windowflow: doc.go, studiowindows_test.go, tabmove_test.go, tabs_scope_test.go, termmove_test.go, windows_test.go
 - apps/kira-space/internal/apifiles: agentenv.go, changes.go, docs.go, project.go, secrets.go, slug.go
+- apps/kira-space/internal/grpcclient: descriptors_invalidation_test.go, reflect_test.go, target_test.go
