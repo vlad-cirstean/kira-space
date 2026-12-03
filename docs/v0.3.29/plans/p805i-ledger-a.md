@@ -44,6 +44,15 @@
 - apps/kira-space/internal/execcmd/git.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/proof/service.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/model/connection.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/clickhouse/console.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/redis/console.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/sqlparams.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/sqs/read.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbmcp/permissions.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/dbmcp/script_tools.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execcmd/selectq.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/adehandover.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/adesessions.go budget: remaining comments are one-line whys or exported docs held by R3.
 
 ## Cross-stream
 

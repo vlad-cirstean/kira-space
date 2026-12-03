@@ -54,15 +54,14 @@ func (r *AdeTaskRepo) queryHandovers(b sqlb.Builder) ([]model.AdeHandover, error
 	})
 }
 
-// handoverKey is the order key of a row: an open draft sorts by its last write, any other row by creation.
-// The state is a literal: condition builders escape placeholders inside a field expression.
+// handoverKey orders rows: open drafts by last write, others by creation; the state is a literal,
+// as condition builders escape placeholders in field expressions.
 func handoverKey(alias string) string {
 	c := kiraschema.AdeTaskHandovers
 	return "CASE " + alias + c.State + " WHEN '" + handoverDraft + "' THEN " + alias + c.UpdatedAt + " ELSE " + alias + c.CreatedAt + " END"
 }
 
-// selectHandoversTitled selects handoverCols of table alias h plus the title of the child a mirrored row
-// copies ("" for any other row).
+// selectHandoversTitled selects handoverCols plus the title of the child a mirrored row copies.
 func (r *AdeTaskRepo) selectHandoversTitled() *sqlbuilder.SelectBuilder {
 	c, t := kiraschema.AdeTaskHandovers, kiraschema.AdeTasks
 	sb := r.Dialect.Select(append(adeQual("h", handoverCols), "COALESCE(NULLIF(ft."+t.Title+", ''), ft."+t.JiraKey+", '')")...).From(c.Table + " h")
@@ -90,8 +89,8 @@ func (r *AdeTaskRepo) Handovers(taskID string) ([]model.AdeHandover, error) {
 // ErrHandoverNotFound marks a paging cursor that names no row.
 var ErrHandoverNotFound = errors.New("repos: handover not found")
 
-// HandoverPage lists up to limit of the task's handover rows in Handovers' order, strictly older than the row
-// `before` (all when ""); more reports rows left beyond the page.
+// HandoverPage lists up to limit handover rows older than `before` (all when ""); more reports rows
+// left.
 func (r *AdeTaskRepo) HandoverPage(taskID, before string, limit int) (rows []model.AdeHandover, more bool, err error) {
 	c := kiraschema.AdeTaskHandovers
 	sb := r.selectHandoversTitled()
@@ -120,7 +119,7 @@ func (r *AdeTaskRepo) HandoverPage(taskID, before string, limit int) (rows []mod
 	return rows, more, nil
 }
 
-// Notes lists the task's user notes, newest first. Mirrored child rows are notes too but never user text.
+// Notes lists the task's user notes, newest first; mirrored child rows are never user text.
 func (r *AdeTaskRepo) Notes(taskID string) ([]model.AdeHandover, error) {
 	c := kiraschema.AdeTaskHandovers
 	sb := r.selectHandovers()
@@ -201,7 +200,7 @@ func (r *AdeTaskRepo) LatestHandover(taskID string) (*model.AdeHandover, error) 
 	})
 }
 
-// LatestHandovers returns the newest handed row of each given task in one query; a task without one is absent.
+// LatestHandovers returns each task's newest handed row in one query; a task without one is absent.
 func (r *AdeTaskRepo) LatestHandovers(taskIDs []string) (map[string]model.AdeHandover, error) {
 	out := make(map[string]model.AdeHandover, len(taskIDs))
 	if len(taskIDs) == 0 {
@@ -239,15 +238,16 @@ func (r *AdeTaskRepo) FinishedDrafts() ([]model.AdeHandover, error) {
 	return r.queryHandovers(sb)
 }
 
-// BoardHandover is one task's board facts: the newest handed row, its open drafts and its user notes
-// (newest first).
+// BoardHandover is one task's board facts: newest handed row, open drafts and user notes (newest
+// first).
 type BoardHandover struct {
 	In     *model.AdeHandover
 	Drafts []model.AdeHandover
 	Notes  []model.AdeHandover
 }
 
-// BoardHandovers reads the newest handed row the open drafts and the user notes of every live task in three queries.
+// BoardHandovers reads the newest handed row, open drafts and user notes of every live task in
+// three queries.
 func (r *AdeTaskRepo) BoardHandovers() (map[string]BoardHandover, error) {
 	out := map[string]BoardHandover{}
 	c := kiraschema.AdeTaskHandovers
@@ -291,8 +291,8 @@ func (r *AdeTaskRepo) BoardHandovers() (map[string]BoardHandover, error) {
 	return out, nil
 }
 
-// UpsertHandoverDraft writes the open draft of a stage: the body is replaced, the source is the agent, and
-// a dismissal is cleared. A new draft takes h.ID; an existing one keeps its own.
+// UpsertHandoverDraft writes a stage's open draft (body replaced, source agent, dismissal cleared);
+// an existing draft keeps its ID.
 func (r *AdeTaskRepo) UpsertHandoverDraft(h model.AdeHandover) (model.AdeHandover, error) {
 	c := kiraschema.AdeTaskHandovers
 	ib := r.Dialect.InsertInto(c.Table).Cols(c.ID, c.TaskID, c.FromStepID, c.FromStepName, c.Body, c.Source, c.State,
@@ -377,8 +377,8 @@ func (r *AdeTaskRepo) RecordRunHandover(taskID string, h model.AdeHandoff) error
 	return tx.Commit()
 }
 
-// applyHandoff turns h into the stage move's handed row. It returns the body of the handed row it wrote or
-// promoted, and whether it wrote one.
+// applyHandoff turns h into the stage move's handed row; returns its body and whether one was
+// written.
 func applyHandoff(tx *sql.Tx, d sqlb.Dialect, taskID string, h model.AdeHandoff) (string, bool, error) {
 	var draft *model.AdeHandover
 	c := kiraschema.AdeTaskHandovers
@@ -444,7 +444,7 @@ func applyHandoff(tx *sql.Tx, d sqlb.Dialect, taskID string, h model.AdeHandoff)
 	return body, true, nil
 }
 
-// insertBrief writes a child's first handover: a handed orchestrator row from its parent to its first step.
+// insertBrief writes a child's first handover, an orchestrator row from parent to first step.
 func insertBrief(tx *sql.Tx, d sqlb.Dialect, h model.AdeHandover) error {
 	c := kiraschema.AdeTaskHandovers
 	ib := d.InsertInto(c.Table).Cols(c.ID, c.TaskID, c.FromStepID, c.FromStepName, c.ToStepID, c.ToStepName, c.Body, c.Source,
@@ -478,7 +478,7 @@ func capMirrorBody(s string) string {
 	return s
 }
 
-// A task without a parent does nothing. An empty body is a finish without a handover.
+// A parentless task does nothing; an empty body is a finish without a handover.
 func mirrorFinish(tx *sql.Tx, d sqlb.Dialect, taskID, fromStepName, body string, now int64) error {
 	tk := kiraschema.AdeTasks
 	var parent sql.NullString
@@ -500,8 +500,8 @@ func mirrorFinish(tx *sql.Tx, d sqlb.Dialect, taskID, fromStepName, body string,
 	return nil
 }
 
-// finishMirrored reports whether the parent's chain holds a child row of taskID at or after the end of the
-// task's latest run, so a rewound task that finishes again mirrors again.
+// finishMirrored reports whether the parent's chain holds a child row of taskID since the latest
+// run ended, so a rewound task re-mirrors.
 func finishMirrored(tx *sql.Tx, d sqlb.Dialect, taskID string) (bool, error) {
 	rc := kiraschema.AdeRuns
 	var last sql.NullInt64

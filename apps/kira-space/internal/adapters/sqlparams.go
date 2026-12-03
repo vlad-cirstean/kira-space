@@ -25,8 +25,8 @@ const (
 	ParamBraces
 )
 
-// ParamDialectOf returns the placeholder style and comment dialect of a connection kind; ok is false
-// for a kind with no bind parameters.
+// ParamDialectOf returns a kind's placeholder style and comment dialect; ok is false for kinds
+// without bind parameters.
 func ParamDialectOf(kind string) (ParamStyle, SQLDialect, bool) {
 	switch kind {
 	case "postgres":
@@ -48,18 +48,20 @@ const (
 	MaxPostgresParams = 65535
 )
 
-// PlaceholderSite is one placeholder in a statement, outside literals, quoted identifiers and comments.
+// PlaceholderSite is one placeholder in a statement, outside literals, quoted identifiers and
+// comments.
 type PlaceholderSite struct {
 	// From and To are byte offsets into the statement.
 	From, To int
-	// Index is 1-based: the number of a Postgres `$n`, the occurrence of a `?`, the occurrence of a
-	// ClickHouse `{name:Type}`.
+	// Index is 1-based: a Postgres `$n` number, or the occurrence of a `?` or ClickHouse
+	// `{name:Type}`.
 	Index int
 	// Name and Type are set for ClickHouse only.
 	Name, Type string
 }
 
-// ParamSyntaxError is an app-authored refusal of a statement's placeholders. Its text names no value.
+// ParamSyntaxError is an app-authored refusal of a statement's placeholders; its text names no
+// value.
 type ParamSyntaxError struct{ Msg string }
 
 func (e *ParamSyntaxError) Error() string { return e.Msg }
@@ -68,7 +70,7 @@ func paramSyntax(format string, args ...any) error {
 	return &ParamSyntaxError{Msg: fmt.Sprintf(format, args...)}
 }
 
-// codeMask marks the runes of statement that are plain code: outside quoted runs and comments.
+// codeMask marks the runes of statement that are plain code, outside quotes and comments.
 func codeMask(r []rune, d SQLDialect) ([]bool, error) {
 	mask := make([]bool, len(r))
 	for i := 0; i < len(r); {
@@ -123,8 +125,8 @@ func isIdentStart(c rune) bool { return c == '_' || unicode.IsLetter(c) }
 
 func isParamIdentRune(c rune) bool { return isIdentStart(c) || unicode.IsDigit(c) || c == '$' }
 
-// PlaceholderSites lists the placeholders of statement in order. An error is a statement whose
-// placeholders cannot be told apart from text for certain.
+// PlaceholderSites lists a statement's placeholders in order; an error means they cannot be told
+// from text.
 func PlaceholderSites(statement string, d SQLDialect, style ParamStyle) ([]PlaceholderSite, error) {
 	r, mask, err := lexForParams(statement, d)
 	if err != nil {
@@ -186,8 +188,8 @@ func dollarSite(r []rune, i int, byteAt []int) (site PlaceholderSite, end int, o
 	return PlaceholderSite{From: byteAt[i], To: byteAt[j], Index: n}, j, true, nil
 }
 
-// questionSite parses a plain `?` at r[i] (index is its occurrence number) and refuses the SQLite
-// forms that are not plain `?`.
+// questionSite parses a plain `?` at r[i] (index is its occurrence number), refusing the SQLite
+// non-plain forms.
 func questionSite(r []rune, i int, d SQLDialect, byteAt []int, index int) (site PlaceholderSite, end int, ok bool, err error) {
 	c := r[i]
 	if c == '?' {
@@ -213,7 +215,7 @@ func isSQLiteNamedStart(r []rune, i int) bool {
 	return i == 0 || !isParamIdentRune(r[i-1]) && r[i-1] != ':'
 }
 
-// bracedSite parses `{name:Type}` at r[i] into a site with its byte span and occurrence index.
+// bracedSite parses `{name:Type}` at r[i] into a site with byte span and index.
 func bracedSite(r []rune, i int, byteAt []int, index int) (site PlaceholderSite, end int, ok bool) {
 	if r[i] != '{' {
 		return site, 0, false
@@ -328,8 +330,8 @@ type ParamValue struct {
 	JSON string
 }
 
-// DecodeParam decodes one kept value. name only words the refusal. An object, a nested list, a null
-// element or a list mixing types is refused.
+// DecodeParam decodes one kept value; objects, nested lists, null elements and mixed lists are
+// refused.
 func DecodeParam(name string, raw json.RawMessage) (ParamValue, error) {
 	v, err := decodeScalarOrList(name, raw, true)
 	if err != nil {
@@ -417,8 +419,8 @@ func DecodeBinds(params []model.BindParam) ([]ParamValue, error) {
 	return out, nil
 }
 
-// CommandWithParams is the op-log command of a parameterised statement: the statement, then one
-// comment line naming each placeholder and the label of the value bound to it. Never a value.
+// CommandWithParams logs the statement plus a comment line labelling each placeholder's value,
+// never the value.
 func CommandWithParams(command string, params []model.BindParam, style ParamStyle) string {
 	if len(params) == 0 {
 		return command

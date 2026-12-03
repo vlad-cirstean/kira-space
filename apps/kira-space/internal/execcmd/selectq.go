@@ -22,13 +22,13 @@ const (
 	selectTimeout   = 2 * time.Second
 	// selectHeapMax is how far the process heap may grow while a filter runs.
 	selectHeapMax = 256 << 20
-	// selectMulMax is the largest literal factor `*` accepts: gojq builds a repeated string in one step,
-	// so a large factor allocates gigabytes before the timeout or any output check can run.
+	// selectMulMax is the largest literal factor `*` accepts: gojq builds a repeated string in one
+	// step, allocating gigabytes before any check runs.
 	selectMulMax = 16
 )
 
-// CompileSelect parses and compiles a jq expression with no options: no environment loader, no module
-// loader and no input iterator, so env and $ENV are empty and input, inputs, import and include fail.
+// CompileSelect compiles jq with no environment, module or input access, so env, input, import and
+// include fail.
 func CompileSelect(expr string) (*gojq.Code, error) {
 	if strings.TrimSpace(expr) == "" {
 		return nil, errors.New("select is empty")
@@ -50,8 +50,8 @@ func CompileSelect(expr string) (*gojq.Code, error) {
 	return code, nil
 }
 
-// checkMul refuses `*` and `*=` unless one operand is a small number literal. The sole other use is object
-// merge, rare in a filter over command output.
+// checkMul refuses `*` and `*=` unless one operand is a small number literal; object merge is the
+// rare other use.
 func checkMul(v reflect.Value) error {
 	switch v.Kind() {
 	case reflect.Pointer, reflect.Interface:
@@ -104,8 +104,8 @@ func heapOver(base, limit uint64) bool {
 	return h > base && h-base > limit
 }
 
-// watchHeap cancels a run whose allocations grow the heap past selectHeapMax above base (read before the run starts).
-// A single huge allocation is already refused at compile time; this catches loops that build one gradually.
+// watchHeap cancels a run growing the heap past selectHeapMax above base, catching loops; huge
+// single allocations are refused at compile time.
 func watchHeap(ctx context.Context, cancel context.CancelCauseFunc, base, limit uint64) {
 	t := time.NewTicker(10 * time.Millisecond)
 	defer t.Stop()
@@ -122,8 +122,8 @@ func watchHeap(ctx context.Context, cancel context.CancelCauseFunc, base, limit 
 	}
 }
 
-// spend subtracts a lower bound of v's JSON size from left and reports whether budget remains, so an
-// oversized value is refused before json.Marshal copies it.
+// spend subtracts a lower bound of v's JSON size from left, reporting whether budget remains,
+// before json.Marshal copies it.
 func spend(v any, left *int) bool {
 	switch x := v.(type) {
 	case string:
@@ -148,14 +148,14 @@ func spend(v any, left *int) bool {
 	return *left >= 0
 }
 
-// RunValues runs code on input under a 2 s timeout and returns every output. Output over SelectOutputMax JSON
-// bytes is an error.
+// RunValues returns every output of code on input under a 2 s timeout; over SelectOutputMax bytes
+// is an error.
 func RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error) {
 	return runValues(ctx, code, input, selectHeapMax)
 }
 
-// runGate admits one filter run at a time: the heap watchdog reads process-wide heap, so concurrent runs would charge
-// each other's allocations; serialised, only a 256 MiB surge elsewhere in the process could trip it.
+// runGate admits one filter run at a time: the heap watchdog reads process-wide heap, so concurrent
+// runs would charge each other.
 var runGate = make(chan struct{}, 1)
 
 func runValues(ctx context.Context, code *gojq.Code, input any, heapMax uint64) ([]any, error) {
@@ -185,7 +185,8 @@ func runValues(ctx context.Context, code *gojq.Code, input any, heapMax uint64) 
 			switch {
 			case errors.As(err, &halt):
 				return nil, errors.New("select ran halt, which is not allowed")
-			// gojq refuses a huge value itself; the heap check keeps that error from racing the watchdog tick.
+			// gojq refuses a huge value itself; the heap check keeps that error from racing the
+			// watchdog tick.
 			case errors.Is(context.Cause(ctx), errSelectHeap), heapOver(base, heapMax):
 				return nil, errSelectHeap
 			case errors.Is(err, context.DeadlineExceeded):
@@ -207,7 +208,7 @@ func runValues(ctx context.Context, code *gojq.Code, input any, heapMax uint64) 
 	}
 }
 
-// RunSelect runs code on input. One output returns as is, several as an array, none as null.
+// RunSelect runs code on input: one output as is, several as an array, none as null.
 func RunSelect(ctx context.Context, code *gojq.Code, input any) (any, error) {
 	outs, err := RunValues(ctx, code, input)
 	switch {
@@ -221,8 +222,7 @@ func RunSelect(ctx context.Context, code *gojq.Code, input any) (any, error) {
 	return outs, nil
 }
 
-// RunKeep runs code on input and returns its one value as JSON. No value, several, null and an empty string
-// are errors: a kept value must be something.
+// RunKeep returns code's single value as JSON; none, several, null or "" is an error.
 func RunKeep(ctx context.Context, code *gojq.Code, input any) (json.RawMessage, error) {
 	outs, err := RunValues(ctx, code, input)
 	if err != nil {
@@ -240,8 +240,8 @@ func RunKeep(ctx context.Context, code *gojq.Code, input any) (json.RawMessage, 
 	return json.Marshal(outs[0])
 }
 
-// SelectInput is what a filter reads for body: the parsed value when body is a JSON object or array ("json"),
-// otherwise body as one string ("text").
+// SelectInput parses a JSON object or array body ("json"), else passes the body as one string
+// ("text").
 func SelectInput(body string) (input any, mode string) {
 	if v, ok := parseJSONBody(body); ok {
 		return v, "json"
@@ -258,7 +258,7 @@ type SelectResult struct {
 
 // SelectInfo states how the filter ran.
 type SelectInfo struct {
-	// Mode is "json" when the body parsed as JSON, otherwise "text" (the filter got the body as one string).
+	// Mode is "json" when the body parsed as JSON, else "text" (one string).
 	Mode       string `json:"mode"`
 	InputBytes int    `json:"inputBytes"`
 	Truncated  bool   `json:"truncated"`
@@ -266,15 +266,13 @@ type SelectInfo struct {
 
 const textHint = `response is text, not JSON; use split("\n") to work with lines`
 
-// Select runs a compiled filter on body. A body that parses as JSON goes in parsed; any other text goes in as
-// one string. truncated says the caller already cut body to its last lines.
+// Select runs a filter on body (parsed if JSON, else one string); truncated says the caller cut it.
 func Select(ctx context.Context, code *gojq.Code, body string, truncated bool) (SelectResult, error) {
 	input, mode := SelectInput(body)
 	return SelectParsed(ctx, code, input, mode, len(body), truncated)
 }
 
-// SelectParsed is Select on a body SelectInput already parsed, so a caller that also keeps from it decodes once.
-// bodyLen is the body's byte length.
+// SelectParsed is Select on an already parsed body, so a caller that also keeps decodes once.
 func SelectParsed(ctx context.Context, code *gojq.Code, input any, mode string, bodyLen int, truncated bool) (SelectResult, error) {
 	res := SelectResult{Select: SelectInfo{Mode: mode, InputBytes: bodyLen, Truncated: truncated}}
 	out, err := RunSelect(ctx, code, input)
@@ -303,7 +301,7 @@ func parseJSONBody(body string) (any, bool) {
 	if err := dec.Decode(&v); err != nil || dec.More() {
 		return nil, false
 	}
-	// A bare string, number or literal is a valid JSON document but reads as text to an agent.
+	// A bare string, number or literal is valid JSON but reads as text.
 	switch v.(type) {
 	case map[string]any, []any:
 		return v, true

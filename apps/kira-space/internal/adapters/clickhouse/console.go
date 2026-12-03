@@ -19,11 +19,11 @@ func (a *Adapter) ClassifyStatement(_ context.Context, statement string) (adapte
 	return classifyClickHouseSQL(statement), nil
 }
 
-// classifyClickHouseSQL corrects ClassifySQL for bare EXPLAIN, which may execute the target: reclassify by
-// target with the ANALYZE worst case, else `EXPLAIN <DELETE ...>` would pass write:deny.
+// classifyClickHouseSQL corrects ClassifySQL for bare EXPLAIN, which may execute its target:
+// classify by target with the ANALYZE worst case.
 func classifyClickHouseSQL(statement string) adapters.OpClass {
-	// Embedded-semicolon guard on the raw statement, as in ClassifySQL: the EXPLAIN recursion classifies a
-	// substring that drops what preceded EXPLAIN.
+	// Embedded-semicolon guard on the raw statement as in ClassifySQL: the EXPLAIN recursion drops
+	// what preceded EXPLAIN.
 	raw := adapters.StripOneTrailingSemicolon(strings.TrimSpace(statement))
 	if strings.Contains(raw, ";") {
 		return adapters.ClassUnknown
@@ -33,8 +33,8 @@ func classifyClickHouseSQL(statement string) adapters.OpClass {
 	fields := strings.Fields(stripped)
 	if len(fields) > 0 && strings.EqualFold(fields[0], "EXPLAIN") {
 		rest := strings.TrimSpace(stripped[len(fields[0]):])
-		// EXPLAIN takes an optional kind (AST, SYNTAX, QUERY TREE, PLAN, PIPELINE, ESTIMATE, TABLE
-		// OVERRIDE) and, for PLAN, a settings list before the target.
+		// EXPLAIN takes an optional kind (AST, SYNTAX, PLAN, ...) and, for PLAN, a settings list
+		// before the target.
 		rest = stripClickHouseExplainKindAndSettings(rest)
 		if hasAnalyze, target, ok := adapters.ExplainAnalyzeTarget(rest); ok && !hasAnalyze {
 			return adapters.ClassifySQL(target, adapters.ClickHouseDialect)
@@ -43,12 +43,12 @@ func classifyClickHouseSQL(statement string) adapters.OpClass {
 	return adapters.ClassifySQL(statement, adapters.ClickHouseDialect)
 }
 
-// chExplainKindRE matches ClickHouse's optional EXPLAIN kind keyword. ANALYZE is deliberately not
-// here — ExplainAnalyzeTarget already recognizes it, and stripping it here would defeat that check.
+// chExplainKindRE matches ClickHouse's optional EXPLAIN kind; ANALYZE is excluded, as
+// ExplainAnalyzeTarget recognizes it and stripping it would defeat that check.
 var chExplainKindRE = regexp.MustCompile(`(?i)^(QUERY\s+TREE|TABLE\s+OVERRIDE|AST|SYNTAX|PLAN|PIPELINE|ESTIMATE)\b`)
 
-// chExplainSettingsRE matches PLAN's optional `k = v, k2 = v2, ...` settings list, requiring
-// trailing whitespace before the target statement so it never over-consumes into it.
+// chExplainSettingsRE matches PLAN's optional `k = v, ...` settings list, requiring trailing
+// whitespace so it never over-consumes the target.
 var chExplainSettingsRE = regexp.MustCompile(
 	`(?i)^((?:[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:'[^']*'|[^,\s]+)\s*,\s*)*` +
 		`[A-Za-z_][A-Za-z0-9_]*\s*=\s*(?:'[^']*'|[^,\s]+)\s+)`,
@@ -68,8 +68,8 @@ func stripClickHouseExplainKindAndSettings(rest string) string {
 	return rest
 }
 
-// The HTTP interface cannot cheaply say whether rows return, so a leading-keyword heuristic picks stream vs
-// command; FORMAT appended to an INSERT would name the input format.
+// The HTTP interface cannot say whether rows return, so a leading keyword picks stream vs command;
+// FORMAT on an INSERT names its input.
 var (
 	leadingCommentRE = regexp.MustCompile(`(?s)^\s*(?:(?:--|#)[^\n]*\n|/\*.*?\*/\s*)*`)
 	rowReturningRE   = regexp.MustCompile(`(?i)^\s*(?:\(|(?:SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN|EXISTS|FROM)\b)`)
@@ -78,8 +78,8 @@ var (
 // outputFormatRE matches a trailing `FORMAT <name>` clause (optionally followed by `;`).
 var outputFormatRE = regexp.MustCompile(`(?is)\bFORMAT\s+[A-Za-z][A-Za-z0-9_]*\s*;?\s*$`)
 
-// outputFormatClause returns the user's own trailing FORMAT clause ("" when none). The console reads
-// every result in its own format, so a different one would arrive as a payload the reader cannot parse.
+// outputFormatClause returns the user's trailing FORMAT clause ("" when none); a different format
+// would arrive as a payload the reader cannot parse.
 func outputFormatClause(sql string) string {
 	masked, ok := adapters.MaskSQLLiterals(sql, adapters.ClickHouseDialect)
 	if !ok {
@@ -94,8 +94,8 @@ func isRowReturning(sql string) bool {
 	return rowReturningRE.MatchString(stripped)
 }
 
-// cancelOnCloseSettings makes the server cancel a read when the client closes the connection at the
-// cap; allowed alongside readonly=2, dropped for a readonly=1 profile (buildURL).
+// cancelOnCloseSettings makes the server cancel a read when the client closes at the cap; allowed
+// alongside readonly=2, dropped for readonly=1 (buildURL).
 var cancelOnCloseSettings = map[string]string{"cancel_http_readonly_queries_on_client_close": "1"}
 
 func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapters.OpCtx, track TrackQuery, sql string, limit page.ResultCap, extra, params map[string]string) (page.TabularPage, error) {
@@ -103,7 +103,8 @@ func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapter
 	var builder *page.TabularPageBuilder
 	truncated := false
 	err := StreamQuery(ctx, h, queryID, sql, op, track, mergeSettings(cancelOnCloseSettings, extra), params, func(names, types []string) {
-		// The console never consults the catalog, so nullability and PK-ness are unknowable and results are always read-only.
+		// The console never consults the catalog, so nullability and PK-ness are unknowable:
+		// results are read-only.
 		columns = make([]page.ColumnDescriptor, len(names))
 		for i, name := range names {
 			t := "String"
@@ -129,7 +130,7 @@ func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapter
 		return page.TabularPage{}, err
 	}
 	// Cancel-on-close alone leaves a late-emitting query computing: the server notices the closed
-	// socket only when it next writes.
+	// socket only on its next write.
 	if truncated {
 		killQueryBestEffort(h, queryID)
 	}
@@ -139,8 +140,8 @@ func runRowReturning(ctx context.Context, h *Handle, queryID string, op *adapter
 	return builder.Finish(page.CappedPosition(builder.RowCount(), truncated)), nil
 }
 
-// killQueryBestEffort stops a query the cap or the app timer abandoned (cancel-on-close is
-// unavailable on readonly=1 and too slow for a late-emitting query).
+// killQueryBestEffort stops a query the cap or app timer abandoned; cancel-on-close is unavailable
+// on readonly=1 and too slow for late emitters.
 func killQueryBestEffort(h *Handle, queryID string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -180,8 +181,8 @@ func engineTimeoutSettings(h *Handle, timeout time.Duration) map[string]string {
 	return map[string]string{settingMaxExecutionTime: strconv.FormatInt(int64(seconds), 10), settingTimeoutOverflowMode: "throw"}
 }
 
-// settingsRefused reports a server refusal of the timeout settings themselves (a readonly=1
-// profile: code 164 naming the setting, or 452 constraint violation).
+// settingsRefused reports a server refusal of the timeout settings (readonly=1 profile: code 164
+// naming the setting, or 452).
 func settingsRefused(err error) bool {
 	code := codeOf(err)
 	if code != readonlyCode && code != settingViolation {
@@ -192,8 +193,8 @@ func settingsRefused(err error) bool {
 
 var errAppTimer = errors.New("app timer: statement stopped at its limit")
 
-// withStatementTimeout sends engine settings first; a readonly=1 profile refuses them (nothing ran, so one
-// retry is safe) and cannot cancel on client close, so the timer is a ctx deadline plus KILL QUERY.
+// withStatementTimeout sends engine settings first; a readonly=1 profile refuses them (safe to
+// retry once), so a ctx deadline plus KILL QUERY times it.
 func withStatementTimeout[T any](ctx context.Context, h *Handle, timeout time.Duration,
 	nextQueryID func() string, log func(level, msg string),
 	run func(ctx context.Context, queryID string, extra map[string]string) (T, error)) (T, error) {
@@ -233,7 +234,8 @@ func execute(ctx context.Context, h *Handle, op *adapters.OpCtx, track TrackQuer
 	if err != nil {
 		return nil, err
 	}
-	// One op-log row for the whole batch: StreamQuery/RunCommand never call op.SetCommand themselves.
+	// One op-log row for the whole batch: StreamQuery/RunCommand never call op.SetCommand
+	// themselves.
 	op.SetCommand(adapters.CommandWithParams(adapters.JoinConsoleStatements(statements, "--", "#"), params, adapters.ParamBraces))
 
 	pages = make([]page.Page, len(statements))

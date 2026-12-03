@@ -28,14 +28,14 @@ func (r *AdeSessionsRepo) selectSessions() *sqlbuilder.SelectBuilder {
 	return r.Dialect.Select(adeSessionsSelectColumns...).From(kiraschema.AdeSessions.Table)
 }
 
-// AdeSessionsRepo reads and writes `ade_sessions` — the history of every task Claude Code session
-// (interactive or headless) the app has spawned or resumed.
+// AdeSessionsRepo reads and writes `ade_sessions`, every task Claude Code session the app spawned
+// or resumed.
 type AdeSessionsRepo struct {
 	DB      *sql.DB
 	Dialect sqlb.Dialect
 }
 
-// scanAdeSessionRow scans the select columns, then any extra destinations of columns appended after them.
+// scanAdeSessionRow scans the select columns, then any extra destinations.
 func scanAdeSessionRow(row rowScanner, extra ...any) (model.AdeSession, error) {
 	var rec model.AdeSession
 	var terminalID sql.NullString
@@ -51,8 +51,7 @@ func scanAdeSessionRow(row rowScanner, extra ...any) (model.AdeSession, error) {
 	return rec, nil
 }
 
-// Get reads one row by id, (nil, nil) when not found — the same "no error on a miss" discipline
-// CodeReposRepo.Get already follows.
+// Get reads one row by id, (nil, nil) when not found, as CodeReposRepo.Get does.
 func (r *AdeSessionsRepo) Get(id string) (*model.AdeSession, error) {
 	sb := r.selectSessions()
 	sb.Where(sb.Equal(kiraschema.AdeSessions.ID, id))
@@ -166,8 +165,7 @@ func (r *AdeSessionsRepo) InsertTUI(rec model.AdeSession) error {
 	return nil
 }
 
-// ClearPurpose turns a review agent row into a plain stopped session (its cwd is gone, a fresh
-// review agent replaces it).
+// ClearPurpose turns a review agent row into a plain stopped session once its cwd is gone.
 func (r *AdeSessionsRepo) ClearPurpose(id string) error {
 	c := kiraschema.AdeSessions
 	ub := r.Dialect.Update(c.Table)
@@ -197,8 +195,7 @@ func (r *AdeSessionsRepo) ReviewAgent(taskID string) (*model.AdeSession, error) 
 	return rec, nil
 }
 
-// MarkRunning sets state='running' and terminal_id — Tracker.Compose's own resume path (a
-// previously stopped session picked back up under a fresh terminal id).
+// MarkRunning sets state='running' and terminal_id when Tracker.Compose resumes a stopped session.
 func (r *AdeSessionsRepo) MarkRunning(id, terminalID string, lastActiveAt int64) error {
 	c := kiraschema.AdeSessions
 	ub := r.Dialect.Update(c.Table)
@@ -211,8 +208,8 @@ func (r *AdeSessionsRepo) MarkRunning(id, terminalID string, lastActiveAt int64)
 	return sqlitex.RequireOneRow(res, "ade session "+id)
 }
 
-// MarkStopped sets state='stopped' and clears terminal_id — Tracker.Reconcile's own exit path
-// (the pty is gone; the row's own history stays, just with nothing live to point at).
+// MarkStopped sets state='stopped' and clears terminal_id when Tracker.Reconcile sees the pty gone;
+// history stays.
 func (r *AdeSessionsRepo) MarkStopped(id string, lastActiveAt int64) error {
 	c := kiraschema.AdeSessions
 	ub := r.Dialect.Update(c.Table)
@@ -276,7 +273,8 @@ func (r *AdeSessionsRepo) Delete(id string) error {
 	return sqlitex.RequireOneRow(res, "ade session "+id)
 }
 
-// SetAgentSessionID updates the tracked agent session id: it changes across a /clear, and this keeps the row on the id `--resume` must pass next.
+// SetAgentSessionID updates the tracked agent session id, which changes across a /clear, so
+// `--resume` gets the right one.
 func (r *AdeSessionsRepo) SetAgentSessionID(id, agentSessionID string) error {
 	c := kiraschema.AdeSessions
 	ub := r.Dialect.Update(c.Table)
@@ -288,8 +286,7 @@ func (r *AdeSessionsRepo) SetAgentSessionID(id, agentSessionID string) error {
 	return sqlitex.RequireOneRow(res, "ade session "+id)
 }
 
-// ProviderOfAgentSession is the provider id recorded with the newest row of an agent session, ""
-// when no row has it.
+// ProviderOfAgentSession is the provider id on the newest row of an agent session, "" if none.
 func (r *AdeSessionsRepo) ProviderOfAgentSession(agentSessionID string) (string, error) {
 	if agentSessionID == "" {
 		return "", nil
@@ -326,8 +323,8 @@ func (r *AdeSessionsRepo) AgentSessionIDsExcept(id string) ([]string, error) {
 	return ids, rows.Err()
 }
 
-// SetLastActive bumps last_active_at alone — every hook event Tracker.HandleEvent sees for a
-// running session touches this, without needing a full row re-read first.
+// SetLastActive bumps last_active_at alone, for every hook event of a running session, with no row
+// re-read.
 func (r *AdeSessionsRepo) SetLastActive(id string, lastActiveAt int64) error {
 	c := kiraschema.AdeSessions
 	ub := r.Dialect.Update(c.Table)
@@ -339,12 +336,12 @@ func (r *AdeSessionsRepo) SetLastActive(id string, lastActiveAt int64) error {
 	return sqlitex.RequireOneRow(res, "ade session "+id)
 }
 
-// StopAllTaskRunning marks every still-'running' row 'stopped' and clears its terminal_id (boot
-// recovery: no process or PTY of the previous life survives).
+// StopAllTaskRunning marks every 'running' row 'stopped' and clears terminal_id (boot recovery: no
+// previous process survives).
 func (r *AdeSessionsRepo) StopAllTaskRunning(now int64) error {
 	c := kiraschema.AdeSessions
 	ub := r.Dialect.Update(c.Table)
-	// A row still running at boot was cut by a crash: flag the TUI task rows for the restore offer.
+	// A row running at boot was cut by a crash: flag TUI task rows for restore.
 	restore := c.RestorePending + " = CASE WHEN " + c.Mode + " = " + ub.Var(model.AdeSessionModeTUI) + " AND " + c.TaskID +
 		" <> " + ub.Var("") + " THEN " + ub.Var(1) + " ELSE " + c.RestorePending + " END"
 	ub.Set(ub.Assign(c.State, model.AdeSessionStateStopped), ub.Assign(c.TerminalID, nil), ub.Assign(c.LastActiveAt, now), restore).
@@ -355,15 +352,14 @@ func (r *AdeSessionsRepo) StopAllTaskRunning(now int64) error {
 	return nil
 }
 
-// RestoreMark is a TUI task row flagged for the restore offer; Working is true when its agent was
-// mid-turn at quit.
+// RestoreMark flags a TUI task row for the restore offer; Working means its agent was mid-turn at
+// quit.
 type RestoreMark struct {
 	Session model.AdeSession
 	Working bool
 }
 
-// MarkRestore flags running TUI rows for the restore offer at the next start (quit teardown);
-// marks maps a row id to whether its agent was working.
+// MarkRestore flags running TUI rows for restore at next start; marks maps row id to agent-working.
 func (r *AdeSessionsRepo) MarkRestore(marks map[string]bool) error {
 	if len(marks) == 0 {
 		return nil
