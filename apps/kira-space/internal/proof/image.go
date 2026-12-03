@@ -13,8 +13,7 @@ import (
 	"golang.org/x/image/webp"
 )
 
-// Image limits. Files live beside proof.md, so the caps bound the integrity decode, not a payload.
-// The side cap is the WebKit decode limit.
+// Image limits bound the integrity decode, not a payload; the side cap is the WebKit decode limit.
 const (
 	// MaxRasterBytes and MaxSVGBytes cap one image file.
 	MaxRasterBytes = 10 << 20
@@ -43,7 +42,7 @@ var (
 	jpegMagic = []byte{0xFF, 0xD8, 0xFF}
 )
 
-// FormatOfName maps a file extension to an image format; "" when the extension is not an allowed one.
+// FormatOfName maps a file extension to an image format, "" if not allowed.
 func FormatOfName(name string) string {
 	switch strings.ToLower(path.Ext(name)) {
 	case ".png":
@@ -74,8 +73,8 @@ func MaxImageBytes(format string) int {
 	return MaxRasterBytes
 }
 
-// CheckImage vets one image file: the extension of name picks the format and must match the content; rasters must
-// decode within the limits, SVG must pass the safe-SVG rules. Messages carry no file name; the caller prefixes it.
+// CheckImage vets one image file: extension must match content, rasters must decode within limits,
+// SVG must be safe.
 func CheckImage(name string, raw []byte) (ImageInfo, error) {
 	ext := strings.ToLower(path.Ext(name))
 	switch ext {
@@ -158,8 +157,7 @@ func decodeFull(format string, raw []byte) error {
 	return err
 }
 
-// checkNotAnimated refuses an APNG (an acTL chunk before the first IDAT) and an animated WebP (the
-// VP8X animation flag or an ANIM chunk).
+// checkNotAnimated refuses APNG (acTL before IDAT) and animated WebP (VP8X flag or ANIM chunk).
 func checkNotAnimated(format string, raw []byte) error {
 	switch format {
 	case FormatPNG:
@@ -200,5 +198,5 @@ type ImageMeta struct {
 // String names an image for a message.
 func (i ImageInfo) String() string { return fmt.Sprintf("%s %dx%d", i.Format, i.Width, i.Height) }
 
-// SniffFormat names the raster format of raw by its magic bytes; "" when it is none of PNG, JPEG, WebP.
+// SniffFormat names raw's raster format by magic bytes; "" if not PNG, JPEG or WebP.
 func SniffFormat(raw []byte) string { return sniffRaster(raw) }

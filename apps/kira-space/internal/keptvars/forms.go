@@ -9,11 +9,10 @@ import (
 	"strings"
 )
 
-// encodedFormsMin is the value length from which the encoded forms are masked too: a shorter value
-// would over-mask ordinary text.
+// encodedFormsMin is the length from which encoded forms are masked: shorter values over-mask text.
 const encodedFormsMin = 8
 
-// SecretText is the text a value shows as on the wire: a string as is, any other JSON as its literal.
+// SecretText is a value's wire text: a string as is, other JSON as its literal.
 func SecretText(e Entry) string {
 	if e.Type == "string" {
 		var s string
@@ -24,8 +23,7 @@ func SecretText(e Entry) string {
 	return string(e.Value)
 }
 
-// SecretTexts lists every text a secret may show as: a scalar as its literal, an array or object as its JSON literal
-// plus each string and number leaf (a server may echo one leaf alone). Empty texts are dropped.
+// SecretTexts lists every text a secret may show as, including each leaf of arrays and objects.
 func SecretTexts(e Entry) []string {
 	var out []string
 	add := func(t string) {
@@ -96,12 +94,11 @@ func forms(text string) []string {
 	return out
 }
 
-// Spellings lists the forms a server may echo text back in: raw and JSON-escaped, and from 8 bytes also
-// QueryEscape, PathEscape, base64 std and raw-URL. A masker of any secret uses it, so every secret kind shares one rule.
+// Spellings lists the forms a server may echo text in: raw, JSON-escaped, and from 8 bytes encoded.
 func Spellings(text string) []string { return forms(text) }
 
-// SecretPairs is the replacer argument list that maps each secret entry's forms to {{secret.<name>}},
-// longest form first so a value that is a prefix of another cannot shadow it.
+// SecretPairs maps each secret form to {{secret.<name>}}, longest first so a prefix cannot shadow
+// another.
 func SecretPairs(entries []Entry) []string {
 	type pair struct{ old, new string }
 	var ps []pair
@@ -130,7 +127,7 @@ func SecretReplacer(entries []Entry) *strings.Replacer {
 	return strings.NewReplacer(pairs...)
 }
 
-// SecretRaw lists the raw texts of the values (leaves included), for a masker that matches values only.
+// SecretRaw lists the raw texts of the values (leaves included), for maskers matching values only.
 func SecretRaw(entries []Entry) []string {
 	out := make([]string, 0, len(entries))
 	for _, e := range entries {

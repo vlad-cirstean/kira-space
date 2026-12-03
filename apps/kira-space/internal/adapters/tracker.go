@@ -8,16 +8,17 @@ import (
 // QueryTracker tracks in-flight opIDs and their per-engine running-query identity Q.
 type QueryTracker[Q comparable] struct {
 	mu sync.Mutex
-	// inFlight counts RunWithAbortRace goroutines still touching a connection; Disconnect must not close one under them.
+	// inFlight counts RunWithAbortRace goroutines touching a connection, which Disconnect must not
+	// close.
 	inFlight sync.WaitGroup
-	// draining holds for Drain's inFlight.Wait(): WaitGroup requires every Add(1) racing Wait to happen-before it, so Add runs
-	// under the same lock and is refused (no-op release) while draining.
+	// draining is held for Drain's Wait: Add runs under the lock and is refused meanwhile, as
+	// WaitGroup needs.
 	draining    bool
 	runningByOp map[string]Q
 }
 
-// TrackerFor registers q as opID's running query and returns its release. The identity check keeps multi-statement ops
-// correct: a stale release must not erase a later query's registration for the same opID.
+// TrackerFor registers q as opID's running query and returns its release, identity-checked against
+// stale ones.
 func (t *QueryTracker[Q]) TrackerFor(opID string) func(q Q) (release func()) {
 	return func(q Q) func() {
 		t.mu.Lock()
@@ -42,14 +43,12 @@ func (t *QueryTracker[Q]) TrackerFor(opID string) func(q Q) (release func()) {
 	}
 }
 
-// PopRunning returns and removes opID's running query in one locked step, so a racing release cannot delete
-// a later registration.
+// PopRunning removes and returns opID's running query in one locked step, beating racing releases.
 func (t *QueryTracker[Q]) PopRunning(opID string) (q Q, ok bool) {
 	return t.PopRunningWith(opID, nil)
 }
 
-// PopRunningWith also runs onPop under the lock; a release takes the same lock, so a pending cancel
-// registered by onPop is visible before the connection releases.
+// PopRunningWith also runs onPop under the lock, making its pending cancel visible before release.
 func (t *QueryTracker[Q]) PopRunningWith(opID string, onPop func(Q)) (q Q, ok bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -72,8 +71,7 @@ func (t *QueryTracker[Q]) Snapshot() []string {
 	return opIDs
 }
 
-// Drain refuses new registrations, waits for in-flight releases, then clears the map and reopens for a reconnect. Bounded
-// by ctx: without it a long query blocked Disconnect (and a reconnect) after the UI said "disconnected".
+// Drain refuses registrations, waits for releases, clears the map, and reopens; ctx bounds it.
 func (t *QueryTracker[Q]) Drain(ctx context.Context) {
 	t.mu.Lock()
 	t.draining = true

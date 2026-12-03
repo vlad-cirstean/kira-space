@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// nodeKinds mirrors domain/tree.ts's nodeKindSchema — every project-tree level across all eleven
-// adapters, confirmed against that file
+// nodeKinds mirrors domain/tree.ts's nodeKindSchema, every project-tree level across all eleven
+// adapters.
 var nodeKinds = map[string]bool{
 	"connection": true, "database": true, "schema": true, "table": true, "view": true,
 	"matview": true, "function": true, "sequence": true, "column": true, "collection": true,
@@ -32,7 +32,7 @@ type NodePath struct {
 // TreeNode mirrors domain/tree.ts's treeNodeSchema.
 type TreeNode struct {
 	Kind        string   `json:"kind"`
-	Name        string   `json:"name"` // the raw identifier, used to build SQL and to copy
+	Name        string   `json:"name"` // raw identifier for SQL and copying
 	Path        string   `json:"path"` // encoded, relative to the connection
 	HasChildren bool     `json:"hasChildren"`
 	Detail      *string  `json:"detail,omitempty"`
@@ -95,7 +95,8 @@ type RelationColumns struct {
 
 var relationColumnsKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// ValidateRelationColumns checks the metadata_cache "columns" payload: every relation's Kind has columns, and Name/Columns are well-formed.
+// ValidateRelationColumns checks the metadata_cache columns payload: relation Kinds have columns,
+// Name/Columns are well-formed.
 func ValidateRelationColumns(rels []RelationColumns) bool {
 	for i := range rels {
 		if rels[i].Columns == nil {
@@ -118,7 +119,8 @@ func EncodePath(segments []PathSegment) string {
 	return strings.Join(parts, "/")
 }
 
-// DecodePath splits on '/'; each segment is <kind>:<encodeURIComponent(name)>; an unknown kind or missing ':' is an error.
+// DecodePath splits on '/'; segments are <kind>:<encodeURIComponent(name)>; an unknown kind or
+// missing ':' errors.
 func DecodePath(connectionID, encoded string) (NodePath, error) {
 	if encoded == "" {
 		return NodePath{ConnectionID: connectionID, Segments: []PathSegment{}}, nil
@@ -139,8 +141,8 @@ func DecodePath(connectionID, encoded string) (NodePath, error) {
 	return NodePath{ConnectionID: connectionID, Segments: segments}, nil
 }
 
-// ValidateTreeNodes is the explicit check that replaces zod's safeParse for a cached []TreeNode
-// row: every element's Kind must be a real NodeKind, and Name/Path non-empty.
+// ValidateTreeNodes replaces zod's safeParse for cached []TreeNode: valid Kind, non-empty
+// Name/Path.
 func ValidateTreeNodes(nodes []TreeNode) bool {
 	for _, n := range nodes {
 		if !ValidNodeKind(n.Kind) || n.Name == "" || n.Path == "" {
@@ -150,7 +152,8 @@ func ValidateTreeNodes(nodes []TreeNode) bool {
 	return true
 }
 
-// ValidateObjectMeta normalizes the four list fields from nil to [] first: json.Unmarshal leaves an absent array nil.
+// ValidateObjectMeta normalizes the four list fields from nil to [] first; json.Unmarshal leaves
+// absent arrays nil.
 func ValidateObjectMeta(meta *ObjectMeta) bool {
 	if meta.Columns == nil {
 		meta.Columns = []ColumnMeta{}

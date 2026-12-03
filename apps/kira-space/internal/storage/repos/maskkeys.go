@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlitex"
 )
 
-// Cipher is implemented by internal/secrets: the kira:v3: AES-256-GCM envelope. The scope argument is
-// the kind of column the ciphertext lives in; every reader and writer of one column uses one scope.
+// Cipher is internal/secrets' kira:v3: AES-256-GCM envelope; scope names the column kind, one per
+// column.
 type Cipher interface {
 	Encrypt(scope secrets.Scope, plain string) (string, error)
 	Decrypt(scope secrets.Scope, stored string) (string, error)
@@ -21,7 +21,8 @@ type Cipher interface {
 // maskKeyBytes is the correlation key's own size (plan: "32 random bytes, per connection").
 const maskKeyBytes = 32
 
-// MaskKeysRepo is the only reader and writer of connections.mask_correlation_key, kept out of ConnectionFields so a key never reaches the renderer, URI or Copy URI.
+// MaskKeysRepo is the only reader and writer of connections.mask_correlation_key, so a key never
+// reaches the renderer.
 type MaskKeysRepo struct {
 	db      *sql.DB
 	cipher  Cipher
@@ -34,8 +35,7 @@ func NewMaskKeys(db *sql.DB, cipher Cipher) *MaskKeysRepo {
 	return &MaskKeysRepo{db: db, cipher: cipher}
 }
 
-// Get returns the connection's own key, or nil when none has been minted yet (empty string stored). Never
-// mints — EnsureKey is the only writer.
+// Get returns the connection's key, or nil if unminted; only EnsureKey writes.
 func (r *MaskKeysRepo) Get(connectionID string) ([]byte, error) {
 	c := kiraschema.Connections
 	sb := r.Dialect.Select(c.MaskCorrelationKey).From(c.Table)
@@ -90,14 +90,14 @@ func (r *MaskKeysRepo) EnsureKey(connectionID string) ([]byte, error) {
 		return nil, fmt.Errorf("repos/maskkeys: set %s: %w", connectionID, err)
 	}
 	if n == 0 {
-		// Lost the race (another EnsureKey minted first), or connectionID has no row — either way the key
-		// this call generated was never persisted, so it must never be handed out as if it were.
+		// Lost the race or no row: this call's key was never persisted, so never hand it out.
 		return r.Get(connectionID)
 	}
 	return key, nil
 }
 
-// Regenerate mints a new key unconditionally, discarding any old one: the explicit Privacy-tab action, never automatic; every masked correlation tag for the connection changes.
+// Regenerate mints a new key unconditionally, only via the Privacy-tab action; every masked
+// correlation tag changes.
 func (r *MaskKeysRepo) Regenerate(connectionID string) error {
 	key := make([]byte, maskKeyBytes)
 	if _, err := rand.Read(key); err != nil {

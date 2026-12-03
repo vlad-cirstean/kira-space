@@ -9,7 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// The four caps, each asserted on the boundary: eviction with interacting rules, not CRUD round trips.
+// The four caps, each asserted at its boundary: interacting eviction rules, not CRUD.
 
 func newGrpcHistoryRepo(t *testing.T) *repos.GrpcHistoryRepo {
 	t.Helper()
@@ -81,7 +81,7 @@ func TestGrpcHistoryPerMessageTruncation(t *testing.T) {
 	}
 }
 
-// 2b. Request message cap: 1 MiB is stored at 256 KiB and flagged; 64 KiB is stored whole, unflagged.
+// 2b: request message cap: 1 MiB stores at 256 KiB flagged; 64 KiB stores whole.
 
 func TestGrpcHistoryRequestMessageTruncation(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
@@ -139,7 +139,7 @@ func TestGrpcHistoryRequestMessageUnderCapNotTruncated(t *testing.T) {
 	}
 }
 
-// 3. Elision: a 250-message call stores the first 100, flags MessagesElided and keeps the true MessageCount.
+// 3: a 250-message call stores the first 100, flags MessagesElided, keeps MessageCount.
 
 func TestGrpcHistoryMessageElision(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
@@ -210,12 +210,12 @@ func TestGrpcHistoryGlobalByteBudgetEvictsOldestAcrossScopes(t *testing.T) {
 	}
 }
 
-// 5. An oversized request message must not empty the table via the global sweep: no row may exceed the budget, which the request-message cap restores.
+// 5: an oversized request message must not make the sweep empty the table.
 
 func TestGrpcHistoryOversizedRequestMessageDoesNotEmptyTable(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
 
-	// With the cap, the row is bounded at ~256 KiB, well under the budget below, so it must survive.
+	// Capped at ~256 KiB, the row is well under the budget and survives.
 	repos.SetGrpcHistoryByteBudgetForTest(t, 300*1024)
 
 	bigMessage := `{"text":"` + strings.Repeat("x", 2*1024*1024) + `"}` // 2 MiB, far over any per-row budget pre-cap
@@ -234,10 +234,11 @@ func TestGrpcHistoryOversizedRequestMessageDoesNotEmptyTable(t *testing.T) {
 	}
 }
 
-// Metadata alone past half the byte budget would break the sweep's safety invariant and empty the table on insert.
+// Metadata alone past half the byte budget would break the sweep invariant and empty the table on
+// insert.
 func TestGrpcHistoryOversizedMetadataDoesNotEmptyTableAndIsElided(t *testing.T) {
 	r := newGrpcHistoryRepo(t)
-	repos.SetGrpcHistoryByteBudgetForTest(t, 2*1024*1024) // 2 MiB — half of it is the elision threshold
+	repos.SetGrpcHistoryByteBudgetForTest(t, 2*1024*1024) // 2 MiB: half is the elision threshold
 
 	// 2 MiB of metadata, far past half the 2 MiB budget on its own.
 	bigValue := strings.Repeat("x", 2*1024*1024)

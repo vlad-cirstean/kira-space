@@ -14,12 +14,12 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// approvalPlanIssuesCap bounds ApprovalPlan.Issues on the wire: the dialog renders every issue, so an uncapped list
-// is the unbounded-render hazard capApprovalStatement guards for statement text.
+// approvalPlanIssuesCap bounds ApprovalPlan.Issues: the dialog renders every issue, so uncapped is
+// unbounded.
 const approvalPlanIssuesCap = 10
 
-// approvalPlanFrom projects plan into the dialog's evidence: warn-severity issues first, capped at approvalPlanIssuesCap
-// with IssuesOmitted carrying the rest. nil in, nil out: a permission prompt with no plan carries none.
+// approvalPlanFrom projects plan into dialog evidence, warn issues first, capped with
+// IssuesOmitted; nil in, nil out.
 func approvalPlanFrom(plan *queryplan.Plan, thresholdRows int) *ApprovalPlan {
 	if plan == nil {
 		return nil
@@ -47,8 +47,7 @@ func approvalPlanFrom(plan *queryplan.Plan, thresholdRows int) *ApprovalPlan {
 	}
 }
 
-// planSummary is what an AI client gets beside a run_query result, and what the approval dialog
-// renders: the numbers a decision turns on, never the whole tree (that is explain's job).
+// planSummary is the decision-relevant numbers beside a run_query result, never the whole tree.
 type planSummary struct {
 	EstimatedRowsRead *float64          `json:"estimatedRowsRead,omitempty"`
 	ThresholdRows     int               `json:"thresholdRows"`
@@ -68,8 +67,8 @@ func summaryOf(plan *queryplan.Plan, thresholdRows int) *planSummary {
 	}
 }
 
-// maskPlanForMaskedConnection strips row data from an EXPLAIN plan under mask rules: MySQL/MariaDB attached_condition and
-// index_condition and ClickHouse " condition" metrics inline evaluated values that name masking cannot see, so they are blanked.
+// maskPlanForMaskedConnection blanks EXPLAIN condition values (MySQL/MariaDB
+// attached/index_condition, ClickHouse " condition") that name masking cannot see.
 func maskPlanForMaskedConnection(plan queryplan.Plan) queryplan.Plan {
 	plan.Raw = ""
 	plan.Root = maskPlanNode(plan.Root)
@@ -119,8 +118,8 @@ func maskPlanNode(n queryplan.Node) queryplan.Node {
 	return n
 }
 
-// assertComposedStatementsAreReads is defense in depth: every statement of a composed EXPLAIN batch must classify as
-// ClassRead, the property "EXPLAIN never bypasses the permission gate" rests on.
+// assertComposedStatementsAreReads is defense in depth: composed EXPLAIN statements must all
+// classify as ClassRead.
 func (s *Server) assertComposedStatementsAreReads(ctx context.Context, connectionID string, statements []string) error {
 	for _, stmt := range statements {
 		class, err := s.cfg.Query.ClassifyStatement(ctx, connectionID, stmt)
@@ -136,8 +135,8 @@ func (s *Server) assertComposedStatementsAreReads(ctx context.Context, connectio
 	return nil
 }
 
-// planFor composes, verifies and runs the connection's EXPLAIN for sql and parses it against threshold. A failure is a
-// refusal: a *planCheckError (app text, no adapter data) when the plan cannot be composed, trusted or read, else the wrapped adapter error.
+// planFor composes, verifies and runs the EXPLAIN, parsing it against threshold; failure refuses
+// with app text or the adapter error.
 func (s *Server) planFor(ctx context.Context, summary model.ConnectionSummary, sql, path string, binds []model.BindParam, threshold int) (*queryplan.Plan, error) {
 	if !queryplan.Supported(summary.Kind) || !queryplan.Explainable(sql) {
 		return nil, nil

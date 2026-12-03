@@ -110,6 +110,18 @@
 - apps/kira-space/internal/storage/repos/aderepoconfig.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/repos/filter_history_test.go budget: remaining comments are one-line whys or exported docs held by R3.
 - apps/kira-space/internal/storage/repos/settings.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapterhost/router_reconnect_race_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapterhost/throttle_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/postgres/read.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/testsupport/proxy.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/adapters/testsupport/redis.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/execcmd/caps.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/proof/image.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/model/console.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/model/tree.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/adestatus.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/grpc_history_test.go budget: remaining comments are one-line whys or exported docs held by R3.
+- apps/kira-space/internal/storage/repos/tabs_test.go budget: remaining comments are one-line whys or exported docs held by R3.
 
 ## Cross-stream
 

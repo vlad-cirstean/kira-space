@@ -75,8 +75,8 @@ func defaultsOf(q sqlb.Querier, dialect sqlb.Dialect) (model.AdeStatusDefaults, 
 	return d, nil
 }
 
-// statusForNew is the status a created task starts in: the review slot for a review task when set,
-// else the new slot; ErrStatusUnknown when the new slot is empty.
+// statusForNew picks a created task's status: review slot for review tasks, else new slot;
+// ErrStatusUnknown if empty.
 func statusForNew(q sqlb.Querier, dialect sqlb.Dialect, review bool) (string, error) {
 	d, err := defaultsOf(q, dialect)
 	if err != nil {
@@ -107,8 +107,8 @@ func setErr(format string, args ...any) error {
 
 var slugRuns = regexp.MustCompile(`[^a-z0-9]+`)
 
-// statusSlug turns a name into an id not in taken: lowercase, runs of other characters become "-",
-// a collision gets -2, -3, ...
+// statusSlug turns a name into a unique id: lowercase, other runs become "-", collisions get -2,
+// -3.
 func statusSlug(name string, taken map[string]bool) string {
 	base := strings.Trim(slugRuns.ReplaceAllString(strings.ToLower(name), "-"), "-")
 	if len(base) > model.AdeStatusIDMax {
@@ -208,8 +208,8 @@ func writeDefaults(tx *sql.Tx, dialect sqlb.Dialect, d model.AdeStatusDefaults) 
 	return nil
 }
 
-// normalizeSet validates set against the old rows, assigns slugs to new statuses and positions to all.
-// taken holds every id of the result.
+// normalizeSet validates set against old rows and assigns slugs and positions; taken holds every
+// result id.
 func normalizeSet(set []model.AdeTaskStatus, oldByID map[string]model.AdeTaskStatus) (next []model.AdeTaskStatus, taken map[string]bool, err error) {
 	next = make([]model.AdeTaskStatus, len(set))
 	taken = map[string]bool{}
@@ -251,7 +251,7 @@ func normalizeSet(set []model.AdeTaskStatus, oldByID map[string]model.AdeTaskSta
 	return next, taken, nil
 }
 
-// reassignRemoved moves the tasks of each old status missing from taken to its target and deletes the row.
+// reassignRemoved moves removed statuses' tasks to their target and deletes the row.
 func reassignRemoved(tx *sql.Tx, d sqlb.Dialect, old, next []model.AdeTaskStatus, taken map[string]bool, reassign map[string]string) error {
 	for _, o := range old {
 		if taken[o.ID] {

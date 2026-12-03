@@ -11,7 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// hangingDisconnectAdapter mirrors QueryTracker.Drain: Disconnect waits on a WaitGroup for in-flight ops to stop touching the connection.
+// hangingDisconnectAdapter mirrors QueryTracker.Drain: Disconnect waits on a WaitGroup for
+// in-flight ops.
 type hangingDisconnectAdapter struct {
 	adapters.Adapter
 	inFlight sync.WaitGroup
@@ -26,8 +27,8 @@ func (a *hangingDisconnectAdapter) Disconnect(context.Context) error {
 }
 func (a *hangingDisconnectAdapter) Caps() adapters.Caps { return adapters.Caps{} }
 
-// A reconnect's old-adapter Disconnect must cancel the old adapter's running ops locally first; a
-// Disconnect shaped like Drain's inFlight.Wait() otherwise hung the reconnect for the longest query.
+// A reconnect must cancel the old adapter's running ops locally before Disconnect, or a
+// Drain-shaped Wait hangs.
 func TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits(t *testing.T) {
 	const kind = "test-f1-reconnect-hang"
 	adapter := &hangingDisconnectAdapter{}
@@ -45,7 +46,7 @@ func TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits(t *testing.
 		_, _, _ = r.Host().RunOp(context.Background(), OpSpec{ConnectionID: strp(connID), Kind: "read"},
 			func(ctx context.Context, op *adapters.OpCtx) (any, error) {
 				close(opStarted)
-				<-ctx.Done() // a driver's own ctx watcher aborting the still-running query
+				<-ctx.Done() // driver ctx watcher aborting the running query
 				adapter.inFlight.Done()
 				return nil, ctx.Err()
 			})
@@ -71,8 +72,8 @@ func TestRouter_Reconnect_CancelsInFlightOpsBeforeOldDisconnectWaits(t *testing.
 	<-opDone
 }
 
-// Of several concurrent callers tearing down one registered adapter, exactly one wins and removes it; the
-// others find nothing and never delete a replacement.
+// Of several concurrent teardowns of one adapter exactly one wins and removes it; others never
+// delete a replacement.
 func TestRouter_TakeLiveAdapterForTeardown_ExactlyOneCallerWins(t *testing.T) {
 	const connID = "conn-f2-cas-race"
 	adapters.DeleteLiveAdapter(connID)
@@ -109,8 +110,8 @@ func TestRouter_TakeLiveAdapterForTeardown_ExactlyOneCallerWins(t *testing.T) {
 	}
 }
 
-// gatedDisconnectAdapter signals disconnectStarted the first time Disconnect is entered, then
-// blocks until the test closes release — the controlled window a concurrent reconnect races into.
+// gatedDisconnectAdapter signals disconnectStarted on first Disconnect, then blocks until release
+// closes: the window a reconnect races into.
 type gatedDisconnectAdapter struct {
 	adapters.Adapter
 	started chan struct{}
@@ -124,8 +125,8 @@ func (a *gatedDisconnectAdapter) Disconnect(context.Context) error {
 	return nil
 }
 
-// reconnectStubAdapter is a pointer-identity stand-in for the reconnect's newer adapter, a distinct type
-// from reconnectFakeAdapter so identity separates "still registered" from "replaced".
+// reconnectStubAdapter stands in for the newer adapter; a distinct type separates still-registered
+// from replaced.
 type reconnectStubAdapter struct{ adapters.Adapter }
 
 func (*reconnectStubAdapter) Connect(context.Context, model.ResolvedConnectionConfig, *adapters.OpCtx) (adapters.ConnectInfo, error) {
@@ -134,8 +135,7 @@ func (*reconnectStubAdapter) Connect(context.Context, model.ResolvedConnectionCo
 func (*reconnectStubAdapter) Disconnect(context.Context) error { return nil }
 func (*reconnectStubAdapter) Caps() adapters.Caps              { return adapters.Caps{} }
 
-// Disconnect racing a reconnect must not delete the newer adapter, nor deadlock on a gate released after
-// reconnect.
+// Disconnect racing a reconnect must not delete the newer adapter or deadlock on a late gate.
 func TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *testing.T) {
 	const kindB = "test-f2-e2e-b"
 	slowA := &gatedDisconnectAdapter{started: make(chan struct{}), release: make(chan struct{})}
@@ -152,14 +152,14 @@ func TestRouter_ConcurrentDisconnectAndReconnect_NeverLosesTheNewerAdapter(t *te
 		_ = r.Disconnect(context.Background(), connID)
 		close(disconnectDone)
 	}()
-	<-slowA.started // Disconnect's own call into the old adapter is now in flight, gated on release
+	<-slowA.started // old adapter's Disconnect in flight, gated on release
 
 	cfg := model.ResolvedConnectionConfig{ID: connID, Kind: kindB}
 	if _, err := r.Connect(context.Background(), cfg); err != nil {
 		t.Fatalf("reconnect Connect: %v", err)
 	}
 
-	close(slowA.release) // let the original Disconnect's own slow call finally return
+	close(slowA.release) // let the original Disconnect's slow call return
 	select {
 	case <-disconnectDone:
 	case <-time.After(5 * time.Second):

@@ -11,8 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ReadLaneCase drives ReadLaneRefusesWrite. Setup and Teardown run on the main adapter; Write runs on a fresh lane adapter
-// and must fail with WantErr (the engine's own refusal), and Unchanged proves it did not land.
+// ReadLaneCase drives ReadLaneRefusesWrite: Write on a lane must fail with WantErr, Unchanged
+// proving nothing landed.
 type ReadLaneCase struct {
 	Path      model.NodePath
 	Setup     []string
@@ -20,8 +20,8 @@ type ReadLaneCase struct {
 	WantErr   string
 	Unchanged func(t *testing.T, main adapters.Adapter)
 	Teardown  []string
-	// Admin, when set, runs Setup and Teardown on its adapter instead of the scenario's own one, so
-	// a least-privilege matrix row can probe a table it may touch but not create.
+	// Admin, if set, runs Setup and Teardown, so a least-privilege row can probe a table it cannot
+	// create.
 	Admin func(t *testing.T) adapters.Adapter
 }
 
@@ -48,7 +48,7 @@ func execAll(t *testing.T, a adapters.Adapter, path model.NodePath, statements [
 	}
 }
 
-// FirstCell runs sql on a and returns the first cell of the first tabular page, for Unchanged checks.
+// FirstCell runs sql on a and returns the first tabular cell, for Unchanged checks.
 func FirstCell(t *testing.T, a adapters.Adapter, path model.NodePath, sql string) string {
 	t.Helper()
 	pages, err := a.Execute(context.Background(), model.ConsoleRequest{Path: path, Statements: []string{sql}},
@@ -63,8 +63,8 @@ func FirstCell(t *testing.T, a adapters.Adapter, path model.NodePath, sql string
 	return page.CellText(p.Chunks[0], 0)
 }
 
-// ReadLaneRefusesWrite asserts the DB MCP read lane (a second adapter on adapters.LaneConfig of the
-// same credentials) makes the engine itself refuse Write, and that nothing changed.
+// ReadLaneRefusesWrite asserts the DB MCP read lane makes the engine itself refuse Write, leaving
+// nothing changed.
 func ReadLaneRefusesWrite(c ReadLaneCase) Scenario {
 	return Scenario{
 		Name:     "read lane: the engine refuses a write",
@@ -94,8 +94,8 @@ func ReadLaneRefusesWrite(c ReadLaneCase) Scenario {
 	}
 }
 
-// LaneCancel asserts Cancel on a lane adapter ends a long query server-side: Execute's own context
-// stays live, so only the server-side cancel can stop longSQL before its natural end. Gated on c.Cancel.
+// LaneCancel asserts a lane adapter's Cancel stops longSQL server-side while Execute's context
+// stays live.
 func LaneCancel(path model.NodePath, longSQL string) Scenario {
 	return Scenario{
 		Name:     "read lane: cancel ends the query on the lane's connection",
@@ -116,7 +116,7 @@ func LaneCancel(path model.NodePath, longSQL string) Scenario {
 			}
 			select {
 			case <-errc:
-				// Some engines end a killed query with a result (MySQL SLEEP returns 1), not an error.
+				// A killed query may end with a result, not an error (MySQL SLEEP returns 1).
 			case <-time.After(8 * time.Second):
 				t.Fatal("lane query still running 8s after Cancel")
 			}
@@ -124,8 +124,7 @@ func LaneCancel(path model.NodePath, longSQL string) Scenario {
 	}
 }
 
-// ReadLaneReads asserts the lane adapter runs a plain read: sql returns want in its first cell, so the read-only session
-// does not break reads for a restricted principal (ReadLaneRefusesWrite alone passes when every statement is refused).
+// ReadLaneReads asserts the lane adapter runs a plain read: sql returns want in its first cell.
 func ReadLaneReads(path model.NodePath, sql, want string) Scenario {
 	return Scenario{
 		Name:     "read lane: a read runs",

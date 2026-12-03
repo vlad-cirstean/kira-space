@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// PausableProxy is a TCP forwarder whose server-to-client direction can be frozen, so a test can
-// hold a query mid-flight (request sent, response withheld) deterministically.
+// PausableProxy is a TCP forwarder whose server-to-client direction can freeze, holding a query
+// mid-flight deterministically.
 type PausableProxy struct {
 	ln     net.Listener
 	target string
@@ -24,15 +24,15 @@ type PausableProxy struct {
 	conns  []net.Conn
 }
 
-// StartPausableProxy forwards a fresh local port to cfg's host and port until the test ends; use
-// Config for the connection config that dials through it.
+// StartPausableProxy forwards a fresh local port to cfg's host until the test ends; use Config to
+// dial it.
 func StartPausableProxy(t *testing.T, cfg model.ResolvedConnectionConfig) *PausableProxy {
 	t.Helper()
 	return StartPausableProxyTo(t, net.JoinHostPort(*cfg.Host, strconv.Itoa(*cfg.Port)), cfg)
 }
 
-// StartPausableProxyTo forwards a fresh local port to target ("host:port"); cfg is the config
-// Config re-points. Engines configured by endpoint option (sqs, s3) use Addr instead of Config.
+// StartPausableProxyTo forwards a fresh local port to target; endpoint-option engines (sqs, s3) use
+// Addr, not Config.
 func StartPausableProxyTo(t *testing.T, target string, cfg model.ResolvedConnectionConfig) *PausableProxy {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -65,8 +65,8 @@ func (p *PausableProxy) accept() {
 	}
 }
 
-// forward copies client bytes upstream; once they contain the PauseWhenSent marker it pauses and
-// forwards them, so the statement runs on the server while its answer is withheld.
+// forward copies client bytes upstream and pauses after PauseWhenSent, so the statement runs with
+// its answer withheld.
 func (p *PausableProxy) forward(upstream, client net.Conn) {
 	buf := make([]byte, 32*1024)
 	for {
@@ -132,8 +132,8 @@ func (p *PausableProxy) Resume() {
 	p.cond.Broadcast()
 }
 
-// Kill drops every open connection, as a dying network does, and discards withheld bytes. New
-// connections still work.
+// Kill drops every open connection and withheld bytes, as a dying network does; new connections
+// still work.
 func (p *PausableProxy) Kill() {
 	p.mu.Lock()
 	for _, c := range p.conns {

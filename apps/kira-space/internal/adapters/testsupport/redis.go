@@ -45,8 +45,8 @@ var RedisSetMembers = []string{"red", "green", "blue"}
 // RedisHashFields is the seeded hash's fields.
 var RedisHashFields = map[string]string{"age": "30", "city": "NYC"}
 
-// RedisStreamFields is the field order every seeded stream entry's XAdd uses, deliberately not alphabetical
-// ("zLast" is added first): a read path falling back to Go's sorted map/JSON key order would be caught.
+// RedisStreamFields is the deliberately non-alphabetical field order of seeded XAdd entries,
+// catching a read path that sorts keys.
 var RedisStreamFields = []string{"zLast", "type", "seq"}
 
 // RedisFixture is the memoized Redis container fixture.
@@ -75,7 +75,7 @@ func StopRedis() {
 func startRedis() (*RedisFixture, error) {
 	ctx := context.Background()
 
-	// modules/redis has no WithPassword option, so the plain image's --requirepass flag goes through GenericContainer.
+	// modules/redis has no WithPassword option, so --requirepass goes through GenericContainer.
 	req := testcontainers.ContainerRequest{
 		Image:        ImageFor("redis", RedisImage),
 		ExposedPorts: []string{redisPort},
@@ -143,8 +143,8 @@ func resetRedis(f *RedisFixture) error {
 	return seedRedisDatabases(ctx, f.Host, f.Port)
 }
 
-// RedisAclUser is a Principal that creates a Redis ACL user from bare ACL SETUSER rule tokens (e.g. "~*", "+@all",
-// "-@dangerous") over a side admin connection, dropped when the test ends.
+// RedisAclUser is a Principal creating a Redis ACL user from ACL SETUSER tokens via a side admin
+// connection.
 func RedisAclUser(name, password string, rules ...string) *Principal {
 	return &Principal{
 		Name: name,
@@ -182,8 +182,7 @@ func rulesToAny(rules []string) []any {
 }
 
 func seedRedis(ctx context.Context, conn *goredis.Client) error {
-	// A root-level key with no ':' — namespace splitting must still surface it as a 'key' leaf
-	// directly under the db, not swallow it while walking namespaces.
+	// A root-level key without ':' must still surface as a leaf under the db.
 	if err := conn.Set(ctx, "counter", "42", 0).Err(); err != nil {
 		return err
 	}
@@ -258,8 +257,8 @@ func seedRedis(ctx context.Context, conn *goredis.Client) error {
 	}
 
 	for i := 0; i < RedisStreamEntries; i++ {
-		// A []interface{} Values, not a map: a map does not preserve field order (go-redis), defeating RedisStreamFields, which
-		// catches read.go relabelling the non-alphabetical order.
+		// A []interface{} Values, not a map, which loses field order (go-redis) and defeats
+		// RedisStreamFields.
 		if err := conn.XAdd(ctx, &goredis.XAddArgs{
 			Stream: RedisStreamKey, ID: "*",
 			Values: []interface{}{"zLast", "z-value", "type", "click", "seq", fmt.Sprintf("%d", i)},

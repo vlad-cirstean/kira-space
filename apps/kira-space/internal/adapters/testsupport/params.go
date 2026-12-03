@@ -12,24 +12,23 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// BoundProbe is one parameterised statement. Rows are compared as "cell|cell" text with NULL as
-// "NULL".
+// BoundProbe is one parameterised statement; rows compare as "cell|cell" text with NULL as "NULL".
 type BoundProbe struct {
 	Name   string
 	SQL    string
 	Params []model.BindParam
-	// Lane runs the probe on the read lane (the DB MCP read mode) instead of the main connection.
+	// Lane runs the probe on the DB MCP read lane, not the main connection.
 	Lane bool
 	Want []string
-	// WantErr, when set, is a substring of the error the engine must return; nothing may have run.
+	// WantErr, if set, is a substring of the required error; nothing may have run.
 	WantErr string
-	// SameAs is a statement run without parameters whose rows this probe must equal: the text path
-	// against the bound path, for engines whose bound rows travel a different protocol.
+	// SameAs is a parameterless statement this probe's rows must equal, for engines whose bound
+	// rows use another protocol.
 	SameAs string
 }
 
-// BoundParamsCase drives BoundParams. Setup and Teardown create and drop a scratch table on the main connection for Writes;
-// Verify reads the result back. Leave Setup empty on a connection that may not create tables.
+// BoundParamsCase drives BoundParams; Setup/Teardown manage a Writes scratch table, empty if tables
+// cannot be created.
 type BoundParamsCase struct {
 	Path            model.NodePath
 	Probes          []BoundProbe
@@ -57,8 +56,8 @@ func Bind(label, name, value string) model.BindParam {
 	return model.BindParam{Label: label, Name: name, Value: []byte(value)}
 }
 
-// BoundParams asserts values bind as server-side parameters on the main connection and the read lane (scalars, lists,
-// big integers, decimals, NULL, a bound write); a wrong count or second statement must error. Kinds without them skip.
+// BoundParams asserts values bind as server-side parameters on the main and read-lane connections;
+// misuse must error.
 func BoundParams(c BoundParamsCase) Scenario {
 	return Scenario{
 		Name:     "bound parameters: values bind server-side, never into the text",
@@ -98,7 +97,7 @@ func BoundParams(c BoundParamsCase) Scenario {
 
 var probeSeq atomic.Int64
 
-// probeOp names each probe's op uniquely: ClickHouse refuses a query id still registered from the probe before.
+// probeOp names each op uniquely: ClickHouse refuses a still-registered query id.
 func probeOp() string { return "bound-params-" + strconv.FormatInt(probeSeq.Add(1), 10) }
 
 func runProbe(t *testing.T, a adapters.Adapter, path model.NodePath, p BoundProbe) {

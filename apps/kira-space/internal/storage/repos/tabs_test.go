@@ -20,7 +20,8 @@ func validTabRecord(id string) model.TabRecord {
 	return model.TabRecord{ID: id, Path: "database:app/table:t", Kind: "data", State: json.RawMessage(`{}`)}
 }
 
-// Save must reject the shapes List refuses to return, and the whole batch rather than partially writing.
+// Save must reject the shapes List refuses to return, and the whole batch rather than partially
+// writing.
 func TestTabsRepoSaveRejectsInvalidRecords(t *testing.T) {
 	r := newTabsRepo(t)
 
@@ -85,11 +86,11 @@ func TestTabsRepoSaveAndListRoundTrip(t *testing.T) {
 	}
 }
 
-// Upsert and prune stay scoped to one window: saving one window never touches another's rows, and dropping a tab never removes a same-named (distinct-id) tab of another window.
+// Upsert and prune stay scoped to one window: saving one never touches another's rows.
 func TestTabsRepoSaveScopesUpsertAndPruneByWindow(t *testing.T) {
 	r := newTabsRepo(t)
 
-	// A second window ("other") needs its own `windows` row — `tabs.window_key` is a foreign key onto it.
+	// A second window ("other") needs its own `windows` row: tabs.window_key is a foreign key.
 	if _, err := r.DB.Exec(`INSERT INTO windows (key, sort_order, bounds_json) VALUES ('other', 1, NULL)`); err != nil {
 		t.Fatalf("seed windows row: %v", err)
 	}
@@ -130,7 +131,7 @@ func TestTabsRepoSaveScopesUpsertAndPruneByWindow(t *testing.T) {
 	}
 }
 
-// Re-saving the same id updates that row in place, not duplicating it or keeping the old state_json.
+// Re-saving the same id updates that row in place, not duplicating it or keeping old state_json.
 func TestTabsRepoSaveUpsertsAnExistingRecordInPlace(t *testing.T) {
 	r := newTabsRepo(t)
 
@@ -157,7 +158,8 @@ func TestTabsRepoSaveUpsertsAnExistingRecordInPlace(t *testing.T) {
 	}
 }
 
-// An AFTER DELETE trigger recording deleted ids shows that an id surviving into the next Save is never deleted, only inserted once and updated in place.
+// An AFTER DELETE trigger recording deleted ids shows an id surviving into the next Save is only
+// updated.
 func TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow(t *testing.T) {
 	r := newTabsRepo(t)
 
@@ -177,7 +179,7 @@ func TestTabsRepoSaveDoesNotDeleteAnUnrelatedTabsRow(t *testing.T) {
 		t.Fatalf("Save (seed): %v", err)
 	}
 
-	// t2 changes; t1 rides along unchanged, as saveDebounced sends the whole set on every save.
+	// t2 changes; t1 rides along unchanged, as saveDebounced sends the whole set.
 	t2 := validTabRecord("t2")
 	t2.State = json.RawMessage(`{"edited":true}`)
 	if err := r.Save("main", []model.TabRecord{validTabRecord("t1"), t2}); err != nil {

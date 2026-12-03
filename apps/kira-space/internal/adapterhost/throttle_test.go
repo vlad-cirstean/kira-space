@@ -20,8 +20,8 @@ func testGate(l *rate.Limiter) *connGate {
 
 func noopFn(ctx context.Context, op *adapters.OpCtx) (any, error) { return nil, nil }
 
-// Installs the limiter directly with burst 1 (SetThrottle's formula gives burst 10): five reads at 50/s
-// must take at least ~4/50s. High rate keeps it fast and flake-free.
+// Installs the limiter with burst 1 (SetThrottle gives 10): five reads at 50/s take at least
+// ~4/50s.
 func TestThrottle_BurstThenPaces(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-pace"
@@ -64,7 +64,7 @@ func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-lifecycle"
 	limiter := rate.NewLimiter(rate.Limit(0.1), 1)
-	limiter.Allow() // drain the one-token burst so any gated op would have to wait ~10s
+	limiter.Allow() // drain the burst so a gated op waits ~10s
 	h.throttles.mu.Lock()
 	h.throttles.byID[connID] = testGate(limiter)
 	h.throttles.mu.Unlock()
@@ -164,7 +164,7 @@ func TestThrottle_SetToZeroRemovesLimiter(t *testing.T) {
 	}
 }
 
-// holdOp starts a read on connID whose fn blocks until release is closed; it returns once fn runs.
+// holdOp starts a read whose fn blocks until release closes; returns once fn runs.
 func holdOp(t *testing.T, h *Host, connID string) (release chan struct{}, done chan error) {
 	t.Helper()
 	release, done = make(chan struct{}), make(chan error, 1)

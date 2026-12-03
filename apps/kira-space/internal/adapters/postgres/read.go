@@ -11,15 +11,15 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// quoteIdent quotes a Postgres identifier. The NUL check is unreachable (server identifiers cannot contain NUL) and
-// panics: Host.RunOp's recover() turns it into a failed op.
+// quoteIdent quotes a Postgres identifier; the unreachable NUL check panics, which RunOp recovers
+// as a failed op.
 var quoteIdent = adapters.QuoteIdentDouble
 
 var numericTypePrefix = regexp.MustCompile(`^(int2|int4|int8|smallint|integer|bigint|numeric|decimal|real|double precision|float4|float8|money)\b`)
 var temporalTypePrefix = regexp.MustCompile(`^(date|time|timetz|timestamp|timestamptz|interval)\b`)
 
-// typeClassFor maps Postgres types. Array types (`_` prefix, `[]` suffix) first, or "integer[]" matches a
-// base prefix.
+// typeClassFor maps Postgres types; array types (`_` prefix, `[]` suffix) first, or "integer[]"
+// matches a base prefix.
 func typeClassFor(dataType string) page.TypeClass {
 	base := strings.ToLower(dataType)
 	if strings.HasPrefix(base, "_") || strings.HasSuffix(base, "[]") {
@@ -54,8 +54,8 @@ func normalizeCellText(value string, typeClass page.TypeClass) string {
 // readReq is ReadRequest minus Path: what readPage consumes.
 type readReq = adapters.ReadReq
 
-// assertReadOnlyFilterSortSafe: filter and text sort are raw SQL on pgx's simple protocol, which runs every statement with
-// no read-only wrap; read-only connections reject a second statement, others are gated by MCP write permission.
+// assertReadOnlyFilterSortSafe: raw filter/sort SQL runs unwrapped on pgx's simple protocol;
+// read-only connections reject a second statement.
 func assertReadOnlyFilterSortSafe(readOnly bool, filter *string, sort *model.SortSpec) error {
 	if !readOnly {
 		return nil
@@ -80,8 +80,7 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 		PrimaryKey: target.PrimaryKey, UniqueKeys: target.UniqueKeys,
 		Sort: req.Sort, CursorMode: req.Cursor.Mode,
 		TypeClassFor: typeClassFor,
-		// not detected here yet (definition.go's own attgenerated is the only place this adapter
-		// currently reads it) — false rather than a guess.
+		// Not detected yet (only definition.go's attgenerated reads it): false rather than a guess.
 		GeneratedFor: func(string) bool { return false },
 		QuoteIdent:   quoteIdent,
 		Fingerprint: adapters.RelationalFingerprint[QualifiedName]{
@@ -121,8 +120,8 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 
 	sql := adapters.BuildPageSQL(relationSQL, selectList, whereSQL, plan.OrderBySQL, req, dollarPlaceholder, addParam)
 
-	// Streamed into the builder: CellAt reads only the first and last displayed row; "LIMIT pageSize+1"
-	// yields at most one extra row, not pushed.
+	// Streamed into the builder: CellAt reads only first and last rows; the LIMIT pageSize+1 probe
+	// row is not pushed.
 	builder := page.NewTabularPageBuilder(columns)
 	var collector adapters.KeysetPageCollector
 	var firstRow, lastRow []*string
@@ -134,8 +133,8 @@ func readPage(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track 
 		visible := row[:len(projectedColumns)]
 		values := make([]*string, len(visible))
 		for i, v := range visible {
-			// normalizeCellText rewrites only TypeClassBinary (`\x…` to `0x…`); reuse the scanned *string
-			// otherwise to save an allocation per cell.
+			// normalizeCellText rewrites only binary (`\x…` to `0x…`); else it reuses the scanned
+			// *string.
 			if v == nil || columns[i].TypeClass != page.TypeClassBinary {
 				values[i] = v
 				continue
