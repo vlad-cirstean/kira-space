@@ -10,32 +10,32 @@ import { type ShallowRef, shallowRef } from 'vue';
 
 const FULL_SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
-/** Branch-grouped row plan as reactive state (`GraphViewState`'s optional `order`). Owns only `buildRowPlan`'s inputs: tip list, session-only expanded groups (collapsed on repo open) and `collapseEnabled`. `rebuild` is the one place a `RowPlan` is built (needs the `CommitStore`): `App.vue` changes an input, then calls `GraphViewState.rebuildOrder()`. */
+/** Branch-grouped row plan as reactive state. `rebuild` is the one place a `RowPlan` is built:
+ * `App.vue` changes an input, then calls `GraphViewState.rebuildOrder()`. */
 export class GraphOrderState {
   readonly plan: ShallowRef<RowPlan> = shallowRef(identityRowPlan(0));
-  /** Bumped by every `rebuild()`/`reset()`: `GraphViewState`'s trigger to lay out again. Separate from
-   *  `RowPlan.revision` (stamped at construction) so a watcher need not reach into `plan.value`. */
+  /** Bumped by every `rebuild()`/`reset()`: `GraphViewState`'s trigger to lay out again,
+   * separate from `RowPlan.revision`. */
   readonly revision: ShallowRef<number> = shallowRef(0);
 
   #tips: readonly TipRef[] = [];
-  /** The tips the last `rebuild` actually used: `#tips` with each sha swapped for one `store` holds. */
+  /** `#tips` with each sha swapped for one `store` holds. */
   #applied: readonly TipRef[] = [];
   readonly #expandedKeys = new Set<string>();
   #collapseEnabled = false;
 
-  /** Tips from `App.vue`'s watcher, already in priority order; never reordered here. Does not trigger a rebuild. */
+  /** Already in priority order; never reordered here. Does not trigger a rebuild. */
   setTips(tips: readonly TipRef[]): void {
     this.#tips = tips;
   }
 
-  /** Maps a placeholder's `groupIndex` to `TipRef.label` for "N more commits on X". Index `tips.length` is the
-   *  synthetic `other` group (no `TipRef`): callers use branch-less wording. */
+  /** Maps a placeholder's `groupIndex` to `TipRef.label`; index `tips.length` is the synthetic
+   * `other` group (branch-less wording). */
   get tips(): readonly TipRef[] {
     return this.#tips;
   }
 
-  /** A collapsed group's own expand/collapse click — toggles `key` (a `TipRef.key`,
-   *  or the synthetic `other` group's own key) in the session-only expanded set. */
+  /** Toggles `key` (a `TipRef.key` or the `other` group's) in the session-only expanded set. */
   toggleGroup(key: string): void {
     if (this.#expandedKeys.has(key)) this.#expandedKeys.delete(key);
     else this.#expandedKeys.add(key);
@@ -46,8 +46,7 @@ export class GraphOrderState {
     this.#collapseEnabled = on;
   }
 
-  /** Builds a fresh `RowPlan` from `store`'s rows and this class's inputs and bumps `revision`. `generation`
-   *  (`GraphViewState.generation.value`) is unread, taken so call sites name the store generation. */
+  /** `generation` is unread, taken so call sites name the store generation. */
   rebuild(store: CommitStore, _generation: number): void {
     const revision = this.revision.value + 1;
     this.revision.value = revision;
@@ -59,8 +58,8 @@ export class GraphOrderState {
       revision,
     });
     this.plan.value = plan;
-    // Prune keys naming no current tip, matched against the tip list, not loaded rows: a restart-at-zero re-walk
-    // rebuilds on a partial store, and an unstreamed group must keep its expansion.
+    // Match against the tip list, not loaded rows: a re-walk rebuilds on a partial store, and an
+    // unstreamed group keeps its expansion.
     if (this.#expandedKeys.size > 0) {
       const liveKeys = new Set<string>([OTHER_GROUP_KEY]);
       for (const tip of this.#tips) liveKeys.add(tip.key);
@@ -70,10 +69,10 @@ export class GraphOrderState {
     }
   }
 
-  /** Refs reload before the graph re-walks, so a requested tip can name a commit `store` lacks; it would own no rows
-   *  and collapse the rows it should keep. Keep the sha the group last used while the store still holds it. */
+  /** A tip can name a commit `store` lacks (refs reload before the re-walk); keep the group's
+   * last sha while the store holds it. */
   #effectiveTips(store: CommitStore): readonly TipRef[] {
-    // A ref can carry no object id (unborn branch); `rowOfSha` throws on a malformed one.
+    // An unborn branch has no object id; `rowOfSha` throws on a malformed one.
     const holds = (sha: string) => FULL_SHA.test(sha) && store.rowOfSha(sha) >= 0;
     const appliedByKey = new Map(this.#applied.map((tip) => [tip.key, tip]));
     const previousHead = this.#applied[0];
@@ -90,8 +89,8 @@ export class GraphOrderState {
     });
   }
 
-  /** Called with `GraphViewState.reset()` on repo switch: clears tips and expanded groups; `collapseEnabled` is a
-   *  standing preference and survives. Sets an empty identity plan directly (no store yet). */
+  /** Clears tips and expanded groups on repo switch; `collapseEnabled` is a standing preference
+   * and survives. */
   reset(): void {
     this.#tips = [];
     this.#applied = [];

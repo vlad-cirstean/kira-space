@@ -21,8 +21,8 @@ interface KeptMove {
   seeded: Handover | null;
 }
 
-// The stage-change dialog: target task, target stage and typed handover notes. Every opener (step mover, task menu, Next stage action, routed `handover` prompt) goes through here.
-// Pass mode is the same dialog for a finished orchestrator: target fixed to its first step, notes are the optional pass message.
+// Every opener (step mover, task menu, Next stage, routed `handover` prompt) goes through here.
+// Pass mode fixes the target to the orchestrator's first step.
 export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
   const { model } = usePlanModel();
   const stepDone = useStepDone();
@@ -37,16 +37,15 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
   const taskId = ref<string | null>(null);
   /** Opened by the routed `handover` prompt rather than by a board action. */
   const routed = ref(false);
-  /** `pass` starts the next pass of a finished orchestrator instead of moving between stages. */
   const mode = ref<'move' | 'pass'>('move');
-  /** The stage the dialog was asked to move to; '' = the natural next one. */
+  /** '' = the natural next one. */
   const asked = ref('');
-  /** What the user picked or typed; null until then, so the defaults follow the board as it loads. */
+  /** Null until picked, so defaults follow the board as it loads. */
   const picked = ref<string | null>(null);
   const typed = ref<string | null>(null);
   /** Whether the move closes the sessions of the stage left. */
   const closeChoice = ref<'close' | 'keep'>('close');
-  /** A draft the opener already holds: the board snapshot may not list it yet. */
+  /** The board snapshot may not list it yet. */
   const seeded = ref<Handover | null>(null);
 
   const card = computed(() => (taskId.value ? (model.value?.cardFor(taskId.value) ?? null) : null));
@@ -58,7 +57,6 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
   const moves = computed(() =>
     card.value ? stepMoves(card.value.blocks, fromStepId.value, card.value.task.runs) : null,
   );
-  /** The open draft of the stage being left, the notes' starting text; a pass has none. */
   const draft = computed(() => {
     if (mode.value === 'pass') return null;
     const board = card.value?.task.handoverDrafts.find((d) => d.fromStepId === fromStepId.value);
@@ -97,7 +95,7 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
       toStepId.value,
     ),
   );
-  /** Inputs of a move that failed with the dialog no longer showable: restored on the task's next open. */
+  /** Restored on the task's next open. */
   const kept = new Map<string, KeptMove>();
   /** The ADE shell's mount is alive: only it shows a non-routed dialog. */
   const boardMounted = ref(false);
@@ -146,8 +144,8 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     seeded.value = null;
   }
 
-  /** Closes at once and runs the move detached as the task's op (chip, error toast), freeing the routed prompt host. A prompt refusal reopens the dialog on the board mount
-   *  with the typed notes and choices unless another dialog took the slot or the board is unmounted; a late refusal keeps them for the next open. False when nothing started. */
+  /** Closes at once and runs the move detached; a refusal reopens the dialog with the typed
+   * notes, else keeps them for the next open. */
   function submit(): boolean {
     const c = card.value;
     const m = moves.value;
@@ -190,7 +188,7 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     });
     void ops.run({ id: opId, kind, taskId: id }, timed.call).then((ok) => {
       if (ok) return;
-      // A live op of the same id means the submit was a duplicate, not a failure.
+      // A live op of the same id means a duplicate submit, not a failure.
       if (ops.isRunning(opId)) return;
       ui.select(id);
       kept.set(id, snapshot);
@@ -201,7 +199,6 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     return true;
   }
 
-  /** Not now on the routed prompt: keeps the draft and withdraws the popup. */
   const dismissal = useMutationAction(dismissM);
   async function dismiss(): Promise<boolean> {
     return taskId.value ? dismissal.run({ taskId: taskId.value }) : true;

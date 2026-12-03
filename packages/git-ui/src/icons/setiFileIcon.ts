@@ -1,7 +1,5 @@
-/**
- * Per-language file icons for `FileTree.vue` (codicons has one shared glyph for every source language). `seti-icons` (MIT) repackages jesseweed/seti-ui as plain JSON: the only surveyed option with both an icon body table and a filename/extension/partial mapping, no vendored binary or LESS build (`NOTICES.md` credits both).
- * Palette: `seti-ui@1.11.0` `styles/ui-variables.less`, the hexes `vs-seti` uses. `white` is not `#d4d7d6` (invisible on a light theme): it resolves to the host's muted foreground. `ignore` is `#41535b`, VS Code's `vs-seti-icon-theme.json` value.
- */
+/** `seti-icons` is the only surveyed option with icon bodies and filename mapping. `white`
+ * resolves to muted foreground; `#d4d7d6` is invisible on light themes. */
 import { themeIcons } from 'seti-icons';
 
 const themed = themeIcons({
@@ -19,21 +17,21 @@ const themed = themeIcons({
 });
 
 export interface SetiFileIcon {
-  /** `mask-image`-ready `url("data:image/svg+xml,...")`: a CSS mask keeps `FileTree.vue`'s
-   *  `background-color` theming working (an `<img>`/inline SVG would bake `color` into the asset). */
+  /** A CSS mask keeps `FileTree.vue`'s `background-color` theming working; an `<img>`/inline SVG
+   * would bake `color` in. */
   readonly maskUrl: string;
   readonly color: string;
 }
 
-/** One data URL per distinct icon SVG, built once per session (~10-20 icons; the package README
- *  warns against inlining 100K of SVG strings). Keyed by SVG body: several filenames share an icon. */
+/** Built once per session, keyed by SVG body (several filenames share an icon); the package
+ * README warns against inlining 100K of SVG strings. */
 const maskUrlCache = new Map<string, string>();
 
 function maskUrlFor(svg: string): string {
   const cached = maskUrlCache.get(svg);
   if (cached !== undefined) return cached;
-  // `seti-icons` SVG strings have no `xmlns`; a CSS `mask-image` data URL without it renders fully
-  // transparent in Chromium with no warning. Inject it on the root `<svg>` tag.
+  // `seti-icons` SVG has no `xmlns`; a CSS `mask-image` data URL without it renders fully
+  // transparent in Chromium, silently.
   const namespaced = svg.includes('xmlns=')
     ? svg
     : svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
@@ -42,13 +40,14 @@ function maskUrlFor(svg: string): string {
   return url;
 }
 
-/** `seti-icons` has no `files` entry for these: `getDetails` checks `files` (exact name), then walks `extensions` from `fileName.indexOf('.')` (`go.mod` tries `.mod`, never `.go`), then `partials`, so `go.mod`/`go.sum`/`go.work`/`go.work.sum` fall to the default icon. Routed through `themed()` like a `.go` file; a future `seti-icons` entry takes over once this override is removed. */
+/** `getDetails` tries `.mod` for `go.mod`, never `.go`, so Go tooling files fall to the default
+ * icon; drop once `seti-icons` covers them. */
 const GO_TOOLING_FILENAMES = new Set(['go.mod', 'go.sum', 'go.work', 'go.work.sum']);
-/** Any filename `seti-icons`' own extension-matching would resolve to the `.go` icon — used only
- *  to drive `GO_TOOLING_FILENAMES`' lookup through the real `themed()` call above. */
+/** Resolves to the `.go` icon; drives `GO_TOOLING_FILENAMES`' lookup through `themed()`. */
 const GO_EXTENSION_LOOKUP_NAME = 'main.go';
 
-/** A test/spec file keeps its language glyph in orange (`#e37933`), as VS Code's `vs-seti-icon-theme.json` does. `seti-icons@0.0.4` is stale for TS/TSX (still yellow) and has no `.cjs`/`.mjs` test entry; JS is already orange. Matched against the lower-cased basename's suffix, longest first, so `foo.spec.ts` matches `.test.ts` before `.ts`. */
+/** As VS Code: `seti-icons@0.0.4` is stale for TS/TSX and has no `.cjs`/`.mjs` test entry.
+ * Longest suffix first, so `.spec.ts` beats `.ts`. */
 const TEST_FILE_ORANGE = '#e37933';
 const TEST_FILE_COLOR_OVERRIDES: readonly string[] = [
   '.test.ts',
@@ -68,7 +67,8 @@ function testFileColorOverride(basename: string): string | undefined {
     : undefined;
 }
 
-/** `path` may be full: `seti-icons`' `getDetails` slices from the first `.`, so a dotted directory would poison extension matching. The basename is taken here, once. */
+/** `getDetails` slices from the first `.`, so a dotted directory would poison extension
+ * matching; take the basename once here. */
 export function setiIconFor(path: string): SetiFileIcon {
   const basename = path.slice(path.lastIndexOf('/') + 1);
   const lookupName = GO_TOOLING_FILENAMES.has(basename) ? GO_EXTENSION_LOOKUP_NAME : basename;

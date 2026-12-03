@@ -22,6 +22,12 @@
 - packages/workbench/src/state/createOpLogStore.ts:100 (36 words): multi-step invariant, subscribe-before-snapshot buffer replay.
 - packages/workbench/src/testing/unit/wailsRuntime.ts:4 (56 words): upstream-bug workaround, Bun mock.module and TypeScript module-path limits.
 - packages/workbench/src/editor/monacoEntry.ts:58 (36 words): upstream-bug workaround, shared TS/JS tokenizer lacks decorators.
+- packages/git-ui/src/state/viewState.ts:1 (47 words): persisted state format, what survives and what never persists.
+- packages/workbench/src/editor/monaco.ts:21 (37 words): upstream-bug workaround, Monaco overflow widget reparenting.
+- packages/theme/src/base.css:27 (25 words): machine-read `Kept CSS:` comment, untouched.
+- packages/theme/src/base.css:101 (26 words): machine-read `Kept CSS:` comment, untouched.
+- packages/theme/src/base.css:115 (45 words): machine-read `Kept CSS:` comment, untouched.
+- packages/theme/src/base.css budget: machine-read `Kept CSS:` comments stay untouched.
 
 ## Cross-stream
 

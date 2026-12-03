@@ -8,24 +8,21 @@ import { FileListCursor, type FileListMode } from './fileListCursor.ts';
 import { isCancelledTransport } from './isCancelled.ts';
 import { RepoScopedReload } from './repoScopedReload.ts';
 
-/**
- * The stash stack as reactive state, shaped like `RefsState` so `StashList.vue` consumes it directly; addressed by `stash@{index}`/sha.
- *
- * **Refresh.** Reloaded on the `repo.changed` signal `RefsState` listens to (`refsChanged`): every stash mutation writes `refs/stash` like any ref write, so `watcher.ts` fires it and `ops.ts`'s stash methods do not call `reload()`.
- *
- * **Selection.** Holds the same "selected sha + loaded file list" shape as `DetailState`; the two selections are independent (`App.vue` decides which pane wins).
- */
+/** Stash stack shaped like `RefsState`. Reloaded on `refsChanged`: every stash mutation writes
+ * `refs/stash`, so `ops.ts`'s stash methods never call `reload()`. */
 export class StashState {
   readonly entries: ShallowRef<readonly StashEntry[]> = shallowRef([]);
-  /** `null` selects nothing. Otherwise the sha of the entry whose file list `changes` holds; a sha, not the `StashEntry`, so a stack reshuffle that drops the entry is detectable (`selected` reads back `undefined`) rather than pinning a stale snapshot. */
+  /** `null` selects nothing. A sha, not the `StashEntry`, so a reshuffle that drops the entry
+   * reads back `undefined` instead of pinning a stale snapshot. */
   readonly selectedSha: ShallowRef<string | null> = shallowRef(null);
   readonly changes: ShallowRef<readonly FileChange[] | undefined> = shallowRef(undefined);
   readonly error: ShallowRef<string | undefined> = shallowRef(undefined);
 
-  /** The selected entry, or `undefined` once it is no longer in `entries`; read this, never re-derive it from `entries`. */
+  /** `undefined` once it is no longer in `entries`; read this, never re-derive it. */
   readonly selected: ComputedRef<StashEntry | undefined>;
 
-  // Detail pane: `StashDetailPane.vue`'s tree opens the host's native diff editor (`actions.openInEditor`, `fallbackSha: entry.untrackedSha` for the untracked-file retry), as `DetailState`. `selectedFile` drives the tree's highlight and file cursor.
+  // `selectedFile` drives the tree's highlight and file cursor; opening uses `actions.openInEditor`
+  // with `fallbackSha: entry.untrackedSha` for the untracked retry.
   readonly #fileList = new FileListCursor();
   readonly selectedFile = this.#fileList.selectedFile;
   readonly listMode = this.#fileList.listMode;
@@ -34,7 +31,6 @@ export class StashState {
   readonly #bridge: BridgeClient;
   readonly #repo: RepoScopedReload;
   #showController: AbortController | undefined;
-  /** A `refsChanged` event fired twice in quick succession can reply out of order. */
   readonly #reloadRequest = createLatestRequest<ResultOf<'stash.list'>>(isCancelledTransport);
 
   constructor(bridge: BridgeClient) {
@@ -50,7 +46,8 @@ export class StashState {
     });
   }
 
-  /** Called once per repo open/close, like `RefsState.setRepoId`: loads the stash stack at once, since a freshly opened repo emits no `repo.changed`. */
+  /** Called once per repo open/close; loads at once, since a freshly opened repo emits no
+   * `repo.changed`. */
   setRepoId(repoId: string | undefined): void {
     this.#repo.setRepoId(repoId);
     if (repoId === undefined) {
@@ -66,7 +63,8 @@ export class StashState {
   async reload(): Promise<void> {
     const repoId = this.#repo.repoId;
     if (repoId === undefined) return;
-    // A repo switch (or close) during this request must not let a stale reply overwrite the newer repo's state (the guard `RefsState.reload` makes); two `refsChanged` events in quick succession must not land the older one last.
+    // A repo switch or close mid-request must not let a stale reply overwrite the newer repo's
+    // state, as `RefsState.reload` guards.
     const outcome = await this.#reloadRequest.run(
       (signal) => this.#bridge.request('stash.list', { repoId }, signal),
       () => this.#repo.isCurrent(repoId),
@@ -76,7 +74,7 @@ export class StashState {
     this.entries.value = outcome.value.entries;
   }
 
-  /** `StashList.vue`'s row click/Enter and the graph's stash-node selection; `null` clears without a round trip. Re-selecting the selected sha is a no-op, as `DetailState.select`. */
+  /** Re-selecting the selected sha is a no-op; `null` clears without a round trip. */
   select(sha: string | null): void {
     if (sha === this.selectedSha.value) return;
     this.#showController?.abort();
@@ -87,8 +85,8 @@ export class StashState {
     if (sha !== null) void this.#requestShow(sha);
   }
 
-  /** `StashDetailPane.vue`'s tree click/arrow-nav — mirrors `DetailState.selectFile` exactly: purely the cursor/selection now, no diff to open from here —
-   * the tree's own `openFile` emit opens directly through `actions.openInEditor`. */
+  /** Mirrors `DetailState.selectFile`: cursor/selection only; the tree's `openFile` emit opens
+   * directly through `actions.openInEditor`. */
   selectFile(index: number): void {
     this.#fileList.selectFile(index);
   }

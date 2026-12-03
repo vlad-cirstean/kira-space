@@ -4,16 +4,16 @@
 @import "@theme/primitives.css";
 @import "@theme/review-decorations.css";
 @import "@theme/blame-annotation.css";
-/* The host-neutral core, split out so a host root can import the mapping without this app's tokens
-   or host rules. Must follow every other @import (noInvalidPositionAtImportRule), before @source. */
+/* Host-neutral core, importable without this app's tokens. Must follow every other @import
+ * (noInvalidPositionAtImportRule), before @source. */
 @import "@theme/tailwind-core.css";
 
-/* Outside the app's frontend/ (where Tailwind v4's detection roots), so a utility used only here
-   (e.g. VirtualList.vue's z-2) generated no CSS until this named the directory. */
+/* Outside the app's frontend/ (Tailwind v4's detection root), so a utility used only here (e.g.
+ * VirtualList.vue's z-2) generated no CSS until named. */
 @source "./";
 
-/* The dark variant is host-specific (this app renders `.dark` on <html>; the webview branches on VS
-   Code body classes), so it stays here, not in the core. */
+/* The dark variant is host-specific (`.dark` on <html> here; VS Code body classes in the
+ * webview), so it stays here. */
 @custom-variant dark (&:is(.dark *));
 
 /* Kept CSS: element-type baseline over every field, third-party editors included. */
@@ -33,9 +33,8 @@ textarea,
 
 /* Touch devices (mobile, iPad) keep native overlay scrollbars. */
 @media (pointer: fine) {
-  /* Thumb shows only while the pointer is in its scroller. WebKit repaints the thumb only when the
-     owner's style changes, so the colour rides a custom property set by :hover; :active keeps a
-     dragged thumb shown. */
+  /* WebKit repaints the thumb when the owner's style changes, so its colour rides a custom
+   * property set by :hover; :active keeps a dragged thumb. */
   :where(*) {
     --kira-scrollbar-thumb: transparent;
   }
@@ -70,8 +69,8 @@ textarea,
     background: transparent;
   }
 
-  /* Chromium's own unstyled defaults for these two are opaque white, which survives every theme —
-     most visible where a scroll container shows both scrollbars at once (P42). */
+  /* Chromium's unstyled default is opaque white, which survives every theme; most visible where
+   * a scroller shows both scrollbars. */
   ::-webkit-scrollbar-corner,
   ::-webkit-resizer {
     background: transparent;

@@ -11,14 +11,11 @@ export interface ApprovalRisk {
   attrs?: Record<string, string>;
 }
 
-/** The verdict badge row: what the request does, and the facts that bound it. */
 export interface ApprovalVerdict {
   label: string;
   tone: 'ok' | 'warn' | 'error' | 'neutral';
-  /** The kind's own hue, one per kind, so Explain, Read, Write, Schema change and Delete differ. */
   hue?: 'explain' | 'read' | 'write' | 'schema' | 'delete';
   icon: string;
-  /** A small lock inside the kind badge: the action is read-only (wording in `tooltip`). */
   lock?: boolean;
   tooltip?: string;
   facts?: {
@@ -31,7 +28,6 @@ export interface ApprovalVerdict {
   }[];
 }
 
-/** One piece of the target row's "where": drawn side by side with a gap, never joined by a separator. */
 export interface ApprovalWherePart {
   text: string;
   /** Names the part (`data-part` on it): host, database, namespace, environment. */
@@ -44,22 +40,18 @@ export interface ApprovalWherePart {
   color?: string;
 }
 
-/** What an app supplies per approval kind. The card draws the target row from `target` and
- * `where`, the badge row from `verdict` (`operation` when absent), `content` framed (own
- * boxes with `sections`), `risks` as warnings, `details` behind Details, `footerAction`
- * beside Deny and Approve. Components take `{ item }`; `content` and `footerAction` may
- * emit `options`. */
+/** Components take `{ item }`; `content` and `footerAction` may emit `options`. The card falls
+ * back to `operation` when `verdict` is absent. */
 export interface ApprovalKindDef {
   content: Component;
   /** The operation word: the badge when `verdict` is absent. */
   operation: (item: ApprovalItem) => string;
   /** The badge row: kind badge and facts. */
   verdict?: (item: ApprovalItem) => ApprovalVerdict;
-  /** A mark beside the target name (the engine icon); takes `{ item }`. */
   targetIcon?: Component;
   where?: (item: ApprovalItem) => ApprovalWherePart[];
   risks?: (item: ApprovalItem) => ApprovalRisk[];
-  /** The "Asked by" row of Details; the origin (client, folder, task, step, source) when absent. */
+  /** Defaults to the origin (client, folder, task, step, source). */
   requester?: (item: ApprovalItem) => string;
   details?: Component;
   /** `content` draws its own `ApprovalBox` per section; the card adds no frame. */
@@ -67,10 +59,10 @@ export interface ApprovalKindDef {
   footerAction?: Component;
   /** The target is data (host, path): data font. */
   targetData?: boolean;
-  /** The body renders in Monaco: the surface preloads it as the dialog opens, so the editor does not
-   *  pop in. Absent for a kind with no editor, which then never pays for Monaco. */
+  /** The surface preloads Monaco as the dialog opens, so the editor does not pop in; absent for
+   * a kind with no editor. */
   monaco?: boolean;
-  /** Values the person must type before Approve enables (declared by the agent, kept as secrets). */
+  /** Declared by the agent, kept as secrets. */
   requiredInputs?: (item: ApprovalItem) => { name: string; label: string }[];
   /** Button words when Approve/Deny do not fit (Send/Withhold, Accept/Reject). */
   labels?: (item: ApprovalItem) => { approve: string; deny: string };

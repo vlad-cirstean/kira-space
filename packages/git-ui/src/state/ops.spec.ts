@@ -42,8 +42,8 @@ const PRE_EXISTING_STASH: StashEntry = {
   includedUntracked: false,
 };
 
-// When the worktree is dirty only with untracked files, stashPush (`includeUntracked: false`) is a git no-op (exit
-// 0), so the stack is unchanged and a pre-existing entries[0] must not be popped by stashAndCarry.
+// A dirty-only-with-untracked worktree makes stashPush (`includeUntracked: false`) a git no-op
+// (exit 0), so a pre-existing entries[0] must not be popped by stashAndCarry.
 describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing, unrelated stash', () => {
   test('an untracked-only no-op stashPush leaves a pre-existing stash alone', async () => {
     const transport = new FakeTransport();
@@ -97,8 +97,7 @@ describe('OpsState — #stashAndCarry (via runPull) never touches a pre-existing
     await sleep(); // let setRepoId's own fire-and-forget refreshStatus settle first.
 
     const runPromise = ops.runPull('origin', 'main');
-    // runPull's blockers.length > 0 branch awaits #confirmPull before doing anything else —
-    // resolve it exactly as PullDialog.vue's own "Stash and pull" button would.
+    // Resolve #confirmPull as PullDialog.vue's "Stash and pull" button would.
     await sleep();
     ops.resolvePullDialog(true);
     await runPromise;
@@ -214,8 +213,7 @@ describe('remoteFromUpstreamRef', () => {
   });
 });
 
-// G-UX (item 3): "when checking out a branch that advanced, ask if I want to pull it too" —
-// runCheckout's own post-switch confirm step.
+// Checking out a branch that advanced asks whether to pull it too.
 describe('OpsState — post-checkout pull prompt', () => {
   function branchRow(overrides: Partial<RefRow> = {}): RefRow {
     return {
@@ -279,8 +277,8 @@ describe('OpsState — post-checkout pull prompt', () => {
 
   test('prompts, and "Pull now" runs the pull against the branch\'s own upstream remote', async () => {
     const { ops, transport } = setUp([branchRow()]);
-    // Script the pull half only once the checkout half has run — `remote.pullPreflight`/
-    // `remote.run` are not requests the checkout-only fixture above answers.
+    // Script the pull half only once the checkout half has run; the checkout-only fixture does not
+    // answer `remote.pullPreflight`/`remote.run`.
     let pullPreflightRequested = false;
     const originalOnRequest = transport.onRequest;
     transport.onRequest = (method, params) => {
@@ -312,8 +310,7 @@ describe('OpsState — post-checkout pull prompt', () => {
 
     await sleep();
     const runPromise = ops.runCheckout('feature', 'switch');
-    // Resolve runCheckout's post-checkout prompt as PostCheckoutPullDialog.vue's "Pull now" would; the call does not
-    // complete until it does.
+    // Resolve the post-checkout prompt as "Pull now" would; the call completes only then.
     await sleep();
     expect(ops.pendingPostCheckoutPull.value).toEqual({
       branch: 'feature',
@@ -376,7 +373,8 @@ describe('OpsState — post-checkout pull prompt', () => {
   });
 });
 
-// A confirm dialog can stay open arbitrarily long while "Open in graph" calls setRepoId() (it does not wait on `busy`). Resolving a stale dialog must not run op.run/#applyResult against the old repoId and write into the new repo. Exercised via runCheckout; every #confirm* site has the same guard.
+// Resolving a confirm dialog left open across setRepoId() must not run op.run/#applyResult against
+// the old repoId. Every #confirm* site has this guard.
 describe('OpsState — a stale confirm dialog no-ops if the active repo changed while it was open', () => {
   test('runCheckout never calls op.run when the repo changes before the checkout dialog resolves', async () => {
     const OTHER_REPO = '/repos/b';
@@ -413,12 +411,11 @@ describe('OpsState — a stale confirm dialog no-ops if the active repo changed 
     await sleep();
     expect(ops.pendingCheckout.value).toBeDefined();
 
-    // The active repo changes while the dialog is still open — e.g. the user clicked "Open in
-    // graph" on a commit from a different repo entirely.
+    // The active repo changes while the dialog is open ("Open in graph" from another repo).
     ops.setRepoId(OTHER_REPO);
     await sleep();
 
-    // Now the (stale) dialog resolves, as if the user had just clicked its confirm button.
+    // The stale dialog now resolves, as a confirm click would.
     ops.resolveCheckoutDialog({ kind: 'discard' });
     await runPromise;
 
@@ -427,8 +424,8 @@ describe('OpsState — a stale confirm dialog no-ops if the active repo changed 
   });
 });
 
-// rebaseMerges travels with the preflight-resolved strategy; an explicit override always sends false, never derived
-// from strategy === 'rebase' (a pick-vs-ladder confusion slipped past review before).
+// rebaseMerges travels with the preflight-resolved strategy; an explicit override always sends
+// false, never derived from strategy === 'rebase'.
 describe('OpsState — runPull carries rebaseMerges from the preflight, not a client-side guess', () => {
   function setUp(): { ops: OpsState; transport: FakeTransport } {
     const transport = new FakeTransport();
@@ -485,8 +482,8 @@ describe('OpsState — runPull carries rebaseMerges from the preflight, not a cl
   });
 });
 
-// The carry flow stashes, moves HEAD, preflights, then pops. The preflight predicts the worktree merge only, so a
-// refused `--index` restore can follow a clean preflight; it must not abort the carry with changes left in the stash.
+// A refused `--index` restore can follow a clean preflight; the carry must not abort leaving
+// changes in the stash.
 describe('OpsState — #stashAndCarry when the staged state cannot be restored', () => {
   const CARRIED: StashEntry = { ...PRE_EXISTING_STASH, sha: 'carried-sha', message: 'carried' };
   const ok = (): OpResult => ({
