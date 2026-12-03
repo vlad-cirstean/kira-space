@@ -35,7 +35,7 @@ type fakeBackend struct {
 	disconnectN atomic.Int64
 	release     chan struct{}
 	unwind      chan struct{}
-	// disconnectGate, when non-nil, blocks Disconnect until closed: a real adapter's slow teardown.
+	// disconnectGate, when non-nil, blocks Disconnect until closed, like a slow real teardown.
 	disconnectGate chan struct{}
 	throttleCalls  []throttleCall
 	connectCtxVal  any
@@ -68,7 +68,7 @@ func (b *fakeBackend) Connect(ctx context.Context, cfg model.ResolvedConnectionC
 	case "blind-conn":
 		<-b.release // ignores ctx
 	case "stubborn-conn":
-		// First attempt honours ctx only after unwind is closed: a driver slow to notice a cancel.
+		// The first attempt honours ctx only after unwind closes: a driver slow to notice a cancel.
 		if n == 1 {
 			<-ctx.Done()
 			<-b.unwind
@@ -140,8 +140,8 @@ func (f *fakeAuthorizer) Authorize(reason string, confirmed bool) (localauth.Out
 	return f.outcome, f.err
 }
 
-// harness wires a real SQLite db (through the real migrations), a real connections folder with its secret
-// store, a fakeBackend, a fakeAuthorizer, and a real preconnect supervisor behind one connections.Service.
+// harness wires migrated SQLite, a connections folder with secret store, fake backend and
+// authorizer, and a real preconnect supervisor.
 type harness struct {
 	svc     *connections.Service
 	repos   *repos.Repos
@@ -197,7 +197,6 @@ func newHarness(t *testing.T) *harness {
 	return &harness{svc: svc, repos: r, files: files, backend: backend, auth: auth}
 }
 
-// edit applies leaf edits to connection id's file, as an editor save would.
 func (h *harness) edit(t *testing.T, id string, sets ...configfs.NodeSet) {
 	t.Helper()
 	if err := h.files.Patch(id, sets...); err != nil {
@@ -205,13 +204,12 @@ func (h *harness) edit(t *testing.T, id string, sets ...configfs.NodeSet) {
 	}
 }
 
-// set names one dotted key of the file.
 func set(key string, value any) configfs.NodeSet {
 	return configfs.NodeSet{Path: strings.Split(key, "."), Value: value}
 }
 
-// reconnected waits out the asynchronous reconnect a file change starts: one more disconnect and
-// connect than before, and the connection connected again.
+// reconnected waits out the async reconnect a file change starts: one more disconnect and connect,
+// connected again.
 func (h *harness) reconnected(t *testing.T, id string, connects, disconnects int) {
 	t.Helper()
 	testx.WaitUntil(t, 5*time.Second, func() bool {
@@ -220,7 +218,6 @@ func (h *harness) reconnected(t *testing.T, id string, connects, disconnects int
 	})
 }
 
-// fieldsInput returns a valid, connectable fields-mode Input for name.
 func fieldsInput(name string) connections.Input {
 	return connections.Input{
 		ConnectionFields: model.ConnectionFields{
@@ -256,7 +253,6 @@ func TestInFlightConnectDedupe(t *testing.T) {
 		}(i)
 	}
 
-	// Give every goroutine time to reach the shared in-flight attempt before releasing it.
 	time.Sleep(200 * time.Millisecond)
 	h.backend.releaseSlow()
 	wg.Wait()
@@ -313,8 +309,8 @@ func TestDisconnectWhileConnectingAbortsTheInFlightAttempt(t *testing.T) {
 		t.Fatalf("Connect's own result = %q after a racing Disconnect, want anything but connected", result.state.Status)
 	}
 
-	// The critical assertion: StateOf must not have flipped back to "connected" once the
-	// cancelled attempt actually finished running well after Disconnect already returned.
+	// The critical assertion: StateOf must not flip back to "connected" after the cancelled attempt
+	// finishes.
 	if got := h.svc.StateOf(created.ID).Status; got == "connected" {
 		t.Fatalf("StateOf after the aborted attempt finished = %q, want it to stay disconnected", got)
 	}
@@ -454,8 +450,8 @@ func TestConnectWaiterDoesNotRestartDuringTeardown(t *testing.T) {
 	}
 }
 
-// TestUpdateWhileConnectingReconnectsOnTheNewConfig: an attempt that resolved its config
-// before a file edit must not finish on the old ReadOnly/destination.
+// A connect that resolved its config before a file edit must not finish on the old
+// ReadOnly/destination.
 func TestUpdateWhileConnectingReconnectsOnTheNewConfig(t *testing.T) {
 	h := newHarness(t)
 	created := mustCreate(t, h.svc, fieldsInput("slow-conn"))
@@ -537,8 +533,8 @@ func TestUpdateAppliesThrottleLiveOnlyWhenConnected(t *testing.T) {
 		if _, err := h.svc.Connect(created.ID); err != nil {
 			t.Fatalf("Connect: %v", err)
 		}
-		// attemptConnect itself calls SetThrottle(id, 0) on the way to Connect — the assertion
-		// below only cares about the *last* call, so that first install is fine to ignore.
+		// attemptConnect calls SetThrottle(id, 0) on the way to Connect; only the last call
+		// matters.
 
 		h.edit(t, created.ID, set("throttle_per_sec", 7.5))
 
@@ -565,8 +561,8 @@ func TestUpdateAppliesThrottleLiveOnlyWhenConnected(t *testing.T) {
 	})
 }
 
-// TestFileEditReconnectsALiveConnectionOnDestinationOrReadOnlyChange: a connected adapter and both cache
-// layers are stamped with the config resolved at Connect time and never revisit it on their own.
+// A connected adapter and both caches are stamped with the Connect-time config and never revisit
+// it, so a file edit must reconnect.
 func TestFileEditReconnectsALiveConnectionOnDestinationOrReadOnlyChange(t *testing.T) {
 	connected := func(t *testing.T, name string) (*harness, model.ConnectionSummary, int, int) {
 		t.Helper()

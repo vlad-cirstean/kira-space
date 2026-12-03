@@ -15,7 +15,7 @@ import (
 
 const (
 	selectStmt = "select id, body from notes order by id"
-	// pickBodies is the select of the plain scenario: only the bodies reach the agent.
+	// pickBodies is the plain scenario's select: only bodies reach the agent.
 	pickBodies = `[.rows[][1]]`
 	// bodiesOutput is the output the agent receives for pickBodies on the two seeded notes.
 	bodiesOutput = `["one","two"]`
@@ -23,7 +23,6 @@ const (
 	chainStmt    = "select body from notes where id in (select value from json_each(?)) order by id"
 )
 
-// querySelectArgs is a run_query call with a select and a keep.
 func (f *fixture) querySelectArgs(sqlText, mode, sel string, keep map[string]string, params ...string) map[string]any {
 	args := withMode(f.connID, sqlText, mode)
 	if sel != "" {
@@ -38,7 +37,6 @@ func (f *fixture) querySelectArgs(sqlText, mode, sel string, keep map[string]str
 	return args
 }
 
-// keepIDs keeps the ids of selectStmt.
 var keepIDs = map[string]string{"ids": keepIDsExpr}
 
 type querySelectPayload struct {
@@ -63,7 +61,6 @@ func decodeSelectPayload(t *testing.T, it approvals.Item) querySelectPayload {
 	return pl
 }
 
-// selectedResult is the agent result of a run_query that ran select.
 type selectedResult struct {
 	Select struct {
 		Mode string `json:"mode"`
@@ -83,8 +80,8 @@ func decodeSelected(t *testing.T, raw string) selectedResult {
 	return r
 }
 
-// TestDbMcpQuerySelect: the card shows the filter next to the statement; the agent gets the select output and
-// the row count only, never the rows.
+// The card shows the filter beside the statement; the agent gets select output and row count, never
+// rows.
 func TestDbMcpQuerySelect(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -113,8 +110,8 @@ func TestDbMcpQuerySelect(t *testing.T) {
 	}
 }
 
-// TestDbMcpQuerySelectReview: a held filtered result has two views, the filters and the values keep will store;
-// Send returns the result, Withhold returns no data and keeps nothing.
+// A held filtered result has two views, filters and kept values; Send returns it, Withhold keeps
+// nothing.
 func TestDbMcpQuerySelectReview(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -180,8 +177,8 @@ func TestDbMcpQuerySelectReview(t *testing.T) {
 	}
 }
 
-// TestDbMcpQuerySelectReviewCaps: the held-result cap counts the select, the raw result and the text, so a
-// result that fits unfiltered is withheld unseen once select adds its two.
+// The held-result cap counts select, raw result and text, so an unfiltered-fitting result can be
+// withheld.
 func TestDbMcpQuerySelectReviewCaps(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -210,8 +207,8 @@ func TestDbMcpQuerySelectReviewCaps(t *testing.T) {
 	}
 }
 
-// TestDbMcpQuerySelectKeep: keep stores ids from one query as a plain variable, the agent learns
-// the name only, and the next query binds them as params.
+// keep stores ids as a plain variable, the agent learns the name only, and the next query binds
+// them.
 func TestDbMcpQuerySelectKeep(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -254,7 +251,8 @@ func TestDbMcpQuerySelectKeep(t *testing.T) {
 	}
 }
 
-// TestDbMcpQuerySelectKeepOnly: keep without select returns the rendered result plus the keep summary.
+// TestDbMcpQuerySelectKeepOnly: keep without select returns the rendered result plus the keep
+// summary.
 func TestDbMcpQuerySelectKeepOnly(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -269,8 +267,7 @@ func TestDbMcpQuerySelectKeepOnly(t *testing.T) {
 	}
 }
 
-// TestDbMcpQuerySelectKeepOnlyReview: a held keep-only result carries the rendered rows as raw, so the review's
-// raw view is not empty.
+// A held keep-only result carries rendered rows as raw, so the raw view is not empty.
 func TestDbMcpQuerySelectKeepOnlyReview(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -293,8 +290,7 @@ func TestDbMcpQuerySelectKeepOnlyReview(t *testing.T) {
 	wait(t, pending)
 }
 
-// TestDbMcpQuerySelectMasked: select reads the masked rows, never the stored values, and the held raw view is
-// that same masked render.
+// select reads masked rows, never stored values, and the held raw view is that render.
 func TestDbMcpQuerySelectMasked(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -316,7 +312,8 @@ func TestDbMcpQuerySelectMasked(t *testing.T) {
 	wait(t, pending)
 }
 
-// TestDbMcpQuerySelectErrors: refusals before the connection is touched, and failures after the statement ran.
+// TestDbMcpQuerySelectErrors: refusals before the connection is touched, failures after the
+// statement ran.
 func TestDbMcpQuerySelectErrors(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -390,8 +387,6 @@ func TestDbMcpQuerySelectErrors(t *testing.T) {
 	}
 }
 
-// TestDbMcpQuerySelectGoneWhileWaiting: clearing a kept value the call binds while the card waits withdraws
-// it and nothing runs.
 func TestDbMcpQuerySelectGoneWhileWaiting(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
@@ -410,7 +405,6 @@ func TestDbMcpQuerySelectGoneWhileWaiting(t *testing.T) {
 	testx.WaitUntil(t, 10*time.Second, func() bool { return f.queueLen(t) == 0 })
 }
 
-// TestDbMcpQuerySelectExemption: an exemption is bound to its select and keep; another filter is a different call.
 func TestDbMcpQuerySelectExemption(t *testing.T) {
 	f, sess := newExemptionFixture(t)
 	const stmt = "select body from notes where id = 1 /* big */"
@@ -444,7 +438,8 @@ func TestDbMcpQuerySelectExemption(t *testing.T) {
 	}
 }
 
-// TestDbMcpQuerySelectSchema: run_query lists select and keep, no script, and the instructions name tonumber.
+// TestDbMcpQuerySelectSchema: run_query lists select and keep, no script, and the instructions name
+// tonumber.
 func TestDbMcpQuerySelectSchema(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)

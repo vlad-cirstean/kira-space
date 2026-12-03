@@ -1,5 +1,5 @@
-// url.go is the URL half of the boundary: this app's model is URL-authoritative (a raw string), Postman's `url` a broken-down object.
-// A Go sibling of url.ts, deliberately not net/url.Parse: it must take half-formed and {{variable}} URLs and keep net/url's escaping out.
+// url.go is the URL half of the boundary: raw string versus Postman's object, parsed without
+// net/url so half-formed and {{variable}} URLs survive.
 
 package postman
 
@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 )
 
-// SplitURL is the exact counterpart of url.ts's splitUrl.
 type SplitURL struct {
 	Base string
 	// Query is without the leading '?'.
@@ -19,14 +18,13 @@ type SplitURL struct {
 	Hash string
 }
 
-// Split mirrors url.ts's splitUrl: two IndexOfs, not a parser, so 'api.exa' still splits cleanly.
+// Split is two IndexOfs, not a parser, so 'api.exa' still splits cleanly.
 func Split(text string) SplitURL {
 	beforeHash, hash, _ := strings.Cut(text, "#")
 	base, query, _ := strings.Cut(beforeHash, "?")
 	return SplitURL{Base: base, Query: query, Hash: hash}
 }
 
-// queryPair is one `?a=b` pair, split on the first '='.
 type queryPair struct{ Key, Value string }
 
 func parseQuery(query string) []queryPair {
@@ -47,10 +45,10 @@ func parseQuery(query string) []queryPair {
 	return out
 }
 
-// containsVariable reports whether s carries a {{name}} reference, syntax Build's splitting must leave untouched.
+// containsVariable reports whether s has a {{name}} reference that Build's splitting must leave
+// untouched.
 func containsVariable(s string) bool { return strings.Contains(s, "{{") }
 
-// Build turns a raw URL string into Postman's broken-down `url` object, as Postman writes v2.1.
 func Build(raw string) map[string]json.RawMessage {
 	out := map[string]json.RawMessage{"raw": mustRaw(raw)}
 	parts := Split(raw)
@@ -96,8 +94,7 @@ func Build(raw string) map[string]json.RawMessage {
 	return out
 }
 
-// hostSegments splits a host on '.', except when it carries a {{variable}} — `{{baseUrl}}` is one
-// segment, not three.
+// hostSegments splits a host on '.', except `{{baseUrl}}` stays one segment.
 func hostSegments(host string) []string {
 	if containsVariable(host) {
 		return []string{host}
@@ -114,8 +111,8 @@ func isAllDigits(s string) bool {
 	return len(s) > 0
 }
 
-// ImportParamDescriptions extracts a query param's description from Postman's url.query array, the only place one can
-// arrive (this app has no params row); a string url with no query array yields an empty, non-nil map.
+// ImportParamDescriptions reads query param descriptions from url.query, the only place they
+// arrive; a string url yields an empty non-nil map.
 func ImportParamDescriptions(raw json.RawMessage) map[string]string {
 	out := map[string]string{}
 	obj := decodeObject(raw)
@@ -138,8 +135,8 @@ func ImportParamDescriptions(raw json.RawMessage) map[string]string {
 	return out
 }
 
-// BuildWithDescriptions is Build plus each query param's description on its matching `query` entry; separate from Build
-// because every caller depends on Build's one-argument Import(Build(s)) == s.
+// BuildWithDescriptions is Build plus descriptions on matching `query` entries; separate so
+// Import(Build(s)) == s holds for Build.
 func BuildWithDescriptions(raw string, descriptions map[string]string) map[string]json.RawMessage {
 	out := Build(raw)
 	if len(descriptions) == 0 {
@@ -167,8 +164,7 @@ func BuildWithDescriptions(raw string, descriptions map[string]string) map[strin
 	return out
 }
 
-// ImportURL turns Postman's `url` member — a string or an object — back into this app's raw URL
-// string.
+// ImportURL turns Postman's `url` (string or object) back into this app's raw URL string.
 func ImportURL(raw json.RawMessage) string {
 	if len(raw) == 0 {
 		return ""
@@ -186,8 +182,8 @@ func ImportURL(raw json.RawMessage) string {
 	return reconstructURL(obj)
 }
 
-// reconstructURL rebuilds the string from protocol/host/port/path/query/hash, with `host` and
-// `path` each handling both their string and array forms.
+// reconstructURL rebuilds the string from protocol, host, port, path, query and hash; host and path
+// accept string and array forms.
 func reconstructURL(obj map[string]json.RawMessage) string {
 	var b strings.Builder
 	if protocol, ok := decodeString(obj["protocol"]); ok && protocol != "" {
@@ -242,8 +238,8 @@ func reconstructQuery(raw json.RawMessage) string {
 	return strings.Join(parts, "&")
 }
 
-// joinStringOrArray handles `host`/`path` oneOf: a string, or an array of strings and path-variable objects
-// ({"type":"string","value":":id"}) that contribute their `value`.
+// joinStringOrArray joins `host`/`path` from a string or an array of strings and path-variable
+// objects, using their `value`.
 func joinStringOrArray(raw json.RawMessage, sep string) string {
 	if len(raw) == 0 {
 		return ""

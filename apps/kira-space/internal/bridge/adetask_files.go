@@ -12,34 +12,32 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// EditorLauncher opens paths in the user's code editor, detached. Nil means this build has none.
+// EditorLauncher opens paths in the user's code editor, detached; nil means none in this build.
 type EditorLauncher interface {
 	Open(paths []string) error
 }
 
-// TaskRevealer reveals a path in the platform file manager. Nil means this build cannot.
 type TaskRevealer interface {
 	RevealFile(path string) error
 }
 
-// AdeTaskFileArgs names one file of a branch's worktree; Path "" is the worktree root for Reveal
-// and Open in editor.
+// AdeTaskFileArgs names one worktree file; Path "" is the root for Reveal and Open in editor.
 type AdeTaskFileArgs struct {
 	BranchID string `json:"branchId"`
 	Path     string `json:"path"`
-	// IfStat is optional: TaskFileRead answers kind "unchanged", with no content, when the file still matches.
+	// IfStat is optional: TaskFileRead answers kind "unchanged", with no content, when the file
+	// still matches.
 	IfStat *codeworkspace.FileStat `json:"ifStat,omitempty"`
 }
 
-// AdeTaskFileBlameArgs names one line of one worktree file; Line is 1-based.
 type AdeTaskFileBlameArgs struct {
 	BranchID string `json:"branchId"`
 	Path     string `json:"path"`
 	Line     int    `json:"line"`
 }
 
-// AdeTaskFilesSearchArgs starts the branch worktree's content search; WindowKey addresses the
-// coalesced push at the one window that asked.
+// AdeTaskFilesSearchArgs starts the worktree's content search; WindowKey targets the coalesced
+// push.
 type AdeTaskFilesSearchArgs struct {
 	BranchID      string `json:"branchId"`
 	WindowKey     string `json:"windowKey"`
@@ -49,15 +47,15 @@ type AdeTaskFilesSearchArgs struct {
 	WholeWord     bool   `json:"wholeWord"`
 }
 
-// AdeTaskLaunchers says what Reveal and Open in editor do in this build. Reveal is "finder",
-// "explorer", "fileManager" or "none"; Editor is false when no editor can be launched.
+// AdeTaskLaunchers says what Reveal and Open in editor do here; Reveal is "finder", "explorer",
+// "fileManager" or "none".
 type AdeTaskLaunchers struct {
 	Reveal string `json:"reveal"`
 	Editor bool   `json:"editor"`
 }
 
-// AdeTaskFileListing is the branch's file listing with the root it lists; Main is true when the
-// row has no worktree and the repo's main worktree shows instead.
+// AdeTaskFileListing is the file listing with its root; Main is true when the row has no worktree
+// and the repo's main shows.
 type AdeTaskFileListing struct {
 	Paths     []string          `json:"paths"`
 	Status    map[string]string `json:"status"`
@@ -66,7 +64,6 @@ type AdeTaskFileListing struct {
 	Main      bool              `json:"main"`
 }
 
-// TaskFiles lists the files of the branch's worktree, or its repo's main worktree.
 func (s *AdeTaskService) TaskFiles(ctx context.Context, args adewire.BranchArgs) (AdeTaskFileListing, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -79,7 +76,6 @@ func (s *AdeTaskService) TaskFiles(ctx context.Context, args adewire.BranchArgs)
 	return AdeTaskFileListing{Paths: l.Paths, Status: l.Status, Truncated: l.Truncated, Root: l.Root, Main: l.Main}, nil
 }
 
-// TaskFileRead reads one worktree file.
 func (s *AdeTaskService) TaskFileRead(ctx context.Context, args AdeTaskFileArgs) (codeworkspace.FileContent, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -92,7 +88,6 @@ func (s *AdeTaskService) TaskFileRead(ctx context.Context, args AdeTaskFileArgs)
 	return c, adeTaskError(err)
 }
 
-// TaskFileBlame blames one line of a worktree file (the main worktree for a row without one).
 func (s *AdeTaskService) TaskFileBlame(ctx context.Context, args AdeTaskFileBlameArgs) (porcelain.BlameLine, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -108,7 +103,6 @@ func (s *AdeTaskService) TaskFileBlame(ctx context.Context, args AdeTaskFileBlam
 	return l, adeTaskError(err)
 }
 
-// TaskFilesSearch starts the branch worktree's one search; results stream on kira:code:search.
 func (s *AdeTaskService) TaskFilesSearch(ctx context.Context, args AdeTaskFilesSearchArgs) (CodeWorkspaceSearchHandle, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -133,7 +127,6 @@ func (s *AdeTaskService) TaskFilesSearch(ctx context.Context, args AdeTaskFilesS
 	return runSearch(s.Emit, sess, args.WindowKey, req), nil
 }
 
-// TaskFilesCancelSearch stops the branch's in-flight search. It opens no session.
 func (s *AdeTaskService) TaskFilesCancelSearch(args adewire.BranchArgs) error {
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
 		return err
@@ -144,7 +137,6 @@ func (s *AdeTaskService) TaskFilesCancelSearch(args adewire.BranchArgs) error {
 	return nil
 }
 
-// TaskFilesClose drops the branch's file session; the UI calls it when the Files tab goes away.
 func (s *AdeTaskService) TaskFilesClose(args adewire.BranchArgs) error {
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
 		return err
@@ -153,7 +145,6 @@ func (s *AdeTaskService) TaskFilesClose(args adewire.BranchArgs) error {
 	return nil
 }
 
-// TaskFileReveal reveals a worktree file (selected) or the worktree root in the file manager.
 func (s *AdeTaskService) TaskFileReveal(ctx context.Context, args AdeTaskFileArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -169,7 +160,6 @@ func (s *AdeTaskService) TaskFileReveal(ctx context.Context, args AdeTaskFileArg
 	return ipcerr.InternalErr(s.Revealer.RevealFile(abs))
 }
 
-// TaskFileOpenInEditor opens the worktree (and the file, when Path is set) in VS Code.
 func (s *AdeTaskService) TaskFileOpenInEditor(ctx context.Context, args AdeTaskFileArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -195,7 +185,6 @@ func (s *AdeTaskService) TaskFileOpenInEditor(ctx context.Context, args AdeTaskF
 	return nil
 }
 
-// TaskFilesLaunchers reports which of Reveal and Open in editor this build offers.
 func (s *AdeTaskService) TaskFilesLaunchers() AdeTaskLaunchers {
 	l := AdeTaskLaunchers{Reveal: "none", Editor: s.Editor != nil}
 	if s.Revealer == nil {

@@ -18,10 +18,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Decision 3, API request in two windows (OQ-API-6). Both windows read the request, the first
-// saves, the second then saves from what it read: the backend refuses with a conflict that carries
-// `changed`, the file keeps the first save, and only a resend without the guard (the user's
-// confirm) overwrites. An edit made in the file by hand counts as another window too.
+// A second window saving from a stale read gets a conflict, and only a guard-free resend
+// overwrites; a hand edit counts as a window.
 func TestSavedRequestTwoWindows(t *testing.T) {
 	app := flowharness.New(t)
 	cs := app.W.Collections
@@ -74,7 +72,6 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 		t.Fatalf("stored after the refused save = %q, want window A's", got)
 	}
 
-	// Confirm: the resend carries no guard and wins.
 	if err := save("https://x.test/b", nil, "confirmed"); err != nil {
 		t.Fatal(err)
 	}
@@ -82,15 +79,15 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 		t.Fatalf("stored after the confirmed overwrite = %q, want window B's", got)
 	}
 
-	// A save from the current read goes through, and so does one that changed nothing the file holds.
+	// A save from the current read goes through, as does one changing nothing the file holds.
 	current := read
 	current.URL = "https://x.test/b"
 	if err := save("https://x.test/c", &current, ""); err != nil {
 		t.Fatalf("save from the current read: %v", err)
 	}
 
-	// Another window renames the request. A save from a body read before the rename refuses: it
-	// would write the old name back, a rename lost without a prompt.
+	// Another window renames the request; a save from a body read before it refuses, as it would
+	// silently lose the rename.
 	if err := cs.Rename(bridge.CollectionsTargetArgs{ID: item.ID, Target: "item", Name: "renamed"}); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +102,6 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A hand edit of the file is another window.
 	file := filepath.Join(app.W.ApiFiles.Dir(), col.File)
 	raw, err := fileservice.Host().ReadFile(file)
 	if err != nil {
@@ -126,9 +122,8 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 	}
 }
 
-// Two windows edit a collection's variables and an environment's at the same time. There is no
-// global scope in the app, so the scopes are the collection, the environment and the app-wide
-// active selection.
+// Two windows edit a collection's and an environment's variables at once; scopes are the
+// collection, the environment and the app-wide selection.
 func TestVariablesTwoWindows(t *testing.T) {
 	app := flowharness.New(t)
 	cfg := app.W.ApiConfig
@@ -136,7 +131,7 @@ func TestVariablesTwoWindows(t *testing.T) {
 	env := app.SeedEnvironment(t, "Shared env", flowharness.APIVar{Name: "base", Value: "one"})
 	other := app.SeedEnvironment(t, "Other env", flowharness.APIVar{Name: "base", Value: "other"})
 
-	// edit adds one variable on top of whatever the file holds when the window read it.
+	// edit adds one variable on top of whatever the file holds at the window's read.
 	type window struct {
 		text, hash string
 	}
@@ -171,7 +166,6 @@ func TestVariablesTwoWindows(t *testing.T) {
 		if v := read(file); contains([]byte(v.text), "from_b") {
 			t.Fatalf("%s holds window B's refused edit", file)
 		}
-		// B re-reads and applies its edit again.
 		if err := edit(file, read(file), "from_b"); err != nil {
 			t.Fatalf("window B retry on %s: %v", file, err)
 		}
@@ -211,7 +205,7 @@ func TestVariablesTwoWindows(t *testing.T) {
 		}
 	}
 
-	// The two writers racing on different files never leave a partial write behind.
+	// Two writers racing on different files never leave a partial write.
 	var wg sync.WaitGroup
 	for _, file := range []string{col.File, env.File} {
 		wg.Add(1)
@@ -234,7 +228,6 @@ func TestVariablesTwoWindows(t *testing.T) {
 	}
 }
 
-// variablesOf is the file's variables as generic maps, ready to be sent back as a list replace.
 func variablesOf(t *testing.T, text string) []any {
 	t.Helper()
 	var doc struct {
@@ -265,8 +258,8 @@ func itemName(t *testing.T, cs *bridge.CollectionsService, id string) string {
 	return ""
 }
 
-// A save from what the window read is refused after another window saved or renamed the item, and
-// only a resend without the guard, after the user confirms, overwrites.
+// A save from a stale read is refused after another window saved or renamed; only a user-confirmed
+// guard-free resend overwrites.
 func TestSavedGrpcRequestTwoWindows(t *testing.T) {
 	app := flowharness.New(t)
 	cs := app.W.Collections

@@ -18,8 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// allowEntry is the connection file's mcp.tables entry for the scratch relation: the kind's own
-// level count (postgres db.schema.table, mysql family, ClickHouse and MongoDB db.table, SQLite table).
+// allowEntry is the mcp.tables entry for the scratch relation.
 func (e engine) allowEntry(scratch string) string {
 	if e.kind == "sqlite" {
 		return scratch
@@ -27,7 +26,7 @@ func (e engine) allowEntry(scratch string) string {
 	return "kira_test." + scratch
 }
 
-// rowsIn counts the scratch relation's rows through MCP, or -1 where the engine has no count to take.
+// rowsIn counts the scratch relation's rows through MCP, -1 where the engine cannot count.
 func (e engine) rowsIn(t *testing.T, sess *mcp.ClientSession, connID, scratch string) int {
 	t.Helper()
 	switch {
@@ -47,7 +46,6 @@ func (e engine) rowsIn(t *testing.T, sess *mcp.ClientSession, connID, scratch st
 	return -1
 }
 
-// wantRows fails when the engine reports a different row count; engines with no count are skipped.
 func (e engine) wantRows(t *testing.T, sess *mcp.ClientSession, connID, scratch string, want int, why string) {
 	t.Helper()
 	if got := e.rowsIn(t, sess, connID, scratch); got >= 0 && got != want {
@@ -55,7 +53,6 @@ func (e engine) wantRows(t *testing.T, sess *mcp.ClientSession, connID, scratch 
 	}
 }
 
-// exposure flips the connection file's mcp.enabled, the way the MCP tab does.
 func (f *fixture) exposure(t *testing.T, on bool) {
 	t.Helper()
 	cfg := f.app.W.ConnectionConfig
@@ -76,7 +73,7 @@ func (f *fixture) exposure(t *testing.T, on bool) {
 	}
 }
 
-// rootExec runs one statement as the engine's root user (a server setting the connection's user cannot change).
+// rootExec runs one statement as the engine's root user.
 func rootExec(t *testing.T, kind string, cfg model.ResolvedConnectionConfig, database, stmt string) {
 	t.Helper()
 	dsn := testsupport.RootMysqlDSN
@@ -93,9 +90,8 @@ func rootExec(t *testing.T, kind string, cfg model.ResolvedConnectionConfig, dat
 	}
 }
 
-// TestDbMcpEngineModes is the real-engine half of TestDbMcpMode*: the three permissions and their
-// declared-mode tightening, the read lane, a write hidden behind a read, prompt approval, a read-only
-// connection, the table allow list, cancel and the lane lifecycle on every engine.
+// Real-engine half of TestDbMcpMode*: permissions, mode tightening, read lane, prompt approval,
+// read-only, allow list, cancel and lane lifecycle.
 func TestDbMcpEngineModes(t *testing.T) {
 	engineTest(t, nil, func(t *testing.T, e engine, f *fixture, sess *mcp.ClientSession) {
 		connID := f.engineConn(t, e, nil)
@@ -103,7 +99,6 @@ func TestDbMcpEngineModes(t *testing.T) {
 		e.setup(t, sess, connID, scratch)
 		sub := func(stmt string) string { return e.sql(stmt, scratch) }
 
-		// 1. Allow all: the seed ran, a read returns it from the read lane.
 		if r := e.run(t, sess, connID, sub(e.read), "read"); r.IsError {
 			t.Fatalf("read = %q", text(r))
 		}
@@ -112,7 +107,7 @@ func TestDbMcpEngineModes(t *testing.T) {
 		}
 		e.wantRows(t, sess, connID, scratch, 1, "after the seed write")
 
-		// 2. A statement stronger than its declared mode is refused, and nothing changes.
+		// 2) A statement stronger than its declared mode is refused, changing nothing.
 		if r := e.run(t, sess, connID, sub(e.write2), "read"); !r.IsError {
 			t.Fatalf("write declared read = %q, want a refusal", text(r))
 		}
@@ -143,7 +138,7 @@ func TestDbMcpEngineModes(t *testing.T) {
 			}
 		}
 
-		// 4. Each permission denied in turn is refused with the mode named.
+		// 4) Each permission denied in turn is refused with the mode named.
 		modes := []struct{ key, mode, stmt string }{
 			{"read", "read", sub(e.read)}, {"write", "write", sub(e.write2)},
 		}
@@ -159,7 +154,7 @@ func TestDbMcpEngineModes(t *testing.T) {
 		}
 		e.wantRows(t, sess, connID, scratch, 1, "after denied modes")
 
-		// 5. Prompt: a denied write leaves the data alone, an approved one runs.
+		// 5) Prompt: a denied write leaves the data alone, an approved one runs.
 		f.mcpSet(t, map[string]string{"write": "prompt"})
 		denied := e.runAsync(sess, connID, sub(e.write2), "write", nil)
 		req := f.pending(t)
@@ -191,7 +186,6 @@ func TestDbMcpEngineModes(t *testing.T) {
 		}
 		f.connID = connID
 
-		// 7. Table allow list: only the scratch relation is readable (Redis keys have no list).
 		if e.kind != "redis" {
 			if err := f.app.W.ConnectionFiles.Patch(connID, configfs.NodeSet{Path: []string{"mcp", "tables"}, Value: []string{e.allowEntry(scratch)}}); err != nil {
 				t.Fatalf("Patch mcp.tables: %v", err)
@@ -214,11 +208,11 @@ func TestDbMcpEngineModes(t *testing.T) {
 			}
 		}
 
-		// 8. Cancel: operations cancel ends a running read quickly and the lane stays usable.
+		// 8) Cancel ends a running read quickly and the lane stays usable.
 		other := f.session(t)
 		pending := e.runAsync(sess, connID, sub(e.slowRead), "read", nil)
-		// A short execute op (the expensive-statement EXPLAIN pre-check) can list first and end before the
-		// cancel lands; the slow read itself is still running after 300 ms.
+		// A short execute op (the EXPLAIN pre-check) can end before the cancel lands; the slow read
+		// still runs after 300 ms.
 		op := waitListed(t, other, func(o listedOp) bool {
 			return o.Type == "op" && o.Kind == "execute" && o.ConnectionID == connID && o.ElapsedMs >= 300
 		})

@@ -25,8 +25,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// journeyLiterals are shape-free credential values (no sk- prefix, not hex): only the location
-// (env, headers) and the name classify them, never the value's shape.
+// journeyLiterals are shape-free credential values: only location (env, headers) and name classify
+// them, never the value's shape.
 func journeyLiterals(names ...string) portLiterals {
 	l := portLiterals{}
 	for _, n := range names {
@@ -35,7 +35,7 @@ func journeyLiterals(names ...string) portLiterals {
 	return l
 }
 
-// jsonFile parses a native JSON file the way the providers do (JSONC tolerated).
+// jsonFile parses a native JSON file as the providers do (JSONC tolerated).
 func jsonFile(t *testing.T, path string) map[string]any {
 	t.Helper()
 	std, err := hujson.Standardize([]byte(readFile(t, path)))
@@ -49,7 +49,6 @@ func jsonFile(t *testing.T, path string) map[string]any {
 	return m
 }
 
-// jsonAt walks dotted keys of a decoded document.
 func jsonAt(t *testing.T, doc map[string]any, path ...string) any {
 	t.Helper()
 	var cur any = doc
@@ -95,7 +94,7 @@ func wantBadRequest(t *testing.T, what string, err error) {
 
 var stampRe = regexp.MustCompile(`\d{8}T\d{6}Z(-\d+)?`)
 
-// stableBackups gives the contract run-independent backup stamps: entry i of n, newest first, is i seconds
+// stableBackups gives run-independent backup stamps: entry i of n, newest first, is i seconds
 // before a fixed time.
 func stableBackups(list []agentport.Backup) []agentport.Backup {
 	out := make([]agentport.Backup, len(list))
@@ -145,8 +144,8 @@ func countBackups(t *testing.T, app *flowharness.App, provider string) int {
 	return len(all)
 }
 
-// TestAgentPortClaudeJourney is J-HAR-002: import a user Claude config, preview masked, apply, export after edits,
-// undo through a backup. Frontend half: ade-agent-port.spec.ts, "journey".
+// TestAgentPortClaudeJourney: import a user Claude config, preview masked, apply, export after
+// edits, undo through a backup.
 func TestAgentPortClaudeJourney(t *testing.T) {
 	defer claude.SetMCPListTTL(0)()
 	lit := journeyLiterals("JIRA", "APIKEY", "OAUTH", "GH", "NOTES", "TEAM")
@@ -167,7 +166,6 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	seedMD := lit.seed(t, "journey-CLAUDE.md", claudeMD)
 	yamlPath := filepath.Join(app.ConfigDir("agent"), agentcfg.File)
 
-	// 1. Import preview: everything new, secrets in slots, none in the preview.
 	prev, err := svc.ImportPreview(ctx, agentport.ImportPreviewArgs{Provider: "claude"})
 	if err != nil {
 		t.Fatal(err)
@@ -195,7 +193,8 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	}
 	app.Contract(t, "agent-port-journey", "import", prev, flowtest.Mask("token"))
 
-	// 2. Apply all: no literal in the result or settings.yaml, literals sealed, native files untouched.
+	// 2) Apply all: no literal in the result or settings.yaml, literals sealed, native files
+	// untouched.
 	args := selectAll(prev)
 	for i, sel := range args.Items {
 		if sel.ID == "context" {
@@ -233,7 +232,6 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 		}
 	}
 
-	// 3. Edit in Kira.
 	cur, err := app.W.AgentSettingsSvc.Get()
 	if err != nil {
 		t.Fatal(err)
@@ -250,7 +248,6 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	saveContext(t, app, "Be terse.\n")
 	editedYAML := readFile(t, yamlPath)
 
-	// 4. Export preview.
 	ep, err := svc.ExportPreview(ctx, agentport.ExportPreviewArgs{Provider: "claude"})
 	if err != nil {
 		t.Fatal(err)
@@ -292,7 +289,6 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	}
 	app.Contract(t, "agent-port-journey", "export", ep, flowtest.Mask("token"))
 
-	// 5. Export apply.
 	if _, err := svc.ExportApply(ctx, agentport.ExportApplyArgs{Token: ep.Token, Files: []string{"settings", "context"}, Servers: true}); err != nil {
 		t.Fatalf("ExportApply: %v", err)
 	}
@@ -334,7 +330,7 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	}
 	hook("PreToolUse", "Bash", "echo pre", 15)
 	hook("Notification", "", "echo notified", 60)
-	// A hook the file already has (same matcher and command) is left as the user wrote it.
+	// A hook the file already has is left as the user wrote it.
 	hook("SessionStart", "startup", "echo started", 0)
 	hook("PostToolUse", "Edit", "gofmt -w", 60)
 	// Union rule: the old command stays in the user's file after an edit in Kira.
@@ -351,8 +347,8 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	if jsonAt(t, cj, "oauthAccount", "token") != lit["OAUTH"] {
 		t.Error("export lost oauthAccount")
 	}
-	// A credential is never copied into a new key: a literal occurs in an exported file at most as
-	// often as in its seed.
+	// A credential is never copied into a new key: a literal appears in an export at most as often
+	// as in its seed.
 	for n, v := range lit {
 		if got, was := strings.Count(readFile(t, dotfiles), v), bytes.Count(seedSettings, []byte(v)); got != was {
 			t.Errorf("settings.json holds the %s literal %d times, seed %d", n, got, was)
@@ -381,14 +377,13 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 		if it.State == "same" || it.State == "skipped" {
 			continue
 		}
-		// The only leftover is the pre-edit hook the union keeps in the user's file.
+		// The only leftover is the pre-edit hook the union keeps.
 		if it.ID != "hook/notification-2" || it.State != "new" || !strings.Contains(it.Text, "command: echo notify") {
 			t.Errorf("round trip: %s = %s, want same\n%s", it.ID, it.State, it.Text)
 		}
 	}
 	svc.Cancel(agentport.CancelArgs{Token: back.Token})
 
-	// 6. Backups listed: one per file the export wrote or the CLI rewrote, holding the old bytes.
 	list, err := svc.Backups(ctx, agentport.BackupsArgs{Provider: "claude"})
 	if err != nil {
 		t.Fatal(err)
@@ -415,7 +410,7 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	}
 	firstExport := []byte(readFile(t, dotfiles))
 
-	// A second export in the same second: distinct names, newest first, nothing overwritten.
+	// A second export in the same second gets distinct names, newest first, nothing overwritten.
 	cur, _ = app.W.AgentSettingsSvc.Get()
 	saveSettings(t, app, editText(t, cur.Text, "model: sonnet\n", "model: haiku\n"))
 	ep2, err := svc.ExportPreview(ctx, agentport.ExportPreviewArgs{Provider: "claude"})
@@ -436,7 +431,6 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	app.Contract(t, "agent-port-journey", "backups", stableBackups(list))
 	secondExport := []byte(readFile(t, dotfiles))
 
-	// 7. Undo through a backup.
 	res, err = svc.Restore(ctx, agentport.RestoreArgs{Provider: "claude", File: sb[1].File})
 	if err != nil {
 		t.Fatalf("Restore: %v", err)
@@ -474,7 +468,6 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 	}
 	svc.Cancel(agentport.CancelArgs{Token: after.Token})
 
-	// Refusals write nothing and add no backup.
 	dir := filepath.Dir(dotfiles)
 	decoy := filepath.Join(dir, "settings.json.kira-backup-20200101T000000Z")
 	if err := os.Symlink(claudeJSON, decoy); err != nil {
@@ -504,12 +497,11 @@ func TestAgentPortClaudeJourney(t *testing.T) {
 		t.Error(".claude.json changed")
 	}
 
-	// 8. No literal anywhere Kira keeps.
 	lit.scan(t, app)
 }
 
-// TestAgentPortExportProbes: a status line with padding 0 survives import and export, and an export
-// with no CLAUDE.md on disk takes no backup of it and does not fail.
+// TestAgentPortExportProbes: padding 0 survives import and export; an export with no CLAUDE.md
+// takes no backup and does not fail.
 func TestAgentPortExportProbes(t *testing.T) {
 	defer claude.SetMCPListTTL(0)()
 	app := flowharness.New(t)

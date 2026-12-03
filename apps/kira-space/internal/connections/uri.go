@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// userinfoPassword returns uri's decoded userinfo password; nil without "://", userinfo or ':'. Deliberate string surgery
-// on the userinfo segment only, not a WHATWG URL round trip (net/url's serialisation does not match byte for byte).
+// userinfoPassword returns uri's decoded userinfo password, nil without "://", userinfo or ':';
+// string surgery, not a URL round trip.
 func userinfoPassword(uri string) *string {
 	authorityStart, end, ok := findAuthority(uri)
 	if !ok {
@@ -28,8 +28,7 @@ func userinfoPassword(uri string) *string {
 	return &plain
 }
 
-// foldPassword is the URI-mode single-source-of-truth rule: password goes into uri's userinfo
-// unless the URI already carries a non-empty one, which is the freshest signal.
+// foldPassword puts the password into the userinfo unless the URI already carries a non-empty one.
 func foldPassword(uri string, password *string) string {
 	if pw := userinfoPassword(uri); pw != nil && *pw != "" {
 		return uri
@@ -37,8 +36,7 @@ func foldPassword(uri string, password *string) string {
 	return injectURIPassword(uri, password)
 }
 
-// queryRange returns the bounds of uri's query string (after the "?", before any "#"); ok is
-// false when there is none.
+// queryRange returns the bounds of uri's query (after "?", before "#"); ok is false when none.
 func queryRange(uri string) (start, end int, ok bool) {
 	_, authorityEnd, found := findAuthority(uri)
 	if !found {
@@ -56,8 +54,8 @@ func queryRange(uri string) (start, end int, ok bool) {
 	return start, end, true
 }
 
-// uriQueryOptions returns uri's query pairs as options, decoded like the renderer's URLSearchParams
-// loop (raw fallback on a bad escape, last value wins).
+// uriQueryOptions returns uri's query pairs as options, decoded like URLSearchParams (last value
+// wins).
 func uriQueryOptions(uri string) map[string]any {
 	out := map[string]any{}
 	start, end, ok := queryRange(uri)
@@ -82,8 +80,8 @@ func uriQueryOptions(uri string) map[string]any {
 	return out
 }
 
-// injectURIPassword puts password back into uri's userinfo, encodeURIComponent-encoded. A nil or
-// empty password is a no-op (the identity), and a uri with no "://" is left unchanged.
+// injectURIPassword puts password into the userinfo, encodeURIComponent-encoded; nil, empty or no
+// "://" is a no-op.
 func injectURIPassword(uri string, password *string) string {
 	if password == nil || *password == "" {
 		return uri
@@ -111,8 +109,8 @@ func injectURIPassword(uri string, password *string) string {
 	return uri[:authorityStart] + newAuthority + uri[end:]
 }
 
-// findAuthority locates the authority segment (the part between "://" and the first /, ? or #
-// after it, or the end of the string). ok is false when uri has no "://" at all.
+// findAuthority locates the authority (between "://" and the first /, ? or #, or the end); ok is
+// false without "://".
 func findAuthority(uri string) (start, end int, ok bool) {
 	idx := strings.Index(uri, "://")
 	if idx < 0 {
@@ -126,11 +124,10 @@ func findAuthority(uri string) (start, end int, ok bool) {
 	return start, end, true
 }
 
-// uriHasAmbiguousPassword detects a URI password containing a raw /, ? or #: findAuthority ends the
-// authority at the first one, so "postgres://u:pa/ss@h/db" yields authority "u:pa" and foldPassword would
-// inject a second password. Heuristic: an '@' follows that delimiter, the segment before it has no '@',
-// contains a ':' outside a bracketed IPv6 host, and the text after ':' is not all digits (a genuine
-// host:port). A percent-encoded password is never flagged.
+// uriHasAmbiguousPassword detects a password with a raw /, ? or #, which findAuthority cuts at:
+// "postgres://u:pa/ss@h/db" yields "u:pa", and foldPassword would add a second. Heuristic: an '@'
+// follows the delimiter, the segment before has no '@' and a ':' outside an IPv6 host, and the text
+// after ':' is not all digits. Percent-encoded passwords are never flagged.
 func uriHasAmbiguousPassword(uri string) bool {
 	idx := strings.Index(uri, "://")
 	if idx < 0 {
@@ -161,8 +158,8 @@ func uriHasAmbiguousPassword(uri string) bool {
 	return !isAllDigits(before[offset+colon+1:])
 }
 
-// isAllDigits reports whether s is a non-empty ASCII-digit string (a port). An all-digit password is
-// indistinguishable from a port: accepted as a rare false negative.
+// isAllDigits reports a non-empty digit string (a port); an all-digit password is an accepted rare
+// false negative.
 func isAllDigits(s string) bool {
 	if s == "" {
 		return false

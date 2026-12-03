@@ -22,6 +22,7 @@
 - apps/kira-space/internal/filehandlers/filehandlers.go:1 (27 words): package doc.
 - apps/kira-space/internal/apifiles/format.go:1 (34 words): package doc, file format.
 - apps/kira-space/internal/tableref/tableref.go:1 (25 words): package doc.
+- apps/kira-space/internal/connections/uri.go:128 (62 words): multi-step invariant, ambiguous-password heuristic.
 
 ## Cross-stream
 

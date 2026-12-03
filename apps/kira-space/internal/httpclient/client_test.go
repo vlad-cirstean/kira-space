@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// A 301→302→200 chain: the body is the final one, Redirects has two hops with real statuses and URLs, FinalURL is the last.
+// A 301, 302, 200 chain: Redirects has both hops with real statuses and URLs, FinalURL is the last.
 func TestSend_RedirectChain(t *testing.T) {
 	var serverURL string
 	mux := http.NewServeMux()
@@ -64,8 +64,8 @@ func TestSend_CrossHostRedirectStripsUserHeaders(t *testing.T) {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/cross-host", func(w http.ResponseWriter, r *http.Request) {
-		// "localhost" resolves to the same loopback address as httptest's own 127.0.0.1, but is a
-		// different *hostname* — exactly the case sameRedirectHost must treat as cross-origin.
+		// "localhost" shares httptest's loopback address but is another hostname: the case
+		// sameRedirectHost must treat as cross-origin.
 		http.Redirect(w, r, fmt.Sprintf("http://localhost:%d/", finalPort), http.StatusFound)
 	})
 	mux.HandleFunc("/same-host", func(w http.ResponseWriter, r *http.Request) {
@@ -171,8 +171,8 @@ func TestSend_SchemeDowngradeRedirectStripsAuthAndCookie(t *testing.T) {
 	}
 }
 
-// A response larger than Options.MaxResponseMb: BodyTruncated is true, BodyBytes reports what was read, the reader is
-// not left open.
+// A response over MaxResponseMb sets BodyTruncated, BodyBytes reports what was read, the reader is
+// closed.
 func TestSend_BodySizeTruncation(t *testing.T) {
 	const capBytes = 1 * 1024 * 1024
 	oversized := bytes.Repeat([]byte("a"), capBytes+1000)
@@ -211,7 +211,7 @@ func TestSend_BodySizeTruncation(t *testing.T) {
 	})
 }
 
-// A body of invalid UTF-8 gives BodyEncoding == "base64" and decodes back byte-identical.
+// Invalid UTF-8 gives BodyEncoding "base64" and decodes back byte-identical.
 func TestSend_NonUTF8BodyBase64RoundTrip(t *testing.T) {
 	raw := []byte{0xff, 0xfe, 0x00, 0x01, 'h', 'i', 0x80}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -235,8 +235,8 @@ func TestSend_NonUTF8BodyBase64RoundTrip(t *testing.T) {
 	}
 }
 
-// A server that never responds: the context deadline fires as E_TIMEOUT, cancellation as E_CANCELLED; one is a failure,
-// one is the user.
+// A silent server: the deadline fires as E_TIMEOUT, cancellation as E_CANCELLED (failure versus
+// user).
 func TestSend_TimeoutVsCancellation(t *testing.T) {
 	block := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -287,8 +287,8 @@ func TestSend_TimeoutZeroMeansNone(t *testing.T) {
 	}
 }
 
-// A user-supplied Host header reaches the server as the request's Host; net/http drops Header.Set("Host", …) unless it
-// is assigned to req.Host.
+// A user Host header reaches the server; net/http drops Header.Set("Host") unless assigned to
+// req.Host.
 func TestSend_HostHeaderReachesServer(t *testing.T) {
 	var gotHost string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -309,11 +309,9 @@ func TestSend_HostHeaderReachesServer(t *testing.T) {
 	}
 }
 
-// ptr builds an Options field's *T from a literal.
 func ptr[T any](v T) *T { return &v }
 
-// TestSend_FollowRedirectsOff: FollowRedirects: ptr(false) must return the 3xx itself as the
-// response, with Redirects empty and FinalURL the original URL.
+// FollowRedirects false returns the 3xx itself, with no Redirects and the original FinalURL.
 func TestSend_FollowRedirectsOff(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/final", http.StatusMovedPermanently)
@@ -335,8 +333,7 @@ func TestSend_FollowRedirectsOff(t *testing.T) {
 	}
 }
 
-// TestSend_MaxRedirectsHonoured: a 3-hop chain with MaxRedirects: ptr(1) must fail with
-// CodeTransport and a message naming how many redirects it stopped after.
+// A 3-hop chain with MaxRedirects 1 fails with CodeTransport, naming the count.
 func TestSend_MaxRedirectsHonoured(t *testing.T) {
 	var serverURL string
 	mux := http.NewServeMux()
@@ -408,8 +405,7 @@ func TestSend_CookieJarReplaysAcrossSends(t *testing.T) {
 		})
 	}
 
-	// The ephemeral case still carries its cookie within one send's own redirect chain: assert
-	// the redirect hop carried it.
+	// The ephemeral case still carries its cookie within one send's redirect chain.
 	t.Run("ephemeral jar works within one send's own chain", func(t *testing.T) {
 		ClearJar()
 		var loginURL string
@@ -439,7 +435,7 @@ func TestSend_CookieJarReplaysAcrossSends(t *testing.T) {
 			t.Fatalf("body = %q, want the redirect hop to carry the cookie an ephemeral jar set moments earlier", resp.Body)
 		}
 
-		// Nothing reached the shared jar: a fresh, non-ephemeral send to the same host sees none.
+		// Nothing reached the shared jar.
 		resp2, err := Send(context.Background(), Request{Method: "GET", URL: chainSrv.URL + "/check"}, Options{DisableCookieJar: ptr(false)})
 		if err != nil {
 			t.Fatalf("Send: %v", err)
@@ -450,8 +446,7 @@ func TestSend_CookieJarReplaysAcrossSends(t *testing.T) {
 	})
 }
 
-// TestSend_ForcedHTTP1 is the only check that Options.HTTPVersion actually drives
-// http.Transport.Protocols the way normalize()/transportFor claim.
+// TestSend_ForcedHTTP1 is the only check that HTTPVersion drives http.Transport.Protocols.
 func TestSend_ForcedHTTP1(t *testing.T) {
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("ok"))
@@ -486,8 +481,8 @@ func doForcedVersionSend(t *testing.T, url string, version *string, _ *http.Clie
 	return resp
 }
 
-// TestSend_PortChangeRedirectStripsCredentials: net/http compares hostnames only, so a
-// redirect to another service on the same host kept every header.
+// net/http compares hostnames only, so a redirect to another service on the same host kept every
+// header.
 func TestSend_PortChangeRedirectStripsCredentials(t *testing.T) {
 	var got http.Header
 	dest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -514,8 +509,7 @@ func TestSend_PortChangeRedirectStripsCredentials(t *testing.T) {
 	}
 }
 
-// TestSend_TransportErrorOmitsQuotedURL: url.Error quotes the URL with %q, which escapes
-// quotes and backslashes in an inlined secret so the plaintext masker never matches it.
+// url.Error quotes the URL with %q, escaping an inlined secret so the masker never matches it.
 func TestSend_TransportErrorOmitsQuotedURL(t *testing.T) {
 	secret := `p"w\d`
 	for _, raw := range []string{
