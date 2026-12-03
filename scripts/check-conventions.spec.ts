@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  brokenCommentHits,
   buttonVariantHits,
   codeParityHits,
   componentsTsHit,
@@ -547,5 +548,30 @@ describe('N21 history in comments', () => {
     expect(historyCommentHits('a.ts', "const t = 'P800';")).toEqual([]);
     expect(historyCommentHits('a.ts', '// ARCHITECTURE.md \u00a73')).toEqual([]);
     expect(historyCommentHits('a.ts', 'fetch("https://x/P800")')).toEqual([]);
+  });
+});
+
+describe('N22 broken comments', () => {
+  test('unmatched brackets and dangling endings hit', () => {
+    expect(brokenCommentHits('a.go', '// keeps the (bucket')).toHaveLength(1);
+    expect(brokenCommentHits('a.go', '// one sentence and')).toHaveLength(1);
+    expect(brokenCommentHits('a.go', '// first line.\n// second line of')).toHaveLength(1);
+    expect(brokenCommentHits('a.go', 'x() // stops at,')).toHaveLength(1);
+  });
+  test('trailing comment joins the comment-only lines after it', () => {
+    expect(brokenCommentHits('a.go', 'x() // starts here\n// and ends with the')).toHaveLength(1);
+    expect(brokenCommentHits('a.go', 'x() // starts here\n// and ends.')).toEqual([]);
+  });
+  test('literals, ranges, list markers and banners pass', () => {
+    expect(brokenCommentHits('a.go', '// [from, to) range')).toEqual([]);
+    expect(brokenCommentHits('a.go', '// `${` escape')).toEqual([]);
+    expect(brokenCommentHits('a.go', '// steps: 1) a 2) b')).toEqual([]);
+    expect(brokenCommentHits('a.go', '// --- section ---')).toEqual([]);
+    expect(brokenCommentHits('a.ts', '// ---------------')).toEqual([]);
+  });
+  test('conventions-allow N22 exempts its block', () => {
+    expect(
+      brokenCommentHits('a.go', '// conventions-allow N22: odd\n// keeps the (bucket'),
+    ).toEqual([]);
   });
 });

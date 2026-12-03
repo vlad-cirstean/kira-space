@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N7 and N8-N21.
+ * Code convention guard N1-N7 and N8-N22.
  *
  * N1 file names (.ts camelCase, .vue PascalCase), N2 no `.test.ts`, N3 no util/utils/helpers folder, N4 Pinia id =
  * export name without `use`/`create` and `Store`, N5 event names `kira:<scope>:<name>` in camelCase, N6 the Go
@@ -46,6 +46,11 @@
  * A comment that must name such a token (a percentile such as `P99`) carries `conventions-allow N21: reason` on its
  * line or the line before.
  *
+ * N22 no broken comments: a comment block (adjacent comment-only lines, plus a trailing comment joined with the comment-only
+ * lines right after it) ends mid-sentence (`,`, `(`, ` -` or a dangling word such as `the`, `and`, `of`) or holds
+ * unmatched brackets once code literals are removed. A code literal with an odd bracket goes in backticks. A block that
+ * must break the rule carries `conventions-allow N22: reason` on its first line or the line before.
+ *
  * No pending list: every hit fails. N6 also fails on any retired-code registry (`Legacy` in Go, `LEGACY_ERROR_CODES` in TS).
  */
 
@@ -73,7 +78,8 @@ export type Rule =
   | 'N18'
   | 'N19'
   | 'N20'
-  | 'N21';
+  | 'N21'
+  | 'N22';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1285,6 +1291,120 @@ export function historyCommentHits(path: string, source: string): Hit[] {
   return hits;
 }
 
+const N22_ALLOW = /conventions-allow N22:/;
+const N22_OPEN = /^\s*(?:\/\/+|\/\*+|<!--|#(?!!))\s?/;
+const N22_DIRECTIVE =
+  /^\s*(?:go:|nolint|eslint|biome-ignore|@ts-|shellcheck|\+build|#?region|#?endregion|#__PURE__|@__)/;
+const N22_DANGLE =
+  /(?<![\w.-])(?:the|a|an|and|or|but|of|with|than|that|which|whose|because|while|unless|if|when|via)$/i;
+
+/** N22: index of a trailing comment marker outside quotes, or -1. */
+function trailingCommentAt(path: string, line: string): number {
+  const hash = /\.(?:sh|ya?ml)$|^\.githooks\//.test(path);
+  const re = hash ? / # /g : / \/\/| \/\*|[ ]<!--/g;
+  for (let m = re.exec(line); m; m = re.exec(line)) {
+    const before = line.slice(0, m.index);
+    if (['"', "'", '`'].every((q) => (before.split(q).length - 1) % 2 === 0)) return m.index;
+  }
+  return -1;
+}
+
+function stripComment(text: string): string {
+  return text
+    .replace(N22_OPEN, '')
+    .replace(/(?:\*\/|-->)[,;)\s]*$/, '')
+    .trimEnd();
+}
+
+function bracketsBroken(body: string): string | null {
+  let b = body
+    .replace(/`[^`]*`/g, '')
+    .replace(/'[^'\s]*'|"[^"]*"/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/[[(][^[\]()]*,[^[\]()]*[\])]/g, '')
+    .replace(/\\x1b\[\S*/g, '')
+    .replace(/\{\{[^{}]*\}\}/g, '')
+    .replace(/\$\$\{/g, '');
+  for (let i = 0; i < 3; i++) b = b.replace(/\{[^{}]*\}/g, '');
+  for (const [o, c] of [
+    ['(', ')'],
+    ['[', ']'],
+    ['{', '}'],
+  ] as const) {
+    const opens = b.split(o).length - 1;
+    let closes = b.split(c).length - 1;
+    if (o === '(' && closes > opens)
+      closes -= (b.match(/(?:^|\s)(?:\d{1,2}|[a-z])\)/g) ?? []).length;
+    if (opens !== closes)
+      return 'unmatched bracket in a comment: finish the sentence or backtick the literal';
+  }
+  return null;
+}
+
+/** N22: classify one line as comment-only, trailing comment or no comment; flushes a block a trailing comment ends. */
+function classifyComment(
+  path: string,
+  line: string,
+  inBlock: boolean,
+  flushPrev: (() => void) | null,
+): { text: string | null; own: boolean; open: boolean } {
+  const hash = /\.(?:sh|ya?ml)$|^\.githooks\//.test(path);
+  const opensBlock = (t: string): boolean => /^\s*(?:\/\*|<!--)/.test(t) && !/\*\/|-->/.test(t);
+  if (inBlock) {
+    const end = /\*\/|-->/.exec(line);
+    const body = end ? line.slice(0, end.index) : line;
+    return { text: body.replace(/^\s*\*?\s?/, '').trimEnd(), own: true, open: !end };
+  }
+  if (hash ? /^\s*#(?!!)/.test(line) : /^\s*(?:\/\/|\/\*|<!--)/.test(line))
+    return { text: stripComment(line), own: true, open: opensBlock(line) };
+  const at = trailingCommentAt(path, line);
+  if (at < 0) return { text: null, own: false, open: false };
+  flushPrev?.();
+  const raw = line.slice(at).trimStart();
+  return { text: stripComment(raw), own: false, open: opensBlock(raw) };
+}
+
+/** N22: a comment block that ends mid-sentence or holds unmatched brackets. */
+export function brokenCommentHits(path: string, source: string): Hit[] {
+  const hits: Hit[] = [];
+  const lines = source.split('\n');
+  let parts: string[] = [];
+  let first = 0;
+  let allowed = false;
+  let inBlock = false;
+  const flush = (): void => {
+    const body = parts.filter(Boolean).join(' ');
+    const last = parts.filter((p) => p.trim()).at(-1) ?? '';
+    const skip = !body || N22_DIRECTIVE.test(body) || allowed;
+    const where = `${path}:${first + 1}`;
+    if (!skip) {
+      const bracket = bracketsBroken(body);
+      if (bracket) hits.push({ rule: 'N22', path: where, message: bracket });
+      if (!/--+$|^[-=*\s]*$/.test(last) && (/[,(]$|\s-$/.test(last) || N22_DANGLE.test(last)))
+        hits.push({ rule: 'N22', path: where, message: 'comment ends mid-sentence' });
+    }
+    parts = [];
+  };
+  lines.forEach((line, i) => {
+    const c = classifyComment(path, line, inBlock, parts.length > 0 ? flush : null);
+    inBlock = c.open;
+    const { text } = c;
+    if (text === null) {
+      if (parts.length > 0) flush();
+      return;
+    }
+    if (parts.length === 0) {
+      first = i;
+      allowed =
+        N22_ALLOW.test(line) ||
+        (i > 0 && N22_ALLOW.test(lines[i - 1]) && /^\s*(?:\/\/|\/\*|\*|#|<!--)/.test(lines[i - 1]));
+    }
+    parts.push(text);
+  });
+  if (parts.length > 0) flush();
+  return hits;
+}
+
 function historyHits(): Hit[] {
   const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
   const hits: Hit[] = [];
@@ -1296,6 +1416,7 @@ function historyHits(): Hit[] {
     if (/Code generated|DO NOT EDIT|automatically generated/.test(source.split('\n', 5).join('\n')))
       continue;
     hits.push(...historyCommentHits(path, source));
+    if (!path.endsWith('.sql')) hits.push(...brokenCommentHits(path, source));
   }
   return hits;
 }
@@ -1360,7 +1481,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N21).');
+  console.log('check-conventions: every convention holds (N1-N22).');
   return 0;
 }
 
