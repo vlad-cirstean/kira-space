@@ -12,20 +12,17 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Sentinel keys (mirrors mongo's $document, kafka's $body): a new message is expressed through
-// the existing relational-shaped RowValues rather than widening the shared mutation schema.
+// Sentinel keys express a new message through RowValues rather than widening the shared mutation schema.
 const (
 	bodyField    = "$body"
 	headersField = "$headers"
 	idField      = "messageId" // the row's key column is already the MessageId (read.go's pushMessage)
-	// FIFO-only sentinels — AWS requires MessageGroupId on every SendMessage to a .fifo
-	// queue, and MessageDeduplicationId unless the queue has content-based dedup enabled.
+	// FIFO-only sentinels: AWS requires MessageGroupId on every SendMessage to a .fifo queue, and MessageDeduplicationId unless content-based dedup is on.
 	messageGroupIDField         = "$messageGroupId"
 	messageDeduplicationIDField = "$messageDeduplicationId"
 )
 
-// isFIFOQueueName reports whether name is a FIFO queue, per AWS's own naming convention: every
-// FIFO queue's name ends in the literal ".fifo" suffix, case-sensitive.
+// isFIFOQueueName reports whether name ends in the case-sensitive ".fifo" suffix.
 func isFIFOQueueName(name string) bool {
 	return strings.HasSuffix(name, ".fifo")
 }
@@ -43,9 +40,7 @@ func queueContentBasedDedupEnabled(ctx context.Context, client *sqs.Client, queu
 	return result.Attributes["ContentBasedDeduplication"] == "true", nil
 }
 
-// resolveFIFOInsertFields: SendMessage needs MessageGroupId (always) and MessageDeduplicationId (unless
-// content-based dedup is on) on a .fifo queue; without them every FIFO insert failed with AWS's opaque
-// rejection though caps.CanInsert was true.
+// resolveFIFOInsertFields: a .fifo queue needs MessageGroupId, and MessageDeduplicationId unless content-based dedup is on; without them AWS rejects the insert opaquely.
 func resolveFIFOInsertFields(ctx context.Context, client *sqs.Client, queueURL, queueName string, values model.RowValues) (groupID, dedupID *string, err error) {
 	if !isFIFOQueueName(queueName) {
 		return nil, nil, nil
@@ -92,15 +87,12 @@ func renderOpText(op model.MutationRowOp, queueName string) (string, error) {
 	}
 }
 
-// preview is mutate.ts's preview — synchronous (Adapter rule 3): no network, no queue-URL
-// resolution.
+// preview is synchronous: no network, no queue-URL resolution.
 func preview(plan model.MutationPlan, queueName string) ([]string, error) {
 	return adapters.PreviewProduce(plan, queueName, renderOpText)
 }
 
-// mutateQueue is mutate.ts's. handles is the mutex-guarded receipt-handle cache read.go fills: a receipt
-// handle is valid only for the message received, so deleting a message this session never polled is
-// E_QUERY, not a silent no-op.
+// mutateQueue deletes through handles, the receipt-handle cache read.go fills: a handle is valid only for the message received, so deleting an unpolled message is E_QUERY.
 func mutateQueue(ctx context.Context, client *sqs.Client, queueURL, queueName string, readOnly bool, plan model.MutationPlan, handles *receiptHandles, op *adapters.OpCtx) (model.MutationResult, error) {
 	if err := adapters.AssertWritable(readOnly); err != nil {
 		return model.MutationResult{}, err
@@ -147,8 +139,7 @@ func mutateQueue(ctx context.Context, client *sqs.Client, queueURL, queueName st
 			if handles == nil {
 				return 0, adapters.T(adapters.CodeConnect, "backend.studio.adapter.notConnected.body", nil, nil)
 			}
-			// forDelete refuses a stale receipt handle outright (past its own visibility
-			// timeout) rather than letting AWS silently accept it and report a false success.
+			// forDelete refuses a receipt handle past its visibility timeout rather than letting AWS accept it and report a false success.
 			handle, err := handles.forDelete(*messageID)
 			if err != nil {
 				return 0, err

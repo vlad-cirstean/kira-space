@@ -452,7 +452,7 @@ func TestSqs_Disconnect_ClearsQueueURLCache(t *testing.T) {
 	}
 }
 
-// : a read-only poll hides messages only briefly and keeps no receipt handles, so a second poll
+// A read-only poll hides messages only briefly and keeps no receipt handles, so a second poll
 // still sees every message; the page carries the redrive policy's receive limit.
 func TestSqs_Read_ReadOnlyPollKeepsMessagesVisible(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
@@ -511,7 +511,7 @@ func TestSqs_Read_ReadOnlyPollKeepsMessagesVisible(t *testing.T) {
 	}
 }
 
-// : a bad filter is refused before any connection use, so no Docker is needed. An out-of-range
+// A bad filter is refused before any connection use, so no Docker is needed. An out-of-range
 // value is a query error; a filter of the wrong shape is a Kira bug (E_CONTRACT).
 func TestSqs_Read_RejectsInvalidVisibilityTimeout(t *testing.T) {
 	a := newAdapter(t)
@@ -537,7 +537,7 @@ func TestSqs_Read_RejectsInvalidVisibilityTimeout(t *testing.T) {
 	}
 }
 
-// : a read-only poll hides messages for the filter's timeout, not the queue's own 60 s.
+// A read-only poll hides messages for the filter's timeout, not the queue's own 60 s.
 func TestSqs_Read_ReadOnlyPollUsesChosenVisibilityTimeout(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	ctx := context.Background()
@@ -591,8 +591,7 @@ func TestSqs_Read_ReadOnlyPollUsesChosenVisibilityTimeout(t *testing.T) {
 	}
 }
 
-// 17. mutate: sending then deleting a message round-trips through the queue. Its own
-// fresh queue, not one of the three shared fixtures.
+// Sending then deleting a message round-trips through the queue, on its own fresh queue.
 func TestSqs_Mutate_SendThenDeleteRoundTrips(t *testing.T) {
 	fixture := testsupport.StartSqs(t)
 	a := connectedAdapter(t, fixture)

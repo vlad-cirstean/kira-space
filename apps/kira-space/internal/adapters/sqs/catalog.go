@@ -14,15 +14,13 @@ import (
 
 const pageLimit = 1000 // ListQueues's own max MaxResults per call
 
-// queueListing is catalog.ts's QueueListing.
+// queueListing is the queue names plus their name-to-URL map.
 type queueListing struct {
 	nodes     []model.TreeNode
 	urlByName map[string]string
 }
 
-// listQueues is catalog.ts's listQueues. ListQueues already has every queue's full URL in hand
-// while paging, so it hands the name->URL map back instead of discarding it — adapter.go caches
-// it, avoiding a GetQueueUrl round trip on every read()/count() call.
+// listQueues hands back the name-to-URL map it already has while paging, so adapter.go can cache it.
 func listQueues(ctx context.Context, client *sqs.Client) (queueListing, error) {
 	nodes := []model.TreeNode{}
 	urlByName := map[string]string{}
@@ -52,8 +50,7 @@ func listQueues(ctx context.Context, client *sqs.Client) (queueListing, error) {
 	return queueListing{nodes: nodes, urlByName: urlByName}, nil
 }
 
-// resolveQueueURL is catalog.ts's resolveQueueUrl — a queue's leaf name resolved back to its full
-// URL via a single cheap GetQueueUrl call.
+// resolveQueueURL resolves a queue's leaf name back to its URL via one GetQueueUrl call.
 func resolveQueueURL(ctx context.Context, client *sqs.Client, name string) (string, error) {
 	result, err := client.GetQueueUrl(ctx, &sqs.GetQueueUrlInput{QueueName: aws.String(name)})
 	if err != nil {

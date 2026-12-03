@@ -22,15 +22,13 @@ type connState struct {
 	client   *awssqs.Client
 	readOnly bool
 
-	// queueURLs is name -> URL, populated by listQueues (free — it already has every URL while
-	// paging) and by resolveQueueURL on a miss; avoids a GetQueueUrl round trip on every read/count
-	// call.
+	// queueURLs maps name to URL, filled by listQueues and by resolveQueueURL on a miss, avoiding a GetQueueUrl round trip per call.
 	queueURLs map[string]string
 
 	receiptHandles *receiptHandles
 }
 
-// Adapter is index.ts's SqsAdapter.
+// Adapter is the SQS adapter; a queue is a stream-shaped leaf under a region.
 type Adapter struct {
 	deps adapters.Deps
 
@@ -40,9 +38,7 @@ type Adapter struct {
 func (a *Adapter) Kind() string        { return "sqs" }
 func (a *Adapter) Caps() adapters.Caps { return caps }
 
-// Connect is index.ts's connect. The SDK client owns no sockets to destroy on failure — unlike
-// the TypeScript's client.destroy(), there is no Go counterpart, so a failed listQueues probe
-// just returns the mapped error.
+// Connect: the SDK client owns no sockets to destroy on failure, so a failed listQueues probe just returns the mapped error.
 func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfig, op *adapters.OpCtx) (adapters.ConnectInfo, error) {
 	client, err := connect(ctx, cfg, a.deps.Log)
 	if err != nil {
@@ -60,8 +56,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	return adapters.ConnectInfo{ServerVersion: "Amazon SQS"}, nil
 }
 
-// Disconnect is index.ts's disconnect. Clears both adapter-local caches under the lock — the
-// property checkpoint scenario 16 asserts.
+// Disconnect clears both adapter-local caches under the lock.
 func (a *Adapter) Disconnect(ctx context.Context) error {
 	var handles *receiptHandles
 	a.state.Update(func(s *connState) {
@@ -111,8 +106,7 @@ func (a *Adapter) resolveQueueURLCached(ctx context.Context, client *awssqs.Clie
 	return url, nil
 }
 
-// Children is index.ts's children. Rule 5 (Adapter doc comment): returns [] for a leaf, never an
-// error — a 'queue' node never has children (a flat "region -> queues" tree, no deeper level).
+// Children returns [] for a leaf, never an error: a 'queue' node never has children (flat region-to-queues tree).
 func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (adapters.TreeChildren, error) {
 	if len(path.Segments) > 0 {
 		return adapters.TreeChildren{Nodes: []model.TreeNode{}}, nil
@@ -131,8 +125,7 @@ func (a *Adapter) Children(ctx context.Context, path model.NodePath, op *adapter
 	return adapters.TreeChildren{Nodes: listing.nodes}, nil
 }
 
-// Describe is index.ts's describe — caps.Describe is false; unreachable while that flag gates
-// every caller.
+// Describe is unreachable: caps.Describe is false.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
 	return model.ObjectMeta{}, adapters.Unsupported("sqs", "describe")
 }
@@ -142,9 +135,7 @@ func (a *Adapter) SchemaColumns(ctx context.Context, path model.NodePath, op *ad
 	return nil, adapters.Unsupported("sqs", "schemaColumns")
 }
 
-// resolveQueueTarget is Definition/Read/Count/Preview/Mutate's shared single-queue path check. The
-// message text stays hardcoded to "read" regardless of the actual caller, a pre-existing quirk kept
-// as-is.
+// resolveQueueTarget is the shared single-queue path check; its message text stays "read" regardless of the caller.
 func (a *Adapter) resolveQueueTarget(path model.NodePath) (string, error) {
 	segs, err := adapters.RequirePath(path, "read", adapters.Seg("queue"))
 	if err != nil {
@@ -153,7 +144,7 @@ func (a *Adapter) resolveQueueTarget(path model.NodePath) (string, error) {
 	return segs[0].Name, nil
 }
 
-// Definition is index.ts's definition.
+// Definition returns the object's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
 	client, err := a.requireClient()
 	if err != nil {
@@ -170,7 +161,7 @@ func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapt
 	return buildQueueDefinition(ctx, client, url, name)
 }
 
-// Read is index.ts's read.
+// Read returns one page of rows.
 func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapters.OpCtx) (page.Page, error) {
 	if err := adapters.RejectConditions("sqs", req.Conditions); err != nil {
 		return nil, err
@@ -194,7 +185,7 @@ func (a *Adapter) Read(ctx context.Context, req adapters.ReadRequest, op *adapte
 	return pollQueue(ctx, client, url, req, op, a.state.Load().receiptHandles, a.state.Load().readOnly, browseSeconds)
 }
 
-// Count is index.ts's count.
+// Count returns a row count.
 func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adapters.OpCtx) (adapters.CountResult, error) {
 	if err := adapters.RejectConditions("sqs", req.Conditions); err != nil {
 		return adapters.CountResult{}, err
@@ -214,7 +205,7 @@ func (a *Adapter) Count(ctx context.Context, req adapters.CountRequest, op *adap
 	return countQueue(ctx, client, url)
 }
 
-// Preview is index.ts's preview.
+// Preview renders the mutation without executing.
 func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	name, err := a.resolveQueueTarget(plan.Path)
 	if err != nil {
@@ -223,7 +214,7 @@ func (a *Adapter) Preview(plan model.MutationPlan) ([]string, error) {
 	return preview(plan, name)
 }
 
-// Mutate is index.ts's mutate.
+// Mutate commits the plan.
 func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapters.OpCtx) (model.MutationResult, error) {
 	client, err := a.requireClient()
 	if err != nil {
@@ -240,12 +231,12 @@ func (a *Adapter) Mutate(ctx context.Context, plan model.MutationPlan, op *adapt
 	return mutateQueue(ctx, client, url, name, a.state.Load().readOnly, plan, a.state.Load().receiptHandles, op)
 }
 
-// Execute is index.ts's execute — caps.SQL is false; never reached.
+// Execute is never reached: caps.SQL is false.
 func (a *Adapter) Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error) {
 	return nil, adapters.NoQueryConsole("sqs")
 }
 
-// DownloadObject is index.ts's downloadObject — caps.FileTransfer is false; never reached.
+// DownloadObject is never reached: caps.FileTransfer is false.
 func (a *Adapter) DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, error) {
 	return model.ObjectTransferResult{}, adapters.Unsupported("sqs", "file transfer")
 }
@@ -256,9 +247,7 @@ func (a *Adapter) KeyTypes(ctx context.Context, paths []model.NodePath, op *adap
 	return nil, adapters.Unsupported("sqs", "key types")
 }
 
-// Cancel (index.ts's cancel) is a permanent no-op: SQS has no server-side kill, so the op's
-// context.Context, passed to every SDK call in read.go/mutate.go (never RunWithAbortRace), is the whole
-// cancellation story and aborts an in-flight ReceiveMessage promptly.
+// Cancel is a permanent no-op: SQS has no server-side kill, so the op's ctx passed to every SDK call is the whole mechanism.
 func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return false, nil
 }

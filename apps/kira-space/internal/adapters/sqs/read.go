@@ -22,13 +22,10 @@ const (
 	waitTimeSeconds = 1  // short poll per call; looped rather than one long wait
 )
 
-// receiptHandleCap bounds the receiptHandles map: handles are useful only while their message is in flight.
-// FIFO eviction needs a mutex-guarded map plus an eviction queue, since Go map order is random.
+// receiptHandleCap bounds the receiptHandles map; FIFO eviction needs a mutex-guarded map plus an eviction queue, since Go map order is random.
 const receiptHandleCap = 5000
 
-// sqsMessageAttribute hand-encodes types.MessageAttributeValue: fields appear only when non-nil/non-empty,
-// in this fixed order, matching the JS adapter's JSON.stringify(message.MessageAttributes ?? {}) rather
-// than json.Marshal's all-fields-with-nulls shape.
+// sqsMessageAttribute hand-encodes types.MessageAttributeValue: fields appear only when non-nil/non-empty, in a fixed order.
 type sqsMessageAttribute struct {
 	DataType         string   `json:"DataType,omitempty"`
 	StringValue      *string  `json:"StringValue,omitempty"`
@@ -37,9 +34,7 @@ type sqsMessageAttribute struct {
 	BinaryListValues []string `json:"BinaryListValues,omitempty"` // base64, one per entry
 }
 
-// encodeHeaders is. The outer map is a plain map[string]sqsMessageAttribute, which encoding/json
-// marshals with sorted keys — a harmless difference from JS's insertion order that no consumer
-// observes (the cell is parsed, not compared byte-for-byte against a live order).
+// encodeHeaders marshals a plain map, so keys come out sorted; no consumer depends on insertion order.
 func encodeHeaders(attrs map[string]types.MessageAttributeValue) (string, error) {
 	out := make(map[string]sqsMessageAttribute, len(attrs))
 	for name, v := range attrs {
@@ -67,14 +62,10 @@ func encodeHeaders(attrs map[string]types.MessageAttributeValue) (string, error)
 	return string(b), nil
 }
 
-// defaultVisibilityTimeout is fallback when fetchVisibilityTimeout couldn't read the
-// queue's own attribute (a best-effort call, see its own comment) — AWS's own documented default
-// for a queue whose VisibilityTimeout was never explicitly set.
+// defaultVisibilityTimeout is AWS's documented default, used when fetchVisibilityTimeout could not read the queue's attribute.
 const defaultVisibilityTimeout = 30 * time.Second
 
-// receiptHandleEntry is one cached receipt handle plus the bookkeeping it needs to tell a still-
-// valid handle from one whose visibility timeout has already passed: receivedAt (when this poll
-// received the message) and visibilityTimeout (the queue's own attribute at receive time).
+// receiptHandleEntry is a cached receipt handle with receivedAt and the queue's visibilityTimeout at receive time, to tell a still-valid handle from a lapsed one.
 type receiptHandleEntry struct {
 	handle            string
 	receivedAt        time.Time
@@ -93,9 +84,7 @@ func newReceiptHandles() *receiptHandles {
 	return &receiptHandles{entries: map[string]receiptHandleEntry{}}
 }
 
-// set records handle as messageID's own current receipt handle (alongside the moment it was
-// received and the queue's own visibility timeout at that moment), evicting the oldest entry once
-// the cap is exceeded.
+// set records handle as messageID's current receipt handle with its receive time and visibility timeout, evicting the oldest once the cap is exceeded.
 func (r *receiptHandles) set(messageID, handle string, visibilityTimeout time.Duration) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -149,7 +138,6 @@ func pushMessage(builder *page.StreamPageBuilder, m types.Message, handles *rece
 	var timestamp *string
 	if raw, ok := attrs["SentTimestamp"]; ok {
 		if ms, err := strconv.ParseInt(raw, 10, 64); err == nil {
-			// JS toISOString's exact format.
 			s := time.UnixMilli(ms).UTC().Format("2006-01-02T15:04:05.000Z07:00")
 			timestamp = &s
 		}
@@ -205,7 +193,7 @@ func fetchQueueAttributes(ctx context.Context, client *sqs.Client, queueURL stri
 		},
 	})
 	if err != nil {
-		return queueAttributes{} // best-effort, mirrors redis/read.go's MEMORY USAGE fallback
+		return queueAttributes{} // best-effort
 	}
 	var out queueAttributes
 	if n, err := strconv.Atoi(result.Attributes["VisibilityTimeout"]); err == nil {
@@ -224,9 +212,7 @@ func fetchQueueAttributes(ctx context.Context, client *sqs.Client, queueURL stri
 	return out
 }
 
-// A read-only poll hides received messages for a user-set time. SQS allows 0 to 12 h, but the SDK
-// omits a zero VisibilityTimeout from the request (indistinguishable from unset), so 0 would
-// silently keep the queue's own timeout; 1 second is the shortest value that takes effect.
+// A read-only poll hides received messages for a user-set time. The SDK omits a zero VisibilityTimeout (indistinguishable from unset), so 1 second is the shortest that takes effect.
 const (
 	minBrowseVisibilityTimeout     = 1
 	maxVisibilityTimeout           = 43200
@@ -262,9 +248,7 @@ func parseStreamFilter(raw *string) (int, error) {
 	return n, nil
 }
 
-// pollQueue is read.ts's pollQueue. Never called automatically — always an explicit user-
-// initiated poll. Every SDK call takes ctx directly: SQS has no server-side kill mechanism, so the
-// op's own context is the entire cancellation story.
+// pollQueue is never called automatically, only by an explicit user poll; the op's ctx is the whole cancellation story.
 func pollQueue(ctx context.Context, client *sqs.Client, queueURL string, req adapters.ReadRequest, op *adapters.OpCtx, handles *receiptHandles, readOnly bool, browseSeconds int) (page.StreamPage, error) {
 	attrs := fetchQueueAttributes(ctx, client, queueURL)
 	visibilityTimeoutSeconds := attrs.visibilityTimeoutSeconds
@@ -275,8 +259,7 @@ func pollQueue(ctx context.Context, client *sqs.Client, queueURL string, req ada
 	// them again; seen keeps each message once and ends the poll at the first batch holding a repeat.
 	seen := map[string]struct{}{}
 
-	// the duration a cached receipt handle stays trustworthy for — the queue's own attribute
-	// when it was readable, defaultVisibilityTimeout (AWS's own documented default) otherwise.
+	// How long a cached receipt handle stays trustworthy: the queue's attribute when readable, else defaultVisibilityTimeout.
 	visibilityTimeout := defaultVisibilityTimeout
 	if visibilityTimeoutSeconds != nil {
 		visibilityTimeout = time.Duration(*visibilityTimeoutSeconds) * time.Second
@@ -331,9 +314,7 @@ func receiveInput(queueURL string, batchLimit int, readOnly bool, browseSeconds 
 	return input
 }
 
-// pushBatch adds one received batch to the page and returns how many messages it added and whether
-// it held an already-seen one. A read-only poll skips messages already seen and keeps no receipt
-// handles (it can never delete).
+// pushBatch adds one received batch and reports how many messages it added and whether it held an already-seen one; a read-only poll keeps no receipt handles.
 func pushBatch(builder *page.StreamPageBuilder, messages []types.Message, handles *receiptHandles, visibilityTimeout time.Duration, readOnly bool, seen map[string]struct{}) (added int, sawDup bool, err error) {
 	for _, m := range messages {
 		if readOnly && m.MessageId != nil {
@@ -355,7 +336,7 @@ func pushBatch(builder *page.StreamPageBuilder, messages []types.Message, handle
 	return added, sawDup, nil
 }
 
-// countQueue is read.ts's countQueue — approximate only; SQS has no exact-count operation.
+// countQueue is approximate only; SQS has no exact-count operation.
 func countQueue(ctx context.Context, client *sqs.Client, queueURL string) (adapters.CountResult, error) {
 	result, err := client.GetQueueAttributes(ctx, &sqs.GetQueueAttributesInput{
 		QueueUrl:       aws.String(queueURL),

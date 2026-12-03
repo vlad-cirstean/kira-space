@@ -15,9 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// jsonAttributes mirrors definition.ts's JSON_ATTRIBUTES — a few attribute values are themselves
-// JSON policy documents; pretty-print those specifically rather than every attribute, so a plain
-// string like an ARN or a timestamp stays a plain string.
+// jsonAttributes names attributes whose values are JSON policy documents; only these are pretty-printed, so an ARN or timestamp stays plain.
 var jsonAttributes = map[string]bool{"RedrivePolicy": true, "Policy": true, "RedriveAllowPolicy": true}
 
 func formatAttributeValue(name, value string) string {
@@ -26,13 +24,12 @@ func formatAttributeValue(name, value string) string {
 	}
 	var buf bytes.Buffer
 	if err := json.Indent(&buf, []byte(value), "", "  "); err != nil {
-		return value // swallow a parse failure back to the raw string, mirroring definition.ts
+		return value // swallow a parse failure back to the raw string
 	}
 	return buf.String()
 }
 
-// buildQueueDefinition is definition.ts's buildQueueDefinition: a queue genuinely *is* its
-// attributes. One GetQueueAttributes(All) call, no automatic message read.
+// buildQueueDefinition: a queue is its attributes; one GetQueueAttributes(All) call, no message read.
 func buildQueueDefinition(ctx context.Context, client *sqs.Client, queueURL, name string) (model.ObjectDefinition, error) {
 	result, err := client.GetQueueAttributes(ctx, &sqs.GetQueueAttributesInput{
 		QueueUrl:       aws.String(queueURL),
@@ -54,9 +51,7 @@ func buildQueueDefinition(ctx context.Context, client *sqs.Client, queueURL, nam
 		rows[i] = model.DefinitionSectionRow{Name: n, Value: formatAttributeValue(n, attributes[n]), Detail: nil}
 	}
 
-	// json.MarshalIndent of a map[string]string sorts keys: matching Object.keys().sort() for the rows, not
-	// JS's insertion order for this statement text (a recorded divergence; tests/ipc/sqs/sqs.fixture.ts
-	// freezes the TypeScript output).
+	// json.MarshalIndent of a map[string]string sorts keys, so statement text is key-sorted rather than in insertion order.
 	statementBytes, err := json.MarshalIndent(attributes, "", "  ")
 	if err != nil {
 		return model.ObjectDefinition{}, mapError(err)

@@ -28,8 +28,7 @@ func TestReceiptHandles_ForDelete_ExpiredHandleRefused(t *testing.T) {
 	}
 }
 
-// TestReceiptHandles_ForDelete_StillValid is the control case: a handle well inside its own
-// visibility timeout is returned normally.
+// Control case: a handle well inside its visibility timeout is returned normally.
 func TestReceiptHandles_ForDelete_StillValid(t *testing.T) {
 	h := newReceiptHandles()
 	h.set("m1", "rh1", time.Minute)
@@ -43,8 +42,7 @@ func TestReceiptHandles_ForDelete_StillValid(t *testing.T) {
 	}
 }
 
-// TestReceiptHandles_ForDelete_UnknownMessageIsQueryError covers the pre-existing "never received"
-// case, kept correct alongside the new expiry check.
+// A message never received is still a query error, alongside the expiry check.
 func TestReceiptHandles_ForDelete_UnknownMessageIsQueryError(t *testing.T) {
 	h := newReceiptHandles()
 	_, err := h.forDelete("missing")
@@ -62,8 +60,7 @@ func TestReceiptHandles_ForDelete_ExactlyAtBoundary(t *testing.T) {
 	h.mu.Lock()
 	h.entries["m1"] = receiptHandleEntry{
 		handle: "rh1",
-		// A hair before "now - timeout" so time.Since(receivedAt) >= visibilityTimeout is
-		// deterministically true regardless of scheduling jitter between here and the assertion.
+		// A hair before "now - timeout" so time.Since(receivedAt) >= visibilityTimeout holds despite scheduling jitter.
 		receivedAt:        time.Now().Add(-time.Second - time.Millisecond),
 		visibilityTimeout: time.Second,
 	}
