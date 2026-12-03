@@ -22,11 +22,8 @@ import type { HttpRequestTabRecord } from '../../../state/tabDomain';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import { control } from '../../bridge/control';
 
-// One row per api settings leaf, in SPEC's own order — a control bound to
-// tab.state.settings.<leaf>, an "Inherit" checkbox (checked === the leaf is null), and helper text
-// naming the inherited value straight off settingsStore.api. No resolver function shared with Go —
-// the rule is one `??` per leaf, and writing it twice as a function would be the drift risk, not
-// the fix.
+// One row per api settings leaf: a control bound to tab.state.settings.<leaf>, an "Inherit" checkbox (checked means the leaf is null), and helper text with the inherited value from settingsStore.api.
+// No resolver shared with Go: the rule is one `??` per leaf, and a second function would be the drift risk.
 const props = defineProps<{ tab: HttpRequestTabRecord }>();
 const settingsStore = useSettingsStore();
 
@@ -34,8 +31,7 @@ function patch(fields: Partial<HttpRequestTabRecord['state']['settings']>): void
   patchHttpRequestTabState(props.tab.id, { settings: { ...props.tab.state.settings, ...fields } });
 }
 
-// The schema persists `int().min(0)`: a fractional or negative value would fail hydrate (resetting
-// the whole request) and Go's JSON decode. Empty/NaN keeps the previous value.
+// The schema persists `int().min(0)`: a fractional or negative value would fail hydrate (resetting the request) and Go's JSON decode. Empty or NaN keeps the previous value.
 function boundedInt(
   e: Event,
   range: { readonly min: number; readonly max: number },
@@ -111,7 +107,7 @@ const confirmDialogStore = useConfirmDialogStore();
 const clearJarMutation = useMutation({ mutationFn: () => control.httpClearCookies() });
 
 async function onClearJar(): Promise<void> {
-  // The jar is process-wide: this empties every host, not just this request's.
+  // The jar is process-wide: this empties every host, not only this request's.
   if (
     !(await confirmDialogStore.confirm({
       title: t('studio.http.settings.clearJar.confirm.title'),
@@ -126,7 +122,7 @@ async function onClearJar(): Promise<void> {
     return;
   clearJarMutation.reset();
   await clearJarMutation.mutateAsync().catch(() => {
-    // shown through clearJarMutation.error
+    // Shown through clearJarMutation.error.
   });
 }
 
@@ -134,8 +130,7 @@ function onEditGlobalDefaults(): void {
   useSettingsStore().openSettingsAt('Api');
 }
 
-// `for`/`id` preserves the old label-wraps-control implicit association (see
-// FontSizeField.vue's own precedent comment) now that the field wrapper is a plain <Field> div.
+// `for`/`id` keeps the label-to-control association now that the wrapper is a plain Field div (see FontSizeField.vue).
 const HTTP_VERSION_ITEMS = computed(() =>
   HTTP_VERSIONS.map((v) => ({
     value: v,

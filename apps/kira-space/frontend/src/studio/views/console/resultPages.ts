@@ -11,15 +11,13 @@ import {
 } from '../shared/page/rowViews';
 import { createPageStore, pageModuleApi } from '../shared/page/store';
 
-// Page store widened to either kind (tabular SQL, document Mongo shell): grid/page.ts stays tabular-only (a 'data'
-// tab is never else). Built on the shared factory in views/shared/page/store.ts (two-level decode cache,
-// visible-window pruning).
+// Page store widened to tabular SQL or document Mongo shell pages; grid/page.ts stays tabular-only.
+// Built on the factory in views/shared/page/store.ts (two-level decode cache, visible-window pruning).
 const store = createPageStore<Page>();
 
 export const {
   pageVersion,
-  /** state.ts's setActiveResult raises the same "the page this scope resolves to changed"
-   *  signal without reaching into the counter directly. */
+  /** Lets state.ts setActiveResult raise the "page this scope resolves to changed" signal without touching the counter. */
   bumpPageVersion,
   setPage,
   getPage,
@@ -33,25 +31,25 @@ export const {
 
 export type { CellView };
 
-/** Tabular-only, same contract as `views/grid/page.ts`'s `cell()`. */
+/** Tabular-only, same contract as `views/grid/page.ts` `cell()`. */
 export function cell(key: string, row: number, col: number): CellView {
   const page = getPage(key);
   return page?.kind === 'tabular' ? tabularCell(store, key, page, row, col) : NULL_CELL;
 }
 
-/** Document-only: one document's id, decoded without its body (window-only callers). */
+/** Document-only: one document's id, decoded without its body. */
 export function documentId(key: string, row: number): string | null {
   const page = getPage(key);
   return page?.kind === 'document' ? documentIdOf(store, key, page, row) : null;
 }
 
-/** Document-only: one document's id/body text, decoded from a DocumentPage's chunks. */
+/** Document-only: one document's id and body text. */
 export function documentRow(key: string, row: number): DocumentRow | null {
   const page = getPage(key);
   return page?.kind === 'document' ? documentRowOf(store, key, page, row) : null;
 }
 
-/** Key/value-only: one field/value pair, decoded from a KeyValuePage's chunks. */
+/** Key/value-only: one field/value pair. */
 export function keyValueRow(key: string, row: number): KeyValueRow | null {
   const page = getPage(key);
   return page?.kind === 'keyvalue' ? keyValueRowOf(store, key, page, row) : null;

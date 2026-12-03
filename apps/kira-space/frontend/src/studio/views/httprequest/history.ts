@@ -4,10 +4,8 @@ import { createHistoryQueries } from '../../api/state/history';
 import { findHttpRequestTab } from '../../api/tabs';
 import { control } from '../../bridge/control';
 
-// The HTTP history's per-tab UI state — the entry being viewed, the last action error and the
-// compare selection. Never persisted (the response is runtime-only, and a pointer at a stored
-// response is not either); what persists is tab.state.responsePane === 'history'. The list and
-// snapshots are server state, in the queries api/state/history.ts's createHistoryQueries owns.
+// Per-tab HTTP history UI state: viewed entry, last action error, compare selection. Never persisted (the response is runtime-only); only tab.state.responsePane === 'history' persists.
+// List and snapshots are server state in the queries owned by api/state/history.ts createHistoryQueries.
 interface Extra {
   /** Compare selection, at most two. */
   selected: string[];
@@ -43,7 +41,7 @@ export const useHttpHistoryStore = defineStore('httpHistory', () => {
     if (state) state.selected = state.selected.filter((s) => s !== id);
   }
 
-  /** The destructive, unrecoverable action — the caller gates this behind confirm(). */
+  /** Destructive and unrecoverable: the caller gates it behind confirm(). */
   async function clearHistory(tabId: string): Promise<void> {
     await history.clearAll(tabId);
     const state = ui[tabId];
@@ -54,9 +52,7 @@ export const useHttpHistoryStore = defineStore('httpHistory', () => {
     ensure(tabId).filterQuery = query;
   }
 
-  /** A checkbox per row, capped at two — toggling a third selected row is a no-op rather than
-   *  silently evicting the first (the caller disables an unchecked row's checkbox once two are
-   *  already selected, so this is reached only for a check/uncheck of an eligible row). */
+  /** A checkbox per row, capped at two: a third toggle is a no-op, not an eviction of the first (the caller disables unchecked rows once two are selected). */
   function toggleSelected(tabId: string, id: string): void {
     const state = ensure(tabId);
     const i = state.selected.indexOf(id);

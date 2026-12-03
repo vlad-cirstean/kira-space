@@ -23,9 +23,8 @@ import DateTimePicker from '../shared/DateTimePicker.vue';
 import StreamFilterHistoryMenu from './StreamFilterHistoryMenu.vue';
 import { useStreamViewStore } from './state';
 
-// Kafka-only positioning filters. A fresh browse always restarts (applyStreamFilter); a
-// token-continued page ignores them. MainView keys the view by tab.id, so plain initializers
-// cover "just opened" and "tab changed".
+// Kafka-only positioning filters. A fresh browse restarts (applyStreamFilter); a token-continued page ignores them.
+// MainView keys the view by tab.id, so plain initializers cover opened and tab-changed.
 const props = defineProps<{ tab: StreamTabRecord }>();
 
 const streamViewStore = useStreamViewStore();
@@ -44,8 +43,7 @@ const timestampEdit = useInlineEdit({
 const timestampText = timestampEdit.text;
 const selectedPartitions = ref<number[]>([...props.tab.state.partitions]);
 
-// Unapplied input lives in the runtime store: tab-next/tab-prev switch tabs without a
-// blur. Seed from a kept draft, then mirror edits back; `null` means equal to the committed value.
+// Unapplied input lives in the runtime store because tab-next/tab-prev switch tabs without a blur. Seed from a kept draft, mirror edits back; `null` equals the committed value.
 const draftRt = streamViewStore.runtime[props.tab.id];
 if (draftRt?.offsetDraft != null) offsetText.value = draftRt.offsetDraft;
 if (draftRt?.timestampDraft != null) timestampText.value = draftRt.timestampDraft;
@@ -83,8 +81,7 @@ function currentFilterInput() {
   };
 }
 
-// An unparseable "since" must never reach the read: Date.parse would give NaN and the browse
-// would silently start at the low watermark while the invalid text looks applied.
+// An unparseable "since" must not reach the read: Date.parse gives NaN and the browse would start at the low watermark while the text looks applied.
 const timestampError = ref<string | null>(null);
 function validateTimestamp(): boolean {
   const text = timestampText.value.trim();
@@ -125,8 +122,7 @@ function onApplyFromHistory(
   void streamViewStore.applyStreamFilter(props.tab.id, { offset, partitions, timestamp });
 }
 
-// toISOString, not a shape-preserving encoding: the field feeds a query with no original
-// spelling to keep, and state.ts load() passes it straight to Date.parse.
+// toISOString, not a shape-preserving encoding: no original spelling to keep, and state.ts load() passes it to Date.parse.
 const timestampCalendarOpen = ref(false);
 const timestampCalendarTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 const timestampPickerDate = computed(() => {
@@ -142,8 +138,7 @@ const filterHistoryOpen = ref(false);
 const partitionMenuOpen = ref(false);
 const partitionTriggerEl = ref<{ $el: HTMLElement } | null>(null);
 
-// A topic's path resolves to its partition list one level down; refetched on every open so a
-// changed partition count shows.
+// A topic path resolves to its partition list one level down; refetched on every open so a changed partition count shows.
 const partitionsQuery = useQuery(() => ({
   queryKey: ['streamPartitions', props.tab.connectionId, props.tab.path] as const,
   queryFn: async () => {

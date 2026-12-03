@@ -12,17 +12,9 @@ import {
 } from 'simple-icons';
 import { computed } from 'vue';
 
-// The products' own marks, imported from simple-icons (see NOTICES.md) and drawn in each icon's real
-// brand `hex`, not currentColor. Each mark is authored on a 24x24 grid; `translate(2,2) scale(0.5)`
-// maps that onto this component's 16x16 canvas. SQS and S3 have no simple-icons entry, so they stay
-// as original redrawn shapes in a fixed color (SQS: dark navy #232F3E, S3: goldenrod #B8860B),
-// since the halo below breaks the assumption that let them adopt the ambient text/accent color.
-// Every mark is drawn twice: first a halo copy (same geometry, filled+stroked #ececec, wider
-// stroke-width) behind the colored glyph, giving a thin off-white outline that hugs the icon's
-// silhouette: several brand hexes (MariaDB, SQLite, Kafka) are near-invisible on the dark chrome, and
-// a flat chip covered too much of the small glyph. #ececec over plain #fff, which read too harsh.
-// The 8 simple-icons imports are genuine ES imports (named exports, "sideEffects": false), so only
-// the 8 referenced consts end up in the bundle. 1:1 with parts/_icons.html's i-* engine symbols.
+// Marks come from simple-icons (see NOTICES.md) in brand `hex`, authored on 24x24; `translate(2,2) scale(0.5)` maps to the 16x16 canvas. SQS and S3 have no entry: fixed-color redraws (#232F3E, #B8860B).
+// Each mark is drawn twice: a halo copy (#ececec, wider stroke) behind the glyph, since MariaDB, SQLite and Kafka hexes vanish on dark chrome and a flat chip covered too much (#fff read too harsh).
+// The 8 simple-icons imports are named ES exports (`"sideEffects": false`), so only those consts bundle; 1:1 with parts/_icons.html i-* symbols.
 const props = defineProps<{ kind: ConnectionKind; size?: number }>();
 
 const iconSize = computed(() => props.size ?? 16);
