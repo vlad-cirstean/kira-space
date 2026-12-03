@@ -45,14 +45,10 @@ func validDescriptorMode(mode string) bool {
 	return mode == string(grpcclient.SourceReflection) || mode == string(grpcclient.SourceProto)
 }
 
-// resolveGrpcSource is Describe's stage 2 for a descriptor source: target and metadata are the
-// substitutable fields; protoPath/importPaths/caFile are picker-supplied local paths, never
-// substituted. A .proto source resolves nothing because Describe needs no target (the file is read
-// off disk). That short-circuit holds only for Describe: Call dials a real network target whatever
-// supplies its schema, so it uses resolveGrpcCallSource, which never skips resolution. used
-// accumulates into the caller's slice, so one resolver's masking replacer covers a whole bridge
-// method (entries are (Name, Placeholder) pairs; a resolver's Used() already dedupes and the only
-// caller calls once per resolver).
+// resolveGrpcSource is Describe's stage 2: target and metadata are substitutable; protoPath, importPaths
+// and caFile are local paths, never substituted. A .proto source resolves nothing (no target needed); Call
+// dials a real target and uses resolveGrpcCallSource. used accumulates into the caller's slice so one
+// masking replacer covers a bridge method.
 func (s *GrpcService) resolveGrpcSource(args GrpcDescribeArgs, used *[]apivars.UsedSecret) (grpcclient.Source, error) {
 	src := grpcclient.Source{
 		Mode: grpcclient.SourceMode(args.DescriptorMode), Target: args.Target, TLS: args.TLS,
@@ -103,12 +99,8 @@ func resolveMetaPairs(resolver *apivars.Resolver, pairs []grpcclient.MetaPair) [
 	return out
 }
 
-// resolveGrpcCallSource is Call's own stage 2: unlike Describe, a call always needs its target and
-// metadata resolved regardless of descriptor mode (a .proto file only supplies the schema — the
-// network target it calls is real either way), so there is no descriptor-mode short-circuit here.
-// It also resolves the request message in the same pass, through the same Resolver instance
-// (built at most once, only when there is anything at all to resolve), rather than Call building a
-// second one just for the message.
+// resolveGrpcCallSource is Call's stage 2: target and metadata always resolve, whatever the descriptor
+// mode. It resolves the request message with the same Resolver instance.
 func (s *GrpcService) resolveGrpcCallSource(args GrpcCallArgs) (grpcclient.Source, string, []apivars.UsedSecret, error) {
 	src := grpcclient.Source{
 		Mode: grpcclient.SourceMode(args.DescriptorMode), Target: args.Target, TLS: args.TLS,
@@ -270,12 +262,9 @@ func (s *GrpcService) Call(ctx context.Context, args GrpcCallArgs) (grpcclient.C
 				if callErr != nil {
 					maskGrpcError(callErr, used)
 				} else {
-					// A *successful* call's own Header/Trailer/StatusMessage can echo a
-					// substituted secret (a gateway reflecting x-request-id, an echo service, a
-					// status message quoting the credential it rejected on a transport-level-OK
-					// call) exactly as an error's can — maskGrpcError already covers the error
-					// path, so the success path must mask before either the renderer or
-					// recordGrpcHistory (which persists to kira.db) ever sees it.
+					// A successful call's Header, Trailer and StatusMessage can echo a substituted secret
+					// like an error's can; mask before the renderer or recordGrpcHistory (persists to
+					// kira.db) sees it.
 					maskGrpcResult(&result, used)
 				}
 			}
@@ -308,16 +297,10 @@ func (s *GrpcService) Call(ctx context.Context, args GrpcCallArgs) (grpcclient.C
 	return result, nil
 }
 
-// recordGrpcHistory records from args (stage 1: target/method/metadata/message as typed, a secret
-// still spelled {{name}}), never from resolved values. Best-effort like bridge/http.go's Record: a
-// failed insert logs and the call still returns. Only a completed call is recorded; a cancellation
-// that received messages is a completed call, so streaming.go's coalescer `finish` carries the true
-// partial count. A unary call records here, from Call's RunOp closure after grpcclient.Unary
-// returns: the renderer learns the outcome by awaiting Call's promise, so it never sees a finished
-// call whose history row is missing. A streaming call records inside runServerStream before its
-// terminal event goes out, because the renderer wakes on that event, not on Call's return; recording
-// from here would reopen the window. Call skips recording for streaming (`if !args.Streaming`) for
-// that reason.
+// recordGrpcHistory records from unresolved args (secrets still {{name}}). Best-effort: a failed insert
+// logs and the call returns. Only completed calls record; a cancellation with received messages counts.
+// Unary records here, before the renderer's await resolves. Streaming records in runServerStream before the
+// terminal event, since the renderer wakes on that event; Call skips streaming via `if !args.Streaming`.
 func (s *GrpcService) recordGrpcHistory(args GrpcCallArgs, result grpcclient.CallResult) {
 	// : one guard covers all four call sites (unary and streaming) — nothing about an incognito
 	// call reaches SQLite.
@@ -387,12 +370,9 @@ type grpcCoalescerFinal struct {
 	errInfo *GrpcCallEventErr
 }
 
-// grpcCoalescer is the buffer: wraps appevent.Coalescer[grpcclient.Message, grpcCoalescerFinal]
-// accumulating messages from the goroutine RecvMsg-ing the stream and flushing on
-// whichever comes first — 60 ms elapsed, 64 messages, or a terminal event (flushed immediately,
-// unconditionally, even with zero pending messages, so the renderer always sees a done:true
-// event). It also tracks nextSeq — the running index of the first message in each batch — which
-// the generic Coalescer knows nothing about, since only this and searchCoalescer need it.
+// grpcCoalescer wraps appevent.Coalescer, flushing on 60 ms, 64 messages or a terminal event (always
+// flushed, even empty, so the renderer sees done:true). It tracks nextSeq, which only this and
+// searchCoalescer need.
 type grpcCoalescer struct {
 	emit      appcore.Emitter
 	windowKey string
@@ -439,12 +419,9 @@ func (c *grpcCoalescer) flush(msgs []grpcclient.Message, done bool, final grpcCo
 // wireProxyFunc is this codebase's existing precedent for the same seam-by-var shape).
 var serverStreamFn = grpcclient.ServerStream
 
-// runServerStream keeps one op open for the life of the stream (a long-held bound call does not
-// block the control plane), pushes every message through the coalescer, and returns the terminal
-// CallResult so a caller that missed every event still ends correct. It records history before
-// finish, as http.go records inside the send closure before the send resolves, so a renderer woken
-// by the terminal event finds the row. Call does not record streaming calls (see its
-// `if !args.Streaming` guards): recording twice would double-insert.
+// runServerStream holds one op for the stream's life, pushes messages through the coalescer and returns the
+// terminal CallResult. History records before finish so a renderer woken by the terminal event finds the
+// row; Call skips streaming to avoid a double insert.
 func (s *GrpcService) runServerStream(ctx context.Context, args GrpcCallArgs, req grpcclient.CallRequest, used []apivars.UsedSecret) (grpcclient.CallResult, error) {
 	coalescer := newGrpcCoalescer(s.Deps.Events, args.WindowKey, args.OpID)
 
@@ -504,12 +481,8 @@ func maskGrpcError(err error, used []apivars.UsedSecret) {
 	}
 }
 
-// maskGrpcResult is maskGrpcError's own success-path sibling: a *grpcclient.CallResult's
-// StatusMessage/Header/Trailer come straight from the server on a call that returned no error, and
-// can echo a substituted secret exactly as an error's own fields can (a gateway reflecting a
-// metadata value, a status message quoting the credential it rejected on an otherwise-OK
-// transport). bridge/http.go's own maskSecrets already does this for HTTP's successful response;
-// gRPC's success path had no equivalent.
+// maskGrpcResult is maskGrpcError for the success path: StatusMessage, Header and Trailer come from the
+// server and can echo a substituted secret.
 func maskGrpcResult(result *grpcclient.CallResult, used []apivars.UsedSecret) {
 	replacer := apivars.Replacer(used)
 	if replacer == nil {

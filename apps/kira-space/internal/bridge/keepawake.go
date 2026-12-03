@@ -8,11 +8,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/keepawake"
 )
 
-// KeepAwakeService composes two keep-awake reasons on one internal/keepawake.Controller: the title
-// bar's manual toggle (Status/SetManual delegate entirely to internal/keepawake.Toggle, the shared
-// manual-reason half both apps' own bound service wraps) and the
-// agent.keepAwakeWithAgents setting applied against the live Claude Code session count. The
-// agent half is the package-level KeepAwakeRecompute, since Wails binds every exported method.
+// KeepAwakeService composes two reasons on one keepawake.Controller: the title-bar toggle (delegating to
+// keepawake.Toggle) and agent.keepAwakeWithAgents against the live session count. The agent half is the
+// package-level KeepAwakeRecompute, since Wails binds every exported method.
 type KeepAwakeService struct {
 	Emit   appcore.Emitter
 	Toggle *keepawake.Toggle

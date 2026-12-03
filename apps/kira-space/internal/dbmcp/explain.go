@@ -71,13 +71,10 @@ func summaryOf(plan *queryplan.Plan, thresholdRows int) *planSummary {
 	}
 }
 
-// maskPlanForMaskedConnection strips whatever an EXPLAIN plan can carry of real row data when the
-// connection has active mask rules: MySQL/MariaDB substitute real column values from a
-// const-evaluated table into another table's own attached_condition (surfaced as Node.Detail) and
-// index_condition (a metric), and ClickHouse's index metrics carry the same kind of evaluated
-// condition text (" condition"); only allowlisted metric labels survive. Column-name masking cannot
-// see through either — they are plan prose, not a result set row — so both are blanked outright
-// rather than filtered by column name.
+// maskPlanForMaskedConnection strips row data from an EXPLAIN plan under active mask rules: MySQL/MariaDB
+// inline const-evaluated values into attached_condition (Node.Detail) and index_condition (a metric), and
+// ClickHouse index metrics (" condition") do the same. Column-name masking cannot see plan prose, so those
+// are blanked; only allowlisted metric labels survive.
 func maskPlanForMaskedConnection(plan queryplan.Plan) queryplan.Plan {
 	plan.Raw = ""
 	plan.Root = maskPlanNode(plan.Root)
@@ -127,11 +124,9 @@ func maskPlanNode(n queryplan.Node) queryplan.Node {
 	return n
 }
 
-// assertComposedStatementsAreReads is the checkable defense in depth: before executing a composed
-// EXPLAIN batch, every statement statements.go composed is passed through Query.ClassifyStatement
-// and must report ClassRead. This is the one property the whole "EXPLAIN never bypasses the
-// permission gate" argument rests on — if a future dialect's EXPLAIN spelling ever classifies as
-// anything but a read, it must not reach the server through this path.
+// assertComposedStatementsAreReads defense in depth: every statement in a composed EXPLAIN batch must pass
+// Query.ClassifyStatement as ClassRead, the property the "EXPLAIN never bypasses the permission gate"
+// argument rests on.
 func (s *Server) assertComposedStatementsAreReads(ctx context.Context, connectionID string, statements []string) error {
 	for _, stmt := range statements {
 		class, err := s.cfg.Query.ClassifyStatement(ctx, connectionID, stmt)

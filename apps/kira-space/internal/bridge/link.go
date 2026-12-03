@@ -2,11 +2,9 @@ package bridge
 
 import "github.com/kirathecat/kira-studio/internal/shell"
 
-// LinkService is this app's own generic "open this URL in the OS browser" surface for the git-ui
-// host: linkify.ts finds arbitrary URLs in a commit message body, which git-ui's host contract's
-// own `link.openExternal` handler (repo/git/hostHandlers.ts) opens through this — the URL is
-// untrusted renderer-visible content already, so this validates only its shape (a well-formed
-// http(s) URL, never a `javascript:`/`file:`/other locally-dangerous scheme) before Browser.
+// LinkService opens a URL in the OS browser for git-ui's `link.openExternal` handler. The URL is already
+// untrusted renderer content, so it validates shape only: well-formed http(s), never `javascript:` or
+// `file:`.
 type LinkService struct {
 	Browser Browser
 }

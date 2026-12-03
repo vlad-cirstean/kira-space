@@ -90,11 +90,10 @@ func (s *OpenedFilesService) Read(args OpenedFilesReadArgs) (codeworkspace.FileC
 	return content, nil
 }
 
-// TerminalResolve returns per path the absolute path of the file it names when Kira Space can open
-// it, else "", against the terminal's live cwd, then fallbackCwd (the start cwd, also used once the
-// terminal exited). Trust: as Read's comment says, bound calls come only from this app's webviews,
-// which already run shells. The answer is the absolute path of an existing regular file: any type
-// inside an imported repo, only the viewer's extension vocabulary elsewhere.
+// TerminalResolve returns per path the absolute path of the file it names when openable, else "", against
+// the terminal's live cwd then fallbackCwd (also used after exit). Bound calls come only from this app's
+// webviews, which already run shells. Result is an existing regular file: any type inside an imported repo,
+// only the viewer's extensions elsewhere.
 func (s *OpenedFilesService) TerminalResolve(args OpenedFilesTerminalResolveArgs) (OpenedFilesTerminalResolveResult, error) {
 	if args.TerminalID == "" {
 		return OpenedFilesTerminalResolveResult{}, ipcerr.Contract("terminalId is required")

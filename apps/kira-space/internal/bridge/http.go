@@ -46,12 +46,9 @@ type HttpSendArgs struct {
 	Options httpclient.Options `json:"options"`
 }
 
-// Send runs one HTTP request through Host.RunOp with ConnectionID: nil (proven safe — both
-// connection-dependent branches in RunOp/CancelOp already self-guard on a nil connection id). ctx
-// is Wails-injected (the method's first parameter is context.Context, bindings.go's needsContext),
-// so closing the window mid-request aborts it via CancelWindowCalls; RunOp derives its own
-// cancellable context from it, which is what the Stop button's opsCancel path (the app's existing
-// cancel mechanism, not Wails' own $CancellablePromise) cancels.
+// Send runs one request through Host.RunOp with ConnectionID: nil (RunOp and CancelOp self-guard on nil).
+// ctx is Wails-injected, so closing the window aborts via CancelWindowCalls; RunOp derives a cancellable
+// context that the Stop button's opsCancel cancels.
 func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.Response, error) {
 	if args.OpID == "" {
 		return httpclient.Response{}, ipcerr.Required("opId")
@@ -89,11 +86,9 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 				return nil, resolveErr
 			}
 
-			// opts is built once, before usedSecrets is known — a per-send copy carries
-			// the replacer wire.go needs to mask a body BEFORE truncating it to the cap, not
-			// after (the old order could leave an unmasked secret prefix when a secret straddled
-			// the cut byte). nil (Replacer's own "nothing to mask" case) is exactly opts'
-			// existing zero value, so a request using no secret costs nothing extra.
+			// opts is built before usedSecrets is known, so the per-send copy carries the replacer wire.go
+			// needs to mask a body before truncating (a secret straddling the cut would otherwise leak a
+			// prefix). nil means nothing to mask.
 			sendOpts := opts
 			sendOpts.WireMask = apivars.Replacer(usedSecrets)
 			resp, sendErr := httpclient.Send(runCtx, httpclient.Request{
@@ -110,13 +105,9 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 			}
 			op.SetCommand(fmt.Sprintf("%s %s → %d %s", args.Method, args.URL, resp.Status, resp.StatusText))
 
-			// The rendered exchange and Redirects/FinalURL are all built from the *resolved*
-			// request or a resolved redirect chain, so every one of them carries a secret's
-			// plaintext — the exact situation already ruled on for a generated curl command (a
-			// copyable text surface), and Redirects[].URL/FinalURL have been persisted to
-			// kira.sqlite unmasked. Masked here, at the point the values are already known, rather
-			// than inventing a second reveal gate: a secret's plaintext must never reach a copyable
-			// surface ungated, nor kira.sqlite outside api_variables.secret_value.
+			// Rendered exchange, Redirects and FinalURL come from the resolved request and carry plaintext
+			// secrets. Mask here, where values are known: a secret must reach no copyable surface ungated
+			// and no kira.sqlite column outside api_variables.secret_value.
 			maskSecrets(&resp, usedSecrets)
 
 			// Recorded from args, never from resolved. Best-effort: a failed insert logs and the
@@ -184,11 +175,8 @@ func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
 		return
 	}
 	if resp.Wire != nil {
-		// Send's own Options.WireMask already masked the body portion of Wire.Request
-		// BEFORE wire.go truncated it to the cap — this replace is a second pass over the whole
-		// string, catching the request head httputil.DumpRequestOut renders (never capped, so
-		// never at risk of the straddle-the-cut bug WireMask exists for) and cheap idempotent
-		// no-ops over whatever WireMask already replaced in the body.
+		// Options.WireMask already masked the body before truncation; this second pass covers the uncapped
+		// request head from httputil.DumpRequestOut. Idempotent over the body.
 		resp.Wire.Request = replacer.Replace(resp.Wire.Request)
 		// The reasoning ("a Location header is a URL too — the most likely place for a
 		// secret-bearing query string to reappear on a redirect") applies identically here:

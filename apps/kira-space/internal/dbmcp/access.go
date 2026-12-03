@@ -7,11 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// resolveEnabled looks up connectionID among every connection this app knows and returns it only if
-// McpEnabled is true — deny by default. A connection that exists but is not exposed reports the
-// exact same "no such connection" text an unknown id would: its existence is not an AI client's
-// business (the rule for list, applied here to a client that names one directly instead of
-// discovering it).
+// resolveEnabled returns a connection only if McpEnabled (deny by default). A connection that exists but is
+// not exposed reports the same "no such connection" text as an unknown id.
 func (s *Server) resolveEnabled(connectionID string) (model.ConnectionSummary, error) {
 	conns, err := s.cfg.Conns.List()
 	if err != nil {

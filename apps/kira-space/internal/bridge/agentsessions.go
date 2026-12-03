@@ -49,11 +49,8 @@ func AgentSessionsChanged(e appevent.Emitter, reg *terminal.Registry) {
 	e.Emit(ChannelAgentSessions, AgentSessionsEvent{Sessions: toWireAgentSessions(reg.AgentSessions())})
 }
 
-// EmitAgentEvent is harness.HookOptions.OnEvent's own broadcast half (main.go wires it alongside
-// Tracker.HandleEvent) — emitted verbatim: harness.AgentEvent's JSON tags already match
-// ChannelAgentEvent's own payload shape field for field (packages/shared/domain/agent.ts's
-// AgentEvent), so no separate wire-projection type is needed, matching Kira Studio's own deleted
-// precedent (d20bc970^).
+// EmitAgentEvent is the HookOptions.OnEvent broadcast half; harness.AgentEvent's JSON tags already match
+// ChannelAgentEvent, so it is emitted verbatim.
 func EmitAgentEvent(e appevent.Emitter, ev harness.AgentEvent) {
 	e.Emit(ChannelAgentEvent, ev)
 }

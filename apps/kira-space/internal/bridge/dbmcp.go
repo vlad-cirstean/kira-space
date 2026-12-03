@@ -93,13 +93,9 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 			}()
 			return srv, nil
 		},
-		// Approvals stays usable — a later re-enable within the same app run constructs a fresh
-		// server against it. AbandonAll runs before Close, not after: a run_query handler
-		// mid-flight can be parked in ApprovalBroker.Request waiting on a human who will never
-		// answer once the server is going away. Close's own closeHTTP calls http.Server.Shutdown,
-		// which waits for every in-flight handler to return — closing before abandoning would
-		// have that handler, and Shutdown itself, both wait on each other with nothing left to
-		// break the deadlock but closeHTTP's own backstop timeout.
+		// Approvals stays usable for a later re-enable. AbandonAll runs before Close: a run_query handler
+		// parked in ApprovalBroker.Request would otherwise wait on a human while http.Server.Shutdown waits
+		// on the handler, until the closeHTTP backstop timeout.
 		StopFn: func(srv *dbmcp.Server) {
 			s.Approvals.AbandonExternal()
 			_ = srv.Close()
@@ -114,11 +110,8 @@ func NewDbMcpService(deps appcore.Deps, installer harness.MCPInstaller, approval
 				return st
 			}
 			st.Running = true
-			// Command is "" whenever the on-disk helper token mirror is missing or does not
-			// verify against the currently-held record — never gated on whether *this run* minted
-			// the token, which stayed false across every ordinary restart within the token's own
-			// TTL even though the helper file (and the record it matches) both survive restarts
-			// and stay valid.
+			// Command is "" when the on-disk helper token mirror is missing or fails to verify against the
+			// held record, regardless of whether this run minted the token.
 			if helperTokenValid(srv) {
 				helperPath := mcpauth.HeaderHelperScriptPath(config.KiraSpaceHome())
 				st.Command = s.Installer.Command(dbMcpServerName, srv.URL(), helperPath)
@@ -212,11 +205,8 @@ func dbMcpTokenProviderFor(home string, mint bool) dbmcp.TokenProvider {
 			}
 			return rec, plain, minted, nil
 		}
-		// A loaded (not minted) record must still have a helper mirror whose plaintext verifies
-		// against it. A missing file (never written on some older run), or a mismatch (Save
-		// succeeded then SaveHelperToken failed on a previous run, or a stale copy left over some
-		// other way), would otherwise leave every client silently 401ing forever — this app never
-		// re-derives a plaintext from a hash.
+		// A loaded record must still have a helper mirror that verifies. A missing file or mismatch would
+		// leave clients on 401 forever, since a plaintext cannot be re-derived from a hash.
 		if helperTokenMatchesRecord(helperPath, rec) {
 			return rec, plain, minted, nil
 		}
@@ -253,11 +243,8 @@ func helperTokenMatchesRecord(helperPath string, rec mcpauth.Record) bool {
 	return mcpauth.Verify(plain, rec)
 }
 
-// helperTokenValid is the running server's own F8 gate: Command/Install must show only when the
-// on-disk helper token mirror still verifies against the record the server is actually checking
-// bearer tokens against right now — not whether this particular run minted a fresh token, which
-// stayed false, wrongly, across every ordinary restart within the token's own 7-day TTL even
-// though the helper file (and the record it matches) both survive a restart and stay valid.
+// helperTokenValid gates Command/Install on the helper mirror verifying against the record the server
+// checks, not on whether this run minted a token.
 func helperTokenValid(srv *dbmcp.Server) bool {
 	helperPath := mcpauth.HelperTokenPathNamed(config.KiraSpaceHome(), dbMcpTokenName)
 	return helperTokenMatchesRecord(helperPath, srv.TokenRecord())

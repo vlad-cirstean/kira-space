@@ -40,11 +40,8 @@ func TestDbMcpTokenProviderForRemintsOnMissingHelperFile(t *testing.T) {
 	}
 }
 
-// TestDbMcpTokenProviderForRemintsOnMismatchedHelperFile guards the other half: a helper file
-// that exists but holds a plaintext that does NOT verify against the loaded record (Save
-// succeeded, SaveHelperToken failed or wrote something else on a previous run) is just as broken
-// as a missing one — every client would 401 forever with nothing here able to recover the real
-// plaintext from a hash.
+// A helper file whose plaintext does not verify against the loaded record is as broken as a missing one:
+// clients would 401 forever.
 func TestDbMcpTokenProviderForRemintsOnMismatchedHelperFile(t *testing.T) {
 	home := t.TempDir()
 	path := mcpauth.PathNamed(home, dbMcpTokenName)

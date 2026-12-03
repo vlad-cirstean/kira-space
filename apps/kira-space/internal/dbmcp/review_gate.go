@@ -62,11 +62,10 @@ func ranReviewRefusal(rv queryResolution, reason string) *mcp.CallToolResult {
 	return res
 }
 
-// settleResult makes the withheld set cover every column of a result. A result column that is no column of
-// the statement's relations (an alias, a computed column, or a column added since the last check) forces one
-// refresh of those relations' containers; the name is withheld only if that refresh finds it pending, so
-// aliases and computed columns still pass. At most one refresh per call. A non-nil result refuses the call
-// because the refresh could not complete; the statement has already run.
+// settleResult makes the withheld set cover every result column. A column not in the statement's relations
+// (alias, computed, newly added) forces one refresh of those containers; it is withheld only if pending
+// there. At most one refresh per call. A non-nil result refuses because the refresh failed; the statement
+// already ran.
 func (s *Server) settleResult(ctx context.Context, rv queryResolution, args runQueryArgs, set maskset, columns []page.ColumnDescriptor) (maskset, *mcp.CallToolResult) {
 	if set.known == nil {
 		return set, nil

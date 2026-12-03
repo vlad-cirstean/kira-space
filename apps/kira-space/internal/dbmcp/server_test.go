@@ -10,11 +10,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TestWithPanicRecoveryRecoversAndHidesPanicText: go-sdk runs every tool handler in its
-// own goroutine with no recover() of its own, so an unguarded panic (nil deref, index out of
-// range) would kill the whole desktop app. The wrapper must recover, log the stack, and return a
-// generic IsError result that never repeats the panic value — on a masked connection that value
-// could carry a row's own data (mirrors maskedToolError's posture).
+// go-sdk handlers have no recover(); the wrapper must recover, log the stack and return a generic IsError
+// result without the panic value (it could carry row data).
 func TestWithPanicRecoveryRecoversAndHidesPanicText(t *testing.T) {
 	var logBuf bytes.Buffer
 	s := &Server{log: slog.New(slog.NewTextHandler(&logBuf, nil))}

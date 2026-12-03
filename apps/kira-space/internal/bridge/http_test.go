@@ -20,14 +20,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting is the security assertion — not a CRUD
-// round trip — the same posture the masking commit took for header/body masking
-// (tests/ui/http-raw.spec.ts's "N secret values are shown as {{name}}" case). This proves the fix
-// at the exact point it runs (maskSecrets), then proves it end to end through the real path a live
-// send takes: mask, then Record, then read the raw snapshot_json column back out of a real,
-// migrated SQLite database — the secret's plaintext must appear in neither, the same way
-// TestResponseHistoryRecordStripsWireBeforePersisting (response_history_test.go) proves Wire never
-// reaches the column at all.
+// Security assertion: maskSecrets must mask Redirects and FinalURL, and the snapshot_json column read back
+// from a real migrated SQLite after mask-then-Record must hold no plaintext secret.
 func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiKey}}"
@@ -137,11 +131,8 @@ func TestMaskSecrets_MasksResponseHeadAndHeaders(t *testing.T) {
 	}
 }
 
-// TestMaskSendErr_MasksMessageForTransportAndBadURLErrors: client.go's classifySendErr
-// (transport failure) and resolveURL (bad-URL-parse failure) both build herr.Message from the
-// *resolved* URL — net/http's own *url.Error and url.Parse's own error both embed the URL they
-// were given verbatim. Both shapes are covered since mapHttpError/RunOp.Error() reads herr.Message
-// verbatim either way.
+// classifySendErr (transport) and resolveURL (bad URL) embed the resolved URL in herr.Message via net/http
+// and url.Parse errors; both must be masked since mapHttpError and RunOp.Error() read it verbatim.
 func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	usedSecrets := []apivars.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
@@ -186,12 +177,8 @@ func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 	}
 }
 
-// TestHttpSendFailure_OpLogErrorNeverContainsSecret proves end to end, through the exact
-// path a live failed send takes: RunOp's own err.Error() (host.go) is persisted verbatim to
-// op_log.error by oplog's Wiring — reproduced here against a real Host and a real, migrated SQLite
-// database (storage.Open(), the same helper the redirect masking test above uses) rather
-// than calling maskSendErr in isolation, so a future refactor of RunOp's own error-handling
-// would still be caught.
+// RunOp's err.Error() persists verbatim to op_log.error via oplog's Wiring. Runs against a real Host and
+// migrated SQLite (storage.Open()), not maskSendErr alone, so a RunOp refactor is still caught.
 func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	usedSecrets := []apivars.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
@@ -266,14 +253,8 @@ func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	}
 }
 
-// TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape: apivars.Replacer used to build its
-// strings.Replacer over each secret's own *plaintext*, but a urlencoded body's rendered wire text
-// (resp.Wire.Request) is the *url.QueryEscape'd* form buildURLEncoded/encodeURLEncodedFields
-// produced — url.QueryEscape rewrites space, '+', '@' (among others), so a secret value
-// containing any of them survived masking in cleartext, right next to the pane's own "N secret
-// values shown as {{name}}" claim. Driven through a real httpclient.Send (a real httptest server),
-// not a hand-built Response, so a future change to how the wire text is rendered would still be
-// caught here.
+// apivars.Replacer once matched plaintext, but a urlencoded body's wire text is url.QueryEscape'd (space,
+// '+', '@'), so such secrets leaked. Drives a real httpclient.Send against an httptest server.
 func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
 	// Contains a space, a '+', and an '@' — three of the characters url.QueryEscape rewrites,
 	// exactly the ones the finding calls out.
@@ -323,14 +304,8 @@ func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
 	}
 }
 
-// TestMaskSecrets_MasksPathEscapedSecret: url.QueryEscape's own form of a secret is a second
-// replacer pair, but a secret used in a URL *path* segment (e.g.
-// https://api.example.com/{{secret}}/orders) is percent-encoded via url.PathEscape/EscapedPath()
-// instead, which differs from QueryEscape for several characters —
-// a space becomes %20 via PathEscape but + via QueryEscape. That form wasn't in the replacer and
-// leaked in FinalURL and Wire.Request's request line. Driven through a real
-// httpclient.Send with the secret embedded in a path segment, not a hand-built Response, so a
-// future change to how the URL is rendered would still be caught here.
+// A secret in a URL path segment is percent-encoded by url.PathEscape (space is %20, not '+'), a form the
+// replacer lacked, leaking in FinalURL and the request line. Drives a real httpclient.Send.
 func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
 	// Contains a space — PathEscape rewrites it to %20, QueryEscape to '+', so this value's
 	// path-escaped form is not already covered by the QueryEscape pair.
@@ -382,12 +357,8 @@ func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
 	assertMasked(t, "Wire.Request", resp.Wire.Request)
 }
 
-// TestMaskSecrets_MasksPipedSecretsBase64Form is the worked example: a secret piped through
-// `{{token | base64}}` never puts its plaintext on the wire at all — `UsedSecret.Rendered` is the
-// base64 form apivars.Resolver wrote — so the masking replacer must be built over *that* rendered
-// text, not the secret's plaintext (which would never match anything and leave the base64-encoded
-// credential sitting in every copyable surface, right next to the pane's own "N secret values shown
-// as {{name}}" claim).
+// `{{token | base64}}` never puts plaintext on the wire: UsedSecret.Rendered holds the base64 form, so the
+// replacer must be built over Rendered.
 func TestMaskSecrets_MasksPipedSecretsBase64Form(t *testing.T) {
 	const plaintext = "sk_live_super_secret_token"
 	rendered := base64.StdEncoding.EncodeToString([]byte(plaintext))
@@ -459,11 +430,8 @@ func TestMaskSecrets_MasksBothPlainAndPipedFormsOfOneSecret(t *testing.T) {
 	}
 }
 
-// TestSecretReplacer_LongerRenderedFormIsNotShadowedByAShorterOne: entries must be
-// sorted by len(Rendered) descending before the replacer is built, or a shorter rendered form
-// that is a prefix of a longer one shadows it — strings.Replacer matches at each position by the
-// earliest-listed pattern, not the longest, so listing the short one first would under-mask the
-// long one, leaking its own tail in plaintext right next to a masked placeholder.
+// Entries sort by len(Rendered) descending: strings.Replacer takes the earliest-listed pattern, so a
+// shorter prefix listed first would under-mask the longer form and leak its tail.
 func TestSecretReplacer_LongerRenderedFormIsNotShadowedByAShorterOne(t *testing.T) {
 	// "AB" is a prefix of "ABCDEF" — listed in *ascending* length order here, on purpose, so the
 	// test actually exercises Replacer's own sort rather than happening to pass because the

@@ -26,11 +26,9 @@ func (f *fakeConnsReader) ConnectContext(context.Context, string) (model.Connect
 	return f.connectState, f.connectErr
 }
 
-// TestConnectForQuerySkipsReconnectWhenAlreadyConnected guards the bug: Connect
-// tears a live connection down and reconnects it unconditionally, so run_query calling it on
-// every already-open connection churns the adapter, drops cached metadata and re-runs the
-// pre-connect script on every call. connectForQuery must check StateOf first and only dial
-// Connect when the connection isn't already up.
+// Connect tears down and reconnects unconditionally, so run_query on an open connection would churn the
+// adapter, drop cached metadata and re-run the pre-connect script. connectForQuery must check StateOf
+// first.
 func TestConnectForQuerySkipsReconnectWhenAlreadyConnected(t *testing.T) {
 	conns := &fakeConnsReader{state: model.ConnectionState{ConnectionID: "c1", Status: "connected"}}
 	s := &Server{cfg: Config{Conns: conns}}

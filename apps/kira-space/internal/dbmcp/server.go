@@ -1,12 +1,9 @@
-// Package dbmcp is the local DB MCP server: a protocol front end that lists this app's connections,
-// browses their metadata and runs a query through the existing adapter layer (internal/adapterhost,
-// internal/tree, internal/connections), never a parallel path. Transport is go-sdk/mcp over a
-// loopback-only Streamable HTTP listener (DefaultPort 8766); mcpauth mints and verifies its own
-// bearer token and token file, independent of the rest of the app beyond the Space home.
+// Package dbmcp is the local DB MCP server: lists connections, browses metadata and runs queries through
+// the existing adapter layer (adapterhost, tree, connections), over a loopback-only Streamable HTTP
+// listener (DefaultPort 8766) using go-sdk/mcp. mcpauth owns the bearer token and file.
 //
-// There is no headless binary: the server needs the app's live adapters, keychain-backed secrets
-// and op-log/throttle/cancel machinery, which a second process could not reach without duplicating
-// them. It runs when Kira Space runs, embedded only (internal/bridge/dbmcp.go).
+// No headless binary: it needs the app's live adapters, keychain secrets and op-log/throttle/cancel
+// machinery. Embedded only (internal/bridge/dbmcp.go).
 package dbmcp
 
 import (
@@ -93,11 +90,9 @@ type listWatcher interface {
 	OnListChanged(fn func([]model.ConnectionSummary)) (unsubscribe func())
 }
 
-// MaskRules is dbmcp's own consumer-declared interface over *maskrules.Service. A nil
-// Config.MaskRules is a construction error, not a default (New rejects it, the same way it rejects
-// a nil Approvals): a silently-nil masker would mean every query returns unmasked data with
-// nothing surfacing, exactly the failure mode ExplainThreshold's own comment above guards against
-// for a different field.
+// MaskRules is the consumer-declared interface over *maskrules.Service. A nil Config.MaskRules is a
+// construction error (New rejects it, like nil Approvals): a silent nil would return unmasked data with no
+// signal.
 type MaskRules interface {
 	// MaskSetFor is run_query's render path's own seam — the folded, per-column-name rule map
 	// plus the connection's Masker.
@@ -189,13 +184,9 @@ type Server struct {
 	cfg Config
 	log *slog.Logger
 
-	// tokenMu guards token: Regenerate (bridge.DbMcpService's own restart-recovery action) mutates
-	// it on a live, already-serving instance, concurrently with tokenVerifier reading it on every
-	// in-flight request (http.go). The plaintext is never held here beyond New's own call —
-	// bridge.dbMcpTokenProviderFor persists it to the helper token mirror file itself before
-	// returning it, and the "can Command/Install show" gate reads that file back and verifies it
-	// against TokenRecord() below, rather than an in-memory "this run minted a fresh token" flag
-	// that stayed false, wrongly, across every restart within the token's own TTL.
+	// tokenMu guards token: Regenerate mutates it on a live instance while tokenVerifier reads it per
+	// request. The plaintext is not kept past New; bridge.dbMcpTokenProviderFor persists it to the helper
+	// mirror, and the Command/Install gate verifies that file against TokenRecord().
 	tokenMu sync.RWMutex
 	token   mcpauth.Record
 
@@ -490,14 +481,9 @@ func browseTableSchema(src llmprompts.Source) *jsonschema.Schema {
 	return sch
 }
 
-// withPanicRecovery wraps every MCP tool handler mcp.AddTool registers: go-sdk v1.8.0 runs each
-// request in its own goroutine with no recover(), so a nil deref or index panic in any handler
-// (render.go scanning client SQL, queryplan parsing EXPLAIN output, a mask transform, a tree.Service
-// call) would kill the whole desktop app, every open editor and terminal included, from an
-// authenticated local client. Generic over the handler's args type so all tools share one wrapper;
-// every handler returns `any` (tools.go). The recovered message never repeats the panic value (on a
-// masked connection it could carry row data; mirrors maskedToolError); only the stack goes to the
-// log.
+// withPanicRecovery wraps every tool handler: go-sdk v1.8.0 runs each request in its own goroutine without
+// recover(), so a handler panic would kill the whole desktop app from a local client. The recovered message
+// omits the panic value (it could carry row data on a masked connection); only the stack is logged.
 func withPanicRecovery[In any](s *Server, name string, h func(context.Context, *mcp.CallToolRequest, In) (*mcp.CallToolResult, any, error)) func(context.Context, *mcp.CallToolRequest, In) (*mcp.CallToolResult, any, error) {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in In) (res *mcp.CallToolResult, out any, err error) {
 		defer func() {

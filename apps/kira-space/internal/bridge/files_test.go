@@ -39,11 +39,8 @@ func (d *recordingDialogs) OpenDirectory(req bridge.OpenDirectoryRequest) (strin
 	return d.openDirRes, d.openDirErr
 }
 
-// TestWailsFilterTranslation covers the Electron->Wails filter collapse, whose rules do not
-// compose obviously: Wails' open panel applies ONE flattened extension set, and it has no
-// wildcard at all — it matches a literal ".<ext>" suffix — so any group containing "*" must
-// produce NO filter rather than a literal ".*". Getting that wrong hides every file the user
-// came to pick, and the dialog itself is the only place it would ever show up.
+// Wails' open panel takes one flattened extension set and matches a literal ".<ext>" suffix, so any group
+// containing "*" must produce no filter, not ".*".
 func TestWailsFilterTranslation(t *testing.T) {
 	// wailsFilter is unexported; drive it through ChooseOpen and inspect what reached the dialog.
 	tests := []struct {

@@ -43,12 +43,9 @@ func (s *MaskRulesService) List(args MaskRulesListArgs) ([]model.MaskRule, error
 	return ipcerr.InternalResult(s.Deps.MaskRules.List(args.ConnectionID))
 }
 
-// MaskRulesChangedEvent is ChannelMaskRulesChanged's own payload — schemaChanged's per-connection
-// shape: every window's own `['maskRules', connectionId]` query cache entry (state/maskRules.ts's
-// applyRemote) is written straight from this, no refetch. KeyRegenerated is set only by
-// RegenerateKey below — the one case a receiving window must also drop its own cached correlation
-// key (state/maskRules.ts's correlationKeys), matching what regenerateMaskKey already does for the
-// window that triggered it.
+// MaskRulesChangedEvent is ChannelMaskRulesChanged's payload, written straight into each window's
+// `['maskRules', connectionId]` cache with no refetch. KeyRegenerated is set only by RegenerateKey:
+// receiving windows also drop their cached correlation key.
 type MaskRulesChangedEvent struct {
 	ConnectionID   string           `json:"connectionId"`
 	Rules          []model.MaskRule `json:"rules"`

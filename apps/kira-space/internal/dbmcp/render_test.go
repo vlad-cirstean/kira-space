@@ -561,12 +561,8 @@ func TestRenderKeyValuePageMasksByFieldName(t *testing.T) {
 	}
 }
 
-// TestRenderPageRefusesRiskyResultColumns: a masked connection must refuse a tabular result column
-// whose type can itself carry a whole row or several columns' worth of data (JSON, array,
-// composite/"other") — matching by output column name alone cannot see a masked value smuggled
-// inside one of these, and the existing statement text-scan (maskedColumnRenamedOrHidden) never
-// fires either, since the masked column's own name never appears as plain text in a statement
-// like `SELECT json_agg(t) FROM (...) t`.
+// A masked connection must refuse a column whose type can carry a whole row (JSON, array, composite): name
+// matching and the statement scan cannot see it, e.g. `SELECT json_agg(t) FROM (...) t`.
 func TestRenderPageRefusesRiskyResultColumns(t *testing.T) {
 	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
 
@@ -679,12 +675,8 @@ func TestRefuseRiskyStatementSyntax(t *testing.T) {
 	}
 }
 
-// TestRenderPageRefusesColumnlessKeyValuePage: a keyvalue page whose Field
-// values carry no real per-entry identifier (page.KeyValuePage.FieldsAreColumns=false — a Redis
-// list/set's synthetic display index, a generic console reply with no per-command shape) must be
-// refused when the connection has active mask rules, never silently rendered unmasked under a
-// Field no rule could ever legitimately match — the same fail-closed posture as the document/
-// stream page refusal above.
+// A keyvalue page with FieldsAreColumns=false must be refused under active mask rules, like document and
+// stream pages, not rendered unmasked.
 func TestRenderPageRefusesColumnlessKeyValuePage(t *testing.T) {
 	set := mask.Set{Masker: mask.New(nil), Rules: map[string]mask.Rule{"email": {Kind: mask.KindRedact}}}
 

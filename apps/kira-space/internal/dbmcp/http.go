@@ -14,13 +14,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// closeHTTPGraceTimeout bounds closeHTTP's own graceful Shutdown wait: http.Server.Shutdown given
-// context.Background() blocks until every in-flight handler returns, with no deadline of its own
-// — a run_query handler parked in ApprovalBroker.Request would never return on its own, so an
-// unbounded Shutdown here would hang the whole app-quit path on it. bridge/dbmcp.go's stopLocked
-// unblocks that handler first (AbandonAll before Close), so this deadline is normally never reached
-// — it exists as the hard backstop for whatever ordering mistake or slow handler reaches it
-// anyway, matching mcpinstall/exec.go's own grace-then-force shape.
+// closeHTTPGraceTimeout bounds Shutdown, which blocks until every handler returns and would hang app quit
+// on a handler parked in ApprovalBroker.Request. stopLocked abandons first, so this is the hard backstop;
+// same shape as mcpinstall/exec.go.
 const closeHTTPGraceTimeout = 5 * time.Second
 
 // mcpPath is every `claude mcp add --transport http` example's own convention — ends in "/mcp".
@@ -117,13 +113,9 @@ func bindRequestCancellation(ctx context.Context) (context.Context, context.Canc
 	return ctx, cancel
 }
 
-// bindHTTP binds DefaultPort — never 0.0.0.0, always loopback only — mounts the auth-wrapped
-// Streamable HTTP handler, and records the bound listener. DefaultPort conflict is refused
-// outright, never silently falls back to an OS-assigned ephemeral port. Every existing registration
-// (Command's own text, or whatever the user already ran) names DefaultPort — with no
-// re-registration signal of its own, a fallback would leave that registration pointing at a port
-// another local uid could hold instead, silently receiving Claude Code's own live bearer token on
-// its next connection attempt (the loopback listener is reachable by every local uid).
+// bindHTTP binds loopback only on DefaultPort and refuses a conflict rather than falling back to an
+// ephemeral port: existing registrations name DefaultPort, so a fallback could send Claude Code's live
+// bearer token to another local uid's listener.
 func (s *Server) bindHTTP() error {
 	port := DefaultPort
 	switch p := s.cfg.Port; {

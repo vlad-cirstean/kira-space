@@ -144,15 +144,11 @@ type exemptionArgs struct {
 	Reason string `json:"reason"`
 }
 
-// runQuery builds an adapterhost.ExecuteRequestWire and calls Query.Execute, the method case
-// "data:execute" calls for the console, so throttling, op-logging, cancellation, panic recovery and
-// each adapter's read-only wrap apply with nothing re-implemented. Gate order: resolve the
-// connection; check the declared mode; refuse before connecting when its permission denies; clamp
-// maxRows; connect; tighten-only classifier check (a statement more powerful than its mode is
-// refused, never run); table allow list; claim an exemption; the one EXPLAIN when McpAutoExplain is
-// on and the classifier says read; pre-limits (a hit refuses before any approval); at most one
-// approval, for a prompt verdict on the declared mode; execute (read on the read lane, write and
-// ddl on the main connection); render.
+// runQuery calls Query.Execute, as "data:execute" does for the console, so throttling, op-logging,
+// cancellation, panic recovery and read-only wraps apply. Gate order: resolve connection; check declared
+// mode; refuse before connecting if permission denies; clamp maxRows; connect; tighten-only classifier
+// check; table allow list; claim exemption; one EXPLAIN (McpAutoExplain and read class); pre-limits; at
+// most one approval; execute (read lane, or main connection for write/ddl); render.
 func (s *Server) runQuery(ctx context.Context, req *mcp.CallToolRequest, args runQueryArgs) (*mcp.CallToolResult, any, error) {
 	confirm, refusal := confirmText(args.Confirm, queryNothingRan)
 	if refusal != "" {
@@ -274,11 +270,9 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 			res, out, err = s.readOnlyRefusal(rv.summary, err, mk != nil)
 			return res, out, err, set, true
 		}
-		// A Postgres/MySQL driver error routinely embeds the offending value (a
-		// failed type-cast error names the literal it couldn't parse) — on a connection with
-		// active mask rules, the adapter's raw message could leak a real, unmasked value one row
-		// at a time (SELECT email::int FROM customers LIMIT 1 OFFSET n). Scoped to masked
-		// connections only; an unmasked connection keeps full error detail for debuggability.
+		// Driver errors embed the offending value (a type-cast error names the literal); with mask rules
+		// that leaks real data row by row (`SELECT email::int FROM customers LIMIT 1 OFFSET n`). Masked
+		// connections only; unmasked keep full detail.
 		if mk != nil {
 			res, out, err = maskedToolError(err)
 			return res, out, err, set, true
@@ -327,13 +321,10 @@ func (s *Server) executeAndRender(ctx context.Context, args runQueryArgs, rv que
 	return res, out, err, set, true
 }
 
-// reviewResponse holds the result of a statement that already ran until the user sends or withholds
-// it. Only an approval returns the held result, untouched; every other outcome returns an
-// app-authored error with no row data. The text lives only in the broker entry and this goroutine:
-// no log, op record, snapshot or notification carries it. Both end on every exit (answer, 10 minute
-// timeout, client cancel or disconnect, server stop, quit), so nothing outlives the call. A result
-// over the broker's per-result cap, or one that would push the total over its cap, is withheld
-// unseen.
+// reviewResponse holds an already-run statement's result until the user sends or withholds it. Only
+// approval returns the result; every other outcome returns an app-authored error with no row data. The text
+// lives only in the broker entry and this goroutine, ending on every exit (answer, 10 minute timeout,
+// cancel, stop, quit). A result over the broker's per-result or total cap is withheld unseen.
 func (s *Server) reviewResponse(ctx context.Context, args runQueryArgs, rv queryResolution, rendered maskset, res *mcp.CallToolResult, out any, err error) (*mcp.CallToolResult, any, error) {
 	// go-sdk v1.8.0 (mcp/server.go toolForErr): a regular handler error reaches the client as an
 	// IsError text result carrying err.Error(), so the preview of a bare Go error matches the wire.
@@ -554,11 +545,10 @@ func (s *Server) readOnlyRefusal(summary model.ConnectionSummary, err error, mas
 	return errResult(fmt.Sprintf("the database refused a write on the read-only connection: %s. Use mode=write or mode=ddl. Connection %q allows: %s", err.Error(), summary.Name, allowed))
 }
 
-// planForCall makes the call's one EXPLAIN when the connection has McpAutoExplain on and the classifier
-// says the statement is a read. Class, not the declared mode: a SELECT declared write would otherwise
-// skip the check. It runs before checkLimits so one plan feeds the limit, the dialog and the result.
-// A failure is kept in rv.planErr and the expensive_query limit fails closed on it; a call exempted from
-// expensive_query is being approved anyway, so its failure degrades to no plan.
+// planForCall makes the call's one EXPLAIN when McpAutoExplain is on and the statement classifies as a read
+// (class, not declared mode, else a SELECT declared write skips it). Runs before checkLimits so one plan
+// feeds limit, dialog and result. A failure lands in rv.planErr and expensive_query fails closed; if
+// exempted, it degrades to no plan.
 func (s *Server) planForCall(ctx context.Context, args runQueryArgs, rv *queryResolution, ex *claimedExemption) {
 	if !rv.summary.McpAutoExplain || rv.class != adapters.ClassRead {
 		return
@@ -737,11 +727,9 @@ func (s *Server) awaitExplainApproval(ctx context.Context, args explainQueryArgs
 	return resummary, nil, nil, nil, false
 }
 
-// explainQuery plans one SELECT/WITH statement without running it (the gate order):
-// resolve → kind support → explainability → read-mode deny (before connecting) → connect →
-// classify-assert every composed statement as a read → verdict on the read mode (prompt
-// raises the approval with the agent's SQL marked as an explain) → execute → parse → project, dropping Raw
-// unless IncludeRaw.
+// explainQuery plans one SELECT/WITH without running it. Gate order: resolve, kind support, explainability,
+// read-mode deny (before connecting), connect, assert composed statements are reads, verdict on read mode,
+// execute, parse, project (Raw only with IncludeRaw).
 func (s *Server) explainQuery(ctx context.Context, _ *mcp.CallToolRequest, args explainQueryArgs) (*mcp.CallToolResult, any, error) {
 	summary, m, msg, err := s.explainPreflight(args)
 	if err != nil {

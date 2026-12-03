@@ -19,11 +19,9 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// CodeWorkspaceService is the whole bound surface: repo import/rename/remove, the two read
-// primitives (ReadFile, ReadDiff), and OpenWorkspace/CloseWorkspace/ReadDiff. WriteFile is the
-// only method that writes into a repository's working tree (an edited file, hash-guarded and
-// atomic); every git invocation below goes through internal/codeworkspace, which builds every
-// Spec with ReadOnly: true.
+// CodeWorkspaceService is the bound surface for repo management, file reads and workspace open/close.
+// WriteFile is the only working-tree writer (hash-guarded, atomic); all git calls go through
+// internal/codeworkspace with ReadOnly: true.
 type CodeWorkspaceService struct {
 	Deps appcore.Deps
 	// Discovery/Runner mirror gitrpc's own seam (Deps.Discovery/Deps.Runner) rather than reusing
@@ -571,11 +569,9 @@ type CodeSearchEventErr struct {
 	Message string `json:"message"`
 }
 
-// CodeSearchEvent is ChannelCodeSearch's own payload (packages/shared/domain/repo.ts's
-// codeSearchEventSchema, field for field) — one coalesced batch of a repository-wide search's
-// file groups. seq is the index of the first file group in this batch (the renderer merges
-// by path, not by seq, but the field stays for the same future-reviewer-detects-a-gap reason
-// GrpcCallEvent's own seq exists); stats/error are set only on the terminal event.
+// CodeSearchEvent is ChannelCodeSearch's payload: one coalesced batch of file groups. seq is the first
+// group's index (the renderer merges by path; seq lets it detect gaps). stats/error are set only on the
+// terminal event.
 type CodeSearchEvent struct {
 	SearchID string                      `json:"searchId"`
 	Seq      int                         `json:"seq"`
@@ -591,11 +587,8 @@ type searchCoalescerFinal struct {
 	errInfo *CodeSearchEventErr
 }
 
-// searchCoalescer is grpcCoalescer's own rules (bridge/grpc.go), both now thin wrappers around
-// appevent.Coalescer, with one difference: it flushes on an accumulated *match* count
-// across possibly many file groups, not a message count, since one file group can itself carry up
-// to MaxMatchesPerFile matches — expressed here as the generic Coalescer's own sizeOf function. It
-// also tracks nextSeq itself, the same way grpcCoalescer does, since only these two need it.
+// searchCoalescer wraps appevent.Coalescer like grpcCoalescer, but flushes on accumulated match count (a
+// file group holds up to MaxMatchesPerFile) and tracks nextSeq itself.
 type searchCoalescer struct {
 	emit      appcore.Emitter
 	windowKey string

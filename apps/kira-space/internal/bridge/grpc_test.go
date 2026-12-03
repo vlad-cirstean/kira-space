@@ -17,11 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// TestMaskGrpcError_MasksMessageAndPartial is the unit-level assertion, mirroring
-// bridge/http_test.go's TestMaskSendErr_MasksMessageForTransportAndBadURLErrors: a
-// *grpcclient.Error's own Message — and, for a partial stream result, its
-// StatusMessage/Header/Trailer values — must be masked back to {{name}} form before mapGrpcError
-// ever turns it into ipcerr.Error.Details, a copyable surface.
+// A grpcclient.Error's Message, and a partial result's StatusMessage, Header and Trailer, must be masked to
+// {{name}} before mapGrpcError builds ipcerr.Error.Details.
 func TestMaskGrpcError_MasksMessageAndPartial(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiToken}}"
@@ -62,12 +59,8 @@ func TestMaskGrpcError_NoOpWithNothingUsed(t *testing.T) {
 	}
 }
 
-// TestMaskGrpcResult_MasksStatusMessageAndMetadata is maskGrpcError's own success-path sibling: a
-// *successful* call's StatusMessage/Header/Trailer must be masked exactly as an error's own fields
-// are — this test fails against the pre-fix code, which called no masker at all on the success
-// path, so a substituted secret echoed back by the server (a gateway reflecting a header, a status
-// message quoting the credential it rejected on an otherwise-OK transport) reached both the
-// renderer and api_grpc_history.snapshot_json unmasked.
+// A successful call's StatusMessage, Header and Trailer must be masked, so an echoed secret reaches neither
+// the renderer nor api_grpc_history.snapshot_json.
 func TestMaskGrpcResult_MasksStatusMessageAndMetadata(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiToken}}"
@@ -171,11 +164,8 @@ func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *storage.DB, seed
 	return svc, db, seedProbes
 }
 
-// TestRecordGrpcHistory_NeverPersistsResolvedSecrets is the persistence round trip of the masking
-// checklist, mirroring bridge/http_test.go TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting:
-// a call's target, metadata and message JSON can carry a resolved secret when grpcclient.Unary or
-// ServerStream use them, but recordGrpcHistory gets the unresolved args, so api_grpc_history, read
-// back raw from a real migrated SQLite database, must still say {{name}}.
+// Reads api_grpc_history raw from a real migrated SQLite: it must hold {{name}}, since recordGrpcHistory
+// receives the unresolved args.
 func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 	svc, db, seedProbes := newGrpcServiceForTest(t)
 	const secretToken = "sk_live_super_secret_token"
@@ -235,11 +225,8 @@ func TestRecordGrpcHistory_NeverPersistsResolvedSecrets(t *testing.T) {
 	}
 }
 
-// TestResolveGrpcCallSource_ResolvesTargetAndMetadataInProtoDescriptorMode: the old
-// resolveGrpcSource (Describe's own stage 2) short-circuited on any non-reflection descriptor mode
-// — correct for Describe (a .proto file needs no target), wrong for Call, which reuses the exact
-// same function and always needs a real network target and its metadata resolved, .proto schema
-// source or not. resolveGrpcCallSource is Call's own replacement, with no such short-circuit.
+// Call needs target and metadata resolved even with a .proto descriptor source; Describe's
+// resolveGrpcSource skips that.
 func TestResolveGrpcCallSource_ResolvesTargetAndMetadataInProtoDescriptorMode(t *testing.T) {
 	svc, _, seedProbes := newGrpcServiceForTest(t)
 	const secretHost = "internal-secret-host.example.com"
@@ -330,14 +317,8 @@ service Echo {
 }
 `
 
-// TestRunServerStream_MasksDialTargetSecretBeforeEmittingErrorEvent: a failed
-// streaming call used to emit its terminal error event (the push channel, the renderer's own
-// preferred error source over Call's return value — views/grpcrequest/state.ts) before Call's own
-// maskGrpcError ever ran, so a secret substituted into the dial target leaked straight to the
-// renderer unmasked. runServerStream now masks before emitting; this dials a real (unreachable)
-// TCP port with the secret spelled directly into the target, so grpcclient.ServerStream's own
-// dial-failure message — which embeds the literal address it tried — is exactly the vector this
-// proves closed, with no server or reflection round trip required.
+// A failed streaming call must mask its terminal error event before emitting: the dial-failure message
+// embeds the secret-bearing target. Dials an unreachable TCP port.
 func TestRunServerStream_MasksDialTargetSecretBeforeEmittingErrorEvent(t *testing.T) {
 	const secretHost = "127.0.0.1"
 	protoPath := filepath.Join(t.TempDir(), "echo.proto")
@@ -382,12 +363,8 @@ func TestRunServerStream_MasksDialTargetSecretBeforeEmittingErrorEvent(t *testin
 	}
 }
 
-// raceCheckEmitter is fakeEmitter's own sibling: its EmitTo runs synchronously on
-// the same goroutine coalescer.finish calls it from (flushLocked's own EmitTo call, under
-// c.mu) — exactly mirroring the renderer's own wake-up, which is likewise driven directly off
-// this event with no delay of its own. On the terminal (Done) event it snapshots whether
-// GrpcHistory already has a row for this tab, the same query a History pane's own immediate
-// re-list (noteRecorded -> load) would run the instant it is woken by this same event.
+// raceCheckEmitter emits synchronously from coalescer.finish and, on the terminal event, snapshots whether
+// GrpcHistory already has the tab's row, as a History re-list would.
 type raceCheckEmitter struct {
 	history *repos.GrpcHistoryRepo
 	tabID   string
@@ -411,12 +388,8 @@ func (r *raceCheckEmitter) EmitTo(windowKey string, name string, data any) {
 }
 func (r *raceCheckEmitter) EmitFocused(name string, data any) {}
 
-// TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent: a streaming call's renderer wakes
-// on runServerStream's terminal event, not Call's return. If the row records after that event, an
-// open History pane can re-list in reaction and be answered before the insert lands, dropping the
-// finished call until an unrelated refresh. The test swaps in a fake serverStreamFn (the ordering
-// is purely Go-side) and an emitter that checks, synchronously when the terminal event fires,
-// whether the row exists.
+// The row must record before the terminal event, or an open History pane can re-list and miss it. Swaps in
+// a fake serverStreamFn and an emitter that checks at the terminal event.
 func TestRunServerStream_RecordsHistoryBeforeEmittingTerminalEvent(t *testing.T) {
 	svc, _, _ := newGrpcServiceForTest(t)
 

@@ -20,16 +20,11 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// CollectionsService follows QueriesService (a typed-struct wrapper per method with an explicit
-// guard and ipcerr translation). Go reads and writes the file: CHUNK_THRESHOLD is 512 KiB with a
-// serial fetch per chunk and a refusal above a 64 MiB assembled body, so a 10-50 MB collection
-// through the renderer would be 20-100 serial round trips and, above the ceiling, an unattributable
-// "assembled body too large". No op-log row and no new op kind: the ring-and-Stop machinery of
-// ARCHITECTURE.md's ~150 ms invariant is ViewChrome + useRunState(tabId), per tab, and an import
-// from the left panel has no tab, so joining the op log would add an Operations-panel row nobody
-// is watching. Cancelling one all-or-nothing local transaction has no useful semantics either. The
-// panel header action carries a spinner, and Wails runs each bound call on its own goroutine, so a
-// long import blocks only that call.
+// CollectionsService wraps each method with a guard and ipcerr translation, like QueriesService. Go reads
+// and writes the file: the renderer path (512 KiB chunks, serial fetch, 64 MiB ceiling) means 20-100 round
+// trips for a 10-50 MB collection. No op-log row: the ring-and-Stop machinery is per tab, and a left-panel
+// import has no tab. Wails runs each bound call on its own goroutine, so a long import blocks only that
+// call.
 type CollectionsService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
@@ -635,11 +630,9 @@ func writeExportFile(path string, write func(io.Writer) error) error {
 	return nil
 }
 
-// ExportReport is Export's answer — a secret is written valueless, and SecretCount is what lets
-// the renderer say so once, rather than that being a fact only discoverable by opening the file.
-// SkippedGrpc: Postman Collection v2.1 has no representation for a gRPC request, so every
-// protocol='grpc' item is skipped and the skip is reported — silently dropping requests from an
-// export would be the worst possible reading of "faithful round-trip".
+// ExportReport: a secret is written valueless and SecretCount tells the renderer. SkippedGrpc counts gRPC
+// items skipped, since Postman v2.1 cannot represent them; skipping silently would break the round-trip
+// promise.
 type ExportReport struct {
 	SecretCount int `json:"secretCount"`
 	SkippedGrpc int `json:"skippedGrpc"`

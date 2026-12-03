@@ -106,11 +106,8 @@ type fakeMaskRulesNone struct{}
 func (fakeMaskRulesNone) MaskSetFor(string) (mask.Set, error)   { return mask.Set{}, nil }
 func (fakeMaskRulesNone) List(string) ([]model.MaskRule, error) { return nil, nil }
 
-// TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait: summary/verdict
-// are resolved before ApprovalBroker.Request's own up-to-2-minute wait, and were never re-checked
-// after Approve landed. A user reacting to an unexpected write prompt by tightening the
-// connection's write mode to deny, then someone (or the same person) approving the now-stale
-// prompt, must not run the statement anyway.
+// Verdict is resolved before ApprovalBroker.Request's wait (up to 2 minutes) and was not re-checked after
+// approval: tightening the write mode to deny mid-wait must still stop the statement.
 func TestRunQueryRefusesApprovedWriteAfterPermissionRevokedMidWait(t *testing.T) {
 	conns := &fakeConnsMutable{summary: model.ConnectionSummary{
 		ID: "c1", Name: "conn", Kind: "sqlite", McpEnabled: true,
