@@ -351,17 +351,18 @@ export function buildRowPlan(
 
 /**
  * Re-expresses `base` (store-row coordinates) as a `LayoutInput` in `plan`'s display-row
- * coordinates so `lanes.ts` runs on display rows.
+ * coordinates so `lanes.ts` runs on display rows. Each parent link classifies by the two rows'
+ * containing display rows:
  *
- * Each parent link classifies by the two rows' containing display rows:
  * - downward (`parentDisplayRow > displayRow`): kept, deduplicated per row, since a placeholder
- *   folds several hidden parents into one row and two on one later row must not become two lanes.
+ * folds several hidden parents into one row and two on one later row must not become two lanes;
+ *
  * - internal (equal, inside a collapsed placeholder): dropped, hidden commits draw no lane to each
- *   other.
+ * other;
+ *
  * - upward cannot occur: display order is topological.
  *
  * An unresolved parent (`-1`) stays downward, never deduplicated: each is a distinct future edge.
- *
  * Returns a fresh `LayoutInput` over `[0, plan.length)`: a full relayout, so `resolvedParentSlots`
  * is empty.
  */

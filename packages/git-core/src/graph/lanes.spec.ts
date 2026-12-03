@@ -22,10 +22,7 @@ import {
  * row 5, the merge base. Row 3's edge claimed feature's lane to row 5, disconnected from where it
  * converges, so it is patched to bend into row 5's lane.
  *
- * Six commits, topo order (row 0 newest), single-parent except the root:
- *   row 0 --> row 1 --> row 4 --\
- *                                 row 5 (root)
- *   row 2 --> row 3 -------------/
+ * Six commits, topo order (row 0 newest), single-parent except the root.
  *
  * Run once as a single pass and once paged in two calls split between row 3 and row 5, so the patch
  * travels through `LayoutChunk.patches`. Row 3's edge (global index 3) is patched twice across the

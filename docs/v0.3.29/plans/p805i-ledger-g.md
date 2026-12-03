@@ -27,6 +27,33 @@
 - internal/shell/closeflush.go:55 (137 words): multi-step invariant, close flush with upstream workaround.
 - apps/kira-space/tests/ui/studio/support/tooltip.ts:10 (135 words): upstream-bug workaround, reka tooltip hover.
 - apps/kira-space/frontend/src/studio/views/shared/slick/kiraSlickGrid.ts:97 (140 words): upstream coupling, slickgrid bump checklist.
+- apps/kira-space/internal/gitprepare/doc.go:1 (195 words): package doc, spawn guards and security model.
+- internal/sqlitex/sqlitex.go:16 (131 words): measured pragma choices, upstream driver behaviour.
+- apps/kira-space/tests/ui/studio/support/measure.ts:78 (130 words): measurement method, scheduling-wait rationale.
+- packages/git-ui/src/graph/layoutClient.ts:1 (129 words): wire contract, copy versus transfer and worker fallback.
+- apps/kira-space/frontend/src/studio/api/state/history.ts:8 (126 words): key format and observer enable invariant.
+- apps/kira-space/internal/adapters/adapter.go:1 (123 words): package doc, adapter rule list.
+- packages/api-core/src/http/curl/tokenize.ts:37 (112 words): grammar, tokenize steps.
+- packages/shared/domain/collections.ts:12 (117 words): file format, mirror boundaries and parse point.
+- apps/kira-space/internal/flowharness/harness.go:1 (94 words): package doc, real versus faked seams.
+- packages/git-core/src/graph/lanes.spec.ts:20 (102 words): ASCII diagram scenario with paged patch case.
+- packages/workbench/src/editor/monacoTheme.ts:7 (111 words): upstream-bug workaround, WebKit colour serialization.
+- apps/kira-space/frontend/src/repo/git/viewStateStore.ts:1 (112 words): multi-step invariant, mount restore and eager-graph constraint.
+- apps/kira-space/frontend/src/views/repo/language.ts:1 (111 words): file format, exceptions table.
+- apps/kira-space/tests/unit/ade-v2-board-parity.spec.ts:33 (112 words): multi-step invariant, parity normalizations.
+- packages/shared/domain/http.ts:110 (102 words): file format, Postman mapping rules.
+- apps/kira-space/internal/adapters/errors.go:341 (113 words): security model, comment stripping and write detection.
+- packages/git-core/src/graph/rowPlan.ts:352 (110 words): state table, parent link classes.
+- apps/kira-space/frontend/src/views/repo/reviewDecorations.ts:1 (112 words): multi-step invariant, decoration coordinates.
+- packages/workbench/src/behaviour/asyncAction.ts:11 (108 words): multi-step invariant, action composables.
+- apps/kira-space/internal/githost/github/doc.go:1 (107 words): package doc, credential rule.
+- internal/metrics/ticker.go:17 (105 words): measured decision, upstream process behaviour.
+- apps/kira-space/frontend/src/studio/bridge/apiControl.ts:55 (109 words): wire contract, scope fields.
+- packages/git-core/src/model/diff.ts:80 (104 words): state table, row to line mapping.
+- scripts/codegraph-duplicates.ts:2 (70 words): grammar, sweep definitions.
+- apps/kira-space/internal/graphplane/plane.go:1 (68 words): package doc, wire format of frames.
+- packages/theme/src/tokens.css:190 (64 words): file format, palette recipe table.
+- scripts/release-on-merge.sh:2 (67 words): usage grammar, subcommands and exit codes.
 
 ## Cross-stream
 

@@ -14,21 +14,18 @@ import (
 )
 
 // BuildDSN sets startup pragmas in the DSN query string, not Exec after Open, so every pooled
-// connection carries them (modernc.org/sqlite).
+// connection carries them (modernc.org/sqlite). Two deliberate ones, measured against the pinned
+// driver:
 //
-// Two deliberate ones, measured against the pinned driver:
-//   - _auto_vacuum applies only to a brand-new database (reads back 2), inert on an existing one
-//     (0), so
-//     no version gate is needed. INCREMENTAL, not FULL: FULL reorganises pages every commit, a
-//     constant
-//     cost on a store that commits on each debounced save; INCREMENTAL leaves the reclaim to
-//     startup
-//     maintenance.
-//   - journal_size_limit(4194304) truncates the -wal file after a commit instead of keeping its
-//     high-water mark (the default is -1). 4 MiB is derived: 1,000 pages at 4 KiB is what the WAL
-//     reaches between automatic checkpoints, so an ordinary WAL is never truncated. The driver has
-//     no
-//     shorthand; the generic _pragma= list applies before _journal_mode and reads back correctly.
+// _auto_vacuum applies only to a brand-new database (reads back 2, inert on an existing one at 0),
+// so no version gate is needed. INCREMENTAL, not FULL: FULL reorganises pages every commit, a
+// constant cost on a store committing each debounced save; INCREMENTAL leaves reclaim to startup
+// maintenance.
+//
+// journal_size_limit(4194304) truncates the -wal file after a commit instead of keeping its
+// high-water mark (default -1). 4 MiB is derived: 1,000 pages at 4 KiB is what the WAL reaches
+// between automatic checkpoints, so an ordinary WAL is never truncated. The driver has no
+// shorthand; the generic _pragma= list applies before _journal_mode and reads back correctly.
 func BuildDSN(path string) string {
 	q := url.Values{}
 	q.Set("_busy_timeout", "5000")

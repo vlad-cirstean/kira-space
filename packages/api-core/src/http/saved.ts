@@ -1,13 +1,10 @@
 import type { HttpSavedRequest } from '@kira/shared/domain/collections';
 import { HTTP_METHODS, type HttpMethod, type HttpRequestTabState } from '@kira/shared/domain/http';
 
-// Two views of one request exist: api_items.request_json (saved) and tabs.state_json (the tab's,
-// autosaved on a 1 s debounce). They are not merged:
-//   - Autosaving into the collection row would make "open a saved request and try something"
-//     destructive and leave no Revert.
-//   - No stored dirty flag: dirtiness is toSavedRequest(state) compared with the saved document, a
-//     pure function that cannot be stale.
-// Pure and DOM-free, like url.ts.
+// api_items.request_json (saved) and tabs.state_json (autosaved on a 1 s debounce) stay unmerged:
+// autosaving into the collection would make trying a variant destructive with no Revert. No stored
+// dirty flag: dirtiness is toSavedRequest(state) compared with the saved document, which cannot be
+// stale. Pure and DOM-free.
 
 /**
  * The request half of tab state; dropping the four UI-only fields plus itemId/name keeps resizing a

@@ -37,15 +37,14 @@ const SHELL_OPERATORS = new Set(['|', '||', '&', '&&', ';', '>', '>>', '<', '#']
 /**
  * Turns pasted curl text into `argv`.
  *
- * 1. `shlex.split` does the lexing (quotes, escapes, ANSI-C `$'...'`). An unterminated quote or
- *   trailing escape throws; the throw is caught and returned as `{ok:false, error}`, a legible
- *   parse error.
- * 2. A leading token equal to `curl` or ending `/curl` is dropped silently (a paste including the
- *   command name). Anything else stays: the flag table (parse.ts) decides meaning, so a fragment
- *   starting at `-X POST` parses with no special case, and an unexpected leading word becomes a
- *   non-flag argument for the URL-pick and multiple-urls rule (the warning union is closed).
- * 3. The walk stops at the first bare shell operator, keeping every token before it and emitting a
- *   `shell-operator` warning naming what was dropped.
+ * 1. `shlex.split` does the lexing (quotes, escapes, ANSI-C `$'...'`); an unterminated quote or
+ * trailing escape throws, caught and returned as `{ok:false, error}`. 2. A leading token equal to
+ * `curl` or ending `/curl` is dropped silently (a paste including the command name). Anything else
+ * stays: the flag table (parse.ts) decides meaning, so a fragment starting at `-X POST` parses with
+ * no special case, and an unexpected leading word becomes a non-flag argument for the URL-pick and
+ * multiple-urls rule (the warning union is closed). 3. The walk stops at the first bare shell
+ * operator, keeping every token before it and emitting a `shell-operator` warning naming what was
+ * dropped.
  */
 export function tokenize(text: string): TokenizeResult {
   // shlex reads `\` before `\r` as an escaped `\r` token, so CRLF continuations would leak "\r"

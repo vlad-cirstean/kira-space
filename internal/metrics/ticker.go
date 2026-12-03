@@ -14,14 +14,13 @@ var HelperNeedles = []string{"com.apple.WebKit", "webkitgtk", "bwrap"}
 
 const Interval = 5 * time.Second
 
-// RescanEvery is how many Interval ticks pass between CachedPIDs' full process-table resolves.
-// One, every tick: a larger value (12, 60s) saved rescans but cost correctness.
+// RescanEvery is how many Interval ticks pass between CachedPIDs' full process-table resolves: one,
+// every tick, since a larger value (12, 60s) saved rescans but cost correctness.
 //
-//   - CachedPIDs.revalidate only drops pids, so a process that appears after a resolve is
-//     invisible until the next one.
-//   - The priming sample forces the first resolve at startup, on macOS before WKWebView spawns
-//     com.apple.WebKit.{WebContent,Networking,GPU}: the status bar showed the Go process alone for
-//     the first minute. The hole reopens whenever a WebContent process is replaced.
+// CachedPIDs.revalidate only drops pids, so a process that appears after a resolve is invisible
+// until the next one. The priming sample forces the first resolve at startup, on macOS before
+// WKWebView spawns com.apple.WebKit.{WebContent,Networking,GPU}: the status bar showed the Go
+// process alone for the first minute. The hole reopens whenever a WebContent process is replaced.
 //
 // The saved cost is not real: a full AppProcessSet resolve over 472 processes measures 1.9 ms
 // against a 5 s Interval, a 0.04% duty cycle.
