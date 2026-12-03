@@ -1,13 +1,14 @@
 import type { QueryClient } from '@tanstack/vue-query';
 import type { BoardChangedEvent } from './wire';
 
-/** A board push with every field settled: `refs` true and `taskIds` null (all) unless the payload says otherwise. */
+/** A board push with every field settled: `refs` true, `taskIds` null (all) unless the payload says
+ * otherwise. */
 export interface BoardChange {
   refs: boolean;
   taskIds: string[] | null;
 }
 
-/** Reads a board push payload; none, an unknown shape or an empty `taskIds` (the Go doc: any task may have changed) means everything changed. */
+/** Reads a push payload; none, unknown shape or empty `taskIds` means everything changed. */
 export function normalizeBoardEvent(raw: BoardChangedEvent | null | undefined): BoardChange {
   return {
     refs: raw?.refs !== false,
@@ -15,7 +16,8 @@ export function normalizeBoardEvent(raw: BoardChangedEvent | null | undefined): 
   };
 }
 
-/** Invalidates a per-task query family (`[...prefix, taskId, ...]`): only the pushed tasks when the push names them, else the whole family. */
+/** Invalidates a per-task query family (`[...prefix, taskId, ...]`): pushed tasks only, else the
+ * whole family. */
 export function invalidateTaskFamily(
   queryClient: QueryClient,
   prefix: readonly unknown[],

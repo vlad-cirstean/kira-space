@@ -57,8 +57,8 @@ export function getJson<T>(path: string, params?: Record<string, string | number
 
 interface PostOptions {
   signal?: AbortSignal;
-  /** One UUID per user intent, reused on retry: the server replays the first result.
-   * Required by every write route. */
+  /** One UUID per user intent, reused on retry so the server replays the first result; every write
+   * route requires it. */
   idempotencyKey?: string;
 }
 

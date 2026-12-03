@@ -25,7 +25,7 @@ export function useTaskFilesListing(branchId: MaybeRefOrGetter<string>) {
   });
 }
 
-/** One worktree file. A refetch sends the previous stat; an unchanged answer keeps the prior text. */
+/** One worktree file; an unchanged answer to a refetch keeps the prior text. */
 export function useTaskFileRead(
   branchId: MaybeRefOrGetter<string>,
   path: MaybeRefOrGetter<string>,
@@ -46,7 +46,7 @@ export function useTaskFileRead(
       enabled: id !== '' && p !== '',
       staleTime: 0,
       refetchOnWindowFocus: true,
-      // A remount re-reads: the editor is rebuilt each time, so nothing is kept past unmount.
+      // A remount re-reads: the editor is rebuilt, so nothing is kept past unmount.
       gcTime: 0,
     };
   });

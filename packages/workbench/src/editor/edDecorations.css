@@ -1,7 +1,5 @@
-/* App-owned `{{variable}}` classes both engines paint: MonacoHost's tokenizer output and
-    AutocompleteField's `v-html` overlay. Selectors anchor on
-    `.monaco-host`/`.highlight-overlay` (0,2,0): Monaco's runtime `.mtk*` style ties a bare
-    (0,1,0) class on injection order and won (api-ui-consistency.spec.ts caught it). */
+/* `{{variable}}` classes for MonacoHost tokens and AutocompleteField's overlay. Anchored at
+   (0,2,0): Monaco's `.mtk*` ties a bare (0,1,0) class on injection order. */
 .monaco-host .kira-ed-var,
 .highlight-overlay .kira-ed-var {
   color: var(--kira-var-resolved);
@@ -24,8 +22,8 @@
   text-decoration: underline wavy var(--kira-warn);
 }
 
-/* Underlay (AutocompleteField ranges-only): the native field paints the glyphs, so a reference is a
-   tint behind them, never coloured text. (0,3,0) beats the (0,2,0) colour rules above. */
+/* Underlay (ranges-only field): the native field paints glyphs, so a reference is a tint behind
+   them. (0,3,0) beats the (0,2,0) colour rules above. */
 .highlight-overlay.is-underlay .kira-ed-var,
 .highlight-overlay.is-underlay .kira-ed-var-secret {
   color: transparent;

@@ -1,8 +1,8 @@
 import type { CommitStore } from '@kira/git-core';
 import { type ShallowRef, shallowRef } from 'vue';
 
-/** Selects by sha as well as row: a re-walk renumbers rows. A sha not found clears
- * selection: a different commit at the same row is dangerous with destructive row actions. */
+/** Selects by sha as well as row: a re-walk renumbers rows. An unfound sha clears selection, never
+ * lands on another commit. */
 export class SelectionState {
   readonly row: ShallowRef<number> = shallowRef(-1);
   readonly sha: ShallowRef<string | null> = shallowRef(null);
@@ -13,8 +13,8 @@ export class SelectionState {
     this.#store = store;
   }
 
-  /** Out of range (including an empty store) clears instead of throwing: a stale row index
-   * from before a reset is normal. */
+  /** Out of range (empty store too) clears instead of throwing: a stale row index after a reset is
+   * normal. */
   select(row: number): void {
     if (row < 0 || row >= this.#store.rowCount) {
       this.clear();

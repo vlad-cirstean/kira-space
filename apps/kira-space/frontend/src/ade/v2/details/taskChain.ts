@@ -11,16 +11,16 @@ export interface ChainSources {
   audit: readonly DbAuditEntry[];
 }
 
-// `layer` names the toggle that governs an entry: `chain` always shows, `timeline` only with the
-// Timeline toggle on, `audit` only with the Studio toggle on.
+// `layer` names the governing toggle: `chain` always shows, `timeline` needs Timeline on, `audit`
+// needs Studio on.
 export type ChainEntry =
   | { kind: 'handover'; layer: 'chain'; key: string; at: number; handover: Handover }
   | { kind: 'proof'; layer: 'chain'; key: string; at: number; proof: TaskProof }
   | { kind: 'event'; layer: 'timeline'; key: string; at: number; event: TimelineEvent }
   | { kind: 'audit'; layer: 'audit'; key: string; at: number; audit: DbAuditEntry };
 
-// Same millisecond: a proof with a markdown step, a handover, any other proof, a Studio action, an event,
-// task creation last.
+// Same millisecond: a proof with a markdown step, handover, other proof, Studio action, event, task
+// creation last.
 function rank(e: ChainEntry): number {
   if (e.kind === 'handover') return 1;
   if (e.kind === 'audit') return 3;

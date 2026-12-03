@@ -8,8 +8,8 @@ import { t } from '@theme/i18n';
 import { useIntervalFn } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 
-// One status block for a worktree prepare script, shared by ADE and the git UI. Output goes in the
-// default slot, an action such as Retry in `actions`.
+// Status block for a worktree prepare script (ADE and git UI): output in the default slot, an
+// action such as Retry in `actions`.
 const props = defineProps<{
   state: 'running' | 'ready' | 'failed';
   title: string;

@@ -4,8 +4,8 @@ import { EdgeLabelRenderer, type EdgeProps } from '@vue-flow/core';
 import { computed } from 'vue';
 import { type EdgeData, NODE_H, type Point, RANK_SEP } from '../board/workflowGraph';
 
-// A route between steps, grouped by target, toned by its results (all ok green, all not ok red, mixed neutral). Forward edges run orthogonal, jogging in the gap between ranks;
-// a loop edge runs in the canvas's left gutter, enters the target from above, dashed, with its budget.
+// Edges grouped by target, toned by results (ok green, not ok red, mixed neutral); a loop edge runs
+// dashed in the left gutter.
 const props = defineProps<EdgeProps<EdgeData>>();
 const d = computed(() => props.data as EdgeData);
 const TONE_STROKE = {

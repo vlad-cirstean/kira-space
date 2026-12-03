@@ -7,8 +7,8 @@ import type { CardModel } from '../plan/usePlanModel';
 import { usePrefetchRunPreview } from './runPreview';
 import { useTaskAction } from './useTaskAction';
 
-// The task's step action: `▶ Run`, `▶ <Step>`, `Resume <Step>`, `Take over`, `Approve`, `Retry`, `Next stage ›`, `Finish`, `Archive`; nothing otherwise.
-// `icon` renders an icon button (Plan card header) with the label in the tooltip; both take the action's tone outline.
+// The task's step action, none when nothing applies; `icon` makes an icon button with the label as
+// tooltip.
 const props = defineProps<{ card: CardModel; icon?: boolean }>();
 const { action, perform, busy } = useTaskAction(() => props.card);
 const prefetch = usePrefetchRunPreview();

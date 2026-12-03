@@ -25,8 +25,8 @@ export function orderedTools(tools: readonly string[]): string[] {
   return BUILTIN_TOOLS.filter((t) => tools.includes(t));
 }
 
-/** The `--allowedTools` words a smart script grants, as the run will pass them (internal/scripts
- *  ToolArgs); the run dialog shows the server's own answer. */
+/** The `--allowedTools` words a smart script grants, as the run passes them (internal/scripts
+ * ToolArgs). */
 export function allowedToolsOf(s: SmartSettings): string[] {
   const out: string[] = [];
   for (const t of orderedTools(s.tools)) {

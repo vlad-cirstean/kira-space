@@ -87,8 +87,8 @@ function onSearchOpen(
   requestReveal(taskFileTabId(branchId.value, path), reveal);
 }
 
-// The engine-side worktree session lives while the window shows it; leaving the branch or closing
-// the window releases it with the branch's search. A native close is released in Go too.
+// The worktree session lives while the window shows it; leaving the branch or closing releases it;
+// a native close releases it in Go.
 function release(id: string): void {
   if (id === '') return;
   searchStore.cancelSearch(id);

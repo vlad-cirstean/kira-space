@@ -17,8 +17,8 @@ export function useTreeVirtualRows<T extends StickyRowLike & { key: string }>(op
     keepScroll: opts.keepScroll,
   });
 
-  // Three rows, further clamped so a deliberately short panel never spends more of its own
-  // height on the band than it has rows to spare.
+  // Three rows, clamped so a short panel never spends more height on the band than it has rows to
+  // spare.
   const stickyMaxRows = computed(() =>
     Math.max(
       0,

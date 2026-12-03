@@ -1,6 +1,6 @@
 import type { Workflow, WorkflowStep } from '../wire';
 
-// A step with `use` set references a library step; fields that differ from it are its overrides.
+// A step with `use` set references a library step; differing fields are overrides.
 
 /** In the order the inspector lists them. */
 const OVERRIDABLE = [

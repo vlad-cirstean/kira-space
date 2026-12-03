@@ -12,8 +12,8 @@ export interface Options {
   modeTab: (page: Page) => ReturnType<Page['locator']>;
 }
 
-// A run is a YAML file. Backend half: termflow TestRunsConfigFile writes the
-// runs-file contract: a valid file, one edited to an error on line 3, and the fixed text.
+// A run is a YAML file. Backend half: termflow TestRunsConfigFile writes a valid file, one edited
+// to error on line 3, and the fix.
 export function registerFileScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
 
@@ -23,7 +23,7 @@ export function registerFileScenarios(env: Env, options: Options): void {
     contract('runs-file', `file#${key}`, { schema: scriptFileViewSchema });
 
   const dialog = (page: Page) => page.locator('[data-testid="run-file-dialog"]');
-  // The form decode of a loaded file: the YAML tab is these tests' subject, the form only has to load.
+  // Form decode of a loaded file: the YAML tab is the subject, the form only has to load.
   const decoded = (view: ReturnType<typeof file>) => ({
     text: view.text,
     value: view.problem ? null : { name: 'Deploy' },

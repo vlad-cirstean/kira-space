@@ -46,8 +46,8 @@ export function useReviewKeep(args: {
   });
 
   if (prefix && kept) {
-    // Rows arrive in chunks; `pending` holds kept shas not yet seen: each chunk expands loaded ones, stream end drops
-    // the rest. Writes wait for the restore to start so setTarget's clear never lands over the kept value.
+    // `pending` holds unseen kept shas, dropped at stream end; writes wait for the restore so
+    // setTarget's clear cannot overwrite them.
     const pending = new Map<string, Set<string>>();
     const scanned = new Map<string, number>();
     const selectedRestored = new Set<string>();

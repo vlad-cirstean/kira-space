@@ -8,8 +8,8 @@ import { onGitRepoEvent } from '../../../repo/git/gitCall';
 import { useGitRepoHold } from '../../../repo/git/repoHolds';
 import type { ReviewSync, ReviewWindowTarget } from '../wire';
 
-/** Remote state is not Kira's, so the query re-reads on focus and when the window's repo ref
- * changes. */
+/** Remote state is not Kira's: the query re-reads on focus and when the window's repo ref changes.
+ */
 export function reviewSyncOptions(branchId: string) {
   return queryOptions({
     queryKey: ['adetask', 'reviewSync', branchId] as const,
@@ -19,8 +19,8 @@ export function reviewSyncOptions(branchId: string) {
   });
 }
 
-/** Either action re-reads the facts and the head badge's change request state; the file list
- * and open diffs follow through ref events. */
+/** Either action re-reads the facts and head badge's change request state; file list and diffs
+ * follow ref events. */
 export function useReviewSync(target: () => ReviewWindowTarget) {
   // The hold keeps the repo open for its ref events.
   useGitRepoHold(() => target().gitRepoId);

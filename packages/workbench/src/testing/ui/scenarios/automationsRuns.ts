@@ -22,8 +22,8 @@ export interface Options {
 export function registerRunsScenarios(env: Env, options: Options): void {
   const { test, contract, ipc: IPC } = env;
 
-  // Automations runs on the mocked bridge. A run's push event is emitted by hand; the
-  // terminal id is the client-generated tab id, read back from the terminalOpen call.
+  // Automations runs on the mocked bridge: push events emitted by hand; terminal id is the client
+  // tab id from the terminalOpen call.
 
   const SCRIPT = {
     id: 'script-1',
@@ -227,8 +227,8 @@ export function registerRunsScenarios(env: Env, options: Options): void {
     expect(control.log().some((e) => e.channel === IPC.terminalOpen)).toBe(false);
   });
 
-  // Contract automations. Backend half: termflow TestScriptRunLifecycle, TestScriptRunNonZeroExit and
-  // TestScriptRunStopAndClose store the script and its finished run for each outcome.
+  // Contract automations. Backend half: termflow TestScriptRunLifecycle, TestScriptRunNonZeroExit,
+  // TestScriptRunStopAndClose.
   const CONTRACT_OUTCOMES = [
     { key: 'done', label: 'Succeeded', reason: undefined },
     { key: 'failed', label: 'Failed', reason: 'exited with status 3' },

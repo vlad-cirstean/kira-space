@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { shortSha } from '@kira/git-core';
-/** `role="listbox"` with `aria-activedescendant` on the input (ARIA combobox; focus never
- * moves), so options have no `tabindex`. Grouping lives in `searchResultsModel.ts`. */
+/** `role="listbox"` with `aria-activedescendant` on the input (focus never moves), so options have
+ * no `tabindex`. */
 import type { GitHostInfo } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';
@@ -55,8 +55,8 @@ function optionClass(option: SearchOption): string {
 
 <template>
   <div data-testid="search-results">
-    <!-- ARIA listbox permits only `option`/`group` children (`aria-required-children`): status line, titles and
-         options sit in this inner div; stale hint, footers and body-search button are siblings. -->
+    <!-- ARIA listbox permits only `option`/`group` children: status, titles and options sit here;
+         hint, footers and body-search button are siblings. -->
     <div :id="SEARCH_LISTBOX_ID" role="listbox" :aria-label="t('common.searchResults.aria')">
       <InlineState v-if="searching" kind="loading" data-testid="search-status">
         {{ t('common.searching.loading') }}

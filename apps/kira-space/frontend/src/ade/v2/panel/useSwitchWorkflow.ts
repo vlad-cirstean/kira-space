@@ -30,7 +30,7 @@ export function useSwitchWorkflow() {
       // E_CONFLICT is the unconfirmed switch: its text names the runs and logs the switch deletes.
       if (!isConflict(err)) throw err;
       // The confirmation covers the counts the dialog names; the backend refuses again if the task
-      // holds more by the time it arrives (a run finished meanwhile).
+      // holds more by then.
       const { runs, logs } = lossCounts(err);
       return confirm.confirm({
         title: t('space.ade.workflowBlock.switch.title'),

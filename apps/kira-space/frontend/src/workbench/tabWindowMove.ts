@@ -44,7 +44,7 @@ export function createTabWindowMove(): TabWindowMove<TabRecord> {
   // Tabs of one move share the bridge's snapshot budget: 4 MiB each, 16 MiB in all.
   const snapshotBudget = (count: number): number =>
     Math.min(MAX_TERMINAL_SNAPSHOT_BYTES, Math.floor(MAX_MOVE_SNAPSHOT_BYTES / Math.max(count, 1)));
-  // A second move while one runs is ignored, so a double drop never holds a terminal twice.
+  // Ignore a second move mid-run: a double drop never holds a terminal twice.
   let moving = false;
 
   async function releaseHeld(ids: readonly string[]): Promise<void> {

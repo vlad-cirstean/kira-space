@@ -11,8 +11,8 @@ import { useAdeTerminalsStore } from './adeTerminals';
 
 let activated = false;
 
-// A watcher created while a component is the current instance pins that component, and through it the whole mounted tree, after unmount (the store scope outlives it).
-// Creating each store that owns a watcher, query or mutation here, with no current instance, keeps the ADE tree collectable; a new store of that kind joins this list.
+// A watcher made under a component instance pins its tree after unmount; stores owning watchers,
+// queries or mutations are created here, instance-free.
 export function activateAdeStores(app: App): void {
   if (activated) return;
   activated = true;

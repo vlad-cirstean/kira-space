@@ -15,12 +15,13 @@ const emit = defineEmits<{ select: [mode: M] }>();
 </script>
 
 <template>
-  <!-- Centered on the bar's true full width via absolute positioning, not `justify-content: center`
-       in the flex row, which would center within the padded box and read off-centre. -->
+  <!-- Absolutely centered on the bar's true width: `justify-content: center` would center within
+       the padded box and read off-centre. -->
   <div
     class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-0.5"
   >
-    <!-- Icon-only tabs: label is aria-label and tooltip. wails-no-drag overrides the TitleBar drag region (drag.ts reads computed style). -->
+    <!-- Icon-only tabs: label is aria-label and tooltip. wails-no-drag overrides the drag
+         region. -->
     <TextTooltip v-for="mode in order" :key="mode" side="bottom" :text="modes[mode].label"
       ><button
         type="button"
@@ -37,7 +38,7 @@ const emit = defineEmits<{ select: [mode: M] }>();
         :data-mode="mode"
         @click="emit('select', mode)"
       >
-        <!-- Icon at its own 16px design size, so the glyph fills its box (no per-glyph advance slack). -->
+        <!-- Icon at its own 16px design size, so the glyph fills its box. -->
         <span
           class="size-4 flex items-center justify-center shrink-0 leading-none"
           data-testid="mode-tab-icon"

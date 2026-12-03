@@ -10,8 +10,8 @@ import { isBuiltinVar, varsUsed } from './smart/smartSettings';
 /** The task and branch a run is for, and where it was started from. */
 export type RunContext = Pick<RunDialogRequest, 'taskId' | 'branchId' | 'from'>;
 
-/** Starts a script: without params it opens a terminal tab at its folder, else the run
- * dialog; a live tab or run is focused instead. Throws the blocker or resolve failure. */
+/** Starts a script: terminal tab if no params, else the run dialog; focuses a live tab or run.
+ * Throws the blocker. */
 export function useRunScript(): (
   script: CustomScript,
   prefill?: Record<string, string[]>,
@@ -58,8 +58,8 @@ export function useRunScript(): (
   };
 }
 
-/** Run again: reopens the script with the run's own non-secret params. A multiselect's stored value
- *  is newline-joined. */
+/** Run again: reopens the script with the run's non-secret params; a multiselect's stored value is
+ * newline-joined. */
 export function useRerun(): (run: ScriptRun) => Promise<void> {
   const ctx = useAutomationsModule();
   const runScript = useRunScript();

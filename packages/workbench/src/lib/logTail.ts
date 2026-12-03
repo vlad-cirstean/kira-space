@@ -1,7 +1,7 @@
 import { t } from '@theme/i18n';
 import { type AnsiSegment, parseAnsi } from './ansi';
 
-// Tail size and line cap shared by every streaming log view (container logs, pod logs).
+// Tail size and line cap shared by every streaming log view.
 
 /** Lines a streaming log keeps; older lines drop off the top. */
 export const LOG_MAX_LINES = 20_000;
