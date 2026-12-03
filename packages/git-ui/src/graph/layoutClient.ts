@@ -1,29 +1,19 @@
 /**
  * The main-thread side of layout. Constructs `layout.worker.ts`, tracks the request sequence and
- * exposes a promise-based `submit`. The worker is thin and stateless per message. `GraphViewState`
- * relays out the whole visible list on every plan change, so every request starts a fresh pass with
- * no frontier threaded between calls; `layoutAppend`'s incremental contract stays covered by `lanes.spec.ts`.
+ * exposes a promise-based `submit`. The worker is stateless per message: `GraphViewState` relays
+ * out the whole visible list on every plan change, so no frontier threads between calls
+ * (`layoutAppend`'s incremental contract stays covered by `lanes.spec.ts`).
  *
- * **The direction of copying is the decision here.** `LayoutInput` carries `parentOffsets`/`parentRows`,
- * views over the *whole* `CommitStore`'s absolute-indexed parent columns, because the pass must see
- * parents outside the new range to patch earlier edges. `submit` gives `postMessage` no transfer list
- * for the request, so structured-clone (copy, not detach) ships: transferring would detach the store's
- * columns, which the row renderer reads every frame. The *response* is transferred, where the size is.
+ * **Copy, not transfer, for the request.** `LayoutInput` carries views over the whole
+ * `CommitStore`'s parent columns, because the pass must see parents outside the new range.
+ * Transferring would detach columns the row renderer reads every frame. `structuredClone` of a
+ * typed array clones its whole backing buffer (capacity-doubled, so a 130k-slot view may sit on
+ * 256k slots): a memcpy well inside the 400ms page budget. The response is transferred.
  *
- * - `structuredClone` of a typed array clones its whole backing `ArrayBuffer`, not the view's window.
- *   `CommitStore`'s columns are capacity-doubled, so a 130k-slot `parentRows` view may sit on 256k
- *   slots: a memcpy well inside the 400ms page budget, not a reason to transfer.
- * - The worker's store-side view is stale between pages, which is fine: `layoutAppend`'s input
- *   carries everything the pass reads.
- *
- * **The fallback.** A module `Worker` cannot be constructed from a `--extensionDevelopmentPath`
- * webview: its script lives on `vscode-resource.vscode-cdn.net`, a different origin than the
- * `vscode-webview://` document, and `new Worker()` across origins throws a synchronous `SecurityError`.
- * Uncaught, that throw sits inside `createLayoutClient`'s default parameter, inside `GraphViewModel`'s
- * constructor, inside `setup()`, and aborts the whole app's mount. So `submit` can run `layoutAppend` on
- * the main thread, deferred one macrotask per call so it never blocks the requesting turn.
- * `createLayoutClient`'s `workerFactory` parameter makes that a one-file change; consumers are written
- * against a promise either way.
+ * **Fallback.** A module `Worker` cannot be constructed from a `--extensionDevelopmentPath`
+ * webview (cross-origin script throws a synchronous `SecurityError`, which would abort the whole
+ * mount from `createLayoutClient`'s default parameter). So `submit` can run `layoutAppend` on the
+ * main thread, deferred one macrotask per call. `workerFactory` makes that a one-file change.
  */
 
 import type { LayoutChunk, LayoutInput, LayoutRequest, LayoutResponse } from '@kira/git-core';
@@ -46,23 +36,18 @@ export interface WorkerLike {
   terminate(): void;
 }
 
-/** Vite's own documented module-worker form: a literal `new URL(..., import.meta.url)`
- *  expression its static analysis recognizes and bundles as its own chunk. Kept in its own
- *  function, separate from the try/catch that calls it (`createWorker`, below) — the literal
- *  form has to stay exactly this shape for Vite to find it, so it may not be built up from a
- *  variable or wrapped in another call. */
+/** Vite's documented module-worker form: a literal `new URL(..., import.meta.url)` its static
+ *  analysis bundles as a chunk. Keep this exact shape, in its own function apart from the
+ *  try/catch that calls it. */
 function createRealWorker(): WorkerLike {
   return new Worker(new URL('./layout.worker.ts', import.meta.url), {
     type: 'module',
   }) as unknown as WorkerLike;
 }
 
-/** The documented fallback above: runs `layoutAppend` on the main thread behind the same
- *  `WorkerLike` message-passing shape `layoutClient.ts` already drives everything through, so
- *  nothing above this file needs to know which one it got. `setTimeout` (not a microtask) is the
- *  deferral — matching a real worker's response, which always lands after at least one
- *  event-loop turn, and giving the browser a chance to paint a frame in between calls (this is
- *  what "never holds a frame" means for a fallback with no separate thread to hold it). */
+/** The fallback above: runs `layoutAppend` on the main thread behind the same `WorkerLike` shape.
+ *  `setTimeout` (not a microtask) matches a real worker's response landing after at least one
+ *  event-loop turn, and lets the browser paint between calls. */
 function createMainThreadWorker(): WorkerLike {
   const worker: WorkerLike = {
     onmessage: null,

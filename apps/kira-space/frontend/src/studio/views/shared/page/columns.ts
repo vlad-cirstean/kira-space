@@ -117,15 +117,15 @@ export function headerAwareMinWidth(name: string, chrome: HeaderChrome): number 
   );
 }
 
-// Cached per page in a WeakMap: a resize drag's `patchDataTabState` invalidates the `widths` computed on
-// every pointermove, and re-measuring every column over up to 50 sample rows each time is wasteful when
-// a resize never changes data. Pages are frozen and reference-stable (as `nameIndexCache`).
+// Cached per page in a WeakMap: a resize drag invalidates `widths` on every pointermove, and
+// re-measuring up to 50 sample rows per column each time is wasteful. Pages are frozen and
+// reference-stable.
 //
-// Cached by column position, not name: a console result comes from ad-hoc SQL (`SELECT 1 AS x, 2 AS x`),
-// so names are not unique and a name-keyed cache let the last duplicate win. Real DB tables never
-// duplicate names, so name-keyed `initialWidths` (SlickGridHost.vue) stays correct; `initialWidthsByIndex`
-// is the duplicate-safe view ConsoleSlickGrid.vue uses. `namedWidthsCache` is `initialWidths`' second-level
-// cache, reference-stable across repeat calls.
+// Keyed by column position, not name: console results come from ad-hoc SQL (`SELECT 1 AS x, 2 AS
+// x`), so names repeat and a name-keyed cache let the last duplicate win. Real tables never
+// duplicate names, so name-keyed `initialWidths` (SlickGridHost.vue) stays correct;
+// `initialWidthsByIndex` is the duplicate-safe view (ConsoleSlickGrid.vue). `namedWidthsCache` is
+// `initialWidths`' reference-stable second-level cache.
 let widthsCache = new WeakMap<TabularPage, number[]>();
 let namedWidthsCache = new WeakMap<TabularPage, Record<string, number>>();
 
@@ -177,16 +177,14 @@ export function initialWidthsByIndex(page: TabularPage): number[] {
   return measuredWidths(page);
 }
 
-// Velocity-adaptive, direction-biased row overscan ("runway"). Symmetric overscan gave a fast fling only
-// half the buffer ahead of it; this extends the window in the direction of travel only, so the same
-// total DOM buys more runway where needed.
+// Velocity-adaptive, direction-biased row overscan ("runway"): extends the window only in the
+// direction of travel, so the same DOM buys more runway where needed.
 //
-// BASE_LEAD_PX/BASE_TRAIL_PX equal OVERSCAN_PX so zero velocity yields exactly `Math.ceil(OVERSCAN_PX /
-// rowHeight)` rows (see `rowRangeBounds`); every at-rest budget stays unchanged.
+// BASE_LEAD_PX/BASE_TRAIL_PX equal OVERSCAN_PX so zero velocity yields exactly
+// `Math.ceil(OVERSCAN_PX / rowHeight)` rows (see `rowRangeBounds`).
 //
-// LEAD_FRAMES/MAX_LEAD_PX are provisional: no real macOS momentum-scroll velocity is measured yet;
-// re-set from `window.__kiraScrollTrace` on real hardware. Extra runway costs compositing memory only
-// while flinging. Row-axis runway is tuned independently of OVERSCAN_PX (column-axis clamp).
+// LEAD_FRAMES/MAX_LEAD_PX are provisional: re-set from `window.__kiraScrollTrace` on real hardware.
+// Extra runway costs compositing memory only while flinging. Tuned independently of OVERSCAN_PX.
 export const BASE_LEAD_PX = 560;
 export const BASE_TRAIL_PX = 560;
 /** Provisional (see above): extra lead px granted per px/frame of measured velocity. */
@@ -199,17 +197,15 @@ export const MAX_LEAD_PX = 2400;
 // existing bound so a wide table's extra lead self-limits well before the DOM-size gate would.
 export const CELL_BUDGET = 2200;
 
-// Provisional (like LEAD_FRAMES/MAX_LEAD_PX): no real renderMs-per-cell figure exists yet. PER-CALL cap
-// on new (uncached) cells one synchronous SlickGrid `render()` may build, independent of CELL_BUDGET
-// (the total mounted window). Sized to keep one render well under a 120 Hz frame; re-set from the
-// real-Mac protocol (docs/PERF.md). Used by `kiraSlickGrid.ts`'s `getRenderedRange` override. SlickGrid
-// builds every entering row synchronously in one DOM pass, so this hazard is SlickGrid-only.
+// Provisional (like LEAD_FRAMES/MAX_LEAD_PX); re-set from the real-Mac protocol (docs/PERF.md).
+// PER-CALL cap on new (uncached) cells one synchronous SlickGrid `render()` may build, independent
+// of CELL_BUDGET. Sized to keep one render well under a 120 Hz frame. Used by `kiraSlickGrid.ts`'s
+// `getRenderedRange` override; SlickGrid builds every entering row in one DOM pass.
 export const MAX_NEW_CELLS_PER_RENDER = 600;
 
-// Separate per-render cap for runway (beyond strictly visible) growth only; MAX_NEW_CELLS_PER_RENDER stays
-// the absolute ceiling. Lowering it grows the runway in small even steps rather than one large step then a
-// cliff (variance, not total work), trading against runway convergence (`uncoveredPx`). Equals
-// MAX_NEW_CELLS_PER_RENDER (behaviourally neutral) until docs/PERF.md step 4's A/B sets it. Used by
+// Separate per-render cap for runway growth only; MAX_NEW_CELLS_PER_RENDER stays the ceiling.
+// Lowering it grows the runway in small even steps (less variance) at the cost of convergence
+// (`uncoveredPx`). Equals MAX_NEW_CELLS_PER_RENDER until docs/PERF.md step 4's A/B sets it. Used by
 // `kiraSlickGrid.ts`'s `getRenderedRange` override.
 export const MAX_NEW_LEAD_CELLS_PER_RENDER = 600;
 
@@ -228,12 +224,10 @@ export interface RowRangeExtractorConfig {
 }
 
 /**
- * Row-axis budget arithmetic: a pixel budget (velocity-adaptive, direction-biased, cell-capped) reduced
- * to inclusive row bounds. Shared with `kiraSlickGrid.ts`'s `getRenderedRange` override so the
- * arithmetic is not restated. `range` keeps the three-field shape of the old `rangeExtractor` API.
- * `direction`/`velocityPxPerFrame` come from KiraSlickGrid's scroll-velocity sampler. `mountedColumnCount`
- * divides the budget, read from the column virtualizer so a wide table's cap tightens with the columns
- * actually mounted, not the total.
+ * Row-axis budget arithmetic: a pixel budget (velocity-adaptive, direction-biased, cell-capped)
+ * reduced to inclusive row bounds. Shared with `kiraSlickGrid.ts`'s `getRenderedRange` override.
+ * `direction`/`velocityPxPerFrame` come from KiraSlickGrid's sampler. `mountedColumnCount` divides
+ * the budget, so a wide table's cap tightens with the columns actually mounted.
  */
 export function rowRangeBounds(
   range: { startIndex: number; endIndex: number; count: number },

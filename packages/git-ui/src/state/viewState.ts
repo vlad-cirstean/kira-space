@@ -1,17 +1,14 @@
 /**
- * A view is destroyed and recreated on a tab switch, so anything the UI needs to survive goes through a
- * `ViewStateStore`, not the JS heap. `PersistedViewState` is that survivor: small, versioned, read back
- * on mount to re-open `graph.stream` against the host's still-cached rows. Scroll position and
- * selection are stored by row/sha, not implied by `loadedRows`, so they survive a re-walk; column
- * layout survives independently of any one repo.
+ * A view is destroyed and recreated on a tab switch, so anything the UI needs to survive goes
+ * through a `ViewStateStore`, not the JS heap. `PersistedViewState` is small and versioned, read
+ * back on mount to re-open `graph.stream` against the host's cached rows. Scroll and selection are
+ * stored by row/sha, so they survive a re-walk; column layout survives independently of any repo.
  *
  * A `version` mismatch discards the blob whole and the panel re-seeds from `DEFAULT_COLUMN_WIDTHS`.
- * Persisted preferences: `fileListMode`, `dateFormat`, the search toggles/scope, `searchOpen`,
- * `detailOpen`, `collapseBranches` (default `true`), column widths (`sha` gone, `graph` user-resizable).
- * Never persisted: the open diff, selected file or `parentIndex` (facts about one commit at one moment,
- * stale on restore), the search query text (a remembered term would silently re-run against a moved
- * repo), and the per-group expanded set (session-only, `GraphOrderState`). `FileListMode` and
- * `SearchScope` are imported, not redefined, so two identical types cannot drift apart.
+ * Never persisted: the open diff, selected file or `parentIndex` (stale on restore), the search
+ * query text (a remembered term would silently re-run against a moved repo), and the per-group
+ * expanded set (session-only, `GraphOrderState`). `FileListMode` and `SearchScope` are imported,
+ * not redefined, so identical types cannot drift.
  */
 import type { SearchScope } from '@kira/git-core';
 import { DEFAULT_GRAPH_LANE_CAP, graphColumnWidth } from '../graph/geometry.ts';
@@ -52,7 +49,7 @@ export type DateFormat = 'relative' | 'absolute';
 
 /** Defaults sized for typical column content. Exported so every writer of a fresh `PersistedViewState`
  *  (first mount, dev-seed hook) uses the same numbers. */
-// The absolute date format (16 chars) was clipped at 120px; `date`'s 152 is the *floor* CommitGrid.vue's
+// The absolute date format (16 chars) was clipped at 120px; `date`'s 152 is the floor CommitGrid.vue's
 // measured seed (`measureAbsoluteDateWidth`) clamps up from. 95 = graphColumnWidth(6), a six-lane
 // default, not `maxLanes`' twelve (173px): narrower panels start narrower, a drag can go wider.
 export const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
@@ -103,12 +100,10 @@ function isPersistedViewStateShape(value: unknown): value is PersistedViewState 
 }
 
 /**
- * Validates a raw value read back from platform storage against `PersistedViewState`'s
- * current shape. **A `version` that is not the current one is discarded whole, never
- * partially applied** — a v1 state (no scroll/selection/column fields) and a v3
- * state (no search fields) are both exactly such a mismatch, and a half-applied
- * older state is a bug that reproduces once per upgrade. Every concrete `ViewStateStore` (VS
- * Code's `getState`, this file's in-memory one) calls this rather than trusting its raw source.
+ * Validates a raw value read back from platform storage against `PersistedViewState`'s current
+ * shape. **A `version` that is not current is discarded whole, never partially applied**: a
+ * half-applied older state is a bug that reproduces once per upgrade. Every concrete
+ * `ViewStateStore` calls this rather than trusting its raw source.
  */
 export function parsePersistedViewState(raw: unknown): PersistedViewState | null {
   return isPersistedViewStateShape(raw) ? raw : null;
@@ -136,13 +131,9 @@ export class InMemoryViewStateStore implements ViewStateStore {
 }
 
 /**
- * The review view's own `ViewStateStore`: `read()` always answers `null`,
- * `write()` discards whatever it is handed. The lifecycle is explicit that the review view
- * "persists no view state through `setState`, is not rehydrated from the host cache on reveal"
- * — a named class rather than an inline `{ read: () => null, write: () => {} }` literal at each
- * of its two call sites (`webview/main.ts`, `apps/harness/src/main.ts`) because "this view
- * persists nothing" is a design statement worth a name a reader can grep for, not an
- * implementation detail to infer from an object shape.
+ * The review view's `ViewStateStore`: `read()` answers `null`, `write()` discards its input. The
+ * review view persists no view state and is not rehydrated on reveal; a named class (not an inline
+ * literal at each call site) makes "this view persists nothing" greppable.
  */
 export class NullViewStateStore implements ViewStateStore {
   read(): PersistedViewState | null {

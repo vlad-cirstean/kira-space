@@ -31,11 +31,9 @@ export interface TerminalSession {
   shell: string;
 }
 
-// Output that arrives before a sink attaches is queued here: the window between
-// openTerminalSession and the xterm renderer chunk resolving (a headless session, see
-// attachHeadlessTerminal), never the long wait for a view — xterm itself buffers from then on.
-// Bounded per tab so a pathological case cannot grow without limit — oldest dropped past
-// DRAIN_LIMIT_BYTES, but the newest chunk is always kept.
+// Output arriving before a sink attaches is queued here: the window between openTerminalSession and
+// the xterm renderer chunk resolving (a headless session). Bounded per tab: oldest dropped past
+// DRAIN_LIMIT_BYTES, newest chunk always kept.
 const DRAIN_LIMIT_BYTES = 256 * 1024;
 interface Drain {
   chunks: Uint8Array[];
@@ -98,11 +96,9 @@ export interface TerminalsStoreOptions {
 
 export function createTerminalsStore(control: TerminalsControl, options: TerminalsStoreOptions) {
   return defineStore(options.storeId ?? 'terminals', () => {
-    // The Automations module's own unscoped-launch default — the user's home directory,
-    // resolved in Go (bridge/terminal.go's DefaultCwd) and hydrated once at boot, beside
-    // hydrateCustomScripts (main.ts). '' means "not yet hydrated, or $HOME could not be resolved" —
-    // every caller (TabStrip.vue's Terminal entry, AutomationsStart.vue's button) disables its
-    // launch on that value rather than falling back to some other path.
+    // Unscoped-launch default: the user's home directory, resolved in Go (bridge/terminal.go's
+    // DefaultCwd) and hydrated once at boot. '' means not yet hydrated or $HOME unresolved; callers
+    // disable launch on it rather than fall back to another path.
     const terminalDefaults = reactive({ cwd: '' });
 
     async function hydrateTerminalDefaults(): Promise<void> {
@@ -240,12 +236,10 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       });
     }
 
-    // A session opened with no view mounted (Kira Space's ADE opens them headlessly and shows one
-    // only when the user later opens its pane) gets its xterm created now, so xterm's own parser
-    // keeps terminal modes and its scrollback bounds memory, instead of a byte drain losing the
-    // session's start-up sequences. The renderer stays a lazy chunk: the store never imports xterm.
-    // Last size the pty was told, so a headless xterm starts at the real grid, not 80x24, and output
-    // that arrives before a view mounts wraps as it will later.
+    // A session opened with no view mounted (the ADE opens them headlessly) gets its xterm now, so
+    // xterm's parser keeps terminal modes and its scrollback bounds memory. The renderer stays a lazy
+    // chunk: the store never imports xterm. Last size the pty was told, so a headless xterm starts
+    // at the real grid, not 80x24.
     const lastSize = new Map<string, { cols: number; rows: number }>();
 
     async function attachHeadlessTerminal(
@@ -273,12 +267,10 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       }
     }
 
-    /** Subscribes, then calls TerminalService.Open — terminalId is the tab id, client-supplied, so
-     *  ensureSubscribed runs (synchronously) before the bound call ever reaches Go, and no output can
-     * race the subscription. cwd is canonicalized once here, so every other read in this
-     *  module (terminalCountAtPath, the tab's own cwd) compares like with like. P86 §4: launchKind is
-     *  forwarded to TerminalOpenArgs.LaunchKind as-is — Go, not this module, decides what a
-     *  'agent' launch gets (hooks, the agent count). */
+    /** Subscribes, then calls TerminalService.Open. terminalId is the tab id, so ensureSubscribed
+     *  runs synchronously before the bound call and no output races the subscription. cwd is
+     *  canonicalized once here. launchKind is forwarded to `TerminalOpenArgs.LaunchKind` as-is; Go
+     *  decides what an 'agent' launch gets. */
     async function openTerminalSession(
       tabId: string,
       codeRepoId: string,
@@ -333,11 +325,9 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       (tabId, err) => logError('terminals', `${tabId}: write failed`, err),
     );
 
-    /** A pass-through, not an encoding decision: bytes is already the exact byte sequence to send —
-     *  UTF-8 for typed text, a raw Latin1-per-char passthrough for xterm's own onBinary (mouse
-     *  reports, Alt-meta) — terminalRenderer.ts picks which, since only it knows which callback the
-     *  data came from. base64-encoded here purely because that's the wire format the bound call
-     *  takes (keystrokes are not always valid UTF-8). */
+    /** Pass-through: bytes is already the exact sequence to send (UTF-8 for typed text, raw
+     *  Latin1-per-char for xterm's onBinary; terminalRenderer.ts picks). base64 only because the
+     *  bound call takes that wire format. */
     function writeTerminal(tabId: string, bytes: Uint8Array): void {
       writer.write(tabId, bytes);
     }
@@ -347,16 +337,10 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       fireAndForget(control.terminalResize(tabId, cols, rows), 'terminals');
     }
 
-    /** dropResources' own target (state/tabKinds.ts) — kills the pty and drops every trace of this
-     *  tab's session, including anything still queued in the drain. `dropPageStoresForTab`
-     *  blind-calls
-     *  every registered kind's own dropper on every tab close (state/tabs.ts), so a non-terminal
-     *  tab
-     *  id reaches this too — the no-op-miss guard below is what makes that safe, the same contract
-     *  every other kind's dropResources (e.g. views/repo/editors.ts's dropRepoFileTab)
-     *  already follows.
-     *  Without it, closing any tab of any kind fired a needless TerminalService.Close round trip.
-     */
+    /** `dropResources` target (state/tabKinds.ts): kills the pty and drops every trace of this
+     *  tab's session, including the drain queue. `dropPageStoresForTab` calls every kind's dropper
+     *  on every tab close, so a non-terminal tab id reaches this too; the no-op-miss guard below
+     *  avoids a needless TerminalService.Close round trip. */
     function forget(tabId: string): void {
       byTabId.delete(tabId);
       lastSize.delete(tabId);

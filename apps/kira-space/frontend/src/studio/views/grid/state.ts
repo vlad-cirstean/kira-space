@@ -71,19 +71,13 @@ export const useGridViewStore = defineStore('gridView', () => {
   const { runtime, ensureRuntime, setActionError, toggleSearchOpen, setSearchOpen } =
     createRuntimeStore<DataViewRuntime>(defaultRuntime, { onClose: clearCellFocus });
 
-  /** The pending-changes guard lives here, not at any one caller (it used to sit only at
-   *  DataToolbar.vue's own toggle button, so menu.ts's `markColumnMaskKind` — marking a column
-   *  PII via the header menu — could turn preview on directly, bypassing it, while a cell edit or
-   *  insert row was staged. That left `maskPreview` and pending changes coexisting, a state
-   *  nothing downstream (the toolbar's disabled toggle, DataView.vue's edit-action gating,
-   *  SlickGridHost's own "no insert row while masked" assumption) was written to handle.
-   *  Centralizing the guard here means no caller, menu or toolbar or otherwise, can ever turn
-   *  preview on while a change is pending — the one place this invariant needs to hold.
+  /** The pending-changes guard lives here, not at one caller: menu.ts's `markColumnMaskKind` could
+   *  otherwise turn preview on while a cell edit or insert row was staged, a state nothing
+   *  downstream (toolbar toggle, DataView.vue's edit gating, SlickGridHost's "no insert row while
+   *  masked") handles.
    *
-   *  Returns whether preview turned on (or off) — `on && hasPending` is the one case it
-   *  didn't: `markColumnMaskKind` silently swallowed that outcome, so a column marked
-   *  PII while an edit was staged looked like nothing happened at all, with no feedback anywhere.
-   */
+   *  Returns whether preview turned on (or off); `on && hasPending` is the one case it did not, so
+   *  callers can give feedback. */
   function setMaskPreview(tabId: string, on: boolean): boolean {
     if (on && usePendingChangesStore().hasPending(tabId)) return false;
     ensureRuntime(tabId).maskPreview = on;
@@ -107,13 +101,10 @@ export const useGridViewStore = defineStore('gridView', () => {
     }
   }
 
-  // `revertPageIndexOnFailure`, when given, is the pageIndex the tab was showing
-  // before its caller optimistically advanced it for this load — goNext/goPrev/goFirst/goLast/
-  // goToPage and the filter/sort/projection/pageSize setters below all patch pageIndex to the new
-  // page *before* the (possibly failing) request completes, on the assumption it will land. A
-  // failed or cancelled load never calls setPage (the comment below explains why: the previously
-  // rendered page must stay on screen), so without this the pager would show the new page number
-  // while the grid still renders the old page's rows.
+  // `revertPageIndexOnFailure`, when given, is the pageIndex shown before the caller optimistically
+  // advanced it: pager setters patch pageIndex before the request completes. A failed or cancelled
+  // load never calls setPage (the previous page must stay on screen), so without this the pager
+  // would show the new number over the old rows.
   async function load(
     tabId: string,
     cursor?: PageCursor,
@@ -193,11 +184,10 @@ export const useGridViewStore = defineStore('gridView', () => {
     await load(tabId, pageOffsetCursor(tab.state.pageIndex, tab.state.pageSize));
   }
 
-  // The post-commit reload. `handleMutate` has already dropped pages and marked the count
-  // stale server-side (cache.invalidateAfterMutation) — invalidating with `scope: 'pages'` here
-  // reloads the grid without erasing that stale mark a moment after it was set.
+  // The post-commit reload. `handleMutate` already dropped pages and marked the count stale
+  // server-side (cache.invalidateAfterMutation); `scope: 'pages'` reloads without erasing that mark.
   //
-  // `strict` makes a read that produced no page throw: `load` reports its failure through the
+  // `strict` makes a read that produced no page throw: `load` otherwise reports failure through the
   // runtime and keeps the old page, which the lost-ack reconcile must never mistake for the table.
   async function reloadAfterMutation(tabId: string, opts?: { strict?: boolean }): Promise<void> {
     const tab = useTabsStore().findDataTab(tabId);
@@ -226,12 +216,10 @@ export const useGridViewStore = defineStore('gridView', () => {
       useTabsStore().patchDataTabState(tabId, { pageIndex: prevIndex });
       requireLoaded(await loadPage(tabId, pageOffsetCursor(prevIndex, tab.state.pageSize)));
     }
-    // The "immediately marked stale" needs the toolbar's own `rt.count` mirror to pick up the
-    // server-side mark, which nothing else here does. `rt.count?.stale` is still false at this
-    // point, so runCount's own `refresh` flag stays false too — this reads the now-stale L3 entry
-    // (a cache hit, not a rescan; handleRead/handleCount's contract keeps a hit out of the op log)
-    // rather than forcing a real recount. Skipped when this tab never ran a count in the first
-    // place — nothing to grey, and nothing cached yet to read this cheaply.
+    // The toolbar's `rt.count` mirror must pick up the server-side stale mark, which nothing else
+    // does. `rt.count?.stale` is still false here, so `runCount` reads the now-stale L3 entry (a
+    // cache hit, kept out of the op log) instead of forcing a recount. Skipped when this tab never
+    // ran a count.
     if (runtime[tabId]?.count) await runCount(tabId);
     // P43 F10/D14: a second tab open on this same table kept rendering rows this commit just
     // changed — this tab is already correcting itself above, so it is the one excepted here.
@@ -264,11 +252,9 @@ export const useGridViewStore = defineStore('gridView', () => {
     restart(tabId, { projection });
 
   function setFilter(tabId: string, filter: string | null): Promise<void> {
-    // P43 F7/D10: a count taken under the previous WHERE is an answer to a different question, not
-    // a drifted answer to this one — `stale` would still leave a wrong `of M` in the pager and
-    // still let ⏭ page past the end. Clearing it (not staling it) returns the pager to "page N" with
-    // no total, exactly what an un-counted state already looks like. Projection/sort setters don't
-    // do this: neither changes which rows match.
+    // A count taken under the previous WHERE answers a different question; `stale` would leave a
+    // wrong `of M` in the pager and let the next-page button page past the end. Clearing returns the
+    // pager to "page N" with no total. Projection/sort setters do not: neither changes matching rows.
     clearCount(ensureRuntime(tabId));
     return restart(tabId, { filter });
   }

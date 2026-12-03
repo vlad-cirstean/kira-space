@@ -96,12 +96,10 @@ function parseIso8601Shaped(text: string): { date: Date; shape: TimestampShape }
   const { style: offset, minutes: offsetMinutes } = parseOffsetPart(offsetRaw);
   const fractionDigits = frac ? frac.length : 0;
   const ms = frac ? Math.round(Number(`0.${frac}`) * 1000) : 0;
-  // Date.UTC (like `new Date(...)`) applies ECMAScript's legacy
-  // two-digit-year rule to its own year argument — a value in 0..99 is silently remapped to
-  // 1900 + year, so a Postgres sentinel like `0001-01-01` built a Date at 1901-01-01 instead. 2000
-  // is a placeholder year (a leap year, so a real Feb 29 still computes the right month/day here)
-  // used only to get the month/day/time arithmetic right; setUTCFullYear below never applies the
-  // two-digit-year remap — it sets the year field literally, whatever the value.
+  // Date.UTC (like `new Date(...)`) remaps a year argument in 0..99 to 1900 + year, so a Postgres
+  // sentinel like `0001-01-01` built 1901-01-01. 2000 is a placeholder (a leap year, so a real
+  // Feb 29 still computes) used only for month/day/time arithmetic; setUTCFullYear below sets the
+  // year literally.
   const utcMs =
     Date.UTC(
       2000,
@@ -137,11 +135,9 @@ export function parseTimestamp(
 ): { date: Date; shape: TimestampShape } | null {
   const t = text.trim();
   if (format === 'epochSeconds' || format === 'epochMillis') {
-    // Bare `Number(t)` accepted `0x10` (16), `1e9` and `''` (0) as valid epoch
-    // text — an empty/blank cell silently read as 1970-01-01 for any caller other than
-    // validateFormat (which pre-checks empty itself), and a hex/exponent spelling silently
-    // re-encoded as plain digits on the very next edit. Only a plain, optionally signed,
-    // optionally fractional decimal numeral is a real epoch value.
+    // Bare `Number(t)` accepted `0x10`, `1e9` and `''` (0): a blank cell read as 1970-01-01 for any
+    // caller but validateFormat, and hex/exponent spellings re-encoded as plain digits on the next
+    // edit. Only a plain, optionally signed, optionally fractional decimal numeral is an epoch.
     const m = /^-?\d+(?:\.(\d+))?$/.exec(t);
     if (!m) return null;
     const n = Number(t);
@@ -161,17 +157,14 @@ export function parseTimestamp(
 }
 
 /**
- * Exact inverse of parseTimestamp for every shape it can produce — re-encoding a value
- * the cell already held reproduces its original separator, offset spelling and sub-second
- * precision, changing only the digits a genuine edit actually changed.
+ * Exact inverse of parseTimestamp for every shape it can produce: re-encoding an unchanged value
+ * reproduces its separator, offset spelling and sub-second precision.
  */
 export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   if (shape.kind === 'epochSeconds') {
-    // A fractional epoch-seconds value (`1700000000.5`) used to round-trip
-    // through Math.round(ms / 1000), silently losing its own sub-second digits on the very next
-    // re-encode even though nothing about the instant's millisecond value had changed — breaking
-    // the "exact inverse" contract iso8601 below already keeps. Mirrors iso8601's own "reuse the
-    // original digits unless the instant's own ms value moved" trick when a fraction was parsed.
+    // Round-tripping a fractional epoch-seconds value (`1700000000.5`) through
+    // Math.round(ms / 1000) lost its sub-second digits, breaking the exact-inverse contract. Mirrors
+    // iso8601's trick: reuse the original digits unless the instant's ms value moved.
     if (shape.fractionDigits === 0) return String(Math.round(date.getTime() / 1000));
     // Split on sign and absolute value, not floor/modulo, so a pre-1970 instant reassembles to
     // the right decimal text: -500ms is "-0.500" (whole 0, fraction 500), never "-1.500" (which
@@ -209,17 +202,13 @@ export function encodeTimestamp(shape: TimestampShape, date: Date): string {
   const s = pad(shifted.getUTCSeconds());
   let text = `${y}-${mo}-${d}${shape.separator}${h}:${mi}:${s}`;
   if (shape.fractionDigits > 0) {
-    // `Date` only holds millisecond precision, so a microsecond-or-finer original (Postgres's
-    // default) can't be regenerated purely from `shifted` — reuse the original digits verbatim
-    // whenever the millisecond-level value is unchanged (true for every edit this app's UI can
-    // make, since none of them touch sub-second precision directly); only round when the
-    // instant's own millisecond value moved, which is the genuinely unrepresentable case.
+    // `Date` holds only milliseconds, so a microsecond-or-finer original (Postgres default) cannot
+    // be regenerated from `shifted`: reuse the original digits verbatim while the ms value is
+    // unchanged (true for every edit the UI can make); round only when it moved.
     const msNow = String(shifted.getUTCMilliseconds()).padStart(3, '0');
-    // Rounded the same way parseIso8601Shaped built the original `Date`'s own ms field (line ~95)
-    // — truncating fractionRaw's first 3 digits instead would desync from that rounding whenever
-    // the 4th+ digit rolls the ms value up (".901743" rounds to Date ms 902, but truncates to
-    // "901"), making this comparison spuriously see a change and round away real precision on
-    // every edit that didn't touch the sub-second value.
+    // Round as parseIso8601Shaped built the original ms field: truncating fractionRaw's first 3
+    // digits would desync when the 4th+ digit rolls the ms up (".901743" rounds to 902, truncates to
+    // "901"), spuriously seeing a change and rounding away real precision on every edit.
     const msOriginal = shape.fractionRaw
       ? String(Math.round(Number(`0.${shape.fractionRaw}`) * 1000)).padStart(3, '0')
       : '000';
@@ -253,11 +242,9 @@ export interface TimestampReading {
   relative: string;
 }
 
-// No query, no round trip: the local half is read straight from the runtime's own timezone
-// (Intl/Date already know it), so this is pure client-side math against a value already sitting
-// in the buffer — never something that needs asking the server. Only the zone abbreviation
-// (e.g. "GMT+2") comes from Intl; the digits themselves use the Date object's own local getters
-// so both halves are built the same way, against UTC vs. local getters.
+// No query, no round trip: the local half comes from the runtime's own timezone (Intl/Date). Only
+// the zone abbreviation (e.g. "GMT+2") comes from Intl; the digits use the Date's UTC vs local
+// getters so both halves are built the same way.
 function formatUtcAndLocal(d: Date): { local: string; utc: string } {
   const utc = `${MONTH_ABBR[d.getUTCMonth()]} ${pad(d.getUTCDate())} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
   const zoneName =

@@ -1,19 +1,13 @@
 /**
- * The native `Transport` git-ui's `mount()` is handed, and the per-repo-
- * workspace cache over it ("one transport per repo workspace, not per mount").
+ * The native `Transport` git-ui's `mount()` is handed, and the per-repo-workspace cache over it.
  *
- * This implements `Transport` directly, dispatching per method to `hostHandlers.ts`'s own map
- * (`editor.openDiff`, `clipboard.write`, `app.init`'s host half and `repo.list` are host concerns
- * the Go server has no case for) or forwarding to the bound `GitService` (`boundGit.ts`); graph
- * rows ride the `gitgraph` data plane (`graphStream.ts`). A transport holds no socket: it is a
- * lease on repo holds and event subscriptions.
+ * Dispatches per method to `hostHandlers.ts` (host concerns the Go server has no case for) or
+ * forwards to the bound `GitService` (`boundGit.ts`); graph rows ride the `gitgraph` data plane
+ * (`graphStream.ts`). A transport holds no socket: it is a lease on repo holds and subscriptions.
  *
- * This adds a small local event bus alongside the remote one: `review.target` and
- * `ui.action` are composed host-side (`review.open`'s handler, and the repaint choreography below)
- * and Go never emits either — the honest native analogue of what `KiraReviewViewProvider` does
- * with `this.#server?.emit(...)`, not a workaround. The repaint choreography lives here too,
- * as a post-processing step over `request()` (`reviewRepaint.ts`'s `afterReviewWrite`, shared with
- * direct `gitCall` writes).
+ * A small local event bus sits beside the remote one: `review.target` and `ui.action` are composed
+ * host-side and Go never emits either. The repaint choreography is a post-processing step over
+ * `request()` (`reviewRepaint.ts`'s `afterReviewWrite`).
  */
 import type {
   EventKey,
@@ -234,15 +228,10 @@ function createNativeGitTransport(codeRepoId: string): Transport {
   return transport;
 }
 
-/** An `AbortController` that aborts as soon as either input signal does. Not `AbortSignal.any` —
- *  this repo does not rely on it anywhere else.
- *
- * `{once:true}` alone only removes the listener on the signal that fired — `b`'s own long-lived
- * signal is `leaseOf`'s `streams.signal`, which outlives this one `stream()` call for the whole
- * mount, so its listener (closing over `controller`) leaked for the mount's own lifetime every time
- * `a` (the caller's per-call signal) fired first, the normal case.
- * `onAbort` now removes both listeners itself the first time either fires, so `once:true` is no
- * longer needed on either registration. */
+/** An `AbortController` that aborts as soon as either input signal does. Not `AbortSignal.any`;
+ *  this repo does not rely on it elsewhere. `b` is `leaseOf`'s long-lived `streams.signal`, so
+ *  `onAbort` removes both listeners the first time either fires, else `b`'s listener would leak
+ *  for the whole mount whenever `a` fires first. */
 function linkAbort(a: AbortSignal, b?: AbortSignal): AbortSignal {
   if (!b) return a;
   const controller = new AbortController();
@@ -266,13 +255,10 @@ interface SharedClient {
   readonly leases: Set<Transport>;
 }
 
-/** A fresh view onto `shared.transport` per `gitTransportFor` call. `request` is deliberately
- *  untracked — an orphaned response from a departed mount resolves into a dead closure, exactly
- *  as it already does today for call sites (`RepoDiffView.vue`, `RepoFileView.vue`) that never
- *  dispose anything. `on` and `stream` ARE tracked, so a departed mount's subscriptions and
- *  long-lived streams (`graph.stream`) stop instead of quietly leaking. `dispose()`
- *  releases only this lease's own registrations and NEVER closes the underlying socket — that is
- *  `disposeGitTransport`'s job alone. */
+/** A fresh view onto `shared.transport` per `gitTransportFor` call. `request` is untracked: an
+ *  orphaned response from a departed mount resolves into a dead closure. `on` and `stream` are
+ *  tracked, so a departed mount's subscriptions and long-lived streams stop. `dispose()` releases
+ *  only this lease's registrations and never closes the socket (`disposeGitTransport` does). */
 function leaseOf(shared: SharedClient): Transport {
   const unsubs = new Set<() => void>();
   const streams = new AbortController();
@@ -314,13 +300,10 @@ function evictSharedClient(codeRepoId: string, shared: SharedClient): void {
   shared.transport.dispose();
 }
 
-/** One transport LEASE per call, over one shared client per repo workspace — cached across
- *  mount/unmount of the pinned graph tab, so a cold remount reuses the same underlying stream
- *  rather than opening a second one and losing whatever repo hold the first took. Never returns
- *  the same object twice: each caller (`RepoGraphView.vue`, `RepoReviewView.vue`,
- *  `RepoDiffView.vue`, `RepoFileView.vue`) gets its own lease, so one mount tearing its lease down
- *  on unmount no longer kills every other mount sharing the workspace. The shared client itself is
- *  disposed only when the workspace closes (`state/workspace.ts`), never on a mere tab-hide. */
+/** One transport lease per call, over one shared client per repo workspace, so a cold remount of
+ *  the pinned graph tab reuses the same stream and repo hold. Each caller gets its own lease, so
+ *  one unmount does not kill other mounts. The shared client is disposed only when the workspace
+ *  closes (`state/workspace.ts`). */
 export function gitTransportFor(codeRepoId: string): Transport {
   let shared = sharedClientsByCodeRepoId.get(codeRepoId);
   if (!shared) {
