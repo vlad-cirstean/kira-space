@@ -8,22 +8,19 @@ import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import { type ComponentPublicInstance, nextTick, onUnmounted, type Ref, reactive, ref } from 'vue';
-// One commit's whole changed-file set, one tab — VS Code's own multi-file diff
-// editor's counterpart. A scrolling column of per-file sections; each section's own diff editor
-// mounts only while that section is expanded, so a 60-file commit constructs at most a few live
-// Monaco instances rather than sixty at once. First section expanded on mount, the rest collapsed.
+// One commit's whole changed-file set, one tab: a scrolling column of per-file sections; each
+// section's diff editor mounts only while expanded, so a 60-file commit constructs at most a few
+// live Monaco instances rather than sixty. First section expanded on mount, the rest collapsed.
 //
-// Each section reuses RepoDiffView.vue's own loading path verbatim (useDiffEditor.ts), keyed
-// `${tabId}:${path}` — editors.ts's own composite-key convention for this tab kind
-// (dropRepoMultiDiffTab's own doc comment) — rather than a second copy of that five-state
-// classification (CLAUDE.md's "one term per concept").
+// Each section reuses RepoDiffView.vue's loading path (useDiffEditor.ts), keyed `${tabId}:${path}`
+// (editors.ts's composite-key convention for this tab kind, see dropRepoMultiDiffTab), rather than
+// a second copy of that five-state classification.
 //
-// A section's `useDiffEditor` handle (and the container element it mounts into) deliberately live
-// in plain Maps, not inside the `sections` reactive array: a DiffEditorHandle carries its own Refs
+// A section's `useDiffEditor` handle (and the container element it mounts into) live in plain Maps,
+// not inside the `sections` reactive array: a DiffEditorHandle carries its own Refs
 // (`state`/`errorMessage`), and `reactive()`'s deep unwrap would strip that Ref-ness from a nested
-// property, breaking DiffEditorHandle's own type. Only the two plain per-path fields the template
-// reads — `expanded`, and each section's own copied-out state/error strings — need to be
-// reactive.
+// property, breaking its type. Only the plain per-path fields the template reads (`expanded`, each
+// section's copied-out state/error strings) need to be reactive.
 import type { RepoMultiDiffTabRecord } from '../../state/tabDomain';
 import { noRepositoryMessage, repoIdOfTab } from '../../state/workspace';
 import { useDiffEditor } from './useDiffEditor';

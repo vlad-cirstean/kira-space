@@ -1,18 +1,18 @@
 /**
  * `RefsPopover.vue`'s tab fold: one filter box, a per-tab ordering/pin/cap pass, and the row-id list
- * the roving keyboard focus walks. Pure (no Vue, no bridge; `pickerModel.spec.ts` uses plain
- * fixtures), beside `refListModel.ts`/`stashListModel.ts`. Reuses `refListModel.ts`'s `filterRefs`/
- * `sortTags`/`capItems`/`REF_LIST_SECTION_CAP`.
+ * the roving keyboard focus walks. Pure (no Vue, no bridge), beside `refListModel.ts`/
+ * `stashListModel.ts`. Reuses `refListModel.ts`'s `filterRefs`/`sortTags`/`capItems`/
+ * `REF_LIST_SECTION_CAP`.
  *
  * The one filter box scopes to the active tab (stash/worktree match the text their row renders).
  * Every tab's `counts` badge is a live match count once the query is non-empty, computed with that
  * tab's own field scope, so typing on one tab hints a match on another.
  *
- * Local branches rank HEAD, then worktree-checked-out rows, then `committerDate` descending (ties
- * by name). Remote branches and the global stash bucket rank by recency alone. Tags and the stash
- * stack keep their order (a version sequence and a stack-position addressing scheme).
- * `capWithPins` never caps a pinned row out nor splits a stack group; `capSteps` lets a caller
- * raise one list's cap for the current panel-open.
+ * Local branches rank HEAD, then worktree-checked-out rows, then `committerDate` descending (ties by
+ * name). Remote branches and the global stash bucket rank by recency alone. Tags and the stash stack
+ * keep their order (a version sequence and a stack-position addressing scheme). `capWithPins` never
+ * caps a pinned row out nor splits a stack group; `capSteps` lets a caller raise one list's cap for
+ * the current panel-open.
  */
 import { orderWorktrees, worktreeLabel } from '@kira/git-core';
 import type { RefRow, StashEntry, WorktreeEntry } from '@kira/git-ipc';

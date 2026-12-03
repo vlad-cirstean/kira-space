@@ -11,13 +11,13 @@
  * over commit matches only. Once an arrow key moved the cursor, `Enter` accepts that option and
  * `Shift+Enter` is a no-op.
  *
- * `Escape` is two-stage so closing the dropdown does not erase in-place highlights: with the
- * dropdown open it only dismisses it (`#dropdownDismissed`); otherwise it clears the query and
- * refocuses the grid (`focusGrid`). An empty box with no dropdown falls through to `App.vue`'s Esc
- * chain. `/` and `Ctrl/Cmd+F` live in `App.vue`: this row is conditionally rendered (`searchOpen`).
+ * `Escape` is two-stage so closing the dropdown does not erase highlights: with the dropdown open it
+ * only dismisses it; otherwise it clears the query and refocuses the grid. An empty box with no
+ * dropdown falls through to `App.vue`'s Esc chain. `/` and `Ctrl/Cmd+F` live in `App.vue`: this row
+ * is conditionally rendered (`searchOpen`).
  *
  * The dropdown and the regex error share one non-modal shadcn `Popover` (mutually exclusive),
- * anchored via `PopoverAnchor`; its dismissal defers to the row's Escape and the input's focus.
+ * anchored via `PopoverAnchor`.
  */
 import type { SearchScope } from '@kira/git-core';
 import InlineState from '@theme/components/InlineState.vue';

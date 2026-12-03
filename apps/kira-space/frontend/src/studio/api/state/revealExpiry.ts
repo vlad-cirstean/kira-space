@@ -1,24 +1,17 @@
-// P21 round 2 architecture/security finding 5: every transient "revealed secret plaintext" map in
-// this chapter must re-mask itself once the reveal grace it came from has actually expired, not
-// only when the dialog/popover that populated it happens to close. variables.ts's own
-// revealedValues was the first of three such maps and originally carried its own hand-rolled
-// timer bookkeeping (scheduleRevealExpiry/revealExpiryTimers) inline; that logic is lifted out
-// here so revealedHistoryValues (variables.ts) and copyAsCurlDialogState.revealedSecretValues
-// (curl.ts) — both of which used to be cleared only by their own dialog's close path, with no
-// expiry at all — inherit the same grace instead of re-deriving it by hand.
+// Every transient "revealed secret plaintext" map must re-mask itself once the reveal grace it came
+// from has expired, not only when the dialog/popover that populated it closes. The timer bookkeeping
+// lives here so `revealedValues`, `revealedHistoryValues` (variables.ts) and
+// `copyAsCurlDialogState.revealedSecretValues` (curl.ts) share one grace.
 
 import { useTimeoutFn } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
 
-/** A keyed expiry scheduler over one reactive `Record<string, string>` map: `schedule(key)` arms
- *  (or re-arms) a timer that deletes `map[key]` after the grace window; `clear(key)` cancels one
- *  entry's timer without touching the map itself (used when the caller is about to delete the key
- *  itself, e.g. a whole-map reset, so the delayed callback can't fire against a map a later reveal
- *  has since repopulated); `clearAll()` cancels every outstanding timer for this map. One instance
- *  per map — the timers are keyed by the same string keys the map itself uses, and are entirely
- *  private to the instance, so two different reveal maps never share or clobber each other's
- *  timers even if they happen to use overlapping key spaces (variable id vs. history id vs.
- *  secret name). */
+/** A keyed expiry scheduler over one reactive `Record<string, string>` map: `schedule(key)` arms (or
+ *  re-arms) a timer that deletes `map[key]` after the grace window; `clear(key)` cancels one
+ *  entry's timer without touching the map (for a caller about to delete the key itself, e.g. a
+ *  whole-map reset, so the delayed callback cannot fire against a map a later reveal repopulated);
+ *  `clearAll()` cancels every outstanding timer. One instance per map: timers are private to the
+ *  instance, so two reveal maps never clobber each other even with overlapping key spaces. */
 export function createRevealExpiry(map: Record<string, string>) {
   const timers: Record<string, ReturnType<typeof useTimeoutFn>> = {};
 

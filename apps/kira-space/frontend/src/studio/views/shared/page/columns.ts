@@ -123,9 +123,8 @@ export function headerAwareMinWidth(name: string, chrome: HeaderChrome): number 
 //
 // Keyed by column position, not name: console results come from ad-hoc SQL (`SELECT 1 AS x, 2 AS
 // x`), so names repeat and a name-keyed cache let the last duplicate win. Real tables never
-// duplicate names, so name-keyed `initialWidths` (SlickGridHost.vue) stays correct;
-// `initialWidthsByIndex` is the duplicate-safe view (ConsoleSlickGrid.vue). `namedWidthsCache` is
-// `initialWidths`' reference-stable second-level cache.
+// duplicate names, so name-keyed `initialWidths` stays correct; `initialWidthsByIndex` is the
+// duplicate-safe view. `namedWidthsCache` is `initialWidths`' reference-stable second-level cache.
 let widthsCache = new WeakMap<TabularPage, number[]>();
 let namedWidthsCache = new WeakMap<TabularPage, Record<string, number>>();
 
@@ -184,7 +183,7 @@ export function initialWidthsByIndex(page: TabularPage): number[] {
 // `Math.ceil(OVERSCAN_PX / rowHeight)` rows (see `rowRangeBounds`).
 //
 // LEAD_FRAMES/MAX_LEAD_PX are provisional: re-set from `window.__kiraScrollTrace` on real hardware.
-// Extra runway costs compositing memory only while flinging. Tuned independently of OVERSCAN_PX.
+// Extra runway costs compositing memory only while flinging.
 export const BASE_LEAD_PX = 560;
 export const BASE_TRAIL_PX = 560;
 /** Provisional (see above): extra lead px granted per px/frame of measured velocity. */

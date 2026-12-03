@@ -122,14 +122,14 @@ const actionsBuffer = {
   isDirty: computed(() => isDirty.value || selectedCell.value.original !== undefined),
 };
 
-// What `detected` reads: a separate ref from `doc`, and not updated per keystroke. `doc` also gets
+// What `detected` reads: a separate ref from `doc`, not updated per keystroke. `doc` also gets
 // byte-level round-trip writes from the decoded-text pane (onDecodedInput) and TimestampPane, each
 // re-encoding a value already known to be that format; re-detecting against those intermediate
-// encodings (or the editor's direct edits once a translate-pane format is in effect) could drop the
-// pane's output out of its format mid-keystroke (base64's 20-char floor rejects valid short base64)
-// and hide the pane being typed into. Once the effective format is in PINNED_FORMATS (hex, base64,
-// the three timestamp encodings: every format with a translate pane) it stays for the rest of the
-// cell's editing session; only the pane-less formats (text/json/xml/csv/sql) re-detect live.
+// encodings (or direct edits once a translate-pane format is in effect) could drop the pane's output
+// out of its format mid-keystroke (base64's 20-char floor rejects valid short base64) and hide the
+// pane being typed into. Once the effective format is in PINNED_FORMATS (hex, base64, the three
+// timestamp encodings: every format with a translate pane) it stays for the cell's editing session;
+// only pane-less formats (text/json/xml/csv/sql) re-detect live.
 const PINNED_FORMATS = new Set<CellFormat>([
   'hex',
   'base64',
@@ -222,14 +222,13 @@ function saveEdit(): void {
   c.onEdit(doc.value);
 }
 
-// Auto-stages on blur, as the inline double-click edit's `commitEdit` did: no Save button, since
-// leaving the editor means "done" and pending-edit row highlighting shows it landed. `focusout`
-// (not `blur`, which does not bubble) on the wrapping div.
+// Auto-stages on blur: no Save button, since leaving the editor means "done" and pending-edit row
+// highlighting shows it landed. `focusout` (not `blur`, which does not bubble) on the wrapping div.
 //
-// `focusout` fires whenever the previously focused element loses focus, including a move to another
-// control inside the div (timestamp field, encoded box, zone toggle, calendar). `relatedTarget` is
-// the element gaining focus: treat it as "done" only when null (focus left the window) or outside
-// the div; a same-panel transition stages nothing.
+// `focusout` fires whenever the focused element loses focus, including a move to another control
+// inside the div (timestamp field, encoded box, zone toggle, calendar). `relatedTarget` is the
+// element gaining focus: treat it as "done" only when null (focus left the window) or outside the
+// div; a same-panel transition stages nothing.
 function onEditorBlur(e: FocusEvent): void {
   const next = e.relatedTarget as Node | null;
   const container = e.currentTarget as HTMLElement | null;

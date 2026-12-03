@@ -1,8 +1,7 @@
 /**
  * The main-thread side of layout. Constructs `layout.worker.ts`, tracks the request sequence and
  * exposes a promise-based `submit`. The worker is stateless per message: `GraphViewState` relays
- * out the whole visible list on every plan change, so no frontier threads between calls
- * (`layoutAppend`'s incremental contract stays covered by `lanes.spec.ts`).
+ * out the whole visible list on every plan change, so no frontier threads between calls.
  *
  * **Copy, not transfer, for the request.** `LayoutInput` carries views over the whole
  * `CommitStore`'s parent columns, because the pass must see parents outside the new range.
@@ -10,10 +9,10 @@
  * typed array clones its whole backing buffer (capacity-doubled, so a 130k-slot view may sit on
  * 256k slots): a memcpy well inside the 400ms page budget. The response is transferred.
  *
- * **Fallback.** A module `Worker` cannot be constructed from a `--extensionDevelopmentPath`
- * webview (cross-origin script throws a synchronous `SecurityError`, which would abort the whole
- * mount from `createLayoutClient`'s default parameter). So `submit` can run `layoutAppend` on the
- * main thread, deferred one macrotask per call. `workerFactory` makes that a one-file change.
+ * **Fallback.** A module `Worker` cannot be constructed from a `--extensionDevelopmentPath` webview
+ * (cross-origin script throws a synchronous `SecurityError`, which would abort the whole mount from
+ * `createLayoutClient`'s default parameter). So `submit` can run `layoutAppend` on the main thread,
+ * deferred one macrotask per call. `workerFactory` makes that a one-file change.
  */
 
 import type { LayoutChunk, LayoutInput, LayoutRequest, LayoutResponse } from '@kira/git-core';

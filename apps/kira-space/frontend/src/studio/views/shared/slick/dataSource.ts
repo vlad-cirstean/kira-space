@@ -1,18 +1,16 @@
 import type { ItemMetadata } from 'slickgrid';
 
-// `CustomDataView` seam over the frozen-page/decode-cache/staged-edit pipeline; never a
-// materialised row array. Nothing here is Vue-reactive (`docs/ARCHITECTURE.md` Invariants: no Vue
-// reactivity on row data): `RowHandle` is a plain frozen object, `GridDataSourceState` a plain
-// object swapped by reassignment.
+// `CustomDataView` seam over the frozen-page/decode-cache/staged-edit pipeline; never a materialised
+// row array. Nothing here is Vue-reactive (`docs/ARCHITECTURE.md` Invariants): `RowHandle` is a plain
+// frozen object, `GridDataSourceState` a plain object swapped by reassignment.
 //
 // Generic core: display-position <-> page-row translation and the `CustomDataView` bridge, with no
 // dependency on a data tab's pending-changes state. `views/grid/slick/dataSource.ts` re-exports it
-// and adds the two grid-only functions. `ConsoleSlickGrid.vue` imports this module directly and
-// never reaches into `views/grid/*`.
+// and adds two grid-only functions; `ConsoleSlickGrid.vue` imports this module directly.
 
-/** The rendered row's "item" for SlickGrid formatters/extractors; never a materialised row.
- *  `row` is the page-row index every other subsystem addresses a row by; `pos` is display position
- *  (pixel placement), equal to `row` unless a filter hides rows. Frozen. */
+/** The rendered row's "item" for SlickGrid formatters/extractors. `row` is the page-row index every
+ *  other subsystem addresses a row by; `pos` is display position (pixel placement), equal to `row`
+ *  unless a filter hides rows. Frozen. */
 export interface RowHandle {
   readonly row: number;
   readonly pos: number;
@@ -105,14 +103,13 @@ export function rowHandleAt(
   return Object.freeze({ row, pos });
 }
 
-/** Mutable state read on every `getItem`/`getLength`/`getItemMetadata`/`extractValue` call. A
- *  plain object the host reassigns wholesale via `setState`; never a Vue `ref`/`reactive` (the
- *  extractor and formatter run during SlickGrid's render and must not touch reactivity that could
- *  re-enter it).
+/** Mutable state read on every `getItem`/`getLength`/`getItemMetadata`/`extractValue` call. A plain
+ *  object the host reassigns via `setState`; never a Vue `ref`/`reactive` (the extractor and
+ *  formatter run during SlickGrid's render and must not touch reactivity that could re-enter it).
  *
  *  `extractValue` lives here, not in the constructor: SlickGrid captures
- *  `dataItemColumnValueExtractor` once, so routing it through this state is what lets a page
- *  reload's new decode/staged-edit closure reach the grid without reconstructing it. */
+ *  `dataItemColumnValueExtractor` once, so routing it through this state lets a page reload's new
+ *  decode/staged-edit closure reach the grid without reconstructing it. */
 export interface GridDataSourceState {
   index: DisplayRowIndex;
   inserts: readonly InsertHandle[];

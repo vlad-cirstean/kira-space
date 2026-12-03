@@ -2,12 +2,12 @@
  * A controllable stand-in for the socket `Stream("engine")` returns (`@wailsio/runtime`
  * `stream.js`), used by `bridge-port.spec.ts` and `tests/ui/support/mockStream.ts`'s
  * `window._wails.streamFactory` injection. Dependency-free (built-ins only) so it can be inlined
- * into a Playwright `addInitScript` body, as `tests/ipc/support/mockPort.ts`'s closures are.
+ * into a Playwright `addInitScript` body.
  *
  * A real `EventTarget`, not a plain object: the real `Stream`'s non-`WailsSocket` branch does
- * `native.addEventListener.bind(native)` and redefines `onmessage` via `Object.defineProperty`, so
- * a plain `{onopen: null, ...}` throws `addEventListener is not a function`. `defineHandlerProperty`
- * mirrors the real `WailsSocket` for `onopen`/`onmessage`/`onclose`/`onerror`.
+ * `native.addEventListener.bind(native)` and redefines `onmessage` via `Object.defineProperty`, so a
+ * plain `{onopen: null, ...}` throws. `defineHandlerProperty` mirrors the real `WailsSocket` for
+ * `onopen`/`onmessage`/`onclose`/`onerror`.
  *
  * States: CONNECTING at construction (nothing queued; the test decides when to fire `open`), OPEN
  * after `__open()`, CLOSED after `__close()`. It does not model the real socket's throw-on-CONNECTING

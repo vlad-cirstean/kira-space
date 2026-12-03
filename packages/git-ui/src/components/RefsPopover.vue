@@ -2,12 +2,11 @@
 /**
  * `[branch ▾]` toolbar slot: four tabs (Branches with local and remote sub-groups, Tags, Stashes,
  * Worktrees) over one `ToggleGroup` strip. `pickerModel.ts` owns the fold (filter/order/cap) for
- * every tab; this file renders the strip, filter box and active body, and owns the ref-scoped
- * writes (checkout, rename, delete). `TagList`/`StashList`/`WorktreeList` render rows from an
- * already folded prop.
+ * every tab; this file renders the strip, filter box and active body, and owns the ref-scoped writes
+ * (checkout, rename, delete).
  *
- * Every row carries the ref-scoped menu (`useSectionMenu`), home of the destructive actions: a
- * kebab button (mouse and keyboard reachable) plus right-click, opening the same menu.
+ * Every row carries the ref-scoped menu (`useSectionMenu`), home of the destructive actions: a kebab
+ * button plus right-click, opening the same menu.
  */
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -341,13 +340,12 @@ function closeForCheckout(): void {
 }
 
 // Opening the picker is one of the few user acts allowed to touch the network: it warms every
-// visible branch's PR record. `branch.resolveChangeRequest` answers a branch with an open PR from
-// the cached bulk snapshot, but one without falls through to a per-branch host call, so warming
-// the repo's full branch list fanned out hundreds of calls and could arm the host rate-limit
-// breaker. Scoped to the Branches tab's visible rows (each capped at `REF_LIST_SECTION_CAP`) and
-// keyed off this computed, so a filter surfacing a branch past the first page warms it. A picker
-// on another tab warms nothing, since `model.branchesLocal`/`branchesRemote` materialise only for
-// the active tab.
+// visible branch's PR record. A branch without an open PR in the cached bulk snapshot falls through
+// to a per-branch host call, so warming the full branch list fanned out hundreds of calls and could
+// arm the host rate-limit breaker. Scoped to the Branches tab's visible rows (each capped at
+// `REF_LIST_SECTION_CAP`) and keyed off this computed, so a filter surfacing a branch past the first
+// page warms it. Another tab warms nothing: `model.branchesLocal`/`branchesRemote` materialise only
+// for the active tab.
 const visibleBranchNames = computed<readonly string[]>(() => {
   if (!isOpen.value) return [];
   return [

@@ -1,15 +1,14 @@
 // The extension-to-language map, shared by the tree row icon (AdeFileTreeRow.vue's coarser
-// five-bucket lookup is a different purpose) and RepoFileView.vue's model creation, so the two
-// never disagree about what a path colors as. Deliberately does not import codeindex's Go-side
-// extension table: parse coverage and coloring coverage are different sets.
+// five-bucket lookup serves a different purpose) and RepoFileView.vue's model creation, so the two
+// never disagree about what a path colors as. Does not import codeindex's Go-side extension table:
+// parse coverage and coloring coverage are different sets.
 //
 // Built against every monaco-editor basic language `register.js` `extensions: [...]` list
 // (`node_modules/monaco-editor/esm/vs/languages/definitions/*/register.js`); a grammar not listed
-// here opens as 'plaintext'. Deliberate exceptions: JSON colors via its own tokenizer (no
-// `definitions/json` in this Monaco), `.vue`/`.svelte` color via the HTML grammar (a `<script>`
-// block colors as HTML text; a hand-written SFC Monarch is declined per CLAUDE.md's library-first
-// rule), `toml` overrides to `ini` (no TOML grammar ships), and `proto` maps to Monaco's registered
-// id `proto`, never `protobuf`.
+// here opens as 'plaintext'. Exceptions: JSON colors via its own tokenizer (no `definitions/json` in
+// this Monaco), `.vue`/`.svelte` color via the HTML grammar (a hand-written SFC Monarch is declined
+// per CLAUDE.md's library-first rule), `toml` overrides to `ini` (no TOML grammar ships), and
+// `proto` maps to Monaco's registered id `proto`, never `protobuf`.
 //
 // This app always passes an explicit id, so registration order cannot affect coloring; order
 // matters only in this table. One extension is claimed by two grammars: `.pp` (pascal and ruby),

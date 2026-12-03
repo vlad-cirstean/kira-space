@@ -5,13 +5,12 @@
  * `resolveForcePushDialog` settles the promise the caller awaits.
  *
  * Two escalating confirmations:
- *  - The default path is the lease (`--force-with-lease --force-if-includes`), safe against
- *    anything pushed since `remoteTip` was read. On a protected branch (`preflight.protectedBy`
- *    non-null) it also requires typing the branch name back.
+ *  - The default path is the lease (`--force-with-lease --force-if-includes`), safe against anything
+ *    pushed since `remoteTip` was read. On a protected branch (`preflight.protectedBy` non-null) it
+ *    also requires typing the branch name back.
  *  - Plain `--force` bypasses the lease and sits behind its own separately-worded confirmation (a
- *    collapsed `Disclosure`), on top of the typed branch name when the branch is protected. Its
- *    confirm button stays inside the `Disclosure` body, beside its acknowledgement checkbox, not in
- *    `DialogFooter` with the lease/Cancel pair.
+ *    collapsed `Disclosure`), on top of the typed branch name when protected. Its confirm button
+ *    stays inside the `Disclosure` body, beside its acknowledgement checkbox, not in `DialogFooter`.
  *
  * The modal shell is shadcn's `Dialog`/`DialogContent`.
  */

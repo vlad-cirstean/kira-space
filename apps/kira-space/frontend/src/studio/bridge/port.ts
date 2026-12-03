@@ -3,9 +3,9 @@ import type { PortEvent, PortRequest, PortResponse } from '@shared/protocol/port
 // tsconfig.web.json maps this specifier onto @wailsio/runtime's real types; tests/unit/tsconfig.json
 // has no such mapping (a "paths" entry there breaks Bun's mock.module interception for every
 // transitive importer, see @workbench/testing/unit/wailsRuntime), so the import is unresolvable
-// there, and TypeScript forbids an ambient `declare module` for a path-like specifier. The
-// directive stays the suppress-if-present kind: the require-an-error kind would fail as "unused"
-// where the import resolves.
+// there, and TypeScript forbids an ambient `declare module` for a path-like specifier. The directive
+// stays the suppress-if-present kind: the require-an-error kind would fail as "unused" where the
+// import resolves.
 // biome-ignore lint/suspicious/noTsIgnore: an "unused directive" kind fails where this resolves fine (see comment above)
 // @ts-ignore
 import { Stream } from '/wails/runtime.js';
@@ -87,13 +87,12 @@ function handleMessage(message: PortResponse | PortEvent): void {
 socket.onopen = () => resolveReady();
 
 // decodeFrame still throws on a structurally corrupt or truncated frame (mismatched "KIF1" file
-// identifier, missing envelope field such as an event's topic). That is reachable, and no id exists
-// to reject a specific pending request with, so the frame is dropped (as dataframe.go's probe-
-// decode does). This callback runs synchronously from DOM event dispatch, which swallows a throw
-// into an uncaught-error report, so the try/catch is what keeps such a frame from leaving a pending
-// request hanging forever. A `res` frame whose payload fails to decode has a known id, so
-// decodeFrame resolves it as an ordinary `{ok:false}` response (handleMessage rejects the pending
-// call); nothing here catches that case.
+// identifier, missing envelope field such as an event's topic). No id exists to reject a specific
+// pending request with, so the frame is dropped. This callback runs synchronously from DOM event
+// dispatch, which swallows a throw into an uncaught-error report, so the try/catch keeps such a
+// frame from leaving a pending request hanging forever. A `res` frame whose payload fails to decode
+// has a known id: decodeFrame resolves it as an ordinary `{ok:false}` response (handleMessage
+// rejects the pending call); nothing here catches that case.
 socket.onmessage = (ev: MessageEvent<unknown>) => {
   try {
     handleMessage(decodeFrame(new Uint8Array(ev.data as ArrayBuffer)));

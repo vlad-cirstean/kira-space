@@ -26,8 +26,8 @@ import { useAsyncAction } from '../behaviour/asyncAction';
 // Every pane stays mounted: `v-show`, not `v-if`, on each pane's root. A v-if-gated pane would
 // destroy its computeds and registered field error on tab switch, silently re-enabling Save on an
 // invalid draft in a hidden section. `v-show` (with `display: contents` on each root, so no flex
-// item is added to `.section-pane`) keeps each pane's script, field error and Pinia store/
-// `useQuery` alive.
+// item is added to `.section-pane`) keeps each pane's script, field error and Pinia store/`useQuery`
+// alive.
 //
 // The patch shape `save` receives holds, per present section, only its changed leaves
 // (`SectionPatch`: every field of `settingsPatchSchema` is `<Section>.partial().optional()`).

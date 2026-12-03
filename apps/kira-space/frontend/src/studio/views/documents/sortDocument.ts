@@ -1,22 +1,16 @@
 import type { SortSpec } from '@shared/domain/queries';
 
-// The Mongo dialect of FilterToolbar.vue's ORDER BY box: unlike SQL's free-text sort, Mongo's
-// read.ts explicitly rejects a `{kind:'text'}` sort (a free-text expression has no server-side
-// meaning here) — so this box parses straight into the structured form itself, never the text
-// variant, mirroring how clicking a grid column header builds structured terms. The box's own
-// syntax is Mongo's own sort-document shape (`{ field: 1, field2: -1 }`, `1` ascending / `-1`
-// descending — a `db.collection.find().sort(...)` argument, not SQL's `ORDER BY field ASC`) so a
-// Mongo user can type what they already know; sortSpecToText/parseSortText are this box's own
-// serializer/parser and must round-trip each other exactly.
-// P21 round 3 functional finding 5: the bare-key alternative below (SORT_TERM_RE) only matches
-// `[A-Za-z0-9_.$]+` — the same set this function used to emit unconditionally, regardless of what
-// the field name actually was. A field name outside that set (a hyphen, a space, `@`, non-ASCII)
-// round-tripped through its own quoted form exactly once (typed by the user, or produced by this
-// function while it still matched the field), but the very next re-serialisation dropped the
-// quotes — the header comment's own "must round-trip each other exactly" contract, violated by
-// this function alone. JSON.stringify both decides whether quoting is needed by construction (it
-// always quotes) and produces a form parseSortText's own `"([^"]+)"` alternative can read back
-// unless the name itself contains a literal `"` (not supported by the parser's regex either way).
+// The Mongo dialect of FilterToolbar.vue's ORDER BY box: Mongo's read.ts rejects a `{kind:'text'}`
+// sort (a free-text expression has no server-side meaning here), so this box parses straight into
+// the structured form, as clicking a grid column header does. The syntax is Mongo's own
+// sort-document shape (`{ field: 1, field2: -1 }`, `1` ascending / `-1` descending) so a Mongo user
+// can type what they know; sortSpecToText/parseSortText are this box's serializer/parser and must
+// round-trip each other exactly.
+// The bare-key alternative below (SORT_TERM_RE) only matches `[A-Za-z0-9_.$]+`. A field name outside
+// that set (a hyphen, a space, `@`, non-ASCII) must be quoted, or the next re-serialisation drops
+// the quotes and breaks the round-trip contract. JSON.stringify decides quoting by construction (it
+// always quotes) and yields a form parseSortText's `"([^"]+)"` alternative can read back, unless the
+// name itself contains a literal `"` (the parser's regex does not support that either).
 function formatSortKey(column: string): string {
   return /^[A-Za-z0-9_.$]+$/.test(column) ? column : JSON.stringify(column);
 }

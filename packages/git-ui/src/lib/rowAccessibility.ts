@@ -1,10 +1,9 @@
 /**
- * Pure text-composition for a row's accessible name — kept DOM-free and
- * out of `CommitGrid.vue` so the exact wording is unit-testable directly, the same split
- * `refBadges.ts` already makes between `badgeSpecFor`/`planBadges` (pure) and its own DOM
- * builders. `CommitGrid.vue`'s `onRendered` handler calls `composeRowLabel` once per rendered row
- * and sets the result as that row element's `aria-label` — see its own doc comment for why the
- * name must live on the row rather than be assembled by a screen reader from the cell soup.
+ * Pure text-composition for a row's accessible name, DOM-free and outside `CommitGrid.vue` so the
+ * exact wording is unit-testable, as `refBadges.ts` splits `badgeSpecFor`/`planBadges` from its DOM
+ * builders. `CommitGrid.vue`'s `onRendered` calls `composeRowLabel` once per rendered row and sets
+ * it as that row's `aria-label`: the name must live on the row rather than be assembled by a screen
+ * reader from the cell soup.
  */
 import type { CommitRecord, DecorationRef } from '@kira/git-core';
 import { t } from '@theme/i18n';
@@ -33,13 +32,10 @@ function describeDecoration(ref: DecorationRef): string {
 }
 
 /**
- * A row's whole accessible name — "subject, author, relative date, refs".
- * `dateText` is passed in rather than recomputed here so the announced date always matches
- * whichever of relative/absolute the date column is currently showing (`dateFormatter`'s own
- * `ctx`, `CommitGrid.vue`'s `dateFormatRef`) — this function has no clock or format preference of
- * its own, matching `dateFormatter`'s own split between "what to show" and "how to compute it".
- * A row with no decorations omits that segment entirely rather than reading "no refs" aloud for
- * the overwhelming majority of ordinary commits.
+ * A row's whole accessible name: "subject, author, relative date, refs". `dateText` is passed in so
+ * the announced date matches whichever of relative/absolute the date column shows; this function has
+ * no clock or format preference. A row with no decorations omits the refs segment rather than
+ * reading "no refs" aloud for most commits.
  */
 export function composeRowLabel(commit: CommitRecord, dateText: string): string {
   const parts = [commit.subject, commit.author.name, dateText];

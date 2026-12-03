@@ -1,22 +1,19 @@
 <script setup lang="ts">
 /**
- * The confirm step, "only when destructive or when pre-flight found a hazard". `OpsState.runCheckout`
+ * The confirm step, only when destructive or when pre-flight found a hazard. `OpsState.runCheckout`
  * awaits this dialog only for a `"blocked"` verdict (`clean` and `cleanCarry` proceed with no
- * prompt), so this file renders nothing for those.
+ * prompt).
  *
- * `runCheckout` resolves a blocked verdict automatically, with no dialog, whenever
- * `preflight.routes` offers `"detachHere"` (always) or `"autoStash"` (when
- * `kiraSpace.checkout.autoStash` is on), re-issuing the op with `mode: 'detach'` and/or
- * `autoStash: true`. This dialog opens only for what is left: an `inProgressOperation` blocker
- * (routing is never offered for one), or a blocked verdict with neither route available (a
- * tracked-only or untracked-only block when `autoStash` is off, or `StashAvailable` false).
+ * `runCheckout` resolves a blocked verdict automatically whenever `preflight.routes` offers
+ * `"detachHere"` (always) or `"autoStash"` (when `kiraSpace.checkout.autoStash` is on). This dialog
+ * opens only for what is left: an `inProgressOperation` blocker, or a blocked verdict with neither
+ * route available (a tracked-only or untracked-only block when `autoStash` is off, or
+ * `StashAvailable` false).
  *
- * A bare `blockedByTracked` also offers `"stashAndCarry"` in `preflight.routes`: the "Stash changes
- * and check out" button calls `resolveCheckoutDialog` like Discard/Cancel, and `runCheckout`
- * handles that route inline.
+ * A bare `blockedByTracked` also offers `"stashAndCarry"`: the "Stash changes and check out" button
+ * calls `resolveCheckoutDialog` like Discard/Cancel, and `runCheckout` handles that route inline.
  *
- * The modal shell is shadcn's `Dialog`/`DialogContent` (reka-ui's `FocusScope`/Escape/outside-click);
- * this file supplies only the body/footer content.
+ * The modal shell is shadcn's `Dialog`/`DialogContent`; this file supplies the body/footer.
  */
 import type { CheckoutPreflight } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';

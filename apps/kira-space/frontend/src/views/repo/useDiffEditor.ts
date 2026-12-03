@@ -1,15 +1,13 @@
-// RepoDiffView.vue's own content-resolution + editor-construction body, extracted so
-// RepoMultiDiffView.vue's own per-file sections can share one implementation instead of a second
-// copy — CLAUDE.md's "one term per concept" rule. Registered under `editorKey` (editors.ts's own
-// registry key, an opaque string) rather than a plain tabId: a single-file diff (RepoDiffView.vue)
-// passes its tab id unchanged; one section of a multi-diff
-// tab (RepoMultiDiffView.vue) passes `${tabId}:${path}`, since one multi-diff tab registers
-// several model pairs under the one tab id.
+// RepoDiffView.vue's content-resolution + editor-construction body, extracted so
+// RepoMultiDiffView.vue's per-file sections share one implementation. Registered under `editorKey`
+// (editors.ts's opaque registry key) rather than a plain tabId: a single-file diff passes its tab id
+// unchanged; one section of a multi-diff tab passes `${tabId}:${path}`, since one multi-diff tab
+// registers several model pairs under the one tab id.
 //
 // Deliberately NOT here: `view.find`/`repo.goToFileFromDiff` command registration and review-
-// decorations wiring (attachReviewDecorations) — both are single-active-view concerns RepoDiffView
-// still owns; registering either once per expanded multi-diff section would mean the last section
-// mounted wins, silently shadowing the others'.
+// decorations wiring (attachReviewDecorations): single-active-view concerns RepoDiffView still
+// owns; registering either once per expanded multi-diff section would mean the last section mounted
+// wins, silently shadowing the others'.
 //
 // Here: inline blame of the modified pane, one controller per diff editor (`useInlineBlame.ts`).
 // Unlike the commands above it is per editor, not per view: each editor claims the status bar when

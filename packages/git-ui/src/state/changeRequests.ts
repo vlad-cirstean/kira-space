@@ -47,12 +47,11 @@ interface RepoFacts {
  * Sole client-side owner of every change request fact this app renders: the graph indicator's
  * per-commit lookup, the branch-tip badges/search per-branch lookup, and the `HostStatus` the
  * commit-detail failure line reads. Per-commit uses `DetailState.select`'s abort-and-recheck;
- * per-branch is request-then-cache (no supersede-on-reselect race).
+ * per-branch is request-then-cache.
  *
- * `ensureSnapshot` takes the branch names to warm (this class holds no `RefsState`).
- * `branch.resolveChangeRequest` is free only for a branch the bulk snapshot lists with an open PR;
- * others hit the server's per-branch `PullsForBranch` host call, so callers scope `branchNames` to
- * what needs it.
+ * `ensureSnapshot` takes the branch names to warm. `branch.resolveChangeRequest` is free only for a
+ * branch the bulk snapshot lists with an open PR; others hit the server's per-branch
+ * `PullsForBranch` host call, so callers scope `branchNames` to what needs it.
  */
 export class ChangeRequestState {
   /** Per-commit PR records, set only on a resolved `"ok"`; `columns.ts` reads it by sha. An absent sha
@@ -111,12 +110,12 @@ export class ChangeRequestState {
   #headIndexGeneration = -1;
   /** Last-known facts of repos switched away from, oldest first. */
   readonly #repoFacts = new Map<string, RepoFacts>();
-  /** Bumped by every `#clear()` (`setRepoId`, and `refsChanged` for the same repo). `ensureSnapshot`
-   *  workers and `resolveBranch` capture it with `repoId`, since `repoId` alone cannot stop this
-   *  repo's own warm-up from applying answers through a same-repo clear. */
+  /** Bumped by every `#clear()`. `ensureSnapshot` workers and `resolveBranch` capture it with
+   *  `repoId`, since `repoId` alone cannot stop this repo's own warm-up from applying answers
+   *  through a same-repo clear. */
   #clearGeneration = 0;
-  /** True once the server's persisted index holds every change request of the repo: a branch
-   *  absent from `byBranch` then has none, so the per-branch lookups below are skipped. */
+  /** True once the server's persisted index holds every change request of the repo: a branch absent
+   *  from `byBranch` then has none, so per-branch lookups are skipped. */
   #indexComplete = false;
   #indexInFlight = false;
   #indexQueued = false;
@@ -460,14 +459,13 @@ export class ChangeRequestState {
   }
 
   /** Rebuilds `changeRequestByAncestry` from the PR records in `byBranch`: a bounded breadth-first
-   *  walk over `store`'s packed parent array, once per rebuild. `CommitGrid.vue` calls it from its
-   *  `pr.generation`/`graphView.generation` triggers before `invalidateRowHeights`, so a PR
-   *  resolution and its ancestry land in one render pass.
+   *  walk over `store`'s packed parent array, once per rebuild. `CommitGrid.vue` calls it before
+   *  `invalidateRowHeights`, so a PR resolution and its ancestry land in one render pass.
    *
    *  Base cutoff: each branch's `record.baseRef` resolves via `store.rowOfBranchTip` (local, no RPC)
    *  and that row's budget-bounded ancestor set is excluded, like `<base>..<branch>`. An
-   *  unresolvable `baseRef` means no exclusion. `budget` is overridable so `pr.spec.ts` can prove
-   *  the cutoff without a 50,000-row fixture. */
+   *  unresolvable `baseRef` means no exclusion. `budget` is overridable so a test can prove the
+   *  cutoff without a 50,000-row fixture. */
   rebuildAncestry(store: CommitStore, budget = CHANGE_REQUEST_ANCESTRY_WALK_BUDGET): void {
     const next = new Map<string, ChangeRequestRecord>();
     // First-writer-wins queue: every branch tip seeds the walk at once, in `byBranch`'s own
