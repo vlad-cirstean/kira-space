@@ -11,9 +11,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Contract api-order, read by tests/ui/api-order.spec.ts: collections and environments keep a manual
-// order in the rows (new ones append, a rename keeps the place, a restart keeps the order), and items
-// still reorder as file edits beside it.
+// Contract api-order, read by tests/ui/api-order.spec.ts: collections and environments keep a manual order
+// (appends, rename, restart); items still reorder as file edits beside it.
 func TestApiOrder(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "api-order"
@@ -118,7 +117,7 @@ items:
 		}
 		app.Contract(t, sc, key, envs, paths)
 	}
-	// reorder runs fn and expects exactly one change event of kind.
+	// oneChange runs fn and expects exactly one change event of kind.
 	oneChange := func(kind string, fn func()) {
 		t.Helper()
 		mark := app.Events.Mark()

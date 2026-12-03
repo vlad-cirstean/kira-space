@@ -43,7 +43,6 @@ func stateReply(t *testing.T, app *flowharness.App, name string) (reply map[stri
 	return out, ""
 }
 
-// replyItem is the first item of a state reply.
 func replyItem(t *testing.T, reply map[string]any) map[string]any {
 	t.Helper()
 	items, _ := reply["items"].([]any)

@@ -13,7 +13,7 @@ import (
 const consoleScriptScenario = "studio-console-script"
 
 // sqliteScript is the J-CONS-001 script: a `;` in strings and comments, an escaped quote, an empty
-// statement and a trigger whose BEGIN ...
+// statement and a trigger whose BEGIN ... END body holds a `;`.
 const sqliteScript = `-- seed; the notes
 CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);
 INSERT INTO notes (body) VALUES ('a;b'), ('it''s; fine');
@@ -134,10 +134,8 @@ var pgMigration = []string{
 	"COMMIT",
 }
 
-// J-CONS-020, J-CONS-005 and decision 8: a migration in a transaction stops at its failing
-// statement and, rolled back, leaves nothing; the transaction lives on the connection across
-// executes, so BEGIN then ROLLBACK through data:execute leaves no row for a second client; a
-// result past the row cap says so.
+// J-CONS-020, J-CONS-005, decision 8: a migration in a transaction stops at its failing statement and rolls back;
+// the transaction lives across executes, so BEGIN then ROLLBACK leaves no row for a second client; a result past the row cap says so.
 func TestConsolePostgresTransactionAndCap(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)

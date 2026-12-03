@@ -171,8 +171,8 @@ func TestTaskArtifacts(t *testing.T) {
 	}
 	waitRun(t, app, f.taskID, "one", "done")
 
-	// 1. The finishing reply is built from local data: the cached PR, the branch, the stored rows, the
-	// no deployment detected from git and no gap. The reported PR folds into the PR.
+	// 1. The finishing reply is built from local data: cached PR, branch, stored rows; no deployment from git, no gap.
+	// The reported PR folds into the PR.
 	_, list := mcpReply(t, app, "mcp-step.finish-1.json")
 	kinds := map[string]int{}
 	for _, a := range list.Artifacts {

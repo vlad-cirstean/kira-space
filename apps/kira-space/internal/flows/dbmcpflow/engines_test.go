@@ -39,7 +39,7 @@ type engine struct {
 	typesRead string
 	// castErr is a statement that fails on the engine with a message naming data.
 	castErr string
-	// hiddenWrite creates a function or other object that writes when a read calls it; empty where
+	// hiddenSetup creates a function or other object that writes when a read calls it; empty where
 	// the engine has no such path. hiddenCall runs under mode=read.
 	hiddenSetup []string
 	hiddenCall  string
@@ -198,7 +198,7 @@ func engines(kinds ...string) []engine {
 // sql substitutes the scratch name into a statement.
 func (e engine) sql(stmt, scratch string) string { return strings.ReplaceAll(stmt, "{t}", scratch) }
 
-// fields maps a testsupport connection onto Studio connection fields.
+// fieldsOf maps a testsupport connection onto Studio connection fields.
 func fieldsOf(cfg model.ResolvedConnectionConfig, name string) connections.Input {
 	opts := cfg.Options
 	if opts == nil {

@@ -44,7 +44,6 @@ func newNRFixture(t *testing.T, scen map[string][]fakeagent.Action, steps string
 	return &nrFixture{app: app, api: api.ID, task: task, dir: filepath.Join(app.SpaceHome, "ade", "tasks", task.ID)}
 }
 
-// waitFakeText waits until the fake agent file name holds want.
 func waitFakeText(t *testing.T, app *flowharness.App, name, want string) {
 	t.Helper()
 	testx.WaitUntil(t, waitFor, func() bool {

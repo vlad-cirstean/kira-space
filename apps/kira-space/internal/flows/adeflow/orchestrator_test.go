@@ -68,7 +68,6 @@ func (f *orFixture) startOrchestrator(t *testing.T) {
 	}
 }
 
-// createTaskCall is a create_task call.
 func createTaskCall(title, workflow, brief string, repos ...map[string]any) fakeagent.MCPCall {
 	args := map[string]any{"title": title, "workflow": workflow, "brief": brief}
 	if len(repos) > 0 {
@@ -278,7 +277,6 @@ func TestOrchestratorSpawn(t *testing.T) {
 	}
 }
 
-// taskByID reads a live task from the board.
 func taskByID(t *testing.T, app *flowharness.App, id string) adewire.Task {
 	t.Helper()
 	return taskOf(t, board(t, app), id)

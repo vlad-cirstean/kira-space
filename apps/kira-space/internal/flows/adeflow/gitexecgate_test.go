@@ -16,8 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// The parity gate of the branch tool removal: every behaviour the state
-// tool's branch actions had, through git in exec.
+// Branch actions through git in exec.
 
 // gateFixture is gitFixture with a second registered repo (web) and an origin for api.
 type gateFixture struct {
@@ -336,7 +335,7 @@ func TestGitExecSwitchRefusals(t *testing.T) {
 	}
 }
 
-// Two worktrees: add both, remove one, the row list follows (port of TestAgentMultiWorktree).
+// Two worktrees: add both, remove one, the row list follows.
 func TestGitExecMultiWorktree(t *testing.T) {
 	f := newGateFixture(t)
 	a, b := f.wtOf("api"), f.wtOf("api")

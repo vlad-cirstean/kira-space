@@ -22,7 +22,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// Shared seams of the e2e scenario tests (plan section 3).
+// Shared seams of the e2e scenario tests.
 
 // safeBuf is a bytes.Buffer slog can write to while the test reads it.
 type safeBuf struct {

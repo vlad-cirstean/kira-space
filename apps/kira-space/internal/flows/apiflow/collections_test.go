@@ -582,8 +582,7 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 	}
 }
 
-// collectionFileIDs reads every collection file in the api folder as plain YAML and answers each
-// file's item names and ids, so a test checks the files, not the rows projected from them.
+// collectionFileItems reads every collection file in the api folder as plain YAML and answers each file's item names and ids, so a test checks the files, not the rows projected from them.
 func collectionFileItems(t *testing.T, app *flowharness.App) map[string][]string {
 	t.Helper()
 	files, err := filepath.Glob(filepath.Join(app.W.ApiFiles.Dir(), "*.collection.yaml"))

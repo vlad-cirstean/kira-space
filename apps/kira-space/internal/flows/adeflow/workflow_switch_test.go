@@ -52,8 +52,7 @@ func TestWorkflowAuthoredChoicesReachRuns(t *testing.T) {
 	}
 }
 
-// J-WF-010. Agreed part of the switch: same id is a no-op that keeps runs, a live run refuses the
-// switch, and a switch never touches another task's runs.
+// J-WF-010. Same id is a no-op that keeps runs, a live run refuses the switch, and a switch never touches another task's runs.
 func TestWorkflowSwitchKeepsOtherTasksRuns(t *testing.T) {
 	app := flowharness.New(t)
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
@@ -124,9 +123,8 @@ func workflowFile(t *testing.T, app *flowharness.App, name string) string {
 	return string(raw)
 }
 
-// J-WF-011, J-WF-001. The YAML editor writes the user's text even when broken (documented), but the
-// last valid workflow keeps serving and starting tasks; the structured save refuses a bad route and
-// leaves the file's bytes.
+// J-WF-011, J-WF-001. A broken YAML save is written as typed but the last valid workflow keeps serving and
+// starting tasks; a structured save with a bad route is refused and leaves the file's bytes.
 func TestWorkflowSaveRefusalsKeepLastValid(t *testing.T) {
 	app := flowharness.New(t)
 	good := flowYAML("wf", agentStep("a", "")+agentStep("b", ""))
