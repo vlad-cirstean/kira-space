@@ -1,5 +1,5 @@
-// Package fakehost is an in-process second code host for flow tests. It speaks "merge requests" on
-// forge.test, so a test proves nothing in the app hard-codes GitHub's words, URLs or CLI.
+// Package fakehost is an in-process second code host for flow tests, speaking "merge requests" on
+// forge.test.
 package fakehost
 
 import (
@@ -18,26 +18,22 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-// ID is the setting value and registry key of the fake host.
 const ID = "forge"
 
-// Host is the one host name the fake claims.
 const Host = "forge.test"
 
-// Forge is a githost.Provider, githost.ChangeRequestSync and githost.ChangeRequestReviews over
-// in-memory data. Every call is recorded.
+// Forge is a githost.Provider over in-memory data; every call is recorded.
 type Forge struct {
-	mu    sync.Mutex
-	crs   []githost.ChangeRequest
-	calls []string
-	// rev changes whenever the listing a Probe sees changes: every mutation but a checks state.
+	mu       sync.Mutex
+	crs      []githost.ChangeRequest
+	calls    []string
 	rev      int
 	extra    map[int]int
 	assigned map[int][]string
 	account  string
 	limited  time.Time
 	offline  bool
-	hold     chan struct{} // non-nil while Hold is in force; closed by its release
+	hold     chan struct{}
 	authors  map[int]string
 	reviews  map[int][]githost.Review
 	comments map[int][]string
@@ -63,7 +59,6 @@ func New() *Forge {
 	}
 }
 
-// AddChangeRequest registers cr. Set HeadOwner to the repo owner for the branch to badge.
 func (f *Forge) AddChangeRequest(cr githost.ChangeRequest) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -71,7 +66,6 @@ func (f *Forge) AddChangeRequest(cr githost.ChangeRequest) {
 	f.rev++
 }
 
-// SetChangeRequest adds cr, or replaces the one with its number, as an update on the host does.
 func (f *Forge) SetChangeRequest(cr githost.ChangeRequest) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -85,7 +79,6 @@ func (f *Forge) SetChangeRequest(cr githost.ChangeRequest) {
 	f.crs = append(f.crs, cr)
 }
 
-// RemoveChangeRequest deletes merge request number from the host.
 func (f *Forge) RemoveChangeRequest(number int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -93,8 +86,7 @@ func (f *Forge) RemoveChangeRequest(number int) {
 	f.crs = slices.DeleteFunc(f.crs, func(cr githost.ChangeRequest) bool { return cr.Number == number })
 }
 
-// SetChecksState sets the CI state of merge request number. Like a real CI result, it does not
-// change the host's listing, so a Probe still answers unchanged.
+// SetChecksState sets a merge request's CI state without changing the host's listing.
 func (f *Forge) SetChecksState(number int, state string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -105,14 +97,12 @@ func (f *Forge) SetChecksState(number int, state string) {
 	}
 }
 
-// AddComments adds n comments to merge request number, an update on the host like a real one.
 func (f *Forge) AddComments(number, n int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.bumpComments(number, n)
 }
 
-// SetAssignees replaces the assignees of merge request number, an update on the host.
 func (f *Forge) SetAssignees(number int, logins ...string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -120,13 +110,11 @@ func (f *Forge) SetAssignees(number int, logins ...string) {
 	f.touch(number)
 }
 
-// bumpComments adds n comments and marks the listing changed. Callers hold f.mu.
 func (f *Forge) bumpComments(number, n int) {
 	f.extra[number] += n
 	f.touch(number)
 }
 
-// touch marks merge request number updated, so a delta sync sees it. Callers hold f.mu.
 func (f *Forge) touch(number int) {
 	f.rev++
 	for i := range f.crs {
@@ -143,14 +131,12 @@ func (f *Forge) SetAccount(name string) {
 	f.account = name
 }
 
-// SetRateLimited makes every host call fail as rate limited until until; the zero time clears it.
 func (f *Forge) SetRateLimited(until time.Time) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.limited = until
 }
 
-// SetHead moves merge request number's head, as a push to its branch would.
 func (f *Forge) SetHead(number int, sha string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -162,7 +148,6 @@ func (f *Forge) SetHead(number int, sha string) {
 	}
 }
 
-// Calls returns every recorded call, in order, as "Method" or "Method:arg".
 func (f *Forge) Calls() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -176,7 +161,6 @@ func (f *Forge) ResetCalls() {
 	f.calls = nil
 }
 
-// Count returns how many recorded calls start with prefix.
 func (f *Forge) Count(prefix string) int {
 	n := 0
 	for _, c := range f.Calls() {
@@ -226,8 +210,7 @@ func (f *Forge) accountName() string {
 	return f.account
 }
 
-// Hold makes ForCommit, ForBranch and Open wait until the returned release runs or the call's
-// context ends, so a test holds the host without timing. Calls are recorded before they wait.
+// Hold makes ForCommit, ForBranch and Open wait until release runs or the context ends.
 func (f *Forge) Hold() (release func()) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -246,7 +229,6 @@ func (f *Forge) Hold() (release func()) {
 	}
 }
 
-// held waits while Hold is in force; false when ctx ended first.
 func (f *Forge) held(ctx context.Context) bool {
 	f.mu.Lock()
 	gate := f.hold
@@ -288,7 +270,6 @@ func (f *Forge) Open(ctx context.Context, _ githost.Repo) ([]githost.ChangeReque
 	return f.match(func(cr githost.ChangeRequest) bool { return cr.State == "open" || cr.State == "draft" })
 }
 
-// SetOffline makes every listing lookup answer unauthenticated, as a host the person signed out of.
 func (f *Forge) SetOffline(v bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -341,7 +322,6 @@ func (f *Forge) ParseLink(raw string) (githost.Link, bool) {
 	return githost.Link{Provider: ID, Kind: githost.LinkIssue, Ref: m[1] + "#" + m[3]}, true
 }
 
-// rateLimit is the failed status of a call made while SetRateLimited is in force.
 func (f *Forge) rateLimit() (githost.Status, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -353,7 +333,6 @@ func (f *Forge) rateLimit() (githost.Status, bool) {
 
 func nodeID(number int) string { return fmt.Sprintf("MR_%d", number) }
 
-// withSyncFields fills the fields a sync read carries. Callers hold f.mu.
 func (f *Forge) withSyncFields(cr githost.ChangeRequest) githost.ChangeRequest {
 	cr.NodeID = nodeID(cr.Number)
 	cr.Draft = cr.State == "draft"
@@ -422,28 +401,24 @@ func (f *Forge) Checks(_ context.Context, _ githost.Repo, nodeIDs []string) ([]g
 	return out, githost.Status{Kind: githost.KindOK, Host: Host}
 }
 
-// SetAuthor sets the login that opened merge request number.
 func (f *Forge) SetAuthor(number int, login string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.authors[number] = login
 }
 
-// Reviews returns the reviews submitted on merge request number.
 func (f *Forge) Reviews(number int) []githost.Review {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.reviews[number])
 }
 
-// Comments returns the conversation comments posted on merge request number.
 func (f *Forge) Comments(number int) []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.comments[number])
 }
 
-// LineComments returns the line comments posted on merge request number, in order.
 func (f *Forge) LineComments(number int) []githost.LineComment {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -528,8 +503,7 @@ func (f *Forge) Comment(_ context.Context, _ githost.Repo, number int, body stri
 
 var detailLinkPattern = regexp.MustCompile(`^https://forge\.test/([\w.-]+)/([\w.-]+)/-/merge_requests/(\d+)/?(?:[?#].*)?$`)
 
-// ParseChangeRequestLink reads a merge request link; issue links miss. It has no BranchLinks role, so
-// the branch link text other flows assert stays unchanged.
+// ParseChangeRequestLink reads a merge request link; issue links miss.
 func (f *Forge) ParseChangeRequestLink(_ context.Context, raw string) (githost.Repo, int, bool) {
 	m := detailLinkPattern.FindStringSubmatch(strings.TrimSpace(raw))
 	if m == nil {

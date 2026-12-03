@@ -1,5 +1,5 @@
-// Package fakeaz is an in-process Azure CLI stand-in for flow tests: it is both the cliprobe.Locator and the azure.Runner, so no process spawns and the host's az is never reached.
-// It answers every argv the real provider builds and fails any organization-scoped call lacking `--detect false`, guarding the provider's argv helper.
+// Package fakeaz is an in-process Azure CLI stand-in: both cliprobe.Locator and azure.Runner,
+// failing any organization-scoped call lacking `--detect false`.
 package fakeaz
 
 import (
@@ -18,36 +18,34 @@ import (
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
-// Reviewer is one reviewer's vote: 10 approved, 5 approved with suggestions, 0 none, -5 waiting for
-// the author, -10 rejected.
+// Reviewer is one reviewer's vote: 10 approved, 5 with suggestions, 0 none, -5 waiting, -10
+// rejected.
 type Reviewer struct {
 	Vote     int
 	Required bool
 }
 
-// Policy is one policy evaluation. Type is the policy type's display name ("Build", "Status",
-// "Minimum number of reviewers"); Status is queued, running, approved, rejected, notApplicable or broken.
+// Policy is one policy evaluation; Status is queued, running, approved, rejected, notApplicable or
+// broken.
 type Policy struct {
 	Type, Status string
 }
 
-// PR is one pull request. Src and Dst are branch names without refs/heads/. ForkRepo and
-// ForkProject, when set, mark a pull request from a fork.
+// PR is one pull request; ForkRepo and ForkProject mark one from a fork.
 type PR struct {
-	ID          int
-	Title       string
-	Status      string // active | completed | abandoned
-	Draft       bool
-	Src, Dst    string
-	Head        string
-	MergeSha    string
-	Created     time.Time
-	Author      string
-	ForkRepo    string
-	ForkProject string
-	Reviewers   []Reviewer
-	Policies    []Policy
-	// MergeStatus (succeeded | conflicts) and AutoComplete (who set it) print in every read.
+	ID           int
+	Title        string
+	Status       string
+	Draft        bool
+	Src, Dst     string
+	Head         string
+	MergeSha     string
+	Created      time.Time
+	Author       string
+	ForkRepo     string
+	ForkProject  string
+	Reviewers    []Reviewer
+	Policies     []Policy
 	MergeStatus  string
 	AutoComplete string
 }
@@ -57,7 +55,6 @@ func Key(org, project, repo string) string { return org + "/" + project + "/" + 
 
 type repoState struct{ prs []PR }
 
-// Az answers az by argv from a scripted state. Every call is recorded.
 type Az struct {
 	mu         sync.Mutex
 	installed  bool
@@ -75,7 +72,6 @@ type Az struct {
 	violations []string
 }
 
-// New returns an installed, signed-in az with the azure-devops extension and no defaults.
 func New() *Az {
 	return &Az{
 		installed: true, extension: true, loggedIn: true, account: "me@acme.test",
@@ -92,12 +88,10 @@ func (a *Az) SetExtension(v bool) { a.set(func() { a.extension = v }) }
 // SetLoggedIn signs az in or out.
 func (a *Az) SetLoggedIn(v bool) { a.set(func() { a.loggedIn = v }) }
 
-// SetDefaults sets `az devops configure --defaults`; either may be empty.
 func (a *Az) SetDefaults(orgURL, project string) {
 	a.set(func() { a.defOrg, a.defProject = orgURL, project })
 }
 
-// SetFailure makes every organization-scoped call after sign-in fail with stderr; "" clears it.
 func (a *Az) SetFailure(stderr string) { a.set(func() { a.failure = stderr }) }
 
 func (a *Az) set(f func()) { a.mu.Lock(); f(); a.mu.Unlock() }
@@ -127,7 +121,6 @@ func (a *Az) SetPR(repo string, id int, change func(*PR)) {
 	})
 }
 
-// SetPolicies replaces the policy evaluations of pull request id in repo.
 func (a *Az) SetPolicies(repo string, id int, ps ...Policy) {
 	a.SetPR(repo, id, func(p *PR) { p.Policies = ps })
 }
@@ -141,37 +134,32 @@ func (a *Az) RemovePR(repo string, id int) {
 	})
 }
 
-// Votes returns the --vote values cast on pull request id, in order.
 func (a *Az) Votes(id int) []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return slices.Clone(a.votes[id])
 }
 
-// Threads returns the comment bodies posted as new threads on pull request id, in order.
 func (a *Az) Threads(id int) []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return slices.Clone(a.threads[id])
 }
 
-// ThreadContext is the file anchor of one new thread: FilePath as sent, the right-side start and
-// end lines, and the end offset. Empty for a thread posted without a threadContext.
+// ThreadContext is the file anchor of one new thread; empty for a thread without a threadContext.
 type ThreadContext struct {
 	FilePath       string
 	StartLine, End int
 	EndOffset      int
 }
 
-// ThreadContexts returns the threadContext of each new thread on pull request id, in order.
 func (a *Az) ThreadContexts(id int) []ThreadContext {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return slices.Clone(a.contexts[id])
 }
 
-// Calls returns every recorded call in order: "version", "defaults", "project-list", "account", "pr-list:<repo>:<status>", "pr-probe:<repo>", "pr-show:<id>",
-// "policy:<id>", "vote:<id>:<vote>", "invoke:<resource>:<repo>".
+// Calls returns every recorded call in order, as "pr-show:<id>" or "vote:<id>:<vote>".
 func (a *Az) Calls() []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -181,7 +169,6 @@ func (a *Az) Calls() []string {
 // ResetCalls forgets every recorded call.
 func (a *Az) ResetCalls() { a.set(func() { a.calls = nil }) }
 
-// Count returns how many recorded calls start with prefix.
 func (a *Az) Count(prefix string) int {
 	n := 0
 	for _, c := range a.Calls() {
@@ -192,8 +179,7 @@ func (a *Az) Count(prefix string) int {
 	return n
 }
 
-// Violations lists the calls that broke the argv contract (a missing `--detect false` or `--org`) or that the
-// fake does not support (e.g. `account get-access-token`).
+// Violations lists calls that broke the argv contract or that the fake does not support.
 func (a *Az) Violations() []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -277,7 +263,6 @@ func (a *Az) unsupported(args []string) error {
 	return &toolexec.ExecError{ExitCode: 2, Stderr: "fakeaz: unsupported: " + strings.Join(args, " ")}
 }
 
-// guard records and rejects an organization-scoped call without `--org <url>` and `--detect false`.
 func (a *Az) guard(args []string) bool {
 	if flagValue(args, "--org") != "" && flagValue(args, "--detect") == "false" {
 		return true
@@ -391,7 +376,7 @@ func (a *Az) prList(args []string) ([]byte, error) {
 	}
 	var rows []PR
 	repoName := flagValue(args, "--repository")
-	if repoName == "" { // project-wide search: every repo of the project
+	if repoName == "" {
 		prefix := orgOf(args) + "/" + flagValue(args, "--project") + "/"
 		for k, st := range a.repos {
 			if strings.HasPrefix(k, prefix) {
@@ -495,7 +480,6 @@ func (a *Az) setVote(args []string) ([]byte, error) {
 	return []byte(`{}`), nil
 }
 
-// route reads `--route-parameters k=v k=v ...` up to the next flag.
 func route(args []string) map[string]string {
 	out := map[string]string{}
 	for i, s := range args {
@@ -597,7 +581,6 @@ func (a *Az) pullRequestQuery(key string, body []byte) ([]byte, error) {
 	return marshal(map[string]any{"continuation_token": nil, "results": results})
 }
 
-// restPR is a pull request as the REST API prints it.
 func restPR(p PR) map[string]any {
 	rv := make([]map[string]any, 0, len(p.Reviewers))
 	for _, r := range p.Reviewers {
