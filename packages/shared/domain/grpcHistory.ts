@@ -1,9 +1,7 @@
-// Nothing here becomes tab state (a call's result is runtime-only), so neither earns a Zod-parse
-// boundary.
+// Plain types, not Zod schemas: a call's result is runtime-only and never becomes tab state.
 import type { GrpcMessageWire, GrpcMetaPairWire } from './grpc';
 
-// Mirrors repos/grpc_history.go's own grpcHistoryPerScopeCap, pinned equal by
-// tests/unit/go-ts-vocabulary-parity.spec.ts.
+// Mirrors repos/grpc_history.go grpcHistoryPerScopeCap; pinned equal by tests/unit/go-ts-vocabulary-parity.spec.ts.
 export const GRPC_HISTORY_PER_SCOPE_LIMIT = 30;
 
 // The list row — no message content, ever (List projection never selects snapshot_json).
@@ -30,7 +28,6 @@ export interface GrpcCallHistoryMessage extends GrpcMessageWire {
   truncated: boolean;
 }
 
-// One entry's full snapshot.
 export interface GrpcCallSnapshot {
   entry: GrpcCallHistoryEntry;
   // Stage 1: {{name}} substituted for a non-secret only, a secret still spelled {{name}} — never
@@ -39,8 +36,7 @@ export interface GrpcCallSnapshot {
   method: string;
   streaming: 'unary' | 'server';
   message: string;
-  // The request message was stored truncated at the 256 KiB per-entry cap — mirrors
-  // ResponseHistorySnapshot's own requestBodyStorageTruncated.
+  // The request message was stored truncated at the 256 KiB per-entry cap.
   requestMessageTruncated: boolean;
   metadata: GrpcMetaPairWire[];
   messages: GrpcCallHistoryMessage[];

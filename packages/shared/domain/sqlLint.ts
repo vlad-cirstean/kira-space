@@ -10,8 +10,7 @@ export interface LintIssue {
   message: string;
 }
 
-/** See `sql-lex.ts`'s own `SqlLexOptions` field doc comments (options docs live there) — kept under
- *  this file's name for its own callers. */
+/** Option docs live on `SqlLexOptions` in `sql-lex.ts`. */
 export type LintSqlOptions = SqlScanOptions;
 
 function spanMessage(
@@ -78,8 +77,7 @@ export function lintSql(source: string, options?: LintSqlOptions): LintIssue[] {
       i++;
       continue;
     }
-    // A statement boundary resets paren tracking — an unbalanced `(` in one statement is that
-    // statement's own defect, not carried into the next.
+    // A statement boundary resets paren tracking: an unbalanced `(` is that statement's defect.
     if (c === ';') {
       flushParens();
       i++;

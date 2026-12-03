@@ -1,20 +1,17 @@
 import { z } from 'zod';
 
-// terminal.AgentSession's own wire projection (bridge/terminal.go's AgentSessionWire) — one live
-// Claude Code tab, across every window (the count's authority is Go).
+// Wire projection of terminal.AgentSession (bridge/terminal.go AgentSessionWire): one live Claude Code tab; Go owns the count.
 export interface AgentSession {
   terminalId: string;
   cwd: string;
 }
 
-// ChannelAgentSessions' own payload (bridge/terminal.go's AgentSessionsEvent) — a list, not a bare
-// count: a bare count would leave the status-bar tooltip unable to say *which* sessions.
+// A list, not a bare count: a count cannot tell the status-bar tooltip *which* sessions.
 export interface AgentSessionsEvent {
   sessions: AgentSession[];
 }
 
-// Every field the listener kept; everything else (tool_input, tool_response, transcript_path, ...)
-// was already dropped server-side and never reaches here.
+// Only the fields the listener kept; tool_input, tool_response and transcript_path are dropped server-side.
 export interface AgentEvent {
   terminalId: string;
   event: string;
@@ -31,8 +28,7 @@ export interface AgentEvent {
   background: number; // live background task count, set on Stop and SubagentStop, else 0
 }
 
-// Reducer output — one Claude Code tab's current activity, derived from the AgentEvent stream by
-// state/agentActivity.ts's reduceAgentActivity.
+// One Claude Code tab's current activity, reduced from the AgentEvent stream (reduceAgentActivity).
 export type AgentPhase = 'idle' | 'working' | 'attention' | 'waiting';
 
 export interface AgentActivity {
@@ -43,10 +39,8 @@ export interface AgentActivity {
   sessionId: string | null;
   // Turns 'idle' into 'waiting' on Stop.
   wakeArmed: boolean;
-  // at is the own addition: receipt time (ms) of the event that produced this activity —
-  // every event updates it, including one that leaves phase unchanged.
+  // Receipt time (ms) of the latest event, including one that leaves phase unchanged.
   at: number;
-  // Live background task count from the last Stop (or SubagentStop).
   background: number;
 }
 

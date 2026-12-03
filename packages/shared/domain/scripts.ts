@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { paletteColorSchema } from './color';
 import { type SecretStorageStatus, secretStorageStatusSchema } from './secrets';
 
-// Zod schemas mirroring internal/scripts — mask.ts's own
-// Fields/full split (maskRuleFieldsSchema/maskRuleSchema).
+// Zod schemas mirroring internal/scripts; the Fields/full split follows mask.ts
+// (maskRuleFieldsSchema/maskRuleSchema).
 
 // Where a script runs: the app's automations folder, or a picked folder.
 export const scriptDirModeSchema = /*#__PURE__*/ z.enum(['kira', 'fixed']);

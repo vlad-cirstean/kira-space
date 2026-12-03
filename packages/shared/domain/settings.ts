@@ -15,17 +15,14 @@ export const appearanceSettingsSchema = /*#__PURE__*/ z.object({
   fontFamily: z.string(),
   fontSize: z.number(),
   rowDensity: rowDensitySchema,
-  // Word wrap in every Monaco surface (query console, Mongo console, cell editor, definition view,
-  // ...).
+  // Word wrap in every Monaco surface.
   wordWrap: z.boolean().default(true),
-  // P9: colour grid cell text by the column's data type. `.default(true)` keeps a pre-P9 stored
-  // shape parsing to today's behavior (colouring on).
+  // `.default(true)`: a stored shape without this key parses as colouring on.
   rowColoring: z.boolean().default(true),
 });
 export type AppearanceSettings = z.infer<typeof appearanceSettingsSchema>;
 
-// The diagnostic-log-verbosity enum, used by `advanced.logLevel` and `advanced.gitLogLevel`. Go's
-// appsettings.ValidLogLevel mirrors this enum.
+// Diagnostic log verbosity, used by `advanced.logLevel` and `advanced.gitLogLevel`.
 export const logLevelSchema = /*#__PURE__*/ z.enum(['off', 'error', 'warn', 'info', 'debug']);
 export type LogLevel = z.infer<typeof logLevelSchema>;
 

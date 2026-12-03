@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-// internal/keptvars and bridge/keptvars.go: a kept variable as the approval card and the Settings
-// view show it. A secret has no preview. The agent never receives any of this.
+// A kept variable as the approval card and Settings view show it (internal/keptvars). A secret has no preview;
+// the agent never receives any of this.
 const keptSourceSchema = /*#__PURE__*/ z.object({
   kind: z.string(),
   mcp: z.string(),

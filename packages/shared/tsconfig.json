@@ -9,8 +9,8 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    // Not a typecheck target: each consuming app's tsconfig compiles this package's source. It exists
-    // so `bun test` resolves `@theme/i18n` for domain files (connection, sql-lint) reached from unit specs.
+    // Not a typecheck target: each app tsconfig compiles this source. Exists so `bun test` resolves
+    // `@theme/i18n` for domain files (connection, sql-lint) reached from unit specs.
     "paths": {
       "@theme/*": ["../theme/src/*"]
     }

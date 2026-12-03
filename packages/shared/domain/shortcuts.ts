@@ -47,8 +47,7 @@ export const SHORTCUTS = {
   'view.refresh': { scope: 'view', chord: { key: 'F5' } },
   'view.run': { scope: 'view', chord: { key: 'Return', cmdOrCtrl: true } },
   'view.runAll': { scope: 'view', chord: { key: 'Return', cmdOrCtrl: true, shift: true } },
-  // VS Code's own Format Document chord — ⌥⇧F on macOS — so it's the one a user already
-  // has in their fingers.
+  // VS Code's Format Document chord (Option+Shift+F on macOS), the one users already know.
   'view.format': { scope: 'view', chord: { key: 'F', shift: true, alt: true } },
   'view.explain': { scope: 'view', chord: { key: 'X', cmdOrCtrl: true, shift: true } },
   'api.copyAsCurl': { scope: 'view', chord: { key: 'C', cmdOrCtrl: true, shift: true } },
@@ -87,7 +86,6 @@ export const SHORTCUTS = {
   // The ContextMenu key opens the same menu (matched alongside in shortcutFor).
   'menu.open': { scope: 'view', chord: { key: 'F10', shift: true } },
 
-  // Keyboard reorder of a sortable list: Alt+arrow moves the focused item.
   'list.moveUp': { scope: 'list', chord: { key: 'ArrowUp', alt: true } },
   'list.moveDown': { scope: 'list', chord: { key: 'ArrowDown', alt: true } },
   'list.moveLeft': { scope: 'list', chord: { key: 'ArrowLeft', alt: true } },
