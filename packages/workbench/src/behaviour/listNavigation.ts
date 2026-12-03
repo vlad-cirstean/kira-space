@@ -49,9 +49,7 @@ function treeLeft(rows: readonly NavRow[], active: number): NavAction {
   return NONE;
 }
 
-/** The one key rule set for every list and tree: Up/Down skip disabled rows without wrapping,
- *  Home/End jump to the ends, tree Right expands or enters the first child, tree Left collapses or
- *  goes to the parent (WAI-ARIA tree pattern). `active` is -1 when no row holds the roving stop. */
+/** The one key rule set for every list and tree: Up/Down skip disabled rows without wrapping, Home/End jump to the ends, tree Right expands or enters the first child, tree Left collapses or goes to the parent (WAI-ARIA tree pattern). `active` is -1 when no row holds the roving stop. */
 export function navigate(
   rows: readonly NavRow[],
   active: number,
@@ -72,9 +70,7 @@ export function navigate(
   return NONE;
 }
 
-/** First-letter type-ahead: a single character (or the same character repeated) cycles through
- *  rows starting with it; a longer buffer matches its prefix from the active row. The buffer resets
- *  after `timeout` ms without a key. */
+/** First-letter type-ahead: a single character (or the same one repeated) cycles through rows starting with it; a longer buffer matches its prefix from the active row. The buffer resets after `timeout` ms without a key. */
 export function createTypeahead(now: () => number = Date.now, timeout: number = TIMING.typeahead) {
   let buffer = '';
   let last = Number.NEGATIVE_INFINITY;
@@ -102,9 +98,7 @@ export function createTypeahead(now: () => number = Date.now, timeout: number = 
   };
 }
 
-/** A focus request that may land before its row exists (a virtual list scrolls first, renders
- *  next). `request` tries at once; `flush` retries after each render until the row is there. A
- *  newer request replaces an unmet older one. */
+/** A focus request that may land before its row exists (a virtual list scrolls first, renders next). `request` tries at once; `flush` retries after each render until the row is there. A newer request replaces an unmet older one. */
 export function createPendingFocus(attempt: (key: string) => boolean) {
   let pending: string | null = null;
   return {

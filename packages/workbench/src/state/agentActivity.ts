@@ -2,10 +2,7 @@ import type { AgentActivity, AgentEvent } from '@shared/domain/agent';
 
 export const MAX_RUNNING_TOOLS = 64;
 
-// WAKE_TOOLS is the set — a PreToolUse naming one of these arms `wakeArmed`, which turns a
-// following Stop into 'waiting' instead of 'idle'. A `Bash` background run cannot arm it:
-// `tool_input` is never decoded (the privacy rule), so a backgrounded watcher script is
-// indistinguishable from any other Bash call here (docs/ARCHITECTURE.md's own known limitation).
+// WAKE_TOOLS is the set: a PreToolUse naming one of these arms `wakeArmed`, turning a following Stop into 'waiting' instead of 'idle'. A `Bash` background run cannot arm it: `tool_input` is never decoded (the privacy rule), so a backgrounded watcher script is indistinguishable from any other Bash call (docs/ARCHITECTURE.md's known limitation).
 const WAKE_TOOLS = new Set(['Monitor', 'ScheduleWakeup']);
 
 function emptyActivity(sessionId: string | null, now: number): AgentActivity {
@@ -32,11 +29,7 @@ function reduceNotification(base: AgentActivity, event: AgentEvent, now: number)
   return { ...base, phase: 'attention', message: event.message || null, at: now };
 }
 
-// The one piece here with real interacting rules, fed by an out-of-order external
-// producer — each hook is its own `curl` process, so a PostToolUse can legitimately arrive before
-// its own PreToolUse. Pure: (prev, event, now) => next — `now` is injected so
-// this stays pure; createAgentSessionsStore passes Date.now(). createAgentSessionsStore applies it
-// below; the unit test (agentActivityReducer.spec.ts, colocated) calls it directly.
+// The one piece here with real interacting rules, fed by an out-of-order external producer: each hook is its own `curl` process, so a PostToolUse can arrive before its PreToolUse. Pure: (prev, event, now) => next, with `now` injected (createAgentSessionsStore passes Date.now()). Unit-tested directly in agentActivityReducer.spec.ts.
 export function reduceAgentActivity(
   prev: AgentActivity | undefined,
   event: AgentEvent,
@@ -44,9 +37,7 @@ export function reduceAgentActivity(
 ): AgentActivity {
   const base = prev ?? emptyActivity(event.sessionId || null, now);
   if (event.agentId !== '') {
-    // A subagent's own hooks move the main session's phase only for what needs the user: a
-    // non-idle Notification (a permission prompt raised in the subagent) enters 'attention', and
-    // a PostToolUse leaves it. SubagentStop refreshes the background count.
+    // A subagent's hooks move the main session's phase only for what needs the user: a non-idle Notification (a permission prompt raised in the subagent) enters 'attention', a PostToolUse leaves it. SubagentStop refreshes the background count.
     if (event.event === 'SubagentStop') return { ...base, background: event.background, at: now };
     if (event.event === 'Notification') return reduceNotification(base, event, now);
     if (event.event === 'PostToolUse' && base.phase === 'attention') {

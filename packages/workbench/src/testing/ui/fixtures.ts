@@ -3,22 +3,11 @@ import { test as base, type Page } from '@playwright/test';
 import { startServer, type UiServer } from './server.ts';
 import { dumpComputedStyles } from './styleProbe.ts';
 
-/**
- * The shared frame of the app's `tests/ui/fixtures.ts`: a worker-scoped static server,
- * console-error collection, and a `relaunch()` that opens a fresh page, installs mocks before the
- * first navigation, and waits for the shell to boot. What gets installed, and what `KiraApp`
- * carries beyond `window`, is `installMocks`.
- */
+/** The shared frame of the app's `tests/ui/fixtures.ts`: a worker-scoped static server, console-error collection, and a `relaunch()` that opens a fresh page, installs mocks before the first navigation, and waits for the shell to boot. `installMocks` decides what is installed and what `KiraApp` carries beyond `window`. */
 export interface UiFixturesOptions {
   /** Playwright's own `BrowserContextOptions.timezoneId`. */
   readonly timezoneId?: string;
-  /** Pins the boot-time wall clock (Playwright's own `page.clock`) to a known
-   *  instant — for a spec that needs a deterministic weekday (weekend hatching, Monday separators)
-   *  rather than whatever day the suite happens to run on. Installed before the first navigation,
-   *  so the app's own `new Date()`/`Date.now()` reads read this pinned instant from its very
-   *  first render, then `resume()`s immediately: real timers (TanStack retries, `useTimeoutFn`
-   *  resets, `useIntervalFn` ticks) keep advancing at 1x from that pinned start, rather than
-   *  freezing — only "which real day is `today`" is pinned, not "does time pass". */
+  /** Pins the boot-time wall clock (Playwright's `page.clock`) to a known instant, for a spec that needs a deterministic weekday (weekend hatching, Monday separators). Installed before the first navigation, then `resume()`d at once: real timers (TanStack retries, `useTimeoutFn`, `useIntervalFn`) keep advancing at 1x from that start. Only which day `today` is gets pinned, not whether time passes. */
   readonly clockTime?: number | string | Date;
   /** Replaces the default 1440 x 960 window. Used by the presentation screenshots. */
   readonly viewport?: { readonly width: number; readonly height: number };
@@ -32,9 +21,7 @@ export interface UiFixturesOptions {
 
 export interface UiFixturesConfig<TExtra extends object, TOptions extends UiFixturesOptions> {
   readonly distDir: string;
-  /** Registers this launch's mocks (`page.route`/`addInitScript`) and returns `KiraApp`'s own
-   *  extra fields beyond `window` — called, and must resolve, before `relaunch()`'s one
-   *  navigation. */
+  /** Registers this launch's mocks (`page.route`/`addInitScript`) and returns `KiraApp`'s extra fields beyond `window`; called, and must resolve, before `relaunch()`'s one navigation. */
   readonly installMocks: (page: Page, options: TOptions | undefined) => Promise<TExtra>;
   /** The selector `relaunch()` waits for once the page has navigated. Defaults to
    *  `'[data-testid="status-bar"]'`. */

@@ -46,10 +46,7 @@ import CopyIconButton from './CopyIconButton.vue';
 import OpLogDetail from './OpLogDetail.vue';
 import OpLogToolbar from './OpLogToolbar.vue';
 
-// Store-agnostic (props/emits only, no Pinia import here), generic over the record
-// shape, so the git op log and the Studio op log reuse it. `columns` states the column
-// set as data; the panel fits it to its own width, orders parent/child ops as a tree and renders
-// each open record as one measured detail item.
+// Store-agnostic (props/emits only, no Pinia import), generic over the record shape, so the git op log and the Studio op log reuse it. `columns` states the column set as data; the panel fits it to its width, orders parent/child ops as a tree and renders each open record as one measured detail item.
 interface Props {
   records: readonly R[];
   runningCount: number;
@@ -225,9 +222,7 @@ const filterInput = computed(() =>
 );
 const { focused: filterFocused } = useFocus(filterInput);
 
-// One roving tab stop for the whole list: Tab enters at the current row, arrows move within it.
-// Right opens a row's detail, Left closes it or goes to the parent op. The nested buttons keep their
-// own Enter and Space.
+// One roving tab stop for the whole list: Tab enters at the current row, arrows move within it. Right opens a row's detail, Left closes it or goes to the parent op. The nested buttons keep their own Enter and Space.
 const nav = useListNavigation<OpTreeRow<R>>({
   container: scrollEl,
   items: () => treeRows.value,

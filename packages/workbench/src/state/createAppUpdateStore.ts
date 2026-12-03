@@ -9,9 +9,7 @@ import { fireAndForget } from '../bridge/fireAndForget';
 import type { AppUpdateStatus } from '../bridge/wireTypes';
 import { queryClient } from './queryClient';
 
-// The update poll, install/cancel and the dialog's auto-open/dismiss rules. The app's
-// state/appUpdate.ts instantiates it with `'Kira Space'`; the store is injected into package
-// components (appUpdateStoreKey), so the factory stays in the package.
+// The update poll, install/cancel and the dialog's auto-open/dismiss rules. The app's state/appUpdate.ts instantiates it with `'Kira Space'`; the store is injected into package components (appUpdateStoreKey), so the factory stays in the package.
 
 export interface AppUpdateControl {
   updateStatus(): Promise<AppUpdateStatus>;
@@ -24,9 +22,7 @@ export interface AppUpdateControl {
   promptsDismiss(id: string): Promise<void>;
 }
 
-// appMetrics.ts's own shape, pull instead of push: Go decides cadence (an hourly poll here is a
-// ceiling, not the real interval — UpdateService.Status's own cache floor decides whether any
-// given call actually reaches the network).
+// Pull, as appMetrics.ts, not push: Go decides cadence. An hourly poll here is a ceiling; UpdateService.Status's cache floor decides whether a call reaches the network.
 
 export function createAppUpdateStore(control: AppUpdateControl, appName: string) {
   return defineStore('appUpdate', () => {
@@ -92,10 +88,7 @@ export function createAppUpdateStore(control: AppUpdateControl, appName: string)
     const checking = checkAction.pending;
     const checkError = checkAction.error;
 
-    // Net: the router shows the update popup once per new target, in one window; **Later**
-    // silences that target until a different one appears. Skipped while installing — the dialog stays
-    // open through its own installing state even if another window's poll lands in between.
-    // `dialogOpen` is only the status-bar item's own local open.
+    // The router shows the update popup once per new target, in one window; **Later** silences that target until a different one appears. Skipped while installing: the dialog stays open through its installing state even if another window's poll lands in between. `dialogOpen` is only the status-bar item's local open.
     watch([available, targetVersion, dismissedVersion], ([isAvailable, target, dismissed]) => {
       if (installing.value) return;
       // The open dialog already shows the update (a manual check); no second popup.
