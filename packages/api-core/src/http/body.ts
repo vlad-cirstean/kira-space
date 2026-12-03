@@ -78,9 +78,8 @@ export function defaultContentTypeFor(mode: HttpBodyMode, codeLanguage: HttpCode
 const CONTENT_TYPE = 'Content-Type';
 
 /**
- * The caption: exactly the Content-Type the send carries. A hand-set header wins (Go's precedence),
- * binary gets the explicit "no Content-Type" sentence (Postman sets none either), and 'none' has
- * nothing to caption.
+ * The caption: the Content-Type the send carries. A hand-set header wins (as in Go); binary says
+ * "no Content-Type"; 'none' has no caption.
  */
 export function contentTypeCaption(
   mode: HttpBodyMode,

@@ -577,8 +577,8 @@ func TestStateReportsProgress(t *testing.T) {
 	}
 }
 
-// An ok step.finish the board refuses (no draft) records nothing and is an invalid item with the
-// refusal; an accepted one carries the submit reply.
+// An ok step.finish the board refuses (no draft) records nothing and is an invalid item; an
+// accepted one carries the submit reply.
 func TestStepFinishImplicitSubmit(t *testing.T) {
 	var mu sync.Mutex
 	var got []string
@@ -640,8 +640,8 @@ func TestNoProofTool(t *testing.T) {
 	}
 }
 
-// The CLI replays the first state schema a conversation loaded on --resume, so a review round
-// resuming the implementer's Space conversation may not list an action its Space state lacks.
+// On --resume the CLI replays the first-loaded state schema, so a review round resuming the
+// implementer's conversation may not list a newer action.
 func TestReviewRoundStateIsSubsetOfSpaceState(t *testing.T) {
 	for _, c := range []struct {
 		name          string

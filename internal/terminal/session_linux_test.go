@@ -14,8 +14,8 @@ func killJobOnCleanup(t *testing.T, pid int) {
 	t.Cleanup(func() { _ = syscall.Kill(pid, syscall.SIGKILL) })
 }
 
-// widenCloseGrace makes a stalled Close (waiting for the slave, not the shell) take the whole
-// widened grace, so a bound at half of it tells a stall from load.
+// widenCloseGrace makes a stalled Close take the whole widened grace, so a bound at half of it
+// tells a stall from load.
 func widenCloseGrace(t *testing.T) time.Duration {
 	t.Helper()
 	old := closeGracePeriod
@@ -24,8 +24,8 @@ func widenCloseGrace(t *testing.T) time.Duration {
 	return closeGracePeriod / 2
 }
 
-// Jobs the shell does not hang up (dash never forwards; disown; nohup) outlive the tab by design
-// but must not stall Close: the session ends when the shell exits.
+// Jobs the shell does not hang up (dash, disown, nohup) outlive the tab by design but must not
+// stall Close.
 func TestSessionCloseLeavesUnhungJobs(t *testing.T) {
 	for _, tc := range []struct{ name, shell, line string }{
 		{"dash background", "dash", "sleep 300 &"},

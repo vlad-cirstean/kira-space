@@ -20,8 +20,8 @@ const (
 	labelComposeDeps  = "com.docker.compose.depends_on"
 )
 
-// BootProbe reads the engine's boot marker: the default bridge network's ID and creation time (ms).
-// It is a flow-test seam; "" means the engine has no default bridge.
+// BootProbe reads the engine's boot marker: the default bridge network's ID and creation time (ms);
+// a flow-test seam; "" means no default bridge.
 type BootProbe func(ctx context.Context, cli *client.Client) (id string, at int64, err error)
 
 // BridgeBootProbe is the production boot marker: the default bridge network.
@@ -316,9 +316,8 @@ func (r *restoreTracker) snapshot(engineID string) *RestoreSnapshot {
 	return &s
 }
 
-// observe turns the container list into observations, inspecting only what the list cannot say:
-// restart policy and --rm for containers about to be snapshotted, FinishedAt in the no-bridge
-// fallback.
+// observe turns the container list into observations, inspecting only the gaps: restart policy and
+// --rm before a snapshot, FinishedAt without a bridge.
 func (r *restoreTracker) observe(ctx context.Context, cli *client.Client, items []container.Summary, prev *RestoreSnapshot, o observation) []obsContainer {
 	known := map[string]string{}
 	noBridgeOutage := false

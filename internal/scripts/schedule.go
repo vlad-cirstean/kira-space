@@ -54,8 +54,8 @@ func ValidCron(expr string) error {
 	return nil
 }
 
-// NextFires returns the next n fire instants after `after` in the zone. A local time that does not
-// exist in the zone is skipped, and a wall time that repeats fires once.
+// NextFires returns the next n instants after `after` in the zone; a nonexistent local time is
+// skipped and a repeated wall time fires once.
 func NextFires(expr, tz string, after time.Time, n int) ([]time.Time, error) {
 	if err := ValidCron(expr); err != nil {
 		return nil, err
@@ -84,8 +84,8 @@ func NextFires(expr, tz string, after time.Time, n int) ([]time.Time, error) {
 	return out, nil
 }
 
-// repeatedWall reports whether t is the second occurrence of its wall time (a clock set back).
-// time.Date resolves an ambiguous wall time to the first instant.
+// repeatedWall reports whether t is the second occurrence of its wall time (clock set back), as
+// time.Date picks the first.
 func repeatedWall(t time.Time) bool {
 	y, mo, d := t.Date()
 	h, mi, _ := t.Clock()

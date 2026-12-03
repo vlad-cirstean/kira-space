@@ -151,9 +151,8 @@ func TestFlushTimeoutStillTearsDown(t *testing.T) {
 	}
 }
 
-// TestSecondShouldQuitReturnsTrue covers the started/done CAS handshake: concurrent ShouldQuit
-// calls start one flush and decline; only the post-teardown pass returns true. None may block:
-// ShouldQuit runs on the thread the ack arrives on.
+// TestSecondShouldQuitReturnsTrue: concurrent ShouldQuit calls start one flush and decline; only
+// the post-teardown pass returns true, and none may block.
 func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 	q, emitter, _, done := newTestQuitter1(time.Second)
 
@@ -186,9 +185,8 @@ func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 	}
 }
 
-// TestQuitWaitsForEveryWindowAck: teardown waits for every live window's ack or the timeout. A
-// single closed channel let the first ack release teardown while another window's tabsSave still
-// ran, racing db.Close().
+// TestQuitWaitsForEveryWindowAck: teardown waits for every window's ack or the timeout, not the
+// first ack while another tabsSave runs.
 func TestQuitWaitsForEveryWindowAck(t *testing.T) {
 	t.Run("one ack does not release; both do", func(t *testing.T) {
 		q, emitter, _, done := newTestQuitter(time.Second, []string{"win-a", "win-b"})

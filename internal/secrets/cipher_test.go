@@ -16,8 +16,8 @@ func fakeLoadOK() ([]byte, error) { return bytes.Repeat([]byte{0x01}, 32), nil }
 
 func fakeLoadErr() ([]byte, error) { return nil, errors.New("no keychain") }
 
-// TestProbe covers probe's three goos branches against the insecureEnv values a user might set.
-// Regression: "0" and "false" read as off, as config.IsDev() parses KIRA_DEV.
+// TestProbe covers probe's three goos branches against user-set insecureEnv values; regression: "0"
+// and "false" read as off, as config.IsDev() parses KIRA_DEV.
 func TestProbe(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -162,9 +162,8 @@ func TestScopeBindsCiphertextToItsKind(t *testing.T) {
 	}
 }
 
-// TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey makes "no dual-read path" a checked fact: a
-// valid kira:v3: envelope with its prefix downgraded to kira:v2: or kira:v1: is refused by the
-// prefix check before any key or tag work.
+// TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey checks "no dual-read path": a kira:v3:
+// envelope downgraded to kira:v2: or kira:v1: fails at the prefix check, before key work.
 func TestDecryptRefusesAnOlderEnvelopeEvenWithTheRightKey(t *testing.T) {
 	c := availableCipher(t)
 	enc, err := c.Encrypt(ScopeConnection, "hunter2")

@@ -56,8 +56,8 @@ describe('http/url.ts buildQuery leaves a {{variable}} reference untouched', () 
   });
 });
 
-// HttpRequestView.vue rewrites the whole query string from the table whenever any row changes, so
-// both asymmetries silently rewrote params the user never touched once an unrelated row was edited.
+// The whole query string is rewritten from the table whenever any row changes, so both asymmetries
+// silently rewrote params the user never touched.
 describe('http/url.ts parseQuery/buildQuery are exact inverses (finding 11)', () => {
   test('a literal + survives a round trip unchanged, not re-encoded to %2B', () => {
     const pairs = parseQuery('q=hello+world');
@@ -118,8 +118,8 @@ describe('http/url.ts reconcileParamDescriptions (P22b D7)', () => {
   });
 
   test('renaming a param moves its description with it (same row, new name)', () => {
-    // The row itself carries the new name and its own unchanged description — reconcile is only
-    // ever handed the *current* rows, so there is nothing to "move" beyond keying off row.name.
+    // The row carries the new name and its own description; reconcile sees only current rows, so
+    // nothing moves beyond keying off row.name.
     expect(reconcileParamDescriptions([{ name: 'max', description: 'how many' }])).toEqual({
       max: 'how many',
     });

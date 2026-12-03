@@ -119,8 +119,8 @@ func (p *Provider) UserMCPServers(ctx context.Context, dir string) ([]harness.Us
 	return servers, err
 }
 
-// UserMCPPresence is UserMCPServers for a presence check of the want names; with wait false it
-// never blocks, and known is false unless a cached list has every name.
+// UserMCPPresence checks the want names via UserMCPServers; wait false never blocks, known false
+// unless a cached list has every name.
 func (p *Provider) UserMCPPresence(ctx context.Context, dir string, want []string, wait bool) (servers []harness.UserServer, known bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()
@@ -156,8 +156,8 @@ type listResult struct {
 	stale   bool
 }
 
-// userServers lists dir, reusing a result younger than ttl; the shared flight runs on a context
-// detached from the first caller, and each caller waits under its own ctx.
+// userServers lists dir, reusing results younger than ttl; the shared flight is detached from the
+// first caller, and each waits under its own ctx.
 func (p *Provider) userServers(ctx context.Context, dir string, ttl time.Duration) (servers []harness.UserServer, stale bool, err error) {
 	c := &p.mcpList
 	c.mu.Lock()

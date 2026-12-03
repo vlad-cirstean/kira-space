@@ -1,5 +1,5 @@
-// Package hooks is the OpenCode session-event listener: an HTTP-over-unix-socket server that a
-// small Kira plugin, loaded into a launched `opencode` through its config, reports into.
+// Package hooks is the OpenCode session-event listener: an HTTP-over-unix-socket server that a Kira
+// plugin loaded through opencode's config reports into.
 package hooks
 
 import (
@@ -52,8 +52,8 @@ type hookRequest struct {
 	Message   string `json:"message"`
 }
 
-// Server owns a 0700 temp directory holding the plugin and the 0600 socket, and the http.Server
-// serving POST /hook over it. Wakes is never set: OpenCode has no self-wake tool.
+// Server owns a 0700 temp dir with the plugin and 0600 socket and the http.Server; Wakes is never
+// set: OpenCode has no self-wake tool.
 type Server struct {
 	dir        string
 	pluginPath string

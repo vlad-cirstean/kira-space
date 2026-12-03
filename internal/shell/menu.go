@@ -8,8 +8,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// OnEmit replaces the *bridge.Events field an ItemEmit item called Signal on directly; a template
-// with no ItemEmit item (Kira Space's) never calls it, so OnEmit may be nil there.
+// OnEmit replaces the *bridge.Events field an ItemEmit item signals; it may be nil for a template
+// with no ItemEmit item (Kira Space's).
 type MenuDeps struct {
 	AppName   string
 	IsDev     bool
@@ -93,8 +93,8 @@ func buildItem(sub *application.Menu, item Item, d MenuDeps) {
 	}
 }
 
-// addItem appends a pre-built item: *Menu has Add(label) and AddRole(role) but no exported append,
-// and the Quit and re-accelerated Close items must be built first.
+// addItem appends a pre-built item: *Menu has no exported append, and the Quit and re-accelerated
+// Close items must be built first.
 func addItem(m *application.Menu, item *application.MenuItem) {
 	m.Append(application.NewMenuFromItems(item))
 }

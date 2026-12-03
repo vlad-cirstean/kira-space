@@ -1,6 +1,5 @@
-// Package opencode is the OpenCode provider: the only package that knows the opencode CLI's flags,
-// output formats, config documents and tool names. Unconfirmed facts live in facts.go, marked with
-// their probe id.
+// Package opencode is the only package that knows the opencode CLI's flags, formats, config and
+// tool names; facts.go holds unconfirmed facts.
 package opencode
 
 import (
@@ -12,8 +11,8 @@ import (
 
 const ID = "opencode"
 
-// defaultModel omits -m, so the user's own OpenCode model applies. Model ids are provider/model
-// and depend on the user's logins, which a static catalog cannot list.
+// defaultModel omits -m so the user's OpenCode model applies; ids depend on the user's logins,
+// which a static catalog cannot list.
 const defaultModel = "default"
 
 var Catalog = harness.Catalog{Aliases: []string{defaultModel}, Default: defaultModel}

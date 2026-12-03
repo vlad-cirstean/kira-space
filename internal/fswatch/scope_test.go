@@ -34,8 +34,8 @@ func newScopeFixture(t *testing.T, o Options, dirs ...string) *scopeFixture {
 	return f
 }
 
-// path spells rel as the OS reports it: symlink-resolved, which differs from the caller's t.TempDir
-// on macOS (/var is /private/var). Backend events carry this spelling.
+// path spells rel as the OS reports it, symlink-resolved (macOS /var is /private/var); backend
+// events carry this spelling.
 func (f *scopeFixture) path(rel string) string { return filepath.Join(f.s.roots[0].disk, rel) }
 
 func (f *scopeFixture) watchedRels() []string {
@@ -87,8 +87,8 @@ func TestScopeDeliveryFilter(t *testing.T) {
 	}
 }
 
-// A verdict holds across events (a repo made inside a watched folder keeps the folder watched) and
-// is forgotten, with its subtree and backend watches, by Remove or Rename.
+// A verdict holds across events and is forgotten, with its subtree and backend watches, by Remove
+// or Rename.
 func TestScopeVerdictPersistsAndForgets(t *testing.T) {
 	gitSeen := false
 	skip := func(p string) bool { return gitSeen && filepath.Base(p) == "proj" }

@@ -42,8 +42,8 @@ type framerStream struct {
 	skipping bool // dropping the rest of an over-long line
 }
 
-// lineFramer turns raw chunks of each stream into lines: it keeps partial lines per stream, strips
-// one trailing CR, truncates a line at maxLogLine and splits the RFC3339Nano timestamp prefix.
+// lineFramer turns raw stream chunks into lines: partial lines kept per stream, one trailing CR
+// stripped, truncation at maxLogLine, RFC3339Nano prefix split off.
 type lineFramer struct {
 	timestamps bool
 	streams    map[string]*framerStream
@@ -197,8 +197,8 @@ type LogsOpenArgs struct {
 	Follow      bool   `json:"follow"`
 }
 
-// logsOpen starts streaming a container's logs to windowKey over ChannelLogs. Engine errors
-// (unknown container, daemon down) return here; later failures arrive as the stream's final event.
+// logsOpen streams a container's logs to windowKey over ChannelLogs; engine errors return here,
+// later failures arrive as the stream's final event.
 func (m *Manager) logsOpen(args LogsOpenArgs) error {
 	if args.WindowKey == "" || args.StreamID == "" || args.ContainerID == "" {
 		return ipcerr.Contract("windowKey, streamId and containerId are required")

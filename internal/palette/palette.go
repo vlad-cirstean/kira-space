@@ -14,8 +14,8 @@ const TaskSlots = len(taskHues)
 // ade_task_statuses.color's CHECK. Not identity hues.
 var statusColors = [...]string{"grey", "red", "orange", "amber", "green", "cyan", "blue", "purple", "pink"}
 
-// valid is every storable identity name: none, the task hues, grey, and the legacy olive, cyan,
-// indigo (stored rows keep parsing; the frontend displays them as lime, sky, blue).
+// valid is every storable identity name: none, task hues, grey and legacy olive, cyan, indigo
+// (shown as lime, sky, blue).
 var valid = func() map[string]bool {
 	m := map[string]bool{"none": true, "grey": true, "olive": true, "cyan": true, "indigo": true}
 	for _, h := range taskHues {
@@ -24,8 +24,8 @@ var valid = func() map[string]bool {
 	return m
 }()
 
-// legacy maps retired identity names to the hue they paint as. Migration 0114 rewrites stored rows;
-// config files may still carry the names, so loaders call Normalize.
+// legacy maps retired identity names to the hue they paint as; config files may still carry them,
+// so loaders call Normalize.
 var legacy = map[string]string{"olive": "lime", "cyan": "sky", "indigo": "blue"}
 
 // Normalize maps a retired identity name to its current hue; any other name passes through.

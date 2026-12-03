@@ -178,8 +178,8 @@ func (im *importer) assign(base, value string) (name string, reuse bool) {
 	}
 }
 
-// value translates one native string into settings text, mapping references and sealing
-// credentials; reason is "" on success, else the i18n text for why it cannot be expressed.
+// value translates a native string into settings text, mapping references and sealing credentials;
+// reason is "" or the i18n why it cannot be expressed.
 func (im *importer) value(l loc, name, raw, base, field string) (text string, slots []SecretSlot, pend []pendingSecret, reason string) {
 	txt, ok := im.refIn(raw)
 	if !ok {
@@ -546,8 +546,8 @@ func (s *Service) editSettings(text []byte, chosen []*Item) ([]byte, error) {
 	return out, nil
 }
 
-// putSecrets seals the chosen items' new credentials, each name once; a name saved since the
-// preview is a conflict, never overwritten; on error it removes what it sealed.
+// putSecrets seals the chosen items' credentials once per name; a name saved since the preview
+// conflicts, never overwritten; errors remove what it sealed.
 func (s *Service) putSecrets(chosen []*Item, res *PortResult) (err error) {
 	defer func() {
 		if err != nil {

@@ -5,16 +5,16 @@ import (
 	"time"
 )
 
-// F is the final extra payload only the terminal flush carries (exit code, call result, search
-// stats); a Finish parameter, not a field a flush closure reads, so it is race-free.
+// F is the final payload only the terminal flush carries, a Finish parameter rather than a field a
+// flush closure reads, so it is race-free.
 type Coalescer[T, F any] struct {
 	interval time.Duration
 	maxSize  int
 	sizeOf   func(T) int
 	flush    func(batch []T, done bool, final F)
 
-	// flushMu orders flushes: taken under mu and held across the flush after mu drops, so a Push
-	// that does not flush never waits on an emit.
+	// flushMu orders flushes: taken under mu, held across the flush after mu drops, so a
+	// non-flushing Push never waits on an emit.
 	flushMu sync.Mutex
 	mu      sync.Mutex
 	pending []T

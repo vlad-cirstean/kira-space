@@ -19,8 +19,8 @@ concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
-# `tag` resolves the tag to a commit (seconds); build (macOS) runs at that commit; publish waits for
-# it. The adapter matrix and db-compat gate every PR instead.
+# `tag` resolves the tag to a commit; build (macOS) runs there and publish waits for it; the adapter
+# matrix and db-compat gate PRs instead.
 jobs:
   # The one place the tag is read: every later job checks out this commit and uses this name.
   tag:

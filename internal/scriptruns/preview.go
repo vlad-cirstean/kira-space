@@ -123,8 +123,8 @@ type planned struct {
 	restored bool
 }
 
-// planOpts tunes plan: claimed means the caller holds the worktree claim (skip the busy check);
-// headless means unattended, so a normal script also needs the branch free.
+// planOpts tunes plan: claimed skips the busy check (the caller holds the claim); headless also
+// needs the branch free for a normal script.
 type planOpts struct {
 	claimed, headless bool
 	// informational marks a report-only plan (preview, restore offer): the MCP check never waits on
@@ -318,8 +318,8 @@ func containsVarName(text, name string) bool {
 	return false
 }
 
-// The check lists servers from the app home like the picker: runs never load a folder's project
-// `.mcp.json`, so a name only that file defines does not count.
+// Servers come from the app home like the picker: runs never load a folder's `.mcp.json`, so a name
+// only it defines does not count.
 func (s *Service) smartBlocker(ctx context.Context, agent harness.Provider, mcp []string, informational bool) string {
 	s.mu.Lock()
 	running := len(s.smart)

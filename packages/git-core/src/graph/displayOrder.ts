@@ -3,8 +3,8 @@ import { assert } from '../lib/assert.ts';
 import type { LayoutInput } from './types.ts';
 
 /**
- * The display order of the graph. Starting a chain is never blocked, so a recent tip shows at its
- * own date; only rows next to the loaded boundary move.
+ * Display order: starting a chain is never blocked, so recent tips keep their date; only rows near
+ * the loaded boundary move.
  */
 
 interface Chains {
@@ -42,8 +42,10 @@ function buildChains(input: LayoutInput, childCount: Int32Array): Chains {
   return { count, chainOf, top, bottom };
 }
 
-/** Fork key per chain: the fork row index, or `rowCount + n` for an unloaded fork sha, or `-1`
- *  for a root. Returns the key space size as well. */
+/**
+ * Per-chain fork key: fork row index, `rowCount + n` for an unloaded fork sha, `-1` for a root;
+ * plus the key space size.
+ */
 function forkKeys(
   input: LayoutInput,
   chains: Chains,

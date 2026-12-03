@@ -15,8 +15,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// scheduleArgs is the run a script's schedule describes. secrets are typed in the confirm popup and
-// fill secret params only; a schedule holds none, plan fills the rest from the saved values.
+// scheduleArgs is the run a script's schedule describes; popup-typed secrets fill secret params
+// only, and plan fills the rest from saved values.
 func scheduleArgs(rec scripts.CustomScript, secrets map[string][]string) RunArgs {
 	params := map[string][]string{}
 	for k, v := range rec.Schedule.Params {
@@ -65,8 +65,8 @@ func (s *Service) SchedulePreview(scriptID string, secrets map[string][]string) 
 	return p.preview, nil
 }
 
-// startScheduled starts a planned scheduled run. existing is the waiting row the user accepted.
-// A worktree run holds the board's claim until it ends, for either kind.
+// startScheduled starts a planned scheduled run; existing is the waiting row the user accepted; a
+// worktree run holds the board's claim until it ends.
 func (s *Service) startScheduled(p *planned, existing *Run) (Started, error) {
 	p.trigger = TriggerScheduled
 	if p.dir.Mode == scripts.DirModeWorktree {

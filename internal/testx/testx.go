@@ -1,6 +1,5 @@
-// Package testx holds the small Go test helpers several packages across both apps each redeclared:
-// a condition-poll, a liveness check, an *ipcerr.Error unwrap, a *string-to-any projection and a
-// "skip unless git is on PATH" guard.
+// Package testx holds test helpers several packages redeclared: condition poll, liveness check,
+// *ipcerr.Error unwrap, *string-to-any projection and a git-on-PATH skip guard.
 package testx
 
 import (
@@ -13,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// WaitUntil polls cond every 5ms until it reports true or timeout elapses, failing the test if it
-// never does. keepawake's, oplog's and preconnect's own waitUntil, byte-identical.
+// WaitUntil polls cond every 5ms until it reports true or timeout elapses, failing the test
+// otherwise.
 func WaitUntil(t *testing.T, timeout time.Duration, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)

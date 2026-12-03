@@ -22,8 +22,8 @@ func notFound(string) (string, error)     { return "", errors.New("not found") }
 func notStat(string) (os.FileInfo, error) { return nil, os.ErrNotExist }
 func fixedNow() time.Time                 { return time.Unix(1_700_000_000, 0) }
 
-// (a) osascript absent (LookPath and Stat both fail): no spawn is attempted, and the stderr write
-// still happens — the ordering holds even when the alert cannot be shown at all.
+// (a) osascript absent (LookPath and Stat fail): no spawn, yet the stderr write still happens, even
+// when no alert can show.
 func TestReportOsascriptAbsent(t *testing.T) {
 	var calls []spawnCall
 	var stderrBuf bytes.Buffer
@@ -104,8 +104,8 @@ func TestReportOsascriptPresentSpawnsExpectedArgv(t *testing.T) {
 	}
 }
 
-// (c) "Copy Details" pressed: a second spawn, of pbcopy, whose stdin is exactly the clipboard
-// payload RenderClipboard would independently produce for the same step and error.
+// (c) "Copy Details" pressed: a second spawn, of pbcopy, whose stdin is exactly RenderClipboard's
+// payload for the same step and error.
 func TestReportCopyDetailsSpawnsPbcopyWithClipboardPayload(t *testing.T) {
 	var calls []spawnCall
 	r := startupfail.NewReporter(startupfail.Deps{
