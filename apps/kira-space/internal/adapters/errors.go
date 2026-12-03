@@ -358,7 +358,7 @@ func StripSQLComments(s string, d SQLDialect) string {
 }
 
 // SQLQuotingHazard reports the first construct a quote-unaware scanner would misjudge: backslash in a
-// quoted run, dollar quote, MySQL executable comment (/*!, /*M!). Lexed under both Postgres and MySQL dialects;
+// quoted run, dollar quote, MySQL executable comment (/*!, /*!50000, /*M!). Lexed under both Postgres and MySQL dialects;
 // callers refuse, never guess.
 func SQLQuotingHazard(s string) (reason string, found bool) {
 	for _, d := range []SQLDialect{PostgresDialect, MySQLDialect} {
