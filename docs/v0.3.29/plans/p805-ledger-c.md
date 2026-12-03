@@ -4,5 +4,7 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 
 - apps/kira-space/internal/appwire/appwire.go:1 (4 lines): package doc, composition root and its layering position.
 - apps/kira-space/internal/bridge/adewire/wire.go:1 (4 lines): package doc, wire contract rules (always present, pointer nullable).
+- apps/kira-space/internal/connections/service.go:699 (3 lines): multi-step invariant, attemptConnect step order and abort check points.
+- apps/kira-space/internal/ipcfixture/frozen.go:277 (4 lines): state table, the three kafka Group-section row masks and why each differs.
 
 ## Cross-stream

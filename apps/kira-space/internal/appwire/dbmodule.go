@@ -60,10 +60,8 @@ type dbModule struct {
 	authorizer *localauth.Authorizer
 }
 
-// wireAdapters wires the database module's backbone over the one database: the connections and API config
-// folders, variables, mask rules, the adapter router (backed by enginecache), preconnect supervisor,
-// connections and tree services, column review, op log and per-launch history sweeps. Only a settings read
-// failure errors.
+// wireAdapters wires the database module's backbone over the one database: connections and API config folders, variables,
+// mask rules, adapter router, preconnect supervisor, connections and tree services, column review, op log and history sweeps. Only a settings read failure errors.
 func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log) (*dbModule, error) {
 	repositories, db := opts.Repos, opts.DB
 	emitter := w.Emitter
@@ -99,8 +97,7 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	}
 	maskRulesSvc = maskrules.New(repositories.MaskRules, maskKeysRepo, connFiles)
 
-	// The SAME authorizer instance connections.New below is given: that is what makes the
-	// reveal grace genuinely shared between a connection-password reveal and a variable reveal.
+	// The SAME authorizer instance connections.New below gets, so the reveal grace is shared between connection-password and variable reveals.
 	apiSecrets := &apifiles.Secrets{Store: secrets.NewStore(db.DB, opts.Cipher), DB: db.DB}
 	apiFiles, err := apifiles.New(apifiles.Options{
 		DB: db.DB, Dir: configfs.ModuleDir(home, apifiles.Folder), Secrets: apiSecrets,
@@ -163,22 +160,19 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 		})
 	oplogWiring.Start()
 
-	// A scratch tab's response history is swept once per launch, beside oplog's own startup prune —
-	// tabs is the liveness oracle, so this removes only a closed tab's history, never a live one's.
+	// A scratch tab's response history is swept once per launch; tabs is the liveness oracle, so only a closed tab's history goes.
 	if err := repositories.ResponseHistory.SweepOrphans(); err != nil {
 		slog.Warn("sweep orphaned response history", "scope", "startup", "err", err)
 	}
 	if err := repositories.GrpcHistory.SweepOrphans(); err != nil {
 		slog.Warn("sweep orphaned grpc call history", "scope", "startup", "err", err)
 	}
-	// Return freed pages to the filesystem once the freelist is worth reclaiming — a no-op on a
-	// database whose auto_vacuum stays NONE and on one whose freelist is still small.
+	// Return freed pages to the filesystem once the freelist is worth reclaiming; a no-op while auto_vacuum is NONE or the freelist is small.
 	if err := (&repos.Maintenance{DB: db.DB}).Reclaim(); err != nil {
 		slog.Warn("reclaim freed pages", "scope", "startup", "err", err)
 	}
 
-	// Column review. Built here because its popup needs the router; the connections folder's
-	// callbacks above reach it through the variable and run only once connFiles.Start has.
+	// Column review is built here because its popup needs the router; the connections folder's callbacks reach it through the variable once connFiles.Start has run.
 	maskReviewSvc = maskreview.New(maskreview.Deps{
 		Conns: repositories.Connections, States: connectionsSvc, Tree: deps.Tree, Rules: maskRulesSvc,
 		Reviewed: repositories.MaskReview, Prompts: w.Prompts,
@@ -197,7 +191,7 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	}, nil
 }
 
-// dbEmbedded is wireEmbedded's own result: the embedded services the later wiring and teardown still reach.
+// dbEmbedded is wireEmbedded's result: the embedded services the later wiring and teardown reach.
 type dbEmbedded struct {
 	dbMcpSvc      *bridge.DbMcpService
 	dbMcpSessions *dbmcp.SessionPool
@@ -205,12 +199,10 @@ type dbEmbedded struct {
 	eventsDetach  func()
 }
 
-// wireEmbedded wires the embedded services: DB MCP (with its own approval broker), and Docker. Process-wide
-// singletons (terminal registry, prompt router, agent settings, events) come from w.
+// wireEmbedded wires the embedded services: DB MCP (with its approval broker) and Docker; process-wide singletons come from w.
 func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, connectionsSvc *connections.Service, oplogWiring *oplog.DbSource, proofSvc *proof.Service, agentAPI *agentapi.Service, opts Options) dbEmbedded {
-	// The approval broker is built here, not inside DbMcpService.startLocked, so its event subscription
-	// survives an embedded-server restart within one run. StartIfEnabled's failure (a bind conflict) is
-	// logged, never fatal.
+	// The approval broker is built here, not in DbMcpService.startLocked, so its event subscription survives a server restart.
+	// StartIfEnabled's failure (a bind conflict) is logged, never fatal.
 	dbMcpApprovals := dbmcp.NewApprovalBroker(time.Now, w.Approvals)
 	dbMcpSvc := bridge.NewDbMcpService(deps, installer, dbMcpApprovals)
 	dbMcpSvc.Port = opts.DbMcpPort
@@ -333,9 +325,8 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	w.dbTeardown = func() {
 		embedded.eventsDetach()
 		dbm.oplogWiring.Stop()
-		// DB MCP stops before connectionsSvc.Shutdown(): its stopFn abandons parked approvals and waits out
-		// closeHTTP's graceful drain, so no run_query is still mid-flight (dialing a preconnect target on
-		// demand) when Shutdown tears preconnect down.
+		// DB MCP stops before connectionsSvc.Shutdown(): its stopFn abandons parked approvals and waits out closeHTTP's drain,
+		// so no run_query is mid-flight (dialing a preconnect target) when preconnect tears down.
 		embedded.dbMcpSessions.Close()
 		bridge.StopDbMcp(embedded.dbMcpSvc)
 		w.Kept.Close()
@@ -347,8 +338,7 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	return proofSvc, embedded.dbMcpSessions
 }
 
-// registryShell drives the proof window through the window registry; main binds Open once the
-// shell exists.
+// registryShell drives the proof window through the window registry; main binds Open.
 type registryShell struct {
 	windows *shell.WindowRegistry
 	open    func(shell.WindowRecord)

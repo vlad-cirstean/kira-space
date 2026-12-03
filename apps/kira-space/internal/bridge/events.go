@@ -7,13 +7,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/metrics"
 )
 
-// ChannelCodeSearch is the push channel — a repository-wide search's coalesced file groups,
-// delivered with EmitTo (one window only).
+// ChannelCodeSearch carries a repository-wide search's coalesced file groups, delivered with EmitTo (one window only).
 const ChannelCodeSearch = appevent.ChannelCodeSearch
 
-// ChannelMobilePairing, ChannelMobileDevices and ChannelMobileStatus are three desktop-only
-// channels: the phone pairing prompt's queue snapshot, the paired phones list and the server state.
-// None is on the mobileweb event allowlist.
+// ChannelMobilePairing, ChannelMobileDevices and ChannelMobileStatus are desktop-only: the pairing prompt queue snapshot,
+// the paired phones list and the server state; none is on the mobileweb event allowlist.
 const (
 	ChannelMobilePairing = "kira:mobile:pairing"
 	ChannelMobileDevices = "kira:mobile:devices"
@@ -32,8 +30,7 @@ const ChannelCustomScriptsChanged = "kira:customScripts:changed"
 // ADE board raised), broadcast to every window.
 const ChannelGitCredential = "kira:git:credential"
 
-// ChannelSettingsChanged/ChannelLayoutChanged are SettingsService.Set/LayoutService.Set's own
-// broadcasts.
+// ChannelSettingsChanged and ChannelLayoutChanged are the broadcasts of SettingsService.Set and LayoutService.Set.
 const (
 	ChannelSettingsChanged = appevent.ChannelSettingsChanged
 	ChannelLayoutChanged   = appevent.ChannelLayoutChanged
@@ -56,7 +53,7 @@ const (
 // ChannelTerminal is the embedded terminal's own push channel (internal/bridge/terminal.go's coalescer), EmitTo'd to the window that opened it.
 const ChannelTerminal = appevent.ChannelTerminal
 
-// ChannelAgentSessions/ChannelAgentEvent are the agent session channels, re-exported from appevent.
+// ChannelAgentSessions and ChannelAgentEvent are the agent session channels.
 const (
 	ChannelAgentSessions = appevent.ChannelAgentSessions
 	ChannelAgentEvent    = appevent.ChannelAgentEvent
@@ -94,16 +91,14 @@ const (
 	ChannelApiEnvironments = "kira:menu:apiEnvironments"
 )
 
-// op log channels, hoisted to internal/appevent.
+// Op log channels.
 const (
 	ChannelToggleOperationsPanel = appevent.ChannelToggleOperationsPanel
 	ChannelOpUpdate              = appevent.ChannelOpUpdate
 	ChannelOpBatch               = appevent.ChannelOpBatch
 )
 
-// Events is the Go->renderer push wrapper every bridge service that emits goes through — Kira
-// Studio's own bridge.Events (internal/bridge/events.go), trimmed: this app has no
-// Connections/Oplog/DbMcp producers to Attach.
+// Events is the Go-to-renderer push wrapper every emitting bridge service goes through.
 type Events struct {
 	*appevent.Events
 	emit appevent.Emitter
@@ -113,18 +108,15 @@ func NewEvents(e appevent.Emitter) *Events {
 	return &Events{Events: appevent.NewEvents(e), emit: e}
 }
 
-// AttachMetrics subscribes m's own OnSample and forwards each sample to ChannelAppMetrics — Kira
-// Studio's own Events.Attach's Metrics producer (internal/bridge/events.go), the one producer this
-// app needs.
+// AttachMetrics subscribes m's OnSample and forwards each sample to ChannelAppMetrics.
 func (ev *Events) AttachMetrics(m *metrics.Ticker) (detach func()) {
 	return m.OnSample(func(sample metrics.Sample) {
 		ev.emit.Emit(ChannelAppMetrics, sample)
 	})
 }
 
-// AttachOpLog broadcasts every op record change to every window: one process-wide log, so an op
-// from any window or client is every window's news. Foreground changes go one by one; background
-// changes arrive coalesced on ChannelOpBatch.
+// AttachOpLog broadcasts every op record change to every window: the log is process-wide. Foreground changes go one by
+// one; background changes arrive coalesced on ChannelOpBatch.
 func (ev *Events) AttachOpLog(l *oplog.Log) (detach func()) {
 	d1 := l.OnUpdate(func(r oplog.Record) {
 		ev.emit.Emit(ChannelOpUpdate, r)

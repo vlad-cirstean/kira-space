@@ -293,9 +293,8 @@ type MobileSetAgentInputArgs struct {
 	Enabled bool `json:"enabled"`
 }
 
-// SetAgentInputEnabled flips the global switch for phones replying to agents and controlling their
-// terminals. A phone also needs its own flag (SetDevicePermissions); the desktop toggles are the
-// explicit confirmation for both.
+// SetAgentInputEnabled flips the global switch for phones replying to agents and controlling terminals. A phone also
+// needs its own flag (SetDevicePermissions); the desktop toggles confirm both.
 func (s *MobileAccessService) SetAgentInputEnabled(args MobileSetAgentInputArgs) (MobileStatus, error) {
 	merged, err := s.Deps.Repos.Settings.Set(model.SettingsPatch{Mobile: &model.MobilePatch{AgentInput: &args.Enabled}})
 	if err != nil {

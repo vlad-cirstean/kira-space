@@ -1,6 +1,5 @@
-// frozen.go is (d)'s per-adapter named non-determinism list, re-derived from the TypeScript specs
-// at port time: every frozen field is named here, in one place, so a new non-determinism produces a
-// diff rather than a silent freeze (own second guard).
+// frozen.go names every per-adapter non-deterministic field in one place, so a new non-determinism produces a
+// diff rather than a silent freeze.
 package ipcfixture
 
 import (
@@ -12,13 +11,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// FrozenInnerIDUUID is what FreezeInnerIDNode substitutes for a materialized view's
-// auto-generated backing-table uuid.
+// FrozenInnerIDUUID replaces a materialized view's auto-generated backing-table uuid.
 const FrozenInnerIDUUID = "00000000-0000-0000-0000-000000000000"
 
-// FreezeInnerIDNode returns a copy of nodes with any ClickHouse `.inner_id.<uuid>` node's Name and
-// Path frozen — that storage table is auto-generated per container (a fresh random uuid every
-// time the materialized view is created), embedded in both fields.
+// FreezeInnerIDNode returns a copy of nodes with any ClickHouse `.inner_id.<uuid>` node's Name and Path frozen: the uuid is random per container.
 func FreezeInnerIDNode(nodes []model.TreeNode, parentPath string) []model.TreeNode {
 	frozenName := ".inner_id." + FrozenInnerIDUUID
 	out := make([]model.TreeNode, len(nodes))
@@ -32,21 +28,17 @@ func FreezeInnerIDNode(nodes []model.TreeNode, parentPath string) []model.TreeNo
 	return out
 }
 
-// FrozenGeneratedAt is what FreezeDefinition substitutes for an ObjectDefinition's own
-// adapter-stamped GeneratedAt.
+// FrozenGeneratedAt replaces an ObjectDefinition's adapter-stamped GeneratedAt.
 const FrozenGeneratedAt = "2024-01-01T00:00:00.000Z"
 
-// FreezeDefinition freezes an ObjectDefinition's GeneratedAt (wall-clock, stamped fresh on every
-// real call).
+// FreezeDefinition freezes GeneratedAt, which is wall-clock on every real call.
 func FreezeDefinition(d model.ObjectDefinition) model.ObjectDefinition {
 	d.GeneratedAt = FrozenGeneratedAt
 	return d
 }
 
-// FreezeNodeDetail returns a copy of nodes with the named node's Detail overridden to detail —
-// e.g. mysql's information_schema.TABLES.TABLE_ROWS is InnoDB's own sampled estimate, confirmed
-// (by the TypeScript spec this replaces) to differ between separate, identically-seeded containers
-// for a million-row table, even though every smaller table's estimate is exact and stable.
+// FreezeNodeDetail returns a copy of nodes with the named node's Detail overridden: mysql's information_schema
+// TABLE_ROWS estimate differs between identically seeded containers for a million-row table.
 func FreezeNodeDetail(nodes []model.TreeNode, name, detail string) []model.TreeNode {
 	out := make([]model.TreeNode, len(nodes))
 	for i, n := range nodes {
@@ -58,17 +50,14 @@ func FreezeNodeDetail(nodes []model.TreeNode, name, detail string) []model.TreeN
 	return out
 }
 
-// FrozenCoordinatorHost/FrozenCoordinatorPort are what FreezeCoordinator substitutes for a kafka
-// consumer group's own coordinator broker address.
+// FrozenCoordinatorHost and FrozenCoordinatorPort replace a kafka consumer group's coordinator broker address.
 const (
 	FrozenCoordinatorHost = "fixture-broker-host"
 	FrozenCoordinatorPort = 0
 )
 
-// FreezeCoordinator is kafka.backend.spec.ts's freezeCoordinator: Testcontainers assigns a new hostname and
-// port each run, embedded in a structured row ("host:port") and as two fields inside the definition's
-// statements JSON (kafka/definition.go doc.Coordinator.Host/.Port), each needing its own substitution.
-// Frozen at record time so a regenerated fixture stays stable.
+// FreezeCoordinator freezes the coordinator broker address (host:port in a row, Host/Port inside the definition's
+// statements JSON): Testcontainers assigns a new one each run.
 func FreezeCoordinator(d model.ObjectDefinition) model.ObjectDefinition {
 	sections := make([]model.DefinitionSection, len(d.Sections))
 	for i, sec := range d.Sections {
@@ -103,17 +92,13 @@ func FreezeCoordinator(d model.ObjectDefinition) model.ObjectDefinition {
 	return d
 }
 
-// FrozenQueueEpoch is what FreezeQueueTimestamps substitutes for every 10-digit run inside an sqs
-// queue definition's statements text, and for its own CreatedTimestamp/LastModifiedTimestamp rows.
+// FrozenQueueEpoch replaces every 10-digit run in an sqs queue definition's statements and its timestamp rows.
 const FrozenQueueEpoch = "1700000000"
 
 var queueEpochPattern = regexp.MustCompile(`\d{10}`)
 
-// FreezeQueueTimestamps freezes CreatedTimestamp/LastModifiedTimestamp (LocalStack epoch seconds), present
-// as raw JSON text (a statement) and in DefinitionSectionRows. The statements replacement is a blind global
-// 10-digit-run regexp like the TS original; it also mangles the 12-zero fake account id's first 10 digits
-// in QueueArn, identically on both compared sides. It stays byte-identical to the original so the two
-// compare after canonicalizeJSONTextEntries reorders keys (see sqs/definition.go).
+// FreezeQueueTimestamps freezes CreatedTimestamp/LastModifiedTimestamp (LocalStack epoch seconds) in JSON text and rows.
+// The statements replacement is a blind 10-digit-run regexp that also hits the fake account id in QueueArn, identically on both sides; keep it blind.
 func FreezeQueueTimestamps(def model.ObjectDefinition) model.ObjectDefinition {
 	statements := make([]string, len(def.Statements))
 	for i, s := range def.Statements {
@@ -135,10 +120,8 @@ func FreezeQueueTimestamps(def model.ObjectDefinition) model.ObjectDefinition {
 	return def
 }
 
-// FrozenHost/FrozenPort/FrozenCreatedAt/FrozenUpdatedAt are the values every committed fixture
-// freezes a connection summary's own container-assigned fields to — Testcontainers hands out a
-// fresh host port every run, and the row's timestamps are wall-clock, so an unfrozen fixture would
-// churn on every regeneration for reasons no reviewer could act on.
+// FrozenHost, FrozenPort, FrozenCreatedAt and FrozenUpdatedAt are what committed fixtures freeze a connection
+// summary's container-assigned fields to: the host port and timestamps change every run.
 const (
 	FrozenHost      = "fixture-host"
 	FrozenPort      = 0
@@ -146,9 +129,8 @@ const (
 	FrozenUpdatedAt = "2024-01-01T00:00:00.000Z"
 )
 
-// FrozenConnectionSummary is the shape a committed fixture's connectionsList/connectionsConnect snapshot
-// freezes a model.ConnectionSummary into. Field order follows the TypeScript spec's connectionSummaryOf()
-// output (id, sortOrder, createdAt, ...), not model.ConnectionSummary's Go order.
+// FrozenConnectionSummary is the shape a fixture's connectionsList/connectionsConnect snapshot freezes a
+// model.ConnectionSummary into, in the TypeScript spec's connectionSummaryOf() field order.
 type FrozenConnectionSummary struct {
 	ID                string         `json:"id"`
 	SortOrder         int            `json:"sortOrder"`
@@ -169,10 +151,8 @@ type FrozenConnectionSummary struct {
 	PreconnectSidecar bool           `json:"preconnectSidecar"`
 }
 
-// FrozenEndpoint is what FreezeConnectionSummary substitutes for an sqs (uri-mode) connection's own
-// options.endpoint — matching sqs.backend.spec.ts's own connectionSummaryOf literally
-// ('http://fixture-host:0'), since a uri-mode connection has no top-level Host/Port for the freeze
-// above to apply to; LocalStack hands out a fresh host-mapped port every run.
+// FrozenEndpoint replaces an sqs (uri-mode) connection's options.endpoint, as sqs.backend.spec.ts does: such a
+// connection has no top-level Host/Port to freeze, and LocalStack's port changes every run.
 const FrozenEndpoint = "http://fixture-host:0"
 
 // FreezeConnectionSummary applies the frozen fields above to a real model.ConnectionSummary.
@@ -199,46 +179,31 @@ func FreezeConnectionSummary(s model.ConnectionSummary) FrozenConnectionSummary 
 	}
 }
 
-// FreezeConnectionState zeroes Since ((d): "since -> 0") the same way FreezeConnectionSummary
-// zeroes a container's host/port — the connect timestamp is wall-clock, not a fixture-worthy
-// value.
+// FreezeConnectionState zeroes Since: the connect timestamp is wall-clock.
 func FreezeConnectionState(s model.ConnectionState) model.ConnectionState {
 	s.Since = 0
 	return s
 }
 
-// continuationTokenPlaceholder replaces a keyset page's nextToken/prevToken in MaskContinuationTokens. The
-// two engines' fingerprints need not serialize identically (sqltext.go's RequestFingerprint: a token is
-// only decoded by the process that minted it), and a frontend spec only passes a captured token back
-// verbatim.
+// continuationTokenPlaceholder replaces a keyset page's nextToken/prevToken: a token is only decoded by the process
+// that minted it, so engines need not serialize fingerprints identically, and a frontend spec passes a captured token back verbatim.
 const continuationTokenPlaceholder = "<token>"
 
-// serverVersionPlaceholder is what MaskContinuationTokens substitutes for a "serverVersion" value.
+// serverVersionPlaceholder replaces a "serverVersion" value.
 const serverVersionPlaceholder = "<serverVersion>"
 
-// endpointPlaceholder is what MaskContinuationTokens substitutes for an sqs connection's
-// options.endpoint value — LocalStack's own ephemeral host-mapped port, the same run-to-run
-// volatile data every other adapter's host/port carries, embedded in Options (uri-mode connections
-// have no top-level Host/Port for FreezeConnectionSummary to freeze) rather than a top-level field.
+// endpointPlaceholder replaces an sqs connection's options.endpoint: LocalStack's ephemeral host-mapped port sits in Options, not a top-level Host/Port.
 const endpointPlaceholder = "<endpoint>"
 
-// coordinatorPlaceholder is what MaskContinuationTokens substitutes for a kafka consumer group's
-// coordinator broker — Testcontainers' own fresh Docker-assigned hostname and host-mapped port
-// every run (kafka.backend.spec.ts's own freezeCoordinator, already frozen in every committed
-// fixture; masked here on the Go side's own real value so the two compare equal regardless).
+// coordinatorPlaceholder replaces a kafka consumer group's coordinator broker, a fresh Testcontainers host and port
+// every run; masked on the Go side's real value so both sides compare equal.
 const coordinatorPlaceholder = "fixture-broker-host:0"
 
-// protocolTypePlaceholder is what MaskContinuationTokens substitutes for a kafka consumer group's
-// own protocolType, both as a DefinitionSectionRow value and inside the group's own statements
-// JSON — see the "protocolType" case in MaskContinuationTokens for the full attribution.
+// protocolTypePlaceholder replaces a kafka consumer group's protocolType, as a row value and inside the statements JSON.
 const protocolTypePlaceholder = "<protocolType>"
 
-// canonicalizeJSONTextEntries re-parses every string element of arr that is JSON text, masks it through
-// MaskContinuationTokens and re-serializes it (stream pages' "attrs"/"headers", ObjectDefinition
-// "statements"). Go's encoding/json sorts map keys, while the TypeScript engines kept the SDK or
-// object-literal order (sqs/definition.go names the divergence). The JSON is only ever JSON.parsed, so
-// canonicalizing both sides is not a loosened check: a different value still diffs. Non-JSON text (SQL
-// statements) is left untouched.
+// canonicalizeJSONTextEntries re-parses each JSON-text string of arr, masks it and re-serializes it with sorted keys
+// (the TypeScript engines kept SDK order). Both sides canonicalize, so a different value still diffs; SQL text is untouched.
 func canonicalizeJSONTextEntries(arr []any) {
 	for i, item := range arr {
 		s, ok := item.(string)
@@ -258,14 +223,8 @@ func canonicalizeJSONTextEntries(arr []any) {
 	}
 }
 
-// MaskContinuationTokens walks a decoded JSON value in place and:
-//   - replaces every non-null "nextToken"/"prevToken" string with continuationTokenPlaceholder
-//   - replaces every non-null "serverVersion" string with serverVersionPlaceholder
-//   - sorts every "nodes" array by "name"
-//
-// The sort covers floating-tag drift: ClickHouse ordered "Order Items" differently between fixture capture
-// and this run on `clickhouse/clickhouse-server:26.3`, which also resolved to another patch version.
-// Sorting can only hide an order difference, never a missing, extra or renamed node.
+// MaskContinuationTokens walks a decoded JSON value in place: token and serverVersion strings become placeholders, "nodes" arrays sort by "name".
+// The sort absorbs floating-tag drift (ClickHouse reordered "Order Items"); it hides only an order difference, never a missing, extra or renamed node.
 func MaskContinuationTokens(v any) {
 	switch t := v.(type) {
 	case map[string]any:
@@ -284,17 +243,14 @@ func MaskContinuationTokens(v any) {
 	}
 }
 
-// applyStructuralMasks runs MaskContinuationTokens' rules that key off more than one field (or a field's
-// value), which do not fit keyMaskRules' {key, mask} shape. Split across two helpers to stay under the
-// complexity budget.
+// applyStructuralMasks runs the rules that key off more than one field or a value, which do not fit keyMaskRules'
+// {key, mask} shape; split from dropGroupTypeFields for the complexity budget.
 func applyStructuralMasks(t map[string]any) {
 	dropGroupTypeFields(t)
 	maskGroupRowByName(t)
 }
 
-// dropGroupTypeFields drops kadm.DescribedGroup's Type/PartitionAssignor from a statements doc's top-level
-// keys and a "Group" section's rows, since kafka/definition.go drops both rows ("the group section drops
-// from seven rows to five").
+// dropGroupTypeFields drops kadm.DescribedGroup's Type/PartitionAssignor from a statements doc and a "Group" section's rows, as kafka/definition.go does.
 func dropGroupTypeFields(t map[string]any) {
 	if _, hasCoordinator := t["coordinator"]; hasCoordinator {
 		if _, hasState := t["state"]; hasState {
@@ -318,16 +274,10 @@ func dropGroupTypeFields(t map[string]any) {
 	}
 }
 
-// maskGroupRowByName masks one DefinitionSectionRow by "name": three kafka Group-section names differ
-// between franz-go's kadm and the old kafkajs binding for an admin-created, never-joined group (not
-// run-to-run noise):
-//   - "coordinator": the volatile broker address, as in the nested object below.
-//   - "state": kadm reports "Empty"; kafkajs gave "EMPTY". Case-normalized, so a real change (Empty to
-//
-// Dead) still diffs.
-//   - "protocolType": blank for a group with only admin-committed offsets; kafkajs defaulted to "simple".
-//
-// Masked wholesale.
+// maskGroupRowByName masks one DefinitionSectionRow by "name": three kafka Group-section names differ between
+// franz-go's kadm and the old kafkajs binding for an admin-created, never-joined group (not run-to-run noise).
+// "coordinator" is the volatile broker address; "state" is case-normalized (kadm "Empty", kafkajs "EMPTY"), so a real
+// change still diffs; "protocolType" is blank here and "simple" in kafkajs, masked wholesale.
 func maskGroupRowByName(t map[string]any) {
 	name, _ := t["name"].(string)
 	if name == "" {
@@ -349,12 +299,10 @@ func maskGroupRowByName(t map[string]any) {
 	}
 }
 
-// maskRule is one field-name-keyed rule from MaskContinuationTokens' own per-key table (keyMaskRules
-// below): given the map and the key/value pair being visited, it mutates t.
+// maskRule is one per-key rule of keyMaskRules: given the map and the visited key and value, it mutates t.
 type maskRule func(t map[string]any, k string, val any)
 
-// maskWithPlaceholder builds the common shape: replace a non-nil value with a fixed placeholder,
-// leave a nil value untouched (matching every switch case that guarded on "&& val != nil").
+// maskWithPlaceholder builds the common rule: replace a non-nil value with a fixed placeholder, leave nil untouched.
 func maskWithPlaceholder(placeholder string) maskRule {
 	return func(t map[string]any, k string, _ any) {
 		if t[k] != nil {
@@ -363,9 +311,8 @@ func maskWithPlaceholder(placeholder string) maskRule {
 	}
 }
 
-// keyMaskRules is MaskContinuationTokens' per-key action table, keeping the recursive walk short. Built in
-// init(): several rules call MaskContinuationTokens, which reads keyMaskRules, so a var initializer would
-// create a package-init cycle.
+// keyMaskRules is MaskContinuationTokens' per-key action table. Built in init(): several rules call
+// MaskContinuationTokens, which reads keyMaskRules, so a var initializer would create a package-init cycle.
 var keyMaskRules map[string]maskRule
 
 func init() {
@@ -374,13 +321,11 @@ func init() {
 		"prevToken":     maskWithPlaceholder(continuationTokenPlaceholder),
 		"serverVersion": maskWithPlaceholder(serverVersionPlaceholder),
 		"endpoint":      maskWithPlaceholder(endpointPlaceholder),
-		// The statements-doc counterpart of the "protocolType" row applyStructuralMasks handles above.
+		// Statements-doc counterpart of the "protocolType" row.
 		"protocolType": maskWithPlaceholder(protocolTypePlaceholder),
 		"refresh": func(t map[string]any, k string, val any) {
-			// The old TypeScript ENGINE_OP.definition/describe never sent a refresh flag (harness.ts's
-			// local cache bypass), so committed clickhouse treeDefinition args carry no "refresh" key,
-			// while bridge.TreeDescribeArgs models it. Every scenario passes refresh=false, so dropping
-			// false-valued keys from both sides cannot hide a true-valued divergence.
+			// The old TypeScript ENGINE_OP.definition/describe never sent a refresh flag, so committed clickhouse treeDefinition
+			// args carry no "refresh" key while bridge.TreeDescribeArgs models it. Every scenario passes refresh=false, so dropping false-valued keys hides no divergence.
 			if val == false {
 				delete(t, k)
 				return
@@ -391,10 +336,8 @@ func init() {
 			if val == nil {
 				return
 			}
-			// The nested {host, port} object inside a kafka group definition's own JSON statements
-			// text (reached once canonicalizeJSONTextEntries below parses it) — same real, volatile
-			// broker address as the structured row applyStructuralMasks handles above, masked the
-			// same way rather than compared.
+			// The nested {host, port} object inside a kafka group's JSON statements text (parsed by
+			// canonicalizeJSONTextEntries): the same volatile broker address as the structured row, masked the same way.
 			if _, ok := val.(map[string]any); ok {
 				t[k] = map[string]any{"host": "fixture-broker-host", "port": float64(0)}
 				return
@@ -405,7 +348,7 @@ func init() {
 			if val == nil {
 				return
 			}
-			// The statements-doc counterpart of the "state" row applyStructuralMasks handles above.
+			// Statements-doc counterpart of the "state" row.
 			if s, ok := val.(string); ok {
 				t[k] = strings.ToUpper(s)
 			}
@@ -414,10 +357,8 @@ func init() {
 			if val == nil {
 				return
 			}
-			// kafka/definition.go's groupOffsetDoc carries only Name/Value (unlike groupMemberDoc); the old
-			// TypeScript JSON doc had a null "detail" per offset. DefinitionSectionRows on both sides
-			// already carry Detail:null; this normalizes the nested JSON doc, since an absent and a null
-			// key mean the same.
+			// kafka/definition.go's groupOffsetDoc carries only Name/Value; the old TypeScript JSON doc had a null "detail"
+			// per offset. This normalizes the nested doc, since an absent and a null key mean the same.
 			if arr, ok := val.([]any); ok {
 				for _, item := range arr {
 					if m, ok := item.(map[string]any); ok {
@@ -441,8 +382,7 @@ func init() {
 	}
 }
 
-// maskJSONTextEntries is the shared rule for "attrs"/"headers"/"statements": each is an array of
-// JSON-text entries canonicalizeJSONTextEntries parses and masks in place.
+// maskJSONTextEntries is the shared rule for "attrs", "headers" and "statements": JSON-text entry arrays masked in place.
 func maskJSONTextEntries(_ map[string]any, _ string, val any) {
 	if val == nil {
 		return
@@ -452,8 +392,7 @@ func maskJSONTextEntries(_ map[string]any, _ string, val any) {
 	}
 }
 
-// sortByNameField sorts nodes (each expected to be a map[string]any with a string "name" field)
-// in place by that field.
+// sortByNameField sorts nodes (maps with a string "name") in place by that field.
 func sortByNameField(nodes []any) {
 	sort.SliceStable(nodes, func(i, j int) bool {
 		ni, _ := nodes[i].(map[string]any)

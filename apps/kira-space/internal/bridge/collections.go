@@ -20,19 +20,17 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// CollectionsService wraps each method with a guard and ipcerr translation, like QueriesService. Go reads
-// and writes the file (renderer chunking would take 20-100 round trips for a 10-50 MB collection). No
-// op-log row: a left-panel import has no tab.
+// CollectionsService wraps each method with a guard and ipcerr translation, like QueriesService. Go reads and writes the
+// file (renderer chunking would take 20-100 round trips for a 10-50 MB collection); no op-log row, a left-panel import has no tab.
 type CollectionsService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
 }
 
-// CollectionSummary and ItemSummary are the two flat row shapes the tree renders from — the
-// renderer builds the tree, mirroring how TreeService.Children returns flat nodes.
+// CollectionSummary and ItemSummary are the flat row shapes the tree renders from; the renderer builds the tree.
 type CollectionSummary = model.Collection
 
-// ItemSummary is model.CollectionItem under the name the renderer's own mirror uses.
+// ItemSummary is model.CollectionItem under the name the renderer's mirror uses.
 type ItemSummary = model.CollectionItem
 
 // CollectionsTree is one List() answer: flat arrays, one call per panel mount, no N+1.
@@ -75,7 +73,7 @@ func (s *CollectionsService) GetRequest(args CollectionsItemArgs) (model.SavedRe
 	return readErr(s.Deps.Repos.Collections.GetRequest(args.ItemID))
 }
 
-// GetGrpcRequest is GetRequest's own gRPC sibling.
+// GetGrpcRequest is GetRequest's gRPC sibling.
 func (s *CollectionsService) GetGrpcRequest(args CollectionsItemArgs) (model.SavedGrpcRequest, error) {
 	if args.ItemID == "" {
 		return model.SavedGrpcRequest{}, ipcerr.Required("itemId")
@@ -87,7 +85,7 @@ type CollectionsSaveRequestArgs struct {
 	ItemID  string             `json:"itemId"`
 	Name    string             `json:"name"`
 	Request model.SavedRequest `json:"request"`
-	// Expect and ExpectName are the request and item name the caller last read (decision 3).
+	// Expect and ExpectName are the request and item name the caller last read.
 	Expect     *model.SavedRequest `json:"expect,omitempty"`
 	ExpectName *string             `json:"expectName,omitempty"`
 }
@@ -122,7 +120,7 @@ type CollectionsSaveGrpcRequestArgs struct {
 	ItemID  string                 `json:"itemId"`
 	Name    string                 `json:"name"`
 	Request model.SavedGrpcRequest `json:"request"`
-	// Expect and ExpectName guard the save like CollectionsSaveRequestArgs's own.
+	// Expect and ExpectName guard the save like CollectionsSaveRequestArgs.
 	Expect     *model.SavedGrpcRequest `json:"expect,omitempty"`
 	ExpectName *string                 `json:"expectName,omitempty"`
 }
@@ -137,7 +135,7 @@ func saveItemErr(err error) error {
 	return apiFilesErr(err)
 }
 
-// SaveGrpcRequest is SaveRequest's own gRPC sibling.
+// SaveGrpcRequest is SaveRequest's gRPC sibling.
 func (s *CollectionsService) SaveGrpcRequest(args CollectionsSaveGrpcRequestArgs) (ItemSummary, error) {
 	if args.ItemID == "" {
 		return ItemSummary{}, ipcerr.Required("itemId")
@@ -223,8 +221,7 @@ type CollectionsCreateGrpcItemArgs struct {
 	Request      *model.SavedGrpcRequest `json:"request"`
 }
 
-// CreateGrpcItem is CreateItem's own gRPC sibling — always a request, never a folder (a gRPC
-// request has no folder distinction of its own).
+// CreateGrpcItem is CreateItem's gRPC sibling: always a request, never a folder.
 func (s *CollectionsService) CreateGrpcItem(args CollectionsCreateGrpcItemArgs) (ItemSummary, error) {
 	if args.CollectionID == "" {
 		return ItemSummary{}, ipcerr.Required("collectionId")
@@ -362,15 +359,14 @@ func apiFilesErr(err error) error {
 	return ipcerr.Wrap(err)
 }
 
-// ImportWarning is one counted class of "the app quietly did something other than what the file
-// said".
+// ImportWarning is one counted class of the app quietly doing something other than what the file said.
 type ImportWarning struct {
 	Kind   string `json:"kind"`
 	Count  int    `json:"count"`
 	Detail string `json:"detail"`
 }
 
-// ImportReport is what Import answers with — part of the feature, not decoration.
+// ImportReport is what Import answers with.
 type ImportReport struct {
 	CollectionID string `json:"collectionId"`
 	Name         string `json:"name"`
@@ -381,7 +377,7 @@ type ImportReport struct {
 	Warnings     []ImportWarning `json:"warnings"`
 }
 
-// importWarningKinds is order: warnings are reported in this order.
+// importWarningKinds fixes the order warnings are reported in.
 var importWarningKinds = []string{
 	postman.WarnScriptsInert, postman.WarnAuthInert, postman.WarnVariablesInert, postman.WarnVariablesImported,
 	postman.WarnEmptyValues, postman.WarnDisabledVariables, postman.WarnUnnamedVariables,
@@ -389,8 +385,7 @@ var importWarningKinds = []string{
 	postman.WarnInlineFileContent, postman.WarnDisabledBody, postman.WarnMissingRequest, postman.WarnMalformedItem,
 }
 
-// importWarningDetail is table: one sentence per warning kind. The messages live here rather than
-// in internal/postman because they are UI text — that package only knows what it did.
+// importWarningDetail holds one sentence per warning kind; here, not in internal/postman, because they are UI text.
 func importWarningDetail(kind string, n int) string {
 	c := strconv.Itoa(n)
 	switch kind {
@@ -626,9 +621,8 @@ func writeExportFile(path string, write func(io.Writer) error) error {
 	return nil
 }
 
-// ExportReport: a secret is written valueless and SecretCount tells the renderer. SkippedGrpc counts gRPC
-// items skipped, since Postman v2.1 cannot represent them; skipping silently would break the round-trip
-// promise.
+// ExportReport: a secret is written valueless and SecretCount tells the renderer. SkippedGrpc counts gRPC items
+// skipped because Postman v2.1 cannot represent them; skipping silently would break the round-trip promise.
 type ExportReport struct {
 	SecretCount int `json:"secretCount"`
 	SkippedGrpc int `json:"skippedGrpc"`

@@ -57,9 +57,8 @@ func RunArgvShim(args []string) (code int, ok bool) {
 	return 0, false
 }
 
-// retiredMemoryCommand answers the subcommands v0.3.18 wrote into user config (MCP stdio entry,
-// pre-commit hook) so they never fall through to a GUI launch. memory-check exits 0 so a stale
-// hook never blocks a commit. v0.3.x only: drop at the v0.4.0 minor bump (legacy-code rule).
+// retiredMemoryCommand answers the subcommands v0.3.18 wrote into user config (MCP stdio entry, pre-commit hook) so they never
+// start a GUI; memory-check exits 0 so a stale hook never blocks a commit. v0.3.x only: drop at the v0.4.0 minor bump.
 func retiredMemoryCommand(word string, stderr io.Writer) int {
 	fmt.Fprintf(stderr, "kira-space: `%s` was removed in v0.3.19. Remove the kira-space memory-mcp entry from the agent CLI MCP config and the memory-check line from the repo pre-commit hook.\n", word)
 	if word == "memory-check" {
@@ -68,7 +67,7 @@ func retiredMemoryCommand(word string, stderr io.Writer) int {
 	return 1
 }
 
-// gitWired is wireGit's own result.
+// gitWired is wireGit's result.
 type gitWired struct {
 	runner        gitclient.Runner
 	discovery     *gitclient.Discovery
@@ -121,9 +120,8 @@ func wireTracker(
 	return tracker, hooks
 }
 
-// agentSessionCount is the live Claude Code session count the keep-awake agent reason reads: the
-// terminal registry's agent tabs plus ade headless sessions still running (headless runs have no
-// terminal). A read failure counts the terminal sessions only.
+// agentSessionCount is the live Claude Code session count the keep-awake agent reason reads: terminal registry agent tabs
+// plus running ade headless sessions (no terminal). A read failure counts terminal sessions only.
 func agentSessionCount(repositories *repos.Repos, registry *terminal.Registry) func() int {
 	return func() int {
 		n := len(registry.AgentSessions())
@@ -264,9 +262,7 @@ func adeGitPathSetting(repositories *repos.Repos) func() string {
 	}
 }
 
-// adeAutofetchMinutes is TaskBoardDeps.AutofetchMinutes' own construction — echoes
-// git.fetchAutoIntervalMinutes into the board, the same leaf gitRegistry.Settings (wireGit)
-// already reads.
+// adeAutofetchMinutes echoes git.fetchAutoIntervalMinutes into the board, the leaf gitRegistry.Settings also reads.
 func adeAutofetchMinutes(repositories *repos.Repos) func() int {
 	return func() int {
 		settings, err := repositories.Settings.GetAll()
@@ -277,8 +273,7 @@ func adeAutofetchMinutes(repositories *repos.Repos) func() int {
 	}
 }
 
-// adeCloseTerminal is the board's CloseTerminal seam — terminal.Registry.Close never errors, so
-// this just satisfies the func(id string) error signature.
+// adeCloseTerminal is the board's CloseTerminal seam; terminal.Registry.Close never errors.
 func adeCloseTerminal(registry *terminal.Registry) func(id string) error {
 	return func(id string) error {
 		registry.Close(id)
