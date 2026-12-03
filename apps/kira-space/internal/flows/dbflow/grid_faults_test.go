@@ -16,9 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Mutate fails with the unknown-outcome error (details.outcomeUnknown tells the grid to reconcile),
-// the server holds the truth, and a read after the reconnect shows the row exactly once. Only an
-// explicit key refuses the resend.
+// Mutate fails with the unknown-outcome error (details.outcomeUnknown); a read after reconnect
+// shows the row once, and only an explicit key refuses the resend.
 func TestGridLostAck(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
@@ -58,7 +57,7 @@ func TestGridLostAck(t *testing.T) {
 			opID := ids.NewID()
 			go func() { n, err := ds.MutateOp(opID, conn.ID, tp, c.ops); done <- result{n, err} }()
 
-			// The statement and its commit reach the server while the acknowledgement is withheld.
+			// The statement and commit reach the server while the acknowledgement is withheld.
 			testx.WaitUntil(t, 20*time.Second, func() bool { return len(pgRows(t, fx.URI, c.count)) > 0 })
 			proxy.Kill()
 			proxy.Resume()
@@ -87,14 +86,13 @@ func TestGridLostAck(t *testing.T) {
 				})
 			}
 
-			// Read after reconnect returns server truth: the row, once.
 			p, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp})
 			if err != nil {
 				t.Fatalf("read after reconnect: %v", err)
 			}
 			wantRows(t, "read after reconnect", p.Rows, c.want)
 
-			// A resend of the same plan: refused by an explicit key, a second row otherwise.
+			// A resend of the plan is refused by an explicit key, else adds a second row.
 			_, err = ds.Mutate(conn.ID, tp, c.ops)
 			if c.resendRefused != (err != nil) {
 				t.Fatalf("resend of an applied insert: err = %v, refused = %v", err, c.resendRefused)
@@ -108,7 +106,7 @@ func TestGridLostAck(t *testing.T) {
 	}
 }
 
-// J-GRID-038: cancelling a commit on a transactional engine leaves nothing applied.
+// Cancelling a commit on a transactional engine leaves nothing applied.
 func TestGridCancelCommit(t *testing.T) {
 	flowharness.RequireDocker(t)
 	fx := testsupport.StartPostgres(t)
@@ -127,7 +125,6 @@ func TestGridCancelCommit(t *testing.T) {
 		_, err := ds.MutateOp(opID, conn.ID, tp, []model.MutationRowOp{ins(vals("id", "1", "v", "a")), ins(vals("id", "2", "v", "b"))})
 		done <- err
 	}()
-	// Wait for the op to be running, then cancel it by id.
 	testx.WaitUntil(t, 20*time.Second, func() bool {
 		for _, o := range app.W.Router.RunningOps() {
 			if o.OpID == opID {
@@ -151,8 +148,8 @@ func TestGridCancelCommit(t *testing.T) {
 	wantRows(t, "second client after cancel", pgRows(t, fx.URI, `select id from app.cancel_commit`), nil)
 }
 
-// An update or delete that matches no row fails and names the count; it is never reported as
-// success. Contract studio-grid-stale.
+// An update or delete matching no row fails naming the count, never success (contract
+// studio-grid-stale).
 func TestGridStaleRow(t *testing.T) {
 	app := flowharness.New(t)
 	path := filepath.Join(t.TempDir(), "stale.db")
@@ -165,13 +162,13 @@ func TestGridStaleRow(t *testing.T) {
 	w1, w2 := app.DataStream(t), app.DataStream(t)
 	dump := `select tenant_id, entity_id, name from composite_pk order by 1, 2`
 
-	// Both windows load the page; window 2 now holds a cached copy.
 	wantRows(t, "w1 load", readRows(t, w1, conn.ID, tp), [][]any{{"1", "1", "tenant 1 / entity 1"}, {"1", "2", "tenant 1 / entity 2"}, {"2", "1", "tenant 2 / entity 1"}})
 	if _, src, err := w2.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp}); err != nil || src != "cache" {
 		t.Fatalf("w2 first read source = %q, %v, want the shared cache", src, err)
 	}
 
-	// A second client deletes (1,2) and changes (2,1)'s key while the app has both staged, unguarded.
+	// A second client deletes (1,2) and changes (2,1)'s key while the app has both staged,
+	// unguarded.
 	sqliteExec(t, path, `delete from composite_pk where tenant_id = 1 and entity_id = 2`, `update composite_pk set entity_id = 30 where tenant_id = 2`)
 	staged := []model.MutationRowOp{
 		upd(vals("tenant_id", "1", "entity_id", "2"), vals("name", "b2")),
@@ -186,8 +183,8 @@ func TestGridStaleRow(t *testing.T) {
 	app.Contract(t, "studio-grid-stale", "mutate:error", derr, flowharness.Mask("message"))
 	wantRows(t, "second client after refused plan", sqliteRows(t, path, dump), [][]any{{"1", "1", "tenant 1 / entity 1"}, {"2", "30", "tenant 2 / entity 1"}})
 
-	// Another client edits (1,1) after the grid loaded it. The guarded update names the row and
-	// changes nothing; the unguarded plan lands.
+	// Another client edits (1,1) after load: the guarded update names the row and changes nothing;
+	// the unguarded plan lands.
 	sqliteExec(t, path, `update composite_pk set name = 'theirs' where tenant_id = 1 and entity_id = 1`)
 	key := vals("tenant_id", "1", "entity_id", "1")
 	guardedOps := []model.MutationRowOp{guarded(upd(key, vals("name", "mine")), vals("name", "tenant 1 / entity 1"))}
@@ -215,16 +212,15 @@ func TestGridStaleRow(t *testing.T) {
 	}
 	wantRows(t, "row survives the refused delete", sqliteRows(t, path, `select name from composite_pk where tenant_id = 1`), [][]any{{"mine2"}})
 
-	// Window 1's last commit; window 2's next read sees it, not its cached page.
+	// Window 1's last commit is what window 2's next read sees, not its cached page.
 	if _, err := w1.Mutate(conn.ID, tp, []model.MutationRowOp{upd(key, vals("name", "a1"))}); err != nil {
 		t.Fatal(err)
 	}
 	wantRows(t, "w2 after w1 commit", readRows(t, w2, conn.ID, tp), [][]any{{"1", "1", "a1"}, {"2", "30", "tenant 2 / entity 1"}})
 }
 
-// Per column: a guard rebuilt from a fresh read passes, the column then changes on the server, and
-// the same guard fails with E_CONFLICT; the control with only that column refreshed passes, so the
-// conflict is the guard of that column and no other.
+// Per column: a fresh-read guard passes, then fails with E_CONFLICT after the server changes it;
+// the control with only that column refreshed passes.
 func TestGridGuardTypesPostgres(t *testing.T) {
 	fx := testsupport.StartPostgres(t)
 	app := flowharness.New(t)
@@ -245,7 +241,6 @@ func TestGridGuardTypesPostgres(t *testing.T) {
 	ds := app.DataStream(t)
 	tp := tableNodePath(t, app, conn.ID, "guard_types")
 
-	// loaded is every non-key column of row id as the grid displays it.
 	loaded := func(id string) model.RowValues {
 		page, _, err := ds.Read(flowharness.ReadArgs{ConnectionID: conn.ID, Path: tp})
 		if err != nil {
@@ -286,7 +281,6 @@ func TestGridGuardTypesPostgres(t *testing.T) {
 		return out
 	}
 
-	// Every column changes to a different value, one at a time.
 	changes := []struct{ column, set string }{
 		{"num", `num + 1`}, {"big", `big - 1`}, {"dbl", `0.2`}, {"tstz", `tstz + interval '1 hour'`},
 		{"d", `d + 1`}, {"flag", `not flag`}, {"txt", `'other'`}, {"uni", `uni || '!'`},
@@ -310,13 +304,13 @@ func TestGridGuardTypesPostgres(t *testing.T) {
 		}
 	}
 
-	// A delete guarded by every loaded value passes on an untouched row of the same table.
+	// A delete guarded by every loaded value passes on an untouched row.
 	if _, err := ds.Mutate(conn.ID, tp, []model.MutationRowOp{guarded(del(vals("id", "2")), loaded("2"))}); err != nil {
 		t.Fatalf("guarded delete of an untouched row: %v", err)
 	}
 	wantRows(t, "rows after delete", pgRows(t, fx.URI, `select id from app.guard_types`), [][]any{{"1"}})
 
-	// An expect naming no column is a contract error, not raw SQL text.
+	// An expect naming no column is a contract error, not raw SQL.
 	bad := model.RowValues{{Name: "nope", Value: ptr("1")}}
 	var derr *flowharness.DataError
 	if err := update(bad, "x"); !errors.As(err, &derr) || !strings.Contains(derr.Message, "unknown column") {

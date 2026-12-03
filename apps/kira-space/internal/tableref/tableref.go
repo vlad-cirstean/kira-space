@@ -1,5 +1,5 @@
-// Package tableref models the per-connection MCP table allow list: entry strings, the match set and the
-// tree-path mapping. Pure; shared by connfiles validation, adapters, dbmcp and the bridge.
+// Package tableref models the per-connection MCP table allow list: entry strings, match set and
+// tree-path mapping; pure, shared by connfiles, adapters, dbmcp and the bridge.
 package tableref
 
 import (
@@ -11,11 +11,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Ref is one table, view or collection, fully qualified for its kind. Unused levels are "".
+// Ref is one table, view or collection, qualified for its kind; unused levels are "".
 type Ref struct{ Database, Schema, Name string }
 
-// Levels is how many parts an entry has for kind: 3 postgres; 2 mysql, mariadb, clickhouse, mongodb;
-// 1 sqlite; 0 when the list does not apply.
+// Levels is how many parts an entry has for kind: 3 postgres; 2 mysql, mariadb, clickhouse,
+// mongodb; 1 sqlite; 0 when no list applies.
 func Levels(kind string) int {
 	switch kind {
 	case "postgres":
@@ -28,7 +28,6 @@ func Levels(kind string) int {
 	return 0
 }
 
-// Applies reports whether the allow list means anything for kind.
 func Applies(kind string) bool { return Levels(kind) > 0 }
 
 func (r Ref) parts(kind string) []string {
@@ -64,7 +63,7 @@ func quote(seg string) string {
 	return `"` + strings.ReplaceAll(seg, `"`, `""`) + `"`
 }
 
-// Format writes the canonical entry: quotes only where Parse needs them.
+// Format writes the canonical entry, quoting only where Parse needs it.
 func Format(kind string, r Ref) string {
 	parts := r.parts(kind)
 	for i, p := range parts {
@@ -73,7 +72,7 @@ func Format(kind string, r Ref) string {
 	return strings.Join(parts, ".")
 }
 
-// scanQuoted reads a quoted segment starting at the opening quote; returns the text and the index after it.
+// scanQuoted reads a quoted segment from its opening quote; returns the text and the next index.
 func scanQuoted(rs []rune, i int) (string, int, error) {
 	var b strings.Builder
 	i++
@@ -97,7 +96,7 @@ func scanQuoted(rs []rune, i int) (string, int, error) {
 	return "", 0, errors.New("unterminated quote")
 }
 
-// scanBare reads an unquoted segment up to the next '.'; returns the text and the index after it.
+// scanBare reads an unquoted segment up to the next '.'; returns the text and the next index.
 func scanBare(rs []rune, i int) (string, int, error) {
 	start := i
 	for i < len(rs) && rs[i] != '.' {
@@ -113,7 +112,7 @@ func scanBare(rs []rune, i int) (string, int, error) {
 	return seg, i, nil
 }
 
-// Parse reads one entry. Quoted segments may hold '.', '"' (doubled) and spaces.
+// Parse reads one entry; quoted segments may hold '.', doubled '"' and spaces.
 func Parse(kind, entry string) (Ref, error) {
 	want := Levels(kind)
 	if want == 0 {
@@ -129,7 +128,6 @@ func Parse(kind, entry string) (Ref, error) {
 	return fromParts(kind, parts), nil
 }
 
-// splitParts splits an entry on unquoted dots.
 func splitParts(entry string) ([]string, error) {
 	var parts []string
 	rs := []rune(entry)
@@ -154,13 +152,11 @@ func splitParts(entry string) ([]string, error) {
 	}
 }
 
-// ColumnRef is one column of a Ref.
 type ColumnRef struct {
 	Ref
 	Column string
 }
 
-// FormatColumn writes the canonical column entry: the table entry plus a column segment.
 func FormatColumn(kind string, c ColumnRef) string {
 	t := Format(kind, c.Ref)
 	if t == "" {
@@ -169,7 +165,6 @@ func FormatColumn(kind string, c ColumnRef) string {
 	return t + "." + quote(c.Column)
 }
 
-// ParseColumn reads one column entry: Levels(kind)+1 parts.
 func ParseColumn(kind, entry string) (ColumnRef, error) {
 	want := Levels(kind)
 	if want == 0 {
@@ -185,7 +180,6 @@ func ParseColumn(kind, entry string) (ColumnRef, error) {
 	return ColumnRef{Ref: fromParts(kind, parts[:want]), Column: parts[want]}, nil
 }
 
-// ColumnKey is the match key of a column: FormatColumn, ASCII-lowercased for sqlite.
 func ColumnKey(kind string, c ColumnRef) string {
 	k := FormatColumn(kind, c)
 	if kind == "sqlite" {
@@ -203,7 +197,6 @@ func asciiLower(s string) string {
 	}, s)
 }
 
-// Key is the match key: Format, ASCII-lowercased for sqlite.
 func Key(kind string, r Ref) string {
 	k := Format(kind, r)
 	if kind == "sqlite" {
@@ -219,7 +212,6 @@ func nameKey(kind, name string) string {
 	return name
 }
 
-// Set is a parsed list. A nil *Set means all.
 type Set struct {
 	kind    string
 	keys    map[string]bool
@@ -227,7 +219,8 @@ type Set struct {
 	entries []string
 }
 
-// NewSet parses entries. nil entries means all and returns nil, nil; an empty non-nil slice is the empty list.
+// NewSet parses entries; nil means all (returns nil, nil), an empty non-nil slice is the empty
+// list.
 func NewSet(kind string, entries []string) (*Set, error) {
 	if entries == nil {
 		return nil, nil
@@ -250,7 +243,6 @@ func NewSet(kind string, entries []string) (*Set, error) {
 	return s, nil
 }
 
-// Allows reports whether r is listed. A nil set allows everything.
 func (s *Set) Allows(r Ref) bool {
 	if s == nil {
 		return true
@@ -258,7 +250,7 @@ func (s *Set) Allows(r Ref) bool {
 	return s.keys[Key(s.kind, r)]
 }
 
-// AllowsName reports whether any listed entry has this name part. A nil set allows everything.
+// AllowsName reports whether any entry has this name part; a nil set allows all.
 func (s *Set) AllowsName(name string) bool {
 	if s == nil {
 		return true
@@ -266,7 +258,6 @@ func (s *Set) AllowsName(name string) bool {
 	return s.names[nameKey(s.kind, name)]
 }
 
-// Entries is the canonical, deduplicated, sorted entries. Nil for a nil set.
 func (s *Set) Entries() []string {
 	if s == nil {
 		return nil
@@ -276,10 +267,9 @@ func (s *Set) Entries() []string {
 
 var relationKinds = map[string]bool{"table": true, "view": true, "matview": true}
 
-// IsRelationKind reports whether a tree node kind is a listable relation.
 func IsRelationKind(nodeKind string) bool { return relationKinds[nodeKind] || nodeKind == "collection" }
 
-// FromPath maps a tree path to the relation it is or sits under. ok is false when the path names no relation.
+// FromPath maps a tree path to the relation it is or sits under; ok is false when it names none.
 func FromPath(kind string, segs []model.PathSegment) (r Ref, ok bool) {
 	switch kind {
 	case "postgres":
