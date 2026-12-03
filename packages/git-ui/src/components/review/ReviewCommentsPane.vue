@@ -2,16 +2,8 @@
 import type { LineRange, ReviewComment } from '@kira/git-ipc';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
-/**
- * The review sidebar's Comments pane, and the only new component this phase adds to
- * `packages/git-ui`: the centralized list, the copy-for-AI action and clear-all. The webview never
- * adds a comment — that gesture lives entirely in the editor's gutter — so this pane is
- * read, remove and clear-all only.
- *
- * Comments render in the server's own order (path, then line, then created_at, then id) —
- * this component groups consecutive same-path comments into one visual section without
- * re-sorting.
- */
+/** Review Comments pane: list, copy-for-AI, clear-all. The webview never adds a comment (editor gutter only). Renders
+ *  the server's order (path, line, created_at, id), grouping consecutive same-path comments without re-sorting. */
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';
@@ -91,9 +83,7 @@ function anchorTitle(c: ReviewComment): string | undefined {
   }
 }
 
-// One AttributeTooltip per list container, covering the anchor warning span's
-// data-kira-tip — MountRoot.vue's own TooltipProvider (Part 2 §3.5) covers every real
-// Tooltip/TooltipTrigger trio this file also uses.
+// One AttributeTooltip per list container for the anchor warning span's `data-kira-tip`.
 const listEl = useTemplateRef<HTMLElement>('list');
 keptScrollIf(() => props.keepScroll ?? null, listEl, { ready: () => groups.value.length > 0 });
 </script>

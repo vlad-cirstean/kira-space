@@ -1,19 +1,8 @@
 <script setup lang="ts">
-/**
- * The confirm step for `OpsState.runForcePush`, in `CheckoutDialog.vue`/`RevertDialog.vue`'s shape:
- * a hazard pre-flight sets `pendingForcePush`, this dialog renders while set, and
- * `resolveForcePushDialog` settles the promise the caller awaits.
- *
- * Two escalating confirmations:
- *  - The default path is the lease (`--force-with-lease --force-if-includes`), safe against anything
- *    pushed since `remoteTip` was read. On a protected branch (`preflight.protectedBy` non-null) it
- *    also requires typing the branch name back.
- *  - Plain `--force` bypasses the lease and sits behind its own separately-worded confirmation (a
- *    collapsed `Disclosure`), on top of the typed branch name when protected. Its confirm button
- *    stays inside the `Disclosure` body, beside its acknowledgement checkbox, not in `DialogFooter`.
- *
- * The modal shell is shadcn's `Dialog`/`DialogContent`.
- */
+/** Confirm step for `OpsState.runForcePush`: a hazard pre-flight sets `pendingForcePush`; `resolveForcePushDialog`
+ *  settles the awaited promise. Default is the lease (`--force-with-lease --force-if-includes`); a protected branch
+ *  also requires typing the name. Plain `--force` sits behind its own `Disclosure` confirmation, button inside the
+ *  body beside its checkbox. */
 import { shortSha } from '@kira/git-core';
 import Disclosure from '@theme/components/Disclosure.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
@@ -40,9 +29,8 @@ const props = defineProps<{ ops: OpsState }>();
 
 const pending = computed(() => props.ops.pendingForcePush.value);
 const active = computed(() => pending.value !== undefined);
-// Biome's noLabelWithoutControl can't see through a nested shadcn `Input`
-// component to the native `<input>` it renders, unlike the raw `<input>` this label used to wrap
-// directly -- an explicit for/id pair keeps the same association, verifiably.
+// Biome's noLabelWithoutControl cannot see through the nested shadcn `Input` to the native `<input>`; explicit for/id
+// keeps the association.
 const branchNameId = useId();
 const plainAckId = useId();
 
@@ -56,10 +44,8 @@ watch(pending, () => {
 
 const protectedBy = computed(() => pending.value?.preflight.protectedBy ?? null);
 const isProtected = computed(() => protectedBy.value !== null);
-// The backend's ConfirmToken check (gitsession.RunRemote) gates on the
-// resolved UPSTREAM branch name, not pending.branch's LOCAL one — a stacked/renamed branch can
-// track a differently-named protected upstream. Comparing/sending the local name here made the
-// gate impossible to ever satisfy in that case.
+// The backend's ConfirmToken check gates on the resolved UPSTREAM branch name, not the LOCAL one (a stacked/renamed
+// branch can track a differently-named protected upstream).
 const resolvedBranch = computed(
   () => pending.value?.preflight.resolvedBranch ?? pending.value?.branch ?? '',
 );

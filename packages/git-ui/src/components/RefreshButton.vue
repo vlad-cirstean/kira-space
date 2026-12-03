@@ -1,17 +1,8 @@
 <script setup lang="ts">
-/**
- * The refresh action: the leftmost operation button, `F5`. Calls `GraphViewState.refresh()`, which
- * already no-ops a second press while running; `disabled` here is belt-and-braces. Spins only while
- * `loading === "refreshing"`, not for an unrelated `loadMore`/`loadAll`.
- *
- * A `repo.changed` event with `kind: "refsChanged"` shows a small dot and changes the tooltip,
- * cleared when `loading` leaves `"refreshing"`. The graph auto-refreshes on the same signal, so the
- * dot is a backup for a case that did not auto-refresh.
- *
- * `F5` is not attached here: `CommitGrid.vue` owns a keydown listener scoped to its host element
- * (exactly "while the panel has focus") and emits `refresh`, which `App.vue` wires to this
- * component's exposed `refresh()`, so both paths share one implementation and `hasPendingChange`.
- */
+/** Refresh (`F5`): calls `GraphViewState.refresh()` (already no-ops while running); spins only while `loading ===
+ *  "refreshing"`. A `refsChanged` event shows a dot (backup for a missed auto-refresh), cleared when refreshing ends.
+ *  `F5` is handled by `CommitGrid.vue`, which emits `refresh` to the exposed `refresh()`: one implementation, shared
+ *  `hasPendingChange`. */
 import StatusDot from '@theme/components/StatusDot.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
@@ -35,9 +26,7 @@ watch(
   },
 );
 
-// Cleared on ANY completed refresh, not only one `doRefresh` itself triggered — D10's
-// auto-refresh runs through the same `loading === 'refreshing'` state, and once it exists the
-// dot must clear on that too or it becomes permanent noise.
+// Clear on ANY completed refresh (auto-refresh shares the `'refreshing'` state), or the dot becomes permanent noise.
 watch(
   () => props.graphView.loading.value,
   (state, previous) => {

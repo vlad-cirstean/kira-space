@@ -1,16 +1,7 @@
 <script setup lang="ts">
-/**
- * One row per `StashEntry` in `RefsPopover.vue`, beside `TagList.vue`: message, relative date, file
- * count and a `-u` marker. No filter box: `RefsPopover.vue`'s filter scopes to the active tab and
- * hands this component an already filtered/capped `section` prop, the `TagList.vue` contract. The
- * base commit (short sha + `baseSubject`) is the row's tooltip; `StashDetailPane.vue` states it in
- * full on selection.
- *
- * A row click selects the entry (`StashState.select`), not apply/pop; the row menu
- * (`buildStashMenu`) does that, mirroring `TagList.vue`'s "click checks out, menu does everything
- * else". The row list itself (selection, row-menu open/select, `Show N more`/empty markup) lives in
- * `StashRows.vue`; this file keeps its row fields (`stashRowModel`) and menu action set.
- */
+/** One row per `StashEntry` in `RefsPopover.vue`: message, relative date, file count, `-u` marker; base commit is the
+ *  tooltip. No filter box: it receives an already filtered/capped `section`. A click selects (`StashState.select`);
+ *  the row menu (`buildStashMenu`) applies/pops. Row list mechanics live in `StashRows.vue`. */
 import type { InProgressOperation, StashEntry } from '@kira/git-ipc';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import { t } from '@theme/i18n';
@@ -36,14 +27,10 @@ const props = defineProps<{
   focusedRowId?: string;
 }>();
 
-/** Bubbled to `RefsPopover.vue` → `App.vue`, which owns `StashDialog.vue`'s branch-mode state —
- *  mirroring `createBranchHere`'s own App.vue-owned dialog state (this component has nowhere of
- *  its own to render a name-entry dialog into). */
+/** Bubbled to `App.vue`, which owns `StashDialog.vue`'s branch-mode state. */
 const emit = defineEmits<{
   (e: 'branchFromStash', entry: StashEntry): void;
-  /** P77 §14 (N9): `RefsPopover.vue` closes the panel through `closeForCheckout()` on this — the
-   *  same focus-to-trigger-before-close fix a checkout already gets, so the pane the click fills
-   *  is not left behind the popover. */
+  /** `RefsPopover.vue` closes via `closeForCheckout()` on this (focus-to-trigger before close), as checkout does. */
   (e: 'selected'): void;
 }>();
 

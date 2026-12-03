@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
-/**
- * The visible half of every failure the live region already announces. An inline banner,
- * not a toast: it stays until dismissed or superseded, pushes layout instead of covering grid
- * rows, and needs no toast host. `role="region"` replaces `Alert`'s own
- * `role="alert"` so the shared `sr-only` live region stays the single announcer.
- */
+/** Visible half of every announced failure: an inline banner (stays until dismissed, pushes layout, no toast host).
+ *  `role="region"` replaces `Alert`'s `role="alert"` so the `sr-only` live region stays the only announcer. */
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
@@ -25,7 +21,8 @@ const canShowOperations = computed(() => props.notice.logged && props.showOperat
 </script>
 
 <template>
-  <!-- biome-ignore lint/a11y/useSemanticElements: Alert's root is a themed div; role="region" only replaces its role="alert" -->
+  <!-- biome-ignore lint/a11y/useSemanticElements: Alert's root is a themed div; role="region" only replaces its
+       role="alert" -->
   <Alert
     variant="error"
     strip

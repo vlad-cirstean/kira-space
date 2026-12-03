@@ -1,14 +1,7 @@
 <script setup lang="ts">
-/**
- * The normative tree names one `StashDialog.vue`, so all three "collect input" moments live here
- * rather than one dialog per file like `BranchDialog.vue`/`TagDialog.vue`:
- *
- * - **create**: `runStashPush`'s confirm step (no pre-flight endpoint).
- * - **branch**: name entry plus `previewStashBranch`'s pre-flight, re-run on every keystroke.
- *
- * At most one mode is active, picked by `mode`. Shell is shadcn `Dialog`/`DialogContent`; `title`
- * feeds `DialogTitle`; controls are Input/Checkbox/SecondaryTabs.
- */
+/** One dialog for all "collect input" moments (the normative tree names one): **create** is `runStashPush`'s confirm
+ *  (no pre-flight endpoint); **branch** is name entry plus `previewStashBranch`'s pre-flight on every keystroke. One
+ *  mode at a time, picked by `mode`. */
 import { validateRefName } from '@kira/git-core';
 import type { StashBranchPreflight, StashEntry } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
@@ -86,9 +79,8 @@ async function submitCreate(): Promise<void> {
     message: message.value.trim() === '' ? undefined : message.value.trim(),
     includeUntracked: includeUntracked.value,
     keepIndex: keepIndex.value,
-    // Plain array copy: `ref<readonly string[]>` holds a reactive Proxy, and `mockBridge.ts`'s
-    // in-memory pipe `structuredClone`s requests like real `postMessage`; Chromium's structured
-    // clone rejects any Proxy ("[object Object] could not be cloned"), even an empty one.
+    // Plain array copy: `ref<readonly string[]>` holds a Proxy, and `mockBridge.ts`'s `structuredClone` rejects any
+    // Proxy.
     paths: [...pathspec.value],
   });
   if (!result.ok) return;

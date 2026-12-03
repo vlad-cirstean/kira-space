@@ -46,9 +46,8 @@ const focusedRow = computed(() => {
   return index === -1 ? 0 : index;
 });
 
-// Collapsed rows are two lines; an expanded row's real height is measured (`measureRow`). Rows
-// position with `top`, not `transform`: a row's context menu is `position: fixed` and a transformed
-// ancestor would re-anchor it.
+// Collapsed rows are two lines; expanded height is measured (`measureRow`). Positioned with `top`, not `transform`: a
+// `position: fixed` context menu would re-anchor to a transformed ancestor.
 const COLLAPSED_ROW_ESTIMATE = 44;
 const { virtualizer, virtualItems, totalSize, onScroll } = useVirtualRows({
   count: () => shas.value.length,

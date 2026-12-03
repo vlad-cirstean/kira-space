@@ -1,16 +1,8 @@
 <script setup lang="ts">
-/**
- * "Repository settings", opened by `AppToolbar.vue`'s gear. Fields are hand-written, not
- * schema-driven: a new `source: 'repo'` leaf needs an explicit field and patch-diff line. Not
- * surfaced: `kiraSpace.worktree.prepareScript` (read-only in git-ui, set in Kira Space) and
- * `.basePath`. Has its own "Checkout" section for `kiraSpace.checkout.autoStash`.
- *
- * Follows `StashDialog.vue`'s "`open` prop + `close` emit" convention as a separate file: a settings
- * dialog and a stash workflow share no state. Each select is `NativeSelect` (git-ui has no richer
- * dropdown), driven by an `onXChange`-and-cast handler since its `modelValue` type
- * (`AcceptableValue`) is wider than any setting's union. The page-size `NumberStepperInput` casts
- * `Number(...)` on `update:model-value`: a component `v-model` has no `.number` auto-cast.
- */
+/** "Repository settings", opened by `AppToolbar.vue`'s gear. Fields are hand-written: a new `source: 'repo'` leaf
+ *  needs a field and patch-diff line. Not surfaced: `kiraSpace.worktree.prepareScript` (read-only here) and
+ *  `.basePath`. Selects are `NativeSelect` with cast handlers (`AcceptableValue` is wider than any setting's union);
+ *  the page-size `NumberStepperInput` casts `Number(...)` (no `.number` on component `v-model`). */
 import { SETTINGS } from '@kira/git-core';
 import type { RepoSettingsPatch, RepoSettingsSnapshot } from '@kira/git-ipc';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
@@ -55,9 +47,7 @@ type SelectOption = { readonly value: string; readonly label: MessageKey };
 /** `RepoSettingsSnapshot`'s leaves are `readonly`; the draft needs a mutable copy for `v-model`. */
 type RepoSettingsDraft = { -readonly [K in keyof RepoSettingsSnapshot]: RepoSettingsSnapshot[K] };
 
-/** A local draft, reset from the live snapshot on every open (as `StashDialog.vue`'s
- *  `includeUntrackedDefault`), so an edit in progress never fights a `repoSettings.changed` event
- *  from elsewhere (window resize, another window's write). It catches up at open time only. */
+/** Local draft reset on every open, so an edit in progress never fights a `repoSettings.changed` from elsewhere. */
 const draft = reactive<RepoSettingsDraft>({ ...props.repoSettingsState.settings.value });
 // The snapshot the draft was copied from: `save()` diffs against it, so a field the user did not
 // edit is never written back over a newer value another surface set meanwhile.

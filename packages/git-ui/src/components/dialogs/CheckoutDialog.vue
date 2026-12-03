@@ -1,20 +1,7 @@
 <script setup lang="ts">
-/**
- * The confirm step, only when destructive or when pre-flight found a hazard. `OpsState.runCheckout`
- * awaits this dialog only for a `"blocked"` verdict (`clean` and `cleanCarry` proceed with no
- * prompt).
- *
- * `runCheckout` resolves a blocked verdict automatically whenever `preflight.routes` offers
- * `"detachHere"` (always) or `"autoStash"` (when `kiraSpace.checkout.autoStash` is on). This dialog
- * opens only for what is left: an `inProgressOperation` blocker, or a blocked verdict with neither
- * route available (a tracked-only or untracked-only block when `autoStash` is off, or
- * `StashAvailable` false).
- *
- * A bare `blockedByTracked` also offers `"stashAndCarry"`: the "Stash changes and check out" button
- * calls `resolveCheckoutDialog` like Discard/Cancel, and `runCheckout` handles that route inline.
- *
- * The modal shell is shadcn's `Dialog`/`DialogContent`; this file supplies the body/footer.
- */
+/** Confirm step for `OpsState.runCheckout`, only for a `"blocked"` verdict. `runCheckout` auto-resolves when `routes`
+ *  offers `"detachHere"` or `"autoStash"`; this opens for what is left: an `inProgressOperation` blocker, or neither
+ *  route available. A bare `blockedByTracked` also offers `"stashAndCarry"`, handled inline by `runCheckout`. */
 import type { CheckoutPreflight } from '@kira/git-ipc';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
@@ -38,9 +25,8 @@ const props = defineProps<{ ops: OpsState }>();
 const preflight = computed<CheckoutPreflight | undefined>(() => props.ops.pendingCheckout.value);
 const active = computed(() => preflight.value !== undefined);
 
-/** W2's own asserted order — inProgress first (it makes every other remedy moot), then worktree,
- *  then untracked, then tracked — so the *headline* blocker is always the one that actually
- *  explains why nothing else here would have helped either. */
+/** Order: inProgress (makes other remedies moot), worktree, untracked, tracked, so the headline blocker explains the
+ *  rest. */
 const headline = computed(() => {
   const blockers = preflight.value?.blockers ?? [];
   return (

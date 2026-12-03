@@ -1,10 +1,7 @@
 <script setup lang="ts">
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
-/**
- * `StashList.vue`'s row list, selection and row-menu open/select. The menu id itself is not
- * dispatched here: a selected id is bubbled up via `menuSelect` for the caller's own `switch`.
- */
+/** `StashList.vue`'s row list, selection and row-menu open/select; the picked menu id is bubbled via `menuSelect`. */
 import InlineState from '@theme/components/InlineState.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';

@@ -3,20 +3,10 @@ import type { CommitStore } from '@kira/git-core';
 import type { ReviewDiffMode, ReviewFileStatus } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
-/**
- * The review sidebar's Files pane: `FileTree` over `ReviewFilesState` instead of `DetailState`.
- * After a rebase/squash/amend every commit in the Commits tab is unfamiliar, so a file-level view of
- * the range is the surface that survives it.
- *
- * Selecting a file opens the host's native diff editor (`ReviewFilesState.selectFile`); this
- * component keeps the list on screen and renders only the Since-review/Full-range toggle and the
- * delta status line.
- *
- * `FileTree`'s merge-parent picker never renders here (`parents` is always `[]`: a branch review has
- * no single commit to pick parents of); `store` is still a required prop, so `ReviewView.vue` passes
- * its `PackedStreamState.store`, unused. `list-mode`/`filter` are props: `ReviewView` owns one
- * toolbar for both panes, so this one is disabled (`show-toolbar="false"`).
- */
+/** Review Files pane: `FileTree` over `ReviewFilesState`; after a rebase/squash every commit looks unfamiliar, so a
+ *  file-level range view survives. Selecting opens the host's native diff (`selectFile`); this renders only the
+ *  Since-review/Full-range toggle and delta line. `parents` is always `[]` (no single commit); `store` is still a
+ *  required prop, unused. `list-mode`/`filter` are props (`ReviewView` owns the toolbar). */
 import InlineState from '@theme/components/InlineState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
@@ -242,9 +232,7 @@ function onToggleWorkingReviewed(path: string): void {
           t('git.review.files.diffError.error', { error: reviewFiles.diffError.value })
         }}</AlertDescription>
       </Alert>
-      <!-- G30 round-1 functional-correctness review, finding #7: a failed review.mark used to be
-           an unhandled promise rejection with nothing shown here — the checkbox just silently
-           reverted on the next render. Mirrors loadError/diffError's own pattern exactly. -->
+      <!-- Failed `review.mark` shows here like loadError/diffError; the checkbox would silently revert otherwise. -->
       <Alert v-if="reviewFiles.markError.value" variant="error" strip>
         <AlertDescription>{{
           t('git.review.files.markError.error', { error: reviewFiles.markError.value })

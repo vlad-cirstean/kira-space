@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// The row-scoped "More actions" ellipsis icon button, repeated across RefsPopover.vue
-// (local + remote branch rows), TagList.vue and StashRows.vue — always the same icon, tooltip and
-// aria-label, differing only in the click-to-open-menu/contextmenu-to-open-menu handlers a caller
-// binds through this component's single-root attrs fallthrough (@click, @contextmenu).
+// Row-scoped "More actions" ellipsis button shared by RefsPopover.vue, TagList.vue and StashRows.vue; callers bind
+// click/contextmenu via attrs fallthrough.
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
 </script>

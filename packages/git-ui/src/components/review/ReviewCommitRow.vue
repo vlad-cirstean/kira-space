@@ -1,17 +1,10 @@
 <script setup lang="ts">
 import type { CommitStore } from '@kira/git-core';
 import { TransportError } from '@kira/git-ipc';
-/**
- * One commit in the review list. Collapsed: disclosure triangle, subject, short sha (click copies),
- * author, relative date. Expanded: `FileTree.vue` over this row's `DetailState`
- * (`ReviewSessionState.expand` fetches `commit.detail` on first expansion and keeps it; this
- * component fetches nothing). Arrow keys/`Enter` toggle expansion (`ReviewView`'s
- * `useListNavigation`). The context menu is copy-sha/copy-message only (`buildReadOnlyRowMenu`).
- *
- * Opening a file calls `actions.openInEditor` directly, like `DetailPane.vue`'s tree. `list-mode`/
- * `filter` come from `ReviewView.vue`'s one panel-level toolbar, so every row's `FileTree` renders
- * no toolbar (`show-toolbar="false"`).
- */
+/** One commit in the review list: collapsed (triangle, subject, short sha, author, date) or expanded (`FileTree.vue`
+ *  over this row's `DetailState`, fetched by `ReviewSessionState.expand`). Arrow/`Enter` toggle; context menu is
+ *  copy-sha/message only. Opening a file calls `actions.openInEditor` directly; `list-mode`/`filter` come from the
+ *  panel toolbar, so no row toolbar. */
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { t } from '@theme/i18n';
@@ -37,9 +30,7 @@ const props = defineProps<{
   store: CommitStore;
   expanded: boolean;
   expansion: ReviewExpansion | undefined;
-  /** The session-level row-action bundle (`ReviewSessionState.rowActions`) — reachable
-   *  on a collapsed row exactly like an expanded one, unlike `expansion?.actions` (`undefined`
-   *  until this row has been expanded at least once). */
+  /** Session-level row-action bundle; reachable on collapsed rows, unlike `expansion?.actions`. */
   actions: DetailActions;
   /** Roving-tabindex cursor (`FileTree.vue`'s tree/treeitem pattern); `ReviewView.vue` owns which row
    *  is the cursor across the list. */
@@ -81,9 +72,8 @@ function onContextMenu(event: MouseEvent): void {
   rowMenu.openAt(event, buildReadOnlyRowMenu(), onMenuSelect);
 }
 
-// `props.actions` (the session-level `rowActions` bundle) is reachable on a collapsed row like an
-// expanded one; `props.expansion` is `undefined` until first expansion, so building this menu from
-// `expansion?.actions` left Copy SHA/Copy message dead on every never-expanded row.
+// Build from `props.actions`, not `expansion?.actions` (undefined until first expansion), or Copy SHA/Copy message
+// die on never-expanded rows.
 function onMenuSelect(id: string): void {
   const c = commit.value;
   if (!c) return;
@@ -92,11 +82,8 @@ function onMenuSelect(id: string): void {
     props.actions.copy(c.subject, t('git.copy.commitMessage.announce'));
 }
 
-// "Open all changes": one awaited `openAllChanges` call, not N unawaited `openInEditor` calls
-// (1 of 14 opening and 13 rejecting looked like "it only shows one file's diff", with no error
-// surface). Awaits the single host round trip and announces the real outcome. No expansion
-// precondition: `props.actions` is reachable on a collapsed row. `parentIndex` is `undefined` until
-// expanded; the host default (parent 0) is what an unexpanded row shows anyway.
+// One awaited `openAllChanges`, not N unawaited `openInEditor` (13 silent rejections looked like "shows one diff");
+// announces the real outcome. `parentIndex` is `undefined` until expanded; the host default (parent 0) matches.
 async function openAllChanges(): Promise<void> {
   // No stopPropagation() here: `onRowClick`'s review-row-actions guard covers the whole action cluster.
   await openAllChangesAnnounced(props.actions, {
@@ -113,19 +100,14 @@ async function revealInGraph(): Promise<void> {
       props.actions.announce(t('git.review.commit.noGraph.error'));
     }
   } catch (err) {
-    // A template handler — Vue's own async-error handling already stops this from
-    // becoming a true unhandled rejection, but with no `app.config.errorHandler` set it never
-    // reached the user either. `transport-closed` (this row's own host disconnecting mid-request)
-    // is ignored outright — nothing left to announce it to once the row is gone.
+    // Template handler: with no `app.config.errorHandler` a rejection never reached the user. `transport-closed` is
+    // ignored: nothing left to announce to.
     if (err instanceof TransportError && err.code === 'transport-closed') return;
     props.actions.announce(t('git.async.revealCommit.error', { error: errorText(err) }));
   }
 }
 
-// Opens the host's diff directly — no in-webview diff mode to flip into. `sha`'s
-// own parentIndex is this row's current merge-parent selection, exactly what commit.detail was
-// fetched against. `pinned` comes straight from FileTree's own `openFile` emit — a
-// click (or arrow-key move) is `false`, a double click/`Enter` is `true`.
+// Opens the host's diff; `parentIndex` is the row's merge-parent selection that `commit.detail` was fetched against.
 function onOpenFile(index: number, pinned: boolean): void {
   const exp = props.expansion;
   const file = exp?.detail.detail.value?.files[index];
@@ -156,11 +138,8 @@ function onOpenFile(index: number, pinned: boolean): void {
     :data-testid="`review-row-${sha}`"
     @contextmenu="onContextMenu"
   >
-    <!-- A click on any file row inside review-row-body would bubble up and collapse the commit it was
-         clicked in, so only the header toggles the row.
-         Hover tint is scoped to the header, not the whole row: the expanded body's diff-deleted-fg text
-         drops below 4.5:1 contrast in the dark theme against the hover tint; the unhovered `bg-bg`
-         is what the body already sits on, and that combination passes. -->
+    <!-- Only the header toggles: a file-row click inside the body would bubble and collapse. Hover tint is
+         header-scoped: the body's diff-deleted-fg drops below 4.5:1 contrast against it in dark theme. -->
     <div
       data-testid="review-row-header"
       ref="headerEl"
@@ -184,16 +163,11 @@ function onOpenFile(index: number, pinned: boolean): void {
           <span class="shrink-0" aria-hidden="true">·</span>
           <span class="overflow-hidden text-ellipsis">{{ dateText }}</span>
           <span class="shrink-0" aria-hidden="true">·</span>
-          <!-- The clickable-sha button and its own "Copy SHA" affordance are gone — the
-               sha renders as plain text; the existing copySha context-menu item
-               (buildReadOnlyRowMenu) already covers this. -->
           <Identifier class="shrink-0" :value="sha" :short="shaLabel" />
         </span>
       </span>
-      <!-- Inline icon actions, right-aligned — revealed on hover/focus-within (below) and
-           always present for the roving-tabindex-focused row. GitLens's own row-action pattern.
-           `data-testid="review-row-actions"` is also a script hook — `onRowClick`'s own
-           `.closest('[data-testid="review-row-actions"]')` guard below reads it. -->
+      <!-- Inline icon actions, revealed on hover/focus-within and always for the roving-focus row.
+           `data-testid="review-row-actions"` is also the `onRowClick` guard hook. -->
       <span
         data-testid="review-row-actions"
         :class="[
@@ -208,10 +182,7 @@ function onOpenFile(index: number, pinned: boolean): void {
           :label="t('git.commit.openAllChanges.tooltip')"
           @click="openAllChanges"
         />
-        <!-- A real button now — no more command: anchor a bubble-phase
-             link interceptor needed to observe directly, since the reveal is a bridge request.
-             onRowClick's own review-row-actions guard above still keeps this click from also
-             toggling the row. -->
+        <!-- The `onRowClick` review-row-actions guard keeps this click from toggling the row. -->
         <TooltipIconButton
           icon="git-commit"
           :label="t('git.review.commit.openInGraph.tooltip')"

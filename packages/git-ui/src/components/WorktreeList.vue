@@ -1,16 +1,8 @@
 <script setup lang="ts">
-/**
- * `RefsPopover.vue`'s fourth section, in `StashList.vue`'s "one row per entry, row-level actions, no
- * filter box" shape. Switch reuses the `repo.open` flow (each worktree is already its own
- * `RepoEntry`/`RepoSummary`), so this component only emits the intent (`switch-worktree`) for
- * `App.vue` to carry out. "Open in New Window" needs the extension (`worktree.openWindow`) and is
- * also emitted, since this component has no `BridgeClient` (only `ops`/`worktrees`). Remove is
- * local: a plain `op.run`. A refusal (blocked, or uncommitted changes) shows inline under the row;
- * only the dirty row offers a button that names the loss, no dialog.
- *
- * Renders the already filtered/ordered/capped `section` prop `pickerModel.ts` hands it, the
- * `TagList.vue` contract (this list was previously uncapped).
- */
+/** `RefsPopover.vue`'s fourth section, shaped like `StashList.vue`. Switch reuses `repo.open` (each worktree is a
+ *  `RepoEntry`), so only the `switch-worktree` intent is emitted; "Open in New Window" (`worktree.openWindow`) is
+ *  also emitted since there is no `BridgeClient` here. Remove is local (`op.run`); a refusal shows inline, only the
+ *  dirty row offers a loss-naming button. Renders the filtered/capped `section` from `pickerModel.ts`. */
 import type { WorktreeEntry, WorktreeRemovePreflight } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';
@@ -47,11 +39,8 @@ function switchTo(entry: WorktreeEntry): void {
   emit('switchWorktree', entry.path);
 }
 
-// ---------------------------------------------------------------------------------------
-// Remove — a clean worktree goes at once. Blocked reasons and uncommitted changes show inline under
-// the row; the dirty row's button passes the confirmation token the server's own fresh preflight
-// names (never a value this component invents), and the server re-checks it before it removes.
-// ---------------------------------------------------------------------------------------
+// Remove: a clean worktree goes at once; blocked or dirty shows inline. The dirty row passes the confirmation token
+// from the server's fresh preflight, which the server re-checks.
 
 const refusal = ref<{ path: string; preflight: WorktreeRemovePreflight } | undefined>(undefined);
 

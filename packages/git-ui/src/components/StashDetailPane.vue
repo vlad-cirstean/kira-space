@@ -8,17 +8,9 @@ import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import { formatAbsoluteUtc, formatAgeCompact } from '@workbench/behaviour/format';
-/**
- * Selecting a stash node or list row loads `stash.show` into the existing `FileTree.vue`. Composes
- * like `DetailPane.vue` but keyed off `StashState`: a stash entry lacks `CommitDetail`'s richer shape
- * (body/trailers/signature/multiple parents), so `CommitMeta.vue` is not reused; this file's small
- * header shows message, base commit, date and the `-u` marker.
- *
- * Opens the host's native diff editor like `DetailPane.vue`. A stash's `-u` untracked files live
- * only in its third parent (`entry.untrackedSha`), which has no `baseSha` of its own:
- * `editor.openDiff`'s `fallbackSha` carries that through, and the host handler retries against it
- * when `path` is not among the primary sha's changed files.
- */
+/** Loads `stash.show` into `FileTree.vue`, keyed off `StashState`: a stash lacks `CommitDetail`'s shape, so
+ *  `CommitMeta.vue` is not reused. A stash's `-u` files live only in its third parent (`entry.untrackedSha`, no
+ *  `baseSha`): `editor.openDiff`'s `fallbackSha` carries it and the host retries against it. */
 import Identifier from '@workbench/components/Identifier.vue';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import { computed } from 'vue';
@@ -35,14 +27,11 @@ const props = defineProps<{
 
 const entry = computed(() => props.stash.selected.value);
 const files = computed(() => props.stash.changes.value ?? []);
-/** Single-element — `FileTree.vue`'s own merge-parent picker only renders past `length > 1`, so
- *  this never shows one (a stash entry is never a merge from the UI's point of view: §7.6 truncates
- *  its parent list to `[baseSha]` in the graph, and the detail pane matches that). */
+/** Single-element so `FileTree.vue`'s merge-parent picker never shows (the graph truncates a stash's parents to
+ *  `[baseSha]`). */
 const parents = computed(() => (entry.value ? [entry.value.baseSha] : []));
 
-/** Mirrors `DetailPane.vue`'s own `onOpenFile` — the one difference is `fallbackSha`,
- *  carrying `entry.untrackedSha` through so the host can retry an untracked file's composition
- *  against the stash's own third parent instead of throwing. */
+/** As `DetailPane.vue`'s `onOpenFile` plus `fallbackSha` (`entry.untrackedSha`) for untracked files. */
 function onOpenFile(index: number, pinned: boolean): void {
   const file = files.value[index];
   const current = entry.value;

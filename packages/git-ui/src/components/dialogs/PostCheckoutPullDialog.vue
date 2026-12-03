@@ -1,13 +1,6 @@
 <script setup lang="ts">
-/**
- * "when checking out a branch that advanced, ask if I want to pull it too" —
- * `OpsState.runCheckout`'s own post-switch confirm step (`#maybePromptPostCheckoutPull`), mirroring
- * `PullDialog.vue`'s "a pending ref set by the state class, this dialog renders while it is set,
- * resolving it settles the promise the caller is awaiting" shape, one route simpler: there is only
- * ever Pull now / Not now, never a hazard to describe.
- *
- * The modal shell is shadcn's `Dialog`/`DialogContent` now.
- */
+/** Post-switch confirm for `OpsState.runCheckout` (`#maybePromptPostCheckoutPull`), shaped like `PullDialog.vue`;
+ *  only Pull now / Not now. */
 import { Button } from '@theme/components/ui/button';
 import {
   Dialog,

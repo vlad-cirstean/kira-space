@@ -1,16 +1,7 @@
 <script setup lang="ts">
-/**
- * `DetailPane.vue`'s subject + files is its whole job; this component renders the
- * subject/facts/actions header and, behind one "Show more" toggle, the rest (body, author/committer
- * identities, trailers, refs, signature, change request). It mounts once: the collapsed view is
- * title + a date/SHA facts row + "Open all changes", with no body preview. SHA/message copy exist
- * via the row context menu, and the facts row's SHA button covers this pane's one copy path.
- *
- * DOM-touching bits (message linkification, ref badges) are built through `linkify.ts`'s
- * `appendLinkifiedText`/`refBadges.ts`'s `buildRefBadges`, not a template `v-html`: a commit
- * message is untrusted text, and the `enableHtmlRendering: false` discipline (`columns.ts`) applies
- * here as in the grid.
- */
+/** Subject/facts/actions header plus, behind one "Show more", body, identities, trailers, refs, signature, change
+ *  request. Mounts once. Message linkification and ref badges are built via `appendLinkifiedText`/`buildRefBadges`,
+ *  not `v-html`: a commit message is untrusted (`enableHtmlRendering: false` as in the grid). */
 import { shortSha } from '@kira/git-core';
 import type { ChangeRequestLookup, ChangeRequestRecord, GitHostInfo } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -43,14 +34,9 @@ import type { DetailActions } from '../state/detailActions.ts';
 const props = defineProps<{
   detail: CommitDetail | undefined;
   actions: DetailActions;
-  /** The currently selected commit's own PR lookup — `ChangeRequestState.selected`, threaded in by
-   *  `DetailPane.vue`. `undefined` covers both "nothing selected yet" and the in-flight/debounce
-   *  window, same as `detail` itself before it resolves. */
+  /** Selected commit's PR lookup (`ChangeRequestState.selected`); `undefined` while nothing is selected or in flight. */
   changeRequestResult?: ChangeRequestLookup;
-  /** Any PR this commit is on (`ChangeRequestState.changeRequestForCommit`, threaded by
-   *  `DetailPane.vue`) — drives the facts-row icon, distinct from `changeRequestResult` (this exact
-   *  commit's own change request row, only ever populated for the selected commit). `undefined`
-   *  renders no icon. */
+  /** Any PR this commit is on; drives the facts-row icon, distinct from `changeRequestResult` (selected commit only). */
   changeRequestForCommit?: readonly ChangeRequestRecord[];
   /** The repo's code host (`ChangeRequestState.host`); its words name change requests here. */
   host?: GitHostInfo | null;
@@ -61,15 +47,10 @@ const words = computed(() => hostWords(props.host));
 const bodyEl = ref<HTMLParagraphElement | null>(null);
 const decorationEl = ref<HTMLSpanElement | null>(null);
 
-/** The one "Show more" state for the whole pane now — gates the body, the
- *  identities, the trailers, and Refs/Signature/PR together. Reset to collapsed on every new
- *  commit — an expansion the user made for one commit is not a standing preference carried into
- *  the next. */
+/** One "Show more" state gating body, identities, trailers, Refs/Signature/PR; resets on every new commit. */
 const expanded = ref(false);
 
-/** Body lines rendered one `<p>` per blank-line-separated paragraph — `appendLinkifiedText`
- *  handles a paragraph's own line breaks by joining with `\n` inside one paragraph rather than
- *  trying to linkify a single giant string with embedded `<br>`s. */
+/** One `<p>` per blank-line-separated paragraph; `appendLinkifiedText` joins a paragraph's lines with `\n`. */
 const bodyParagraphs = computed<string[]>(() => {
   const body = props.detail?.body ?? '';
   if (body.trim() === '') return [];
@@ -99,9 +80,7 @@ function renderDecoration(): void {
   if (badges) container.appendChild(badges);
 }
 
-/** `bodyEl` stays mounted (see the template) whether or not the pane is expanded — only its own
- *  visibility toggles — precisely so this watch, and the render it drives, never has to re-run
- *  just because the user clicked "Show more"; it only reacts to an actual commit/body change. */
+/** `bodyEl` stays mounted (only hidden) so this watch reacts to a commit/body change, not to "Show more". */
 watch(
   [() => props.detail, bodyEl],
   () => {
@@ -110,16 +89,13 @@ watch(
   },
   { immediate: true },
 );
-/** `decorationEl`, unlike `bodyEl`, only exists in the DOM while `expanded` — nothing here sets
- *  `expanded` itself, so mounting/unmounting it as the toggle flips is safe and simply re-renders
- *  the badges into place the next time it appears. */
+/** `decorationEl` exists only while `expanded`; remounting re-renders the badges. */
 watch([() => props.detail?.decoration, decorationEl], () => void nextTick(renderDecoration), {
   immediate: true,
 });
 
-/** One identity row when author and committer are the same identity at the same moment (the common
- *  case); both, each with its timestamp, once any part differs (rebase, cherry-pick, `--author`
- *  override). Never collapses two different facts into one row. */
+/** One identity row when author and committer match at the same moment; both once any part differs (rebase,
+ *  cherry-pick, `--author`). */
 const committerDiffersFromAuthor = computed(() => {
   const detail = props.detail;
   if (!detail) return false;
@@ -152,10 +128,8 @@ const signatureText = computed<string | undefined>(() => {
     : text;
 });
 
-/** The change request row: resolved with a PR (one line per PR), resolved with none ("No change
- *  request"), or `unavailable` (`Status.Reason`: the only place in the app that tells a user to
- *  log in to the host CLI, since everything else is "inert, never noisy"). `disabled` renders
- *  nothing: this computed is `undefined` for both `disabled` and "nothing resolved yet". */
+/** Change request row: PR lines, "No change request", or `unavailable` (`Status.Reason`, the only place telling a
+ *  user to log in to the host CLI). `undefined` for both `disabled` and unresolved. */
 
 interface ChangeRequestDetailView {
   readonly kind: 'changeRequests' | 'none' | 'unavailable';
@@ -194,12 +168,8 @@ const changeRequestDetail = computed<ChangeRequestDetailView | undefined>(() => 
   };
 });
 
-/** Whether the Refs/Signature/PR block has anything to show: the common case (no decoration,
- *  unsigned, host off) renders none of it, not an empty padded box. Reads `detail.decoration.length`
- *  directly rather than `decorationEl?.childNodes.length`: it needs a value known from props before
- *  `renderDecoration`'s `nextTick` and before `decorationEl` exists (mounted only while
- *  `expanded`). `buildRefBadges` returns `null` only for an empty decoration array
- *  (`refBadges.ts`), so this tracks the DOM outcome. */
+/** Whether the Refs/Signature/PR block has content. Reads `detail.decoration.length`, not `decorationEl`: needed from
+ *  props before `renderDecoration`'s `nextTick`, while `decorationEl` mounts only when `expanded`. */
 const hasDetails = computed(
   () =>
     (props.detail?.decoration.length ?? 0) > 0 ||
@@ -217,10 +187,7 @@ interface TrailerRow {
   readonly raw: string;
 }
 
-/** `Co-authored-by`/`Signed-off-by` (the two named trailers) parse their `Name <email>`
- *  shape into separate name/email display so the email can be styled as secondary text; every
- *  other trailer renders its value verbatim — this repo does not try to out-guess git's own
- *  trailer syntax for tokens it has not been told carry an identity. */
+/** `Co-authored-by`/`Signed-off-by` parse `Name <email>` into secondary-styled parts; other trailers render verbatim. */
 const trailerRows = computed<TrailerRow[]>(() =>
   (props.detail?.trailers ?? []).map((trailer) => {
     if (COAUTHOR_TOKENS.has(trailer.token)) {
@@ -242,10 +209,8 @@ function copySha(): void {
   props.actions.copy(sha, t('git.copy.fullSha.announce'));
 }
 
-/** Replaces the old copy-message header button — "Open all changes", the exact
- *  pattern `ReviewCommitRow.vue`'s own row action already uses. Unlike that row, this pane's
- *  `detail` always already carries the full file list (no lazy per-row fetch to guard against
- *  here), so there is no "expand first" precondition to check. */
+/** "Open all changes", as `ReviewCommitRow.vue`; `detail` already carries the full file list, so no expand-first
+ *  check. */
 async function openAllChanges(): Promise<void> {
   const detail = props.detail;
   if (!detail) return;
@@ -273,9 +238,7 @@ async function openChangeRequest(number: number): Promise<void> {
 /** The message body's own linkified URLs (`renderBody`, above). */
 const openLink = createOpenExternal((url) => props.actions.openExternalLink(url));
 
-/** The facts row's icon: the first PR `changeRequestForCommit` names (ancestry's first-writer-wins
- *  resolved which branch wins; `bySha`'s array is in practice length 1). `undefined` renders
- *  nothing. */
+/** Facts-row icon: the first PR `changeRequestForCommit` names (`bySha` is in practice length 1). */
 const changeRequestIcon = computed(() => {
   const first = props.changeRequestForCommit?.[0];
   if (!first) return undefined;

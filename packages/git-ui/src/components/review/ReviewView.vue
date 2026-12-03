@@ -2,15 +2,9 @@
 import type { ReviewComment, ReviewSessionSnapshot, Transport, UiActionKind } from '@kira/git-ipc';
 import { TransportError } from '@kira/git-ipc';
 import EmptyState from '@theme/components/EmptyState.vue';
-/**
- * The sidebar view's root, mounted by `main.ts` when `view === "review"`. States: no branch, ask
- * for a base, unrelated histories, nothing to review, the list, plus `resolving` and `error`.
- * Keeps view state through the host's `keep` (lib/reviewKeep.ts); `viewState` is accepted only to
- * share `MountOptions`.
- *
- * The branch arrives three ways: `props.target` (cold bootstrap), the `review.target` event (any
- * time), and the no-branch state's own picker.
- */
+/** Sidebar view root (`main.ts`, `view === "review"`): no branch, ask for a base, unrelated, nothing to review, the
+ *  list, `resolving`, `error`. State survives via the host's `keep` (lib/reviewKeep.ts). The branch arrives via
+ *  `props.target`, the `review.target` event, or the no-branch picker. */
 import { type MessageKey, t } from '@theme/i18n';
 import CatalogText from '@theme/i18n/CatalogText.vue';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
@@ -102,11 +96,8 @@ async function applyTarget(
   return token;
 }
 
-/** Re-runs `setTarget` against the same branch: re-resolves the base and re-streams the range from
- *  scratch. A manually-chosen base (an `'override'` resolution) is re-applied after, mirroring
- *  `resumeSession`'s own `baseOverride` restore. `repoId` itself is unchanged, so `refsState`'s own
- *  `watch(repoId, ...)` above never re-fires on its own — re-seeded explicitly here, same as
- *  `App.vue`'s `applyRepoIdToStates`. A no-op with no review target open yet. */
+/** Re-runs `setTarget` on the same branch: re-resolves the base, re-streams the range, re-applies an `'override'`
+ *  base. `repoId` is unchanged so `refsState`'s watch never fires; re-seeded explicitly. No-op without a target. */
 async function recompare(): Promise<void> {
   const id = repoId.value;
   const branch = review.value?.branch.value;
@@ -116,9 +107,8 @@ async function recompare(): Promise<void> {
       ? review.value.resolution.value.base
       : undefined;
   const token = await applyTarget(id, branch);
-  // P108 F6: a `review.target` push (or another recompare) landed during `applyTarget`'s own
-  // await — that newer target already owns `review`/`repoId` now; applying this stale override
-  // base or re-seeding `refsState` with this call's own (now old) `id` would stomp on it.
+  // A `review.target` push or recompare during `applyTarget`'s await owns `review`/`repoId`; applying this stale
+  // override or re-seeding would stomp it.
   if (token !== targetSequence) return;
   if (overrideBase) await review.value?.setBase(overrideBase);
   if (token !== targetSequence) return;
@@ -161,10 +151,7 @@ async function bootstrap(): Promise<void> {
     return;
   }
   const list = await bridge.request('repo.list', {});
-  // A `review.target` push can land during this await (the `bridge.on('review.target',
-  // ...)` listener just above is already live) and already call `applyTarget`, setting `repoId`
-  // itself — must not then clobber it with the workspace's own default active repo while
-  // `review` still holds the pushed repo/branch.
+  // A `review.target` push can land during this await and set `repoId`; do not clobber it with the default active repo.
   if (repoId.value !== undefined) return;
   if (list.activeRepoId) {
     repoId.value = list.activeRepoId;
@@ -174,9 +161,8 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-/** The read half of durable persistence, run once `bootstrap()` has a `repoId`. `props.target` and
- *  a `review.target` push win over it. Only identifiers are restored; a snapshot older than 14
- *  days comes back as `{session: null}`. */
+/** Read half of persistence, once `bootstrap()` has a `repoId`; `props.target` and a `review.target` push win.
+ *  Restores identifiers only; a snapshot older than 14 days is `{session: null}`. */
 async function resumeSession(id: string): Promise<void> {
   if (review.value?.branch.value) return;
   let loaded: { session: ReviewSessionSnapshot | null };
@@ -188,9 +174,8 @@ async function resumeSession(id: string): Promise<void> {
   const session = loaded.session;
   if (!session || review.value?.branch.value) return;
   const token = await applyTarget(id, session.branch);
-  // P108 F6: `session.branch` was checked above the *previous* await (`review.session.load`), not
-  // this one — a `review.target` push or a user's own pick during `applyTarget` itself must still
-  // win over this resume's own base/pane/filter restore.
+  // `session.branch` was checked before the previous await, not this one: a push or user pick during `applyTarget`
+  // must still win over the restore.
   if (token !== targetSequence) return;
   if (session.baseOverride !== null) await review.value?.setBase(session.baseOverride);
   if (token !== targetSequence) return;
@@ -200,11 +185,8 @@ async function resumeSession(id: string): Promise<void> {
   reviewFiles.value?.setDiffMode(session.diffMode);
 }
 
-/** The write half — one `watch()` over the same fields the snapshot lists, coalesced
- *  with a trivial `queueMicrotask` (this is not a hot path). `persistSession` reads the *current*
- *  values itself rather than the watcher's own old/new arguments, so several fields changing in
- *  the same tick (e.g. `setTarget` resetting `pane` while also changing `branch`) still produce
- *  exactly one save with everything already settled. */
+/** Write half: one `watch()` over the snapshot fields, coalesced by `queueMicrotask`. `persistSession` reads current
+ *  values, so several fields changing in one tick save once. */
 let sessionSaveScheduled = false;
 function scheduleSessionSave(): void {
   if (sessionSaveScheduled) return;
@@ -234,9 +216,8 @@ async function persistSession(): Promise<void> {
   await bridge.request('review.session.save', { repoId: id, session });
 }
 
-/** G19 D11a (item 11): "back to branch selection" — clears the in-memory target and, since this
- *  is an explicit "go back", also clears the durable resume point (D11b), so the next cold boot
- *  never silently jumps back into a comparison the user deliberately left. */
+/** Back to branch selection: clears the target and the durable resume point so the next cold boot never re-enters a
+ *  comparison the user left. */
 async function goBackToSelection(): Promise<void> {
   const id = repoId.value;
   forgetBranch();
@@ -372,10 +353,8 @@ onBeforeUnmount(() => {
   bridge.dispose();
 });
 
-// One panel-level filter/list-mode toolbar, replacing what used to be a separate
-// FileTree toolbar per expanded row (and a third copy in ReviewFilesPane). Owns the state;
-// ReviewCommitRow/ReviewFilesPane's own FileTree instances render no toolbar of their own
-// (show-toolbar="false") and receive these as plain props.
+// One panel-level filter/list-mode toolbar owns the state; the `FileTree`s of `ReviewCommitRow`/`ReviewFilesPane`
+// render none (`show-toolbar="false"`).
 const listMode = ref<FileListMode>('tree');
 // Reactive so a host computed reading the navigator refreshes when the list order changes.
 const orderedPaths = computed(() =>

@@ -1,12 +1,6 @@
 <script setup lang="ts">
-/**
- * "Create Worktree…" (`AppToolbar.vue`'s button and the palette's `createWorktree` action).
- *
- * Three modes: `existingBranch` (a branch in `refs`), `newBranch` (name + start point), `detach` (a
- * bare commit-ish). `preflight.worktreeAdd` re-runs on every keystroke, so `runWorktreeAdd` never
- * spawns against a combination the user can see is blocked. Shell is shadcn
- * `Dialog`/`DialogContent`; `title` feeds `DialogTitle`; the create phase uses SecondaryTabs/Input.
- */
+/** "Create Worktree" (toolbar button, palette `createWorktree`). Modes: `existingBranch`, `newBranch`, `detach`.
+ *  `preflight.worktreeAdd` re-runs per keystroke so `runWorktreeAdd` never spawns a visibly blocked combination. */
 import { validateRefName } from '@kira/git-core';
 import type { WorktreeAddPreflight } from '@kira/git-ipc';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
@@ -38,9 +32,8 @@ const props = defineProps<{
   worktrees: WorktreeState;
   ops: OpsState;
   refs: RefsState;
-  /** Set by `AppToolbar.vue`'s button, the `createWorktree` palette action or a "Create worktree
-   *  here…" row action, via `App.vue`. A fresh object (even `{}`) opens and re-seeds the dialog;
-   *  `undefined` closes it. Watched by reference so a second row action re-seeds while open. */
+  /** A fresh object (even `{}`) opens and re-seeds; `undefined` closes. Watched by reference so a second row action
+   *  re-seeds while open. */
   createRequest: WorktreeCreateSeed | undefined;
   /** `kiraSpace.worktree.basePath`, pre-filling the path field's directory; never validated. */
   basePathDefault: string;
@@ -168,9 +161,8 @@ async function submitCreate(): Promise<void> {
   emit('close');
 }
 
-/** The hand-forward is offered, never taken automatically (unlike checkout's route): the dialog is
- *  open, so there is a place to ask, and `worktree add` makes no "never blocks" promise. Re-issues
- *  the same `worktreeAdd` op with `mode: 'detach'` and `startPoint: <that branch>`. */
+/** The hand-forward is offered, never automatic: the dialog is open, and `worktree add` promises no "never blocks".
+ *  Re-issues `worktreeAdd` with `mode: 'detach'` at that branch. */
 function detachHereBranch(): string | undefined {
   const blocker = preflight.value?.blockers.find((b) => b.kind === 'branchCheckedOutElsewhere');
   return blocker?.kind === 'branchCheckedOutElsewhere' ? blocker.branch : undefined;

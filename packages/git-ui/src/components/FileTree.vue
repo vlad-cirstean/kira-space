@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import type { CommitStore } from '@kira/git-core';
-/**
- * The file tree, its tree/flat toggle, filter box and merge parent selector. Row placement is
- * `fileTreeModel.ts`'s job and the row window `useFileTreeRows.ts`'s; this file renders. One anatomy
- * for every mount (`DetailPane.vue`, `StashDetailPane.vue`, `ReviewFilesPane.vue`,
- * `ReviewCommitRow.vue`): review row geometry, dimmed flat-mode directory suffix, right-click "Copy path".
- */
+/** File tree, tree/flat toggle, filter box and merge parent selector. Placement is `fileTreeModel.ts`, the row window
+ *  `useFileTreeRows.ts`; one anatomy for every mount. */
 import type { FileChange, ReviewFileStatus } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
@@ -59,19 +55,12 @@ const props = defineProps<{
   actions: DetailActions;
   /** Review Files pane only: view-state key of the tree scroll. */
   keepScroll?: string | null;
-  /** The commit these files belong to — enables the row menu's "Go to file"
-   *  (`actions.goToFile({ rev: sha, path, line: 1 })`). Absent
-   *  renders byte-identically: the item does not appear, the same "absent, not disabled"
-   *  convention `reviewStates` above already uses. */
+  /** Enables the row menu's "Go to file"; absent, the item does not appear (not disabled). */
   sha?: string;
-  /** The review sidebar's Files pane only — a per-path reviewed status, keyed by
-   *  `FileChange.path`. Absent (the default, every other caller of this component) renders
-   *  byte-identically to before this prop existed: no checkbox, no badge, nothing —
-   *  `DetailPane.vue` and `StashDetailPane.vue` are provably unaffected. */
+  /** Review Files pane only: per-path reviewed status by `FileChange.path`; absent renders no checkbox or badge. */
   reviewStates?: ReadonlyMap<string, ReviewFileStatus>;
-  /** Whether this instance renders its own filter/list-mode toolbar. `false` when a panel above owns
-   *  one for several trees (the review sidebar); `DetailPane.vue` leaves it unset. A layout fact,
-   *  not an anatomy fork: the toolbar belongs to whichever owns it. */
+  /** Whether this instance renders its own filter/list-mode toolbar; `false` when a panel above owns one for several
+   *  trees. */
   showToolbar?: boolean; // default true
   /** Renders the first `FILE_TREE_PAGE_SIZE` rows plus a "Show more" row instead of a virtual
    *  window: for a mount whose parent has no bounded height (an expanded review commit row). */
@@ -79,14 +68,10 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** The file cursor moved (click, arrow-key nav, directory toggle). A selection signal only: no
-   *  caller may infer that anything opened. `DetailPane.vue`/`StashDetailPane.vue` forward it to
-   *  `selectFile`, which only moves the highlight. */
+  /** Cursor moved (click, arrow, directory toggle): selection only, never implies an open. */
   (e: 'selectFile', fileIndex: number): void;
-  /** A file row was opened: click or arrow-key move (`pinned: false`, preview-tab convention, the next
-   *  such open replaces it) or double click/`Enter` (`pinned: true`, a permanent tab). Paired with a
-   *  `selectFile` for the same `fileIndex` when it comes from `selectRow`; double click/`Enter` fires
-   *  alone, the row already being selected. */
+  /** File opened: click/arrow (`pinned: false`, preview tab replaced by the next) or double click/`Enter` (`pinned:
+   *  true`). Paired with `selectFile` from `selectRow`; double click/`Enter` fires alone. */
   (e: 'openFile', fileIndex: number, pinned: boolean): void;
   (e: 'update:listMode', mode: FileListMode): void;
   (e: 'update:filter', text: string): void;
@@ -135,10 +120,8 @@ function collapseDir(path: string): void {
 
 const indexed = computed(() => filterFiles(props.files, props.filter));
 
-// `tree` depends only on `indexed` (the files/filter),
-// never on `collapsedDirs` — split out from `rows` so toggling a single twisty re-runs only the
-// cheap flatten below, not buildFileTree's own full O(n log n) fold (a fresh DirBuilder Map per
-// directory, a sort at every level, a fresh node object per file) over every file in the commit.
+// `tree` depends only on `indexed`, not `collapsedDirs`, so a twisty toggle reruns only the cheap flatten, not the
+// O(n log n) fold.
 const tree = computed(() => buildFileTree(indexed.value));
 
 const rows = useFileTreeRowList({
@@ -179,10 +162,8 @@ usePanelHeaderSearch(rootEl, {
   searchTestid: 'file-filter',
 });
 
-/** Keeps the keyboard cursor in step with `selectedFile` however it changed — a mouse click on a
- *  row (handled locally, below), or `selectedFile` being driven from outside this component
- *  entirely (a parent-commit pick, a repo refresh re-resolving a selection). A `selectedFile` the
- *  current filter/list-mode has hidden leaves the cursor where it was. */
+/** Keeps the cursor in step with `selectedFile` however it changed (local click or driven from outside); a file
+ *  hidden by the filter leaves the cursor in place. */
 watch(
   [() => props.selectedFile, navRows],
   ([selectedFile]) => {
@@ -223,10 +204,8 @@ function rowKey(row: KeyedRow): string {
   return row.key;
 }
 
-/** Theme `rowVariants` tree layout (`data` keeps the Git graph font reaching rows); indent comes
- *  from `rowIndent`. The focus ring is `group-focus-within` (the container carries `group`) on the
- *  roving-stop row. `data-testid="file-tree-row"` is selected by several
- *  Playwright specs. */
+/** Theme `rowVariants` layout (`data` keeps the Git graph font); focus ring is `group-focus-within` on the
+ *  roving-stop row. `data-testid="file-tree-row"` is used by Playwright specs. */
 function rowClass(row: KeyedRow): string {
   const selected = row.kind === 'file' && row.node.fileIndex === props.selectedFile;
   return cn(
@@ -236,9 +215,7 @@ function rowClass(row: KeyedRow): string {
   );
 }
 
-/** Every selection change (click or arrow key) also opens the file, never pinned (preview-tab
- *  convention). Moving the cursor is "select = open a preview", expressed as a second emit; a
- *  double click/`Enter` can additionally *pin*. */
+/** Every selection change also opens the file unpinned (preview-tab convention); double click/`Enter` can pin. */
 function selectRow(index: number, options: { follow?: boolean } = {}): void {
   const row = rows.value[index];
   if (!row) return;
@@ -260,10 +237,8 @@ function onRowClick(index: number): void {
   selectRow(index);
 }
 
-/** The explicit "keep this" gesture: pins a permanent tab. Relies on the browser firing `click` first
- *  (`selectRow`): the double click opens the preview, then re-opens the same diff pinned and the host
- *  converts the preview tab instead of opening a second. No click-delay debounce, which would lag
- *  every click to serve the rarer gesture. */
+/** Pins a permanent tab. Relies on `click` firing first (`selectRow`) so the host converts the preview tab; no
+ *  click-delay debounce, which would lag every click. */
 function onRowDblClick(index: number): void {
   const row = rows.value[index];
   if (!row || row.kind === 'directory') return;
@@ -429,11 +404,9 @@ function onToggleFolder(path: string): void {
 
 <template>
   <div ref="rootEl" class="flex flex-col min-h-0 flex-1" data-testid="file-tree">
-    <!-- A comment as the root `<div>`'s template-level sibling defeats Vue's single-root detection in
-         this toolchain (Vue 3.5.42 / plugin-vue 6.0.8), silently dropping every attrs-fallthrough class
-         a caller passes. -->
-    <!-- One hoisted AttributeTooltip for every row's data-kira-tip span; `treeEl` names whichever row
-         container is mounted. -->
+    <!-- A comment as the root `<div>`'s sibling defeats Vue's single-root detection here (Vue 3.5.42 / plugin-vue
+         6.0.8), dropping attrs-fallthrough classes. -->
+    <!-- One hoisted AttributeTooltip for every row's data-kira-tip span; `treeEl` names the mounted container. -->
     <AttributeTooltip :container="treeEl" />
     <FileTreeToolbar
       :parents="parents"
@@ -460,7 +433,8 @@ function onToggleFolder(path: string): void {
         :style="capped ? undefined : { height: `${totalSize}px` }"
       >
         <template v-for="{ row, index, style } in renderRows" :key="row.key">
-          <!-- biome-ignore lint/a11y/useKeyWithClickEvents: Enter and Space come from useListNavigation on the container. -->
+          <!-- biome-ignore lint/a11y/useKeyWithClickEvents: Enter and Space come from useListNavigation on the
+               container. -->
           <!-- biome-ignore lint/a11y/noStaticElementInteractions: role is treeitem or option by listMode. -->
           <div
             data-testid="file-tree-row"
@@ -509,10 +483,9 @@ function onToggleFolder(path: string): void {
               </span>
             </template>
             <template v-else>
-              <!-- Leading edge: a trailing position shifted row to row with the status column and
-               crowded the scrollbar. A real Checkbox so the partial state gets `aria-checked="mixed"`;
-               `.stop` (not `.prevent`: reka's control has no native default) because the server's
-               answer is the control's only state (`ReviewFilesState.mark` applies `result.review`). -->
+              <!-- Leading edge: trailing shifted with the status column and crowded the scrollbar. Real Checkbox for
+                   `aria-checked="mixed"`; `.stop` not `.prevent` (reka has no native default): the server's answer
+                   is the only state. -->
               <Checkbox
                 v-if="reviewStates"
                 class="shrink-0"

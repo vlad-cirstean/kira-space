@@ -30,9 +30,8 @@ import type { RefsState } from '../state/refs.ts';
 import type { WorktreeCreateSeed } from '../state/worktrees.ts';
 import RowActionsButton from './RowActionsButton.vue';
 
-// The picker's Branches tab: local and remote branch rows with the ref-scoped menu, inline
-// rename, the force-delete prompt and checkout. The picker owns the popover, the filter, the caps
-// and the roving focus; this tab asks it to close or to open a right-click menu.
+// Branches tab: local/remote rows, ref-scoped menu, inline rename, force-delete prompt, checkout. The picker owns
+// popover, filter, caps and roving focus.
 const props = defineProps<{
   refs: RefsState;
   ops: OpsState;

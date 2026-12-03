@@ -1,22 +1,11 @@
 <script setup lang="ts">
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { t } from '@theme/i18n';
-/**
- * A pinned strip above the graph showing current working-tree changes, not a synthetic row inside
- * it: "grid row index" and "store row index" are the same untyped integer in ~25 places, so an
- * upstream row would need an explicit mapping everywhere. This sits outside SlickGrid's coordinate
- * space: a `flex-shrink: 0` sibling above `<CommitGrid>` in `App.vue`'s `graph-region`.
- *
- * Data: `OpsState.statusSummary`, shown only while `!isClean`.
- *
- * Alignment: a bounded scan of the first `HEAD_SCAN_LIMIT` loaded rows for the HEAD decoration, then
- * that row's lane via `GraphViewState.layout`, positioned with `laneX`. The node glyph reuses
- * `rowSvg.ts`'s stash shape (a dashed ring: "not a real commit").
- *
- * A real `<button>`, not a `role="button"` div, so focus, `Enter`/`Space` and the accessible name
- * come from the platform. No `role="status"` on the outer element (a live-region role on an
- * interactive control is the wrong ARIA shape). `@click` emits `select`.
- */
+/** Pinned strip above the graph showing working-tree changes (`OpsState.statusSummary`, only while `!isClean`),
+ *  outside SlickGrid's coordinate space: grid and store row indices are the same untyped integer in ~25 places, so a
+ *  synthetic row would need mapping everywhere. HEAD lane comes from a bounded scan of the first `HEAD_SCAN_LIMIT`
+ *  rows, positioned with `laneX`; the glyph reuses `rowSvg.ts`'s stash shape. A real `<button>` (platform focus,
+ *  `Enter`/`Space`, name); no `role="status"` (live region on a control is wrong ARIA). */
 import { rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
 import { computed, onBeforeUnmount, ref } from 'vue';
@@ -40,15 +29,12 @@ const emit = defineEmits<{
   select: [];
 }>();
 
-/** Cheap: the checked-out branch's own HEAD decoration is essentially always within the first
- *  page of history (the newest commits) — a bounded scan, never a search over the whole loaded
- *  store. If HEAD has not loaded yet (a very deep, unusual case), the strip shows no node
- *  glyph until it does — see `headRow` below. */
+/** Bounded scan: HEAD is essentially always in the first page; if not loaded yet the strip shows no node glyph (see
+ *  `headRow`). */
 const HEAD_SCAN_LIMIT = 200;
 
-/** `GraphViewState.layout` is driven by `onPlanPublished` callbacks, not a reactive ref, so this is
- *  bumped on every publish: `headLane`/`headColor` recompute once a row's lane arrives, which can land
- *  a tick after the row's text. */
+/** `GraphViewState.layout` is driven by `onPlanPublished`, not a ref; bumped per publish so `headLane`/`headColor`
+ *  recompute when a lane lands after the text. */
 const layoutTick = ref(0);
 const unsubscribeLayout = props.graphView.onPlanPublished(() => {
   layoutTick.value++;
@@ -59,9 +45,7 @@ const summary = computed(() => props.opsState.statusSummary.value);
 const visible = computed(() => summary.value !== undefined && !summary.value.isClean);
 
 const headRow = computed<number | undefined>(() => {
-  // Establishes a dependency on generation/loadedRows so a reset or a freshly streamed page
-  // re-scans — `store`/`layout` themselves are markRaw and never trigger this computed on their
-  // own (GraphViewState's own doc comment on why only the scalars are reactive).
+  // Depends on generation/loadedRows so a reset or new page rescans; `store`/`layout` are markRaw and never trigger this.
   void props.graphView.generation.value;
   const currentPlan = props.graphView.plan.value;
   const limit = Math.min(props.graphView.loadedRows.value, HEAD_SCAN_LIMIT);

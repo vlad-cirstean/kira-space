@@ -1,24 +1,11 @@
 <script setup lang="ts">
-/**
- * Search box: one text input, three `aria-pressed` toggles (case-sensitive / whole-word / regex), a
- * Commits/Refs/Both scope select, the inline `n of N` count, an inline regex error tied to the input
- * via `aria-describedby`, and `SearchResults.vue`'s grouped dropdown in the same root.
- *
- * The dropdown lives here, not in `App.vue`: it is an ARIA combobox (DOM focus stays on the input
- * while arrows move a virtual cursor), so key handling lives where the input's `keydown` fires.
- *
- * `Enter`: `descendant.activeIndex` is the tie-break. `-1` steps `SearchState.next()`/`previous()`
- * over commit matches only. Once an arrow key moved the cursor, `Enter` accepts that option and
- * `Shift+Enter` is a no-op.
- *
- * `Escape` is two-stage so closing the dropdown does not erase highlights: with the dropdown open it
- * only dismisses it; otherwise it clears the query and refocuses the grid. An empty box with no
- * dropdown falls through to `App.vue`'s Esc chain. `/` and `Ctrl/Cmd+F` live in `App.vue`: this row
- * is conditionally rendered (`searchOpen`).
- *
- * The dropdown and the regex error share one non-modal shadcn `Popover` (mutually exclusive),
- * anchored via `PopoverAnchor`.
- */
+/** Search box: text input, three `aria-pressed` toggles (case, whole-word, regex), Commits/Refs/Both scope, `n of N`
+ *  count, regex error via `aria-describedby`, and `SearchResults.vue`'s dropdown. The dropdown lives here, not
+ *  `App.vue`: an ARIA combobox keeps DOM focus on the input, so key handling sits with its `keydown`. `Enter`:
+ *  `descendant.activeIndex` `-1` steps `next()`/`previous()` over commit matches; after an arrow it accepts that
+ *  option and `Shift+Enter` no-ops. `Escape` is two-stage: dropdown open dismisses only it, else clears the query and
+ *  refocuses the grid; an empty box falls through to `App.vue`'s Esc chain. `/` and `Ctrl/Cmd+F` live in `App.vue`
+ *  (this row is conditional). Dropdown and regex error share one non-modal `Popover` (exclusive) via `PopoverAnchor`. */
 import type { SearchScope } from '@kira/git-core';
 import InlineState from '@theme/components/InlineState.vue';
 import SearchField from '@theme/components/SearchField.vue';
@@ -41,9 +28,7 @@ const props = defineProps<{ search: SearchState }>();
 const emit = defineEmits<{
   (e: 'focusGrid'): void;
   (e: 'select', option: SearchOption): void;
-  /** The row's own close (X) button — `App.vue` owns `closeSearch()` (close, clear the query, and
-   *  return focus to the grid), the same "emit, don't own" shape this component already follows
-   *  for `focusGrid`. */
+  /** Close (X): `App.vue` owns `closeSearch()` (close, clear, refocus grid). */
   (e: 'close'): void;
 }>();
 
@@ -52,10 +37,8 @@ const searchInputEl = useTemplateRef<{ $el: Element }>('searchInputEl');
 
 const ERROR_ID = 'git-search-error';
 
-/** The inline `n of N` indicator mirrors exactly what `Enter`/`Shift+Enter` step through —
- *  commit matches — so it is hidden entirely in `Refs` scope, where there is
- *  nothing to page through at all; `SearchResults.vue`'s own group counts are what show a
- *  ref-hit count, in both `Refs` and `Both` scope alike. */
+/** `n of N` mirrors what `Enter`/`Shift+Enter` step through (commit matches), so it is hidden in `Refs` scope;
+ *  `SearchResults.vue` shows ref-hit counts. */
 const countLabel = computed(() => {
   if (props.search.compiled.value.kind !== 'ok') return '';
   if (props.search.scope.value === 'refs') return '';
@@ -65,10 +48,6 @@ const countLabel = computed(() => {
   return t('common.matchPosition.status', { position, total: exact ? String(n) : `${n}+` });
 });
 
-// ---------------------------------------------------------------------------------------
-// The dropdown: visible whenever the query compiles to something real, dismissible without
-// touching the query, reopened by the next keystroke.
-// ---------------------------------------------------------------------------------------
 const dropdownDismissed = ref(false);
 
 const resultsModel = computed(() =>
@@ -87,23 +66,18 @@ const dropdownVisible = computed(
   () => props.search.compiled.value.kind === 'ok' && !dropdownDismissed.value,
 );
 
-// One non-modal Popover shows whichever of the two applies -- the dropdown or
-// the regex error -- they are mutually exclusive (results need compiled.kind === 'ok', the error
-// means it failed).
+// One non-modal Popover shows the dropdown or the regex error (exclusive: results need `compiled.kind === 'ok'`).
 const popoverOpen = computed(() => !!props.search.error.value || dropdownVisible.value);
 
 function onPopoverOpenChange(value: boolean): void {
   if (value) return;
-  // The error is passive and clears only when the query changes (not on dismissal) -- ignore a
-  // reka-driven close while it is showing, matching the old hand-positioned popup's own
-  // "no Escape/click-outside handling of its own" for this element.
+  // The error is passive and clears only on a query change: ignore a reka-driven close while it shows.
   if (props.search.error.value) return;
   dropdownDismissed.value = true;
 }
 
-// A click/focus move inside this component's own row (the input, the option toggles, the scope
-// select, the close button) must not count as "outside" the popover -- it is the anchor itself,
-// portaled content included would otherwise get a doubled close.
+// Clicks/focus inside this row (the popover anchor) must not count as "outside", or the portaled content gets a
+// doubled close.
 function ignoreOwnRow(e: CustomEvent<{ originalEvent: PointerEvent | FocusEvent }>): void {
   const target = e.detail.originalEvent.target as Node | null;
   if (target && rootEl.value?.contains(target)) e.preventDefault();
@@ -121,9 +95,8 @@ const highlightedOption = computed<SearchOption | undefined>(
   () => resultsModel.value.flatOptions[descendant.activeIndex.value],
 );
 
-/** OQ1's on-demand override, shown only when that is the *actual* reason the tail has not run —
- *  never for a too-short query or `Refs` scope, where offering it would be a lie about what it
- *  does. */
+/** On-demand override, shown only when it is the actual reason the tail has not run (not for a too-short query or
+ *  `Refs` scope). */
 const showBodySearchAffordance = computed(
   () =>
     props.search.compiled.value.kind === 'ok' &&

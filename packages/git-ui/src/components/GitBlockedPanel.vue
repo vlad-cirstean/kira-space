@@ -1,9 +1,6 @@
 <script setup lang="ts">
-/**
- * block state: git too old, not found, or unusable. Nothing else in the UI renders while
- * this holds — "the app does not start into a degraded mode" — so `App.vue` shows this in
- * place of the toolbar and list entirely, not layered over them.
- */
+/** Git too old, missing or unusable: nothing else renders ("no degraded mode"), so `App.vue` shows this in place of
+ *  toolbar and list. */
 import type { GitStatus } from '@kira/git-ipc';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { computed } from 'vue';

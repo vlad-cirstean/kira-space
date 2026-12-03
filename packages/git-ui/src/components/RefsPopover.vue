@@ -1,13 +1,7 @@
 <script setup lang="ts">
-/**
- * `[branch ▾]` toolbar slot: four tabs (Branches with local and remote sub-groups, Tags, Stashes,
- * Worktrees) over one `ToggleGroup` strip. `pickerModel.ts` owns the fold (filter/order/cap) for
- * every tab; this file renders the strip, filter box and active body, and owns the ref-scoped writes
- * (checkout, rename, delete).
- *
- * Every row carries the ref-scoped menu (`useSectionMenu`), home of the destructive actions: a kebab
- * button plus right-click, opening the same menu.
- */
+/** `[branch]` toolbar slot: four tabs (Branches, Tags, Stashes, Worktrees) over one `ToggleGroup`. `pickerModel.ts`
+ *  owns the fold; this renders and owns ref-scoped writes. Every row has the ref-scoped menu (`useSectionMenu`):
+ *  kebab button plus right-click. */
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import AttributeTooltip from '@theme/components/AttributeTooltip.vue';
@@ -101,9 +95,7 @@ const filterEl = useTemplateRef<{ $el: Element }>('filterEl');
 const focusFilter = useFieldFocus(filterEl);
 const filter = ref('');
 const activeTab = ref<PickerTab>('branches');
-// The roving-tabindex list's own "current" row — `undefined` until the user presses an
-// arrow key, at which point `activeRowId` below still resolves it (falls back to the first
-// enabled row), so a fresh tab/query always has exactly one tabbable row.
+// Roving-tabindex "current" row; `undefined` until an arrow key, when `activeRowId` falls back to the first enabled row.
 const focusedRowId = ref<string | null>(null);
 
 const triggerLabel = computed(() => {
@@ -122,10 +114,8 @@ const pickerInput = computed<PickerInput>(() => ({
   worktrees: props.worktrees.entries.value,
 }));
 
-// Split into two computeds so a tab switch (only ever changing `activeTab`) never re-runs the
-// expensive filter fold over every list — `filteredPicker` depends only on `(pickerInput, filter)`,
-// `ordered` only adds the cheap per-tab ordering pass on top. See `pickerModel.ts`'s own doc
-// comment on `filterPickerInput`.
+// Two computeds so a tab switch never reruns the expensive filter fold (`filteredPicker` depends only on
+// `(pickerInput, filter)`).
 const filteredPicker = computed(() => filterPickerInput(pickerInput.value, filter.value));
 const ordered = computed(() => orderTab(filteredPicker.value, activeTab.value));
 
@@ -173,11 +163,8 @@ const model = computed(() => {
 
 watch(filter, resetCaps);
 
-// ---------------------------------------------------------------------------------------
-// Roving focus over the active tab's rows through `useListNavigation`. Rows live in child lists,
-// so the roving stop is tracked from `focusin` on the shared container. `branch-row`/
-// `branch-row-main` stay as bare query hooks for `closest()`/`querySelector()`.
-// ---------------------------------------------------------------------------------------
+// Roving focus over the active tab's rows (`useListNavigation`); rows live in child lists, so the stop is tracked
+// from `focusin` on the shared container. `branch-row`/`branch-row-main` stay as query hooks.
 const rowsScrollEl = ref<HTMLElement | null>(null);
 type PickerRow = (typeof model.value.rowIds)[number];
 
@@ -291,37 +278,28 @@ function close(): void {
   resetCaps();
 }
 
-// Forwarded so App.vue's palette dispatcher can open this panel exactly the way
-// clicking its own trigger does — the picker is the only place the UI names a ref/stash/worktree
-// to act on. `tab` is optional so the click-trigger
-// path (which always wants whatever tab was last open) is unchanged.
+// Forwarded so the palette opens this panel as a trigger click does; `tab` is optional (click path keeps the last tab).
 function open(tab?: PickerTab): void {
   if (tab !== undefined) activeTab.value = tab;
   isOpen.value = true;
 }
 defineExpose({ open });
 
-/** The Popover's own `@update:open` -- fired for every dismissal (trigger click, Escape, outside
- *  click) and every trigger-click open. `true` just tracks the boolean (the palette route's own
- *  `open()` already set it directly); the filter-focus-on-open side effect lives in
- *  `onOpenAutoFocus` below, so it fires for both routes alike. */
+/** Popover `@update:open`: every dismissal and trigger-click open. The filter-focus side effect is in
+ *  `onOpenAutoFocus` so both routes share it. */
 function onOpenChange(value: boolean): void {
   if (value) isOpen.value = true;
   else close();
 }
 
-/** "filter focused on open" for both the click-trigger and palette (`open()`) routes --
- *  `preventDefault()` skips reka's own default (the panel's first focusable element) so the
- *  filter input wins regardless of where it sits in the panel. */
+/** Focus the filter on open for click and palette routes; `preventDefault()` skips reka's default first-focusable. */
 function onOpenAutoFocus(e: Event): void {
   e.preventDefault();
   focusFilter();
 }
 
-/** reka's own close-auto-focus fires after the panel's exit animation, which could steal
- *  focus back from a dialog `runCheckout` opens in the meantime (`closeForCheckout` below already
- *  moves focus to the trigger synchronously, before that animation even starts). Suppressed for
- *  exactly that one call, not for every close. */
+/** reka's close-auto-focus fires after the exit animation and could steal focus from a dialog `runCheckout` opened;
+ *  suppressed for that one call only. */
 let suppressCloseAutoFocus = false;
 function onCloseAutoFocus(e: Event): void {
   if (!suppressCloseAutoFocus) return;
@@ -329,23 +307,17 @@ function onCloseAutoFocus(e: Event): void {
   suppressCloseAutoFocus = false;
 }
 
-/** `close()` unmounts the panel, including the row button the click just focused, so
- *  `CheckoutDialog.vue`'s focus-return capture would land on `<body>`. Focus moves to the trigger
- *  first, synchronously. `suppressCloseAutoFocus` stops reka's close-auto-focus (after the exit
- *  animation) from stealing focus back from the dialog `runCheckout` opened. */
+/** `close()` unmounts the focused row button, so `CheckoutDialog.vue`'s focus-return would land on `<body>`: focus
+ *  the trigger synchronously first. */
 function closeForCheckout(): void {
   focusTrigger();
   suppressCloseAutoFocus = true;
   close();
 }
 
-// Opening the picker is one of the few user acts allowed to touch the network: it warms every
-// visible branch's PR record. A branch without an open PR in the cached bulk snapshot falls through
-// to a per-branch host call, so warming the full branch list fanned out hundreds of calls and could
-// arm the host rate-limit breaker. Scoped to the Branches tab's visible rows (each capped at
-// `REF_LIST_SECTION_CAP`) and keyed off this computed, so a filter surfacing a branch past the first
-// page warms it. Another tab warms nothing: `model.branchesLocal`/`branchesRemote` materialise only
-// for the active tab.
+// Opening the picker may touch the network: warm PR records for visible Branches-tab rows only (each capped at
+// `REF_LIST_SECTION_CAP`). Warming the full list fanned out hundreds of per-branch host calls and could trip the
+// rate-limit breaker. Keyed off this computed so a filter surfacing a later branch warms it.
 const visibleBranchNames = computed<readonly string[]>(() => {
   if (!isOpen.value) return [];
   return [

@@ -1,17 +1,7 @@
 <script setup lang="ts">
-/**
- * The toolbar's Pull control — a split button, `[Pull] [▾]`, mirroring
- * `RefsPopover.vue`'s own trigger/panel shape but at toolbar scale. The main button runs Pull
- * following the resolved default (the ladder, no override); the chevron opens a small popover
- * offering the three explicit strategies plus that same default, each running Pull immediately
- * on selection rather than staging a separate confirm step — a second click to *run* what the
- * user just picked would be friction never asked for (only "show it before it runs", which
- * `OpsState.runPull` already guarantees by resolving-then-announcing before `remote.run`).
- *
- * The popover's own "Default" row previews the ladder's live resolution (`previewPullStrategy`)
- * the moment it opens — a read, not a commitment — so a user who has never run Pull this session
- * still sees "rebase, from your pull.rebase setting" before choosing anything.
- */
+/** Toolbar Pull split button: the main button follows the resolved default; the chevron opens the three explicit
+ *  strategies plus the default, each running Pull immediately (`OpsState.runPull` already announces before
+ *  `remote.run`). The "Default" row previews the live resolution (`previewPullStrategy`) on open. */
 
 import type { PullStrategy, PullStrategySource } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';

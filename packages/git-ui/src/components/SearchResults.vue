@@ -1,17 +1,9 @@
 <script setup lang="ts">
 import { shortSha } from '@kira/git-core';
-/**
- * The grouped dropdown `SearchBox.vue` renders inside its `Popover` (as `RefsPopover.vue` nests
- * `TagList.vue`/`StashList.vue`): refs first (local / remote / tag subsections, labelled), then
- * commits, each hit showing its kind and, when it matched outside the subject or ref name, a field
- * label. `role="listbox"` with `aria-activedescendant` set on the input (`SearchBox.vue`'s, per the
- * ARIA combobox pattern; this file never moves DOM focus), so options carry no `tabindex` and a
- * click never blurs the input. `searchResultsModel.ts` owns every grouping/ordering/cap decision.
- *
- * Keyboard (arrows, `Enter`, `Escape`) lives in `SearchBox.vue`, the element holding focus; this
- * file reflects `highlightedId` as `aria-selected` and forwards a click as `select`. Positioning,
- * backdrop and Escape/click-outside belong to `SearchBox.vue`'s `Popover`.
- */
+/** Grouped dropdown `SearchBox.vue` renders in its `Popover`: refs first (local/remote/tag), then commits, each hit
+ *  with its kind and, when matched outside subject/ref name, a field label. `role="listbox"` with
+ *  `aria-activedescendant` on the input (ARIA combobox; DOM focus never moves), so options have no `tabindex`.
+ *  `searchResultsModel.ts` owns grouping/ordering/caps; keyboard and positioning live in `SearchBox.vue`. */
 import type { GitHostInfo } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';
@@ -53,12 +45,8 @@ const emit = defineEmits<{
 
 const isEmpty = computed(() => props.model.sections.length === 0);
 
-/** `search-option`'s own gap/px are already exactly `rowVariants()`'s own
- *  `gap-1`/`px-1.5` (the default spacing scale directly).
- *  Only the vertical padding and the "active" (keyboard-highlighted, not a real `:hover`)
- *  background need adding —
- *  through `cn()` since `px-2` below replaces the variant's own `px-1.5` (different value,
- *  same property). */
+/** `search-option` gap/px already match `rowVariants()`; add vertical padding and the keyboard-active background
+ *  through `cn()` since `px-2` replaces the variant's `px-1.5`. */
 function optionClass(option: SearchOption): string {
   return cn(
     rowVariants({ layout: 'tree', data: true, selected: option.id === props.highlightedId }),
@@ -69,9 +57,8 @@ function optionClass(option: SearchOption): string {
 
 <template>
   <div data-testid="search-results">
-    <!-- ARIA's listbox role only permits `option`/`group` children (`aria-required-children`) —
-         the status line, section titles and options live inside this inner listbox div; the
-         stale hint, footers and the body-search button are its *siblings*, not its children. -->
+    <!-- ARIA listbox permits only `option`/`group` children (`aria-required-children`): status line, titles and
+         options sit in this inner div; stale hint, footers and body-search button are siblings. -->
     <div :id="SEARCH_LISTBOX_ID" role="listbox" :aria-label="t('common.searchResults.aria')">
       <InlineState v-if="searching" kind="loading" data-testid="search-status">
         {{ t('common.searching.loading') }}

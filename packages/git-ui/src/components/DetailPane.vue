@@ -1,14 +1,7 @@
 <script setup lang="ts">
-/**
- * Composes `CommitMeta.vue` and `FileTree.vue` over one `DetailState`. A file row's `openFile` emit
- * (click/arrow-key move previews, double click/`Enter` pins) goes straight to
- * `actions.openInEditor`; the host's diff editor shows the diff, so this pane has no diff mode.
- *
- * `CommitMeta.vue` is a single instance folding Refs/Signature/PR behind one "Show more" region,
- * so nothing renders stranded below the tree. Its root is `flex-none` with a `max-height` cap (a
- * bounded `%` of the pane's height; the cap and its `expanded` variant live in `CommitMeta.vue`,
- * which knows that state), and `<FileTree>` here is `flex-auto` and takes the remainder.
- */
+/** `CommitMeta.vue` plus `FileTree.vue` over one `DetailState`. `openFile` goes straight to `actions.openInEditor`;
+ *  the host's diff editor shows the diff. `CommitMeta.vue` root is `flex-none` with a `max-height` cap; `<FileTree>`
+ *  is `flex-auto`. */
 import type { CommitStore } from '@kira/git-core';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
@@ -19,27 +12,21 @@ import type { ChangeRequestState } from '../state/changeRequests.ts';
 import type { DetailState } from '../state/detail.ts';
 import type { DetailActions } from '../state/detailActions.ts';
 import CommitMeta from './CommitMeta.vue';
-// A .vue default export is a *value* — the component object the template instantiates. `import
-// type` erases it, and Vue then renders <FileTree> as an unknown element with nothing inside it
-// (G14 F1/F3).
+// A .vue default export is a value: `import type` erases it and Vue renders `<FileTree>` as an unknown element.
 import FileTree from './FileTree.vue';
 
 const props = defineProps<{
   detailState: DetailState;
   store: CommitStore;
   actions: DetailActions;
-  /** Optional so a caller with nothing to show yet (mirrors `CommitGrid.vue`'s own `pr`
-   *  prop) gets a detail pane with no change request row at all — `CommitMeta.vue`'s own
-   *  `prDetail` computed already treats `undefined` the same as `disabled`. */
+  /** Optional: with nothing to show yet, no change request row (`prDetail` treats `undefined` as `disabled`). */
   changeRequests?: ChangeRequestState;
 }>();
 
 const detail = computed(() => props.detailState.detail.value);
 
-/** The tree's own `openFile` emit — `props.actions.openInEditor({ sha, path,
- *  originalPath, parentIndex })`, exactly the shape D12's own plan names. `pinned` comes straight
- *  from the emit: a click/arrow-key move is `false` (navigational), a double click/`Enter` is
- *  `true`. */
+/** `openFile` forwards to `actions.openInEditor`; `pinned` is `false` for click/arrow move, `true` for double
+ *  click/`Enter`. */
 function onOpenFile(index: number, pinned: boolean): void {
   const file = detail.value?.files[index];
   if (!file) return;

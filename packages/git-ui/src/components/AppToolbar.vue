@@ -1,16 +1,8 @@
 <script setup lang="ts">
-/**
- * The toolbar: `[repo ▾] [branch ▾] │ ⟳ │ Fetch Pull Push │ Stash ▾ │ ⚙`. The trailing gear opens
- * `App.vue`'s `RepoSettingsDialog.vue`; this toolbar owns no dialog state (`openRepoSettings` emit),
- * like `stashChanges`. `SearchBox.vue` is not in this row: `App.vue` owns it, toggled, below.
- *
- * Chrome: `ViewToolbar` (the app's bar height, border and padding), Kira's radius and shadow tiers.
- *
- * There is no `remotes.list` endpoint (`rowMenuModel.ts`'s `remoteNamesFrom`) and remote management
- * is out of scope, so remote names come from the loaded remote-tracking branches, and the target is
- * the current branch's upstream remote, else `origin`, else the first name (`defaultRemote`).
- * Fetch/Pull/Push are absent (not disabled) when no remote is known: nothing to name in the tooltip.
- */
+/** Toolbar: `[repo] [branch] | refresh | Fetch Pull Push | Stash | gear`. Owns no dialog state (emits
+ *  `openRepoSettings`). No `remotes.list` endpoint, so remote names come from loaded remote-tracking branches; target
+ *  is the upstream remote, else `origin`, else the first. Fetch/Pull/Push are absent, not disabled, when no remote is
+ *  known. */
 import type { StashEntry } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import Spinner from '@theme/components/Spinner.vue';
@@ -40,12 +32,9 @@ import type { StashState } from '../state/stash.ts';
 import type { WorktreeCreateSeed, WorktreeState } from '../state/worktrees.ts';
 import PullStrategyPicker from './PullStrategyPicker.vue';
 import RefreshButton from './RefreshButton.vue';
-// Plain (not `import type`) imports. RefsPopover: vue-tsc needs the real import to infer the
-// template's inline @branchFromStash handler parameter type from its emits (a type-only import
-// breaks that, TS7006). PullStrategyPicker and RefreshButton: a .vue default export is a value, the
-// component the template instantiates; `import type` erases it and Vue renders an unknown element.
-// The script only references RefreshButton via `InstanceType<typeof …>`, so biome's useImportType
-// cannot tell (off for `**/*.vue` in `biome.json` for this false positive).
+// Plain imports on purpose: vue-tsc needs the real RefsPopover import to infer the inline handler type (TS7006); a
+// .vue default export is a value, so `import type` renders an unknown element. biome's useImportType is off for
+// `**/*.vue` for this false positive.
 import RefsPopover from './RefsPopover.vue';
 
 const props = defineProps<{
@@ -69,9 +58,8 @@ const props = defineProps<{
   reportError: (err: unknown, failure: AsyncFailure) => void;
 }>();
 const emit = defineEmits<{
-  /** `docs/plans/P9.md` W14: opens `StashDialog.vue`'s create mode — owned by `App.vue`, exactly
-   *  like `createBranchHere`/`createTagHere`'s own dialog state, since this button has no
-   *  pre-flight endpoint of its own to preview first (the dialog IS the confirm step). */
+  /** Opens `StashDialog.vue`'s create mode, owned by `App.vue`: no pre-flight endpoint, the dialog is the confirm
+   *  step. */
   (event: 'stashChanges'): void;
   /** Forwarded straight from `RefsPopover.vue`'s own emit — see `StashList.vue`'s doc comment. */
   (event: 'branchFromStash', entry: StashEntry): void;
@@ -79,22 +67,14 @@ const emit = defineEmits<{
    *  `WorktreeList.vue`'s own doc comment on why this toolbar does not act on them itself. */
   (event: 'switchWorktree', path: string): void;
   (event: 'createWorktree', seed?: WorktreeCreateSeed): void;
-  /** The settings gear (`⚙`) this toolbar's own ascii layout has named since §6.2 but no
-   *  phase implemented until now — opens `App.vue`'s own `RepoSettingsDialog.vue`, the same
-   *  "toolbar owns no dialog state itself" shape `stashChanges` above already follows. */
   (event: 'openRepoSettings'): void;
-  /** Toggles `App.vue`'s own search row (`toggleSearchRow`) — the toolbar owns no search state of
-   *  its own, the same "emit, don't own" shape every other dialog/panel-toggling emit above
-   *  already follows. */
   (event: 'toggleSearch'): void;
   /** Toggles `App.vue`'s own `collapseBranches` preference — the toolbar owns no
    *  collapse state of its own, same "emit, don't own" shape as `toggleSearch` above. */
   (event: 'toggleCollapseBranches'): void;
 }>();
 
-// RefsPopover.vue's own branch-row badge opens
-// a PR the same way CommitMeta.vue's facts-row icon/change request row do — one action, threaded
-// down rather than reimplemented at either call site.
+// One open-PR action threaded down, shared by `RefsPopover.vue` and `CommitMeta.vue`.
 function openChangeRequest(number: number): void {
   void props.actions?.openChangeRequest({ number });
 }
@@ -102,10 +82,6 @@ function openChangeRequest(number: number): void {
 const refreshButtonRef = ref<InstanceType<typeof RefreshButton> | null>(null);
 const refsPopoverRef = ref<InstanceType<typeof RefsPopover> | null>(null);
 const pullStrategyPickerRef = ref<InstanceType<typeof PullStrategyPicker> | null>(null);
-
-// ---------------------------------------------------------------------------------------
-// fetch/pull/push
-// ---------------------------------------------------------------------------------------
 
 const defaultRemote = computed(() =>
   defaultRemoteFor(
@@ -115,9 +91,7 @@ const defaultRemote = computed(() =>
 );
 const currentBranch = computed(() => props.refsState.currentBranchName.value);
 const hasRemote = computed(() => defaultRemote.value !== undefined);
-/** A conflicting merge/rebase (or anything else in P6's in-progress banner) blocks Pull/Push —
- *  both would touch a worktree or history that is mid-operation — but never blocks Fetch, which
- *  touches neither (§4.3/D50's own distinction, read forward into the toolbar's own gate). */
+/** A conflicting merge/rebase blocks Pull/Push (mid-operation worktree/history) but never Fetch. */
 const inConflict = computed(() => props.opsState.statusSummary.value?.inProgress !== null);
 const remoteBusy = computed(() => props.opsState.activeRemoteOp.value !== undefined);
 
@@ -206,9 +180,8 @@ const progressText = computed(() => {
   return progress.remote ? t('git.toolbar.progressRemote.status', { phase }) : phase;
 });
 
-/** The cancellability table as the toolbar's affordance: only fetch and pull's fetch phase are
- *  killable, so the button is disabled-with-reason for the other kinds rather than hidden; clicking
- *  during, say, a push is legitimate and `remote.cancel` answers honestly (`cancelled: false`). */
+/** Only fetch and pull's fetch phase are killable: other kinds are disabled-with-reason; `remote.cancel` answers
+ *  honestly (`cancelled: false`). */
 const cancelDisabledReason = computed(() => {
   switch (props.opsState.activeRemoteOp.value) {
     case 'fetch':
@@ -230,10 +203,7 @@ async function doCancel(): Promise<void> {
   await props.opsState.cancelRemote();
 }
 
-// Forwarded so App.vue's palette dispatcher can drive the same affordances a click
-// already does — one implementation, reached from two inputs, exactly like `refresh` above. Each
-// is a one-line delegation to a handler this file already has, or to a nested component's own
-// `defineExpose`.
+// Forwarded so `App.vue`'s palette dispatcher drives the same affordances as a click.
 defineExpose({
   refresh: () => refreshButtonRef.value?.refresh(),
   openBranchPicker: (tab?: PickerTab) => refsPopoverRef.value?.open(tab),
@@ -252,10 +222,8 @@ const stashDisabled = computed(
 </script>
 
 <template>
-  <!-- (axe `aria-allowed-role`): `role="toolbar"` is not among the roles the ARIA spec
-       allows overriding a `<header>`'s own implicit "banner" role with — a plain `<div>` carries
-       no implicit role of its own to conflict with the explicit one, which is all this element
-       ever wanted (the layout, not a page banner). -->
+  <!-- axe `aria-allowed-role`: `role="toolbar"` may not override a `<header>`'s implicit banner role; a plain
+       `<div>` has none. -->
   <ViewToolbar role="toolbar" :aria-label="t('git.toolbar.region.aria')">
     <RefsPopover
       ref="refsPopoverRef"

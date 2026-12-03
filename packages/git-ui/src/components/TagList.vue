@@ -1,11 +1,6 @@
 <script setup lang="ts">
-/**
- * The picker's tags section, as its own component ("a real component… not a sibling dropdown").
- * Renders exactly what `RefsPopover.vue` hands it (already filtered/sorted/capped by
- * `refListModel.ts`'s shared fold) plus its own annotated/lightweight distinction and its own
- * ref-scoped context menu — the same menu shape `RefsPopover.vue`'s branch/remote rows use, built
- * here because tag rows live in this file's own template, not that one's.
- */
+/** Picker's tags section: renders the filtered/sorted/capped list `RefsPopover.vue` hands it, with the
+ *  annotated/lightweight distinction and its own ref-scoped menu (tag rows live in this template). */
 import { shortSha } from '@kira/git-core';
 import type { InProgressOperation, RefRow } from '@kira/git-ipc';
 import CodiconIcon from '@theme/CodiconIcon.vue';
@@ -28,9 +23,7 @@ const props = defineProps<{
   ops: OpsState;
   knownRemotes: readonly string[];
   inProgress: InProgressOperation | null;
-  /** The roving-tabindex list's own "current" row id (`RefsPopover.vue`'s own
-   *  `activeRowId`) — every row binds `tabindex`/`data-row-id` off it; the actual key handling
-   *  lives in `RefsPopover.vue`, which owns the body every tab's rows render into. */
+  /** Roving-tabindex current row id (`RefsPopover.vue`'s `activeRowId`); key handling lives there. */
   focusedRowId?: string;
 }>();
 
@@ -41,10 +34,8 @@ async function checkout(row: RefRow): Promise<void> {
   await props.ops.runCheckout(row.shortName, 'switch');
 }
 
-/** The commit a tag ultimately resolves to — the peeled commit for an annotated tag (whose
- *  own `objectId` is the TAG OBJECT's sha, not a commit's), the ref's own `objectId` for a
- *  lightweight one. Mirrors `core`'s `tagTargetCommit`, adapted to the wire's `RefRow` rather than
- *  a full `RefRecord` (this file has no need for `objectType`). */
+/** The commit a tag resolves to: the peeled commit for an annotated tag (its `objectId` is the TAG OBJECT's), else
+ *  the ref's `objectId`. */
 function targetCommit(row: RefRow): string {
   return row.peeledObjectId ?? row.objectId;
 }

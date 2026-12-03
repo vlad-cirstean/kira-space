@@ -1,14 +1,6 @@
 <script setup lang="ts">
-/**
- * "Create branch here" (the row menu). Branch creation has no comparable hazard (git never refuses
- * it, and there is no annotated-tag-style silent-data-loss case to guard), so this file is the
- * same small name/start-point/checkout-toggle modal `TagDialog.vue` uses for a tag, reusing
- * `core`'s own `validateRefName` prefilter (branch and tag names share the same
- * `check-ref-format --branch` rule).
- *
- * The modal shell is shadcn's `Dialog`/`DialogContent` now — this file still only supplies its own
- * body/footer content.
- */
+/** "Create branch here": name/start-point/checkout modal like `TagDialog.vue`; no hazard to guard (git never
+ *  refuses). Reuses `validateRefName` (branch and tag names share `check-ref-format`). */
 import { shortSha, validateRefName } from '@kira/git-core';
 import { Button } from '@theme/components/ui/button';
 import { Checkbox } from '@theme/components/ui/checkbox';
