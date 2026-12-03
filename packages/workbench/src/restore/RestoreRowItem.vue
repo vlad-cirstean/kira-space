@@ -9,7 +9,7 @@ import { Label } from '@theme/components/ui/label';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import type { RestoreRow } from './types';
 
-// One listed row of the restore dialog: a checkbox when selectable, a spinner while it starts on its own.
+// One restore row: a checkbox when selectable, a spinner while it starts on its own.
 defineProps<{ row: RestoreRow; checked: boolean; optionOn?: boolean }>();
 const emit = defineEmits<{ toggle: [on: boolean]; toggleOption: [on: boolean] }>();
 </script>

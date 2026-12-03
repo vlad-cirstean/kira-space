@@ -10,40 +10,30 @@ import { FocusScope } from 'reka-ui';
 import { type ComponentPublicInstance, onBeforeUnmount, ref, useId, useTemplateRef } from 'vue';
 import { useFocusOnMount, useFocusReturn } from '../behaviour/focus';
 
-// Deliberately NOT built on shadcn-vue's Dialog (declined, real requirement) — its
-// DialogContent wraps reka-ui's DialogPortal, which teleports to document.body. Two of this
-// composable's three original call sites (FilterHistoryMenu.vue, ConsoleSavedMenu.vue) raise this
-// prompt from inside a reka-ui Popover's own #footer slot; both carry a test-caught fix
-// (data-view.spec.ts/console.spec.ts) requiring the prompt stay a DOM descendant of that
-// PopoverContent — a teleported node reads as an outside interaction to Popover's own dismiss
-// layer and closes the menu before the prompt is seen. A plain, non-portaled `<div v-if>` (this
-// file) is the one shape that works unchanged at both a popover-nested and a directly-raised
-// (GitPanel.vue) call site.
+// Not shadcn-vue's Dialog: it portals to body, and a prompt raised inside a reka-ui Popover must
+// stay a DOM descendant of PopoverContent, else the Popover's dismiss layer reads it as an outside
+// click and closes the menu (data-view.spec.ts, console.spec.ts).
 defineProps<{ title: string }>();
 const value = defineModel<string>({ required: true });
 const emit = defineEmits<{ submit: []; close: [] }>();
 const titleId = useId();
 
-// ui/input's root IS the <input> element itself — no querySelector needed. onMounted fires each
-// time this component is created, i.e. exactly when the caller's prompt state goes non-null.
+// ui/input's root is the <input> itself; onMounted fires exactly when the caller's prompt state
+// goes non-null.
 const inputRef = ref<ComponentPublicInstance | null>(null);
 const focusReturn = useFocusReturn();
 focusReturn.capture();
 useFocusOnMount(inputRef);
 onBeforeUnmount(() => focusReturn.restore());
 
-// The scrim is a pointer-event shield, not an interactive element — it absorbs a
-// click so it never reaches the ancestor Popover's own outside-click dismiss layer (see the
-// comment above). Not "click outside closes" (there is no close-on-backdrop behaviour here), so
-// this is a plain listener move, not an onClickOutside swap.
+// The scrim absorbs a click so it never reaches the ancestor Popover's outside-click layer (see
+// above); no close-on-backdrop, hence a plain listener, not onClickOutside.
 const scrimEl = useTemplateRef<HTMLElement>('scrimEl');
 useEventListener(scrimEl, 'click', (e) => e.stopPropagation());
 </script>
 
 <template>
-  <!-- The dialog rung, not a bare low z-index — strictly higher, so unifying every call site
-       on it (including GitPanel.vue, raised directly from the panel with no popover backdrop of its
-       own to clear) is a safe superset, never a visible change at any of the three. -->
+  <!-- The dialog z rung, strictly above a bare low z-index, so every call site (incl. GitPanel) can share it with no visible change. -->
   <div
     ref="scrimEl"
     class="fixed inset-0 flex items-center justify-center bg-scrim z-(--kira-z-dialog)"

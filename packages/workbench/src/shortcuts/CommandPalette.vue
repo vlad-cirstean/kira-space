@@ -9,9 +9,8 @@ import {
 import { wrapSelectionOnType } from '@theme/wrapSelection';
 import { type PaletteCommand, usePaletteStore } from './palette';
 
-// The shared command palette. CommandDialog (reka-ui underneath) supplies the dialog role, focus
-// trap, restore, Escape and outside-click close. Commands come from the app via
-// `providePaletteCommands`; the app passes its own placeholder and empty copy.
+// Shared command palette on CommandDialog (reka-ui supplies focus trap, restore, Escape, outside
+// click). Commands come from `providePaletteCommands`; the app passes its own copy.
 defineProps<{ placeholder: string; emptyLabel: string }>();
 
 const paletteStore = usePaletteStore();
@@ -52,8 +51,7 @@ function onOpenChange(open: boolean): void {
       @keydown="wrapSelectionOnType"
     />
     <CommandList class="max-h-72">
-      <!-- CommandEmpty shows only for a search with no match; an app with no command at all (the
-           palette lists only what has no other entry point) needs the copy without a search. -->
+      <!-- CommandEmpty shows only for a search with no match; an app with no commands needs the copy without a search. -->
       <p
         v-if="paletteStore.commands.length === 0"
         class="py-4 text-center text-kira-md text-subtle"

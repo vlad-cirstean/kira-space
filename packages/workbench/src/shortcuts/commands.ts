@@ -1,7 +1,5 @@
-// A tiny per-id registry the active view's own component registers into on mount and
-// unregisters on unmount. Exactly one of DataView.vue/DefinitionView.vue/ConsoleView.vue is ever
-// mounted at a time (MainView.vue's `v-else-if` chain), so "run the active tab's own Find/
-// Refresh/Run/Run all" falls out for free with no active-tab-kind branching here.
+// Per-id registry the active view fills on mount and clears on unmount. Only one view is mounted at
+// a time (MainView's `v-else-if`), so no active-tab-kind branching is needed.
 const handlers = new Map<string, () => void>();
 
 export function registerCommand(id: string, handler: () => void): () => void {
@@ -11,8 +9,8 @@ export function registerCommand(id: string, handler: () => void): () => void {
   };
 }
 
-// A no-op, not an error, when nothing has registered for `id` (e.g. Find on a definition tab, which
-// has no search box) — matches every other "nothing to do here" affordance in the app.
+// No-op, not an error, when nothing registered for `id` (e.g. Find on a definition tab): same as
+// every other "nothing to do here" affordance.
 export function runCommand(id: string): void {
   handlers.get(id)?.();
 }

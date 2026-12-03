@@ -16,11 +16,8 @@ export interface RestoreRowOption {
   default?: boolean;
 }
 
-/**
- * One thing the shared restore dialog offers to start again. `ready` rows are selectable,
- * `waiting` rows start on their own and stay disabled, `unavailable` rows are listed with their
- * `reason` and never selected.
- */
+/** A row the restore dialog offers to start: `ready` is selectable, `waiting` starts on its
+ * own (disabled), `unavailable` shows its `reason` and is never selected. */
 export interface RestoreRow {
   id: string;
   label: string;

@@ -13,9 +13,8 @@ export function isPrimaryModifier(e: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey'>)
 
 const DOM_KEY: Record<string, string> = { Return: 'Enter', Space: ' ' };
 
-// Layout-correct match: `e.key` first, so Dvorak/Colemak follow the printed label. Falls back to
-// the physical `e.code` only when `e.key` is not ASCII — macOS composes Option+letter into a symbol
-// (⌥⌘C reports `"ç"`), and a non-Latin layout reports its own script.
+// `e.key` first, so Dvorak/Colemak follow the label; physical `e.code` only when it is not ASCII
+// (macOS Option+letter composes a symbol, non-Latin layouts report their script).
 function domCodeForKey(key: string): string | null {
   if (/^[A-Za-z]$/.test(key)) return `Key${key.toUpperCase()}`;
   if (/^[0-9]$/.test(key)) return `Digit${key}`;

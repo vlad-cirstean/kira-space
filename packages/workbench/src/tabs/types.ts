@@ -1,10 +1,8 @@
 import type { TabScope } from '@shared/domain/tabs';
 import type { Component } from 'vue';
 
-// The generic contract the app's `state/tabKinds.ts` instantiates once, with its kind union `K`,
-// record union `R`, and the type parameters `Icon` (`string | { readonly filePath: string }`),
-// the rail colour and `MenuItem`. They stay parameters because a package cannot import the app's
-// tab or context-menu types.
+// Generic contract the app's `state/tabKinds.ts` instantiates with kind union `K`, record union
+// `R`, `Icon`, rail colour and `MenuItem`: a package cannot import the app's types.
 export interface TabKindDef<
   K extends string,
   R extends { kind: string; state: unknown },
@@ -18,12 +16,8 @@ export interface TabKindDef<
   railColor(tab: R): Color | undefined;
   /** A brand-new tab of this kind, opened with nothing to inherit. */
   defaultState(): Extract<R, { kind: K }>['state'];
-  /** A restored record's raw `state`, normalized through this kind's own schema — the one place
-   *  every per-kind `*TabStateSchema`'s `.default()` fires. `null` means "not
-   *  parseable" — every field the schema knows about is missing or malformed, since a schema
-   *  whose later fields all carry `.default(...)` already tolerates a row
-   *  missing just those. The caller (hydrateTabs) resets that row to `defaultState()` rather than
-   *  keeping the unparsed, untrusted raw state. */
+  /** Normalizes a restored record's raw `state` through the kind's schema. `null` is
+   * unparseable: hydrateTabs resets the row to `defaultState()`. */
   parseState(raw: unknown): Extract<R, { kind: K }>['state'] | null;
   /** "Same target, fresh default state" for most kinds — some keep one field from the source. */
   duplicateState(tab: Extract<R, { kind: K }>): Extract<R, { kind: K }>['state'];
@@ -39,10 +33,8 @@ export interface TabKindDef<
   menuExtras(tab: R): Menu[];
   /** A small state mark after the tab's title — undefined for a kind with nothing to flag. */
   badge?(tab: R): { icon: string; tooltip: string } | null;
-  /** True for exactly one kind per app (Kira Space's `repo-graph`) — tabsForWorkspace's own
-   *  stable partition puts every pinned tab of a workspace first, and closeTab/closeOthers/
-   *  closeToTheRight/closeAll/duplicateTab/moveTab all guard against it. Absent (not `false`) for
-   *  every other kind, so this costs those kinds no line. */
+  /** True for exactly one kind per app (`repo-graph`): pinned tabs sort first and close/move
+   * guard against it. Absent, not `false`, otherwise. */
   pinned?: true;
   /** View stays mounted, hidden, from first activation until the tab closes. */
   keepMounted?: true;
@@ -60,9 +52,8 @@ export type TabKindRegistry<
 
 export type TabViewMap<K extends string> = Record<K, Component>;
 
-// Every parseState is a one-liner over the schema its own kind already imports — this is
-// the shared shape (safeParse, `.data` on success, `null` on failure) so each registry entry
-// states only which schema, not the pattern.
+// Shared parseState shape (safeParse, `.data` on success, `null` on failure), so each registry
+// entry names only its schema.
 export function parseStateWith<S>(schema: {
   safeParse(raw: unknown): { success: true; data: S } | { success: false };
 }): (raw: unknown) => S | null {

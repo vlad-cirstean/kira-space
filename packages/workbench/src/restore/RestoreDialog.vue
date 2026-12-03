@@ -35,7 +35,8 @@ const props = defineProps<{
   dismissLabel?: string;
   callError?: string;
 }>();
-/** Ids the person unchecked. A ready row counts as selected unless listed, so rows that arrive later start checked. */
+/** Ids the person unchecked; a ready row is selected unless listed, so late rows start
+ * checked. */
 const excluded = defineModel<string[]>('excluded', { default: () => [] });
 /** What the person set on rows with an option; a row not listed has its option's default. */
 const optionChoice = defineModel<Record<string, boolean>>('options', { default: () => ({}) });

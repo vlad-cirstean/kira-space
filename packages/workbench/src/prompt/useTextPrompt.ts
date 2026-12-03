@@ -6,11 +6,8 @@ interface TextPromptState {
   resolve: (v: string | null) => void;
 }
 
-/** The in-app substitute for window.prompt() (the webview has no native prompt). `open` resolves
- *  the awaited Promise a caller's own trim/empty-check already expects
- *  (`const name = await open(...); if (!name...) return;`), so every call site keeps that exact
- *  shape. Pair with TextPromptDialog.vue, which renders
- *  `prompt.value` and calls `submit`/`cancel`. */
+/** In-app window.prompt() (the webview has none): `open` resolves null or the text, so call
+ * sites keep `if (!name) return;`. Pair with TextPromptDialog.vue. */
 export function useTextPrompt() {
   const prompt = ref<TextPromptState | null>(null);
 
