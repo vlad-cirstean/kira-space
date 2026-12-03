@@ -19,8 +19,9 @@ import (
 // dual-read, kira:v1: and kira:v2: are refused.
 const envelopePrefix = "kira:v3:"
 
-// A file-backed keyring would look more secure than it is and would need a passphrase prompt in a
-// headless container.
+// Hardcoded on purpose: obfuscation under a key anyone can read, not encryption, as Chromium's
+// basic_text. A file-backed keyring would look more secure than it is and would need a passphrase
+// prompt in a headless container.
 const insecureKeyMaterial = "kira-studio:v2:insecure-development-key"
 
 type Cipher struct {
@@ -34,6 +35,8 @@ func New() *Cipher {
 	return build(probe(runtime.GOOS, os.Getenv("KIRA_INSECURE_SECRETS"), loadOrCreateKey))
 }
 
+// NewInsecure is for test harnesses only: it never reads the OS keychain, which blocks on a CI
+// runner prompt.
 func NewInsecure(available bool) *Cipher {
 	env := ""
 	if available {
@@ -74,6 +77,11 @@ func (c *Cipher) Status() Status { return c.status }
 // An attacker who can write ~/.kira-space/kira.db but cannot read the Keychain item cannot move a
 // connections.password ciphertext into an api_variables.secret_value row and get it decrypted
 // through the lower-friction variables Reveal gate.
+//
+// AAD binds to kind, not row: ConnectionsRepo.InsertDuplicateWithSecret and
+// VariablesRepo.DuplicateEnvironment copy a raw ciphertext between rows of one kind without the
+// cipher, and a per-row AAD would break both. VariablesRepo.recordHistory copies across kinds, so
+// it re-seals under ScopeVariableHistory.
 func (c *Cipher) Encrypt(scope Scope, plain string) (string, error) {
 	if !scope.valid() {
 		return "", ipcerr.Contract("%q is not a known secret scope", scope)
@@ -94,8 +102,8 @@ func (c *Cipher) Decrypt(scope Scope, stored string) (string, error) {
 		return "", ipcerr.Contract("%q is not a known secret scope", scope)
 	}
 	if !strings.HasPrefix(stored, envelopePrefix) {
-		// retires the plaintext passthrough: a non-enveloped value is an error
-		// naming the problem, never returned verbatim.
+		// No plaintext passthrough: a non-enveloped value is an error naming the problem, never
+		// returned verbatim.
 		return "", ipcerr.T(ipcerr.CodeSecretStore, "backend.core.secrets.unknownEnvelope.body", nil)
 	}
 	if !c.status.Available {

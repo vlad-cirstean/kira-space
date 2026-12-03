@@ -33,5 +33,6 @@ func (s Scope) valid() bool {
 	return false
 }
 
-// aad is the scope qualified by the envelope prefix — "kira:v3:connection", etc.
+// aad is the scope qualified by the envelope prefix — "kira:v3:connection", etc. The prefix gives
+// domain separation: a v3 ciphertext does not authenticate under a future kira:v4:.
 func (s Scope) aad() []byte { return []byte(envelopePrefix + string(s)) }
