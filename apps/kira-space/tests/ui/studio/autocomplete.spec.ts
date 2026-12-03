@@ -32,43 +32,24 @@ import {
 } from './support/redisFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
 
-// Ported from tests/e2e/autocomplete.spec.ts (P57 D16) — the one file in this migration wave
-// backed by three non-Postgres real adapters (MariaDB, MongoDB, Redis) rather than one. All three
-// port in full: every scenario here drives real DOM/keyboard interaction against real Vue
-// component behaviour, and P18 D14's own feature under test (Enter still means "run/apply" with
-// the completion popup open) is entirely renderer-side, so nothing about it depended on a real
-// Electron process or a real container at *test-run* time — only at *fixture-capture* time.
+// Three non-Postgres adapters (MariaDB, MongoDB, Redis) captured from real containers. Every scenario drives real
+// DOM/keyboard behaviour; the feature under test (Enter still means "run/apply" with the completion popup open) is
+// renderer-side, so containers are needed only at fixture-capture time.
 //
-// Fixture provenance (P50 D5 discipline — never hand-write a captured response):
-//   - MariaDB: tests/ui/support/mariadbFixture.ts, real captures via
-//     `scripts/capture-tree.ts mariadb` against a real MariaDB container seeded with
+// Fixture provenance (never hand-write a captured response):
+//   - MariaDB: tests/ui/support/mariadbFixture.ts, `scripts/capture-tree.ts mariadb` against a container seeded with
 //     packages/db-fixtures/fixtures/0002_mariadb_seed.sql.
-//   - MongoDB: tests/ui/support/mongoFixture.ts, real captures via
-//     `scripts/capture-tree.ts mongo` against a real Mongo 7 container seeded with
+//   - MongoDB: tests/ui/support/mongoFixture.ts, `scripts/capture-tree.ts mongo` against Mongo 7 seeded with
 //     packages/db-fixtures/fixtures/0003_mongo_seed.ts.
-//   - Redis: tests/ui/support/redisFixture.ts, a real captured `connect()` response only — see
-//     that file's own header comment for why nothing else is needed (every Redis scenario here
-//     exercises pure client-side completion/lint vocabulary, never a data-plane round trip).
-// scripts/capture-tree.ts generalizes the Postgres-only scripts/capture-postgres-tree.ts to any
-// packages/db-fixtures/support/<adapter>.ts fixture — see its own header comment.
+//   - Redis: tests/ui/support/redisFixture.ts, a captured `connect()` response only (every Redis scenario here is
+//     client-side completion/lint vocabulary, no data-plane round trip).
+// scripts/capture-tree.ts generalizes capture-postgres-tree.ts to any packages/db-fixtures/support/<adapter>.ts fixture.
 //
-// A genuine environment finding surfaced capturing these: CLAUDE.md's Docker section confirms
-// Postgres's own `forListeningPorts()` wait strategy hangs indefinitely under `bun run`'s
-// testcontainers integration in this sandbox. MariaDB, Mongo and Redis do **not** — all three
-// containers started and every capture used here completed fine under plain `bun run`
-// (MariaDB's own Wait.forHealthCheck(), Mongo's Wait.forLogMessage(), Redis's default strategy —
-// none of the three combine with forListeningPorts() the way @testcontainers/postgresql's default
-// does). The MariaDB capture was additionally run once through the esbuild+vendored-Node path
-// anyway (matching scripts/capture-postgres-tree.ts's own documented invocation) to double-check;
-// both runs produced byte-identical output.
+// Postgres's `forListeningPorts()` wait strategy hangs under `bun run`'s testcontainers in this sandbox (CLAUDE.md Docker
+// section); MariaDB (`Wait.forHealthCheck()`), Mongo (`Wait.forLogMessage()`) and Redis (default) do not combine with it.
 //
-// window.kira no longer exists (M2/M3) — every `window.kira.connectionsCreate(...)` call the
-// original used to seed a connection is replaced with the real add-connection dialog flow, the
-// same as every other P57 M5 port. 'orange' (the original MariaDB fixture's colour) is not one of
-// ConnectionDialog.vue's offered `CONNECTION_COLOR_CHOICES` (P42 D34/D35 retired it from the
-// picker, though it stays a valid *stored* value for a connection created before that change) —
-// swapped for 'amber' here, the nearest offered hue, since this port creates the connection
-// through the picker rather than injecting a stored record directly.
+// Connections are created through the add-connection dialog. 'orange' (the original MariaDB fixture's colour) is not in
+// ConnectionDialog's `CONNECTION_COLOR_CHOICES` (valid only as a stored value), so 'amber', the nearest offered hue, is used.
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -146,8 +127,7 @@ test('autocomplete — SQL filter row (WHERE)', async ({ relaunch, consoleErrors
   await expect(whereInput).toHaveValue('quantity');
   await expect(suggestions).toHaveCount(0);
 
-  // D6: finishing the filter by hand and pressing Enter still applies it — no edits needed to
-  // data-view.spec.ts's own fill()+press('Enter') pattern for this to keep working.
+  // Finishing the filter by hand and pressing Enter still applies it (data-view.spec.ts's fill()+press('Enter') pattern).
   await whereInput.fill('quantity > 1');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(2, { timeout: 10_000 });
@@ -187,12 +167,11 @@ test('autocomplete — Mongo filter row', async ({ relaunch, consoleErrors }) =>
   const suggestions = page.locator('.autocomplete-suggestions li');
   await expect(suggestions.filter({ hasText: 'name' })).toBeVisible({ timeout: 5_000 });
 
-  // A bare field name accepts as "name: " (D9) — the box's own JSON5-lite grammar takes it from
-  // there, same as typing it by hand.
+  // A bare field name accepts as "name: "; the box's JSON5-lite grammar takes over, as when typed by hand.
   await page.keyboard.press('Tab');
   await expect(filterInput).toHaveValue('name: ');
 
-  // D6 again: fill()+press('Enter') on a complete filter still applies it untouched.
+  // fill()+press('Enter') on a complete filter still applies it untouched.
   await filterInput.fill("{ name: 'widget-1' }");
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-testid="document-row"]')).toHaveCount(1, { timeout: 10_000 });
@@ -207,8 +186,8 @@ function readOpsCount(ops: { op: string }[], op: string): number {
   return ops.filter((o) => o.op === op).length;
 }
 
-// P19 D4/D5: the FILTER label lights up the same way SORT already does, an idle blur is a no-op
-// (doesn't repage/reset the exact count/re-issue a load), and Escape reverts an unsent edit.
+// The FILTER label lights up like SORT, an idle blur is a no-op (no repage, exact-count reset or reload), and Escape
+// reverts an unsent edit.
 test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, Escape reverts', async ({
   relaunch,
   consoleErrors,
@@ -248,11 +227,9 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
   });
 
   const filterInput = page.locator('[data-testid="document-search"]');
-  // AutocompleteField's prefix label is a sibling of the real <input> (both under one .p-input
-  // box), not a descendant of it -- data-testid lands on the input via $attrs. The old
-  // `.ph`/`.ph-active` classes are gone (folded into direct text-muted-foreground/text-state-on
-  // utilities), and the box itself is a <fieldset> (InputGroup), not a <span> -- selected
-  // structurally (the one span holding this literal text) rather than by either retired name.
+  // AutocompleteField's prefix label is a sibling of the real <input> (both under one .p-input box), not a descendant;
+  // data-testid lands on the input via $attrs. The box is a <fieldset> (InputGroup), selected structurally (the span with
+  // this literal text).
   const filterLabel = page
     .locator('.p-input:has([data-testid="document-search"]) span')
     .filter({ hasText: 'FILTER' });
@@ -295,14 +272,11 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
   expect(consoleErrors).toEqual([]);
 });
 
-// These two "Copy document" cases live here, not in a documents-only file, because this file
-// already owns the local connectMongo/mongoCreateArgs helpers a Mongo document-view test needs —
-// splitting them out would duplicate that setup rather than share it, for a UI suite with no
-// existing dedicated documents-view spec file to add them to.
+// These "Copy document" cases live here because this file owns the connectMongo/mongoCreateArgs helpers; no documents-only
+// UI spec exists to share them.
 //
-// Same clipboard-spy approach as data-view.spec.ts's own installClipboardSpy: this tier runs
-// WebKit, which has no Chromium-style clipboard-permission grant to make, so spying on writeText
-// proves what landed without a real OS clipboard round trip.
+// Clipboard spy as in data-view.spec.ts's installClipboardSpy: WebKit has no clipboard-permission grant, so spying on
+// writeText proves what landed without an OS clipboard.
 test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   relaunch,
   consoleErrors,
@@ -329,9 +303,8 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
 
   await installClipboardSpy(page);
 
-  // P22b D11: Copy document is now a named-format submenu (Shell mode / Canonical Extended
-  // JSON / Relaxed Extended JSON) rather than two flat sibling items — open it the same way
-  // interaction.spec.ts's own openSubmenu helper does (hover the parent, wait for the panel).
+  // Copy document is a named-format submenu (Shell mode / Canonical Extended JSON / Relaxed Extended JSON): open it as
+  // interaction.spec.ts's openSubmenu does (hover the parent, wait for the panel).
   await firstRow.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -342,9 +315,8 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   expect(copiedDoc).toContain('ObjectId("000000000000000000000000")');
   expect(copiedDoc).toContain('"name": "widget-0"');
 
-  // Real-interaction fix (reported bug — the normal/default copy button still produced JSON
-  // wrapped in Mongo/BSON type annotations): the new, listed-first "Plain JSON" format strips
-  // every $-prefixed wrapper — the ObjectId becomes a bare hex string, not `{"$oid": …}`.
+  // The listed-first "Plain JSON" format strips every $-prefixed wrapper: the ObjectId becomes a bare hex string, not
+  // `{"$oid": ...}`.
   await firstRow.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -358,9 +330,8 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
     name: 'widget-0',
   });
 
-  // P19 D6 (parity half): the same "Canonical Extended JSON" item the console's own document
-  // result gained (console/menu.ts), copying the canonical extended JSON body — not the shell
-  // form above.
+  // The same "Canonical Extended JSON" item as the console's document result (console/menu.ts): the canonical body, not
+  // the shell form above.
   await firstRow.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -372,8 +343,7 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   expect(copiedJson).toContain('"name": "widget-0"');
   expect(copiedJson).not.toContain('ObjectId(');
 
-  // P22b D11: the third format — Relaxed Extended JSON keeps $oid wrapped (no relaxed variant
-  // for ObjectId) but is otherwise the same document.
+  // Relaxed Extended JSON keeps $oid wrapped (no relaxed ObjectId variant) but is otherwise the same document.
   await firstRow.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.locator('[data-testid="menu-item-copy-document-submenu"]').hover();
@@ -393,15 +363,10 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   expect(consoleErrors).toEqual([]);
 });
 
-// A rejected navigator.clipboard.writeText (denied permission, an unfocused window — real on
-// macOS per docs/ARCHITECTURE.md's own "WebKit's clipboard gesture heuristics" note) used to
-// vanish with nothing on the clipboard and no visible error at all: ContextMenu.vue's
-// `onItemClick` is never awaited by its own `@click` binding, and documents/menu.ts's two copy
-// items called `navigator.clipboard.writeText` directly with no catch of their own — the exact
-// silent failure a "Mongo objects can't be copied" report describes. Confirmed empirically before
-// the fix (this test failed: 0 actionError elements, `[]` consoleErrors, nothing surfaced
-// anywhere) — now documents/menu.ts's copyOrReportError mirrors the delete-document handler's own
-// try/catch + setActionError.
+// A rejected navigator.clipboard.writeText (denied permission, unfocused window; real on macOS, docs/ARCHITECTURE.md
+// "WebKit's clipboard gesture heuristics") must surface an error: ContextMenu's `onItemClick` is never awaited by its
+// `@click`, so a copy item without its own catch fails silently. documents/menu.ts's copyOrReportError mirrors the
+// delete-document handler's try/catch + setActionError.
 test('Mongo document row — Copy document surfaces a rejected clipboard write', async ({
   relaunch,
   consoleErrors,
@@ -475,25 +440,12 @@ test('autocomplete — console shows SQL keywords on a resolved dialect (MariaDB
   expect(consoleErrors).toEqual([]);
 });
 
-// Originally one specification expressed twice — the plain-field
-// popup (primitives.css's `.p-completion*`) and CodeMirror's own tooltip, byte-for-byte matched on
-// every chrome/sizing/row metric because this app owned both DOMs. Monaco's suggest widget is a
-// native VS Code component with its own packaged stylesheet this app doesn't author — dogfooding
-// this test found that stylesheet isn't even present in `document.styleSheets` at the point the
-// widget renders here (`querySelectorAll` over every loaded sheet, matched against the widget's
-// own classes, found zero rules setting a background at all — not a specificity loss, the rule
-// itself isn't loaded the way this app's own Vite/ESM bundling pulls Monaco in), so
-// `getComputedStyle` on it reads transparent regardless of `editor/monacoTheme.ts`'s own
-// `editorSuggestWidget.background` entry (confirmed wired to the CSS custom property Monaco's
-// *editor-root* theming would read, and confirmed present with the right value right up to the
-// widget's own reparented location — `editor/monaco.ts`'s `overflowWidgetsContainer()` — the
-// break is specifically the widget's packaged CSS, not this app's own theme wiring). Out of the
-// scope (the SQL language service, not Monaco's asset pipeline) to chase further; this is
-// purely cosmetic — the widget is fully interactive and, against this app's own uniformly dark
-// chrome, the missing background is not visibly wrong. What's left to assert honestly: both
-// popups exist, are visible, and share the same font (the one property that *does* apply, since
-// it comes from each element's own explicit `font-family` declaration rather than Monaco's
-// packaged stylesheet).
+// Monaco's suggest widget is a VS Code component with its own packaged stylesheet, which is absent from
+// `document.styleSheets` where the widget renders here: no rule sets a background, so `getComputedStyle` reads
+// transparent despite `editorSuggestWidget.background` in `editor/monacoTheme.ts` (wired to the custom property, present
+// up to the widget's reparented location in `overflowWidgetsContainer()`). Cosmetic only: the widget is interactive and
+// the dark chrome hides the gap. What can be asserted: both popups exist, are visible and share the font (from each
+// element's explicit `font-family`, not Monaco's stylesheet).
 test('autocomplete — the plain-field popup and the console popup both render, in the same data font (D8)', async ({
   relaunch,
   consoleErrors,
@@ -534,12 +486,9 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   await page.keyboard.type('SEL');
   const suggestWidget = page.locator('.suggest-widget.visible');
   await expect(suggestWidget).toBeVisible({ timeout: 5_000 });
-  // Each suggestion row's own `.main` div (Monaco's inner label element) carries the data font as
-  // an *explicit inline style*, set directly from `MonacoHost.vue`'s own `fontFamily` construction
-  // option — the one place this still genuinely matches, unlike the outer widget's own chrome (see
-  // this test's own header comment). Monaco appends its own generic fallback stack after the
-  // configured font rather than using it verbatim, so this checks the primary font agrees, not
-  // the full computed string.
+  // Each suggestion row's `.main` div (Monaco's inner label) carries the data font as an explicit inline style from
+  // MonacoHost's `fontFamily` option, unlike the widget's chrome (see header). Monaco appends a generic fallback stack, so
+  // check the primary font, not the full computed string.
   const suggestRowFont = await suggestWidget
     .locator('.monaco-list-row .main')
     .first()
@@ -549,9 +498,8 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   expect(consoleErrors).toEqual([]);
 });
 
-// P31 item 14/D36: ArrowUp/ArrowDown used to be shadowed by CodeMirror's defaultKeymap (bound
-// earlier in the extension array), so the completion popup never saw them — Prec.highest on the
-// completion keymap fixes that without depending on array order.
+// ArrowUp/ArrowDown must reach the completion popup: Prec.highest on the completion keymap keeps CodeMirror's
+// defaultKeymap from shadowing them, independent of array order.
 test('autocomplete — arrow keys navigate the completion popup, Tab still accepts, Enter still newlines (P31 D36/D37)', async ({
   relaunch,
   consoleErrors,
@@ -578,9 +526,8 @@ test('autocomplete — arrow keys navigate the completion popup, Tab still accep
   const tooltip = page.locator('.suggest-widget.visible');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
 
-  // Monaco's suggest widget renders each row as a `div.monaco-list-row[role="option"]` (not a
-  // `<li>`), and marks the currently-highlighted one with a `focused` class plus the parent
-  // `listbox`'s own `aria-activedescendant` — not a per-row `aria-selected` attribute.
+  // Monaco's suggest widget renders rows as `div.monaco-list-row[role="option"]` (not `<li>`) and marks the highlighted
+  // one with a `focused` class plus the `listbox`'s `aria-activedescendant`, not a per-row `aria-selected`.
   const options = tooltip.locator('.monaco-list-row[role="option"]');
   await expect(options.first()).toHaveClass(/focused/);
   await page.keyboard.press('ArrowDown');
@@ -593,7 +540,7 @@ test('autocomplete — arrow keys navigate the completion popup, Tab still accep
   await expect(tooltip).toHaveCount(0);
   await expect.poll(() => editorText(sqlConsole)).toContain(thirdText);
 
-  // Enter still inserts a newline while a fresh popup is open (P18 D18's guarantee).
+  // Enter still inserts a newline while a fresh popup is open.
   await page.keyboard.type(' SEL');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   const beforeEnterLines = await sqlConsole.locator('.view-line').count();
@@ -622,23 +569,20 @@ test('autocomplete — Mongo console completes collections, methods and operator
 
   await connectMongo(page, 'Mongo', 'green', { expand: true, dbPath: MONGO_DB_PATH });
 
-  // The console used to be handed `language="sql"` for every engine, including Mongo. It now gets
-  // its own `mongo` mode, so a shell command like `find` is no longer coloured as a SQL keyword,
-  // and completion offers only what mongo/console.ts's own grammar accepts.
+  // The console gets its own `mongo` mode (not `language="sql"`): `find` is not coloured as a SQL keyword and completion
+  // offers only what mongo/console.ts's grammar accepts.
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const mongoConsole = page.locator('[data-testid="console-view"]');
   await expect(mongoConsole).toBeVisible();
   const tooltip = page.locator('.suggest-widget.visible');
 
-  // Position 1: after `db.`, collection names (F5 — read from the tree's own cache, no round
-  // trip).
+  // Position 1: after `db.`, collection names (read from the tree's cache, no round trip).
   await mongoConsole.locator('.view-lines').click();
   await page.keyboard.type('db.');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('widgets');
-  // Collections sort alphabetically when unfiltered (big_widgets, empty_collection,
-  // oversized_widgets, validated_widgets, widgets), so Tab would accept whichever ranks first, not
-  // necessarily "widgets" — click the exact option instead of relying on ranking order.
+  // Unfiltered collections sort alphabetically (big_widgets, empty_collection, oversized_widgets, validated_widgets,
+  // widgets), so Tab would accept the first, not "widgets": click the exact option.
   await tooltip.getByText('widgets', { exact: true }).click();
   await expect(mongoConsole.locator('.view-lines')).toContainText('db.widgets');
 
@@ -681,9 +625,8 @@ test('autocomplete — Mongo console degrades to methods/operators when the data
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  // F5: opened from the connection root, with the database node never expanded — no
-  // `treeState.children` entry exists for it, so collection-name completion has nothing to
-  // offer, but the method/operator positions don't depend on it at all.
+  // Opened from the connection root with the database node never expanded: no `treeState.children` entry, so
+  // collection-name completion has nothing, but the method/operator positions do not depend on it.
   await connectMongo(page, 'Mongo', 'green', { expand: false });
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-open-console"]');
@@ -704,11 +647,9 @@ test('autocomplete — Mongo console degrades to methods/operators when the data
   expect(consoleErrors).toEqual([]);
 });
 
-// Mongo has no field-level schema — its own mechanism is a sample of whatever documents a
-// collection's own document view has loaded, keyed by
-// (connectionId, database, collection), never cached server-side. Opening the document view on
-// `widgets` (loading its own real page via widgetsFixture's port snapshot) is what fills the
-// sample the console then reads from — no separate round trip of its own.
+// Mongo has no field-level schema: the console reads a sample of the documents the collection's document view has loaded,
+// keyed by (connectionId, database, collection), never cached server-side. Opening the document view on `widgets`
+// (widgetsFixture's port snapshot) fills the sample, with no round trip of its own.
 test("autocomplete — Mongo console offers a loaded collection's own field names inside a filter literal (D8)", async ({
   relaunch,
   consoleErrors,
@@ -747,15 +688,12 @@ test("autocomplete — Mongo console offers a loaded collection's own field name
   await page.keyboard.type('db.widgets.find({n');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('name');
-  // The BSON constructors this position already offered are still there, merged, not replaced —
-  // CodeMirror's own fuzzy filter over the combined list still narrows to what a bare "n" matches
-  // (every Number* constructor starts with N; ObjectId/ISODate/Date have no 'n' at all and are
-  // filtered out here exactly like a genuine sibling word would be).
+  // The BSON constructors are still offered, merged not replaced: CodeMirror's fuzzy filter narrows the combined list to
+  // what a bare "n" matches (Number* constructors; ObjectId/ISODate/Date have no 'n' and drop out).
   await expect(tooltip).toContainText('NumberLong');
   await page.keyboard.press('Escape');
 
-  // The honest degradation (D8): a collection nobody has browsed offers nothing but the
-  // constructors, same as today — this connection's sample only ever saw `widgets`.
+  // A collection nobody has browsed offers only the constructors: this connection's sample saw only `widgets`.
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Backspace');
   await page.keyboard.type('db.big_widgets.find({n');
@@ -786,8 +724,7 @@ test('autocomplete — Redis console completes command names on the first token 
 
   await connectRedis(page, 'Redis', 'red');
 
-  // D23's highlighting-mode fix applies here too, and D22 restricts completion to the first
-  // token of a statement — never a key name or a value.
+  // Highlighting mode applies here too; completion is restricted to the first token of a statement, never a key or value.
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-open-console"]');
   const redisConsole = page.locator('[data-testid="console-view"]');
@@ -879,18 +816,14 @@ test('console lint — Mongo diagnostics (D24)', async ({ relaunch, consoleError
   await expect(methodConsole).toBeVisible();
   await methodConsole.locator('.view-lines').click();
   await page.keyboard.type('db.widgets.upsert({})');
-  // Beyond the 400ms debounce itself: Monaco's marker decorations don't repaint until the view
-  // gets a real render tick, and a freshly-typed model right after a MonacoHost mount can sit
-  // past its debounce with nothing prompting that tick — an explicit short wait here, not just
-  // `toHaveCount`'s own polling, was what made this reliable during dogfooding.
+  // Beyond the 400ms debounce: Monaco's marker decorations repaint only on a real render tick, and a freshly typed model
+  // right after a MonacoHost mount can sit past its debounce with nothing prompting one. An explicit short wait, not just
+  // `toHaveCount` polling, makes this reliable.
   await page.waitForTimeout(500);
 
-  // An unsupported method is flagged, worded exactly the way mongo/console.ts's own parser
-  // rejects it. Monaco renders a marker's own squiggly as an empty, absolutely-positioned
-  // decoration div (unlike CodeMirror's own inline mark, which wrapped the flagged source text
-  // itself and so had real text content to assert against) — the message only ever surfaces
-  // through Monaco's built-in marker hover, so this hovers the flagged word instead of reading
-  // the decoration element's own (always-empty) text.
+  // An unsupported method is flagged, worded as mongo/console.ts's parser rejects it. Monaco renders a squiggly as an
+  // empty absolutely-positioned div, so the message surfaces only through the marker hover: hover the flagged word instead
+  // of reading the decoration's (empty) text.
   const underline = methodConsole.locator('.squiggly-error');
   await expect(underline).toHaveCount(1, { timeout: 5_000 });
   await hoverWord(page, methodConsole, 'upsert');
@@ -899,8 +832,8 @@ test('console lint — Mongo diagnostics (D24)', async ({ relaunch, consoleError
   await expect(markerHover).toContainText('upsert');
   await page.mouse.move(0, 0);
 
-  // --- P42 D12: the argument itself is validated against this app's own Mongo shell-literal
-  // grammar — not JSON.parse, which would reject valid shell input this console accepts. -------
+  // --- the argument is validated against the app's Mongo shell-literal grammar, not JSON.parse (which would reject valid
+  // shell input this console accepts). -------
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const brokenArgConsole = page.locator('[data-testid="console-view"]');
   await expect(brokenArgConsole).toBeVisible();
@@ -958,11 +891,9 @@ test('console lint — Redis diagnostics (D24)', async ({ relaunch, consoleError
   await expect(multilineConsole).toBeVisible();
   await multilineConsole.locator('.view-lines').click();
 
-  // The known splitter bug (out of scope to fix here): a statement spanning more than one
-  // non-empty line warns instead of silently mis-executing. It's a single diagnostic (one issue,
-  // `from`→`to` spanning both lines) — Monaco's own marker decoration, like CodeMirror's mark
-  // before it, can't render as one inline span across a line break, so it renders one
-  // `.squiggly-warning` div per line, not one total.
+  // Known splitter bug (out of scope): a statement spanning more than one non-empty line warns instead of silently
+  // mis-executing. It is one diagnostic (`from` to `to` across both lines), but Monaco's marker decoration cannot render as
+  // one inline span across a line break, so there is one `.squiggly-warning` div per line.
   await page.keyboard.type('GET a\nGET b');
   await expect(multilineConsole.locator('.squiggly-warning')).toHaveCount(2, {
     timeout: 5_000,
