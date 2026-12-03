@@ -16,14 +16,10 @@ type RunningQuery struct {
 	Guard *adapters.ConnGuard
 }
 
-// TrackQuery is query.ts's TrackQuery: registers a running query and returns its own release,
-// called once the statement settles. identity-checked release lives in the caller (adapter.go's
-// trackerFor), same as the TypeScript.
+// TrackQuery registers a running query and returns its release, called when the statement settles; the identity check is in adapter.go's trackerFor.
 type TrackQuery func(RunningQuery) (release func())
 
-// QueryOptions is query.ts's QueryOptions, minus RowMode: runArrayQuery/runCommand below are the
-// Go analogues of runQuery's two rowMode branches, so there is no shared function that needs to
-// distinguish them at runtime.
+// QueryOptions is query.ts's, minus RowMode: runArrayQuery/runCommand are its two row-mode branches.
 type QueryOptions struct {
 	// TextMode requests pgx.QueryExecModeSimpleProtocol — the read/console path's identity type
 	// parsing, never catalog queries.
@@ -41,10 +37,7 @@ func queryArgs(textMode bool, params []any) []any {
 	return params
 }
 
-// runArrayQuery is read.ts's and console.ts's own runQuery({rowMode:'array', ...}) call shape:
-// every row scanned as []*string in column order, nil for SQL NULL. The server-side kill is
-// entirely adapter.go's Cancel (pg_cancel_backend over a side connection) — this function does not
-// and must not try to make the query itself abort (see adapters.RunWithAbortRace).
+// runArrayQuery scans every row as []*string (nil for NULL). The server-side kill is adapter.go's Cancel (pg_cancel_backend on a side connection); this function must not abort the query itself (see adapters.RunWithAbortRace).
 func runArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions) ([][]*string, error) {
 	setCommand(op, sql, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {
@@ -81,10 +74,7 @@ func runArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []
 	})
 }
 
-// streamArrayQuery is runArrayQuery's single-pass twin: instead of materializing every scanned row
-// into a [][]*string only to be transposed into the page builder immediately after, onRow is called
-// once per row, in order, with a []*string the callback owns (safe to retain beyond the call,
-// unlike a slice into a shared backing array).
+// streamArrayQuery calls onRow once per row with a []*string the callback owns (safe to retain), instead of materializing every row.
 func streamArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions, onRow func(row []*string) error) error {
 	setCommand(op, sql, params, opts.LogParams)
 	if err := adapters.CheckNotStarted(ctx); err != nil {

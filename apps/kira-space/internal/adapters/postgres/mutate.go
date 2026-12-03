@@ -10,17 +10,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// literalRenderer adapts sql-mutate.go's LiteralRenderer to the adapters.ValueRenderer shape
-// RenderRowOp expects — preview() never touches params, but the signature still takes one, so
-// this closure just ignores it.
+// literalRenderer adapts LiteralRenderer to adapters.ValueRenderer; preview never touches params.
 func literalRenderer(name string, value *string, _ *[]any) (string, error) {
 	return adapters.LiteralRenderer(name, value)
 }
 
-// nativeEqualityTypes are text-class types whose `=` accepts the displayed text and whose displayed
-// text is not what `::text` yields (char(n) pads, the cast trims). typeClassFor files every
-// type it does not know as text, and many of those (xml, point, polygon, path, ranges, ...) have no
-// `=` operator, so a guard on them fails with "operator does not exist".
+// nativeEqualityTypes: text-class types whose = accepts the displayed text, which differs from ::text (char(n) pads, the cast trims). typeClassFor files unknown types as text, many (xml, point, ranges) without =, so guarding them fails with "operator does not exist".
 var nativeEqualityTypes = regexp.MustCompile(`^(text|character|char|varchar|bpchar|name|uuid|citext|inet|cidr|macaddr8?|bit)\b`)
 
 // expectColumn guards a text-class column of an unknown type through its text form, which is the
@@ -33,9 +28,7 @@ func expectColumn(c model.ColumnMeta, quoted string) (string, bool) {
 	return quoted, true
 }
 
-// resolveTablePath is mutate.ts's own resolveTablePath — postgres's three-segment
-// database/schema/table form, distinct from sql-mutate.go's ResolveDatabaseTablePath (the
-// two-segment form clickhouse/mysql-family/sqlite share).
+// resolveTablePath is the three-segment database/schema/table form; other engines use ResolveDatabaseTablePath.
 func resolveTablePath(path model.NodePath) (schema, table string, err error) {
 	segs, err := adapters.RequirePath(path, "mutate", adapters.AnySeg("database"), adapters.Seg("schema"), adapters.Seg("table"))
 	if err != nil {
@@ -78,16 +71,9 @@ func mutate(ctx context.Context, conn *trackedConn, op *adapters.OpCtx, track Tr
 		return runCommand(ctx, conn, sql, params, op, track, CommandOptions{SuppressCommand: true})
 	}
 
-	// Rollback runs on its own detached, timeout-bounded ctx (RunSQLMutation's own rule) so it
-	// always reaches the server even when the caller's own ctx is already cancelled — the ad-hoc
-	// `_, _ = execCommand("ROLLBACK", nil)` this replaced ran through runCommand's CheckNotStarted,
-	// which refuses outright on an already-cancelled ctx, leaving conn (pinned for this adapter's
-	// lifetime) stuck inside a stale, still-open transaction for whatever op runs on it next.
+	// Rollback runs on a detached, timeout-bounded ctx: runCommand's CheckNotStarted refuses on a cancelled ctx, leaving the pinned conn in a stale open transaction.
 	rollback := func(ctx context.Context) {
-		// Wait for every RunWithAbortRace goroutine this mutate's own statements spawned to
-		// finish touching conn before issuing ROLLBACK on it — otherwise an aborted
-		// statement's own background goroutine (still running conn.Exec) races this cleanup on the
-		// same non-concurrency-safe *pgx.Conn.
+		// Wait for this mutate's RunWithAbortRace goroutines to stop using conn before ROLLBACK; they race it on the non-concurrency-safe *pgx.Conn.
 		conn.waitInFlight()
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), endTransactionTimeout)
 		defer cancel()

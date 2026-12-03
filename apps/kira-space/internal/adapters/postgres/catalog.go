@@ -10,18 +10,10 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// queryExec is catalog.ts's QueryExecutor: every catalog query is routed through it so it stays
-// cancellable and command-logged like any other query (large-database catalog lookups must be
-// cancellable even for a lightweight tree expand). scan is called once per row; the callback
-// pattern replaces TS's typed generic return, since Go has no equivalent way to say "give me T[]"
-// without repeating a struct definition per call site pgx's own reflection-based scanning would
-// still need a `db:"..."` tag for anyway (these queries alias columns as snake_case).
+// queryExec is catalog.ts's QueryExecutor: every catalog query goes through it to stay cancellable and command-logged. scan is called once per row.
 type queryExec func(ctx context.Context, sql string, params []any, scan func(pgx.Rows) error) error
 
-// execFor is adapter.go's own execFor, binding one conn/op/track triple. Like every other query it
-// runs through adapters.RunWithAbortRace on a ctx detached from the op's own: handing the op's ctx
-// to pgx made a cancel close the pinned connection under every later op (F5). The server-side
-// cancel stays Cancel's pg_cancel_backend. scan runs on the query's own goroutine, and never after execFor has returned.
+// execFor binds one conn/op/track triple. Queries run via adapters.RunWithAbortRace on a ctx detached from the op's: passing the op's ctx made a cancel close the pinned connection under later ops. Server-side cancel stays pg_cancel_backend. scan runs on the query's goroutine, never after return.
 func execFor(conn *trackedConn, op *adapters.OpCtx, track TrackQuery) queryExec {
 	return func(ctx context.Context, sql string, params []any, scan func(pgx.Rows) error) error {
 		op.SetCommand(sql)
@@ -296,11 +288,7 @@ func listColumns(ctx context.Context, exec queryExec, schema, table string) ([]m
 	return columns, err
 }
 
-// listSchemaColumns is the SchemaColumns, the schema-wide widening of listColumns above: the same
-// join, minus the relname filter, plus one LEFT JOIN against pg_index to fold in IsPrimaryKey
-// (cheap — a single index lookup, not the full listIndexes/listForeignKeys graph Describe pays
-// for) so a completion source built from this can say "not null, pk" without a second per-relation
-// round trip.
+// listSchemaColumns widens listColumns schema-wide, with one LEFT JOIN on pg_index for IsPrimaryKey (cheap, no full index/FK graph).
 func listSchemaColumns(ctx context.Context, exec queryExec, schema string) ([]model.RelationColumns, error) {
 	byName := map[string]*model.RelationColumns{}
 	var order []string
@@ -425,9 +413,7 @@ func mapConstraintAction(code *string) *string {
 	return &action
 }
 
-// foreignKeyEdge pairs one FK row's rendered meta with the raw schema/table of the *other* table
-// in the edge — model.ForeignKeyMeta only has room for the already-encoded ReferencedPath, and
-// building that string needs databaseSegment, which queryForeignKeyEdges itself does not have.
+// foreignKeyEdge pairs the rendered meta with the other table's raw schema/table; ForeignKeyMeta only holds the encoded ReferencedPath, which needs databaseSegment.
 type foreignKeyEdge struct {
 	meta                              model.ForeignKeyMeta
 	referencedSchema, referencedTable string

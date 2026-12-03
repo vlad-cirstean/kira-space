@@ -17,13 +17,7 @@ func init() {
 	})
 }
 
-// connState is every field Connect/Disconnect write concurrently with an in-flight op reading them
-// — a real, race-detector-confirmed data race, not a theoretical one, the same class already found
-// for the running-query bookkeeping below (tracker's own, unrelated to this state: pgx's own *Conn
-// is not safe for concurrent use, and closing one mid-Query, were Disconnect to race a
-// still-in-flight query, is what tracker.Drain() itself guards against — see its own doc
-// comment). Guarded together via adapters.Guarded; shared with mysqlfamily's identical
-// shape via relational.ConnState.
+// connState holds the fields Connect/Disconnect write while ops read them (a race-detector-confirmed race). Guarded together via adapters.Guarded; shared shape with mysqlfamily via relational.ConnState.
 type connState = relational.ConnState[*ConnSet]
 
 // Adapter is index.ts's PostgresAdapter.
@@ -35,10 +29,7 @@ type Adapter struct {
 	tracker adapters.QueryTracker[RunningQuery]
 }
 
-// setConnSet is Connect's own locked write of ConnSet/Cfg together — assigned before
-// anything is opened, not after the probe succeeds, so the handle is reachable by Disconnect from
-// the instant connSet.Primary() could have opened a socket, and a probe failure (or a dropped
-// session mid-probe) never leaks it.
+// setConnSet writes ConnSet/Cfg together before anything opens, so Disconnect can reach the handle and a probe failure never leaks it.
 func (a *Adapter) setConnSet(connSet *ConnSet, cfg *model.ResolvedConnectionConfig) {
 	a.state.Update(func(s *connState) { s.ConnSet = connSet; s.Cfg = cfg })
 }
@@ -78,9 +69,7 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 			return rows.Scan(&serverVersion, &database, &encoding)
 		})
 	if execErr != nil {
-		// release() must run before Disconnect: Disconnect->ConnSet.CloseAll takes this same
-		// entry's lock, and sync.Mutex isn't reentrant — calling Disconnect while still holding
-		// the lock this call frame acquired above deadlocks the goroutine permanently (F1).
+		// release() must run before Disconnect: CloseAll takes this entry's lock and sync.Mutex is not reentrant.
 		release()
 		_ = a.Disconnect(context.Background())
 		return adapters.ConnectInfo{}, execErr
@@ -100,19 +89,13 @@ func (a *Adapter) Connect(ctx context.Context, cfg model.ResolvedConnectionConfi
 	}, nil
 }
 
-// Disconnect is index.ts's disconnect — relational.Disconnect carries the body shared with
-// mysqlfamily's identical Disconnect: the cancel-then-drain sequencing, nothing else
-// makes RunWithAbortRace's own background goroutines (inFlight's own doc comment) stop touching
-// their connection, and Drain's own wait is bounded by ctx rather than able to block this call for
-// as long as the longest still-running query.
+// Disconnect delegates to relational.Disconnect (shared with mysqlfamily): cancel then drain, Drain bounded by ctx.
 func (a *Adapter) Disconnect(ctx context.Context) error {
 	return relational.Disconnect(ctx, a.tracker.Snapshot(), a.Cancel, a.tracker.Drain, a.state.Load().ConnSet,
 		func(cs *ConnSet, ctx context.Context) { cs.CloseAll(ctx) }, a.clearConnected)
 }
 
-// requireClient returns database's connection together with a release func that must be called
-// exactly once — it holds the per-connection lock ConnSet.Acquire's own doc comment describes for
-// as long as the caller keeps conn (P2 R2).
+// requireClient returns database's connection and a release func to call exactly once; it holds the per-connection lock until then.
 func (a *Adapter) requireClient(ctx context.Context, database string) (*trackedConn, func(), error) {
 	connSet, err := adapters.RequireConnected(a.state.Load().ConnSet)
 	if err != nil {
@@ -203,9 +186,7 @@ var leafObjectKinds = map[string]bool{"sequence": true, "function": true, "view"
 
 // Describe is index.ts's describe.
 func (a *Adapter) Describe(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectMeta, error) {
-	// G2: adapters.RequirePath carries the depth+kind check requireThreeSegmentObjectPath used to
-	// spell out by hand — the object segment stays kind-unconstrained here, same as before, since
-	// Describe reports back whatever Kind it was given rather than filtering on it.
+	// Object segment stays kind-unconstrained: Describe reports back whatever Kind it was given.
 	segs, err := adapters.RequirePath(path, "describe", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectMeta{}, err
@@ -283,9 +264,7 @@ var definitionSupportedKinds = map[string]bool{"table": true, "view": true, "mat
 
 // Definition is index.ts's definition.
 func (a *Adapter) Definition(ctx context.Context, path model.NodePath, op *adapters.OpCtx) (model.ObjectDefinition, error) {
-	// G2: same depth/kind shape as Describe above — the object segment stays unconstrained here
-	// too; definitionSupportedKinds below is a separate, narrower filter Definition applies on top
-	// (fewer kinds than Describe's own leafObjectKinds), not a replacement for it.
+	// Object segment unconstrained as in Describe; definitionSupportedKinds is a narrower filter on top.
 	segs, err := adapters.RequirePath(path, "definition", adapters.Seg("database"), adapters.Seg("schema"), adapters.AnySeg("table"))
 	if err != nil {
 		return model.ObjectDefinition{}, err
@@ -466,10 +445,7 @@ func (a *Adapter) Cancel(ctx context.Context, opID string) (bool, error) {
 	return cancelled, nil
 }
 
-// trackerFor is index.ts's trackerFor: registers the running query and hands back its
-// own release. The identity check in the release closure is what makes a multi-statement op
-// (mutate's BEGIN/…/COMMIT, console's "Run all") correct — an earlier statement settling after a
-// later one has started must not unregister the later one, since both share this one opId.
+// trackerFor registers the running query and returns its release. The identity check lets a multi-statement op's earlier statement settle after a later one started without unregistering it (shared opId).
 func (a *Adapter) trackerFor(opID string) TrackQuery {
 	return a.tracker.TrackerFor(opID)
 }

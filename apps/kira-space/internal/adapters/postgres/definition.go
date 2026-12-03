@@ -172,9 +172,7 @@ func fetchIndexes(ctx context.Context, exec queryExec, oid string) ([]indexDDLRo
 
 type serialSeqRow struct{ col, seq string }
 
-// fetchSerialSequences resolves each column's nextval(...) sequence via pg_get_serial_sequence. The
-// referenced sequence must exist before CREATE TABLE runs, since the column's default resolves its
-// ::regclass cast eagerly.
+// fetchSerialSequences resolves nextval(...) sequences via pg_get_serial_sequence; they must exist before CREATE TABLE (eager ::regclass cast).
 func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname string) ([]serialSeqRow, error) {
 	var serialSequences []serialSeqRow
 	err := exec(ctx, `SELECT format('%I', a.attname) AS col, pg_get_serial_sequence($2::text, a.attname) AS seq
@@ -194,9 +192,7 @@ func fetchSerialSequences(ctx context.Context, exec queryExec, oid string, qname
 	return serialSequences, err
 }
 
-// buildTableStatements composes the CREATE SEQUENCE/TABLE/ALTER statements for objectKind ==
-// "table" and returns them alongside the constraint metas and a note when the table is itself a
-// partition. Statement append order drives the emitted DDL text and must stay exactly as-is.
+// buildTableStatements composes CREATE SEQUENCE/TABLE/ALTER for tables, plus constraint metas and a partition note. Append order drives the DDL text.
 func buildTableStatements(ctx context.Context, exec queryExec, oid string, qname string, m relationMeta) ([]string, []model.ConstraintMeta, []string, error) {
 	columns, err := fetchColumns(ctx, exec, oid)
 	if err != nil {

@@ -1,6 +1,4 @@
-// authmatrix_test.go is the complete suite's own table for postgres. Row 6
-// generalizes across every adapter's own matrix: a permission failure and an authentication
-// failure must get different codes.
+// Complete-suite auth matrix for postgres. Row 6: a permission failure and an authentication failure must get different codes.
 package postgres_test
 
 import (
@@ -32,9 +30,7 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 	const roleName, rolePassword = "p25_leastpriv", "p25_pw"
 	mustExec(t, side, fmt.Sprintf(`CREATE ROLE %s LOGIN PASSWORD '%s'`, roleName, rolePassword))
 	t.Cleanup(func() {
-		// DROP ROLE fails while any privilege is still granted to it, in this database or any
-		// other — both the schema/table grants below and the database-level CONNECT grant have to
-		// go first.
+		// DROP ROLE fails while any privilege remains; revoke table/schema and database CONNECT grants first.
 		mustExec(t, side, `DROP OWNED BY `+roleName)
 		mustExec(t, side, `REVOKE CONNECT ON DATABASE kira_test FROM `+roleName)
 		mustExec(t, side, `DROP ROLE IF EXISTS `+roleName)
@@ -43,9 +39,7 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 	mustExec(t, side, `GRANT USAGE ON SCHEMA app TO `+roleName)
 	mustExec(t, side, `GRANT SELECT ON ALL TABLES IN SCHEMA app TO `+roleName)
 
-	// A throwaway database the least-privilege role has no CONNECT on at all — row 6's whole
-	// point, isolated from the shared "postgres" maintenance database so this never touches a
-	// privilege every other test in this package relies on.
+	// Throwaway database with no CONNECT for the least-privilege role, isolated from the shared maintenance database.
 	const noAccessDB = "p25_no_access"
 	mustExec(t, side, `DROP DATABASE IF EXISTS `+noAccessDB)
 	mustExec(t, side, `CREATE DATABASE `+noAccessDB)
@@ -98,10 +92,7 @@ func TestPostgres_AuthMatrix(t *testing.T) {
 					"region_id = 1", 1,
 				),
 				testsupport.CountMatchesRead(testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "customers"))),
-				// SQLSTATE 42501 (insufficient_privilege) is not in mapError's auth switch
-				// (errors.go:32-37) — the single most valuable new assertion: it pins
-				// a missing GRANT does *not* read as a wrong password, asserted for the first time
-				// past Connect().
+				// SQLSTATE 42501 (insufficient_privilege) is not in mapError's auth switch: pins that a missing GRANT does not read as a wrong password.
 				testsupport.MutateIsRefused(model.MutationPlan{
 					Path: testsupport.NodePath(f.Config.ID, testsupport.Seg("database", "kira_test"), testsupport.Seg("schema", "app"), testsupport.Seg("table", "regions")),
 					Ops: []model.MutationRowOp{{
