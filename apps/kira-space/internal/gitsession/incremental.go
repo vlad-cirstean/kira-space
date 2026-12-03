@@ -16,20 +16,18 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// ErrBranchNotFound is RangeFiles/ReviewFileDiff/MarkFile's own answer when branch does not resolve
-// against the cached refs snapshot — gitrpc maps this to E_BAD_REQUEST.
+// ErrBranchNotFound means branch does not resolve against the cached refs snapshot; gitrpc maps it to
+// E_BAD_REQUEST.
 var ErrBranchNotFound = errors.New("gitsession: branch not found in the ref snapshot")
 
-// ErrUnrelatedHistories is RangeFiles/ReviewFileDiff's own guard for a raw socket client: SPEC's
-// review.resolveBase already keeps the UI from ever reaching an unrelated (base, branch) pair, so
-// this is server-side defence-in-depth, not a state the UI can reach.
+// ErrUnrelatedHistories guards a raw socket client: the UI never reaches an unrelated (base, branch)
+// pair, so this is server-side defence in depth.
 var ErrUnrelatedHistories = errors.New("gitsession: base and branch share no history")
 
-// ErrRangedMarkOnNonText is review.mark's own refusal for a ranges-bearing mark against a file
-// whose current content is not text — there is no line-numbered content to mark a sub-range of.
+// ErrRangedMarkOnNonText refuses a ranged mark on a non-text file: no line numbers to mark.
 var ErrRangedMarkOnNonText = errors.New("gitsession: a ranged mark requires a text file")
 
-// ReviewFileStatus mirrors @kira/git-ipc's own ReviewFileStatus.
+// ReviewFileStatus mirrors @kira/git-ipc's ReviewFileStatus.
 type ReviewFileStatus struct {
 	Kind               string  `json:"kind"` // "none" | "partial" | "full"
 	ChangedSinceReview bool    `json:"changedSinceReview"`
@@ -37,20 +35,20 @@ type ReviewFileStatus struct {
 	ReviewedAtSHA      *string `json:"reviewedAtSha,omitempty"`
 }
 
-// ReviewFileEntry mirrors @kira/git-ipc's own ReviewFileEntry.
+// ReviewFileEntry mirrors @kira/git-ipc's ReviewFileEntry.
 type ReviewFileEntry struct {
 	Change porcelain.FileChange `json:"change"`
 	Review ReviewFileStatus     `json:"review"`
 }
 
-// RangeFilesResult is review.files' own wire result.
+// RangeFilesResult is the review.files wire result.
 type RangeFilesResult struct {
 	BranchTip string            `json:"branchTip"`
 	MergeBase string            `json:"mergeBase"`
 	Files     []ReviewFileEntry `json:"files"`
 }
 
-// ReviewFileDiffResult is review.fileDiff's own wire result.
+// ReviewFileDiffResult is the review.fileDiff wire result.
 type ReviewFileDiffResult struct {
 	Path           string                 `json:"path"`
 	DeltaSource    string                 `json:"deltaSource"`
@@ -59,15 +57,12 @@ type ReviewFileDiffResult struct {
 	LineCount      int                    `json:"lineCount"`
 	ReviewedAtSHA  *string                `json:"reviewedAtSha"`
 
-	// RawPatchBytes is the raw patch size behind Body, never marshaled: gitrpc reports it in a
-	// tooLarge body, as commit.fileDiff does, instead of the encoded JSON size.
+	// RawPatchBytes is the raw patch size behind Body, never marshaled: gitrpc reports it in a tooLarge body.
 	RawPatchBytes int64 `json:"-"`
 }
 
-// reviewFileStatus folds a stored record (or its absence) into the wire's ReviewFileStatus — a
-// record whose State is "partial" with zero ranges (every reviewed line since unmarked) reads as
-// "none": there is nothing left to call partially reviewed, even though the row itself persists
-// (its reviewed_at_sha/blob_oid are still meaningful bookkeeping for the NEXT mark).
+// reviewFileStatus folds a stored record (or its absence) into the wire status. A partial record with
+// zero ranges reads as "none" though its row persists (reviewed_at_sha/blob_oid feed the next mark).
 func reviewFileStatus(rec gitreview.FileRecord, found, changedSinceReview bool) ReviewFileStatus {
 	if !found {
 		return ReviewFileStatus{Kind: "none", ChangedSinceReview: false}
@@ -89,16 +84,13 @@ func reviewFileStatus(rec gitreview.FileRecord, found, changedSinceReview bool) 
 	}
 }
 
-// ReviewFileStatusFor converts a freshly-written FileRecord (review.mark's own return, gitrpc's
-// only external caller) into the wire's ReviewFileStatus. changedSinceReview is always false
-// immediately after a mark, since the record was just re-snapshotted against the branch tip —
-// the record and the tip agree by construction.
+// ReviewFileStatusFor converts a just-written record to wire status; changedSinceReview is always false
+// right after a mark.
 func ReviewFileStatusFor(rec gitreview.FileRecord) ReviewFileStatus {
 	return reviewFileStatus(rec, true, false)
 }
 
-// nonNil guarantees a wire `readonly T[]` is `[]`, never `null` — encoding/json marshals a nil
-// slice as `null`.
+// nonNil keeps a wire `readonly T[]` as `[]`: encoding/json marshals a nil slice as `null`.
 func nonNil[T any](s []T) []T {
 	if s == nil {
 		return []T{}
@@ -107,14 +99,12 @@ func nonNil[T any](s []T) []T {
 }
 
 // mergeBase is `merge-base <base> <branch>`: exit 0 the ancestor sha, exit 1 "unrelated", else a classified
-// error. Cached by ref-name pair (cache.go), dropped whole on refsChanged/invalidateAfterWrite; errors are
-// never cached.
+// error. Cached by ref-name pair (cache.go), dropped on refsChanged/invalidateAfterWrite; errors never cached.
 func (e *RepoEntry) mergeBase(ctx context.Context, base, branch string) (string, bool, error) {
 	if v, ok := e.mergeBases.get(base, branch); ok {
 		return v.sha, v.ok, nil
 	}
-	// captured before the spawn below — see Refs' own identical guard and cacheGeneration's
-	// own doc comment.
+	// Read before the spawn so a concurrent invalidation drops this result (see cacheGeneration).
 	gen := e.cacheGeneration()
 	res, err := e.runAllowingExit(ctx, porcelain.MergeBaseArgs(base, branch), 0, 1)
 	if err != nil {
@@ -137,8 +127,7 @@ func trimTrailingNewline(b []byte) string {
 	return string(bytes.TrimRight(b, "\n"))
 }
 
-// branchTip resolves branch's short name against the CACHED refs snapshot (no extra spawn beyond
-// whatever populated it) — findBranchRef is review.go's own helper.
+// branchTip resolves branch's short name against the cached refs snapshot, no extra spawn.
 func (e *RepoEntry) branchTip(ctx context.Context, branch string) (string, error) {
 	snapshot, err := e.Refs(ctx)
 	if err != nil {
@@ -151,9 +140,8 @@ func (e *RepoEntry) branchTip(ctx context.Context, branch string) (string, error
 	return ref.ObjectID, nil
 }
 
-// blobOID resolves rev:path's blob oid via the cat-file batch session; "" (not an error) when the path does
-// not exist, so "still deleted" compares equal with no special case. A newline in `full` desyncs the
-// one-line-in/one-line-out --batch-check session for all later callers, so route through CheckOneShot.
+// blobOID resolves rev:path's blob oid via the cat-file batch session; "" (not an error) when the path is
+// missing. A newline in `full` desyncs the --batch-check session for later callers, so it takes CheckOneShot.
 func (e *RepoEntry) blobOID(ctx context.Context, rev, path string) (string, error) {
 	session := e.CatFile()
 	if session == nil {
@@ -176,8 +164,8 @@ func (e *RepoEntry) blobOID(ctx context.Context, rev, path string) (string, erro
 	return info.OID, nil
 }
 
-// blobOIDs resolves blob oids for paths in one --batch-check round trip (a hundreds-of-files review paid
-// one per file). "" for missing paths; result matches paths in length and order.
+// blobOIDs resolves oids for paths in one --batch-check round trip, not one per file. "" for missing
+// paths; result matches paths in length and order.
 func (e *RepoEntry) blobOIDs(ctx context.Context, rev string, paths []string) ([]string, error) {
 	if len(paths) == 0 {
 		return nil, nil
@@ -187,9 +175,8 @@ func (e *RepoEntry) blobOIDs(ctx context.Context, rev string, paths []string) ([
 		return nil, ErrRepoTornDown
 	}
 	oids := make([]string, len(paths))
-	// (see blobOID's own doc comment): a
-	// newline anywhere in one path would desync the whole shared --batch-check session for every
-	// index after it in this same CheckMany round trip, not just its own answer.
+	// A newline in one path would desync the shared --batch-check session for every later index in the round
+	// trip (see blobOID), so such paths go through CheckOneShot.
 	var batchRevs []string
 	var batchIndices []int
 	for i, p := range paths {
@@ -198,7 +185,7 @@ func (e *RepoEntry) blobOIDs(ctx context.Context, rev string, paths []string) ([
 			info, err := session.CheckOneShot(ctx, full)
 			if err != nil {
 				if errors.Is(err, catfile.ErrMissing) {
-					continue // oids[i] stays "" — CheckMany's own zero-value-slot contract.
+					continue // missing: oids[i] stays ""
 				}
 				return nil, err
 			}
@@ -243,8 +230,7 @@ func (e *RepoEntry) readCurrentContent(ctx context.Context, rev, path string) (s
 	return info.OID, content, err
 }
 
-// countLines counts a text blob's own line count — the number of '\n' bytes, plus one more when
-// the content does not itself end in one (an unterminated final line is still a line).
+// countLines counts '\n' bytes, plus one when the content does not end in one.
 func countLines(content []byte) int {
 	if len(content) == 0 {
 		return 0
@@ -256,9 +242,8 @@ func countLines(content []byte) int {
 	return n
 }
 
-// readSnapshotSource classifies tip:path as at mark time: ContentAbsent, ContentTooLarge (MaxSnapshotBytes
-// or the cat-file 10 MiB gate), ContentBinary (NUL sniff), else ContentText with content and line count.
-// Other kinds return (kind, nil, 0, nil). Also returns the blob OID whenever content was read.
+// readSnapshotSource classifies tip:path at mark time: ContentAbsent, ContentTooLarge (MaxSnapshotBytes
+// or the cat-file 10 MiB gate), ContentBinary (NUL sniff), else ContentText. The blob OID returns whenever content was read.
 func (e *RepoEntry) readSnapshotSource(ctx context.Context, tip, path string) (gitreview.ContentKind, []byte, int, string, error) {
 	oid, content, err := e.readCurrentContent(ctx, tip, path)
 	if err != nil {
@@ -266,8 +251,7 @@ func (e *RepoEntry) readSnapshotSource(ctx context.Context, tip, path string) (g
 			return gitreview.ContentAbsent, nil, 0, "", nil
 		}
 		if errors.Is(err, catfile.ErrTooLarge) {
-			// Read's own size gate (session.go) still resolves and returns the OID via Check
-			// before skipping the content fetch — oid is valid here, not "".
+			// Read's size gate still returns the OID via Check before skipping content: oid is valid here.
 			return gitreview.ContentTooLarge, nil, 0, oid, nil
 		}
 		return "", nil, 0, "", err
@@ -281,16 +265,13 @@ func (e *RepoEntry) readSnapshotSource(ctx context.Context, tip, path string) (g
 	return gitreview.ContentText, content, countLines(content), oid, nil
 }
 
-// measureCurrentLineCount is the line count of tip:path as MarkFile would snapshot it: 0 unless the
-// blob is readable text.
+// measureCurrentLineCount is tip:path's line count as MarkFile would snapshot it; 0 unless readable text.
 func (e *RepoEntry) measureCurrentLineCount(ctx context.Context, tip, path string) (int, error) {
 	_, _, lineCount, _, err := e.readSnapshotSource(ctx, tip, path)
 	return lineCount, err
 }
 
-// sumHunkDelta is the running total tier-1 arithmetic needs: a file's new line count equals its old
-// line count plus the sum of every hunk's own (NewLines - OldLines), since a diff covering the
-// WHOLE file accounts for every line that moved.
+// sumHunkDelta sums (NewLines - OldLines) over hunks: a whole-file diff accounts for every moved line.
 func sumHunkDelta(hunks []porcelain.DiffHunk) int {
 	total := 0
 	for _, h := range hunks {
@@ -299,8 +280,7 @@ func sumHunkDelta(hunks []porcelain.DiffHunk) int {
 	return total
 }
 
-// deltaResult is FileDelta's own result — three tiers reduced to one shape every caller reads the
-// same way.
+// deltaResult is FileDelta's result: one shape for all three tiers.
 type deltaResult struct {
 	Source           string // "unchanged" | "fast" | "slow" | "snapshotUnavailable"
 	Hunks            []porcelain.DiffHunk
@@ -310,8 +290,8 @@ type deltaResult struct {
 	RawBytes         int64 // raw patch size behind Body; 0 when no diff ran
 }
 
-// parseAndResolve is FileDiff's own marshal-once shape, reused: MaxPatchBytes first (never handed
-// to the parser), then ParseFileDiffBody, then resolveParsedBody's binary-byte-count round trip.
+// parseAndResolve checks MaxPatchBytes first (never handed to the parser), then ParseFileDiffBody, then
+// resolveParsedBody's binary-byte-count round trip.
 func (e *RepoEntry) parseAndResolve(ctx context.Context, raw []byte) (porcelain.ParsedBody, porcelain.FileDiffBody, error) {
 	if int64(len(raw)) > MaxPatchBytes {
 		return porcelain.ParsedBody{}, porcelain.FileDiffBody{
@@ -362,13 +342,12 @@ func (e *RepoEntry) FileDelta(ctx context.Context, branch, path string, rec gitr
 		if err != nil {
 			return deltaResult{}, err
 		}
-		// A too-large patch yields a zero-value ParsedBody, so `rec.LineCount + sumHunkDelta(nil)` would
-		// equal the snapshot's count for a changed file. Measure the real count directly, as the slow and
-		// noSnapshot paths do.
+		// A too-large patch yields a zero ParsedBody, so `rec.LineCount + sumHunkDelta(nil)` would equal the
+		// snapshot's count for a changed file. Measure the real count, as the slow and noSnapshot paths do.
 		currentLineCount := rec.LineCount + sumHunkDelta(parsed.Hunks)
 		if rec.ContentKind != gitreview.ContentText {
-			// A non-text record stores LineCount 0, so hunk arithmetic over it is meaningless
-			// (negative, or 0 for a binary-to-text change): measure the current blob instead.
+			// A non-text record stores LineCount 0, so hunk arithmetic is meaningless (negative, or 0 for a
+			// binary-to-text change): measure the current blob.
 			if currentLineCount, err = e.measureCurrentLineCount(ctx, tip, path); err != nil {
 				return deltaResult{}, err
 			}
@@ -385,9 +364,8 @@ func (e *RepoEntry) FileDelta(ctx context.Context, branch, path string, rec gitr
 		}, nil
 	}
 
-	// Tier 2: exit 1 (unreachable but present, the common rewrite case) or exit 128 (genuinely
-	// pruned) both take the slow path. A missing BRANCH is a different failure and cannot
-	// reach here: the tip was already resolved from the cached refs snapshot before this ran.
+	// Tier 2: exit 1 (unreachable, the common rewrite case) and exit 128 (pruned) both take the slow path.
+	// A missing branch cannot reach here: tip came from the cached refs snapshot.
 	if rec.ContentKind != gitreview.ContentText {
 		measured, merr := e.measureCurrentLineCount(ctx, tip, path)
 		if merr != nil {
@@ -420,7 +398,7 @@ func (e *RepoEntry) FileDelta(ctx context.Context, branch, path string, rec gitr
 	}, nil
 }
 
-// contentDelta is the `diff --no-index` of two in-memory contents (old to new), parsed.
+// contentDelta parses the `diff --no-index` of two in-memory contents (old to new).
 func (e *RepoEntry) contentDelta(ctx context.Context, oldContent, newContent []byte) ([]porcelain.DiffHunk, porcelain.FileDiffBody, int64, error) {
 	files := fileservice.Host()
 	dir, cleanup, err := files.TempDir("", "kira-review-")
@@ -448,8 +426,8 @@ func (e *RepoEntry) contentDelta(ctx context.Context, oldContent, newContent []b
 	return parsed.Hunks, body, int64(len(res.Stdout)), nil
 }
 
-// recordRanges returns rec's ranges in snapshot coordinates — Expand(rec.LineCount) for a "full"
-// record (own "Expand is the only thing that turns [state=full] into a materialised range").
+// recordRanges returns rec's ranges in snapshot coordinates; Expand turns a "full" record into a
+// materialised range.
 func recordRanges(rec gitreview.FileRecord) []gitreview.LineRange {
 	if rec.State == "full" {
 		return gitreview.Expand(rec.LineCount)
@@ -457,9 +435,8 @@ func recordRanges(rec gitreview.FileRecord) []gitreview.LineRange {
 	return rec.Ranges
 }
 
-// rangeFileDiffBody is the <mergeBase>..<branchTip> patch for one file — "mode: range" body,
-// through the EXISTING RepoEntry.diff cache (keyed (mergeBase, tip, path)): two tree oids and a
-// path determine a patch forever, so this is the same cache commit.fileDiff already warms.
+// rangeFileDiffBody is the <mergeBase>..<tip> patch for one file (mode: range), through the RepoEntry.diff
+// cache commit.fileDiff also warms: two tree oids and a path fix a patch forever.
 func (e *RepoEntry) rangeFileDiffBody(ctx context.Context, mergeBase, tip, path string) (porcelain.FileDiffBody, int64, error) {
 	if body, rawBytes, ok := e.diff.get(mergeBase, tip, path); ok {
 		return body, rawBytes, nil
@@ -476,17 +453,15 @@ func (e *RepoEntry) rangeFileDiffBody(ctx context.Context, mergeBase, tip, path 
 	return body, int64(len(raw)), nil
 }
 
-// RangeFiles is review.files' own orchestration: the range's file list — the exact pair
-// CommitDetail already runs, run concurrently — joined against every stored record's tier-0
-// (blob-oid) check, so a per-file "has this changed since you reviewed it" answer costs one pipe
-// round trip, never a diff, for every file that has a record.
+// RangeFiles is review.files: the range's file list joined against each stored record's tier-0 (blob-oid)
+// check, so "changed since reviewed" costs one pipe round trip, never a diff.
 func (e *RepoEntry) RangeFiles(ctx context.Context, base, branch string) (RangeFilesResult, error) {
 	res, _, err := e.rangeFilesRecords(ctx, base, branch)
 	return res, err
 }
 
-// rangeFilesRecords is RangeFiles plus the record each reviewed file resolved to (rename carry-over
-// included), keyed by its current path.
+// rangeFilesRecords is RangeFiles plus each reviewed file's resolved record (rename carry-over
+// included), keyed by current path.
 func (e *RepoEntry) rangeFilesRecords(ctx context.Context, base, branch string) (RangeFilesResult, map[string]gitreview.FileRecord, error) {
 	tip, err := e.branchTip(ctx, branch)
 	if err != nil {
@@ -510,9 +485,7 @@ func (e *RepoEntry) rangeFilesRecords(ctx context.Context, base, branch string) 
 		return RangeFilesResult{}, nil, err
 	}
 
-	// one batched CheckMany round trip for every
-	// changed file that actually has a stored review record, instead of one blobOID round trip per
-	// such file in the loop below.
+	// One batched CheckMany round trip for changed files with a stored record, not one blobOID per file.
 	var needsOID []string
 	for _, ch := range changes {
 		if _, hasRecord := records[ch.Path]; hasRecord || renameSource(records, ch) != "" {
@@ -555,9 +528,8 @@ func (e *RepoEntry) rangeFilesRecords(ctx context.Context, base, branch string) 
 	return RangeFilesResult{BranchTip: tip, MergeBase: mb, Files: entries}, resolved, nil
 }
 
-// renameSource returns the old path whose record a renamed change with no record of its own may
-// inherit, or "". The caller still requires the current blob oid to equal that record's;
-// "copied" never carries.
+// renameSource returns the old path whose record a renamed change with no record of its own may inherit,
+// or "". The caller still requires the current blob oid to equal that record's; "copied" never carries.
 func renameSource(records map[string]gitreview.FileRecord, ch porcelain.FileChange) string {
 	if ch.Kind != porcelain.FileRenamed || ch.OriginalPath == nil {
 		return ""
@@ -571,8 +543,8 @@ func renameSource(records map[string]gitreview.FileRecord, ch porcelain.FileChan
 	return *ch.OriginalPath
 }
 
-// ReviewSnapshotResult is review.snapshot's own payload: the stored text a file had when last
-// reviewed. Kind is "none" (no record) or the record's content kind.
+// ReviewSnapshotResult is the review.snapshot payload: the text a file had when last reviewed. Kind is
+// "none" (no record) or the record's content kind.
 type ReviewSnapshotResult struct {
 	Kind          string  `json:"kind"`
 	Text          *string `json:"text"`
@@ -598,10 +570,8 @@ func (e *RepoEntry) ReviewSnapshot(ctx context.Context, branch, path string) (Re
 	return out, nil
 }
 
-// ReviewFileDiff is review.fileDiff's own orchestration: the delta selection runs in BOTH
-// modes (reviewedRanges needs the projection either way); mode decides only which patch becomes
-// body — the range diff, or the delta FileDelta already computed. deltaSource always describes the
-// projection, never the body.
+// ReviewFileDiff is review.fileDiff: delta selection runs in both modes (reviewedRanges needs the
+// projection); mode picks only the body. deltaSource always describes the projection, never the body.
 func (e *RepoEntry) ReviewFileDiff(ctx context.Context, base, branch, path, mode string) (ReviewFileDiffResult, error) {
 	tip, err := e.branchTip(ctx, branch)
 	if err != nil {
@@ -621,8 +591,8 @@ func (e *RepoEntry) ReviewFileDiff(ctx context.Context, base, branch, path, mode
 	}
 
 	if !found {
-		// noSnapshot: "what changed since you last reviewed" when you never reviewed it IS the
-		// whole range diff — returning an empty body here would be a lie dressed as a degradation.
+		// noSnapshot: "changed since you last reviewed" for a never-reviewed file is the whole range diff; an empty
+		// body would misreport it.
 		rangeBody, rangeBytes, err := e.rangeFileDiffBody(ctx, mb, tip, path)
 		if err != nil {
 			return ReviewFileDiffResult{}, err
@@ -661,10 +631,8 @@ func (e *RepoEntry) ReviewFileDiff(ctx context.Context, base, branch, path, mode
 	}, nil
 }
 
-// normalizeState turns a computed range set into the schema's own (state, ranges) shape: a range
-// set that covers every line of the current file is stored as "full" (a state, not a materialised
-// [1..N] range); anything smaller (including empty — nothing reviewed) is "partial" with its
-// concrete ranges.
+// normalizeState returns "full" (a state, not a materialised [1..N] range) when the ranges cover every
+// line, else "partial" with its ranges (empty too).
 func normalizeState(next []gitreview.LineRange, lineCount int) (string, []gitreview.LineRange) {
 	if lineCount > 0 && gitreview.CountLines(next) == lineCount {
 		return "full", nil
@@ -672,9 +640,8 @@ func normalizeState(next []gitreview.LineRange, lineCount int) (string, []gitrev
 	return "partial", next
 }
 
-// MarkFile is review.mark's whole orchestration, entirely inside Store.Lock(repoID, branch, path)
-// — the whole read-diff-write, including the git work FileDelta and the re-snapshot read do, runs
-// under this file's own keyed mutex, never a database transaction alone.
+// MarkFile is review.mark, run entirely inside Store.Lock(repoID, branch, path): the whole read-diff-write
+// including FileDelta's git work, never a database transaction alone.
 func (e *RepoEntry) MarkFile(ctx context.Context, branch, path string, reviewed bool, ranges []gitreview.LineRange) (gitreview.FileRecord, error) {
 	unlock := e.review.Lock(e.Summary.RepoID, branch, path)
 	defer unlock()
@@ -692,9 +659,8 @@ const (
 	markChunkBytes = 16 << 20
 )
 
-// MarkFiles is MarkFile over several paths with one reviewedAtSha. Records in path order. Lock order:
-// sorted paths, each lock taken just before preparing it and held until the chunk's write. Every other
-// holder takes one path lock, so no cycle.
+// MarkFiles is MarkFile over several paths with one reviewedAtSha, records in path order. Locks go in sorted
+// path order, each taken just before preparing it and held until the chunk's write; others take one, so no cycle.
 func (e *RepoEntry) MarkFiles(ctx context.Context, branch string, paths []string, reviewed bool) ([]gitreview.FileRecord, error) {
 	tip, err := e.branchTip(ctx, branch)
 	if err != nil {
@@ -722,9 +688,8 @@ func (e *RepoEntry) MarkFiles(ctx context.Context, branch string, paths []string
 	return out, nil
 }
 
-// markChunk prepares paths in order until the byte budget fills (at least one), writes them in one
-// PutMany and reports how many it consumed. paths must be a sorted, unique window of the caller's
-// path list; each path's lock is taken just before it is prepared and held until return.
+// markChunk prepares paths in order until the byte budget fills (at least one), writes them in one PutMany
+// and returns the count consumed. paths is a sorted, unique window; each path lock is held until return.
 func (e *RepoEntry) markChunk(ctx context.Context, tip, branch string, paths []string, reviewed bool, recs map[string]gitreview.FileRecord) (int, error) {
 	items := make([]gitreview.PutItem, 0, len(paths))
 	size, consumed := 0, 0
@@ -763,12 +728,9 @@ func (e *RepoEntry) markFileAt(ctx context.Context, tip, branch, path string, re
 	return item.Rec, nil
 }
 
-// prepareMark does everything markFileAt does short of the write: the caller holds path's lock and
-// stores the returned item.
+// prepareMark does markFileAt short of the write: the caller holds path's lock and stores the item.
 func (e *RepoEntry) prepareMark(ctx context.Context, tip, branch, path string, reviewed bool, ranges []gitreview.LineRange) (gitreview.PutItem, error) {
-	// currentOID comes straight off readSnapshotSource's own return now, instead of a second,
-	// separately-spawned blobOID call for the identical tip:path — readCurrentContent's own doc
-	// comment explains why the OID was already sitting there for free.
+	// currentOID comes from readSnapshotSource, saving a second blobOID spawn for the same tip:path.
 	contentKind, content, snapshotLineCount, currentOID, err := e.readSnapshotSource(ctx, tip, path)
 	if err != nil {
 		return gitreview.PutItem{}, err
@@ -799,9 +761,8 @@ func (e *RepoEntry) prepareMark(ctx context.Context, tip, branch, path string, r
 		}
 	}
 
-	// "given absent => whole file" is a state, not a materialized range: Expand(0) is nil for a zero-line
-	// file (deleted, binary, too large, empty), which normalizeState reads as "partial" with no ranges, so
-	// the file could never be marked reviewed. Set directly.
+	// Absent ranges mean the whole file, as a state: Expand(0) is nil for a zero-line file (deleted, binary,
+	// too large, empty), which would read as "partial" with no ranges and never reach reviewed.
 	var state string
 	var storedRanges []gitreview.LineRange
 	if ranges == nil {
@@ -811,8 +772,8 @@ func (e *RepoEntry) prepareMark(ctx context.Context, tip, branch, path string, r
 			state, storedRanges = "partial", nil
 		}
 	} else {
-		// A real ranged mark — only reachable for a text file (ErrRangedMarkOnNonText above), so
-		// normalizeState's own lineCount-based "did this cover everything" check is meaningful here.
+		// Only a text file reaches a ranged mark (ErrRangedMarkOnNonText above), so normalizeState's lineCount
+		// check is meaningful.
 		given := gitreview.ProjectRanges(ranges, nil, currentLineCount)
 		var next []gitreview.LineRange
 		if reviewed {

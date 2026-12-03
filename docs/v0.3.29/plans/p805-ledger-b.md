@@ -1,0 +1,10 @@
+# P805 ledger, Stream B
+
+Comments kept over 2 lines, one entry each; line = first line at the commit that keeps it.
+
+- apps/kira-space/internal/gitsession/incremental.go:312 (4 lines): tier state table: three delta tiers and when each applies.
+- apps/kira-space/internal/gitsession/ops.go:379 (4 lines): RunOp step order: ordered multi-step invariant (lookup, prepare, write, stop on failure, read back).
+- apps/kira-space/internal/gitsession/remote.go:254 (4 lines): RunRemote step order: ordered multi-step invariant (slot, protection, lease, askpass, spawn, readback).
+
+## Cross-stream
+
