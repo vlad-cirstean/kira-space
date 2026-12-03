@@ -10,7 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-// featPair is a remote pair with feat pushed and tracked from x, and y holding the same branch.
+// featPair is a remote pair with feat pushed and tracked from x; y holds the same branch.
 func featPair(r *rig, tag string) remotePair {
 	r.t.Helper()
 	p := newRemotePair(r, tag, map[string]string{"f.txt": "seed\n"})

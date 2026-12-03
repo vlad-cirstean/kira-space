@@ -66,7 +66,7 @@ func TestHistoryClear(t *testing.T) {
 		t.Fatalf("GrpcHistory.Clear leaked: a grpc %d, b grpc %d, b http %d", grpcLen("tab-a"), grpcLen("tab-b"), httpLen("tab-b"))
 	}
 
-	// A relaunch sweeps history of tabs that no longer exist, so only tab-b (open) keeps its rows.
+	// A relaunch sweeps history of tabs that no longer exist; only open tab-b keeps rows.
 	tabB := spacemodel.TabRecord{ID: "tab-b", Path: "p/tab-b", Kind: "http-request", State: json.RawMessage(`{}`), Active: true}
 	if _, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: "w1"}); err != nil {
 		t.Fatal(err)

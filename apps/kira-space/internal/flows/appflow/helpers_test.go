@@ -32,7 +32,7 @@ func importRepo(t *testing.T, app *flowharness.App, dir string) model.CodeRepo {
 	return rec
 }
 
-// cloneWithMain returns a clone at dir of a fresh bare remote holding one commit on main.
+// cloneWithMain returns a clone at dir of a fresh bare remote with one commit on main.
 func cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowharness.Bare) {
 	name := filepath.Base(dir)
 	bare := app.NewBare(name + "-remote")

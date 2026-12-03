@@ -10,8 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
-// TestE2ESeams proves the seams each work once: a Studio session, the approval timeout,
-// the /forms route and the leak oracle.
+// TestE2ESeams proves each seam works once: a Studio session, the approval timeout, the /forms
+// route, the leak oracle.
 func TestE2ESeams(t *testing.T) {
 	const secret = "se&cret value/1"
 	f := newFixture(t, flowharness.WithApprovalTimeout(300*time.Millisecond))

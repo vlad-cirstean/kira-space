@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// The review settings are read after the send and the exec switch after the card, so the answer
-// meets the settings as they are then.
+// Review settings are read after the send and the exec switch after the card, so the answer meets
+// the settings as then.
 
 const settingsExecKey = "e2e-settings-exec"
 

@@ -18,7 +18,7 @@ import (
 
 const writerScript = "mkdir -p /data; dd if=/dev/zero of=/data/f bs=1024 count=1024 2>/dev/null; dd if=/dev/zero of=/rw bs=1024 count=512 2>/dev/null; echo ready; exec sleep 300"
 
-// writer runs a container that writes 1 MiB into vol (when set) and 512 KiB into its own layer.
+// writer runs a container writing 1 MiB into vol (when set) and 512 KiB into its own layer.
 func writer(d *flowharness.Docker, name, vol string) string {
 	stop := 1
 	var host *container.HostConfig

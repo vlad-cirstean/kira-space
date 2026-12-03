@@ -8,7 +8,7 @@ import (
 )
 
 func TestPatchTouchesRestrictedField_CoversEveryPatchField(t *testing.T) {
-	// Presence, not the map's zero value, is what counts: every field needs an explicit entry.
+	// Presence, not the map's zero value, counts: every field needs an explicit entry.
 	knownFields := map[string]bool{
 		"WorktreePrepareScript": true,
 		"WorktreeBasePath":      true,

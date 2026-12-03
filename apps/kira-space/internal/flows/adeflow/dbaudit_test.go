@@ -283,7 +283,7 @@ func TestDbAuditTrail(t *testing.T) {
 		t.Fatalf("rows of other tasks = %d (%v), want 0", rows, err)
 	}
 
-	// 9. A parked call survives a restart as a settled row, never running or pending.
+	// 9. A parked call survives a restart as a settled row, not running or pending.
 	ch = callTool(sess, "run_query", args(insert, "write", nil))
 	pendingItem(t, app)
 	app.Restart()

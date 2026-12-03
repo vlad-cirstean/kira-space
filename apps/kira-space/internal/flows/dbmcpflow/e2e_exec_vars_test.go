@@ -12,7 +12,7 @@ import (
 )
 
 // Backend half of tests/ui/studio/e2e-exec-vars.spec.ts (contract e2e-exec-vars): saved variables
-// fill an exec curl request through {{plain.name}} and {{secret.name}}.
+// fill an exec curl via {{plain.name}} and {{secret.name}}.
 
 const execVarsKey = "e2e-exec-vars"
 

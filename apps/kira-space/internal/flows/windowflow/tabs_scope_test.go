@@ -20,7 +20,8 @@ func sTab(id string, order int, active bool) model.TabRecord {
 	return model.TabRecord{ID: id, Path: "repo/" + id, Kind: "repo-graph", State: json.RawMessage(`{}`), Order: order, Active: active, WorkspaceID: &ws}
 }
 
-// Backend half of tests/ui/tabs-scope-db.spec.ts. One tab store holds repository and database kinds.
+// Backend half of tests/ui/tabs-scope-db.spec.ts: one tab store holds repository and database
+// kinds.
 func TestTabsScope(t *testing.T) {
 	app := flowharness.New(t)
 	for _, key := range []string{"A", "B"} {

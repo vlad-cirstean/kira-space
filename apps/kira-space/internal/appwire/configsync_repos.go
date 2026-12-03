@@ -6,7 +6,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
-// repoSyncFiles adapts repo config and the code repositories to configsync.RepoFiles; configsync never imports repocfg.
+// repoSyncFiles adapts repo config and code repositories to configsync.RepoFiles, so configsync
+// never imports repocfg.
 type repoSyncFiles struct {
 	store *repocfg.Store
 	repos *repos.Repos

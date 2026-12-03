@@ -44,7 +44,8 @@ var usageMask = flowharness.Mask("resetsAt", "updatedAt")
 
 func TestUserStatusLineFromAppSettings(t *testing.T) {
 	app := newApp(t)
-	// A statusline in the user's own Claude settings is never read: only the app's settings supply one.
+	// A statusline in the user's own Claude settings is never read; only the app's settings supply
+	// one.
 	userFile := filepath.Join(app.Home, ".claude", "settings.json")
 	userBody := `{"statusLine":{"type":"command","command":"printf USER","padding":2}}`
 	writeFile(t, userFile, userBody)

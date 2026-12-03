@@ -82,7 +82,7 @@ func waitOp(t *testing.T, app *flowharness.App, opID string) oplog.Record {
 	}
 }
 
-// waitOpUpdate waits for the op-log update event that closes opID; it fires for incognito ops too.
+// waitOpUpdate waits for the op-log update event closing opID; incognito ops fire it too.
 func waitOpUpdate(t *testing.T, app *flowharness.App, opID string) {
 	t.Helper()
 	app.Events.Wait(t, bridge.ChannelOpUpdate, func(e flowharness.Event) bool {

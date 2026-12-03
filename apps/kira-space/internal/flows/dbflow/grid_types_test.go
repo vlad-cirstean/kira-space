@@ -89,7 +89,7 @@ func TestGridCopyInsertReplayPostgres(t *testing.T) {
 			t.Fatalf("column %d bin typeClass = %q, want binary", i, c.TypeClass)
 		}
 	}
-	// The UI names the table app.composite_pk (its mock tree); the clone replaces only that name.
+	// The UI names the table app.composite_pk (its mock tree); the clone replaces that name only.
 	insert := insertText("postgres", "app.composite_pk", page.Columns, page.Rows)
 	app.Contract(t, "studio-copy-insert", "columns", insertColumns(page.Columns))
 	app.Contract(t, "studio-copy-insert", "rows", page.Rows, contractMask)

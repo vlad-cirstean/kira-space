@@ -14,7 +14,7 @@ const flatSpec = "  - id: spec\n    name: Spec\n    kind: manual\n    status: to
 
 var taskMask = flowharness.Mask("id", "createdAt", "branchIds", "taskId", "branchId", "startedAt", "finishedAt", "sessionId", "exitCode", "updatedAt")
 
-// flatFlow is a manual spec, an agent, a review and a script: one step of each kind.
+// flatFlow has one step of each kind: manual spec, agent, review, script.
 func flatFlow() string {
 	return flatSpec + agentStep("implement", "") + rvStep("implementer") + scriptStep("release", "'exit 0'")
 }

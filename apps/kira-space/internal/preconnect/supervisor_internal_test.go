@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// Lowers settleWindow/killGrace so the sidecar and kill-escalation tests in supervisor_test.go
-// don't each cost 2s of wall clock.
+// Lowers settleWindow/killGrace so supervisor_test.go's sidecar and kill-escalation tests skip 2s
+// of wall clock each.
 func init() {
 	settleWindow = 80 * time.Millisecond
 	killGrace = 120 * time.Millisecond
