@@ -65,13 +65,10 @@ const (
 	FrozenCoordinatorPort = 0
 )
 
-// FreezeCoordinator is kafka.backend.spec.ts's own freezeCoordinator, ported: a fresh
-// Testcontainers Docker-assigned hostname and host-mapped port every run, embedded both as a
-// structured row (a single "host:port" string) and as two separate fields inside the definition's
-// own JSON statements text (kafka/definition.go's own doc.Coordinator.Host/.Port) — each needs its
-// own substitution. Frozen at record time (not just at comparison time, unlike a
-// run-to-run-*stable* value like serverVersion) because a write-mode regeneration must capture a
-// fixture that stays stable across every future run, not just this one.
+// FreezeCoordinator is kafka.backend.spec.ts's freezeCoordinator: Testcontainers assigns a new hostname and
+// port each run, embedded in a structured row ("host:port") and as two fields inside the definition's
+// statements JSON (kafka/definition.go doc.Coordinator.Host/.Port), each needing its own substitution.
+// Frozen at record time so a regenerated fixture stays stable.
 func FreezeCoordinator(d model.ObjectDefinition) model.ObjectDefinition {
 	sections := make([]model.DefinitionSection, len(d.Sections))
 	for i, sec := range d.Sections {
@@ -112,14 +109,11 @@ const FrozenQueueEpoch = "1700000000"
 
 var queueEpochPattern = regexp.MustCompile(`\d{10}`)
 
-// FreezeQueueTimestamps freezes CreatedTimestamp/LastModifiedTimestamp, LocalStack's epoch-seconds
-// wall clock stamped at queue creation, embedded as raw JSON text (a statement) and as structured
-// DefinitionSectionRows; both need the same substitution. The statements-text replacement is a
-// blind global 10-digit-run regexp, not a structural patch, matching the TS original: it also
-// overwrites the first 10 digits of LocalStack's 12-zero fake account id in QueueArn, harmless since
-// the value is identical and identically mangled on both compared sides. Reproducing the original
-// byte for byte keeps the two comparable once canonicalizeJSONTextEntries reorders the JSON
-// object's keys (see sqs/definition.go).
+// FreezeQueueTimestamps freezes CreatedTimestamp/LastModifiedTimestamp (LocalStack epoch seconds), present
+// as raw JSON text (a statement) and in DefinitionSectionRows. The statements replacement is a blind global
+// 10-digit-run regexp like the TS original; it also mangles the 12-zero fake account id's first 10 digits
+// in QueueArn, identically on both compared sides. It stays byte-identical to the original so the two
+// compare after canonicalizeJSONTextEntries reorders keys (see sqs/definition.go).
 func FreezeQueueTimestamps(def model.ObjectDefinition) model.ObjectDefinition {
 	statements := make([]string, len(def.Statements))
 	for i, s := range def.Statements {
@@ -152,11 +146,9 @@ const (
 	FrozenUpdatedAt = "2024-01-01T00:00:00.000Z"
 )
 
-// FrozenConnectionSummary is the shape every committed fixture's connectionsList/connectionsConnect
-// snapshot freezes a model.ConnectionSummary into — field order matches the committed fixtures
-// exactly (id, sortOrder, createdAt, updatedAt, name, kind, ...), which is the TypeScript spec's
-// own connectionSummaryOf() output order, not model.ConnectionSummary's Go field order (the two
-// differ; this type exists so the JSON this package writes doesn't have to care).
+// FrozenConnectionSummary is the shape a committed fixture's connectionsList/connectionsConnect snapshot
+// freezes a model.ConnectionSummary into. Field order follows the TypeScript spec's connectionSummaryOf()
+// output (id, sortOrder, createdAt, ...), not model.ConnectionSummary's Go order.
 type FrozenConnectionSummary struct {
 	ID                string         `json:"id"`
 	SortOrder         int            `json:"sortOrder"`
@@ -215,13 +207,10 @@ func FreezeConnectionState(s model.ConnectionState) model.ConnectionState {
 	return s
 }
 
-// continuationTokenPlaceholder is what MaskContinuationTokens substitutes for a keyset page's
-// nextToken/prevToken. The deleted TypeScript engine's sql-text.ts computed the same conceptual
-// fingerprint from its own JS object shape, and nothing requires the two encodings to serialize to
-// identical bytes — sqltext.go's own doc comment on RequestFingerprint already says so:
-// "Deterministic within a process is all that is required — a token is only ever decoded by the
-// process that minted it." A frontend spec never re-derives this value either; it only ever passes
-// a captured token back verbatim.
+// continuationTokenPlaceholder replaces a keyset page's nextToken/prevToken in MaskContinuationTokens. The
+// two engines' fingerprints need not serialize identically (sqltext.go's RequestFingerprint: a token is
+// only decoded by the process that minted it), and a frontend spec only passes a captured token back
+// verbatim.
 const continuationTokenPlaceholder = "<token>"
 
 // serverVersionPlaceholder is what MaskContinuationTokens substitutes for a "serverVersion" value.

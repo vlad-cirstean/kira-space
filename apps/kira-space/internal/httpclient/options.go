@@ -10,11 +10,9 @@ import (
 	"time"
 )
 
-// Options is one send's resolved client configuration. Every field is a pointer and
-// nil means "this package's own default" — never the type's zero value, which for SSLVerify would
-// mean "verification off". bridge/http.go always passes a fully-populated Options (resolved
-// against model.ApiSettings, packages/shared/domain/settings.ts's own apiSettingsSchema); the nil
-// handling exists for this package's own tests and for any future direct caller.
+// Options is one send's resolved configuration. Every field is a pointer; nil means this package's default,
+// never the zero value (which would turn SSLVerify off). bridge/http.go always passes a fully populated
+// Options (from model.ApiSettings); nil handling serves tests and direct callers.
 type Options struct {
 	HTTPVersion      *string `json:"httpVersion,omitempty"` // "1.1" | "2"
 	RequestTimeoutMs *int    `json:"requestTimeoutMs,omitempty"`
@@ -26,14 +24,10 @@ type Options struct {
 	// Ephemeral routes this send's cookies to a throwaway jar instead of the shared one — set by
 	// bridge/http.go for an incognito tab (cookies.go). Never surfaced in Settings.
 	Ephemeral bool `json:"ephemeral,omitempty"`
-	// WireMask: bridge/http.go builds this from the secrets stage 2 substituted (apivars.UsedSecret
-	// has already been resolved by the time it calls Send) and passes it in so wire.go's
-	// capWireText can mask a body BEFORE truncating it to the cap, never after. Masking only after
-	// capping (the old order — mask the whole already-built WireExchange.Request in
-	// bridge/http.go's maskSecrets) can leave an unmasked secret prefix when the secret straddles
-	// the cut: the kept bytes no longer match the full registered pattern, so the replacer can't
-	// find it. httpclient never sees apivars.UsedSecret directly — only this already-built stdlib
-	// Replacer — so this package takes on no dependency on apivars. Never populated from IPC JSON.
+	// WireMask is built by bridge/http.go from the secrets stage 2 substituted, so wire.go's capWireText
+	// masks a body before truncating it: masking after the cap leaves an unmasked prefix when a secret
+	// straddles the cut. httpclient sees only this stdlib Replacer, not apivars.UsedSecret, so it has no
+	// apivars dependency. Never populated from IPC JSON.
 	WireMask *strings.Replacer `json:"-"`
 	// RedirectGuard vets each redirect target before it is followed; an error stops the chain and
 	// fails the send. Only the agent request path sets it. Never populated from IPC JSON.
@@ -53,13 +47,10 @@ type resolved struct {
 	redirectGuard    func(next *url.URL) error
 }
 
-// normalize resolves every field to a concrete value, clamping to the same bounds
-// packages/shared/domain/settings.ts's REQUEST_TIMEOUT_MS_RANGE/MAX_RESPONSE_MB_RANGE/
-// MAX_REDIRECTS_RANGE state — a value out of range reaches here only via a hand-edited or stored
-// tab row, never the dialog's own bounded inputs, so clamping (not rejecting) is what keeps a send
-// working rather than failing on stale local state. Every default below must equal
-// model.DefaultSettings().Api field for field — internal/storage/ model/settings.go states the
-// same coupling back at this file, since neither package may import the other.
+// normalize resolves every field to a concrete value, clamping to settings.ts's REQUEST_TIMEOUT_MS_RANGE,
+// MAX_RESPONSE_MB_RANGE and MAX_REDIRECTS_RANGE (out-of-range values come only from hand-edited or stored
+// rows, so clamping keeps a send working). Defaults must equal model.DefaultSettings().Api field for field;
+// neither package may import the other.
 func (o Options) normalize() resolved {
 	r := resolved{
 		http1:            false,
@@ -178,19 +169,12 @@ func checkRedirectFor(r resolved) func(*http.Request, []*http.Request) error {
 			hl.closeHop(req.Response, req.URL.String())
 		}
 
-		// net/http's redirect machinery re-copies every header from the *original* request onto
-		// each new hop (makeHeadersCopier closes over ireq, not the previous hop's request),
-		// stripping only Authorization/WWW-Authenticate/Cookie/Cookie2 when the host changed from
-		// the original. A saved request's own custom headers — X-Api-Key, PRIVATE-TOKEN,
-		// X-Amz-Security-Token and the like are at least as common in this app's requests as
-		// Authorization — would otherwise silently follow a redirect to a different host,
-		// replaying a secret to whatever answered the redirect. Comparing only against the
-		// immediately-previous hop misses A -> B -> B — the second hop is same-host relative to
-		// B, but the headers being carried were re-copied from the *original* A request, so what
-		// matters is whether the current hop differs from the original, not from the previous one.
-		// Since net/http always re-copies from the original, comparing every hop against via[0]
-		// here is both correct and sufficient — no separate "stay stripped once crossed" state
-		// needed.
+		// net/http re-copies every header from the original request onto each hop (makeHeadersCopier closes
+		// over ireq), stripping only Authorization/WWW-Authenticate/Cookie/Cookie2 when the host changed
+		// from the original. Custom headers (X-Api-Key, PRIVATE-TOKEN, X-Amz-Security-Token) would follow a
+		// redirect to another host and replay a secret. Every hop is compared against via[0], not the
+		// previous hop: A -> B -> B is same-host relative to B, but the headers came from A. No "stay
+		// stripped" state is needed.
 		if len(via) > 0 {
 			stripOnOriginChange(req, via[0].URL)
 		}

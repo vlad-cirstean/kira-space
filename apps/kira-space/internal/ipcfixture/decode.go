@@ -6,11 +6,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
 
-// The four LogicalPage variants, ported field-for-field from tests/ipc/support/types.ts. Each
-// reuses page.ColumnDescriptor/page.PagePosition directly rather than redeclaring them — those
-// already carry the exact JSON tags and field order the fixtures were captured against.
-// truncatedRows (types.ts) is a tests/ui/-only field decodePage() itself never produces; this
-// package, like the TypeScript decoder it replaces, does not emit it either.
+// The four LogicalPage variants, field for field from tests/ipc/support/types.ts, reusing
+// page.ColumnDescriptor/page.PagePosition (same JSON tags and order as the fixtures). truncatedRows is a
+// tests/ui-only field decodePage never produces.
 
 // LogicalTabularPage is types.ts's LogicalTabularPage.
 type LogicalTabularPage struct {

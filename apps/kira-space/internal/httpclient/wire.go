@@ -1,8 +1,6 @@
-// wire.go is the whole rendering: "raw" is rendered in Go from the real *http.Request and
-// *http.Response, never captured from the wire (measured capture unavailable) and never
-// reconstructed in the renderer (measured the dump reflects transport-added facts a
-// TypeScript reconstruction cannot know). The request half is exact; the response half is an
-// explicitly labelled reconstruction — the fidelity value says which.
+// wire.go renders "raw" in Go from the real *http.Request and *http.Response: wire capture is unavailable
+// and a renderer reconstruction cannot know transport-added facts. The request half is exact; the response
+// half is a labelled reconstruction (the fidelity value says which).
 package httpclient
 
 import (
@@ -49,12 +47,9 @@ func classifyFidelity(resp *http.Response, httpReq *http.Request) string {
 	return "exact"
 }
 
-// capWireText applies the cap to a free-form buffer (raw/code/urlencoded bodies) — truncated with
-// a visible marker naming exactly how much was cut, never silently. mask runs BEFORE the cap, never
-// after. A secret straddling the cut byte would otherwise leave the kept prefix not matching the
-// replacer's full registered pattern, so masking the already-truncated text (the old call order, in
-// bridge/http.go's maskSecrets) could leave an unmasked secret prefix on the wire pane. mask is nil
-// in every context with no secret to mask (the common case) or in wire_test.go's own direct calls.
+// capWireText caps a free-form buffer (raw/code/urlencoded bodies) with a visible marker naming how much
+// was cut. mask runs before the cap: a secret straddling the cut would leave an unmasked prefix. mask is
+// nil when there is no secret to mask.
 func capWireText(s string, mask *strings.Replacer) (string, bool) {
 	if mask != nil {
 		s = mask.Replace(s)
@@ -81,11 +76,9 @@ func binaryMarker(n int64, name string) string {
 	return fmt.Sprintf("[… %d bytes of %s …]", n, name)
 }
 
-// renderRequestBody is the per-mode dispatch, run over the exact same Body/formBoundary Send just
-// used to build the real request — never a resolved or renderer-derived value. fileContentLength
-// is httpReq.ContentLength for a `file` body: buildFile's own os.Stat already resolved it once: the
-// "the Content-Length in the head is always the real one" invariant extended to the marker's count,
-// rather than a second, possibly-racing os.Stat here.
+// renderRequestBody dispatches per mode over the Body/formBoundary Send used to build the real request.
+// fileContentLength is httpReq.ContentLength for a `file` body, already resolved by buildFile's os.Stat, so
+// the head's Content-Length matches the marker's count without a racing second Stat.
 func renderRequestBody(body Body, formBoundary string, fileContentLength int64, mask *strings.Replacer) (text string, elided bool, err error) {
 	mode := body.Mode
 	if mode == "" {

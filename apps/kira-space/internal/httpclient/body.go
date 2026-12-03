@@ -1,8 +1,7 @@
-// body.go is the file: one serializer per request-body mode, turning a Body into
-// what net/http needs — a reader, a working GetBody for 307/308 replay, an exact
-// Content-Length so nothing here is ever sent chunked, and the mode's default Content-Type
-// (client.go's Send applies the precedence over it). No dependency: mime/multipart's own
-// deterministic framing for a fixed boundary is what makes the multipart dry run possible.
+// body.go has one serializer per request-body mode, giving net/http a reader, a working GetBody for 307/308
+// replay, an exact Content-Length (never chunked) and the mode's default Content-Type (client.go's Send
+// applies the precedence). mime/multipart's deterministic framing for a fixed boundary enables the
+// multipart dry run.
 package httpclient
 
 import (
@@ -76,11 +75,9 @@ type Body struct {
 	File         string      `json:"file"`
 }
 
-// buildBody turns a Body into what net/http needs. contentType is the default this mode implies;
-// length is exact, never -1, so nothing here is ever sent chunked. formBoundary is the boundary
-// a formdata body must use — client.go's Content-Type precedence resolves it (the user's own
-// header's boundary parameter, or a freshly minted one) before calling this; every other mode
-// ignores it.
+// buildBody turns a Body into what net/http needs. contentType is the mode's default; length is exact,
+// never -1. formBoundary (resolved by client.go's Content-Type precedence: the user's header boundary or a
+// fresh one) applies to formdata only.
 func buildBody(b Body, formBoundary string) (
 	body io.ReadCloser, getBody func() (io.ReadCloser, error), length int64, contentType string, err error,
 ) {
@@ -126,14 +123,10 @@ func buildCode(code, codeLanguage string) (io.ReadCloser, func() (io.ReadCloser,
 		int64(len(code)), contentTypeByCodeLanguage[codeLanguage], nil
 }
 
-// buildURLEncoded hand-writes the encoder rather than reusing url.Values.Encode: that sorts keys,
-// silently rewriting a user's field order, and cannot express a disabled row (the renderer already
-// dropped those before this ever runs). url.QueryEscape encodes a space as '+', which is correct in
-// an application/x-www-form-urlencoded body — the deliberate opposite of
-// views/httprequest/url.ts's buildQuery, which encodeURIComponents a query-string space as '%20'.
-// The two encoders differ on purpose; neither is "fixed" into the other. encodeURLEncodedFields is
-// buildURLEncoded's own encoder, factored out so wire.go's rendering can render the *encoded*
-// string — the one that goes out — without a second encoder that could drift from this one.
+// buildURLEncoded hand-writes the encoder: url.Values.Encode sorts keys (rewriting the user's field order)
+// and cannot express a disabled row (already dropped by the renderer). url.QueryEscape's '+' for a space is
+// right for an application/x-www-form-urlencoded body, deliberately unlike url.ts's buildQuery ('%20').
+// encodeURLEncodedFields is the shared encoder so wire.go renders the exact string sent.
 func encodeURLEncodedFields(fields []Field) (string, error) {
 	parts := make([]string, 0, len(fields))
 	for _, f := range fields {
@@ -278,13 +271,11 @@ func multipartLength(parts []formPart, boundary string) (int64, error) {
 	return cw.n, nil
 }
 
-// streamFormData is the real pass: written into an io.Pipe by one goroutine so the caller can
-// start reading before every part is ready, streaming each file straight from disk rather
-// than buffering it. io.CopyN with the size prepareFormParts already resolved means a file that
-// shrank in between fails loudly (io.ErrUnexpectedEOF, propagated via CloseWithError) and a file
-// that grew is truncated to the counted size — either way the bytes sent match Content-Length.
-// The goroutine never outlives the request: it exits on its own first write error, and
-// cancelling the request closes pr, which turns the next write into io.ErrClosedPipe.
+// streamFormData is the real pass: one goroutine writes into an io.Pipe so the caller reads before every
+// part is ready, streaming files from disk. io.CopyN with prepareFormParts' size makes a shrunk file fail
+// loudly (io.ErrUnexpectedEOF via CloseWithError) and truncates a grown one, so bytes sent match
+// Content-Length. The goroutine exits on its first write error; cancelling closes pr, turning the next
+// write into io.ErrClosedPipe.
 func streamFormData(parts []formPart, boundary string) *io.PipeReader {
 	pr, pw := io.Pipe()
 	go func() {

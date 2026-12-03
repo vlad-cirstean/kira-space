@@ -164,20 +164,13 @@ func approxDescriptorBytes(files *protoregistry.Files) int64 {
 	return total
 }
 
-// cacheKey excludes metadata *values* on purpose: reflection's own resolved metadata used to be
-// hashed in full, so a dynamic value substituted fresh per call (e.g. {{$guid}} in an auth header)
-// minted a brand-new key on every single call, guaranteeing a cache miss — defeating the
-// documented "a Call following a Describe on the same Source costs no second reflection round trip"
-// property for any Source using one. Metadata *names* stay in the key (a plausible, cheap signal
-// that two calls address genuinely different schemas, e.g. a tenant-routing header), only the value
-// each name resolved to is dropped. Mode-aware, hashing only the fields the Source doc above says
-// are meaningful for that mode. Target/TLS/Metadata are reflection-only, ProtoPath/ImportPaths are
-// proto-only — hashing both regardless of mode meant Describe (bridge/grpc.go's
-// resolveGrpcSource, which sends proto mode's target unresolved and metadata as nil) and Call
-// (resolveGrpcCallSource, which sends the real resolved target and metadata rows) landed on
-// different keys for the very same proto Source whenever the target has a {{ref}} or there is any
-// metadata row — the normal case. InvalidateCache is only ever called from Describe, so Call's
-// entry was never invalidated by Reload in proto mode.
+// cacheKey excludes metadata values: a per-call dynamic value (e.g. {{$guid}} in an auth header) would mint
+// a new key every call and defeat "a Call following a Describe on the same Source costs no second
+// reflection round trip". Metadata names stay in the key (a cheap signal of a different schema, e.g. a
+// tenant header). The key is mode-aware: Target/TLS/Metadata are reflection-only, ProtoPath/ImportPaths
+// proto-only. Hashing both regardless of mode gave Describe (resolveGrpcSource: unresolved target, nil
+// metadata) and Call (resolveGrpcCallSource: resolved ones) different keys for one proto Source, so
+// Reload's InvalidateCache (Describe only) missed Call's entry.
 func cacheKey(src Source) string {
 	h := sha256.New()
 	fmt.Fprintf(h, "%s\x00", src.Mode)

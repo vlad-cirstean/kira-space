@@ -26,11 +26,9 @@ const (
 	byFilename
 )
 
-// fetchWith runs one reflection request/response round trip — send, receive, then either the
-// error the server returned or the file descriptor bytes — the shape v1Transport.fetch and
-// v1AlphaTransport.fetch shared exactly except for their own generated Req/Resp package.
-// getError reports whether resp carries an ErrorResponse; getFiles extracts the
-// FileDescriptorProto bytes, nil when the response carried neither.
+// fetchWith runs one reflection request/response round trip (send, receive, then the server's error or the
+// file descriptor bytes), shared by v1Transport.fetch and v1AlphaTransport.fetch. getError reports an
+// ErrorResponse; getFiles extracts the FileDescriptorProto bytes (nil if neither).
 func fetchWith[Req, Resp any](
 	send func(Req) error, recv func() (Resp, error), req Req,
 	getError func(Resp) (code int32, msg string, ok bool),
@@ -53,11 +51,9 @@ func fetchWith[Req, Resp any](
 	return files, nil
 }
 
-// listServicesWith runs one reflection ListServices request/response round trip — the shape
-// v1Transport.listServices and v1AlphaTransport.listServices shared exactly except for their own
-// generated Req/Resp package and (v1alpha) an extra type conversion. getError reports
-// an ErrorResponse; getServices converts resp's own service list into v1's ServiceResponse shape,
-// nil when the response carried neither.
+// listServicesWith runs one ListServices round trip, shared by both transports (v1alpha needs a type
+// conversion). getError reports an ErrorResponse; getServices converts the service list to v1's
+// ServiceResponse (nil if neither).
 func listServicesWith[Req, Resp any](
 	send func(Req) error, recv func() (Resp, error), req Req,
 	getError func(Resp) (code int32, msg string, ok bool),
@@ -228,12 +224,9 @@ func filterServiceNames(services []*grpc_reflection_v1.ServiceResponse) []string
 	return out
 }
 
-// defaultReflectionTimeout bounds a whole reflection resolution (negotiate, ListServices, every
-// FileContainingSymbol/FileByFilename fetch and link) — Describe calls grpcclient.Describe
-// directly, not through the RunOp/Stop path, so nothing else in this package ever cancels a
-// reflection stream a server accepts and then never answers. Without this, that leaves the
-// goroutine and connection blocked forever and the UI spinner never ends. A var, not a const, so
-// reflect_test.go can lower it for a bounded regression test without a real 30s wait.
+// defaultReflectionTimeout bounds a whole reflection resolution: Describe calls grpcclient.Describe
+// directly, not through RunOp/Stop, so nothing else cancels a stream a server accepts and never answers
+// (the goroutine, connection and UI spinner would hang forever). A var so reflect_test.go can lower it.
 var defaultReflectionTimeout = 15 * time.Second
 
 // resolveReflection is the reflection source: one ServerReflectionInfo bidi stream, ListServices,
@@ -374,11 +367,9 @@ func (l *linker) link(path string) error {
 	return nil
 }
 
-// negotiateAndListServices tries v1 first — opening the stream and sending ListServices — and
-// falls back to v1alpha on codes.Unimplemented from either step, the same negotiation
-// grpcreflect.NewClientAuto performs, here in ~20 lines rather than a third-party dependency. The
-// service list comes back alongside the chosen transport so the one ListServices round trip this
-// negotiation needs is never repeated.
+// negotiateAndListServices tries v1 first (open stream, ListServices) and falls back to v1alpha on
+// codes.Unimplemented from either step, as grpcreflect.NewClientAuto does, without the dependency. The
+// service list returns with the transport so the round trip is not repeated.
 func negotiateAndListServices(ctx context.Context, conn *grpc.ClientConn) (reflectionTransport, string, []string, error) {
 	v1, services, err := retryOnTransportGlitch(ctx, func() (*v1Transport, []string, error) {
 		v1, err := newV1Transport(ctx, conn)
@@ -409,34 +400,23 @@ func negotiateAndListServices(ctx context.Context, conn *grpc.ClientConn) (refle
 	return v1alpha, "reflection-v1alpha", services, nil
 }
 
-// firstRPCGlitchRetries bounds retryOnTransportGlitch's retries of an early reflection round trip
-// on a fresh connection. Direct instrumentation (not committed) pinned the failure to the v1alpha
-// round trip specifically — v1's own negotiation answered a well-formed Unimplemented in under
-// 1ms in every failing run, so the race is in whichever reflection RPC follows shortly after
-// connection dial, not literally "the first one"; both v1's and v1alpha's own round trips go
-// through the same retry for that reason. 4 retries with firstRPCGlitchDelay measured 0 failures
-// across 1000 in-process iterations under the same stressor (baseline: 4/500 with no fix).
+// firstRPCGlitchRetries bounds retryOnTransportGlitch on an early reflection round trip over a fresh
+// connection. Instrumentation put the failure in the v1alpha round trip (v1's Unimplemented answered in
+// under 1ms every time): the race is in whichever reflection RPC follows the dial, so both transports
+// retry. 4 retries gave 0 failures in 1000 stressed runs (4/500 without).
 const firstRPCGlitchRetries = 4
 
-// firstRPCGlitchDelay is the pause retryOnTransportGlitch takes before a retry — long enough to
-// let the connection's own transport goroutines get scheduled once under this container's
-// own worst observed contention (a synthetic all-cores CPU stressor); an immediate (no-delay)
-// retry on the same connection, measured separately, did not lower the failure rate at all — the
-// glitch is tied to scheduler starvation, not a race an instant retry can win.
+// firstRPCGlitchDelay is the pause before a retry, long enough for the connection's transport goroutines to
+// be scheduled under worst observed contention (an all-cores stressor). An immediate retry did not lower
+// the failure rate: scheduler starvation, not a race.
 const firstRPCGlitchDelay = 50 * time.Millisecond
 
-// retryOnTransportGlitch runs attempt up to firstRPCGlitchRetries+1 times, retrying only when its
-// error is a bare transport-level failure (isTransportGlitch — io.EOF, which status.Code reports
-// as codes.Unknown) rather than a well-formed gRPC status. This is a genuine product defect, not a
-// test artifact: grpc-go's HTTP/2 transport occasionally ends an early stream on a fresh connection
-// this way under scheduling pressure, even though the connection is otherwise READY and fully
-// serving — the residual the waitEchoServerReady probe comment predicted (\"any fresh
-// connection's first RPC, not only one made right after a listener opens\"). dialConn builds one
-// *grpc.ClientConn per call, so every resolveReflection call is exposed to this. A real
-// codes.Unimplemented (the server genuinely does not speak this reflection version) is never
-// retried — v1's Unimplemented is the normal v1alpha fallback trigger, handled by the caller —
-// and no other status is retried either, so a genuine business error (or a differently-broken
-// server) still surfaces as-is rather than being masked or retried into a false pass.
+// retryOnTransportGlitch runs attempt up to firstRPCGlitchRetries+1 times, retrying only a bare transport
+// failure (isTransportGlitch: io.EOF, reported as codes.Unknown), not a well-formed gRPC status. grpc-go's
+// HTTP/2 transport occasionally ends an early stream on a fresh connection this way under scheduling
+// pressure, though the connection is READY; dialConn builds one *grpc.ClientConn per call, so every
+// resolveReflection call is exposed. Unimplemented (v1's normal fallback trigger, handled by the caller)
+// and every other status are never retried, so real errors surface as-is.
 func retryOnTransportGlitch[T any](ctx context.Context, attempt func() (T, []string, error)) (T, []string, error) {
 	var zero T
 	for i := 0; ; i++ {

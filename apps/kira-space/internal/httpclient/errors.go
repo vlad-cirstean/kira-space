@@ -7,12 +7,9 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// ErrorCode is httpclient's own closed error vocabulary — deliberately not adapters.ErrorCode:
-// that set's own comment forbids additions without a matching renderer change, and
-// reusing e.g. E_CONNECT for a refused TCP connection would make views/shared/viewOp.ts's
-// DISCONNECTED_CODES classify an HTTP transport failure as "the database connection is gone" and
-// pop a Reconnect gate over a tab that has no connection to reconnect. bridge/http.go maps these
-// straight through to ipcerr.New(code, message) instead, joining the ipcerr family.
+// ErrorCode is httpclient's closed error vocabulary, not adapters.ErrorCode (additions need a renderer
+// change, and reusing E_CONNECT would make viewOp.ts's DISCONNECTED_CODES pop a Reconnect gate on a tab
+// with no connection). bridge/http.go maps these straight to ipcerr.New(code, message).
 type ErrorCode string
 
 const (

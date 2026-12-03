@@ -1,8 +1,7 @@
-// Package httpclient is the whole outbound HTTP path for the request builder: one exported
-// Send(ctx, Request) (Response, error), self-contained and dependency-free (no adapters,
-// adapterhost, storage or Wails import — drivable from a plain httptest server).
-// Every default it takes on the caller's behalf is named and explained below; nothing here
-// silently rewrites what the user asked for.
+// Package httpclient is the outbound HTTP path for the request builder: one exported Send(ctx, Request)
+// (Response, error), dependency-free (no adapters, adapterhost, storage or Wails import), drivable from a
+// plain httptest server. Every default it applies is named below; nothing silently rewrites what the user
+// asked for.
 package httpclient
 
 import (
@@ -79,12 +78,10 @@ type Response struct {
 // stdlib-mandated signature) can strip them on a cross-host hop.
 type redirectHeaderNamesCtxKey struct{}
 
-// sameRedirectHost mirrors net/http's own shouldCopyHeaderOnRedirect host check
-// (isDomainOrSubdomain): dest is allowed to be the same host as, or a subdomain of, from —
-// anything else counts as a cross-origin hop for header-stripping purposes here. Deliberately
-// stricter than "same registrable domain" (which would need a public suffix list this
-// dependency-free package has no business importing) — a false "cross-origin" only costs a
-// header re-add the transport doesn't need; a false "same-origin" would leak a secret.
+// sameRedirectHost mirrors net/http's shouldCopyHeaderOnRedirect host check: dest may be from's host or a
+// subdomain; anything else is cross-origin for header stripping. Deliberately stricter than "same
+// registrable domain" (needs a public suffix list): a false "cross-origin" costs a harmless header re-add,
+// a false "same-origin" would leak a secret.
 func sameRedirectHost(from, dest *url.URL) bool {
 	fh, dh := strings.ToLower(from.Hostname()), strings.ToLower(dest.Hostname())
 	if fh == "" || dh == "" {
@@ -138,11 +135,9 @@ func transportErrText(err error) string {
 	return ue.Op + ": " + inner.Error()
 }
 
-// isSchemeDowngrade reports whether dest drops from https to http on an otherwise same-host hop.
-// net/http's own sensitive-header stripping (shouldCopyHeaderOnRedirect) compares hostnames
-// only, never scheme, so an https-to-http redirect keeps Authorization/Cookie on the wire in
-// clear even when checkRedirectFor's own host check says "same host" — callers must strip those
-// two explicitly on a downgrade rather than relying on net/http to have done it.
+// isSchemeDowngrade reports whether dest drops from https to http on a same-host hop. net/http strips
+// sensitive headers by hostname only, so such a redirect would keep Authorization/Cookie in clear; callers
+// strip those two explicitly.
 func isSchemeDowngrade(from, dest *url.URL) bool {
 	return strings.EqualFold(from.Scheme, "https") && strings.EqualFold(dest.Scheme, "http")
 }
@@ -240,11 +235,9 @@ func statusText(status string) string {
 	return ""
 }
 
-// Send issues exactly one HTTP request and returns exactly one response — no retry, no second
-// request, no rewriting of what the caller asked for. Both request send and body read happen
-// under one deadline (opts' resolved timeout, layered onto ctx so the Stop button and the
-// window-close abort both reach a body read in progress too) — unless that timeout resolves to
-// 0/none, in which case only ctx's own cancellation applies.
+// Send issues exactly one request and returns one response: no retry, no rewriting. Request send and body
+// read share one deadline (opts' timeout layered on ctx, so Stop and window-close abort a body read too);
+// with a 0/none timeout only ctx cancellation applies.
 func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 	if !validMethods[req.Method] {
 		return Response{}, newErrorT(CodeBadRequest, "backend.studio.http.methodUnsupported.body", map[string]string{"method": req.Method}, nil)
@@ -347,12 +340,10 @@ func Send(ctx context.Context, req Request, opts Options) (Response, error) {
 	}, nil
 }
 
-// prepareRequest resolves the multipart boundary (if any), builds the request body, and constructs
-// the *http.Request through the body/GetBody/ContentLength assignment. A formdata body's boundary
-// is resolved before buildBody runs, not after — a user-typed multipart/form-data Content-Type
-// carrying its own boundary parameter must drive the actual multipart framing, and every other
-// case mints one here. formBoundary and defaultContentType are returned for applyHeaders (and, for
-// formBoundary, buildWireExchange later) to reuse without recomputing them.
+// prepareRequest resolves the multipart boundary (if any), builds the body and the *http.Request with
+// body/GetBody/ContentLength. The boundary is resolved before buildBody: a user-typed multipart/form-data
+// Content-Type with its own boundary must drive the framing; otherwise one is minted. formBoundary and
+// defaultContentType return for applyHeaders and buildWireExchange.
 func prepareRequest(sendCtx context.Context, req Request, u *url.URL) (httpReq *http.Request, formBoundary, defaultContentType string, err error) {
 	userContentType, hasUserContentType := headerValue(req.Headers, "Content-Type")
 	if req.Body.Mode == string(BodyFormData) {
@@ -410,11 +401,9 @@ func applyHeaders(httpReq *http.Request, req Request, formBoundary, defaultConte
 		httpReq.Header.Set("User-Agent", "Kira Space/"+buildinfo.Version)
 	}
 
-	// P3 Content-Type is a default applied only when the user set none — matching Postman's own
-	// "if you manually select a Content-Type header, that value takes precedence". The one
-	// exception: a user-typed bare "multipart/form-data" (no boundary) can never be right, since
-	// the boundary is minted here and unknowable to the user, so the boundary this send actually
-	// used is appended to their value instead of left to silently mismatch the body.
+	// Content-Type is a default applied only when the user set none (as Postman does). Exception: a
+	// user-typed bare "multipart/form-data" (no boundary) can never match the body, since the boundary is
+	// minted here, so the boundary actually used is appended.
 	userContentType, hasUserContentType := headerValue(req.Headers, "Content-Type")
 	switch {
 	case !hasUserContentType:
