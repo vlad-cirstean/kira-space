@@ -1,14 +1,6 @@
 #!/bin/sh
-# verify-packaging.sh: verifies the packaged app's update configuration. Runs on Linux and macOS, locally and in CI.
-#
-# Property protected: no silent auto-update (a real one runs only on an explicit Update click, through scripts/install.sh),
-# ad-hoc signed, correct bundle identity, reasserted against the Wails bundle's layout.
-#
-# Static checks (S1, S2, S5, S10, S16, S17, S18) always run. Check IDs are not renumbered (docs/PACKAGING.md
-# cross-references them). Artifact checks (A1, A3, A5, A6, A7, N2 over the .app; A4, N3 over the .dmg) run only when that
-# artifact exists; otherwise they print "skipped" and pass.
-#
-# Every check runs before the script exits, so one run reports everything wrong, not just the first failure.
+# Runs on Linux and macOS, locally and in CI. Artifact checks (A1, A3, A5, A6, A7, N2 over the .app;
+# A4, N3 over the .dmg) run only when that artifact exists; otherwise they print "skipped" and pass.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -27,9 +19,8 @@ note() {
   echo "verify-packaging: note — $1"
 }
 
-# Source-only recursive grep: text files only (-I skips the Go binaries `bun run package`
-# writes to bin/, which embed checker.go's indexURL) and no build or vendor output dirs. A release
-# run scans after packaging; local and PR runs have no binary, so only S18 proves this holds.
+# Source-only recursive grep: text files only (-I skips the Go binaries `bun run package` writes to
+# bin/, which embed checker.go's indexURL) and no build or vendor output dirs.
 source_grep() {
   _re="$1"
   shift
@@ -60,11 +51,9 @@ if [ -n "$(source_grep 'autoUpdater|electron-updater' apps/ packages/)" ]; then
   fail "updater code present" "apps/ or packages/ references autoUpdater or electron-updater"
 fi
 
-# build/Taskfile.yml's build:frontend task fingerprints its `sources` (frontend excluding node_modules/dist), not `dist`,
-# so `bun run test:ui` (build:test, hooks on) then `bun run package` with no source edit would let Task skip the rebuild and
-# embed the hooks-enabled bundle. Checked against frontend/dist rather than the .app so it also runs on Linux and before
-# packaging. __kiraScrollTrace is excluded: its console.warn string literal survives in scrollTrace.ts's always-shipped
-# note* half (false positive); the five below appear nowhere outside main.ts's __KIRA_DEBUG_HOOKS__-gated block.
+# build/Taskfile.yml's build:frontend task fingerprints its `sources` (frontend excluding
+# node_modules/dist), not `dist`, so `bun run test:ui` (build:test, hooks on) then `bun run package`
+# with no source edit would let Task skip the rebuild and embed the hooks-enabled bundle.
 if [ -d apps/kira-space/frontend/dist/assets ]; then
   if grep -lE '__kiraCount|__kiraCacheStats|__kiraRetention|__kiraRetainedBytes|__kiraTreeConnectionIds' \
       apps/kira-space/frontend/dist/assets/*.js >/dev/null 2>&1; then
@@ -74,10 +63,7 @@ else
   note "skipped S6 — apps/kira-space/frontend/dist/assets not present (run 'bun run build' first)"
 fi
 
-# Every window.__kira* assignment in main.ts must sit inside the `if (__KIRA_DEBUG_HOOKS__)` block. The invariant is
-# "nowhere in the file outside [gate, close]": locate the block's closing brace (the next line that is exactly `}`, a lone
-# top-level brace, never `} from '...'` or one of the block's indented nested closes) and flag any window.__kira* assignment
-# outside it, before or after.
+# Every window.__kira* assignment in main.ts must sit inside the `if (__KIRA_DEBUG_HOOKS__)` block.
 MAIN_TS="apps/kira-space/frontend/src/main.ts"
 if [ ! -f "$MAIN_TS" ]; then
   fail "main.ts missing" "$MAIN_TS not found — this check needs updating along with it"
@@ -113,10 +99,9 @@ else
   fail "main.go missing" "$MAIN_GO not found — this check needs updating along with it"
 fi
 
-# The invariant holds for every line of app code: only scripts/install.sh, run by the user's explicit Update click (never
-# silently), is a sanctioned downloader. scripts/ is excluded from this scan for that reason.
-# The one allowed hit is the release index URL in internal/appupdate/checker.go (metadata, never a binary). Source only:
-# text files, build output excluded, since a packaged binary carries the string by compiling checker.go, not by downloading.
+# The invariant holds for every line of app code: only scripts/install.sh, run by the user's
+# explicit Update click (never silently), is a sanctioned downloader. scripts/ is excluded from this
+# scan for that reason.
 DOWNLOAD_HITS="$(source_grep "$DOWNLOAD_RE" apps/ packages/ internal/)"
 S10_WHY="$(s10_verdict "$DOWNLOAD_HITS")"
 if [ -n "$S10_WHY" ]; then
@@ -195,17 +180,13 @@ if [ "${INSTALL_URL_COUNT:-0}" -ne 1 ]; then
   fail "installer URL referenced more than once" "raw.githubusercontent.com should appear exactly once across apps/, packages/, internal/ (InstallScriptURL only); got $INSTALL_URL_COUNT hits: $INSTALL_URL_HITS"
 fi
 
-# Apps up to 0.3.14 run install.sh with no --tag, so the script steps minors itself in an awk twin of
-# releaseline.NextStep (index_next_step). Replay the Go table, rendered as release indexes
-# (internal/releaseline/testdata/next_step_index.json), through it; the JXA apiToIndex fallback must
-# also render the same index text as releaseline.FormatIndex.
+# Apps up to 0.3.14 run install.sh with no --tag, so the script steps minors itself in an awk twin
+# of releaseline.NextStep (index_next_step).
 if ! bun scripts/check-install-step.ts; then
   fail "installer stepping drifted" "scripts/install.sh's index_next_step or apiToIndex disagrees with internal/releaseline's table"
 fi
 
-# Runs resolve_release and download_release against a local fake GitHub: tag, --tag, stepping, hash
-# and size checks, index and download failures, and the API fallback's rate-limit errors. The request
-# log proves the normal path makes no API call.
+# The request log proves the normal path makes no API call.
 if ! bun scripts/check-install-resolve.ts; then
   fail "installer resolve drifted" "scripts/install.sh no longer resolves and verifies releases as scripts/check-install-resolve.ts expects"
 fi
@@ -253,14 +234,9 @@ else
   note "skipped shellcheck on scripts/install.sh — shellcheck not on PATH"
 fi
 
-# A POSIX `sed` read, not `node -p require(...)`: this repository does not declare `node` as a
-# dependency anywhere (P58f deleted the vendored runtime), so a machine that satisfies every
-# documented Requirement could still fail this script at line 1 before a single check ran (P20 F13).
 PACKAGE_SCRIPT="$(sed -n 's/^[[:space:]]*"package": *"\(.*\)",\{0,1\}$/\1/p' package.json | head -1)"
 case "$PACKAGE_SCRIPT" in
   # The shipped artifact is the .dmg, so the script must run the task that builds one.
-  # `darwin:package` alone stops at the .app and would leave the release with nothing to upload —
-  # and it is a prefix of this string, so match the full task name, not a substring of it.
   *"wails3 task darwin:package:dmg"*) ;;
   *) fail "package script changed" "package.json's 'package' script no longer runs 'wails3 task darwin:package:dmg' — this check needs updating along with it" ;;
 esac

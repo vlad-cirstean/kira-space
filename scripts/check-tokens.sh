@@ -1,10 +1,6 @@
 #!/bin/sh
-# Every var(--prefix-...) reference in a layer's source tree must resolve to a definition in that layer's definition files.
-# A grep-and-comm guard (stylelint is not in the toolchain). Blind spot: a var() with a fallback (var(--x, red)) is
-# legitimate and skipped by construction (the pattern matches only a var() whose closing paren directly follows the
-# property name).
-#
-# The --kui-* layer is gone, so the kui- pass below is a zero-use guard: any --kui- reference anywhere is a regression.
+# Every var(--prefix-...) reference in a layer's source tree must resolve to a definition in that
+# layer's definition files. A grep-and-comm guard (stylelint is not in the toolchain).
 set -e
 
 cd "$(dirname "$0")/.."
@@ -43,9 +39,8 @@ WORKBENCH_SRC=packages/workbench/src
 GIT_UI_SRC=packages/git-ui/src
 DOCKER_UI_SRC=packages/docker-ui/src
 
-# tokens.css/base.css/primitives.css live in packages/theme/src, shared by both apps: definitions are read from there.
-# Usage scans both apps' src (kira-space is a real --kira-* consumer) plus packages/theme/src, whose components/primitives
-# reference the same tokens, and packages/workbench/src (ContextMenu.vue/AppTooltip.vue/ConfirmDialog.vue).
+# tokens.css/base.css/primitives.css live in packages/theme/src, shared by both apps: definitions
+# are read from there.
 check_layer 'kira-' "$SPACE_SRC $THEME_SRC $WORKBENCH_SRC $DOCKER_UI_SRC $GIT_UI_SRC" \
   "$THEME_SRC/tokens.css $THEME_SRC/base.css $THEME_SRC/primitives.css $GIT_UI_SRC/theme/git.css" kira
 

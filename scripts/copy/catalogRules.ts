@@ -1,7 +1,4 @@
-/**
- * P265 F3: catalog rules C1-C11 over the flattened message catalog (git show bd0c224688d9:docs/v2.2/plans/P265-text-catalog-i18n.md
- * section 3.2). Pure functions; `check-catalog.ts` is the CLI.
- */
+/** Pure functions; `check-catalog.ts` is the CLI. */
 import { baseCompile } from '@intlify/message-compiler';
 
 export type RuleId = 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9' | 'C10' | 'C11';

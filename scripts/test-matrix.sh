@@ -1,15 +1,7 @@
 #!/bin/sh
-# test-matrix.sh: the complete auth/config permutation matrix runner. Runs on every PR in pr.yml (one job per group), not
-# in `bun run test:go`.
-#
-# Modelled on db-compat.sh: for each adapter, runs its package's KIRA_TEST_MATRIX-gated authmatrix_test.go (Case/RunMatrix
-# table) with the env var set, against a real container. Every row runs even when an earlier one fails (no `set -e` abort
-# mid-matrix): one run reports a full result table.
-#
-# --only/--except take comma lists of matrix kinds, so the release workflow runs one job per weight group (postgres,
-# mysqlfamily, clickhouse, rest). Each run pulls only the images its selected kinds start (third MATRIX field), never
-# every pinned image.
-# --print-images lists those images (the PR image-cache key); --pull-only pulls them and exits (cache-warm.yml).
+# Every row runs even when an earlier one fails (no `set -e` abort mid-matrix): one run reports a
+# full result table. --only/--except take comma lists of matrix kinds, so the release workflow runs
+# one job per weight group (postgres, mysqlfamily, clickhouse, rest).
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -53,9 +45,7 @@ if [ $((NO_PULL + PULL_ONLY + PRINT)) -gt 1 ]; then
 fi
 
 # One row per adapter package's own authmatrix_test.go. Images come from testsupport's own constants
-# (the testimages command). A compat-matrix cross product (min/max × auth matrix) is explicitly out
-# of scope (P25 doesn't ask for it, and db-compat.sh already covers the min/max axis on the
-# general-tier suite).
+# (the testimages command).
 MATRIX="
 postgres|./apps/kira-space/internal/adapters/postgres/...|postgres
 mysqlfamily|./apps/kira-space/internal/adapters/mysqlfamily/...|mysql mariadb
@@ -129,10 +119,9 @@ fi
 RESULTS=""
 FAILED=0
 
-# One job runs every package of a group in sequence under the CI job cap. MATRIX_DEADLINE (epoch
-# seconds, set by the workflow at job start) bounds the whole run; each package gets min(8m,
-# remaining - 1m) so a hang panics with a goroutine dump before the runner kills the job. Unset,
-# the budget is 10m from here.
+# MATRIX_DEADLINE (epoch seconds, set by the workflow at job start) bounds the whole run; each
+# package gets min(8m, remaining - 1m) so a hang panics with a goroutine dump before the runner
+# kills the job.
 MARGIN=60
 : "${MATRIX_DEADLINE:=$(( $(date +%s) + 600 ))}"
 
@@ -147,10 +136,6 @@ for row in $FILTERED; do
   echo ""
   echo "=== test-matrix: $kind ==="
   set +e
-  # -count=1 (db-compat.sh's own documented reason, carried over verbatim): go test's result cache
-  # keys on env vars a test actually observed, and a skipped run may never read KIRA_TEST_MATRIX at
-  # all, so a stale cache entry can report green without running anything.
-  # -timeout panics with a goroutine dump naming the test before the runner kills the job.
   budget=$(( MATRIX_DEADLINE - $(date +%s) - MARGIN ))
   [ "$budget" -gt 480 ] && budget=480
   if [ "$budget" -lt 30 ]; then

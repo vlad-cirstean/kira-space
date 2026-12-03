@@ -1,8 +1,4 @@
 #!/usr/bin/env bun
-/**
- * P265 F3: catalog checker. Loads packages/theme/src/i18n/en.json and runs rules C1-C11
- * (scripts/copy/catalogRules.ts). `--unused` adds C10 (key never referenced from a source file).
- */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkCatalog, type UsedKeys } from './catalogRules';

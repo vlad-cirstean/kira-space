@@ -1,9 +1,6 @@
 #!/bin/sh
-# rtk-setup.sh: installs rtk-oss (https://github.com/rtk-ai/rtk), the Apache-2.0 edition, so the committed PreToolUse hook
-# (.claude/hooks/rtk-pretooluse.sh) can filter Bash output for the agent. The default `rtk` edition links a BUSL-1.1
-# engine; this script never installs it. Run once per machine (the binary is user-global, worktrees share it), never as a
-# SessionStart hook. Pinned version and per-target SHA-256 from the release's checksums.txt; no `curl | sh`, no `rtk init`.
-# Upgrade recipe: docs/DEV_ENVIRONMENT.md "rtk".
+# rtk-setup.sh: installs rtk-oss (https://github.com/rtk-ai/rtk), the Apache-2.0 edition, so the
+# committed PreToolUse hook (.claude/hooks/rtk-pretooluse.sh) can filter Bash output for the agent.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

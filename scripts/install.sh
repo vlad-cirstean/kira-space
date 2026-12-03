@@ -1,32 +1,11 @@
 #!/bin/sh
-# kira-install-contract: 2
-# scripts/install.sh installs or updates Kira Space on this Mac: it downloads the latest published release's disk image
-# (or the release named by --tag), verifies it, swaps it into /Applications, then opens the app.
-# Releases resolve from the release index asset of the latest release (kira-space-releases.txt: tag, size and sha256 of
-# every eligible release), never from the rate-limited GitHub REST API, except while the latest release predates the index
-# (docs/PACKAGING.md §7).
-# Interactive: `curl -fsSL <raw-url> | sh` installs a fresh copy or replaces an older one. Self-update: the app runs this
-# script with --wait-pid/--notify-fd, stages the new bundle, hands off over fd 3, then quits once it reads that hand-off;
-# the app never overwrites its own running binary. Log file, either mode: ~/Library/Logs/<App name>/install.log.
-#
-# Usage: install.sh [--tag=vX.Y.Z] [--wait-pid=<pid> --notify-fd=<3-9>]
-# Exit codes: 0 installed and launched; 1 any failure; 2 usage; 130 interrupted.
-#
-# Never break the --wait-pid/--notify-fd flags or the fd-3 "staged <tag>" handshake without bumping the line-2 marker
-# above (adding an optional flag, like --tag, needs no bump; removing or changing one does): an older app then refuses the
-# new script with a clear error instead of misdriving it. internal/appupdate/install.go's `installContract` constant is the
-# other side of this contract; S11 in scripts/verify-packaging.sh checks the two agree literally.
+# Self-update: the app runs this script with --wait-pid/--notify-fd, stages the new bundle, hands
+# off over fd 3, then quits once it reads that hand-off; the app never overwrites its own running
+# binary.
 set -eu
 
-# Test seam: scripts/check-install-resolve.ts sources this file with KIRA_INSTALL_SOURCE_ONLY=1 and points GH_WEB, GH_API
-# and CURL_PROTO at a local fake GitHub. Only main sets them for a real run, to hard-coded https URLs.
-#
-# Globals the functions below read: GH_WEB GH_API CURL_PROTO INDEX_ASSET ASSET APP_NAME WORK LOG NOTIFY_FD. They set: TAG
-# ASSET_SIZE ASSET_DIGEST FAIL_MSG.
+# Only main sets them for a real run, to hard-coded https URLs.
 
-# log: interactive mode writes to stderr AND appends to $LOG; self-update mode writes stderr
-# only — the app already made stdout/stderr the log file itself, so appending again here would
-# duplicate every line.
 log() {
   TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   printf '%s\n' "[$TS] $1" >&2
@@ -83,11 +62,9 @@ index_entry() {
   awk -v t="$2" -v a="$ASSET" 'NR > 1 && $1 == t && $2 == a { print $3, $4; exit }' "$1"
 }
 
-# index_next_step FILE CURRENT: the tag to install for a running version, or nothing. The awk twin of
-# releaseline.NextStep and of the JXA nextStep it replaced: the last patch of the installed minor when
-# newer, else the lowest release of the next minor; only lines for $ASSET count, like Eligible. CURRENT parses like semver: optional v, optional
-# -prerelease (sorts below its own version), +build ignored. scripts/check-install-step.ts (S16)
-# replays internal/releaseline/testdata/next_step_index.json through it.
+# The awk twin of releaseline.NextStep and of the JXA nextStep it replaced: the last patch of the
+# installed minor when newer, else the lowest release of the next minor; only lines for $ASSET
+# count, like Eligible.
 index_next_step() {
   awk -v cur="$2" -v asset="$ASSET" '
     BEGIN {
@@ -146,9 +123,8 @@ fetch_index() {
   fi
 }
 
-# fetch_api_index: transitional, only while the latest release carries no index (v0.3.21 and
-# older). Lists releases over the REST API (unauthenticated: 60 requests/hour/IP) and converts them
-# to index text. Remove with the v0.4 minor bump (docs/PACKAGING.md §7).
+# Lists releases over the REST API (unauthenticated: 60 requests/hour/IP) and converts them to index
+# text.
 fetch_api_index() {
   log "release index not found on the latest release; using the GitHub API"
   PAGE=1
@@ -181,10 +157,8 @@ fetch_api_index() {
     PAGE=$((PAGE + 1))
   done
   [ "$PAGE" -le 10 ] || PAGE=10
-  # JXA (osascript -l JavaScript), not plutil/jq/python3: plutil rejects JSON nulls (GitHub's
-  # release JSON has them), jq ships only from macOS 15, sed/grep over JSON is fragile, and
-  # python3 on 14 is a stub that prompts to install the Command Line Tools. JXA ships with every
-  # macOS since 10.10. apiToIndex follows releaseline.FormatIndex; S16 checks they agree.
+  # JXA ships with every macOS since 10.10. apiToIndex follows releaseline.FormatIndex; S16 checks
+  # they agree.
   cat >"$WORK/api-index.js" <<'API_INDEX_JXA_EOF'
 function hasAsset(r, name) {
   var assets = r.assets || [];
@@ -242,9 +216,7 @@ API_INDEX_JXA_EOF
   index_check "$INDEX_FILE" || die "release index is malformed"
 }
 
-# resolve_release REQ_TAG CUR_VERSION SELF_UPDATE: sets TAG, ASSET_SIZE and ASSET_DIGEST.
-# Interactive installs take the newest release. A self-update without --tag (apps up to 0.3.14)
-# steps one minor at a time, else the newest.
+# A self-update without --tag (apps up to 0.3.14) steps one minor at a time, else the newest.
 resolve_release() {
   fetch_index
   if [ -n "$1" ]; then
@@ -308,9 +280,6 @@ main() {
 
   RAW_BASE="https://raw.githubusercontent.com/vlad-cirstean/kira-space/main/scripts/install.sh"
 
-  # Every global this script touches gets a default here, up front — set -u then never trips on a
-  # variable a later step hasn't reached yet, including inside cleanup, which can run at any point
-  # once its trap is armed.
   WAIT_PID="" NOTIFY_FD="" LOG="" REQ_TAG="" TAG="" ASSET_SIZE="" ASSET_DIGEST=""
   # Kira Space is the only app.
   APP_NAME="Kira Space"
@@ -344,9 +313,8 @@ main() {
     [ -n "$STAGE" ] && rm -rf "$STAGE"
 
     # Non-zero status after the app already quit on our word (HANDED_OFF=1): the user has no app
-    # open and no dialog, so this is the one place that reopens the app (if it's still there)
-    # and shows a blocking alert. Before hand-off, the app itself is still running and shows the
-    # failure in its own dialog — no alert here.
+    # open and no dialog, so this is the one place that reopens the app (if it's still there) and
+    # shows a blocking alert.
     if [ "$STATUS" != "0" ] && [ "$HANDED_OFF" = "1" ]; then
       if [ -d "/Applications/$APP_NAME.app" ]; then
         open "/Applications/$APP_NAME.app" >/dev/null 2>&1 </dev/null || true
@@ -380,8 +348,6 @@ APPLESCRIPT_EOF
   done
 
   # --wait-pid/--notify-fd are passed only by the app itself (self-update mode) — both or neither.
-  # The regex on --notify-fd is what keeps the eval below safe: it is interpolated into a
-  # redirection, and this is the only shape it can ever take by the time that eval runs.
   if [ -n "$WAIT_PID" ] || [ -n "$NOTIFY_FD" ]; then
     if [ -z "$WAIT_PID" ] || [ -z "$NOTIFY_FD" ]; then
       echo "usage: --wait-pid and --notify-fd must both be given, or neither" >&2
@@ -448,10 +414,8 @@ APPLESCRIPT_EOF
   trap cleanup EXIT
   trap 'exit 130' INT TERM HUP
 
-  # Apps up to 0.3.14 run this script without --tag and would install the newest release, skipping intermediate minors'
-  # migrations. resolve_release applies the updater's stepping rule (internal/releaseline NextStep) through
-  # index_next_step, which scripts/verify-packaging.sh (S16) holds to internal/releaseline/testdata/next_step_index.json.
-  # Newer apps always pass --tag. Interactive mode is a clean install or deliberate reinstall and takes the newest release.
+  # Newer apps always pass --tag. Interactive mode is a clean install or deliberate reinstall and
+  # takes the newest release.
   CUR_VERSION="" SELF_UPDATE=0
   if [ -n "$NOTIFY_FD" ] && [ -z "$REQ_TAG" ]; then
     SELF_UPDATE=1
@@ -536,9 +500,6 @@ APPLESCRIPT_EOF
         ;;
     esac
   fi
-  # At no instant does a partial bundle sit at the final path: it is either the old complete
-  # bundle, absent for one rename gap, or the new complete, verified bundle. previous.app (if any)
-  # goes with $STAGE in cleanup.
   trap 'exit 130' INT TERM HUP
 
   open "/Applications/$APP_NAME.app" </dev/null >/dev/null 2>&1 \

@@ -1,13 +1,6 @@
 #!/bin/sh
-# db-compat.sh: the on-demand DB adapter min/max version compatibility runner. Not run by `bun run test:go`; CI runs it on
-# every PR (`pr.yml` `db-compat`, min and max jobs).
-#
-# For each (kind, min|max) pair below, this pulls the image(s), retags them, exports the testsupport.ImageFor override(s)
-# and runs the adapter's conformance package verbatim: the coverage `bun run test:go` runs, against the version extremes
-# instead of one pinned default.
-#
-# Every pair runs even when an earlier one fails (no `set -e` abort mid-matrix): one run reports all sixteen results.
-# FAILED is tracked by hand rather than via the shell's exit-on-error.
+# db-compat.sh: the on-demand DB adapter min/max version compatibility runner. Not run by `bun run
+# test:go`; CI runs it on every PR (`pr.yml` `db-compat`, min and max jobs).
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -56,10 +49,6 @@ KAFKA_MAX="confluentinc/cp-kafka:8.3.0"
 LOCALSTACK_MIN="localstack/localstack:3.8.1"
 LOCALSTACK_MAX="localstack/localstack:4.14.0"
 
-# kind|extreme|go package|env assignments (space-separated KEY=value), one line per invocation —
-# D3's 16-row table, verbatim. mysqlfamily sets both KIRA_COMPAT_IMAGE_MARIADB and
-# KIRA_COMPAT_IMAGE_MYSQL per run (min-with-min, max-with-max) since both containers live in one
-# test binary — sqlite is absent by design, it has no server to vary (F11).
 MATRIX="
 postgres|min|./apps/kira-space/internal/adapters/postgres/...|KIRA_COMPAT_IMAGE_POSTGRES=$POSTGRES_MIN
 postgres|max|./apps/kira-space/internal/adapters/postgres/...|KIRA_COMPAT_IMAGE_POSTGRES=$POSTGRES_MAX
@@ -99,9 +88,6 @@ if [ -z "$FILTERED" ]; then
   exit 2
 fi
 
-# Unique images across the filtered rows' env assignments, pulled once each up front, in parallel
-# (§6.2: "pull first, all of it, before running anything" — a mid-run pull failure is much harder
-# to read than a pre-flight one). --mirror: see pull_images in lib.sh.
 if [ "$NO_PULL" != "1" ]; then
   IMAGES="$(printf '%s' "$FILTERED" | cut -d'|' -f4 | tr ' ' '\n' | cut -d'=' -f2- | sort -u)"
   # shellcheck disable=SC2086
@@ -115,9 +101,6 @@ IFS='
 '
 for row in $FILTERED; do
   [ -z "$row" ] && continue
-  # `for row in $FILTERED` already split on IFS at loop entry — resetting it back to the shell's
-  # default here (rather than after the loop) is what lets `env $envassign` below word-split on
-  # spaces again; IFS='|' would silently pass one glued-together arg to env otherwise.
   IFS="$OLDIFS"
   kind="$(echo "$row" | cut -d'|' -f1)"
   extreme="$(echo "$row" | cut -d'|' -f2)"
@@ -127,9 +110,6 @@ for row in $FILTERED; do
   echo ""
   echo "=== db-compat: $kind ($extreme) — $envassign ==="
   set +e
-  # -count=1 (F13): go test's own result cache keys on env vars a test observed, and a skipped
-  # (no-Docker) run may never read the override at all, so a stale cache entry can report green
-  # without ever starting the container this pair asked for.
   env $envassign go test -count=1 -timeout 10m $pkg
   status=$?
   set -e

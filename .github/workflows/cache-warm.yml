@@ -1,11 +1,9 @@
 name: Cache warm
 run-name: Cache warm ${{ inputs.merge_sha }}
 
-# Pr.yml has no push trigger, so nothing else saves caches in main's scope, the one scope every
-# PR run restores. release-on-merge.yml dispatches this once per merge (a merge by github-actions
-# starts no workflow). Each job copies one pr.yml job's setup inputs and cache keys exactly, then
-# installs and compiles: no lint, no tests. `go test -exec true` builds test binaries and runs
-# nothing; -exec is part of Go's test-result cache key, so no false pass reaches a PR run.
+# Pr.yml has no push trigger, so nothing else saves caches in main's scope, the one scope every PR
+# run restores. release-on-merge.yml dispatches this once per merge (a merge by github-actions
+# starts no workflow).
 on:
   workflow_dispatch:
     inputs:

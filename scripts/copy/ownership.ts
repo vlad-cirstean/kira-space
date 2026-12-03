@@ -1,7 +1,6 @@
 /**
- * U182: catalog key ownership. A module's sources read its own namespace plus the shared ones; a key
- * borrowed from another module is shared vocabulary and belongs in `common.*` (or the owner's
- * namespace). Named pairs (exemptions.ts OWNERSHIP_PAIRS) cover a module that hosts another's UI.
+ * U182: catalog key ownership. Named pairs (exemptions.ts OWNERSHIP_PAIRS) cover a module that
+ * hosts another's UI.
  */
 
 /** File path prefix to the module's own catalog namespace; the first match wins. Files outside this table are not checked. */

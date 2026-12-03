@@ -1,7 +1,6 @@
 #!/bin/sh
-# hook-scope.sh — shared by .githooks/pre-commit and pre-push. Sourced, not run.
-# Scopes the hooks to changed files; any change to config, lockfiles, shared tooling or an
-# unmapped shared package falls back to the full run. CI always runs everything.
+# hook-scope.sh — shared by .githooks/pre-commit and pre-push. Sourced, not run. CI always runs
+# everything.
 
 # Paths whose change can affect every check.
 FULL_RE='(^|/)(package\.json|tsconfig[^/]*\.json|vite[^/]*\.(ts|js|mts)|bun\.lock|bunfig\.toml|biome\.json|knip\.json|go\.mod|go\.sum|\.golangci\.yml)$|^(\.githooks|\.github|scripts)/'
@@ -64,9 +63,8 @@ nested_go_mods() {
   done | sort -u
 }
 
-# ui_affects <file>: 0 when one path can affect the Playwright `ui` suite. UI specs run a built
-# bundle against mocks, so Go code never reaches them; contract JSON and bindings sit under the
-# app dir and select it.
+# UI specs run a built bundle against mocks, so Go code never reaches them; contract JSON and
+# bindings sit under the app dir and select it.
 ui_affects() {
   case "$1" in
     go.mod|go.sum|*/go.mod|*/go.sum|.golangci.yml|*/.golangci.yml) return 1 ;;

@@ -1,7 +1,3 @@
-// Kira Studio — MongoDB seed data (idempotent)
-// Run: docker exec -i kira-mongo mongosh kira < scripts/mongo/seed.js
-// ~20k docs per collection, exercising many BSON types.
-
 db = db.getSiblingDB('kira');
 
 const N = 20000;

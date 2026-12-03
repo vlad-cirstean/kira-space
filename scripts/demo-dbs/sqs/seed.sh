@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Kira Studio — SQS demo seed. Runs *inside* the kira-sqs (LocalStack) container (docker exec -i
-# ... < this file), using the `awslocal` CLI the localstack image ships on PATH. Seeds
-# queues and messages through the CLI, so no AWS SDK dependency.
+# < this file), using the `awslocal` CLI the localstack image ships on PATH.
 set -euo pipefail
 
 create_queue() {

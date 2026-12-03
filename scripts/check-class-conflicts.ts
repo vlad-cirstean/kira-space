@@ -267,9 +267,7 @@ interface RegCase {
   ambiguous: string;
   // A default-scale value that shares the SAME utility prefix but a DIFFERENT merge group -- only
   // `text` has this (text-red-500 is a colour, text-xs is a font-size; twMerge splits them into two
-  // groups despite the shared `text-` prefix). Omitted for every other group: `p-`/`rounded-`/
-  // `shadow-`/`animate-`/`leading-` have no same-prefix distinct-group split in Tailwind's own
-  // config, so there is no meaningful "both survive" case to assert there.
+  // groups despite the shared `text-` prefix).
   distinctBaseline?: string;
 }
 
@@ -349,9 +347,6 @@ function main(): void {
     listVueFiles(join(REPO_ROOT, dir), files);
     for (const f of files) checkFile(f, hits);
   }
-  // P131 Part 1 §3.1 moved every --text-*/--radius-*/--shadow-*/--animate-*/--leading-* name out of
-  // base.css into tailwind-core.css -- this self-check must follow, or it silently checks zero
-  // names (a for-loop over an empty themeTokenNames() list, no error).
   checkRegistration('packages/theme/src/tailwind-core.css', hits);
   checkRegistration('packages/git-ui/src/theme/git.css', hits);
 

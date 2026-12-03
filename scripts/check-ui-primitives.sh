@@ -1,17 +1,6 @@
 #!/bin/sh
-# One UI language. Guards the element rules U1-U21 (dialog structure, secondary tabs, buttons, form controls, weights, icon
-# sizes, bars, popovers) and U22-U38 (titles, spinners, alerts, tones, dots, toggles, tooltips, menus, resize handles,
-# scrollbars, kbd, colours, focus, cards, tables, scale), and later guards through U215, each identified by id below.
-# Scans app/package sources and packages/theme/src, never packages/theme/src/components/ui (the primitives themselves).
-#
-# Named exemptions (PERMANENT below) cover a real requirement a primitive cannot meet. One that no longer exempts anything
-# fails the run, so the list only shrinks.
-#
-# U39-U63 never scan `/behaviour/` (the owning modules) or `/testing/`.
-#
-# U124 exempts AdeTaskCard: board card tone, rail and selected fill.
-#
-# Needs GNU grep -P like check-theme-classes.sh.
+# One UI language. Named exemptions (PERMANENT below) cover a real requirement a primitive cannot
+# meet. U39-U63 never scan `/behaviour/` (the owning modules) or `/testing/`.
 set -e
 
 cd "$(dirname "$0")/.."

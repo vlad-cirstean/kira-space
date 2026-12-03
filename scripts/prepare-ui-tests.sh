@@ -1,9 +1,6 @@
 #!/bin/sh
-# prepare-ui-tests.sh: fetches the Playwright webkit browser plus the exact system packages it needs, so
-# `bun run test:ui:*` works in a fresh worktree/container (docs/DEV_ENVIRONMENT.md, "Playwright UI tier"). Also fetches the
-# chromium headless shell `ipc-frontend` and `e2e-real` need (the preinstalled chromium is older than the repo's Playwright
-# wants). Never runs `playwright install-deps` (pulls far more than webkit needs). Idempotent. Skip: KIRA_SKIP_WEBKIT=1.
-# Failure (offline, apt error) warns with the manual command and still exits 0.
+# Also fetches the chromium headless shell `ipc-frontend` and `e2e-real` need (the preinstalled
+# chromium is older than the repo's Playwright wants). Idempotent. Skip: KIRA_SKIP_WEBKIT=1.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"

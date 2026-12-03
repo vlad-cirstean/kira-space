@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# S3 demo seed. Runs inside the kira-sqs (LocalStack) container (docker exec -i ... < this file), using the `awslocal` CLI
-# the localstack image ships on PATH (the same container sqs/seed.sh uses; docker-compose.yml's SERVICES lists both).
-# Seeds a bucket/prefix/object layout through the CLI, so no AWS SDK dependency.
-#
-# A size/type ladder plus a >1000-object prefix makes every state reachable by hand: bounded preview, bounded edit, binary
-# refusal, the ListObjectsV2 continuation loop. `mb` calls are idempotent (`|| true`); re-running overwrites objects in place.
+# S3 demo seed. Runs inside the kira-sqs (LocalStack) container (docker exec -i ... `mb` calls are
+# idempotent (`|| true`); re-running overwrites objects in place.
 set -euo pipefail
 
 awslocal s3 mb s3://kira-demo-bucket >/dev/null || true
@@ -46,9 +42,8 @@ echo -n 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBASc
   base64 -d |
   awslocal s3 cp - s3://kira-demo-bucket/sizes/logo.png --content-type image/png >/dev/null
 
-# Past ListObjectsV2's 1000-key-per-page default — exercises listPrefixChildren's continuation
-# loop, which the 3-object seed never touched. Written to a local directory first and synced in
-# one call rather than 1,200 individual `s3 cp` invocations.
+# Past ListObjectsV2's 1000-key-per-page default — exercises listPrefixChildren's continuation loop,
+# which the 3-object seed never touched.
 bulk_dir="$(mktemp -d)"
 for i in $(seq -w 1 1200); do
   echo -n "{\"item\":${i}}" > "${bulk_dir}/item-${i}.json"

@@ -12,13 +12,9 @@ concurrency:
   group: pr-${{ github.ref }}
   cancel-in-progress: true
 
-# Only the aggregates and the `go-split` consumer `go-shard` `needs`; every other job starts at once.
-# `go-split` prints the `go-shard` matrix from scripts/go-test-split.sh, the one place shards live.
-# Shared setup lives in .github/actions/setup.
+# Only the aggregates and the `go-split` consumer `go-shard` `needs`; every other job starts at
+# once.
 jobs:
-  # Only the work that genuinely needs macOS: cgo-aware go vet/build (catches darwin build-tag
-  # breaks) and the darwin&&cgo-only test packages (secrets, metrics, localauth, imageclip, datagrip,
-  # and the file-watch seam: fswatch, configfs, gitclient, the ade folder watch, the adeflow task watch).
   # Also `verify:packaging`: its S18 self-test runs the source-only scan under macOS grep.
   checks:
     name: checks (macOS)
@@ -257,10 +253,8 @@ jobs:
           test "$SPLIT" = success
           test "$SHARDS" = success
 
-  # Go packages that start Testcontainers, one job. No bun, bindings or real frontend build: these
-  # packages never link the root main packages that embed frontend/dist. Images come from per-bundle
-  # caches that cache-warm.yml saves in main's scope; this job only restores, so a slow save can
-  # never time it out. A miss pulls just the missing kinds through the mirror.
+  # Images come from per-bundle caches that cache-warm.yml saves in main's scope; this job only
+  # restores, so a slow save can never time it out.
   go-containers:
     name: go-containers (Linux)
     runs-on: ubuntu-24.04
@@ -334,9 +328,8 @@ jobs:
           TESTCONTAINERS_RYUK_DISABLED: "true"
         run: sh scripts/go-test-split.sh containers -timeout 7m
 
-  # Complete auth/config permutation matrix on every PR, one job per weight group
-  #. `rest` is every kind the three heavy groups do not name, so a new adapter lands there
-  # without a workflow edit. test-matrix.sh sets KIRA_TEST_MATRIX itself.
+  # `rest` is every kind the three heavy groups do not name, so a new adapter lands there without a
+  # workflow edit. test-matrix.sh sets KIRA_TEST_MATRIX itself.
   test-matrix-group:
     name: test-matrix (Linux, ${{ matrix.group }})
     runs-on: ubuntu-24.04

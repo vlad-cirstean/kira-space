@@ -38,9 +38,6 @@ services:
       timeout: 5s
       retries: 20
 
-  # mysql://kira:kira@localhost:3307/kira (root password: root) — 3307, not 3306: that's
-  # mariadb's port in this same file, and the whole point of the demo stack is every engine up
-  # at once.
   mysql:
     image: mysql:8.4
     container_name: kira-mysql
@@ -60,10 +57,8 @@ services:
       timeout: 5s
       retries: 20
 
-  # clickhouse://kira:kira@localhost:8124/kira — host port 8124, not 8123: that's the container's
-  # own HTTP port, and the demo stack's own convention is "host port ≠ container port where a
-  # second engine could collide" (mysql's 3307 sets it). The image grants CLICKHOUSE_USER full
-  # access, same as every other engine's single always-admin demo user.
+  # The image grants CLICKHOUSE_USER full access, same as every other engine's single always-admin
+  # demo user.
   clickhouse:
     image: clickhouse/clickhouse-server:26.3
     container_name: kira-clickhouse
@@ -114,10 +109,6 @@ services:
       timeout: 5s
       retries: 20
 
-  # localhost:9092 (no auth, PLAINTEXT)
-  # Single-node KRaft broker (no ZooKeeper) — same image/mode as @testcontainers/kafka's harness
-  # (packages/db-fixtures/support/kafka.ts, P10's D15): apache/kafka's listener never opens under a plain
-  # Compose bootstrap either, so this stays on confluentinc/cp-kafka.
   kafka:
     image: confluentinc/cp-kafka:7.6.1
     container_name: kira-kafka
@@ -140,18 +131,14 @@ services:
     volumes:
       - kira-kafka-data:/var/lib/kafka/data
     healthcheck:
-      # Not kafka-broker-api-versions: it is a JVM wrapper script (every other service's healthcheck is a native binary),
-      # and at a 2s interval it bootstrapped a fresh 256MB-heap JVM ~30x/minute, sustaining ~65-100% CPU on this container. A
-      # bare /dev/tcp connect confirms the broker's listener accepts connections, which is all this healthcheck is used for
-      # (nothing gates on it via depends_on), at near zero cost.
+      # Not kafka-broker-api-versions: it is a JVM wrapper script (every other service's healthcheck
+      # is a native binary), and at a 2s interval it bootstrapped a fresh 256MB-heap JVM
+      # ~30x/minute, sustaining ~65-100% CPU on this container.
       test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9092'"]
       interval: 10s
       timeout: 5s
       retries: 30
 
-  # sqs://test:test@us-east-1?endpoint=http://localhost:4566 (LocalStack's fixed dummy keys) —
-  # one LocalStack instance serves both SQS and S3, same image/mode as
-  # @testcontainers/localstack's own harnesses (packages/db-fixtures/support/sqs.ts, packages/db-fixtures/support/s3.ts).
   sqs:
     image: localstack/localstack:3
     container_name: kira-sqs

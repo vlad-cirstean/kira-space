@@ -1,10 +1,7 @@
 name: Release on merge
 
-# Tags a merged chapter PR's squash commit (vX.Y.Z from chapter/vX.Y.Z) and dispatches
-# release.yml (docs/PACKAGING.md §7). Auto-merge merges as github-actions, and GitHub starts no
-# workflow from that merge's events, so pull_request: closed alone would miss it. Four entry points
-# share one idempotent script: workflow_run (PR CI green, then wait for the merge), closed (a human
-# merge), an hourly sweep (whatever both missed), and a manual dispatch.
+# Auto-merge merges as github-actions, and GitHub starts no workflow from that merge's events, so
+# pull_request: closed alone would miss it.
 on:
   workflow_run:
     workflows: [PR]
@@ -23,9 +20,8 @@ on:
 
 permissions: {}
 
-# One at a time per PR: two entry points can fire for one merge. A single global group let a newer
-# pending run cancel an older one, so a merge's own run could be dropped. The script is idempotent
-# per tag, and release.yml's release-<tag> group serializes the dispatch.
+# A single global group let a newer pending run cancel an older one, so a merge's own run could be
+# dropped.
 concurrency:
   group: release-on-merge-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
   cancel-in-progress: false

@@ -1,10 +1,7 @@
 name: Release retention
 
-# Deletes releases the updater no longer needs, whole, with their assets (docs/PACKAGING.md §7). Kept: each minor's .0,
-# first and last release (the updater's step targets), the 5 newest of the current minor and releases/latest. Git tags,
-# drafts, prereleases and releases/latest are never touched; releases/{id} is the one delete endpoint.
-# Separate from release.yml so a failure here never fails a release. The plan is idempotent, so the daily schedule is a
-# harmless fallback when a chained dispatch of release.yml creates no workflow_run event.
+# Git tags, drafts, prereleases and releases/latest are never touched; releases/{id} is the one
+# delete endpoint. Separate from release.yml so a failure here never fails a release.
 on:
   workflow_run:
     workflows: [Release]

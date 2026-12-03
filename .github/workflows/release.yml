@@ -19,14 +19,8 @@ concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
-# `tag` resolves the tag to a commit (seconds); build (macOS) runs at that commit; publish waits for it. The adapter matrix
-# and db-compat gate every PR instead. After publish, install-smoke runs the published installer on a clean macOS runner.
-# publish creates a draft, uploads the disk image and the release index (kira-space-releases.txt, which install.sh and the
-# app read instead of the rate-limited GitHub REST API), verifies both assets, then publishes in one API call, so a failed
-# job leaves no release and no half-uploaded one is visible. No job here saves a cache: cache-warm.yml owns main's caches
-# and every job here restores them.
-# `tag` refuses an already-published release and a non-prerelease tag off main before any runner starts; publish refuses a
-# tag that moved after `tag` resolved it.
+# `tag` resolves the tag to a commit (seconds); build (macOS) runs at that commit; publish waits for
+# it. The adapter matrix and db-compat gate every PR instead.
 jobs:
   # The one place the tag is read: every later job checks out this commit and uses this name.
   tag:
@@ -82,9 +76,6 @@ jobs:
         with:
           ref: ${{ needs.tag.outputs.sha }}
 
-      # The tag versions the app. build/config.yml's info.version is the one place the build
-      # reads a version; from there it is linked into the binary and stamped into Info.plist, and
-      # verify:packaging's A5 asserts the bundle carries it.
       - name: Set the app version from the release tag
         env:
           RELEASE_TAG: ${{ needs.tag.outputs.tag }}
@@ -104,9 +95,6 @@ jobs:
 
       - run: bun run package
 
-      # `package` already produced and signed the .dmg — this only gives it the
-      # platform-qualified name its release asset carries. scripts/install.sh downloads this exact
-      # name, so renaming it breaks install and update.
       - name: Name the signed disk image for distribution
         run: cp "apps/kira-space/bin/Kira Space.dmg" "kira-space-macos-arm64.dmg"
 
@@ -270,9 +258,7 @@ jobs:
             sleep 5
           done
 
-      # The index lists every published release plus this draft, so it is built from the API here,
-      # once, with the token. Readers (install.sh, the app) never call the API. Prereleases get none:
-      # they are never `latest`, the only release the index is read from.
+      # Prereleases get none: they are never `latest`, the only release the index is read from.
       - name: Build and upload the release index
         run: |
           set -eu
@@ -345,11 +331,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.tag.outputs.sha }}
-      # Latest-release path, then --tag over it (also the replace-older-copy path), then stepping from
-      # the minor's first release the way an old app's self-update does. The installer reads the
-      # release index and downloads from github.com, never the REST API, so no retry or delay is
-      # needed. The installer opens the app, and refuses to run while it is open, so quit it
-      # between runs.
+      # The installer reads the release index and downloads from github.com, never the REST API, so
+      # no retry or delay is needed.
       - name: Install
         env:
           TAG: ${{ needs.tag.outputs.tag }}

@@ -1,9 +1,4 @@
-# lib.sh: sourced by every other script here, never executed. Holds what several scripts computed identically: the repo
-# root, a command-exists preflight, the `$(go env GOPATH)/bin` bootstrap, and the two `go.mod` reads `setup.sh` needs to
-# install the right `wails3`.
-#
-# `$0` is the sourcing script's own path (this file only runs `.`-sourced) and every caller lives in this directory, so
-# `dirname "$0"/..` is the repo root.
+# lib.sh: sourced by every other script here, never executed.
 ROOT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 
 # require_cmd <command> <install hint>
@@ -16,9 +11,6 @@ require_cmd() {
 
 # Puts the Go toolchain's install bin dir on PATH for the rest of this process, so a `go install`ed
 # CLI (wails3) is callable without depending on the invoking shell's own profile.
-# P12 round 2 finding #15: the local var is deliberately not named GOBIN — Go's own toolchain
-# assigns that name meaning (it overrides `go install`'s target directory), so a caller with GOBIN
-# already exported would have it silently rewritten process-wide by this function.
 ensure_gopath_on_path() {
   _gopath_bin="$(go env GOPATH)/bin"
   case ":$PATH:" in
@@ -28,9 +20,6 @@ ensure_gopath_on_path() {
   export PATH
 }
 
-# Prints the SHA-256 of a file — `sha256sum` (Linux) and `shasum -a 256` (macOS, this app's only
-# supported platform, which has no `sha256sum` at all) are the two implementations that actually
-# exist here; `command -v` picks whichever is present rather than assuming one.
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then
     sha256sum "$1" | awk '{print $1}'
@@ -42,25 +31,18 @@ sha256_file() {
   fi
 }
 
-# The github.com/wailsapp/wails/v3 version go.mod pins. Pinned, not `@latest`: a stale `@latest`
-# install has resolved to a newer beta than the runtime library go.mod pins, silently skewing the
-# bindings generator against it.
+# The github.com/wailsapp/wails/v3 version go.mod pins.
 pinned_wails_version() {
   grep -m1 'github.com/wailsapp/wails/v3 ' "$ROOT_DIR/go.mod" | awk '{print $2}'
 }
 
-# go.mod's own `go` directive (e.g. "1.27.0") — the toolchain `wails3` must be built with (P20 F7):
-# `GOTOOLCHAIN=auto go install` picks the toolchain from the *target module's* own directive, not
-# this repo's, so an unpinned install silently degrades the bindings generator's type-checker.
+# go.mod's own `go` directive (e.g.
 go_directive() {
   awk '/^go /{print $2; exit}' "$ROOT_DIR/go.mod"
 }
 
-# pull_images <label> <mirror 0|1> <image>... — pulls every image in parallel; returns 1 if any
-# failed. Mirror mode pulls mirror.gcr.io/<path> (docs/DEV_ENVIRONMENT.md: Docker Hub blob CDN is
-# blocked in the sandbox) and re-tags it to the plain name; an unnamespaced image lives under
-# library/ there. Fatal on failure by the callers' choice: a mid-run pull failure reads worse than
-# a pre-flight one.
+# Mirror mode pulls mirror.gcr.io/<path> (docs/DEV_ENVIRONMENT.md: Docker Hub blob CDN is blocked in
+# the sandbox) and re-tags it to the plain name; an unnamespaced image lives under library/ there.
 pull_images() {
   _label="$1"
   _mirror="$2"
@@ -96,9 +78,8 @@ pull_images() {
   return "$_failed"
 }
 
-# retry <attempts> <seconds> <command>... — runs <command> up to <attempts> times, sleeping 10 s,
-# 20 s, ... between. <seconds> > 0 bounds each attempt with timeout(1) where it exists (CI's Linux
-# runners); 0, or no timeout(1) (stock macOS), runs unbounded and leaves the bound to the CI step.
+# <seconds> > 0 bounds each attempt with timeout(1) where it exists (CI's Linux runners); 0, or no
+# timeout(1) (stock macOS), runs unbounded and leaves the bound to the CI step.
 retry() {
   _retry_max="$1"
   _retry_secs="$2"

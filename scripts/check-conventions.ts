@@ -420,10 +420,7 @@ export function oversizeVueHit(path: string, source: string): Hit | undefined {
   return { rule: 'N10', path, message: `${lines} lines; split it (limit ${MAX_VUE_LINES})` };
 }
 
-/**
- * N11: a menu item's printed shortcut is bound on that surface. `featureSources` is every non-spec
- * `.ts`/`.vue` source under the menu's directory; `scopes` maps shortcut id to scope.
- */
+/** N11: a menu item's printed shortcut is bound on that surface. */
 export function menuShortcutHits(
   menuPath: string,
   menuSource: string,
@@ -460,10 +457,7 @@ export const SHORTCUT_NO_CONTROL: Readonly<Record<string, string>> = {
   'tree.selectAll': 'no Select all control',
 };
 
-/**
- * N19: a binding file whose chord shows elsewhere. Value is the file that displays it (verified to
- * hold the display site), or null for a chord with no control in that view (reason in a comment).
- */
+/** N19: a binding file whose chord shows elsewhere. */
 export const SHORTCUT_SHOWN_ELSEWHERE: Readonly<Record<string, string | null>> = {
   'apps/kira-space/frontend/src/studio/views/console/ConsoleSlickGrid.vue':
     'apps/kira-space/frontend/src/studio/views/grid/menu.ts',
@@ -534,11 +528,7 @@ function unmappedBindingHits(
   return hits;
 }
 
-/**
- * N19. `sources` is every non-spec source (path to text); `scopes` maps id to scope. Half one: every
- * registry id shows somewhere or has a `noControl` reason. Half two: a bound id shows in its
- * binding file's directory, or the file is in `elsewhere`.
- */
+/** N19. `sources` is every non-spec source (path to text); `scopes` maps id to scope. */
 export function shortcutDisplayHits(
   scopes: ReadonlyMap<string, string>,
   sources: ReadonlyMap<string, string>,
