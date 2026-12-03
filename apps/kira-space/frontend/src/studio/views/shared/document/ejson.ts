@@ -401,7 +401,7 @@ function canonicalToRelaxed(value: unknown): unknown {
   }
   if (keys.length === 1 && keys[0] === '$numberDouble' && typeof value.$numberDouble === 'string') {
     const n = Number(value.$numberDouble);
-    // NaN/Infinity have no bare-JSON-number spelling — stays wrapped, same as canonical.
+    // NaN/Infinity have no bare JSON number spelling: stays wrapped, as canonical.
     if (Number.isFinite(n)) return n;
     return value;
   }
@@ -416,7 +416,7 @@ function canonicalToRelaxed(value: unknown): unknown {
   return out;
 }
 
-/** The document as Relaxed Extended JSON; the raw body unchanged when it does not parse (same posture as toShellText). */
+/** The document as Relaxed Extended JSON; the raw body when it does not parse, as toShellText. */
 export function toRelaxedText(body: string): string {
   let parsed: unknown;
   try {
@@ -427,8 +427,9 @@ export function toRelaxedText(body: string): string {
   return JSON.stringify(canonicalToRelaxed(parsed), null, 2);
 }
 
-// Plain-JSON copy (Canonical and Relaxed keep `$` annotations: mongoimport/mongosh need them). Numeric wrappers become a JSON
-// number (precision loss past `MAX_SAFE_INTEGER`); Binary/Timestamp/DBRef/MinKey/MaxKey keep the wrapper minus its leading `$`.
+// Plain-JSON copy (Canonical and Relaxed keep `$` annotations that mongoimport/mongosh need).
+// Numeric wrappers become JSON numbers (precision loss past `MAX_SAFE_INTEGER`);
+// Binary/Timestamp/DBRef/MinKey/MaxKey keep the wrapper minus its leading `$`.
 function ejsonToPlain(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(ejsonToPlain);
   if (!isPlainObject(value)) return value;
@@ -456,7 +457,7 @@ function ejsonToPlain(value: unknown): unknown {
   }
   if (keys.length === 1 && keys[0] === '$numberDouble' && typeof value.$numberDouble === 'string') {
     const n = Number(value.$numberDouble);
-    // Infinity/NaN have no bare JSON number: the raw string is plainer than the `$numberDouble` wrapper.
+    // Infinity/NaN have no bare JSON number: the raw string is plainer than `$numberDouble`.
     return Number.isFinite(n) ? n : value.$numberDouble;
   }
   if (
@@ -476,7 +477,8 @@ function ejsonToPlain(value: unknown): unknown {
     return value.$code;
   }
 
-  // Binary/Timestamp/DBRef/MinKey/MaxKey or an ordinary object: recurse and strip a leading `$` from every key.
+  // Binary/Timestamp/DBRef/MinKey/MaxKey or an ordinary object: recurse, stripping a leading `$`
+  // from every key.
   const out: Record<string, unknown> = {};
   for (const k of keys) {
     const plainKey = k.startsWith('$') ? k.slice(1) : k;
@@ -485,8 +487,10 @@ function ejsonToPlain(value: unknown): unknown {
   return out;
 }
 
-/** The document as genuinely plain JSON: no `$`-prefixed BSON wrapper anywhere. The raw body unchanged
- * when it does not parse (same posture as toShellText). */
+/**
+ * The document as genuinely plain JSON: no `$`-prefixed BSON wrapper anywhere; the raw body when it
+ * does not parse.
+ */
 export function toPlainJson(body: string): string {
   let parsed: unknown;
   try {
@@ -497,8 +501,9 @@ export function toPlainJson(body: string): string {
   return JSON.stringify(ejsonToPlain(parsed), null, 2);
 }
 
-// Beautify/Minify for the shell-literal buffer: `beautify.ts`'s JSON scanner cannot reindent `ObjectId("...")`, so this scanner keeps
-// the lossless raw-slice discipline plus one literal kind, a call expression captured whole. Never re-serialises.
+// Beautify/Minify for the shell-literal buffer: `beautify.ts`'s JSON scanner cannot reindent
+// `ObjectId("...")`, so this scanner keeps the raw-slice discipline plus one literal kind, a call
+// expression captured whole. Never re-serialises.
 
 class ShellScanError extends Error {
   constructor(readonly offset: number) {
@@ -534,7 +539,8 @@ function parseShellIdentWord(c: Cursor): string {
   return c.text.slice(start, c.i);
 }
 
-// A constructor call's argument is opaque: find the matching close paren (tracking nested parens and quoted strings), never interpret it.
+// A constructor call's argument is opaque: find the matching close paren (tracking nested parens
+// and quoted strings), never interpret it.
 function parseShellCall(c: Cursor, identStart: number): string {
   let depth = 0;
   let quote: string | null = null;
@@ -611,17 +617,21 @@ function parseShellArray(c: Cursor): RawNode {
   });
 }
 
-// Exported so views/console/lint.ts validates a Mongo statement's argument against this app's shell-literal grammar (unquoted keys,
-// single quotes, ObjectId(…)/ISODate(…) calls), not `JSON.parse`, which would reject input the console accepts.
+// Exported so views/console/lint.ts validates a Mongo statement's argument against the
+// shell-literal grammar (unquoted keys, single quotes, `ObjectId(…)` calls), not `JSON.parse`,
+// which would reject accepted input.
 export function tryParseShellText(text: string): ParseResult {
   return tryParse(text, parseShellValue, skipWs, ShellScanError);
 }
 
-// An unquoted/single-quoted raw key goes through JSON.stringify: beautify/minify always emit a double-quoted key.
+// An unquoted/single-quoted raw key goes through JSON.stringify: beautify/minify always emit a
+// double-quoted key.
 const shellKeyText = (raw: string): string => JSON.stringify(raw.replace(/^['"]|['"]$/g, ''));
 
-/** Beautify/Minify for the edit buffer: reindents shell literal text without re-serialising or touching a value;
- * a parse failure reports the shape `beautify.ts`'s JSON formatter does. */
+/**
+ * Beautify/Minify for the edit buffer: reindents shell literal text without re-serialising a value;
+ * a parse failure reports the shape `beautify.ts`'s formatter does.
+ */
 export function beautifyShellText(text: string, mode: BeautifyMode): BeautifyResult {
   return beautifyWith(text, mode, tryParseShellText, shellKeyText);
 }

@@ -101,6 +101,8 @@
 - apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
 - apps/kira-space/frontend/src/repo/git/hostHandlers.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
 - apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts budget: multi-step invariants, security notes and upstream-coupling kept in ledgered comments
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:504 (29 words): multi-step invariant
+- apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:620 (25 words): multi-step invariant
 
 ## False positives
 
