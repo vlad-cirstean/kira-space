@@ -1,10 +1,10 @@
 // Package mask implements PII masking: partial redaction of one cell's text plus an optional keyed
-// correlation tag. A leaf package (stdlib and rivo/uniseg only) so packages/shared/domain/mask.ts mirrors
-// it function for function against one shared fixture set.
+// correlation tag. Leaf package (stdlib and rivo/uniseg only); packages/shared/domain/mask.ts mirrors it
+// function for function against one shared fixture set.
 //
-// Masking is not hashing: redacted characters are discarded, never inverted. The correlation tag is the
-// only use of a secret key; it never influences which characters a redaction keeps (a side channel) and
-// only proves two equal real values produced the same masked output, so a join survives.
+// Masking is not hashing: redacted characters are discarded, never inverted. The key only feeds the
+// correlation tag, never which characters a redaction keeps (a side channel); the tag proves two equal
+// real values masked alike, so a join survives.
 package mask
 
 import (
@@ -33,56 +33,44 @@ const (
 	KindRedact Kind = "redact"
 )
 
-// Rule is one column's masking configuration — the plain-stdlib mirror of model.MaskRuleFields,
-// carrying only what Apply needs (never a table/column name: matching happens one layer up, before
-// Apply is ever called).
+// Rule is one column's masking configuration, the stdlib mirror of model.MaskRuleFields; column
+// matching happens a layer up, before Apply.
 type Rule struct {
 	Kind Kind
-	// KeepHint controls each kind's own small hint: the initials for name, the domain for email,
-	// the year for date. Meaningless for text/number/redact.
+	// KeepHint keeps a small hint: name initials, email domain, date year; ignored for text, number, redact.
 	KeepHint bool
-	// Correlate emits the keyed correlation tag alongside the redaction. Always false in effect for
-	// KindNumber (Apply enforces this itself, defensively, on top of the storage-layer validation
-	// that already forces it) — a bucket is many-to-one, so a tag on it would be dishonest.
+	// Correlate emits the keyed correlation tag; Apply forces it off for KindNumber, since a bucket is
+	// many-to-one and a tag on it would mislead.
 	Correlate bool
 }
 
-// redactLiteral is universal fall-through target and KindRedact's own visible output.
+// redactLiteral is the universal fall-through output and KindRedact's visible output.
 const redactLiteral = "[redacted]"
 
-// bullet is the redaction glyph: U+2022, not `*`, which reads as SQL/shell syntax in a result a
-// model might compose against.
+// bullet is U+2022, not `*`, which reads as SQL or shell syntax to a model composing queries.
 const bullet = "•"
 
-// Masker holds one connection's resolved correlation key. A zero-value key (nil or empty) means no
-// rule on this connection correlates — New(nil) is valid, and Apply then never calls tag.
+// Masker holds one connection's correlation key; a nil or empty key means no rule correlates and Apply never tags.
 type Masker struct{ key []byte }
 
-// New constructs a Masker over key — 32 random bytes minted by internal/maskrules, or nil when no
-// correlating rule exists on the connection yet.
+// New returns a Masker over key (32 random bytes from internal/maskrules), or nil when no rule correlates.
 func New(key []byte) *Masker { return &Masker{key: key} }
 
-// Apply masks one non-NULL cell. Total: every (Rule, value) pair produces an output, and no path
-// returns value unchanged except the universal empty-string identity — NULL itself never
-// reaches Apply; the caller (dbmcp's renderTabularPage, the grid's preview transform) checks for it
-// first and leaves a NULL cell untouched.
+// Apply masks one non-NULL cell. Total: every (Rule, value) pair yields output; only the empty string
+// maps to itself. Callers skip NULL cells.
 func (m *Masker) Apply(r Rule, value string) string {
 	if value == "" {
 		return ""
 	}
 	visible := m.maskVisible(r, value)
-	// : "A number never carries a correlation tag" — enforced here too, not only at the
-	// storage-layer validation that sets Correlate=false for a number rule, so a legacy or
-	// hand-edited row can never smuggle one through.
+	// Number rules never tag: enforced here too, so a hand-edited row cannot smuggle one through.
 	if r.Kind == KindNumber || !r.Correlate || m == nil || len(m.key) == 0 {
 		return visible
 	}
 	return visible + m.tag(value)
 }
 
-// MaskNullable applies Apply to value's own content when value is non-nil, and passes NULL through
-// unchanged otherwise ("NULL is never masked" — masking a NULL would invent a value that is not
-// there).
+// MaskNullable applies Apply to a non-nil value and passes NULL through; masking NULL would invent a value.
 func (m *Masker) MaskNullable(r Rule, value *string) *string {
 	if value == nil {
 		return nil
@@ -91,7 +79,6 @@ func (m *Masker) MaskNullable(r Rule, value *string) *string {
 	return &out
 }
 
-// maskVisible dispatches by kind and returns the redaction alone, before any tag is appended.
 func (m *Masker) maskVisible(r Rule, value string) string {
 	switch r.Kind {
 	case KindName:
@@ -111,8 +98,6 @@ func (m *Masker) maskVisible(r Rule, value string) string {
 	}
 }
 
-// maskName keeps each whitespace-separated word's first grapheme (when keepHint) plus its own
-// grapheme length, destroying every other character.
 func maskName(value string, keepHint bool) string {
 	words := strings.Fields(value)
 	if len(words) == 0 {
@@ -125,9 +110,7 @@ func maskName(value string, keepHint bool) string {
 	return strings.Join(parts, " ")
 }
 
-// firstGraphemeAndCount walks value's grapheme clusters once (uniseg's incremental API), returning the
-// first cluster ("" if empty) and the total count; it mirrors mask.ts. Separate GraphemeClusterCount and
-// FirstGraphemeClusterInString calls walked the first cluster twice.
+// One walk: separate GraphemeClusterCount and FirstGraphemeClusterInString calls scan the first cluster twice.
 func firstGraphemeAndCount(value string) (first string, count int) {
 	state := -1
 	for len(value) > 0 {
@@ -144,9 +127,8 @@ func firstGraphemeAndCount(value string) (first string, count int) {
 	return first, count
 }
 
-// maskWord masks one word: first grapheme plus a bullet run when keepHint, an all-bullet run of the same
-// grapheme length otherwise. A single-grapheme word always gets the all-bullet form: keepHint would echo it
-// whole (TestApplyNeverEchoesOriginalText). The length hint survives either way.
+// maskWord's single-grapheme word always gets the all-bullet form: keepHint would echo it whole
+// (TestApplyNeverEchoesOriginalText).
 func maskWord(w string, keepHint bool) string {
 	first, n := firstGraphemeAndCount(w)
 	if n == 0 {
@@ -155,10 +137,7 @@ func maskWord(w string, keepHint bool) string {
 	if !keepHint || n == 1 {
 		return strings.Repeat(bullet, n)
 	}
-	// `first + strings.Repeat(bullet, n-1)` allocated twice — Repeat's own buffer,
-	// then a second, bigger one for the `+` concatenation. bullet is a 3-byte rune (U+2022), so a
-	// masked word's output already runs up to 3x its input grapheme count in bytes; Grow pre-sizes
-	// the one allocation this needs to exactly that, once.
+	// Grow pre-sizes the one allocation: bullet is 3 bytes (U+2022), so output runs up to 3x the grapheme count.
 	var b strings.Builder
 	b.Grow(len(first) + len(bullet)*(n-1))
 	b.WriteString(first)
@@ -168,10 +147,8 @@ func maskWord(w string, keepHint bool) string {
 	return b.String()
 }
 
-// maskEmail keeps the domain (in full, when keepHint) and the local part's first grapheme + length.
-// A value with no `@` is not an email — it falls through to maskName's own shape,
-// never emitting more than that would (the stated fallback, an exception to the universal
-// "falls through to redact" rule, made explicit here rather than left implicit).
+// maskEmail keeps the domain (whole when keepHint) and the local part's first grapheme plus length. No `@`
+// falls back to maskName, an explicit exception to the redact fall-through.
 func maskEmail(value string, keepHint bool) string {
 	i := strings.LastIndexByte(value, '@')
 	if i < 0 {
@@ -179,8 +156,7 @@ func maskEmail(value string, keepHint bool) string {
 	}
 	local, domain := value[:i], value[i+1:]
 	if local == "" {
-		// An empty local part (value has no character before its last "@") reassembles as "" + "@"
-		// + domain — the input itself, verbatim, whenever keepHint is true.
+		// An empty local part reassembles as "" + "@" + domain: the input verbatim when keepHint.
 		return redactLiteral
 	}
 	localMasked := maskWord(local, keepHint)
@@ -191,23 +167,18 @@ func maskEmail(value string, keepHint bool) string {
 	return localMasked + "@" + domainMasked
 }
 
-// maskText keeps nothing but a bucketed length (`text`) — no first character, no exact length,
-// both of which are themselves fingerprints over free text.
+// maskText keeps only a bucketed length: a first character or exact length is itself a fingerprint.
 func maskText(value string) string {
 	n := boundedGraphemeCount(value, maskTextGraphemeCap)
 	return bullet + bullet + bullet + " (text, " + lengthBucket(n) + " chars)"
 }
 
-// textBucketEdges are the fixed, data-independent boundaries names: 0 exactly, then doubling from
-// 8. Never derived from the column's own distribution — a quantile bucket would leak it.
+// textBucketEdges are fixed, data-independent boundaries: a quantile bucket would leak the column distribution.
 var textBucketEdges = []int{1, 8, 16, 32, 64, 128, 256, 512}
 
-// maskTextGraphemeCap is textBucketEdges' top edge: every count at or past it is the "512+" bucket, so
-// boundedGraphemeCount stops counting once it proves that.
+// maskTextGraphemeCap is the top edge: counts at or past it are the "512+" bucket, so counting stops there.
 const maskTextGraphemeCap = 512
 
-// boundedGraphemeCount counts value's own grapheme clusters one at a time via uniseg's own
-// incremental API, stopping as soon as the count reaches limit.
 func boundedGraphemeCount(value string, limit int) int {
 	n := 0
 	state := -1
@@ -225,9 +196,8 @@ func boundedGraphemeCount(value string, limit int) int {
 	return n
 }
 
-// lengthBucket maps a grapheme count to its bucket label ("1-8", "8-16", ... Exported (capitalised
-// name) would invite callers to bypass Apply's own dispatch; kept unexported and reached only
-// through maskText and its own tests.
+// lengthBucket maps a grapheme count to its label ("1-8", "8-16", ..., "512+"). Unexported on purpose:
+// exporting would invite callers to bypass Apply's dispatch.
 func lengthBucket(n int) string {
 	if n <= 0 {
 		return "0"
@@ -241,9 +211,7 @@ func lengthBucket(n int) string {
 	return strconv.Itoa(last) + "+"
 }
 
-// maskNumber keeps the sign and a fixed decade range (`number`), never a digit. A value that does
-// not parse as a number falls through to redactLiteral — never an echo, and (per Apply) never a
-// tag either, kind-number cells are never joinable.
+// maskNumber keeps the sign and a fixed decade range; unparseable input becomes redactLiteral, never an echo or a tag.
 func maskNumber(value string) string {
 	r, ok := decadeRange(value)
 	if !ok {
@@ -252,18 +220,13 @@ func maskNumber(value string) string {
 	return r
 }
 
-// plainDecimalRE matches an unsigned plain decimal literal — digits, optionally one `.` and more
-// digits.
 var plainDecimalRE = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 
-// numericAcceptRE is maskNumber's accept gate on both sides (mask.ts's NUMERIC_RE mirrors it), checked
-// before strconv.ParseFloat, which also accepts `_` separators ("1_000") and hex floats ("0x1p4") that no
-// DB driver emits and mask.ts rejects: otherwise such a value would bucket in Go but redact in TS.
+// Gate before ParseFloat, which also accepts `_` ("1_000") and hex floats that no driver emits and mask.ts
+// rejects; otherwise Go buckets such a value and TS redacts it.
 var numericAcceptRE = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
 
-// decadeRange formats value's own fixed-power-of-ten bucket (/ "boundaries are fixed powers of ten,
-// never data-derived"). ok is false when value does not parse as a real number at all
-// (adapters.Error-free — this package never touches the adapter layer).
+// decadeRange formats the fixed power-of-ten bucket; ok is false when value is not a real number.
 func decadeRange(value string) (string, bool) {
 	trimmed := strings.TrimSpace(value)
 	if !numericAcceptRE.MatchString(trimmed) {
@@ -296,10 +259,8 @@ func decadeRange(value string) (string, bool) {
 	return "[" + lower + "-" + upper + ")", true
 }
 
-// decadeExponent returns k with 10^k <= absVal < 10^(k+1), counting digits of a plain decimal absStr
-// instead of math.Log10 (log10(100) can be 1.999999999999998, misfiling a boundary value). The float
-// fallback runs only for shapes plainDecimalRE rejects (scientific notation), where decade-boundary
-// exactness is not guaranteed.
+// Counts digits, not math.Log10: log10(100) can be 1.999999999999998, misfiling a boundary. The float
+// fallback covers scientific notation only, where boundary exactness is not guaranteed.
 func decadeExponent(absStr string, absVal float64) int {
 	if plainDecimalRE.MatchString(absStr) {
 		intPart, fracPart, hasDot := absStr, "", false
@@ -321,9 +282,8 @@ func decadeExponent(absStr string, absVal float64) int {
 	return int(math.Floor(math.Log10(absVal)))
 }
 
-// pow10String renders 10^k exactly, as a decimal string — never via float64 math.Pow10, which
-// cannot represent most negative powers of ten exactly and would print a boundary like "0.1" as
-// "0.09999999999999999" instead.
+// pow10String renders 10^k exactly: float64 math.Pow10 cannot represent most negative powers and would
+// print 0.1 as 0.09999999999999999.
 func pow10String(k int) string {
 	if k >= 0 {
 		return "1" + strings.Repeat("0", k)
@@ -331,12 +291,9 @@ func pow10String(k int) string {
 	return "0." + strings.Repeat("0", -k-1) + "1"
 }
 
-// dateLeadingYearRE recognises a leading ISO-8601 YYYY-MM-DD — the shape both examples use.
 var dateLeadingYearRE = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
 
-// maskDate keeps the year (when keepHint) and destroys every digit after it — month, day, and
-// every time component — while preserving every separator (`-`, `T`, `:`, `.`, `Z`, an offset
-// sign) so the output still shows the value's own granularity, `date`.
+// maskDate keeps the year when keepHint, masks every later digit and keeps separators so granularity stays visible.
 func maskDate(value string, keepHint bool) string {
 	if !dateLeadingYearRE.MatchString(value) {
 		return maskText(value)
@@ -361,8 +318,7 @@ func destroyDigits(s string) string {
 	return b.String()
 }
 
-// crockfordAlphabet excludes I, L, O, U so a tag never reads as a word and never confuses 0/O when
-// a human retypes it.
+// crockfordAlphabet excludes I, L, O, U so a tag never reads as a word or confuses 0/O when retyped.
 const crockfordAlphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 var crockfordEncoding = base32.NewEncoding(crockfordAlphabet).WithPadding(base32.NoPadding)
@@ -374,16 +330,13 @@ func (m *Masker) tag(value string) string {
 	sum := h.Sum(nil)
 	encoded := crockfordEncoding.EncodeToString(sum)
 	if len(encoded) < 6 {
-		// Unreachable in practice (sum is always 32 bytes, encoding to far more than 6 chars) —
-		// kept so a future change to the hash size cannot panic here.
+		// Unreachable (sum is 32 bytes); kept so a hash-size change cannot panic.
 		return "#" + encoded
 	}
 	return "#" + encoded[:6]
 }
 
-// kindStrictness ranks the six kinds from most to least redacting (the conflict-folding order):
-// redact > text > date > number > name > email. Swapping only email's and number's own rank values
-// (leaving name's unchanged) satisfies both: number now outranks name, and name now outranks email.
+// kindStrictness ranks kinds from most to least redacting, the conflict-folding order: redact > text > date > number > name > email.
 var kindStrictness = map[Kind]int{
 	KindRedact: 0,
 	KindText:   1,
@@ -393,10 +346,8 @@ var kindStrictness = map[Kind]int{
 	KindEmail:  5,
 }
 
-// Stricter returns the stricter of a, b: the lower-ranked kind wins and KeepHint and Correlate each fold to
-// the more redacting value (false wins) across any kind pair, so a stricter flag on the losing kind
-// survives (a text/KeepHint=true and b name/KeepHint=false give text, KeepHint=false). Ambiguous rules for
-// one column name must never resolve to the more permissive option.
+// Stricter returns the stricter of a, b: the lower-ranked kind wins and KeepHint and Correlate fold to
+// false, so ambiguous rules never resolve to the more permissive option.
 func Stricter(a, b Rule) Rule {
 	ra, ok := kindStrictness[a.Kind]
 	if !ok {
@@ -417,13 +368,10 @@ func Stricter(a, b Rule) Rule {
 	}
 }
 
-// Set is one connection's resolved masking state: the already-folded rule for every masked column
-// name (lowercased), and the Masker any of them that correlate need.
+// Set is one connection's resolved masking state: the folded rule per lowercased column name, plus the Masker.
 type Set struct {
 	Masker *Masker
-	// Rules maps a lowercased column name to its single, already-folded rule (: matching is by
-	// column name alone, case-insensitively, across every rule on the connection, ignoring
-	// table_name).
+	// Rules maps a lowercased column name to its folded rule; matching ignores table_name.
 	Rules map[string]Rule
 }
 
@@ -459,10 +407,8 @@ func (s Set) RuleFor(column string) (Rule, bool) {
 	return r, ok
 }
 
-// ApplyColumn masks value for column if a rule matches it (matched=true), or returns value
-// unchanged (matched=false) when none does — dbmcp's per-cell entry point, resolved once per
-// column per page, never per row. NULL passes straight through, via
-// MaskNullable, without ever consulting a rule.
+// ApplyColumn masks value when a rule matches column (matched=true), else returns it unchanged; NULL passes
+// through via MaskNullable.
 func (s Set) ApplyColumn(column string, value *string) (out *string, matched bool) {
 	if value == nil {
 		return nil, false

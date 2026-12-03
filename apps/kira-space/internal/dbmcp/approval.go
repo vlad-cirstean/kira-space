@@ -26,7 +26,6 @@ import (
 // ApprovalTimeout bounds how long a prompt-mode query waits for a human answer before giving up.
 const ApprovalTimeout = prompts.AnswerWait
 
-// approvalWindow renders ApprovalTimeout for tool error texts.
 func approvalWindow() string {
 	m := int(ApprovalTimeout / time.Minute)
 	if m == 1 {
@@ -35,18 +34,15 @@ func approvalWindow() string {
 	return strconv.Itoa(m) + " minutes"
 }
 
-// maxPendingApprovals caps the queue: an MCP client is a program and can call in a loop, and
-// nothing else bounds how many run_query calls can be in-flight at once.
+// maxPendingApprovals caps the queue: an MCP client is a program and can call run_query in a loop.
 const maxPendingApprovals = 50
 
-// Held result caps.
 const (
 	maxHeldResultBytes = 8 << 20
 	maxHeldTotalBytes  = 64 << 20
 )
 
-// ApprovalOutcome is ApprovalBroker.Request's own vocabulary — never a Go error: a human decision
-// is a value, not a failure.
+// ApprovalOutcome is ApprovalBroker.Request's vocabulary, never a Go error: a human decision is a value.
 type ApprovalOutcome int
 
 const (
@@ -80,9 +76,8 @@ func (o ApprovalOutcome) String() string {
 	return "unknown"
 }
 
-// ApprovalObserver sees every request that passes RequestChoice. ApprovalRaised runs once the
-// request is queued; ApprovalResolved runs once with the final outcome. Calls run outside the
-// broker's lock.
+// ApprovalObserver sees every RequestChoice request: ApprovalRaised once queued, ApprovalResolved once with
+// the outcome, both outside the broker's lock.
 type ApprovalObserver interface {
 	ApprovalRaised(req ApprovalRequest)
 	ApprovalResolved(req ApprovalRequest, outcome ApprovalOutcome)
@@ -101,19 +96,16 @@ type approvalResolution struct {
 	inputs  SuppliedInputs
 }
 
-// ApprovalInput is a value an approval asks the user to type. Needed says the item cannot be approved
-// without it; a stored one may be sent to replace what Kira holds.
+// ApprovalInput is a value an approval asks the user to type; Needed blocks approval without it.
 type ApprovalInput struct {
 	Name   string
 	Needed bool
 }
 
-// Limits on a typed value.
 const maxInputBytes = 8 << 10
 
-// SuppliedInputs are the values the approver typed, by input name, trimmed. They travel on the approve
-// answer only and are zeroed by Wipe once Kira has stored them or the call ended. Go strings decoded from
-// the answer JSON cannot be zeroed, so the wipe covers the copies Kira owns (stated in ARCHITECTURE).
+// SuppliedInputs are the typed values by input name, trimmed; they travel on the approve answer only and
+// Wipe zeroes them. Strings decoded from the answer JSON cannot be zeroed, so the wipe covers Kira's copies.
 type SuppliedInputs map[string][]byte
 
 // Take returns name's value and forgets it; the caller owns the bytes. ok is false when none was typed.
@@ -131,13 +123,12 @@ func (si SuppliedInputs) Wipe() {
 	}
 }
 
-// answerOptions is the approve answer's options: the choice plus the typed inputs.
 type answerOptions struct {
 	ReviewResult bool              `json:"reviewResult"`
 	Inputs       map[string]string `json:"inputs"`
 }
 
-// ApprovalActionResult is what Approve/Deny report — also never an error.
+// ApprovalActionResult is what Approve and Deny report, never an error.
 type ApprovalActionResult int
 
 const (
@@ -145,8 +136,7 @@ const (
 	ApprovalActionAlreadyResolved
 )
 
-// ApprovalReason is why this request was raised — permission gate, or an agent's exemption
-// request.
+// ApprovalReason is why a request was raised.
 type ApprovalReason string
 
 const (
@@ -204,8 +194,7 @@ type ApprovalPlanIssue struct {
 	Message  string
 }
 
-// ApprovalPlan is the plan evidence the dialog shows for a heavy-query (or plan-carrying
-// permission) request — never the whole tree.
+// ApprovalPlan is the plan evidence the dialog shows for a heavy-query or plan-carrying permission request.
 type ApprovalPlan struct {
 	EstimatedRowsRead *float64
 	ThresholdRows     int
@@ -226,8 +215,7 @@ type ApprovalTarget struct {
 	Path []model.PathSegment
 }
 
-// targetOf projects a connection summary and the call's encoded path. A path that fails to decode
-// yields an empty Path: the gate already accepted it, so this never fails.
+// targetOf projects a summary and encoded path; an undecodable path yields an empty Path (the gate accepted it).
 func targetOf(summary model.ConnectionSummary, path string) ApprovalTarget {
 	t := ApprovalTarget{Color: summary.Color, ReadOnly: summary.ReadOnly}
 	if summary.Host != nil && *summary.Host != "" {
@@ -247,8 +235,7 @@ func targetOf(summary model.ConnectionSummary, path string) ApprovalTarget {
 	return t
 }
 
-// ApprovalRequest is one queued query — what the dialog renders. RequestID, EnqueuedAt and
-// ExpiresAt are minted by Request, never by the caller.
+// ApprovalRequest is one queued query as the dialog renders it; Request mints RequestID, EnqueuedAt, ExpiresAt.
 type ApprovalRequest struct {
 	RequestID      string
 	ConnectionID   string
@@ -275,8 +262,7 @@ type ApprovalRequest struct {
 	Reason ApprovalReason
 	// AgentNote is the agent's confirm sentence; set on pre-run items only.
 	AgentNote string
-	// Plan is the query-plan evidence, nil when no plan was made (the check is off, or the
-	// statement was not explainable).
+	// Plan is the query-plan evidence; nil when no plan was made (check off or statement not explainable).
 	Plan *ApprovalPlan
 	// Subject is the approvals kind key. Empty derives it: db.response at the response stage, else db.query.
 	Subject string
@@ -309,8 +295,7 @@ type ApprovalRequest struct {
 	ReviewOn    bool
 }
 
-// ApprovalExemption is what an exemption request adds: the agent's reason and every limit the
-// user is asked to lift for the one statement.
+// ApprovalExemption is what an exemption request adds: the agent's reason and every limit to lift for the statement.
 type ApprovalExemption struct {
 	Reason string
 	Hits   []LimitHit
@@ -385,7 +370,6 @@ func newApprovalBrokerCaps(now func() time.Time, q *approvals.Queue, perResult, 
 	return b
 }
 
-// brokerOwner answers the broker's items.
 type brokerOwner struct{ b *ApprovalBroker }
 
 func (o brokerOwner) Answer(ref string, a approvals.Answer) error {
@@ -415,8 +399,7 @@ func (o brokerOwner) Answer(ref string, a approvals.Answer) error {
 }
 
 // answer approves ref with choice and typed inputs. A choice or input the item does not take is a contract
-// error and leaves the item pending; the check shares the lock with the lookup so a resolve cannot slip
-// between them.
+// error and leaves it pending; the check shares the lock with the lookup so a resolve cannot slip between.
 func (b *ApprovalBroker) answer(ref string, choice ApprovalChoice, typed map[string]string) (ApprovalActionResult, error) {
 	b.mu.Lock()
 	entry, ok := b.entryLocked(ref)
@@ -463,7 +446,6 @@ func checkAnswer(req ApprovalRequest, choice ApprovalChoice, typed map[string]st
 	return supplied, nil
 }
 
-// cleanInput trims a typed value and checks it is one line of valid text of bounded size.
 func cleanInput(raw string) ([]byte, error) {
 	value := strings.TrimSpace(raw)
 	switch {
@@ -488,16 +470,14 @@ func (b *ApprovalBroker) entryLocked(requestID string) (*approvalEntry, bool) {
 	return nil, false
 }
 
-// Request enqueues req (minting its RequestID, EnqueuedAt and ExpiresAt) and blocks the calling
-// goroutine until it is approved, denied, its deadline elapses, or ctx is done — whichever comes
-// first. Past maxPendingApprovals it returns ApprovalQueueFull immediately rather than queueing.
+// Request enqueues req (minting RequestID, EnqueuedAt, ExpiresAt) and blocks until approved, denied, expired
+// or ctx is done; past maxPendingApprovals it returns ApprovalQueueFull at once.
 func (b *ApprovalBroker) Request(ctx context.Context, req ApprovalRequest) ApprovalOutcome {
 	outcome, _ := b.RequestChoice(ctx, req)
 	return outcome
 }
 
-// RequestChoice is Request plus what the approver ticked. Its bytes count until the entry resolves,
-// whatever the path (answer, timeout, abandon).
+// RequestChoice is Request plus what the approver ticked; its bytes count until the entry resolves on any path.
 func (b *ApprovalBroker) RequestChoice(ctx context.Context, req ApprovalRequest) (ApprovalOutcome, ApprovalChoice) {
 	outcome, choice, inputs := b.RequestInputs(ctx, req)
 	inputs.Wipe()
@@ -558,8 +538,7 @@ func (b *ApprovalBroker) requestChoice(ctx context.Context, req ApprovalRequest)
 		if b.resolve(entry.req.RequestID, ApprovalTimedOut, ApprovalChoice{}) == ApprovalActionResolved {
 			return ApprovalTimedOut, ApprovalChoice{}, nil, entry.req
 		}
-		// Approve/Deny won the race in the instant between the timer firing and this goroutine
-		// taking b.mu — take their answer instead of overriding it.
+		// Approve/Deny won the race between the timer firing and taking b.mu: take their answer.
 		r := <-entry.result
 		return r.outcome, r.choice, r.inputs, entry.req
 	case <-ctx.Done():
@@ -586,8 +565,7 @@ func (b *ApprovalBroker) SetTimeout(d time.Duration) {
 	b.mu.Unlock()
 }
 
-// ResponseFor returns the held result of requestID, true only while that id is queued with stage
-// response.
+// ResponseFor returns the held result of requestID, true only while it is queued at the response stage.
 func (b *ApprovalBroker) ResponseFor(requestID string) (ApprovalResponse, bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -628,9 +606,8 @@ func (b *ApprovalBroker) DropStaged(requestID, name string) bool {
 	return true
 }
 
-// Approve resolves requestID as approved. Both report ApprovalActionAlreadyResolved, never an
-// error, for an unknown or already-resolved id — whichever window (or Request's own deadline/ctx
-// branch) got there first wins, the other is a no-op.
+// Approve resolves requestID as approved. It and Deny report ApprovalActionAlreadyResolved, never an error,
+// for an unknown or already-resolved id: the first window to get there wins.
 func (b *ApprovalBroker) Approve(requestID string) ApprovalActionResult {
 	return b.resolve(requestID, ApprovalApproved, ApprovalChoice{})
 }
@@ -639,9 +616,8 @@ func (b *ApprovalBroker) Deny(requestID string) ApprovalActionResult {
 	return b.resolve(requestID, ApprovalDenied, ApprovalChoice{})
 }
 
-// resolve is Approve/Deny's shared body, also called from Request's own deadline/ctx branches so
-// every resolution path — human decision, timeout, abandonment — goes through the same
-// remove-then-send sequence and can never double-send on entry.result.
+// resolve is the shared body of Approve, Deny and Request's deadline and ctx branches: one remove-then-send
+// path, so entry.result never double-sends.
 func (b *ApprovalBroker) resolve(requestID string, outcome ApprovalOutcome, choice ApprovalChoice) ApprovalActionResult {
 	return b.resolveWith(requestID, outcome, choice, nil)
 }
