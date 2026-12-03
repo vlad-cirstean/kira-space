@@ -104,25 +104,19 @@ type historyRecordInput struct {
 	TabID, ItemID, EnvironmentID string
 }
 
-// Record is the transaction/environment-resolve/elide-once/insert/cap/sweep/commit chain both
-// grpc_history.go's and response_history.go's own Record share — everything around
-// the two tables' genuinely different snapshot shape and INSERT column list, which is exactly
-// what build/elide/insert supply:
+// Record is the transaction/environment-resolve/elide-once/insert/cap/sweep/commit chain that grpc_history.go's and
+// response_history.go's Record share, around the two tables' different snapshot shape and INSERT column list:
 //
-//   - build returns the caller's own snapshot, already marshaled — neither table's snapshot
-//     struct carries the resolved environment name (only each INSERT's own `environment` column
-//     does), so unlike the doc's own stated shape, build takes no argument.
-//   - elide is called once, only if build's own result would push the row past half byteBudget —
-//     it closes over the same snapshot build already constructed (a package-level generic method
-//     cannot add its own type parameter beyond the receiver's T, so there is no shared Go type to
-//     hand elide instead), drops whichever fields make the row oversized, and remarshals.
-//   - insert receives everything the per-table INSERT needs beyond its own rec (id, itemID, the
-//     resolved timestamp/environment, storedBytes, the final snapshotJSON) and runs its own
-//     column-specific statement.
+//   - build returns the caller's snapshot, already marshaled. Neither snapshot struct carries the resolved environment
+//     name (only each INSERT's `environment` column does), so build takes no argument.
+//   - elide is called once, only if build's result would push the row past half byteBudget. It closes over the snapshot
+//     build constructed (a generic method cannot add a type parameter beyond the receiver's T, so no shared Go type can be
+//     passed instead), drops the fields that make the row oversized, and remarshals.
+//   - insert receives what the per-table INSERT needs beyond rec (id, itemID, resolved timestamp/environment,
+//     storedBytes, the final snapshotJSON) and runs its column-specific statement.
 //
-// perScopeCap/byteBudget are each table's own constant/var; the cap DELETE and
-// the global byte sweep below are otherwise identical SQL, parameterized by h.table/h.timeColumn
-// (already on this struct) the same way List/Delete/Adopt/SweepOrphans above already are.
+// perScopeCap/byteBudget are per-table. The cap DELETE and the global byte sweep are identical SQL, parameterized by
+// h.table/h.timeColumn like List/Delete/Adopt/SweepOrphans above.
 func (h historyTable[T]) Record(
 	db *sql.DB, d sqlb.Dialect, in historyRecordInput, perScopeCap, byteBudget int,
 	build func() ([]byte, error),

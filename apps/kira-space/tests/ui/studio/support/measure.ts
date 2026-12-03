@@ -91,37 +91,25 @@ export interface ScrollResponseDeltas {
 }
 
 /**
- * Per scroll step: returns both an end-to-end delta (synchronous `scrollTop` assignment → first
- * MutationObserver callback, same "trigger → DOM commit" shape D5 uses for every other budget in
- * this file) and a work-only delta that isolates the app's own main-thread work from browser
- * frame-scheduling delay.
+ * Per scroll step: returns an end-to-end delta (synchronous `scrollTop` assignment to first MutationObserver callback, the
+ * "trigger to DOM commit" shape every other budget here uses) and a work-only delta that isolates the app's main-thread
+ * work from browser frame-scheduling delay.
  *
- * An earlier version gated the 8ms budget on the end-to-end number alone. That number conflates
- * two frame-scheduling waits that are not app work: a script-driven `scrollTop` change's own
- * `scroll` event is deferred to Chromium's next "update the rendering" step (the same per-frame
- * cadence requestAnimationFrame uses), and the pre-SlickGrid grid's onScroll deliberately coalesces bursty
- * scroll events by doing its actual state sync inside its own requestAnimationFrame callback — a
- * second hop stacked on the first. Confirmed by forcing a step to start right after a frame
- * boundary (via a double-rAF wait) and observing every sample jump to a full frame period.
- * SPEC.md's 8ms figure is explicitly "(120 Hz displays)" — a per-frame work budget, not a
- * display-independent latency — so gating on the end-to-end number was reintroducing exactly the
- * vsync floor D6 says a rAF-based measurement "can never" escape, on an environment with no real
- * 120Hz cadence to synthesize.
+ * The end-to-end number alone conflates two frame-scheduling waits that are not app work: a script-driven `scrollTop`
+ * change's `scroll` event is deferred to Chromium's next "update the rendering" step (the rAF cadence), and the grid's
+ * onScroll coalesces bursty scroll events inside its own requestAnimationFrame callback, a second hop. Confirmed by
+ * starting a step right after a frame boundary (double-rAF wait): every sample jumped to a full frame period. SPEC.md's 8ms
+ * figure is "(120 Hz displays)", a per-frame work budget, so gating on end-to-end reintroduces the vsync floor on an
+ * environment with no real 120Hz cadence.
  *
- * The work-only delta starts its clock at the __kiraGridScrollWorkStart mark
- * (apps/kira-space/frontend/src/studio/main.ts's Window augmentation; called from the top of
- * `KiraSlickGrid.render()`, after the browser's scheduling hops and SlickGrid's own
- * scrollRenderThrottling wait have already resolved) instead of at
- * the synchronous property write, while keeping the same MutationObserver-based end signal. If no
- * mark ever arrives for a step (mark is only set once a test defines the hook, so this shouldn't
- * happen when called from budgets.spec.ts, but would if this were reused without wiring it up),
- * workDeltas falls back to the e2e start so the promise still resolves with a sane, if inflated,
- * number rather than a negative or NaN one.
+ * The work-only delta starts its clock at the __kiraGridScrollWorkStart mark (apps/kira-space/frontend/src/studio/main.ts's
+ * Window augmentation; called at the top of `KiraSlickGrid.render()`, after the scheduling hops and scrollRenderThrottling
+ * wait), keeping the MutationObserver end signal. If no mark arrives for a step (it is set only once a test defines the
+ * hook), workDeltas falls back to the e2e start so the promise still resolves with a sane, if inflated, number.
+ * /
+ * // One axis parameter, not a second function: budgets.spec.ts and startup.spec.ts must produce numbers with identical
+ * // instrumentation. Default 'vertical' keeps the existing call site (scrollTop) unchanged.
  */
-// P29 D13: one axis parameter, not a second function — this file's own header rule is that
-// budgets.spec.ts/startup.spec.ts must both produce numbers with identical instrumentation so
-// they stay comparable. Default 'vertical' keeps the existing call site (scrollTop) byte-for-byte
-// unchanged.
 export function measureScrollResponses(
   page: Page,
   gridSelector: string,
@@ -194,26 +182,21 @@ export interface SustainedScrollResult {
 }
 
 /**
- * Measures rendered-band coverage *during* sustained scrolling, velocity-parameterised in px/frame
- * — replaces the `measureScrollCoverage`. That instrument
- * manufactured its own "many scroll events per frame" burst via `SUB_STEPS_PER_FRAME = 8` synthetic
- * `dispatchEvent(new Event('scroll'))` calls — a burst real browsers never produce (`scroll`
- * dispatches at most once per rendering update; docs/PERF.md methodology note, f28b25a's own
- * commit message)
- * — so its "before: up to 8/frame" numbers measured the harness's own constant, not the app.
+ * Measures rendered-band coverage during sustained scrolling, parameterised by velocity in px/frame. The former
+ * instrument manufactured a burst of 8 synthetic `scroll` events per frame (`SUB_STEPS_PER_FRAME`) that real browsers never
+ * produce (`scroll` dispatches at most once per rendering update; docs/PERF.md methodology note), so it measured the
+ * harness's own constant.
  *
- * This drives one *real* `scroll` event per rAF (`el.scrollTop = next`, no synthetic dispatch) and
- * reads `uncoveredPx` synchronously in the same callback, before Vue's scheduler has had a chance
- * to react to it — no `await nextFrame()` settle wait, which is what let the `uncoveredPx === 0`
- * read as reassuring when it was structurally guaranteed to.
+ * This drives one real `scroll` event per rAF (`el.scrollTop = next`, no synthetic dispatch) and reads `uncoveredPx`
+ * synchronously in the same callback, before Vue's scheduler reacts: no `await nextFrame()` settle wait, which made
+ * `uncoveredPx === 0` read as reassuring when structurally guaranteed.
  *
- * This is still not proof the real symptom is gone: this harness drives `scrollTop` from the main
- * thread, so the DOM's scroll offset and the main thread's own knowledge of it are the same value
- * by construction — the condition that produces the symptom on real hardware (the compositor
- * showing a position the main thread hasn't rendered yet, since WebKit's scrolling thread moves the
- * composited layer independently of the main thread during a momentum scroll) cannot occur here,
- * at any velocity. Logged, not gated, for exactly that reason — a real measurement needs
- * `window.__kiraScrollTrace` on real hardware (views/shared/slick/scrollTrace.ts).
+ * Still not proof the real symptom is gone: this harness drives `scrollTop` from the main thread, so the DOM scroll offset
+ * and the main thread's knowledge of it are equal by construction. The real condition (the compositor showing a position
+ * the main thread has not rendered, as WebKit's scrolling thread moves the layer independently during momentum scroll)
+ * cannot occur here at any velocity. Logged, not gated; a real measurement needs `window.__kiraScrollTrace` on real
+ * hardware (views/shared/slick/scrollTrace.ts).
+ * /
  */
 export function measureSustainedScroll(
   page: Page,

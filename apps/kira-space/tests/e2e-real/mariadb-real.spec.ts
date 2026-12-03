@@ -13,20 +13,12 @@ import { installPassthrough } from './support/passthrough';
 
 test.use({ startMode: 'studio' });
 
-// The half that could not run before a second adapter went native: MariaDB, proven end to end
-// against a real Go-native adapter in a running app, rather than only in adapterhost's own router
-// unit tests.
-// This sandbox has no real X display, so this is tests/e2e-real/'s own substitute: a real -tags
-// server Go binary, real bindings and a real MariaDB container, reached over http://127.0.0.1
-// from a headless browser tab.
+// MariaDB proven end to end against a real Go-native adapter in a running app, not only adapterhost's router unit tests.
+// This sandbox has no X display, so this is tests/e2e-real/'s substitute: a real -tags server Go binary, real bindings and
+// a real MariaDB container, reached over http://127.0.0.1 from a headless browser tab.
 //
-// This file's second test used to prove a coexistence property against a Node child process: first
-// a native kind surviving that child's death alongside a still-Node-served one, then — once Kafka
-// went native, the last of the ten kinds to do so — every connection surviving the child's own
-// SIGKILL entirely. That child (`internal/enginehost/`) is deleted outright, which retires the
-// property: there is no child left to kill. What is still worth proving, and covered nowhere else,
-// is that two different Go-native kinds — MariaDB and Kafka — coexist in one session and both keep
-// serving real reads across a `page.reload()`.
+// The second test proves two Go-native kinds (MariaDB and Kafka) coexist in one session and keep serving real reads
+// across a `page.reload()`; this is covered nowhere else.
 
 let maria: MariaFixture | null = null;
 let kafka: KafkaFixture | null = null;

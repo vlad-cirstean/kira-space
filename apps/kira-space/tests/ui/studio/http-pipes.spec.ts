@@ -4,21 +4,16 @@ import { IPC } from '../support/ipcChannels';
 import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { editorText } from './support/editorText';
 
-// The end-to-end proof, which no unit test can give because it is a property
-// of what reaches the wire — three cases, mirroring http-variables.spec.ts's own
-// "substitution reaches the wire, and a secret does not" (its own line 185) and http-raw.spec.ts's
-// "the inspector, http2 and masked", extended to a piped secret.
+// End-to-end proof of what reaches the wire, which no unit test gives; three cases, as http-variables.spec.ts's
+// "substitution reaches the wire, and a secret does not" and http-raw.spec.ts's "the inspector, http2 and masked",
+// extended to a piped secret.
 //
-// This tier mocks the network layer, not Go itself (mockRuntime.ts's own header comment) — there
-// is no real HTTP server here for a request to "arrive at". What this tier *can* and does prove:
-// (a) the renderer's own stage 1 never attempts the transform on a secret at all — the literal
-// `{{name | transform}}` text is what leaves the renderer, byte for byte, the same "never resolved
-// client-side" property http-variables.spec.ts:185 already asserts for a bare secret; and
-// (b) every copyable surface (Raw pane, persisted history entry) renders exactly
-// what a real Go backend's masking pipeline would have handed back, with neither the plaintext nor
-// the transformed (piped) plaintext ever appearing — the properties the Go tests
-// (bridge/http_test.go's TestMaskSecrets_MasksPipedSecretsBase64Form et al.) prove are what Go
-// computes; this file proves the UI never adds a leak of its own on top.
+// This tier mocks the network layer (mockRuntime.ts), so no real HTTP server receives a request. It proves:
+// (a) the renderer's stage 1 never attempts the transform on a secret: the literal `{{name | transform}}` text leaves the
+// renderer byte for byte, as http-variables.spec.ts asserts for a bare secret; and
+// (b) every copyable surface (Raw pane, persisted history entry) renders what a real Go backend's masking pipeline hands
+// back, with neither the plaintext nor the piped plaintext appearing. The Go tests (bridge/http_test.go's
+// TestMaskSecrets_MasksPipedSecretsBase64Form et al.) prove what Go computes; this file proves the UI adds no leak.
 
 // ---- 1. Stage 1 never resolves a piped secret — the literal reference is what leaves the renderer ----
 

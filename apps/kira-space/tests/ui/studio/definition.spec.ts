@@ -13,20 +13,13 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// Ported from tests/e2e/definition.spec.ts, against real captured
-// treeDefinition responses (scripts/capture-postgres-tree.ts). Scenario 10 ("session restore")
-// is dropped — real cross-relaunch persistence, no backing store in this tier, same category as
-// workbench.spec.ts's five. Scenario 11 (MariaDB) was already explicitly skipped in the original
-// (the renderer path is engine-agnostic; mariadb.spec.ts covers that engine's definition()
-// directly).
+// Real captured treeDefinition responses (scripts/capture-postgres-tree.ts). Scenario 10 ("session restore") is dropped:
+// real cross-relaunch persistence has no backing store in this tier (as workbench.spec.ts's). Scenario 11 (MariaDB) is
+// skipped: the renderer path is engine-agnostic and mariadb.spec.ts covers that engine's definition() directly.
 //
-// The original's op-count bookkeeping (`window.kira.opsRecent`, dead — no window.kira any more)
-// tracked whether a definition open was a real backend round trip or a tree-service cache hit.
-// That distinction is already fully visible through `data-source` ('server'/'cache'), which every
-// relevant scenario already asserts directly — the op-count checks were redundant with it, not an
-// independent fact, so they're dropped rather than rebuilt on a different counting mechanism
-// (`kira.control.log()`) that wouldn't mean the same thing anyway (it logs every call this tier's
-// mock answers, hit or miss, since the mock doesn't implement real caching).
+// No op-count checks: whether a definition open was a backend round trip or a tree-service cache hit is visible through
+// `data-source` ('server'/'cache'), which every relevant scenario asserts. `kira.control.log()` would not mean the same:
+// it logs every call the mock answers, hit or miss, since the mock has no real caching.
 
 const CONNECTION_ID = 'conn-definition';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Definition DB', 'blue');

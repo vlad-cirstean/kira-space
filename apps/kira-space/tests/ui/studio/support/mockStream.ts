@@ -217,23 +217,17 @@ const BROWSER_SCRIPT = readFileSync(resolve(__dirname, 'mockStreamBrowser.js'), 
   .replace(/;$/, '');
 
 /**
- * Replaces the bulk-data transport from the renderer side by installing
- * `window._wails.streamFactory` — `@wailsio/runtime`'s `stream.js` calls this synchronously
- * inside `Stream(name)` if it exists, in preference to opening a real connection
- * (`stream.js`: *"Server builds install a factory returning a real WebSocket… both objects present
- * the same interface, so nothing above this line cares which it is"*). `bridge/port.ts` calls
- * `Stream('engine')` at its own module scope, so this must be installed via `page.addInitScript` —
- * before any page script runs, on every navigation — never `page.evaluate`, which would race the
- * app's own module graph.
+ * Replaces the bulk-data transport from the renderer side by installing `window._wails.streamFactory`:
+ * `@wailsio/runtime`'s `stream.js` calls it synchronously inside `Stream(name)` if present, in preference to opening a real
+ * connection. `bridge/port.ts` calls `Stream('engine')` at module scope, so install via `page.addInitScript` (before any
+ * page script, on every navigation), never `page.evaluate`, which would race the app's module graph.
  *
- * Every snapshot's response is pre-built here, through the real `@shared/protocol/page` builders
- * and the generated FlatBuffers encoders (`encodeFrame`), and shipped to the browser as a
- * `{base64, idOffset}` template — `mockStreamBrowser.js` decodes it, clones it per request and
- * patches in the request's real id at `idOffset`, and has no page-construction or FlatBuffers
- * knowledge of its own. The socket shim itself still lives in `mockStreamBrowser.js`, a plain,
- * uncompiled JS file injected as a **string**, not `page.addInitScript(fn, arg)` — see that file's
- * own doc comment for why a typed function does not survive the round trip here (a `keepNames`
- * artefact common to every esbuild-based TS loader this repo's tooling runs under).
+ * Every snapshot's response is pre-built through the real `@shared/protocol/page` builders and the generated FlatBuffers
+ * encoders (`encodeFrame`) and shipped as a `{base64, idOffset}` template; `mockStreamBrowser.js` decodes it, clones it per
+ * request and patches the request's id at `idOffset`, with no page-construction or FlatBuffers knowledge. The socket shim
+ * lives in `mockStreamBrowser.js`, a plain uncompiled JS file injected as a string, not `page.addInitScript(fn, arg)`: a
+ * typed function does not survive the round trip (a `keepNames` artefact of every esbuild-based TS loader here).
+ * /
  */
 export async function installMockStream(
   page: Page,

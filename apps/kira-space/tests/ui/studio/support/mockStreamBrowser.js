@@ -1,33 +1,20 @@
-// The browser-side half of tests/ui/support/mockStream.ts's window._wails.streamFactory install
-// (P57 D14) — a plain, uncompiled JS file, read as raw text by mockStream.ts and injected via
-// `page.addInitScript(text)` rather than `page.addInitScript(fn, arg)`.
+// Browser-side half of tests/ui/support/mockStream.ts's window._wails.streamFactory install: a plain uncompiled JS file,
+// read as raw text by mockStream.ts and injected via `page.addInitScript(text)`, not `page.addInitScript(fn, arg)`.
 //
-// P57 finding: passing a function (the natural, typed way) does not work here. Both esbuild-based
-// TS loaders this repo's tooling can run under (tsx locally, Playwright's own internal transform)
-// compile named functions and object methods under `keepNames`, appending a call like
-// `__name(fn, "fn")` after every one of them — a helper defined once at the top of the *whole
-// compiled file*, a scope `Function.prototype.toString()` never captures, since `addInitScript`
-// serialises only that one function's own source. A same-named local shim does not shadow it
-// either: esbuild treats `__name` as a reserved symbol it owns and renames any user declaration
-// that collides with it, so the *injected call sites* still reference the (undefined, in the
-// extracted text) outer helper regardless. A plain-JS file that is never fed through that
-// compiler at all — read with `fs.readFileSync`, not `import` — has no such call sites to begin
-// with. `tests/ipc/support/mockPort.ts`'s own `page.evaluate` closures document the same
-// self-containment constraint one degree less severely (they run inline, string-injection is a
-// TypeScript file's *own* problem, not theirs, since `page.evaluate(fn, arg)` in that file never
-// hit this).
+// A function does not work here. Both esbuild-based TS loaders this repo runs under (tsx, Playwright's transform) compile
+// named functions and methods under `keepNames`, appending `__name(fn, "fn")` after each; the helper is defined once at the
+// top of the compiled file, a scope `Function.prototype.toString()` never captures (`addInitScript` serialises only that
+// function's source). A same-named local shim does not shadow it: esbuild reserves `__name` and renames a colliding user
+// declaration, so injected call sites still reference the undefined outer helper. A plain-JS file read with
+// `fs.readFileSync`, not `import`, never meets that compiler. `tests/ipc/support/mockPort.ts`'s `page.evaluate` closures
+// face the same self-containment constraint less severely (they run inline).
 //
-// P11 C3: responses are FlatBuffers frames now, not JSON. mockStream.ts pre-encodes each one —
-// through the real `@shared/protocol/page` builders and the generated wire code — as a
-// `{base64, idOffset}` template with `id: 0` and `forceDefaults: true`, so this file only ever
-// needs to base64-decode, clone, and patch a real request id in at `idOffset` (a plain int32
-// write — no FlatBuffers knowledge belongs here, same as P11 C2 kept page construction out of
-// this file for the JSON-envelope wire format it has since replaced). Requests are still JSON
-// text (P11 D3) — only responses/events changed.
+// Responses are FlatBuffers frames: mockStream.ts pre-encodes each through the real `@shared/protocol/page` builders and
+// generated wire code as a `{base64, idOffset}` template with `id: 0` and `forceDefaults: true`, so this file only
+// base64-decodes, clones, and patches a request id in at `idOffset` (a plain int32 write). Requests are JSON text.
 //
-// Wrapped in `(function (init) { ... })` by mockStream.ts, which appends
-// `{snapshots, ping, miss}` as a JSON-stringified call argument — everything below is that one
-// function's body.
+// Wrapped in `(function (init) { ... })` by mockStream.ts, which appends `{snapshots, ping, miss}` as a JSON-stringified
+// call argument; everything below is that function's body.
 (init) => {
   var CONNECTING = 0;
   var OPEN = 1;

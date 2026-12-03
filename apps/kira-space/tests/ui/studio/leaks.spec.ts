@@ -17,63 +17,32 @@ import {
 import { closeAllTabs } from './support/tabs';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// Ported from tests/e2e/leaks.spec.ts (P57 D16). P13's own regression spec for its leak sweep
-// (F4-F7, F19, F20) splits cleanly into two categories once read closely, the same split
-// perf.spec.ts's header comment documents for its own single dropped check:
+// Leak-sweep regression spec. Scenarios 1-3 port; scenarios 4-5 and scenario 3's relaunch tail do not.
 //
-// PORTS AS-IS (scenarios 1-3, minus one persistence tail): `window.__kiraRetainedBytes` and
-// `window.__kiraTreeConnectionIds` (main.ts:21-58) are genuinely pure `apps/kira-space/frontend/src` globals — the
-// sum of five page stores' own byte bookkeeping, and the tree store's own known-connection-id set —
-// with zero involvement from whatever answers the data-plane stream. Opening/closing tabs, deleting
-// a connection, and observing the tree purge its dead connection's state are all real renderer work
-// this mock can genuinely exercise: the mock only needs to answer the handful of distinct
-// (op, payload) requests these scenarios actually issue, and the renderer's own store logic does
-// the rest for real.
+// Ports (scenarios 1-3): `window.__kiraRetainedBytes` and `window.__kiraTreeConnectionIds` (main.ts) are pure
+// `apps/kira-space/frontend/src` globals (five page stores' byte bookkeeping; the tree store's known-connection-id set),
+// independent of whatever answers the data-plane stream. Opening/closing tabs, deleting a connection and the tree purging
+// its dead connection's state are renderer work; the mock answers only the few distinct (op, payload) requests issued.
 //
-// DOES NOT PORT (scenarios 4-5, and scenario 3's own relaunch tail): three sub-scenarios whose real
-// subject lives somewhere this tier has no analogue for.
-//   - Scenario 3's final third (change page size, `relaunch()`, confirm the tab and its page-size
-//     setting survived) is real cross-process SQLite persistence — `tests/ui/fixtures.ts`'s own
-//     header comment already rules this out for the whole tier ("there is nothing to persist to"),
-//     the same category as workbench.spec.ts's five dropped scenarios and connections.spec.ts's two.
-//     Confirmed by tracing `deleteConnection()` (state/connections.ts): it only calls
-//     `control.connectionsDelete` and filters local reactive state — nothing about the eventual
-//     `tabsSave` a surviving connection's tab mutation triggers is validated against a real SQLite
-//     `connection_id` foreign key here, since `tabsSave` is one of `mockRuntime.ts`'s own
-//     `WILDCARD_DEFAULTS` (an unconditional `null` echo, P57 finding) — a real regression in that
-//     save path (the original D7 bug this scenario existed to catch) would be invisible to a mock
-//     that never actually persists or constrains anything. The regression itself is Go-side
-//     (`apps/kira-space/internal/storage/repos/tabs.go`) and would be better guarded there directly if it
-//     isn't already (`tabs_test.go` currently covers null-connection-id and bad-row handling, but
-//     not specifically a stale-connection_id save after a sibling connection's deletion — a real,
-//     named gap worth a follow-up Go test, not something this port can paper over).
-//   - Scenario 4 ("L3 is bounded") and scenario 5 ("clearing the cache resets the hit rate") both
-//     read `window.__kiraCacheStats`/drive `window.__kiraCount` — thin wrappers over `data.count()`/
-//     `data.cacheStats()` (`bridge/data.ts`), which are real `DATA_OP` requests over the data-plane
-//     stream. The actual subject under test — `src/engine/cache/counts.ts`'s L3 `ByteLru` eviction
-//     bound, and `src/engine/cache/pages.ts`'s L2 hit/miss counters and their reset on
-//     `clearPages()` — lives inside the real `engine` child process, not in `apps/kira-space/frontend/src`. This
-//     tier runs no such process at all; a mock answering `DATA_OP.count`/`DATA_OP.cacheStats` could
-//     only echo a hand-picked number, which would make "the bound holds" or "the rate resets" true
-//     by fixture construction rather than by the real eviction algorithm actually doing anything —
-//     the same "no real subject" category `perf.spec.ts`'s own dropped L2 check falls into (see
-//     that file's header comment for the fuller reasoning, which applies here verbatim). Both are
-//     replaced by `tests/unit/engine-cache.spec.ts` (new, this session): a direct, dependency-free
-//     unit test of `counts.ts`/`pages.ts` themselves, asserting the *exact* 2 048-entry L3 bound
-//     (this file's own original assertion only checked `<= 2100`, with slack for a real Postgres
-//     round trip's own timing noise) and the hit/miss counters resetting to zero on `clearPages()`.
-//     No browser, no mock, no engine process — and a more precise test of the real subject than
-//     driving 2 500 real UI clicks ever was.
+// Does not port:
+//   - Scenario 3's final third (change page size, `relaunch()`, confirm the tab and page-size survived) is cross-process
+//     SQLite persistence, which `tests/ui/fixtures.ts` rules out for this tier. `deleteConnection()` (state/connections.ts)
+//     only calls `control.connectionsDelete` and filters local state; `tabsSave` is one of `mockRuntime.ts`'s
+//     `WILDCARD_DEFAULTS` (an unconditional `null` echo), so a regression in that save path (a stale `connection_id` save
+//     after a sibling connection's deletion) is invisible to a mock that persists and constrains nothing. The regression
+//     is Go-side (`apps/kira-space/internal/storage/repos/tabs.go`); `tabs_test.go` covers null-connection-id and bad-row
+//     handling but not that stale save, a named gap for a Go test.
+//   - Scenarios 4 ("L3 is bounded") and 5 ("clearing the cache resets the hit rate") read `window.__kiraCacheStats` and
+//     drive `window.__kiraCount`, wrappers over `data.count()`/`data.cacheStats()` (`bridge/data.ts`), real `DATA_OP`
+//     requests whose subject (`src/engine/cache/counts.ts`'s L3 `ByteLru` eviction bound, `pages.ts`'s L2 counters and their
+//     reset on `clearPages()`) lives in the `engine` child process, not the frontend. A mock could only echo a hand-picked
+//     number, making the bound or reset true by fixture construction. `tests/unit/engine-cache.spec.ts` replaces both with
+//     a direct test of `counts.ts`/`pages.ts`: the exact 2 048-entry L3 bound and the counters resetting on `clearPages()`.
 //
-// What changed getting the ported half green, same as every other Postgres-backed port:
-//   - `window.kira.connectionsCreate(...)` becomes a real connection-dialog flow.
-//   - The console `run all` scenario's `generate_series(1, 5000)` result is a real capture
-//     (scripts/capture-postgres-tree.ts's existing `execute` step kind — no extension needed): a
-//     single `n int4` column, exactly 5 000 rows, `hasMore: false` — confirming the adapter's raw
-//     `execute` path has no server-side row cap of its own, which is what makes this scenario a
-//     genuine "large result set retains real bytes" case rather than a truncated stand-in.
-//   - `openDefinitionFromMenu`'s `app.order_items` definition is also a real capture (`definition`
-//     step kind).
+// Fixtures: `window.kira.connectionsCreate(...)` became the real connection-dialog flow. The console `run all` scenario's
+// `generate_series(1, 5000)` result is a real capture (`execute` step): one `n int4` column, 5 000 rows, `hasMore: false`,
+// so the adapter's raw `execute` path has no server-side row cap and the scenario retains real bytes.
+// `openDefinitionFromMenu`'s `app.order_items` definition is a real capture (`definition` step).
 
 function connectionRootRow(page: Page, name: string): Locator {
   return page.locator('[data-testid="tree-row"][data-kind="connection"]').filter({ hasText: name });

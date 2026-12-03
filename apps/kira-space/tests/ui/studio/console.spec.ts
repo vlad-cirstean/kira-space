@@ -366,22 +366,12 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(2);
 });
 
-// The one-cell selection highlight (ConsoleSlickGrid.vue) used to be keyed straight
-// off the DISPLAY position at click time, which goes stale the moment `matchedRows` changes what
-// that position means. Reproduced here concretely: click row n=2 (page row 1) while unfiltered
-// (display position == page row, so the layer keys on position 1); then filter to rows n=2 and
-// n=4 (page rows 1 and 3), which re-numbers n=4 down onto display position 1 — exactly the slot
-// the stale layer entry still points at. Pre-fix, the highlight visibly jumps onto n=4's row
-// instead of staying on n=2's. The gutter-click half (clearing a stale highlight instead of
-// leaving it behind) is covered in the same test, at the end.
-// The console's tabular result now carries a real SlickHybridSelectionModel (superseding the
-// one-cell layer, below) — configured identically to SlickGridHost.vue's own, so
-// a filter change is handled the same simpler way chosen over the per-row
-// remap: a display-position range built under the OLD filter can silently point at a different
-// page row under the NEW one, so the console just clears the selection outright rather than
-// tracking it (ConsoleResultGrid.vue's own one-click highlight already clears on a page swap for
-// the identical reason). A gutter click is also new behaviour: the gutter is now focusable/
-// selectable, so `rowSelectColumnIds` turns it into a real row selection.
+// The console result carries a SlickHybridSelectionModel configured like SlickGridHost's. A filter change clears the
+// selection outright: a display-position range built under the old filter can point at a different page row under the
+// new one (ConsoleResultGrid's one-click highlight clears on a page swap for the same reason).
+// Concretely: click row n=2 (page row 1) unfiltered, then filter to n=2 and n=4 (page rows 1 and 3), which renumbers n=4
+// onto display position 1, the slot a stale highlight would still point at. The gutter is focusable/selectable, so
+// `rowSelectColumnIds` turns a gutter click into a row selection, and clears a stale highlight (covered at the end).
 test('Query console — a filter change clears the tabular selection, and a gutter click selects the whole row (P19 D8)', async ({
   relaunch,
 }) => {

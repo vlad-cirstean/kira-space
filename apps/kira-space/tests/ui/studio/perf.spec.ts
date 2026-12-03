@@ -17,47 +17,24 @@ import {
 import { closeAllTabs } from './support/tabs';
 import { expandRow, findRow, openRowMenu } from './support/tree';
 
-// Ported from tests/e2e/perf.spec.ts (P57 D16). Its own header comment already called this file "a
-// tripwire, not a benchmark" and explicitly separated it from the memory budget removed in P12
-// (docs/PERF.md §2.2, "permanently over budget on non-app-controllable Chromium/Electron process
-// overhead") — this port keeps that separation, and adds one more of the same shape.
+// A tripwire, not a benchmark, separate from the memory budget (docs/PERF.md §2.2, "permanently over budget on
+// non-app-controllable Chromium/Electron process overhead").
 //
-// Three of this file's four checks port as-is, for the same reason every timing assertion in
-// budgets.spec.ts did: the rAF scroll-frame-time tripwire and the DOM-cell-count bound both time
-// pure renderer re-render work over an already-fetched page, and the retained-bytes open/close
-// symmetry check reads `window.__kiraGridRetainedBytes` — a pure `apps/kira-space/frontend/src` global
-// (`main.ts:21-58`, confirmed by reading it) computed from the grid page store's own byte
-// bookkeeping, with zero involvement from whatever answers the data-plane stream. Opening the same
-// `big_rows` path in ten new tabs is ten identical `data:read` requests under a mock, which
-// `mockStreamBrowser.js`'s own cursor-replay already handles by replaying the single captured
-// snapshot for a repeated key — so this needs no new fixture machinery.
+// Three of four checks port as budgets.spec.ts's timings do: the rAF scroll-frame-time tripwire and the DOM-cell-count
+// bound time renderer re-render over an already-fetched page, and the retained-bytes open/close symmetry check reads
+// `window.__kiraGridRetainedBytes`, a pure `apps/kira-space/frontend/src` global (`main.ts`) computed from the grid page
+// store's byte bookkeeping. Opening `big_rows` in ten new tabs is ten identical `data:read` requests under a mock;
+// `mockStreamBrowser.js`'s cursor-replay answers a repeated key from the one captured snapshot.
 //
-// The fourth check — "L2 budget: never exceeded after loading twenty distinct pages" — does NOT
-// port, and this is the one place in this port where the plan doc's original "renderer-owned
-// instrumentation" framing (P57-cutover.md §5.6) turns out to be wrong, not merely optimistic.
-// `window.__kiraCacheStats` (`main.ts`) looks like the same kind of pure-renderer hook
-// `__kiraGridRetainedBytes` is, but it isn't: it's a thin wrapper over `data.cacheStats()`
-// (`bridge/data.ts`), which issues a real `DATA_OP.cacheStats` request over the data-plane stream —
-// the L2 byte-budget cache it reports on (`src/engine/cache/pages.ts`'s `ByteLru`) lives inside the
-// real `engine` child process, not in `apps/kira-space/frontend/src` at all. Under this tier there is no such
-// process; a mock can only echo back a hand-picked `{bytes, budgetBytes}` pair, which would make
-// "usage <= budget" true by fixture construction rather than by the real eviction algorithm
-// actually bounding anything — the same category of vacuous pass this repo's own low-value-test
-// policy (CLAUDE.md) warns against, just discovered at the fixture-design stage instead of at
-// review. This is a genuinely different situation from `docs/PERF.md` §2.2's memory.spec.ts removal
-// (a real, measured, non-app-controllable cost) — here the *mechanism under test* simply does not
-// exist in this tier, the same category as `hardening.spec.ts` having no subject.
+// "L2 budget: never exceeded after loading twenty distinct pages" does not port. `window.__kiraCacheStats` (`main.ts`) wraps
+// `data.cacheStats()` (`bridge/data.ts`), a real `DATA_OP.cacheStats` request, and the L2 byte-budget cache it reports
+// (`src/engine/cache/pages.ts`'s `ByteLru`) lives in the `engine` child process, not the frontend. A mock could echo only
+// a hand-picked `{bytes, budgetBytes}` pair, making "usage <= budget" true by fixture construction (a vacuous pass). The
+// mechanism under test does not exist in this tier, unlike the memory.spec.ts removal (a real, measured cost).
 //
-// Dropping it silently would leave `src/engine/cache/{pages,lru}.ts`'s real budget-enforcement rule
-// (an entry over half the budget is refused; the store never exceeds its budget after eviction)
-// with zero test coverage anywhere in the repo once `tests/e2e/` is deleted — this was the *only*
-// spec exercising it. `tests/unit/engine-cache.spec.ts` (new, this session) replaces it with a
-// direct, dependency-free unit test of `ByteLru` itself: no browser, no mock, no engine process,
-// and a strictly more precise assertion (the exact budget-respecting behaviour, not "whatever a
-// live Settings dialog reads back after 20 real page loads"). `tests/e2e-real/` (a real `-tags
-// server` Go process running the real bundled engine) is the only tier that could recover the
-// full click-through-Settings-and-read-real-MB-numbers integration, if that is ever wanted on top
-// of the unit coverage — named here as a possible follow-up, not built (out of this task's scope).
+// `tests/unit/engine-cache.spec.ts` covers `src/engine/cache/{pages,lru}.ts`'s budget rule (an entry over half the budget is
+// refused; the store never exceeds its budget after eviction) with a direct test of `ByteLru`. `tests/e2e-real/` (a real
+// `-tags server` Go process) is the only tier that could cover the click-through-Settings integration, if wanted.
 
 const CONNECTION_ID = 'conn-perf';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Perf DB', 'grey');

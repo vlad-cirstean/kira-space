@@ -297,20 +297,16 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
   }
 
   {
-    // A revision-pinned repo-file tab (`rev` set), seeded directly as a restored tab — the real
-    // navigation paths to one (a commit's "Go to file", a diff tab's own go-to-file command) both
-    // need `graph.stream`/`file.goToTarget`, which this mock deliberately never answers.
-    // Marking it `active` here (unlike the restored-tab test above, which leaves its tab inactive
-    // to exercise ensureWorkspaceShell's own fallback) means it renders as soon as the workspace
-    // itself activates, with no tree click needed.
+    // A revision-pinned repo-file tab (`rev` set), seeded as a restored tab: the real paths to one (a commit's "Go to
+    // file", a diff tab's go-to-file command) need `graph.stream`/`file.goToTarget`, which this mock never answers.
+    // Marked `active` (unlike the restored-tab test above) so it renders as soon as the workspace activates, with no tree
+    // click.
     //
-    // Unlike the first half, boot itself opens the git transport here — main.ts's own
-    // post-hydrate fall-forward mounts this active tab's RepoFileView before app.mount, so before
-    // any click is even possible. The mock must exist before that first page script runs, which
-    // `installGitStreamMock`'s `page.evaluate` (installed after `relaunch()` resolves) is too late
-    // for. Use `relaunch`'s own `gitStream` option (`page.addInitScript`) instead. `'repo.open':
-    // null`, not `undefined` — `addInitScript` JSON-serializes its args, and an `undefined` value
-    // would drop the key and hang `repo.open` forever (see gitStreamMock.ts's own doc comment).
+    // Boot opens the git transport here: main.ts's post-hydrate fall-forward mounts this active tab's RepoFileView before
+    // app.mount. The mock must exist before the first page script, which `installGitStreamMock`'s `page.evaluate` (after
+    // `relaunch()` resolves) is too late for: use `relaunch`'s `gitStream` option (`page.addInitScript`). `'repo.open':
+    // null`, not `undefined`: `addInitScript` JSON-serializes its args and an `undefined` value drops the key and hangs
+    // `repo.open` forever (see gitStreamMock.ts).
     const REV = 'b'.repeat(40);
     const { window: page } = await relaunch({
       control: [

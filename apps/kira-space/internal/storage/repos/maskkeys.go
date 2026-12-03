@@ -64,20 +64,16 @@ func (r *MaskKeysRepo) Get(connectionID string) ([]byte, error) {
 	return []byte(plain), nil
 }
 
-// EnsureKey returns the connection's own key, minting and persisting a fresh 32-byte one on first
-// call ("lazy creation... the first time a connection renders a mask whose rule has
-// correlate: true"). A connection with no correlating rule never calls this and so never gets one.
+// EnsureKey returns the connection's key, minting and persisting a fresh 32-byte one on first call (lazy: created the first
+// time a connection renders a mask whose rule has correlate: true). A connection with no correlating rule never gets one.
 //
-// Two callers can race here on first use (the MCP render path's own MaskSetFor and the
-// grid preview's own CorrelationKeyHex, both resolving the same connection's key at once). The
-// write below is guarded by
+// Two callers can race on first use (the MCP render path's MaskSetFor and the grid preview's CorrelationKeyHex). The write
+// is guarded by
 //
-//	WHERE mask_correlation_key = ''
+// WHERE mask_correlation_key = ”
 //
-// rather than an unconditional UPDATE, so only the first writer's key is ever persisted; a losing
-// caller's RowsAffected is 0 and it re-reads the winner's key instead of returning the one it
-// generated but never stored —
-// both callers then build their own mask.Set from the same bytes, with nothing left to invalidate.
+// so only the first writer's key is persisted. A losing caller's RowsAffected is 0 and it re-reads the winner's key instead
+// of returning the one it generated but never stored; both callers then build their mask.Set from the same bytes.
 func (r *MaskKeysRepo) EnsureKey(connectionID string) ([]byte, error) {
 	existing, err := r.Get(connectionID)
 	if err != nil {

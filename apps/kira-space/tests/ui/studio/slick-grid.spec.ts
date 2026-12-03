@@ -28,20 +28,15 @@ import {
 } from './support/postgresFixture';
 import { expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
 
-// Eight sandbox-provable exit criteria. SlickGrid is the only engine
-// `relaunch()` ever boots (the `window.__kiraGridEngine` flag this file used to force before boot,
-// via `forceSlickEngine`, no longer exists to force). This does NOT and cannot answer the real-Mac
-// perceptual/latency verdict, which needs a live compositor this environment has no way to produce
-// (see docs/PERF.md's own pointer). What this file proves is narrower and mechanical: the bridge
-// decodes real data correctly, the runway matches or exceeds what the incumbent once did, the DOM
-// stays bounded, a sub-row scroll touches nothing, and — the single item the brief singled out —
+// Eight sandbox-provable exit criteria. SlickGrid is the only engine `relaunch()` boots. This cannot answer the real-Mac
+// perceptual/latency verdict, which needs a live compositor (docs/PERF.md). It proves mechanically: the bridge decodes real
+// data, the runway matches or exceeds the former engine's, the DOM stays bounded, a sub-row scroll touches nothing, and
 // closing the tab tears the grid down.
 //
-// The fixture: a synthetic 61-column, 1000-row table ("spike_grid") — wide (like scroll_grid,
-// budgets.spec.ts) AND tall (unlike scroll_grid's own 100-row mock, which never scrolls), and
-// carrying at least one column from each type category `theme/icons.ts`'s categoryForTypeClass can
-// return (numeric/boolean/datetime/string) so the column-level type-colour class has real
-// material to colour. One page, `hasMore: false` — no pagination cursor to simulate.
+// Fixture: a synthetic 61-column, 1000-row table ("spike_grid"), wide (like scroll_grid in budgets.spec.ts) and tall
+// (unlike scroll_grid's 100-row mock, which never scrolls), with a column of each type category `theme/icons.ts`'s
+// categoryForTypeClass returns (numeric/boolean/datetime/string) so the column type-colour class has material. One page,
+// `hasMore: false`, no pagination cursor.
 
 const CONNECTION_ID = 'conn-slick-spike';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Slick Spike DB', 'magenta');
@@ -1502,20 +1497,13 @@ test('P22 Pass B C11 T9 — the nav button is always visible per nav cell, posit
   expect(bothPresent).toEqual([true, true]);
 });
 
-// Root cause: `new KiraSlickGrid(...)` (SlickGridHost.vue's own onMounted)
-// runs synchronously through slick.grid.ts's own `initialize()` -> `finishInitialization()` ->
-// `createColumnHeaders()`, firing `grid.onHeaderCellRendered` for the FIRST, constructor-built
-// header cells *before* this file's own `eventHandler.subscribe(grid.onHeaderCellRendered, ...)`
-// has even run (subscribing needs a `grid` instance to subscribe to). Every DOM addition that
-// handler is responsible for — the PK/FK `.header-key` badge, the `.header-select-zone` click
-// target — is silently missing from that first build. A table's first-ever open never shows it:
-// `rt()?.meta`'s own watch fires moments later (the async `treeDescribe` resolving) and rebuilds
-// headers a second time, this time through the now-subscribed listener. It stops being invisible
-// the moment a tab's meta is already cached before this component remounts — exactly what a plain
-// tab switch (not a close) does, since a tab's own meta survives in its runtime record until the
-// tab itself closes (state.ts). SlickGridHost.vue now forces one extra header rebuild,
-// unconditionally, right after subscribing — this asserts a real PK/FK badge and the header
-// select-zone both still exist after switching away from a table's tab and back to it.
+// `new KiraSlickGrid(...)` (SlickGridHost's onMounted) runs `initialize()` -> `finishInitialization()` ->
+// `createColumnHeaders()` synchronously, firing `grid.onHeaderCellRendered` for the constructor-built header cells before
+// the `eventHandler.subscribe(grid.onHeaderCellRendered, ...)` runs (subscribing needs the grid). The PK/FK `.header-key`
+// badge and `.header-select-zone` click target are missing from that first build. A first-ever open hides it: `rt()?.meta`'s
+// watch fires later (async `treeDescribe`) and rebuilds headers through the subscribed listener. A tab switch (not a
+// close) exposes it, since the tab's meta stays cached in its runtime record. SlickGridHost forces one extra header
+// rebuild right after subscribing; this asserts the PK/FK badge and select-zone exist after switching away and back.
 test('P22 postscript — PK/FK header badge and select-zone survive a tab switch, not just a fresh open', async ({
   relaunch,
 }) => {
@@ -1592,21 +1580,15 @@ test('P22 postscript — PK/FK header badge and select-zone survive a tab switch
   await expect(cellNavButton(page, 0, 'product_id')).toHaveCount(1);
 });
 
-// Regression test — `suppressWidthEcho` (SlickGridHost.vue) is set true, patchDataTabState is
-// called, then reset false SYNCHRONOUSLY on the very next line, but the `columnWidths` watch
-// checking that flag ran on Vue's default `flush: 'pre'` (a microtask *after* that reset), so it
-// always read `false` and the guard never suppressed anything: every column-resize drag
-// triggered a full `grid.setColumns(...)` rebuild — invalidating every row, recreating every
-// header/cell DOM node, rebuilding CSS rules, calling `resizeCanvas` — the exact cost the guard
-// exists to avoid, per its own comment.
+// Regression: `suppressWidthEcho` (SlickGridHost) is set true, patchDataTabState runs, then it resets false synchronously
+// on the next line, but the `columnWidths` watch checking the flag ran on Vue's default `flush: 'pre'` (a microtask after
+// the reset), so it read `false` and suppressed nothing: every column-resize drag did a full `grid.setColumns(...)`
+// rebuild (invalidating every row, recreating header/cell DOM, rebuilding CSS rules, `resizeCanvas`).
 //
-// Verified by tagging the LIVE header DOM node with a marker attribute (setColumns's own
-// createColumnHeaders empties and rebuilds `.slick-header-column` nodes from scratch, discarding
-// any such marker) rather than the "editor survives the resize" idea a marker-free version of
-// this test might reach for first: SlickGrid's own `onResizeStart` unconditionally calls
-// `commitCurrentEdit()` (slick.interactions.ts's `Resizable`, slick.grid.ts:2303) the instant a
-// resize drag *starts*, closing any open cell editor regardless of this fix — so an editor-based
-// check can't tell the fixed and pre-fix code apart.
+// Verified by tagging the live header DOM node with a marker attribute (setColumns's createColumnHeaders rebuilds
+// `.slick-header-column` nodes from scratch, discarding the marker), not by "the editor survives the resize": SlickGrid's
+// `onResizeStart` calls `commitCurrentEdit()` the instant a drag starts (slick.interactions.ts's `Resizable`), closing any
+// open editor regardless of the fix.
 test('P22 Pass B follow-up — a column-resize drag does not force a full grid rebuild (finding 5)', async ({
   relaunch,
 }) => {
