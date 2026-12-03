@@ -13,8 +13,8 @@ import { usePendingResponse } from './pendingResponse';
 import ReviewTable from './ReviewTable.vue';
 import TabbedContent from './TabbedContent.vue';
 
-// Held run_query result of a response-stage approval: the table views the exact bytes the AI client receives on Send, shown on the Raw tab; nothing here re-renders or re-masks them.
-// `field` picks the held text: the exact result, or with a script the raw result it read.
+// Held run_query result of a response-stage approval: the table shows the exact bytes the client
+// receives, on the Raw tab.
 const props = withDefaults(
   defineProps<{ requestId: string; connectionId: string; field?: 'text' | 'raw' }>(),
   { field: 'text' },

@@ -5,8 +5,8 @@ import { useDocumentRowsStore } from '../shared/document/rows';
 import { type DocumentRow, documentIdOf, documentRowOf } from '../shared/page/rowViews';
 import { createPageStore, pageModuleApi } from '../shared/page/store';
 
-// A new page makes every memoized parse and nested-expansion path in views/shared/document/rows.ts stale.
-// Reset first so the page-stats request captures the new generation.
+// A new page makes every memoized parse and expansion path in rows.ts stale. Reset first so the
+// page-stats request captures the new generation.
 const store = createPageStore<DocumentPage>({
   onSet: (tabId) => {
     useDocumentRowsStore().resetRows(tabId);
@@ -37,8 +37,8 @@ export function documentRow(tabId: string, row: number): DocumentRow | null {
   return page ? documentRowOf(store, tabId, page, row) : null;
 }
 
-// Top-level field names on the loaded page (projection picker, filter autocomplete, Fields tooltip); no catalog exists, `_id` excluded (always returned).
-// Plain per-row `JSON.parse` + `Object.keys`, not the rows.ts cache, which would re-materialise lazy `rows`; this sync pass is the fallback until the worker's `pageFieldNames` lands, memoized per page object.
+// Top-level field names on the loaded page (projection picker, filter autocomplete); `_id`
+// excluded. Sync `JSON.parse` fallback until the worker's `pageFieldNames` lands.
 const fieldNamesCache = new WeakMap<DocumentPage, string[]>();
 
 /** Worker's field names for the current page; `null` until it answers. */

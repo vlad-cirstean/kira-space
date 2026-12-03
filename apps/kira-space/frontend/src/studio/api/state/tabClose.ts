@@ -32,8 +32,8 @@ import {
 import { useCollectionsStore } from './collections';
 import { useSaveRequestDialogStore } from './saveRequestDialog';
 
-// Guards closing an API tab (`http-request`, `grpc-request`). Dirty: a bound tab differs from its saved row, or an unbound tab holds more than a blank request.
-// `unknown`: a bound tab whose row was never loaded (a restored background tab), so its persisted state may hold edits.
+// Guards closing an API tab. Dirty: differs from its saved row, or unbound beyond a blank request.
+// `unknown`: row never loaded.
 type CloseState = 'clean' | 'dirty' | 'unknown';
 
 export const useApiTabCloseStore = defineStore('apiTabClose', () => {

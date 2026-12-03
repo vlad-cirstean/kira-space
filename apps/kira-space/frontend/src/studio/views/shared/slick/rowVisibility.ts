@@ -1,8 +1,10 @@
 // Split from grid/slick/rowValues.ts: these have no dependency on grid-specific state, which
 // views/console/** must not import (biome.json noRestrictedImports).
 
-/** While filtering, column-scoped ops (copy column values, column-selection copy) walk only the
- *  *visible* rows; copying every loaded row from a grid showing 12 would paste a silent mismatch. */
+/**
+ * While filtering, column-scoped ops walk only the visible rows; copying every loaded row from a
+ * grid showing 12 would paste a silent mismatch.
+ */
 export function rowsForColumnOps(
   displayRows: readonly number[] | null,
   rowCount: number,
@@ -10,8 +12,10 @@ export function rowsForColumnOps(
   return displayRows ? [...displayRows] : Array.from({ length: rowCount }, (_, i) => i);
 }
 
-/** The same rule for a `range` selection: corners (`anchorRow`/`row`) are page rows spanning a block, which under a hide-non-matching
- * filter would sweep hidden rows into copy/delete. Ascending; `r0`/`r1` may arrive in either order. */
+/**
+ * Same rule for a `range` selection: corners are page rows spanning a block that a
+ * hide-non-matching filter would sweep hidden rows into. Ascending.
+ */
 export function visibleRowsInSpan(
   displayRows: readonly number[] | null,
   r0: number,

@@ -5,16 +5,22 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { EditBuffer } from './useEditBuffer';
 
-// One visual form of the edit-buffer features (`modified` chip, byte badge, Beautify/Minify, Revert) shared by the
-// cell editor header and the document row; `testidPrefix` keeps each mount's testids distinct.
+// One visual form of the edit-buffer features (`modified` chip, byte badge, Beautify/Minify,
+// Revert) shared by the cell editor header and the document row.
 const props = withDefaults(
   defineProps<{
     buffer: EditBuffer;
     revertTitle?: string;
     testidPrefix: string;
-    /** Hidden for Mongo's shell-literal document editor: a minified constructor-call body (`ObjectId(...)`, `ISODate(...)`) serves no purpose there, unlike raw JSON/XML in the cell editor. */
+    /**
+     * Hidden for Mongo's shell-literal editor: a minified constructor-call body serves no purpose
+     * there, unlike raw JSON/XML.
+     */
     showCompact?: boolean;
-    /** The cell editor's status badge already carries a byte figure, so this row's would repeat it; the document editor has no such badge. */
+    /**
+     * The cell editor's status badge already shows a byte figure; the document editor has no such
+     * badge.
+     */
     showBytes?: boolean;
   }>(),
   { revertTitle: undefined, showCompact: true, showBytes: true },

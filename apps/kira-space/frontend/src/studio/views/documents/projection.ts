@@ -1,4 +1,4 @@
-// ProjectionMenu.vue's pure close-time decision, split out for its own test (document-projection-menu-close.spec.ts) as grid/menu.ts does.
+// ProjectionMenu.vue's pure close-time decision, split out for its own spec as grid/menu.ts does.
 
 function setsEqual(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   if (a.size !== b.size) return false;
@@ -6,9 +6,8 @@ function setsEqual(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   return true;
 }
 
-// `undefined` means do not call setProjection (untouched close); `null` clears the projection.
-// An untouched close is a no-op: fieldNames comes from the already projected page, so equality with the projection is no evidence of intent; `explicitAll` bypasses the skip.
-// "Everything" comes only from `explicitAll`; an empty selection resolves to null (Mongo already returns every field, `projection: []` disagreed with the edit gate and badge).
+// `undefined` means do not call setProjection; `null` clears it. An untouched close is a no-op:
+// fieldNames come from the projected page; `explicitAll` bypasses.
 export function nextDocumentProjectionOnClose(
   selected: ReadonlySet<string>,
   initialSelected: ReadonlySet<string>,

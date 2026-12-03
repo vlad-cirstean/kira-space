@@ -2,8 +2,8 @@ import type { RevealResult } from '@shared/domain/variables';
 import { t } from '@theme/i18n';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 
-// The one reveal loop shared by revealVariable and revealHistoryEntry (state/variables.ts) and the Copy as curl loop (state/curl.ts, which calls revealVariable). The four-outcome switch and recurse-once-on-confirmation shape were identical in all three; project/state/connectionReveal.ts keeps its own copy on purpose, since sharing needs a home both project/** and http/** may import, the Studio/Api coupling this boundary prevents.
-// Returns this call's own outcome (the revealed plaintext, else `undefined` for cancelled, still-unavailable or errored), not `void`: a caller re-reading a shared reveal map after the await cannot tell a fresh cancellation from a stale success of an earlier reveal of the same id.
+// The one reveal loop for revealVariable, revealHistoryEntry and Copy as curl. Returns this call's
+// own outcome, so a stale success cannot pass for it.
 export async function runReveal(
   call: (confirmed: boolean) => Promise<RevealResult>,
   onRevealed: (value: string) => void,

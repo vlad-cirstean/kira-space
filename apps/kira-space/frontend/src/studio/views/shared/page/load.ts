@@ -1,8 +1,8 @@
 import type { Page } from '@shared/protocol/page';
 import { applyLoadFailure, beginOp } from '../viewOp';
 
-// load() frame for every paged view's `data.read`: op stamp, supersede/tab-closed guards, page-kind check, failure
-// tail. `apply` runs the caller's assignments after the kind check.
+// load() frame for every paged view's `data.read`: op stamp, supersede/tab-closed guards, page-kind
+// check, failure tail. `apply` runs the caller's assignments after the kind check.
 
 interface LoadFrameRuntime {
   status: string;
@@ -13,8 +13,10 @@ interface LoadFrameRuntime {
 
 export async function runPagedLoad<K extends Page['kind']>(opts: {
   rt: LoadFrameRuntime;
-  /** The store's runtime map; the read is dropped once `runtime[id]` is gone (a tab/viewKey can
-   *  close while the request is in flight; `rt` stays a valid reference to the detached record). */
+  /**
+   * The store's runtime map; the read is dropped once `runtime[id]` is gone (a tab can close
+   * mid-request; `rt` stays a valid detached record).
+   */
   runtime: Record<string, unknown>;
   /** The runtime key; also the "unexpected page kind" error's and applyLoadFailure's tab id. */
   id: string;

@@ -13,7 +13,8 @@ import type { VariableSupport } from '../../api/state/variableCompletion';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 
-// A derived two-way editor over the URL, not a stored `params` array: `pairs` is computed off `tab.state.url`; only an edit made here calls onUpdateRows, which rewrites the URL.
+// A derived two-way editor over the URL, not a stored `params` array: `pairs` is computed off
+// `tab.state.url`; only an edit here rewrites the URL.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
   /** HttpRequestView.vue's variableSupport(...), forwarded to the value cell. */
@@ -24,7 +25,8 @@ const props = defineProps<{
   showDescriptions?: boolean;
 }>();
 
-// The URL is the single source of truth, so a row has nowhere to carry a description: it merges in from the tab's side-car map keyed by name and never feeds buildQuery.
+// The URL is the single source of truth, so descriptions merge in from a side-car map keyed by name
+// and never feed buildQuery.
 interface ParamRow extends QueryPair {
   description: string;
 }

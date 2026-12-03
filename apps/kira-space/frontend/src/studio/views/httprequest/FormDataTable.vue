@@ -19,10 +19,14 @@ import { patchHttpRequestTabState } from '../../api/tabs';
 import FieldRowsTable from '../shared/fields/FieldRowsTable.vue';
 import { chooseBodyFile } from './files';
 
-// Form-data over the shared table with real file fields: a picked file's bytes never reach here; chooseBodyFile returns {path, name, size} and only `path` lands in state or on the wire.
+// Form-data over the shared table with real file fields: only the picked file's `path` lands in
+// state or on the wire, never its bytes.
 const props = defineProps<{
   tab: HttpRequestTabRecord;
-  /** HttpRequestView.vue's variableSupport(...): this table overrides FieldRowsTable's `value` slot (text/file switch), so it wires AutocompleteField itself. */
+  /**
+   * This table overrides FieldRowsTable's `value` slot (text/file switch), so it wires
+   * AutocompleteField itself.
+   */
   variables?: VariableSupport;
   /** HttpRequestView.vue's #toolbar-2 filter box, forwarded to FieldRowsTable. */
   filterQuery?: string;
@@ -65,8 +69,8 @@ function onKindChange(index: number, value: unknown): void {
   updateRow(index, { kind: String(value) as 'text' | 'file' });
 }
 
-// chooseBodyFile is Go's picker, wrapped once (files.ts); the result never carries bytes.
-// contentTypeForFilename prefills the per-part override from the extension table UploadObjectDialog.vue uses (object-store.ts).
+// chooseBodyFile is Go's picker, wrapped once; the result never carries bytes.
+// contentTypeForFilename prefills the per-part override from the extension table.
 async function onChooseFile(index: number): Promise<void> {
   const file = await chooseBodyFile(t('studio.http.body.chooseFile.label'));
   if (!file) return;

@@ -4,8 +4,8 @@ import { createHistoryQueries } from '../../api/state/history';
 import { findHttpRequestTab } from '../../api/tabs';
 import { control } from '../../bridge/control';
 
-// Per-tab HTTP history UI state: viewed entry, last action error, compare selection. Never persisted (the response is runtime-only); only tab.state.responsePane === 'history' persists.
-// List and snapshots are server state in the queries owned by api/state/history.ts createHistoryQueries.
+// Per-tab HTTP history UI state: viewed entry, last action error, compare selection. Never
+// persisted; list and snapshots are server state.
 interface Extra {
   /** Compare selection, at most two. */
   selected: string[];
@@ -52,7 +52,7 @@ export const useHttpHistoryStore = defineStore('httpHistory', () => {
     ensure(tabId).filterQuery = query;
   }
 
-  /** A checkbox per row, capped at two: a third toggle is a no-op, not an eviction of the first (the caller disables unchecked rows once two are selected). */
+  /** A checkbox per row, capped at two: a third toggle is a no-op, not an eviction. */
   function toggleSelected(tabId: string, id: string): void {
     const state = ensure(tabId);
     const i = state.selected.indexOf(id);

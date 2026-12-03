@@ -4,7 +4,8 @@ import { announceApp } from '@workbench/behaviour/liveRegion';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import type { StreamRow } from './page';
 
-// Read-only view: copy-only row menu, no edit or delete rows. Mirrors keyvalue/menu.ts; key and body only (no body for a tombstone), since headers, attrs and timestamp are rarely pasted.
+// Read-only view: copy-only row menu, key and body only (no body for a tombstone), as
+// keyvalue/menu.ts; headers, attrs and timestamp are rarely pasted.
 export function rowMenu(row: StreamRow | null, onError: (message: string) => void): MenuItem[] {
   const key = row?.key ?? null;
   const body = row?.body ?? null;
@@ -44,7 +45,8 @@ export function rowMenu(row: StreamRow | null, onError: (message: string) => voi
   return items;
 }
 
-// A text cell is its string; a binary cell (base64 of non-UTF-8 bytes) keeps its encoding. A tombstone body is JSON null, distinct from the empty string.
+// A text cell is its string; a binary cell keeps its encoding. A tombstone body is JSON null,
+// distinct from the empty string.
 function cellJson(value: string | null, binary: boolean): string | { base64: string } | null {
   return value !== null && binary ? { base64: value } : value;
 }
@@ -57,7 +59,8 @@ function parseCell(text: string): unknown {
   }
 }
 
-// Headers and attributes cells hold JSON text; parsing keeps order and repeated names (a repeat arrives as an array).
+// Headers and attributes cells hold JSON text; parsing keeps order and repeated names (a repeat
+// arrives as an array).
 function rowAsJson(row: StreamRow): string {
   return JSON.stringify(
     {

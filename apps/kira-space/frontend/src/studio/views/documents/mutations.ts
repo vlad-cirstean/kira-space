@@ -3,8 +3,8 @@ import { useTabsStore } from '../../../state/tabs';
 import { createImmediateMutator } from '../shared/immediateMutation';
 import { useDocumentViewStore } from './state';
 
-// Documents mutate immediately: no staged plan or preview.
-// `findTab` is a thunk because this module evaluates before `app.use(pinia)` (main.ts import chain); the store resolves only post-mount.
+// Immediate mutation, no staged plan. `findTab` is a thunk: this module evaluates before
+// `app.use(pinia)`.
 const mutate = createImmediateMutator({
   findTab: (tabId: string) => useTabsStore().findDocumentTab(tabId),
   reload: (tabId: string) => useDocumentViewStore(pinia).reload(tabId),
@@ -18,8 +18,8 @@ export async function saveDocumentEdit(
   newBodyEjson: string,
   loadedBody: string,
 ): Promise<boolean> {
-  // The '$document' sentinel expresses a whole-document replace through the relational MutationRowOp, not a wider shared schema.
-  // `expect.$document` is the body as loaded, so the engine refuses a replace over a changed one.
+  // The '$document' sentinel expresses a whole-document replace; `expect.$document` is the body as
+  // loaded, so the engine refuses a replace over a changed one.
   const replace = {
     kind: 'update',
     key: { _id: id },
@@ -31,7 +31,7 @@ export async function saveDocumentEdit(
 }
 
 export async function saveNewDocument(tabId: string, bodyEjson: string): Promise<void> {
-  // Same '$document' sentinel on the insert variant (mongo/mutate.ts insertOne): no `key`, the server assigns `_id` when the body omits it.
+  // Same sentinel on insert: no `key`, the server assigns `_id` when the body omits it.
   await mutate(tabId, [{ kind: 'insert', values: { $document: bodyEjson } }]);
 }
 

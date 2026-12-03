@@ -24,7 +24,8 @@ export const useDbMcpStore = defineStore('dbMcp', () => {
     state.status = await control.dbMcpStatus();
   }
 
-  // Applies at once, bypassing the dialog's draft/Save: SetEnabled persists and starts or stops the instance in one call. `serverEnabled` is set from the confirmed argument, not the later kira:settings:changed echo, so the toggle never lags the click.
+  // Applies at once, bypassing draft/Save: SetEnabled persists and starts or stops the instance.
+  // `serverEnabled` is set from the confirmed argument, not the echo.
   async function setDbMcpEnabled(enabled: boolean): Promise<void> {
     state.status = await control.dbMcpSetEnabled(enabled);
     useSettingsStore().dbMcp.serverEnabled = enabled;
@@ -32,7 +33,8 @@ export const useDbMcpStore = defineStore('dbMcp', () => {
     state.installResult = null;
   }
 
-  // Covers an app restart with no plaintext held: shown in place of the command when status.running is true and status.command is empty.
+  // Covers an app restart with no plaintext held: shown instead of the command when status.running
+  // is true and status.command is empty.
   async function regenerateDbMcpToken(): Promise<void> {
     state.status = await control.dbMcpRegenerate();
   }

@@ -3,7 +3,8 @@ import { computed, ref, type ShallowRef } from 'vue';
 import { DEFAULT_FIND_OPTIONS, type FindOptions, findRanges } from '../../editor/findRanges';
 import type { FindBarHost, FindBarTarget } from '../shared/ResponseFindBar.vue';
 
-// Request panel half of the find bar: body editor only (params and headers tables have their own filter). Component-local, a lens over what is on screen.
+// Request panel half of the find bar: body editor only (params and headers tables have their own
+// filter). Component-local.
 export interface RequestBodyHandle {
   findableDoc: string | null;
   findHost: FindBarHost | null;
@@ -27,7 +28,10 @@ export function useRequestFind(
     requestFindOpen.value = false;
   }
 
-  /** Empty when the body pane shows no text editor, so the bar reports "0 of 0" instead of searching an unseen document. */
+  /**
+   * Empty when the body pane shows no text editor, so the bar reports "0 of 0" instead of searching
+   * an unseen document.
+   */
   const requestFindTargets = computed<readonly FindBarTarget[]>(() => {
     if (!requestFindOpen.value) return [];
     const doc = requestBodyRef.value?.findableDoc;
@@ -35,7 +39,10 @@ export function useRequestFind(
     return [{ doc, host: requestBodyRef.value?.findHost ?? null }];
   });
 
-  /** Paints the matches the bar counts. Read synchronously, not inside the returned closure, so this computed's identity changes with query, options or current match and CodeMirrorHost repaints. */
+  /**
+   * Paints the matches the bar counts. Read synchronously, so this computed's identity changes with
+   * query, options or match and the editor repaints.
+   */
   const requestFindHighlights = computed<((doc: string) => readonly RangeHighlight[]) | undefined>(
     () => {
       if (!requestFindOpen.value) return undefined;

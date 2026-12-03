@@ -18,7 +18,8 @@ import { useCopyAsCurlStore } from './state/curl';
 
 const copyAsCurlStore = useCopyAsCurlStore();
 
-// Generated command, masked by default: secrets stay {{token}} until Show secret values, gated by `revealSecretValues`'s `revealVariable` calls (http/state/variables.ts four-outcome flow). Built on ui/dialog and the shared Alert `note`/`warn` variants.
+// Generated command, masked by default: secrets stay {{token}} until Show secret values, gated by
+// `revealVariable` calls. Built on ui/dialog and the Alert `note`/`warn` variants.
 const command = computed(() => copyAsCurlStore.currentCurlCommand());
 
 const maskedNames = computed(() =>
@@ -29,7 +30,8 @@ const maskedNames = computed(() =>
 const hasRevealedAny = computed(() => Object.keys(copyAsCurlStore.revealedSecretValues).length > 0);
 
 const stripTone = computed<'info' | 'warn'>(() => (hasRevealedAny.value ? 'warn' : 'info'));
-// True while any name is still masked: nothing revealed yet, or one reveal succeeded while another was cancelled, errored or declined.
+// True while any name is still masked: none revealed yet, or one reveal was cancelled, errored or
+// declined.
 const stripText = computed(() => {
   const masked = maskedNames.value;
   if (masked.length === 0) return t('studio.api.curl.realSecrets.body');
@@ -42,7 +44,8 @@ const stripText = computed(() => {
   );
 });
 
-// {{$…}} values freeze into the command on open: a `resolved` ref whose name starts with '$' is a generated dynamic value, since a deferred secret ref reaches 'resolved' only after applySecretValues.
+// {{$…}} values freeze into the command on open: a `resolved` ref starting with '$' is a generated
+// dynamic value.
 const hasDynamicValue = computed(() =>
   (copyAsCurlStore.resolved?.refs ?? []).some(
     (r) => r.kind === 'resolved' && r.name.startsWith('$'),

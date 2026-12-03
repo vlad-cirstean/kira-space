@@ -5,13 +5,13 @@ import { computed, ref, watch } from 'vue';
 import ReviewRequest from './ReviewRequest.vue';
 import TabbedContent from './TabbedContent.vue';
 
-// One review of a held result, whatever the MCP: views are tabs in one right-hand column, a slot `view-<value>` each (one view shows without tabs); views and masking note share a box.
-// The producing filter, what the approval saves and the request follow, collapsed, in boxes of their own.
+// One review of a held result: views are tabs in one right-hand column, a slot `view-<value>` each;
+// the filter, request and approval follow, collapsed.
 const props = defineProps<{
   testidPrefix: string;
   views: readonly SecondaryTabItem[];
   label: string;
-  /** Height of a view's first line when it is not a code line, by view value (a table's row height). */
+  /** Height of a view's first line when not a code line, by view value. */
   firstLines?: Readonly<Record<string, number>>;
 }>();
 

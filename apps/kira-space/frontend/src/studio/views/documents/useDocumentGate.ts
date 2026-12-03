@@ -45,8 +45,8 @@ export function useDocumentGate(tab: () => DocumentTabRecord) {
       : writeDisabledReason(caps.value?.canDelete, stale.value),
   );
 
-  // mutate.ts's update is a whole-document replaceOne({_id}, body): under a projection the edited body holds only projected fields, so committing would drop the hidden ones; edit is refused until the projection is cleared.
-  // A truncated body is a prefix of the document, so a hand-closed buffer would replace the whole document with it: truncated rows are never editable.
+  // Under a projection a whole-document replace would drop hidden fields, so edit is refused until
+  // cleared. A truncated body is a prefix: never editable.
   function editGateFor(row: number): { editable: boolean; label: string } {
     if (stale.value) {
       return { editable: false, label: t('studio.common.connectionLost.tooltip') };

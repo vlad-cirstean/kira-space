@@ -14,7 +14,8 @@ import { computed, reactive, ref } from 'vue';
 import MonacoHost from '../../editor/MonacoHost.vue';
 import { getPlan } from './explainResults';
 
-// Plan-result sibling of ConsoleResultGrid.vue, mounted when the active result's `kind` is 'plan'; reads explainResults.ts by `pageKey`.
+// Plan-result sibling of ConsoleResultGrid.vue, mounted when the result `kind` is 'plan'; reads
+// explainResults.ts by `pageKey`.
 const props = defineProps<{ pageKey: string }>();
 
 const result = computed(() => getPlan(props.pageKey));
@@ -33,7 +34,8 @@ const nativeCostLabel = computed(() => {
   });
 });
 
-// The threshold is estimated rows read, not a cost unit; sqlite reports neither, so the verdict says the threshold does not apply instead of a silent zero.
+// The threshold is estimated rows read, not a cost unit; sqlite reports neither, so the verdict
+// says the threshold does not apply.
 const verdict = computed(() => {
   const p = plan.value;
   if (!p) return '';
@@ -50,7 +52,8 @@ const verdict = computed(() => {
     : t('studio.console.plan.estimatedRows.status', { count: p.estimatedRowsRead });
 });
 
-// Tens of nodes (Postgres parallel plans reach low hundreds): not virtualized, flattened once rather than recursed, as DocumentTree.vue `visibleLines()`.
+// Tens of nodes (Postgres parallel plans reach low hundreds): not virtualized, flattened once
+// rather than recursed.
 interface FlatRow {
   node: PlanNode;
   depth: number;
@@ -84,7 +87,8 @@ function metricsLine(node: PlanNode): string {
 }
 
 const showRaw = ref(false);
-// Postgres/MySQL/MariaDB plans are one JSON document; ClickHouse adds an ESTIMATE block and SQLite is tab-separated: 'plain' avoids JSON lint noise.
+// Postgres/MySQL/MariaDB plans are one JSON document; ClickHouse adds an ESTIMATE block and SQLite
+// is tab-separated: 'plain' avoids JSON lint noise.
 const rawLanguage = computed(() =>
   plan.value?.kind === 'postgres' || plan.value?.kind === 'mysql' || plan.value?.kind === 'mariadb'
     ? 'json'

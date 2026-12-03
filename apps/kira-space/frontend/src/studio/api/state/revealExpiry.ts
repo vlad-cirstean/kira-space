@@ -1,11 +1,13 @@
-// Re-masks every transient revealed-secret map when its reveal grace expires, not only when the dialog closes.
-// Shared by `revealedValues`, `revealedHistoryValues` (variables.ts) and `copyAsCurlDialogState.revealedSecretValues` (curl.ts).
+// Re-masks every transient revealed-secret map when its reveal grace expires, not only on dialog
+// close.
 
 import { useTimeoutFn } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
 
-/** Keyed expiry scheduler over one reactive string map: `schedule(key)` arms or re-arms a timer deleting `map[key]` after the grace; `clear(key)` cancels one timer without touching the map (for a caller deleting the key itself, so a stale callback cannot hit a repopulated map); `clearAll()` cancels all.
- * Timers are private per instance, so two maps never clobber each other. */
+/**
+ * Keyed expiry scheduler over one reactive string map: `schedule(key)` arms or re-arms a timer,
+ * `clear(key)` cancels one, `clearAll()` all. Timers are per instance.
+ */
 export function createRevealExpiry(map: Record<string, string>) {
   const timers: Record<string, ReturnType<typeof useTimeoutFn>> = {};
 

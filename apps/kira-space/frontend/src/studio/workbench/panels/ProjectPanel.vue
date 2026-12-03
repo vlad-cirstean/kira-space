@@ -27,13 +27,12 @@ const credentialsDialogStore = useCredentialsDialogStore();
 const treeStore = useTreeStore();
 
 const config = useConnectionConfig();
-// A file that never held a valid connection is listed in the tree, so it keeps the panel off the
-// empty state.
+// A file that never held a valid connection is listed, so it keeps the panel off the empty state.
 const hasBrokenFile = computed(() =>
   (config.data.value?.files ?? []).some((f) => f.problem !== null && f.id === ''),
 );
 const empty = computed(() => connectionsStore.records.length === 0 && !hasBrokenFile.value);
-// PanelShell's header, search-reveal and type-ahead logic via the shared usePanelHeaderSearch composable, not a wrapper component.
+// PanelShell's header, search-reveal and type-ahead via the shared usePanelHeaderSearch composable.
 const rootEl = useTemplateRef<HTMLElement>('rootEl');
 const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
   stateKey: 'studio:panel',
@@ -60,7 +59,8 @@ const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
           data-testid="toggle-search"
           @click="toggleSearch"
         />
-        <!-- DataGrip import lives in the menu bar (App, Import DataGrip Connections…): once per machine, not worth a header slot. StudioStart.vue keeps its first-run button, where a menu-only action is hardest to find. -->
+        <!-- DataGrip import lives in the menu bar: once per machine, not worth a header slot. -->
+        <!-- StudioStart.vue keeps its first-run button. -->
         <TooltipIconButton
           :icon="ICON.add"
           :label="t('studio.project.connectionDialog.newConnection.title')"
@@ -78,7 +78,8 @@ const { showSearch, toggleSearch } = usePanelHeaderSearch(rootEl, {
         <ProjectTree />
       </div>
     </template>
-    <!-- FirstRun.html's empty pane: says what the panel is for; the headline lives on the main start page. -->
+    <!-- FirstRun.html's empty pane: says what the panel is for; the headline lives on the main -->
+    <!-- start page. -->
     <EmptyState v-else fill icon="database" :title="t('studio.project.panel.empty.empty')" />
   </div>
   <FiltersDialog />

@@ -21,8 +21,8 @@ import {
   parseCredentialPaste,
 } from './parse';
 
-// Pasted text lives only in this component's refs, never a store, localStorage, op log or console; clearing drops the references (JS strings are immutable, so memory is not zeroed).
-// `retain` keeps the text after Apply for a caller whose apply can fail and retry; the caller closes the panel, which clears it on unmount.
+// Pasted text lives only in this component's refs, never a store, storage or log. `retain` keeps it
+// after Apply for a retrying caller.
 const props = defineProps<{
   kind: ConnectionKind;
   allowed: readonly PasteField[];
@@ -56,8 +56,8 @@ function parseNow(): void {
   picks.value = {};
 }
 const parseDebounced = useDebounceFn(parseNow, TIMING.preview);
-// A paste parses at once instead of waiting out the typing debounce: the paste event fires before
-// the textarea value updates, so the flag defers to the model update that follows it.
+// A paste parses at once, not after the typing debounce: the paste event fires before the value
+// updates, so the flag defers.
 let pasted = false;
 function onPaste(): void {
   pasted = true;

@@ -4,8 +4,8 @@ import { identNeedsQuoting, quoteIdent, type SqlDialect } from '../shared/sqlIde
 import { getPage } from './page';
 import { useGridViewStore } from './state';
 
-// Curated, not exhaustive: a WHERE box has no use for CREATE/GRANT/VACUUM, and the dialect's hundreds of words would
-// crowd out column names.
+// Curated, not exhaustive: a WHERE box has no use for CREATE/GRANT/VACUUM, and hundreds of words
+// would crowd out columns.
 const WHERE_KEYWORDS: readonly string[] = [
   'AND',
   'OR',
@@ -26,8 +26,8 @@ const ORDER_BY_KEYWORDS: readonly string[] = ['ASC', 'DESC'];
 const ORDER_BY_KEYWORDS_POSTGRES: readonly string[] = ['NULLS FIRST', 'NULLS LAST'];
 
 function columnCompletions(tabId: string): Completion[] {
-  // `meta.columns` (L1-cached `kira:tree:describe`) is authoritative: it includes columns hidden by the projection
-  // (as ColumnsMenu.vue). The page's columns is the fallback when `loadMeta()` fails silently.
+  // `meta.columns` is authoritative: it includes columns hidden by the projection. The page's
+  // columns are the fallback when `loadMeta()` fails.
   const metaColumns = useGridViewStore().runtime[tabId]?.meta?.columns;
   if (metaColumns) {
     return metaColumns.map((c) => ({ label: c.name, detail: c.dataType, icon: 'symbol-field' }));
@@ -36,8 +36,8 @@ function columnCompletions(tabId: string): Completion[] {
   return pageColumns.map((c) => ({ label: c.name, detail: c.dataType, icon: 'symbol-field' }));
 }
 
-// A column needing quotes is inserted quoted, dialect-correctly; a plain lowercase non-reserved one bare
-// (auto-quoting would turn `stat`+Tab into `"status"`).
+// A column needing quotes is inserted quoted; a plain lowercase one bare (auto-quoting would turn
+// `stat`+Tab into `"status"`).
 function quotedIfNeeded(dialect: SqlDialect | undefined, c: Completion): Completion {
   if (!identNeedsQuoting(dialect, c.label)) return c;
   return { ...c, insert: quoteIdent(dialect, c.label) };
