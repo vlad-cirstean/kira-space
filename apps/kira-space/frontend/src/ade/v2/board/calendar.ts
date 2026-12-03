@@ -2,9 +2,8 @@ import { t } from '@theme/i18n';
 import { monthNames, weekdayNames } from '@workbench/behaviour/format';
 import type { Settings } from '../../../state/settingsDomain';
 
-// Calendar arithmetic for the ADE queue engines: integer day offsets from `today` via `Date.UTC`/`civilFromDays` (no DST drift, no clock read).
+// Integer day offsets from `today` via `Date.UTC`/`civilFromDays`: no DST drift, no clock read.
 
-/** Sentinel offset for "no day assigned yet". */
 export const LATER = 9999;
 
 const DAY_MS = 86_400_000;
@@ -42,19 +41,19 @@ export function parseEst(
   return { hours: days * workdayHours * spanDayShare, days };
 }
 
-/** Days since epoch for an ISO `YYYY-MM-DD`, via `Date.UTC` (immune to local DST). */
+/** Days since epoch for an ISO date via `Date.UTC`, immune to DST. */
 export function isoToDays(iso: string): number {
   const [y, mo, d] = iso.split('-').map(Number) as [number, number, number];
   return Date.UTC(y, mo - 1, d) / DAY_MS;
 }
 
-/** A day offset from `today` as ISO `YYYY-MM-DD`; undefined for `LATER`. Inverse of `isoToOffset`; builds no `Date` (the clock-read audit greps for it). */
+/** Day offset from `today` as ISO `YYYY-MM-DD`; undefined for `LATER`. Builds no `Date`: the
+ * clock-read audit greps for it. */
 export function offsetToIso(today: string, k: number): string {
   const { year, month0, date } = civilFromDays(isoToDays(today) + k);
   return `${year}-${String(month0 + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
 }
 
-/** Inverse of `offsetToIso`: the day offset of an ISO date from `today`. */
 export function isoToOffset(today: string, iso: string): number {
   return isoToDays(iso) - isoToDays(today);
 }
@@ -76,8 +75,8 @@ export function buildCalendar(today: string, settings: Settings['ade']): Calenda
   };
 }
 
-/** Days since epoch to proleptic-Gregorian {year, month0, date} (Howard Hinnant's `civil_from_days`), integer-only. Avoids the JS `Date` constructor:
- *  the clock-read audit greps for its name, so even a deterministic one would fail it. */
+/** Days since epoch to proleptic-Gregorian {year, month0, date} (Hinnant's `civil_from_days`). No
+ * `Date` constructor: the clock-read audit greps for it. */
 function civilFromDays(daysSinceEpoch: number): {
   year: number;
   month0: number;
@@ -100,7 +99,7 @@ function civilFromDays(daysSinceEpoch: number): {
 export function dateParts(cal: Calendar, k: number): { dow: number; date: number; month: number } {
   const days = cal.todayDays + k;
   const { month0, date } = civilFromDays(days);
-  const dow = ((((days % 7) + 7) % 7) + 4) % 7; // 1970-01-01 (day 0) was a Thursday (index 4).
+  const dow = ((((days % 7) + 7) % 7) + 4) % 7; // day 0 was a Thursday (index 4)
   return { dow, date, month: month0 };
 }
 
@@ -123,12 +122,10 @@ export function nextWork(cal: Calendar, k: number): number {
   return n;
 }
 
-/** `k` itself when it is a work day, else the next one; `firstWork(cal, 0)` is today or the next work day. */
 export function firstWork(cal: Calendar, k: number): number {
   return isOff(cal, k) ? nextWork(cal, k) : k;
 }
 
-/** Short month name (locale) for a 0-based month. */
 export function monthLabel(month: number): string {
   return monthNames('short')[month] ?? '';
 }

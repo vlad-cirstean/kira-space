@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { t } from '@theme/i18n';
-/** Pinned strip above the graph showing working-tree changes (`OpsState.statusSummary`, only while `!isClean`), outside SlickGrid's coordinate space: grid and store row indices are the same untyped integer in ~25 places, so a synthetic row would need mapping everywhere. HEAD lane comes from a bounded scan of the first `HEAD_SCAN_LIMIT` rows, positioned with `laneX`; the glyph reuses `rowSvg.ts`'s stash shape. A real `<button>` (focus, `Enter`/`Space`, name); no `role="status"` (a live region on a control is wrong ARIA). */
+/** Pinned working-tree strip outside SlickGrid's coordinates: a synthetic row would need index
+ * mapping in ~25 places. A real `<button>`, never `role="status"`. */
 import { rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
 import { computed, onBeforeUnmount, ref } from 'vue';
@@ -20,17 +21,16 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  /** The strip was clicked/activated: `App.vue` routes this to `WorkingDetailState.select(true)`, like a
-   *  stash row's click to `stashState.select(sha)`. */
+  /** Activated by click; `App.vue` routes it to `WorkingDetailState.select(true)`. */
   select: [];
 }>();
 
-/** Bounded scan: HEAD is essentially always in the first page; if not loaded yet the strip shows no node glyph (see
- *  `headRow`). */
+/** Bounded scan: HEAD is nearly always on the first page; unloaded, the strip shows no node glyph.
+ */
 const HEAD_SCAN_LIMIT = 200;
 
-/** `GraphViewState.layout` is driven by `onPlanPublished`, not a ref; bumped per publish so `headLane`/`headColor`
- *  recompute when a lane lands after the text. */
+/** `GraphViewState.layout` is driven by `onPlanPublished`, not a ref; bumped per publish so
+ * `headLane`/`headColor` recompute. */
 const layoutTick = ref(0);
 const unsubscribeLayout = props.graphView.onPlanPublished(() => {
   layoutTick.value++;
@@ -41,7 +41,7 @@ const summary = computed(() => props.opsState.statusSummary.value);
 const visible = computed(() => summary.value !== undefined && !summary.value.isClean);
 
 const headRow = computed<number | undefined>(() => {
-  // Depends on generation/loadedRows so a reset or new page rescans; `store`/`layout` are markRaw and never trigger this.
+  // Depends on generation/loadedRows so a reset or new page rescans; `store`/`layout` are markRaw.
   void props.graphView.generation.value;
   const currentPlan = props.graphView.plan.value;
   const limit = Math.min(props.graphView.loadedRows.value, HEAD_SCAN_LIMIT);

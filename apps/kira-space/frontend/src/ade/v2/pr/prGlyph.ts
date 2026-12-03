@@ -3,10 +3,9 @@ import { ICON } from '@theme/icons';
 import type { StatusTone } from '@theme/lib/statusTone';
 import type { Tone } from '../board/actions';
 
-// The one table of pull request status. A glyph is the state (shape), the checks (corner dot) and the
-// tone that ranks conflicts, review, auto-merge. Branch row, task panel and phone read it.
+// One pull request status table: shape is the state, corner dot the checks, tone ranks conflicts,
+// review, auto-merge.
 
-/** What any change request carries: the board wire fits. */
 export interface PrStatus {
   state: string;
   checksState?: string;
@@ -26,14 +25,14 @@ const PR_STATE_GLYPH: Record<PrState, { icon: string; tone: Tone; label: Message
 
 const isPrState = (state: string): state is PrState => state in PR_STATE_GLYPH;
 
-/** The state's own word; an unknown state shows raw. */
 export const prStateLabel = (state: string): string =>
   isPrState(state) ? t(PR_STATE_GLYPH[state].label) : state;
 
 type CheckKey = 'success' | 'failure' | 'error' | 'pending' | 'expected' | 'skipped' | 'neutral';
 type DotTone = 'ok' | 'error' | 'warn';
 
-/** One CI state. `icon`, `tone`, `label` draw a single check row; `rollup`/`dot` draw the glyph's checks part (neither: not worth a badge). */
+/** One CI state: `icon`, `tone`, `label` draw a check row; `rollup`/`dot` draw the glyph's checks
+ * part (neither: no badge). */
 const CHECK_GLYPH: Record<
   CheckKey,
   { icon: string; tone: StatusTone; label: MessageKey; rollup?: MessageKey; dot?: DotTone }
@@ -81,7 +80,6 @@ const CHECK_GLYPH: Record<
   },
 };
 
-/** The host's raw check state (any case); an unknown one is `null`. */
 function checkKey(raw: string | undefined): CheckKey | null {
   const key = (raw ?? '').toLowerCase();
   return key in CHECK_GLYPH ? (key as CheckKey) : null;
@@ -95,7 +93,6 @@ type ReviewKey =
   | 'commented'
   | 'pending';
 
-/** One review state, for a single reviewer or for the whole change request. */
 const REVIEW_GLYPH: Record<ReviewKey, { icon: string; tone: StatusTone; label: MessageKey }> = {
   approved: {
     icon: ICON.success,
@@ -160,12 +157,12 @@ export interface PrGlyphModel {
   review: ReviewKey | null;
   mergeable: MergeableKey | null;
   autoMerge: boolean;
-  /** Every reported part after the state, in tooltip order: checks, review, conflicts, auto-merge. */
+  /** Reported parts after the state, in tooltip order: checks, review, conflicts, auto-merge. */
   lines: { part: PrPart; value: string; label: MessageKey; tone: StatusTone }[];
 }
 
-/** Shape is the state. Open and draft also show checks, review, conflicts and auto-merge; the shape's tone is the first of conflicts (red), changes requested (amber),
- *  auto-merge (purple), approved (green), else the state's. Review required and comment counts are tooltip only. */
+/** Shape is the state; tone is the first of conflicts (red), changes requested (amber), auto-merge
+ * (purple), approved (green), else the state's. */
 export function prGlyph(s: PrStatus): PrGlyphModel {
   const base = isPrState(s.state)
     ? PR_STATE_GLYPH[s.state]

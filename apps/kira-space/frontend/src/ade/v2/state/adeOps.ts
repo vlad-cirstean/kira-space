@@ -34,8 +34,8 @@ export type AdeOpKind =
   | 'agentReconcile';
 
 export interface AdeOp {
-  /** One op per id at a time: `<kind>:<target>`, the target being what the op acts on (branch, session,
-   *  task, or the run or step of a task, so two runs of one task do not collide); backend ops `be:<record id>`. */
+  /** One op per id: `<kind>:<target>`, target a branch, session, task, or a task's run or step;
+   * backend ops `be:<record id>`. */
   id: string;
   kind: AdeOpKind;
   taskId?: string;
@@ -95,12 +95,14 @@ export function opLoadingText(kind: AdeOpKind): string {
   }
 }
 
-/** Thrown inside an op's `fn` to end it at once with no error toast: the caller hands the work on (a repo prompt, then a fresh op). */
+/** Thrown in an op's `fn` to end it silently: the caller handed the work on (a repo prompt, then a
+ * fresh op). */
 export class OpAborted extends Error {}
 
 export type AdeOpInput = Omit<AdeOp, 'source'>;
 
-// In-flight ADE ops: client ops (an awaited bridge call run in the background once confirmed) and backend ops mirrored from the op log. Rows show a chip; a failed op toasts its error.
+// In-flight ADE ops: client bridge calls run in the background once confirmed, plus backend ops
+// mirrored from the op log.
 export const useAdeOpsStore = defineStore('adeOps', () => {
   const ui = useAdeBoardUiStore();
   const ops = reactive(new Map<string, AdeOp>());
@@ -127,7 +129,8 @@ export const useAdeOpsStore = defineStore('adeOps', () => {
     return message;
   }
 
-  /** Starts `fn`; resolves true on success. A second run of a live id is ignored (resolves false); `OpAborted` ends it silently (false). A failure toasts its error. */
+  /** Starts `fn`; resolves true on success. A live id's second run is ignored (false); `OpAborted`
+   * ends silently (false); failure toasts. */
   async function run(input: AdeOpInput, fn: () => Promise<unknown>): Promise<boolean> {
     if (ops.has(input.id)) return false;
     const op: AdeOp = { ...input, source: 'client' };
@@ -151,7 +154,8 @@ export const useAdeOpsStore = defineStore('adeOps', () => {
     ops.set(input.id, { ...input, source: 'backend' });
   }
 
-  /** A backend op ended. Progress and result show as chip and op row; only a failure past `TIMING.slowOp` toasts (a fast refusal answers the agent, not the user; an approval wait never). */
+  /** Backend op ended: toasts only a failure past `TIMING.slowOp` (a fast refusal answers the
+   * agent; approval waits never). */
   function settle(id: string, result: { ok: boolean; error?: string; durationMs: number }): void {
     const op = ops.get(id);
     if (!op) return;

@@ -12,8 +12,8 @@ import { useVirtualRows, VIRTUAL_ROW_CLASS } from '../behaviour/virtualRows';
 import { type AnsiSegment, parseAnsi } from '../lib/ansi';
 import { logLevelOf } from '../lib/logLevel';
 
-// One log viewer: virtualized, ANSI-coloured, follows the tail until the reader scrolls up.
-// Unmounted rows mean whole-log copy goes through the caller's data (CopyLogButton).
+// Log viewer: virtualized, ANSI-coloured, follows the tail until scrolled up. Unmounted rows mean
+// whole-log copy uses the caller's data.
 export interface LogLine {
   id: string | number;
   text: string;
@@ -27,14 +27,11 @@ const props = defineProps<{
   error?: string;
   truncated?: boolean;
   maxHeight?: string;
-  /** Wrap long lines (default); false keeps one row per line and scrolls sideways. */
   wrap?: boolean;
   showTimestamps?: boolean;
-  /** A gutter with each line's number; rows keep their wrapping and copy without it. */
   lineNumbers?: boolean;
-  /** Colour a line that states an error or warning level; ANSI colours win. */
   levels?: boolean;
-  /** Dense terminal look: this exact line box in px, text at the body size. */
+  /** Dense terminal look: this exact line box in px. */
   lineHeight?: number;
   needle?: string;
 }>();
@@ -46,13 +43,13 @@ const { virtualizer, virtualItems, totalSize, onScroll } = useVirtualRows({
   rowHeight: () => props.lineHeight ?? ESTIMATED_LINE_HEIGHT,
   scrollElement: scrollEl,
 });
-// An explicit `v-model:follow` toggles following; left unbound, scrolling up pauses it and scrolling
-// back to the bottom resumes it.
+// A bound `v-model:follow` toggles following; unbound, scrolling up pauses it and back to the
+// bottom resumes.
 const follow = defineModel<boolean | undefined>('follow', { default: undefined });
 const { atBottom, jumpToLatest } = useFollowTail(scrollEl, () => props.lines.length, { follow });
 
-// Rows are absolutely positioned, so the browser's own copy joins them with no line break. Rebuild
-// the text row by row, clamping the first and last row to the selection's ends.
+// Rows are absolutely positioned, so the browser's copy joins them without line breaks: rebuild row
+// by row, clamping first and last to the selection.
 useEventListener(document, 'copy', (e: ClipboardEvent) => {
   const sel = window.getSelection();
   const root = scrollEl.value;
@@ -73,7 +70,6 @@ useEventListener(document, 'copy', (e: ClipboardEvent) => {
   e.preventDefault();
 });
 
-/** Scroll a line into view (the virtual row may not be mounted yet). */
 function scrollToIndex(index: number): void {
   virtualizer.value.scrollToIndex(index, { align: 'center' });
 }

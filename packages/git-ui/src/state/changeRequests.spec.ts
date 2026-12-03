@@ -26,7 +26,6 @@ function record(shaHex: string, parents: readonly string[]): CommitRecord {
   };
 }
 
-/** Appended in real loading order so `CommitStore`'s pending-parent resolution is exercised. */
 function buildChain(length: number): { store: CommitStore; shas: string[] } {
   const store = new CommitStore();
   const shas = Array.from({ length }, (_, i) => sha(i));
@@ -44,7 +43,7 @@ describe('ChangeRequestState — per-commit selection debounce', () => {
     const bridge = new BridgeClient(transport);
     const pr = new ChangeRequestState(bridge);
     pr.setRepoId(REPO);
-    transport.calls.length = 0; // setRepoId's own index and host reads are not under test here.
+    transport.calls.length = 0;
 
     transport.onRequest = () => ({ kind: 'ok', changeRequests: [] });
     pr.select('sha1');
@@ -314,8 +313,7 @@ describe('ChangeRequestState — ensureSnapshot warms only uncached branches', (
   });
 });
 
-// A branch answering "ok" with no PR never entered byBranch, so the dedup re-requested it on every
-// call.
+// A branch answering "ok" with no PR never entered byBranch, so dedup re-requested it every call.
 describe('ChangeRequestState — resolveBranch caches a "no PR" answer', () => {
   test('a branch that resolves to no PR is not re-requested by a later ensureSnapshot', async () => {
     const transport = new FakeTransport();
@@ -373,8 +371,7 @@ describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
   });
 });
 
-// Interacting rules (first-writer-wins, budget cut-off, a tip the window never reached) whose wrong
-// answers are invisible in a screenshot.
+// Interacting rules whose wrong answers are invisible in a screenshot.
 describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => {
   test('walks every ancestor from a PR branch tip', async () => {
     const { store, shas } = buildChain(3);
@@ -491,7 +488,6 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
   });
 
   test('a budget cutoff stops the walk mid-history', async () => {
-    // `budget` is overridable so the cutoff is proven on a 5-row chain instead of a 50,000-row fixture.
     const { store, shas } = buildChain(5);
     const transport = new FakeTransport();
     const bridge = new BridgeClient(transport);
@@ -522,8 +518,8 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
     pr.dispose();
   });
 
-  // `main`'s tip is decorated here so `rowOfBranchTip` resolves `baseRef` locally; undecorated
-  // chains cover the unresolvable-base fallback.
+  // `main`'s tip is decorated so `rowOfBranchTip` resolves `baseRef` locally; undecorated chains
+  // cover the unresolvable-base fallback.
   test('stops the walk at the PR base — commits behind it are never tagged', async () => {
     const mainTip = sha(3);
     const m1 = sha(4);
@@ -649,7 +645,6 @@ describe('ChangeRequestState — F9: a stale resolveBranch across a same-repo re
     });
     await requestA;
 
-    // A's stale reply must neither apply nor remove B's marker.
     expect(pr.byBranch.value.has('feature')).toBe(false);
     void pr.resolveBranch('feature');
     await sleep();

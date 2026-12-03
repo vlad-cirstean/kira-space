@@ -1,16 +1,16 @@
-/* Only the input's `.p-input.is-grow` remains here: no Tailwind utility captures its auto-grow math,
-   and it must stay unlayered to beat the InputGroup `kira` variant's layered utilities. */
+/* Only `.p-input.is-grow` remains: no Tailwind utility captures its auto-grow math, and it stays
+   unlayered to beat the InputGroup `kira` variant. */
 
-/* Opt-in 4-row auto-grow (`grow`): a CSS grid replica sized by the same text, clamped to 4 lines.
-   `field-sizing: content` is Chromium-only and JS autosize writes a height per input. */
+/* Opt-in 4-row auto-grow: a CSS grid replica sized by the same text; `field-sizing: content` is
+   Chromium-only. */
 .p-input.is-grow {
   --grow-lh: 1.45;
   --grow-rows: 4;
   height: auto;
   align-items: flex-start;
   line-height: var(--grow-lh);
-  /* One row is exactly --kira-control-h, vertically centred; each further row adds one line box.
-     max(0px, …) because font size and control height are user-settable. */
+  /* One row is --kira-control-h, centred; each further row adds a line box; `max(0px, …)`: font
+     size and control height are user-settable. */
   padding-block: max(
     0px,
     calc((var(--kira-control-h) - 2 * var(--kira-border-width) - var(--grow-lh) * 1em) / 2)
@@ -19,8 +19,8 @@
 .p-input.is-grow .input-wrap {
   display: grid;
 }
-/* Sizing replica: same text and wrapping, invisible, with the 4-row max-height so the textarea
-   scrolls. The trailing space stops a value ending in a space from collapsing the last line. */
+/* Sizing replica: same text and wrapping, invisible, max 4 rows; a trailing space stops a
+   final-space value collapsing the last line. */
 .p-input.is-grow .input-wrap::after {
   content: attr(data-value) " ";
   grid-area: 1 / 1;
@@ -35,11 +35,10 @@
   grid-area: 1 / 1;
   resize: none;
   overflow-y: auto;
-  /* A <textarea> is a replaced box (via `rows`), so `normal` alignment does not stretch it: it kept
-     its 1-row height inside the grown track and scrolled from row 2. Stretch it like the replica. */
+  /* A <textarea> is a replaced box: `normal` alignment kept its 1-row height; stretch it. */
   align-self: stretch;
-  /* The UA's textarea `padding: 2px` survives the utility reset but the replica has none, so the
-     textarea wrapped ~4px early and scrolled before the box finished growing. */
+  /* The UA's textarea `padding: 2px` survives the utility reset, but the replica has none: the
+     textarea wrapped ~4px early. */
   padding: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

@@ -1,4 +1,5 @@
-/** Exports only *which class* a lane gets, never a colour value. The lane colours are `--color-graph-lane-N` in `theme/git.css`; SVG reads them through the `stroke-`/`fill-` utilities below, so a theme change reaches the graph with no JavaScript. */
+/** Exports only the lane's class, never a colour: `--color-graph-lane-N` in `theme/git.css` reaches
+ * SVG via utilities, so themes need no JavaScript. */
 import { DEFAULT_PALETTE_SIZE } from '@kira/git-core';
 
 // Every entry is a full literal: Tailwind emits only scanned strings.
@@ -38,10 +39,12 @@ export function laneStrokeClass(
   return LANE_STROKE_CLASS[colorIndex % paletteSize] ?? '';
 }
 
-/** The four shapes `rowSvg.ts` draws: ordinary, merge (more than one parent), stash (a `stash` decoration on the row), collapsed (a branch-group placeholder: `graphColumn.ts`'s `readSlice` sets it from `RowPlanEntry.kind`, never `nodeKindFor`). */
+/** Shapes `rowSvg.ts` draws: commit, merge (several parents), stash, collapsed (branch-group
+ * placeholder set by `readSlice`, never `nodeKindFor`). */
 export type NodeKind = 'commit' | 'merge' | 'stash' | 'collapsed';
 
-/** Stash takes precedence over merge when a row is both, which a real stash commit always is (two parents by construction: index tree and working tree); without it every stash row would render as a merge and disagree with the badge (`refBadges.ts`) and the row's italic subject (`columns.ts`). `decorationAt` stays the single source. */
+/** Stash wins over merge: a stash commit has two parents, and a merge shape would disagree with its
+ * badge and italic subject. */
 export function nodeKindFor(parentCount: number, isStash: boolean): NodeKind {
   if (isStash) return 'stash';
   return parentCount > 1 ? 'merge' : 'commit';

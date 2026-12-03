@@ -1,4 +1,5 @@
-// CommitGrid.vue's key handler, moved out with its inputs passed in. The nav keys' shared `length === 0` guard is hoisted above their switch.
+// CommitGrid.vue's key handler, moved out with inputs passed in. The nav keys' shared `length ===
+// 0` guard sits above their switch.
 import type { RowPlan } from '@kira/git-core';
 import type { Ref } from 'vue';
 
@@ -6,8 +7,8 @@ const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'Page
 
 export interface GridKeyboardDeps {
   plan: () => RowPlan;
-  /** CommitGrid.vue's own `focusedRowIndex` — a plain (non-reactive) module-scope `let`, so this
-   *  must be a getter, read fresh on every call, not a value snapshotted once. */
+  /** CommitGrid.vue's `focusedRowIndex` is a non-reactive module-scope `let`: read it fresh via
+   * this getter. */
   focusedRowIndex: () => number | null;
   selectionRow: Ref<number>;
   moveSelection: (displayRow: number) => void;
@@ -21,8 +22,8 @@ export interface GridKeyboardDeps {
   };
 }
 
-// One of the six nav keys — `undefined` when `event.key` isn't one of them at all (the caller's
-// own signal to fall through to handleActionKey), `false`/`true` otherwise.
+// One of the six nav keys; `undefined` when `event.key` is none of them (falls through to
+// handleActionKey), else `false`/`true`.
 function handleNavKey(
   event: KeyboardEvent,
   deps: GridKeyboardDeps,
@@ -52,10 +53,11 @@ function handleNavKey(
       deps.moveSelection(Math.max(currentDisplayRow, 0) + deps.pageSize());
       return true;
   }
-  return undefined; // unreachable — NAV_KEYS.has(event.key) above already matched one of the six.
+  return undefined;
 }
 
-// Every non-nav key handleGridKeyDown claims: Enter/Space (group toggling), Escape/F5 (detail pane and refresh), F10/ContextMenu (row context menu).
+// Non-nav keys claimed: Enter/Space (group toggle), Escape/F5 (detail pane, refresh),
+// F10/ContextMenu (row menu).
 function handleActionKey(
   event: KeyboardEvent,
   deps: GridKeyboardDeps,
@@ -65,7 +67,7 @@ function handleActionKey(
   switch (event.key) {
     case 'Enter':
       event.preventDefault();
-      // Enter on a focused placeholder expands it instead of toggling the detail pane (no commit to show).
+      // Enter on a focused placeholder expands it, since it has no commit to show.
       if (currentDisplayRow >= 0 && deps.plan().entryAt(currentDisplayRow).kind === 'collapsed') {
         deps.toggleGroup(currentDisplayRow);
       } else {
@@ -73,8 +75,7 @@ function handleActionKey(
       }
       return true;
     case ' ':
-      // Space is claimed only for a focused placeholder, so an ordinary row's Space falls through to the browser
-      // default (page-down scroll).
+      // Space is claimed only for a focused placeholder; an ordinary row's Space scrolls the page.
       if (currentDisplayRow < 0 || deps.plan().entryAt(currentDisplayRow).kind !== 'collapsed') {
         return false;
       }
@@ -104,13 +105,12 @@ function handleActionKey(
   }
 }
 
-/** Keyboard model moved out of CommitGrid.vue; the boolean return matters for `Tab` (see its onKeyDown subscription). */
 export function handleGridKeyDown(event: KeyboardEvent, deps: GridKeyboardDeps): boolean {
   const length = deps.plan().length;
   const currentStoreRow = deps.selectionRow.value;
   const selectionDisplayRow = currentStoreRow < 0 ? -1 : deps.plan().displayRowOf(currentStoreRow);
-  // Navigation continues from the focused DOM row, not the last selected commit: a collapsed placeholder is focusable
-  // but never selected. Falls back to the selection row before any `focusin`.
+  // Navigate from the focused DOM row: a collapsed placeholder is focusable but never selected.
+  // Before any `focusin`, use the selection row.
   const focused = deps.focusedRowIndex();
   const currentDisplayRow = focused !== null && focused < length ? focused : selectionDisplayRow;
 

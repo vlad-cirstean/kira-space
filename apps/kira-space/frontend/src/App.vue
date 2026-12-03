@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AppMode } from '@shared/domain/mode';
 import type { ModuleAction } from '@shared/domain/moduleShortcuts';
-// Every converted tooltip call site gets its timing (delayDuration/skipDelayDuration) from this one provider.
+// Every converted tooltip site takes its timing from this one provider.
 import { TooltipProvider } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
 import { useAgentMessageDefaults } from '@workbench/agent/agentInfo';
@@ -77,17 +77,15 @@ import { CONNECTION_PANEL_MODES, MODE_ORDER, MODES } from './workbench/modes';
 import SettingsDialog from './workbench/SettingsDialog.vue';
 import WorkbenchShell from './workbench/WorkbenchShell.vue';
 
-// Provided once for MainView/TabStrip/WorkbenchShell (via per-app workbench/*.vue wrappers) to inject through packages/workbench/src/host.ts.
+// Provided once for the workbench shell components to inject via host.ts.
 provide(workbenchHostKey, createWorkbenchHost());
-// Automations module context, injected by the Automations components shared with Studio.
 provide(automationsModuleKey, createAutomationsModule());
 provide(promptsControlKey, control);
 provide(approvalsControlKey, control);
 provideApprovalKinds({ ...spaceApprovalKinds(), ...studioApprovalKinds() });
 provide(llmPromptsControlKey, control);
 
-// Always-mounted root dialogs (ConfirmDialog, GitCredentialDialog: a credential prompt must be able
-// to appear with nothing else open) and the Go menu's channel subscriptions.
+// Always-mounted root dialogs; a credential prompt must appear with nothing else open.
 const layoutStore = useLayoutStore();
 const settingsStore = useSettingsStore();
 useAgentMessageDefaults(() => settingsStore.agent.provider, control);
@@ -96,7 +94,6 @@ const keepAwakeStore = useKeepAwakeStore();
 const paletteStore = usePaletteStore();
 const appUpdateStore = useAppUpdateStore();
 provide(appUpdateStoreKey, appUpdateStore);
-// One dialog per routed popup kind; PromptHost shows the one the router targeted here.
 const promptKinds = {
   schedule: markRaw(ScheduleConfirmPrompt),
   'git-credential': markRaw(GitCredentialDialog),
@@ -117,7 +114,7 @@ const datagripImportStore = useDatagripImportStore();
 const objectStoreStore = useObjectStoreStore();
 const collectionsStore = useCollectionsStore();
 
-// Review, task Files, capture, opened-files and proof windows own no project or operations panel.
+// Review, task Files, capture, opened-files and proof windows have no project or operations panel.
 const mainWindow = (): boolean =>
   !reviewWindow.target &&
   !filesWindow.taskId &&
@@ -154,8 +151,7 @@ onMounted(() => {
     control.onOpenSettings(() => {
       settingsStore.settingsOpen = true;
     }),
-    // A review window has no project panel, and its secondary panel is the agent panel; the layout
-    // is shared across windows, so toggling it from here would move the main window's panels.
+    // A review window has no project panel; the shared layout would move the main window's panels.
     control.onToggleProjectPanel(() => {
       if (mainWindow()) layoutStore.toggleProjectPanel();
     }),
@@ -195,7 +191,7 @@ onUnmounted(() => {
   for (const off of unsubscribe) off();
 });
 
-// Leaving Agents unmounts the workflow and agent config editors: confirm before dropping unsaved edits.
+// Leaving Agents unmounts the config editors: confirm before dropping unsaved edits.
 async function beforeModeChange(mode: AppMode): Promise<boolean> {
   if (modeStore.active === 'ade' && mode !== 'ade') {
     return (await useAdeWorkflowsUiStore().leave()) && (await useAdeAgentsUiStore().leave());
@@ -208,7 +204,6 @@ function onNewWindow(): void {
   fireAndForget(control.windowsOpenNew(), 'window');
 }
 
-// The button shows only the manual source.
 function onToggleKeepAwake(): void {
   fireAndForget(keepAwakeStore.setKeepAwakeManual(!keepAwakeStore.status.manual), 'keepAwake');
 }

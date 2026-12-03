@@ -12,7 +12,7 @@ import { type RebaseAct, rebaseActs } from './rebaseActions';
 import type { ReviewChoice } from './reviewCode';
 import { nextStepId } from './stepBlocks';
 
-// Task context menu: which entries a task shows and what each does. Pure; `useTaskMenu` maps a command to its call.
+// Task context menu entries and their actions. Pure; `useTaskMenu` maps a command to its call.
 
 export type TaskMenuCmd =
   | { kind: 'action' }
@@ -49,7 +49,6 @@ export interface TaskMenuItem {
   danger?: boolean;
 }
 
-/** One option of a `TaskMenuRadio`; `value` is compared with the radio's. */
 interface TaskRadioOption {
   id: string;
   value: string;
@@ -59,7 +58,6 @@ interface TaskRadioOption {
   hint?: string | readonly TextPart[];
 }
 
-/** Mutually exclusive options (a submenu body); `value` marks the current one. */
 interface TaskMenuRadio {
   type: 'radio';
   id: string;
@@ -78,21 +76,16 @@ export type TaskMenuEntry =
 export interface TaskMenuInput {
   card: CardModel;
   sessions: readonly Session[];
-  /** Menu text of a running session. */
   sessionLabel: (s: Session) => string;
   plan: Plan;
   statuses: readonly TaskStatusDef[];
   cal: Calendar;
   archivePending: boolean;
-  /** The task's Review code targets; none for a parked task. */
   choices: readonly ReviewChoice[];
   baseChoices: readonly ChangeBaseChoice[];
   automations: readonly TaskMenuItem[];
-  /** Name of the task link's code host, for "Open on …". */
   hostLabel: string;
-  /** Repositories the task can still add a branch slot in. */
   addRepos: readonly { id: string; label: string }[];
-  /** The valid workflows the task can switch to. */
   workflows: readonly { id: string; name: string }[];
 }
 
@@ -266,7 +259,8 @@ function changeBaseEntry(choices: readonly ChangeBaseChoice[]): TaskMenuEntry[] 
 function planEntry(i: TaskMenuInput): TaskMenuEntry {
   const day = i.card.entry.auto ? LATER : i.card.entry.day;
   const here = (to: number): boolean =>
-    // A shelved task has no day: only the Later shelf counts as "on Later", so Backlog tasks can move there.
+    // A shelved task has no day: only the Later shelf is "on Later", so Backlog tasks can move
+    // there.
     to === LATER ? i.card.shelf === 'later' || i.card.entry.auto : day === to;
   const days: readonly { id: string; label: string; to: number }[] = [
     { id: 'ade-task-plan-today', label: t('space.ade.board.taskMenu.moveToday.label'), to: 0 },
@@ -548,7 +542,7 @@ export function dayMenuFor(
   };
 }
 
-/** The branch row's right-click menu: what can be fixed on a created mine branch, one item per fix. */
+/** Branch row's right-click menu: one item per fix of a created mine branch. */
 
 export type FixItem =
   | { id: string; kind: 'merge'; label: string; target: string }
@@ -558,13 +552,11 @@ export type FixItem =
 export interface FixInput {
   branchId: string;
   graph: BranchGraph;
-  /** The repo's integration branches. */
   targets: readonly string[];
   /** `TimelineView.after`: earlier-merging branch this one shares files with. */
   after: ReadonlyMap<string, { id: string; file: string }>;
   unpushed: Readonly<Record<string, boolean>>;
   runs: readonly Run[];
-  /** Short name of the repo's main branch, `''` when unresolved. */
   mainName: string;
 }
 

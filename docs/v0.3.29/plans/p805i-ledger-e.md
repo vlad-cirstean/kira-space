@@ -32,6 +32,7 @@
 - packages/workbench/src/behaviour/asyncAction.ts:11 (46 words): API contract, three entry points of one write-state seam.
 - packages/workbench/src/terminal/filePaths.ts:1 (50 words): grammar, accepted path positions and unsupported forms.
 - packages/git-ui/src/graph/graphColumn.ts:69 (31 words): multi-step invariant, accessor re-reads and stale layout guard.
+- packages/git-ui/src/theme/git.css:28 (27 words): machine-read `Kept CSS:` line plus the unlayered/position why in one group.
 
 ## Cross-stream
 
@@ -41,3 +42,4 @@
 - packages/workbench/src/editor/monacoTheme.ts:85 string.key.json
 - packages/workbench/src/editor/monacoTheme.ts:85 string.value.json
 - packages/workbench/src/terminal/filePaths.ts:143 c.go
+- packages/git-ui/src/theme/git.css:29 slick.grid.css

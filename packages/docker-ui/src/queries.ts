@@ -23,7 +23,7 @@ import type {
 } from './wire';
 
 const STATUS_KEY = ['docker', 'status'] as const;
-/** Outside ['docker'] so refresh and live-sync invalidation do not run an engine check each time. */
+/** Outside ['docker'] so refresh and live-sync invalidation skip an engine check. */
 const RESTORE_KEY = ['docker-restore'] as const;
 
 export function useDockerStatus() {
@@ -36,7 +36,6 @@ export function useDockerStatus() {
   });
 }
 
-/** Forces a fresh engine probe and publishes the result to the status cache. */
 export function useRetryStatus() {
   const { control } = useDocker();
   const qc = useQueryClient();
@@ -46,7 +45,7 @@ export function useRetryStatus() {
   return { retrying, retry: run };
 }
 
-/** Scope for every resource query: a context switch must not serve the old engine's cache. */
+/** Scope for resource queries: a context switch must not serve the old engine's cache. */
 function useScope() {
   const status = useDockerStatus();
   const scope = computed(() => {
@@ -170,8 +169,8 @@ function pruneDiskCache(
 
 const storedDisk = useLocalStorage<Record<string, DockerDiskUsage>>('kira.docker.diskUsage', {});
 
-/** Engine-wide disk usage, measured only on `refresh()`. Keys sit outside `['docker']` so no
- * invalidation triggers a df walk; the last result per engine persists. */
+/** Engine-wide disk usage, measured only on `refresh()`; keys outside `['docker']` so no
+ * invalidation triggers a df walk. */
 export function useEngineDiskUsage() {
   const { control } = useDocker();
   const { scope } = useScope();
@@ -232,7 +231,6 @@ export function useContainerAction() {
   };
 }
 
-/** The restart-restore state; the engine is checked on mount, pushes keep it current. */
 export function useRestoreState() {
   const { control } = useDocker();
   return useQuery({
@@ -243,7 +241,6 @@ export function useRestoreState() {
   });
 }
 
-/** Re-reads the restore state after an action so the banner follows what the engine now holds. */
 function useSettleRestore() {
   const { control } = useDocker();
   const qc = useQueryClient();
@@ -294,8 +291,8 @@ function liveSyncBestEffort(): void {
   // Live sync is best effort; status polling and refetch on show still keep lists current.
 }
 
-/** While mounted and the document is visible: engine events invalidate lists, status pushes land
- *  in the cache. Hidden or unmounted: the Go watcher is released. */
+/** While mounted and visible, engine events invalidate lists and status pushes fill the cache; else
+ * the watcher is released. */
 export function useDockerLiveSync() {
   const { control } = useDocker();
   const qc = useQueryClient();

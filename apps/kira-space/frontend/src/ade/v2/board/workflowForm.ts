@@ -3,11 +3,11 @@ import type { StepKind, Workflow, WorkflowStep } from '../wire';
 import { DEFAULT_MAX_RETURNS, defaultResults, reviewDefaultResults } from './stepResults';
 import { defaultSandbox } from './stepSandbox';
 
-// Pure helpers behind the Workflows form editor. A step id is the slug of its name; it follows the name while the step is new (see adeWorkflowDraft) and is frozen once saved.
+// Pure helpers behind the Workflows form editor. A step id slugs its name, follows it while the
+// step is new, frozen once saved.
 
 export const STEP_KINDS: readonly StepKind[] = ['agent', 'script', 'review', 'manual'];
 
-/** Labels for the stored `runsOn` values; the stored text stays as is. */
 export function runsOnLabel(value: string): string {
   if (value === 'once') return t('space.ade.workflows.runsOn.once.label');
   if (value === 'each repo') return t('space.ade.workflows.runsOn.each.label');
@@ -20,7 +20,6 @@ export const PLACEHOLDER_TOKENS = '{task} {jira} {repo} {branch} {worktree}';
 /** The tokens an outside-repo step has: no repo, no branch. */
 export const PLACEHOLDER_TOKENS_OUTSIDE = '{task} {jira} {worktree}';
 
-/** Whether text names a repo or branch, which an outside-repo step does not have. */
 export function usesRepoTokens(text: string): boolean {
   return text.includes('{repo}') || text.includes('{branch}');
 }
@@ -30,7 +29,6 @@ export function kindLabel(kind: StepKind): string {
 }
 
 const MAX_STEM = 60;
-/** Route words and the finished-task marker; no step takes them as id. */
 const RESERVED_IDS: ReadonlySet<string> = new Set(['next', 'end', 'stop', 'done']);
 
 /** Lowercase `text` to the id alphabet (the Go side's `slug`); `step` when nothing is left. */
@@ -43,8 +41,8 @@ function slugOf(text: string): string {
   return cut || 'step';
 }
 
-/** The step id for `name`: its slug, suffixed `-2`, `-3` ... (within 60 characters) while taken. Run
- *  keys stay safe because a started task reads its own snapshot of the workflow. */
+/** Step id: slug of `name`, suffixed `-2`, `-3` ... while taken; run keys stay safe since a started
+ * task reads its own snapshot. */
 export function stepIdFor(name: string, taken: readonly string[]): string {
   const used = new Set(taken);
   const base = slugOf(name);
@@ -105,8 +103,8 @@ export function newStep(kind: StepKind, taken: readonly string[]): WorkflowStep 
   return { id: stepIdFor(name, taken), name, ...kindDefaults(kind) };
 }
 
-/** The step turned into `kind`: id, name, status, skip and `runs_on` (when the kind has one) stay,
- *  everything else goes back to the kind's defaults, except the stage settings an agent or review keeps. */
+/** Step switched to `kind`: id, name, status, skip and `runs_on` stay; other fields reset to
+ * defaults, except agent/review stage settings. */
 export function withKind(step: WorkflowStep, kind: StepKind): WorkflowStep {
   if (step.kind === kind) return step;
   const fresh = kindDefaults(kind);
@@ -123,7 +121,7 @@ export function withKind(step: WorkflowStep, kind: StepKind): WorkflowStep {
   };
 }
 
-/** Whether changing the step's kind would drop something typed: a prompt, command or session prompt. */
+/** Whether changing the kind would drop typed content: a prompt, command or session prompt. */
 export function hasContent(step: WorkflowStep): string {
   if (step.prompt) return step.kind === 'manual' ? 'sessionPrompt' : 'prompt';
   if (step.command) return 'command';

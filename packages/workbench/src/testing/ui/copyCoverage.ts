@@ -1,17 +1,16 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-// Proves chrome text comes from the catalog: the pseudo-locale wraps catalog messages as `⟦…⟧`, so
-// a visible letter outside a marker bypassed `t()`. Test builds only (`window.__kiraSetLocale`).
+// Proves chrome text is catalog-sourced: the pseudo-locale wraps messages as `⟦…⟧`, so a letter
+// outside one bypassed `t()`. Test builds only.
 
-/** Subtrees whose text is data, not chrome: code, grid cells, editors, terminals, variable
- * chips. `[id^="vue-flow__"]` is the flow engine's own hint text (not localisable). */
+/** Data subtrees, not chrome: code, grid cells, editors, terminals, variable chips, and the flow
+ * engine's `[id^="vue-flow__"]` hint text. */
 const SKIP_SUBTREE =
   'pre, code, .font-data, [data-var], .monaco-editor, .ProseMirror, .xterm, .slick-cell, [data-testid$="-shortcut"], [id^="vue-flow__"]';
 const SKIP_TAGS = 'script, style, noscript, template';
 const TEXT_ATTRIBUTES = ['aria-label', 'title', 'placeholder'] as const;
 
 export interface CatalogTextOptions {
-  /** Values (fixture names, user data) that may show without a marker; tested against each value. */
   allow?: RegExp[];
 }
 
@@ -20,7 +19,6 @@ interface Offender {
   value: string;
 }
 
-/** Switches the page to the pseudo-locale. Throws when the build has no test hook. */
 export async function setPseudoLocale(page: Page): Promise<void> {
   const installed = await page.evaluate(() => {
     const hook = (window as unknown as { __kiraSetLocale?: (locale: 'en' | 'pseudo') => void })
@@ -34,8 +32,8 @@ export async function setPseudoLocale(page: Page): Promise<void> {
   }
 }
 
-/** Fails on any text node, aria-label, title or placeholder under `locator` with a letter
- * outside `⟦…⟧`. Reka renders tooltip text twice; both copies carry markers. */
+/** Fails on any text, aria-label, title or placeholder under `locator` with a letter outside `⟦…⟧`;
+ * Reka renders tooltips twice. */
 export async function expectCatalogText(
   locator: Locator,
   options: CatalogTextOptions = {},
@@ -45,8 +43,8 @@ export async function expectCatalogText(
     (roots, args): Offender[] => {
       const allowed = args.allow.map((a) => new RegExp(a.source, a.flags));
       const found: Offender[] = [];
-      // Depth runs across text nodes in document order: slots and params render as sibling nodes
-      // (`⟦`, param, ` at `, slot, `⟧`), and one node may open or close several levels.
+      // Depth spans text nodes in document order: slots and params are sibling nodes, and one node
+      // may open or close several levels.
       let depth = 0;
       const hasBareLetter = (value: string): boolean => {
         let bare = false;
@@ -62,8 +60,8 @@ export async function expectCatalogText(
         return id ? `${el.tagName.toLowerCase()}[data-testid=${id}]` : el.tagName.toLowerCase();
       };
       const scanAttributes = (el: Element): void => {
-        // reka's Switch copies its `label[for]` text into aria-label once at mount, so it keeps the
-        // old locale after a switch; the visible label is checked as text.
+        // Reka's Switch copies `label[for]` into aria-label at mount, keeping the old locale; the
+        // visible label is checked as text.
         const derivedSwitch =
           el.getAttribute('role') === 'switch' &&
           !!el.id &&
