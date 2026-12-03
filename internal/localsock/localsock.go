@@ -1,8 +1,6 @@
-// Package localsock is the mkdtemp-then-unix-socket bootstrap the Claude hooks listener and
-// gitaskpass.New each hand-rolled identically: a fresh 0700 temp directory, a unix socket inside it
-// named "s" (macOS caps sun_path at 104 bytes, so the filename has to stay short), chmod 0600, and
-// a random hex token. Both callers still build their own shim/hooks-document/http.Server on top —
-// this package owns only the directory/socket/token, not what serves on it.
+// Package localsock is the shared mkdtemp-then-unix-socket bootstrap of the Claude hooks listener and gitaskpass.New: a fresh
+// 0700 temp dir, a unix socket "s" inside it (macOS caps sun_path at 104 bytes), chmod 0600, and a random hex token. Callers
+// build their own server on top; this package owns only the directory, socket and token.
 package localsock
 
 import (
@@ -27,11 +25,8 @@ type Options struct {
 	TokenBytes int
 }
 
-// Listener owns a temp directory and the unix socket inside it — Close removes both. It embeds
-// net.Listener so a caller that serves its own protocol on top (the hooks listener's
-// http.Server.Serve)
-// can hand it over directly; Serve below is for a caller that wants a plain accept loop instead
-// (gitaskpass's own shape).
+// Listener owns a temp directory and the unix socket inside it; Close removes both. It embeds net.Listener so a caller serving
+// its own protocol (the hooks http.Server) can use it directly; Serve is for a plain accept loop (gitaskpass).
 type Listener struct {
 	net.Listener
 	// Dir is the temp directory's own path — callers write a shim script or other files beside the
@@ -81,9 +76,8 @@ func Listen(opts Options) (*Listener, error) {
 	return &Listener{Listener: ln, Dir: dir, SockPath: sockPath, Token: token}, nil
 }
 
-// Accept returning an error ends the loop unconditionally: the only way either original caller ever
-// stops one of these listeners is by closing it themselves, so there is no other error worth
-// distinguishing from "closed".
+// Accept returning an error ends the loop unconditionally: callers only stop a listener by closing it, so no other error is
+// worth telling apart from "closed".
 func (l *Listener) Serve(handle func(net.Conn)) {
 	for {
 		conn, err := l.Accept()
@@ -105,9 +99,8 @@ func (l *Listener) Serve(handle func(net.Conn)) {
 	}
 }
 
-// Close stops accepting, waits for every Serve handler still in flight, and removes Dir — the
-// socket file along with whatever else the caller wrote beside it (a shim script, a generated
-// document).
+// Close stops accepting, waits for in-flight Serve handlers and removes Dir, including whatever the caller wrote beside the
+// socket (shim script, generated document).
 func (l *Listener) Close() error {
 	l.mu.Lock()
 	l.closed = true

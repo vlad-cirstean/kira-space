@@ -4,9 +4,8 @@ package keepawake
 
 import "sync"
 
-// Reason names one of the two independent, level-shaped sources that can hold the assertion — never
-// an edge: both are re-asserted freely by their own owner (a window re-toggling the same state, a
-// settings/session-count recompute), so Controller composes them as a set, not a counter.
+// Reason names one of the two independent, level-shaped sources that can hold the assertion: each is re-asserted freely by
+// its owner, so Controller composes them as a set, not a counter.
 type Reason string
 
 const (
@@ -15,11 +14,8 @@ const (
 	ReasonAgent  Reason = "agent"
 )
 
-// Controller composes N independent on/off reasons onto one OS-level assertion: the driver's
-// Acquire is called only on the empty→non-empty transition of the reason set, and Release only on
-// non-empty→empty — every other Set call is a no-op by construction. A set, not a counter: a
-// counter is correct only if every source's on/off calls are perfectly paired forever, and neither
-// source here is.
+// Controller composes independent on/off reasons onto one OS assertion: Acquire runs when the set becomes non-empty, Release
+// when it empties, every other Set is a no-op. A set, not a counter, since a counter needs every source's calls perfectly paired.
 type Controller struct {
 	mu      sync.Mutex
 	driver  Driver
@@ -42,11 +38,8 @@ func New(d Driver) *Controller {
 	return c
 }
 
-// Set adds or removes r from the held reason set, then acquires or releases the underlying
-// assertion only if that changes want (len(reasons) > 0) relative to the controller's own record of
-// what is currently held — never merely whether this call changed the set's membership, so a
-// self-heal (reportLost flipping held to false while reasons stays non-empty) is picked up by the
-// very next Set for any reason, not only the one that changes.
+// Set adds or removes r, then acquires or releases only if want (len(reasons) > 0) differs from what the controller records
+// as held, not merely when membership changed, so a self-heal (reportLost flipping held to false) is picked up by the next Set for any reason.
 func (c *Controller) Set(r Reason, on bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -58,9 +51,8 @@ func (c *Controller) Set(r Reason, on bool) {
 	c.syncLocked()
 }
 
-// Rearm releases then re-acquires while held, and does nothing while idle — a machine
-// resume's own trigger: a live caffeinate process's assertion does not reliably survive a
-// sleep/wake cycle, confirmed against Orca.
+// Rearm releases then re-acquires while held, and does nothing while idle: the machine-resume trigger, since a live caffeinate
+// assertion does not reliably survive sleep and wake.
 func (c *Controller) Rearm() {
 	c.mu.Lock()
 	defer c.mu.Unlock()

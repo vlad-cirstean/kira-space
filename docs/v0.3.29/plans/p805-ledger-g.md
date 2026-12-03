@@ -15,6 +15,14 @@ Comments kept over 2 lines, one entry each; line = first line at the commit that
 - internal/shell/window.go:30 (4 lines): constraint list, key read at boot and WindowRuntimeReady timing.
 - internal/shell/accel.go:5 (3 lines): upstream Wails accelerator behaviour that forces the modifier vocabulary.
 - internal/shell/menu_test.go:51 (3 lines): what the test catches, SetAccelerator silent failure.
+- internal/appupdate/checker.go:1 (4 lines): package doc, why githost/github and httpclient are not reused.
+- internal/appupdate/install.go:92 (3 lines): installer staging contract, ordering relative to the swap.
+- internal/flowtest/fakeagent/fakeagent.go:1 (3 lines): package doc, scenario protocol of the fake agent.
+- internal/flowtest/fakeagent/fakeagent.go:63 (4 lines): grammar of the named behaviours.
+- internal/fswatch/backend_fsevents_darwin.go:52 (3 lines): deadlock constraint between the C callback and es.Stop.
+- internal/keepawake/caffeinate.go:15 (6 lines): flag table of the caffeinate command line.
+- internal/localsock/localsock.go:1 (3 lines): package doc, socket naming limit and chmod contract.
+- internal/terminal/ptmx_nonblocking.go:13 (3 lines): upstream creack/pty workaround with its trigger.
 
 ## Cross-stream
 

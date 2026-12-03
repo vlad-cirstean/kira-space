@@ -20,8 +20,8 @@ const metaFlags = fsevents.ItemInodeMetaMod | fsevents.ItemChangeOwner | fsevent
 type fseventsBackend struct {
 	es *fsevents.EventStream
 
-	stopping chan struct{} // closed first: run discards batches (D10 step 1)
-	done     chan struct{} // closed second: run returns (D10 step 3)
+	stopping chan struct{} // stopping chan struct{} // closed first: run discards batches
+	done     chan struct{} // done     chan struct{} // closed second: run returns
 	once     sync.Once
 }
 

@@ -1,8 +1,7 @@
-// Dependency-free (no githost/github, no httpclient, no Wails), so a plain httptest server drives
-// it. internal/githost/github is not reused: every call is gated on a working, authenticated `gh`
-// CLI (githost/github/discovery.go), and an update check that only runs for users logged into the
-// GitHub CLI is not an update check. internal/httpclient is not reused either: it is the
-// user-facing request builder (redirect recording, wire capture, truncation reporting).
+// Package appupdate checks for new releases and installs them. Dependency-free (no githost/github, httpclient or Wails), so a
+// plain httptest server drives it. githost/github is not reused: every call needs a working, authenticated `gh` CLI, and an update
+// check for logged-in users only is not an update check. httpclient is not reused either: it is the user-facing request builder
+// (redirect recording, wire capture, truncation reporting).
 package appupdate
 
 import (
@@ -76,10 +75,8 @@ type CheckerOptions struct {
 	Asset            string
 }
 
-// NewChecker builds a Checker over the real network fetch, parameterized only by appName (the
-// calling app's own display name — App.Name, app.go) and runningVersion (that app's own
-// buildinfo.Version, passed in rather than imported: a repo-root package cannot import either
-// app's own internal/buildinfo, Go's internal/ rule).
+// NewChecker builds a Checker over the real network fetch. runningVersion is the app's buildinfo.Version, passed in because a
+// repo-root package cannot import an app's internal/buildinfo (Go's internal/ rule).
 func NewChecker(appName, runningVersion string) *Checker {
 	return NewCheckerFrom(CheckerOptions{AppName: appName, Version: runningVersion})
 }

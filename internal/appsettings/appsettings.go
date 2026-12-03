@@ -1,17 +1,11 @@
-// Package appsettings is the hoist of the settings sections that were
-// byte-identical, field for field and tag for tag, in both apps' own storage/model/settings.go:
-// AppearanceSettings. Each app's own Settings composes Appearance here alongside its own per-app
-// sections (Studio's Data/Cache/Api/DbMcp/own advanced.logLevel key;
-// Kira Space's own GitSettings/InlineBlame/DateFormat/advanced.gitLogLevel key — each app's
-// own diagnostic-log leaf has its own name/key now, so ValidLogLevel is the one thing genuinely
-// shared between them, not a common AdvancedCore struct).
+// Package appsettings holds the settings sections both apps' storage/model/settings.go share: Appearance and ValidLogLevel.
+// Each app's Settings composes Appearance alongside its own per-app sections and its own diagnostic-log key.
 package appsettings
 
 import "fmt"
 
-// Appearance mirrors both apps' own former AppearanceSettings verbatim, minus the two leaves only
-// Kira Space's git module actually uses (inlineBlame/dateFormat: Kira Space's own
-// storage/model.Appearance embeds this and adds them).
+// Appearance is both apps' AppearanceSettings minus the two leaves only Kira Space's git module uses (inlineBlame,
+// dateFormat), which its storage/model.Appearance adds.
 type Appearance struct {
 	FontFamily  string `json:"fontFamily"`
 	FontSize    int    `json:"fontSize"`
@@ -20,9 +14,7 @@ type Appearance struct {
 	RowColoring bool   `json:"rowColoring"`
 }
 
-// AppearancePatch mirrors Appearance's own `.partial()` shape — every leaf optional, present only
-// when the caller means to change it (SettingsRepo.Set writes only the leaves actually
-// patched).
+// AppearancePatch mirrors Appearance's `.partial()` shape: every leaf optional, present only when the caller means to change it.
 type AppearancePatch struct {
 	FontFamily  *string `json:"fontFamily,omitempty"`
 	FontSize    *int    `json:"fontSize,omitempty"`
@@ -47,9 +39,7 @@ func ValidRowDensity(v string) bool {
 	return v == "compact" || v == "comfortable"
 }
 
-// ValidLogLevel mirrors settings.ts's logLevelSchema enum — genuinely shared, not merely parallel:
-// Studio's own advanced.logLevel, Kira Space's own advanced.gitLogLevel, and Kira Space's own
-// per-repo GitRepoSettings.LogLevel leaf all validate against this one enum.
+// ValidLogLevel mirrors settings.ts's logLevelSchema enum; every log-level leaf of either app validates against it.
 func ValidLogLevel(v string) bool {
 	switch v {
 	case "off", "error", "warn", "info", "debug":

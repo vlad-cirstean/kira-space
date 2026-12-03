@@ -9,13 +9,10 @@ import (
 	"syscall"
 )
 
-// caffeinateFallbackPath is used only when LookPath cannot resolve the name — caffeinate ships at
-// this fixed location on every macOS (internal/startupfail's own osascriptFallbackPath note,
-// alert.go:15-19).
+// caffeinateFallbackPath is used only when LookPath cannot resolve the name: caffeinate ships at this fixed path on every macOS.
 const caffeinateFallbackPath = "/usr/bin/caffeinate"
 
-// caffeinateArgv is the whole command line, as a pure function so a golden-argv test can assert it
-// byte for byte (internal/startupfail's TestAlertArgvGolden precedent):
+// caffeinateArgv is the whole command line, pure so a golden-argv test can assert it byte for byte:
 //
 //	-i   prevent idle sleep
 //	-s   prevent system sleep (macOS honours this on AC power only — see ARCHITECTURE.md)
@@ -49,10 +46,8 @@ func (d *caffeinateDriver) OnLost(f func(error)) {
 	d.mu.Unlock()
 }
 
-// Acquire resolves the binary fresh on every call (so a PATH change between launches is picked
-// up), spawns it argv-only with no shell (the only variable in the line is our own pid — no
-// renderer-controlled string anywhere in it), and hands the finished process to its own reaper
-// goroutine rather than waiting here.
+// Acquire resolves the binary fresh each call (a PATH change between launches is picked up), spawns it argv-only with no
+// shell (the only variable is our own pid), and hands the process to its own reaper goroutine rather than waiting.
 func (d *caffeinateDriver) Acquire() error {
 	path, err := d.lookPath("caffeinate")
 	if err != nil {
@@ -74,9 +69,8 @@ func (d *caffeinateDriver) Acquire() error {
 	return nil
 }
 
-// reap is Acquire's goroutine, one per spawn: it blocks on Wait() (never called under Controller's
-// lock) and, if Release did not request this exit, reports it through onLost, Controller's
-// self-heal path.
+// reap is Acquire's per-spawn goroutine: it blocks on Wait() (never under Controller's lock) and, if Release did not request
+// the exit, reports it through onLost, Controller's self-heal path.
 func (d *caffeinateDriver) reap(cmd *exec.Cmd) {
 	err := cmd.Wait()
 

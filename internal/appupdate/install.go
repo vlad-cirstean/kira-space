@@ -75,10 +75,8 @@ func NewInstaller(app App, runningVersion string) *Installer {
 	return i
 }
 
-// DisplayLogPath is what the dialog shows the user — never crosses back into a filesystem call
-// here (the literal "~" is for display only). Same path scripts/install.sh computes from
-// $HOME/Library/Logs/<App name>/install.log — the two spellings are a contract; this
-// comment and that script's own comment each name the other.
+// DisplayLogPath is what the dialog shows: display only, never used for a filesystem call (the literal "~"). It matches
+// scripts/install.sh's $HOME/Library/Logs/<App name>/install.log; the two spellings are a contract.
 func (i *Installer) DisplayLogPath() string {
 	return filepath.Join("~", "Library", "Logs", i.app.Name, "install.log")
 }
@@ -91,10 +89,9 @@ func defaultLogPath(appName string) string {
 	return filepath.Join(home, "Library", "Logs", appName, "install.log")
 }
 
-// Stage fetches, validates, and runs the installer script detached in self-update mode for the
-// release tag (vX.Y.Z, passed as --tag), and returns once that bundle is staged and verified (the
-// script's own `staged <tag>` line) — never before, and never after the swap itself, which the
-// script performs with no app open.
+// Stage fetches, validates and runs the installer script detached in self-update mode for the release tag (passed as --tag),
+// returning once the bundle is staged and verified (the script's `staged <tag>` line): never before, never after the swap,
+// which the script does with no app open.
 func (i *Installer) Stage(ctx context.Context, tag string) error {
 	if _, ok := releaseline.Version(tag); !ok {
 		return ipcerr.T(ipcerr.CodeInternal, "backend.core.appUpdate.stageFailed.body", map[string]string{"cause": fmt.Sprintf("invalid release tag %q", tag)})

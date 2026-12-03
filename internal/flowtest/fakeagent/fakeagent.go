@@ -117,9 +117,8 @@ type MCPCall struct {
 	Files map[string]string `json:"files,omitempty"`
 }
 
-// Doc narrows it to one document: the basename of the first "path" (else "source") in the prompt,
-// or of KIRA_DOC, which the fake exports to the MCP servers it starts so a nested call keeps the
-// document it belongs to.
+// Doc narrows the rule to one document: the basename of the first "path" (else "source") in the prompt, or of KIRA_DOC, which
+// the fake exports to its MCP servers so a nested call keeps its document.
 type PromptRule struct {
 	System   string `json:"system"`
 	Doc      string `json:"doc,omitempty"`
@@ -826,9 +825,8 @@ func loadsUserSettings(argv []string) bool {
 	return slices.Contains(strings.Split(argAfter(argv, "--setting-sources"), ","), "user") && !slices.Contains(argv, "--strict-mcp-config")
 }
 
-// runMCPEdit plays `claude mcp add-json -s user <name> <json>` and `claude mcp remove -s user
-// <name>` against the user config file: add-json refuses an existing name and remove an absent one,
-// both with exit 1 and the real CLI's message.
+// runMCPEdit plays `claude mcp add-json -s user <name> <json>` and `claude mcp remove -s user <name>` on the user config
+// file: add-json refuses an existing name, remove an absent one, both exit 1 with the real CLI's message.
 func runMCPEdit(dir string, args []string) int {
 	verb := args[1]
 	n := nextCount(dir, "mcp-edit")

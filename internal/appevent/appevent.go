@@ -2,18 +2,16 @@
 // — this package is only the shared core they embed.
 package appevent
 
-// Emitter is the Go->renderer push seam — internal/shell implements it over *application.App's
-// Event.Emit/DispatchWailsEvent; each app's bridge.Events is its one real consumer, so no bridge
-// file has to import Wails.
+// Emitter is the Go-to-renderer push seam: internal/shell implements it over *application.App's Event.Emit and
+// DispatchWailsEvent; each app's bridge.Events consumes it, so no bridge file imports Wails.
 type Emitter interface {
 	Emit(name string, data any)
 	EmitTo(windowKey string, name string, data any)
 	EmitFocused(name string, data any)
 }
 
-// Events is the shared core of both apps' bridge.Events: the signal/broadcast primitives every
-// push producer built on top of it (menu commands, the quit handshake, the per-window close-flush
-// handshake) needs, with nothing app-specific — no channel constants, no Attach.
+// Events is the shared core of both apps' bridge.Events: the signal and broadcast primitives every push producer needs (menu
+// commands, quit handshake, close-flush handshake), nothing app-specific.
 type Events struct {
 	emit Emitter
 }
@@ -34,9 +32,8 @@ func (ev *Events) SignalTo(windowKey, channel string) {
 	ev.emit.EmitTo(windowKey, channel, nil)
 }
 
-// Broadcast emits a payload-free channel to every window — the quit handshake's own trigger: every
-// window genuinely must flush before quitting, not only the focused one, so this deliberately does
-// not go through Signal's focused-only delivery.
+// Broadcast emits a payload-free channel to every window, the quit handshake's trigger: every window must flush before
+// quitting, so it deliberately skips Signal's focused-only delivery.
 func (ev *Events) Broadcast(channel string) {
 	ev.emit.Emit(channel, nil)
 }
@@ -61,9 +58,8 @@ const (
 	ChannelTabClose           = "kira:menu:tabClose"
 	ChannelKeepAwake          = "kira:keepAwake:changed"
 	ChannelAppMetrics         = "kira:app:metrics"
-	// ChannelAgentSessions/ChannelAgentEvent are the hoist — Claude Code agent-activity monitoring's
-	// two wire channels moved here with internal/agenthooks and its Manager (no app wires either
-	// channel, TS's own CHANNEL.agentSessions/ agentEvent in packages/shared/protocol/events.ts).
+	// ChannelAgentSessions and ChannelAgentEvent are Claude Code agent-activity monitoring's two wire channels; no app wires
+	// either (TS's CHANNEL.agentSessions and agentEvent in packages/shared/protocol/events.ts mirror them).
 	ChannelAgentSessions = "kira:agent:sessions"
 	ChannelAgentEvent    = "kira:agent:event"
 	// ChannelScriptRunsChanged pushes one changed script run to every window.

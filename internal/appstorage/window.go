@@ -10,11 +10,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// WindowBounds is a plain screen rectangle, shared by every window's stored geometry — field-for-
-// field identical to each app's own storage/model.WindowBounds (and to internal/shell's own
-// WindowBounds, which exists for the same reason: this package stays independent of any per-app
-// storage package, so a caller converts at its own boundary, same idiom internal/shell/deps.go's
-// own WindowBounds doc comment already established).
+// WindowBounds is a plain screen rectangle shared by every window's stored geometry; internal/shell aliases it and apps convert
+// their storage/model.WindowBounds at their own boundary, so this package imports no per-app storage.
 type WindowBounds struct {
 	X      float64 `json:"x"`
 	Y      float64 `json:"y"`
@@ -22,9 +19,8 @@ type WindowBounds struct {
 	Height float64 `json:"height"`
 }
 
-// ValidateWindowBounds is the non-empty-identity envelope every app's own WindowRecord.Validate
-// enforces before a write — key non-empty, order >= 0 — regardless of whatever extra fields that
-// app's own record carries (Studio's own Mode; Space has none).
+// ValidateWindowBounds checks the identity envelope every app's WindowRecord.Validate enforces before a write: key non-empty,
+// order >= 0, whatever extra fields the app's record carries.
 func ValidateWindowBounds(key string, order int) error {
 	if key == "" {
 		return errors.New("model: window: key is required")
@@ -35,12 +31,8 @@ func ValidateWindowBounds(key string, order int) error {
 	return nil
 }
 
-// WindowRecord is one row of the `windows` table's identity/geometry columns, minus `mode` — both
-// apps' own storage/model.WindowRecord carry Mode themselves instead (Studio's own
-// 0014_p22_window_mode.sql; Space's own 0003_p128_window_mode.sql), so List/Delete below
-// move here while GetMode/SetMode below stay separate, vocabulary-parametrised calls each app's own
-// WindowsRepo delegates into — internal/shell's own WindowRecord (no per-app fields at all) also
-// aliases this.
+// WindowRecord is one row of the `windows` table's identity and geometry columns, minus `mode`: each app's storage/model.WindowRecord
+// carries Mode itself, so List and Delete live here while GetMode and SetMode stay per-app. internal/shell's WindowRecord aliases this.
 type WindowRecord struct {
 	Key    string        `json:"key"`
 	Order  int           `json:"order"`
@@ -66,9 +58,8 @@ type WindowModes struct {
 	Valid   []string
 }
 
-// Normalize returns mode unchanged if it's one of m.Valid, else m.Default — the same drop-and-
-// default posture an unrecognised enum gets elsewhere: a hand-edited database, or a value written
-// by a since-removed module, should never make a window fail to open.
+// Normalize returns mode if it is in m.Valid, else m.Default: a hand-edited database or a value from a removed module must
+// never fail a window open.
 func (m WindowModes) Normalize(mode string) string {
 	for _, v := range m.Valid {
 		if v == mode {
@@ -78,9 +69,8 @@ func (m WindowModes) Normalize(mode string) string {
 	return m.Default
 }
 
-// GetMode reads one window's stored mode, normalised against modes. Used by windowsvc.Service's
-// bound Ensure — the one call the renderer already makes before it asks for anything window-scoped,
-// so this is the boot-time seam that carries `mode` to the frontend without a second round trip.
+// GetMode reads one window's stored mode, normalised against modes; windowsvc.Service's bound Ensure uses it, carrying `mode`
+// to the frontend at boot without a second round trip.
 func (r *WindowRepo) GetMode(key string, modes WindowModes) (string, error) {
 	var mode string
 	c := kiraschema.Windows
@@ -128,9 +118,8 @@ func (r *WindowRepo) Exists(key string) (bool, error) {
 	return true, nil
 }
 
-// Never writes `mode` — Studio's own mode column always falls back to the migration's own DEFAULT
-// 'studio' on insert, set only afterward via Studio's own SetMode, so dropping it here changes
-// nothing observable.
+// Create inserts rec without `mode`: the apps' mode column falls back to the migration DEFAULT on insert and is set afterward
+// by SetMode, so dropping it here changes nothing observable.
 func (r *WindowRepo) Create(rec WindowRecord) error {
 	if err := rec.Validate(); err != nil {
 		return fmt.Errorf("appstorage/windows: %w", err)
@@ -151,9 +140,8 @@ func (r *WindowRepo) Create(rec WindowRecord) error {
 	return nil
 }
 
-// List returns every window record in `order`, minus `mode` (WindowRecord's own doc comment) —
-// Kira Space's own WindowsRepo.List delegates here outright; Studio's own List stays a
-// dedicated query so it can read its own extra `mode` column in the same round trip.
+// List returns every window record in `order`, minus `mode`; Kira Space's WindowsRepo.List delegates here, a Studio list reads
+// its own extra `mode` column in the same query.
 func (r *WindowRepo) List() ([]WindowRecord, error) {
 	c := kiraschema.Windows
 	sb := r.Dialect.Select(c.Key, c.SortOrder, c.BoundsJSON).From(c.Table).OrderBy(c.SortOrder + " ASC")
@@ -188,9 +176,7 @@ func (r *WindowRepo) List() ([]WindowRecord, error) {
 	return out, nil
 }
 
-// Delete removes one window's row — both apps' own WindowsRepo.Delete ran this identical statement
-// (Studio's own row also cascades its tabs via `tabs.window_key ... ON DELETE CASCADE`,
-// a DB-level constraint this call triggers the same way regardless of which Go code issues it).
+// Delete removes one window's row; a DB-level ON DELETE CASCADE (tabs.window_key) fires whichever Go code issues it.
 func (r *WindowRepo) Delete(key string) error {
 	c := kiraschema.Windows
 	db := r.Dialect.DeleteFrom(c.Table)
