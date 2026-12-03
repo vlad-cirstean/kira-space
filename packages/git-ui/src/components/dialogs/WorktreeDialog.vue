@@ -1,16 +1,11 @@
 <script setup lang="ts">
 /**
- * "Create Worktree…" (`AppToolbar.vue`'s own button, and the palette's
- * `createWorktree` action).
+ * "Create Worktree…" (`AppToolbar.vue`'s button and the palette's `createWorktree` action).
  *
- * The three explicit modes: `existingBranch` (pick a branch already in `refs`), `newBranch`
- * (name + start point), `detach` (a bare commit-ish). `preflight.worktreeAdd`'s own live
- * pre-flight re-runs on every keystroke — this dialog never lets `runWorktreeAdd` spawn against a
- * blocked combination the user can already see is blocked.
- *
- * The modal shell is shadcn's `Dialog`/`DialogContent` now, `title` feeds
- * `DialogTitle`'s default slot, and the create phase's mode picker/text fields are
- * SecondaryTabs/Input.
+ * Three modes: `existingBranch` (a branch in `refs`), `newBranch` (name + start point), `detach` (a
+ * bare commit-ish). `preflight.worktreeAdd` re-runs on every keystroke, so `runWorktreeAdd` never
+ * spawns against a combination the user can see is blocked. Shell is shadcn
+ * `Dialog`/`DialogContent`; `title` feeds `DialogTitle`; the create phase uses SecondaryTabs/Input.
  */
 import { validateRefName } from '@kira/git-core';
 import type { WorktreeAddPreflight } from '@kira/git-ipc';
@@ -43,13 +38,11 @@ const props = defineProps<{
   worktrees: WorktreeState;
   ops: OpsState;
   refs: RefsState;
-  /** Set by `AppToolbar.vue`'s "Create Worktree…" button, the `createWorktree` palette action, or
-   *  a "Create worktree here…" row action, via `App.vue`. A fresh object (even `{}`)
-   *  opens the dialog and re-seeds it; `undefined` closes it. Watched by reference rather
-   *  than a boolean so a second row action re-seeds even while the dialog is already open. */
+  /** Set by `AppToolbar.vue`'s button, the `createWorktree` palette action or a "Create worktree
+   *  here…" row action, via `App.vue`. A fresh object (even `{}`) opens and re-seeds the dialog;
+   *  `undefined` closes it. Watched by reference so a second row action re-seeds while open. */
   createRequest: WorktreeCreateSeed | undefined;
-  /** `kiraSpace.worktree.basePath`'s current value — pre-fills the path field's own directory
-   *  (D10); pure UX, never validated as an existing directory. */
+  /** `kiraSpace.worktree.basePath`, pre-filling the path field's directory; never validated. */
   basePathDefault: string;
 }>();
 
@@ -60,9 +53,7 @@ const groups = branchGroups();
 
 const active = computed(() => props.createRequest !== undefined);
 
-// ---------------------------------------------------------------------------------------
 // state
-// ---------------------------------------------------------------------------------------
 
 type Mode = 'existingBranch' | 'newBranch' | 'detach';
 
@@ -113,9 +104,8 @@ watch(
   },
 );
 
-/** D3's own "visible suggestion instead of relying on git's bare DWIM" — the basename of a
- *  branch/start-point name the user just typed, offered as a starting point for an EMPTY path
- *  field only, never overwriting one the user has already edited. */
+/** A visible suggestion instead of git's bare DWIM: the basename of the branch/start-point name
+ *  just typed, offered for an EMPTY path field only, never overwriting an edited one. */
 watch([branch, startPoint], ([b, s]) => {
   if (path.value.trim() !== '') return;
   const suggestion = mode.value === 'existingBranch' ? b : mode.value === 'newBranch' ? b : s;
@@ -178,10 +168,9 @@ async function submitCreate(): Promise<void> {
   emit('close');
 }
 
-/** Closes the named hand-forward — OFFERED, never taken automatically (unlike
- *  checkout's own route): this dialog is already open, so there is a natural place to ask,
- *  and `worktree add` carries no "never blocks" promise to keep. Re-issues the SAME `worktreeAdd`
- *  op with `mode: 'detach'` and `startPoint: <that branch>` — no new op kind, no new argv. */
+/** The hand-forward is offered, never taken automatically (unlike checkout's route): the dialog is
+ *  open, so there is a place to ask, and `worktree add` makes no "never blocks" promise. Re-issues
+ *  the same `worktreeAdd` op with `mode: 'detach'` and `startPoint: <that branch>`. */
 function detachHereBranch(): string | undefined {
   const blocker = preflight.value?.blockers.find((b) => b.kind === 'branchCheckedOutElsewhere');
   return blocker?.kind === 'branchCheckedOutElsewhere' ? blocker.branch : undefined;

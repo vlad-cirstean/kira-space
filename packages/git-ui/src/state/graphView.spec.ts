@@ -58,9 +58,8 @@ function fakeLayoutChunk(from: number, to: number): LayoutChunk {
   };
 }
 
-/** F1's own regression fixture: a `LayoutClient` that never touches a real worker (bun test has
- *  no `import.meta.url`-relative module worker to load), settling every `submit()` immediately
- *  with an empty layout for whatever range it was asked to lay out. */
+/** A `LayoutClient` that never touches a real worker (bun test has no module worker), settling
+ *  every `submit()` immediately with an empty layout for the requested range. */
 function fakeLayoutClient(): LayoutClient {
   return {
     submit: (input) => Promise.resolve(fakeLayoutChunk(input.from, input.to)),
@@ -77,12 +76,11 @@ interface StreamOpen {
 }
 
 /**
- * The scriptable `Transport`: `graph.stream` opens stay pending — recorded onto
- * `streamOpens` — until the test pushes a chunk and/or ends the stream, or the caller's own
- * `AbortSignal` fires (abort *resolves*, never rejects, like the graph plane's stream()).
- * `graph.loadMore` calls hand back a controller the test resolves on its own schedule, so a
- * repo switch can land while one is genuinely still in flight.
- * `graph.status` always answers "exhausted", which is all `#runLoad`'s post-resync call reads.
+ * The scriptable `Transport`: `graph.stream` opens stay pending (recorded in `streamOpens`) until
+ * the test pushes a chunk or ends the stream, or the caller's `AbortSignal` fires (abort resolves,
+ * never rejects, like the graph plane's stream()). `graph.loadMore` hands back a controller the test
+ * resolves later, so a repo switch can land mid-flight. `graph.status` always answers "exhausted",
+ * all `#runLoad`'s post-resync call reads.
  */
 class RaceTransport implements Transport {
   readonly streamOpens: StreamOpen[] = [];
@@ -186,8 +184,8 @@ describe('GraphViewState — F1 repo switch mid-load', () => {
     transport.loadMoreRequests[0]?.resolve();
     await loadMorePromise;
 
-    // F1: the stale reply's resync must not have reopened repo A's stream, and must not have
-    // clobbered `loading` out from under repo B's own still-open stream.
+    // The stale reply's resync must not reopen repo A's stream or clobber `loading` under repo B's
+    // open stream.
     expect(transport.streamOpens).toHaveLength(2);
     expect(graphView.loading.value).toBe('streaming');
 
@@ -231,10 +229,9 @@ describe('GraphViewState — F1 repo switch mid-load', () => {
     await sleep();
     expect(transport.loadMoreRequests).toHaveLength(2);
 
-    // Now repo A's original loadMore (inside loadAll()'s loop) finally resolves. Its own abort
-    // (from reset()) already rejects it as cancelled inside #runLoad, so loadAll()'s loop exits
-    // on the aborted signal; its `finally` must not clear the `#loadController` repo B's own
-    // loadMore() just installed.
+    // Repo A's original loadMore (inside loadAll()'s loop) now resolves. reset()'s abort already
+    // rejected it as cancelled inside #runLoad, so loadAll()'s loop exits on the aborted signal;
+    // its `finally` must not clear the `#loadController` repo B's loadMore() installed.
     await loadAllPromise;
 
     // Resolve repo B's own loadMore and let its resync run.
@@ -258,7 +255,7 @@ describe('GraphViewState — F1 repo switch mid-load', () => {
   });
 });
 
-// P168 Part 18 F8: a server that always sends the same bad chunk used to loop re-opens forever.
+// A server always sending the same bad chunk must not loop re-opens forever.
 describe('GraphViewState — corrupted chunk recovery is bounded', () => {
   function corruptChunk(): GraphStreamChunk {
     return {

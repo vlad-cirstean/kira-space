@@ -1,8 +1,6 @@
-// The DDL extractor (ddl.ts) and the alias/reference walk diagnostics and hovers
-// both share (sqlRefs.ts) walk the same shallow token tree `@shared/domain/sqlTokens.ts` builds.
-// The `sql-tokens.ts` produces the identical `LNode` shape from this app's own
-// in-house tokenizer instead (docs/HISTORY.md's library survey), so every helper below — and every
-// consumer's own `LNode`-typed code — is unchanged.
+// The DDL extractor (ddl.ts) and the alias/reference walk (sqlRefs.ts) for diagnostics and hovers
+// walk the same shallow token tree `@shared/domain/sqlTokens.ts` builds. `sql-tokens.ts` produces
+// the same `LNode` shape from the in-house tokenizer.
 import { keywordsFor } from '@shared/domain/sqlKeywords';
 import { type LNode, tokenizeSql } from '@shared/domain/sqlTokens';
 import { lexOptionsFor, type SqlDialect } from '../shared/sqlIdent';
@@ -25,10 +23,9 @@ export function text(node: LNode, source: string): string {
 
 const NAME_NODE_KINDS = new Set(['Identifier', 'QuotedIdentifier', 'Keyword']);
 
-// A column or table literally named `id`/`name` tokenises as a bare Keyword under
-// Postgres's own 763-word keyword list (kw.includes('id')/('name') === true) — lang-sql's own
-// sourceContext accepts Identifier/QuotedIdentifier/Keyword alike in a name position, and this
-// extractor must too, or it silently drops the single most common column name in a real schema.
+// A column or table named `id`/`name` tokenises as a bare Keyword under Postgres's 763-word list;
+// lang-sql's sourceContext accepts Identifier/QuotedIdentifier/Keyword in a name position, and this
+// extractor must too, or it drops the most common column name.
 export function isNameNode(node: LNode): boolean {
   return NAME_NODE_KINDS.has(node.name);
 }
@@ -50,8 +47,8 @@ export function unquotedName(node: LNode, source: string): string {
   return node.name === 'QuotedIdentifier' ? unquoteIdent(raw) : raw;
 }
 
-// A CompositeIdentifier's own children alternate name '.' name ['.' name ...] — every
-// non-punctuation child, in order, is one segment (F4's tree shape).
+// A CompositeIdentifier's children alternate name '.' name ...: every non-punctuation child, in
+// order, is one segment.
 export function splitComposite(node: LNode, source: string): string[] {
   return childrenOf(node)
     .filter(isNameNode)
@@ -66,9 +63,8 @@ export function keywordText(node: LNode | undefined, source: string): string | u
   return node?.name === 'Keyword' ? text(node, source).toLowerCase() : undefined;
 }
 
-// A tiny lookahead cursor over one statement's flat token list — every DDL statement shape D9
-// understands, and every SELECT's FROM/JOIN clause sqlRefs.ts walks, is a linear scan over
-// siblings with a handful of optional keywords, not a real recursive-descent grammar.
+// A lookahead cursor over one statement's flat token list: every DDL shape and every SELECT
+// FROM/JOIN clause is a linear scan over siblings with a few optional keywords, not a grammar.
 export class TokenCursor {
   i = 0;
   constructor(
@@ -101,14 +97,11 @@ export class TokenCursor {
   }
 }
 
-// (`editor/languages.ts`'s now-removed `dialectObjectFor`'s direct successor): the
-// one place a `SqlDialect` id becomes `sql-tokens.ts`'s own `SqlTokenOptions` — every consumer that
-// used to call `dialectObjectFor` + `dialect.language.parser.parse(source)` now calls
-// `tokenizeSql(source, tokenOptionsFor(dialect))` instead. Which quote character(s) denote an
-// identifier rather than a string, per dialect (mirrors `@codemirror/lang-sql`'s own builtin
-// dialects' `identifierQuotes`, restated here since that library is gone): Postgres only `"`;
-// MySQL/MariaDB only `` ` `` (double quote is a *string* there, `doubleQuotedStrings`); SQLite and
-// this app's own ClickHouse dialect accept either.
+// The one place a `SqlDialect` id becomes `sql-tokens.ts`'s `SqlTokenOptions`:
+// `tokenizeSql(source, tokenOptionsFor(dialect))`. Identifier quote characters per dialect
+// (`@codemirror/lang-sql`'s `identifierQuotes`, restated since that library is gone): Postgres only
+// `"`; MySQL/MariaDB only `` ` `` (double quote is a string there, `doubleQuotedStrings`); SQLite
+// and ClickHouse accept either.
 const IDENTIFIER_QUOTES: Record<SqlDialect, string> = {
   postgres: '"',
   mysql: '`',
@@ -116,10 +109,9 @@ const IDENTIFIER_QUOTES: Record<SqlDialect, string> = {
   clickhouse: '`"',
 };
 
-// Memoised per dialect (not recomputed per call) so repeated calls for the same dialect hand back
-// the identical `SqlTokenOptions` object reference — `sql-tokens.ts`'s own memo compares its
-// `options` argument by reference, and this is what lets a hover/lint/completion call over the
-// same untouched document string share one tokenize.
+// Memoised per dialect so repeat calls return the same `SqlTokenOptions` reference:
+// `sql-tokens.ts`'s memo compares `options` by reference, letting hover/lint/completion over one
+// untouched document string share one tokenize.
 const optionsCache = new Map<SqlDialect, ReturnType<typeof buildTokenOptions>>();
 
 function buildTokenOptions(dialect: SqlDialect) {
